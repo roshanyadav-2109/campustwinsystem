@@ -5,6 +5,8 @@ affiliated to a university, CBCS and NEP), with every person involved, what they
 (late documents, missed deadlines, unpaid fees, backlogs), and whether our products handle each step today.
 Product check was done by reading our code (read-only); "HAVE" items cite a file or migration in each chapter.
 
+> **Update 12 Dec 2026 (owner):** the admissions office (enquiries, applications, merit and seats, offers, Meritto connection, public application form and applicant status page) was removed from CampusTwin. Admissions will be a separate Eternity admissions CRM (Version 2, after launch). All admissions tables and data are kept for the CRM to take over; students are still added directly or by import. Items below marked HAVE for admissions describe the code and database as they were; the screens are no longer in CampusTwin.
+
 | Chapter | Covers |
 |---|---|
 | [01 Enquiry to enrolment](01-enquiry-to-enrolment.md) | ads and fairs, enquiry, counsellor follow-ups, application, merit, offer, seat acceptance, documents, first fee, IDs, orientation |

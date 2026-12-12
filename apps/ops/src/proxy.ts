@@ -2,15 +2,16 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { secondStepDone, claimInfo } from "@/lib/second-step";
 import { ORG_COOKIE, SLUG_RE } from "@/lib/supabase-names";
+import { TABLET_COOKIE, TABLET_KIND_COOKIE, START, tabletPathOk, type TabletKind } from "@/lib/device-signin";
 import { DEVICE_COOKIE, DEVICE_OK_COOKIE, KEY_RE, NAME_PATH, newDeviceKey, deviceHash, makeDeviceOk, deviceOkValid, parseUa } from "@/lib/device";
 
 // Next 16 `proxy` (formerly middleware): refreshes the session cookie on every
 // request and sends signed-out visitors to the sign-in page.
 // /api/gps: bus GPS devices (package C) authenticate with their own hashed token, never a session.
-const PUBLIC = ["/login", "/auth", "/api/gps"];
+const PUBLIC = ["/login", "/auth", "/api/gps", "/device"];
 // Signed-in people who have not finished the second step may only open these (the steps themselves, and sign-out under /auth).
 // "/" only redirects on GET; anything that changes something needs the second step done.
-const BEFORE_SECOND_STEP = ["/login", "/auth", "/verify-2step", "/setup-2step", "/api/gps"];
+const BEFORE_SECOND_STEP = ["/login", "/auth", "/verify-2step", "/setup-2step", "/api/gps", "/device"];
 // Exact paths that are public too: "/" (sends people to sign-in or home), and robots.txt for crawlers.
 const PUBLIC_EXACT = ["/", "/robots.txt"];
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
@@ -67,7 +68,9 @@ export async function proxy(request: NextRequest) {
 
 async function inner(request: NextRequest, devKey: string) {
   let response = NextResponse.next({ request });
-  const domain = cookieDomain(request.headers.get("host"));
+  // a registered tablet keeps its session on this address only (never shared with the other products)
+  const tablet = request.cookies.has(TABLET_COOKIE);
+  const domain = tablet ? undefined : cookieDomain(request.headers.get("host"));
 
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "", {
     cookies: {
@@ -94,6 +97,14 @@ async function inner(request: NextRequest, devKey: string) {
     const org = (request.nextUrl.searchParams.get("org") ?? "").toLowerCase();
     if (SLUG_RE.test(org)) url.searchParams.set("org", org);
     return NextResponse.redirect(url);
+  }
+  // A tablet session (0986) opens only the screens of its kind; anything else goes to its start page. The database limits the data too.
+  const info = signedIn ? claimInfo(data?.claims as Record<string, unknown>) : null;
+  if (info?.device) {
+    const kind = request.cookies.get(TABLET_KIND_COOKIE)?.value;
+    if (path === "/" || path === "/home") return NextResponse.redirect(new URL(kind && kind in START ? START[kind as TabletKind] : "/device", request.url));
+    if (!tabletPathOk(kind, path) && !path.startsWith("/api/")) return NextResponse.redirect(new URL(kind && kind in START ? START[kind as TabletKind] : "/device", request.url));
+    return response;
   }
   // Server-side second step: a password session may not go further until it has passed an authenticator-app check.
   if (signedIn) {

@@ -7,6 +7,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { setGrant, endGrant, addTitles } from "../units/actions";
 import { withPeople, staffLink } from "@/lib/attach-people";
 import { ItCoordinators } from "@/components/it-coordinators";
+import { OfficialDomains } from "@/components/official-domains";
 
 export const metadata = { title: "Heads and staff" };
 
@@ -86,11 +87,13 @@ export default async function People() {
           <div className="space-y-4">
             <Section title="Heads"><p className="text-[13px] leading-5 text-cx-text-2">Head roles are given by the principal, the office or the Operations Head. You give unit staff and viewer access on Units.</p></Section>
             <ItCoordinators ctx={ctx} />
+            <OfficialDomains db={ctx.db} orgId={ctx.orgId} />
           </div>
         )}
         {canEdit && (
           <div className="space-y-4">
             <ItCoordinators ctx={ctx} />
+            <OfficialDomains db={ctx.db} orgId={ctx.orgId} />
             <Section title="Give a head role">
               <ActionForm action={setGrant} className="space-y-3" reset>
                 <div><label htmlFor="gstaff" className={labelCls}>Staff member</label>

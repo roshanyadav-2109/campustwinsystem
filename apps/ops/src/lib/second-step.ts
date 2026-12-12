@@ -19,6 +19,8 @@ export function claimInfo(claims: Claims) {
     userId: typeof c.sub === "string" ? c.sub : "",
     sessionId: typeof c.session_id === "string" ? c.session_id : "",
     aal2: c.aal === "aal2",
+    /** A registered-tablet login (0986): a hidden identity with no password method. The database ties the session to one tablet and person. */
+    device: ((c.app_metadata ?? {}) as Record<string, unknown>).device_identity === true && !methods.includes("password"),
     oauth: methods.length > 0 && !methods.includes("password") && methods.some((m) => OAUTH_METHODS.includes(m)),
   };
 }
@@ -26,5 +28,7 @@ export function claimInfo(claims: Claims) {
 /** True when this session may open Operations. A passkey proof (from CampusTwin, same login) is deliberately not accepted here. */
 export function secondStepDone(claims: Claims): boolean {
   const i = claimInfo(claims);
-  return !!i.userId && (i.aal2 || i.oauth);
+  // a tablet session proved its two factors at sign-in (the registered tablet's key + the person's PIN, see /device); it opens only the
+  // tablet screens (proxy.ts, lib/context.ts) and the database refuses anything outside the tablet's scope (0986)
+  return !!i.userId && (i.aal2 || i.oauth || i.device);
 }

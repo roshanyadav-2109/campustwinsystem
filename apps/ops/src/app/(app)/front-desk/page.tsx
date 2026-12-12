@@ -13,7 +13,7 @@ import { photoStoreReady } from "@/lib/frontdesk/photo";
 
 export const metadata = { title: "Front desk" };
 
-const COLS = "id, name, phone, purpose, meeting, badge_no, vehicle, in_at, out_at, photo_key";
+const COLS = "id, name, phone, purpose, meeting, badge_no, vehicle, in_at, out_at, photo_key, in_gate, out_gate";
 
 // Visitors in and out at the chosen desk or gate. The health room and medicines stay in CampusTwin (school nurse).
 export default async function FrontDesk({ searchParams }: { searchParams: Promise<{ u?: string }> }) {
@@ -69,14 +69,15 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
       )}
       <Section flush title="Visitors" desc="Photos are deleted after 90 days; phone and ID after 180 days.">
         {!rows.length ? <Empty>No visitors today.</Empty> : (
-          <Table head={[{ label: "Visitor" }, { label: "Purpose" }, { label: "Badge" }, { label: "In" }, { label: "Out" }, { label: "" }]}>
+          <Table head={[{ label: "Visitor" }, { label: "Purpose" }, ...(rows.some((v) => v.in_gate) ? [{ label: "Gate" }] : []), { label: "Badge" }, { label: "In" }, { label: "Out" }, { label: "" }]}>
             {rows.map((v) => (
               <tr key={v.id}>
                 <td className={td}>{v.photo_key && <a href={`/api/visitor-photo/${v.id}`} target="_blank" rel="noopener" className="mr-2 inline-block align-middle">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/api/visitor-photo/${v.id}`} alt={`Photo of ${v.name}`} loading="lazy" className="h-9 w-9 rounded object-cover" /></a>}
+                  <img src={`/api/visitor-photo/${v.id}`} alt={`Photo of ${v.name}`} title={v.in_gate ? `${v.name}, ${v.in_gate}` : undefined} loading="lazy" className="h-9 w-9 rounded object-cover" /></a>}
                   <span className="font-medium text-cx-text">{v.name}</span> <span className="text-[12.5px] text-cx-muted">{[v.phone, v.vehicle].filter(Boolean).join(" · ")}</span></td>
                 <td className={td}>{[v.purpose, v.meeting ? `to meet ${v.meeting}` : null].filter(Boolean).join(", ") || "—"}</td>
+                {rows.some((x) => x.in_gate) && <td className={td}>{v.in_gate ?? "—"}{v.out_gate && v.out_gate !== v.in_gate ? <span className="block text-[12px] text-cx-muted">out: {v.out_gate}</span> : null}</td>}
                 <td className={td}>{v.badge_no ?? "—"}{!v.out_at && <Link href={`/front-desk/badge/${v.id}`} className="ml-2 text-[12.5px] text-cx-link hover:underline">Print</Link>}</td>
                 <td className={td}>{v.in_at < t0 ? new Date(v.in_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }) + " " : ""}{fmtTime(v.in_at)}</td>
                 <td className={td}>{v.out_at ? fmtTime(v.out_at) : <span className="text-cx-muted">inside</span>}</td>

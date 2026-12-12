@@ -25,6 +25,8 @@ export const ISSUE_FIX: Record<string, string> = {
   campuses_unlinked: "/dashboard/settings/linked",
   imports_failed: "/dashboard/settings/import",
   signins_locked: "/dashboard/settings/access",
+  office_personal_email: "/dashboard/settings/official-email",
+  official_domains_missing: "/dashboard/settings/official-email",
 };
 
 export const PRODUCT_LABEL: Record<string, string> = {

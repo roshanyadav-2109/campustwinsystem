@@ -169,14 +169,14 @@ export default async function EmailSettings() {
         </div>
       </Section>
 
-      <Section title="Official email domains" desc="Your own mail domains, for example college.edu and students.college.edu. When an email request comes from an exact address on one of these, the person sees it under My requests in CampusTwin once they sign in with that address. Gmail, Yahoo, Outlook and other public domains cannot be added: those requests stay here, and the sender gets normal email replies.">
+      <Section title="Official email domains" desc="Your own mail domains, for example college.edu and students.college.edu. When an email request comes from an exact address on one of these, the person sees it under My requests in CampusTwin once they sign in with that address. Gmail, Yahoo, Outlook and other public domains cannot be added: those requests stay here, and the sender gets normal email replies. This is the institution's one list, shared by every Eternity product: office staff and wardens must sign in with an address on it.">
         {canEdit ? (
           <ActionForm action={saveOfficialDomains} className="grid gap-3">
             <div><label htmlFor="domains" className={labelCls}>Domains, one on each line <span className="text-red-600">*</span></label>
               <textarea id="domains" name="domains" rows={4} defaultValue={((od as any)?.domains ?? []).join("\n")} className={inputCls} placeholder="college.edu" /></div>
             <div><Submit className={btnPrimary} pending="Saving">Save</Submit></div>
           </ActionForm>
-        ) : <p className="text-[13.5px] text-cx-text-2">{((od as any)?.domains ?? []).join(", ") || "None added."} Only the account owner, a desk admin or the IT coordinator can change this.</p>}
+        ) : <p className="text-[13.5px] text-cx-text-2">{((od as any)?.domains ?? []).join(", ") || "None added."} Only the main admin, the IT coordinator or a desk admin can change this.</p>}
       </Section>
 
       <Section title="Rules for incoming mail">

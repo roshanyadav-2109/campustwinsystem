@@ -9,7 +9,7 @@ const SCHOOL: Partial<Record<NavRole, string[]>> = {
   class_teacher: ["/dashboard/attendance", "/dashboard/leave", "/dashboard/marks"],
   subject_teacher: ["/dashboard/attendance", "/dashboard/marks", "/dashboard/homework"],
   principal: ["/dashboard/attendance", "/dashboard/hr", "/dashboard/announcements"],
-  office: ["/dashboard/fees", "/dashboard/students", "/dashboard/admissions"],
+  office: ["/dashboard/fees", "/dashboard/students"],
 };
 const HIGHER: Partial<Record<NavRole, string[]>> = {
   student: ["/dashboard/schedule", "/dashboard/courses", "/dashboard/results"],
@@ -17,7 +17,7 @@ const HIGHER: Partial<Record<NavRole, string[]>> = {
   class_teacher: ["/dashboard/lectures", "/dashboard/leave", "/dashboard/marks"],
   subject_teacher: ["/dashboard/lectures", "/dashboard/marks", "/dashboard/schedule"],
   principal: ["/dashboard/overview", "/dashboard/hr", "/dashboard/announcements"],
-  office: ["/dashboard/students", "/dashboard/admissions", "/dashboard/hr"],
+  office: ["/dashboard/students", "/dashboard/hr"],
 };
 
 export function phoneBarHrefs(role: NavRole, edition: Edition, menu: string[]): string[] {

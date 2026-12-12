@@ -17,7 +17,7 @@ function Msg({ m }: { m: { ok: boolean; text: string } | null }) {
   return <p role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</p>;
 }
 
-function GatewayCard({ g, webhookBase }: { g: GatewayRow; webhookBase: string }) {
+function GatewayCard({ g, webhookBase, keysOnly }: { g: GatewayRow; webhookBase: string; keysOnly?: boolean }) {
   const uid = useId();
   const [keys, setKeys] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -30,7 +30,7 @@ function GatewayCard({ g, webhookBase }: { g: GatewayRow; webhookBase: string })
         <p className="text-[14px] font-medium text-ink-900">{g.label || name(g.provider)}{g.mode === "test" && <span className="ml-2 text-[12px] font-normal text-gold-700">test mode</span>}</p>
         {g.active ? <span className="text-[12px] font-medium text-up">On for parents</span> : <span className="text-[12px] text-ink-500">Off</span>}
         <span className="flex-1" />
-        {g.active
+        {keysOnly ? null : g.active
           ? <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => { const r = await setActiveGateway(null); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); router.refresh(); })}>Switch off</Button>
           : <Button size="sm" disabled={pending} onClick={() => start(async () => { const r = await setActiveGateway(g.id); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); router.refresh(); })}>Use for parents</Button>}
       </div>
@@ -50,7 +50,8 @@ function GatewayCard({ g, webhookBase }: { g: GatewayRow; webhookBase: string })
   );
 }
 
-export function PaymentGateways({ gateways, webhookBase }: { gateways: GatewayRow[]; webhookBase: string }) {
+// keysOnly: the IT coordinator's view (0991): add gateways, save keys and test; switching online payment on or off stays with the finance person
+export function PaymentGateways({ gateways, webhookBase, keysOnly }: { gateways: GatewayRow[]; webhookBase: string; keysOnly?: boolean }) {
   const inst = useInst();
   const uid = useId();
   const [provider, setProvider] = useState(gateways.length ? "razorpay" : "test");
@@ -65,7 +66,7 @@ export function PaymentGateways({ gateways, webhookBase }: { gateways: GatewayRo
       <CardHeader title="Your gateways" action={<span className="text-[12px] text-ink-500">One is used for parents at a time</span>} />
       <CardBody className="space-y-3">
         {gateways.length === 0 && <p className="text-[13px] text-ink-700">No gateway yet. Try the test gateway first, with no real money.</p>}
-        {gateways.map((g) => <GatewayCard key={g.id} g={g} webhookBase={webhookBase} />)}
+        {gateways.map((g) => <GatewayCard key={g.id} g={g} webhookBase={webhookBase} keysOnly={keysOnly} />)}
         <div className="grid gap-3 border-t border-hair pt-3 sm:grid-cols-4">
           <Field label="Add a gateway" htmlFor={`${uid}-p`}>
             <Select required id={`${uid}-p`} value={provider} onChange={(e) => setProvider(e.target.value)}>

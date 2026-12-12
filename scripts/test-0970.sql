@@ -40,6 +40,7 @@ begin
   update core.institution_account set main_admin_user_id = um where id = acc;
   insert into core.organisation (name, kind) values ('QA 970 Finance', 'college') returning id into fo;
   perform core.account_move_org(fo, acc, 'qa@example.com');
+  insert into core.official_domain (account_id, domain) values (acc, 'example.com');   -- 0988: office roles need an official domain
   insert into core.membership (org_id, user_id, role) values (fo, uo, 'owner'), (fo, un, 'member');
   insert into core.organisation (name, kind) values ('QA 970 Elsewhere', 'college') returning id into xo;
   insert into core.membership (org_id, user_id, role) values (xo, ux, 'member');

@@ -67,13 +67,13 @@ begin
   if jsonb_array_length(desk.api_list_mine(o1, 'campustwin:student:99', 'stu.two@gmail.com') -> 'rows') <> 0 then raise exception 'FAIL 4: gmail ticket shown by manual link'; end if;
   if desk.api_resolve_mine(o1, (select ref from desk.ticket where id = t_gm), 'campustwin:student:99', 'stu.two@gmail.com') is not null then raise exception 'FAIL 4: gmail ticket opened'; end if;
   -- even if the domain were somehow on the list, a public domain does not match (belt and braces)
-  alter table desk.official_domain disable trigger audit_change;
-  for s in select conname from pg_constraint where conrelid = 'desk.official_domain'::regclass and contype = 'c' loop
-    execute format('alter table desk.official_domain drop constraint %I', s);
+  -- (0988: the list lives on the account; desk.official_domain is a view over core.official_domain)
+  for s in select conname from pg_constraint where conrelid = 'core.official_domain'::regclass and contype = 'c' loop
+    execute format('alter table core.official_domain drop constraint %I', s);
   end loop;
-  insert into desk.official_domain (org_id, domain) values (o1, 'gmail.com');
+  insert into core.official_domain (account_id, domain) values (core.account_of_org(o1), 'gmail.com');
   if jsonb_array_length(desk.api_list_mine(o1, null, 'stu.two@gmail.com') -> 'rows') <> 0 then raise exception 'FAIL 4: gmail matched through a bad list row'; end if;
-  delete from desk.official_domain where domain = 'gmail.com';
+  delete from core.official_domain where domain = 'gmail.com';
   -- tickets made from the product by a person are still theirs by person link (not email tickets)
   insert into desk.ticket (org_id, number, subject, description, requester_name, requester_email, source, requester_person_ref)
   values (o1, 0, 'QA from product', 'd', 'P', 'p@gmail.com', 'api', 'campustwin:student:55') returning id into n;

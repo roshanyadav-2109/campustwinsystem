@@ -304,9 +304,11 @@ begin
   insert into hr.employee (org_id, code, full_name, date_of_joining, date_of_birth) values (o, 'S1', 'Senior One', '2000-01-01', '1966-04-01') returning id into s1;
   if hr._age_band(s1, '2025-04-01') <> 'senior' then raise exception 'FAIL L-age: born 1 April 1966 is 60 on 31 March 2026, so senior for 2025-26'; end if;
   select email into v_email from auth.users where id = uown;
+  alter table hr.role_grant disable trigger office_email_gate;   -- 0988: this test uses an existing login of any domain; the gate has its own test (test-0988)
   perform pg_temp.as_user(uown);
   perform hr.grant_role(o, v_email, 'payroll');
   perform pg_temp.sup();
+  alter table hr.role_grant enable trigger office_email_gate;
   if not exists (select 1 from hr.access_event where org_id = o and entity = 'role_grant' and action = 'granted_self') then raise exception 'FAIL A8: the owner giving themselves a role is not logged'; end if;
   -- the internal application is tied to the employee record, not to an email address
   update hr.employee set email = 'priya@example.org' where id = p1;

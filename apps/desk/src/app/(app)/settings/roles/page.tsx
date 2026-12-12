@@ -7,6 +7,7 @@ import { PersonAccess } from "@/components/person-access";
 import { Section, Table, td, Empty, inputCls, labelCls, btnGhost, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { ItCoordinators } from "@/components/it-coordinators";
+import { OfficialDomains } from "@/components/official-domains";
 import { grantRole, revokeRole } from "./actions";
 import { setRoleCampuses } from "./campus-actions";
 import { CampusLimit, grantCampuses, type CampusInfo } from "@/components/campus-limit";
@@ -91,6 +92,7 @@ export default async function Roles() {
           ) : <p className="text-[13.5px] text-cx-text-2">Only the account owner or a desk admin can give roles.</p>}
         </Section>
         <ItCoordinators ctx={ctx} />
+        <OfficialDomains db={ctx.db} orgId={ctx.org.id} />
         <Section title="What each role does">
           <dl className="space-y-2.5">
             {ROLE_INFO.map((r) => (

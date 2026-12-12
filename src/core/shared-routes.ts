@@ -4,7 +4,7 @@ import {
   DashboardIcon, ProgressIcon, AttendanceIcon, MarksIcon, StudentsIcon,
   AnnounceIcon, CalendarIcon, ReportIcon, LeaveIcon, AllotmentIcon,
   PromotionIcon, RoleStudentIcon, BusIcon, BusRidersIcon, FeesIcon, LibraryIcon,
-  HomeworkIcon, AdmissionsIcon, StaffHrIcon, ManageIcon,
+  HomeworkIcon, StaffHrIcon, ManageIcon,
 } from "@/components/icons";
 import { ALL_ROLES as ALL, type RouteDef } from "@/core/routes";
 
@@ -101,9 +101,6 @@ export const SHARED_ROUTES: RouteDef[] = [
   ]),
   { href: "/dashboard/homework", icon: HomeworkIcon, labelKey: "nav.homework", roles: ["student", "subject_teacher", "class_teacher", "principal"], module: "homework", group: "academics" },
   { href: "/dashboard/homework", icon: HomeworkIcon, labelKey: "nav.homework", roles: ["guardian"], module: "homework", group: "academics", editions: ["school"] },
-  { href: "/dashboard/admissions", icon: AdmissionsIcon, labelKey: "nav.admissions", roles: ["office"], module: "admissions", group: "students" },
-  // the school office runs admissions (the principal only read them); a college head keeps the page
-  { href: "/dashboard/admissions", icon: AdmissionsIcon, labelKey: "nav.admissions", roles: ["principal"], module: "admissions", group: "students", editions: ["college", "university"] },
   { href: "/dashboard/hr", icon: StaffHrIcon, labelKey: "nav.hr", roles: ["subject_teacher", "class_teacher", "principal", "office", "support", "transport"], module: "hr", group: "staff" },
   { href: "/dashboard/leave", icon: LeaveIcon, labelKey: "nav.leave", roles: ["class_teacher"], group: "students" },
   { href: "/dashboard/leave", icon: LeaveIcon, labelKey: "nav.leave", roles: ["student"], group: "students", editions: ["college", "university"] },
@@ -163,11 +160,11 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/settings/talk", labelKey: "settings.talk", roles: ["office", "principal"], group: "settings", menu: false, editions: ["college", "university"] },
   // the institution's own address for CampusTwin (0901): colleges and universities; schools only once the team switches it on
   // (Settings hides it for schools without that, src/app/dashboard/settings/sections.ts); only the main admin changes it
+  // the institution's official email domains (0988): the main admin and the IT coordinator
+  { href: "/dashboard/settings/official-email", labelKey: "settings.officialEmail", roles: ["office", "principal"], group: "settings", menu: false, types: ["erp_coordinator"] },
   { href: "/dashboard/settings/web-address", labelKey: "settings.webAddress", roles: ["office", "principal"], group: "settings", menu: false },
   // closing the institution (0930): only the account's main admin sees it (sections.ts asks the database)
   { href: "/dashboard/settings/close-institution", labelKey: "settings.closeInstitution", roles: ["office", "principal", "management"], group: "settings", menu: false },
-  { href: "/dashboard/settings/meritto", labelKey: "settings.meritto", roles: ["office", "principal"], module: "admissions", group: "settings", menu: false, types: ["erp_coordinator"] },
-  { href: "/dashboard/admissions/meritto", labelKey: "settings.meritto", roles: ["office", "principal"], module: "admissions", group: "students", menu: false, types: ["erp_coordinator"] },
   { href: "/dashboard/settings/admin", labelKey: "settings.admin", roles: ["office", "principal"], group: "settings", menu: false },
   { href: "/dashboard/settings/access-log", labelKey: "settings.accessLog", roles: ["office", "principal"], group: "settings", menu: false, types: ["erp_coordinator"] },
   { href: "/dashboard/settings/support", labelKey: "settings.support", roles: ["office", "principal"], group: "settings", menu: false, types: ["erp_coordinator"] },

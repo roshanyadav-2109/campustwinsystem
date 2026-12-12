@@ -1,3 +1,4 @@
+import { tabletPathOk } from "@/lib/device-signin";
 import type { OpsCtx } from "@/lib/context";
 import { NAV_GROUPS, type NavEntry, type NavGroup } from "@/lib/nav/types";
 import { AREA_NAV } from "@/lib/nav/index";
@@ -15,6 +16,8 @@ const CORE: NavEntry[] = [
   { href: "/people", icon: "admins", label: "Heads and staff", group: "Administration", order: 20, show: (c) => c.admin || c.roles.includes("management") },
   // 0424: areas on / off for the institution
   { href: "/settings", icon: "settings", label: "Settings", group: "Administration", order: 40, show: (c) => c.admin },
+  // registered tablets and who may use them (0986)
+  { href: "/tablets", icon: "attendance", label: "Tablets", group: "Administration", order: 35, show: (c) => c.admin || c.writeAreas.length > 0 },
   { href: "/audit", icon: "access", label: "Activity", group: "Administration", order: 30, show: (c) => (c.admin && !c.itOnly) || c.readAreas.length > 0 },
   // The institution's IT coordinator (0975): settings and fixes, never data. Machines, units, heads and staff and settings
   // above already show for them (they count as an Operations admin); these are the IT pages.
@@ -28,7 +31,8 @@ const CORE: NavEntry[] = [
 
 /** The menu for this person, grouped in screen order. */
 export function navFor(c: OpsCtx): { group: NavGroup; items: NavEntry[] }[] {
-  const all = [...CORE, ...AREA_NAV].filter((n) => n.show(c));
+  // a tablet shows only the screens of its own kind
+  const all = [...CORE, ...AREA_NAV].filter((n) => n.show(c) && (!c.device || tabletPathOk(c.device.kind, n.href)));
   return NAV_GROUPS.map((group) => ({ group, items: all.filter((n) => n.group === group).sort((a, b) => (a.order ?? 50) - (b.order ?? 50)) }))
     .filter((g) => g.items.length > 0);
 }

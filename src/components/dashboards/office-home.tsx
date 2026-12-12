@@ -53,7 +53,6 @@ export async function OfficeHome({ session, lead }: { session: Session; lead?: R
         <h1 className="ct-h1">Home</h1>
         <div className="flex flex-wrap items-center gap-2">
           <Link href="/dashboard/announcements#new-notice" className="ct-btn"><Icon name="new" size={16} />Notice</Link>
-          <Link href="/dashboard/admissions" className="ct-btn"><Icon name="enquiry" size={16} />Enquiries</Link>
           {!higherEd && <Link href={financeHref(session, "fees", "/fees/collect", "/dashboard/fees")} className="ct-btn ct-btn-primary"><Icon name="fees" size={16} />Collect fees</Link>}
         </div>
       </header>
@@ -109,7 +108,6 @@ const sectionsMarked = cache(async () => {
 // Each figure still opens its page.
 async function SummaryCard({ yearId, higherEd, fees, t }: { yearId: number | null; higherEd: boolean; fees: boolean; t: Awaited<ReturnType<typeof getT>>["t"] }) {
   const [s, d, att, f] = await Promise.all([yearId ? getOfficeStats(yearId) : null, officeToday(), sectionsMarked(), fleet()]);
-  const open = Object.values(d?.enquiries ?? {}).reduce((a, b) => a + Number(b), 0);
   return (
     <Card title="Summary">
       <div className="ct-metrics is-even gap-y-4">
@@ -117,7 +115,6 @@ async function SummaryCard({ yearId, higherEd, fees, t }: { yearId: number | nul
         {!higherEd && <Metric label={t("roles.staff")} value={num(s?.staff ?? 0)} href="/dashboard/staff" kind="neutral" />}
         <Metric label="Marked today" value={`${att.done}/${att.total}`} href="/dashboard/attendance" kind="neutral" />
         {fees && <Metric label="Fees today" value={inr(d?.collected_today ?? 0)} href="/dashboard/fees?view=dayend" kind="neutral" />}
-        <Metric label="Enquiries" value={num(open)} href="/dashboard/admissions" kind="neutral" />
         {f?.buses ? <Metric label="Buses running" value={`${num(f.running)}/${num(f.buses)}`} href="/dashboard/transport" kind="neutral" /> : null}
       </div>
     </Card>
@@ -150,12 +147,8 @@ async function AttendanceCard() {
 
 async function FrontOfficeCard() {
   const d = await officeToday();
-  const enq = d?.enquiries ?? {};
-  const open = Object.values(enq).reduce((a, b) => a + Number(b), 0);
   return (
     <Card title="Front office" href="/dashboard/front-desk" className="w-full">
-      {open > 0 && <div className="mb-4"><Donut size={104} stroke={14} label="Open enquiries by stage" center={{ value: num(open), label: "open" }}
-        parts={STAGES.map((s) => ({ key: s.key, label: s.label, value: Number(enq[s.key] ?? 0), color: s.color }))} /></div>}
       <BarList label="Front office today" empty="Quiet today" items={[
         { key: "v", label: "Visitors", value: d?.visitors_today ?? 0, href: "/dashboard/front-desk", color: CAT[3] },
         { key: "id", label: "ID cards", value: d?.id_cards_to_print ?? 0, href: "/dashboard/id-card", color: CAT[3] },
@@ -300,12 +293,6 @@ async function FeesYearCard({ yearId }: { yearId: number }) {
 }
 
 // ---------------------------------------------------------------- front office today
-const STAGES: { key: string; label: string; color: string }[] = [
-  { key: "new", label: "New", color: CAT[4] },
-  { key: "contacted", label: "Called", color: shade(CAT[4], 1) },
-  { key: "visit_scheduled", label: "Visit", color: shade(CAT[4], 2) },
-  { key: "applied", label: "Applied", color: shade(CAT[4], 3) },
-];
 
 
 

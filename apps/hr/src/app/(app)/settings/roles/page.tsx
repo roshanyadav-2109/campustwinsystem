@@ -1,5 +1,6 @@
 import { requireItOrAdmin } from "@/lib/context";
 import { ItCoordinators } from "@/components/it-coordinators";
+import { OfficialDomains } from "@/components/official-domains";
 import { loose } from "@/lib/loose";
 import { ROLE_INFO, roleLabel } from "@/lib/states";
 import { fmtDate } from "@/lib/format";
@@ -84,6 +85,7 @@ export default async function Roles() {
           ) : <p className="text-[13.5px] text-cx-text-2">Only the account owner, an HR Head or the IT coordinator can give roles.</p>}
         </Section>
         <ItCoordinators ctx={ctx} />
+        <OfficialDomains db={ctx.db} orgId={ctx.org.id} />
         <Section title="What each role does">
           <dl className="space-y-2.5">
             {ROLE_INFO.map((r) => (

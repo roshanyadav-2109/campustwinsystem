@@ -7,6 +7,7 @@ import { PersonAccess } from "@/components/person-access";
 import { Section, Table, td, Empty, inputCls, labelCls, btnGhost, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { ItCoordinators } from "@/components/it-coordinators";
+import { OfficialDomains } from "@/components/official-domains";
 import { grantRole, revokeRole } from "./actions";
 
 export const metadata = { title: "Team and roles" };
@@ -90,6 +91,7 @@ export default async function Team() {
           ) : <p className="text-[13.5px] text-cx-text-2">Only a TPO head can give roles.</p>}
         </Section>
         <ItCoordinators ctx={ctx} />
+        <OfficialDomains db={ctx.db} orgId={ctx.org.id} />
         <Section title="What each role does">
           <dl className="space-y-2.5">
             {ROLE_INFO.map((r) => (

@@ -597,6 +597,7 @@ const en = {
     developer: "API and webhooks",
     linked: "Linked products",
     webAddress: "Web address",
+    officialEmail: "Official email domains",
     closeInstitution: "Close the institution",
   },
   todo: {

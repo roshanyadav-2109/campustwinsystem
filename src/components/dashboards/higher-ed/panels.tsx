@@ -41,7 +41,6 @@ export function PanelSkeleton() {
 export async function HeadPanel({ schoolId }: { schoolId: number }) {
   const s = await getHeadSummary(schoolId);
   if (!s) return null;
-  const funnel = ["new", "contacted", "applied", "offered", "accepted", "admitted"].map((k) => ({ k, n: s.admissions[k] ?? 0 }));
   return (
     <>
       <Grid>
@@ -65,7 +64,7 @@ export async function HeadPanel({ schoolId }: { schoolId: number }) {
           )}
         </CardBody>
       </Card>
-      <div className="mb-5 grid gap-5 lg:grid-cols-2">
+      <div className="mb-5 grid gap-5">
         <Card>
           <CardHeader title={s.exam ? s.exam.session : "No exam session this year"} action={<Link href="/dashboard/exam-cell" className="text-[13px] text-[#2a5ee0] hover:underline">Exam cell</Link>} />
           {s.exam && <CardBody className="pt-1"><Steps steps={[
@@ -73,10 +72,6 @@ export async function HeadPanel({ schoolId }: { schoolId: number }) {
             { label: "Papers ready", done: s.exam.papers_ready, of: s.exam.papers }, { label: "Papers held", done: s.exam.papers_held, of: s.exam.papers },
             { label: "Scripts marked", done: s.exam.scripts_marked, of: s.exam.scripts }, { label: "Results", done: s.exam.published ? 1 : 0, of: 1 },
           ]} /></CardBody>}
-        </Card>
-        <Card>
-          <CardHeader title="Enquiries this year" action={<Link href="/dashboard/admissions" className="text-[13px] text-[#2a5ee0] hover:underline">Admissions</Link>} />
-          <CardBody className="pt-1"><Steps steps={funnel.map((f) => ({ label: f.k[0].toUpperCase() + f.k.slice(1), done: f.n }))} /></CardBody>
         </Card>
       </div>
       <Card className="mb-5">

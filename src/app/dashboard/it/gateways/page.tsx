@@ -1,14 +1,14 @@
+import { headers } from "next/headers";
 import { guardTab } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { getItContext } from "@/lib/it";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty";
-import { GatewayTest } from "@/components/it/gateway-test";
+import { PaymentGateways, type GatewayRow } from "@/components/settings/payment-gateways";
 
-type Gw = { id: number; provider: string; label: string | null; mode: string; active: boolean; keys_saved: boolean; key_id: string | null };
+type Gw = { id: number; provider: string; label: string | null; mode: "live" | "test"; active: boolean; keys_saved: boolean; config: Record<string, string> | null; updated_at: string };
 
-// Payment gateways, technical view (0979): which gateways exist, which is on, whether keys are saved, and a connection
-// test. Keys stay with the finance person (they decide where the money goes); payments and amounts are not shown here.
+// Payment gateways for the IT coordinator (0979, keys added in 0991): add a gateway, save its keys, test the connection.
+// Switching online payment on or off, the gateway application and the payee details stay with the finance person.
+// Every action here is written to the gateway change log that the finance head reads (Finance, Gateway changes), and a change to a live gateway tells them.
 export default async function ItGatewaysPage() {
   const denied = await guardTab("/dashboard/it/gateways");
   if (denied) return denied;
@@ -16,21 +16,10 @@ export default async function ItGatewaysPage() {
   const { data } = await (await createClient()).rpc("it_gateways" as never);
   const d = (data ?? {}) as { rows?: Gw[]; error?: string };
   if (d.error) return <p className="text-[14px] text-down">{d.error}</p>;
-  const rows = d.rows ?? [];
-  if (!rows.length) return <Card><EmptyState title="No payment gateway yet" hint="The finance person adds the gateway and its keys in Settings, Online payment." /></Card>;
-  return (
-    <Card>
-      <ul className="divide-y divide-hair">
-        {rows.map((g) => (
-          <li key={g.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
-            <div className="min-w-0">
-              <p className="text-[14px] font-medium text-ink-900">{g.label || g.provider}{g.active ? ", on for payments" : ""}</p>
-              <p className="text-[12.5px] text-ink-500">{g.provider}, {g.mode === "test" ? "test mode" : "live"}, {g.keys_saved ? "keys saved" : "no keys yet"}{g.key_id ? `, key ${g.key_id}` : ""}</p>
-            </div>
-            {g.keys_saved && <GatewayTest id={g.id} />}
-          </li>
-        ))}
-      </ul>
-    </Card>
-  );
+  const gateways: GatewayRow[] = (d.rows ?? []).map((g) => ({
+    id: g.id, provider: g.provider, label: g.label, mode: g.mode, active: g.active, hasKeys: g.keys_saved,
+    merchantId: g.config?.merchant_id ?? "", keyId: g.config?.key_id ?? "", config: g.config ?? {}, updated_at: g.updated_at,
+  }));
+  const host = (await headers()).get("host") ?? "";
+  return <PaymentGateways gateways={gateways} webhookBase={`https://${host}`} keysOnly />;
 }

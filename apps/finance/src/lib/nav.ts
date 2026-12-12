@@ -39,6 +39,7 @@ const tailNav: NavEntry[] = [
   { href: "/approvals", icon: "admins", label: "Approvals", group: "Organisation", show: (c) => ((c.setUp && c.books) || c.feesReady) && c.hasAny(["approver", "finance_head", "accountant", "owner"]) },   // fee approvals (refunds, waivers) need it without books too
   { href: "/upgrade", icon: "library", label: "Accounting books", group: "Organisation", show: (c) => !c.books && c.hasAny(["owner", "finance_head"]) },
   { href: "/audit", icon: "access", label: "Audit trail", group: "Organisation", show: (c) => c.hasAny(["owner", "finance_head", "auditor"]) },
+  { href: "/gateway-changes", icon: "access", label: "Gateway changes", group: "Organisation", show: (c) => c.hasAny(["owner", "finance_head"]) },
   { href: "/devices", icon: "pulse", label: "My devices", group: "Organisation", show: () => true },
   { href: "/settings", icon: "settings", label: "Settings", group: "Organisation", show: (c) => c.hasAny(["owner", "finance_head"]) },
   { href: "/console", icon: "pulse", label: "Eternity console", group: "Organisation", show: (c) => c.billing.platformOwner },

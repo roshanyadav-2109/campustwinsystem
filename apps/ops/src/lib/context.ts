@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { createClient, ORG_COOKIE, SLUG_RE } from "@/lib/supabase";
 import { loose } from "@/lib/loose";
 import { requireStrong } from "@/lib/strong";
+import { claimInfo } from "@/lib/second-step";
 
 // ---------------------------------------------------------------------------------------------------------------
 // SHARED CONTRACT (package A). Packages B-E read this; only A changes it, and only by adding fields.
@@ -58,6 +59,8 @@ export type OpsCtx = {
   itOnly: boolean;
   /** The campus's organisation (the IT pages: issues, tickets, sign-in help). */
   orgId: string | null;
+  /** A registered tablet's session (0986): the tablet and person it is tied to. null for ordinary logins. */
+  device: { id: string; name: string; kind: string; staffName: string; idle: number } | null;
 };
 export type GroupRef = { id: number; name: string; owner: string };
 
@@ -87,6 +90,13 @@ export const getOpsCtx = cache(async (): Promise<OpsCtx> => {
   const userId = claims?.claims?.sub;
   if (!userId) redirect("/login");
   await requireStrong(claims?.claims);
+  // a tablet session: kept awake on every page; locked, ended or revoked sessions go back to the tablet's sign-in screen
+  let device: OpsCtx["device"] = null;
+  if (claimInfo(claims?.claims).device) {
+    const { data: sc } = await loose(db).rpc("ops_dev_touch");
+    if (!sc?.device_id) redirect("/device?locked=1");
+    device = { id: String(sc.device_id), name: String(sc.name ?? ""), kind: String(sc.kind ?? ""), staffName: String(sc.staff_name ?? ""), idle: Number(sc.idle ?? 5) };
+  }
 
   const chosen = ((await cookies()).get(ORG_COOKIE)?.value ?? "").toLowerCase();
   // Group view (0879): asked for everyone alongside the menu (no extra wait), so a head-office
@@ -138,6 +148,7 @@ export const getOpsCtx = cache(async (): Promise<OpsCtx> => {
     it: !!nav.it,
     itOnly: !!nav.it_only,
     orgId: typeof nav.org_id === "string" ? nav.org_id : null,
+    device,
   };
 });
 

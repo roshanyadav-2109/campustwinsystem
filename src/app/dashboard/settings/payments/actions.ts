@@ -4,6 +4,7 @@ import { isFinance } from "@/lib/roles";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
+import { getItContext } from "@/lib/it";
 import { GATEWAY_CHOICES, CONNECTED } from "@/core/payments/choices";
 
 // Settings → Online payment (office). The institution adds its own gateway(s)
@@ -11,24 +12,24 @@ import { GATEWAY_CHOICES, CONNECTED } from "@/core/payments/choices";
 export type Result = { ok: true; message?: string } | { ok: false; error: string };
 const PATH = "/dashboard/settings/payments";
 async function office() { const s = await getSession(); return isFinance(s) ? s : null; }
-async function itCoordinator() { const s = await getSession(); return s?.erpCoordinator ? s : null; }
+// the IT coordinator may add a gateway and save its keys (0991, owner decision 12 Dec); the database decides again and writes the gateway change log
+async function itCoordinator() { const c = await getItContext(); return c?.it ? c.session : null; }
+async function keysAllowed() { return (await office()) ?? (await itCoordinator()); }
 
 export async function addGateway(input: { provider: string; mode: "live" | "test"; label: string; merchantId: string }): Promise<Result> {
-  if (!(await office())) return { ok: false, error: "Only the office can change payment settings." };
+  if (!(await keysAllowed())) return { ok: false, error: "Only the office or the IT coordinator can add a gateway." };
   if (!GATEWAY_CHOICES.some((g) => g.id === input.provider)) return { ok: false, error: "Choose a gateway." };
   const mode = input.provider === "test" ? "test" : input.mode === "test" ? "test" : "live";
   const supabase = await createClient();
-  const { error } = await supabase.schema("fees" as never).from("payment_gateway" as never).insert({
-    provider: input.provider, mode, label: input.label.trim().slice(0, 60) || null,
-    config: input.merchantId.trim() ? { merchant_id: input.merchantId.trim().slice(0, 80) } : {},
-  } as never);
+  const { error } = await supabase.rpc("add_payment_gateway" as never, { p_provider: input.provider, p_mode: mode, p_label: input.label.trim().slice(0, 60) || null, p_merchant: input.merchantId.trim().slice(0, 80) || null } as never);
   if (error) return { ok: false, error: error.message.includes("duplicate") ? "This gateway is already added in this mode." : error.message.includes("demo institutions") ? await hw("The test gateway is only for demo institutions. Add your school's own gateway.") : "Could not add the gateway." };
   revalidatePath(PATH);
+  revalidatePath("/dashboard/it/gateways");
   return { ok: true, message: "Added." };
 }
 
 export async function saveGatewayKeys(gatewayId: number, keysJson: string): Promise<Result> {
-  if (!(await office())) return { ok: false, error: "Only the office can change payment settings." };
+  if (!(await keysAllowed())) return { ok: false, error: "Only the office or the IT coordinator can change gateway keys." };
   let parsed: unknown;
   try { parsed = JSON.parse(keysJson); } catch { return { ok: false, error: "Write the keys as JSON, for example {\"key_id\": \"...\", \"key_secret\": \"...\"}." }; }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || keysJson.length > 4000) return { ok: false, error: "Keys must be a JSON object." };
@@ -67,8 +68,8 @@ export async function resolvePayment(orderId: number, note: string): Promise<Res
 // The webhook secret is made here (32 random bytes) and shown once, to paste into Razorpay; replacing the keys keeps it
 // unless a new one is asked for.
 export async function saveRazorpayKeys(gatewayId: number, input: { keyId: string; keySecret: string; newWebhookSecret: boolean }): Promise<Result & { webhookSecret?: string }> {
-  const s = await office();
-  if (!s) return { ok: false, error: "Only the office or the finance head can change payment settings." };
+  const s = await keysAllowed();
+  if (!s) return { ok: false, error: "Only the office, the finance head or the IT coordinator can change gateway keys." };
   const keyId = input.keyId.trim(), keySecret = input.keySecret.trim();
   if (!/^rzp_(test|live)_[A-Za-z0-9]{8,32}$/.test(keyId)) return { ok: false, error: "The Key ID starts with rzp_live_ (or rzp_test_ in test mode). Copy it from Razorpay, Account & Settings, API keys." };
   if (keySecret.length < 10 || keySecret.length > 100) return { ok: false, error: "Paste the Key Secret shown when the key was made in Razorpay." };
@@ -97,11 +98,17 @@ export async function saveRazorpayKeys(gatewayId: number, input: { keyId: string
 
 // Ask Razorpay whether the saved keys work (reads one order; changes nothing).
 export async function testGatewayConnection(gatewayId: number): Promise<Result> {
-  // a read-only check: the IT coordinator may run it too (0979), never change keys
-  const s = (await office()) ?? (await itCoordinator());
+  // the IT coordinator may run it too (0979); the result of a coordinator's test goes to the gateway change log (0991)
+  const s = await keysAllowed();
   if (!s) return { ok: false, error: "Only the office, the finance head or the IT coordinator can test a gateway." };
+  const r = await runGatewayTest(gatewayId, s.schoolId);
+  await (await createClient()).rpc("note_gateway_test" as never, { p_gateway: gatewayId, p_ok: r.ok } as never);
+  return r;
+}
+
+async function runGatewayTest(gatewayId: number, schoolId: number): Promise<Result> {
   const { createAdminClient } = await import("@/lib/supabase/admin");
-  const { data } = await createAdminClient().rpc("payment_gateway_keys" as never, { p_gateway: gatewayId, p_school: s.schoolId } as never);
+  const { data } = await createAdminClient().rpc("payment_gateway_keys" as never, { p_gateway: gatewayId, p_school: schoolId } as never);
   const row = ((data ?? []) as unknown as { provider: string; mode: string; config: Record<string, unknown>; secret: string | null }[])[0];
   if (!row) return { ok: false, error: "Unknown gateway." };
   if (row.provider !== "razorpay") {
@@ -135,7 +142,7 @@ export async function savePaymentProfile(p: PaymentProfileInput): Promise<Result
 
 // Keys of a hosted gateway (PayU, Cashfree, Easebuzz, CCAvenue): public fields to its settings, secret ones to the vault.
 export async function saveHostedKeys(gatewayId: number, values: Record<string, string>): Promise<Result> {
-  if (!(await office())) return { ok: false, error: "Only the office or the finance head can change payment settings." };
+  if (!(await keysAllowed())) return { ok: false, error: "Only the office, the finance head or the IT coordinator can change gateway keys." };
   const { GATEWAY_FIELDS } = await import("@/core/payments/choices");
   const supabase = await createClient();
   const { data: g } = await supabase.schema("fees" as never).from("payment_gateway" as never).select("id, provider").eq("id", gatewayId).maybeSingle();

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getItCtx } from "@/lib/context";
 import { Shell } from "@/components/shell";
+import { OfficialEmailBanner } from "@/components/official-domains";
 import { sweepSoon } from "@/lib/r2-queue";
 
 export const dynamic = "force-dynamic";
@@ -11,5 +12,5 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!ctx.onboardingDone && (ctx.isOwner || ctx.isHrHead)) redirect("/setup");
   // Files whose delete failed, and uploads nobody finished, are cleared when an HR Head opens a page (at most every few minutes).
   if (ctx.isHrHead) await sweepSoon(ctx.db, ctx.org.id);
-  return <Shell ctx={ctx}>{children}</Shell>;
+  return <Shell ctx={ctx}><OfficialEmailBanner db={ctx.db} orgId={ctx.org.id} />{children}</Shell>;
 }

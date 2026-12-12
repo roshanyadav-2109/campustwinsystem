@@ -37,7 +37,7 @@ export async function getTodo(session: Session): Promise<TodoItem[]> {
     // enquiries, overdue bills, fee letters, staff leave and Desk requests in one read (0790); RLS as on the pages
     supabase.rpc("home_todo_counts" as never, {
       p_year: year.id, p_today: today,
-      p_enquiries: wants("enquiries") && moduleOn("admissions", mods),
+      p_enquiries: false,
       p_overdue: wants("overdue") && moduleOn("fees", mods),
       p_letters: wants("letters") && moduleOn("fees", mods) && !!session.school.higherEd && session.staffRole === "office",
       p_staff_leave: wants("staffLeave") && !!session.isAdminScope && moduleOn("hr", mods),

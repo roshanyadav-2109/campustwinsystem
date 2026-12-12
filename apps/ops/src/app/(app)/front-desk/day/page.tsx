@@ -30,15 +30,21 @@ function Bars({ items, total }: { items: [string, number][]; total: number }) {
 
 // Every visitor of one day at one desk or gate (0868 opsg_visitors_day, India time): totals, busy hours, purposes, and the full list
 // with the guard's photo. Desk staff, heads and read-only viewers of the desk see it; phone and ID stay on the Visitors tab.
-export default async function DayReport({ searchParams }: { searchParams: Promise<{ u?: string; d?: string }> }) {
+export default async function DayReport({ searchParams }: { searchParams: Promise<{ u?: string; d?: string; g?: string }> }) {
   const sp = await searchParams;
   const s = await gateScope(sp, "desk");
   if (!s.unit) return (<><PageHeader title="Day report" /><Section><Empty>No front desk is assigned to you yet.</Empty></Section></>);
   const today = todayIst();
   const day = sp.d && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) && !Number.isNaN(Date.parse(sp.d)) && sp.d <= today ? sp.d : today;
   const { data } = await s.ldb.rpc("opsg_visitors_day", { p_unit: s.unit.id, p_day: day });
-  const rows = (data ?? []) as { id: number; name: string; purpose: string | null; meeting: string | null; badge_no: string | null; in_at: string; out_at: string | null; has_photo: boolean }[];
+  let rows = (data ?? []) as { id: number; name: string; purpose: string | null; meeting: string | null; badge_no: string | null; in_at: string; out_at: string | null; has_photo: boolean; in_gate: string | null; out_gate: string | null }[];
+  // per-gate counts (0987) come from every visitor of the day; the filter narrows the list and the charts
+  const allRows = rows;
+  const gateCounts = new Map<string, number>();
+  allRows.forEach((r) => gateCounts.set(r.in_gate ?? "No tablet", (gateCounts.get(r.in_gate ?? "No tablet") ?? 0) + 1));
+  const gate = sp.g && gateCounts.has(sp.g) ? sp.g : "";
 
+  if (gate) rows = rows.filter((r) => (r.in_gate ?? "No tablet") === gate);
   const inside = rows.filter((r) => !r.out_at).length;
   const stays = rows.filter((r) => r.out_at).map((r) => (Date.parse(r.out_at!) - Date.parse(r.in_at)) / 60000);
   const avg = stays.length ? Math.round(stays.reduce((a, b) => a + b, 0) / stays.length) : null;
@@ -54,7 +60,7 @@ export default async function DayReport({ searchParams }: { searchParams: Promis
     return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   };
   const label = new Date(`${day}T12:00:00Z`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-  const base = `/front-desk/day${s.qs}`;
+  const base = `/front-desk/day${s.qs}${gate ? `&g=${encodeURIComponent(gate)}` : ""}`;
 
   return (
     <>
@@ -69,8 +75,17 @@ export default async function DayReport({ searchParams }: { searchParams: Promis
           <button type="submit" className={btnGhost}>Show</button>
           {day < today && <Link href={`${base}&d=${shift(day, 1)}`} className={btnGhost}>Next day</Link>}
         </form>
+        {gateCounts.size > 1 || (gateCounts.size === 1 && !gateCounts.has("No tablet")) ? (
+          <form method="get" action="/front-desk/day" className="mb-4 flex flex-wrap items-end gap-2">
+            <input type="hidden" name="u" value={s.unit.id} /><input type="hidden" name="d" value={day} />
+            <select name="g" defaultValue={gate} aria-label="Gate" className="rounded-md border border-cx-line-strong bg-cx-card px-2 py-1.5 text-[13.5px]">
+              <option value="">All gates</option>{[...gateCounts.keys()].map((g) => <option key={g} value={g}>{g}</option>)}
+            </select>
+            <button type="submit" className={btnGhost}>Show</button>
+          </form>
+        ) : null}
       </div>
-      <p className="mb-3 hidden text-[15px] font-semibold print:block">{s.unit.name}: visitors on {label}</p>
+      <p className="mb-3 hidden text-[15px] font-semibold print:block">{s.unit.name}: visitors on {label}{gate ? `, ${gate}` : ""}</p>
       <div className={kpiStrip}>
         <Kpi label="Visitors" value={rows.length} sub={day === today ? `${inside} inside now` : inside ? `${inside} not signed out` : "all signed out"} />
         <Kpi label="With photo" value={rows.filter((r) => r.has_photo).length} />
@@ -92,21 +107,23 @@ export default async function DayReport({ searchParams }: { searchParams: Promis
             </Section>
             <Section title="Purpose"><Bars items={tally("purpose")} total={rows.length} /></Section>
             <Section title="To meet"><Bars items={tally("meeting")} total={rows.length} /></Section>
+            {gateCounts.size > 1 && <Section title="By gate"><Bars items={[...gateCounts.entries()].sort((a, b) => b[1] - a[1])} total={allRows.length} /></Section>}
           </div>
           <Section flush title="All visitors" desc="Photos are kept 90 days.">
-            <Table head={[{ label: "Visitor" }, { label: "Purpose" }, { label: "Badge" }, { label: "In" }, { label: "Out" }, { label: "Stayed" }]}>
+            <Table head={[{ label: "Visitor" }, { label: "Purpose" }, { label: "Gate" }, { label: "Badge" }, { label: "In" }, { label: "Out" }, { label: "Stayed" }]}>
               {rows.map((v) => (
                 <tr key={v.id}>
                   <td className={td}>
                     {v.has_photo && (
                       <a href={`/api/visitor-photo/${v.id}`} target="_blank" rel="noopener" className="mr-2 inline-block align-middle">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={`/api/visitor-photo/${v.id}`} alt={`Photo of ${v.name}`} loading="lazy" className="h-10 w-10 rounded object-cover" />
+                        <img src={`/api/visitor-photo/${v.id}`} alt={`Photo of ${v.name}`} title={v.in_gate ? `${v.name}, ${v.in_gate}` : undefined} loading="lazy" className="h-10 w-10 rounded object-cover" />
                       </a>
                     )}
                     <span className="font-medium text-cx-text">{v.name}</span>
                   </td>
                   <td className={td}>{[v.purpose, v.meeting ? `to meet ${v.meeting}` : null].filter(Boolean).join(", ") || "—"}</td>
+                  <td className={td}>{v.in_gate ?? "—"}{v.out_gate && v.out_gate !== v.in_gate ? <span className="block text-[12px] text-cx-muted">out: {v.out_gate}</span> : null}</td>
                   <td className={td}>{v.badge_no ?? "—"}</td>
                   <td className={`${td} tabular-nums`}>{fmtTime(v.in_at)}</td>
                   <td className={`${td} tabular-nums`}>{v.out_at ? fmtTime(v.out_at) : <span className="text-cx-muted">not signed out</span>}</td>

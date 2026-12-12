@@ -10,7 +10,6 @@ const MODULES: { key: string; label: string; desc: string }[] = [
   { key: "fees", label: "Fees", desc: "Fee heads, invoices and collection" },
   { key: "library", label: "Library", desc: "Catalogue, issues and returns" },
   { key: "homework", label: "Homework", desc: "Assignments and submissions" },
-  { key: "admissions", label: "Admissions", desc: "Enquiries and follow-ups" },
   { key: "hr", label: "Staff leave", desc: "Staff leave requests and approvals" },
   { key: "transport", label: "Transport", desc: "Routes, buses and live tracking" },
 ];

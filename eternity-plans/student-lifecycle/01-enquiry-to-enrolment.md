@@ -1,5 +1,7 @@
 # Chapter 1: From first contact to enrolment
 
+> **Update 12 Dec 2026 (owner):** the admissions office (enquiries, applications, merit and seats, offers, Meritto connection, public application form and applicant status page) was removed from CampusTwin. Admissions will be a separate Eternity admissions CRM (Version 2, after launch). All admissions tables and data are kept for the CRM to take over; students are still added directly or by import. Items below marked HAVE for admissions describe the code and database as they were; the screens are no longer in CampusTwin.
+
 Part of the student lifecycle document. Written 10 Dec 2026 (read-only check of the code; nothing changed).
 
 **Setting.** This chapter follows a private (unaided) autonomous college affiliated to a state university. It runs B.Tech, BBA, B.Com and MBA, has a hostel and buses, and fills seats three ways: government counselling, its own management quota, and NRI/supernumerary seats. Where a **university's own campus** or a **school** works differently, a short note says so.

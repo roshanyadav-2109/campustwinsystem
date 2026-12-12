@@ -58,10 +58,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
   const { menuTrim } = await import("@/lib/menu-trim");
-  const [{ data: inst }, { data: unread }, trim] = await Promise.all([
+  const [{ data: inst }, { data: unread }, trim, { data: officeMail }] = await Promise.all([
     supabase.rpc("my_institutions" as never),
     supabase.rpc("my_unread_notifications" as never),
     menuTrim(session, supabase as never),
+    // office work on a personal email (0988): a warning to that login; existing roles are not removed
+    session.role === "staff" ? supabase.rpc("office_email_check_me" as never) : Promise.resolve({ data: null }),
     // CampusTwin Support on the institution's website: in its access log (once per 10 minutes, 0250)
     session.support ? supabase.rpc("log_access" as never, { p_kind: "view", p_entity: "support_session", p_label: "CampusTwin Support opened the institution's website" } as never) : null,
   ]);
@@ -89,6 +91,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {session.support && (
         <div className="mb-4 rounded-sm border border-[#F2C94C] bg-[#FFF8E1] px-4 py-2.5 text-[13px] text-ink-900">
           <b>CampusTwin Support access</b> until {new Date(session.support.expiresAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })} (IST), granted by {session.support.grantedBy}. You can do setup, roles and data import; every change is in the institution&apos;s access log.
+        </div>
+      )}
+      {(officeMail as { warn?: boolean; message?: string } | null)?.warn && (
+        <div role="alert" className="mb-4 rounded-sm border border-[#F2C94C] bg-[#FFF8E1] px-4 py-2.5 text-[13px] text-ink-900">
+          <b>Use your institution&apos;s email for office work.</b> {(officeMail as { message?: string } | null)?.message}
         </div>
       )}
       {children}

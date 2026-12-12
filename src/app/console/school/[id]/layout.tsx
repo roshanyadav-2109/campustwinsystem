@@ -14,14 +14,14 @@ const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 const ZONES: Record<string, string> = {
   students: "Students", staff: "Staff", guardians: "Guardians", access: "Login access",
   classes: "Classes and sections", attendance: "Attendance", exams: "Exams and marks",
-  fees: "Fees", admissions: "Admissions", transport: "Transport", library: "Library",
+  fees: "Fees", transport: "Transport", library: "Library",
   announcements: "Announcements", settings: "Settings",
   health: "Account health", issues: "Issues", tickets: "Tickets",
 };
 const GROUPS: { id: string; label: string; icon: IconName; items: string[] }[] = [
   { id: "people", label: "People", icon: "team", items: ["students", "staff", "guardians", "access"] },
   { id: "academics", label: "Academics", icon: "students", items: ["classes", "attendance", "exams"] },
-  { id: "operations", label: "Operations", icon: "briefcase", items: ["fees", "admissions", "transport", "library", "announcements"] },
+  { id: "operations", label: "Operations", icon: "briefcase", items: ["fees", "transport", "library", "announcements"] },
   { id: "support", label: "Customer success", icon: "pulse", items: ["health", "issues", "tickets"] },
 ];
 

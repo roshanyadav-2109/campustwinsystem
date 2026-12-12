@@ -90,7 +90,7 @@ export async function menuTrim(session: Session, supabase: Rpc): Promise<MenuTri
   if (has("registrar")) hide.push("/dashboard/front-desk", "/dashboard/inventory", "/dashboard/gate-scan", "/dashboard/transport/riders");
   // the head of a college or university oversees: fee totals, hostel and transport are on the dashboard, not their desks
   if (role === "principal") hide.push("/dashboard/fees", "/dashboard/hostel", "/dashboard/transport", "/dashboard/transport/riders");
-  if (role === "management") hide.push("/dashboard/admissions", "/dashboard/library", "/dashboard/hostel");
+  if (role === "management") hide.push("/dashboard/library", "/dashboard/hostel");
   // college students and parents: one place for results (Results has grades, SGPA and CGPA)
   if (role === "student" || role === "guardian") hide.push("/dashboard/progress");
   if (role === "guardian") hide.push("/dashboard/courses");

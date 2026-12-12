@@ -7,6 +7,7 @@ import { switchOrg } from "@/app/(app)/actions";
 import { Toaster, ActionForm } from "@/components/action-form";
 import { NAV, GROUP_ORDER } from "@/lib/nav";
 import { SelectSearch } from "@/components/select-search";
+import { GatewayAlertBanner } from "@/components/gateway-alerts";
 
 function Group({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -104,6 +105,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
               Your free trial ends in {ctx.billing.trialDaysLeft} {ctx.billing.trialDaysLeft === 1 ? "day" : "days"}. <Link href="/settings/billing" className="font-medium text-cx-link hover:underline">Choose a plan</Link>
             </p>
           )}
+          {(ctx.isOwner || ctx.isHead) && <GatewayAlertBanner db={ctx.db} orgId={ctx.org.id} />}
           {children}
         </main>
       </div>

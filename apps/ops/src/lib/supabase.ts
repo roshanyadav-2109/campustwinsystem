@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies, headers } from "next/headers";
 import type { DatabaseWithAreas as Database } from "@/lib/database.areas";
 import { DEVICE_COOKIE, KEY_RE, deviceHash } from "@/lib/device";
+import { TABLET_COOKIE } from "@/lib/device-signin";
 
 // Connection details come only from the environment, so a build can never silently point at the wrong project.
 export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
@@ -26,7 +27,8 @@ export function cookieDomainForHost(host: string | null | undefined): string | u
 export async function createClient() {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) throw new Error("Supabase connection is not configured");
   const cookieStore = await cookies();
-  const domain = cookieDomainForHost((await headers()).get("host"));
+  // a registered tablet keeps its session on this address only (0986)
+  const domain = cookieStore.has(TABLET_COOKIE) ? undefined : cookieDomainForHost((await headers()).get("host"));
   const h: Record<string, string> = {};
   const dev = cookieStore.get(DEVICE_COOKIE)?.value ?? "";
   if (KEY_RE.test(dev)) h["x-campustwin-device"] = await deviceHash(dev);
