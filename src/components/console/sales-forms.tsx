@@ -146,9 +146,7 @@ export function QuoteActions({ id, status, approval, latest }: { id: number; sta
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        {status === "draft" && <button type="button" className={btnPrimary} disabled={d.pending || approval === "rejected" || approval === "pending"} onClick={() => d.run(() => setQuoteStatus(id, "sent", ""))}>Mark as sent</button>}
-        {status === "sent" && <button type="button" className={btnPrimary} disabled={d.pending} onClick={() => d.run(() => setQuoteStatus(id, "accepted", ""))}>Mark accepted</button>}
-        {["draft", "sent", "awaiting_approval", "expired"].includes(status) && <button type="button" className={btnGhost} onClick={() => setLost(!lost)}>Mark lost</button>}
+        {["draft", "sent", "viewed", "changes_requested", "declined", "awaiting_approval", "expired"].includes(status) && <button type="button" className={btnGhost} onClick={() => setLost(!lost)}>Mark lost</button>}
       </div>
       {lost && <div className="flex flex-wrap items-end gap-2"><div className="min-w-[240px] flex-1"><label className={labelCls} htmlFor="q-lost">Reason<Req /></label><input id="q-lost" value={reason} onChange={(e) => setReason(e.target.value)} className={inputCls} /></div>
         <button type="button" className={btnGhost} disabled={d.pending} onClick={() => d.run(() => setQuoteStatus(id, "lost", reason))}>Save as lost</button></div>}

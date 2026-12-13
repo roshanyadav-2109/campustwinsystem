@@ -1,10 +1,16 @@
 import Link from "@/components/ui/hover-link";
 import { notFound, redirect } from "next/navigation";
-import { getConsoleUser } from "@/lib/support";
+import { can, getConsoleUser } from "@/lib/support";
 import * as S from "@/lib/sales";
+import * as B from "@/lib/billing";
+import { quoteUrl } from "@/lib/quote-link";
 import { ZoneHeader } from "@/components/console/table";
 import { Section, btnGhost } from "@/components/console/ui";
 import { QuoteActions } from "@/components/console/sales-forms";
+import { SendQuoteBox, RecordAcceptance, GoliveRuleForm } from "@/components/console/billing-forms";
+
+const KIND: Record<string, string> = { sent: "Sent", viewed: "Opened", accepted: "Accepted", changes: "Changes asked", declined: "Declined", revoked: "Link stopped" };
+const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
 export default async function QuotePage({ params }: { params: Promise<{ id: string }> }) {
   const u = await getConsoleUser();
@@ -14,6 +20,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
   const g = await S.quoteGet(u.email, id);
   if (!g.quote || !g.lead) notFound();
   const q = g.quote; const r = q.result;
+  const t = await B.quoteTrack(u.email, id);
   return (
     <div className="space-y-4">
       <ZoneHeader title={`${q.number} v${q.revision}`} sub={`${g.lead.institution} · ${S.QSTATUS[q.status]} · valid until ${S.dmy(q.valid_until)} · rate card version ${q.card_version}`}>
@@ -31,9 +38,35 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
         </div>
       </Section>
       <Section title="Status">
-        <p className="mb-3 text-[13.5px] text-cx-text-2">{S.QSTATUS[q.status]}{q.approval === "pending" ? ". Waiting for an owner to approve the discount." : ""}{q.lost_reason ? `. Lost: ${q.lost_reason}` : ""}</p>
-        <QuoteActions id={q.id} status={q.status} approval={q.approval} latest={q.latest} />
+        <p className="mb-3 text-[13.5px] text-cx-text-2">{S.QSTATUS[q.status]}{q.approval === "pending" ? ". Waiting for an owner to approve the discount." : ""}{q.lost_reason ? `. Lost: ${q.lost_reason}` : ""}
+          {q.status === "changes_requested" ? ". The customer asked for changes: make a new revision and send it." : ""}</p>
+        <div className="space-y-3">
+          <SendQuoteBox id={q.id} status={q.status} approval={q.approval} latest={q.latest} contact={g.lead.contact_email}
+            link={t.link ? { url: quoteUrl(t.link.token), emails: t.link.emails, expires_at: t.link.expires_at, views: t.link.views } : null} />
+          {q.latest && ["sent", "viewed", "changes_requested"].includes(q.status) && <RecordAcceptance id={q.id} />}
+          <QuoteActions id={q.id} status={q.status} approval={q.approval} latest={q.latest} />
+        </div>
       </Section>
+      {(t.history ?? []).length > 0 && (
+        <Section title="History" flush><ul className="divide-y divide-cx-line">{(t.history ?? []).map((h, k) => (
+          <li key={k} className="px-5 py-2.5 text-[13.5px] text-cx-text-2">
+            <span className="text-cx-text">{KIND[h.kind] ?? h.kind}</span> · {when(h.at)}
+            {h.kind === "sent" ? ` · to ${h.email} by ${h.by_staff}` : ""}{h.kind === "revoked" ? ` by ${h.by_staff}` : ""}
+            {h.kind !== "sent" && h.kind !== "revoked" && h.email ? ` · ${h.email}` : ""}{h.name ? ` · ${h.name}${h.designation ? `, ${h.designation}` : ""}` : ""}
+            {h.by_staff && h.kind === "accepted" ? ` · recorded by ${h.by_staff}` : ""}{h.ip ? ` · IP ${h.ip}` : ""}
+            {h.note && <span className="block text-cx-muted">&ldquo;{h.note}&rdquo;</span>}
+          </li>))}</ul></Section>
+      )}
+      {t.customer ? (
+        <Section title="Billing" desc={t.customer.live_at ? `Live${t.customer.restricted ? ", restricted" : ""}` : "Accepted, not live yet"}
+          right={can(u, "money.view", "golive") ? <Link href={`/console/billing/customers/${t.customer.id}`} className={btnGhost}>Open in Billing</Link> : undefined}>
+          <ul className="space-y-1 text-[13.5px]">{t.customer.invoices.map((i) => (
+            <li key={i.id} className="flex justify-between gap-4"><span className="text-cx-text">{i.number} ({i.kind === "tax" ? "tax invoice" : "proforma"})</span>
+              <span className="tabular-nums text-cx-text-2">{S.inr(i.total)} · {i.status === "paid" ? "paid" : `${S.inr(Math.max(0, i.money.due))} due${i.money.pending > 0 ? `, ${S.inr(i.money.pending)} waiting to clear` : ""}`}</span></li>))}</ul>
+        </Section>
+      ) : can(u, "money.manage") && q.latest && !["lost", "expired", "declined"].includes(q.status) ? (
+        <Section title="Go-live rule"><GoliveRuleForm quote={q.id} on={t.golive_on ?? []} /></Section>
+      ) : null}
       {(g.approvals ?? []).length > 0 && <Section title="Discount approval" flush><ul className="divide-y divide-cx-line">{(g.approvals ?? []).map((a) => (
         <li key={a.id} className="px-5 py-3 text-[13.5px] text-cx-text-2">{a.discount_pct}% asked by {a.requested_by} (limit {a.limit_pct}%): {a.reason}. <strong className="text-cx-text">{a.status}</strong>{a.decided_by ? ` by ${a.decided_by}` : ""}{a.decision_note ? `: ${a.decision_note}` : ""}</li>))}</ul></Section>}
       <Section title="Revisions" flush><ul className="divide-y divide-cx-line">{(g.revisions ?? []).map((x) => (

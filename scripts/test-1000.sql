@@ -160,8 +160,9 @@ begin
   r := core.sales_quote_status(ea, q2, 'sent');
   if not (r ? 'ok') or (select status from sales.lead where id = l1) <> 'quote_sent' then raise exception '1000 E13 send %', r; end if;
   if (core.sales_quote_status(ea, q2, 'lost', '')) ? 'ok' then raise exception '1000 E14 lost without reason'; end if;
-  r := core.sales_quote_status(ea, q2, 'accepted');
-  if not (r ? 'ok') or (select status from sales.lead where id = l1) <> 'won' then raise exception '1000 E15 accept %', r; end if;
+  -- 1003: an acceptance recorded in the console names who accepted it; the lead is won only when the account goes live
+  r := core.sales_quote_status(ea, q2, 'accepted', 'QA Head|Principal');
+  if not (r ? 'ok') or (select status from sales.quote where id = q2) <> 'accepted' or not exists (select 1 from billing.customer where quote_id = q2) then raise exception '1000 E15 accept %', r; end if;
   -- owner's own discount: within the owner limit, no approval
   r := core.sales_quote_save(eo, l1, inp || '{"discount_pct":40,"discount_reason":"Owner deal"}', null);
   if r->>'status' <> 'draft' then raise exception '1000 E16 owner discount: %', r; end if;

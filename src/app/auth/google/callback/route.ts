@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
 import { completeSignIn, readClaims, returnOrigin, type SavedSignIn } from "@/app/auth/complete-sign-in";
 import { logSignInAttempt } from "@/lib/access-log";
+import { quoteProof } from "@/app/q/proof";
 
 type GoogleClaims = { email?: string; email_verified?: boolean; name?: string; aud?: string };
 
@@ -47,6 +48,10 @@ export async function GET(request: NextRequest) {
   const claims = readClaims<GoogleClaims>(tokens.id_token);
   const email = claims?.email?.trim().toLowerCase();
   if (!email || !claims?.email_verified || claims.aud !== process.env.GOOGLE_CLIENT_ID) return fail("google_failed", `claims v=${claims?.email_verified} audMatch=${claims?.aud === process.env.GOOGLE_CLIENT_ID}`);
+
+  // a customer's quote page (1003): Google only proves the email; no CampusTwin session is opened
+  const quote = (saved as SavedSignIn & { quote?: string }).quote;
+  if (quote) return quoteProof(request, saved, quote, email, cookie);
 
   return completeSignIn({ provider: "google", code: "google", idToken: tokens.id_token, email, name: claims.name, saved, request, cookie });
 }

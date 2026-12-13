@@ -16,6 +16,7 @@ async function Rail() {
           also={["/console/institutions", "/console/school", "/console/university", "/console/new", "/console/plans", "/console/accounts", "/console/links", "/console/tickets", "/console/closures"]} />
       )}
       {can(u, "sales.all", "sales.own") && <RailLink href="/console/sales" icon={<Icon name="briefcase" size={20} />} label="Sales" />}
+      {can(u, "money.view", "golive") && <RailLink href="/console/billing" icon={<Icon name="fees" size={20} />} label="Billing" />}
       {can(u, "health") && <RailLink href="/console/health" icon={<Icon name="pulse" size={20} />} label="Health" />}
       {can(u, "team.view") && <RailLink href="/console/team" icon={<Icon name="team" size={20} />} label="Team" />}
     </>

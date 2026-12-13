@@ -29,6 +29,8 @@ export const MATRIX: { section: string; cell: (p: Set<string>) => string }[] = [
   { section: "Sales: rate card", cell: (p) => (p.has("sales.card") ? "Change" : p.has("sales.all") || p.has("sales.own") ? "View" : "") },
   { section: "Sales: discount approvals", cell: (p) => (p.has("sales.approve") ? "Yes" : "") },
   { section: "Sales: audit", cell: (p) => (p.has("sales.audit") ? "View" : "") },
+  { section: "Billing: invoices and payments", cell: (p) => (p.has("money.manage") ? "Change" : p.has("money.view") ? "View" : "") },
+  { section: "Go-live and latest cheque date", cell: (p) => (p.has("golive") ? "Yes" : "") },
   { section: "Team", cell: (p) => (p.has("team.owners") ? "Everyone" : p.has("team.manage") ? "Everyone but Owners" : "") },
   { section: "Activity log", cell: (p) => (p.has("activity") ? "View" : "") },
   { section: "Allowed email domains", cell: (p) => (p.has("settings") ? "Change" : "") },

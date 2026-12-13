@@ -12,6 +12,8 @@ import { DEVICE_OK_COOKIE, SECOND_STEP_COOKIE, decodeClaims, deviceOk, secondSte
 const VERIFIED = new Map<string, number>();
 
 const PUBLIC_PATHS = ["/login", "/auth", "/verify", "/set-password", "/api/notifications/dispatch", "/api/cron/files/purge", "/files", "/api/payments/webhook", "/api/payments/razorpay", "/api/payments/return", "/api/payments/back", "/pay", "/opac", "/policies", "/survey", "/parent-join", "/api/v1", "/api/lead-intake",
+  // a customer's own quote (1003): the link is the first key, the email proof the second
+  "/q", "/api/billing/razorpay",
   // the demo environment's one-click sign-in page (src/app/sandbox; a 404 on live builds, where this flag is never set)
   ...(process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" ? ["/sandbox"] : [])];
 

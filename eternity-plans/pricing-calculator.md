@@ -80,3 +80,21 @@ Company console staff: owner, sales, customer success officers (CSMs). Instituti
   5. Customer health
   6. Activity log
   7. Owner dashboard
+
+## Comparison before phase 2 (13 Dec 2026): quote acceptance, offline payments, GST invoices
+- **Zoho Billing / Books (India):** the quote goes out as a public link or through the customer portal. The customer can accept or decline without logging in, or can first confirm their email or phone. Staff can also mark a quote accepted after an offline OK. An accepted quote can turn into a draft invoice or a sent invoice automatically. Payments are recorded against the invoice: cash, cheque or bank transfer, with a reference number, the bank and TDS deducted. Part payments are allowed and each one gets a receipt. GST invoices carry GSTIN, place of supply and HSN/SAC, use CGST+SGST within a state and IGST across states, and run in one consecutive series per financial year.
+- **Chargebee:** a quote can be accepted three ways: "eSign and pay" (signs, then pays at once, so the account starts on payment), "eSign only" (payment later on net terms or a PO) and "pay only". Staff can mark a quote accepted after an email OK. A quote becomes a subscription, with automatic collection switched off for invoice or bank payment, and the PO number goes on the invoice.
+- **Stripe Quotes:** the merchant finalises the quote and sends a PDF. Stripe has no customer accept button: the merchant marks it accepted (Dashboard or API), and that creates the invoice or subscription.
+- **Indian B2B SaaS practice:** institutions pay by NEFT/RTGS (with a UTR), cheque or DD (often post-dated), and often only against a purchase order with 30–45 day terms. They deduct TDS (194J), so what arrives is less than the invoice. A **proforma invoice** goes out before payment when the buyer's process needs one, and the tax invoice follows. The account often goes live before the money clears, on trust plus a dated instrument.
+- **What we take:**
+  - a secure link, opened only after the contact proves their email (stronger than Zoho's link, since prices are private);
+  - accept, ask for changes or decline on that page, with a typed name, designation, time, IP and device as the e-acceptance record;
+  - staff can still record an offline acceptance;
+  - the invoice is made on acceptance, and stays proforma until our GSTIN is set;
+  - CGST+SGST or IGST by state, and one series per financial year;
+  - payments recorded against the invoice, in part, with TDS;
+  - cheque/DD go through received, deposited, then cleared or bounced, and the receipt is issued on clearance;
+  - a transfer is confirmed by Billing;
+  - a PO is accepted with payment terms;
+  - the go-live rule is chosen per quote, as in Chargebee's three modes.
+  - **Not copied:** automatic emailing (we have no sender yet) and e-signature providers.
