@@ -1,6 +1,4 @@
 -- Self-test for 0236 on Greenfield (8).
--- Invite: the office makes an invite (a second one cancels the first), sees it waiting, can cancel it; a teacher is
--- refused; the server finds an open invite by its hash and marks it used once.
 -- Retention: the office sets rules (a teacher cannot); files of an old homework fall due; a held student's file does
 -- not; planning puts due files on a plan at least 14 days away and tells the office; once the date passes they come
 -- up for deletion, are recorded as deleted and their rows go; a student sees their own and the teacher's deleted
@@ -9,8 +7,7 @@
 begin;
 do $$ declare ou uuid := gen_random_uuid(); tu uuid := gen_random_uuid(); s1u uuid := gen_random_uuid(); s2u uuid := gen_random_uuid();
   v_o bigint; v_t bigint; v_year bigint; v_sec bigint; v_subj bigint; k1 bigint; k2 bigint; v_hw bigint; v_hw2 bigint;
-  f_t bigint; f_1 bigint; f_2 bigint; f_p bigint; f_n bigint; r jsonb; i1 bigint; i2 bigint; ok boolean; n int; rec record;
-  h1 text := repeat('a', 64); h2 text := repeat('b', 64);
+  f_t bigint; f_1 bigint; f_2 bigint; f_p bigint; f_n bigint; r jsonb; ok boolean; n int; rec record;
 begin
   insert into auth.users (id, email, aud, role) values (ou, 'qa-fr-o@example.com', 'authenticated', 'authenticated'),
     (tu, 'qa-fr-t@example.com', 'authenticated', 'authenticated'), (s1u, 'qa-fr-s1@example.com', 'authenticated', 'authenticated'),
@@ -27,44 +24,6 @@ begin
   insert into public.profile (id, role, full_name, school_id, student_id) values (s1u, 'student', 'QA S1', 8, k1), (s2u, 'student', 'QA S2', 8, k2);
   delete from public.file_retention where school_id = 8;
   delete from public.file_hold where school_id = 8;
-  delete from public.drive_invite where school_id = 8;
-
-  -- ---------------- invite ----------------
-  perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
-  r := public.drive_invite_create(' IT@Example.com ', h1, 'https://greenfield.campustwin.org/api/drive/invite/x');
-  i1 := (r ->> 'id')::bigint;
-  r := public.drive_invite_create('owner@example.com', h2, 'https://greenfield.campustwin.org/api/drive/invite/y');
-  i2 := (r ->> 'id')::bigint;
-  select * into rec from public.drive_invites() where id = i1;
-  if rec.state <> 'cancelled' or rec.email <> 'it@example.com' then raise exception 'FAIL first invite not cancelled by the second: %', rec; end if;
-  if (select state from public.drive_invites() where id = i2) <> 'waiting' then raise exception 'FAIL second invite not waiting'; end if;
-  ok := false; begin perform public.drive_invite_create('bad', repeat('c', 64), 'https://x.example/a'); exception when others then ok := true; end;
-  if not ok then raise exception 'FAIL a bad email was accepted'; end if;
-  ok := false; begin perform public.drive_invite_open(h2); exception when insufficient_privilege then ok := true; end;
-  if not ok then raise exception 'FAIL a signed-in user could look up an invite token'; end if;
-  reset role;
-
-  perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
-  ok := false; begin perform public.drive_invite_create('t@example.com', repeat('d', 64), 'https://greenfield.campustwin.org/x'); exception when others then ok := true; end;
-  if not ok then raise exception 'FAIL a teacher made an invite'; end if;
-  if (select count(*) from public.drive_invites()) <> 0 then raise exception 'FAIL a teacher saw invites'; end if;
-  reset role;
-
-  select * into rec from public.drive_invite_open(h1);
-  if found then raise exception 'FAIL a cancelled invite still opens'; end if;
-  select * into rec from public.drive_invite_open(h2);
-  if rec.school_id <> 8 or rec.created_by <> v_o or rec.created_user <> ou then raise exception 'FAIL open invite lookup: %', rec; end if;
-  if not public.drive_invite_still_open(i2, 8) or public.drive_invite_still_open(i2, 9) then raise exception 'FAIL still_open'; end if;
-  if not public.drive_invite_used(i2, 8) then raise exception 'FAIL could not mark used'; end if;
-  if public.drive_invite_used(i2, 8) then raise exception 'FAIL an invite was used twice'; end if;
-  select count(*) into n from public.drive_invite_open(h2);
-  if n <> 0 then raise exception 'FAIL a used invite still opens'; end if;
-  -- cancelling
-  perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
-  r := public.drive_invite_create('it@example.com', repeat('e', 64), 'https://greenfield.campustwin.org/api/drive/invite/z');
-  perform public.drive_invite_cancel((r ->> 'id')::bigint);
-  if (select state from public.drive_invites() where id = (r ->> 'id')::bigint) <> 'cancelled' then raise exception 'FAIL cancel'; end if;
-  reset role;
 
   -- ---------------- retention ----------------
   insert into acad.homework (school_id, academic_year_id, section_id, subject_id, title, due_date, created_by)

@@ -1,5 +1,5 @@
 -- Self-test for 0262 on Greenfield (8, a school). Rolled back.
---  * principal: homework rules yes; storage, hand-in storage, retention, invites no;
+--  * principal: homework rules yes; retention and holds no; a Drive can never be chosen (0998, 0999);
 --  * office: storage owner settings only while there is no head; homework rules yes;
 --  * once a head (Management) exists: office refused, head allowed.
 begin;
@@ -19,10 +19,8 @@ begin
   pol := public.file_policy_get();
   if (public.my_file_roles() ->> 'storage')::boolean or not (public.my_file_roles() ->> 'homework')::boolean then raise exception 'FAIL principal roles %', public.my_file_roles(); end if;
   perform public.file_policy_set(cur, pol -> 'kinds', 7, true, true);   -- homework rules: allowed
-  ok := false; begin perform public.file_policy_set(case when cur = 'campustwin' then 'google_drive' else 'campustwin' end, pol -> 'kinds', 7, true, true); exception when others then ok := true; end;
-  if not ok then raise exception 'FAIL principal changed storage'; end if;
-  ok := false; begin perform public.file_student_policy_set('institution', true); exception when others then ok := true; end;
-  if not ok then raise exception 'FAIL principal changed hand-in storage'; end if;
+  ok := false; begin perform public.file_policy_set('google_drive', pol -> 'kinds', 7, true, true); exception when others then ok := true; end;
+  if not ok then raise exception 'FAIL a Drive was chosen as storage'; end if;
   ok := false; begin perform public.file_retention_set('forever', 0, 'forever', 0); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL principal changed retention'; end if;
   ok := false; begin perform public.file_hold_add(null, null, 'x'); exception when others then ok := true; end;
@@ -32,7 +30,6 @@ begin
   -- office, no head yet: storage owner settings allowed
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
   if not (public.my_file_roles() ->> 'storage')::boolean then raise exception 'FAIL office should own storage with no head'; end if;
-  perform public.file_student_policy_set('own_drive', true);
   perform public.file_retention_set('forever', 0, 'forever', 0);
   perform public.file_policy_set(cur, pol -> 'kinds', 6, true, true);
   reset role;
@@ -44,8 +41,6 @@ begin
   -- office now refused storage owner settings, still sets homework rules
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
   if (public.my_file_roles() ->> 'storage')::boolean then raise exception 'FAIL office still owns storage with a head'; end if;
-  ok := false; begin perform public.file_student_policy_set('institution', true); exception when others then ok := true; end;
-  if not ok then raise exception 'FAIL office changed hand-in storage with a head'; end if;
   ok := false; begin perform public.file_retention_set('forever', 0, 'forever', 0); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL office changed retention with a head'; end if;
   perform public.file_policy_set(cur, pol -> 'kinds', 5, true, true);
@@ -54,7 +49,6 @@ begin
   -- head: everything
   perform set_config('request.jwt.claims', json_build_object('sub', mu, 'role', 'authenticated')::text, true); set local role authenticated;
   if not (public.my_file_roles() ->> 'storage')::boolean or not (public.my_file_roles() ->> 'homework')::boolean then raise exception 'FAIL head roles'; end if;
-  perform public.file_student_policy_set('own_drive', true);
   perform public.file_retention_set('forever', 0, 'forever', 0);
   perform public.file_policy_set(cur, pol -> 'kinds', 5, true, true);
   reset role;

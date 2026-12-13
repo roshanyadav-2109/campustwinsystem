@@ -9,8 +9,7 @@ const exact = {
     student_identity student_profile subject university teacher_allotment certificate id_card parent_code parent_code_try student_transfer transfer_request
     discipline_incident health_visit medicine_dose student_checkup student_condition student_medical_document student_medical_note student_medicine
     student_sports_fitness student_vaccination payroll_run payslip staff_attendance staff_contact_card staff_leave staff_leave_type staff_salary
-    drive_connection drive_folder drive_invite ms_drive_connection ms_drive_folder personal_drive_connection personal_drive_folder personal_ms_connection
-    personal_ms_folder file_deletion_plan file_hold file_policy file_retention support_assignment support_grant support_officer support_request
+    file_deletion_plan file_hold file_policy file_retention support_assignment support_grant support_officer support_request
     ct_api_key ct_api_key_use ct_import_run ct_webhook_delivery ct_webhook_endpoint meritto_intake meritto_log meritto_setting event sla_policy
     admission_booking admission_document admission_enquiry admission_followup admission_seat admission_slot`,
   acad: `course course_equivalence course_flag course_outcome course_prerequisite course_registration course_reply course_ta course_thread course_vote

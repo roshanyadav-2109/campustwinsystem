@@ -68,9 +68,6 @@ ct_webhook_delivery,public,all,table
 ct_webhook_endpoint,public,all,table
 department,public,all,table
 discipline_incident,public,school,table
-drive_connection,public,all,table
-drive_folder,public,all,table
-drive_invite,public,all,table
 elective_preference,acad,higher_ed,table
 eval_component,exam,higher_ed,table
 eval_grade,exam,higher_ed,table
@@ -175,8 +172,6 @@ mess_setting,ops,all,table
 mess_sick_meal,ops,all,table
 mess_stock_issue,ops,all,table
 monthly_report,exam,all,table
-ms_drive_connection,public,all,table
-ms_drive_folder,public,all,table
 notification,comms,all,table
 notification_delivery,comms,all,table
 notification_event_channel,comms,all,table
@@ -214,10 +209,6 @@ payment_profile,fees,all,table
 payroll_run,public,all,table
 payslip,public,all,table
 person_membership,public,all,table
-personal_drive_connection,public,all,table
-personal_drive_folder,public,all,table
-personal_ms_connection,public,all,table
-personal_ms_folder,public,all,table
 plan_request,public,all,table
 platform_owner,public,all,table
 pm_schedule,ops,all,table
