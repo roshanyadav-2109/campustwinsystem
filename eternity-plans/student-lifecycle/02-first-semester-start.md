@@ -384,7 +384,7 @@ allotment; first-year girls' hostel full while boys' has empty beds.
 | Student | Opens course page, downloads, asks doubts | Daily | Must work on phone with weak network |
 
 **Our product**: HAVE. Course board per course per semester follows registrations (`0227_course_board.sql`); lecture
-materials (`0199_lessons.sql`); homework files with Google Drive / OneDrive storage (`0233_homework_files.sql`, `0238_onedrive.sql`);
+materials (`0199_lessons.sql`); homework files in CampusTwin storage (`0233_homework_files.sql`; Drive / OneDrive storage removed in 0998-0999);
 online tests (`0201_tests.sql`); e-library (`0847_library_opac.sql`). PARTIAL only for video lectures (links only, no hosting:
 fine, owner decides storage).
 

@@ -1,6 +1,9 @@
 import "server-only";
-import { AwsClient } from "aws4fetch";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { HOST_SUFFIX } from "@/lib/host-slug";
+import { mediaHost } from "@/core/file-token";
+import { fileStore } from "@/lib/files/store";
+import { fileLink, uploadLink, LINK_TTL } from "@/lib/files/links";
 
 // Cloudflare R2 object storage, organised by a DEEP TOPOLOGICAL key structure so
 // no tenant's files ever mix. The key prefix encodes the full org hierarchy:
@@ -13,26 +16,18 @@ import { createAdminClient } from "@/lib/supabase/admin";
 // `campuses/<campus-slug>/`, and a standalone school = `schools/<slug>/`. Each is
 // a clean, listable, independently-exportable/deletable prefix.
 //
-// Served (read) from the public custom domain with zero egress; written (PUT) via
-// short-lived presigned URLs the browser uses directly.
+// Every file is in our R2, reached through this Worker's bindings (src/lib/files/store.ts), never with S3 keys.
+// Public files (logos, photos): https://media.campustwin.org/files/public/<key> (demo: media-sbx), cached at the edge, or
+// R2_PUBLIC_BASE when a public bucket address is set. Private files: short signed links made after the permission check
+// (src/lib/files/links.ts), on the media address or the institution's own address. Uploads: the browser PUTs to a signed
+// link on the same kind of address (src/core/files-gate.ts), never to r2.cloudflarestorage.com.
 
-const ACCOUNT = process.env.R2_ACCOUNT_ID || "";
-const BUCKET = process.env.R2_BUCKET || "campustwin-media";
-const PUBLIC_BASE = (process.env.R2_PUBLIC_BASE || "https://cdn.campustwin.org").replace(/\/+$/, "");
-const ENDPOINT = `https://${ACCOUNT}.r2.cloudflarestorage.com/${BUCKET}`;
-
-let _client: AwsClient | null = null;
-function client() {
-  if (!_client) {
-    _client = new AwsClient({
-      accessKeyId: process.env.R2_ACCESS_KEY_ID || "",
-      secretAccessKey: process.env.R2_SECRET_ACCESS_KEY || "",
-      service: "s3",
-      region: "auto",
-    });
-  }
-  return _client;
-}
+const PUBLIC_BASE = (process.env.R2_PUBLIC_BASE || `https://${mediaHost(HOST_SUFFIX)}/files/public`).replace(/\/+$/, "");
+// Addresses public files had before (kept so an old link in the database is still recognised as ours)
+const OLD_BASES = ["https://cdn.campustwin.org", "https://media.campustwin.org/files/public", "https://media-sbx.campustwin.org/files/public"].filter((b) => b !== PUBLIC_BASE);
+const baseOf = (url: string) => [PUBLIC_BASE, ...OLD_BASES].find((b) => url.startsWith(b + "/")) ?? null;
+const MEDIA_MAX = 10 * 1024 * 1024;
+const PRIVATE_MAX = 100 * 1024 * 1024;
 
 const seg = (s: string) => s.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
 
@@ -82,10 +77,11 @@ export function documentKey(prefix: string, contentType: string): string {
   return `${prefix}/docs/${crypto.randomUUID()}.${extFromType(contentType)}`;
 }
 export function publicUrl(key: string): string { return `${PUBLIC_BASE}/${key}`; }
-export function isOwnR2Url(url: string): boolean { return url.startsWith(PUBLIC_BASE + "/"); }
+export function isOwnR2Url(url: string): boolean { return !!baseOf(url); }
 // A file truly belongs to this tenant only if it sits under the tenant's prefix.
 export function urlUnderPrefix(url: string, prefix: string): boolean {
-  return url.startsWith(`${PUBLIC_BASE}/${prefix}/`);
+  const key = keyFromUrl(url);
+  return !!key && !key.includes("..") && key.startsWith(`${prefix}/`);
 }
 
 // Resolve a school's topological prefix (its university slug, if a campus).
@@ -103,8 +99,9 @@ export async function tenantPrefixForSchool(schoolId: number): Promise<string> {
 
 // The object key behind a public URL (for deletes), or null if not one of ours.
 export function keyFromUrl(url: string | null | undefined): string | null {
-  if (!url || !url.startsWith(PUBLIC_BASE + "/")) return null;
-  return url.slice(PUBLIC_BASE.length + 1).split("?")[0];
+  const base = url ? baseOf(url) : null;
+  if (!url || !base) return null;
+  return url.slice(base.length + 1).split(/[?#]/)[0];
 }
 
 // Delete an object so storage never keeps an orphan after a photo is replaced or
@@ -113,50 +110,29 @@ export async function deleteObject(keyOrUrl: string | null | undefined): Promise
   if (!keyOrUrl) return;
   const key = keyOrUrl.startsWith("http") ? keyFromUrl(keyOrUrl) : keyOrUrl;
   if (!key) return;
-  try {
-    await client().fetch(`${ENDPOINT}/${key}`, { method: "DELETE" });
-  } catch { /* best-effort */ }
+  await (await fileStore("media"))?.del(key);
 }
 
-// A short-lived presigned PUT URL for a direct browser upload.
+// Where the browser PUTs a public file (a photo or an image): the media address, or the institution's own address.
 export async function presignPut(key: string, expiresSec = 300): Promise<string> {
-  const u = new URL(`${ENDPOINT}/${key}`);
-  u.searchParams.set("X-Amz-Expires", String(expiresSec));
-  const signed = await client().sign(u.toString(), { method: "PUT", aws: { signQuery: true } });
-  return signed.url;
+  return uploadLink({ store: "media", key, maxBytes: MEDIA_MAX, ttl: expiresSec });
 }
 
-// Personal documents (certificates) live in a separate bucket with NO public
-// address: they can only be read through a short-lived signed link, after the
-// app has checked who is asking.
-const PRIVATE_BUCKET = process.env.R2_PRIVATE_BUCKET || "campustwin-private";
-const PRIVATE_ENDPOINT = `https://${ACCOUNT}.r2.cloudflarestorage.com/${PRIVATE_BUCKET}`;
-
-export async function presignPrivatePut(key: string, expiresSec = 300): Promise<string> {
-  const u = new URL(`${PRIVATE_ENDPOINT}/${key}`);
-  u.searchParams.set("X-Amz-Expires", String(expiresSec));
-  const signed = await client().sign(u.toString(), { method: "PUT", aws: { signQuery: true } });
-  return signed.url;
+// Personal documents (certificates, hand-ins, medical notes ...) are in the private store, which has no public address:
+// read only through a short link made after the app checked who is asking, and only in that person's own session.
+export async function presignPrivatePut(key: string, expiresSec = 300, opts: { maxBytes?: number; type?: string } = {}): Promise<string> {
+  return uploadLink({ store: "private", key, maxBytes: Math.min(opts.maxBytes ?? PRIVATE_MAX, PRIVATE_MAX), type: opts.type, ttl: expiresSec });
 }
 
-export async function presignGet(key: string, expiresSec = 120): Promise<string> {
-  const u = new URL(`${PRIVATE_ENDPOINT}/${key}`);
-  u.searchParams.set("X-Amz-Expires", String(expiresSec));
-  const signed = await client().sign(u.toString(), { method: "GET", aws: { signQuery: true } });
-  return signed.url;
+export async function presignGet(key: string, expiresSec = LINK_TTL): Promise<string> {
+  return fileLink({ store: "private", key, ttl: Math.min(expiresSec, LINK_TTL) });
 }
 
 // Certificates issued in Eternity Desk (0946) sit in Desk's own private store (keys desk/<org>/...), the store Desk keeps
 // request files in. CampusTwin only reads them, for the student or parent the certificate belongs to (the database checks).
-const DESK_BUCKET = process.env.DESK_R2_BUCKET || "eternity-desk-private";
-export async function presignDeskGetNamed(key: string, filename: string, expiresSec = 120): Promise<string> {
+export async function presignDeskGetNamed(key: string, filename: string, expiresSec = LINK_TTL): Promise<string> {
   if (!/^desk\/[0-9a-f-]{36}\/[A-Za-z0-9._\/-]{1,360}$/.test(key) || key.includes("..")) throw new Error("Unsafe storage key");
-  const u = new URL(`https://${ACCOUNT}.r2.cloudflarestorage.com/${DESK_BUCKET}/${key}`);
-  u.searchParams.set("X-Amz-Expires", String(expiresSec));
-  const safe = filename.replace(/["\\\r\n]/g, "_").replace(/[^\x20-\x7e]/g, "_");
-  u.searchParams.set("response-content-disposition", `attachment; filename="${safe}"`);
-  const signed = await client().sign(u.toString(), { method: "GET", aws: { signQuery: true } });
-  return signed.url;
+  return fileLink({ store: "desk", key, name: filename, download: true, ttl: Math.min(expiresSec, LINK_TTL) });
 }
 
 // Certificates and other student documents: students/<id>/certificates/<uuid>.<ext>
@@ -164,44 +140,21 @@ export function certificateFileKey(prefix: string, studentId: number, contentTyp
   return `${prefix}/students/${studentId}/certificates/${crypto.randomUUID()}.${extFromType(contentType)}`;
 }
 
-// What actually landed in the private bucket: its size and type, or null when nothing is there.
+// What actually landed in the private store: its size and type, or null when nothing is there.
 export async function headPrivate(key: string): Promise<{ size: number; contentType: string; etag: string | null } | null> {
-  try {
-    const r = await client().fetch(`${PRIVATE_ENDPOINT}/${key}`, { method: "HEAD" });
-    if (!r.ok) return null;
-    return { size: Number(r.headers.get("content-length") ?? 0), contentType: r.headers.get("content-type") ?? "", etag: (r.headers.get("etag") ?? "").replace(/"/g, "") || null };
-  } catch { return null; }
-}
-
-// Store bytes as a private file from the server (a school copy of a file kept in a student's own Drive).
-// R2 needs the length up front, so a stream is given its exact length.
-export async function putPrivate(key: string, body: ReadableStream<Uint8Array> | ArrayBuffer, size: number, contentType: string): Promise<boolean> {
-  try {
-    // on Workers a stream only goes out with a fixed length through FixedLengthStream
-    const FLS = (globalThis as { FixedLengthStream?: new (n: number) => TransformStream<Uint8Array, Uint8Array> }).FixedLengthStream;
-    if (!(body instanceof ArrayBuffer) && FLS) { const fl = new FLS(size); void body.pipeTo(fl.writable).catch(() => {}); body = fl.readable; }
-    const r = await client().fetch(`${PRIVATE_ENDPOINT}/${key}`, {
-      method: "PUT", body: body as BodyInit, headers: { "Content-Type": contentType || "application/octet-stream", "Content-Length": String(size) },
-      ...(body instanceof ArrayBuffer ? {} : { duplex: "half" }),
-    } as RequestInit);
-    return r.ok;
-  } catch { return false; }
+  return (await (await fileStore("private"))?.head(key)) ?? null;
 }
 
 // Remove a private file. Never throws (best-effort cleanup).
 export async function deletePrivate(key: string | null | undefined): Promise<void> {
   if (!key) return;
-  try { await client().fetch(`${PRIVATE_ENDPOINT}/${key}`, { method: "DELETE" }); } catch { /* best-effort */ }
+  await (await fileStore("private"))?.del(key);
 }
 
-// A short-lived link that opens a private file under a given name (and as a download when asked).
-export async function presignGetNamed(key: string, filename: string, download = false, expiresSec = 300): Promise<string> {
-  const u = new URL(`${PRIVATE_ENDPOINT}/${key}`);
-  u.searchParams.set("X-Amz-Expires", String(expiresSec));
-  const safe = filename.replace(/["\\r\n]/g, "_");
-  u.searchParams.set("response-content-disposition", `${download ? "attachment" : "inline"}; filename="${safe.replace(/[^\x20-\x7e]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(filename)}`);
-  const signed = await client().sign(u.toString(), { method: "GET", aws: { signQuery: true } });
-  return signed.url;
+// A short link that opens a private file under a given name (and as a download when asked).
+export async function presignGetNamed(key: string, filename: string, download = false, expiresSec = LINK_TTL,
+  more: { user?: string | null; check?: { f: string; sc?: string; a: Record<string, unknown> } } = {}): Promise<string> {
+  return fileLink({ store: "private", key, name: filename, download, ttl: Math.min(expiresSec, LINK_TTL), ...more });
 }
 
 export { seg as keySegment };

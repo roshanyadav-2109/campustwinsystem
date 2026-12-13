@@ -29,13 +29,9 @@ export default async function SchoolOverview({ params }: { params: Promise<{ id:
     untyped(admin).schema("comms").from("announcement").select("id, title, published_at").eq("school_id", s.id).order("published_at", { ascending: false }).limit(5),
     admin.rpc("storage_usage" as never, { p_school: s.id } as never),
   ]);
-  // homework files: ours (counted for billing) and those kept in the institution's own Google Drive
+  // homework files kept with us (counted for billing)
   const use = (usage ?? []) as { provider: string; files: number; bytes: number }[];
   const ours = use.find((u) => u.provider === "r2");
-  const drive = use.find((u) => u.provider === "gdrive");
-  const onedrive = use.find((u) => u.provider === "onedrive");
-  const own = use.filter((u) => u.provider === "gdrive_personal" || u.provider === "onedrive_personal");
-  const ownFiles = own.reduce((n, u) => n + Number(u.files), 0);
   const mods = modulesOf(s.modules);
   const [att, enrol] = year ? await Promise.all([attendanceAnalytics(s.id, year.id), enrollmentByClass(s.id, year.id)]) : [null, []];
   const maxClass = Math.max(1, ...enrol.map((e) => e.students));
@@ -55,7 +51,7 @@ export default async function SchoolOverview({ params }: { params: Promise<{ id:
         <Kpi label="Staff" value={staff} href={`${base}/staff`} />
         <Kpi label="Classes" value={classes} sub={`${sections} sections`} href={`${base}/classes`} />
         <Kpi label="File storage" value={fmtSize(Number(ours?.bytes ?? 0))}
-          sub={`${Number(ours?.files ?? 0)} files with us${drive ? `, ${Number(drive.files)} in their Google Drive (${fmtSize(Number(drive.bytes))})` : ""}${onedrive ? `, ${Number(onedrive.files)} in their OneDrive (${fmtSize(Number(onedrive.bytes))})` : ""}${ownFiles ? `, ${ownFiles} in students' own Drives` : ""}`} />
+          sub={`${Number(ours?.files ?? 0)} files`} />
       </div>
 
       <div className="mb-4 grid gap-4 lg:grid-cols-3">

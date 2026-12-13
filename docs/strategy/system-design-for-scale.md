@@ -126,7 +126,7 @@ Repository `main` at `565f23f5`, 681 commits, about 215,000 lines of TypeScript.
   - `src/lib/board-live.ts` (course boards)
   - Polling or interval screens: transport (`fleet-board`, `conductor-console`, `transport-card`, `ride-tracker`), `tests.tsx`, proctor (`panel`, `proctor`), `talk/thread.tsx`, `fees/auto-refresh.tsx`.
   - Supabase Realtime: `postgres_changes` on `ops.bus_live` and `ops.trip_stop_event`; Broadcast (`realtime.messages_*` daily partitions) for chat.
-- **Files:** Cloudflare R2 (`aws4fetch`; most files, plus the private desk-mail bucket), Cloudinary (images), Google Drive and OneDrive links.
+- **Files:** Cloudflare R2 only (Worker bindings; private files through short signed links on media.campustwin.org or the institution's own address, src/core/file-token.ts), Cloudinary (images). No Google Drive / OneDrive storage (13 Dec 2026).
 - **Heavy work in requests:** XLSX/CSV parsing (`src/lib/xlsx-read.ts`, `apps/finance/src/lib/bank/xls*.ts`, `apps/hr/src/lib/punch-file.ts`), PDF building (`jspdf`, report cards, ID cards), the timetable solver (`src/lib/timetable-solver.ts`).
 - **Outside services:** Razorpay and Cashfree (payments, HR payouts), MSG91 and Twilio (SMS), WhatsApp, Resend (email), Zoom / Jitsi / Google Meet links (meetings).
 - **Supabase Edge Functions:** `absence-email`, `monthly-report`, `transport-alert`.

@@ -24,7 +24,7 @@ import { sealHandoff, type Product } from "@/core/custom-hosts";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 
-export type SavedSignIn = { state: string; nonce: string; next: string; origin?: string; files?: boolean; parent?: string };
+export type SavedSignIn = { state: string; nonce: string; next: string; origin?: string; parent?: string };
 
 // ------------------------------------------------------------------ an institution's own address (0901)
 // Google and Microsoft only know our fixed address. On an institution's own address (erp.youruni.ac.in) "Continue with
@@ -306,11 +306,11 @@ async function alumniLogin(email: string, name?: string): Promise<string | null>
   return created.user.id;
 }
 
-/** Sign-in options of the institution at this host (which buttons; whether files follow sign-in). */
-export async function signInOptions(host: string | null): Promise<{ methods: string[]; storageFollows: boolean } | null> {
+/** Sign-in options of the institution at this host (which buttons). */
+export async function signInOptions(host: string | null): Promise<{ methods: string[] } | null> {
   const slug = slugFromHost(host);
   if (!slug || slug === "console") return null;
   const { data } = await createAdminClient().rpc("sign_in_options" as never, { p_slug: slug } as never);
-  const r = ((data ?? []) as unknown as { methods: string[]; storage_follows: boolean }[])[0];
-  return r ? { methods: r.methods ?? [], storageFollows: !!r.storage_follows } : null;
+  const r = ((data ?? []) as unknown as { methods: string[] }[])[0];
+  return r ? { methods: r.methods ?? [] } : null;
 }

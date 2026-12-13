@@ -39,17 +39,9 @@ export async function GET(request: NextRequest) {
   google.searchParams.set("client_id", clientId);
   google.searchParams.set("redirect_uri", redirectUri);
   google.searchParams.set("response_type", "code");
-  // Where the institution's files follow sign-in, the same step also asks to keep the person's homework in their own
-  // Drive (only files CampusTwin makes). Unticking it still signs them in; their files then go to school storage.
   const opts = await signInOptions(back ?? host);
   if (opts && !opts.methods.includes("google")) return NextResponse.redirect(new URL("/login?error=google_off", request.url));
-  // asked only once Google Cloud has the Drive API and the drive.file scope set up (GOOGLE_DRIVE_READY=1); until then sign-in asks for nothing extra
-  const files = !!opts?.storageFollows && process.env.GOOGLE_DRIVE_READY === "1";
-  google.searchParams.set("scope", files ? "openid email profile https://www.googleapis.com/auth/drive.file" : "openid email profile");
-  if (files) {
-    google.searchParams.set("access_type", "offline");
-    google.searchParams.set("include_granted_scopes", "true");
-  }
+  google.searchParams.set("scope", "openid email profile");
   google.searchParams.set("state", state);
   // Google puts this value in the ID token; Supabase is given the raw nonce and
   // checks that its SHA-256 matches.
@@ -60,7 +52,7 @@ export async function GET(request: NextRequest) {
   const res = NextResponse.redirect(google);
   // a parent sign-up code (0511) rides along and is used in the callback once the provider has proven the email
   const parent = cleanParentCode(request.nextUrl.searchParams.get("parent"));
-  res.cookies.set("g_oauth", JSON.stringify({ state, nonce, next, origin: back ? `https://${back}` : request.nextUrl.origin, files, ...(parent ? { parent } : {}) }), {
+  res.cookies.set("g_oauth", JSON.stringify({ state, nonce, next, origin: back ? `https://${back}` : request.nextUrl.origin, ...(parent ? { parent } : {}) }), {
     httpOnly: true,
     secure: request.nextUrl.protocol === "https:",
     sameSite: "lax",

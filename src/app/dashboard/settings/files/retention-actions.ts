@@ -1,48 +1,11 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
-import { randomBytes, createHash } from "node:crypto";
-import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import type { RetentionMode } from "@/lib/files/retention";
-import { getFileRoles, STORAGE_REFUSED } from "@/lib/files/file-roles";
 
 type R = { ok: true } | { ok: false; error: string };
 const PATH = "/dashboard/settings/files";
 const plain = (e: { code?: string; message?: string } | null, f: string) => (e?.code === "P0001" && e.message ? e.message : f);
-
-// ---- Invite someone to connect the institution's Google Drive ----
-
-/** Makes a one-time link (7 days). Only its hash is stored; the link is shown once here and emailed when an email
- *  channel is set up. */
-export async function createDriveInvite(email: string, provider: "google" | "microsoft" = "google"): Promise<{ ok: true; link: string; emailed: boolean } | { ok: false; error: string }> {
-  const session = await getSession();
-  if (provider !== "google" && provider !== "microsoft") return { ok: false, error: "Choose Google Drive or OneDrive." };
-  if (!session || !(await getFileRoles()).storage) return { ok: false, error: STORAGE_REFUSED };
-  const to = String(email ?? "").trim().toLowerCase();
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to) || to.length > 200) return { ok: false, error: "Enter a valid email address." };
-  const h = await headers();
-  const host = (h.get("x-forwarded-host") || h.get("host") || "").split(",")[0].trim();
-  if (!host) return { ok: false, error: "Could not make the invite. Please try again." };
-  const proto = host.startsWith("localhost") ? "http" : "https";
-  const token = randomBytes(32).toString("base64url");
-  const link = `${proto}://${host}/api/${provider === "microsoft" ? "onedrive" : "drive"}/invite/${token}`;
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("drive_invite_create" as never, {
-    p_email: to, p_token_hash: createHash("sha256").update(token).digest("hex"), p_link: link.replace(/^http:/, "https:"), p_provider: provider,
-  } as never);
-  if (error) return { ok: false, error: plain(error, "Could not make the invite. Please try again.") };
-  revalidatePath(PATH);
-  return { ok: true, link, emailed: !!(data as { emailed?: boolean } | null)?.emailed };
-}
-
-export async function cancelDriveInvite(id: number): Promise<R> {
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("drive_invite_cancel" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: plain(error, "Could not cancel the invite.") };
-  revalidatePath(PATH);
-  return { ok: true };
-}
 
 // ---- How long homework files are kept ----
 

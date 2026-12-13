@@ -7,7 +7,7 @@ import type { ActionResult } from "@/components/action-form";
 // Outside candidates register for a pool or off-campus drive whose public page the office has set to "open". The address is kept
 // only as a salted hash (the database caps 10 registrations per address an hour); the shared throttle slows down repeated tries.
 async function hashIp(ip: string): Promise<string> {
-  const salt = process.env.PLC_R2_SECRET_ACCESS_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  const salt = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`plc-apply|${salt}|${ip}`));
   return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("").slice(0, 40);
 }

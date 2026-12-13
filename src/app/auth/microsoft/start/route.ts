@@ -4,7 +4,7 @@ import { safeNext } from "@/lib/safe-next";
 import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
 import { signInOptions, ownAddressHop, backFromOwnAddress, notReady } from "@/app/auth/complete-sign-in";
 import { cleanParentCode } from "@/lib/auth/parent-code";
-import { MS_AUTHORITY, MS_FILES_SCOPE } from "../ms";
+import { MS_AUTHORITY } from "../ms";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 
@@ -13,9 +13,6 @@ const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 // (tied into Microsoft's ID token, against replays) are kept in a short-lived
 // cookie with the page they were trying to reach. On a campus subdomain the
 // handshake finishes on the apex, so one redirect address covers every campus.
-//
-// Where the institution's files follow sign-in, the same step also asks to keep
-// the person's homework in their own OneDrive (only CampusTwin's app folder).
 export async function GET(request: NextRequest) {
   const clientId = process.env.MS_CLIENT_ID;
   if (!clientId) return NextResponse.redirect(new URL("/login?error=microsoft_off", request.url));
@@ -32,7 +29,6 @@ export async function GET(request: NextRequest) {
   if (back === false) return notReady();
   const opts = await signInOptions(back ?? host);
   if (opts && !opts.methods.includes("microsoft")) return NextResponse.redirect(new URL("/login?error=microsoft_off", request.url));
-  const files = !!opts?.storageFollows;
 
   const isCampusSubdomain = host !== BASE && host.endsWith("." + BASE);
   const callbackOrigin = isCampusSubdomain ? `https://${BASE}` : request.nextUrl.origin;
@@ -43,7 +39,7 @@ export async function GET(request: NextRequest) {
   ms.searchParams.set("redirect_uri", redirectUri);
   ms.searchParams.set("response_type", "code");
   ms.searchParams.set("response_mode", "query");
-  ms.searchParams.set("scope", files ? `openid email profile offline_access ${MS_FILES_SCOPE}` : "openid email profile");
+  ms.searchParams.set("scope", "openid email profile");
   ms.searchParams.set("state", state);
   // Microsoft puts this value in the ID token; Supabase is given the raw nonce and checks that its SHA-256 matches.
   ms.searchParams.set("nonce", createHash("sha256").update(nonce).digest("hex"));
@@ -53,7 +49,7 @@ export async function GET(request: NextRequest) {
   const res = NextResponse.redirect(ms);
   // a parent sign-up code (0511) rides along and is used in the callback once the provider has proven the email
   const parent = cleanParentCode(request.nextUrl.searchParams.get("parent"));
-  res.cookies.set("ms_oauth", JSON.stringify({ state, nonce, next, origin: back ? `https://${back}` : request.nextUrl.origin, files, ...(parent ? { parent } : {}) }), {
+  res.cookies.set("ms_oauth", JSON.stringify({ state, nonce, next, origin: back ? `https://${back}` : request.nextUrl.origin, ...(parent ? { parent } : {}) }), {
     httpOnly: true,
     secure: request.nextUrl.protocol === "https:",
     sameSite: "lax",

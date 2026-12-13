@@ -305,8 +305,8 @@ conductor's phone is the default (0317, ops transport/devices).
 **Exotel / IVR — MISSING.** Messaging is SMS / WhatsApp via the institution's own HTTP gateway and email via Amazon SES
 (0091); no voice calls or IVR approvals.
 
-**Google / Microsoft SSO — HAVE (OAuth), SAML MISSING.** Sign-in buttons Google and Microsoft per institution (0239), with
-Drive/OneDrive linking (0234-0238). SAML (Entra, Okta, Shibboleth) is a hidden, disabled placeholder pending a paid
+**Google / Microsoft SSO — HAVE (OAuth), SAML MISSING.** Sign-in buttons Google and Microsoft per institution (0239);
+files are kept only in our own storage (Drive/OneDrive storage removed 13 Dec 2026, 0998-0999). SAML (Entra, Okta, Shibboleth) is a hidden, disabled placeholder pending a paid
 Supabase plan (src/app/dashboard/settings/developer/sso/page.tsx).
 
 **Video conferencing — PARTIAL.** Google Meet / Microsoft Teams links created through the organisation's connected account for

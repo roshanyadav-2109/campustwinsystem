@@ -4,8 +4,8 @@
 // wired. While storage is off, the database also refuses photo, file and voice attachments (0816), and the composer
 // shows the designed "Not available yet" state. Google Drive and OneDrive links work regardless: they are plain links.
 //
-// To switch storage on later: write an adapter below (for example R2 through a signed-upload route, or the
-// institution's Google Drive with OAuth), return it from storageFor() when talk_media_status().storage names it, and
+// To switch storage on later: write an adapter below (our R2 through a signed upload link, src/lib/files/links.ts; owner,
+// 13 Dec 2026: no Google Drive or OneDrive storage), return it from storageFor() when talk_media_status().storage names it, and
 // set talk.talk_space.attach_storage for the institution. Nothing else in TALK changes.
 
 export type UploadMeta = { kind: "photo" | "file" | "voice"; name: string; mime: string; bytes: number };

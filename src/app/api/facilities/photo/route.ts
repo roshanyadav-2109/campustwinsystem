@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
   if (!origin || new URL(origin).host !== request.headers.get("host")) return fail("Not allowed.", 403);
   const session = await getSession();
   if (!session) return fail("Please sign in again.", 401);
-  if (!opsStorageReady()) return fail("Photo storage is not set up yet; the problem is reported without it.", 503);
+  if (!(await opsStorageReady())) return fail("Photo storage is not set up yet; the problem is reported without it.", 503);
   const form = await request.formData().catch(() => null);
   const id = Number(form?.get("request"));
   const file = form?.get("photo");

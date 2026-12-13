@@ -91,7 +91,7 @@ const NOT_SET_UP = `<!doctype html><meta charset="utf-8"><meta name="viewport" c
 <div style="max-width:420px;padding:24px;text-align:center"><h1 style="font-size:20px">This address is not set up yet</h1>
 <p>If it is your institution's address, its main admin can check it in Settings.</p></div></body>`;
 
-const SKIP_SEND = /^\/(auth|api|set-password|_next|verify-2step|setup-2step|two-step|device)(\/|$)/;
+const SKIP_SEND = /^\/(auth|api|files|set-password|_next|verify-2step|setup-2step|two-step|device)(\/|$)/;
 
 /** The short page for a custom host that is not (or no longer) registered. */
 export function notSetUp(): Response {

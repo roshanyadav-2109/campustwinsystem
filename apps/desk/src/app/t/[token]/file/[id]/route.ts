@@ -14,5 +14,5 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ token: str
   const { data } = await publicDb().rpc("track_attachment", { p_token: token, p_att: Number(id) });
   const f = data as { key: string; name: string } | null;
   if (!f) return new NextResponse("Not found", { status: 404 });
-  return NextResponse.redirect(await presignGetNamed(f.key, f.name, 120), { status: 302, headers: { "Cache-Control": "no-store" } });
+  return NextResponse.redirect(await presignGetNamed(f.key, f.name, 120, { user: null }), { status: 302, headers: { "Cache-Control": "no-store" } });
 }

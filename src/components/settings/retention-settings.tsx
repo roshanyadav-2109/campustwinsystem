@@ -73,7 +73,6 @@ export function RetentionSettings({ retention, holds, due, canEdit }: { retentio
           <Rule title="Handed-in files" mode={sMode} days={sDays} setMode={setSMode} setDays={setSDays} opts={modes(retention.higher_ed, true)} disabled={!canEdit || pending} />
           <p className="text-[12px] text-ink-500">
             Only the files are deleted. Marks, remarks and the record of who handed in what and when stay. Before anything is deleted, the principal and office are told 14 days ahead and can download files or keep them.
-            Files in a Google Drive go to its bin, where they can be restored for 30 days.
           </p>
           {msg && <p className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`} role="status">{msg.text}</p>}
           {canEdit && <Button onClick={save} disabled={pending}>{pending ? "Saving" : "Save"}</Button>}

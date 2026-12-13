@@ -4,16 +4,11 @@ import { completeSignIn, readClaims, returnOrigin, type SavedSignIn } from "@/ap
 import { logSignInAttempt } from "@/lib/access-log";
 
 type GoogleClaims = { email?: string; email_verified?: boolean; name?: string; aud?: string };
-const DRIVE_FILE = "https://www.googleapis.com/auth/drive.file";
 
 // Step 2 of "Continue with Google": Google sends the person back here with a
 // one-time code. We swap it (with our secret) for Google's signed ID token and
 // hand that to Supabase, which checks Google's signature and opens the session.
 // Who they are follows the email on the institutions' records (complete-sign-in.ts).
-//
-// Where the institution's files follow sign-in, the same step may also carry
-// permission for the person's own Drive: a student or parent then has it kept
-// as their Drive connection, so homework goes there with no separate step.
 export async function GET(request: NextRequest) {
   const cookieDomain = cookieDomainForHost(request.headers.get("host"));
   const cookie = { name: "g_oauth", path: "/auth/google", ...(cookieDomain ? { domain: cookieDomain } : {}) };
@@ -53,17 +48,5 @@ export async function GET(request: NextRequest) {
   const email = claims?.email?.trim().toLowerCase();
   if (!email || !claims?.email_verified || claims.aud !== process.env.GOOGLE_CLIENT_ID) return fail("google_failed", `claims v=${claims?.email_verified} audMatch=${claims?.aud === process.env.GOOGLE_CLIENT_ID}`);
 
-  const driveGranted = !!saved.files && !!tokens.refresh_token && !!tokens.access_token && (tokens.scope ?? "").split(" ").includes(DRIVE_FILE);
-  const res = await completeSignIn({
-    provider: "google", code: "google", idToken: tokens.id_token, email, name: claims.name, saved, request, cookie,
-    after: async (who) => {
-      // only students and parents hand homework in; nobody else needs their Drive kept
-      if (!driveGranted || (who.kind !== "student" && who.kind !== "guardian")) return;
-      const { savePersonalGoogleFromLogin } = await import("@/lib/gdrive");
-      await savePersonalGoogleFromLogin(who.userId, { accessToken: tokens.access_token!, refreshToken: tokens.refresh_token!, email });
-    },
-  });
-  // Not kept (staff, owner, not signed in): the token is simply not stored. It is not revoked, because revoking ends
-  // the whole grant to CampusTwin for that Google account, which would also cut a Drive the person connected earlier.
-  return res;
+  return completeSignIn({ provider: "google", code: "google", idToken: tokens.id_token, email, name: claims.name, saved, request, cookie });
 }

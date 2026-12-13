@@ -8,36 +8,30 @@ export type RetentionMode = "forever" | "days" | "semester_end" | "session_end" 
 export type Retention = { teacher_mode: RetentionMode; teacher_days: number; student_mode: RetentionMode; student_days: number; higher_ed: boolean };
 export type Hold = { id: number; homework_id: number | null; student_id: number | null; label: string; reason: string; created_at: string };
 export type DueFile = { id: number; delete_after: string; name: string; size: number | null; homework_id: number; homework: string; class_section: string | null; student_id: number | null; student: string | null };
-export type DriveInvite = { id: number; email: string; created_at: string; expires_at: string; state: "waiting" | "used" | "cancelled" | "expired"; emailed: boolean; by_name: string | null; provider?: "google" | "microsoft" };
 
-export async function getRetentionPage(): Promise<{ retention: Retention | null; holds: Hold[]; due: DueFile[]; invites: DriveInvite[] }> {
+export async function getRetentionPage(): Promise<{ retention: Retention | null; holds: Hold[]; due: DueFile[] }> {
   const supabase = await createClient();
-  const [r, h, d, i] = await Promise.all([
+  const [r, h, d] = await Promise.all([
     supabase.rpc("file_retention_get" as never),
     supabase.rpc("file_holds" as never),
     supabase.rpc("files_to_be_deleted" as never, { p_limit: 200 } as never),
-    supabase.rpc("drive_invites" as never),
   ]);
   return {
     retention: (r.data as Retention | null) ?? null,
     holds: ((h.data ?? []) as Hold[]),
     due: ((d.data ?? []) as DueFile[]),
-    invites: ((i.data ?? []) as DriveInvite[]),
   };
 }
 
 type DueRow = { id: number; school_id: number; reason: "retention" | "unfinished"; f: Record<string, unknown> & { provider: string; ref: string | null; school_id: number } };
 
-// Remove one stored object. Uses the homework files module's own delete when it has one (it knows every provider,
-// including students' own Drives); otherwise our storage and the institution's Drive are handled here.
+// Remove one stored object from CampusTwin storage.
 async function deleteObject(row: DueRow["f"]): Promise<boolean> {
-  const mod = (await import("@/lib/files/homework-files")) as Record<string, unknown>;
-  const own = mod.deleteHomeworkFileObject as ((r: DueRow["f"]) => Promise<unknown>) | undefined;
-  if (typeof own === "function") { await own(row); return true; }
   if (!row.ref) return true;
-  if (row.provider === "r2") { const { deletePrivate } = await import("@/lib/r2"); await deletePrivate(row.ref); return true; }
-  if (row.provider === "gdrive") { const { driveDelete } = await import("@/lib/gdrive"); await driveDelete(Number(row.school_id), row.ref); return true; }
-  return false;   // a kind this fallback does not know: left for the module that does
+  if (row.provider !== "r2") return false;
+  const { deletePrivate } = await import("@/lib/r2");
+  await deletePrivate(row.ref);
+  return true;
 }
 
 /** One run of the daily deletion: batches of up to 200, a few at a time, for at most ~20 seconds. */

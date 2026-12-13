@@ -168,7 +168,7 @@ async function route(db: Db, org: string, keyId: number, method: string, path: s
       const { data } = await db.rpc("track_attachment", { p_token: token, p_att: Number(d) || 0 });
       const f = data as { key: string; name: string } | null;
       if (!f) return err(404, "not_found", "No such file");
-      return ok({ url: await presignGetNamed(f.key, f.name, 120), expires_in: 120, name: f.name });
+      return ok({ url: await presignGetNamed(f.key, f.name, 120, { user: null }), expires_in: 120, name: f.name });
     }
   }
   return err(404, "not_found", "No such endpoint");

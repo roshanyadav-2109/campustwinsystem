@@ -14,6 +14,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ tok
   if (!key) return new NextResponse("This file is not shared, or the link has expired.", { status: 404 });
   const { presignGetNamed } = await import("@/lib/r2");
   const ext = String(key).split(".").pop() ?? "pdf";
-  const url = await presignGetNamed(String(key), `portfolio-${id}.${ext}`, false, 120);
+  // a share link is its own credential (checked again on every click): the file link is made for no one person, two minutes
+  const url = await presignGetNamed(String(key), `portfolio-${id}.${ext}`, false, 120, { user: null });
   return NextResponse.redirect(url, { status: 302, headers: { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
 }

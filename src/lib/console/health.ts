@@ -9,7 +9,7 @@ const ACCOUNT = process.env.CF_ACCOUNT_ID || "47d2cf3b76f0dac7da00c97aedbe9b37";
 const ZONE = process.env.CF_ZONE_ID || "2ae33e566eb46e85d85ba04882df6766";
 const SCRIPT = process.env.CF_WORKER_NAME || "tsnms-erp";
 // Marketing site and file CDN are separate services; health here is the ERP's.
-const NOT_ERP = ["campustwin.org", "www.campustwin.org", "cdn.campustwin.org"];
+const NOT_ERP = ["campustwin.org", "www.campustwin.org", "cdn.campustwin.org", "media.campustwin.org"];
 
 export const analyticsConfigured = () => Boolean(process.env.CF_ANALYTICS_TOKEN);
 
@@ -206,17 +206,16 @@ export const hostDetail = (host: string, range: Range = "24h") =>
     };
   }, ["console-health-host-v2", host, range], { revalidate: 60 })();
 
-// Live check that the app can reach file storage with its own credentials, so a
-// missing or revoked key shows up here before a school notices broken uploads.
+// Live check that the app can reach its file stores (R2 bindings), so a missing binding shows up here before a school
+// notices broken uploads.
 export async function storagePing(): Promise<{ ok: boolean; ms: number; reason?: string }> {
-  const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY } = process.env;
-  if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY) return { ok: false, ms: 0, reason: "File storage credentials are not set on the app, so photo uploads and deletions fail." };
-  const { AwsClient } = await import("aws4fetch");
-  const r2 = new AwsClient({ accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY, service: "s3", region: "auto" });
+  const { fileStore } = await import("@/lib/files/store");
   const t0 = Date.now();
+  const [media, priv] = await Promise.all([fileStore("media"), fileStore("private")]);
+  if (!media || !priv) return { ok: false, ms: 0, reason: "File storage is not connected to the app (R2 bindings), so uploads and file links fail." };
   try {
-    const r = await r2.fetch(`https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${process.env.R2_BUCKET || "campustwin-media"}?list-type=2&max-keys=1`);
-    return r.ok ? { ok: true, ms: Date.now() - t0 } : { ok: false, ms: Date.now() - t0, reason: `File storage refused the app's credentials (HTTP ${r.status}).` };
+    await media.head("health-check");
+    return { ok: true, ms: Date.now() - t0 };
   } catch {
     return { ok: false, ms: Date.now() - t0, reason: "File storage could not be reached." };
   }

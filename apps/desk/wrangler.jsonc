@@ -17,10 +17,12 @@
   },
   // Worker secrets and variables (set with `wrangler secret put`, never in this file): NEXT_PUBLIC_SUPABASE_URL,
   // NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, GOOGLE_SIGNIN / MICROSOFT_SIGNIN (+ their client ids and secrets),
-  // DESK_DEMO_PASSWORD (demo buttons on the sign-in page), R2_ACCOUNT_ID, DESK_R2_BUCKET (eternity-desk-private),
-  // DESK_R2_ACCESS_KEY_ID, DESK_R2_SECRET_ACCESS_KEY (private attachments, S3 API like HR), DESK_MAIL_HMAC (inbound mail hook).
+  // DESK_DEMO_PASSWORD (demo buttons on the sign-in page), FILES_SECRET_DESK (signs file links and upload keys),
+  // DESK_MAIL_HMAC (inbound mail hook).
   // No cron trigger: the SLA sweeper, the statutory sweeper and the nightly demo rebuild run in the database (pg_cron).
   // Edge rate limits (src/core/edge-limits.ts; the same four namespaces in every product, so counts are shared)
+  // Files (src/lib/r2.ts): Desk's own private bucket
+  "r2_buckets": [{ "binding": "FILES_DESK", "bucket_name": "eternity-desk-private" }],
   "ratelimits": [
     { "name": "RL_SIGNIN", "namespace_id": "1001", "simple": { "limit": 1200, "period": 60 } },
     { "name": "RL_FORMS", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } },
@@ -29,13 +31,18 @@
   ],
   "observability": { "enabled": true },
   // The DEMO environment (deploy/eternity-db/README.md, "The demo environment"): `wrangler deploy --env sandbox`, only from
-  // .github/workflows/deploy-sandbox.yml. Its own Worker and address on the demo database; no R2 bucket, queue or service
-  // binding of live's (uploads and live signals are off there); its own rate-limit counters (90xx).
+  // .github/workflows/deploy-sandbox.yml. Its own Worker and address on the demo database; no queue or service binding
+  // of live's (live signals are off there); files go to the demo bucket eternity-sandbox-files; its own rate-limit counters (90xx).
   "env": {
     "sandbox": {
       "name": "eternity-desk-sandbox",
       "workers_dev": false,
       "routes": [{ "pattern": "desk-sbx.campustwin.org/*", "zone_name": "campustwin.org" }],
+      // files (src/core/file-token.ts): every store is a folder of the one demo bucket (owner-approved, 13 Dec 2026)
+      "r2_buckets": [
+        { "binding": "FILES_DESK", "bucket_name": "eternity-sandbox-files" }
+      ],
+      "vars": { "FILES_SHARED": "1" },
       "ratelimits": [
         { "name": "RL_SIGNIN", "namespace_id": "9001", "simple": { "limit": 1200, "period": 60 } },
         { "name": "RL_FORMS", "namespace_id": "9002", "simple": { "limit": 120, "period": 60 } },

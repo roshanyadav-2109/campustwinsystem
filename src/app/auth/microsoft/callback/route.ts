@@ -2,8 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
 import { completeSignIn, readClaims, returnOrigin, type SavedSignIn } from "@/app/auth/complete-sign-in";
 import { logSignInAttempt } from "@/lib/access-log";
-import { MS_AUTHORITY, MS_CONSUMER_TENANT, MS_FILES_SCOPE } from "../ms";
-import { keepOneDrive } from "../keep-onedrive";
+import { MS_AUTHORITY, MS_CONSUMER_TENANT } from "../ms";
 
 type MsClaims = { email?: string; name?: string; aud?: string; tid?: string; xms_edov?: boolean | string | number };
 
@@ -38,7 +37,7 @@ export async function GET(request: NextRequest) {
   if (!saved) return fail("microsoft_expired", "no start cookie");
   if (!code || params.get("state") !== saved.state) return fail("microsoft_failed", "state/code mismatch");
 
-  const scope = saved.files ? `openid email profile offline_access ${MS_FILES_SCOPE}` : "openid email profile";
+  const scope = "openid email profile";
   const tokenRes = await fetch(`${MS_AUTHORITY}/token`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -60,15 +59,5 @@ export async function GET(request: NextRequest) {
   const vouched = claims.tid === MS_CONSUMER_TENANT || claims.xms_edov === true || claims.xms_edov === "1" || claims.xms_edov === 1 || claims.xms_edov === "true";
   if (!email || !vouched) return fail("microsoft_unverified", `email=${!!email} tid=${claims.tid} edov=${String(claims.xms_edov)}`);
 
-  const granted = (tokens.scope ?? "").split(" ").map((s) => s.toLowerCase());
-  const filesGranted = !!saved.files && !!tokens.refresh_token && granted.some((s) => s.endsWith(MS_FILES_SCOPE.toLowerCase()));
-
-  return completeSignIn({
-    provider: "azure", code: "microsoft", idToken: tokens.id_token, email, name: claims.name, saved, request, cookie,
-    after: async (who) => {
-      // only students and parents hand homework in; nobody else needs their OneDrive kept
-      if (!filesGranted || (who.kind !== "student" && who.kind !== "guardian")) return;
-      await keepOneDrive(who.userId, { refreshToken: tokens.refresh_token!, email });
-    },
-  });
+  return completeSignIn({ provider: "azure", code: "microsoft", idToken: tokens.id_token, email, name: claims.name, saved, request, cookie });
 }
