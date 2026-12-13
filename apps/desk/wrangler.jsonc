@@ -22,7 +22,8 @@
   // No cron trigger: the SLA sweeper, the statutory sweeper and the nightly demo rebuild run in the database (pg_cron).
   // Edge rate limits (src/core/edge-limits.ts; the same four namespaces in every product, so counts are shared)
   // Files (src/lib/r2.ts): Desk's own private bucket
-  "r2_buckets": [{ "binding": "FILES_DESK", "bucket_name": "eternity-desk-private" }],
+  "r2_buckets": [{ "binding": "FILES_DESK", "bucket_name": "eternity-files" }],
+  "vars": { "FILES_SHARED": "1" },
   "ratelimits": [
     { "name": "RL_SIGNIN", "namespace_id": "1001", "simple": { "limit": 1200, "period": 60 } },
     { "name": "RL_FORMS", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } },

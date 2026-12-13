@@ -25,8 +25,16 @@
   // institutions' own addresses. Only stores whose bucket exists in this account are bound; the others answer "not set up".
   "r2_buckets": [
     { "binding": "RESULTS", "bucket_name": "eternity-results" },
-    { "binding": "FILES_DESK", "bucket_name": "eternity-desk-private" }
+    { "binding": "FILES_MEDIA", "bucket_name": "eternity-files" },
+    { "binding": "FILES_PRIVATE", "bucket_name": "eternity-files" },
+    { "binding": "FILES_DESK", "bucket_name": "eternity-files" },
+    { "binding": "FILES_HR", "bucket_name": "eternity-files" },
+    { "binding": "FILES_OPS", "bucket_name": "eternity-files" },
+    { "binding": "FILES_ALUMNI", "bucket_name": "eternity-files" },
+    { "binding": "FILES_PLACEMENT", "bucket_name": "eternity-files" }
   ],
+  // live: every store is a folder of the one bucket eternity-files (owner-approved, 13 Dec 2026), like the demo
+  "vars": { "FILES_SHARED": "1" },
   // The exam room's start places (migration 0845, src/lib/exam-gate.ts): eternity-jobs, reached only through this binding.
   // PLACEMENT: an organisation's own Placement address arrives here first ("*/*") and is handed on (cf-worker.ts, 0901).
   "services": [{ "binding": "JOBS", "service": "eternity-jobs" }, { "binding": "PLACEMENT", "service": "eternity-placement" }],

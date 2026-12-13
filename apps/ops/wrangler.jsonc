@@ -26,8 +26,10 @@
   // Visitor photos taken at the front desk / gate (0868): the existing private bucket, its own visitor-photos/ folder, deleted
   // after 90 days by the bucket's lifecycle rule. No public address; the app hands a photo out only after the database allows it.
   "r2_buckets": [
-    { "binding": "VISITOR_PHOTOS", "bucket_name": "eternity-desk-private" }
+    { "binding": "VISITOR_PHOTOS", "bucket_name": "eternity-desk-private" },
+    { "binding": "FILES_OPS", "bucket_name": "eternity-files" }
   ],
+  "vars": { "FILES_SHARED": "1" },
   "observability": { "enabled": true },
   // The DEMO environment (deploy/eternity-db/README.md, "The demo environment"): `wrangler deploy --env sandbox`, only from
   // .github/workflows/deploy-sandbox.yml. Its own Worker and address on the demo database; no queue or service binding

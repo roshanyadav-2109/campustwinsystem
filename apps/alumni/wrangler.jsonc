@@ -22,6 +22,9 @@
     { "name": "RL_API", "namespace_id": "1003", "simple": { "limit": 600, "period": 60 } },
     { "name": "RL_DEVICE", "namespace_id": "1004", "simple": { "limit": 240, "period": 60 } }
   ],
+  // live files: this store is a folder of eternity-files (owner-approved, 13 Dec 2026)
+  "r2_buckets": [{ "binding": "FILES_ALUMNI", "bucket_name": "eternity-files" }],
+  "vars": { "FILES_SHARED": "1" },
   "observability": { "enabled": true },
   // The DEMO environment (deploy/eternity-db/README.md, "The demo environment"): `wrangler deploy --env sandbox`, only from
   // .github/workflows/deploy-sandbox.yml. Its own Worker and address on the demo database; no queue or service binding
