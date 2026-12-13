@@ -76,3 +76,11 @@ Today the student only reports an outside course after finishing it (Outside cre
 16. Marks: the Excel box says "Term 1" in a college. It should say semester.
 17. Results (exam department): opens on next semester (Even 2027, 0 students) instead of the current one.
 18. Exam cell access: the general office and the head of institution get full exam-cell access, alongside the exam positions (Controller, Deputy, Exam section). For colleges and universities this is probably too wide. Owner to decide.
+
+## Mac walk-through part 3 (sandbox, 13 Dec 2026): parent, fees, HoD
+19. Parent (school) Fees: the child tabs show "Neha Soni" twice. On the home page "Homework due" shows n/a.
+20. The test gateway isn't switched on for demo institutions by default, so parents see only "Pay at the office". The office has to add it under Settings → Online payment. The demo seed could switch it on.
+21. Test payment takes about 15 s to confirm, and the success card's tick icon is blank.
+22. HoD home is identical to a teacher's home (own mentees). There's no department overview: department attendance, results, faculty, approvals.
+23. The side-menu label "My responsibilities" is cut off ("y responsibilitie").
+24. QA demo data: CSE faculty are allotted MBA courses and there are 6 timetable clashes in VNU Jaipur. The data should be fixed so demos look right.
