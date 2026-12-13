@@ -3,7 +3,8 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { previewQuote, saveQuote } from "@/app/console/sales-actions";
 import { btnPrimary, inputCls, labelCls } from "@/components/console/ui";
-import { PLAN_NAME, inr, type CalcInput, type CalcResult, type InstType } from "@/lib/sales";
+import { PLAN_NAME, inr } from "@/lib/sales-shared";
+import type { CalcInput, CalcResult, InstType } from "@/lib/sales";
 
 type Camp = { name: string; students: string; growth: string };
 const Req = () => <span aria-hidden className="text-cx-bad"> *</span>;
