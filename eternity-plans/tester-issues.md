@@ -86,3 +86,11 @@ Today the student only reports an outside course after finishing it (Outside cre
 24. QA demo data: CSE faculty are allotted MBA courses and there are 6 timetable clashes in VNU Jaipur. The data should be fixed so demos look right.
 25. Sandbox: test-gateway fee payments are never posted to Finance (0581: `skipped: test payment`). This is right on live, but in the demo the CampusTwin → Finance receipt flow can't be shown: Finance still says "Owes you ₹16,800" after the parent paid. In the demo build only, post test payments, clearly marked TEST.
 26. Finance home "Recent activity" shows only credit notes, not the latest receipts.
+
+## Mac walk-through part 4 (sandbox, 13 Dec 2026): Operations, Desk, HR
+27. Operations: the role line shows three mixed titles for one person ("Operations Head · Principal · Unit staff"). It should show the role that applies in Operations.
+28. Operations Mess: the Main Mess has 51 members but its "Hostel" column is empty, so it isn't linked to a hostel.
+29. Double asterisks on Ops forms too (coupons "From **", "To **", "Meal **"). Same shared-label bug as on the quote page.
+30. Desk: certificate requests show "No team", so they aren't routed to a department. Demo requests are all weeks overdue, which looks alarming in demos; demo dates should be recent.
+31. HR: teachers get "No payslip yet" because the QA HR orgs have no salary structures. QA data should get pay structures and one processed payroll month.
+32. The "name this computer" step appears for personal teacher/student/HoD logins in every product. Check whether personal logins should skip it (it's meant for shared office computers).
