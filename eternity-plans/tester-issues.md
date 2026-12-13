@@ -56,3 +56,13 @@ Today the student only reports an outside course after finishing it (Outside cre
 - After completion the student still reports it (certificate, score) as now: "if extra done, then informing" stays.
 - Edition fit: colleges and universities only (schools have no credits).
 - Compare first (India: SWAYAM / NPTEL credit-transfer rules under UGC; global equivalents) before building.
+
+## Onboarding walk-through on the Mac (sandbox, 13 Dec 2026), found by Claude
+1. New lead: saving takes about 10 s.
+2. Calculator: it doesn't fill in the lead's student count, so the CSM has to type it again.
+3. Prices show paise. ₹631.47 per student and GST ₹6,90,987.6 should round to whole rupees on quotes and invoices.
+4. Quote page: every required field shows two red asterisks, and the accept tick shows one twice.
+5. Quote page: the address bar shows the contact's email (`?email=`) after "Send me a code". Personal data must not go in URLs.
+6. Go-live: the suggested web address is a cut-off name (`aravali-institute-of-technolog`). Suggest a short one.
+7. Sandbox: a just-added main admin couldn't sign in through "Any other login". Fixed in 3b80936d.
+8. First login of a new main admin: an empty dashboard with no set-up guide. This is the planned first-login set-up guide build.
