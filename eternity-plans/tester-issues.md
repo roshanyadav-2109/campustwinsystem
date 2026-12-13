@@ -84,3 +84,5 @@ Today the student only reports an outside course after finishing it (Outside cre
 22. HoD home is identical to a teacher's home (own mentees). There's no department overview: department attendance, results, faculty, approvals.
 23. The side-menu label "My responsibilities" is cut off ("y responsibilitie").
 24. QA demo data: CSE faculty are allotted MBA courses and there are 6 timetable clashes in VNU Jaipur. The data should be fixed so demos look right.
+25. Sandbox: test-gateway fee payments are never posted to Finance (0581: `skipped: test payment`). This is right on live, but in the demo the CampusTwin → Finance receipt flow can't be shown: Finance still says "Owes you ₹16,800" after the parent paid. In the demo build only, post test payments, clearly marked TEST.
+26. Finance home "Recent activity" shows only credit notes, not the latest receipts.
