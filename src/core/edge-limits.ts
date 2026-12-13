@@ -45,6 +45,8 @@ export async function ruleFor(req: Request): Promise<Rule | null> {
   if (p.startsWith("/api/punch/")) return { binding: "RL_DEVICE", key: `punch:${ip}` };
   // public job applications (an ordinary POST, not a server action)
   if (req.method === "POST" && /^\/careers\/[^/]+\/apply$/.test(p)) return { binding: "RL_FORMS", key: `forms:${ip}` };
+  // the marketing site's "Request a demo" form, posted straight to the console host (src/app/api/lead-intake)
+  if (req.method === "POST" && p === "/api/lead-intake") return { binding: "RL_FORMS", key: `forms:${ip}` };
   // forms (Next.js server actions): sign-in pages per address; other forms per address only when signed out (public forms)
   if (req.method === "POST" && req.headers.has("next-action")) {
     if (SIGNIN.test(p)) return { binding: "RL_SIGNIN", key: `signin:${ip}` };

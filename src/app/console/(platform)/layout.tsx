@@ -12,7 +12,7 @@ export default async function PlatformLayout({ children }: { children: React.Rea
   const user = await getConsoleUser();
   if (user?.kind === "support") {
     return (
-      <Shell panel={<><PanelTitle title="CampusTwin Support" sub={user.name} /><PanelLink href="/console" exact icon="institution" label="My institutions" /></>}>
+      <Shell panel={<><PanelTitle title="CampusTwin Support" sub={user.name} /><PanelLink href="/console" exact icon="institution" label="My institutions" /><PanelLink href="/console/sales" icon="briefcase" label="Sales" /></>}>
         <SupportHome email={user.email} name={user.name} />
       </Shell>
     );

@@ -1,0 +1,63 @@
+# CampusTwin pricing calculator, leads and quotes (company console)
+
+Owner request, 13 Dec 2026. Internal only: prices are never public. Covers **CampusTwin only**; the other Eternity products keep their own plans for now.
+
+## Who uses it
+Company console staff: owner, sales, customer success officers (CSMs). Institutions never see the rate card. They only see their own quote, and only in phase 2.
+
+## 1. Rate card (versioned)
+- **Owner edits it any time.** Every change is a new version with an effective date. Old quotes keep the version they were made with.
+- **College / university:**
+  - price per student per year = **% of the average yearly fee per student** (start 0.4%);
+  - **minimum** (start ₹300) and **maximum** (start ₹1,500).
+- **School:**
+  - base **₹ per student per month** (start ₹30);
+  - **tiers by yearly fee** (budget / standard / premium), each with its own rate or multiplier.
+- **Volume discount bands** by student count.
+- **Commitment discount** for 1, 2 or 3 years, plus an **optional yearly increase** (e.g. 5%) or a price lock.
+- **Payment plan:**
+  - yearly upfront (default), quarterly or monthly (with a surcharge);
+  - **per batch for the whole course** (KIET model).
+- **One-time set-up / data-migration fee:** by type and size.
+- **GST 18%** shown separately. **SMS / WhatsApp credits** are never in the plan price.
+- **Discount limits per role.** A CSM can give up to X%; more needs owner approval.
+
+## 2. Leads
+- **Where leads come from:**
+  - the marketing site "Request a demo" form, which today emails office@ via formsubmit and will create a lead instead (with email kept as a copy);
+  - **manual / outbound leads** added by staff for anyone we reach.
+- **What a lead holds:** institution, type, city/state, campuses, student count, contact, products of interest, current ERP and what they pay (if known), owner (CSM), status, next follow-up, notes.
+- **Statuses:** new, contacted, demo done, quote sent, won, lost (with a reason).
+- **Duplicates:** flagged by email domain or institution name.
+- **Form protection:** spam protection with Cloudflare Turnstile (free) plus a honeypot, and a DPDP consent tick on the form.
+
+## 3. Automatic fee lookup
+- An AI with web search finds the institution's published fees:
+  - **colleges:** the 4-year programme fee divided by years;
+  - **schools:** the yearly fee per class band.
+- It returns the **average yearly fee, source links and the date**.
+- **A CSM always confirms or edits it** before it is used. It never goes to the customer automatically.
+- **Provider:** Gemini with Google Search grounding (key GEMINI_API_KEY, console Worker secret only). **Owner rule: this key is used ONLY for the fee lookup, nothing else.** Without a key, the CSM types the fee manually.
+
+## 4. Calculator and quotes
+- The calculator runs as soon as a lead has a student count and a fee:
+  - **suggested price** per student per year, yearly total and multi-year totals;
+  - set-up fee and GST;
+  - **comparison with their current ERP spend** (the saving);
+  - **internal margin** against our cost per student (staff only).
+- **CSM can adjust:**
+  - years, students per year (growth), campuses (one line per campus), payment plan;
+  - discount within their limit, with a **reason**;
+  - anything above the limit goes to **owner approval**.
+- **Quotes:**
+  - numbered (Q-2026-0001) with revisions (v1, v2…);
+  - **valid until** a date;
+  - statuses: draft, awaiting approval, sent, accepted, expired, lost.
+- **Download price report (PDF)**, plain for now; the design comes later.
+- **Audit log** of every price, discount and rate-card change.
+
+## 5. Phase 2 (after this)
+- Customer-facing "Your quote" page with online acceptance.
+- GST invoice.
+- Payment by Razorpay (test mode in the sandbox), bank transfer or purchase-order upload.
+- "Get started" self sign-up with a trial, the first-login set-up guide, and a usage page.

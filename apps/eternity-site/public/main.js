@@ -77,6 +77,7 @@
 
   // Contact form: same lead inbox as the CampusTwin site
   const LEAD_TO = "https://formsubmit.co/ajax/office@neuralai.in";
+  const LEAD_API = "https://console.campustwin.org/api/lead-intake";
   const form = $("#contactForm");
   const note = $("#formNote");
   const say = (msg, err) => { note.textContent = msg; note.classList.toggle("err", !!err); };
@@ -86,7 +87,7 @@
     if (form._honey.value) return;
     let bad = null;
     $$("input[required]", form).forEach((i) => {
-      const ok = i.value.trim() !== "" && i.checkValidity();
+      const ok = i.type === "checkbox" ? i.checked : i.value.trim() !== "" && i.checkValidity();
       i.setAttribute("aria-invalid", ok ? "false" : "true");
       if (!ok && !bad) bad = i;
     });
@@ -97,7 +98,17 @@
     btn.disabled = true;
     say("Sending");
     try {
-      const r = await fetch(LEAD_TO, {
+      // The lead goes to the company console (Turnstile + consent checked there); the formsubmit email stays as a copy.
+      const token = (form.querySelector("[name=cf-turnstile-response]") || {}).value || "";
+      const lead = fetch(LEAD_API, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: form.name.value.trim(), organisation: form.organisation.value.trim(), email: form.email.value.trim(), phone: form.phone.value.trim(),
+          products: products === "Not specified" ? "" : products, type: form.type.value, students: form.students.value.trim(),
+          consent: form.consent.checked, token, page: location.href, _honey: form._honey.value,
+        }),
+      }).then((x) => x.ok, () => false);
+      const mail = fetch(LEAD_TO, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
@@ -105,10 +116,12 @@
           _template: "table", _captcha: "false",
           Name: form.name.value.trim(), Organisation: form.organisation.value.trim(),
           Email: form.email.value.trim(), Mobile: form.phone.value.trim(),
-          Products: products, Page: location.href,
+          Products: products, Type: form.type.value || "Not specified", Students: form.students.value.trim() || "Not specified", Page: location.href,
         }),
-      });
-      if (!r.ok) throw new Error(String(r.status));
+      }).then((x) => x.ok, () => false);
+      const [okLead, okMail] = await Promise.all([lead, mail]);
+      if (!okLead && !okMail) throw new Error("both failed");
+      if (window.turnstile) window.turnstile.reset();
       form.reset();
       say("Thank you. We will reply within one working day.");
     } catch {

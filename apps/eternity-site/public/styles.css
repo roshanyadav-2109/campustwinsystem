@@ -335,3 +335,8 @@ section h2 { font-size: 40px; line-height: 1.15; font-weight: 400; letter-spacin
   .signin-menu { right: -60px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before { transition: none !important; animation: none !important; } }
+
+/* lead form: type, consent, Turnstile */
+.f select { height: 44px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 4px; font: 400 16px var(--font); color: var(--ink); background: #fff; }
+.consent { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; margin: 12px 0; }
+.consent input { margin-top: 3px; }

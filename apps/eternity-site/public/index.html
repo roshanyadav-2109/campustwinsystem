@@ -320,6 +320,10 @@
             <label class="f"><span>Work email</span><input name="email" type="email" required autocomplete="email" /></label>
             <label class="f"><span>Mobile number</span><input name="phone" type="tel" required inputmode="tel" placeholder="+91" autocomplete="tel" /></label>
           </div>
+          <div class="grid2">
+            <label class="f"><span>Institution type</span><select name="type"><option value="">Select</option><option value="school">School</option><option value="college">College</option><option value="university">University</option></select></label>
+            <label class="f"><span>Number of students (optional)</span><input name="students" type="number" min="0" inputmode="numeric" /></label>
+          </div>
           <fieldset class="f picks">
             <legend>Interested in</legend>
             <label><input type="checkbox" name="products" value="CampusTwin" /> CampusTwin</label>
@@ -328,6 +332,8 @@
             <label><input type="checkbox" name="products" value="Alumni" /> Alumni</label>
             <label><input type="checkbox" name="products" value="Desk" /> Desk</label>
           </fieldset>
+          <label class="f consent"><input type="checkbox" name="consent" required /> <span>I agree to be contacted about Eternity and CampusTwin, and to the processing of these details for that purpose (DPDP Act 2023).</span></label>
+          <div class="cf-turnstile" data-sitekey="0x4AAAAAAGins_apAjXMtJU7"></div>
           <input class="trap" type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" />
           <div class="form-foot">
             <button class="btn btn-brand btn-lg" type="submit">Request a demo</button>
@@ -354,6 +360,7 @@
     <div class="wrap foot-base"><span>&copy; <span id="year">2026</span> Eternity</span></div>
   </footer>
 
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   <script src="/twin-orb.js" defer></script>
   <script src="/main.js" defer></script>
 </body>
