@@ -28,6 +28,12 @@ begin
       values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', r.email, now(),
               '{"provider":"email","providers":["email"]}'::jsonb, jsonb_build_object('full_name', r.name), now(), now());
     end if;
+    -- the sign-in service reads these as text: never null
+    update auth.users set confirmation_token = coalesce(confirmation_token, ''), recovery_token = coalesce(recovery_token, ''),
+           email_change_token_new = coalesce(email_change_token_new, ''), email_change = coalesce(email_change, ''),
+           email_change_token_current = coalesce(email_change_token_current, ''), phone_change = coalesce(phone_change, ''),
+           phone_change_token = coalesce(phone_change_token, ''), reauthentication_token = coalesce(reauthentication_token, '')
+     where lower(email) = r.email;
     insert into console.member (email, full_name, added_by, discount_limit) values (r.email, r.name, 'demo logins', case when r.role = 'sales' then 5 end)
     on conflict (email) do update set status = 'active', full_name = excluded.full_name, removed_at = null, removed_by = null, removed_note = null
     returning id into v_mid;
