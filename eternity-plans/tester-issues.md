@@ -66,3 +66,13 @@ Today the student only reports an outside course after finishing it (Outside cre
 6. Go-live: the suggested web address is a cut-off name (`aravali-institute-of-technolog`). Suggest a short one.
 7. Sandbox: a just-added main admin couldn't sign in through "Any other login". Fixed in 3b80936d.
 8. First login of a new main admin: an empty dashboard with no set-up guide. This is the planned first-login set-up guide build.
+9. Main admin can't set up their own new institution. Programmes, courses and classes can only be edited by the "office" sign-in role. Go-live makes the contact a Principal, and the new institution has no office login. A position like "Office Superintendent" doesn't give the office role, and office roles also need an official email domain, which isn't set yet. Most set-up checklist steps just say "Ask the office".
+10. The "Get ready to go live" checklist (9 steps) sits inside Settings. It should be the first thing a new main admin sees.
+11. The Settings list shows "IT" four times (the section names are missing).
+12. Admission number for a new student is pre-filled as VCSU/2025/… in the 2026-27 year.
+13. Student records: a one-click "Left the college" button sits beside Edit on every row.
+14. Teacher allotments (Staff) is view-only. Changing them lives under the classes set-up, which is hard to find.
+15. Attendance: marking was allowed on a Sunday with no warning. Colleges get day attendance plus a separate lecture-wise page; for colleges the lecture-wise page should be the main one.
+16. Marks: the Excel box says "Term 1" in a college. It should say semester.
+17. Results (exam department): opens on next semester (Even 2027, 0 students) instead of the current one.
+18. Exam cell access: the general office and the head of institution get full exam-cell access, alongside the exam positions (Controller, Deputy, Exam section). For colleges and universities this is probably too wide. Owner to decide.
