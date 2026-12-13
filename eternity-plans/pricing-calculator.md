@@ -61,3 +61,22 @@ Company console staff: owner, sales, customer success officers (CSMs). Instituti
 - GST invoice.
 - Payment by Razorpay (test mode in the sandbox), bank transfer or purchase-order upload.
 - "Get started" self sign-up with a trial, the first-login set-up guide, and a usage page.
+
+## Owner additions (13 Dec 2026)
+- **Cheque payments:** many institutions pay by cheque, not online. Record: cheque number, bank, cheque date, amount, received by, deposit date, status (received, deposited, cleared, bounced).
+  - **Go-live rule (owner 13 Dec):** the account CAN go live before the money clears, including on a post-dated cheque or DD.
+    - The onboarding team sets a **latest allowed cheque/DD date** per customer, e.g. 30 days after go-live.
+    - A cheque or DD dated after that limit is refused at entry.
+    - Live accounts with uncleared or future-dated cheques show in a "money pending" list with their dates.
+    - A bounce, or no clearance by the limit, triggers the overdue steps: reminders, then restricted access (never data deletion).
+  - **Bounced cheques:** reason, bounce charge, re-payment.
+  - The receipt is issued on clearance, and reminders go out for post-dated cheques.
+- **Other offline payments:** bank transfer (NEFT/RTGS) with proof upload, and DD (demand draft), handled the same way.
+- **Console order after Sales:**
+  1. Team and roles
+  2. Quote acceptance and payment (online, cheque, DD, transfer, PO)
+  3. Onboarding tracker
+  4. Billing and renewals
+  5. Customer health
+  6. Activity log
+  7. Owner dashboard
