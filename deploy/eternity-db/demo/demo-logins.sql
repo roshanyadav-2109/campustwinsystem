@@ -75,7 +75,12 @@ with wanted (sort, role, label, email, host, path) as (values
   (70, 'Student (school)', 'Vidyanidhi Public School Jaipur', 'mansi.singhal@qa-vps-jaipur.qa.campustwin.test', 'qa-vps-jaipur', '/dashboard'),
   (71, 'Student (university)', 'Vidyanidhi University Jodhpur',
       (select u.email from public.profile p join public.school s on s.id = p.school_id join auth.users u on u.id = p.id
-        where s.slug = 'qa-vnu-jodhpur' and p.role = 'student' and u.email like '%.test' order by u.email limit 1), 'qa-vnu-jodhpur', '/dashboard'),
+        where s.slug = 'qa-vnu-jodhpur' and p.role = 'student' and u.email like '%.test'
+        -- a senior student (most published semesters, a backlog first) so Results, backlogs and transcripts all have something to show
+        order by (select count(*) from exam.semester_result r join public.student st on st.id = r.student_id where lower(st.email) = lower(u.email)) desc,
+                 (select coalesce(max(r.backlogs), 0) from exam.semester_result r join public.student st on st.id = r.student_id where lower(st.email) = lower(u.email)) desc,
+                 u.email
+        limit 1), 'qa-vnu-jodhpur', '/dashboard'),
   (80, 'Parent', 'Parent of two, Vidyanidhi Public School Jaipur', 'abhishek.soni@qa-vps-jaipur.qa.campustwin.test', 'qa-vps-jaipur', '/dashboard'),
   (90, 'Operations head', 'Hostels, transport, gate, mess', (select u.email from ops.ops_role_grant g join public.profile p on p.staff_id = g.staff_id
         join auth.users u on u.id = p.id where g.role = 'ops_head' order by (u.email not like '%.test'), u.email limit 1), 'ops', '/'),

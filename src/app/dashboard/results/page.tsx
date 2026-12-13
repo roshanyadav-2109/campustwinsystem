@@ -69,7 +69,6 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
         <PageHeader title="Results" description="SGPA, CGPA and grade cards." />
         {((promo ?? []) as unknown as MyPromotionRow[])[0] ? <MyPromotion row={((promo ?? []) as unknown as MyPromotionRow[])[0]} /> : null}
         {byUniversity && <p className="text-[13px] text-ink-700">Your university prints the grade cards and transcripts. The marks here are for your information.</p>}
-        {sid && !byUniversity ? <MyTranscripts studentId={sid} issued={(trIssued ?? []) as unknown as MyTranscript[]} requests={(trReq ?? []) as unknown as MyTRequest[]} fee={(trFee as unknown as { transcript_fee: number | null } | null)?.transcript_fee ?? null} signers={signers} verifyBase={verifyBase} /> : null}
         {held.map((h, i) => <p key={i} role="status" className="rounded-sm border border-down bg-white px-3 py-2 text-[13px] text-down">Semester {h.semester_no ?? ""} result is held back: {h.reason}. Speak to the office.</p>)}
         <MyBacklogs studentId={sid} backlogs={backlogs} attempts={attempts} open={(openData ?? []) as unknown as { session_id: number; session_name: string; for_semester_id: number; fee_per_course: number | null; registration_closes: string | null }[]}
           applied={(appliedData ?? []) as unknown as { id: number; session_id: number; session_name: string; course_id: number; course_code: string; status: string; fee_due: number | null }[]}
@@ -77,6 +76,8 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
         {cards.length === 0 ? (held.length ? null : <EmptyState art="no-marks" title="No results published yet" hint="Results show here once published. You'll be notified." />) : <MyResults cards={cards} verifyBase={verifyBase} signers={signers} gradeCard={!byUniversity}
           studentId={sid} open={(openData ?? []) as unknown as OpenExam[]} windowDays={rules?.reval_window_days ?? 15} revalFee={rules?.reval_fee ?? null} retotalFee={rules?.retotal_fee ?? null} photocopyFee={rules?.photocopy_fee ?? null}
           requested={(await attachInvoices<RequestView & { invoice_id: number | null }, { status: string }>(supabase, (reqData ?? []) as unknown as (RequestView & { invoice_id: number | null })[], "status")).map((r) => ({ ...r, fee_pending: !!r.invoice && (r.invoice.status === "due" || r.invoice.status === "part") }))} />}
+        {/* transcripts come after the results, and only once there is something to put on one (or one was already asked for) */}
+        {sid && !byUniversity && (cards.length > 0 || (trIssued ?? []).length > 0 || (trReq ?? []).length > 0) ? <MyTranscripts studentId={sid} issued={(trIssued ?? []) as unknown as MyTranscript[]} requests={(trReq ?? []) as unknown as MyTRequest[]} fee={(trFee as unknown as { transcript_fee: number | null } | null)?.transcript_fee ?? null} signers={signers} verifyBase={verifyBase} /> : null}
       </div>
     );
   }
