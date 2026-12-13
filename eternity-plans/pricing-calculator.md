@@ -98,3 +98,14 @@ Company console staff: owner, sales, customer success officers (CSMs). Instituti
   - a PO is accepted with payment terms;
   - the go-live rule is chosen per quote, as in Chargebee's three modes.
   - **Not copied:** automatic emailing (we have no sender yet) and e-signature providers.
+
+## Student numbers grow during the contract (owner, 13 Dec 2026)
+A quote is priced on an expected student count, for example 2,000. In later years, or in the middle of a year, the institution may have more students. The build must handle this:
+- **Count:** active students are counted from CampusTwin itself (enrolled, not left or passed out), per campus, on a fixed count date each term or year. Billing and the customer see the same number.
+- **True-up:** students above the contracted count are billed at the contract's own per-student rate (the same discounts and locked price), pro-rated for the months left. This is an extra invoice. The contract never re-prices from scratch.
+- **Next year's invoice:** each year-2/year-3 invoice uses the actual count on the count date (or the contracted minimum, whichever is higher), not the original estimate.
+- **Allowance:** an optional allowance per contract, for example +5% over the count at no charge. Owner/Billing sets it on the quote.
+- **Fewer students:** no refund during the term. The contracted count is the minimum, unless the contract says otherwise.
+- **Volume bands:** if the higher count crosses a band, the lower band rate applies from the next invoice. This rewards growth.
+- **Visibility:** the main admin's usage page shows contracted students, current active students, the allowance and the expected true-up. Billing gets a "students over contract" list, and the customer gets a heads-up before any true-up invoice.
+- **Calculator:** a "growth per year %" field already exists. Quotes should show year-by-year expected students and say that extra students are billed at the same rate.
