@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getOwnerEmail } from "@/lib/owner";
+import { gate, type Perm } from "@/lib/support";
 
 // Institution accounts and product links (LINK-A, 0560-0563). Eternity team (console owners) only; support officers
 // never. Every change goes through a core function that records it in core.audit_event with the owner's email.
@@ -11,14 +11,21 @@ export type LinkResult = { ok: boolean; message: string } | null;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const plain = (m: string) => m.replace(/^.*?ERROR:\s*/i, "").slice(0, 240);
 
-async function core() {
-  const owner = await getOwnerEmail();
-  if (!owner) throw new Error("Not authorized");
-  return { db: (createAdminClient() as any).schema("core"), owner };
+// Which permission each function needs (1001): account structure and links = Owner / Admin; adding a product = Billing too.
+const PERM: Record<string, Perm> = {
+  account_merge: "inst.manage", account_move_org: "inst.manage", account_detach_org: "inst.manage", account_rename: "inst.manage",
+  account_set_admins: "inst.manage", school_mark_test: "inst.manage", set_finance_layout: "inst.manage",
+  account_add_product: "billing.manage", link_event_retry: "links.manage", link_event_discard: "links.manage",
+};
+async function core(fn: string, target?: string | null) {
+  const u = await gate(PERM[fn] ?? "inst.manage", fn.startsWith("link_") ? "links" : "accounts", fn.replace(/_/g, " "), target);
+  if (!u) throw new Error("Not authorized");
+  return { db: (createAdminClient() as any).schema("core"), owner: u.email };
 }
 
 async function call(fn: string, args: Record<string, unknown>, done: string, paths: string[]): Promise<LinkResult> {
-  const { db, owner } = await core();
+  const target = Object.values(args).filter((v) => typeof v === "string" || typeof v === "number").slice(0, 2).join(" ");
+  const { db, owner } = await core(fn, target);
   const { error } = await db.rpc(fn, { ...args, p_actor_email: owner });
   if (error) return { ok: false, message: plain(error.message) };
   paths.forEach((p) => revalidatePath(p));
@@ -90,7 +97,7 @@ export async function markTestData(_: LinkResult, f: FormData): Promise<LinkResu
 export async function setFinanceLayout(_: LinkResult, f: FormData): Promise<LinkResult> {
   const id = Number(f.get("id")), perCampus = String(f.get("layout") ?? "") === "per_campus";
   if (!Number.isInteger(id) || id <= 0) return { ok: false, message: "Unknown university." };
-  const { db } = await core();
+  const { db } = await core("set_finance_layout", `university ${id}`);
   const { error } = await db.rpc("set_finance_layout", { p_university: id, p_per_campus: perCampus });
   if (error) return { ok: false, message: plain(error.message) };
   revalidatePath(`/console/university/${id}/settings`);

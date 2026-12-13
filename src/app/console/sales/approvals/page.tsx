@@ -1,6 +1,6 @@
 import Link from "@/components/ui/hover-link";
 import { redirect } from "next/navigation";
-import { getConsoleUser } from "@/lib/support";
+import { can, getConsoleUser } from "@/lib/support";
 import * as S from "@/lib/sales";
 import { ZoneHeader } from "@/components/console/table";
 import { Section } from "@/components/console/ui";
@@ -8,7 +8,7 @@ import { ApprovalButtons } from "@/components/console/sales-forms";
 
 export default async function ApprovalsPage() {
   const u = await getConsoleUser();
-  if (u?.kind !== "owner") redirect("/console/sales");
+  if (!u || !can(u, "sales.approve")) redirect("/console/sales");
   const r = await S.approvalList(u.email);
   const rows = r.rows ?? [];
   const pending = rows.filter((a) => a.status === "pending");

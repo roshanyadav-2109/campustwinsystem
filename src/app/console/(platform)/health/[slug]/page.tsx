@@ -1,3 +1,4 @@
+import { requirePerm } from "@/lib/support";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { analyticsConfigured, hostDetail, parseRange, RANGES, type Count } from "@/lib/console/health";
@@ -25,6 +26,7 @@ const STATUS_GROUPS: [string, (c: number) => boolean][] = [
 ];
 
 export default async function HostHealth({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ range?: string }> }) {
+  await requirePerm("health");
   const { slug } = await params;
   const range = parseRange((await searchParams).range);
   const R = RANGES[range];

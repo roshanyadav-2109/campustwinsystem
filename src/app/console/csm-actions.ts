@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { getConsoleUser } from "@/lib/support";
+import { can, gate, getConsoleUser } from "@/lib/support";
 import { csmReply, csmSetStatus, csmTransferMainAdmin } from "@/lib/csm";
 
 // Tickets from institutions (0972): the Eternity side answers and moves them. The database lets a platform owner answer
@@ -9,7 +9,7 @@ const STATUSES = ["open", "in_progress", "waiting", "resolved"];
 
 export async function answerTicket(id: number, body: string, status: string | null): Promise<{ ok: boolean; error?: string }> {
   const u = await getConsoleUser();
-  if (!u) return { ok: false, error: "Not allowed." };
+  if (!u || !can(u, "tickets.all", "tickets.assigned")) return { ok: false, error: "Not allowed." };
   if (!body.trim()) return { ok: false, error: "Write a reply." };
   if (status && !STATUSES.includes(status)) return { ok: false, error: "Unknown status." };
   const r = await csmReply(u.email, id, body.slice(0, 8000), status || null);
@@ -20,7 +20,7 @@ export async function answerTicket(id: number, body: string, status: string | nu
 
 export async function moveTicket(id: number, status: string): Promise<{ ok: boolean; error?: string }> {
   const u = await getConsoleUser();
-  if (!u) return { ok: false, error: "Not allowed." };
+  if (!u || !can(u, "tickets.all", "tickets.assigned")) return { ok: false, error: "Not allowed." };
   if (!STATUSES.includes(status)) return { ok: false, error: "Unknown status." };
   const r = await csmSetStatus(u.email, id, status);
   if (r.error) return { ok: false, error: r.error };
@@ -31,7 +31,7 @@ export async function moveTicket(id: number, status: string): Promise<{ ok: bool
 // Customer success moves the main admin role of an assigned institution (0992). The database checks the assignment, the
 // reason, the official email domain, writes the logs and sends the notices.
 export async function transferMainAdmin(account: string, email: string, reason: string): Promise<{ ok: boolean; error?: string }> {
-  const u = await getConsoleUser();
+  const u = await gate(["inst.all", "inst.assigned"], "institutions", "moved main admin", account, { to: email });
   if (!u) return { ok: false, error: "Not allowed." };
   if (!/^[0-9a-f-]{36}$/i.test(account)) return { ok: false, error: "Unknown institution." };
   if (!email.trim()) return { ok: false, error: "Enter the new main admin's email." };

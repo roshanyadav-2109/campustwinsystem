@@ -1,10 +1,10 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getOwnerEmail } from "@/lib/owner";
+import { gate } from "@/lib/support";
 import { exportResponse } from "@/lib/closure-export";
 
 // One table of a closed institution, streamed as CSV or JSON lines (console owners only).
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await getOwnerEmail())) return new Response("Forbidden", { status: 403 });
+  if (!(await gate("closures", "closures", "downloaded closure export"))) return new Response("Forbidden", { status: 403 });
   const id = Number((await params).id);
   const url = new URL(req.url);
   const tbl = url.searchParams.get("tbl") ?? "";

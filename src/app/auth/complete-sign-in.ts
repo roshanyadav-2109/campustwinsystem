@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createAuthClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { safeNext } from "@/lib/safe-next";
-import { isOwnerEmail, isSupportOfficerEmail } from "@/lib/owner";
+import { isConsoleEmail, isOwnerEmail } from "@/lib/owner";
 import { resolveLogin } from "@/lib/auth/resolve-login";
 import { slugFromHost } from "@/lib/host-slug";
 import { logSignInAttempt } from "@/lib/access-log";
@@ -146,9 +146,9 @@ export async function completeSignIn(o: Opts): Promise<NextResponse> {
     return { supabase, ...r };
   };
 
-  // Platform owner or CampusTwin support officer (company console): no school record required.
+  // A member of our console team, or someone invited to it (1001): no school record required.
   const isOwner = await isOwnerEmail(o.email);
-  if (isOwner || (await isSupportOfficerEmail(o.email))) {
+  if (isOwner || (await isConsoleEmail(o.email))) {
     const admin = createAdminClient();
     // Self-signup is disabled on this project, so signInWithIdToken would 422 for
     // a brand-new owner. Provision the auth user via admin first (ignore "already
@@ -213,7 +213,7 @@ export async function completeSignIn(o: Opts): Promise<NextResponse> {
  *  owner or a support officer ("console"), a person on an institution's records (their one login), or an HR / Eternity /
  *  alumni login. Null = nobody (no record, or the record is gone). Used by "Sign in with fingerprint". */
 export async function entitledLogin(email: string, hostSlug: string | null, name?: string): Promise<{ userId: string | null; console: boolean; school: boolean } | null> {
-  if ((await isOwnerEmail(email)) || (await isSupportOfficerEmail(email))) return { userId: null, console: true, school: false };
+  if ((await isOwnerEmail(email)) || (await isConsoleEmail(email))) return { userId: null, console: true, school: false };
   const resolved = await resolveLogin(createAdminClient(), email, hostSlug, name);
   if (resolved) return { userId: resolved.userId, console: false, school: true };
   const other = (await hrEmployeeLogin(email, name)) ?? (await eternityLogin(email)) ?? (await alumniLogin(email, name));

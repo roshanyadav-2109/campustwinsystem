@@ -1,3 +1,4 @@
+import { requirePerm } from "@/lib/support";
 import { createSchool, createUniversity } from "@/app/console/actions";
 import { Section, inputCls, labelCls, btnPrimary } from "@/components/console/ui";
 import { ZoneHeader } from "@/components/console/table";
@@ -5,7 +6,8 @@ import { ZoneHeader } from "@/components/console/table";
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 const hint = "mt-1 text-[12px] text-cx-muted";
 
-export default function NewInstitutionPage() {
+export default async function NewInstitutionPage() {
+  await requirePerm("inst.manage");
   return (
     <div>
       <ZoneHeader title="New institution" sub="Pick the shape that matches the customer. Both go live on their own address straight away." />

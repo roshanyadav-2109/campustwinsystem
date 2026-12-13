@@ -1,3 +1,4 @@
+import { can, requirePerm } from "@/lib/support";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ZoneHeader } from "@/components/console/table";
 import { Section } from "@/components/console/ui";
@@ -6,6 +7,8 @@ import { PlanForm, type PlanRow } from "@/components/console/plan-form";
 // CampusTwin plans. A plan decides which modules an institution has; changing
 // a plan here changes every institution on it.
 export default async function PlansPage() {
+  const u = await requirePerm("billing.view");
+  const edit = can(u, "billing.manage");
   const admin = createAdminClient();
   const [{ data: plans }, { data: schools }, { data: unis }] = await Promise.all([
     admin.schema("core" as never).from("plan" as never).select("id, code, name, price_paise, features, active").eq("product_code", "campustwin").order("price_paise").order("created_at"),
@@ -24,12 +27,15 @@ export default async function PlansPage() {
       <div className="grid items-start gap-4 xl:grid-cols-2">
         {rows.map((p) => (
           <Section key={p.id} title={p.name} desc={`Code ${p.code}${p.active ? "" : ", not offered"}`}>
-            <PlanForm plan={p} />
+            {edit ? <PlanForm plan={p} /> : (
+              <p className="text-[13.5px] text-cx-text-2">{p.priceRupees.toLocaleString("en-IN")} rupees per student per year · {p.schools} institutions ·{" "}
+                {Object.entries(p.modules).filter(([, on]) => on).map(([k]) => k).join(", ") || "no modules"}</p>
+            )}
           </Section>
         ))}
-        <Section title="New plan" desc="Add a plan, then move institutions to it from their settings">
+        {edit && <Section title="New plan" desc="Add a plan, then move institutions to it from their settings">
           <PlanForm />
-        </Section>
+        </Section>}
       </div>
     </div>
   );

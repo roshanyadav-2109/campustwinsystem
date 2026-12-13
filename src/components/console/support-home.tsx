@@ -16,7 +16,9 @@ type Row = { school_id: number; school_name: string; slug: string; university_na
 
 // A support officer's console home: the institutions assigned to them (open any time, read-only, every view logged; owner,
 // 10 Dec 2026), whether each has allowed changes right now, and their open tickets.
-export async function SupportHome({ email, name }: { email: string; name: string }) {
+// canAsk: Customer success asks each institution for "can make changes"; Onboarding sets up its assigned institutions
+// without asking (1001).
+export async function SupportHome({ email, name, canAsk = true }: { email: string; name: string; canAsk?: boolean }) {
   const [{ data }, tickets] = await Promise.all([
     createAdminClient().rpc("support_my_institutions" as never, { p_email: email } as never),
     csmTickets(email, "active"),
@@ -24,7 +26,7 @@ export async function SupportHome({ email, name }: { email: string; name: string
   const rows = (data ?? []) as Row[];
   return (
     <div className="space-y-4">
-      <ZoneHeader title="My institutions" sub={`${name} · CampusTwin support. You see the institutions assigned to you; changes need the institution's permission.`} />
+      <ZoneHeader title="My institutions" sub={canAsk ? `${name} · You see the institutions assigned to you; changes need the institution's permission.` : `${name} · The institutions assigned to you for set-up.`} />
       <Section flush>
         {rows.length === 0 ? <p className="px-5 py-6 text-[13px] text-cx-muted">No institutions are assigned to you yet.</p> : (
           <ul className="divide-y divide-cx-line">
@@ -38,13 +40,13 @@ export async function SupportHome({ email, name }: { email: string; name: string
                   <span className="flex items-center gap-3">
                     {r.grant_id && r.expires_at && r.can_write
                       ? <span className="text-[12.5px] text-emerald-700">Changes allowed until {when(r.expires_at)}</span>
-                      : <span className="text-[12.5px] text-cx-muted">{r.requested_at ? `Asked to make changes ${when(r.requested_at)}` : "Read-only"}</span>}
+                      : <span className="text-[12.5px] text-cx-muted">{!canAsk ? "Set-up" : r.requested_at ? `Asked to make changes ${when(r.requested_at)}` : "Read-only"}</span>}
                     <Link href={`/console/school/${r.school_id}/health`} className="rounded-md bg-cx-text px-3 py-1.5 text-[13px] font-medium text-white hover:bg-black">Open</Link>
                     {/* "can make changes": setup, roles and data import on the institution's own website (0273) */}
                     {r.grant_id && r.can_write && <a href={`https://${r.slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}/dashboard`} className="rounded-md border border-cx-line px-3 py-1.5 text-[13px] font-medium text-cx-text hover:bg-cx-hover">Open institution</a>}
                   </span>
                 </div>
-                {!(r.grant_id && r.can_write) && <RequestAccessForm schoolId={r.school_id} requestedAt={r.requested_at} />}
+                {canAsk && !(r.grant_id && r.can_write) && <RequestAccessForm schoolId={r.school_id} requestedAt={r.requested_at} />}
               </li>
             ))}
           </ul>

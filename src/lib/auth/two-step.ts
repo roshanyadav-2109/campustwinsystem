@@ -79,6 +79,9 @@ async function proofOk(value: string | undefined, sessionId: string | undefined)
   return true;
 }
 
+/** Does this cookie value prove that this very session passed a second step (a passkey)? */
+export const stepProofValid = (proof: string | undefined, sessionId: string | undefined) => proofOk(proof, sessionId);
+
 /** Is a second step still owed? `token` is the session's access token, `proof` the value of SECOND_STEP_COOKIE. */
 export async function secondStepPending(token: string | null | undefined, proof?: string): Promise<boolean> {
   const c = decodeClaims(token);

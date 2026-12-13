@@ -1,6 +1,6 @@
 -- The one-click demo sign-in list (src/app/sandbox on <any>-sbx.campustwin.org/sandbox), one login per role, from the QA group
 -- "Vidyanidhi Education Group (QA)" copied from live. Run by demo.sh after after-seed.sql (seed, or `demo.sh logins`).
--- Only .test QA addresses are written here; the platform owner, the main admin and the IT coordinator are looked up, so no
+-- Only .test QA / demo addresses are written here; the platform owner, the main admin and the IT coordinator are looked up, so no
 -- personal address is kept in the repository. A row whose login does not exist in the copy is left out.
 -- host: "console", "finance", "hrms", "ops", "desk", "alumni", "placement" or an institution's slug; the app adds "-sbx".
 -- email '' = no sign-in, the button only opens the page (the gate tablet is set up with a one-time code, not a login).
@@ -8,9 +8,55 @@
 begin;
 delete from sandbox.demo_login;
 
+-- The console team (1001): one demo staff login per role, demo only (.test addresses, never on live), so each role can be tried
+-- from the one-click list. Customer success and Onboarding get a QA institution each; Sales and CSM a QA lead.
+do $team$
+declare r record; v_uid uuid; v_mid bigint; v_off bigint; v_school bigint;
+begin
+  if to_regclass('console.member') is null then return; end if;
+  for r in select * from (values
+      ('admin', 'Demo Admin', 'console-admin@demo.campustwin.test', null::text),
+      ('sales', 'Demo Sales', 'console-sales@demo.campustwin.test', null),
+      ('csm', 'Demo Customer Success', 'console-csm@demo.campustwin.test', 'qa-vcc-jaipur'),
+      ('onboarding', 'Demo Onboarding', 'console-onboarding@demo.campustwin.test', 'qa-vps-jaipur'),
+      ('billing', 'Demo Billing', 'console-billing@demo.campustwin.test', null),
+      ('support', 'Demo Support', 'console-support@demo.campustwin.test', null),
+      ('readonly', 'Demo Read-only', 'console-readonly@demo.campustwin.test', null)) t(role, name, email, school) loop
+    select id into v_uid from auth.users where lower(email) = r.email;
+    if v_uid is null then
+      insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+      values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', r.email, now(),
+              '{"provider":"email","providers":["email"]}'::jsonb, jsonb_build_object('full_name', r.name), now(), now());
+    end if;
+    insert into console.member (email, full_name, added_by, discount_limit) values (r.email, r.name, 'demo logins', case when r.role = 'sales' then 5 end)
+    on conflict (email) do update set status = 'active', full_name = excluded.full_name, removed_at = null, removed_by = null, removed_note = null
+    returning id into v_mid;
+    delete from console.member_role where member_id = v_mid;
+    insert into console.member_role (member_id, role) values (v_mid, r.role);
+    perform console._sync(v_mid);
+    select officer_id into v_off from console.member where id = v_mid;
+    if r.school is not null and v_off is not null then
+      select id into v_school from public.school where slug = r.school;
+      if v_school is not null then insert into public.support_assignment (officer_id, school_id) values (v_off, v_school) on conflict do nothing; end if;
+    end if;
+    if r.role in ('sales', 'csm') and v_off is not null and not exists (select 1 from sales.lead where owner_officer_id = v_off) then
+      insert into sales.lead (institution, inst_type, city, state, campuses, students, contact_name, contact_email, owner_officer_id, status, source, name_key, created_by)
+      values ('Demo ' || r.name || ' College', 'college', 'Jaipur', 'Rajasthan', 1, 1200, 'Demo Contact', 'contact@demo-lead.campustwin.test', v_off, 'new', 'manual',
+              regexp_replace(lower('Demo ' || r.name || ' College'), '[^a-z0-9]', '', 'g'), 'demo logins');
+    end if;
+  end loop;
+end $team$;
+
 with wanted (sort, role, label, email, host, path) as (values
-  (10, 'Platform owner', 'Eternity console: institutions, plans, accounts, support',
-      (select email from public.platform_owner order by 1 limit 1), 'console', '/console'),
+  (10, 'Console: Owner', 'Eternity console: everything, incl. rate card, discount approvals and the team',
+      (select email from public.platform_owner where email not like '%.test' order by 1 limit 1), 'console', '/console'),
+  (11, 'Console: Admin', 'Institutions, accounts, tickets, closures, all leads, the team except Owners, activity log', 'console-admin@demo.campustwin.test', 'console', '/console'),
+  (12, 'Console: Sales', 'Own leads and quotes, 5% discount limit', 'console-sales@demo.campustwin.test', 'console', '/console/sales'),
+  (13, 'Console: Customer success', 'Assigned: Vidyanidhi College of Commerce, Jaipur; its tickets; own leads', 'console-csm@demo.campustwin.test', 'console', '/console'),
+  (14, 'Console: Onboarding', 'Sets up Vidyanidhi Public School, Jaipur (assigned); no billing', 'console-onboarding@demo.campustwin.test', 'console', '/console'),
+  (15, 'Console: Billing', 'Plans, accounts and plan requests; no institution data', 'console-billing@demo.campustwin.test', 'console', '/console/plans'),
+  (16, 'Console: Support', 'Every institution''s tickets; institution names only', 'console-support@demo.campustwin.test', 'console', '/console/tickets'),
+  (17, 'Console: Read-only', 'Dashboard, institution list, plans, links, health; no personal data', 'console-readonly@demo.campustwin.test', 'console', '/console'),
   (20, 'Institution main admin', 'Vidyanidhi Education Group (QA): the account''s main admin',
       (select u.email from core.institution_account a join auth.users u on u.id = a.main_admin_user_id
         where a.name = 'Vidyanidhi Education Group (QA)'), 'finance', '/'),

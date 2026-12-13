@@ -1,8 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getOwnerEmail } from "@/lib/owner";
+import { requirePerm } from "@/lib/support";
 import { ZoneHeader, SearchForm } from "@/components/console/table";
 import { Section, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/console/ui";
 import { ActForm } from "@/components/console/link-forms";
@@ -21,7 +20,7 @@ const LIVE = new Set(["trial", "active", "past_due"]);
 // Institution accounts: one per customer, each holding the organisations of the products it uses (0560).
 // The Eternity team merges accounts, moves or splits an organisation, and adds a product to an account here.
 export default async function AccountsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  if (!(await getOwnerEmail())) redirect("/console");
+  await requirePerm("accounts");
   const q = ((await searchParams).q ?? "").trim().toLowerCase();
   const core = (createAdminClient() as any).schema("core");
   const [a, o, s, l, d, ad] = await Promise.all([

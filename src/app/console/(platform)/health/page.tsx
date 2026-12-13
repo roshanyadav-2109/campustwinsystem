@@ -1,3 +1,4 @@
+import { requirePerm } from "@/lib/support";
 import Link from "next/link";
 import { analyticsConfigured, platformTraffic, databasePing, storagePing, busyDays, evaluate, parseRange, RANGES, type Alert, type Traffic, type HostRow, type Range } from "@/lib/console/health";
 import { institutionRows } from "@/lib/console/institutions";
@@ -100,6 +101,7 @@ function TrendRow({ label, value, change, children }: { label: string; value: st
 }
 
 export default async function HealthPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
+  await requirePerm("health");
   const range = parseRange((await searchParams).range);
   const R = RANGES[range];
   const configured = analyticsConfigured();

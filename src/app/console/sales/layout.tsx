@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getConsoleUser } from "@/lib/support";
+import { can, getConsoleUser } from "@/lib/support";
 import { Shell, PanelTitle } from "@/components/console/shell";
 import { PanelLink } from "@/components/console/nav-link";
 import { Crumbs } from "@/components/console/crumbs";
@@ -8,20 +8,20 @@ import { Crumbs } from "@/components/console/crumbs";
 // limits a CSM to the leads assigned to them.
 export default async function SalesLayout({ children }: { children: React.ReactNode }) {
   const u = await getConsoleUser();
-  if (!u) redirect("/console");
-  const owner = u.kind === "owner";
+  if (!u || !can(u, "sales.all", "sales.own")) redirect("/console?denied=1");
+  const owner = can(u, "sales.all");
   return (
     <Shell
       panel={
         <>
-          <PanelTitle title="Sales" sub={owner ? "CampusTwin pricing" : u.kind === "support" ? u.name : undefined} />
+          <PanelTitle title="Sales" sub={owner ? "CampusTwin pricing" : u.name} />
           <div className="space-y-0.5">
             <PanelLink href="/console/sales" exact icon="enquiry" label="Leads" />
             <PanelLink href="/console/sales/new" icon="new" label="New lead" />
             <PanelLink href="/console/sales/quotes" icon="print" label="Quotes" />
-            {owner && <PanelLink href="/console/sales/approvals" icon="check" label="Approvals" />}
-            {owner && <PanelLink href="/console/sales/rate-card" icon="fees" label="Rate card" />}
-            {owner && <PanelLink href="/console/sales/audit" icon="access" label="Audit log" />}
+            {can(u, "sales.approve") && <PanelLink href="/console/sales/approvals" icon="check" label="Approvals" />}
+            <PanelLink href="/console/sales/rate-card" icon="fees" label="Rate card" />
+            {can(u, "sales.audit") && <PanelLink href="/console/sales/audit" icon="access" label="Audit log" />}
           </div>
         </>
       }

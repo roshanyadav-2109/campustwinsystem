@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getOwnerEmail } from "@/lib/owner";
+import { requirePerm } from "@/lib/support";
 import { ZoneHeader, Kpi, kpiStrip } from "@/components/console/table";
 import { Section, btnGhost } from "@/components/console/ui";
 import { ActForm } from "@/components/console/link-forms";
@@ -15,7 +14,7 @@ const when = (d: string) => new Date(d).toLocaleString("en-IN", { day: "numeric"
 
 // Product links (0561-0562): registered links and handlers, the event queue, and the dead letters (retry or discard).
 export default async function LinksPage() {
-  if (!(await getOwnerEmail())) redirect("/console");
+  await requirePerm("links.view");
   const core = (createAdminClient() as any).schema("core");
   const day = isoFromNow(-24 * 3600 * 1000);
   const count = (q: any) => q.then((r: any) => r.count ?? 0);

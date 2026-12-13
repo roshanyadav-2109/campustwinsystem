@@ -1,16 +1,23 @@
 import { RailLink } from "./nav-link";
 import { Icon } from "./icons";
+import { can, getConsoleUser } from "@/lib/support";
 
 // The console frame below the black bar: icon rail (toolkits) + panel (the
 // current toolkit's pages) + a fluid work area of cards.
-function Rail() {
+// The rail shows only the toolkits this person may open (1001); each page checks again on the server.
+async function Rail() {
+  const u = await getConsoleUser();
   return (
     <>
       <RailLink href="/console" exact icon={<Icon name="home" size={20} />} label="Home" />
-      <RailLink href="/console/institutions" icon={<Icon name="institution" size={20} />} label="Institutions" also={["/console/school", "/console/university", "/console/new", "/console/plans", "/console/accounts", "/console/links"]} />
-      <RailLink href="/console/sales" icon={<Icon name="briefcase" size={20} />} label="Sales" />
-      <RailLink href="/console/health" icon={<Icon name="pulse" size={20} />} label="Health" />
-      <RailLink href="/console/owners" icon={<Icon name="team" size={20} />} label="Team" />
+      {can(u, "inst.list", "billing.view", "accounts", "links.view", "tickets.all", "tickets.assigned", "closures") && (
+        <RailLink href={can(u, "inst.list") ? "/console/institutions" : can(u, "billing.view") ? "/console/plans" : can(u, "accounts") ? "/console/accounts" : "/console/tickets"}
+          icon={<Icon name="institution" size={20} />} label="Institutions"
+          also={["/console/institutions", "/console/school", "/console/university", "/console/new", "/console/plans", "/console/accounts", "/console/links", "/console/tickets", "/console/closures"]} />
+      )}
+      {can(u, "sales.all", "sales.own") && <RailLink href="/console/sales" icon={<Icon name="briefcase" size={20} />} label="Sales" />}
+      {can(u, "health") && <RailLink href="/console/health" icon={<Icon name="pulse" size={20} />} label="Health" />}
+      {can(u, "team.view") && <RailLink href="/console/team" icon={<Icon name="team" size={20} />} label="Team" />}
     </>
   );
 }

@@ -103,7 +103,7 @@ export function InstitutionsTable({ rows, initialQuery = "" }: { rows: InstRow[]
             {shown.map((r) => (
               <tr key={`${r.kind}-${r.id}`} className="transition-colors hover:bg-cx-raised/50">
                 <td className="h-11 px-3">
-                  <Link href={r.href} className="font-medium text-cx-link hover:underline">{r.name}</Link>
+                  {r.href ? <Link href={r.href} className="font-medium text-cx-link hover:underline">{r.name}</Link> : <span className="font-medium text-cx-text">{r.name}</span>}
                   {r.parent && <div className="text-[12px] text-cx-muted">{r.parent}</div>}
                 </td>
                 <td className="px-3"><TypeBadge kind={r.kind} /></td>

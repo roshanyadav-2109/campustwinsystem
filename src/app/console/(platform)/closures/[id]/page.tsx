@@ -1,6 +1,6 @@
-import { redirect, notFound } from "next/navigation";
+import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getOwnerEmail } from "@/lib/owner";
+import { requirePerm } from "@/lib/support";
 import { ZoneHeader } from "@/components/console/table";
 import { Section, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/console/ui";
 import { ActForm } from "@/components/console/link-forms";
@@ -19,7 +19,7 @@ const STEP: Record<string, string> = {
 };
 
 export default async function ClosurePage({ params }: { params: Promise<{ id: string }> }) {
-  if (!(await getOwnerEmail())) redirect("/console");
+  await requirePerm("closures");
   const id = Number((await params).id);
   if (!id) notFound();
   const core = createAdminClient().schema("core" as never);

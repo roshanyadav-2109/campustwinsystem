@@ -1,7 +1,6 @@
-import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getOwnerEmail } from "@/lib/owner";
+import { requirePerm } from "@/lib/support";
 import { ZoneHeader, ConsoleTable } from "@/components/console/table";
 import { Section, inputCls, labelCls, btnGhost } from "@/components/console/ui";
 import { ActForm } from "@/components/console/link-forms";
@@ -18,7 +17,7 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString("en-IN", {
 
 // Every institution our team or a main admin has closed (0930): Active -> Closed (day n of 30) -> Archived on <date>.
 export default async function ClosuresPage() {
-  if (!(await getOwnerEmail())) redirect("/console");
+  await requirePerm("closures");
   const core = createAdminClient().schema("core" as never);
   const [{ data }, { data: setting }] = await Promise.all([
     core.rpc("closure_list" as never),

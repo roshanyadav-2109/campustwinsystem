@@ -43,7 +43,7 @@ export async function passwordSignIn(emailIn: string, password: string, next?: s
 // A person may add a second step when they have none yet, or when they have already passed one.
 async function enrolling(): Promise<Person | null> {
   const p = await currentPerson();
-  if (!p || !p.password) return null;
+  if (!p || !p.needs) return null;
   if (p.done) return p;
   const m = await usableMethods(p.id);
   return m.totp + m.passkeys === 0 ? p : null;
@@ -76,7 +76,7 @@ export async function passkeyRegisterVerify(response: RegistrationResponseJSON, 
 }
 export async function passkeyAuthOptions() {
   const p = await currentPerson();
-  if (!p?.password) return fail(NO);
+  if (!p?.needs) return fail(NO);
   if (!(await usableMethods(p.id)).fingerprint) return fail(OFFICE_LOGIN_TEXT);
   const wait = await lockedFor(`pk:${p.id}`);
   if (wait > 0) return fail(`Too many tries. Try again in ${waitText(wait)}.`);
@@ -87,7 +87,7 @@ export async function passkeyAuthOptions() {
 }
 export async function passkeyAuthVerify(response: AuthenticationResponseJSON): Promise<{ ok: true } | Fail> {
   const p = await currentPerson();
-  if (!p?.password) return fail(NO);
+  if (!p?.needs) return fail(NO);
   if (!(await usableMethods(p.id)).fingerprint) return fail(OFFICE_LOGIN_TEXT);
   const wait = await lockedFor(`pk:${p.id}`);
   if (wait > 0) return fail(`Too many tries. Try again in ${waitText(wait)}.`);
@@ -126,7 +126,7 @@ export async function totpEnrolVerify(factorId: string, code: string): Promise<{
 }
 export async function totpVerify(code: string): Promise<{ ok: true } | Fail> {
   const p = await currentPerson();
-  if (!p?.password) return fail(NO);
+  if (!p?.needs) return fail(NO);
   const wait = await lockedFor(`totp:${p.id}`);
   if (wait > 0) return fail(`Too many tries. Try again in ${waitText(wait)}.`);
   const supabase = await createAuthClient();
@@ -147,7 +147,7 @@ export async function totpVerify(code: string): Promise<{ ok: true } | Fail> {
 /** Lost the device: a backup code removes the second steps (and every other session); the person sets up again. */
 export async function redeemBackupCode(code: string): Promise<{ ok: true; to: string } | Fail> {
   const p = await currentPerson();
-  if (!p?.password) return fail(NO);
+  if (!p?.needs) return fail(NO);
   const supabase = await createAuthClient();
   const { data, error } = await supabase.rpc("mfa_backup_use" as never, { p_code: String(code ?? "") } as never);
   if (error) return fail(/Too many/.test(error.message) ? "Too many tries. Try again later." : "That code didn't work.");
@@ -159,7 +159,7 @@ export async function redeemBackupCode(code: string): Promise<{ ok: true; to: st
 /** Ten new codes (the old ones stop working). Only after the second step is passed. */
 export async function newBackupCodes(): Promise<{ ok: true; codes: string[] } | Fail> {
   const p = await currentPerson();
-  if (!p?.password || !p.done) return fail(NO);
+  if (!p?.needs || !p.done) return fail(NO);
   const supabase = await createAuthClient();
   const { data, error } = await supabase.rpc("mfa_backup_issue" as never);
   return error ? fail("The codes couldn't be made. Try again.") : { ok: true, codes: (data ?? []) as unknown as string[] };

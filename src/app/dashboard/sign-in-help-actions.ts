@@ -1,7 +1,8 @@
 "use server";
 import { headers } from "next/headers";
 import { getSession } from "@/lib/session";
-import { getOwnerEmail, isOwnerEmail, isSupportOfficerEmail } from "@/lib/owner";
+import { isConsoleEmail, isOwnerEmail } from "@/lib/owner";
+import { gate } from "@/lib/support";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { coreClient } from "@/lib/auth/core-client";
 import { findRecords, resolveLogin } from "@/lib/auth/resolve-login";
@@ -47,7 +48,7 @@ async function isCoordinatorStaff(staffId: number): Promise<boolean> {
 // Who is acting, and may they act on this person?
 async function authorise(t: Target, via: Via): Promise<{ actor: string | null; error?: string }> {
   if (via === "console") {
-    if (!(await getOwnerEmail())) return { actor: null, error: "Not allowed." };
+    if (!(await gate("inst.manage", "institutions", "sign-in help", t.email ?? null))) return { actor: null, error: "Not allowed." };
     return { actor: null };
   }
   const s = await getSession();
@@ -81,7 +82,7 @@ async function authorise(t: Target, via: Via): Promise<{ actor: string | null; e
 async function ownLoginOnly(t: Target, via: Via): Promise<string | null> {
   if (!t.email) return "This person has no email on record. Add one first.";
   if (via === "console") return null;
-  if ((await isOwnerEmail(t.email)) || (await isSupportOfficerEmail(t.email))) return "This account signs in with Google or Microsoft.";
+  if ((await isOwnerEmail(t.email)) || (await isConsoleEmail(t.email))) return "This account signs in with Google or Microsoft.";
   const admin = createAdminClient();
   const recs = await findRecords(admin, t.email);
   const ids = [...new Set(recs.map((r) => r.schoolId))];

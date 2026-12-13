@@ -1,15 +1,15 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getOwnerEmail } from "@/lib/owner";
+import { gate } from "@/lib/support";
 import { refreshBrand } from "@/lib/brand-server";
 import type { LinkResult } from "@/app/console/link-actions";
 
 // Closing an institution (0930). Only console owners; the database does the work and keeps the log (core.closure_event).
-async function owner() {
-  const email = await getOwnerEmail();
-  if (!email) throw new Error("Not authorized");
-  return { email, core: createAdminClient().schema("core" as never) };
+async function owner(what = "closure change", target?: string | null) {
+  const u = await gate("closures", "closures", what, target);
+  if (!u) throw new Error("Not authorized");
+  return { email: u.email, core: createAdminClient().schema("core" as never) };
 }
 type Res = { ok?: boolean; error?: string; id?: number } | null;
 function done(paths: string[]) {
@@ -18,7 +18,7 @@ function done(paths: string[]) {
 }
 
 export async function closeInstitution(_: LinkResult, f: FormData): Promise<LinkResult> {
-  const { email, core } = await owner();
+  const { email, core } = await owner("closed institution");
   const kind = String(f.get("kind"));
   const school = Number(f.get("school")) || null;
   const account = String(f.get("account") || "") || null;
@@ -39,7 +39,7 @@ export async function closeInstitution(_: LinkResult, f: FormData): Promise<Link
 }
 
 export async function restoreClosure(_: LinkResult, f: FormData): Promise<LinkResult> {
-  const { email, core } = await owner();
+  const { email, core } = await owner("restored closure");
   const id = Number(f.get("id"));
   const { data, error } = await core.rpc("restore_closure" as never, { p_closure: id, p_via: "console", p_by_label: email } as never);
   const r = data as Res;
@@ -50,7 +50,7 @@ export async function restoreClosure(_: LinkResult, f: FormData): Promise<LinkRe
 }
 
 export async function setLegalHold(_: LinkResult, f: FormData): Promise<LinkResult> {
-  const { email, core } = await owner();
+  const { email, core } = await owner("set legal hold");
   const id = Number(f.get("id"));
   const hold = f.get("hold") === "on";
   const { data, error } = await core.rpc("closure_set_hold" as never, { p_closure: id, p_hold: hold, p_note: String(f.get("note") ?? ""), p_by_label: email } as never);
@@ -62,7 +62,7 @@ export async function setLegalHold(_: LinkResult, f: FormData): Promise<LinkResu
 }
 
 export async function setGraceDays(_: LinkResult, f: FormData): Promise<LinkResult> {
-  const { core } = await owner();
+  const { core } = await owner("set grace days");
   const days = Number(f.get("days"));
   if (!Number.isInteger(days) || days < 1 || days > 365) return { ok: false, message: "Between 1 and 365 days." };
   const { error } = await core.from("closure_setting" as never).update({ grace_days: days } as never).eq("one" as never, true as never);

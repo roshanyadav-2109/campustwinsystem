@@ -1,6 +1,7 @@
 import "server-only";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createAdminClient } from "@/lib/supabase/admin";
+import { consoleRpc } from "@/lib/support";
 
 // Customer success in the console (0971/0972): the database checks that the console person is a platform owner, or the
 // support officer assigned to the institution, on every call (core.csm_*).
@@ -40,12 +41,12 @@ export async function csmTicket(email: string, id: number): Promise<TicketFull> 
 }
 
 export async function csmReply(email: string, id: number, body: string, status: string | null): Promise<{ ok?: boolean; error?: string }> {
-  const { data, error } = await core().rpc("csm_ticket_reply", { p_email: email, p_id: id, p_body: body, p_status: status });
+  const { data, error } = await consoleRpc("csm_ticket_reply", { p_email: email, p_id: id, p_body: body, p_status: status });
   return error ? { error: "Could not send. Try again." } : ((data ?? { error: "Could not send." }) as { ok?: boolean; error?: string });
 }
 
 export async function csmSetStatus(email: string, id: number, status: string): Promise<{ ok?: boolean; error?: string }> {
-  const { data, error } = await core().rpc("csm_ticket_set_status", { p_email: email, p_id: id, p_status: status });
+  const { data, error } = await consoleRpc("csm_ticket_set_status", { p_email: email, p_id: id, p_status: status });
   return error ? { error: "Could not change it. Try again." } : ((data ?? { error: "Could not change it." }) as { ok?: boolean; error?: string });
 }
 

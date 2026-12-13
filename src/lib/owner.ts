@@ -29,3 +29,11 @@ export async function isSupportOfficerEmail(email: string): Promise<boolean> {
   const { data } = await admin.from("support_officer" as never).select("id").eq("email", email.trim().toLowerCase()).eq("active", true).maybeSingle();
   return !!data;
 }
+
+// True if the email may sign in to the company console (1001): an active member of our team, or someone whose invite is
+// still open (they sign in with that email, then accept it).
+export async function isConsoleEmail(email: string): Promise<boolean> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data } = await (createAdminClient() as any).schema("core").rpc("console_email_kind", { p_email: email.trim().toLowerCase() });
+  return data === "member" || data === "invite";
+}

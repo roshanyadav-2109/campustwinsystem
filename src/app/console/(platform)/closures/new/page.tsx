@@ -1,6 +1,6 @@
-import { redirect, notFound } from "next/navigation";
+import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getOwnerEmail } from "@/lib/owner";
+import { requirePerm } from "@/lib/support";
 import { ZoneHeader } from "@/components/console/table";
 import { Section, inputCls, labelCls, btnDanger } from "@/components/console/ui";
 import { ActForm } from "@/components/console/link-forms";
@@ -10,7 +10,7 @@ export const metadata = { title: "Close an institution" };
 
 // /console/closures/new?school=<id> closes one campus (or a standalone school); ?account=<id> closes a whole account.
 export default async function CloseNewPage({ searchParams }: { searchParams: Promise<{ school?: string; account?: string }> }) {
-  if (!(await getOwnerEmail())) redirect("/console");
+  await requirePerm("closures");
   const sp = await searchParams;
   const admin = createAdminClient();
   const core = admin.schema("core" as never);

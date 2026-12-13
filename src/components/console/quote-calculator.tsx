@@ -13,9 +13,11 @@ const row = (k: string, v: React.ReactNode, strong?: boolean) => (
 );
 
 // The calculator on a lead: runs by itself as soon as there are students and a fee; the database does the arithmetic.
-export function QuoteCalculator({ leadId, type, fee, feeConfirmed, initial, number, cardId, role, defaultErp }: {
+export function QuoteCalculator({ leadId, type, fee, feeConfirmed, initial, number, cardId, role, defaultErp, myLimit = null }: {
   leadId: number; type: InstType; fee: number | null; feeConfirmed: boolean; initial: CalcInput | null; number: string | null; cardId: number | null;
   role: "owner" | "officer"; defaultErp: number | null;
+  /** the person's own discount limit (Team page); null = the rate card's default */
+  myLimit?: number | null;
 }) {
   const router = useRouter();
   const [camps, setCamps] = useState<Camp[]>((initial?.campuses ?? [{ name: "Main campus", students: "", growth_pct: 0 }]).map((c) => ({ name: c.name, students: c.students ? String(c.students) : "", growth: String(c.growth_pct ?? 0) })));
@@ -54,7 +56,7 @@ export function QuoteCalculator({ leadId, type, fee, feeConfirmed, initial, numb
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, ready, cardId]);
 
-  const limit = res ? (role === "owner" ? res.limit_owner : res.limit_csm) : null;
+  const limit = res ? (role === "owner" ? res.limit_owner : (myLimit ?? res.limit_csm)) : null;
   const over = res && limit != null && res.discount_pct > limit;
   const upd = (i: number, k: keyof Camp, v: string) => setCamps(camps.map((c, j) => (j === i ? { ...c, [k]: v } : c)));
   const save = () => startSave(async () => {

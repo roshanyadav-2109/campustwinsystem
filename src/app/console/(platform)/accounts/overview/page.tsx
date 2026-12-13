@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getOwnerEmail } from "@/lib/owner";
+import { requirePerm } from "@/lib/support";
 import { ZoneHeader } from "@/components/console/table";
 import { SECTION_FROM, SECTION_TITLE, viewOf, type OverviewSection } from "@/lib/overview-format";
 import { OvCard, SectionBody, SectionSkeleton } from "@/components/overview/overview-parts";
@@ -28,7 +28,7 @@ async function call(account: string, section: string): Promise<any> {
 }
 
 export default async function AccountOverviewPage({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
-  if (!(await getOwnerEmail())) redirect("/console");
+  await requirePerm("accounts");
   const id = ((await searchParams).id ?? "").trim();
   if (!UUID.test(id)) redirect("/console/accounts");
   const { data: acc } = await (createAdminClient() as any).schema("core").from("institution_account").select("id, name").eq("id", id).maybeSingle();

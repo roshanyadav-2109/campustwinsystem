@@ -10,7 +10,7 @@ export default async function Verify2Step({ searchParams }: { searchParams: Prom
   const to = safeNext(next);
   const p = await currentPerson();
   if (!p) redirect(`/login?next=${encodeURIComponent(to)}`);
-  if (!p.password || p.done) redirect(to);
+  if (!p.needs || p.done) redirect(to);
   const m = await usableMethods(p.id);
   if (m.totp + m.passkeys === 0) redirect(`/setup-2step?next=${encodeURIComponent(to)}`);
   return (

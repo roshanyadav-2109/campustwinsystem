@@ -87,7 +87,7 @@ export function RateCardForm({ base }: { base: Card }) {
               </div>))}
               <button type="button" className="text-[13px] text-cx-link hover:underline" onClick={() => setSetup({ ...setup, [k]: [...setup[k], { up_to: "", fee: "" }] })}>Add a size</button></div></div>))}</section>
       <section><H>Tax, our cost and discount limits</H>
-        <div className="grid gap-3 sm:grid-cols-4"><Num id="rc-gst" label="GST %" value={gst} set={setGst} /><Num id="rc-cost" label="Our cost per student per year (₹, for margin)" value={cost} set={setCost} /><Num id="rc-lc" label="CSM can give up to %" value={lc} set={setLc} /><Num id="rc-lo" label="Owner can give up to %" value={lo} set={setLo} /></div></section>
+        <div className="grid gap-3 sm:grid-cols-4"><Num id="rc-gst" label="GST %" value={gst} set={setGst} /><Num id="rc-cost" label="Our cost per student per year (₹, for margin)" value={cost} set={setCost} /><Num id="rc-lc" label="Default limit for others, %" value={lc} set={setLc} /><Num id="rc-lo" label="Owner can give up to %" value={lo} set={setLo} /></div></section>
       <section className="grid gap-3 sm:grid-cols-3">
         <div><label className={labelCls} htmlFor="rc-eff">Effective from<Req /></label><input id="rc-eff" type="date" value={eff} onChange={(e) => setEff(e.target.value)} className={inputCls} /></div>
         <div className="sm:col-span-2"><label className={labelCls} htmlFor="rc-note">What changed and why</label><input id="rc-note" value={note} onChange={(e) => setNote(e.target.value)} className={inputCls} /></div>

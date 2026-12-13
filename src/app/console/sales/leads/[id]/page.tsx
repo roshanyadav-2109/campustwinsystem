@@ -1,6 +1,6 @@
 import Link from "@/components/ui/hover-link";
 import { notFound, redirect } from "next/navigation";
-import { getConsoleUser } from "@/lib/support";
+import { can, getConsoleUser } from "@/lib/support";
 import * as S from "@/lib/sales";
 import { feeLookupAvailable } from "@/lib/fee-lookup";
 import { ZoneHeader } from "@/components/console/table";
@@ -14,7 +14,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   const { id } = await params; const sp = await searchParams;
   const lid = Number(id);
   if (!Number.isInteger(lid)) notFound();
-  const owner = u.kind === "owner";
+  const owner = can(u, "sales.all");
   const [g, off] = await Promise.all([S.leadGet(u.email, lid), owner ? S.officers(u.email) : Promise.resolve({ officers: [] as { id: number; name: string }[] })]);
   if (!g.lead) notFound();
   const lead = g.lead;
@@ -55,7 +55,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
       </Section>
       <Section title={number ? `New revision of ${number}` : "Price calculator"}>
         <QuoteCalculator key={sp.revise ?? "new"} leadId={lead.id} type={lead.type} fee={fee} feeConfirmed={!!lead.avg_fee} initial={initial} number={number} cardId={null}
-          role={owner ? "owner" : "officer"} defaultErp={lead.current_erp_spend}
+          role={can(u, "sales.approve") ? "owner" : "officer"} myLimit={u.discountLimit} defaultErp={lead.current_erp_spend}
           />
       </Section>
       <Section title="Quotes" flush>

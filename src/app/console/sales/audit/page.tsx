@@ -1,11 +1,11 @@
 import { redirect } from "next/navigation";
-import { getConsoleUser } from "@/lib/support";
+import { can, getConsoleUser } from "@/lib/support";
 import * as S from "@/lib/sales";
 import { ZoneHeader, ConsoleTable } from "@/components/console/table";
 
 export default async function AuditPage() {
   const u = await getConsoleUser();
-  if (u?.kind !== "owner") redirect("/console/sales");
+  if (!u || !can(u, "sales.audit")) redirect("/console/sales");
   const r = await S.auditList(u.email);
   return (
     <div>

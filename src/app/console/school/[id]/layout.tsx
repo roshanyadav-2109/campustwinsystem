@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "@/components/ui/hover-link";
-import { getConsoleUser, getSupportGrant, isAssigned } from "@/lib/support";
+import { can, consoleCanRead, getConsoleUser, getSupportGrant } from "@/lib/support";
 import { SupportBeacon } from "@/components/console/support-forms";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Shell, PanelTitle } from "@/components/console/shell";
@@ -30,12 +30,14 @@ export default async function SchoolWorkspaceLayout({ params, children }: { para
   const admin = createAdminClient();
   const { data: s } = await admin.from("school").select("id, name, slug, status, university_id").eq("id", Number(id)).maybeSingle();
   if (!s) notFound();
-  // a CampusTwin support officer reads the institutions assigned to them, no grant needed (owner, 10 Dec 2026; 0972);
-  // changes still need the institution's "can make changes" grant (0265/0273)
+  // Owner / Admin: every institution. Customer success and Onboarding read the institutions assigned to them, no grant
+  // needed (owner, 10 Dec 2026; 0972); Customer success still needs the institution's "can make changes" grant to change
+  // anything (0265/0273), Onboarding sets up its assigned institutions (1001). Every other role is refused here.
   const user = await getConsoleUser();
-  const support = user?.kind === "support";
-  if (support && !(await isAssigned(user.email, s.id))) return <NoSupportAccess name={s.name} />;
-  const grant = support ? await getSupportGrant(user.email, s.id) : null;
+  if (!user || !(await consoleCanRead(s.id))) return <NoSupportAccess name={s.name} />;
+  const support = user.scoped;
+  const setup = can(user, "inst.setup");
+  const grant = support && !setup ? await getSupportGrant(user.email, s.id) : null;
   const { data: uni } = s.university_id
     ? await admin.from("university").select("id, name").eq("id", s.university_id).maybeSingle()
     : { data: null };
@@ -69,7 +71,9 @@ export default async function SchoolWorkspaceLayout({ params, children }: { para
     >
       {support && (
         <div className="mb-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-2.5 text-[13px] text-amber-900">
-          {grant?.canWrite
+          {setup
+            ? <>You are setting up this institution (Onboarding).</>
+            : grant?.canWrite
             ? <>You can see and change this institution: changes allowed by the institution until {istTime(grant.expiresAt)}.</>
             : <>You can see this institution as its support person. To change anything, ask the institution for &quot;can make changes&quot; access.</>}
           {" "}Everything you open is recorded in its access log.
@@ -91,9 +95,9 @@ function istTime(iso: string) {
 function NoSupportAccess({ name }: { name: string }) {
   return (
     <div className="mx-auto max-w-lg px-6 py-16 text-center">
-      <h1 className="text-[22px] font-semibold text-cx-text">{name} is not assigned to you</h1>
-      <p className="mt-2 text-[14px] text-cx-text-2">You see only the institutions assigned to you. Ask a console owner to assign it.</p>
-      <Link href="/console" className="mt-5 inline-block rounded-md bg-cx-text px-4 py-2 text-[13px] font-medium text-white hover:bg-black">My institutions</Link>
+      <h1 className="text-[22px] font-semibold text-cx-text">You can&apos;t open {name}</h1>
+      <p className="mt-2 text-[14px] text-cx-text-2">Your role does not open institutions, or this one is not assigned to you. Ask an Owner or Admin.</p>
+      <Link href="/console" className="mt-5 inline-block rounded-md bg-cx-text px-4 py-2 text-[13px] font-medium text-white hover:bg-black">Console home</Link>
     </div>
   );
 }

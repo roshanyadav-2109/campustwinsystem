@@ -9,9 +9,10 @@ function Title({ children }: { children: React.ReactNode }) {
   return <p className="mb-2 px-2 pt-1 text-[15px] font-semibold leading-5 text-cx-text">{children}</p>;
 }
 
-export function PlatformPanel({ universities, schools, addresses = [] }: { universities: Item[]; schools: Item[]; addresses?: { slug: string; name: string }[] }) {
+export function PlatformPanel({ perms, universities, schools, addresses = [] }: { perms: string[]; universities: Item[]; schools: Item[]; addresses?: { slug: string; name: string }[] }) {
   const p = usePathname();
   const all = [...universities, ...schools];
+  const has = (...k: string[]) => k.some((x) => perms.includes(x));
 
   if (p.startsWith("/console/health")) {
     const hrefs = addresses.map((a) => `/console/health/${a.slug}`);
@@ -28,30 +29,32 @@ export function PlatformPanel({ universities, schools, addresses = [] }: { unive
     );
   }
 
-  if (p.startsWith("/console/owners") || p.startsWith("/console/support-officers")) {
+  if (p.startsWith("/console/team")) {
     return (
       <>
         <Title>Team</Title>
         <div className="space-y-0.5">
-          <PanelLink href="/console/owners" icon="admins" label="Console access" />
-          <PanelLink href="/console/support-officers" icon="team" label="Support officers" />
+          <PanelLink href="/console/team" exact icon="team" label="People" />
+          <PanelLink href="/console/team/roles" icon="admins" label="Roles" />
+          {has("activity") && <PanelLink href="/console/team/activity" icon="access" label="Activity log" />}
+          <PanelLink href="/console/team/settings" icon="settings" label="Settings" />
         </div>
       </>
     );
   }
 
-  if (p.startsWith("/console/institutions") || p.startsWith("/console/new") || p.startsWith("/console/plans") || p.startsWith("/console/accounts") || p.startsWith("/console/links") || p.startsWith("/console/closures")) {
+  if (p.startsWith("/console/institutions") || p.startsWith("/console/new") || p.startsWith("/console/plans") || p.startsWith("/console/accounts") || p.startsWith("/console/links") || p.startsWith("/console/closures") || p.startsWith("/console/tickets")) {
     return (
       <>
         <Title>Institutions</Title>
         <div className="space-y-0.5">
-          <PanelLink href="/console/institutions" icon="institution" label="All institutions" meta={String(all.length)} />
-          <PanelLink href="/console/new" icon="new" label="New institution" />
-          <PanelLink href="/console/plans" icon="overview" label="Plans" />
-          <PanelLink href="/console/accounts" icon="institution" label="Accounts" />
-          <PanelLink href="/console/links" icon="pulse" label="Product links" />
-          <PanelLink href="/console/tickets" icon="pulse" label="Tickets" />
-          <PanelLink href="/console/closures" icon="institution" label="Closures" />
+          {has("inst.list") && <PanelLink href="/console/institutions" icon="institution" label="All institutions" meta={all.length ? String(all.length) : undefined} />}
+          {has("inst.manage") && <PanelLink href="/console/new" icon="new" label="New institution" />}
+          {has("billing.view") && <PanelLink href="/console/plans" icon="overview" label="Plans" />}
+          {has("accounts") && <PanelLink href="/console/accounts" icon="institution" label="Accounts" />}
+          {has("links.view") && <PanelLink href="/console/links" icon="pulse" label="Product links" />}
+          {has("tickets.all", "tickets.assigned") && <PanelLink href="/console/tickets" icon="pulse" label="Tickets" />}
+          {has("closures") && <PanelLink href="/console/closures" icon="institution" label="Closures" />}
           {universities.length > 0 && (
             <NavGroup id="plat-unis" label="Universities" icon="campuses" hrefs={universities.map((u) => u.href)}>
               {universities.map((u) => <PanelLink key={u.href} sub href={u.href} label={u.name} dot={dot(u.status)} />)}
@@ -72,9 +75,11 @@ export function PlatformPanel({ universities, schools, addresses = [] }: { unive
       <Title>Home</Title>
       <div className="space-y-0.5">
         <PanelLink href="/console" exact icon="overview" label="Dashboard" />
-        <NavGroup id="plat-home-inst" label="Your institutions" icon="institution" hrefs={all.map((i) => i.href)}>
-          {all.map((i) => <PanelLink key={i.href} sub href={i.href} label={i.name} dot={dot(i.status)} />)}
-        </NavGroup>
+        {all.length > 0 && (
+          <NavGroup id="plat-home-inst" label="Your institutions" icon="institution" hrefs={all.map((i) => i.href)}>
+            {all.map((i) => <PanelLink key={i.href} sub href={i.href} label={i.name} dot={dot(i.status)} />)}
+          </NavGroup>
+        )}
       </div>
     </>
   );
