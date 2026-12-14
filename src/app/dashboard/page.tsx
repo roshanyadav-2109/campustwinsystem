@@ -12,6 +12,8 @@ import { HealthRoomHome } from "@/components/medical/health-room-home";
 import { SetupHealthPanel, ErpLinks } from "@/components/dashboards/setup-health-panel";
 import { PageHeader } from "@/components/ui/page-header";
 import Link from "@/components/ui/hover-link";
+import { isExams } from "@/lib/roles";
+import { GoLiveHome } from "@/components/settings/golive-home";
 
 // Thin router: each role has its OWN dashboard file, not one file with hiding.
 async function DashboardBody() {
@@ -35,6 +37,8 @@ async function DashboardBody() {
       if (session.medicalOfficer) return <NurseHome name={session.fullName} />;
       // the IT coordinator (0263): setup health as home
       if (session.erpCoordinator) return <ErpHome name={session.fullName} />;
+      // the exam-cell account of a college or university (1004): its own office, its own home
+      if (session.school.higherEd && isExams(session)) redirect("/dashboard/exam-cell");
       // college/university non-teaching staff (Finance Officer, Librarian...): their position's parts
       if (session.school.higherEd) return <HigherEdDashboard session={session} />;
       return <div><PageHeader title={`Welcome, ${session.fullName}`} description="Your pages are in the menu." /></div>;
@@ -95,6 +99,8 @@ function ErpHome({ name }: { name: string | null }) {
 }
 
 // "Who to contact" lives on its own page (Campus > Who to contact), not on the home (owner, 5 Dec).
+// A new institution: the go-live checklist comes first for those who set it up (1005), above their usual home.
 export default async function DashboardPage() {
-  return DashboardBody();
+  const session = (await getSession())!;
+  return <><GoLiveHome session={session} />{await DashboardBody()}</>;
 }

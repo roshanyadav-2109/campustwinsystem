@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import * as B from "@/lib/billing";
-import { TOKEN_RE, codeDelivery, requestInfo } from "@/lib/quote-link";
+import { TOKEN_RE, codeCookie, codeDelivery, requestInfo } from "@/lib/quote-link";
 
 // Step 1 of the one-time code: for one of the quote's emails. No email sender is set up yet, so the code is shown on the
 // page in the demo only; on live this route is not offered and refuses.
@@ -14,5 +14,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   const { ip } = await requestInfo();
   const r = await B.qCode(token, email, ip);
   if (r.error || !r.code) return back("e=" + encodeURIComponent(r.error ?? "Could not make a code."));
-  return back(`step=code&email=${encodeURIComponent(email)}&demo=${r.code}`);
+  // the email stays out of the address bar: it (and the demo's code) go in a short cookie for this link
+  const res = back("step=code");
+  res.cookies.set(codeCookie(token, email, r.code));
+  return res;
 }

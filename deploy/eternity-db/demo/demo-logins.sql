@@ -53,6 +53,40 @@ begin
   end loop;
 end $team$;
 
+-- The exam cell's own login at a college (1004: in colleges and universities the exam cell is its own office), demo only: a
+-- position account examcell@ on the college's official domain holding the campus title "Exam Cell" (exams_head access), made
+-- the way Settings > Roles and positions makes it (public.exam_cell_account_create), plus its sign-in.
+do $ec$
+declare v_school bigint; v_staff bigint; v_title bigint; v_uid uuid; v_email text := 'examcell@qa-vcs-udaipur.qa.campustwin.test';
+begin
+  select id into v_school from public.school where slug = 'qa-vcs-udaipur';
+  if v_school is null or to_regprocedure('public.exam_cell_account_create(text, text)') is null then return; end if;
+  select id into v_title from public.position_title where school_id = v_school and lower(name) = 'exam cell';
+  if v_title is null then
+    insert into public.position_title (school_id, name, access_type, scope_level, active, sort) values (v_school, 'Exam Cell', 'exams_head', 'campus', true, 15) returning id into v_title;
+  end if;
+  select id into v_staff from public.staff where school_id = v_school and lower(email) = v_email;
+  if v_staff is null then
+    insert into public.staff (school_id, full_name, email, role) values (v_school, 'Exam Cell', v_email, 'support') returning id into v_staff;
+  end if;
+  if not exists (select 1 from public.staff_position where staff_id = v_staff and title_id = v_title and ends_on is null) then
+    insert into public.staff_position (school_id, staff_id, title_id) values (v_school, v_staff, v_title);
+  end if;
+  select id into v_uid from auth.users where lower(email) = v_email;
+  if v_uid is null then
+    insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+    values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', v_email, now(),
+            '{"provider":"email","providers":["email"]}'::jsonb, jsonb_build_object('full_name', 'Exam Cell'), now(), now()) returning id into v_uid;
+  end if;
+  update auth.users set confirmation_token = coalesce(confirmation_token, ''), recovery_token = coalesce(recovery_token, ''),
+         email_change_token_new = coalesce(email_change_token_new, ''), email_change = coalesce(email_change, ''),
+         email_change_token_current = coalesce(email_change_token_current, ''), phone_change = coalesce(phone_change, ''),
+         phone_change_token = coalesce(phone_change_token, ''), reauthentication_token = coalesce(reauthentication_token, '')
+   where id = v_uid;
+  insert into public.profile (id, role, full_name, school_id, staff_id) values (v_uid, 'staff', 'Exam Cell', v_school, v_staff)
+  on conflict (id) do update set role = 'staff', school_id = excluded.school_id, staff_id = excluded.staff_id;
+end $ec$;
+
 with wanted (sort, role, label, email, host, path) as (values
   (10, 'Console: Owner', 'Eternity console: everything, incl. rate card, discount approvals and the team',
       (select email from public.platform_owner where email not like '%.test' order by 1 limit 1), 'console', '/console'),
@@ -68,6 +102,8 @@ with wanted (sort, role, label, email, host, path) as (values
         where a.name = 'Vidyanidhi Education Group (QA)'), 'finance', '/'),
   (30, 'Office (school)', 'Vidyanidhi Public School, Jaipur: office login', 'office@qa-vps-jaipur.qa.campustwin.test', 'qa-vps-jaipur', '/dashboard'),
   (31, 'Office (college)', 'Vidyanidhi College of Commerce, Jaipur: office login', 'office@qa-vcc-jaipur.qa.campustwin.test', 'qa-vcc-jaipur', '/dashboard'),
+  (32, 'Exam cell (college)', 'Vidyanidhi College of Science, Udaipur: the exam cell''s own login (papers, hall tickets, seating, scripts, results)', 'examcell@qa-vcs-udaipur.qa.campustwin.test', 'qa-vcs-udaipur', '/dashboard'),
+  (33, 'Principal (college)', 'Vidyanidhi College of Science, Udaipur: the head sees results, no exam-cell work', 'jyoti.gupta@qa-vcs-udaipur.qa.campustwin.test', 'qa-vcs-udaipur', '/dashboard'),
   (40, 'Finance head', 'Group finance: all nine sets of books', 'office@vidyanidhi-group.qa.campustwin.test', 'finance', '/'),
   (50, 'HoD', 'Head of Department, Vidyanidhi University Jaipur', 'aditi.jain@qa-vnu-jaipur.qa.campustwin.test', 'qa-vnu-jaipur', '/dashboard'),
   (60, 'Teacher', 'PGT, Vidyanidhi Public School Jaipur', 'garima.chauhan@qa-vps-jaipur.qa.campustwin.test', 'qa-vps-jaipur', '/dashboard'),

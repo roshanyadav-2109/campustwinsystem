@@ -10,7 +10,7 @@ import {
 } from "@/app/dashboard/graduation/actions";
 
 type Res = { ok: true; message?: string } | { ok: false; error: string };
-const Req = () => <span className="text-down" aria-hidden> *</span>;
+const Req = () => <span data-req className="text-down" aria-hidden> *</span>;
 
 // Late joiners (0940): lateral entrants (diploma holders who join in semester 3) and transfer students.
 // Their earlier semesters count in the degree audit and in promotion; bridge courses must be passed.

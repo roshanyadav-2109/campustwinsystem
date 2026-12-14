@@ -10,6 +10,18 @@ export { moduleOn };
 
 export type NavItem = RouteDef & { icon: IconComponent };
 
+// Colleges and universities (owner, 13 Dec 2026; migration 1004): the exam cell is its own office. These exam-cell pages open
+// for the head, the office and management only through an exam position (or the exam-cell login); they see results instead.
+// Teachers keep the pages their exam duties give them (papers they set, scripts they value, invigilation).
+const HE_EXAM_WORK = new Set(["/dashboard/exam-cell", "/dashboard/exam-cell/online", "/dashboard/seating", "/dashboard/question-papers",
+  "/dashboard/scripts", "/dashboard/invigilation", "/dashboard/transcripts", "/dashboard/supplementary", "/dashboard/revaluation",
+  "/dashboard/marks", "/dashboard/settings/exam-areas", "/dashboard/settings/evaluation"]);
+const EXAM_POSITION_TYPES = ["exams_head", "exams_deputy", "exams_staff"];
+function heExamClosed(r: RouteDef, role: NavRole, edition: Edition, types: string[]): boolean {
+  return (edition === "college" || edition === "university") && HE_EXAM_WORK.has(r.href)
+    && (role === "principal" || role === "office" || role === "management") && !types.some((t) => EXAM_POSITION_TYPES.includes(t));
+}
+
 // NOTE: the AI "Twin" tab is intentionally NOT in the registry yet: its page
 // lives on an un-merged branch. Add it (and "twin" to the console module
 // toggles) when the Twin feature ships.
@@ -22,12 +34,12 @@ export type MenuTrim = { hide?: string[]; duties?: boolean; dutyPages?: string[]
 export function navFor(role: NavRole, enabled: Record<string, boolean> | undefined, edition: Edition, types: string[] = [], trim?: MenuTrim): NavItem[] {
   const hide = new Set(trim?.hide ?? []);
   return menuRoutes(ROUTES, role, enabled, edition, types)
-    .filter((r): r is NavItem => !!r.icon && !hide.has(r.href))
+    .filter((r): r is NavItem => !!r.icon && !hide.has(r.href) && !heExamClosed(r, role, edition, types))
     .map((r) => (trim?.rename?.[r.href] ? { ...r, labelKey: trim.rename[r.href] } : r))
     .map((r) => (trim?.duties && (!r.roles.includes(role) || trim.dutyPages?.includes(r.href)) ? { ...r, group: "duties" as const } : r));
 }
 
 /** Whether a role may open a page here, listed in the menu or not. */
 export function canOpen(role: NavRole, href: string, enabled: Record<string, boolean> | undefined, edition: Edition, types: string[] = []): boolean {
-  return openableRoutes(ROUTES, role, enabled, edition, types).some((r) => r.href === href);
+  return openableRoutes(ROUTES, role, enabled, edition, types).some((r) => r.href === href && !heExamClosed(r, role, edition, types));
 }

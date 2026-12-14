@@ -287,19 +287,33 @@ export function readImport(cells: string[][], sections: SectionRef[]): ReadResul
 
 // The next admission number in the school's own pattern: the most common
 // "letters + digits" shape, with the highest number + 1 and the same width.
-export function nextAdmissionNo(existing: string[]): string {
-  const shapes = new Map<string, { count: number; max: number; width: number }>();
+// A year inside the pattern (VCSU/2025/0042) follows the CURRENT academic year (`year`, e.g. 2026 for "2026-27"):
+// in a new year the series moves to VCSU/2026/ and restarts at 1 unless numbers of that year exist already.
+const YEAR_IN = /(?<!\d)(19|20)\d{2}(?!\d)/;
+export function nextAdmissionNo(existing: string[], year?: number | null): string {
+  const shapes = new Map<string, { count: number; width: number }>();
+  const parsed: { prefix: string; n: number; width: number }[] = [];
   for (const a of existing) {
     const m = a.trim().match(/^(.*?)(\d+)$/);
     if (!m) continue;
-    const key = `${m[1]}|${m[2].length}`;
-    const cur = shapes.get(key) ?? { count: 0, max: 0, width: m[2].length };
+    parsed.push({ prefix: m[1], n: Number(m[2]), width: m[2].length });
+    // shapes are counted with any year in them made general, so last year's numbers and this year's are one pattern
+    const key = `${m[1].replace(YEAR_IN, "{Y}")}|${m[2].length}`;
+    const cur = shapes.get(key) ?? { count: 0, width: m[2].length };
     cur.count += 1;
-    cur.max = Math.max(cur.max, Number(m[2]));
     shapes.set(key, cur);
   }
   if (!shapes.size) return "";
   const [key, best] = [...shapes.entries()].sort((a, b) => b[1].count - a[1].count)[0];
-  const prefix = key.split("|")[0];
-  return prefix + String(best.max + 1).padStart(best.width, "0");
+  const general = key.split("|")[0];
+  let prefix: string;
+  if (general.includes("{Y}")) {
+    // the year to use: the current academic year, else the latest year seen in this pattern
+    const seen = parsed.filter((p) => p.width === best.width && p.prefix.replace(YEAR_IN, "{Y}") === general)
+      .map((p) => Number(p.prefix.match(YEAR_IN)![0]));
+    const y = year && year > 1900 ? year : Math.max(...seen);
+    prefix = general.replace("{Y}", String(y));
+  } else prefix = general;
+  const max = Math.max(0, ...parsed.filter((p) => p.prefix === prefix && p.width === best.width).map((p) => p.n));
+  return prefix + String(max + 1).padStart(best.width, "0");
 }

@@ -6,6 +6,7 @@ import { getCurrentYear, getSession } from "@/lib/session";
 import type { StaffRole } from "@/lib/session";
 import { getSetupRoles, erpHandles } from "@/lib/setup-roles";
 import { tenantPrefixForSchool, staffPhotoKey, presignPut, publicUrl, urlUnderPrefix, deleteObject } from "@/lib/r2";
+import { canSetUp } from "@/lib/roles";
 
 // Office-only changes to the staff list and to who teaches what. The database's
 // own rules (RLS) also refuse these from anyone but office/principal.
@@ -16,7 +17,7 @@ const ROLES: StaffRole[] = ["subject_teacher", "class_teacher", "principal", "of
 
 async function officeOnly(): Promise<string | null> {
   const session = await getSession();
-  if (session?.staffRole !== "office" && !session?.erpCoordinator) return "Only the office or the IT coordinator can make this change.";
+  if (!canSetUp(session)) return "Only the office, the main admin or the IT coordinator can make this change.";
   return null;
 }
 

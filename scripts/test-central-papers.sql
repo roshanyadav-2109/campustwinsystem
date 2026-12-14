@@ -17,6 +17,9 @@ begin
   insert into public.profile (id, role, full_name, school_id, staff_id) values (mu, 'staff', 'QA Moderator', 14, v_mod);
   insert into public.staff (school_id, full_name, email, role) values (15, 'QA City Office', 'qa-cp-o@example.com', 'office') returning id into v_of;
   insert into public.profile (id, role, full_name, school_id, staff_id) values (ou, 'staff', 'QA City Office', 15, v_of);
+  -- 1004: City's exam cell is its own office (an exam position), not the general office
+  insert into public.position_title (school_id, name, access_type, scope_level) values (15, 'QA CP Exam Section', 'exams_staff', 'campus');
+  insert into public.staff_position (school_id, staff_id, title_id) select 15, v_of, id from public.position_title where school_id = 15 and name = 'QA CP Exam Section';
   insert into public.staff (school_id, full_name, email, role) values (15, 'QA Evaluator City', 'qa-cp-e@example.com', 'subject_teacher') returning id into v_ev;
   insert into public.profile (id, role, full_name, school_id, staff_id) values (eu, 'staff', 'QA Evaluator City', 15, v_ev);
 

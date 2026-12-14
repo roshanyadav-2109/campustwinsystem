@@ -70,7 +70,7 @@ begin
 
   -- D
   if (select kind from billing.invoice where id = v_inv) <> 'proforma' or (select number from billing.invoice where id = v_inv) !~ '^PI/[0-9]{4}-[0-9]{2}/[0-9]{4}$' then raise exception '1003 D1 not proforma'; end if;
-  if (select total from billing.invoice where id = v_inv) <> round((select taxable from billing.invoice where id = v_inv) * 1.18, 2) then raise exception '1003 D2 total'; end if;
+  if (select total from billing.invoice where id = v_inv) <> (select taxable + round(taxable * 0.18) from billing.invoice where id = v_inv) then raise exception '1003 D2 total'; end if;
   if (core.billing_invoice_finalise(eb, v_inv)) ? 'ok' then raise exception '1003 D3 tax invoice without our GSTIN'; end if;
   if (core.billing_settings_set(es, '{"legal_name": "X"}', null)) ? 'ok' then raise exception '1003 D4 sales changed company details'; end if;
   if (core.billing_settings_set(eb, '{"legal_name": "QA Co", "gstin": "27AAAAA0000A1Z5", "state_code": "08"}', null)) ? 'ok' then raise exception '1003 D5 GSTIN state mismatch'; end if;

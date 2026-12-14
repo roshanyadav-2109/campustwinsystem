@@ -124,7 +124,7 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/gate-scan", icon: StudentsIcon, labelKey: "nav.gateScan", roles: ["office", "transport"], group: "campus" },
   // discipline log: the principal and class teachers record incidents (schools)
   { href: "/dashboard/discipline", icon: LeaveIcon, labelKey: "nav.discipline", roles: ["principal", "class_teacher"], group: "students", editions: ["school"] },
-  { href: "/dashboard/allotments", icon: AllotmentIcon, labelKey: "nav.allotments", roles: ["principal", "office"], group: "staff", types: ["erp_coordinator"] },
+  { href: "/dashboard/allotments", icon: AllotmentIcon, labelKey: "nav.allotments", roles: ["principal", "office"], group: "staff", types: ["main_admin", "erp_coordinator"] },
   { href: "/dashboard/promotion", icon: PromotionIcon, labelKey: "nav.promotion", roles: ["office", "principal", "class_teacher"], group: "students", editions: ["school", "college", "university"], types: ["exams_head", "exams_deputy"] },
   { href: "/dashboard/details", icon: RoleStudentIcon, labelKey: "nav.details", roles: ["student"], group: "students" },
   // a school parent reads the child's full profile (0993), read-only
@@ -139,7 +139,7 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/portfolio", icon: RoleStudentIcon, labelKey: "nav.childPortfolio", roles: ["guardian"], group: "students", editions: ["school"] },
   { href: "/dashboard/portfolio", icon: RoleStudentIcon, labelKey: "nav.portfolios", roles: ["subject_teacher", "class_teacher", "principal", "office"], group: "students", types: ["dept_head", "programme_coord", "advisor", "dean", "exams_head"] },
   // Office editing of student records, opened from Students.
-  { href: "/dashboard/students/manage", labelKey: "nav.studentRecords", roles: ["office"], group: "students", menu: false, types: ["erp_coordinator"] },
+  { href: "/dashboard/students/manage", labelKey: "nav.studentRecords", roles: ["office"], group: "students", menu: false, types: ["main_admin", "erp_coordinator"] },
 
   // Settings: one entry in the menu; its sections are listed inside Settings.
   // the IT area (0970-0972): Issues, "why can't they see it", tickets to Eternity. The IT coordinator, the head and the main admin
@@ -149,38 +149,38 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/it/tickets", labelKey: "nav.it", roles: ["principal", "management"], group: "settings", menu: false, types: ["erp_coordinator", "head"] },
   { href: "/dashboard/it/gateways", labelKey: "nav.it", roles: [], group: "settings", menu: false, types: ["erp_coordinator"] },
   { href: "/dashboard/it/tickets/new", labelKey: "nav.it", roles: ["principal", "management"], group: "settings", menu: false, types: ["erp_coordinator", "head"] },
-  { href: "/dashboard/settings", icon: ManageIcon, labelKey: "nav.settings", roles: ["office", "principal"], group: "settings", types: ["erp_coordinator", "exams_head", "exams_deputy", "exams_staff", "transport_head", "finance_head"] },
-  { href: "/dashboard/settings/institution", labelKey: "settings.institution", roles: ["office"], group: "settings", menu: false, types: ["erp_coordinator"] },
-  { href: "/dashboard/settings/programmes", labelKey: "settings.programmes", roles: ["office", "principal"], group: "settings", menu: false, editions: ["college", "university"], types: ["erp_coordinator"] },
-  { href: "/dashboard/settings/positions", labelKey: "settings.positions", roles: ["office", "principal"], group: "settings", menu: false, editions: ["college", "university"], types: ["erp_coordinator"] },
+  { href: "/dashboard/settings", icon: ManageIcon, labelKey: "nav.settings", roles: ["office", "principal"], group: "settings", types: ["main_admin", "erp_coordinator", "exams_head", "exams_deputy", "exams_staff", "transport_head", "finance_head"] },
+  { href: "/dashboard/settings/institution", labelKey: "settings.institution", roles: ["office"], group: "settings", menu: false, types: ["main_admin", "erp_coordinator"] },
+  { href: "/dashboard/settings/programmes", labelKey: "settings.programmes", roles: ["office", "principal"], group: "settings", menu: false, editions: ["college", "university"], types: ["main_admin", "erp_coordinator"] },
+  { href: "/dashboard/settings/positions", labelKey: "settings.positions", roles: ["office", "principal"], group: "settings", menu: false, editions: ["college", "university"], types: ["main_admin", "erp_coordinator"] },
   { href: "/dashboard/settings/exam-areas", labelKey: "settings.examAreas", roles: ["office", "principal"], group: "settings", menu: false, types: ["exams_head", "exams_deputy", "exams_staff"] },
   { href: "/dashboard/settings/attendance-rules", labelKey: "settings.attendanceRules", roles: ["office", "principal"], group: "settings", menu: false, editions: ["college", "university"] , types: ["exams_head", "exams_deputy", "exams_staff"] },
   { href: "/dashboard/settings/evaluation", labelKey: "settings.evaluation", roles: ["office", "principal"], group: "settings", menu: false, editions: ["college", "university"] , types: ["exams_head", "exams_deputy"] },
-  { href: "/dashboard/settings/classes", labelKey: "settings.classes", roles: ["office"], group: "settings", menu: false, types: ["erp_coordinator"] },
-  { href: "/dashboard/settings/teachers", labelKey: "settings.teachers", roles: ["office"], group: "settings", menu: false, types: ["erp_coordinator"] },
+  { href: "/dashboard/settings/classes", labelKey: "settings.classes", roles: ["office"], group: "settings", menu: false, types: ["main_admin", "erp_coordinator"] },
+  { href: "/dashboard/settings/teachers", labelKey: "settings.teachers", roles: ["office"], group: "settings", menu: false, types: ["main_admin", "erp_coordinator"] },
   { href: "/dashboard/settings/exams", labelKey: "settings.exams", roles: ["office"], group: "settings", menu: false, types: ["erp_coordinator"] },
-  { href: "/dashboard/settings/fees", labelKey: "settings.fees", roles: ["office"], module: "fees", group: "settings", menu: false },
+  { href: "/dashboard/settings/fees", labelKey: "settings.fees", roles: ["office"], module: "fees", group: "settings", menu: false, types: ["main_admin", "erp_coordinator"] },
   { href: "/dashboard/settings/transport", labelKey: "settings.transport", roles: ["office"], module: "transport", group: "settings", menu: false, types: ["transport_head"] },
-  { href: "/dashboard/settings/access", labelKey: "settings.access", roles: ["office"], group: "settings", menu: false, types: ["erp_coordinator"] },
+  { href: "/dashboard/settings/access", labelKey: "settings.access", roles: ["office"], group: "settings", menu: false, types: ["main_admin", "erp_coordinator"] },
   { types: ["finance_head"], href: "/dashboard/settings/payments", labelKey: "settings.payments", roles: ["office"], module: "fees", group: "settings", menu: false },
   { href: "/dashboard/settings/messages", labelKey: "settings.messages", roles: ["office", "principal"], group: "settings", menu: false },
   { href: "/dashboard/settings/files", labelKey: "settings.files", roles: ["office", "principal"], group: "settings", menu: false, types: ["erp_coordinator"] },
   { href: "/dashboard/settings/student-menu", labelKey: "settings.studentMenu", roles: ["office", "principal"], group: "settings", menu: false, editions: ["school"], types: ["erp_coordinator"] },
-  { href: "/dashboard/settings/sign-in", labelKey: "settings.signIn", roles: ["office", "principal"], group: "settings", menu: false, types: ["erp_coordinator"] },
+  { href: "/dashboard/settings/sign-in", labelKey: "settings.signIn", roles: ["office", "principal"], group: "settings", menu: false, types: ["main_admin", "erp_coordinator"] },
   { href: "/dashboard/settings/talk", labelKey: "settings.talk", roles: ["office", "principal"], group: "settings", menu: false, editions: ["college", "university"] },
   // the institution's own address for CampusTwin (0901): colleges and universities; schools only once the team switches it on
   // (Settings hides it for schools without that, src/app/dashboard/settings/sections.ts); only the main admin changes it
   // the institution's official email domains (0988): the main admin and the IT coordinator
-  { href: "/dashboard/settings/official-email", labelKey: "settings.officialEmail", roles: ["office", "principal"], group: "settings", menu: false, types: ["erp_coordinator"] },
+  { href: "/dashboard/settings/official-email", labelKey: "settings.officialEmail", roles: ["office", "principal"], group: "settings", menu: false, types: ["main_admin", "erp_coordinator"] },
   { href: "/dashboard/settings/web-address", labelKey: "settings.webAddress", roles: ["office", "principal"], group: "settings", menu: false },
   // closing the institution (0930): only the account's main admin sees it (sections.ts asks the database)
   { href: "/dashboard/settings/close-institution", labelKey: "settings.closeInstitution", roles: ["office", "principal", "management"], group: "settings", menu: false },
   { href: "/dashboard/settings/admin", labelKey: "settings.admin", roles: ["office", "principal"], group: "settings", menu: false },
   { href: "/dashboard/settings/access-log", labelKey: "settings.accessLog", roles: ["office", "principal"], group: "settings", menu: false, types: ["erp_coordinator"] },
-  { href: "/dashboard/settings/support", labelKey: "settings.support", roles: ["office", "principal"], group: "settings", menu: false, types: ["erp_coordinator"] },
+  { href: "/dashboard/settings/support", labelKey: "settings.support", roles: ["office", "principal"], group: "settings", menu: false, types: ["main_admin", "erp_coordinator"] },
   // data import, parent sign-up codes, open API and webhooks (CT-E 0510-0513)
-  { href: "/dashboard/settings/import", labelKey: "settings.dataImport", roles: ["office", "principal"], group: "settings", menu: false, types: ["erp_coordinator", "finance_head", "librarian", "transport_head", "exams_head", "exams_deputy"] },
-  { href: "/dashboard/settings/parent-codes", labelKey: "settings.parentCodes", roles: ["office", "principal"], group: "settings", menu: false, types: ["erp_coordinator"] },
+  { href: "/dashboard/settings/import", labelKey: "settings.dataImport", roles: ["office", "principal"], group: "settings", menu: false, types: ["main_admin", "erp_coordinator", "finance_head", "librarian", "transport_head", "exams_head", "exams_deputy"] },
+  { href: "/dashboard/settings/parent-codes", labelKey: "settings.parentCodes", roles: ["office", "principal"], group: "settings", menu: false, types: ["main_admin", "erp_coordinator"] },
   { href: "/dashboard/settings/developer", labelKey: "settings.developer", roles: ["principal"], group: "settings", menu: false, types: ["erp_coordinator", "head"] },
   // links with the institution's other Eternity products (LINK-A 0563)
   { href: "/dashboard/settings/linked", labelKey: "settings.linked", roles: ["principal"], group: "settings", menu: false, types: ["erp_coordinator", "head"] },

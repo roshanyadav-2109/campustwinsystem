@@ -5,7 +5,8 @@ import { acad } from "@/lib/acad-db";
 import { attachInvoices } from "@/lib/data/fee-invoice-link";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
-import { isExams } from "@/lib/roles";
+import { examOutsider, isExams } from "@/lib/roles";
+import { istToday } from "@/lib/clock";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { createClient } from "@/lib/supabase/server";
@@ -85,7 +86,9 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
   const { data: semData } = await supabase.from("semester" as never).select("id, kind, starts_on, ends_on, is_current").in("kind", ["odd", "even"]).order("starts_on", { ascending: false }).limit(12);
   const sems = (semData ?? []) as unknown as { id: number; kind: string; starts_on: string; ends_on: string; is_current: boolean }[];
   if (!sems.length) return (<div><PageHeader title="Results" /><EmptyState art="nothing-yet" title="No semesters yet" hint="Ask the office to set up semesters." /></div>);
-  const semId = Number(one(sp.semester)) || sems[0].id;
+  // opens on the current semester (else the latest one that has started), not on a future one with nobody in it yet
+  const todayIST = istToday();
+  const semId = Number(one(sp.semester)) || (sems.find((s) => s.is_current) ?? sems.find((s) => s.starts_on <= todayIST) ?? sems[0]).id;
   const scope = await getStaffScope();
   const own = scope.isAdmin ? scope.sections.map((s) => ({ id: s.id, label: `${s.class_name}-${s.name}` })) : scope.sectionMeta.filter((m) => m.isClassTeacher).map((m) => ({ id: m.id, label: m.label }));
   // Heads of Department, Deans and coordinators: their department's sections too
@@ -94,8 +97,11 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
   if (!sections.length) return (<div><PageHeader title="Results" /><EmptyState art="no-sections" title="No sections to show" hint="Shows your sections as in-charge, or your department's if you head it." /></div>);
   const sectionId = Number(one(sp.section)) || sections[0].id;
   const section = sections.find((s) => s.id === sectionId) ?? sections[0];
+  // colleges and universities (1004): the head, the office, Deans and HoDs see published results only, never the exam cell's
+  // working preview of unpublished marks
+  const viewOnly = examOutsider(session);
   const [{ data: prev, error }, { data: byUni }] = await Promise.all([
-    supabase.rpc("compute_course_results" as never, { p_semester: semId, p_section: section.id } as never),
+    viewOnly ? publishedRows(supabase, semId, section.id) : supabase.rpc("compute_course_results" as never, { p_semester: semId, p_section: section.id } as never),
     supabase.rpc("section_exams_by_university" as never, { p_section: section.id } as never)]);
   const universityRuns = byUni === true;
   const ids = [...new Set(((prev ?? []) as unknown as PreviewRow[]).map((r) => r.student_id))];
@@ -106,7 +112,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
   const link = (q: Record<string, number>) => `?${new URLSearchParams({ semester: String(semId), section: String(section.id), ...Object.fromEntries(Object.entries(q).map(([k, v]) => [k, String(v)])) })}`;
   return (
     <div className="space-y-4">
-      <PageHeader title="Results" description="CIA and ESE marks, grades, SGPA and CGPA. Publishing freezes them." />
+      <PageHeader title="Results" description={viewOnly ? "Published results: grades, SGPA and CGPA. The exam cell computes and publishes them." : "CIA and ESE marks, grades, SGPA and CGPA. Publishing freezes them."} />
       <div className="flex flex-wrap gap-1.5">{sems.map((s) => (
         <Link key={s.id} href={link({ semester: s.id })} className={`rounded-sm border px-2.5 py-1 text-[13px] ${s.id === semId ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0]" : "border-hair bg-white text-ink-700"}`}>
           {s.kind === "odd" ? "Odd" : "Even"} semester {s.starts_on.slice(0, 4)}{s.is_current ? " (current)" : ""}</Link>))}
@@ -119,15 +125,34 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
         {universityRuns && (
           <p className="text-[13px] text-ink-700">The university runs this programme&apos;s exams: its results come in through <Link href="/dashboard/university" className="font-medium text-[#2a5ee0] hover:underline">University</Link>. Internal marks are shown here; nothing is published from this page.</p>
         )}
-        {!universityRuns && mayPublish !== true && (session.staffRole === "office" || isExams(session)) && (
+        {!universityRuns && mayPublish !== true && !viewOnly && (session.staffRole === "office" || isExams(session)) && (
           <p className="text-[13px] text-ink-700">{(() => { const c = ((coe ?? []) as unknown as { title: string }[])[0];
             return c ? `The ${c.title} publishes results.` : "The office or the head publishes results."; })()}</p>
         )}
         <ResultsDesk key={`${semId}-${section.id}`} semesterId={semId} sectionId={section.id} rows={(prev ?? []) as unknown as PreviewRow[]}
-          published={Object.fromEntries(published)} canPublish={mayPublish === true && !universityRuns} verifyBase={verifyBase} signers={signers} />
+          published={Object.fromEntries(published)} canPublish={mayPublish === true && !universityRuns && !viewOnly} verifyBase={verifyBase} signers={signers} />
           <RankList semesterId={semId} />
         </>
       )}
     </div>
   );
+}
+
+// The published course results of a section's students in a semester, in the shape of the exam cell's preview rows
+// (the database shows these people published rows only: exam.course_result, 1004).
+async function publishedRows(supabase: Awaited<ReturnType<typeof createClient>>, semId: number, sectionId: number): Promise<{ data: PreviewRow[]; error: { message: string } | null }> {
+  const { data: enr } = await supabase.from("student_enrollment").select("student_id, roll_no, student:student_id(full_name)").eq("section_id", sectionId).eq("status", "active");
+  const people = (enr ?? []) as unknown as { student_id: number; roll_no: number | null; student: { full_name: string } | null }[];
+  if (!people.length) return { data: [], error: null };
+  const { data, error } = await exam(supabase).from("course_result" as never)
+    .select("student_id, course_id, credits, cia, cia_max, ese, ese_max, percent, grade, point, passed")
+    .eq("semester_id", semId).in("student_id", people.map((p) => p.student_id)).not("published_at", "is", null);
+  const rows = (data ?? []) as unknown as (Omit<PreviewRow, "student_name" | "roll_no" | "course_code" | "course_name" | "status"> & { course: { code: string; name: string } | null })[];
+  await attachRows(acad(supabase), rows, "course_id", "course", "course", "code, name");
+  const who = new Map(people.map((p) => [p.student_id, p]));
+  return {
+    error: error ? { message: error.message } : null,
+    data: rows.map((r) => ({ ...r, student_name: who.get(r.student_id)?.student?.full_name ?? "", roll_no: who.get(r.student_id)?.roll_no ?? null,
+      course_code: r.course?.code ?? "", course_name: r.course?.name ?? "", status: r.passed ? "pass" : "fail" })),
+  };
 }

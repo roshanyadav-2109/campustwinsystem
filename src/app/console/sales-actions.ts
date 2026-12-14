@@ -24,9 +24,9 @@ function leadInput(f: FormData) {
 
 export async function createLead(_p: LeadForm, f: FormData): Promise<LeadForm> {
   const u = await getConsoleUser();
-  await logActivity(u, "sales", "create lead");
   if (!u) return { error: no.error };
-  const r = await S.leadCreate(u.email, leadInput(f));
+  // the activity line and the save go together (one wait, not two, on the way to the lead's page)
+  const [, r] = await Promise.all([logActivity(u, "sales", "create lead"), S.leadCreate(u.email, leadInput(f))]);
   if (r.error || !r.id) return { error: r.error ?? "Could not save." };
   revalidatePath("/console/sales");
   redirect(`/console/sales/leads/${r.id}${r.dup_count ? "?dup=1" : ""}`);
@@ -34,9 +34,8 @@ export async function createLead(_p: LeadForm, f: FormData): Promise<LeadForm> {
 
 export async function updateLead(id: number, _p: LeadForm, f: FormData): Promise<LeadForm> {
   const u = await getConsoleUser();
-  await logActivity(u, "sales", "update lead", `lead ${id}`);
   if (!u) return { error: no.error };
-  const r = await S.leadUpdate(u.email, id, leadInput(f));
+  const [, r] = await Promise.all([logActivity(u, "sales", "update lead", `lead ${id}`), S.leadUpdate(u.email, id, leadInput(f))]);
   if (r.error) return { error: r.error };
   revalidatePath(`/console/sales/leads/${id}`);
   redirect(`/console/sales/leads/${id}`);

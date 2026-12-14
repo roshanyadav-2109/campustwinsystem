@@ -56,10 +56,10 @@ begin
   if jsonb_array_length(res#>'{yearly,0,lines}') <> 2 then raise exception '1000 B8 campus lines'; end if;
   -- quarterly +3%, discount 10%
   res := sales.calc(card, inp || '{"type":"college","avg_fee":250000,"payment_plan":"quarterly","discount_pct":10}');
-  if (res#>>'{yearly,0,price_per_student}')::numeric <> round(1000 * 0.97 * 1.03 * 0.9, 2) then raise exception '1000 B9 plan + discount: %', res; end if;
+  if (res#>>'{yearly,0,price_per_student}')::numeric <> round(1000 * 0.97 * 1.03 * 0.9) then raise exception '1000 B9 plan + discount: %', res; end if;
   -- yearly increase 5% (card copy) and the price lock
   res := sales.calc(jsonb_set(card, '{yearly_increase_pct}', '5'), '{"type":"college","avg_fee":250000,"years":2,"campuses":[{"name":"M","students":100}]}');
-  if (res#>>'{yearly,1,price_per_student}')::numeric <> round(1000 * 0.96 * 1.05, 2) then raise exception '1000 B10 increase: %', res; end if;
+  if (res#>>'{yearly,1,price_per_student}')::numeric <> round(1000 * 0.96 * 1.05) then raise exception '1000 B10 increase: %', res; end if;
   res := sales.calc(jsonb_set(card, '{yearly_increase_pct}', '5'), '{"type":"college","avg_fee":250000,"years":2,"lock_price":true,"campuses":[{"name":"M","students":100}]}');
   if (res#>>'{yearly,1,price_per_student}')::numeric <> 960 then raise exception '1000 B11 lock: %', res; end if;
   -- whole course per batch

@@ -8,8 +8,10 @@ import { createClassExam } from "@/app/dashboard/marks/actions";
 // Teacher/office creates a new exam column for the class+subject. It fans out to
 // every section of the class (create_class_exam), so it appears in all sections.
 // A button in the title row; the form opens as a small panel under it.
-export function NewExamButton({ classId, subjectId, yearId, className }: {
+export function NewExamButton({ classId, subjectId, yearId, className, higherEd = false }: {
   classId: number; subjectId: number; yearId: number; className: string;
+  /** colleges and universities: semester (1 = odd, 2 = even), not term */
+  higherEd?: boolean;
 }) {
   const t = useT();
   const router = useRouter();
@@ -48,10 +50,10 @@ export function NewExamButton({ classId, subjectId, yearId, className }: {
               <Input id="new-exam-name" required autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t("x.examNamePh")} maxLength={60}
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } }} />
             </Fld>
-            <Fld label={t("common.term")} htmlFor="new-exam-term">
+            <Fld label={higherEd ? "Semester" : t("common.term")} htmlFor="new-exam-term">
               <Select id="new-exam-term" required value={term} onChange={(e) => setTerm(e.target.value)}>
-                <option value="1">{t("x.term1")}</option>
-                <option value="2">{t("x.term2")}</option>
+                <option value="1">{higherEd ? "Odd semester" : t("x.term1")}</option>
+                <option value="2">{higherEd ? "Even semester" : t("x.term2")}</option>
               </Select>
             </Fld>
             <Fld label={t("x.maxMarks")} htmlFor="new-exam-max">

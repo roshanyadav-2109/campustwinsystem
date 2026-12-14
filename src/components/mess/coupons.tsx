@@ -27,7 +27,7 @@ const addDays = (s: string, n: number) => { const d = new Date(`${s}T00:00:00Z`)
 const STATE: Record<string, string> = { locked: "Opens at 12 AM", used: "Used", void: "Void (skipped or mess closed)", expired: "Expired", open: "Valid today" };
 type Msg = { ok: boolean; text: string } | null;
 const Note = ({ m }: { m: Msg }) => (m ? <p role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</p> : null);
-const Req = () => <span className="text-down" aria-hidden="true"> *</span>;
+const Req = () => <span data-req className="text-down" aria-hidden="true"> *</span>;
 
 export function MessCoupons({ v }: { v: CouponView }) {
   const today = v.today ?? "";

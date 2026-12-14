@@ -270,6 +270,10 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
 
   return (
     <div className="mx-auto max-w-[1240px]">
+      {session.school.higherEd && (
+        <p className="mb-3 text-[13px] text-ink-700">Lecture-wise attendance is the register at a {session.school.edition}; exam eligibility counts lectures. This day view is extra.{" "}
+          <Link href={`/dashboard/lectures?section=${section.id}`} className="font-medium text-[#2a5ee0] hover:underline">Mark lectures</Link></p>
+      )}
       <AttendanceBoard filters={<AttendanceFilters years={scope.years} sections={sections} yearId={yearId} sectionId={section.id} date={date} />} key={`${section.id}-${date}`} sectionId={section.id} yearId={yearId} date={date} roster={roster} initial={initial} summary={summary} onLeave={onLeave} holidayName={holidayName} minimum={minimum} insight={{ daily, streak }} readOnly={!canMark}
         extra={inbox.length > 0 ? <CorrectionsInbox rows={inbox} /> : undefined} />
     </div>

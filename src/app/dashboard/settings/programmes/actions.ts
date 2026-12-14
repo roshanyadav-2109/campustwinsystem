@@ -2,11 +2,12 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
+import { canSetUp } from "@/lib/roles";
 
 // Settings → Programmes and courses (colleges and universities, office).
 type R = { ok: true; message?: string } | { ok: false; error: string };
 const PATH = "/dashboard/settings/programmes";
-const office = async () => { const s = await getSession(); return s?.staffRole === "office" || !!s?.erpCoordinator; };
+const office = async () => canSetUp(await getSession());
 const msg = (e: { message: string } | null, f: string) => (e ? (e.message.includes("duplicate") ? "That code is already used." : e.message.length < 120 && !e.message.includes("violates") ? e.message : f) : f);
 
 export async function addDepartment(code: string, name: string): Promise<R> {

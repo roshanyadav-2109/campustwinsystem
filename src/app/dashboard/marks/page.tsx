@@ -99,8 +99,8 @@ export default async function MarksPage({ searchParams }: { searchParams: SP }) 
   };
   const school = session?.school.edition === "school";
 
-  const tools = subjectId ? <NewExamButton classId={section.class_id} subjectId={subjectId} yearId={yearId} className={section.class_name} /> : null;
-  const side = <MarksSheet sectionId={section.id} sectionLabel={`${section.class_name}-${section.name}`} yearId={yearId} />;
+  const tools = subjectId ? <NewExamButton classId={section.class_id} subjectId={subjectId} yearId={yearId} className={section.class_name} higherEd={!!session?.school.higherEd} /> : null;
+  const side = <MarksSheet sectionId={section.id} sectionLabel={`${section.class_name}-${section.name}`} yearId={yearId} higherEd={!!session?.school.higherEd} />;
 
   const filters = (
     <MarksScopeBar years={scope.years} sectionMeta={scope.sectionMeta} assessments={assessments}

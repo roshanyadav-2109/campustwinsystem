@@ -152,6 +152,8 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
       {electives.length > 0 && <div className="flex flex-wrap gap-1.5">{electives.map((e) => (
         <Link key={e.subject_id} href={`?elective=${e.subject_id}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${e.subject_id === electiveId ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0]" : "border-hair bg-white text-ink-700"}`}>Elective: {e.subject_name} ({e.sections} sections)</Link>))}</div>}
       <Link href="/dashboard/lectures/backlog" className="mr-4 text-[13px] font-medium text-[#2a5ee0] hover:underline">Backlog classes</Link>
+      {/* the day register is secondary at a college (tester issue 15): lectures are the register, the day view is a link away */}
+      {(scope.isAdmin || isCt) && <Link href={`/dashboard/attendance?section=${section.id}`} className="mr-4 text-[13px] font-medium text-[#2a5ee0] hover:underline">Day attendance</Link>}
       {(scope.isAdmin || isCt) && <Link href={`?section=${section.id}&view=setup`} className="text-[13px] font-medium text-[#2a5ee0] hover:underline">Set-up: parts, batches, teachers</Link>}
       <CorrectionsInbox rows={inbox} />
       <div className="flex flex-wrap gap-1.5">{sections.map((s) => (

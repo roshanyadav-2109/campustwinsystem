@@ -2,10 +2,11 @@ import { openableRoutes } from "@/core/routes";
 import { ROUTES } from "@/editions/registry";
 import type { Session } from "@/lib/session";
 
-// The Settings sections this person may open here, in registry order.
+// The Settings sections this person may open here, in registry order. Only Settings pages: the IT pages share the "settings"
+// menu group but have their own menu entry (they showed as "IT" four times in the Settings list).
 export function settingsSections(session: Session) {
   return openableRoutes(ROUTES, session.navRole, session.school.modules, session.school.edition, session.accessTypes)
-    .filter((r) => r.group === "settings" && r.href !== "/dashboard/settings");
+    .filter((r) => r.group === "settings" && r.href.startsWith("/dashboard/settings/"));
 }
 
 // Plain headings for the Settings list, so 20-odd sections read as five groups.

@@ -10,6 +10,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { SPECS, type Kind } from "./specs";
 import { ImportWizard } from "./import-wizard";
 import type { SectionRef } from "@/app/dashboard/students/manage/rules";
+import { canSetUp } from "@/lib/roles";
 
 type Run = { id: number; kind: string; source: string | null; file_name: string | null; total: number; added: number; updated: number; failed: number; created_at: string };
 
@@ -20,7 +21,8 @@ export default async function DataImportPage() {
   if (denied) return denied;
   const s = (await getSession())!;
   const office = s.staffRole === "office";
-  const erp = s.erpCoordinator;
+  // the institution's set-up (records, programmes, courses): the office, the main admin or the IT coordinator (1005)
+  const erp = canSetUp(s);
   const has = (t: string) => s.accessTypes.includes(t);
   const mod = (m: string) => s.school.modules?.[m] !== false;
   const he = s.school.higherEd;

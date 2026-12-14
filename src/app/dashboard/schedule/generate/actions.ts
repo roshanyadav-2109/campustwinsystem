@@ -3,11 +3,12 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
 import { untyped } from "@/lib/data/schedule";
+import { canSetUp } from "@/lib/roles";
 
 type R = { ok: true; message: string } | { ok: false; error: string };
 const PATH = "/dashboard/schedule/generate";
 const clean = (e: { message: string } | null, f: string) => (e && e.message.length < 200 && !/violates|function|relation|column/.test(e.message) ? e.message : `${f} Try again; if it keeps failing, ask your office (see Who to contact).`);
-async function office() { const s = await getSession(); return !!s && s.staffRole === "office"; }
+async function office() { return canSetUp(await getSession()); }
 
 export type LoadRow = { subjectId: number; periods: number; double: boolean; maxPerDay: number | null; room: string | null };
 

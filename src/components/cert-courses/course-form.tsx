@@ -7,7 +7,7 @@ import { Msg, useRun } from "./shared";
 import type { CcCourse, CcHome } from "./types";
 
 type Opts = NonNullable<CcHome["create"]>;
-const Req = () => <span className="text-down" aria-hidden> *</span>;
+const Req = () => <span data-req className="text-down" aria-hidden> *</span>;
 const s = (v: number | null | undefined) => (v == null ? "" : String(Number(v)));
 
 // Create or change a certification course (HoD, IQAC, office; the coordinator changes their own).

@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/session";
+import { canSetUp } from "@/lib/roles";
 import { untyped, isMissingTable, getNames, DAYS, type SlotRow } from "@/lib/data/schedule";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -9,7 +10,7 @@ const NOT_READY = "The timetable isn't set up yet. Please ask the main developer
 
 async function officeOnly(): Promise<string | null> {
   const s = await getSession();
-  if (!s || !s.isAdminScope) return "Only the office can change the timetable.";
+  if (!s || !(s.isAdminScope || canSetUp(s))) return "Only the office, the main admin or the IT coordinator can change the timetable.";
   return null;
 }
 

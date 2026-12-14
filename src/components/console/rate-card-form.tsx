@@ -7,7 +7,7 @@ import type { Card } from "@/lib/sales";
 
 const n = (s: string) => (s.trim() === "" ? NaN : Number(s));
 const nn = (s: string) => (s.trim() === "" ? null : Number(s));
-const Req = () => <span aria-hidden className="text-cx-bad"> *</span>;
+const Req = () => <span data-req aria-hidden className="text-cx-bad"> *</span>;
 function H({ children }: { children: React.ReactNode }) { return <h3 className="mb-2 mt-1 text-[14px] font-semibold text-cx-text">{children}</h3>; }
 type Setup = { up_to: string; fee: string }[];
 

@@ -175,11 +175,8 @@ export function StudentAdmin({
                     <td className="py-2">
                       <div className="flex justify-end gap-1.5">
                         <Button size="sm" variant="subtle" onClick={() => { setNote(null); setOpen({ kind: "edit", student: s }); }}>Edit</Button>
-                        {s.left ? (
-                          <Button size="sm" variant="ghost" disabled={pending} onClick={() => markLeft(s, false)}>Bring back</Button>
-                        ) : (
-                          <Button size="sm" variant="ghost" onClick={() => openLeft(s)}>Left the {place}</Button>
-                        )}
+                        {/* "Left the ..." is inside Edit (with the date, reason and dues check), never a one-click button on the list */}
+                        {s.left && <Button size="sm" variant="ghost" disabled={pending} onClick={() => markLeft(s, false)}>Bring back</Button>}
                       </div>
                     </td>
                   </tr>
@@ -217,6 +214,12 @@ export function StudentAdmin({
             onDoneAnother={open.kind === "add" ? (sec) => setAddRound((r) => ({ n: r.n + 1, sectionId: sec, added: r.added + 1 })) : undefined}
             onDone={() => done(open.kind === "add" ? (addRound.added ? `${addRound.added + 1} students added.` : "Student added.") : "Changes saved.")}
           />
+          {open.kind === "edit" && !open.student.left && (
+            <div className="mt-4 flex items-center justify-between gap-3 text-[13px] text-ink-700">
+              <span>Has this student left the {place}? Give the last day and the reason.</span>
+              <Button size="sm" variant="ghost" onClick={() => openLeft(open.student)}>Student left the {place}…</Button>
+            </div>
+          )}
         </Dialog>
       )}
 

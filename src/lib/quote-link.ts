@@ -18,6 +18,21 @@ export async function proofFor(token: string): Promise<string | null> {
   const [t, s] = v.split(".");
   return t === token && /^[a-f0-9]{48}$/.test(s ?? "") ? s : null;
 }
+// The one-time-code step (owner, 13 Dec: no personal data in addresses): the email the code was sent for, and the demo's
+// on-screen code, ride in a short httpOnly cookie for this link instead of the address bar.
+export const QC_COOKIE = "ct_qc";
+export const codeCookie = (token: string, email: string, demo: string | null) => ({
+  name: QC_COOKIE, value: encodeURIComponent(JSON.stringify({ t: token, e: email, d: demo })), httpOnly: true, secure: true,
+  sameSite: "lax" as const, path: "/q", maxAge: 15 * 60 });
+/** The email (and demo code) of a code sent for this link in this browser, if any. */
+export async function codePending(token: string): Promise<{ email: string; demo: string | null } | null> {
+  const v = (await cookies()).get(QC_COOKIE)?.value;
+  if (!v) return null;
+  try {
+    const x = JSON.parse(decodeURIComponent(v)) as { t?: string; e?: string; d?: string | null };
+    return x.t === token && typeof x.e === "string" && x.e ? { email: x.e, demo: typeof x.d === "string" ? x.d : null } : null;
+  } catch { return null; }
+}
 export const proofCookie = (token: string, secret: string) => ({ name: QP_COOKIE, value: `${token}.${secret}`, httpOnly: true, secure: true, sameSite: "lax" as const, path: "/", maxAge: 12 * 3600 });
 
 export async function requestInfo(): Promise<{ ip: string | null; ua: string | null }> {

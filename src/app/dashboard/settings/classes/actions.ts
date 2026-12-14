@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentYear, getSession } from "@/lib/session";
 import type { Database } from "@/lib/database.types";
+import { canSetUp } from "@/lib/roles";
 
 // Office-only changes to classes, sections, subjects and which subjects each
 // class studies. RLS also refuses these from anyone but office/principal.
@@ -17,7 +18,7 @@ const STAGES: Stage[] = ["foundational", "preparatory", "middle", "senior"];
 
 async function officeOnly(): Promise<string | null> {
   const session = await getSession();
-  if (session?.staffRole !== "office" && !session?.erpCoordinator) return "Only the office or the IT coordinator can make this change.";
+  if (!canSetUp(session)) return "Only the office, the main admin or the IT coordinator can make this change.";
   return null;
 }
 

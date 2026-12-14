@@ -1,4 +1,5 @@
 import { RosterGrid } from "@/components/students/roster-grid";
+import { canSetUp } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 import { getStudentRecords } from "@/app/dashboard/students/manage/data";
 import { getDashT } from "@/i18n/server";
@@ -53,7 +54,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
     );
   }
   const yearId = num(sp.year) ?? scope.currentYearId;
-  const canEditRecords = (await getSession())?.staffRole === "office";
+  const canEditRecords = canSetUp(await getSession());
   const actions = canEditRecords ? (
     <BtnRow>
       <Btn href="/dashboard/students/manage">Import</Btn>

@@ -2,14 +2,24 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSession, getCurrentYear } from "@/lib/session";
+import { dayOffNote } from "@/app/dashboard/attendance/actions";
 
 type R = { ok: true; message?: string } | { ok: false; error: string };
 const clean = (e: { message: string }) => (e.message.length < 160 && !e.message.includes("violates") ? e.message : "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).");
 const PATH = "/dashboard/lectures";
+// Sundays and calendar holidays (tester issue 15): no lectures on a calendar holiday; a Sunday only when confirmed as a working day.
+async function dayOffRefusal(sectionId: number | null, date: string, confirmed?: boolean): Promise<string | null> {
+  const off = await dayOffNote(sectionId, date);
+  if (off?.holiday) return `${off.holiday} is a holiday in the calendar: no lectures to mark. Change the calendar first if it was a working day.`;
+  if (off?.sunday && !confirmed) return "This is a Sunday. Press Save again if it was a working day.";
+  return null;
+}
 type Part = "theory" | "practical" | "tutorial" | null;
 
-export async function markCourseLecture(input: { subjectId: number; date: string; period: number; absent: number[]; component?: Part; reason?: string }): Promise<R> {
+export async function markCourseLecture(input: { subjectId: number; sectionId?: number | null; date: string; period: number; absent: number[]; component?: Part; reason?: string; confirmDayOff?: boolean }): Promise<R> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !Number.isInteger(input.period) || input.period < 1 || input.period > 12) return { ok: false, error: "Choose the date and period." };
+  const off = await dayOffRefusal(input.sectionId ?? null, input.date, input.confirmDayOff);
+  if (off) return { ok: false, error: off };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("mark_course_lecture" as never, { p_subject: input.subjectId, p_date: input.date, p_period: input.period, p_absent: input.absent,
     p_component: input.component ?? null, p_reason: input.reason?.trim() || null } as never);
@@ -18,8 +28,10 @@ export async function markCourseLecture(input: { subjectId: number; date: string
   return { ok: true, message: `Saved for ${Number(data ?? 0)} students; ${input.absent.length} absent.` };
 }
 
-export async function markLecture(input: { sectionId: number; subjectId: number; date: string; period: number; absent: number[]; component?: Part; batch?: string | null; reason?: string }): Promise<R> {
+export async function markLecture(input: { sectionId: number; subjectId: number; date: string; period: number; absent: number[]; component?: Part; batch?: string | null; reason?: string; confirmDayOff?: boolean }): Promise<R> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !Number.isInteger(input.period) || input.period < 1 || input.period > 12) return { ok: false, error: "Choose the date and period." };
+  const off = await dayOffRefusal(input.sectionId, input.date, input.confirmDayOff);
+  if (off) return { ok: false, error: off };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("mark_lecture" as never, { p_section: input.sectionId, p_subject: input.subjectId, p_date: input.date, p_period: input.period, p_absent: input.absent,
     p_component: input.component ?? null, p_batch: input.batch || null, p_reason: input.reason?.trim() || null } as never);

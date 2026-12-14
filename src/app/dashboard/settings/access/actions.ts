@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentYear, getSession } from "@/lib/session";
 import { setClassTeacher } from "@/app/dashboard/settings/teachers/actions";
+import { canSetUp } from "@/lib/roles";
 
 // Manage School → Give access. The office puts a name and an email against a
 // dashboard; that person then signs in with Google using the email. Access is
@@ -33,7 +34,7 @@ const STAFF_DASHBOARDS: Dashboard[] = ["principal", "office", "subject_teacher",
 
 async function officeOnly() {
   const session = await getSession();
-  return session?.staffRole === "office" || !!session?.erpCoordinator;
+  return canSetUp(session);
 }
 
 function refresh() {
@@ -192,7 +193,7 @@ export async function parentsOf(studentIds: number[]): Promise<ParentOption[]> {
 // college.edu.in) can sign in to this institution. Empty = any email.
 export async function saveSignInDomains(raw: string): Promise<Result> {
   const session = await getSession();
-  if (!session?.staffId || (session.staffRole !== "office" && !session.erpCoordinator)) return { ok: false, error: "Only the office or the IT coordinator can change who may sign in." };
+  if (!session?.staffId || !canSetUp(session)) return { ok: false, error: "Only the office, the main admin or the IT coordinator can change who may sign in." };
   const domains = [...new Set((raw ?? "").split(/[\s,;]+/).map((d) => d.trim().toLowerCase().replace(/^@/, "")).filter(Boolean))];
   if (domains.length > 10) return { ok: false, error: "Enter at most 10 domains." };
   const bad = domains.find((d) => !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d));

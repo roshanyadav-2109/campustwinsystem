@@ -6,7 +6,7 @@ import { btnPrimary, btnGhost, btnDanger, inputCls, labelCls } from "@/component
 import type { Company, Customer, Invoice, Payment, PO } from "@/lib/billing-shared";
 import { RULE } from "@/lib/billing-shared";
 
-const Req = () => <span aria-hidden className="text-cx-bad"> *</span>;
+const Req = () => <span data-req aria-hidden className="text-cx-bad"> *</span>;
 function Msg({ r }: { r: { ok: boolean; error?: string; message?: string } | null | undefined }) {
   if (!r) return null;
   return r.ok ? (r.message ? <p role="status" className="text-[13px] text-cx-text-2">{r.message}</p> : null) : <p role="alert" className="text-[13px] text-cx-bad">{r.error}</p>;
@@ -160,11 +160,27 @@ export function AllowedDateForm({ id, date }: { id: number; date: string | null 
   );
 }
 
+// A short suggested web address (tester issue 6, 13 Dec 2026: "aravali-institute-of-technolog" was the whole name cut off):
+// three or more words become their initials ("Aravali Institute of Technology", Jaipur -> "ait-jaipur"); one or two words
+// stay as words; a short result gets the city. At most 24 characters, never ending in a hyphen.
+const STOP = new Set(["of", "the", "and", "for", "in", "at", "a", "an"]);
+export function shortWebAddress(name: string, city: string | null): string {
+  const words = name.toLowerCase().replace(/&/g, " ").replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter((w) => w && !STOP.has(w));
+  if (!words.length) return "";
+  let base = words.length >= 3 ? words.map((w) => w[0]).join("") : words.join("-");
+  if (base.length > 16) base = words[0].slice(0, 16);
+  const place = (city ?? "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").trim().split(/\s+/)[0] ?? "";
+  const out = base.length <= 8 && place && !base.includes(place) ? `${base}-${place}` : base;
+  return out.slice(0, 24).replace(/-+$/g, "");
+}
+
 export function GoLiveForm({ c, plans, canOverride }: { c: Customer; plans: string[]; canOverride: boolean }) {
   const d = useDo();
   const multi = c.inst_type === "university" || (c.quote.result.campuses?.length ?? 0) > 1;
-  const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30);
-  const [web, setWeb] = useState(slug(c.name));
+  const slug = (s: string) => shortWebAddress(s, null);
+  const [web, setWeb] = useState(shortWebAddress(c.name, c.lead.city));
+  const [webFree, setWebFree] = useState<string | null>(null);
+  const checkWeb = async (v: string) => { const r = await A.webAddressFree(v); setWebFree(r.error ?? (r.free ? "Free." : "Already in use: choose another.")); };
   const [plan, setPlan] = useState(plans.includes("standard") ? "standard" : plans[0] ?? "standard");
   const [admin, setAdmin] = useState(c.lead.contact_email ?? "");
   const [adminName, setAdminName] = useState(c.contact_name ?? c.lead.contact_name ?? "");
@@ -173,7 +189,9 @@ export function GoLiveForm({ c, plans, canOverride }: { c: Customer; plans: stri
   return (
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
-        {field("gl-web", multi ? "University web address" : "Web address", <input id="gl-web" value={web} onChange={(e) => setWeb(e.target.value)} className={inputCls} />, true)}
+        {field("gl-web", multi ? "University web address" : "Web address", <>
+          <input id="gl-web" value={web} onChange={(e) => { setWeb(e.target.value); setWebFree(null); }} onBlur={(e) => { void checkWeb(e.target.value); }} className={inputCls} />
+          <p className="mt-1 text-[12.5px] text-cx-muted">Short is best: initials or one name, and the city ({webFree ?? "checked when you leave the box"})</p></>, true)}
         {field("gl-plan", "Plan", <select id="gl-plan" value={plan} onChange={(e) => setPlan(e.target.value)} className={inputCls}>{plans.map((p) => <option key={p} value={p}>{p}</option>)}</select>, true)}
         {field("gl-admin", "Main admin email (signs in with Google)", <input id="gl-admin" type="email" value={admin} onChange={(e) => setAdmin(e.target.value)} className={inputCls} />, true)}
         {field("gl-aname", "Main admin name", <input id="gl-aname" value={adminName} onChange={(e) => setAdminName(e.target.value)} className={inputCls} />, true)}

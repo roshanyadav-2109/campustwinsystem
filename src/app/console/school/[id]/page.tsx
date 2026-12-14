@@ -8,6 +8,7 @@ import { Section, StatusBadge, TypeBadge, btnGhost } from "@/components/console/
 import { Icon } from "@/components/console/icons";
 import { fmtSize } from "@/lib/files/kinds";
 import { untyped } from "@/lib/comms-db";
+import { GoliveProgress } from "@/components/console/golive-progress";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 const PAID = ["fees", "library", "homework", "admissions", "hr", "transport"];
@@ -45,6 +46,8 @@ export default async function SchoolOverview({ params }: { params: Promise<{ id:
       >
         <a href={`https://${s.slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}`} target="_blank" rel="noreferrer" className={btnGhost}>Open portal <Icon name="external" size={14} /></a>
       </ZoneHeader>
+
+      <div className="mb-4"><GoliveProgress campuses={[{ id: s.id, name: s.name }]} /></div>
 
       <div className={kpiStrip}>
         <Kpi label="Students" value={students} href={`${base}/students`} />

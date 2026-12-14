@@ -8,7 +8,7 @@ import { Note, StatusDot, day, num, NEP_KIND } from "@/components/graduation/bit
 import { nepApply, nepWithdraw, type NepStatus, type NepRequest } from "@/app/dashboard/graduation/nep-actions";
 
 type Res = { ok: true; message?: string } | { ok: false; error: string };
-const Req = () => <span className="text-down" aria-hidden> *</span>;
+const Req = () => <span data-req className="text-down" aria-hidden> *</span>;
 
 // A student's NEP options (0956): the award they qualify for now, minor, honours, exit with an award, coming back.
 // Shown only when their programme switched something on (or they hold an exit award).

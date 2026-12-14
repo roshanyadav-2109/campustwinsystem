@@ -5,7 +5,7 @@ import { createLead, updateLead, setLeadStatus, assignLead, addLeadNote, runFeeL
 import { btnPrimary, btnGhost, inputCls, labelCls } from "@/components/console/ui";
 import type { Lead, Lookup } from "@/lib/sales";
 
-const Req = () => <span aria-hidden className="text-cx-bad"> *</span>;
+const Req = () => <span data-req aria-hidden className="text-cx-bad"> *</span>;
 const PRODUCTS = ["CampusTwin", "HR", "Finance", "Alumni", "Desk", "Operations", "Placement"];
 const STATUSES: [string, string][] = [["new", "New"], ["contacted", "Contacted"], ["demo_done", "Demo done"], ["quote_sent", "Quote sent"], ["won", "Won"], ["lost", "Lost"]];
 

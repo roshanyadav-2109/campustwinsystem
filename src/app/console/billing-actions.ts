@@ -4,6 +4,7 @@ import { gate, getConsoleUser, logActivity, type Perm } from "@/lib/support";
 import * as B from "@/lib/billing";
 import { quoteUrl } from "@/lib/quote-link";
 import { refreshBrand } from "@/lib/brand-server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 // Quote sending and billing (migration 1003). The page checks the permission, the database checks it again and logs the change.
 export type R = { ok: boolean; error?: string; message?: string };
@@ -68,6 +69,21 @@ export async function goLive(id: number, input: { web_address: string; plan: str
   const r = await B.golive(u.email, id, input);
   if (!r.error) { refreshBrand(); revalidatePath("/console"); }
   return done(r, r.error ? undefined : `Live at ${r.web_address}. ${r.main_admin} can now sign in with Google.`);
+}
+/** Go-live form: is this web address free (the same test the go-live makes: no school, university or reserved name)? */
+export async function webAddressFree(slug: string): Promise<{ free: boolean; error?: string }> {
+  const u = await getConsoleUser(); if (!u) return { free: false, error: "Not allowed." };
+  const v = String(slug ?? "").trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9-]{1,40}[a-z0-9]$/.test(v)) return { free: false, error: "Use 3 to 42 lowercase letters, digits and hyphens." };
+  const admin = createAdminClient();
+  const [a, b, c] = await Promise.all([
+    admin.from("school").select("id").eq("slug", v).limit(1),
+    admin.from("university").select("id").eq("slug", v).limit(1),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (admin as any).schema("core").from("reserved_name").select("name").eq("name", v).limit(1),
+  ]);
+  const used = [a, b, c].some((x: { data: unknown[] | null }) => (x.data ?? []).length > 0);
+  return { free: !used };
 }
 export async function restrictAccount(id: number, on: boolean, reason: string): Promise<R> {
   const u = await who("money.manage", on ? "restrict account" : "lift restriction", `customer ${id}`); if (!u) return no;

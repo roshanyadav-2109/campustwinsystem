@@ -35,7 +35,9 @@ begin
   if app.is_admin_scope() or app.is_office() then raise exception 'FAIL HoD got campus-wide rights'; end if;
   n := public.approve_registrations(v_sem, array[v_ra, coalesce(v_rb, 0)]);
   if n <> 1 then raise exception 'FAIL HoD approved % registrations (expected 1)', n; end if;
-  perform count(*) from public.compute_course_results(v_sem, v_seca);
+  -- 1004: a college HoD sees published results only: no preview of unpublished results, even for the own department
+  ok := false; begin perform count(*) from public.compute_course_results(v_sem, v_seca); exception when others then ok := true; end;
+  if not ok then raise exception 'FAIL HoD previewed unpublished results'; end if;
   ok := false; begin perform count(*) from public.compute_course_results(v_sem, v_secb); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL HoD previewed another department'; end if;
   reset role;

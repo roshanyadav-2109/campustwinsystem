@@ -40,6 +40,10 @@ export type Session = {
   medicalOfficer: boolean;
   /** IT Coordinator (0263): runs the institution's setup (logins, records, classes, allotments, calendar); no fees, marks or medical. */
   erpCoordinator: boolean;
+  /** The institution account's main (or backup) admin (core.account_main_admin), working at one of its campuses. */
+  mainAdmin?: boolean;
+  /** May do the institution's set-up (app.can_set_up): the office, the main admin or the IT coordinator (owner, 13 Dec 2026). */
+  canSetUp?: boolean;
   isClassTeacher: boolean; // holds a class-teacher allotment this year (dynamic)
   // role used to build nav/quick-links: a staff member who class-teaches a
   // section is treated as class_teacher regardless of their static staff.role.
@@ -188,6 +192,9 @@ const readSession = async (): Promise<Session | null> => {
   const opsP = data.role === "staff" && data.staff_id ? opsAccessFor(`${user.id}:${data.school_id}:${(data as { active_campus_id: number | null }).active_campus_id ?? 0}`, supabase) : Promise.resolve(null);
   // Eternity Finance fee areas (0867), staff only: null until the school's fees move to Finance
   const finP = data.role === "staff" && data.staff_id ? financeAccessFor(`${user.id}:${data.school_id}:${(data as { active_campus_id: number | null }).active_campus_id ?? 0}`, supabase) : Promise.resolve(null);
+  // the account's main admin does the set-up of a new institution (1005), asked alongside the rest
+  const mainAdminP = data.role === "staff" && data.staff_id
+    ? Promise.resolve(supabase.rpc("am_main_admin" as never)).then(({ data: d }) => d === true, () => false) : Promise.resolve(false);
 
   // Google sign-in follows the email on the school record: once the office
   // changes or removes it, a Google login stops working straight away.
@@ -324,7 +331,7 @@ const readSession = async (): Promise<Session | null> => {
       .map((c) => ({ id: c.campus_id, name: c.campus_name, slug: c.slug, status: c.status, students: Number(c.students), staff: Number(c.staff) }));
   }
 
-  const [ops, fin] = await Promise.all([opsP, finP]);
+  const [ops, fin, mainAdmin] = await Promise.all([opsP, finP, mainAdminP]);
   const heldHere = (r: string) => ((myRoles ?? []) as unknown as { role: string; school_id: number }[]).some((m) => m.role === r && m.school_id === data.school_id);
   return {
     userId: data.id,
@@ -337,7 +344,8 @@ const readSession = async (): Promise<Session | null> => {
     studentId: data.student_id,
     staffRole,
     baseStaffRole,
-    accessTypes,
+    // the account's main admin opens the set-up pages (routes list "main_admin" in their types, 1005); never a database access type
+    accessTypes: mainAdmin && staffRole !== "management" && !accessTypes.includes("main_admin") ? [...accessTypes, "main_admin"] : accessTypes,
     isHead,
     deputyOnly,
     effectiveRole,
@@ -346,6 +354,8 @@ const readSession = async (): Promise<Session | null> => {
     transportHead: accessTypes.includes("transport_head"),
     medicalOfficer: accessTypes.includes("medical_officer"),
     erpCoordinator: accessTypes.includes("erp_coordinator"),
+    mainAdmin,
+    canSetUp: staffRole !== "management" && (staffRole === "office" || accessTypes.includes("erp_coordinator") || mainAdmin),
     isClassTeacher,
     teaches,
     navRole,
@@ -421,7 +431,7 @@ async function supportSession(supabase: Awaited<ReturnType<typeof createClient>>
     staffId: null, guardianId: null, studentId: null, staffRole: "support", baseStaffRole: "support",
     accessTypes: ["erp_coordinator"], isHead: false, deputyOnly: false, effectiveRole: "support",
     isAdminScope: false, seesAll: false, transportHead: false, teaches: false, medicalOfficer: false, erpCoordinator: true,
-    isClassTeacher: false, navRole: "support",
+    canSetUp: true, isClassTeacher: false, navRole: "support",
     school: {
       slug: sc.slug, name: sc.name, shortName: sc.short_name, place: sc.place, monogram: sc.monogram, logoUrl: realLogo(sc.logo_url),
       loginImageUrl: sc.login_image_url, loginVideoId: sc.login_video_id, primaryColor: sc.primary_color ?? "#2a5ee0",

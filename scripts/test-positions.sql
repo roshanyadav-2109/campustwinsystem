@@ -96,7 +96,9 @@ begin
   -- office record + head position: still does office work and may publish where there is no CoE
   insert into public.staff_position (school_id, staff_id, title_id) select 11, v_off, id from public.position_title where school_id = 11 and access_type = 'head' and scope_level = 'campus' limit 1;
   perform set_config('request.jwt.claims', json_build_object('sub', of, 'role', 'authenticated')::text, true); set local role authenticated;
-  if not app.is_office() or not app.is_head() or not app.is_exams() then raise exception 'FAIL office plus head lost office work'; end if;
+  if not app.is_office() or not app.is_head() then raise exception 'FAIL office plus head lost office work'; end if;
+  -- 1004: in a college the exam cell is its own office: the head and the office do no exam work
+  if app.is_exams() then raise exception 'FAIL a college head plus office still runs exams'; end if;
   reset role;
   delete from public.staff_position where staff_id = v_off;
   -- a school (Greenfield) cannot use positions

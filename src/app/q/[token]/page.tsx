@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import * as B from "@/lib/billing";
 import { inr, dmy, PLAN_NAME, TYPE_NAME } from "@/lib/sales-shared";
-import { TOKEN_RE, proofFor, requestInfo, codeDelivery, onlineProvider } from "@/lib/quote-link";
+import { TOKEN_RE, proofFor, requestInfo, codeDelivery, codePending, onlineProvider } from "@/lib/quote-link";
 
 // The customer's own quote (migration 1003). The link alone shows only the institution's name and a masked email; the quote
 // itself opens after the person proves one of the emails it was sent to. Plain forms that post to the routes beside this page,
@@ -13,7 +13,7 @@ const input = "w-full rounded-md border border-cx-line-strong bg-white px-3 py-2
 const label = "mb-1 block text-[13px] font-medium text-cx-text-2";
 const primary = "inline-flex h-10 items-center justify-center rounded-md bg-cx-text px-4 text-[14px] font-medium text-white hover:bg-black";
 const ghost = "inline-flex h-10 items-center justify-center rounded-md border border-cx-line-strong bg-white px-4 text-[14px] font-medium text-cx-text hover:bg-cx-raised";
-const Req = () => <span aria-hidden className="text-cx-bad"> *</span>;
+const Req = () => <span aria-hidden data-req className="text-cx-bad"> *</span>;
 
 const MSG: Record<string, string> = {
   accepted: "Thank you. Your acceptance is recorded and your invoice is below. Our team will be in touch to set up your account.",
@@ -53,6 +53,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
 
   if (!v?.quote) {
     const delivery = await codeDelivery();
+    const pending = sp.step === "code" ? await codePending(token) : null;
     return (
       <Frame>
         <section className={`${card} p-6`}>
@@ -61,13 +62,14 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
           {err && <div className="mt-4">{err}</div>}
           <div className="mt-5 space-y-5">
             <a href={`/q/${token}/google`} className={ghost}>Continue with Google</a>
-            {delivery && (sp.step === "code" && sp.email ? (
+            {delivery && (pending ? (
               <form method="post" action={`/q/${token}/verify`} className="space-y-3 border-t border-cx-line pt-5">
-                <input type="hidden" name="email" value={sp.email} />
-                {sp.demo && <p className="rounded-md border border-dashed border-cx-warn px-3 py-2 text-[13px] text-cx-text-2">Demo environment: no email is sent. Your code is <strong className="font-mono text-cx-text">{sp.demo}</strong>.</p>}
+                <p className="text-[13.5px] text-cx-text-2">We made a code for {pending.email}.</p>
+                {pending.demo && <p className="rounded-md border border-dashed border-cx-warn px-3 py-2 text-[13px] text-cx-text-2">Demo environment: no email is sent. Your code is <strong className="font-mono text-cx-text">{pending.demo}</strong>.</p>}
                 <div className="max-w-[240px]"><label className={label} htmlFor="q-code">The 6-digit code<Req /></label>
                   <input id="q-code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required className={input} /></div>
-                <button className={primary}>Open my quote</button>
+                <div className="flex flex-wrap items-center gap-3"><button className={primary}>Open my quote</button>
+                  <a href={`/q/${token}`} className="text-[13.5px] text-cx-link hover:underline">Use another email</a></div>
               </form>
             ) : (
               <form method="post" action={`/q/${token}/code`} className="space-y-3 border-t border-cx-line pt-5">

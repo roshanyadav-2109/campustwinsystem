@@ -227,10 +227,11 @@ main .overflow-x-auto {
 html:not(:has(.tk)) :is(option, optgroup) { background-color: var(--color-cx-card); color: var(--color-cx-text); }
 
 /* Required fields (owner, 9 Dec): a red asterisk after the label of any control that carries the required attribute.
-   Covers a label followed by its control, a label around its control, and a label followed by a wrapper around it. */
-label:has(+ :is(input, select, textarea):required:not([type="radio"], [type="hidden"]))::after,
-label:has(+ * > :is(input, select, textarea):required:not([type="radio"], [type="hidden"]))::after,
-label:has(:is(input, select, textarea):required:not([type="radio"], [type="hidden"]))::after,
+   Covers a label followed by its control, a label around its control, and a label followed by a wrapper around it.
+   A label that already writes its own asterisk (a red span, data-req) gets no second one (13 Dec: quote page showed two). */
+label:not(:has([data-req], .text-cx-bad, .text-down, span[aria-hidden="true"], span[style*="--danger"])):has(+ :is(input, select, textarea):required:not([type="radio"], [type="hidden"]))::after,
+label:not(:has([data-req], .text-cx-bad, .text-down, span[aria-hidden="true"], span[style*="--danger"])):has(+ * > :is(input, select, textarea):required:not([type="radio"], [type="hidden"]))::after,
+label:not(:has([data-req], .text-cx-bad, .text-down, span[aria-hidden="true"], span[style*="--danger"])):has(:is(input, select, textarea):required:not([type="radio"], [type="hidden"]))::after,
 .ct-req .astryx-field-label::after {
   content: " *";
   color: var(--color-cx-bad);

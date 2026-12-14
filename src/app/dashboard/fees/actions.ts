@@ -1,5 +1,5 @@
 "use server";
-import { isFinance } from "@/lib/roles";
+import { canSetUp, isFinance } from "@/lib/roles";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSession, getCurrentYear } from "@/lib/session";
@@ -20,6 +20,14 @@ const MAX_AMOUNT = 10_000_000;
 async function office() {
   const session = await getSession();
   if (!session?.staffId || !isFinance(session)) return null;
+  return session;
+}
+
+// Fee SET-UP (heads, the structure, instalments, concession types): finance, or whoever sets up the
+// institution (the main admin, the IT coordinator; 1005). Money itself (bills, payments, waivers) stays with office().
+async function feeSetup() {
+  const session = await getSession();
+  if (!session?.staffId || !(isFinance(session) || canSetUp(session))) return null;
   return session;
 }
 
@@ -44,7 +52,7 @@ const done = () => {
 // Fee setup
 // ---------------------------------------------------------------------------
 export async function saveFeeHead(input: { id?: number; name: string; isActive: boolean }) {
-  if (!(await office())) return fail(NOT_ALLOWED);
+  if (!(await feeSetup())) return fail(NOT_ALLOWED);
   const name = text(input.name, 60);
   if (!name) return fail("Enter a name for the fee head.");
   if (input.id !== undefined && !isId(input.id)) return fail(TRY_AGAIN);
@@ -60,7 +68,7 @@ export async function saveFeeHead(input: { id?: number; name: string; isActive: 
 
 // Amount per class per head for the current year.
 export async function saveFeeStructure(entries: { classId: number; headId: number; amount: number }[]) {
-  if (!(await office())) return fail(NOT_ALLOWED);
+  if (!(await feeSetup())) return fail(NOT_ALLOWED);
   const year = await getCurrentYear();
   if (!year) return fail("No academic year is set as current.");
   if (!Array.isArray(entries) || !entries.length) return { ok: true as const };
@@ -84,7 +92,7 @@ export async function saveFeeStructure(entries: { classId: number; headId: numbe
 
 // Last year's amounts, to fill the grid for a new year (read only: nothing is saved until Save amounts).
 export async function lastYearFeeAmounts() {
-  if (!(await office())) return fail(NOT_ALLOWED);
+  if (!(await feeSetup())) return fail(NOT_ALLOWED);
   const year = await getCurrentYear();
   if (!year) return fail("No academic year is set as current.");
   const supabase = await createClient();
@@ -390,7 +398,7 @@ export async function cancelInvoice(invoiceId: number) {
 // Instalments, concessions and head options
 // ---------------------------------------------------------------------------
 export async function saveFeeHeadOptions(input: { id: number; charge: string; isTuition: boolean }) {
-  if (!(await office())) return fail(NOT_ALLOWED);
+  if (!(await feeSetup())) return fail(NOT_ALLOWED);
   if (!isId(input?.id) || (input.charge !== "split" && input.charge !== "once")) return fail(TRY_AGAIN);
   const db = await untyped();
   const { error } = await db.schema("fees").from("fee_head").update({ charge: input.charge, is_tuition: !!input.isTuition }).eq("id", input.id);
@@ -403,7 +411,7 @@ export async function saveFeeHeadOptions(input: { id: number; charge: string; is
 // they are; new ones must come after the last raised one, and all the shares
 // together must make 100%.
 export async function saveInstalments(rows: { id?: number; name: string; dueDate: string; sharePct: number }[]) {
-  if (!(await office())) return fail(NOT_ALLOWED);
+  if (!(await feeSetup())) return fail(NOT_ALLOWED);
   const year = await getCurrentYear();
   if (!year) return fail("No academic year is set as current.");
   if (!Array.isArray(rows) || rows.length > 24) return fail("A year can have at most 24 instalments.");
@@ -466,7 +474,7 @@ export async function raiseInstalment(input: { instalmentId: number; classId?: n
 }
 
 export async function saveConcessionType(input: { id?: number; name: string; kind: string; value: number; headIds: number[] | null; sibling: boolean; active: boolean }) {
-  if (!(await office())) return fail(NOT_ALLOWED);
+  if (!(await feeSetup())) return fail(NOT_ALLOWED);
   const name = text(input?.name, 60);
   if (!name) return fail("Enter a name, for example Sibling discount.");
   if (input.kind !== "percent" && input.kind !== "amount") return fail("Choose a percentage or an amount.");

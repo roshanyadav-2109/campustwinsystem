@@ -98,6 +98,8 @@ async function ManageTeachersPageBody() {
     <div className="space-y-6">
       <StaffList staff={staff} signInHelp={helpAllowed} transportTick={!(await getSession())?.school.higherEd && (await getSetupRoles()).allotments} coordinatorTick={!(await getSession())?.school.higherEd && !(await getSession())?.erpCoordinator} canGrantManagement={(await getSession())?.staffRole === "management" || (["office", "principal"].includes((await getSession())?.staffRole ?? "") && !staff.some((x) => x.role === "management" && !x.leftOn))} />
       <StaffImport />
+      {/* the Allotments page (Staff) links here with #assignments */}
+      <div id="assignments" className="scroll-mt-4">
       <Assignments
         yearName={year.name}
         staff={staff.map((s) => ({ id: s.id, fullName: s.fullName, role: s.role }))}
@@ -106,6 +108,7 @@ async function ManageTeachersPageBody() {
         classSubjects={classSubjects}
         rows={rows}
       />
+      </div>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { ProgrammesAdmin, Semesters, type ProgrammeView, type DeptView, type Sem
 import { CourseRules, type CourseOpt, type Prereq } from "@/components/settings/course-rules";
 import { ClassYears, type ClassYearRow } from "@/components/settings/class-years";
 import { BacklogModesCard } from "@/components/settings/backlog-modes-card";
+import { canSetUp } from "@/lib/roles";
 
 // Settings → Programmes and courses: departments, programmes (regulation,
 // years, semesters) and the courses of each semester with their credits.
@@ -33,10 +34,10 @@ export default async function ProgrammesPage() {
   return (
     <div className="space-y-4">
       <PageHeader title="Programmes and courses" description={`Departments, programmes and courses with credits (L-T-P).${current ? ` Current semester: ${current.kind}, ${current.starts_on.split("-").reverse().join("/")} to ${current.ends_on.split("-").reverse().join("/")}.` : ""}`} />
-      <Semesters semesters={(sem.data ?? []) as unknown as SemesterView[]} canEdit={session?.staffRole === "office"} />
-      <ProgrammesAdmin departments={(d.data ?? []) as unknown as DeptView[]} programmes={programmes} canEdit={session?.staffRole === "office"} />
-      <CourseRules courses={courseOpts} prereqs={(pq.data ?? []) as unknown as Prereq[]} canEdit={session?.staffRole === "office"} />
-      <ClassYears classes={(cl.data ?? []) as unknown as ClassYearRow[]} programmes={programmes.map((x) => ({ id: x.id, code: x.code, name: x.name, years: x.years }))} canEdit={session?.staffRole === "office"} />
+      <Semesters semesters={(sem.data ?? []) as unknown as SemesterView[]} canEdit={canSetUp(session)} />
+      <ProgrammesAdmin departments={(d.data ?? []) as unknown as DeptView[]} programmes={programmes} canEdit={canSetUp(session)} />
+      <CourseRules courses={courseOpts} prereqs={(pq.data ?? []) as unknown as Prereq[]} canEdit={canSetUp(session)} />
+      <ClassYears classes={(cl.data ?? []) as unknown as ClassYearRow[]} programmes={programmes.map((x) => ({ id: x.id, code: x.code, name: x.name, years: x.years }))} canEdit={canSetUp(session)} />
       <BacklogModesCard />
     </div>
   );

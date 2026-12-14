@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { refreshBrand } from "@/lib/brand-server";
+import { canSetUp } from "@/lib/roles";
 
 export type InstitutionDetails = {
   address: string; phone: string; email: string; website: string;
@@ -14,7 +15,7 @@ export type InstitutionDetails = {
 // with Eternity (console), since they are the institution's brand on CampusTwin.
 export async function saveInstitutionDetails(input: InstitutionDetails): Promise<{ ok: true } | { ok: false; error: string }> {
   const session = await getSession();
-  if (!session?.staffId || (session.staffRole !== "office" && !session.erpCoordinator)) return { ok: false, error: "Only the office or the IT coordinator can change the institution's details." };
+  if (!session?.staffId || !canSetUp(session)) return { ok: false, error: "Only the office, the main admin or the IT coordinator can change the institution's details." };
   const t = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "") || null;
   const udise = (input?.udise_code ?? "").replace(/\D/g, "") || null;
   if (udise && udise.length !== 11) return { ok: false, error: "A UDISE+ code has 11 digits." };

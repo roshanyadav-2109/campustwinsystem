@@ -7,7 +7,7 @@ import { inputCls, labelCls, btnPrimary, btnDanger } from "./ui";
 
 // Forms of the console Team pages (1001). The database decides what is allowed; these only collect the answers.
 
-const Req = () => <span aria-hidden="true" className="text-cx-bad"> *</span>;
+const Req = () => <span data-req aria-hidden="true" className="text-cx-bad"> *</span>;
 
 function Msg({ r }: { r: TeamResult }) {
   if (!r) return null;

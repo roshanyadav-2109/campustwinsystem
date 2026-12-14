@@ -27,10 +27,11 @@ async function load(sectionId: number, yearId: number, term: number) {
 }
 
 export async function marksSheet(input: { sectionId: number; yearId: number; term: number }) {
-  if (!(await getSession())) return { ok: false as const, error: "Please sign in again." };
+  const me = await getSession();
+  if (!me) return { ok: false as const, error: "Please sign in again." };
   const l = await load(input.sectionId, input.yearId, input.term);
   if (!l) return { ok: false as const, error: "Could not read the exams." };
-  if (!l.assessments.length) return { ok: false as const, error: "This term has no exams for this section yet." };
+  if (!l.assessments.length) return { ok: false as const, error: `This ${me.school.higherEd ? "semester" : "term"} has no exams for this section yet.` };
   // all marks, page by page (the API returns at most 1000 rows at a time)
   const ids = l.assessments.map((a) => a.id);
   const marks: { assessment_id: number; student_id: number; marks_obtained: number | null; is_absent: boolean; is_exempt: boolean }[] = [];
@@ -104,7 +105,7 @@ export async function importMarksSheet(input: { sectionId: number; yearId: numbe
   for (const [aid, rows] of perAssessment) {
     const { error } = await exam(l.supabase).from("mark").upsert(rows as never, { onConflict: "assessment_id,student_id" });
     const label = cols.find((c) => c.a.id === aid)?.label ?? `exam ${aid}`;
-    if (error) refused.push(error.message.includes("locked") ? `${label}: the term is locked` : `${label}: you cannot change these marks`);
+    if (error) refused.push(error.message.includes("locked") ? `${label}: the ${session.school.higherEd ? "semester" : "term"} is locked` : `${label}: you cannot change these marks`);
     else saved += rows.length;
   }
   revalidatePath("/dashboard/marks");

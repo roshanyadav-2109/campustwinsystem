@@ -100,6 +100,12 @@ export async function menuTrim(session: Session, supabase: Rpc): Promise<MenuTri
     hide.push("/dashboard/attendance", "/dashboard/lessons");
     rename["/dashboard/lectures"] = "nav.attendanceTopics";
   }
+  // college/university staff: lecture-wise attendance is THE register (tester issue 15); the day register stays reachable from
+  // the Attendance and topics page (a link for class teachers), it just leaves the menu
+  if (["subject_teacher", "class_teacher", "principal", "office", "management"].includes(role)) {
+    hide.push("/dashboard/attendance");
+    rename["/dashboard/lectures"] = "nav.attendanceTopics";
+  }
   if (role === "student" || role === "subject_teacher" || role === "class_teacher" || role === "principal") rename["/dashboard/homework"] = "nav.assignments";
 
   // a teacher who also holds a position: the position's pages under their own heading

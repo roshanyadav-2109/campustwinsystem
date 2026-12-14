@@ -56,6 +56,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
       <Section title={number ? `New revision of ${number}` : "Price calculator"}>
         <QuoteCalculator key={sp.revise ?? "new"} leadId={lead.id} type={lead.type} fee={fee} feeConfirmed={!!lead.avg_fee} initial={initial} number={number} cardId={null}
           role={can(u, "sales.approve") ? "owner" : "officer"} myLimit={u.discountLimit} defaultErp={lead.current_erp_spend}
+          leadStudents={lead.students} leadCampuses={lead.campuses}
           />
       </Section>
       <Section title="Quotes" flush>

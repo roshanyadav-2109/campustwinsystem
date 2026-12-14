@@ -11,6 +11,10 @@ begin
   select * into v_sem from public.semester where school_id = 11 and is_current;
   select id into v_type from exam.assessment_type where school_id = 11 and code = 'annual';
   select id into v_subj from public.subject where school_id = 11 and course_id is not null limit 1;
+  -- 1004: in a college the exam cell is its own office: this office login also holds an exam position
+  insert into public.staff_position (school_id, staff_id, title_id)
+    select 11, v_off, coalesce((select id from public.position_title where school_id = 11 and access_type = 'exams_staff' order by id limit 1),
+                               (select id from public.position_title where school_id = 11 and access_type in ('exams_head', 'exams_deputy') order by id limit 1));
 
   -- 1. a paper without a class: only in a supplementary exam
   perform set_config('request.jwt.claims', json_build_object('sub', of, 'role', 'authenticated')::text, true); set local role authenticated;

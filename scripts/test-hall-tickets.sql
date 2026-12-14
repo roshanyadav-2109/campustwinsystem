@@ -14,6 +14,10 @@ begin
   select sb.id into v_subj from acad.course_registration r2 join acad.programme_course pc on pc.id = r2.programme_course_id join public.subject sb on sb.course_id = pc.course_id
    join public.class_subject cs on cs.subject_id = sb.id and cs.class_id = v_class where r2.student_id = k and r2.semester_id = v_sem.id limit 1;
   select id into v_type from exam.assessment_type where school_id = 11 and code = 'annual';
+  -- 1004: in a college the exam cell is its own office: this office login also holds an exam position
+  insert into public.staff_position (school_id, staff_id, title_id)
+    select 11, (select staff_id from public.profile where id = of), coalesce((select id from public.position_title where school_id = 11 and access_type = 'exams_staff' order by id limit 1),
+                               (select id from public.position_title where school_id = 11 and access_type in ('exams_head', 'exams_deputy') order by id limit 1));
   perform set_config('request.jwt.claims', json_build_object('sub', of, 'role', 'authenticated')::text, true);
   set local role authenticated;
   insert into exam.exam_session (academic_year_id, name, term, assessment_type_id) values (v_sem.academic_year_id, 'QA End-Semester', 1, v_type) returning id into v_sess;

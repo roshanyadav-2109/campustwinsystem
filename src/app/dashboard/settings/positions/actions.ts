@@ -115,3 +115,15 @@ export async function setRegistrarAccreditation(on: boolean): Promise<R> {
   revalidatePath(PATH); revalidatePath("/dashboard/accreditation");
   return { ok: true, message: on ? "Registrars now handle accreditation." : "Accreditation is back with the IQAC title only." };
 }
+
+// The exam cell's own login (1004): a position account like office@ (examcell@<official domain>) holding the campus title
+// "Exam Cell". The database checks who may (office, head, main admin, IT coordinator) and that the email is the institution's.
+export async function createExamCellLogin(email: string, name: string): Promise<R> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("exam_cell_account_create" as never, { p_email: String(email ?? "").slice(0, 200), p_name: String(name ?? "").slice(0, 80) } as never);
+  if (error) return { ok: false, error: clean(error, "Could not create the login.") };
+  const r = data as { ok?: boolean; error?: string; email?: string } | null;
+  if (!r?.ok) return { ok: false, error: r?.error ?? "Could not create the login." };
+  revalidatePath(PATH);
+  return { ok: true, message: `Done. The exam cell signs in with ${r.email}.` };
+}

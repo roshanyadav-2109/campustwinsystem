@@ -24,7 +24,7 @@ const when = (s: string) => new Date(s).toLocaleString("en-IN", { timeZone: "Asi
 const day = (s: string) => new Date(`${s}T00:00:00+05:30`).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" });
 const STEPS = ["Applied", "Waiting list", "Room offered", "Allotted", "Checked in"];
 type Msg = { ok: boolean; text: string } | null;
-const Req = () => <span className="text-down" aria-hidden="true"> *</span>;
+const Req = () => <span data-req className="text-down" aria-hidden="true"> *</span>;
 
 function step(a: BookingView["apps"][number]): [number, string] {
   switch (a.status) {

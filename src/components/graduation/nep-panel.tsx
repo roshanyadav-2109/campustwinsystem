@@ -11,7 +11,7 @@ import {
 } from "@/app/dashboard/graduation/nep-actions";
 
 type Res = { ok: true; message?: string } | { ok: false; error: string };
-const Req = () => <span className="text-down" aria-hidden> *</span>;
+const Req = () => <span data-req className="text-down" aria-hidden> *</span>;
 const AWARD_WORD = ["", "certificate", "diploma", "degree", "degree"];
 
 // NEP options (0956): off unless a programme switches them on. The Registrar sets the rules; requests come from students;

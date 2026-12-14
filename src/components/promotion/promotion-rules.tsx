@@ -16,7 +16,7 @@ export type RunInfo = { id: number; class_id: number; status: "proposed" | "conf
 
 const WORDS: Record<Outcome, string> = { promote: "Promote", atkt: "Promote with backlogs (ATKT)", provisional: "Provisional (results pending)", year_back: "Year back" };
 const TONE: Record<Outcome, string> = { promote: "text-up", atkt: "text-watch", provisional: "text-watch", year_back: "text-down" };
-const Req = () => <span className="text-down" aria-hidden> *</span>;
+const Req = () => <span data-req className="text-down" aria-hidden> *</span>;
 type Msg = { ok: boolean; text: string } | null;
 
 // Colleges and universities (0941): propose outcomes from results by the programme's rules, review, then confirm.

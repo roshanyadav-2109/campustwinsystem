@@ -7,20 +7,28 @@ import { PLAN_NAME, inr } from "@/lib/sales-shared";
 import type { CalcInput, CalcResult, InstType } from "@/lib/sales";
 
 type Camp = { name: string; students: string; growth: string };
-const Req = () => <span aria-hidden className="text-cx-bad"> *</span>;
+const Req = () => <span data-req aria-hidden className="text-cx-bad"> *</span>;
 const row = (k: string, v: React.ReactNode, strong?: boolean) => (
   <div key={k} className={`flex items-baseline justify-between gap-4 py-1 text-[13.5px] ${strong ? "font-semibold text-cx-text" : "text-cx-text-2"}`}><span>{k}</span><span className="tabular-nums">{v}</span></div>
 );
 
 // The calculator on a lead: runs by itself as soon as there are students and a fee; the database does the arithmetic.
-export function QuoteCalculator({ leadId, type, fee, feeConfirmed, initial, number, cardId, role, defaultErp, myLimit = null }: {
+export function QuoteCalculator({ leadId, type, fee, feeConfirmed, initial, number, cardId, role, defaultErp, myLimit = null, leadStudents = null, leadCampuses = 1 }: {
   leadId: number; type: InstType; fee: number | null; feeConfirmed: boolean; initial: CalcInput | null; number: string | null; cardId: number | null;
   role: "owner" | "officer"; defaultErp: number | null;
+  /** the lead's own student count and campuses: a new quote starts from them (tester issue 2, 13 Dec) */
+  leadStudents?: number | null; leadCampuses?: number;
   /** the person's own discount limit (Team page); null = the rate card's default */
   myLimit?: number | null;
 }) {
   const router = useRouter();
-  const [camps, setCamps] = useState<Camp[]>((initial?.campuses ?? [{ name: "Main campus", students: "", growth_pct: 0 }]).map((c) => ({ name: c.name, students: c.students ? String(c.students) : "", growth: String(c.growth_pct ?? 0) })));
+  const [camps, setCamps] = useState<Camp[]>(() => {
+    if (initial?.campuses?.length) return initial.campuses.map((c) => ({ name: c.name, students: c.students ? String(c.students) : "", growth: String(c.growth_pct ?? 0) }));
+    // from the lead: its students shared over its campuses (the first takes what doesn't divide evenly)
+    const n = Math.max(1, Math.min(20, Math.floor(leadCampuses || 1))); const total = leadStudents && leadStudents > 0 ? Math.floor(leadStudents) : 0;
+    const each = Math.floor(total / n);
+    return Array.from({ length: n }, (_, i) => ({ name: n === 1 ? "Main campus" : `Campus ${i + 1}`, students: total ? String(i === 0 ? total - each * (n - 1) : each) : "", growth: "0" }));
+  });
   const [years, setYears] = useState(initial?.years ?? 1);
   const [plan, setPlan] = useState(initial?.payment_plan ?? "yearly");
   const [disc, setDisc] = useState(String(initial?.discount_pct ?? 0));

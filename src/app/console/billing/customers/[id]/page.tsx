@@ -6,6 +6,8 @@ import { inr, dmy } from "@/lib/sales-shared";
 import { ZoneHeader } from "@/components/console/table";
 import { Section, btnGhost } from "@/components/console/ui";
 import { HOST_SUFFIX } from "@/lib/host-slug";
+import { GoliveProgress } from "@/components/console/golive-progress";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { GoliveRuleForm, AllowedDateForm, CustomerDetailsForm, GoLiveForm, RestrictForm, FinaliseButton, PaymentForm, PaymentSteps, PODecide } from "@/components/console/billing-forms";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
@@ -21,6 +23,12 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   const money = can(u, "money.view");
   const states = money ? ((await B.settings(u.email)).states ?? []) : [];
   const inst = c.institution;
+  // set-up progress of the live institution (each campus of a university), for Onboarding / Owner / Admin
+  const campuses = c.live_at && can(u, "golive", "inst.all", "inst.assigned")
+    ? c.school_id ? [{ id: c.school_id, name: c.name }]
+      : c.university_id ? (((await createAdminClient().from("school").select("id, name").eq("university_id", c.university_id).order("name")).data ?? []) as { id: number; name: string }[])
+      : []
+    : [];
   return (
     <div className="space-y-4">
       <ZoneHeader title={c.name} sub={`${c.quote.number} v${c.quote.revision} · ${c.inst_type} · ${c.lead.city ?? ""}${c.lead.owner_name ? ` · CSM ${c.lead.owner_name}` : ""}`}>
@@ -41,6 +49,8 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
               </div>
             ) : g.can_golive ? <GoLiveForm c={c} plans={g.plans ?? ["standard"]} canOverride={!!g.can_override} /> : <p className="text-[13.5px] text-cx-text-2">Onboarding starts the account.</p>}
           </Section>
+
+          {campuses.length > 0 && <GoliveProgress campuses={campuses} />}
 
           {(g.invoices ?? []).map((i) => (
             <Section key={i.id} title={`${i.kind === "tax" ? "Tax invoice" : "Proforma"} ${i.number}`} desc={`${dmy(i.issue_date)} · due ${dmy(i.due_date)} · ${i.status === "paid" ? "Paid" : i.status === "cancelled" ? "Cancelled" : "Open"}`}

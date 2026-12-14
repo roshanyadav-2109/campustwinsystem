@@ -36,6 +36,7 @@ export function LectureMarker({ sectionId, subjects, roster, lockNote, electiveS
   const [needReason, setNeedReason] = useState(false);
   const [reason, setReason] = useState("");
   const [clashKey, setClashKey] = useState("");
+  const [sundayKey, setSundayKey] = useState("");
   const subj = subjects.find((x) => x.id === subjectId);
   const parts = subj?.parts ?? ["theory"];
   // the parts and batches this teacher takes for the subject (all, for the office or the class teacher)
@@ -83,8 +84,11 @@ export function LectureMarker({ sectionId, subjects, roster, lockNote, electiveS
             if (warn) { setClashKey(key); setMsg({ ok: false, text: `Check: ${warn}. Press Save again to mark it anyway.` }); return; }
           }
           const comp = (parts.length === 1 && parts[0] === "theory") ? null : (partNow as "theory" | "practical" | "tutorial");
-          const res = electiveSubject ? await markCourseLecture({ subjectId: electiveSubject, date, period: Number(period), absent: [...absent], component: comp, reason })
-            : await markLecture({ sectionId, subjectId, date, period: Number(period), absent: [...absent], component: comp, batch: batchNow || null, reason });
+          // a Sunday is marked only on the second press (the server says so once); a calendar holiday is refused outright
+          const confirmDayOff = sundayKey === `${date}`;
+          const res = electiveSubject ? await markCourseLecture({ subjectId: electiveSubject, sectionId, date, period: Number(period), absent: [...absent], component: comp, reason, confirmDayOff })
+            : await markLecture({ sectionId, subjectId, date, period: Number(period), absent: [...absent], component: comp, batch: batchNow || null, reason, confirmDayOff });
+          if (!res.ok && /Sunday/.test(res.error)) setSundayKey(date);
           setMsg(res.ok ? { ok: true, text: res.message ?? "Saved." } : { ok: false, text: res.error });
           setLocked(!res.ok && /lock|frozen/i.test(res.error));
           if (!res.ok && /reason/i.test(res.error)) setNeedReason(true);

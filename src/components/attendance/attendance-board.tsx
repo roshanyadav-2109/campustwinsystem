@@ -44,6 +44,9 @@ export function AttendanceBoard({
   const [err, setErr] = useState<string | null>(null);
   const [askReason, setAskReason] = useState(false);
   const [reason, setReason] = useState("");
+  // a Sunday is saved only after the teacher says it was a working day (tester issue 15)
+  const [askSunday, setAskSunday] = useState(false);
+  const [sundayOk, setSundayOk] = useState(false);
   // Whole-day holiday toggle: when on, per-student marks can't be set and the
   // whole section is saved as "holiday" (excluded from attendance %).
   // Already saved as a holiday, or not marked yet and the calendar says holiday.
@@ -99,9 +102,14 @@ export function AttendanceBoard({
         sectionId, yearId, date,
         entries: roster.map((r) => ({ studentId: r.id, status: holiday ? "holiday" : marks[r.id] })),
         reason: askReason ? reason : undefined,
+        confirmDayOff: sundayOk,
       });
       if (res.ok) { setSaved(true); setDirty(false); setAskReason(false); setReason(""); }
-      else { setErr(res.error ?? "Not saved"); if ("needReason" in res && res.needReason) setAskReason(true); }
+      else {
+        setErr(res.error ?? "Not saved");
+        if ("needReason" in res && res.needReason) setAskReason(true);
+        if ("needConfirm" in res && res.needConfirm) setAskSunday(true);
+      }
     });
   }
 
@@ -119,7 +127,7 @@ export function AttendanceBoard({
   const twinAt = Math.min(twinStep, Math.max(0, twin.length - 1));
   const twinOn = !dayOff && !!insight && twin.length > 0;
   const saveBtn = (
-    <Btn kind="primary" icon="check" onClick={save} disabled={pending || (askReason && reason.trim().length < 3)}>
+    <Btn kind="primary" icon="check" onClick={save} disabled={pending || (askReason && reason.trim().length < 3) || (askSunday && !sundayOk)}>
       {pending ? t("common.saving") : t("attendance.saveAttendance")}
     </Btn>
   );
@@ -258,6 +266,12 @@ export function AttendanceBoard({
               {askReason && (
                 <label className="text-[12px] text-ink-700">Reason for the change<Input required value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} autoFocus
                   aria-label="Reason for changing a saved day" className="min-w-[200px] flex-1" /></label>
+              )}
+              {(askSunday || (sunday && !holiday && !holidayName && dirty)) && (
+                <label className="inline-flex items-center gap-1.5 text-[12px] text-ink-700">
+                  <input type="checkbox" checked={sundayOk} onChange={(e) => { setSundayOk(e.target.checked); setErr(null); }} />
+                  Sunday: it was a working day
+                </label>
               )}
               <BtnRow>
                 <button type="button" className="ct-undo" onClick={undo} disabled={!history.length || pending}>Undo</button>

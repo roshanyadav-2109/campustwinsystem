@@ -8,6 +8,7 @@ import {
   type ImportRow, type StudentInput,
 } from "./rules";
 import { listStudentsForEdit } from "./data";
+import { canSetUp } from "@/lib/roles";
 
 // Every change to a student goes through here. The database's own rules
 // (RLS) are the real lock; the checks below only turn its refusals into
@@ -31,7 +32,7 @@ function refresh() {
 // IT coordinator (0263 setup tables; CampusTwin Support working as one, 0273).
 async function officeContext(withPrincipal = false) {
   const [session, year] = await Promise.all([getSession(), getCurrentYear()]);
-  const allowed = session?.staffRole === "office" || !!session?.erpCoordinator || (withPrincipal && session?.staffRole === "principal");
+  const allowed = canSetUp(session) || (withPrincipal && session?.staffRole === "principal");
   if (!allowed) return { error: NOT_ALLOWED } as const;
   if (!year) return { error: "There is no current academic year set up yet." } as const;
   return { yearId: year.id } as const;
@@ -138,8 +139,11 @@ export async function suggestAdmissionNo(): Promise<string> {
   const ctx = await officeContext();
   if ("error" in ctx) return "";
   const supabase = await createClient();
-  const { data } = await supabase.from("student").select("admission_no").order("id", { ascending: false }).limit(5000);
-  return nextAdmissionNo((data ?? []).map((n) => n.admission_no ?? "").filter(Boolean));
+  const [{ data }, year] = await Promise.all([
+    supabase.from("student").select("admission_no").order("id", { ascending: false }).limit(5000), getCurrentYear()]);
+  // the year in a pattern like VCSU/2026/0001 is the current academic year's first year ("2026-27" -> 2026)
+  const startYear = Number(year?.name.match(/(19|20)\d{2}/)?.[0]) || null;
+  return nextAdmissionNo((data ?? []).map((n) => n.admission_no ?? "").filter(Boolean), startYear);
 }
 
 // A class's students as rows of the upload sheet, so the office can change many in Excel
@@ -395,7 +399,7 @@ export async function updateStudentDetails(input: StudentInput): Promise<Result>
 // ---------------------------------------------------------------------------
 export async function importStudentDetails(rows: import("./details-rules").DetailsRow[]): Promise<{ ok: true; updated: number; unknown: string[] } | { ok: false; error: string }> {
   const session = await getSession();
-  if (!session?.staffId || session.staffRole !== "office") return { ok: false, error: "Only the office can upload student details." };
+  if (!session?.staffId || !canSetUp(session)) return { ok: false, error: "Only the office, the main admin or the IT coordinator can upload student details." };
   if (!Array.isArray(rows) || !rows.length) return { ok: false, error: "There are no rows to save." };
   if (rows.length > 3000) return { ok: false, error: "Upload at most 3000 students at a time." };
   if (rows.some((r) => r.errors?.length)) return { ok: false, error: "Some rows have problems. Fix the file and upload it again." };

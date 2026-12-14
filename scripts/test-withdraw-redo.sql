@@ -40,6 +40,10 @@ begin
   insert into public.staff (school_id, full_name, email, role) values (11, 'QA CoE', 'qa-wr-coe@example.com', 'subject_teacher') returning id into v_coe;
   insert into public.staff (school_id, full_name, email, role) values (11, 'QA Office', 'qa-wr-o@example.com', 'office') returning id into v_of;
   insert into public.profile (id, role, full_name, school_id, staff_id) values (u, 'staff', 'QA CoE', 11, v_coe), (ou, 'staff', 'QA Office', 11, v_of);
+  -- 1004: in a college the exam cell is its own office: this office login also holds an exam position
+  insert into public.staff_position (school_id, staff_id, title_id)
+    select 11, v_of, coalesce((select id from public.position_title where school_id = 11 and access_type = 'exams_staff' order by id limit 1),
+                               (select id from public.position_title where school_id = 11 and access_type in ('exams_head', 'exams_deputy') order by id limit 1));
   insert into public.profile (id, role, full_name, school_id, student_id) values (su, 'student', 'QA Repeater', 11, k), (s2u, 'student', 'QA Withdrawer', 11, k2);
   insert into public.staff_position (school_id, staff_id, title_id) select 11, v_coe, id from public.position_title where school_id = 11 and access_type = 'exams_head' and scope_level in ('campus', 'university') limit 1;
   -- CSE105 is in a supplementary exam

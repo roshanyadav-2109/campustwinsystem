@@ -3,6 +3,7 @@ import { hw } from "@/lib/words";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentYear, getSession } from "@/lib/session";
+import { canSetUp } from "@/lib/roles";
 
 // Parent sign-up codes (0511): the head, the office or the IT coordinator makes a one-time code per student; the slip shows
 // it once, with a QR. The database checks who may and keeps only a hash of each code.
@@ -13,7 +14,7 @@ const plain = (m: string) => m.replace(/^.*?ERROR:\s*/i, "").slice(0, 200);
 
 async function allowed() {
   const s = await getSession();
-  return !!s && (s.staffRole === "office" || s.isHead || s.erpCoordinator);
+  return !!s && (canSetUp(s) || s.isHead);
 }
 
 export async function studentsOfSection(sectionId: number): Promise<{ ok: true; students: { id: number; full_name: string; admission_no: string; roll_no: number | null }[] } | Fail> {

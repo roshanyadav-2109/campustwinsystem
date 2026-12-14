@@ -3,7 +3,9 @@ import { getCurrentYear } from "@/lib/session";
 import { getDashT } from "@/i18n/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { AllotmentsTable, type AllotRow } from "@/components/allotments/allotments-table";
-import { guardTab } from "@/lib/access";
+import { guardTab, roleCanOpen } from "@/lib/access";
+import { getSession } from "@/lib/session";
+import Link from "@/components/ui/hover-link";
 import { getSetupRoles, erpHandles } from "@/lib/setup-roles";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -15,7 +17,10 @@ export default async function AllotmentsPage({ searchParams }: { searchParams: S
   const initialTeacher = typeof sp.teacher === "string" ? sp.teacher : "";
   const supabase = await createClient();
   const { t } = await getDashT();
-  const [year, roles] = await Promise.all([getCurrentYear(), getSetupRoles()]);
+  const [year, roles, session] = await Promise.all([getCurrentYear(), getSetupRoles(), getSession()]);
+  // allotments are changed with the teachers' set-up (Teachers and assignments); say where, for those who may change them
+  const editHref = "/dashboard/settings/teachers#assignments";
+  const canEdit = roles.allotments && !!session && roleCanOpen(session.navRole, "/dashboard/settings/teachers", session.school.modules, session.school.edition, session.accessTypes);
 
   const { data } = await supabase
     .from("teacher_allotment")
@@ -37,7 +42,9 @@ export default async function AllotmentsPage({ searchParams }: { searchParams: S
 
   return (
     <div>
-      <PageHeader title={t("nav.allotments")} />
+      <PageHeader title={t("nav.allotments")}
+        description={canEdit ? "Who teaches what this year. Add, change or remove allotments and class teachers in Teachers and assignments." : undefined}
+        actions={canEdit ? <Link href={editHref} className="inline-flex h-8 items-center rounded-sm bg-[#2a5ee0] px-3 text-[13px] font-medium text-white hover:bg-[#2350c4]">Change allotments</Link> : undefined} />
       {roles.erp_here && !roles.allotments && <p className="mb-3 rounded-sm border border-hair bg-panel px-3 py-2 text-[13px] text-ink-700">{erpHandles(roles, "teacher allotments and class teachers")}</p>}
       <AllotmentsTable rows={rows} initialTeacher={initialTeacher} />
     </div>

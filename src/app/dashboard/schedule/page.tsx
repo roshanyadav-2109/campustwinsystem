@@ -1,5 +1,6 @@
 import { chosenChildCookie } from "@/lib/chosen-child-server";
 import Link from "@/components/ui/hover-link";
+import { canSetUp } from "@/lib/roles";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
@@ -43,7 +44,8 @@ export default async function SchedulePage({ searchParams }: { searchParams: SP 
 
   const periods = bell.periods;
   const today = schoolToday();
-  const isOffice = session.staffRole === "office";
+  // the timetable is set up by the office, the main admin or the IT coordinator (1005)
+  const isOffice = canSetUp(session);
 
   if (!periods.length && !isOffice) return <NotSetUp />;
 

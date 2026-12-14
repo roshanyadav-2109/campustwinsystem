@@ -4,9 +4,26 @@ import type { Session } from "@/lib/session";
 
 export const EXAM_TYPES = ["exams_head", "exams_deputy", "exams_staff"];
 
-/** The exam cell: exam timetable, hall tickets, results preview. The office counts too. */
+/** The exam cell: exam timetable, hall tickets, results preview. Schools: the office and the head count too. Colleges and
+ *  universities (owner, 13 Dec 2026): the exam cell is its own office, so only exam positions and the exam-cell account
+ *  (app.is_exams, 1004); the head, the office, Deans and HoDs only see published results. */
 export function isExams(s: Session | null | undefined): boolean {
-  return !!s && (isOffice(s) || s.isHead || s.accessTypes.some((t) => EXAM_TYPES.includes(t)));
+  if (!s) return false;
+  if (s.school.higherEd) return s.accessTypes.some((t) => EXAM_TYPES.includes(t));
+  return isOffice(s) || s.isHead || s.accessTypes.some((t) => EXAM_TYPES.includes(t));
+}
+
+/** Higher education only: someone who leads or runs the institution (head, office, management, Dean, HoD) but holds no exam
+ *  position: they see published results and summaries, never exam-cell work, unpublished marks or decoding. */
+export function examOutsider(s: Session | null | undefined): boolean {
+  return !!s && s.school.higherEd && !isExams(s)
+    && (s.isAdminScope || s.staffRole === "management" || s.accessTypes.some((t) => ["dean", "dept_head", "programme_coord"].includes(t)));
+}
+
+/** The institution's set-up (details, programmes, classes, staff, students, fees, timetable, sign-in): the office, the
+ *  account's main admin or the IT coordinator (owner, 13 Dec 2026). The database applies app.can_set_up (1005). */
+export function canSetUp(s: Session | null | undefined): boolean {
+  return !!s && (s.canSetUp === true || s.staffRole === "office" || s.erpCoordinator) && s.staffRole !== "management";
 }
 
 /** Office work: the office record or a registrar position (kept when a head position also applies). */
@@ -26,7 +43,9 @@ export function managesPeople(s: Session | null | undefined): boolean {
 
 /** Exam cell leads: evaluation schemes and exam rules. */
 export function isExamsLead(s: Session | null | undefined): boolean {
-  return !!s && (isOffice(s) || s.isHead || s.accessTypes.includes("exams_head") || s.accessTypes.includes("exams_deputy"));
+  if (!s) return false;
+  const lead = s.accessTypes.includes("exams_head") || s.accessTypes.includes("exams_deputy");
+  return s.school.higherEd ? lead : isOffice(s) || s.isHead || lead;
 }
 
 /** Who sets the attendance lock and holds: administration or the examinations head. */

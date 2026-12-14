@@ -8,6 +8,7 @@ import { getStaffScope } from "@/lib/data/scope";
 import { getPeriods, getTeachingStaff, untyped } from "@/lib/data/schedule";
 import { TimetableGenerator, type GenData } from "@/components/schedule/generator";
 import { higherWords } from "@/i18n/translate";
+import { canSetUp } from "@/lib/roles";
 
 // Timetable generator: what each class needs per week, teachers' unavailable periods, the rules,
 // then a whole-school week made in the browser, previewed and saved in one step.
@@ -63,7 +64,7 @@ export default async function GeneratePage() {
     <div className="space-y-4">
       <PageHeader title="Generate timetable" description={`Set how many periods each subject needs, when teachers are not available and the rules; then make the week for ${year.name}, check it and save.`} />
       <Link href="/dashboard/schedule" className="text-[13px] font-medium text-[#2a5ee0] hover:underline">Back to the schedule</Link>
-      <TimetableGenerator data={data} canEdit={session.staffRole === "office"} />
+      <TimetableGenerator data={data} canEdit={canSetUp(session)} />
     </div>
   );
 }
