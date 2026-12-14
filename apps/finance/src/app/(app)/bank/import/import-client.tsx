@@ -133,7 +133,7 @@ export function ImportClient({ bankId, defaultFormat }: { bankId: number; defaul
           {built && <p className="mt-2 text-[13px] text-cx-muted">{built.rows.length} lines found{built.skipped ? `, ${built.skipped} other rows skipped (totals, blanks or no amount)` : ""}{built.reversed ? ". The file lists newest first; it is turned around" : ""}. {built.problems.join(" ")}</p>}
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Match to the books afterwards</label>
-            <button type="button" className={btnPrimary} disabled={!canGo} onClick={run}>{busy ? "Importing" : `Import ${built?.rows.length ?? 0} lines`}</button>
+            <button type="button" data-twin="bank-import-run" className={btnPrimary} disabled={!canGo} onClick={run}>{busy ? "Importing" : `Import ${built?.rows.length ?? 0} lines`}</button>
             <button type="button" className={btnGhost} disabled={busy} onClick={() => setGrid(null)}>Cancel</button>
           </div>
         </div>

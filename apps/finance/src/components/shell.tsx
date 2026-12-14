@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { TwinDemoGate } from "@/components/twin-demo/gate";
+import { Suspense } from "react";
 import { ProductSwitcher } from "@/components/product-switcher";
 import type { Ctx } from "@/lib/context";
 import { NavLink } from "@/components/nav-link";
@@ -90,6 +92,8 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
           <aside className="sticky top-12 h-[calc(100dvh-3rem)] overflow-y-auto px-2 pb-6 pt-3">
             <p className="mb-1 truncate px-3 text-[13px] font-semibold text-cx-text" title={ctx.org.name}>{ctx.org.name}</p>
             <nav>{nav}</nav>
+            {/* investor demo only (server-checked): Twin AI and Twin Agent */}
+            <Suspense fallback={null}><TwinDemoGate ctx={{ product: "finance", role: ctx.role, who: ctx.email ?? "Finance", place: ctx.org.name }} /></Suspense>
           </aside>
         </div>
         <nav className="sticky top-12 z-20 flex gap-1 overflow-x-auto border-b border-cx-line bg-cx-side px-2 py-1.5 lg:hidden">{nav}</nav>

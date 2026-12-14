@@ -12,8 +12,13 @@ export default async function ImportPunches() {
     .select("id, file_name, label, row_count, matched, unmatched, duplicates, date_from, date_to, status, created_at")
     .eq("org_id", org.id).order("created_at", { ascending: false }).limit(10);
 
+  // investor demo only: a few employee codes, for Twin Agent's sample punch file
+  const { data: demoCodes } = process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1"
+    ? await db.from("employee").select("code").eq("org_id", org.id).not("code", "is", null).order("code").limit(12)
+    : { data: null };
   return (
     <div>
+      {demoCodes?.length ? <span hidden data-twin-codes={(demoCodes as { code: string | null }[]).map((e) => e.code).filter(Boolean).join(",")} /> : null}
       <PageHeader title="Import punches" sub="From the software of an eSSL, ZKTeco or similar machine" />
       <TimeTabs items={ATTENDANCE_TABS} current="/attendance/import" />
       <div className="mb-4">

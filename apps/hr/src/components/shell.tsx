@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { TwinDemoGate } from "@/components/twin-demo/gate";
+import { Suspense } from "react";
 import { ProductSwitcher } from "@/components/product-switcher";
 import type { Ctx } from "@/lib/context";
 import { NavLink } from "@/components/nav-link";
@@ -73,6 +75,8 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
           <aside className="sticky top-12 h-[calc(100dvh-3rem)] overflow-y-auto px-2 pb-6 pt-3">
             <p className="mb-2 truncate px-3 text-[13px] font-semibold text-cx-text" title={ctx.brand.name}>{ctx.brand.name}</p>
             <nav className="space-y-0.5">{nav}</nav>
+            {/* investor demo only (server-checked): Twin AI and Twin Agent */}
+            <Suspense fallback={null}><TwinDemoGate ctx={{ product: "hr", role: ctx.isAdmin || ctx.isHrHead ? "admin" : ctx.isOwner ? "owner" : "employee", who: ctx.email ?? "HR", place: ctx.brand.name }} /></Suspense>
           </aside>
         </div>
         <MobileNav entries={NAV.filter((n) => n.show(ctx)).map(({ href, icon, label, exact }) => ({ href, icon, label, exact }))} />

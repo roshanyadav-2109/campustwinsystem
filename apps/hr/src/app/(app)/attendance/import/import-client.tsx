@@ -155,7 +155,7 @@ export function ImportClient() {
           </p>
           <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,320px)_auto]">
             <div><label htmlFor="c-label" className={label}>Name for this import (optional)</label><input id="c-label" value={label2} onChange={(e) => setLabel(e.target.value)} maxLength={80} placeholder="Main gate machine, November" className={inputBase} /></div>
-            <button type="button" onClick={run} disabled={busy || !parsed.out.length} className={btn}>{busy ? "Importing" : "Import punches"}</button>
+            <button type="button" data-twin="punch-run" onClick={run} disabled={busy || !parsed.out.length} className={btn}>{busy ? "Importing" : "Import punches"}</button>
           </div>
           {progress && <p role="status" className="text-[13.5px] text-cx-text-2">{progress}</p>}
         </>
