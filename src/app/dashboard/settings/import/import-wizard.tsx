@@ -159,7 +159,7 @@ export function ImportWizard({ kinds, sections }: { kinds: Kind[]; sections: Sec
       <CardBody>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="What are you importing?" htmlFor={`${inputId}-k`}>
-            <Select required id={`${inputId}-k`} value={kind} onChange={(e) => { setKind(e.target.value as Kind); reset(); }}>
+            <Select required data-twin="import-kind" id={`${inputId}-k`} value={kind} onChange={(e) => { setKind(e.target.value as Kind); reset(); }}>
               {kinds.map((k) => <option key={k} value={k}>{SPECS.find((s) => s.kind === k)!.title}</option>)}
             </Select>
           </Field>
@@ -182,7 +182,7 @@ export function ImportWizard({ kinds, sections }: { kinds: Kind[]; sections: Sec
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <label htmlFor={inputId} className="inline-flex h-10 cursor-pointer items-center rounded-sm border border-hair bg-panel px-4 text-[14px] font-medium text-ink-900 hover:bg-gold-100">Choose file</label>
-          <input id={inputId} type="file" accept=".csv,text/csv,.xlsx,.xls" className="sr-only" onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = ""; }} />
+          <input id={inputId} data-twin="import-file" type="file" accept=".csv,text/csv,.xlsx,.xls" className="sr-only" onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = ""; }} />
           <span className="text-[13px] text-ink-500">{busy ? "Checking the file…" : fileName || "No file chosen"}</span>
         </div>
 
@@ -197,17 +197,17 @@ export function ImportWizard({ kinds, sections }: { kinds: Kind[]; sections: Sec
         )}
 
         {problem && <p role="alert" className="mt-3 text-[13px] font-medium text-down">{problem}</p>}
-        {done && <p role="status" className="mt-3 text-[13px] font-medium text-up">Import finished: {done}</p>}
+        {done && <p role="status" data-twin="import-done" className="mt-3 text-[13px] font-medium text-up">Import finished: {done}</p>}
 
         {outcomes && (
-          <div className="mt-5">
+          <div className="mt-5" data-twin="import-preview">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-[14px] text-ink-900">
                 <span className="font-semibold tabular">{counts.new}</span> new <span className="font-semibold tabular">{counts.update}</span> to update
                 {counts.same > 0 && <> <span className="tabular">{counts.same}</span> already there</>}
                 {counts.error > 0 && <> <span className="font-semibold tabular text-down">{counts.error}</span> <span className="text-down">with problems, will be skipped</span></>}
               </p>
-              <Button disabled={!toWrite || pending} onClick={run}>{pending ? "Importing…" : `Import ${toWrite} ${toWrite === 1 ? "row" : "rows"}`}</Button>
+              <Button data-twin="import-run" disabled={!toWrite || pending} onClick={run}>{pending ? "Importing…" : `Import ${toWrite} ${toWrite === 1 ? "row" : "rows"}`}</Button>
             </div>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full min-w-[720px] text-[13px]">

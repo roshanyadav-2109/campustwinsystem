@@ -26,7 +26,7 @@ export function StudentMenuForm({ fees, leave, feesModule }: { fees: boolean; le
         </label>
       </fieldset>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <Button variant="primary" disabled={pending} onClick={save}>{pending ? "Saving…" : "Save"}</Button>
+        <Button data-twin="student-menu-save" variant="primary" disabled={pending} onClick={save}>{pending ? "Saving…" : "Save"}</Button>
         {msg && <span role="status" className={msg.ok ? "text-[13px] text-up" : "text-[13px] font-medium text-down"}>{msg.text}</span>}
       </div>
     </div>
