@@ -29,6 +29,11 @@ import { useChosenChild, setChosenChild, withChild, CHILD_KEY } from "@/lib/chos
 import { Breadcrumbs, CrumbProvider, type CrumbLink } from "@/ui/breadcrumbs";
 import { Theme } from "@astryxdesign/core/theme";
 import { themes, defaultThemeSlug } from "@/astryx-themes";
+import dynamic from "next/dynamic";
+import type { TwinCtx } from "@/components/twin-demo/scenarios";
+
+// investor demo only: on a live build the flag is "" so this import is never made
+const TwinDemo = process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" ? dynamic(() => import("@/components/twin-demo/twin-demo").then((m) => m.TwinDemo), { ssr: false }) : null;
 
 // Areas of the strip. Icons: the Figma-drawn Eternity set, never an icon library.
 const AREA: Record<NavGroup, { label: string; icon: IconName }> = {
@@ -131,6 +136,7 @@ export function AppShell({
   talkHref = null,
   switchView = null,
   opsHref = null,
+  twin = null,
   children,
 }: {
   name: string;
@@ -155,6 +161,8 @@ export function AppShell({
   switchView?: "staff" | "guardian" | null;
   /** Eternity Operations (ops.campustwin.org) for this institution: one menu link for its operations staff (0430). */
   opsHref?: string | null;
+  /** Investor demo only (the server passes it after its demo checks): Twin AI and Twin Agent buttons. */
+  twin?: TwinCtx | null;
   children: React.ReactNode;
 }) {
   // design-time frame colour (owner, 5 Dec), remembered on this browser; black is the default
@@ -386,6 +394,7 @@ export function AppShell({
               </Link>
             )}
           </nav>
+          {twin && TwinDemo && <TwinDemo ctx={twin} variant="rail" />}
           {/* my profile on the black bar (owner, 4 Dec): the picture opens a small profile card; sign out is its own icon below */}
           <details className="ct-me relative mx-auto mb-3">
             <summary aria-label={`${name}, ${roleLabel}: profile`} title={name}
@@ -409,7 +418,7 @@ export function AppShell({
       )}
       <aside className={cn("ct-frame-side sticky top-0 hidden h-dvh flex-col bg-white", !(strip ? panelOff : folded) && "lg:flex")}>
         {!strip && head}
-        <div className="flex-1 overflow-y-auto">{strip ? panelArea : fullMenu()}</div>
+        <div className="flex-1 overflow-y-auto">{strip ? panelArea : fullMenu()}{!strip && twin && TwinDemo && <div className="px-2 pb-3"><TwinDemo ctx={twin} /></div>}</div>
         {person}
         {/* our brand at the foot of the panel: the CampusTwin wordmark, then "A product of Eternity" in Reddit Sans caps */}
         <div className="flex flex-col items-center px-5 pb-5 pt-2 text-center">
