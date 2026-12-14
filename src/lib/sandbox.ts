@@ -37,3 +37,18 @@ export async function demoLogins(): Promise<DemoLogin[]> {
   const { data, error } = await createAdminClient().rpc("eternity_sandbox_logins" as never);
   return error || !Array.isArray(data) ? [] : (data as DemoLogin[]);
 }
+
+/** The investor demo's switcher (sandbox.demo_switch, deploy/eternity-db/demo/demo-switch.sql): one row per edition, product
+ *  and role. Kept a minute per Worker copy (it changes only when demo.sh runs). */
+export type DemoEdition = "university" | "college" | "school";
+export type DemoProduct = "campustwin" | "finance" | "hr" | "alumni" | "placement";
+export type DemoSwitchRow = { edition: DemoEdition; product: DemoProduct; role: string; label: string; note: string; email: string; host: string; path: string; default: boolean };
+let switchRows: { at: number; rows: DemoSwitchRow[] } | null = null;
+export async function demoSwitchRows(): Promise<DemoSwitchRow[]> {
+  if (!(await sandboxReady())) return [];
+  if (switchRows && Date.now() - switchRows.at < 60_000) return switchRows.rows;
+  const { data, error } = await createAdminClient().rpc("eternity_demo_switch" as never);
+  const rows = error || !Array.isArray(data) ? [] : (data as DemoSwitchRow[]);
+  if (!error) switchRows = { at: Date.now(), rows };
+  return rows;
+}

@@ -9,6 +9,8 @@ import { getLocale } from "@/i18n/server";
 import { I18nProvider } from "@/i18n/provider";
 import { getBrand } from "@/lib/brand-server";
 import { StaleActionNotice } from "@/components/stale-action-notice";
+import { Suspense } from "react";
+import { DemoSwitcher } from "@/components/demo-switcher";
 
 // Reddit Sans — a warm, modern grotesque with even colour and clear figures;
 // the product's primary UI face.
@@ -49,9 +51,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-dvh antialiased">
         <I18nProvider locale={locale}>{children}</I18nProvider>
         <StaleActionNotice />
-        {process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" && (
-          <a href="/sandbox" className="fixed bottom-2 left-2 z-[9999] rounded bg-amber-400 px-2 py-0.5 text-[11px] font-semibold text-black shadow print:hidden">DEMO · test data · nothing is sent</a>
-        )}
+        {/* demo builds only: the investor demo's switcher (after the server-side demo check), or the demo badge without it */}
+        {process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" && <Suspense fallback={null}><DemoSwitcher /></Suspense>}
       </body>
     </html>
   );

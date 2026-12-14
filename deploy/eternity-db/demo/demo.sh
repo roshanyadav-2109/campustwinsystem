@@ -5,10 +5,13 @@
 # here is touched by migrations or tests: it changes only when someone uses it or runs `demo.sh seed`.
 #
 #   demo.sh seed [<backup in R2 hourly/ or daily/, or /path/to/backup.tar.zst.enc>]   wipe the demo and load a live backup into it
-#                                       (default: the newest hourly one), then after-seed.sql (demo marker, jobs, logins list)
+#                                       (default: the newest hourly one), then after-seed.sql (demo marker, jobs), fill/*.sql
+#                                       (demo data), the sign-in lists and the investor polish (the steps of `logins`)
 #   demo.sh migrate <file.sql>          apply one migration file to the demo (as postgres, one transaction), e.g. after live got it
 #   demo.sh up | stop | status          start everything / stop everything (frees ~1.5 GB) / what runs
-#   demo.sh logins                      re-run after-seed.sql + demo-logins.sql (marker, jobs, the one-click sign-in list)
+#   demo.sh logins                      re-run after-seed.sql + demo-logins.sql + demo-switch.sql + demo-polish.sql (marker, jobs,
+#                                       the one-click sign-in list, the investor demo's switcher, names without "(QA)", payroll)
+#   demo.sh fill                        re-run fill/*.sql (demo-only data fills, each in its own transaction, in name order)
 #   demo.sh psql [psql arguments]       the demo database as supabase_admin
 #   demo.sh env                         (re)write .env and kong.yml from secrets/demo/ (keys are made once, never printed)
 set -euo pipefail
@@ -17,6 +20,16 @@ S=/srv/eternity
 D=$S/demo
 dc() { docker compose -f compose.yml --env-file "$D/.env" "$@"; }
 psqld() { docker exec -i eternity-demo-db psql -U supabase_admin -d postgres "$@"; }
+# the demo-only data fills (fill/*.sql, in name order), each in its own transaction; the first error stops everything
+run_fill() {
+  [ -d "$D/fill" ] || return 0
+  for f in $(ls "$D"/fill/*.sql 2>/dev/null | sort); do
+    psqld -q -o /dev/null -1 -v ON_ERROR_STOP=1 -f - < "$f" || { echo "fill: $(basename "$f") failed"; exit 1; }
+    echo "fill: $(basename "$f") done"
+  done
+}
+# the sign-in lists and the investor polish, after after-seed.sql (and the fills)
+run_lists() { cat "$D/demo-logins.sql" "$D/demo-switch.sql" "$D/demo-polish.sql" | psqld -q -o /dev/null -v ON_ERROR_STOP=1; }
 wait_healthy() {
   for i in $(seq 1 80); do
     [ "$(docker inspect -f '{{.State.Health.Status}}' "$1" 2>/dev/null)" = healthy ] && return 0
@@ -44,10 +57,13 @@ case "${1:-}" in
   logins)
     # the demo marker, jobs and the one-click sign-in list again (after a change to after-seed.sql or demo-logins.sql)
     b=$(psqld -Atc 'select source_backup from sandbox.marker')
-    cat "$D/after-seed.sql" "$D/demo-logins.sql" | psqld -q -o /dev/null -v ON_ERROR_STOP=1 -v backup="$b"
-    psqld -c 'select sort, role, label, host, path from sandbox.demo_login order by sort'; exit 0 ;;
+    psqld -q -o /dev/null -v ON_ERROR_STOP=1 -v backup="$b" < "$D/after-seed.sql"
+    run_lists
+    psqld -c 'select sort, role, label, host, path from sandbox.demo_login order by sort'
+    psqld -c 'select edition, product, role_key, label, host, path from sandbox.demo_switch order by edition, product, sort'; exit 0 ;;
+  fill) run_fill; exit 0 ;;
   seed) ;;
-  *) sed -n '2,15p' "$0"; exit 1 ;;
+  *) sed -n '2,16p' "$0"; exit 1 ;;
 esac
 
 exec 9> "$S/data/.demo.lock"; flock -n 9 || { echo "a demo seed is already running"; exit 1; }
@@ -96,7 +112,9 @@ print(f'vault: {len(keep)} HR encryption keys kept, every outbound credential le
 PY
   DB=eternity-demo-db "$S/copy/vault-restore.sh" "$work/vault"
 fi
-cat "$D/after-seed.sql" "$D/demo-logins.sql" | psqld -q -o /dev/null -v ON_ERROR_STOP=1 -v backup="$where/$file"
+psqld -q -o /dev/null -v ON_ERROR_STOP=1 -v backup="$where/$file" < "$D/after-seed.sql"
+run_fill
+run_lists
 dc up -d >/dev/null 2>&1
 wait_healthy eternity-demo-kong
 jobs=$(psqld -Atc "select count(*) filter (where active) || ' on of ' || count(*) from cron.job")

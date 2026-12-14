@@ -15,7 +15,11 @@ const PUBLIC_PATHS = ["/login", "/auth", "/verify", "/set-password", "/api/notif
   // a customer's own quote (1003): the link is the first key, the email proof the second
   "/q", "/api/billing/razorpay",
   // the demo environment's one-click sign-in page (src/app/sandbox; a 404 on live builds, where this flag is never set)
-  ...(process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" ? ["/sandbox"] : [])];
+  // and the investor demo's sign-in and switching (src/app/demo-switch), the same
+  ...(process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" ? ["/sandbox", "/demo-switch"] : [])];
+
+// The investor demo's own address (demo builds only): every page of demo.<base> signs the visitor in (src/app/demo-switch).
+const DEMO_HOST = process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" ? `demo.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}` : null;
 
 // The pages where a password session passes (or sets up) its second step, and signing out.
 const STEP_PATHS = ["/setup-2step", "/verify-2step", "/two-step", "/auth/signout"];
@@ -45,6 +49,11 @@ function cookieSession(request: NextRequest): { token: string; expiresAt: number
 }
 
 export async function proxy(request: NextRequest) {
+  if (DEMO_HOST && (request.headers.get("host") ?? "").split(":")[0].toLowerCase() === DEMO_HOST && request.nextUrl.pathname !== "/demo-switch") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/demo-switch";
+    return NextResponse.redirect(url);
+  }
   // Design pages (local development only): sample data, no sign-in and no database, so the owner can design fast
   if (process.env.NODE_ENV !== "production" && request.nextUrl.pathname.startsWith("/design")) return NextResponse.next();
   // Fast path (most requests): a session that is not about to expire, whose token this Worker copy has

@@ -55,7 +55,11 @@
       "name": "tsnms-erp-sandbox",
       "workers_dev": false,
       // every <label>-sbx address (institutions, console-sbx); the products' own -sbx addresses are more specific and win
-      "routes": [{ "pattern": "*-sbx.campustwin.org/*", "zone_name": "campustwin.org" }],
+      // and the investor demo's own address (src/app/demo-switch): more specific than live's "*/*", so it reaches this Worker
+      "routes": [
+        { "pattern": "*-sbx.campustwin.org/*", "zone_name": "campustwin.org" },
+        { "pattern": "demo.campustwin.org/*", "zone_name": "campustwin.org" }
+      ],
       // files (src/core/file-token.ts): every store is a folder of the one demo bucket (owner-approved, 13 Dec 2026)
       "r2_buckets": [
         { "binding": "FILES_MEDIA", "bucket_name": "eternity-sandbox-files" },

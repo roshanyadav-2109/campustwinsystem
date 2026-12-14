@@ -63,4 +63,27 @@ $$ select coalesce(jsonb_agg(jsonb_build_object('role', role, 'label', label, 'e
 revoke all on function public.eternity_sandbox_logins() from public, anon, authenticated;
 grant execute on function public.eternity_sandbox_logins() to service_role;
 
+-- 7. The investor demo's floating switcher (https://demo.campustwin.org, eternity-plans/investor-demo.md): one row per
+--    edition x product x role, filled by demo-switch.sql. The default row is where demo.campustwin.org signs a visitor in.
+create table if not exists sandbox.demo_switch (
+  edition text not null check (edition in ('university', 'college', 'school')),
+  product text not null check (product in ('campustwin', 'finance', 'hr', 'alumni', 'placement')),
+  role_key text not null,
+  label text not null,
+  note text not null default '',
+  email text not null,
+  host text not null,          -- as demo_login.host: "finance", "hrms", "<slug>" (the app adds "-sbx")
+  path text not null default '/',
+  sort int not null,
+  is_default boolean not null default false,
+  primary key (edition, product, role_key)
+);
+create or replace function public.eternity_demo_switch() returns jsonb
+  language sql stable security definer set search_path = '' as
+$$ select coalesce(jsonb_agg(jsonb_build_object('edition', edition, 'product', product, 'role', role_key, 'label', label, 'note', note,
+          'email', email, 'host', host, 'path', path, 'default', is_default) order by edition, product, sort), '[]'::jsonb)
+   from sandbox.demo_switch where exists (select 1 from sandbox.marker) $$;
+revoke all on function public.eternity_demo_switch() from public, anon, authenticated;
+grant execute on function public.eternity_demo_switch() to service_role;
+
 commit;

@@ -110,6 +110,7 @@ never touches it; it changes only when people use it or someone runs `demo.sh se
 | | |
 |---|---|
 | Sign in | **https://console-sbx.campustwin.org/sandbox** (any `-sbx` address + `/sandbox`): one button per role (platform owner, main admin, office, finance head, HoD, teacher, student, parent, Operations head, guard tablet, Desk, IT coordinator) plus "any other login". No password, no second step. Ordinary email + password sign-in works too (the QA passwords of live). |
+| Investor demo | **https://demo.campustwin.org**: no login, lands as the University edition's Vice Chancellor; a floating switcher on every page (edition, role, product; no Operations or Desk). `sandbox.demo_switch` from `demo/demo-switch.sql`, polish in `demo/demo-polish.sql`, fills in `demo/fill/*.sql` (run by `seed` in name order, each in its own transaction). See eternity-plans/investor-demo.md. |
 | Addresses | institutions `<slug>-sbx.campustwin.org` (qa-vps-jaipur-sbx, qa-vnu-jaipur-sbx...), `console-sbx`, `finance-sbx`, `hrms-sbx`, `desk-sbx`, `ops-sbx`, `alumni-sbx`, `placement-sbx` |
 | Database | `https://db-sbx.campustwin.org` (Docker project `eternity-demo`, containers `eternity-demo-*`; local gateway 127.0.0.1:8210) |
 | Workers | `tsnms-erp-sandbox`, `eternity-{finance,hr,desk,ops,alumni,placement}-sandbox` (wrangler.jsonc `env.sandbox`) |
