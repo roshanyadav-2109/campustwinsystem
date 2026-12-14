@@ -58,11 +58,6 @@ export default async function DataImportPage() {
   return (
     <div className="space-y-5">
       <PageHeader title="Data import" description={await hw("Bring data from Excel or CSV. Problems are shown before anything is saved. Running a file again makes no duplicates.")} />
-      {/* investor demo only: the first class-section, for Twin Agent's sample admissions sheet */}
-      {process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" && sections.length > 0 && (() => {
-        const first = [...sections].sort((a, b) => a.classLevel - b.classLevel || a.sectionName.localeCompare(b.sectionName))[0];
-        return <span hidden data-twin-section={`${first.className}-${first.sectionName}`} />;
-      })()}
       {kinds.length ? <ImportWizard kinds={kinds} sections={sections} /> : <p className="text-[14px] text-ink-500">There is nothing here you can import with your role.</p>}
       {staffIn(s, "finance", "fees") && (
         <p className="text-[14px] text-ink-700">

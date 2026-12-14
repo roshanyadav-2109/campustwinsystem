@@ -64,7 +64,7 @@ export function AttendanceRules({ initial, canEdit, hasSemester, labels = {}, co
         <CardHeader title="Holds" />
         <CardBody className="space-y-3 text-[13px]">
           <div className="flex flex-wrap gap-4">
-            <label className="text-[12px] text-ink-700">Minimum attendance, %<Input data-twin="att-minimum" className="mt-0.5 h-8 w-20" disabled={off} value={r.minimum} onChange={(e) => setR({ ...r, minimum: e.target.value })} /></label>
+            <label className="text-[12px] text-ink-700">Minimum attendance, %<Input className="mt-0.5 h-8 w-20" disabled={off} value={r.minimum} onChange={(e) => setR({ ...r, minimum: e.target.value })} /></label>
             <label className="text-[12px] text-ink-700">Cannot be relaxed below, % (empty: any)<Input className="mt-0.5 h-8 w-20" disabled={off} value={r.floor} onChange={(e) => setR({ ...r, floor: e.target.value })} /></label>
           </div>
           <p className="text-[12px] text-ink-500">Below the minimum in a course, the hall ticket and results are held until the shortage is relaxed.</p>
@@ -89,7 +89,7 @@ export function AttendanceRules({ initial, canEdit, hasSemester, labels = {}, co
       </Card>
       {canEdit && (
         <div className="flex items-center gap-3">
-          <Button data-twin="att-save" disabled={pending} onClick={() => start(async () => { const x = await saveAttendanceRules(r); setMsg(x.ok ? { ok: true, text: x.message ?? "Saved." } : { ok: false, text: x.error }); if (x.ok) router.refresh(); })}>Save</Button>
+          <Button disabled={pending} onClick={() => start(async () => { const x = await saveAttendanceRules(r); setMsg(x.ok ? { ok: true, text: x.message ?? "Saved." } : { ok: false, text: x.error }); if (x.ok) router.refresh(); })}>Save</Button>
           {msg && <span role={msg.ok ? "status" : "alert"} className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</span>}
         </div>
       )}

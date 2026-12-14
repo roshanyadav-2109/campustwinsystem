@@ -9,7 +9,6 @@ import { AppShell } from "@/components/app-shell";
 import { talkRedirect } from "@/lib/talk-host";
 import type { NavRole } from "@/lib/nav";
 import { opsUrl } from "@/lib/ops-link";
-import { IS_SANDBOX_BUILD, sandboxReady } from "@/lib/sandbox";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   // a password sign-in that has not passed its second step goes there first (also enforced in the proxy and the database)
@@ -86,13 +85,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const university = session.isUniversityAdmin && session.university
     ? { name: session.university.name, activeCampusName: session.school.name }
     : null;
-  // investor demo only (demo build + the three demo checks): Twin AI and Twin Agent in the sidebar
-  const twin = IS_SANDBOX_BUILD && (await sandboxReady())
-    ? { product: "campustwin" as const, role: String(session.navRole), edition: session.school.edition, who: session.fullName, place: session.school.name }
-    : null;
   return (
     <I18nProvider locale={locale} edition={session.school.edition}>
-    <AppShell name={session.fullName} role={session.navRole as NavRole} types={session.accessTypes} trim={trim} roleLabel={roleLabel} modules={session.school.modules} edition={session.school.edition} institutions={institutions} brand={{ name: session.school.name, place: session.school.place, logo: session.school.logoUrl, monogram: session.school.monogram }} university={university} unread={typeof unread === "number" ? unread : 0} talkName={session.school.talkName} talkHref={talkRedirect(host, session.school.talkHost, "/")} switchView={session.switchView} opsHref={session.opsAccess ? opsUrl("/", session.school.slug) : null} twin={twin}>
+    <AppShell name={session.fullName} role={session.navRole as NavRole} types={session.accessTypes} trim={trim} roleLabel={roleLabel} modules={session.school.modules} edition={session.school.edition} institutions={institutions} brand={{ name: session.school.name, place: session.school.place, logo: session.school.logoUrl, monogram: session.school.monogram }} university={university} unread={typeof unread === "number" ? unread : 0} talkName={session.school.talkName} talkHref={talkRedirect(host, session.school.talkHost, "/")} switchView={session.switchView} opsHref={session.opsAccess ? opsUrl("/", session.school.slug) : null}>
       {session.support && (
         <div className="mb-4 rounded-sm border border-[#F2C94C] bg-[#FFF8E1] px-4 py-2.5 text-[13px] text-ink-900">
           <b>CampusTwin Support access</b> until {new Date(session.support.expiresAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })} (IST), granted by {session.support.grantedBy}. You can do setup, roles and data import; every change is in the institution&apos;s access log.
