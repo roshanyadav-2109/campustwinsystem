@@ -57,7 +57,7 @@ function rows(c: YearSwitchCheck): Row[] {
   }
   const r = f.results;
   const pendingResults = r.assessments + r.sessions + r.course_results;
-  out.push({ key: "results", title: "Marks and results released", state: pendingResults > 0 ? "warn" : "ok", href: he ? "/dashboard/exam-cell" : "/dashboard/marks", link: "Open",
+  out.push({ key: "results", title: "Marks and results released", state: pendingResults > 0 ? "warn" : "ok", href: he ? "/dashboard/results" : "/dashboard/marks", link: "Open",
     detail: pendingResults > 0
       ? [r.assessments && `${n(r.assessments, "assessment")} not released`, r.sessions && `${n(r.sessions, "exam")} not published`, r.course_results && `${n(r.course_results, "course result")} not published`].filter(Boolean).join(", ") + ` in ${from}. They stay where they are and can be released after the switch.`
       : `Everything in ${from} is released.` });

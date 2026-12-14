@@ -38,6 +38,7 @@ export function PanelSkeleton() {
 }
 
 // ---------- head ----------
+// the head follows the exam cell's progress here and opens published results (1004: exam-cell work is the exam cell's own)
 export async function HeadPanel({ schoolId }: { schoolId: number }) {
   const s = await getHeadSummary(schoolId);
   if (!s) return null;
@@ -66,7 +67,7 @@ export async function HeadPanel({ schoolId }: { schoolId: number }) {
       </Card>
       <div className="mb-5 grid gap-5">
         <Card>
-          <CardHeader title={s.exam ? s.exam.session : "No exam session this year"} action={<Link href="/dashboard/exam-cell" className="text-[13px] text-[#2a5ee0] hover:underline">Exam cell</Link>} />
+          <CardHeader title={s.exam ? s.exam.session : "No exam session this year"} action={<Link href="/dashboard/results" className="text-[13px] text-[#2a5ee0] hover:underline">Results</Link>} />
           {s.exam && <CardBody className="pt-1"><Steps steps={[
             { label: "Registered", done: s.exam.registrations }, { label: "Hall tickets", done: s.exam.admit_cards },
             { label: "Papers ready", done: s.exam.papers_ready, of: s.exam.papers }, { label: "Papers held", done: s.exam.papers_held, of: s.exam.papers },
