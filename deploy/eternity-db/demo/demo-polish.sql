@@ -18,6 +18,9 @@ update alum.settings set display_name = replace(display_name, ' (QA)', '') where
 update plc.settings set display_name = replace(display_name, ' (QA)', '') where display_name like '% (QA)%';
 update desk.settings set display_name = replace(display_name, ' (QA)', '') where display_name like '% (QA)%';
 update sandbox.demo_login set label = replace(label, ' (QA)', '') where label like '% (QA)%';
+-- HRMS opens on its first-run set-up for an HR head until it is marked done: the QA group's organisations are set up
+update hr.settings st set onboarding_done = true from core.organisation o join core.institution_account a on a.id = o.account_id
+where st.org_id = o.id and a.name like 'Vidyanidhi Education Group%' and st.onboarding_done is distinct from true;
 -- demo-logins.sql finds the account's main admin by the account's old name: keep that button when it is run again
 insert into sandbox.demo_login (sort, role, label, email, host, path)
 select 20, 'Institution main admin', 'Vidyanidhi Education Group: the account''s main admin', u.email, 'finance', '/'

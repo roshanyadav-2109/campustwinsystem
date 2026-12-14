@@ -143,7 +143,9 @@ wanted (edition, product, role_key, label, note, email, host, path, sort, is_def
          case edition when 'school' then coalesce((select u.email from auth.users u where u.email = 'abhishek.soni@qa-vps-jaipur.qa.campustwin.test'), pg_temp.parent_of(slug)) else pg_temp.parent_of(slug) end,
          slug, '/dashboard', 42, false from o
   union all select edition, 'campustwin', 'office', 'Office', 'Admissions, students, fees, certificates', pg_temp.staff_of(slug, 'office'), slug, '/dashboard', 50, false from o
-  union all select edition, 'campustwin', 'it', 'IT coordinator', 'Settings, sign-in help and issues (no student data)', pg_temp.it_coordinator(), slug, '/dashboard', 60, false from o
+  -- the IT coordinator has no CampusTwin login of their own: their home is the IT page in Finance (0973)
+  union all select edition, 'campustwin', 'it', 'IT coordinator', 'Settings, sign-in help and issues across products (no data; opens in Finance)', pg_temp.it_coordinator(), 'finance',
+         case when fin is null then '/it' else pg_temp.go(fin) || '&next=/it' end, 60, false from o
   union all select edition, 'campustwin', 'main_admin', 'Main admin', 'The group account: institutions, products, users (opens in Finance)', pg_temp.main_admin(), 'finance', '/', 70, false from o
   -- Finance
   union all select edition, 'finance', 'group_head', 'Group finance head', 'All the group''s books; opens this institution''s', 'office@vidyanidhi-group.qa.campustwin.test', 'finance', pg_temp.go(fin), 10, false from o
