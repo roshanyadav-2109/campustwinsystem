@@ -124,3 +124,17 @@ Admit (admissions head, after acceptance and document checks):
 3. Prices (placeholder plan rows like the other products).
 4. An email or SMS provider for applicant one-time codes and acknowledgements (until then, the live portal cannot send codes).
 5. Payment for application and seat fees goes through Finance with the institution's own gateway keys.
+
+## 9. Built so far (16 Dec 2026)
+
+- **A (done):** migration 1040 (schema `adm`, roles, trail, access log, write guard, official-email gate, settings, cycles, programmes,
+  console Add product, product switcher), 1043 (central closure / restricted read-only guard). App `apps/admissions` on the demo at
+  https://admissions-sbx.campustwin.org (sign in from https://console-sbx.campustwin.org/sandbox: "Admissions head", "Admissions counsellor").
+- **B (done):** migration 1041 and the enquiry screens: queue, all enquiries, new enquiry, enquiry page with timeline, duplicates and merge,
+  import (CSV and old CampusTwin enquiries), funnel report, sources and campaigns with landing links and lead-feed keys, round-robin rules,
+  public enquiry form `/enquire/<code>`, lead feed `POST /api/leads`.
+- **C part 1 (done):** migration 1042 and the applicant portal `/apply/<code>` (email one-time code, save and continue, submit, status,
+  withdraw), office Applications list and check, application form builder.
+- **C part 2 (next):** document uploads in the existing `eternity-files` store through the shared file route, verification checklist per
+  programme and category, application fee through Finance.
+- Then D, E, F as above.
