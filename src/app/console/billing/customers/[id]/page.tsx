@@ -7,6 +7,7 @@ import { ZoneHeader } from "@/components/console/table";
 import { Section, btnGhost } from "@/components/console/ui";
 import { HOST_SUFFIX } from "@/lib/host-slug";
 import { GoliveProgress } from "@/components/console/golive-progress";
+import { ContractSchedule } from "@/components/console/contract-schedule";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { GoliveRuleForm, AllowedDateForm, CustomerDetailsForm, GoLiveForm, RestrictForm, FinaliseButton, PaymentForm, PaymentSteps, PODecide } from "@/components/console/billing-forms";
 
@@ -49,6 +50,8 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
               </div>
             ) : g.can_golive ? <GoLiveForm c={c} plans={g.plans ?? ["standard"]} canOverride={!!g.can_override} /> : <p className="text-[13.5px] text-cx-text-2">Onboarding starts the account.</p>}
           </Section>
+
+          {money && <ContractSchedule email={u.email} customer={c.id} live={!!c.live_at} />}
 
           {campuses.length > 0 && <GoliveProgress campuses={campuses} />}
 

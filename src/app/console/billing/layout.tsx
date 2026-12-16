@@ -19,11 +19,12 @@ export default async function BillingLayout({ children }: { children: React.Reac
             <PanelLink href="/console/billing" exact icon="institution" label="Customers" />
             {money && <PanelLink href="/console/billing/invoices" icon="print" label="Invoices" />}
             <PanelLink href="/console/billing/pending" icon="alert" label="Money pending" />
+            {money && <PanelLink href="/console/billing/renewals" icon="calendar" label="Renewals and growth" />}
             {money && <PanelLink href="/console/billing/settings" icon="settings" label="Company details" />}
           </div>
         </>
       }
-      crumbs={<Crumbs trail={[{ label: "Console", href: "/console" }, { label: "Billing", href: "/console/billing" }]} base="/console/billing" zones={{ customers: "Customers", invoices: "Invoices", pending: "Money pending", settings: "Company details" }} />}
+      crumbs={<Crumbs trail={[{ label: "Console", href: "/console" }, { label: "Billing", href: "/console/billing" }]} base="/console/billing" zones={{ customers: "Customers", invoices: "Invoices", pending: "Money pending", renewals: "Renewals and growth", settings: "Company details" }} />}
     >
       {children}
     </Shell>

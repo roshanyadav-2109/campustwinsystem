@@ -117,3 +117,32 @@ export async function decidePO(id: number, accept: boolean, note: string): Promi
   const u = await who("money.manage", accept ? "accept purchase order" : "reject purchase order", `po ${id}`); if (!u) return no;
   return done(await B.poDecide(u.email, id, accept, note), accept ? "Accepted." : "Rejected.");
 }
+
+// ---- contract schedule, renewals, student growth (1021)
+export async function saveContract(id: number, input: Record<string, string>): Promise<R> {
+  const u = await who("money.manage", "change contract terms", `customer ${id}`); if (!u) return no;
+  return done(await B.contractSet(u.email, id, input), "Saved.");
+}
+export async function countStudents(id: number): Promise<R> {
+  const u = await who("money.manage", "count students", `customer ${id}`); if (!u) return no;
+  const r = await B.countNow(u.email, id);
+  return done(r, r.error ? undefined : `${(r.total ?? 0).toLocaleString("en-IN")} active students counted.${r.trueup ? " A true-up is drafted: tell the customer before invoicing it." : r.note ? ` ${r.note}` : ""}`);
+}
+export async function issuePeriod(id: number, year: number, period: number): Promise<R> {
+  const u = await who("money.manage", "issue scheduled invoice", `customer ${id} year ${year} period ${period}`); if (!u) return no;
+  const r = await B.periodIssue(u.email, id, year, period);
+  return done(r, r.number ? `Invoice ${r.number} issued.` : undefined);
+}
+export async function trueupTold(id: number, note: string): Promise<R> {
+  const u = await who("money.manage", "told customer of true-up", `true-up ${id}`); if (!u) return no;
+  return done(await B.trueupTold(u.email, id, note), "Recorded. The invoice can follow after the notice days.");
+}
+export async function trueupIssue(id: number): Promise<R> {
+  const u = await who("money.manage", "issue true-up invoice", `true-up ${id}`); if (!u) return no;
+  const r = await B.trueupIssue(u.email, id);
+  return done(r, r.number ? `Invoice ${r.number} issued.` : undefined);
+}
+export async function trueupWaive(id: number, reason: string): Promise<R> {
+  const u = await who("money.manage", "waive true-up", `true-up ${id}`); if (!u) return no;
+  return done(await B.trueupWaive(u.email, id, reason), "Waived.");
+}
