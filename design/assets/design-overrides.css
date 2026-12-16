@@ -8,7 +8,7 @@
 
 /* ---------- tokens per direction ---------- */
 html[data-v="1"] {
-  --dv-page:#fff; --dv-card:#fff; --dv-line:#e5e5e5; --dv-bw:1px; --dv-r:8px; --dv-pad:24px;
+  --dv-page:#fff; --dv-card:#fff; --dv-line:#dadce0; --dv-bw:1px; --dv-r:8px; --dv-pad:24px;
   --dv-gap-y:20px; --dv-gap-x:20px;
   --dv-text:#0f0f0f; --dv-muted:#606060;
   --dv-h:18px; --dv-hw:700; --dv-hls:-.01em;
