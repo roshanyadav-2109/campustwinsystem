@@ -1,0 +1,89 @@
+/* Page background trial (owner, 16 Dec 2026). eternity-plans/design-content-area.md
+   <html data-ct-bg> picks the content area's background: "white" (default), "cool" (very light cool grey, white cards)
+   or "current" (exactly as before: nothing in this file applies). The switch is in the profile card
+   (src/components/bg-switch.tsx); the choice is kept on this browser.
+
+   Why the old page read yellowish: every neutral in ct.css is Semrush's grey, a green-tinted one (rgba(0,21,16,…)
+   on white: #f4f5f5 page, #eceeed rules, #e3e5e4 card edges, #1b1d1c text). Its blue channel is never above green,
+   so next to pure-white cards, blue links and a warm laptop screen (Windows Night light) it reads khaki or yellowish.
+   The fix is the neutral itself: in both new modes the content area uses a cool grey ramp (Google's console greys,
+   the owner's main reference), where blue sits a step above red and green.
+
+   Only the CONTENT area changes: everything is scoped to .ct-frame-col / .ct-frame-main. The black top bar, the icon
+   rail and the side panel keep their own colours. Unlayered, so it wins over ct.css (layer "components"). */
+
+:is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main {
+  /* cool neutral ramp (Google Admin console greys) */
+  --ct-text: #1f1f1f;
+  --ct-text-2: #1f1f1f;
+  --ct-muted: #5f6368;
+  --ct-faint: #9aa0a6;
+  --ct-line: #e8eaed;          /* rules inside a card */
+  --ct-line-strong: #dadce0;   /* control borders */
+  --ct-paper: #f1f3f4;         /* inner fills: selected chip, skeleton */
+  --ct-paper-hover: #e8eaed;
+  --ct-paper-on: #e3e5e8;
+  --ct-sunk: #f8f9fa;          /* row hover */
+  /* the old tokens (globals.css) that older pages still use */
+  --color-hair: #e8eaed;
+  --color-panel: #f1f3f4;
+  --color-gold-100: #f1f3f4;
+  --color-gold-300: #dadce0;
+  --color-ink-900: #1f1f1f;
+  --color-ink-700: #1f1f1f;
+  --color-ink-500: #5f6368;
+  --color-muted: #5f6368;
+  color: var(--ct-text);
+}
+
+/* ---------- the page itself ---------- */
+html[data-ct-bg="white"] .ct .ct-frame-main { --ct-card-border: #e1e3e6; }
+html[data-ct-bg="cool"] .ct .ct-frame-main { --ct-card-border: #e3e5e8; }
+@media (min-width: 1024px) {
+  html[data-ct-bg="white"] .ct .ct-frame-col, html[data-ct-bg="white"] .ct .ct-frame-main { background: #fff; }
+  html[data-ct-bg="cool"] .ct .ct-frame-col, html[data-ct-bg="cool"] .ct .ct-frame-main { background: #f5f6f8; }
+}
+@media (max-width: 1023px) {
+  html[data-ct-bg="white"] .ct main.ct-frame-main { background: #fff; }
+  html[data-ct-bg="cool"] .ct main.ct-frame-main { background: #f5f6f8; }
+}
+
+/* ---------- sections: one white box with a thin cool edge, no shadow (on white the edge alone sets it apart) ---------- */
+:is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main :is(.ct-card:not(.ct-card-bare), .ct-quick, .ct-next, .ct-strip) {
+  border-color: var(--ct-card-border);
+}
+:is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main :is(.ct-quick, .ct-next):hover { border-color: #c4c7cc; }
+:is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main :is(a.ct-card, .ct-card-link):hover {
+  border-color: #c4c7cc; box-shadow: none; /* pointing at a card that opens a page darkens its edge (no lift, no glow) */
+}
+
+/* ---------- page title: a little more air under it, so the first row of boxes doesn't crowd it ---------- */
+:is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main :is(.ct-h1, .t-h1) { color: var(--ct-text); letter-spacing: -0.005em; }
+:is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main :is(header, div):has(> div > h1.ct-h1, > div > h1.t-h1):is(.mb-4) { margin-bottom: 20px; }
+
+/* ---------- tables: grey 12/500 column names (the figures carry the weight), cool rules, cool row hover ---------- */
+:is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main table thead th,
+:is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main table.ct-table th {
+  color: var(--ct-muted); font-weight: 500;
+}
+:is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main table.ct-table tbody tr:hover { background: var(--ct-sunk); }
+
+/* ---------- small parts drawn with the old green greys in ct.css ---------- */
+:is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main .ct-btn:hover { border-color: #bdc1c6; }
+:is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main .ct-filter:hover { border-color: #bdc1c6; }
+:is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main :is(.ct-btn-xs, .ct-btn-sec) { background: #f8f9fa; }
+:is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main .ct-seg > :is([aria-current="page"], [aria-pressed="true"]) { background: var(--ct-paper); }
+:is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main :is(.ct-chip.is-neutral, .ct-chip.is-link) { background: var(--ct-paper); }
+:is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main .ct-notice { background: #f8f9fa; }
+:is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main .ct-face-blank { background: #e8eaed; }
+:is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main :is(.ct-track, .ct-minibar, .ct-units > i:not(.on, .warn)) { background: #e8eaed; }
+:is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main .ct-ring .bg { stroke: #e8eaed; }
+:is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main .ct-grid { border-top-color: #eceef1; }
+:is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main .ct-grid:first-child { border-top-color: #dadce0; }
+:is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main .ct-hit::before { border-left-color: #c4c7cc; }
+/* selected filter chips and old-style boxes on older pages were drawn with the green greys by hand */
+:is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main .bg-\[\#f4f5f5\] { background-color: var(--ct-paper); }
+:is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main .border-\[\#e3e5e4\] { border-color: var(--ct-card-border); }
+
+/* ---------- empty states: a little more room above and below, so a lone empty box doesn't look cramped on white ---------- */
+:is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main .ct-empty { padding-top: 16px; padding-bottom: 16px; }

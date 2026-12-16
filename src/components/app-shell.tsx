@@ -24,6 +24,7 @@ import { Face } from "@/ui/parts";
 import { SignOutModal } from "@/components/dashboards/profile-menu";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ProductSwitcher } from "@/components/product-switcher";
+import { BgSwitch } from "@/components/bg-switch";
 import { phoneBarHrefs } from "@/lib/phone-bar";
 import { useChosenChild, setChosenChild, withChild, CHILD_KEY } from "@/lib/chosen-child";
 import { Breadcrumbs, CrumbProvider, type CrumbLink } from "@/ui/breadcrumbs";
@@ -399,13 +400,15 @@ export function AppShell({
           <details className="ct-me relative mx-auto mb-3">
             <summary aria-label={`${name}, ${roleLabel}: profile`} title={name}
               className="flex cursor-pointer list-none rounded-[10px] ring-2 ring-transparent transition hover:ring-white/40 [&::-webkit-details-marker]:hidden"><Face name={name} size={40} /></summary>
-            <div className="ct-me-card">
+            <div className="ct-me-card flex-wrap">
               <Face name={name} size={48} />
               <span className="min-w-0 leading-tight">
                 <span className="block truncate text-[14px] font-semibold text-[var(--ct-text)]">{name}</span>
                 <span className="block truncate text-[12px] text-[var(--ct-muted)]">{roleLabel}</span>
                 {(role === "student" || role === "guardian") && <Link href="/dashboard/details" className="mt-2 inline-block text-[13px] font-medium text-[var(--ct-link)] hover:underline">Personal details</Link>}
               </span>
+              {/* page background trial (owner, 16 Dec): its own full-width line under the name; remove once one is picked */}
+              <BgSwitch className="basis-full" />
             </div>
           </details>
           <button type="button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog" aria-label="Sign out" title="Sign out"
@@ -440,6 +443,8 @@ export function AppShell({
               <button type="button" aria-label="Close menu" onClick={() => setOpen(false)} className="flex h-11 w-11 items-center justify-center"><Glyph d={CLOSE} /></button>
             </div>
             <div className="flex-1 overflow-y-auto">{fullMenu(() => setOpen(false))}</div>
+            {/* page background trial (owner, 16 Dec): phones; remove once one is picked */}
+            <BgSwitch className="px-4 pt-3" />
             {person}
           </aside>
         </div>

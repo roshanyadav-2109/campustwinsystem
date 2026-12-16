@@ -5,12 +5,14 @@ import "./globals.css";
 import "@astryxdesign/core/reset.css";
 import "@astryxdesign/core/astryx.css";
 import "@/ui/ct.css";
+import "@/ui/ct-bg.css"; // after ct.css: the page background trial (owner, 16 Dec)
 import { getLocale } from "@/i18n/server";
 import { I18nProvider } from "@/i18n/provider";
 import { getBrand } from "@/lib/brand-server";
 import { StaleActionNotice } from "@/components/stale-action-notice";
 import { Suspense } from "react";
 import { DemoSwitcher } from "@/components/demo-switcher";
+import { BG_DEFAULT, BG_SCRIPT } from "@/lib/bg-mode";
 
 // Reddit Sans — a warm, modern grotesque with even colour and clear figures;
 // the product's primary UI face.
@@ -47,7 +49,12 @@ export const preferredRegion = "sin1";
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   return (
-    <html lang={locale} className={`${body.variable} ${ctUi.variable} ${ctMono.variable}`}>
+    // data-ct-bg: the page background trial (src/ui/ct-bg.css); the head script swaps in this browser's saved choice
+    // before the first paint, so React is told the attribute may differ from the server's
+    <html lang={locale} className={`${body.variable} ${ctUi.variable} ${ctMono.variable}`} data-ct-bg={BG_DEFAULT} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: BG_SCRIPT }} />
+      </head>
       <body className="min-h-dvh antialiased">
         <I18nProvider locale={locale}>{children}</I18nProvider>
         <StaleActionNotice />
