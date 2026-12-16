@@ -112,7 +112,7 @@ html[data-v] .ct .ct-frame-main .ct-promoframe-img { background:#eef0f2; }
 /* ---------- 1 Studio ---------- */
 html[data-v="1"] .ct .ct-frame-side .ct-nav-on:before { display:block; background:var(--dv-accent); }
 html[data-v="1"] .ct .ct-frame-main .ct-quick:hover { border-color:#c6c6c6; box-shadow:none; }
-html[data-v="1"] .ct .ct-frame-main section.ct-card.ct-me-wash { border-top:3px solid #e0262d !important; }
+
 html[data-v="1"] .ct .ct-frame-main .ct-promoframe-cta { background:#0f0f0f; border-radius:18px; }
 html[data-v="1"] .ct .ct-frame-main .ct-strip-cell.is-now { background:#fff; border-top-color:var(--dv-accent); }
 html[data-v="1"] .ct .ct-frame-main .ct-strip-cell.is-now .ct-strip-note { color:var(--dv-accent); }
@@ -205,4 +205,8 @@ html[data-v="4"] .ct .ct-frame-main table th { background:transparent !important
 /* Mercury-style pill buttons and quick links in Studio */
 html[data-v="1"] .ct .ct-frame-main .ct-quick { border-radius:9999px !important; background:rgba(112,115,147,.10) !important; border-color:transparent !important; }
 html[data-v="1"] .ct .ct-frame-main .ct-quick:hover { background:rgba(112,115,147,.16) !important; }
-html[data-v="1"] .ct .ct-frame-main section.ct-card.ct-me-wash { border-top:3px solid #e0262d !important; } /* ID card: red top edge (owner liked it) */
+ /* ID card: red top edge (owner liked it) */
+
+/* ID card: the original premium blue (owner, 16 Dec) */
+html[data-v="1"] .ct .ct-frame-main section.ct-card.ct-me-wash { background:linear-gradient(135deg,#b6dfff 0%,#d3ecff 45%,#eaf6ff 100%) !important; border:1px solid #a9d6fb !important; }
+html[data-v="1"] .ct .ct-frame-main .ct-me-wash .text-\[var\(--ct-muted\)\] { color:#3f5a73 !important; }
