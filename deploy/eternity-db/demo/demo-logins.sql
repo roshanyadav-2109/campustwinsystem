@@ -137,6 +137,13 @@ begin
       'programme_id', (select id from adm.programme where org_id = v_org and code = 'BCOM')));
     perform adm.save_assign_rule(v_org, jsonb_build_object('name', 'Everything else', 'counsellors', jsonb_build_array(v_c2)));
   end if;
+  if to_regclass('adm.form') is not null and not exists (select 1 from adm.form where org_id = v_org) then
+    perform adm.save_form(v_org, jsonb_build_object('name', 'Undergraduate admission', 'is_open', true,
+      'programme_ids', (select jsonb_agg(id) from adm.programme where org_id = v_org and level = 'ug'),
+      'instructions', 'Fill in your details and choose up to three programmes. You can save and come back later.',
+      'fields', '[{"key":"medium","label":"Medium of study in Class 12","type":"select","options":["English","Hindi"],"required":true},{"key":"why_us","label":"Why do you want to study here?","type":"textarea"}]'::jsonb,
+      'documents', '[{"kind":"marksheet_10","label":"Class 10 marksheet","required":true},{"kind":"marksheet_12","label":"Class 12 marksheet (or admit card if the result is awaited)","required":true},{"kind":"category_cert","label":"Category certificate (if not General)"}]'::jsonb));
+  end if;
   perform set_config('request.jwt.claims', '', true);
 end $adm$;
 
