@@ -14,7 +14,7 @@ type Org = { id: string; name: string; kind: string; status: string; account_id:
 type Sub = { account_id: string; org_id: string; product_code: string; status: string };
 type Setting = { account_id: string; link_key: string; enabled: boolean; updated_by_email: string | null };
 
-const PRODUCT: Record<string, string> = { campustwin: "CampusTwin", hr: "HR", finance: "Finance", desk: "Desk", alumni: "Alumni", placement: "Placement", ops: "Operations", learn: "Learn" };
+const PRODUCT: Record<string, string> = { campustwin: "CampusTwin", hr: "HR", finance: "Finance", desk: "Desk", alumni: "Alumni", placement: "Placement", ops: "Operations", learn: "Learn", admissions: "Admissions" };
 const LIVE = new Set(["trial", "active", "past_due"]);
 
 // Institution accounts: one per customer, each holding the organisations of the products it uses (0560).
@@ -112,7 +112,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                       <label className={labelCls} htmlFor={`p-${acc.id}`}>Product</label>
                       <select id={`p-${acc.id}`} name="product" className={inputCls} defaultValue="">
                         <option value="" disabled>Choose</option>
-                        {["hr", "finance", "desk", "alumni", "placement"].filter((p) => !products.includes(p)).map((p) => <option key={p} value={p}>{PRODUCT[p]}</option>)}
+                        {["hr", "finance", "desk", "alumni", "placement", "admissions"].filter((p) => !products.includes(p)).map((p) => <option key={p} value={p}>{PRODUCT[p]}</option>)}
                       </select>
                     </div>
                     <div className="min-w-[220px] flex-1">

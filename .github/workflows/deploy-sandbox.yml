@@ -2,7 +2,7 @@ name: Deploy the DEMO environment (sandbox Workers)
 
 # The demo environment (deploy/eternity-db/README.md, "The demo environment"): every product built from the pushed commit and
 # deployed as its own "-sandbox" Worker (wrangler.jsonc env.sandbox) on the demo database db-sbx.campustwin.org, at
-# <slug>-sbx.campustwin.org, console-sbx, finance-sbx, hrms-sbx, desk-sbx, ops-sbx, alumni-sbx, placement-sbx.
+# <slug>-sbx.campustwin.org, console-sbx, finance-sbx, hrms-sbx, desk-sbx, ops-sbx, alumni-sbx, placement-sbx, admissions-sbx.
 # Never touches a live Worker. Deploy: `git push origin <commit>:sandbox` (all products), or "Run workflow" with a list.
 # The demo build sets NEXT_PUBLIC_ETERNITY_SANDBOX=1 (the one-click demo sign-in, src/lib/sandbox.ts) and NEXT_PUBLIC_HOST_SUFFIX
 # (-sbx addresses); no Google / Microsoft sign-in and no service key are built in: each sandbox Worker reads its
@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       apps:
-        description: 'What to deploy, space-separated (campustwin finance hr desk ops alumni placement), or "all"'
+        description: 'What to deploy, space-separated (campustwin finance hr desk ops alumni placement admissions), or "all"'
         required: true
         default: 'all'
 
@@ -31,7 +31,7 @@ jobs:
         env:
           INPUT_APPS: ${{ github.event.inputs.apps }}
         run: |
-          ALL="campustwin finance hr desk ops alumni placement"
+          ALL="campustwin finance hr desk ops alumni placement admissions"
           LIST="${INPUT_APPS:-all}"; [ "$LIST" = all ] && LIST="$ALL"
           JSON="["
           for a in $LIST; do

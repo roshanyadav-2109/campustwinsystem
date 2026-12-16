@@ -2,7 +2,7 @@
 -- "Vidyanidhi Education Group (QA)" copied from live. Run by demo.sh after after-seed.sql (seed, or `demo.sh logins`).
 -- Only .test QA / demo addresses are written here; the platform owner, the main admin and the IT coordinator are looked up, so no
 -- personal address is kept in the repository. A row whose login does not exist in the copy is left out.
--- host: "console", "finance", "hrms", "ops", "desk", "alumni", "placement" or an institution's slug; the app adds "-sbx".
+-- host: "console", "finance", "hrms", "ops", "desk", "alumni", "placement", "admissions" or an institution's slug; the app adds "-sbx".
 -- email '' = no sign-in, the button only opens the page (the gate tablet is set up with a one-time code, not a login).
 \set ON_ERROR_STOP on
 begin;
@@ -87,6 +87,59 @@ begin
   on conflict (id) do update set role = 'staff', school_id = excluded.school_id, staff_id = excluded.staff_id;
 end $ec$;
 
+-- Eternity Admissions (1040-1041), demo only: an Admissions organisation for Vidyanidhi College of Commerce, Jaipur in the QA account,
+-- with position accounts on the college's official domain (admissions@ = head, counsellor1@ and counsellor2@, verification@), four
+-- programmes, the standard sources and a round-robin rule. No enquiries are made up: try the public form (Set-up, Enquiry form) or New enquiry.
+do $adm$
+declare v_acc uuid; v_org uuid; r record; v_uid uuid; v_dom text := 'qa-vcc-jaipur.qa.campustwin.test'; v_c1 uuid; v_c2 uuid;
+begin
+  if to_regclass('adm.settings') is null then return; end if;
+  select id into v_acc from core.institution_account where name like 'Vidyanidhi Education Group%' order by created_at limit 1;
+  if v_acc is null then return; end if;
+  for r in select * from (values ('admissions', 'Admissions Office'), ('counsellor1', 'Counsellor 1'), ('counsellor2', 'Counsellor 2'),
+                                 ('verification', 'Document Verification')) t(local, name) loop
+    select id into v_uid from auth.users where lower(email) = r.local || '@' || v_dom;
+    if v_uid is null then
+      insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+      values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', r.local || '@' || v_dom, now(),
+              '{"provider":"email","providers":["email"]}'::jsonb, jsonb_build_object('full_name', r.name), now(), now());
+    end if;
+    update auth.users set confirmation_token = coalesce(confirmation_token, ''), recovery_token = coalesce(recovery_token, ''),
+           email_change_token_new = coalesce(email_change_token_new, ''), email_change = coalesce(email_change, ''),
+           email_change_token_current = coalesce(email_change_token_current, ''), phone_change = coalesce(phone_change, ''),
+           phone_change_token = coalesce(phone_change_token, ''), reauthentication_token = coalesce(reauthentication_token, '')
+     where lower(email) = r.local || '@' || v_dom;
+  end loop;
+  select s.org_id into v_org from core.subscription s join core.organisation o on o.id = s.org_id
+   where s.product_code = 'admissions' and o.account_id = v_acc order by s.created_at limit 1;
+  if v_org is null then
+    v_org := adm.signup_organisation('Vidyanidhi College of Commerce, Jaipur', 'college', 'admissions@' || v_dom);
+    perform core.account_move_org(v_org, v_acc, 'demo logins');
+    update core.subscription set trial_ends_at = now() + interval '365 days' where org_id = v_org and product_code = 'admissions';
+  end if;
+  select id into v_c1 from auth.users where lower(email) = 'counsellor1@' || v_dom;
+  select id into v_c2 from auth.users where lower(email) = 'counsellor2@' || v_dom;
+  perform set_config('request.jwt.claims', json_build_object('sub', (select id from auth.users where lower(email) = 'admissions@' || v_dom), 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  perform adm.save_settings(v_org, '{"display_name":"Vidyanidhi College of Commerce, Jaipur","brand_name":"Vidyanidhi College of Commerce","org_kind":"college","campuses":["Jaipur"],"departments":["Commerce","Management"],"contact_email":"admissions@qa-vcc-jaipur.qa.campustwin.test","phone":"0141 400 0000"}');
+  if not exists (select 1 from adm.programme where org_id = v_org) then
+    perform adm.save_programme(v_org, x) from (values
+      ('{"code":"BCOM","name":"B.Com (Honours)","level":"ug","campus":"Jaipur","department":"Commerce","duration_years":3,"intake":180,"app_fee":800,"eligibility":"Class 12 in any stream, 50%","sort":10}'::jsonb),
+      ('{"code":"BBA","name":"BBA","level":"ug","campus":"Jaipur","department":"Management","duration_years":3,"intake":120,"app_fee":800,"eligibility":"Class 12 in any stream, 50%","sort":20}'::jsonb),
+      ('{"code":"MCOM","name":"M.Com","level":"pg","campus":"Jaipur","department":"Commerce","duration_years":2,"intake":60,"app_fee":1000,"eligibility":"B.Com, 50%","sort":30}'::jsonb),
+      ('{"code":"MBA","name":"MBA","level":"pg","campus":"Jaipur","department":"Management","duration_years":2,"intake":60,"app_fee":1500,"eligibility":"Any degree, 50%, with CAT, MAT or CMAT","sort":40}'::jsonb)) p(x);
+  end if;
+  perform adm.grant_role(v_org, 'counsellor1@' || v_dom, 'counsellor', '{"programmes":["BCOM","BBA"]}');
+  perform adm.grant_role(v_org, 'counsellor2@' || v_dom, 'counsellor', '{}');
+  perform adm.grant_role(v_org, 'verification@' || v_dom, 'verifier', '{}');
+  perform adm._ensure_sources(v_org);
+  if not exists (select 1 from adm.assign_rule where org_id = v_org) then
+    perform adm.save_assign_rule(v_org, jsonb_build_object('name', 'Undergraduate enquiries', 'counsellors', jsonb_build_array(v_c1, v_c2),
+      'programme_id', (select id from adm.programme where org_id = v_org and code = 'BCOM')));
+    perform adm.save_assign_rule(v_org, jsonb_build_object('name', 'Everything else', 'counsellors', jsonb_build_array(v_c2)));
+  end if;
+  perform set_config('request.jwt.claims', '', true);
+end $adm$;
+
 with wanted (sort, role, label, email, host, path) as (values
   (10, 'Console: Owner', 'Eternity console: everything, incl. rate card, discount approvals and the team',
       (select email from public.platform_owner where email not like '%.test' order by 1 limit 1), 'console', '/console'),
@@ -104,6 +157,8 @@ with wanted (sort, role, label, email, host, path) as (values
   (31, 'Office (college)', 'Vidyanidhi College of Commerce, Jaipur: office login', 'office@qa-vcc-jaipur.qa.campustwin.test', 'qa-vcc-jaipur', '/dashboard'),
   (32, 'Exam cell (college)', 'Vidyanidhi College of Science, Udaipur: the exam cell''s own login (papers, hall tickets, seating, scripts, results)', 'examcell@qa-vcs-udaipur.qa.campustwin.test', 'qa-vcs-udaipur', '/dashboard'),
   (33, 'Principal (college)', 'Vidyanidhi College of Science, Udaipur: the head sees results, no exam-cell work', 'jyoti.gupta@qa-vcs-udaipur.qa.campustwin.test', 'qa-vcs-udaipur', '/dashboard'),
+  (34, 'Admissions head', 'Eternity Admissions, Vidyanidhi College of Commerce: settings, programmes, sources, every enquiry', 'admissions@qa-vcc-jaipur.qa.campustwin.test', 'admissions', '/home'),
+  (35, 'Admissions counsellor', 'B.Com and BBA enquiries: the follow-up queue', 'counsellor1@qa-vcc-jaipur.qa.campustwin.test', 'admissions', '/queue'),
   (40, 'Finance head', 'Group finance: all nine sets of books', 'office@vidyanidhi-group.qa.campustwin.test', 'finance', '/'),
   (50, 'HoD', 'Head of Department, Vidyanidhi University Jaipur', 'aditi.jain@qa-vnu-jaipur.qa.campustwin.test', 'qa-vnu-jaipur', '/dashboard'),
   (60, 'Teacher', 'PGT, Vidyanidhi Public School Jaipur', 'garima.chauhan@qa-vps-jaipur.qa.campustwin.test', 'qa-vps-jaipur', '/dashboard'),

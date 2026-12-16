@@ -54,7 +54,7 @@ export async function detachOrg(_: LinkResult, f: FormData): Promise<LinkResult>
 export async function addProduct(_: LinkResult, f: FormData): Promise<LinkResult> {
   const account = String(f.get("account") ?? ""), product = String(f.get("product") ?? ""), owner = String(f.get("owner") ?? "").trim().toLowerCase();
   if (!UUID.test(account)) return { ok: false, message: "Choose the account." };
-  if (!["hr", "finance", "desk", "alumni", "placement"].includes(product)) return { ok: false, message: "Choose a product." };
+  if (!["hr", "finance", "desk", "alumni", "placement", "admissions"].includes(product)) return { ok: false, message: "Choose a product." };
   if (!owner.includes("@")) return { ok: false, message: "Enter the owner's email (a login already in this account)." };
   return call("account_add_product", { p_account: account, p_product: product, p_owner_email: owner }, "Product added. Its owner can open it now.", ["/console/accounts"]);
 }

@@ -7,7 +7,7 @@ import { useState } from "react";
 // url: the institution's own address for CampusTwin / Placement when it chose it and it is live (0901)
 type Item = { product: string; name: string; org: string; place: string; url?: string | null };
 
-const HOST: Record<string, string> = { hr: "hrms", finance: "finance", desk: "desk", alumni: "alumni", placement: "placement", ops: "ops" };
+const HOST: Record<string, string> = { hr: "hrms", finance: "finance", desk: "desk", alumni: "alumni", placement: "placement", ops: "ops", admissions: "admissions" };
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 
 function href(i: Item) {
