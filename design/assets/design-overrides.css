@@ -8,17 +8,19 @@
 
 /* ---------- tokens per direction ---------- */
 html[data-v="1"] {
-  --dv-page:#fff; --dv-card:#fff; --dv-line:#dadce0; --dv-bw:1px; --dv-r:8px; --dv-pad:24px;
+  /* Studio, Mercury-style cards (owner, 16 Dec): white page, white cards, faint cool-grey hairline, 12px corners, no shadow,
+     regular-weight titles, large light numbers, soft grey pill buttons. */
+  --dv-page:#fff; --dv-card:#fff; --dv-line:rgba(112,115,147,.18); --dv-bw:1px; --dv-r:12px; --dv-pad:24px;
   --dv-gap-y:20px; --dv-gap-x:20px;
-  --dv-text:#0f0f0f; --dv-muted:#606060;
-  --dv-h:18px; --dv-hw:700; --dv-hls:-.01em;
-  --dv-h1:26px; --dv-h1w:700;
-  --dv-fig:34px; --dv-figw:700; --dv-figls:-.02em;
-  --dv-label:13px; --dv-labelw:500;
-  --dv-link:#065fd4; --dv-accent:#ff0000;
-  --dv-nav-on:#f2f2f2; --dv-nav-hover:#f6f6f6;
-  --dv-row-line:#f0f0f0; --dv-row-pad:11px;
-  --dv-qi-bg:#f2f2f2; --dv-qi-c:#0f0f0f;
+  --dv-text:#1e1e2a; --dv-muted:#70738f;
+  --dv-h:15px; --dv-hw:500; --dv-hls:0;
+  --dv-h1:28px; --dv-h1w:400;
+  --dv-fig:28px; --dv-figw:400; --dv-figls:-.03em;
+  --dv-label:13px; --dv-labelw:400;
+  --dv-link:#5266eb; --dv-accent:#5266eb;
+  --dv-nav-on:rgba(112,115,147,.10); --dv-nav-hover:rgba(112,115,147,.06);
+  --dv-row-line:rgba(112,115,147,.10); --dv-row-pad:12px;
+  --dv-qi-bg:rgba(112,115,147,.10); --dv-qi-c:#363644;
 }
 html[data-v="2"] {
   --dv-page:#f8f9fa; --dv-card:#fff; --dv-line:#dadce0; --dv-bw:1px; --dv-r:8px; --dv-pad:24px;
@@ -199,3 +201,8 @@ html[data-v="4"] .ct .ct-frame-main .ct-promoframe > div:last-child { padding-le
 html[data-v="4"] .ct .ct-frame-main .ct-promoframe-cta { background:#111; border-radius:8px; }
 html[data-v="4"] .ct .ct-frame-main .ct-row-link { margin-left:0; margin-right:0; width:100%; padding-left:0; padding-right:0; }
 html[data-v="4"] .ct .ct-frame-main table th { background:transparent !important; }
+
+/* Mercury-style pill buttons and quick links in Studio */
+html[data-v="1"] .ct .ct-frame-main .ct-quick { border-radius:9999px !important; background:rgba(112,115,147,.10) !important; border-color:transparent !important; }
+html[data-v="1"] .ct .ct-frame-main .ct-quick:hover { background:rgba(112,115,147,.16) !important; }
+html[data-v="1"] .ct .ct-frame-main section.ct-card.ct-me-wash { border-top:var(--dv-bw) solid var(--dv-line) !important; }

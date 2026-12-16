@@ -1,6 +1,6 @@
 /* Design workspace: content direction switcher (1 Studio, 2 Console, 3 Bold, 4 Flat), remembered in this browser. */
 (function(){
-  var opts=[["1","Studio"],["2","Console"],["3","Bold"],["4","Flat"]];
+  var opts=[["1","Mercury"],["2","Console"],["3","Bold"],["4","Flat"]];
   var KEY="ct-design-dir";
   function ok(v){for(var i=0;i<opts.length;i++){if(opts[i][0]===v)return true}return false}
   function get(){var v;try{v=localStorage.getItem(KEY)}catch(e){} return ok(v)?v:"1"}
