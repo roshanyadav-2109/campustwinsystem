@@ -10,6 +10,7 @@ async function Rail() {
   return (
     <>
       <RailLink href="/console" exact icon={<Icon name="home" size={20} />} label="Home" />
+      {can(u, "owner.dash") && <RailLink href="/console/owner" icon={<Icon name="overview" size={20} />} label="Owner" />}
       {can(u, "inst.list", "billing.view", "accounts", "links.view", "tickets.all", "tickets.assigned", "closures") && (
         <RailLink href={can(u, "inst.list") ? "/console/institutions" : can(u, "billing.view") ? "/console/plans" : can(u, "accounts") ? "/console/accounts" : "/console/tickets"}
           icon={<Icon name="institution" size={20} />} label="Institutions"
