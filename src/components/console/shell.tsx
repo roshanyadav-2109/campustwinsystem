@@ -17,6 +17,7 @@ async function Rail() {
       )}
       {can(u, "sales.all", "sales.own") && <RailLink href="/console/sales" icon={<Icon name="briefcase" size={20} />} label="Sales" />}
       {can(u, "money.view", "golive") && <RailLink href="/console/billing" icon={<Icon name="fees" size={20} />} label="Billing" />}
+      {can(u, "onboard.view") && <RailLink href="/console/onboarding" icon={<Icon name="check" size={20} />} label="Onboarding" />}
       {can(u, "health") && <RailLink href="/console/health" icon={<Icon name="pulse" size={20} />} label="Health" />}
       {can(u, "team.view") && <RailLink href="/console/team" icon={<Icon name="team" size={20} />} label="Team" />}
     </>

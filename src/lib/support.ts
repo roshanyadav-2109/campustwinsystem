@@ -17,7 +17,8 @@ export type Perm =
   | "tickets.all" | "tickets.assigned" | "closures" | "health"
   | "sales.all" | "sales.own" | "sales.card" | "sales.approve" | "sales.audit"
   | "team.view" | "team.manage" | "team.owners" | "activity" | "settings"
-  | "money.view" | "money.manage" | "golive";
+  | "money.view" | "money.manage" | "golive"
+  | "onboard.view" | "onboard.manage" | "cust.health" | "owner.dash";
 
 export type ConsoleUser = {
   email: string; name: string; memberId: number; roles: string[]; perms: Perm[];

@@ -6,7 +6,7 @@ import { Section } from "@/components/console/ui";
 // the same steps the main admin and the IT coordinator work through in CampusTwin (Settings), read with the service role
 // through core.golive_checklist_for(school) (1005). Only counts and done / not done; no personal data.
 type Step = { done: boolean } & Record<string, unknown>;
-type Checklist = Record<string, Step | boolean | null> & { higher_ed?: boolean };
+export type Checklist = Record<string, Step | boolean | null> & { higher_ed?: boolean };
 
 const STEPS: { key: string; title: (he: boolean) => string; note?: (s: Step, he: boolean) => string }[] = [
   { key: "domains", title: () => "Official email domains", note: (s) => `${Number(s.count ?? 0)} domain${Number(s.count) === 1 ? "" : "s"}` },
@@ -37,6 +37,14 @@ export async function GoliveProgress({ campuses }: { campuses: { id: number; nam
   if (lists.every((l) => !l.g)) return null;
   return (
     <Section title="Set-up progress" desc="The institution's own &quot;Get ready to go live&quot; checklist in CampusTwin (Settings), done by its main admin or IT coordinator.">
+      <ChecklistView lists={lists} />
+    </Section>
+  );
+}
+
+/** The checklist steps of one or more campuses, from checklists already read (the onboarding tracker keeps them, 1020). */
+export function ChecklistView({ lists }: { lists: { id: number; name: string; g: Checklist | null }[] }) {
+  return (
       <div className="space-y-5">
         {lists.map(({ id, name, g }) => {
           if (!g) return null;
@@ -67,6 +75,5 @@ export async function GoliveProgress({ campuses }: { campuses: { id: number; nam
           );
         })}
       </div>
-    </Section>
   );
 }

@@ -109,3 +109,14 @@ A quote is priced on an expected student count, for example 2,000. In later year
 - **Volume bands:** if the higher count crosses a band, the lower band rate applies from the next invoice. This rewards growth.
 - **Visibility:** the main admin's usage page shows contracted students, current active students, the allowance and the expected true-up. Billing gets a "students over contract" list, and the customer gets a heads-up before any true-up invoice.
 - **Calculator:** a "growth per year %" field already exists. Quotes should show year-by-year expected students and say that extra students are billed at the same rate.
+
+## Comparison before the console's onboarding, renewals, health and owner dashboard (16 Dec 2026)
+From earlier knowledge; not re-checked on the web this session.
+- **Chargebee:** a subscription carries its term, billing period and renewal date. Invoices are raised on the schedule, with renewal reminders sent N days before the term ends. Usage-based charges are reported as "metered" usage and billed at the period end, or as a mid-term change: an add-on quantity raised mid-term is charged pro-rated for the days left. Dunning (retries, then the account is paused or cancelled) follows failed payments.
+- **Zoho Billing:** much the same. Renewal and payment reminders are set per plan, metered billing comes from recorded usage, and a quantity change mid-term is pro-rated. An "Unbilled charges" list collects what is still to invoice.
+- **Gainsight / ChurnZero:** a health score per customer is built from weighted measures: product usage (logins, key features), support tickets, payment status, onboarding stage, NPS and the CSM's own view. A score falling below a line goes to an "at risk" list with the reasons, which the CSM works through.
+- **What we take:**
+  - the contract schedule (year 2/3, quarterly and monthly invoices) and renewal dates with reminders at 90/60/30 days, shown in the console. Nothing is emailed: there is no sender yet;
+  - the true-up as a pro-rated mid-term charge at the contract's own rate. The customer is told before the invoice, and the count comes from CampusTwin itself, not from a usage feed;
+  - a simple, explained score: staff active, attendance marked, families signing in, marks entered, payment status and open tickets. Each part shows its points, and the at-risk list says why. No NPS or survey yet;
+  - **not copied:** automatic dunning retries (most of our payments are offline) and custom score builders.
