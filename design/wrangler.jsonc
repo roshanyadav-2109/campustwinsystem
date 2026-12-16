@@ -1,0 +1,14 @@
+{
+  // Design copy: static snapshots of the demo (no scripts), served on design.campustwin.org. Assets only, no code.
+  "name": "eternity-design",
+  "compatibility_date": "2025-03-01",
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "design.campustwin.org/*", "zone_name": "campustwin.org" }
+  ],
+  "assets": {
+    "directory": ".",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  }
+}
