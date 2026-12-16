@@ -1,0 +1,32 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { APP_STATUS, CODE_RE, portalRpc, portalToken, type PortalForm, type PortalPublic } from "@/lib/portal";
+import { PortalFrame } from "../../portal-frame";
+import { ApplicationForm } from "./application-form";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Application", robots: { index: false } };
+
+export default async function FormPage({ params }: { params: Promise<{ code: string; id: string }> }) {
+  const { code, id } = await params;
+  if (!CODE_RE.test(code) || !/^\d{1,18}$/.test(id)) notFound();
+  const token = await portalToken();
+  if (!token) redirect(`/apply/${code}`);
+  const [{ data: pub }, { data }] = await Promise.all([
+    portalRpc<PortalPublic>("portal_public", { p_code: code }),
+    portalRpc<PortalForm>("portal_form", { p_code: code, p_token: token, p_form: Number(id) }),
+  ]);
+  if (!pub) notFound();
+  if (!data) redirect(`/apply/${code}`);
+  const a = data.application as { status?: string; app_no?: string | null; review_note?: string | null } | null;
+  return (
+    <PortalFrame name={pub.name}>
+      <p className="text-[13px]"><Link href={`/apply/${code}`} className="font-medium text-cx-link hover:underline">Your applications</Link></p>
+      <h1 className="mt-2 text-[22px] font-semibold text-cx-text">{data.form.name}</h1>
+      <p className="mt-1 text-[13.5px] text-cx-muted">{a?.app_no ? `${a.app_no} · ` : ""}{APP_STATUS[a?.status ?? "draft"]}{data.form.closes_on ? ` · closes ${data.form.closes_on}` : ""}</p>
+      {a?.status === "returned" && a.review_note && <p role="status" className="mt-3 rounded-md border border-cx-line bg-cx-card px-4 py-3 text-[14px] text-cx-text">The office asks: {a.review_note}</p>}
+      {data.form.instructions && <p className="mt-3 whitespace-pre-line text-[14px] leading-6 text-cx-text-2">{data.form.instructions}</p>}
+      <div className="mt-5"><ApplicationForm code={code} data={data} consent={pub.consent_text} /></div>
+    </PortalFrame>
+  );
+}
