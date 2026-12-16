@@ -39,8 +39,8 @@ async function registerDevice(request: NextRequest, userId: string, sessionId: s
         p_ua: ua, p_browser: browser, p_os: os, p_city: h.get("cf-ipcity"), p_region: h.get("cf-region") }),
     });
     if (!r.ok) return null;
-    const j = (await r.json()) as { name?: string | null };
-    return !!j?.name;
+    const j = (await r.json()) as { name?: string | null; needs_name?: boolean };
+    return !!j?.name || j?.needs_name === false;   // a personal login (student, parent, teacher, HoD) is never asked to name the computer (1011)
   } catch {
     return null;
   }

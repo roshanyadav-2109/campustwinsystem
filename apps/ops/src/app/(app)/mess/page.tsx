@@ -29,7 +29,7 @@ export default async function MessHome({ searchParams }: { searchParams: Promise
             {s.messes.map((m) => (
               <tr key={m.unit_id}>
                 <td className={td}><Link href={`/mess/meals?m=${m.unit_id}`} className="font-medium text-cx-text hover:underline">{m.name}</Link>{!m.has_settings && <span className="block text-[12.5px] text-cx-bad">Rates not set yet</span>}</td>
-                <td className={td}>{m.hostel_name ?? ""}</td>
+                <td className={td}>{m.hostel_name ?? <span className="text-cx-muted">{s.isHead ? "Not linked (set it in Settings)" : "Not linked"}</span>}</td>
                 <td className={td}>{m.billing === "flat" ? "Monthly rate" : "Per meal"}</td>
                 <td className={`${td} text-right tabular-nums`}>{m.members}</td>
                 <td className={td}>{{ head: "Head", staff: "Staff", viewer: "Read only" }[m.my_level]}</td>
@@ -63,9 +63,10 @@ export default async function MessHome({ searchParams }: { searchParams: Promise
               </div>
               <fieldset><legend className={labelCls}>Meals served</legend>
                 <div className="flex flex-wrap gap-3 text-[13px]">{MEALS.map(([k, l, b]) => <label key={k} className="flex items-center gap-1.5"><input type="checkbox" name="meals" value={b} defaultChecked={(Number(set.meals ?? 15) & b) > 0} />{l}</label>)}</div></fieldset>
-              {hostels.length > 0 && <div><label className={labelCls} htmlFor="hostel">Serves hostel (optional)</label>
-                <select id="hostel" name="hostel" defaultValue={set.hostel_id ?? ""} className={inputCls}><option value="">Any</option>{hostels.map((h) => <option key={h.hostel_id} value={h.hostel_id}>{h.name}</option>)}</select></div>}
+              {hostels.length > 0 && <div><label className={labelCls} htmlFor="hostel">Serves hostel</label>
+                <select id="hostel" name="hostel" defaultValue={set.hostel_id ?? ""} className={inputCls}><option value="">{set.hostel_id ? "Not linked" : "Not linked yet: choose a hostel"}</option>{hostels.map((h) => <option key={h.hostel_id} value={h.hostel_id}>{h.name}</option>)}</select></div>}
               {!hostels.length && set.hostel_id && <Hidden name="hostel" value={set.hostel_id} />}
+              {!hostels.length && !set.hostel_id && <p className="text-[12.5px] text-cx-muted">This mess is not linked to a hostel. The main admin or the Operations head can link it here once a hostel exists.</p>}
               <Submit className={`${btnPrimary} w-full`} pending="Saving">Save settings</Submit>
             </ActionForm>
           </Section>

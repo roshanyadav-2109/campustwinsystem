@@ -17,7 +17,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export async function GuardianDashboard({ session }: { session: Session }) {
   const supabase = await createClient();
   const { data } = await supabase.rpc("guardian_home" as never);
-  const kids = ((data ?? []) as ChildHome[]);
+  const kids = ((data ?? []) as ChildHome[]).filter((k, i, all) => all.findIndex((x) => x.id === k.id) === i);   // one tab per child
   if (!kids.length) {
     return (
       <div className="flex flex-col gap-5">

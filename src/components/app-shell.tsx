@@ -376,7 +376,7 @@ export function AppShell({
               const inner = (
                 <>
                   <SetIcon name={AREA[g].icon} size={20} />
-                  <span>{areaName(g)}</span>
+                  <span>{g === "duties" ? AREA.duties.label : areaName(g)}</span>
                 </>
               );
               // every area opens on the first tab of its own panel; Home always opens the role's home (and clears a picked area)

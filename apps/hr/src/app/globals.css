@@ -39,9 +39,10 @@ option, optgroup { background-color: var(--color-cx-card); color: var(--color-cx
 
 /* Required fields (owner, 9 Dec): a red asterisk after the label of any control that carries the required attribute.
    Covers a label followed by its control, a label around its control, and a label followed by a wrapper around it. */
-label:has(+ :is(input, select, textarea):required:not([type="radio"], [type="hidden"]))::after,
-label:has(+ * > :is(input, select, textarea):required:not([type="radio"], [type="hidden"]))::after,
-label:has(:is(input, select, textarea):required:not([type="radio"], [type="hidden"]))::after {
+/* A label that already writes its own asterisk (a red span) gets no second one (13 Dec: double asterisks). */
+label:not(:has([data-req], .text-cx-bad, .text-red-600, .text-down, span[aria-hidden="true"])):has(+ :is(input, select, textarea):required:not([type="radio"], [type="hidden"]))::after,
+label:not(:has([data-req], .text-cx-bad, .text-red-600, .text-down, span[aria-hidden="true"])):has(+ * > :is(input, select, textarea):required:not([type="radio"], [type="hidden"]))::after,
+label:not(:has([data-req], .text-cx-bad, .text-red-600, .text-down, span[aria-hidden="true"])):has(:is(input, select, textarea):required:not([type="radio"], [type="hidden"]))::after {
   content: " *";
   color: var(--color-cx-bad);
 }

@@ -2,7 +2,7 @@ import Link from "@/components/ui/hover-link";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { StatCard } from "@/components/dashboards/parts";
 import {
-  getAffairsSummary, getCoeSummary, getDepartmentSummary, getFacultyDay, getFinanceSummary, getHeadSummary,
+  getAffairsSummary, getCoeSummary, getDepartmentDetail, getDepartmentSummary, getFacultyDay, getFinanceSummary, getHeadSummary,
   getMentees, getRegistrarSummary, getWardenSummary,
 } from "@/components/dashboards/higher-ed/data";
 import { MenteeNote } from "@/components/dashboards/higher-ed/mentee-note";
@@ -243,6 +243,57 @@ export async function DepartmentNumbers({ dean }: { dean: boolean }) {
     </div>
   );
 }
+// The department home's own overview (1012): who is below the attendance minimum, the results as a whole, who teaches what.
+export async function DepartmentDetail() {
+  const d = await getDepartmentDetail();
+  if (!d) return null;
+  return (
+    <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="rounded-sm border border-hair bg-white p-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <div className="text-[13px] font-semibold text-ink-900">Students below {d.minimum}% attendance</div>
+          <div className="text-[12px] text-ink-500 tabular">{d.short_total} of {d.students}{d.average != null ? `, average ${pct(d.average)}` : ""}</div>
+        </div>
+        {d.short.length === 0 ? <p className="mt-2 text-[13px] text-ink-500">Nobody is below the minimum this semester.</p> : (
+          <table className="mt-2 w-full">
+            <tbody>{d.short.map((x) => (
+              <tr key={x.id} className="border-t border-hair">
+                <td className="py-1.5 pr-3 text-[13px]"><Link href={`/dashboard/progress?studentId=${x.id}`} className="text-[#2a5ee0] hover:underline">{x.name}</Link>{x.roll ? <span className="ml-2 text-[12px] text-ink-500">{x.roll}</span> : null}</td>
+                <td className="py-1.5 pr-3 text-[12px] text-ink-700">{x.section ?? ""}</td>
+                <td className={`${td} text-right`}>{pct(x.pct)}</td></tr>))}</tbody>
+          </table>
+        )}
+        {d.short_total > d.short.length && <p className="mt-2 text-[12px] text-ink-500">The {d.short.length} lowest are shown.</p>}
+      </div>
+      <div className="grid content-start gap-4">
+        <div className="rounded-sm border border-hair bg-white p-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <div className="text-[13px] font-semibold text-ink-900">Latest published results</div>
+            <Link href="/dashboard/results" className="text-[12px] text-[#2a5ee0] hover:underline">Results</Link>
+          </div>
+          {!d.results ? <p className="mt-2 text-[13px] text-ink-500">No results published yet.</p> : (
+            <>
+              <div className="mt-1 text-[22px] font-semibold tabular text-ink-900">{pct(d.results.pass_pct)}<span className="ml-2 text-[12px] font-normal text-ink-700">{d.results.passed} of {d.results.appeared} papers passed</span></div>
+              {d.results.weakest.length > 0 && <p className="mt-1 text-[12px] text-ink-700">Lowest pass rate: {d.results.weakest.map((w) => `${w.label} ${pct(w.pass_pct)}`).join("; ")}</p>}
+            </>
+          )}
+        </div>
+        <div className="rounded-sm border border-hair bg-white p-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <div className="text-[13px] font-semibold text-ink-900">Who teaches what</div>
+            <Link href="/dashboard/allotments" className="text-[12px] text-[#2a5ee0] hover:underline">Allotments</Link>
+          </div>
+          {d.teaching.length === 0 ? <p className="mt-2 text-[13px] text-ink-500">No teachers allotted yet.</p> : (
+            <ul className="mt-2 grid gap-1.5">{d.teaching.map((t) => (
+              <li key={t.teacher} className="text-[13px] text-ink-900"><span className="font-medium">{t.teacher}</span>
+                <span className="text-ink-700">: {t.items.map((i) => `${i.subject}${i.section ? ` (${i.section})` : ""}`).join(", ")}</span></li>))}</ul>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export async function DepartmentTiles() {
   const s = await getDepartmentSummary();
   const short = s ? s.courses.reduce((a, c) => a + c.short, 0) : 0;

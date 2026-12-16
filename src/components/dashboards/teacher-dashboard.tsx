@@ -128,7 +128,7 @@ export async function TeacherDashboard({ session, lead }: { session: Session; le
         </div>
       )}
 
-      {isScopedLead(session) && <DepartmentPanel session={session} />}
+      {isScopedLead(session) && !higherEd && <DepartmentPanel session={session} />}   {/* colleges and universities: the department home leads the page (higher-ed-dashboard.tsx) */}
       {higherEd && <DutiesPanel />}
 
       <div className="grid gap-5 lg:grid-cols-2">

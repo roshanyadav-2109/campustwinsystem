@@ -54,7 +54,7 @@ export function FamilySummary({ today, attPct, attPresent, attTotal, attHref, fe
             )}
           </div>
         )}
-        <Metric label="Homework due" value={homeworkDue ? String(homeworkDue) : null} href={homeworkHref} kind="neutral" />
+        <Metric label="Homework due" value={String(homeworkDue)} zero={!homeworkDue} href={homeworkHref} kind="neutral" />
         <Metric label="Last result" href={result.href} kind="neutral" value={result.avg != null ? `${result.avg}%` : "None yet"}
           mark={result.avg != null ? <Gauge pct={result.avg} label={`${result.avg}% average${result.band ? `, grade ${result.band}` : ""}${result.exam ? ` in ${result.exam}` : ""}`} /> : undefined} />
       </div>

@@ -37,3 +37,12 @@ export async function plainPerson(userId: string): Promise<boolean> {
   if (pos?.length) return false;
   return !!staff?.length && staff.every((s) => TEACHER.has(String(s.role)) && !s.transport_head && !s.medical_officer && !s.erp_coordinator);
 }
+
+// Who is asked to name the computer (tester item 32, 13 Dec 2026): office, position and shared logins only. A student, a parent,
+// a teacher and a teacher with an academic post (HoD, Dean, programme coordinator) are personal logins and skip it (0 / 1011).
+export async function needsDeviceName(userId: string): Promise<boolean> {
+  const { data, error } = await (createAdminClient() as unknown as { schema(s: string): { rpc(f: string, a: object): PromiseLike<{ data: unknown; error: unknown }> } })
+    .schema("core").rpc("device_needs_name", { p_user: userId });
+  if (error) return !(await plainPerson(userId));   // never block sign-in over this: fall back to the old rule
+  return data !== false;
+}

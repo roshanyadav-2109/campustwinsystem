@@ -3,6 +3,7 @@
 -- register; registering adds the core courses; a plain teacher cannot approve; the class teacher approves the whole
 -- slip (courses approved too); the board shows the statuses. Rolled back.
 begin;
+insert into core.official_domain (account_id, domain) select distinct core.account_of_school(x), 'example.com' from unnest(array[8, 11, 14]) x where core.account_of_school(x) is not null on conflict do nothing;  -- fixture: the official-email rule (0988)
 do $$ declare ou uuid := gen_random_uuid(); cu uuid := gen_random_uuid(); tu uuid := gen_random_uuid(); su uuid := gen_random_uuid(); s2u uuid := gen_random_uuid(); xu uuid := gen_random_uuid(); v_stu2 bigint; v_x bigint;
   v_of bigint; v_ct bigint; v_t bigint; s public.semester; v_stu bigint; v_sec bigint; v_prog bigint; v_no int; v_core bigint; v_el bigint; j jsonb; n int; v_status text;
 begin

@@ -1,6 +1,7 @@
 -- Self-test for 0137 on Meridian (11): assigning and ending positions,
 -- scope checks, several positions per person, titles and signatories. Rolled back.
 begin;
+insert into core.official_domain (account_id, domain) select distinct core.account_of_school(x), 'example.com' from unnest(array[8, 11, 14]) x where core.account_of_school(x) is not null on conflict do nothing;  -- fixture: the official-email rule (0988)
 do $$ declare of uuid := gen_random_uuid(); te uuid := gen_random_uuid(); v_off bigint; v_t bigint; v_hod bigint; v_dean bigint; v_dir bigint; v_dept bigint; v_unit bigint;
   v_p bigint; ok boolean; v_titles text; de uuid := gen_random_uuid(); v_dep bigint; v_head_t bigint; v_hp bigint; gf uuid := gen_random_uuid(); v_gf bigint;
 begin

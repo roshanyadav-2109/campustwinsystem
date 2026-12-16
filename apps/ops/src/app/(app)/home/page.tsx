@@ -28,6 +28,14 @@ const TODAY: [string, string, string][] = [
   ["maintenance_new", "/maintenance?show=new", "problems to assign"], ["my_work", "/maintenance/work?show=mine", "work orders for you"],
   ["sick_meals", "/mess/sick", "sick meals asked"], ["purchase_requests", "/inventory/requests", "purchase requests to approve"],
 ];
+// The role line names what the person is in Operations: the Operations posts (head, warden, librarian...), not the campus titles
+// that came with them (Principal, Office) or the plain unit membership. Only when they have nothing more specific are those shown.
+const GENERIC = new Set(["principal", "office", "management", "unit_staff", "erp"]);
+function opsRoleLine(roles: string[]): string {
+  const specific = roles.filter((r) => !GENERIC.has(r));
+  const pick = specific.length ? specific : roles.slice(0, 1);
+  return pick.map((r) => ROLE_LABEL[r] ?? r).join(" · ");
+}
 const UNIT_ROLE: Record<string, string> = { head: "In charge", staff: "Staff", viewer: "View only" };
 
 // Who I am here, which areas and units I work in, and the pages open to me.
@@ -43,7 +51,7 @@ export default async function Home() {
   const needs = TODAY.filter(([k]) => Number(c[k]) > 0);
   return (
     <>
-      <PageHeader title={`Hello, ${ctx.staff.name.split(" ")[0] || "there"}`} sub={ctx.roles.map((r) => ROLE_LABEL[r] ?? r).join(" · ")} />
+      <PageHeader title={`Hello, ${ctx.staff.name.split(" ")[0] || "there"}`} sub={opsRoleLine(ctx.roles)} />
       {needs.length > 0 && (
         <div className="mb-4">
           <Section title="Needs you today" flush>

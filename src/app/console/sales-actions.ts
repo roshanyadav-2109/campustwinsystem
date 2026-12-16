@@ -23,10 +23,14 @@ function leadInput(f: FormData) {
 }
 
 export async function createLead(_p: LeadForm, f: FormData): Promise<LeadForm> {
+  const t0 = Date.now();
   const u = await getConsoleUser();
   if (!u) return { error: no.error };
+  const t1 = Date.now();
   // the activity line and the save go together (one wait, not two, on the way to the lead's page)
   const [, r] = await Promise.all([logActivity(u, "sales", "create lead"), S.leadCreate(u.email, leadInput(f))]);
+  // timings for the Worker's logs (13 Dec: "saving takes about 10 s"; the database part measured 25 ms, so any slowness is read from here)
+  console.log(`createLead: sign-in check ${t1 - t0} ms, save + log ${Date.now() - t1} ms`);
   if (r.error || !r.id) return { error: r.error ?? "Could not save." };
   revalidatePath("/console/sales");
   redirect(`/console/sales/leads/${r.id}${r.dup_count ? "?dup=1" : ""}`);

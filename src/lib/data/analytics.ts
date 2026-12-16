@@ -397,5 +397,6 @@ export async function getMyChildren() {
     .order("student_id");
   // by name, the same order as the parent's Home (guardian_home), so a child is in the same place on every page
   return (data ?? []).map((g) => g.student as unknown as { id: number; full_name: string; admission_no: string })
-    .filter(Boolean).sort((a, b) => a.full_name.localeCompare(b.full_name));
+    .filter((c, i, all) => c && all.findIndex((x) => x?.id === c.id) === i)   // one tab per child, even with two guardian links
+    .sort((a, b) => a.full_name.localeCompare(b.full_name));
 }

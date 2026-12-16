@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "@/components/ui/hover-link";
-import { DepartmentNumbers, DepartmentTiles } from "@/components/dashboards/higher-ed/panels";
+import { DepartmentDetail, DepartmentNumbers, DepartmentTiles } from "@/components/dashboards/higher-ed/panels";
 import { createClient } from "@/lib/supabase/server";
 import type { Session } from "@/lib/session";
 import { CiaSignoff } from "@/components/dashboards/cia-signoff";
@@ -40,10 +40,11 @@ export async function DepartmentPanel({ session }: { session: Session }) {
         ))}
         <Suspense fallback={null}><DepartmentTiles /></Suspense>
       </div>
-      {sections.length > 0 && <p className="mt-3 text-[12px] text-ink-500">{sections.map((s) => s.label).join(", ")}</p>}
-      <Suspense fallback={<div className="mt-4 h-24 animate-pulse rounded-sm bg-panel" />}><DepartmentNumbers dean={session.accessTypes.includes("dean")} /></Suspense>
       <LeaveSteps rows={(leaveSteps ?? []) as unknown as LeaveStep[]} />
       <CiaSignoff semesterId={semId} rows={(cia ?? []) as unknown as { section_id: number; section_label: string; subject_id: number; subject_name: string; signed: boolean }[]} />
+      <Suspense fallback={<div className="mt-4 h-24 animate-pulse rounded-sm bg-panel" />}><DepartmentDetail /></Suspense>
+      {sections.length > 0 && <p className="mt-3 text-[12px] text-ink-500">{sections.map((s) => s.label).join(", ")}</p>}
+      <Suspense fallback={<div className="mt-4 h-24 animate-pulse rounded-sm bg-panel" />}><DepartmentNumbers dean={session.accessTypes.includes("dean")} /></Suspense>
     </section>
   );
 }

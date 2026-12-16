@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { safeNext } from "@/lib/safe-next";
 import { currentPerson } from "@/lib/auth/second-step";
-import { plainPerson } from "@/lib/auth/fingerprint-scope";
+import { plainPerson, needsDeviceName } from "@/lib/auth/fingerprint-scope";
 import { markDeviceOk, noticeNewDevice, parseUa, registerDevice, sessionAlive } from "@/lib/auth/device";
 
 // Every signed-in page load first passes here once per session (the proxy sends it): this browser is registered as a
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
   if (!reg) { await markDeviceOk(p.sessionId); return go(next); }   // never lock anyone out because of this
   const plain = await plainPerson(p.id);
   if (reg.isNew && !plain) await noticeNewDevice(p.id, reg.deviceId, parseUa(request.headers.get("user-agent")));
-  if (!reg.name && !plain) return go(`/device/name?next=${encodeURIComponent(next)}`);
+  if (!reg.name && await needsDeviceName(p.id)) return go(`/device/name?next=${encodeURIComponent(next)}`);
   await markDeviceOk(p.sessionId);
   return go(next);
 }

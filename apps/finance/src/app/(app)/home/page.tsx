@@ -49,7 +49,7 @@ export default async function Home() {
     balances(db, org.id, fy.start, today),
     openDocs(db, org.id, "sales_invoice"),
     openDocs(db, org.id, "purchase_bill"),
-    db.from("voucher").select("id, kind, number, date, total, amount, status, party:party!voucher_org_id_party_id_fkey(name)").eq("org_id", org.id).neq("status", "draft").order("posted_at", { ascending: false, nullsFirst: false }).limit(8),
+    db.from("voucher").select("id, kind, number, date, total, amount, status, party:party!voucher_org_id_party_id_fkey(name)").eq("org_id", org.id).neq("status", "draft").order("date", { ascending: false }).order("posted_at", { ascending: false, nullsFirst: false }).limit(8),
     db.from("voucher").select("kind").eq("org_id", org.id).eq("status", "draft").limit(500),
     // H4: fee entries from CampusTwin that could not be posted overnight (the nightly job carries on with the others)
     ctx.hasAny(["owner", "finance_head"])

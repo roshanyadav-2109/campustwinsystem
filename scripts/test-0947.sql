@@ -59,6 +59,7 @@ begin
   insert into public.school (name, slug, is_sample) values ('QA 947 Campus Two', 'qa-947-' || substr(md5(random()::text), 1, 8), true) returning id, org_id into s2, o2;
   a1 := core.account_of_org(o1); a2 := core.account_of_org(o2);
   perform core.account_merge(a1, a2, 'qa@example.com');
+  insert into core.official_domain (account_id, domain) values (a1, 'example.test') on conflict do nothing;  -- fixture: the official-email rule (0988)
   insert into core.organisation (id, name, account_id) values (f, 'Sample - QA 0947 Books', a1);
   insert into core.subscription (org_id, product_code, status) values (f, 'finance', 'active');
   insert into core.membership (org_id, user_id, role, status) values (f, own, 'owner', 'active');
@@ -233,6 +234,7 @@ begin
   -- ============================================================ 9. books OFF: fee receipts and refunds
   insert into core.organisation (id, name) values (bo, 'Sample - QA 0947 Basic');
   perform core._fin_basic_provision(bo);
+  insert into core.official_domain (account_id, domain) select core.account_of_org(bo), 'example.test' where core.account_of_org(bo) is not null on conflict do nothing;
   insert into core.membership (org_id, user_id, role, status) values (bo, ownb, 'owner', 'active');
   insert into fin.role_grant (org_id, user_id, role) values (bo, acb, 'accountant'), (bo, cab, 'cashier'), (bo, apb, 'approver');
   perform pg_temp.as_user(ownb);

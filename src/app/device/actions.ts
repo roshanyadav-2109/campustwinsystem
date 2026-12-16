@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { safeNext } from "@/lib/safe-next";
 import { coreClient } from "@/lib/auth/core-client";
 import { currentPerson } from "@/lib/auth/second-step";
-import { plainPerson } from "@/lib/auth/fingerprint-scope";
+import { needsDeviceName } from "@/lib/auth/fingerprint-scope";
 import { currentDeviceHash, devicesOf, markDeviceOk, type DeviceRow } from "@/lib/auth/device";
 import { logSignInAttempt } from "@/lib/access-log";
 
@@ -36,7 +36,7 @@ export async function nameDevice(name: string, next: string): Promise<{ ok: true
 export async function skipDevice(next: string): Promise<{ ok: true; to: string } | Fail> {
   const p = await me();
   if (!p) return NO;
-  if (!(await plainPerson(p.id))) return { ok: false, error: "An office login must name its device." };
+  if (await needsDeviceName(p.id)) return { ok: false, error: "An office login must name its device." };
   const h = await currentDeviceHash();
   if (h) await coreClient().rpc("device_skip", { p_user: p.id, p_key_hash: h });
   await markDeviceOk(p.sessionId);

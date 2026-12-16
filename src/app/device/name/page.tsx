@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { currentPerson } from "@/lib/auth/second-step";
-import { plainPerson } from "@/lib/auth/fingerprint-scope";
+import { needsDeviceName } from "@/lib/auth/fingerprint-scope";
 import { safeNext } from "@/lib/safe-next";
 import { AuthShell } from "@/components/auth/shell";
 import { NameForm } from "./name-form";
@@ -12,7 +12,7 @@ export default async function NameDevicePage({ searchParams }: { searchParams: P
   const p = await currentPerson();
   if (!p) redirect(`/login?next=${encodeURIComponent(to)}`);
   if (!p.done) redirect(`/verify-2step?next=${encodeURIComponent(to)}`);
-  const plain = await plainPerson(p.id);
+  const plain = !(await needsDeviceName(p.id));
   if (plain) redirect(`/device/check?next=${encodeURIComponent(to)}`);   // students, parents and teachers never name a device
   return (
     <AuthShell title="New device" email={p.email}>

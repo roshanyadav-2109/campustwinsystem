@@ -1,4 +1,5 @@
 -- Self-test for 0698 on Meridian (11, college) and Greenfield (8, school): per-paper debar on the hall ticket. Rolled back; raises on failure.
+insert into core.official_domain (account_id, domain) select distinct core.account_of_school(x), 'example.com' from unnest(array[8, 11, 14]) x where core.account_of_school(x) is not null on conflict do nothing;  -- fixture: the official-email rule (0988)
 do $$
 declare of uuid := gen_random_uuid(); v_staff bigint; v_sem public.semester; v_sec bigint; v_cls bigint; k bigint; a bigint; b bigint; v_type bigint; v_sess bigint;
   r record; d date := (now() at time zone 'Asia/Kolkata')::date; v_tok text; v_aname text;

@@ -9,6 +9,7 @@
 --  * Placement: a confirmed placement link adds the department; a coordinator marks it, a stranger cannot;
 --  * the student sees one combined status with every department.
 begin;
+insert into core.official_domain (account_id, domain) select distinct core.account_of_school(x), 'example.com' from unnest(array[8, 11, 14]) x where core.account_of_school(x) is not null on conflict do nothing;  -- fixture: the official-email rule (0988)
 do $t$ declare ou uuid := gen_random_uuid(); lu uuid := gen_random_uuid(); su uuid := gen_random_uuid(); au uuid := gen_random_uuid(); pu uuid := gen_random_uuid();
   xu uuid := gen_random_uuid();
   v_o bigint; v_l bigint; v_prog bigint; v_cls bigint; v_sec bigint; v_year bigint; v_batch bigint; v_run bigint; v_minv bigint;

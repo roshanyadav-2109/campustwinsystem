@@ -64,5 +64,12 @@ export const getCoeSummary = () => rpc<CoeSummary>("he_coe_summary");
 export const getAffairsSummary = () => rpc<AffairsSummary>("he_affairs_summary");
 export const getWardenSummary = () => rpc<WardenHostel[]>("he_warden_summary");
 export const getDepartmentSummary = () => rpc<DepartmentSummary>("he_department_summary");
+export type DepartmentDetail = {
+  minimum: number; students: number; average: number | null; short_total: number;
+  short: { id: number; name: string; roll: string | null; section: string | null; pct: number }[];
+  results: { appeared: number; passed: number; pass_pct: number | null; weakest: { label: string; pass_pct: number | null; failed: number }[] } | null;
+  teaching: { teacher: string; items: { subject: string; section: string | null; part: string | null }[] }[];
+};
+export const getDepartmentDetail = () => rpc<DepartmentDetail>("he_department_detail");
 export const getMentees = () => rpc<Mentee[]>("he_mentees");
 export const getFacultyDay = () => rpc<FacultyDay>("he_faculty_today");

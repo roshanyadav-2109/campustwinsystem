@@ -94,7 +94,7 @@ export async function HigherEdDashboard({ session }: { session: Session }) {
   // faculty (subject or class teacher), with any positions they hold
   return (
     <div>
-      <TeacherDashboard session={session} lead={<><Part><TodayStrip /></Part>{extra}{(has("advisor") || session.isClassTeacher) && <Part><MenteesPanel /></Part>}</>} />
+      <TeacherDashboard session={session} lead={<>{isScopedLead(session) && <Part><DepartmentPanel session={session} /></Part>}<Part><TodayStrip /></Part>{extra}{(has("advisor") || session.isClassTeacher) && <Part><MenteesPanel /></Part>}</>} />
     </div>
   );
 }
