@@ -1,0 +1,8 @@
+/* Design workspace overrides (owner, 16 Dec 2026). Variant chosen with ?v=a|b|c|d in the address. */
+:root { --design-page: #eef2f7; --design-card: #fff; --design-card-border: #dfe4ec; }            /* A: cool blue-grey page, white blocks */
+html[data-v="b"] { --design-page: #e7eaee; --design-card: #fff; --design-card-border: #d5dae0; }   /* B: deeper slate page, white blocks */
+html[data-v="c"] { --design-page: #fff; --design-card: #f6f8fa; --design-card-border: #e3e7ec; }   /* C: white page, light tinted blocks */
+html[data-v="d"] { --design-page: #f5f6f8; --design-card: #fff; --design-card-border: #e3e5e8; }   /* D: previous light grey */
+.ct-frame-side, .ct .ct-frame-side { background: linear-gradient(var(--ct-strip) 0 64px, var(--design-page) 64px) !important; box-shadow: none !important; border-right: 0 !important; }
+.ct-frame-main { background: var(--design-page) !important; border-left: 0 !important; --ct-card-border: var(--design-card-border); }
+.ct-frame-main .ct-card, .ct-frame-main [class*="ct-box"], .ct-frame-main section.rounded, .ct-frame-main .rounded-sm.border, .ct-frame-main .rounded-md.border, .ct-frame-main .rounded-lg.border { background-color: var(--design-card) !important; border-color: var(--design-card-border) !important; }
