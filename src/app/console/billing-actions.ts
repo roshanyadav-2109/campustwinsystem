@@ -87,7 +87,7 @@ export async function webAddressFree(slug: string): Promise<{ free: boolean; err
 }
 export async function restrictAccount(id: number, on: boolean, reason: string): Promise<R> {
   const u = await who("money.manage", on ? "restrict account" : "lift restriction", `customer ${id}`); if (!u) return no;
-  return done(await B.restrict(u.email, id, on, reason), on ? "Marked restricted." : "Restriction lifted.");
+  return done(await B.restrict(u.email, id, on, reason), on ? "Read-only now: nobody at the institution can save changes." : "Restriction lifted: the institution can work normally again.");
 }
 export async function markReminded(customer: number, ref: string, note: string): Promise<R> {
   const u = await who(["money.manage", "golive"], "mark reminded", `customer ${customer}`); if (!u) return no;

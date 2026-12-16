@@ -29,12 +29,26 @@ export async function OfficialDomains({ db, orgId }: { db: any; orgId: string | 
 // Shown to a login that holds an office role on a personal or foreign address. Existing roles are not removed; the IT Issues page lists them.
 export async function OfficialEmailBanner({ db, orgId }: { db: any; orgId: string | null }) {
   if (!orgId) return null;
-  const { data, error } = await db.schema("public").rpc("office_email_check", { p_org: orgId });
+  const [{ data, error }, ro] = await Promise.all([
+    db.schema("public").rpc("office_email_check", { p_org: orgId }),
+    // restricted for an unpaid or bounced payment (1024): read-only, enforced in the database; this only says so
+    db.schema("public").rpc("read_only_org", { p_org: orgId }),
+  ]);
   const d = (error ? null : data) as { warn?: boolean; message?: string; email?: string } | null;
-  if (!d?.warn) return null;
+  const readOnly = !ro?.error && (ro?.data as { read_only?: boolean } | null)?.read_only === true;
+  if (!d?.warn && !readOnly) return null;
   return (
-    <div role="alert" className="mb-3 rounded-md border border-amber-300 bg-amber-50 px-4 py-2.5 text-[13.5px] text-amber-900">
-      <span className="font-medium">Use your institution&apos;s email for office work.</span> {d.message}
-    </div>
+    <>
+      {readOnly && (
+        <div role="alert" className="mb-3 rounded-md border border-red-300 bg-red-50 px-4 py-2.5 text-[13.5px] text-red-900">
+          <span className="font-medium">Read-only mode.</span> This institution&apos;s account is read-only until a payment to CampusTwin is settled. You can see everything, but no changes can be saved. Nothing has been deleted.
+        </div>
+      )}
+      {d?.warn && (
+        <div role="alert" className="mb-3 rounded-md border border-amber-300 bg-amber-50 px-4 py-2.5 text-[13.5px] text-amber-900">
+          <span className="font-medium">Use your institution&apos;s email for office work.</span> {d.message}
+        </div>
+      )}
+    </>
   );
 }

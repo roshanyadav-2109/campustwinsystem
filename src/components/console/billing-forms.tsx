@@ -222,8 +222,8 @@ export function RestrictForm({ id, restricted }: { id: number; restricted: boole
     <div className="space-y-2">
       <div className="flex flex-wrap items-end gap-2">
         {field("rs-reason", "Reason", <input id="rs-reason" value={reason} onChange={(e) => setReason(e.target.value)} className={inputCls} />, true, "min-w-[240px] flex-1")}
-        <button type="button" className={restricted ? btnGhost : btnDanger} disabled={d.pending || reason.trim().length < 3} onClick={() => d.run(() => A.restrictAccount(id, !restricted, reason))}>
-          {restricted ? "Lift restriction" : "Restrict access"}
+        <button type="button" className={restricted ? btnGhost : btnDanger} disabled={d.pending || reason.trim().length < 3} onClick={() => d.run(() => A.restrictAccount(id, !restricted, reason), () => setReason(""))}>
+          {restricted ? "Lift restriction" : "Make read-only"}
         </button>
       </div>
       <Msg r={d.res} />

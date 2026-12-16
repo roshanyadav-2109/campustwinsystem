@@ -116,9 +116,11 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             {row("Name", c.contact_name ?? "-")}{row("Designation", c.contact_designation ?? "-")}{row("Email", c.billing_email ?? c.lead.contact_email ?? "-")}{row("On", dmy(c.created_at))}
           </Section>
           {c.live_at && g.can_money && (
-            <Section title={c.restricted ? "Access restricted" : "Restrict access"} desc={c.restricted ? `${c.restricted_reason} (${c.restricted_by}, ${dmy(c.restricted_at)})` : "For a bounce or overdue money past the limit. Data is never deleted."}>
+            <Section title={c.restricted ? "Read-only (restricted)" : "Restrict access"} desc={c.restricted ? `${c.restricted_reason} (${c.restricted_by}, ${dmy(c.restricted_at)})` : "For a bounce or overdue money past the limit. Data is never deleted."}>
               <RestrictForm id={c.id} restricted={c.restricted} />
-              <p className="mt-2 text-[12.5px] text-cx-muted">The flag is recorded and shown here and in Money pending. Making the institution read-only is not switched on yet.</p>
+              <p className="mt-2 text-[12.5px] text-cx-muted">{c.restricted
+                ? "Everyone at the institution can sign in and read, in CampusTwin and every Eternity product; nothing can be saved. Paying this invoice still works. Lifting it opens everything again at once."
+                : "Restricting makes the whole account read-only at once, in CampusTwin and every Eternity product: everyone can sign in and read, nobody can save. They see a banner. Paying the invoice still works."}</p>
             </Section>
           )}
           {(g.reminders ?? []).length > 0 && (
