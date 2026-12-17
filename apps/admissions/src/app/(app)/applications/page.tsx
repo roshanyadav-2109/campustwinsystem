@@ -9,7 +9,7 @@ export const metadata = { title: "Applications" };
 export const dynamic = "force-dynamic";
 
 type Row = { id: number; app_no: string; full_name: string | null; phone: string | null; category: string | null; status: string; submitted_at: string | null;
-  last_exam_pct: number | null; result_awaited: boolean; p1: { code: string } | null; form: { name: string } | null };
+  last_exam_pct: number | null; result_awaited: boolean; fee_status: string | null; docs_ok: boolean | null; p1: { code: string } | null; form: { name: string } | null };
 const PAGE = 50;
 const SHOW = ["submitted", "returned", "under_review", "verified", "rejected", "withdrawn"];
 
@@ -21,7 +21,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
   const db = loose(ctx.db);
   const { data: cyc } = await db.from("cycle").select("id, name").eq("org_id", ctx.org.id).eq("is_current", true).maybeSingle();
   const cycle = cyc as { id: number; name: string } | null;
-  let q = db.from("application").select("id, app_no, full_name, phone, category, status, submitted_at, last_exam_pct, result_awaited, p1:programme!application_programme1_id_fkey(code), form:form!application_form_id_fkey(name)")
+  let q = db.from("application").select("id, app_no, full_name, phone, category, status, submitted_at, last_exam_pct, result_awaited, fee_status, docs_ok, p1:programme!application_programme1_id_fkey(code), form:form!application_form_id_fkey(name)")
     .eq("org_id", ctx.org.id).neq("status", "draft");
   if (cycle) q = q.eq("cycle_id", cycle.id);
   if (sp.status && SHOW.includes(sp.status)) q = q.eq("status", sp.status);
@@ -52,7 +52,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
       </form>
       <Section flush>
         {list.length ? (
-          <Table head={[{ label: "Applicant" }, { label: "Programme" }, { label: "Category" }, { label: "Marks", right: true }, { label: "Status" }, { label: "Sent" }]}>
+          <Table head={[{ label: "Applicant" }, { label: "Programme" }, { label: "Category" }, { label: "Marks", right: true }, { label: "Status" }, { label: "Fee" }, { label: "Documents" }, { label: "Sent" }]}>
             {list.map((r) => (
               <tr key={r.id}>
                 <td className={td}><Link href={`/applications/${r.id}`} className={linkCls}>{r.full_name ?? "Unnamed"}</Link><span className="block text-[12.5px] text-cx-muted">{r.app_no} · {phoneText(r.phone)}</span></td>
@@ -60,6 +60,8 @@ export default async function Applications({ searchParams }: { searchParams: Pro
                 <td className={`${td} uppercase`}>{r.category ?? ""}</td>
                 <td className={`${td} text-right tabular-nums`}>{r.result_awaited ? "Awaited" : r.last_exam_pct != null ? `${r.last_exam_pct}%` : ""}</td>
                 <td className={td}>{APP_STATUS[r.status] ?? r.status}</td>
+                <td className={td}>{r.fee_status === "paid" ? "Paid" : r.fee_status === "waived" ? "Waived" : r.fee_status === "none" ? "No fee" : "Unpaid"}</td>
+                <td className={td}>{r.docs_ok ? "Complete" : "Not complete"}</td>
                 <td className={`${td} whitespace-nowrap`}>{when(r.submitted_at)}</td>
               </tr>
             ))}

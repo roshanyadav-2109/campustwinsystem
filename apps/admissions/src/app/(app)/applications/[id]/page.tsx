@@ -10,11 +10,13 @@ import { fmtDate } from "@/lib/format";
 import { PageHeader, Section, inputCls, labelCls, btnGhost, btnPrimary, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { reviewApplication } from "../actions";
+import type { DocsView, FeesView } from "@/lib/docs";
+import { OfficeDocuments, OfficeFees } from "../documents-fees";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Application" };
 
-type App = Record<string, unknown> & { id: number; app_no: string; status: string; full_name: string | null; lead_id: number | null; form_id: number; applicant_id: number;
+type App = Record<string, unknown> & { id: number; app_no: string; status: string; full_name: string | null; lead_id: number | null; form_id: number; applicant_id: number; form_version: number | null;
   answers: Record<string, string>; review_note: string | null; reviewed_at: string | null; submitted_at: string | null };
 const CAT = Object.fromEntries(CATEGORIES);
 
@@ -26,11 +28,16 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
   const { data } = await db.from("application").select("*").eq("org_id", ctx.org.id).eq("id", Number(id)).maybeSingle();
   const a = data as App | null;
   if (!a) notFound();
-  const [{ data: form }, { data: who }, programmes] = await Promise.all([
+  const [{ data: form }, { data: who }, programmes, { data: docs }, { data: fees }, { data: ver }] = await Promise.all([
     db.from("form").select("name, fields, documents").eq("id", a.form_id).maybeSingle(),
     db.from("applicant").select("email").eq("id", a.applicant_id).maybeSingle(),
     programmesOf(ctx),
+    a.status === "draft" ? Promise.resolve({ data: null }) : db.rpc("app_docs", { p_org: ctx.org.id, p_app: a.id }),
+    a.status === "draft" ? Promise.resolve({ data: null }) : db.rpc("app_fees", { p_org: ctx.org.id, p_app: a.id }),
+    db.from("form_version").select("version").eq("form_id", a.form_id).order("version", { ascending: false }).limit(1).maybeSingle(),
   ]);
+  const latest = Number((ver as { version?: number } | null)?.version ?? 0);
+  const sentOn = a.form_version == null ? null : Number(a.form_version);
   await logAccess(ctx, "view", `application:${a.id}`, a.app_no);
   const f = (form ?? { name: "", fields: [], documents: [] }) as { name: string; fields: Question[]; documents: { kind: string; label: string; required?: boolean }[] };
   const prog = (pid: unknown) => programmes.find((p) => p.id === Number(pid))?.name ?? "";
@@ -73,17 +80,15 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
               <dl>{f.fields.map((q) => <div key={q.key}>{row(q.label, a.answers?.[q.key] ?? "Not answered")}</div>)}</dl>
             </Section>
           )}
-          {f.documents.length > 0 && (
-            <Section title="Documents asked for">
-              <ul className="list-disc space-y-1 pl-5 text-[13.5px] text-cx-text-2">{f.documents.map((d) => <li key={d.kind}>{d.label}{d.required ? " (needed)" : ""}</li>)}</ul>
-              <p className="mt-2 text-[12.5px] text-cx-muted">Uploads and the verification checklist come in the next package.</p>
-            </Section>
-          )}
+          <OfficeDocuments application={a.id} docs={docs as DocsView | null} canCheck={ctx.isVerifier && a.status !== "draft"} />
+          <OfficeFees application={a.id} fees={fees as FeesView | null} canRecord={ctx.isVerifier && !["withdrawn", "rejected"].includes(a.status)} isHead={ctx.isHead} />
         </div>
         <div className="space-y-4">
           <Section title="Status">
             <p className="text-[13.5px] text-cx-text">{APP_STATUS[a.status] ?? a.status}</p>
             <p className="text-[12.5px] text-cx-muted">Sent {when(a.submitted_at)}{a.reviewed_at ? ` · last checked ${when(a.reviewed_at)}` : ""}</p>
+            {sentOn != null && <p className="mt-1 text-[12.5px] text-cx-muted">Sent on form version {sentOn}{latest > sentOn ? " (the form has changed since)" : ""}</p>}
+            {docs && <p className="mt-1 text-[12.5px] text-cx-muted">{(docs as DocsView).docs_ok ? "All needed documents approved" : "Documents not complete"}</p>}
             {a.review_note && <p className="mt-2 text-[13px] text-cx-text-2">Note: {a.review_note}</p>}
             {a.lead_id && <p className="mt-2 text-[13px]"><Link href={`/leads/${a.lead_id}`} className={linkCls}>Open the enquiry and its timeline</Link></p>}
           </Section>

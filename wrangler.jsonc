@@ -31,7 +31,8 @@
     { "binding": "FILES_HR", "bucket_name": "eternity-files" },
     { "binding": "FILES_OPS", "bucket_name": "eternity-files" },
     { "binding": "FILES_ALUMNI", "bucket_name": "eternity-files" },
-    { "binding": "FILES_PLACEMENT", "bucket_name": "eternity-files" }
+    { "binding": "FILES_PLACEMENT", "bucket_name": "eternity-files" },
+    { "binding": "FILES_ADMISSIONS", "bucket_name": "eternity-files" }
   ],
   // live: every store is a folder of the one bucket eternity-files (owner-approved, 13 Dec 2026), like the demo
   "vars": { "FILES_SHARED": "1" },
@@ -68,7 +69,8 @@
         { "binding": "FILES_HR", "bucket_name": "eternity-sandbox-files" },
         { "binding": "FILES_OPS", "bucket_name": "eternity-sandbox-files" },
         { "binding": "FILES_ALUMNI", "bucket_name": "eternity-sandbox-files" },
-        { "binding": "FILES_PLACEMENT", "bucket_name": "eternity-sandbox-files" }
+        { "binding": "FILES_PLACEMENT", "bucket_name": "eternity-sandbox-files" },
+        { "binding": "FILES_ADMISSIONS", "bucket_name": "eternity-sandbox-files" }
       ],
       "vars": { "FILES_SHARED": "1", "FILES_HOST_SUFFIX": "-sbx" },
       "ratelimits": [

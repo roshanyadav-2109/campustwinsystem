@@ -96,12 +96,12 @@ export function ApplicationForm({ code, data, consent }: { code: string; data: P
           {data.form.documents.length > 0 && (
             <section className={card}>
               <h2 className="mb-1 text-[15px] font-semibold text-cx-text">Documents</h2>
-              <p className="mb-2 text-[13px] text-cx-muted">Keep these ready. Uploading them here is coming soon; until then the office will tell you how to send them.</p>
+              <p className="mb-2 text-[13px] text-cx-muted">Keep these ready. Save your application once, then upload each file in the Documents section below the form.</p>
               <ul className="list-disc space-y-1 pl-5 text-[13.5px] text-cx-text-2">{data.form.documents.map((d) => <li key={d.kind}>{d.label}{d.required ? " (needed)" : ""}</li>)}</ul>
             </section>
           )}
           <section className={card}>
-            {fee(a.programme1_id) != null && <p className="mb-3 text-[13.5px] text-cx-text-2">Application fee: <b className="font-medium text-cx-text">₹{Number(fee(a.programme1_id)).toLocaleString("en-IN")}</b>. The office will tell you how to pay it.</p>}
+            {fee(a.programme1_id) != null && <p className="mb-3 text-[13.5px] text-cx-text-2">Application fee: <b className="font-medium text-cx-text">₹{Number(fee(a.programme1_id)).toLocaleString("en-IN")}</b>. You pay it after you submit.</p>}
             <label className="flex items-start gap-2 text-[13.5px] leading-5 text-cx-text"><input type="checkbox" name="consent" className="mt-0.5 h-4 w-4 shrink-0 accent-cx-text" /><span>The details I have given are true. {consent}</span></label>
           </section>
         </fieldset>

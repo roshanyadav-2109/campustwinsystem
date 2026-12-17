@@ -20,6 +20,10 @@
     { "name": "RL_API", "namespace_id": "1003", "simple": { "limit": 600, "period": 60 } },
     { "name": "RL_DEVICE", "namespace_id": "1004", "simple": { "limit": 240, "period": 60 } }
   ],
+  // Files (src/lib/file-token.ts): the store "admissions" is a folder of the one bucket eternity-files (owner-approved, 13 Dec 2026:
+  // every institution file in our R2); the demo: the eternity-admissions-private folder of eternity-sandbox-files.
+  "r2_buckets": [{ "binding": "FILES_ADMISSIONS", "bucket_name": "eternity-files" }],
+  "vars": { "FILES_SHARED": "1" },
   "observability": { "enabled": true },
   // The DEMO environment (deploy/eternity-db/README.md, "The demo environment"): `wrangler deploy --env sandbox`, only from
   // .github/workflows/deploy-sandbox.yml. Its own Worker and address on the demo database.
@@ -28,6 +32,8 @@
       "name": "eternity-admissions-sandbox",
       "workers_dev": false,
       "routes": [{ "pattern": "admissions-sbx.campustwin.org/*", "zone_name": "campustwin.org" }],
+      "r2_buckets": [{ "binding": "FILES_ADMISSIONS", "bucket_name": "eternity-sandbox-files" }],
+      "vars": { "FILES_SHARED": "1" },
       "ratelimits": [
         { "name": "RL_SIGNIN", "namespace_id": "9001", "simple": { "limit": 1200, "period": 60 } },
         { "name": "RL_FORMS", "namespace_id": "9002", "simple": { "limit": 120, "period": 60 } },

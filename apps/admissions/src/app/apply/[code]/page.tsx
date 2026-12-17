@@ -60,6 +60,12 @@ export default async function Apply({ params, searchParams }: { params: Promise<
               <p className="text-[14px] font-medium text-cx-text">{a.form}{a.app_no ? ` · ${a.app_no}` : ""}</p>
               <p className="text-[13px] text-cx-text-2">{APP_STATUS[a.status] ?? a.status}{a.programme ? ` · ${a.programme}` : ""}</p>
               {a.review_note && <p className="mt-1 text-[13px] text-cx-bad">{a.review_note}</p>}
+              {a.status !== "draft" && a.status !== "withdrawn" && a.status !== "rejected" && (
+                <p className="mt-0.5 text-[12.5px] text-cx-muted">
+                  {a.fee_status === "paid" ? "Fee paid" : a.fee_status === "waived" ? "Fee waived" : a.fee_due ? `Fee ₹${a.fee_due.toLocaleString("en-IN")} to pay` : "No fee"}
+                  {" · "}Documents: {a.docs_ok ? "all approved" : a.docs_returned ? `${a.docs_returned} returned` : "being checked"}
+                </p>
+              )}
             </div>
             <Link href={`/apply/${code}/form/${a.form_id}`} className="rounded-md border border-cx-line-strong px-3 py-1.5 text-[13px] font-medium text-cx-text hover:bg-cx-raised">
               {a.status === "draft" || a.status === "returned" ? "Continue" : "View"}

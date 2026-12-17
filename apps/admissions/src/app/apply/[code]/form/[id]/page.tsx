@@ -3,12 +3,14 @@ import { notFound, redirect } from "next/navigation";
 import { APP_STATUS, CODE_RE, portalRpc, portalToken, type PortalForm, type PortalPublic } from "@/lib/portal";
 import { PortalFrame } from "../../portal-frame";
 import { ApplicationForm } from "./application-form";
+import { DocumentsAndFees } from "./documents-fees";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Application", robots: { index: false } };
 
-export default async function FormPage({ params }: { params: Promise<{ code: string; id: string }> }) {
+export default async function FormPage({ params, searchParams }: { params: Promise<{ code: string; id: string }>; searchParams: Promise<{ pay?: string }> }) {
   const { code, id } = await params;
+  const pay = ((await searchParams).pay ?? "").slice(0, 200);
   if (!CODE_RE.test(code) || !/^\d{1,18}$/.test(id)) notFound();
   const token = await portalToken();
   if (!token) redirect(`/apply/${code}`);
@@ -18,7 +20,7 @@ export default async function FormPage({ params }: { params: Promise<{ code: str
   ]);
   if (!pub) notFound();
   if (!data) redirect(`/apply/${code}`);
-  const a = data.application as { status?: string; app_no?: string | null; review_note?: string | null } | null;
+  const a = data.application as { id?: number; status?: string; app_no?: string | null; review_note?: string | null } | null;
   return (
     <PortalFrame name={pub.name}>
       <p className="text-[13px]"><Link href={`/apply/${code}`} className="font-medium text-cx-link hover:underline">Your applications</Link></p>
@@ -27,6 +29,7 @@ export default async function FormPage({ params }: { params: Promise<{ code: str
       {a?.status === "returned" && a.review_note && <p role="status" className="mt-3 rounded-md border border-cx-line bg-cx-card px-4 py-3 text-[14px] text-cx-text">The office asks: {a.review_note}</p>}
       {data.form.instructions && <p className="mt-3 whitespace-pre-line text-[14px] leading-6 text-cx-text-2">{data.form.instructions}</p>}
       <div className="mt-5"><ApplicationForm code={code} data={data} consent={pub.consent_text} /></div>
+      {a?.id ? <DocumentsAndFees code={code} token={token} application={a.id} formId={Number(id)} status={a.status ?? "draft"} pay={pay || undefined} /> : null}
     </PortalFrame>
   );
 }

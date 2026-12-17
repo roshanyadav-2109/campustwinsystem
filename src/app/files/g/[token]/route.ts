@@ -14,7 +14,7 @@ import { SECRET_NAME, dispositionFor, filesOrigin, mediaHost, physicalKey, sendT
 type Obj = { body: ReadableStream; size: number; httpEtag: string; httpMetadata?: { contentType?: string }; range?: { offset?: number; length?: number } };
 type Bucket = { get(key: string, opts?: { range?: Headers }): Promise<Obj | null>; head(key: string): Promise<Omit<Obj, "body"> | null> };
 
-const PRODUCT_HOST: Record<Product, string> = { campustwin: "", desk: "desk", hr: "hrms", ops: "ops", alumni: "alumni", placement: "placement" };
+const PRODUCT_HOST: Record<Product, string> = { campustwin: "", desk: "desk", hr: "hrms", ops: "ops", alumni: "alumni", placement: "placement", admissions: "admissions" };
 
 function page(status: number, title: string, text: string, signIn: string | null): Response {
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);

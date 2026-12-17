@@ -14,8 +14,8 @@
 // host (h). The server makes one only after its normal permission check. The opener checks the signature (constant time), the
 // expiry, that the key sits under the institution's prefix, that the prefix really is that institution's, and the host.
 
-export type Product = "campustwin" | "desk" | "hr" | "ops" | "alumni" | "placement";
-export type Store = "media" | "private" | "desk" | "hr" | "ops" | "alumni" | "placement";
+export type Product = "campustwin" | "desk" | "hr" | "ops" | "alumni" | "placement" | "admissions";
+export type Store = "media" | "private" | "desk" | "hr" | "ops" | "alumni" | "placement" | "admissions";
 
 export type FileToken = {
   v: 1;
@@ -40,10 +40,12 @@ export type FileToken = {
 export const STORE_BUCKET: Record<Store, string> = {
   media: "campustwin-media", private: "campustwin-private", desk: "eternity-desk-private", hr: "eternity-hr-private",
   ops: "eternity-ops-private", alumni: "eternity-alumni-private", placement: "eternity-placement-private",
+  admissions: "eternity-admissions-private",
 };
 /** The Worker binding each store is reached through (wrangler.jsonc r2_buckets). */
 export const STORE_BINDING: Record<Store, string> = {
   media: "FILES_MEDIA", private: "FILES_PRIVATE", desk: "FILES_DESK", hr: "FILES_HR", ops: "FILES_OPS", alumni: "FILES_ALUMNI", placement: "FILES_PLACEMENT",
+  admissions: "FILES_ADMISSIONS",
 };
 /** Which product may make links to which store, and how. */
 export const MAY: Record<Product, Partial<Record<Store, ("g" | "u")[]>>> = {
@@ -53,11 +55,13 @@ export const MAY: Record<Product, Partial<Record<Store, ("g" | "u")[]>>> = {
   ops: { ops: ["g", "u"], desk: ["g"] },
   alumni: { alumni: ["g", "u"] },
   placement: { placement: ["g", "u"] },
+  admissions: { admissions: ["g", "u"] },
 };
 /** The secret's name in each Worker: a product signs with its own; CampusTwin's Worker (which serves every file) holds them all. */
 export const SECRET_NAME: Record<Product, string> = {
   campustwin: "FILES_SECRET_CAMPUSTWIN", desk: "FILES_SECRET_DESK", hr: "FILES_SECRET_HR", ops: "FILES_SECRET_OPS",
   alumni: "FILES_SECRET_ALUMNI", placement: "FILES_SECRET_PLACEMENT",
+  admissions: "FILES_SECRET_ADMISSIONS",
 };
 
 /** In the demo every store is a folder of one bucket (FILES_SHARED=1); on live each store is its own bucket. */
