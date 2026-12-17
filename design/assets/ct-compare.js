@@ -28,8 +28,7 @@
       seg.appendChild(b)});
     function paint(){Array.prototype.forEach.call(seg.children,function(b){b.setAttribute("aria-pressed",b.getAttribute("data-k")===st.d)})}
     if(page==="ref"){
-      [["rc","Results chart",[["line","Results: Line"],["bars","Results: Bars"]]],
-       ["gap","Gap",[["8","Gap 8"],["12","Gap 12"],["20","Gap 20"]]],
+      [["gap","Gap",[["8","Gap 8"],["12","Gap 12"],["20","Gap 20"]]],
        ["cv","Background",[["white","White + grey border"],["grey","Soft grey canvas"]]],
        ["tt","Card titles",[["plain","Titles: Plain"],["hi","Titles: Highlighted"]]]].forEach(function(g){
         var s=document.createElement("select");s.setAttribute("aria-label",g[1]);s.title=g[1];
