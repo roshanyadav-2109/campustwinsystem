@@ -4,6 +4,11 @@ import { LEVELS, type Programme } from "@/lib/leads";
 import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveProgramme } from "../actions";
+import { loose } from "@/lib/loose";
+import { saveProgrammeAdmit } from "../../offers/actions";
+
+type Admit = { id: number; ct_class_id: number | null; accept_fee: number | null };
+type CtClass = { class_id: number; class_name: string; school_id: number; school_name: string };
 
 export const metadata = { title: "Programmes" };
 export const dynamic = "force-dynamic";
@@ -41,13 +46,20 @@ function Fields({ p, campuses, departments }: { p?: Programme; campuses: string[
 // The programmes admitted to: every enquiry, application and (later) seat matrix and offer points at one of these.
 export default async function Programmes() {
   const ctx = await requireHead();
-  const list = await programmesOf(ctx);
+  const [list, { data: ad }, { data: cl }] = await Promise.all([
+    programmesOf(ctx),
+    loose(ctx.db).from("programme").select("id, ct_class_id, accept_fee").eq("org_id", ctx.org.id),
+    loose(ctx.db).rpc("ct_classes", { p_org: ctx.org.id }),
+  ]);
+  const admit = new Map(((ad ?? []) as Admit[]).map((x) => [x.id, x]));
+  const classes = (cl ?? []) as CtClass[];
+  const schools = [...new Set(classes.map((c) => c.school_name))];
   return (
     <div className="max-w-[1040px] space-y-4">
       <PageHeader title="Programmes" sub="What students can enquire and apply for. Closed programmes stay on old enquiries." />
       <Section flush>
         {list.length ? (
-          <Table head={[{ label: "Programme" }, { label: "Level" }, { label: "Campus" }, { label: "Seats", right: true }, { label: "Fee", right: true }, { label: "Open" }, { label: "" }]}>
+          <Table head={[{ label: "Programme" }, { label: "Level" }, { label: "Campus" }, { label: "Seats", right: true }, { label: "Fee", right: true }, { label: "CampusTwin class" }, { label: "Open" }, { label: "" }]}>
             {list.map((p) => (
               <tr key={p.id} className="align-top">
                 <td className={td}><span className="text-cx-text">{p.name}</span><span className="block text-[12.5px] text-cx-muted">{p.code}{p.department ? ` · ${p.department}` : ""}</span></td>
@@ -55,12 +67,24 @@ export default async function Programmes() {
                 <td className={td}>{p.campus ?? "Any"}</td>
                 <td className={`${td} text-right tabular-nums`}>{p.intake ?? ""}</td>
                 <td className={`${td} text-right tabular-nums`}>{p.app_fee != null ? `₹${p.app_fee.toLocaleString("en-IN")}` : ""}</td>
+                <td className={td}>{classes.find((c) => c.class_id === admit.get(p.id)?.ct_class_id)?.class_name ?? <span className="text-cx-muted">Not linked</span>}{admit.get(p.id)?.accept_fee ? <span className="block text-[12.5px] text-cx-muted">Seat fee ₹{admit.get(p.id)!.accept_fee!.toLocaleString("en-IN")}</span> : null}</td>
                 <td className={td}>{p.is_open ? "Yes" : "No"}</td>
                 <td className={`${td} text-right`}>
                   <details className="text-left">
                     <summary className={`${btnGhost} cursor-pointer list-none`}>Edit</summary>
                     <div className="mt-3 w-[min(640px,80vw)] rounded-md border border-cx-line bg-cx-card p-4">
                       <ActionForm action={saveProgramme} className="space-y-3"><Fields p={p} campuses={ctx.campuses} departments={ctx.departments} /><Submit className={btnPrimary}>Save</Submit></ActionForm>
+                      <ActionForm action={saveProgrammeAdmit} className="mt-4 grid gap-3 border-t border-cx-line pt-4 sm:grid-cols-2">
+                        <input type="hidden" name="programme" value={p.id} />
+                        <p className="text-[13.5px] font-medium text-cx-text sm:col-span-2">Admit into CampusTwin</p>
+                        <div><label htmlFor={`cls-${p.id}`} className={labelCls}>CampusTwin class</label>
+                          <select id={`cls-${p.id}`} name="class_id" defaultValue={admit.get(p.id)?.ct_class_id ?? ""} className={inputCls}>
+                            <option value="">Not linked</option>
+                            {schools.map((sc) => <optgroup key={sc} label={sc}>{classes.filter((c) => c.school_name === sc).map((c) => <option key={c.class_id} value={c.class_id}>{c.class_name}</option>)}</optgroup>)}
+                          </select></div>
+                        <div><label htmlFor={`sf-${p.id}`} className={labelCls}>Seat-acceptance fee (₹)</label><input id={`sf-${p.id}`} name="accept_fee" type="number" min={0} step={1} defaultValue={admit.get(p.id)?.accept_fee ?? ""} className={inputCls} /></div>
+                        <div className="sm:col-span-2"><Submit className={btnPrimary}>Save</Submit></div>
+                      </ActionForm>
                     </div>
                   </details>
                 </td>

@@ -5,10 +5,11 @@ import { loose } from "@/lib/loose";
 import { programmesOf } from "@/lib/data";
 import { MERIT_PARTS, QUOTA, RESULT, ROUND_KIND, ROUND_STATUS, SEAT_CAT, type Round, type RoundEntry } from "@/lib/selection";
 import { when } from "@/lib/leads";
-import { PageHeader, Section, Table, td, Empty, Kpi, kpiStrip, inputBase, btnPrimary, btnGhost, btnQuiet, linkCls } from "@/components/ui";
+import { PageHeader, Section, Table, td, Empty, Kpi, kpiStrip, inputBase, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { roundAction } from "../../actions";
+import { offersFromRound } from "../../../offers/actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Merit round" };
@@ -51,6 +52,13 @@ export default async function RoundPage({ params, searchParams }: { params: Prom
             {r.status === "draft" && (
               <ActionForm action={roundAction}><input type="hidden" name="round" value={r.id} /><input type="hidden" name="what" value="publish" />
                 <ConfirmSubmit message="Publish this list? Applicants will see their result and it cannot be made again." className={btnPrimary}>Publish</ConfirmSubmit></ActionForm>
+            )}
+            {r.status === "published" && n("allotted") > 0 && (
+              <ActionForm action={offersFromRound} className="flex flex-wrap items-end gap-2">
+                <input type="hidden" name="round" value={r.id} />
+                <div><label htmlFor="exp" className={labelCls}>Accept by</label><input id="exp" name="expires_on" type="date" className={`${inputCls} w-44`} /></div>
+                <ConfirmSubmit message="Make an offer to every applicant given a seat in this round who has no offer yet?" className={btnPrimary} pending="Making offers">Make offers to everyone allotted</ConfirmSubmit>
+              </ActionForm>
             )}
             {r.status === "published" && (
               <ActionForm action={roundAction}><input type="hidden" name="round" value={r.id} /><input type="hidden" name="what" value="close" />

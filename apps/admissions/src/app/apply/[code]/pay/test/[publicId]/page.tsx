@@ -26,7 +26,7 @@ export default async function TestPay({ params }: { params: Promise<{ code: stri
     <PortalFrame name={pub.name}>
       <div className="mx-auto max-w-[460px] rounded-[10px] border border-cx-line bg-cx-card p-6">
         <h1 className="text-[20px] font-semibold text-cx-text">Test payment</h1>
-        <p className="mt-2 text-[14px] text-cx-text-2">Test payment: no real money moves. This is a practice payment of ₹{Number(order.amount).toLocaleString("en-IN")} for your application fee.</p>
+        <p className="mt-2 text-[14px] text-cx-text-2">Test payment: no real money moves. This is a practice payment of ₹{Number(order.amount).toLocaleString("en-IN")} for your {order.purpose === "acceptance" ? "seat-acceptance fee" : "application fee"}.</p>
         {order.status === "created" ? (
           <div className="mt-5 flex gap-2">
             <form action={testPay}><input type="hidden" name="code" value={code} /><input type="hidden" name="public_id" value={publicId} /><input type="hidden" name="form" value={mine.form_id} /><input type="hidden" name="ok" value="1" /><button className={btnPrimary}>Pay</button></form>

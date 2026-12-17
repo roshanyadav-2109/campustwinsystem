@@ -5,14 +5,15 @@ import { PortalFrame } from "../../portal-frame";
 import { ApplicationForm } from "./application-form";
 import { DocumentsAndFees } from "./documents-fees";
 import { TestsAndInterviews } from "./selection";
+import { OfferSection } from "./offers";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Application", robots: { index: false } };
 
-export default async function FormPage({ params, searchParams }: { params: Promise<{ code: string; id: string }>; searchParams: Promise<{ pay?: string; sel?: string }> }) {
+export default async function FormPage({ params, searchParams }: { params: Promise<{ code: string; id: string }>; searchParams: Promise<{ pay?: string; sel?: string; off?: string }> }) {
   const { code, id } = await params;
   const sp = await searchParams;
-  const pay = (sp.pay ?? "").slice(0, 200), sel = (sp.sel ?? "").slice(0, 200);
+  const pay = (sp.pay ?? "").slice(0, 200), sel = (sp.sel ?? "").slice(0, 200), off = (sp.off ?? "").slice(0, 200);
   if (!CODE_RE.test(code) || !/^\d{1,18}$/.test(id)) notFound();
   const token = await portalToken();
   if (!token) redirect(`/apply/${code}`);
@@ -33,6 +34,7 @@ export default async function FormPage({ params, searchParams }: { params: Promi
       <div className="mt-5"><ApplicationForm code={code} data={data} consent={pub.consent_text} /></div>
       {a?.id ? <DocumentsAndFees code={code} token={token} application={a.id} formId={Number(id)} status={a.status ?? "draft"} pay={pay || undefined} /> : null}
       {a?.id && a.status && a.status !== "draft" ? <TestsAndInterviews code={code} token={token} application={a.id} formId={Number(id)} msg={sel || undefined} /> : null}
+      {a?.id && a.status && a.status !== "draft" ? <OfferSection code={code} token={token} application={a.id} formId={Number(id)} status={a.status} msg={off || undefined} /> : null}
     </PortalFrame>
   );
 }

@@ -3,15 +3,18 @@ import type { IconName } from "@/components/icons";
 
 // The sidebar. A line shows when `show` says so for the signed-in person; `group` decides the heading. Later packages (applications,
 // selection, offers) add their lines here in plan order.
-export type NavGroup = "Enquiries" | "Applications" | "Selection" | "Reports" | "Set-up" | "Organisation";
+export type NavGroup = "Enquiries" | "Applications" | "Selection" | "Offers" | "Reports" | "Set-up" | "Organisation";
 export type NavEntry = { href: string; icon: IconName; label: string; group: NavGroup; exact?: boolean; show: (c: Ctx) => boolean };
 
-export const GROUP_ORDER: NavGroup[] = ["Enquiries", "Applications", "Selection", "Reports", "Set-up", "Organisation"];
+export const GROUP_ORDER: NavGroup[] = ["Enquiries", "Applications", "Selection", "Offers", "Reports", "Set-up", "Organisation"];
 
 export const NAV: NavEntry[] = [
   { href: "/queue", icon: "pulse", label: "My follow-ups", group: "Enquiries", show: (c) => c.isCounsellor },
   { href: "/leads", icon: "guardians", label: "All enquiries", group: "Enquiries", exact: true, show: (c) => c.isOffice },
   { href: "/leads/new", icon: "new", label: "New enquiry", group: "Enquiries", show: (c) => c.isCounsellor },
+  { href: "/tasks", icon: "attendance", label: "My tasks", group: "Enquiries", show: (c) => c.isCounsellor },
+  { href: "/leads/feeds", icon: "external", label: "Lead feed review", group: "Enquiries", show: (c) => c.isCounsellor },
+  { href: "/messages", icon: "announcements", label: "Messages", group: "Enquiries", show: (c) => c.isHead },
   { href: "/leads/duplicates", icon: "search", label: "Duplicates", group: "Enquiries", show: (c) => c.isHead },
   { href: "/leads/import", icon: "external", label: "Import", group: "Enquiries", show: (c) => c.isHead },
   { href: "/applications", icon: "admissions", label: "Applications", group: "Applications", show: (c) => c.isOffice },
@@ -21,9 +24,14 @@ export const NAV: NavEntry[] = [
   { href: "/selection/seats", icon: "classes", label: "Seats", group: "Selection", show: (c) => c.isOffice },
   { href: "/selection/rounds", icon: "overview", label: "Merit rounds", group: "Selection", show: (c) => c.isOffice },
   { href: "/selection/cap", icon: "guardians", label: "State counselling", group: "Selection", show: (c) => c.isOffice },
+  { href: "/offers", icon: "admissions", label: "Offers", group: "Offers", exact: true, show: (c) => c.isOffice },
+  { href: "/offers/requests", icon: "announcements", label: "Requests", group: "Offers", show: (c) => c.isOffice },
   { href: "/reports", icon: "overview", label: "Funnel", group: "Reports", show: (c) => c.isOffice },
   { href: "/setup/programmes", icon: "classes", label: "Programmes", group: "Set-up", show: (c) => c.isHead },
   { href: "/setup/sources", icon: "announcements", label: "Sources and campaigns", group: "Set-up", show: (c) => c.isHead },
+  { href: "/setup/automation", icon: "pulse", label: "Automation", group: "Set-up", show: (c) => c.isHead },
+  { href: "/setup/scoring", icon: "exams", label: "Scoring", group: "Set-up", show: (c) => c.isHead },
+  { href: "/setup/feeds", icon: "external", label: "Lead feeds", group: "Set-up", show: (c) => c.isHead },
   { href: "/setup/assignment", icon: "team", label: "Assignment rules", group: "Set-up", show: (c) => c.isHead },
   { href: "/setup/form", icon: "announcements", label: "Enquiry form", group: "Set-up", show: (c) => c.isHead },
   { href: "/setup/forms", icon: "admissions", label: "Application forms", group: "Set-up", show: (c) => c.isHead },

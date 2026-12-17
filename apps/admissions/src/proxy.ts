@@ -8,11 +8,11 @@ import { DEVICE_COOKIE, DEVICE_OK_COOKIE, KEY_RE, NAME_PATH, newDeviceKey, devic
 // Public paths carry their own checks: /enquire/<code> (the public enquiry form: the institution's public code, consent required, behind
 // the edge form limit), /apply/<code> (the applicant portal: one-time email code, then a hashed session token), /api/leads (lead
 // feeds: a source's secret key). Add a path here only with its own check.
-const PUBLIC = ["/login", "/auth", "/set-password", "/enquire", "/apply", "/api/leads"];
+const PUBLIC = ["/login", "/auth", "/set-password", "/enquire", "/apply", "/api/leads", "/api/feeds", "/api/calls"];
 // Signed in with a password but the second step is still owed: only these pages open.
 const SECOND_STEP = ["/verify-2step", "/setup-2step"];
 // Every office page: the computer is named once before these open (shared position logins: the trail must say which computer).
-const OFFICE = ["/home", "/queue", "/leads", "/applications", "/verify", "/selection", "/reports", "/setup", "/settings", "/devices"];
+const OFFICE = ["/home", "/queue", "/tasks", "/messages", "/leads", "/applications", "/verify", "/selection", "/offers", "/letter", "/reports", "/setup", "/settings", "/devices"];
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 
 function cookieDomain(host: string | null): string | undefined {

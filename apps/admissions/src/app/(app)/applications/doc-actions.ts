@@ -64,10 +64,11 @@ export async function recordFee(_: ActionResult, f: FormData): Promise<ActionRes
   if (amount && !/^\d{1,8}$/.test(amount)) return { error: "Enter the amount in whole rupees." };
   const { error } = await loose(ctx.db).rpc("record_fee", {
     p_org: ctx.org.id, p_app: app,
-    p: { purpose: "application", how, amount, reference, paid_on: String(f.get("paid_on") ?? "").slice(0, 10), note },
+    p: { purpose: String(f.get("purpose") ?? "") === "acceptance" ? "acceptance" : "application", how, amount, reference, paid_on: String(f.get("paid_on") ?? "").slice(0, 10), note },
   });
   if (error) return { error: friendly(error.message) };
   revalidatePath(`/applications/${app}`);
   revalidatePath("/applications");
+  revalidatePath("/offers", "layout");
   return { ok: how === "waived" ? "Fee waived." : "Fee recorded." };
 }
