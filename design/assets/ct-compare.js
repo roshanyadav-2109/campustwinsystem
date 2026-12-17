@@ -4,8 +4,8 @@
 (function(){
   var K="ct-compare", el=document.currentScript, page=(el&&el.getAttribute("data-page"))||"ref", root=document.documentElement;
   var URL={a:"student-home-ref.html",b:"student-home-ref.html",mix:"student-home.html",orig:"student-home-original.html"};
-  var st={d:"a",pal:"light",r:"10",gap:"8",cv:"white",tt:"hi",rc:"line",uc:"1",v:"6"};
-  try{var s=JSON.parse(localStorage.getItem(K)||"{}");if(!s.v){delete s.tt}if(s.v!=="5"&&s.v!=="6"){delete s.pal;delete s.r;delete s.cv;delete s.rc;delete s.ac}if(s.v!=="6"){delete s.uc;s.v="6"}for(var k in s)if(k in st)st[k]=String(s[k])}catch(e){}
+  var st={d:"a",pal:"light",r:"10",gap:"8",cv:"white",tt:"plain",rc:"line",uc:"1",v:"7"};
+  try{var s=JSON.parse(localStorage.getItem(K)||"{}");if(!s.v){delete s.tt}if(s.v!=="5"&&s.v!=="6"){delete s.pal;delete s.r;delete s.cv;delete s.rc;delete s.ac}if(s.v!=="6"&&s.v!=="7"){delete s.uc}if(s.v!=="7"){delete s.tt;s.v="7"}for(var k in s)if(k in st)st[k]=String(s[k])}catch(e){}
   if(page==="ref"){if(st.d!=="a"&&st.d!=="b")st.d="a"}else st.d=page;
   function save(){try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}}
   function apply(){if(page!=="ref")return;root.setAttribute("data-lay",st.d);root.setAttribute("data-pal",st.pal);root.setAttribute("data-r",st.r);root.setAttribute("data-gap",st.gap);root.setAttribute("data-cv",st.cv);root.setAttribute("data-tt",st.tt);root.setAttribute("data-rc",st.rc);root.setAttribute("data-uc",st.uc)}
@@ -30,8 +30,7 @@
     if(page==="ref"){
       [["uc","Updates",[["1","Updates: 1 Time river"],["2","Updates: 2 Stacked deck"],["3","Updates: 3 Calendar"],["4","Updates: 4 Earlier"]]],
        ["gap","Gap",[["8","Gap 8"],["12","Gap 12"],["20","Gap 20"]]],
-       ["cv","Background",[["white","White + grey border"],["grey","Soft grey canvas"]]],
-       ["tt","Card titles",[["plain","Titles: Plain"],["hi","Titles: Highlighted"]]]].forEach(function(g){
+       ["cv","Background",[["white","White + grey border"],["grey","Soft grey canvas"]]]].forEach(function(g){
         var s=document.createElement("select");s.setAttribute("aria-label",g[1]);s.title=g[1];
         g[2].forEach(function(o){var op=document.createElement("option");op.value=o[0];op.textContent=o[1];s.appendChild(op)});
         s.value=st[g[0]];s.onchange=function(){st[g[0]]=s.value;save();apply()};bar.appendChild(s)});
