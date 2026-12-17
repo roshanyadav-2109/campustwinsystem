@@ -940,9 +940,10 @@ html.tw-open .ctdemo{right:calc(var(--tw-w,360px) + var(--tw-in) + 16px)}
     var cols=sp.map(function(f){var c=document.createElement("div");c.className="rf-gcol";c.style.setProperty("--f",f);return c});
     [].slice.call(g.querySelectorAll(".rf-gcol")).forEach(function(c){c.remove()});
     g.classList.add("is-cols");cols.forEach(function(c){g.appendChild(c)});
-    /* layout A (wide left 7.5 : narrow right 4.5): compact cards right, wide cards left */
-    var A=sp.length===2&&sp[0]>sp[1],PREF={id:1,at:1,nt:1,td:0,rs:0};
-    ORDER.forEach(function(k){var el=items[k];if(!el)return;if(A&&k in PREF){cols[PREF[k]].appendChild(el);return}var best=cols[0];cols.forEach(function(c){if(c.offsetHeight<best.offsetHeight-1)best=c});best.appendChild(el)})}
+    /* fixed placement, no shortest-column logic (owner, 17 Dec). Two columns (A and the narrower 2-up): bigger content
+       cards left, smaller ones right. Three columns (B): ID + Attendance + Assignments | Today + Results | Updates + trend. */
+    var P2={td:0,rs:0,tr:0,id:1,at:1,nt:1,rg:1},P3={id:0,at:0,rg:0,td:1,rs:1,nt:2,tr:2};
+    ORDER.forEach(function(k){var el=items[k];if(!el)return;var m=sp.length===2?P2:sp.length===3?P3:null;cols[m&&k in m?m[k]:0].appendChild(el)})}
   pack(true);
   if(window.ResizeObserver)new ResizeObserver(function(){pack(false)}).observe(g.parentNode);else window.addEventListener("resize",function(){pack(false)});
   new MutationObserver(function(){pack(true)}).observe(root,{attributes:true,attributeFilter:["data-lay"]});
