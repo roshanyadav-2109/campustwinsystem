@@ -456,3 +456,37 @@ html[data-v="5"] .ct .sh-tl-state { background:none; padding:0; height:20px; col
 html[data-v="5"] .ct :is(.sh-bar, .sh-bar i) { border-radius:1px; }
 html[data-v="5"] .ct .sh-date b { font-weight:800; }
 html[data-v="5"] .ct .sh-feature-title { font-weight:800; font-size:21px; }
+
+/* ---------- Student overview: Twin as a docked assistant panel on the right of the content (owner, 17 Dec) ---------- */
+.ct .sh-with-twin { display:flex; flex-direction:column; gap:var(--dv-gap-y,20px); }
+.ct .sh-twinpane { --tp-ink:var(--dv-text,#1e1e2a); --tp-mute:var(--dv-muted,#70738f);
+  display:flex; flex-direction:column; min-height:0; background:var(--dv-page,#fff); border:1px solid var(--dv-line,#e3e5e8); border-radius:var(--dv-r,12px); }
+@media (min-width:1024px) {
+  .ct .sh-with-twin { display:grid; grid-template-columns:minmax(0,1fr) 248px; gap:0 28px; align-items:start; }
+  .ct .sh-twinpane { position:sticky; top:64px; align-self:start; height:calc(100dvh - 64px); margin:-20px -32px -24px 0;
+    border:0; border-left:1px solid var(--dv-line,#e3e5e8); border-radius:0; }
+}
+@media (min-width:1360px) { .ct .sh-with-twin { grid-template-columns:minmax(0,1fr) 288px; } }
+.ct .sh-tp-head { display:flex; align-items:center; gap:12px; padding:20px 20px 8px; }
+.ct .sh-tp-head svg { flex-shrink:0; }
+.ct .sh-tp-head b { display:block; font-size:17px; line-height:1.2; font-weight:800; letter-spacing:-.01em; color:var(--tp-ink); }
+.ct .sh-tp-head span { display:block; margin-top:2px; font-size:13px; color:var(--tp-mute); }
+.ct .sh-tp-list { flex:1; min-height:0; overflow-y:auto; list-style:none; margin:0; padding:8px 12px; display:flex; flex-direction:column; gap:4px; }
+.ct .sh-tp-item { display:grid; grid-template-columns:24px minmax(0,1fr); column-gap:12px; padding:12px 8px; border-radius:6px; }
+.ct .sh-tp-item:hover { background:rgba(112,115,147,.05); }
+.ct .sh-tp-n { width:24px; height:24px; display:inline-flex; align-items:center; justify-content:center; border-radius:4px; background:#fff1e3; color:#c2410c; font-size:13px; font-weight:800; }
+.ct .sh-tp-item b { display:block; font-size:15px; line-height:20px; font-weight:700; color:var(--tp-ink); }
+.ct .sh-tp-item div > span { display:block; margin-top:4px; font-size:13px; line-height:19px; color:var(--tp-mute); }
+.ct .sh-act { display:inline-flex; align-items:center; height:32px; margin-top:10px; padding:0 12px; border-radius:4px; background:#fff1e3; color:#9a3412; font-size:13px; font-weight:600; white-space:nowrap; text-decoration:none; transition:background-color .12s; }
+.ct .sh-act:hover { background:#ffe3cf; }
+.ct .sh-ask { display:flex; align-items:center; gap:8px; height:48px; margin:8px 16px 16px; padding:0 4px 0 14px; border:1px solid var(--dv-line,#e3e5e8); border-radius:6px; background:#fff; cursor:text; transition:border-color .12s; }
+.ct .sh-ask:focus-within { border-color:#f2661c; }
+.ct .sh-ask input { flex:1; min-width:0; border:0; outline:0; background:transparent; font:inherit; font-size:14px; color:var(--tp-ink); }
+.ct .sh-ask input::placeholder { color:var(--tp-mute); }
+.ct .sh-ask-go { flex-shrink:0; height:38px; display:inline-flex; align-items:center; padding:0 14px; border-radius:4px; background:#0b0b0c; color:#fff; font-size:14px; font-weight:600; }
+/* with the panel open the content column is 580-710px wide: below 1680px the overview's rows stack into one column */
+@media (min-width:1024px) and (max-width:1679px) {
+  .ct .sh-with-twin .sh-home > .grid { grid-template-columns:minmax(0,1fr); }
+  .ct .sh-with-twin .sh-home > .grid > * { grid-column:auto; }
+  .ct .sh-with-twin .sh-dock-item { flex-direction:column; align-items:flex-start; gap:12px; padding:18px 16px; }
+}
