@@ -1,5 +1,6 @@
 "use client";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { condOk, visibility } from "@/lib/conditions";
 import { saveApplication, withdraw, type SaveResult } from "../../actions";
 import type { PortalForm } from "@/lib/portal";
 
@@ -11,7 +12,7 @@ const CATS: [string, string][] = [["general", "General"], ["obc", "OBC"], ["sc",
 
 // The application: standard college details, programme choices, the institution's own questions, the documents it will ask for,
 // and the declaration. "Save" keeps a draft; "Submit" checks everything and sends it. Read-only once sent (unless returned).
-export function ApplicationForm({ code, data, consent }: { code: string; data: PortalForm; consent: string }) {
+export function ApplicationForm({ code, data, consent, codes }: { code: string; data: PortalForm; consent: string; codes: Record<string, string> }) {
   const [state, run, pending] = useActionState<SaveResult, FormData>(saveApplication, null);
   const [wState, wRun, wPending] = useActionState<SaveResult, FormData>(withdraw, null);
   useEffect(() => { const g = state?.go ?? wState?.go; if (g) window.location.assign(g); }, [state, wState]);
@@ -20,10 +21,23 @@ export function ApplicationForm({ code, data, consent }: { code: string; data: P
   const ans = (a.answers ?? {}) as Record<string, string>;
   const status = String(a.status ?? "draft");
   const locked = !(status === "draft" || status === "returned");
+  // what the conditions read (1054): the standard fields and the answers, as the applicant types
+  const formRef = useRef<HTMLFormElement>(null);
+  const read = (f: FormData | null): { std: Record<string, string>; answers: Record<string, string> } => {
+    const g = (k: string) => (f ? String(f.get(k) ?? "") : v(k));
+    const chk = (k: string) => (f ? f.get(k) === "on" : a[k] === true);
+    const answers: Record<string, string> = {};
+    for (const q of data.form.fields) answers[q.key] = f ? String(f.get(`q_${q.key}`) ?? "") : ans[q.key] ?? "";
+    return { std: { programme: codes[g("programme1_id")] ?? "", category: g("category"), gender: g("gender"), pwd: chk("pwd") ? "yes" : "no", domicile_state: g("domicile_state"),
+      last_exam_pct: g("last_exam_pct"), last_exam: g("last_exam"), entrance_exam: g("entrance_exam"), wants_hostel: chk("wants_hostel") ? "yes" : "no" }, answers };
+  };
+  const [vals, setVals] = useState(() => read(null));
+  const vis = visibility(data.form.fields, vals.std, vals.answers);
+  const onChange = () => { if (formRef.current) setVals(read(new FormData(formRef.current))); };
   const fee = (id: unknown) => data.form.fee ?? data.programmes.find((p) => String(p.id) === String(id))?.fee ?? null;
   return (
     <div className="space-y-4">
-      <form action={run} className="space-y-4">
+      <form ref={formRef} action={run} onChange={onChange} className="space-y-4">
         <input type="hidden" name="code" value={code} /><input type="hidden" name="form" value={data.form.id} />
         <fieldset disabled={locked} className="space-y-4">
           <section className={card}>
@@ -74,9 +88,11 @@ export function ApplicationForm({ code, data, consent }: { code: string; data: P
             <section className={card}>
               <h2 className="mb-3 text-[15px] font-semibold text-cx-text">More about you</h2>
               <div className="grid gap-3 sm:grid-cols-2">
-                {data.form.fields.map((q) => (
+                {data.form.fields.filter((q) => vis.shown.has(q.key)).map((q) => q.type === "section" ? (
+                  <h3 key={q.key} className="pt-2 text-[14px] font-semibold text-cx-text sm:col-span-2">{q.label}</h3>
+                ) : (
                   <div key={q.key} className={q.type === "textarea" ? "sm:col-span-2" : ""}>
-                    <label htmlFor={`q_${q.key}`} className={label}>{q.label}{q.required && <Req />}</label>
+                    <label htmlFor={`q_${q.key}`} className={label}>{q.label}{vis.needed.has(q.key) && <Req />}</label>
                     {q.type === "textarea" ? <textarea id={`q_${q.key}`} name={`q_${q.key}`} rows={3} maxLength={2000} defaultValue={ans[q.key] ?? ""} className={input} />
                       : q.type === "select" ? <select id={`q_${q.key}`} name={`q_${q.key}`} defaultValue={ans[q.key] ?? ""} className={input}><option value="">Choose</option>{(q.options ?? []).map((o) => <option key={o} value={o}>{o}</option>)}</select>
                       : q.type === "yesno" ? <select id={`q_${q.key}`} name={`q_${q.key}`} defaultValue={ans[q.key] ?? ""} className={input}><option value="">Choose</option><option value="Yes">Yes</option><option value="No">No</option></select>
@@ -97,7 +113,7 @@ export function ApplicationForm({ code, data, consent }: { code: string; data: P
             <section className={card}>
               <h2 className="mb-1 text-[15px] font-semibold text-cx-text">Documents</h2>
               <p className="mb-2 text-[13px] text-cx-muted">Keep these ready. Save your application once, then upload each file in the Documents section below the form.</p>
-              <ul className="list-disc space-y-1 pl-5 text-[13.5px] text-cx-text-2">{data.form.documents.map((d) => <li key={d.kind}>{d.label}{d.required ? " (needed)" : ""}</li>)}</ul>
+              <ul className="list-disc space-y-1 pl-5 text-[13.5px] text-cx-text-2">{data.form.documents.filter((d) => condOk(d.show_if, { ...vals.std, ...vals.answers })).map((d) => <li key={d.kind}>{d.label}{d.required ? " (needed)" : ""}</li>)}</ul>
             </section>
           )}
           <section className={card}>

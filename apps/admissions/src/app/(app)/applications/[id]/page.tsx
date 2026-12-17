@@ -30,14 +30,16 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
   const { data } = await db.from("application").select("*").eq("org_id", ctx.org.id).eq("id", Number(id)).maybeSingle();
   const a = data as App | null;
   if (!a) notFound();
-  const [{ data: form }, { data: who }, programmes, { data: docs }, { data: fees }, { data: ver }] = await Promise.all([
+  const [{ data: form }, { data: who }, programmes, { data: docs }, { data: fees }, { data: ver }, { data: hid }] = await Promise.all([
     db.from("form").select("name, fields, documents").eq("id", a.form_id).maybeSingle(),
     db.from("applicant").select("email").eq("id", a.applicant_id).maybeSingle(),
     programmesOf(ctx),
     a.status === "draft" ? Promise.resolve({ data: null }) : db.rpc("app_docs", { p_org: ctx.org.id, p_app: a.id }),
     a.status === "draft" ? Promise.resolve({ data: null }) : db.rpc("app_fees", { p_org: ctx.org.id, p_app: a.id }),
     db.from("form_version").select("version").eq("form_id", a.form_id).order("version", { ascending: false }).limit(1).maybeSingle(),
+    db.rpc("app_hidden_keys", { p_org: ctx.org.id, p_app: a.id }),
   ]);
+  const hidden = new Set((hid ?? []) as string[]);
   const latest = Number((ver as { version?: number } | null)?.version ?? 0);
   const sentOn = a.form_version == null ? null : Number(a.form_version);
   await logAccess(ctx, "view", `application:${a.id}`, a.app_no);
@@ -79,7 +81,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
           </Section>
           {f.fields.length > 0 && (
             <Section title="Answers">
-              <dl>{f.fields.map((q) => <div key={q.key}>{row(q.label, a.answers?.[q.key] ?? "Not answered")}</div>)}</dl>
+              <dl>{f.fields.filter((q) => q.type !== "section" && !hidden.has(q.key)).map((q) => <div key={q.key}>{row(q.label, a.answers?.[q.key] ?? "Not answered")}</div>)}</dl>
             </Section>
           )}
           <OfficeDocuments application={a.id} docs={docs as DocsView | null} canCheck={ctx.isVerifier && a.status !== "draft"} />

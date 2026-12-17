@@ -25,9 +25,10 @@ export async function portalRpc<T>(fn: string, args: Record<string, unknown>): P
 export type PortalProgramme = { id: number; name: string; campus: string | null; fee: number | null; eligibility?: string | null };
 export type PortalPublic = { name: string; consent_text: string; contact_email: string | null; phone: string | null; forms: { id: number; name: string; closes_on: string | null; programmes: PortalProgramme[] }[] };
 export type PortalMe = { email: string; applications: { id: number; form_id: number; form: string; app_no: string | null; status: string; programme: string | null; submitted_at: string | null; review_note: string | null; fee_status?: string; fee_due?: number | null; docs_ok?: boolean; docs_returned?: number }[] };
-export type Question = { key: string; label: string; type: "text" | "textarea" | "number" | "date" | "select" | "yesno"; required?: boolean; options?: string[] };
+export type Question = { key: string; label: string; type: "text" | "textarea" | "number" | "date" | "select" | "yesno" | "section"; required?: boolean; options?: string[];
+  show_if?: import("@/lib/conditions").Cond | null; required_if?: import("@/lib/conditions").Cond | null };
 export type PortalForm = {
-  form: { id: number; name: string; instructions: string | null; fields: Question[]; documents: { kind: string; label: string; required?: boolean }[]; fee: number | null; closes_on: string | null };
+  form: { id: number; name: string; instructions: string | null; fields: Question[]; documents: { kind: string; label: string; required?: boolean; show_if?: import("@/lib/conditions").Cond | null }[]; fee: number | null; closes_on: string | null };
   programmes: PortalProgramme[];
   application: Record<string, unknown> | null;
   email: string;
