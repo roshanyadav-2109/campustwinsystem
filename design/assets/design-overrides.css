@@ -76,9 +76,9 @@ html[data-v] .ct .ct-frame-main :is(.ct-card:not(.ct-card-bare), [class*="rounde
 html[data-v] .ct .ct-frame-main .ct-card .ct-card { background:transparent !important; border:0 !important; }
 html[data-v] .ct .ct-frame-main .ct-card-head { padding:var(--dv-pad) var(--dv-pad) 4px; }
 html[data-v] .ct .ct-frame-main .ct-card-body { padding:16px var(--dv-pad) var(--dv-pad); }
-/* the purple gradient tab becomes a plain section title */
-html[data-v] .ct .ct-frame-main .ct-card-tab { position:static; background:none !important; color:var(--dv-text) !important; border-radius:0; padding:var(--dv-pad) var(--dv-pad) 0; }
-html[data-v] .ct .ct-frame-main .ct-card.has-tab:not(:has(>.ct-card-head))>:nth-child(2) { margin-top:0; }
+/* the purple gradient tab becomes a plain section title (not in 1: the owner wants the highlighted title tabs, 17 Dec) */
+html[data-v]:not([data-v="1"]) .ct .ct-frame-main .ct-card-tab { position:static; background:none !important; color:var(--dv-text) !important; border-radius:0; padding:var(--dv-pad) var(--dv-pad) 0; }
+html[data-v]:not([data-v="1"]) .ct .ct-frame-main .ct-card.has-tab:not(:has(>.ct-card-head))>:nth-child(2) { margin-top:0; }
 html[data-v] .ct .ct-frame-main :is(.ct-card-tab, .ct-card-head h2, [class*="rounded-[12px] border"] :is(h2,h3), section > h2) {
   font-size:var(--dv-h) !important; font-weight:var(--dv-hw) !important; letter-spacing:var(--dv-hls); line-height:1.3; color:var(--dv-text);
 }
@@ -277,3 +277,8 @@ html[data-v="1"] .ct .ct-frame-main .ct-me-wash .text-\[var\(--ct-muted\)\] { co
 html[data-v="3"] .ct .ct-frame-main .sh-today :is(.sh-tl-time, .sh-tl-main b) { color:#f4f4f5; }
 html[data-v="3"] .ct .ct-frame-main .sh-today .sh-tl-dot { background:#1b1b1f; }
 html[data-v="3"] .ct .ct-frame-main .sh-today .sh-pill { background:#2c2c32; color:#fff; }
+
+/* 1: original highlighted title tabs kept (owner, 17 Dec): purple fade tab in the card's top-left corner, red for Coming up */
+html[data-v="1"] .ct .ct-frame-main .ct-card-tab { color:#8029ec !important; white-space:nowrap; max-width:calc(100% + 1px); overflow:hidden; text-overflow:ellipsis; }
+html[data-v="1"] .ct .ct-frame-main .ct-tab-red .ct-card-tab { color:#c8102e !important; }
+html[data-v="1"] .ct .ct-frame-main .lg\:col-span-4 .ct-card-tab { padding-right:40px; }
