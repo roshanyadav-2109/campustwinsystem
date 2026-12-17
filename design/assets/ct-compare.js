@@ -28,7 +28,7 @@
       seg.appendChild(b)});
     function paint(){Array.prototype.forEach.call(seg.children,function(b){b.setAttribute("aria-pressed",b.getAttribute("data-k")===st.d)})}
     if(page==="ref"){
-      [["uc","Updates",[["1","Updates: 1 Time river"],["2","Updates: 2 Stacked deck"],["3","Updates: 3 Calendar"]]],
+      [["uc","Updates",[["1","Updates: 1 Time river"],["2","Updates: 2 Stacked deck"],["3","Updates: 3 Calendar"],["4","Updates: 4 Earlier"]]],
        ["gap","Gap",[["8","Gap 8"],["12","Gap 12"],["20","Gap 20"]]],
        ["cv","Background",[["white","White + grey border"],["grey","Soft grey canvas"]]],
        ["tt","Card titles",[["plain","Titles: Plain"],["hi","Titles: Highlighted"]]]].forEach(function(g){
