@@ -6,7 +6,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { saveScoreRule, deleteScoreRule, rescoreAll } from "./actions";
 
-export const metadata = { title: "Scoring" };
+export const metadata = { title: "Hot, warm, cold" };
 export const dynamic = "force-dynamic";
 
 type R = { id: number; label: string; field: string; op: string; value: string | null; points: number; is_active: boolean };
@@ -36,7 +36,7 @@ export default async function Scoring() {
   const rules = (data ?? []) as R[];
   return (
     <div className="max-w-[1000px] space-y-4">
-      <PageHeader title="Scoring" sub="A higher score means the enquiry is more likely to join. Counsellors see it in every list.">
+      <PageHeader title="Hot, warm, cold" sub="Points that show how likely an enquiry is to join: a higher score is hotter. Counsellors see it in every list.">
         <ActionForm action={rescoreAll}><ConfirmSubmit className={btnGhost} message="Score every open enquiry again with the rules below?" pending="Scoring">Score every open enquiry again</ConfirmSubmit></ActionForm>
       </PageHeader>
       <Section flush>

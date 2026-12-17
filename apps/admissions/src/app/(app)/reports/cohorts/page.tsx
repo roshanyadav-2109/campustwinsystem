@@ -4,7 +4,7 @@ import { fmtDate } from "@/lib/format";
 import { PageHeader, Section, Table, td, Empty, inputBase, btnGhost } from "@/components/ui";
 import { ReportTabs } from "../report-tabs";
 
-export const metadata = { title: "Cohorts" };
+export const metadata = { title: "By intake month" };
 export const dynamic = "force-dynamic";
 
 type C = { week: string; leads: number; applied_7: number; applied_30: number; applied_90: number; admitted_30: number; admitted_90: number };
@@ -19,7 +19,7 @@ export default async function Cohorts({ searchParams }: { searchParams: Promise<
   const cell = (a: number, b: number) => <td className={`${td} text-right tabular-nums`}>{a} <span className="text-cx-muted">{pct(a, b)}</span></td>;
   return (
     <div>
-      <PageHeader title="Funnel" sub="Each row is the enquiries that came in during one week. Recent weeks have had less time to apply." />
+      <PageHeader title="Reports" sub="Each row is the enquiries that came in during one week. Recent weeks have had less time to apply." />
       <ReportTabs />
       <form className="mb-4 flex items-end gap-2" action="/reports/cohorts">
         <div><label htmlFor="weeks" className="mb-1 block text-[12px] text-cx-muted">Weeks back</label>

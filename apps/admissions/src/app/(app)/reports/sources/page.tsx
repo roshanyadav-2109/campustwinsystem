@@ -22,7 +22,7 @@ export default async function BySource({ searchParams }: { searchParams: Promise
   const spendKnown = rows.some((r) => r.cost != null);
   return (
     <div>
-      <PageHeader title="Funnel" sub="Enquiries grouped by where they came from, who has them or where they live.">
+      <PageHeader title="Reports" sub="Enquiries grouped by where they came from, who has them or where they live.">
         <a href={csv} className={btnGhost}>Download CSV</a>
       </PageHeader>
       <ReportTabs />

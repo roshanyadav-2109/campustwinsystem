@@ -32,7 +32,7 @@ export default async function TestPage({ params, searchParams }: { params: Promi
     ctx.isHead ? db.from("question").select("pool").eq("org_id", ctx.org.id).eq("is_active", true).limit(5000) : Promise.resolve({ data: [] }),
     mark && /^\d{1,18}$/.test(mark) ? db.rpc("attempt_written", { p_org: ctx.org.id, p_attempt: Number(mark) }) : Promise.resolve({ data: null }),
   ]);
-  const slots = ((sl ?? []) as SlotRow[]).filter((s) => s.online_test_id === t.id || (s.online_test_id == null && new Date(s.starts_at).getTime() > Date.now()));
+  const slots = ((sl ?? []) as SlotRow[]).filter((s) => s.online_test_id === t.id || s.online_test_id == null);
   const results = (rs ?? []) as Res[];
   const pools = [...new Set(((qs ?? []) as { pool: string }[]).map((q) => q.pool))].sort();
   const written = (wr ?? null) as Written[] | null;

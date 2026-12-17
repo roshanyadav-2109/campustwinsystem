@@ -14,7 +14,7 @@ export const OUTBOX_STATUS: Record<string, string> = {
 };
 export const OUTBOX_WHY: Record<string, string> = { bulk: "Sent to many", one: "One message", automation: "By a rule", event: "By itself" };
 export const SEND_NOTE_DEMO = "Demo: messages are kept here and never sent.";
-export const SEND_NOTE_LIVE = "Messages go through the providers in Settings, Connectors. A channel with no provider keeps its messages here until one is switched on.";
+export const SEND_NOTE_LIVE = "Messages go out through the accounts in Settings, Connect your accounts. A channel with no provider keeps its messages here until one is switched on.";
 
 export const PLACEHOLDERS = ["{{name}}", "{{first_name}}", "{{programme}}", "{{app_no}}", "{{offer_no}}", "{{institution}}", "{{link}}", "{{counsellor}}"];
 

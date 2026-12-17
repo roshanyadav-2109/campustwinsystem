@@ -55,13 +55,13 @@ export default async function Home() {
           <Kpi label="Follow-ups overdue" value={f.overdue} />
           {ctx.isHead && <Kpi label="Not assigned" value={f.unassigned} />}
           {ctx.isCounsellor && <Link href="/tasks" className="block hover:bg-cx-raised"><Kpi label="My tasks due today" value={tasksToday} /></Link>}
-          {ctx.isHead && <Link href="/leads/feeds" className="block hover:bg-cx-raised"><Kpi label="Lead feed entries to review" value={toReview} /></Link>}
+          {ctx.isHead && <Link href="/leads/feeds" className="block hover:bg-cx-raised"><Kpi label="Leads from other sites to check" value={toReview} /></Link>}
           <Kpi label="Applied or further" value={reached(f, "applied")} />
         </div>
       )}
       {f && f.total > 0 && (
         <div className="grid items-start gap-4 lg:grid-cols-2">
-          <Section title="Funnel" desc="Enquiries that reached each stage or went further.">
+          <Section title="From enquiry to admission" desc="Enquiries that reached each stage or went further.">
             <Bars rows={funnelRows} />
           </Section>
           <Section title="Where enquiries come from">

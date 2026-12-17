@@ -10,7 +10,7 @@ import { saveFeed, newFeedKey, saveFeedKeys } from "./actions";
 import Link from "next/link";
 import { FeedFields, type Feed } from "./feed-fields";
 
-export const metadata = { title: "Lead feeds" };
+export const metadata = { title: "Leads from other sites" };
 export const dynamic = "force-dynamic";
 
 type Log = { feed_id: number | null; at: string; outcome: string; detail: Record<string, unknown> | null };
@@ -39,7 +39,7 @@ export default async function Feeds({ searchParams }: { searchParams: Promise<{ 
   const src = sources.map((s) => ({ id: s.id, name: s.name }));
   return (
     <div className="max-w-[1100px] space-y-4">
-      <PageHeader title="Lead feeds" sub="Let other systems send enquiries and calls here. Entries with a problem wait in Enquiries, Lead feed review." />
+      <PageHeader title="Leads from other sites" sub="Connect your accounts on Google, Meta, LinkedIn, Zapier, aggregators and calling systems: their enquiries come in here. Entries with a problem wait in Enquiries, Leads from other sites." />
       <Section flush>
         {feeds.length ? (
           <Table head={[{ label: "Feed" }, { label: "Kind" }, { label: "Address" }, { label: "" }]}>
@@ -99,7 +99,7 @@ export default async function Feeds({ searchParams }: { searchParams: Promise<{ 
           </Table>
         ) : <Empty>No feeds yet.</Empty>}
       </Section>
-      <Section title="Add a feed">
+      <Section title="Connect another site">
         <ActionForm action={saveFeed} reset className="space-y-3"><FeedFields sources={src} /><Submit className={btnPrimary} pending="Adding">Add</Submit></ActionForm>
       </Section>
       <Section title={onlyId ? `Log: ${name.get(onlyId) ?? "feed"}` : "Last 50 pushes"} right={onlyId ? <Link href="/setup/feeds" className={btnGhost}>Every feed</Link> : undefined} flush>

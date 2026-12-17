@@ -22,7 +22,7 @@ function SeatFields({ programmeId, r }: { programmeId: number; r?: SeatRow }) {
       <div><label htmlFor={`c${k}`} className={labelCls}>Category<Req /></label>
         <select id={`c${k}`} name="category" required defaultValue={r?.category ?? "open"} className={inputCls}>{SEAT_CATS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
       <div><label htmlFor={`s${k}`} className={labelCls}>Seats<Req /></label><input id={`s${k}`} name="seats" type="number" min={0} max={20000} required defaultValue={r?.seats ?? ""} className={inputCls} /></div>
-      <label className="flex items-center gap-2 self-end pb-2 text-[13.5px] text-cx-text"><input type="checkbox" name="supernumerary" defaultChecked={r?.supernumerary ?? false} className="h-4 w-4 accent-cx-text" /> On top of the intake</label>
+      <label className="flex items-center gap-2 self-end pb-2 text-[13.5px] text-cx-text"><input type="checkbox" name="supernumerary" defaultChecked={r?.supernumerary ?? false} className="h-4 w-4 accent-cx-text" /> Extra seats (on top of the intake)</label>
       <div className="sm:col-span-4"><label htmlFor={`n${k}`} className={labelCls}>Note</label><input id={`n${k}`} name="note" maxLength={200} defaultValue={r?.note ?? ""} className={inputCls} /></div>
     </div>
   );
@@ -51,7 +51,7 @@ export default async function Seats() {
                     <tr key={r.seat_id} className="align-top">
                       <td className={td}><span className="text-cx-text">{SEAT_CAT[r.category] ?? r.category}</span>{r.note && <span className="block text-[12.5px] text-cx-muted">{r.note}</span>}</td>
                       <td className={`${td} text-right tabular-nums`}>{r.seats}</td>
-                      <td className={td}>{r.supernumerary ? "On top of the intake" : "In the intake"}</td>
+                      <td className={td}>{r.supernumerary ? "Extra seats" : "In the intake"}</td>
                       <td className={`${td} text-right tabular-nums`}>{r.taken}</td>
                       <td className={`${td} text-right tabular-nums`}>{r.vacant}</td>
                       <td className={`${td} text-right`}>

@@ -28,7 +28,7 @@ export default async function Counsellors({ searchParams }: { searchParams: Prom
   const thisMonth = todayIST().slice(0, 7);
   return (
     <div className="space-y-4">
-      <PageHeader title="Funnel" sub={from || to ? "The dates you chose." : "This month. Targets are the ones set for the month, or for the whole cycle."} />
+      <PageHeader title="Reports" sub={from || to ? "The dates you chose." : "This month. Targets are the ones set for the month, or for the whole cycle."} />
       <ReportTabs />
       <form className="flex flex-wrap items-end gap-2" action="/reports/counsellors">
         <div><label htmlFor="from" className="mb-1 block text-[12px] text-cx-muted">From</label><input id="from" name="from" type="date" defaultValue={from ?? ""} className={inputBase} /></div>

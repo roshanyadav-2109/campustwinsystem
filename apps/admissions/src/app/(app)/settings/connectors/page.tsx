@@ -9,7 +9,7 @@ import { ConfirmSubmit } from "@/components/confirm-submit";
 import { saveConnector, activateConnector, removeConnector, testConnector, setLine } from "./actions";
 import { counsellorsOf } from "@/lib/data";
 
-export const metadata = { title: "Connectors" };
+export const metadata = { title: "Connect your accounts" };
 export const dynamic = "force-dynamic";
 
 const CHANNELS = ["email", "sms", "whatsapp", "calls"] as const;
@@ -101,7 +101,7 @@ export default async function Connectors() {
                             <ActionForm action={testConnector} className="mt-3 grid gap-3 rounded-md border border-cx-line p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                               <input type="hidden" name="id" value={c.id} />
                               <div><label className={labelCls}>{ch === "email" ? "Email address *" : "Mobile number *"}</label><input name="to" className={inputCls} placeholder={ch === "email" ? "you@yourcollege.edu.in" : "98xxxxxxxx"} /></div>
-                              <div><label className={labelCls}>{ch === "sms" ? "DLT template id (needed for India)" : ch === "whatsapp" ? "Approved template name (optional)" : "Template (not used)"}</label><input name="template_ref" className={inputCls} disabled={ch === "email"} /></div>
+                              <div><label className={labelCls}>{ch === "sms" ? "DLT template id (India: the registered id of this SMS wording)" : ch === "whatsapp" ? "Approved template name (optional)" : "Template (not used)"}</label><input name="template_ref" className={inputCls} disabled={ch === "email"} /></div>
                               <Submit className={btnGhost} pending="Sending">Send test</Submit>
                             </ActionForm>
                           </details>
@@ -112,7 +112,7 @@ export default async function Connectors() {
                             <p className="text-[12.5px] text-cx-muted">{ch === "calls"
                               ? "Give this address to the provider for call events (answered, missed, recording). Calls appear on the enquiry's timeline."
                               : ch === "whatsapp" && c.provider === "meta_wa"
-                                ? "In the Meta app's WhatsApp webhook, use this address and the key at its end as the verify token. Delivery, read and STOP replies come back here."
+                                ? "In the Meta app's WhatsApp settings (Webhooks), use this address and the key at its end as the verify token. Delivery, read and STOP replies come back here."
                                 : "Give this address to the provider for delivery reports. Delivered, read, failed and STOP replies come back here."}</p>
                             <input readOnly aria-label="Address" value={statusUrl} className={`${inputCls} mt-2 font-mono text-[12px]`} />
                           </div>

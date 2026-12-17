@@ -6,7 +6,7 @@ import { PageHeader, Section, Empty, inputCls, labelCls, btnPrimary, btnGhost, b
 import { ActionForm, Submit } from "@/components/action-form";
 import { acceptFeed, mergeFeed, rejectFeed } from "./actions";
 
-export const metadata = { title: "Lead feed review" };
+export const metadata = { title: "Leads from other sites" };
 export const dynamic = "force-dynamic";
 
 type M = { full_name?: string; phone?: string; email?: string; city?: string; programme_code?: string; note?: string };
@@ -30,9 +30,9 @@ export default async function FeedReview() {
   const no = new Map(((leads ?? []) as { id: number; lead_no: string }[]).map((l) => [l.id, l.lead_no]));
   return (
     <div className="max-w-[1000px] space-y-4">
-      <PageHeader title="Lead feed review" sub="Check each entry, fix what is wrong, then add it, merge it into an enquiry you already have, or reject it." />
+      <PageHeader title="Leads from other sites" sub="Check each entry, fix what is wrong, then add it, merge it into an enquiry you already have, or reject it." />
       {list.length ? list.map((i) => (
-        <Section key={i.id} title={i.mapped.full_name || "No name"} desc={`${fname.get(i.feed_id) ?? "Lead feed"} · ${when(i.created_at)}`}>
+        <Section key={i.id} title={i.mapped.full_name || "No name"} desc={`${fname.get(i.feed_id) ?? "Another site"} · ${when(i.created_at)}`}>
           <p className="text-[13.5px] text-cx-text-2">{[phoneText(i.mapped.phone), i.mapped.email, i.mapped.city, i.mapped.programme_code].filter(Boolean).join(" · ") || "No details"}</p>
           {i.mapped.note && <p className="mt-1 text-[13px] text-cx-muted">{i.mapped.note}</p>}
           {i.problems.length > 0 && <p className="mt-2 text-[13px] text-cx-bad">{i.problems.join(". ")}.</p>}

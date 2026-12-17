@@ -22,7 +22,7 @@ export default async function Ads({ searchParams }: { searchParams: Promise<{ by
   await logAudit(ctx, "view", "ad_report", "report", null, by);
   return (
     <div>
-      <PageHeader title="Funnel" sub="Enquiries that came from ads and tagged links, this admission cycle." />
+      <PageHeader title="Reports" sub="Enquiries that came from ads and tagged links, this admission cycle." />
       <ReportTabs />
       <form className="mb-4 flex flex-wrap items-end gap-2" action="/reports/ads">
         <div><label htmlFor="by" className="mb-1 block text-[12px] text-cx-muted">Group by</label>
@@ -46,7 +46,7 @@ export default async function Ads({ searchParams }: { searchParams: Promise<{ by
             </Table>
           </Section>
         </div>
-      ) : <Section><Empty>No enquiries from ads yet. Connect Google, Meta or LinkedIn in Set-up, Lead feeds, or tag your links with utm_campaign.</Empty></Section>}
+      ) : <Section><Empty>No enquiries from ads yet. Connect Google, Meta or LinkedIn in Set-up, Leads from other sites, or tag your links (utm_campaign in the address).</Empty></Section>}
     </div>
   );
 }

@@ -29,7 +29,7 @@ type Lead = LeadValues & {
   duplicate_of: number | null; merged_into: number | null; opted_out_at: string | null; opted_out_by: string | null; utm: Record<string, string> | null; created_at: string; next_follow_up_at: string | null;
 };
 type Act = { id: number; at: string; by_name: string | null; kind: string; outcome: string | null; note: string | null; next_follow_up_at: string | null; detail: Record<string, unknown> | null; duration_sec: number | null; direction: string | null; recording_url: string | null };
-const CONSENT: Record<string, string> = { web_form: "Ticked on the enquiry form", office_verbal: "Said yes to the office", import: "Imported file", webhook: "Sent by a lead feed", legacy: "Recorded in CampusTwin" };
+const CONSENT: Record<string, string> = { web_form: "Ticked on the enquiry form", office_verbal: "Said yes to the office", import: "Imported file", webhook: "Sent by another site or a partner", legacy: "Recorded in CampusTwin" };
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   return { title: `Enquiry ${(await params).id}` };
@@ -132,7 +132,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
               <div><dt className="text-[12px] text-cx-muted">Calls and messages</dt><dd className="text-cx-text">{lead.attempts} calls{lead.last_contact_at ? `, last contact ${when(lead.last_contact_at)}` : ""}</dd></div>
               {lead.stage === "lost" && <div><dt className="text-[12px] text-cx-muted">Lost</dt><dd className="text-cx-text">{LOST_NAME[lead.lost_reason ?? ""] ?? "Other"}{lead.lost_to ? `: ${lead.lost_to}` : ""}</dd></div>}
               <div><dt className="text-[12px] text-cx-muted">Consent to contact</dt><dd className="text-cx-text">{consentLabel}{lead.consent_at ? `, ${fmtDate(lead.consent_at.slice(0, 10))}` : ""}<span className="block text-[12px] text-cx-muted">{lead.consent_by ?? ""}{lead.consent_version ? ` (wording version ${lead.consent_version})` : ""}</span></dd></div>
-              {lead.utm && Object.keys(lead.utm).length > 0 && <div><dt className="text-[12px] text-cx-muted">Campaign tags</dt><dd className="text-[12.5px] text-cx-text-2">{Object.entries(lead.utm).map(([k, v]) => `${k.replace("utm_", "")}: ${v}`).join(" · ")}</dd></div>}
+              {lead.utm && Object.keys(lead.utm).length > 0 && <div><dt className="text-[12px] text-cx-muted">Which ad brought them</dt><dd className="text-[12.5px] text-cx-text-2">{Object.entries(lead.utm).map(([k, v]) => `${k.replace("utm_", "")}: ${v}`).join(" · ")}</dd></div>}
             </dl>
           </Section>
 

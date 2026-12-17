@@ -6,7 +6,7 @@ import { Bars } from "@/components/bars";
 import { ReportTabs } from "./report-tabs";
 import { PageHeader, Section, Table, td, Empty, Kpi, kpiStrip } from "@/components/ui";
 
-export const metadata = { title: "Funnel" };
+export const metadata = { title: "From enquiry to admission" };
 export const dynamic = "force-dynamic";
 
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "");
@@ -18,11 +18,11 @@ export default async function Reports() {
   const ctx = await requireOffice();
   const f = await funnelOf(ctx);
   await logAudit(ctx, "view", "funnel", "report", null, f?.cycle ?? null);
-  if (!f || !f.total) return (<div><PageHeader title="Funnel" sub={f?.cycle ? `Admission cycle ${f.cycle}` : undefined} /><ReportTabs /><Section><Empty>No enquiries in this cycle yet.</Empty></Section></div>);
+  if (!f || !f.total) return (<div><PageHeader title="Reports" sub={f?.cycle ? `Admission cycle ${f.cycle}` : undefined} /><ReportTabs /><Section><Empty>No enquiries in this cycle yet.</Empty></Section></div>);
   const lost = f.stages.lost ?? 0;
   return (
     <div className="space-y-4">
-      <PageHeader title="Funnel" sub={`Admission cycle ${f.cycle}`} />
+      <PageHeader title="Reports" sub={`Admission cycle ${f.cycle}`} />
       <ReportTabs />
       <div className={kpiStrip}>
         <Kpi label="Enquiries" value={f.total.toLocaleString("en-IN")} />

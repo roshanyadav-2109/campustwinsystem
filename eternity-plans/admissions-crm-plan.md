@@ -151,3 +151,31 @@ Admit (admissions head, after acceptance and document checks):
 - CampusTwin's removed admissions office (0989, commit 8c539c0e) is fully covered: register, follow-ups, public apply, status and accept /
   decline, application fee, documents, slots, seats, merit with tie-breaks, offers, waiting list, offer letter, admit, Meritto webhook with
   mapping and review queue, source report, export.
+
+## 10. Round 2 (17 Dec 2026): connectors, calling, ads, online test, follow-ups, form conditions, events, loans, scholarships, partners, reports, gateways
+
+Compare first: `admissions-crm-study.md` section 7. Migrations 1049-1059 (live and demo), each with `scripts/test-NNNN.sql`.
+- **Connect your accounts (1049).** Settings, Connect your accounts: email (SMTP, SES, Resend, SendGrid), SMS (MSG91, Twilio, Gupshup, Kaleyra; DLT
+  sender id, entity id, template ids, promotional SMS 10:00-21:00), WhatsApp (Meta Cloud API, Gupshup, Interakt, AiSensy, Twilio). Keys in the vault,
+  write-only; test send. The outbox really sends (Worker schedule every 5 minutes on live, and right after a message is made), three tries,
+  failure reasons, delivery and read reports, STOP replies opt out. The demo never sends.
+- **Calling (1050).** tel: link, copy, WhatsApp; Exotel, Knowlarity, Ozonetel, MyOperator, Twilio Voice: click-to-call through the counsellor's line,
+  call events onto the timeline.
+- **Leads from other sites (1051).** Meta Lead Ads, Google Ads lead forms, LinkedIn Lead Gen (best effort), Zapier / Make; ad fields on the enquiry;
+  Reports, Which ad brought them.
+- **Online entrance test (1052).** Question bank, sections, random paper, minus marks, test slots with move rules, timer and autosave, tab-switch and
+  full-screen logging, written answers marked by the office, the merit rule's test score. No webcam.
+- **Automatic follow-ups (1053).** Steps: send message, wait, task, stage, give to counsellor, if ... then, stop; stop rules, office hours, daily limit.
+- **Show this question only if (1054).** Conditions on questions, sections and documents; checked again by the database.
+- **Events and visits (1055).** Webinars, campus visits, open days, fairs: registration pages, reminders, attendance, enquiries with source.
+- **Loans and EMI (1056).** Partners the institution adds; applicants with an offer ask with consent; office hand-off and status; no money.
+  Also fixed: regular-expression link checks (PostgreSQL allows at most 255 repeats) on slots, events, recordings, WhatsApp template names.
+- **Scholarships (1057).** Schemes, rules, documents, committee votes, awards on the offer letter, sent to Finance at admission. Schools may use Admissions.
+- **Partner portal (1058).** /partner/<code>: agents add students and see only their own, commission statements; sign-in codes now really emailed.
+- **Make a report (1059).** Datasets, columns, filters, count by, charts, CSV, saved and shared, emailed on a schedule.
+- **Gateways.** PayU, Cashfree, Easebuzz, CCAvenue, HDFC SmartGateway in the applicant portal (ported CampusTwin connectors), besides Razorpay and test.
+- **Address.** admissions.campustwin.org route on the live Worker (no DNS change: the wildcard covers it); the live workflow deploys Admissions only
+  when named (apps = admissions).
+
+Still needs the owner: the live API's adm schema (PGRST_DB_SCHEMAS) and the live Worker's SUPABASE_SERVICE_ROLE_KEY secret before the first live
+deploy; GitHub Actions billing (sandbox deploys were refused on 17 Dec: "recent account payments have failed"); every institution's own provider keys.

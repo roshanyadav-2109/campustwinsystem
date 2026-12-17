@@ -6,7 +6,7 @@ import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, 
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveAutomation, runNow } from "./actions";
 
-export const metadata = { title: "Automation" };
+export const metadata = { title: "Simple reminders" };
 export const dynamic = "force-dynamic";
 
 type R = { id: number; name: string; trigger: string; stage: string | null; after_hours: number; action: string; template_id: number | null; task_title: string | null; is_active: boolean };
@@ -47,7 +47,7 @@ export default async function Automation() {
   const templates = (tpl ?? []) as T[];
   return (
     <div className="max-w-[1100px] space-y-4">
-      <PageHeader title="Automation" sub="Rules that watch for enquiries and applications that need attention. They run every 15 minutes.">
+      <PageHeader title="Simple reminders" sub="One-step rules that watch for enquiries and applications that need attention. They run every 15 minutes.">
         <ActionForm action={runNow}><Submit className={btnGhost} pending="Running">Run now</Submit></ActionForm>
       </PageHeader>
       <Section flush>
