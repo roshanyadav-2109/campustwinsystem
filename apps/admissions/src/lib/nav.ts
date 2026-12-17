@@ -20,6 +20,7 @@ export const NAV: NavEntry[] = [
   { href: "/applications", icon: "admissions", label: "Applications", group: "Applications", show: (c) => c.isOffice },
   { href: "/verify", icon: "attendance", label: "Documents to check", group: "Applications", show: (c) => c.isVerifier },
   { href: "/selection/slots", icon: "attendance", label: "Tests and interviews", group: "Selection", show: (c) => c.isOffice },
+  { href: "/selection/tests", icon: "exams", label: "Online tests", group: "Selection", show: (c) => c.isOffice },
   { href: "/selection/rules", icon: "exams", label: "Merit rules", group: "Selection", show: (c) => c.isHead },
   { href: "/selection/seats", icon: "classes", label: "Seats", group: "Selection", show: (c) => c.isOffice },
   { href: "/selection/rounds", icon: "overview", label: "Merit rounds", group: "Selection", show: (c) => c.isOffice },
