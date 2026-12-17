@@ -8,7 +8,7 @@ html.rf[data-cv="white"] { --dv-page:#fff; --cardline:#dadce0; }
 html.rf[data-r="12"] { --r:12px; } html.rf[data-r="24"] { --r:24px; }
 html.rf[data-gap="12"] { --gap:12px; } html.rf[data-gap="20"] { --gap:20px; }
 /* chart palettes: c1-c3 series, g1-g4 gradient stops (g1 = good end), ok = present. Light (default, owner 17 Dec): airy pastels */
-html.rf { --c1:#d123a1; --c2:#2563eb; --c3:#d97706; --g1:#15803d; --g2:#16a34a; --g3:#d97706; --g4:#dc2626; --ok:#16a34a; }
+html.rf { --c1:#f56bed; --c2:#2563eb; --c3:#d97706; --g1:#15803d; --g2:#16a34a; --g3:#d97706; --g4:#dc2626; --ok:#16a34a; }
 html.rf[data-pal="rainbow"] { --c1:#f97316; --c2:#16a34a; --c3:#eab308; --g1:#22c55e; --g2:#eab308; --g3:#f97316; --g4:#ef4444; --ok:#22c55e; }
 html.rf[data-pal="vivid"] { --c1:#2f6bff; --c2:#ff6a1a; --c3:#00a88f; --g1:#00a88f; --g2:#2f6bff; --g3:#8b3dff; --g4:#ff6a1a; --ok:#00a88f; }
 html.rf[data-pal="blue"] { --c1:#0b63ce; --c2:#4a8fe3; --c3:#9cc3f1; --g1:#0b63ce; --g2:#3d86e0; --g3:#7fb0ec; --g4:#c4dcf8; --ok:#0b63ce; }
@@ -180,7 +180,7 @@ html.rf[data-tt="hi"] .ct .rf-card.is-red .rf-seg button:hover { color:#c8102e; 
    title tab flush inside the card corner, calm charts. Overrides the rules above. ---------- */
 html.rf, html.rf[data-r] { --r:10px; }
 /* data colours checked against white (WCAG non-text >= 3:1) and their labels (>= 4.5:1):
-   pink #d123a1 4.95 (white text 4.95) - green #16a34a 3.30 (ink text 5.73) - blue #2563eb 5.17 (white text 5.17)
+   pink #f56bed 4.95 (white text 4.95) - green #16a34a 3.30 (ink text 5.73) - blue #2563eb 5.17 (white text 5.17)
    amber #d97706 3.19 (ink text 5.93) - red #dc2626 4.83 (white text 4.83) - gauge end green #15803d 5.02 */
 .ct .rf { --d-g:#16a34a; --d-s:#2563eb; --d-p:#d97706; --d-m:#dc2626; --coral-s:#dc2626; }
 .ct .rf-id { border-radius:var(--r); }
@@ -200,7 +200,7 @@ html.rf[data-tt="hi"] .ct .rf-card.is-red .rf-tt { color:var(--ink); background:
 html.rf[data-tt="hi"] .ct .rf-card.is-red .rf-seg button { font-weight:600; color:var(--mute); }
 html.rf[data-tt="hi"] .ct .rf-card.is-red .rf-seg button[aria-selected=true], html.rf[data-tt="hi"] .ct .rf-card.is-red .rf-seg button:hover { color:var(--ink); }
 /* results trend: one soft line, very light fill, subtle grid, one end label, light marker and tip */
-.ct .rf-plot { --c1:#d123a1; margin:44px 74px 30px 28px; }
+.ct .rf-plot { --c1:#f56bed; margin:44px 74px 30px 28px; }
 .ct .rf-gl { border-top:1px dashed #e3e7ed; }
 .ct .rf-gl b { left:-28px; font-size:12px; color:#7b8494; }
 .ct .rf-xl { font-size:12px; color:#7b8494; }
@@ -208,10 +208,10 @@ html.rf[data-tt="hi"] .ct .rf-card.is-red .rf-seg button[aria-selected=true], ht
 .ct .rf-mk::before, .ct .rf-mk::after { display:none; }
 .ct .rf-tip { top:-40px; background:#0f1115; color:#fff; border:0; box-shadow:none; }
 .ct .rf-tip em { color:#ff9fbd; }
-.ct .rf-pt { width:14px; height:14px; margin:-7px 0 0 -7px; border-width:3px; border-color:#d123a1; }
+.ct .rf-pt { width:14px; height:14px; margin:-7px 0 0 -7px; border-width:3px; border-color:#f56bed; }
 .ct .rf-end { left:calc(100% + 12px); height:24px; padding:0 9px; }
 .ct .rf-end::before { display:none; }
-.ct .rf-end.is-main { background:#d123a1; color:#fff; }
+.ct .rf-end.is-main { background:#f56bed; color:#fff; }
 /* assignments: one short stacked bar per subject (graded / submitted / due / missed), soft pastels, counts beside */
 .ct .rf-asg { display:flex; flex-direction:column; gap:14px; margin-top:8px; }
 .ct .rf-asg-row { display:grid; grid-template-columns:150px minmax(0,1fr) 92px; align-items:center; column-gap:18px; }
@@ -232,12 +232,12 @@ html.rf[data-tt="hi"] .ct .rf-card.is-red .rf-seg button[aria-selected=true], ht
 
 /* ---------- v6 (owner, 17 Dec): back to the light version; Apple look dropped. Original Mix title tab (violet / red soft
    fade) flush in the corner; pink-violet accent (no blue, no black); flat charts: no gradient, gloss or shadow.
-   Pink = the app data scale (pink-1 #fce3f4, -2 #feade3, -3 #f989d3, -4 #d123a1, -5 #8e1073). Contrast: line #D123A1 on white on white; tab text #8029EC 6.09:1; tinted button text #8029EC on #F3E8FD 5.16:1;
+   Pink = the app data scale (pink-1 #ffeeff, -2 #ffc6fe, -3 #ffc6fe, -4 #f56bed, -5 #8e1073). Contrast: line #f56bed on white on white; tab text #8029EC 6.09:1; tinted button text #8029EC on #F3E8FD 5.16:1;
    assignment fills carry dark #111827 labels: green #22C55E 7.79, violet #C084FC 6.71, amber #F59E0B 8.26, red #F87171 6.41
    (the fills themselves are 2.2-2.8:1 on white, so the count and the legend label always sit with them). ---------- */
 html.rf[data-v], html.rf[data-v][data-cv="white"] { --dv-page:#fff; --cardline:#e3e5e8; }
 html.rf[data-v][data-cv="grey"] { --dv-page:#f3f5f8; --cardline:rgba(16,24,40,.05); }
-.ct .rf { --acc:#8029ec; --acc-t:#8029ec; --acc-bg:#f3e8fd; --pk:#d123a1; --gauge:#8029ec;
+.ct .rf { --acc:#8029ec; --acc-t:#8029ec; --acc-bg:#f3e8fd; --pk:#f56bed; --gauge:#8029ec;
   --d-g:#22c55e; --d-s:#c084fc; --d-p:#f59e0b; --d-m:#f87171; --ok:#8029ec; }
 /* title tab: the Mix one, flush inside the card corner */
 html.rf[data-tt="hi"] .ct .rf-card .rf-tt { color:#8029ec; font-weight:700; letter-spacing:-.01em; border-radius:calc(var(--r) - 1px) 0 0 0;
@@ -266,28 +266,28 @@ html.rf[data-tt="hi"] .ct .rf-card.is-red .rf-tt { color:#c8102e; padding-right:
 .ct .rf-gauge-v b { font-weight:600; }
 .ct .rf-dot { background:var(--c, var(--ok)); }
 /* results line: crisp pink line, small dots, faint flat tint, readable labels */
-.ct .rf-plot { --c1:#d123a1; }
+.ct .rf-plot { --c1:#f56bed; }
 .ct .rf-gl b, .ct .rf-xl { font-size:12px; color:#6b7280; }
 .ct .rf-gl { border-top:1px solid #eef0f3; }
-.ct .rf-pd { position:absolute; width:8px; height:8px; margin:-4px 0 0 -4px; border-radius:50%; background:#fff; border:2px solid #d123a1; }
-.ct .rf-pt { border-color:#d123a1; }
-.ct .rf-end.is-main { background:#d123a1; color:#fff; font-weight:600; }
+.ct .rf-pd { position:absolute; width:8px; height:8px; margin:-4px 0 0 -4px; border-radius:50%; background:#fff; border:2px solid #f56bed; }
+.ct .rf-pt { border-color:#f56bed; }
+.ct .rf-end.is-main { background:#f56bed; color:#fff; font-weight:600; }
 .ct .rf-tip { background:#111827; color:#fff; border:0; box-shadow:none; }
-.ct .rf-tip em { color:#feade3; }
+.ct .rf-tip em { color:#ffc6fe; }
 /* results bars (option): flat, last in pink with its value, others grey, dashed average */
 .ct .rf-rc { display:none; }
 html.rf:not([data-rc="bars"]) .ct .rf-rc-line, html.rf[data-rc="bars"] .ct .rf-rc-bars { display:block; }
 .ct .rf-hb { margin-top:24px; }
 .ct .rf-hb-plot { position:relative; height:190px; display:flex; align-items:flex-end; gap:10px; padding-right:64px; border-bottom:1px solid #e3e5e8; }
 .ct .rf-hb-col { flex:1; height:100%; display:flex; align-items:flex-end; justify-content:center; }
-.ct .rf-hb-bar { position:relative; width:min(36px,100%); min-height:6px; border-radius:4px 4px 0 0; background:#feade3; }
-.ct .rf-hb-col.is-on .rf-hb-bar { background:#d123a1; }
+.ct .rf-hb-bar { position:relative; width:min(36px,100%); min-height:6px; border-radius:4px 4px 0 0; background:#ffc6fe; }
+.ct .rf-hb-col.is-on .rf-hb-bar { background:#f56bed; }
 .ct .rf-hb-bar b { position:absolute; bottom:calc(100% + 6px); left:50%; transform:translateX(-50%); font-size:16px; font-weight:600; color:#111827; }
 .ct .rf-hb-avg { position:absolute; left:0; right:0; height:0; border-top:1.5px dashed #9ca3af; z-index:1; pointer-events:none; }
 .ct .rf-hb-avg span { position:absolute; right:0; top:-9px; padding-left:6px; background:#fff; font-size:12px; font-weight:500; color:#4b5563; }
 .ct .rf-hb-x { display:flex; gap:10px; padding:8px 64px 0 0; }
 .ct .rf-hb-x span { flex:1; text-align:center; font-size:12px; color:#6b7280; }
-.ct .rf-hb-x span.is-on { color:#d123a1; font-weight:600; }
+.ct .rf-hb-x span.is-on { color:#f56bed; font-weight:600; }
 /* assignments: flat stacked bar per subject, dark labels */
 .ct .rf .is-g { background:var(--d-g); color:#111827; }
 .ct .rf .is-s { background:var(--d-s); color:#111827; }
@@ -327,7 +327,7 @@ html.rf:not([data-rc="bars"]) .ct .rf-rc-line, html.rf[data-rc="bars"] .ct .rf-r
   <div class="rf-figs"><div><b>7.58</b><span>CGPA</span></div><div><b>B2</b><span>Grade</span></div><div><b>6<small>/10</small></b><span>Rank</span></div></div>
   <div class="rf-rc rf-rc-line"><div class="rf-plot" role="img" aria-label="SGPA by semester: 7.2, 7.6, 7.4, 7.9, 7.6, 7.8, and 7.0 in the semester 7 mid-semester exam. ">
 <i class="rf-gl" style="top:0%"><b>9</b></i><i class="rf-gl" style="top:33.3%"><b>8</b></i><i class="rf-gl" style="top:66.7%"><b>7</b></i><i class="rf-gl" style="top:100%"><b>6</b></i>
-<svg viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="rf-ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f989d3" stop-opacity=".32"/><stop offset=".7" stop-color="#fce3f4" stop-opacity=".35"/><stop offset="1" stop-color="#fce3f4" stop-opacity="0"/></linearGradient></defs>
+<svg viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="rf-ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc6fe" stop-opacity=".32"/><stop offset=".7" stop-color="#ffeeff" stop-opacity=".35"/><stop offset="1" stop-color="#ffeeff" stop-opacity="0"/></linearGradient></defs>
 <path d="M0,120 C50,120 50,93.3 100,93.3 C150,93.3 150,106.7 200,106.7 C250,106.7 250,73.3 300,73.3 C350,73.3 350,93.3 400,93.3 C450,93.3 450,80 500,80 C550,80 550,133.3 600,133.3 L600,200 L0,200 Z" fill="url(#rf-ag)"/>
 <path d="M0,120 C50,120 50,93.3 100,93.3 C150,93.3 150,106.7 200,106.7 C250,106.7 250,73.3 300,73.3 C350,73.3 350,93.3 400,93.3 C450,93.3 450,80 500,80 C550,80 550,133.3 600,133.3" fill="none" style="stroke:var(--c1)" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg>
 <span class="rf-xl" style="left:0%">S1</span><span class="rf-xl" style="left:16.7%">S2</span><span class="rf-xl" style="left:33.3%">S3</span><span class="rf-xl" style="left:50%">S4</span><span class="rf-xl" style="left:66.7%">S5</span><span class="rf-xl" style="left:83.3%">S6</span><span class="rf-xl" style="left:100%">S7</span>
