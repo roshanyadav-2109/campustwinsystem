@@ -4,8 +4,8 @@
 (function(){
   var K="ct-compare", el=document.currentScript, page=(el&&el.getAttribute("data-page"))||"ref", root=document.documentElement;
   var URL={a:"student-home-ref.html",b:"student-home-ref.html",mix:"student-home.html",orig:"student-home-original.html"};
-  var st={d:"a",pal:"rainbow",r:"16",gap:"8",cv:"grey",tt:"plain"};
-  try{var s=JSON.parse(localStorage.getItem(K)||"{}");for(var k in s)if(k in st)st[k]=String(s[k])}catch(e){}
+  var st={d:"a",pal:"rainbow",r:"16",gap:"8",cv:"grey",tt:"hi",v:"2"};
+  try{var s=JSON.parse(localStorage.getItem(K)||"{}");if(s.v!=="2"){delete s.tt;s.v="2"}for(var k in s)if(k in st)st[k]=String(s[k])}catch(e){}
   if(page==="ref"){if(st.d!=="a"&&st.d!=="b")st.d="a"}else st.d=page;
   function save(){try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}}
   function apply(){if(page!=="ref")return;root.setAttribute("data-lay",st.d);root.setAttribute("data-pal",st.pal);root.setAttribute("data-r",st.r);root.setAttribute("data-gap",st.gap);root.setAttribute("data-cv",st.cv);root.setAttribute("data-tt",st.tt)}
