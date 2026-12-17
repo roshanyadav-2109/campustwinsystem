@@ -30,7 +30,7 @@
     if(page==="ref"){
       [["uc","Updates",[["1","Updates: 1 Time river"],["2","Updates: 2 Stacked deck"],["3","Updates: 3 Calendar"],["4","Updates: 4 Earlier"]]],
        ["sw","Switch",[["b","Switch: B Flip card"],["a","Switch: A Board + stubs"]]],
-       ["bt","Buttons",[["mix","Buttons: Mix"],["sky","Buttons: Sky"],["screen","Buttons: By screen"]]],
+       ["bt","Buttons",[["mix","Buttons: Mix"],["sky","Buttons: Sky"],["screen","Buttons: By screen"],["muse","Buttons: Muse"]]],
        ["tt","Card titles",[["hi","Titles: Highlighted"],["plain","Titles: Plain"]]],
        ["gap","Gap",[["8","Gap 8"],["12","Gap 12"],["20","Gap 20"]]],
        ["cv","Background",[["white","White + grey border"],["grey","Soft grey canvas"]]]].forEach(function(g){
