@@ -1014,14 +1014,6 @@ html.rf[data-sw="b"]:not([data-uc="4"]) .ct .rf-a-nt .uc-pull { position:absolut
 .ct .uc-pull b { font-weight:500; color:#3c4043; }
 .ct .uc-pull:focus-visible { outline:2px solid #202124; outline-offset:2px; }
 </style><style>
-/* Announcements as cards (owner, 17 Dec): each notice is its own card - white, 1px border, 10px radius, 10px apart -
-   in the card and in the side panel list; the "More announcements" stack continues them. */
-.ct .uc-nlist { margin:0; gap:10px; }
-.rf-np .rf-np-list { display:flex; flex-direction:column; gap:10px; padding:12px; }
-.ct .uc-nlist .nt-row, .rf-np .rf-np-list .nt-row { padding:14px 16px; border:1px solid #e3e5e8; border-radius:10px; background:#fff; transition:border-color .15s, box-shadow .15s; }
-.ct .uc-nlist .nt-row:hover, .rf-np .rf-np-list .nt-row:hover { background:#fff; border-color:#c4c7c5; box-shadow:0 4px 12px -8px rgb(32 33 36 / .3); }
-.ct .rf .uc-nlist + .nt-peek { margin-top:10px; }
-</style><style>
 /* Buttons: Muse (owner, 17 Dec) - the Meta AI tones (turquoise #71F6D2, blue #0DACF1, pink #F5A3E0) lightened so black
    text stays readable; same glossy build; the gradient drifts on hover. Only with the "Buttons: Muse" switch. */
 html.rf[data-bt="muse"] .gl, html.rf[data-bt="muse"] .ct .rf .rf-btn.gl, html.rf[data-bt="muse"] .tw .tw-send.gl {
@@ -1200,7 +1192,7 @@ html.tw-open .ctdemo{right:calc(var(--tw-w,360px) + var(--tw-in) + 16px)}
     g.classList.add("is-cols");cols.forEach(function(c){g.appendChild(c)});
     /* fixed placement, no shortest-column logic (owner, 17 Dec). Two columns (A and the narrower 2-up): bigger content
        cards left, smaller ones right. Three columns (B): ID + Attendance + Assignments | Today + Results | Updates + trend. */
-    var P2={td:0,rs:0,tr:0,id:1,at:1,nt:1,rg:1},P3={id:0,at:0,rg:0,td:1,rs:1,nt:2,tr:2};
+    var P2={td:0,rs:0,tr:0,rg:0,id:1,at:1,nt:1},P3={id:0,at:0,rg:0,td:1,rs:1,nt:2,tr:2};
     ORDER.forEach(function(k){var el=items[k];if(!el)return;var m=sp.length===2?P2:sp.length===3?P3:null;cols[m&&k in m?m[k]:0].appendChild(el)})}
   pack(true);
   if(window.ResizeObserver)new ResizeObserver(function(){pack(false)}).observe(g.parentNode);else window.addEventListener("resize",function(){pack(false)});
