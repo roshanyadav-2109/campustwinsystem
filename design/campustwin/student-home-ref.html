@@ -8,7 +8,7 @@ html.rf[data-cv="white"] { --dv-page:#fff; --cardline:#dadce0; }
 html.rf[data-r="12"] { --r:12px; } html.rf[data-r="24"] { --r:24px; }
 html.rf[data-gap="12"] { --gap:12px; } html.rf[data-gap="20"] { --gap:20px; }
 /* chart palettes: c1-c3 series, g1-g4 gradient stops (g1 = good end), ok = present. Light (default, owner 17 Dec): airy pastels */
-html.rf { --c1:#3d86d6; --c2:#7cc4a0; --c3:#f2b48a; --g1:#7fb9f2; --g2:#9fdcbc; --g3:#ffd9a6; --g4:#ffbfae; --ok:#7cc4a0; }
+html.rf { --c1:#d81b60; --c2:#2563eb; --c3:#d97706; --g1:#15803d; --g2:#16a34a; --g3:#d97706; --g4:#dc2626; --ok:#16a34a; }
 html.rf[data-pal="rainbow"] { --c1:#f97316; --c2:#16a34a; --c3:#eab308; --g1:#22c55e; --g2:#eab308; --g3:#f97316; --g4:#ef4444; --ok:#22c55e; }
 html.rf[data-pal="vivid"] { --c1:#2f6bff; --c2:#ff6a1a; --c3:#00a88f; --g1:#00a88f; --g2:#2f6bff; --g3:#8b3dff; --g4:#ff6a1a; --ok:#00a88f; }
 html.rf[data-pal="blue"] { --c1:#0b63ce; --c2:#4a8fe3; --c3:#9cc3f1; --g1:#0b63ce; --g2:#3d86e0; --g3:#7fb0ec; --g4:#c4dcf8; --ok:#0b63ce; }
@@ -179,7 +179,10 @@ html.rf[data-tt="hi"] .ct .rf-card.is-red .rf-seg button:hover { color:#c8102e; 
 /* ---------- Light v3 (owner, 17 Dec): light airy palette, one card radius (10px) with everything derived from it,
    title tab flush inside the card corner, calm charts. Overrides the rules above. ---------- */
 html.rf, html.rf[data-r] { --r:10px; }
-.ct .rf { --sky:#d6e9fd; --sky-s:#3d86d6; --mint:#cfeedd; --mint-s:#2d7d57; --peach:#ffe3cf; --peach-s:#b8682f; --coral:#ffd3cd; --coral-s:#b83a30; }
+/* data colours checked against white (WCAG non-text >= 3:1) and their labels (>= 4.5:1):
+   pink #d81b60 4.95 (white text 4.95) - green #16a34a 3.30 (ink text 5.73) - blue #2563eb 5.17 (white text 5.17)
+   amber #d97706 3.19 (ink text 5.93) - red #dc2626 4.83 (white text 4.83) - gauge end green #15803d 5.02 */
+.ct .rf { --d-g:#16a34a; --d-s:#2563eb; --d-p:#d97706; --d-m:#dc2626; --coral-s:#dc2626; }
 .ct .rf-id { border-radius:var(--r); }
 .ct .rf-id .ct-face { border-radius:8px; }
 .ct .rf-id-qr { border-radius:6px; }
@@ -197,28 +200,28 @@ html.rf[data-tt="hi"] .ct .rf-card.is-red .rf-tt { color:var(--ink); background:
 html.rf[data-tt="hi"] .ct .rf-card.is-red .rf-seg button { font-weight:600; color:var(--mute); }
 html.rf[data-tt="hi"] .ct .rf-card.is-red .rf-seg button[aria-selected=true], html.rf[data-tt="hi"] .ct .rf-card.is-red .rf-seg button:hover { color:var(--ink); }
 /* results trend: one soft line, very light fill, subtle grid, one end label, light marker and tip */
-.ct .rf-plot { --c1:#3d86d6; margin:44px 74px 30px 28px; }
-.ct .rf-gl { border-top:1px dashed #e8ecf1; }
+.ct .rf-plot { --c1:#d81b60; margin:44px 74px 30px 28px; }
+.ct .rf-gl { border-top:1px dashed #e3e7ed; }
 .ct .rf-gl b { left:-28px; font-size:12px; color:#7b8494; }
 .ct .rf-xl { font-size:12px; color:#7b8494; }
-.ct .rf-mk { top:0; bottom:0; border-left:1px dashed #b9c4d2; }
+.ct .rf-mk { top:0; bottom:0; border-left:1.25px dashed #0f1115; opacity:.55; }
 .ct .rf-mk::before, .ct .rf-mk::after { display:none; }
-.ct .rf-tip { top:-40px; background:#fff; color:var(--ink); border:1px solid var(--line); box-shadow:0 2px 8px rgb(16 24 40 / .08); }
-.ct .rf-tip em { color:var(--coral-s); }
-.ct .rf-pt { width:12px; height:12px; margin:-6px 0 0 -6px; border-width:2.5px; }
+.ct .rf-tip { top:-40px; background:#0f1115; color:#fff; border:0; box-shadow:none; }
+.ct .rf-tip em { color:#ff9fbd; }
+.ct .rf-pt { width:14px; height:14px; margin:-7px 0 0 -7px; border-width:3px; border-color:#d81b60; }
 .ct .rf-end { left:calc(100% + 12px); height:24px; padding:0 9px; }
 .ct .rf-end::before { display:none; }
-.ct .rf-end.is-main { background:#eaf3fe; color:#1f5fa8; }
+.ct .rf-end.is-main { background:#d81b60; color:#fff; }
 /* assignments: one short stacked bar per subject (graded / submitted / due / missed), soft pastels, counts beside */
 .ct .rf-asg { display:flex; flex-direction:column; gap:14px; margin-top:8px; }
 .ct .rf-asg-row { display:grid; grid-template-columns:150px minmax(0,1fr) 92px; align-items:center; column-gap:18px; }
 .ct .rf-asg-n { font-size:14px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .ct .rf-bar { display:flex; gap:3px; height:28px; }
 .ct .rf-bar i { display:flex; align-items:center; padding:0 10px; border-radius:6px; font-style:normal; font-size:12.5px; font-weight:500; white-space:nowrap; overflow:hidden; }
-.ct .rf .is-g { background:var(--mint); color:var(--mint-s); }
-.ct .rf .is-s { background:var(--sky); color:var(--sky-s); }
-.ct .rf .is-p { background:var(--peach); color:var(--peach-s); }
-.ct .rf .is-m { background:var(--coral); color:var(--coral-s); }
+.ct .rf .is-g { background:var(--d-g); color:#0f1115; }
+.ct .rf .is-s { background:var(--d-s); color:#fff; }
+.ct .rf .is-p { background:var(--d-p); color:#0f1115; }
+.ct .rf .is-m { background:var(--d-m); color:#fff; }
 .ct .rf-asg-c { font-size:13px; color:var(--ink2); text-align:right; white-space:nowrap; }
 .ct .rf-asg-c b { font-size:15px; font-weight:500; color:var(--ink); }
 .ct .rf-asg-k { display:flex; flex-wrap:wrap; gap:8px 22px; margin-top:6px; padding-left:168px; font-size:13px; color:var(--ink2); }
@@ -251,9 +254,9 @@ html.rf[data-tt="hi"] .ct .rf-card.is-red .rf-seg button[aria-selected=true], ht
   <div class="rf-figs"><div><b>7.58</b><span>CGPA</span></div><div><b>B2</b><span>Grade</span></div><div><b>6<small>/10</small></b><span>Rank</span></div></div>
   <div class="rf-plot" role="img" aria-label="SGPA by semester: 7.2, 7.6, 7.4, 7.9, 7.6, 7.8, and 7.0 in the semester 7 mid-semester exam. ">
 <i class="rf-gl" style="top:0%"><b>9</b></i><i class="rf-gl" style="top:33.3%"><b>8</b></i><i class="rf-gl" style="top:66.7%"><b>7</b></i><i class="rf-gl" style="top:100%"><b>6</b></i>
-<svg viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="rf-ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9d0fa" stop-opacity=".45"/><stop offset="1" stop-color="#d6e9fd" stop-opacity="0"/></linearGradient></defs>
+<svg viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="rf-ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d81b60" stop-opacity=".35"/><stop offset="1" stop-color="#d81b60" stop-opacity="0"/></linearGradient></defs>
 <path d="M0,120 C50,120 50,93.3 100,93.3 C150,93.3 150,106.7 200,106.7 C250,106.7 250,73.3 300,73.3 C350,73.3 350,93.3 400,93.3 C450,93.3 450,80 500,80 C550,80 550,133.3 600,133.3 L600,200 L0,200 Z" fill="url(#rf-ag)"/>
-<path d="M0,120 C50,120 50,93.3 100,93.3 C150,93.3 150,106.7 200,106.7 C250,106.7 250,73.3 300,73.3 C350,73.3 350,93.3 400,93.3 C450,93.3 450,80 500,80 C550,80 550,133.3 600,133.3" fill="none" style="stroke:var(--c1)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg>
+<path d="M0,120 C50,120 50,93.3 100,93.3 C150,93.3 150,106.7 200,106.7 C250,106.7 250,73.3 300,73.3 C350,73.3 350,93.3 400,93.3 C450,93.3 450,80 500,80 C550,80 550,133.3 600,133.3" fill="none" style="stroke:var(--c1)" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg>
 <span class="rf-xl" style="left:0%">S1</span><span class="rf-xl" style="left:16.7%">S2</span><span class="rf-xl" style="left:33.3%">S3</span><span class="rf-xl" style="left:50%">S4</span><span class="rf-xl" style="left:66.7%">S5</span><span class="rf-xl" style="left:83.3%">S6</span><span class="rf-xl" style="left:100%">S7</span>
 <span class="rf-mk" style="left:100%" aria-hidden="true"></span><span class="rf-tip" style="left:100%">7.0<em>−0.8</em></span>
 <span class="rf-pt" style="left:100%;top:66.7%"></span>
