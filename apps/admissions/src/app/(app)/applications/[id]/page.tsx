@@ -12,6 +12,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { reviewApplication } from "../actions";
 import type { DocsView, FeesView } from "@/lib/docs";
 import { OfficeDocuments, OfficeFees } from "../documents-fees";
+import { OfficeSelection } from "../selection";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Application" };
@@ -82,6 +83,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
           )}
           <OfficeDocuments application={a.id} docs={docs as DocsView | null} canCheck={ctx.isVerifier && a.status !== "draft"} />
           <OfficeFees application={a.id} fees={fees as FeesView | null} canRecord={ctx.isVerifier && !["withdrawn", "rejected"].includes(a.status)} isHead={ctx.isHead} />
+          {a.status !== "draft" && <OfficeSelection ctx={ctx} application={a.id} programmeIds={[a.programme1_id, a.programme2_id, a.programme3_id].map(Number).filter((n) => n > 0)} canBook={(ctx.isCounsellor || ctx.isVerifier) && ["submitted", "under_review", "verified"].includes(a.status)} />}
         </div>
         <div className="space-y-4">
           <Section title="Status">

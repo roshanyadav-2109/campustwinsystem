@@ -4,13 +4,15 @@ import { APP_STATUS, CODE_RE, portalRpc, portalToken, type PortalForm, type Port
 import { PortalFrame } from "../../portal-frame";
 import { ApplicationForm } from "./application-form";
 import { DocumentsAndFees } from "./documents-fees";
+import { TestsAndInterviews } from "./selection";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Application", robots: { index: false } };
 
-export default async function FormPage({ params, searchParams }: { params: Promise<{ code: string; id: string }>; searchParams: Promise<{ pay?: string }> }) {
+export default async function FormPage({ params, searchParams }: { params: Promise<{ code: string; id: string }>; searchParams: Promise<{ pay?: string; sel?: string }> }) {
   const { code, id } = await params;
-  const pay = ((await searchParams).pay ?? "").slice(0, 200);
+  const sp = await searchParams;
+  const pay = (sp.pay ?? "").slice(0, 200), sel = (sp.sel ?? "").slice(0, 200);
   if (!CODE_RE.test(code) || !/^\d{1,18}$/.test(id)) notFound();
   const token = await portalToken();
   if (!token) redirect(`/apply/${code}`);
@@ -30,6 +32,7 @@ export default async function FormPage({ params, searchParams }: { params: Promi
       {data.form.instructions && <p className="mt-3 whitespace-pre-line text-[14px] leading-6 text-cx-text-2">{data.form.instructions}</p>}
       <div className="mt-5"><ApplicationForm code={code} data={data} consent={pub.consent_text} /></div>
       {a?.id ? <DocumentsAndFees code={code} token={token} application={a.id} formId={Number(id)} status={a.status ?? "draft"} pay={pay || undefined} /> : null}
+      {a?.id && a.status && a.status !== "draft" ? <TestsAndInterviews code={code} token={token} application={a.id} formId={Number(id)} msg={sel || undefined} /> : null}
     </PortalFrame>
   );
 }

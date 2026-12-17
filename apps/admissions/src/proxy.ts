@@ -12,7 +12,7 @@ const PUBLIC = ["/login", "/auth", "/set-password", "/enquire", "/apply", "/api/
 // Signed in with a password but the second step is still owed: only these pages open.
 const SECOND_STEP = ["/verify-2step", "/setup-2step"];
 // Every office page: the computer is named once before these open (shared position logins: the trail must say which computer).
-const OFFICE = ["/home", "/queue", "/leads", "/applications", "/verify", "/reports", "/setup", "/settings", "/devices"];
+const OFFICE = ["/home", "/queue", "/leads", "/applications", "/verify", "/selection", "/reports", "/setup", "/settings", "/devices"];
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 
 function cookieDomain(host: string | null): string | undefined {

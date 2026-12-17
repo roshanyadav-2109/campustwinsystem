@@ -3,10 +3,10 @@ import type { IconName } from "@/components/icons";
 
 // The sidebar. A line shows when `show` says so for the signed-in person; `group` decides the heading. Later packages (applications,
 // selection, offers) add their lines here in plan order.
-export type NavGroup = "Enquiries" | "Applications" | "Reports" | "Set-up" | "Organisation";
+export type NavGroup = "Enquiries" | "Applications" | "Selection" | "Reports" | "Set-up" | "Organisation";
 export type NavEntry = { href: string; icon: IconName; label: string; group: NavGroup; exact?: boolean; show: (c: Ctx) => boolean };
 
-export const GROUP_ORDER: NavGroup[] = ["Enquiries", "Applications", "Reports", "Set-up", "Organisation"];
+export const GROUP_ORDER: NavGroup[] = ["Enquiries", "Applications", "Selection", "Reports", "Set-up", "Organisation"];
 
 export const NAV: NavEntry[] = [
   { href: "/queue", icon: "pulse", label: "My follow-ups", group: "Enquiries", show: (c) => c.isCounsellor },
@@ -16,6 +16,11 @@ export const NAV: NavEntry[] = [
   { href: "/leads/import", icon: "external", label: "Import", group: "Enquiries", show: (c) => c.isHead },
   { href: "/applications", icon: "admissions", label: "Applications", group: "Applications", show: (c) => c.isOffice },
   { href: "/verify", icon: "attendance", label: "Documents to check", group: "Applications", show: (c) => c.isVerifier },
+  { href: "/selection/slots", icon: "attendance", label: "Tests and interviews", group: "Selection", show: (c) => c.isOffice },
+  { href: "/selection/rules", icon: "exams", label: "Merit rules", group: "Selection", show: (c) => c.isHead },
+  { href: "/selection/seats", icon: "classes", label: "Seats", group: "Selection", show: (c) => c.isOffice },
+  { href: "/selection/rounds", icon: "overview", label: "Merit rounds", group: "Selection", show: (c) => c.isOffice },
+  { href: "/selection/cap", icon: "guardians", label: "State counselling", group: "Selection", show: (c) => c.isOffice },
   { href: "/reports", icon: "overview", label: "Funnel", group: "Reports", show: (c) => c.isOffice },
   { href: "/setup/programmes", icon: "classes", label: "Programmes", group: "Set-up", show: (c) => c.isHead },
   { href: "/setup/sources", icon: "announcements", label: "Sources and campaigns", group: "Set-up", show: (c) => c.isHead },
