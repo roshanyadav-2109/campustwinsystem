@@ -7,9 +7,12 @@ export function OnceSecret() {
   const [v, setV] = useState<{ label: string; value: string } | null>(null);
   useEffect(() => {
     const h = new URLSearchParams(window.location.hash.slice(1));
-    const key = h.get("key"), secret = h.get("secret");
-    if (key || secret) {
+    const key = h.get("key"), secret = h.get("secret"), link = h.get("link");
+    if (link) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- reading the address fragment is only possible in the browser after load
+      setV({ label: "Access link (send it to the partner; it works for 7 days)", value: link });
+      window.history.replaceState(null, "", window.location.pathname);
+    } else if (key || secret) {
       setV({ label: key ? "API key" : "Signing secret", value: (key ?? secret) as string });
       window.history.replaceState(null, "", window.location.pathname);
     }

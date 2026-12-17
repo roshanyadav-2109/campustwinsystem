@@ -1,5 +1,7 @@
 "use server";
+import { after } from "next/server";
 import { CODE_RE, portalRpc, portalToken, setPortalToken } from "@/lib/portal";
+import { drainOutbox } from "@/lib/sender-run";
 
 // The applicant portal's actions (1042). No Eternity login: the one-time code and the session token. Posts from signed-out browsers
 // count against the edge form limit (src/core/edge-limits.ts).
@@ -14,6 +16,7 @@ export async function requestCode(_: CodeResult, f: FormData): Promise<CodeResul
   const { data, error } = await portalRpc<{ sent: boolean; demo_code?: string; reason?: string }>("portal_code_request", { p_code: code, p_email: email });
   if (error) return { error: known(error) ? error : "Could not make a code. Try again in a minute." };
   if (data?.demo_code) return { step: "code", email, demoCode: data.demo_code };
+  if (data?.sent) after(() => drainOutbox(1).then(() => undefined));   // the code email goes now, not at the next schedule
   return { step: "code", email, noSender: data?.reason === "no_sender" };
 }
 
