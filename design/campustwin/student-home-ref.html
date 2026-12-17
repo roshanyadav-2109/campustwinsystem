@@ -412,7 +412,7 @@ html.rf-np-on .rf-np { transform:none; opacity:1; } html.rf-np-on .rf-npbd { opa
 .ct .rr-link { display:inline-flex; align-items:center; margin-top:18px; font-size:14px; color:#0b0b0c; font-weight:700; text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:2px; }
 </style><style>
 /* Updates card, compact (owner, 17 Dec): three notices here (the rest under See all), ~56px rows, attachment shown as a
-   small file icon after the title; in layout A the card sits in the narrower column. */
+   small file icon after the title; in layout A the card sits in the narrower (right) column. */
 .ct .rf-nl2 .rf-nr { padding:7px 10px; }
 .ct .rf-nl2 .rf-nr-m { gap:1px; }
 .ct .rf-nl2 .rf-nr-fi { flex-shrink:0; display:inline-flex; line-height:0; }
@@ -578,14 +578,15 @@ html.tw-open .ctdemo{right:calc(var(--tw-w,360px) + var(--tw-in) + 16px)}
   var items={};[].slice.call(g.children).forEach(function(el){var m=(el.className.match(/rf-a-(\w+)/)||[])[1];if(m)items[m]=el});
   var ORDER=["id","td","at","nt","rs","fl"],last="";
   function spec(){var w=g.parentNode.clientWidth,b=root.getAttribute("data-lay")==="b";
-    if(w>=820)return b?[1,1,1]:[4.5,7.5];if(w>=540)return [1,1];return [1]}
+    if(w>=820)return b?[1,1,1]:[7.5,4.5];if(w>=540)return [1,1];return [1]}
   function pack(force){var sp=spec(),key=sp.join(":");if(!force&&key===last)return;last=key;
     if(sp.length===1){g.classList.remove("is-cols");ORDER.forEach(function(k){if(items[k])g.appendChild(items[k])});[].slice.call(g.querySelectorAll(".rf-gcol")).forEach(function(c){c.remove()});return}
     var cols=sp.map(function(f){var c=document.createElement("div");c.className="rf-gcol";c.style.setProperty("--f",f);return c});
     [].slice.call(g.querySelectorAll(".rf-gcol")).forEach(function(c){c.remove()});
     g.classList.add("is-cols");cols.forEach(function(c){g.appendChild(c)});
-    var nar=sp.length===2&&sp[0]<sp[1]?cols[0]:null;
-    ORDER.forEach(function(k){var el=items[k];if(!el)return;if(k==="nt"&&nar){nar.appendChild(el);return}var best=cols[0];cols.forEach(function(c){if(c.offsetHeight<best.offsetHeight-1)best=c});best.appendChild(el)})}
+    /* layout A (wide left 7.5 : narrow right 4.5): compact cards right, wide cards left */
+    var A=sp.length===2&&sp[0]>sp[1],PREF={id:1,at:1,nt:1,td:0,rs:0,fl:0};
+    ORDER.forEach(function(k){var el=items[k];if(!el)return;if(A&&k in PREF){cols[PREF[k]].appendChild(el);return}var best=cols[0];cols.forEach(function(c){if(c.offsetHeight<best.offsetHeight-1)best=c});best.appendChild(el)})}
   pack(true);
   if(window.ResizeObserver)new ResizeObserver(function(){pack(false)}).observe(g.parentNode);else window.addEventListener("resize",function(){pack(false)});
   new MutationObserver(function(){pack(true)}).observe(root,{attributes:true,attributeFilter:["data-lay"]});
