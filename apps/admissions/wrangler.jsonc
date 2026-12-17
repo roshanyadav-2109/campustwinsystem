@@ -6,9 +6,12 @@
   // Smart Placement: pages that call the database several times in a row run near the database server (Mumbai)
   "placement": { "mode": "smart" },
   "compatibility_flags": ["nodejs_compat"],
-  // LIVE: no address yet. admissions.campustwin.org (route + DNS) is added only when the owner says so (16 Dec 2026); until then a live
-  // deploy would only make the Worker, reachable nowhere.
+  // LIVE address (prepared 17 Dec 2026; live only when the owner deploys it: .github/workflows/deploy-products.yml, apps = admissions).
+  // No DNS record is needed: the proxied wildcard *.campustwin.org already points here, and this more specific route takes the host from
+  // CampusTwin's *.campustwin.org/* route. Before the first live deploy: `wrangler secret put SUPABASE_SERVICE_ROLE_KEY` on this Worker,
+  // and the live API must list the adm schema (PGRST_DB_SCHEMAS, deploy/eternity-db/docker-compose.yml).
   "workers_dev": false,
+  "routes": [{ "pattern": "admissions.campustwin.org/*", "zone_name": "campustwin.org" }],
   "assets": {
     "binding": "ASSETS",
     "directory": ".open-next/assets"

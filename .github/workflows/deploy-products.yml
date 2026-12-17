@@ -3,6 +3,10 @@ name: Deploy Eternity products to Cloudflare
 # Finance, HR, Desk, Operations, Alumni and Placement are built here on
 # GitHub's machines, not on the owner's laptop. A push to main deploys only
 # the products whose folder changed; "Run workflow" can deploy any of them.
+# Admissions (admissions.campustwin.org) is deployed ONLY when named on purpose
+# ("Run workflow" with apps = admissions): not on a push, not with "all", until
+# the owner says it goes live (its Worker secret and the live API's adm schema
+# must be in place first: apps/admissions/wrangler.jsonc).
 
 on:
   push:
@@ -17,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       apps:
-        description: 'Products to deploy, space-separated (finance hr desk ops alumni placement), or "all"'
+        description: 'Products to deploy, space-separated (finance hr desk ops alumni placement admissions), or "all" (all but admissions)'
         required: true
         default: 'all'
 
@@ -49,7 +53,7 @@ jobs:
           fi
           JSON="["
           for a in $LIST; do
-            case " $ALL " in *" $a "*) JSON="$JSON\"$a\",";; *) echo "Unknown product: $a"; exit 1;; esac
+            case " $ALL admissions " in *" $a "*) JSON="$JSON\"$a\",";; *) echo "Unknown product: $a"; exit 1;; esac
           done
           JSON="${JSON%,}]"
           echo "Deploying: $JSON"
