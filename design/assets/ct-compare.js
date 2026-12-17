@@ -4,11 +4,11 @@
 (function(){
   var COMBO={"1":["ct3","pearl","sky"],"2":["ct1","sand","sky"],"3":["ct3","dark","sky"],"4":["ct2","pearl","sand"],"5":["ct3","pearl","mint"]};var K="ct-compare", el=document.currentScript, page=(el&&el.getAttribute("data-page"))||"ref", root=document.documentElement;
   var URL={a:"student-home-ref.html",b:"student-home-ref.html",mix:"student-home.html",orig:"student-home-original.html"};
-  var st={d:"a",pal:"light",r:"10",gap:"8",cv:"white",tt:"hi",rc:"line",uc:"1",sw:"b",bt:"ct3",combo:"3",qd:"cr",tm:"t6",tk:"dark",v:"17"};
+  var st={d:"a",pal:"light",r:"10",gap:"8",cv:"white",tt:"hi",rc:"line",uc:"1",sw:"b",bt:"ct3",combo:"3",qd:"cr",tm:"t6",tk:"dark",qf:"",v:"17"};
   try{var s=JSON.parse(localStorage.getItem(K)||"{}");var ver=+s.v||0;if(ver<5){delete s.pal;delete s.r;delete s.cv;delete s.rc;delete s.ac}if(ver<6){delete s.uc}if(ver<8){delete s.tt}if(ver<9){delete s.sw}if(ver<11){delete s.bt}if(ver<12){delete s.combo;s.bt="ct3"}if(ver<15){delete s.qd}if(ver<17){delete s.tm}s.v="17";for(var k in s)if(k in st)st[k]=String(s[k])}catch(e){}
   if(page==="ref"){if(st.d!=="a"&&st.d!=="b")st.d="a"}else st.d=page;
   function save(){try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}}
-  function apply(){if(page!=="ref")return;root.setAttribute("data-lay",st.d);root.setAttribute("data-pal",st.pal);root.setAttribute("data-r",st.r);root.setAttribute("data-gap",st.gap);root.setAttribute("data-cv",st.cv);root.setAttribute("data-tt",st.tt);root.setAttribute("data-rc",st.rc);root.setAttribute("data-uc",st.uc);root.setAttribute("data-sw",st.sw);root.setAttribute("data-bt",st.bt);var cb=COMBO[st.combo]||COMBO["1"];root.setAttribute("data-combo",st.combo);root.setAttribute("data-ql",cb[1]);root.setAttribute("data-idc",cb[2]);root.setAttribute("data-qd",st.qd);root.setAttribute("data-tm",st.tm);root.setAttribute("data-tk",st.tk)}
+  function apply(){if(page!=="ref")return;root.setAttribute("data-lay",st.d);root.setAttribute("data-pal",st.pal);root.setAttribute("data-r",st.r);root.setAttribute("data-gap",st.gap);root.setAttribute("data-cv",st.cv);root.setAttribute("data-tt",st.tt);root.setAttribute("data-rc",st.rc);root.setAttribute("data-uc",st.uc);root.setAttribute("data-sw",st.sw);root.setAttribute("data-bt",st.bt);var cb=COMBO[st.combo]||COMBO["1"];root.setAttribute("data-combo",st.combo);root.setAttribute("data-ql",st.qf==="1"?"dark":cb[1]);root.setAttribute("data-idc",cb[2]);root.setAttribute("data-qd",st.qd);root.setAttribute("data-tm",st.tm);root.setAttribute("data-tk",st.tk)}
   save();apply();
   var CSS=".ctcmp{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:9999;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;max-width:calc(100vw - 24px);padding:5px;background:#fff;border:1px solid #d5dae0;border-radius:12px;font:500 12px/1 system-ui,'Segoe UI',sans-serif;color:#1b1d1c;box-shadow:0 4px 16px rgb(16 24 40 / .12);transition:left .2s ease}"+
     "@media (min-width:1024px){html.tw-open .ctcmp{left:calc((100% - var(--tw-w,360px)) / 2)}}@media (prefers-reduced-motion:reduce){.ctcmp{transition:none}}@media print{.ctcmp{display:none}}"+
@@ -48,7 +48,7 @@
        ["cv","Background",[["white","White + grey border"],["grey","Soft grey canvas"]]]].forEach(function(g){
         var s=document.createElement("select");s.setAttribute("aria-label",g[1]);s.setAttribute("data-k",g[0]);s.title=g[1];
         g[2].forEach(function(o){var op=document.createElement("option");op.value=o[0];op.textContent=o[1];s.appendChild(op)});
-        s.value=st[g[0]];s.onchange=function(){st[g[0]]=s.value;if(g[0]==="combo"){st.bt=COMBO[s.value][0];var bs=bar.querySelector('select[data-k="bt"]');if(bs)bs.value=st.bt}save();apply()};var lb=document.createElement("label");lb.className="ctcmp-f";var t=document.createElement("span");t.textContent=g[1];lb.appendChild(t);lb.appendChild(s);pan.appendChild(lb)});
+        s.value=st[g[0]];s.onchange=function(){st[g[0]]=s.value;if(g[0]==="qd")st.qf="1";if(g[0]==="combo"){st.qf="";st.bt=COMBO[s.value][0];var bs=bar.querySelector('select[data-k="bt"]');if(bs)bs.value=st.bt}save();apply()};var lb=document.createElement("label");lb.className="ctcmp-f";var t=document.createElement("span");t.textContent=g[1];lb.appendChild(t);lb.appendChild(s);pan.appendChild(lb)});
     }
     document.body.appendChild(bar);paint();
     /* the older direction switcher (Mix page) also sits bottom centre: lift it above this bar */
