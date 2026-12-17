@@ -32,8 +32,9 @@ begin
   if not adm.subscribed(o) then raise exception 'FAIL A1: no trial subscription'; end if;
   if (select count(*) from adm.cycle where org_id = o and is_current) <> 1 then raise exception 'FAIL A2: no current cycle'; end if;
   if not exists (select 1 from adm.settings where org_id = o and public_code ~ '^[a-z0-9]{10}$') then raise exception 'FAIL A3: settings/public code'; end if;
-  if pg_temp.refused($q$select adm.signup_organisation('QA 1040 School', 'school', 'admissions@qa1040.example.org')$q$, 'colleges and universities') is false then
-    raise exception 'FAIL A4: a school was accepted';
+  -- schools may use Admissions since 1057 (owner, 17 Dec 2026); other kinds still may not
+  if pg_temp.refused($q$select adm.signup_organisation('QA 1040 Company', 'company', 'admissions@qa1040.example.org')$q$, 'schools, colleges and universities|colleges and universities') is false then
+    raise exception 'FAIL A4: a company was accepted';
   end if;
   insert into core.official_domain (account_id, domain) values (acc, 'qa1040.example.org');
 

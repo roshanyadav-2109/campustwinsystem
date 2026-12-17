@@ -10,5 +10,7 @@ export const ROLE_INFO: { code: string; label: string; what: string; scoped?: bo
 ];
 export const ROLE_NAME: Record<string, string> = { ...Object.fromEntries(ROLE_INFO.map((r) => [r.code, r.label])), head: "Admissions head" };
 export const roleLabel = (code: string) => ROLE_NAME[code] ?? code;
-// Admissions is for colleges and universities only.
-export const ORG_KINDS: [string, string][] = [["college", "College"], ["university", "University"]];
+// Admissions works for schools, colleges and universities (schools since 1057). In a school a "programme" is a class.
+export const ORG_KINDS: [string, string][] = [["school", "School"], ["college", "College"], ["university", "University"]];
+/** "Programme" or, in a school, "Class" (and plurals). */
+export const progWord = (kind: string | null | undefined, plural = false) => (kind === "school" ? (plural ? "Classes" : "Class") : plural ? "Programmes" : "Programme");

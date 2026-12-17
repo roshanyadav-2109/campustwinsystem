@@ -28,6 +28,7 @@ export const NAV: NavEntry[] = [
   { href: "/selection/cap", icon: "guardians", label: "State counselling", group: "Selection", show: (c) => c.isOffice },
   { href: "/offers", icon: "admissions", label: "Offers", group: "Offers", exact: true, show: (c) => c.isOffice },
   { href: "/offers/requests", icon: "announcements", label: "Requests", group: "Offers", show: (c) => c.isOffice },
+  { href: "/scholarships", icon: "exams", label: "Scholarships", group: "Offers", show: (c) => c.isOffice },
   { href: "/offers/loans", icon: "admissions", label: "Loans and EMI", group: "Offers", show: (c) => c.isOffice },
   { href: "/reports", icon: "overview", label: "Funnel", group: "Reports", show: (c) => c.isOffice },
   { href: "/setup/programmes", icon: "classes", label: "Programmes", group: "Set-up", show: (c) => c.isHead },

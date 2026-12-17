@@ -12,7 +12,7 @@ const CATS: [string, string][] = [["general", "General"], ["obc", "OBC"], ["sc",
 
 // The application: standard college details, programme choices, the institution's own questions, the documents it will ask for,
 // and the declaration. "Save" keeps a draft; "Submit" checks everything and sends it. Read-only once sent (unless returned).
-export function ApplicationForm({ code, data, consent, codes }: { code: string; data: PortalForm; consent: string; codes: Record<string, string> }) {
+export function ApplicationForm({ code, data, consent, codes, school }: { code: string; data: PortalForm; consent: string; codes: Record<string, string>; school?: boolean }) {
   const [state, run, pending] = useActionState<SaveResult, FormData>(saveApplication, null);
   const [wState, wRun, wPending] = useActionState<SaveResult, FormData>(withdraw, null);
   useEffect(() => { const g = state?.go ?? wState?.go; if (g) window.location.assign(g); }, [state, wState]);
@@ -41,7 +41,7 @@ export function ApplicationForm({ code, data, consent, codes }: { code: string; 
         <input type="hidden" name="code" value={code} /><input type="hidden" name="form" value={data.form.id} />
         <fieldset disabled={locked} className="space-y-4">
           <section className={card}>
-            <h2 className="mb-3 text-[15px] font-semibold text-cx-text">Programme</h2>
+            <h2 className="mb-3 text-[15px] font-semibold text-cx-text">{school ? "Class" : "Programme"}</h2>
             <div className="grid gap-3 sm:grid-cols-3">
               {[1, 2, 3].map((n) => (
                 <div key={n}><label htmlFor={`p${n}`} className={label}>{n === 1 ? "First choice" : n === 2 ? "Second choice" : "Third choice"}{n === 1 && <Req />}</label>
@@ -58,7 +58,7 @@ export function ApplicationForm({ code, data, consent, codes }: { code: string; 
           <section className={card}>
             <h2 className="mb-3 text-[15px] font-semibold text-cx-text">About you</h2>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="sm:col-span-2"><label htmlFor="full_name" className={label}>Full name as in Class 10 certificate<Req /></label><input id="full_name" name="full_name" maxLength={120} defaultValue={v("full_name")} className={input} /></div>
+              <div className="sm:col-span-2"><label htmlFor="full_name" className={label}>{school ? "Child's full name as in the birth certificate" : "Full name as in Class 10 certificate"}<Req /></label><input id="full_name" name="full_name" maxLength={120} defaultValue={v("full_name")} className={input} /></div>
               <div><label htmlFor="dob" className={label}>Date of birth<Req /></label><input id="dob" name="dob" type="date" defaultValue={v("dob")} className={input} /></div>
               <div><label htmlFor="gender" className={label}>Gender<Req /></label>
                 <select id="gender" name="gender" defaultValue={v("gender")} className={input}><option value="">Choose</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select></div>
@@ -76,7 +76,7 @@ export function ApplicationForm({ code, data, consent, codes }: { code: string; 
           <section className={card}>
             <h2 className="mb-3 text-[15px] font-semibold text-cx-text">Education</h2>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><label htmlFor="last_exam" className={label}>Last exam passed or appearing<Req /></label><input id="last_exam" name="last_exam" maxLength={80} placeholder="Class 12, B.Sc" defaultValue={v("last_exam")} className={input} /></div>
+              <div><label htmlFor="last_exam" className={label}>{school ? "Last class passed or studying in" : "Last exam passed or appearing"}<Req /></label><input id="last_exam" name="last_exam" maxLength={80} placeholder={school ? "Class 5, Nursery" : "Class 12, B.Sc"} defaultValue={v("last_exam")} className={input} /></div>
               <div><label htmlFor="last_exam_board" className={label}>Board or university</label><input id="last_exam_board" name="last_exam_board" maxLength={80} placeholder="CBSE, RBSE" defaultValue={v("last_exam_board")} className={input} /></div>
               <div><label htmlFor="last_exam_pct" className={label}>Marks (%)</label><input id="last_exam_pct" name="last_exam_pct" type="number" min={0} max={100} step="0.01" defaultValue={v("last_exam_pct")} className={input} /></div>
               <label className="flex items-center gap-2 self-end pb-2 text-[13.5px] text-cx-text"><input type="checkbox" name="result_awaited" defaultChecked={a.result_awaited === true} className="h-4 w-4 accent-cx-text" /> Result awaited</label>

@@ -16,7 +16,7 @@ function Group({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-import { ROLE_NAME } from "@/lib/roles";
+import { ROLE_NAME, progWord } from "@/lib/roles";
 function roleLabel(ctx: Ctx) {
   const names = ["owner", "head", "counsellor", "verifier", "viewer"].filter((r) => ctx.roles.includes(r)).map((r) => ROLE_NAME[r]);
   return names.length ? names.join(", ") : "Signed in";
@@ -33,7 +33,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
         if (!items.length) return null;
         return (
           <Group key={g} label={g}>
-            {items.map((e) => <NavLink key={e.href} href={e.href} icon={e.icon} label={e.label} exact={e.exact} />)}
+            {items.map((e) => <NavLink key={e.href} href={e.href} icon={e.icon} label={e.href === "/setup/programmes" ? progWord(ctx.brand.kind, true) : e.label} exact={e.exact} />)}
           </Group>
         );
       })}

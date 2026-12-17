@@ -1,3 +1,4 @@
+import { progWord } from "@/lib/roles";
 import { requireHead } from "@/lib/context";
 import { programmesOf } from "@/lib/data";
 import { LEVELS, type Programme } from "@/lib/leads";
@@ -56,7 +57,7 @@ export default async function Programmes() {
   const schools = [...new Set(classes.map((c) => c.school_name))];
   return (
     <div className="max-w-[1040px] space-y-4">
-      <PageHeader title="Programmes" sub="What students can enquire and apply for. Closed programmes stay on old enquiries." />
+      <PageHeader title={progWord(ctx.brand.kind, true)} sub={ctx.brand.kind === "school" ? "The classes parents can enquire and apply for. Each class links to its CampusTwin class for admission." : "What students can enquire and apply for. Closed programmes stay on old enquiries."} />
       <Section flush>
         {list.length ? (
           <Table head={[{ label: "Programme" }, { label: "Level" }, { label: "Campus" }, { label: "Seats", right: true }, { label: "Fee", right: true }, { label: "CampusTwin class" }, { label: "Open" }, { label: "" }]}>
