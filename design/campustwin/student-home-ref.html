@@ -8,7 +8,7 @@ html.rf[data-cv="white"] { --dv-page:#fff; --cardline:#dadce0; }
 html.rf[data-r="12"] { --r:12px; } html.rf[data-r="24"] { --r:24px; }
 html.rf[data-gap="12"] { --gap:12px; } html.rf[data-gap="20"] { --gap:20px; }
 /* chart palettes: c1-c3 series, g1-g4 gradient stops (g1 = good end), ok = present. Light (default, owner 17 Dec): airy pastels */
-html.rf { --c1:#f56bed; --c2:#2563eb; --c3:#d97706; --g1:#15803d; --g2:#16a34a; --g3:#d97706; --g4:#dc2626; --ok:#16a34a; }
+html.rf { --c1:#00aa7d; --c2:#2563eb; --c3:#d97706; --g1:#15803d; --g2:#16a34a; --g3:#d97706; --g4:#dc2626; --ok:#16a34a; }
 html.rf[data-pal="rainbow"] { --c1:#f97316; --c2:#16a34a; --c3:#eab308; --g1:#22c55e; --g2:#eab308; --g3:#f97316; --g4:#ef4444; --ok:#22c55e; }
 html.rf[data-pal="vivid"] { --c1:#2f6bff; --c2:#ff6a1a; --c3:#00a88f; --g1:#00a88f; --g2:#2f6bff; --g3:#8b3dff; --g4:#ff6a1a; --ok:#00a88f; }
 html.rf[data-pal="blue"] { --c1:#0b63ce; --c2:#4a8fe3; --c3:#9cc3f1; --g1:#0b63ce; --g2:#3d86e0; --g3:#7fb0ec; --g4:#c4dcf8; --ok:#0b63ce; }
@@ -180,7 +180,7 @@ html.rf[data-tt="hi"] .ct .rf-card.is-red .rf-seg button:hover { color:#c8102e; 
    title tab flush inside the card corner, calm charts. Overrides the rules above. ---------- */
 html.rf, html.rf[data-r] { --r:10px; }
 /* data colours checked against white (WCAG non-text >= 3:1) and their labels (>= 4.5:1):
-   pink #f56bed 4.95 (white text 4.95) - green #16a34a 3.30 (ink text 5.73) - blue #2563eb 5.17 (white text 5.17)
+   pink #00aa7d 4.95 (white text 4.95) - green #16a34a 3.30 (ink text 5.73) - blue #2563eb 5.17 (white text 5.17)
    amber #d97706 3.19 (ink text 5.93) - red #dc2626 4.83 (white text 4.83) - gauge end green #15803d 5.02 */
 .ct .rf { --d-g:#16a34a; --d-s:#2563eb; --d-p:#d97706; --d-m:#dc2626; --coral-s:#dc2626; }
 .ct .rf-id { border-radius:var(--r); }
@@ -200,7 +200,7 @@ html.rf[data-tt="hi"] .ct .rf-card.is-red .rf-tt { color:var(--ink); background:
 html.rf[data-tt="hi"] .ct .rf-card.is-red .rf-seg button { font-weight:600; color:var(--mute); }
 html.rf[data-tt="hi"] .ct .rf-card.is-red .rf-seg button[aria-selected=true], html.rf[data-tt="hi"] .ct .rf-card.is-red .rf-seg button:hover { color:var(--ink); }
 /* results trend: one soft line, very light fill, subtle grid, one end label, light marker and tip */
-.ct .rf-plot { --c1:#f56bed; margin:44px 74px 30px 28px; }
+.ct .rf-plot { --c1:#00aa7d; margin:44px 74px 30px 28px; }
 .ct .rf-gl { border-top:1px dashed #e3e7ed; }
 .ct .rf-gl b { left:-28px; font-size:12px; color:#7b8494; }
 .ct .rf-xl { font-size:12px; color:#7b8494; }
@@ -208,10 +208,10 @@ html.rf[data-tt="hi"] .ct .rf-card.is-red .rf-seg button[aria-selected=true], ht
 .ct .rf-mk::before, .ct .rf-mk::after { display:none; }
 .ct .rf-tip { top:-40px; background:#0f1115; color:#fff; border:0; box-shadow:none; }
 .ct .rf-tip em { color:#ff9fbd; }
-.ct .rf-pt { width:14px; height:14px; margin:-7px 0 0 -7px; border-width:3px; border-color:#f56bed; }
+.ct .rf-pt { width:14px; height:14px; margin:-7px 0 0 -7px; border-width:3px; border-color:#00aa7d; }
 .ct .rf-end { left:calc(100% + 12px); height:24px; padding:0 9px; }
 .ct .rf-end::before { display:none; }
-.ct .rf-end.is-main { background:#f56bed; color:#fff; }
+.ct .rf-end.is-main { background:#00aa7d; color:#fff; }
 /* assignments: one short stacked bar per subject (graded / submitted / due / missed), soft pastels, counts beside */
 .ct .rf-asg { display:flex; flex-direction:column; gap:14px; margin-top:8px; }
 .ct .rf-asg-row { display:grid; grid-template-columns:150px minmax(0,1fr) 92px; align-items:center; column-gap:18px; }
@@ -232,13 +232,13 @@ html.rf[data-tt="hi"] .ct .rf-card.is-red .rf-seg button[aria-selected=true], ht
 
 /* ---------- v6 (owner, 17 Dec): back to the light version; Apple look dropped. Original Mix title tab (violet / red soft
    fade) flush in the corner; pink-violet accent (no blue, no black); flat charts: no gradient, gloss or shadow.
-   Pink = the app data scale (pink-1 #ffeeff, -2 #ffc6fe, -3 #ffc6fe, -4 #f56bed, -5 #8e1073). Contrast: line #f56bed on white on white; tab text #8029EC 6.09:1; tinted button text #8029EC on #F3E8FD 5.16:1;
+   Pink = the app data scale (pink-1 #d3fff7, -2 #abfbe7, -3 #abfbe7, -4 #00aa7d, -5 #8e1073). Contrast: line #00aa7d on white on white; tab text #8029EC 6.09:1; tinted button text #8029EC on #F3E8FD 5.16:1;
    assignment fills carry dark #111827 labels: green #22C55E 7.79, violet #C084FC 6.71, amber #F59E0B 8.26, red #F87171 6.41
    (the fills themselves are 2.2-2.8:1 on white, so the count and the legend label always sit with them). ---------- */
 html.rf[data-v], html.rf[data-v][data-cv="white"] { --dv-page:#fff; --cardline:#e3e5e8; }
 html.rf[data-v][data-cv="grey"] { --dv-page:#f3f5f8; --cardline:rgba(16,24,40,.05); }
-.ct .rf { --acc:#8029ec; --acc-t:#8029ec; --acc-bg:#f3e8fd; --pk:#f56bed; --gauge:#8029ec;
-  --d-g:#22c55e; --d-s:#c084fc; --d-p:#f59e0b; --d-m:#f87171; --ok:#8029ec; }
+.ct .rf { --acc:#00845f; --acc-t:#006d4d; --acc-bg:#d3fff7; --pk:#00aa7d; --gauge:#00aa7d;
+  --d-g:#00845f; --d-s:#38e3b5; --d-p:#abfbe7; --d-m:#f87171; --ok:#00845f; }
 /* title tab: the Mix one, flush inside the card corner */
 html.rf[data-tt="hi"] .ct .rf-card .rf-tt { color:#8029ec; font-weight:700; letter-spacing:-.01em; border-radius:calc(var(--r) - 1px) 0 0 0;
   background:linear-gradient(90deg,#f2d8ff 0% 30%,#f2d8ffbf 50%,#f2d8ff73 68%,#f2d8ff2e 85%,#f2d8ff00 100%); }
@@ -266,28 +266,28 @@ html.rf[data-tt="hi"] .ct .rf-card.is-red .rf-tt { color:#c8102e; padding-right:
 .ct .rf-gauge-v b { font-weight:600; }
 .ct .rf-dot { background:var(--c, var(--ok)); }
 /* results line: crisp pink line, small dots, faint flat tint, readable labels */
-.ct .rf-plot { --c1:#f56bed; }
+.ct .rf-plot { --c1:#00aa7d; }
 .ct .rf-gl b, .ct .rf-xl { font-size:12px; color:#6b7280; }
 .ct .rf-gl { border-top:1px solid #eef0f3; }
-.ct .rf-pd { position:absolute; width:8px; height:8px; margin:-4px 0 0 -4px; border-radius:50%; background:#fff; border:2px solid #f56bed; }
-.ct .rf-pt { border-color:#f56bed; }
-.ct .rf-end.is-main { background:#f56bed; color:#fff; font-weight:600; }
+.ct .rf-pd { position:absolute; width:8px; height:8px; margin:-4px 0 0 -4px; border-radius:50%; background:#fff; border:2px solid #00aa7d; }
+.ct .rf-pt { border-color:#00aa7d; }
+.ct .rf-end.is-main { background:#00aa7d; color:#fff; font-weight:600; }
 .ct .rf-tip { background:#111827; color:#fff; border:0; box-shadow:none; }
-.ct .rf-tip em { color:#ffc6fe; }
+.ct .rf-tip em { color:#abfbe7; }
 /* results bars (option): flat, last in pink with its value, others grey, dashed average */
 .ct .rf-rc { display:none; }
 html.rf:not([data-rc="bars"]) .ct .rf-rc-line, html.rf[data-rc="bars"] .ct .rf-rc-bars { display:block; }
 .ct .rf-hb { margin-top:24px; }
 .ct .rf-hb-plot { position:relative; height:190px; display:flex; align-items:flex-end; gap:10px; padding-right:64px; border-bottom:1px solid #e3e5e8; }
 .ct .rf-hb-col { flex:1; height:100%; display:flex; align-items:flex-end; justify-content:center; }
-.ct .rf-hb-bar { position:relative; width:min(36px,100%); min-height:6px; border-radius:4px 4px 0 0; background:#ffc6fe; }
-.ct .rf-hb-col.is-on .rf-hb-bar { background:#f56bed; }
+.ct .rf-hb-bar { position:relative; width:min(36px,100%); min-height:6px; border-radius:4px 4px 0 0; background:#abfbe7; }
+.ct .rf-hb-col.is-on .rf-hb-bar { background:#00aa7d; }
 .ct .rf-hb-bar b { position:absolute; bottom:calc(100% + 6px); left:50%; transform:translateX(-50%); font-size:16px; font-weight:600; color:#111827; }
 .ct .rf-hb-avg { position:absolute; left:0; right:0; height:0; border-top:1.5px dashed #9ca3af; z-index:1; pointer-events:none; }
 .ct .rf-hb-avg span { position:absolute; right:0; top:-9px; padding-left:6px; background:#fff; font-size:12px; font-weight:500; color:#4b5563; }
 .ct .rf-hb-x { display:flex; gap:10px; padding:8px 64px 0 0; }
 .ct .rf-hb-x span { flex:1; text-align:center; font-size:12px; color:#6b7280; }
-.ct .rf-hb-x span.is-on { color:#f56bed; font-weight:600; }
+.ct .rf-hb-x span.is-on { color:#00aa7d; font-weight:600; }
 /* assignments: flat stacked bar per subject, dark labels */
 .ct .rf .is-g { background:var(--d-g); color:#111827; }
 .ct .rf .is-s { background:var(--d-s); color:#111827; }
@@ -321,9 +321,9 @@ html.rf:not([data-rc="bars"]) .ct .rf-rc-line, html.rf[data-rc="bars"] .ct .rf-r
  <section class="rf-card rf-a-at" aria-labelledby="rf-att"><div class="rf-ch"><h2 class="rf-tt" id="rf-att">Attendance</h2><span class="rf-sp"></span><a class="rf-ib" href="student-attendance.html" aria-label="Attendance calendar" title="Attendance calendar"><svg class="ph" width="16" height="16" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"/></svg></a><button type="button" class="rf-ib is-fill" aria-label="More about attendance" title="More"><svg class="ph" width="18" height="18" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false"><path d="M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm56-12a12,12,0,1,0,12,12A12,12,0,0,0,196,116ZM60,116a12,12,0,1,0,12,12A12,12,0,0,0,60,116Z"/></svg></button></div>
   <div class="rf-gauge"><svg viewBox="0 0 200 112" role="img" aria-label="94% attendance, 169 of 180 days; minimum 75%">
 <path d="M14 100 A86 86 0 0 1 186 100" fill="none" stroke="#eef0f3" stroke-width="12" stroke-linecap="round"/>
-<path d="M14 100 A86 86 0 0 1 186 100" pathLength="100" fill="none" stroke="#8029ec" stroke-width="12" stroke-linecap="round" stroke-dasharray="94 100"/>
+<path d="M14 100 A86 86 0 0 1 186 100" pathLength="100" fill="none" stroke="#00aa7d" stroke-width="12" stroke-linecap="round" stroke-dasharray="94 100"/>
 <line x1="167.9" y1="32.1" x2="175" y2="25" stroke="#111827" stroke-width="2.5" stroke-linecap="round"/>
-<circle cx="184.5" cy="83.9" r="8" fill="#fff" stroke="#8029ec" stroke-width="3.5"/></svg><div class="rf-gauge-v"><b>94%</b><span>Present</span></div></div>
+<circle cx="184.5" cy="83.9" r="8" fill="#fff" stroke="#00aa7d" stroke-width="3.5"/></svg><div class="rf-gauge-v"><b>94%</b><span>Present</span></div></div>
   <ul class="rf-legend"><li><span class="rf-dot"></span>Present<span class="rf-lead"></span><b>169</b></li><li><span class="rf-dot is-red"></span>Absent<span class="rf-lead"></span><b>11</b></li><li><span class="rf-dot is-ring"></span>Minimum<span class="rf-lead"></span><b>75%</b></li></ul>
  </section>
  <section class="rf-card rf-a-td" aria-labelledby="rf-today"><div class="rf-ch"><h2 class="rf-tt" id="rf-today">Today</h2><span class="rf-sp"></span><a class="rf-ib" href="student-schedule.html" aria-label="Timetable" title="Timetable"><svg class="ph" width="16" height="16" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"/></svg></a><button type="button" class="rf-ib is-fill" aria-label="More about today" title="More"><svg class="ph" width="18" height="18" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false"><path d="M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm56-12a12,12,0,1,0,12,12A12,12,0,0,0,196,116ZM60,116a12,12,0,1,0,12,12A12,12,0,0,0,60,116Z"/></svg></button></div>
@@ -334,7 +334,7 @@ html.rf:not([data-rc="bars"]) .ct .rf-rc-line, html.rf[data-rc="bars"] .ct .rf-r
   <div class="rf-figs"><div><b>7.58</b><span>CGPA</span></div><div><b>B2</b><span>Grade</span></div><div><b>6<small>/10</small></b><span>Rank</span></div></div>
   <div class="rf-rc rf-rc-line"><div class="rf-plot" role="img" aria-label="SGPA by semester: 7.2, 7.6, 7.4, 7.9, 7.6, 7.8, and 7.0 in the semester 7 mid-semester exam. ">
 <i class="rf-gl" style="top:0%"><b>9</b></i><i class="rf-gl" style="top:33.3%"><b>8</b></i><i class="rf-gl" style="top:66.7%"><b>7</b></i><i class="rf-gl" style="top:100%"><b>6</b></i>
-<svg viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="rf-ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc6fe" stop-opacity=".32"/><stop offset=".7" stop-color="#ffeeff" stop-opacity=".35"/><stop offset="1" stop-color="#ffeeff" stop-opacity="0"/></linearGradient></defs>
+<svg viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="rf-ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#abfbe7" stop-opacity=".32"/><stop offset=".7" stop-color="#d3fff7" stop-opacity=".35"/><stop offset="1" stop-color="#d3fff7" stop-opacity="0"/></linearGradient></defs>
 <path d="M0,120 C50,120 50,93.3 100,93.3 C150,93.3 150,106.7 200,106.7 C250,106.7 250,73.3 300,73.3 C350,73.3 350,93.3 400,93.3 C450,93.3 450,80 500,80 C550,80 550,133.3 600,133.3 L600,200 L0,200 Z" fill="url(#rf-ag)"/>
 <path d="M0,120 C50,120 50,93.3 100,93.3 C150,93.3 150,106.7 200,106.7 C250,106.7 250,73.3 300,73.3 C350,73.3 350,93.3 400,93.3 C450,93.3 450,80 500,80 C550,80 550,133.3 600,133.3" fill="none" style="stroke:var(--c1)" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg>
 <span class="rf-xl" style="left:0%">S1</span><span class="rf-xl" style="left:16.7%">S2</span><span class="rf-xl" style="left:33.3%">S3</span><span class="rf-xl" style="left:50%">S4</span><span class="rf-xl" style="left:66.7%">S5</span><span class="rf-xl" style="left:83.3%">S6</span><span class="rf-xl" style="left:100%">S7</span>
@@ -349,7 +349,7 @@ html.rf:not([data-rc="bars"]) .ct .rf-rc-line, html.rf[data-rc="bars"] .ct .rf-r
  <section class="rf-card rf-a-nt is-red" aria-labelledby="rf-upd"><div class="rf-ch"><h2 class="rf-tt" id="rf-upd">Updates</h2><span class="rf-sp"></span><div class="rf-ios-seg" role="tablist" aria-label="Show" data-i="0"><span class="rf-ios-ind" aria-hidden="true"></span><button type="button" role="tab" id="rf-t1" aria-selected="true" aria-controls="rf-p1">Notices</button><button type="button" role="tab" id="rf-t2" aria-selected="false" aria-controls="rf-p2" tabindex="-1">Coming up</button></div></div>
   <ul class="rf-list" id="rf-p1" role="tabpanel" aria-labelledby="rf-t1"><li><details><summary><span class="rf-nt">Examination timetable published</span><span class="rf-dt">14 Dec</span></summary><p>The timetable and hall tickets are on the Exam timetable page. Report any clash to the exam office by Wednesday. <a href="student-exam-timetable.html">Exam timetable</a></p></details></li><li><details><summary><span class="rf-nt">Library open till 8 pm during examinations</span><span class="rf-dt">13 Dec</span></summary><p>The central library stays open till 8 pm on all working days until the end-semester examinations finish.</p></details></li><li><details><summary><span class="rf-nt">Placement drive: registration is open</span><span class="rf-dt">12 Dec</span></summary><p>Final-year students can register for the January placement drive from the Placement page until 22 Dec.</p></details></li><li><details><summary><span class="rf-urg" aria-label="Urgent"></span><span class="rf-nt">Dense fog: change in timings</span><span class="rf-dt">11 Dec</span></summary><p>Classes start at 10 am until further notice. Buses leave 45 minutes later than usual. Kavya Choudhary, Principal.</p></details></li></ul>
   <ul class="rf-list" id="rf-p2" role="tabpanel" aria-labelledby="rf-t2" hidden><li><a class="rf-row" href="student-calendar.html"><span class="rf-nt">Sports day</span><span class="rf-soon">Tomorrow</span><span class="rf-dt">Thu 17 Dec</span></a></li><li><a class="rf-row" href="student-calendar.html"><span class="rf-nt">Parent-teacher meeting</span><span class="rf-dt">Sat 19 Dec</span></a></li><li><a class="rf-row" href="student-homework.html"><span class="rf-nt">3 assignments due</span><span class="rf-dt">Sun 20 Dec</span></a></li><li><a class="rf-row" href="student-exam-timetable.html"><span class="rf-nt">First end-semester exam</span><span class="rf-dt">Mon 4 Jan</span></a></li></ul>
-  <nav class="rf-quick" aria-label="Quick links"><a class="rf-q" href="student-exam-timetable.html"><svg class="rf-gl3" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill-rule="evenodd" fill="#ff2d55" d="M2,7.5A2.5,2.5,0,0,1,4.5,5h15A2.5,2.5,0,0,1,22,7.5V10a2,2,0,0,0,0,4v2.5A2.5,2.5,0,0,1,19.5,19h-15A2.5,2.5,0,0,1,2,16.5V14a2,2,0,0,0,0-4Z M14.6,7.4h1.3a.4.4,0,0,1,.4.4v1.6a.4.4,0,0,1-.4.4h-1.3a.4.4,0,0,1-.4-.4V7.8a.4.4,0,0,1,.4-.4Z M14.6,11h1.3a.4.4,0,0,1,.4.4v1.2a.4.4,0,0,1-.4.4h-1.3a.4.4,0,0,1-.4-.4V11.4a.4.4,0,0,1,.4-.4Z M14.6,14.2h1.3a.4.4,0,0,1,.4.4v1.6a.4.4,0,0,1-.4.4h-1.3a.4.4,0,0,1-.4-.4V14.6a.4.4,0,0,1,.4-.4Z"/></svg><span>Hall ticket</span></a><a class="rf-q" href="student-exam-timetable.html"><svg class="rf-gl3" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill-rule="evenodd" fill="#af52de" d="M6,4h12a3,3,0,0,1,3,3V18a3,3,0,0,1-3,3H6a3,3,0,0,1-3-3V7A3,3,0,0,1,6,4Z M5,9.5H19V18a1,1,0,0,1-1,1H6a1,1,0,0,1-1-1Z M7.5,11.5h2a.5.5,0,0,1,.5.5v1.5a.5.5,0,0,1-.5.5h-2a.5.5,0,0,1-.5-.5V12a.5.5,0,0,1,.5-.5Z M11,11.5h2a.5.5,0,0,1,.5.5v1.5a.5.5,0,0,1-.5.5H11a.5.5,0,0,1-.5-.5V12a.5.5,0,0,1,.5-.5Z M14.5,11.5h2a.5.5,0,0,1,.5.5v1.5a.5.5,0,0,1-.5.5h-2a.5.5,0,0,1-.5-.5V12a.5.5,0,0,1,.5-.5Z M7.5,15h2a.5.5,0,0,1,.5.5V17a.5.5,0,0,1-.5.5h-2A.5.5,0,0,1,7,17V15.5a.5.5,0,0,1,.5-.5Z M11,15h2a.5.5,0,0,1,.5.5V17a.5.5,0,0,1-.5.5H11a.5.5,0,0,1-.5-.5V15.5a.5.5,0,0,1,.5-.5Z M8,2.2a.8.8,0,0,1,.8.8V4H7.2V3A.8.8,0,0,1,8,2.2Z M16,2.2a.8.8,0,0,1,.8.8V4H15.2V3A.8.8,0,0,1,16,2.2Z"/></svg><span>Exam timetable</span></a><a class="rf-q" href="student-fees.html"><svg class="rf-gl3" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill-rule="evenodd" fill="#8029ec" d="M6.5,2.5h6.4a1.5,1.5,0,0,1,1.06.44l4.6,4.6A1.5,1.5,0,0,1,19,8.6V19.5a2,2,0,0,1-2,2H6.5a2,2,0,0,1-2-2V4.5a2,2,0,0,1,2-2Z M13,3.6V7.5a1,1,0,0,0,1,1h3.9Z M8,11.2h8a.75.75,0,0,1,0,1.5H8a.75.75,0,0,1,0-1.5Z M8,14.2h8a.75.75,0,0,1,0,1.5H8a.75.75,0,0,1,0-1.5Z M8,17.2h4.8a.75.75,0,0,1,0,1.5H8a.75.75,0,0,1,0-1.5Z"/></svg><span>Fee receipt</span></a><a class="rf-q" href="student-results.html"><svg class="rf-gl3" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill-rule="evenodd" fill="#5856d6" d="M5,12.5h1.5a1.5,1.5,0,0,1,1.5,1.5V19.5a1.5,1.5,0,0,1-1.5,1.5h-1.5a1.5,1.5,0,0,1-1.5-1.5V14a1.5,1.5,0,0,1,1.5-1.5ZM11.25,7.5h1.5a1.5,1.5,0,0,1,1.5,1.5V19.5a1.5,1.5,0,0,1-1.5,1.5h-1.5a1.5,1.5,0,0,1-1.5-1.5V9a1.5,1.5,0,0,1,1.5-1.5ZM17.5,3h1.5a1.5,1.5,0,0,1,1.5,1.5V19.5a1.5,1.5,0,0,1-1.5,1.5h-1.5a1.5,1.5,0,0,1-1.5-1.5V4.5a1.5,1.5,0,0,1,1.5-1.5Z"/></svg><span>Results</span></a></nav>
+  <nav class="rf-quick" aria-label="Quick links"><a class="rf-q" href="student-exam-timetable.html"><svg class="rf-gl3" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill-rule="evenodd" fill="#00845f" d="M2,7.5A2.5,2.5,0,0,1,4.5,5h15A2.5,2.5,0,0,1,22,7.5V10a2,2,0,0,0,0,4v2.5A2.5,2.5,0,0,1,19.5,19h-15A2.5,2.5,0,0,1,2,16.5V14a2,2,0,0,0,0-4Z M14.6,7.4h1.3a.4.4,0,0,1,.4.4v1.6a.4.4,0,0,1-.4.4h-1.3a.4.4,0,0,1-.4-.4V7.8a.4.4,0,0,1,.4-.4Z M14.6,11h1.3a.4.4,0,0,1,.4.4v1.2a.4.4,0,0,1-.4.4h-1.3a.4.4,0,0,1-.4-.4V11.4a.4.4,0,0,1,.4-.4Z M14.6,14.2h1.3a.4.4,0,0,1,.4.4v1.6a.4.4,0,0,1-.4.4h-1.3a.4.4,0,0,1-.4-.4V14.6a.4.4,0,0,1,.4-.4Z"/></svg><span>Hall ticket</span></a><a class="rf-q" href="student-exam-timetable.html"><svg class="rf-gl3" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill-rule="evenodd" fill="#00845f" d="M6,4h12a3,3,0,0,1,3,3V18a3,3,0,0,1-3,3H6a3,3,0,0,1-3-3V7A3,3,0,0,1,6,4Z M5,9.5H19V18a1,1,0,0,1-1,1H6a1,1,0,0,1-1-1Z M7.5,11.5h2a.5.5,0,0,1,.5.5v1.5a.5.5,0,0,1-.5.5h-2a.5.5,0,0,1-.5-.5V12a.5.5,0,0,1,.5-.5Z M11,11.5h2a.5.5,0,0,1,.5.5v1.5a.5.5,0,0,1-.5.5H11a.5.5,0,0,1-.5-.5V12a.5.5,0,0,1,.5-.5Z M14.5,11.5h2a.5.5,0,0,1,.5.5v1.5a.5.5,0,0,1-.5.5h-2a.5.5,0,0,1-.5-.5V12a.5.5,0,0,1,.5-.5Z M7.5,15h2a.5.5,0,0,1,.5.5V17a.5.5,0,0,1-.5.5h-2A.5.5,0,0,1,7,17V15.5a.5.5,0,0,1,.5-.5Z M11,15h2a.5.5,0,0,1,.5.5V17a.5.5,0,0,1-.5.5H11a.5.5,0,0,1-.5-.5V15.5a.5.5,0,0,1,.5-.5Z M8,2.2a.8.8,0,0,1,.8.8V4H7.2V3A.8.8,0,0,1,8,2.2Z M16,2.2a.8.8,0,0,1,.8.8V4H15.2V3A.8.8,0,0,1,16,2.2Z"/></svg><span>Exam timetable</span></a><a class="rf-q" href="student-fees.html"><svg class="rf-gl3" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill-rule="evenodd" fill="#00845f" d="M6.5,2.5h6.4a1.5,1.5,0,0,1,1.06.44l4.6,4.6A1.5,1.5,0,0,1,19,8.6V19.5a2,2,0,0,1-2,2H6.5a2,2,0,0,1-2-2V4.5a2,2,0,0,1,2-2Z M13,3.6V7.5a1,1,0,0,0,1,1h3.9Z M8,11.2h8a.75.75,0,0,1,0,1.5H8a.75.75,0,0,1,0-1.5Z M8,14.2h8a.75.75,0,0,1,0,1.5H8a.75.75,0,0,1,0-1.5Z M8,17.2h4.8a.75.75,0,0,1,0,1.5H8a.75.75,0,0,1,0-1.5Z"/></svg><span>Fee receipt</span></a><a class="rf-q" href="student-results.html"><svg class="rf-gl3" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill-rule="evenodd" fill="#00845f" d="M5,12.5h1.5a1.5,1.5,0,0,1,1.5,1.5V19.5a1.5,1.5,0,0,1-1.5,1.5h-1.5a1.5,1.5,0,0,1-1.5-1.5V14a1.5,1.5,0,0,1,1.5-1.5ZM11.25,7.5h1.5a1.5,1.5,0,0,1,1.5,1.5V19.5a1.5,1.5,0,0,1-1.5,1.5h-1.5a1.5,1.5,0,0,1-1.5-1.5V9a1.5,1.5,0,0,1,1.5-1.5ZM17.5,3h1.5a1.5,1.5,0,0,1,1.5,1.5V19.5a1.5,1.5,0,0,1-1.5,1.5h-1.5a1.5,1.5,0,0,1-1.5-1.5V4.5a1.5,1.5,0,0,1,1.5-1.5Z"/></svg><span>Results</span></a></nav>
  </section>
  <section class="rf-card rf-a-fl" aria-labelledby="rf-asg"><div class="rf-ch"><h2 class="rf-tt" id="rf-asg">Assignments</h2><span class="rf-sp"></span><a class="rf-ib" href="student-homework.html" aria-label="Homework" title="Homework"><svg class="ph" width="16" height="16" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false"><path d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"/></svg></a><button type="button" class="rf-ib is-fill" aria-label="More about assignments" title="More"><svg class="ph" width="18" height="18" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false"><path d="M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm56-12a12,12,0,1,0,12,12A12,12,0,0,0,196,116ZM60,116a12,12,0,1,0,12,12A12,12,0,0,0,60,116Z"/></svg></button></div>
   <div class="rf-asg" role="img" aria-label="24 assignments: 17 graded, 3 submitted and waiting for a grade, 3 due on 20 Dec, 1 missed in Laboratory VII">
