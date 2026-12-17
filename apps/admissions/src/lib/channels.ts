@@ -9,11 +9,12 @@ export const EVENTS: [string, string][] = [
 export const EVENT_NAME: Record<string, string> = Object.fromEntries(EVENTS);
 
 export const OUTBOX_STATUS: Record<string, string> = {
-  demo_not_sent: "Demo: kept here, never sent", waiting_sender: "Waiting for your sender", sent: "Sent", failed: "Failed", cancelled: "Cancelled",
+  demo_not_sent: "Demo: kept here, never sent", waiting_sender: "Waiting for a provider", queued: "Going out", sending: "Sending", sent: "Sent",
+  delivered: "Delivered", read: "Read", failed: "Failed", cancelled: "Cancelled",
 };
 export const OUTBOX_WHY: Record<string, string> = { bulk: "Sent to many", one: "One message", automation: "By a rule", event: "By itself" };
 export const SEND_NOTE_DEMO = "Demo: messages are kept here and never sent.";
-export const SEND_NOTE_LIVE = "Messages wait here until your institution connects its email, SMS or WhatsApp provider.";
+export const SEND_NOTE_LIVE = "Messages go through the providers in Settings, Connectors. A channel with no provider keeps its messages here until one is switched on.";
 
 export const PLACEHOLDERS = ["{{name}}", "{{first_name}}", "{{programme}}", "{{app_no}}", "{{offer_no}}", "{{institution}}", "{{link}}", "{{counsellor}}"];
 

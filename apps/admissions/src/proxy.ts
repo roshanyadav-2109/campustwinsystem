@@ -8,7 +8,7 @@ import { DEVICE_COOKIE, DEVICE_OK_COOKIE, KEY_RE, NAME_PATH, newDeviceKey, devic
 // Public paths carry their own checks: /enquire/<code> (the public enquiry form: the institution's public code, consent required, behind
 // the edge form limit), /apply/<code> (the applicant portal: one-time email code, then a hashed session token), /api/leads (lead
 // feeds: a source's secret key). Add a path here only with its own check.
-const PUBLIC = ["/login", "/auth", "/set-password", "/enquire", "/apply", "/api/leads", "/api/feeds", "/api/calls"];
+const PUBLIC = ["/login", "/auth", "/set-password", "/enquire", "/apply", "/api/leads", "/api/feeds", "/api/calls", "/api/connectors"];
 // Signed in with a password but the second step is still owed: only these pages open.
 const SECOND_STEP = ["/verify-2step", "/setup-2step"];
 // Every office page: the computer is named once before these open (shared position logins: the trail must say which computer).

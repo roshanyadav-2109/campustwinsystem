@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Templates() {
   const ctx = await requireHead();
-  const { data } = await loose(ctx.db).from("template").select("id, channel, name, subject, body, dlt_id, wa_name, event, is_active").eq("org_id", ctx.org.id).order("name");
+  const { data } = await loose(ctx.db).from("template").select("id, channel, name, subject, body, dlt_id, wa_name, event, is_active, category").eq("org_id", ctx.org.id).order("name");
   const list = (data ?? []) as Template[];
   return (
     <div className="max-w-[1100px] space-y-4">

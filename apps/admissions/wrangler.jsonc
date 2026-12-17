@@ -25,12 +25,16 @@
   "r2_buckets": [{ "binding": "FILES_ADMISSIONS", "bucket_name": "eternity-files" }],
   "vars": { "FILES_SHARED": "1" },
   "observability": { "enabled": true },
+  // The outbox sender (1049, cf-worker.ts scheduled): sends queued messages through each institution's own providers. Live only.
+  "triggers": { "crons": ["*/5 * * * *"] },
   // The DEMO environment (deploy/eternity-db/README.md, "The demo environment"): `wrangler deploy --env sandbox`, only from
   // .github/workflows/deploy-sandbox.yml. Its own Worker and address on the demo database.
   "env": {
     "sandbox": {
       "name": "eternity-admissions-sandbox",
       "workers_dev": false,
+      // the demo never sends: no schedule
+      "triggers": { "crons": [] },
       "routes": [{ "pattern": "admissions-sbx.campustwin.org/*", "zone_name": "campustwin.org" }],
       "r2_buckets": [{ "binding": "FILES_ADMISSIONS", "bucket_name": "eternity-sandbox-files" }],
       "vars": { "FILES_SHARED": "1" },

@@ -1,5 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { drainOutbox } from "@/lib/sender-run";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { friendly } from "@/lib/format";
@@ -53,8 +55,9 @@ export async function sendMessage(_: ActionResult, f: FormData): Promise<ActionR
     p_org: ctx.org.id, p_lead: id, p_template: tpl ? Number(tpl) : null, p_channel: tpl ? null : channel, p_subject: tpl ? null : str(f, "subject").slice(0, 200) || null, p_body: tpl ? null : body.slice(0, 4000),
   });
   if (error) return { error: friendly(error.message) };
+  after(() => drainOutbox(1).then(() => undefined));
   revalidatePath(`/leads/${id}`);
-  return { ok: "Message kept in Sent and waiting." };
+  return { ok: "Message made. It goes through your provider if one is on (Messages, Sent and waiting)." };
 }
 
 // DPDP: the person withdrew consent. Messages stop; the record and the reason stay.

@@ -130,3 +130,28 @@ Notes on the table: many "?" mean the vendor pages we read did not say. Do not r
 - Real feature lists of Meritto and Camu CAP or state-counselling support (ask a demo or read their docs).
 - Current DPDP rules timeline and consent wording, checked with our legal reviewer.
 - Exact file formats of state allotment lists (varies by state). Collect two or three real samples from partner colleges.
+
+## 7. Round 2 compare (17 Dec 2026): connectors, tests, events, loans, scholarships, partners, report builder
+
+Method: 11 web searches and page reads. Every claim is what the vendor or a review site says; "not found" means our searches found nothing,
+not that the feature is missing. No hands-on testing.
+
+| Module | Meritto | LeadSquared | ExtraaEdge | Slate | Element451 | Eternity round 2 |
+|---|---|---|---|---|---|---|
+| Messaging connectors (email, SMS, WhatsApp) | P (WhatsApp Business API, "Echo" chat; providers not named) | P (Kaleyra named on an India page) | P (Gupshup; WhatsApp delivered/read stats) | P (SMS) | P (one inbox: text, email, chat) | Match: bring-your-own SMTP, SES, Resend, SendGrid, MSG91, Twilio, Gupshup, Kaleyra, Meta Cloud API, Gupshup WA, Interakt, AiSensy; DLT ids, opt-out, delivery status |
+| Calling (click-to-call, IVR) | P ("cloud telephony partners") | P | Y (Ameyo, Exotel, Knowlarity, MCUBE) | ? | ? | Match: tel: link, Exotel, Knowlarity, Ozonetel, MyOperator, Twilio call events + click-to-call |
+| Google / Meta / LinkedIn lead connectors | Y (Facebook and Google lead ads, UTM, offline conversions) | P | ? | ? | P (Zapier) | Match (no offline-conversion feedback yet) |
+| Online entrance test | P (integrates Mettl and other exam vendors, proctored) | N (score only) | ? | ? | ? | Beat for v1 cost: own test engine, slots, autosave, tab-switch log; no webcam proctoring (build-later list) |
+| Webinars, events, campus visits | ? | P (fairs, tours) | ? | Y | Y (Event451, RSVP, reminders) | Match |
+| Education loan / EMI partners | Y (Loan Connect, lenders not named) | ? | ? | N | N | Match lite: referral with consent and status, no money |
+| Scholarships | ? | P (US page) | ? | ? | ? | Beat: schemes, rules, committee, award on offer, concession into Finance |
+| Agent / partner portal | P (channel partner CRM, commission and payouts) | ? | P (self-service portal) | ? | ? | Match lite: partner sign-in, leads, pipeline, commission statements, no payouts |
+| Custom report builder | P (Report Builder) | P | P | P (queries, hard to learn) | P | Match |
+| Payment gateways in the portal | P (Payment Cloud, gateways not named) | P (Razorpay, JustPay) | ? | P | Y (Stripe, PayPal, Authorize.net) | Beat: the six Indian gateways CampusTwin and Finance already run, money lands in Finance |
+
+What Meritto has that round 2 does not: a lender marketplace with a lender network; partner payouts and one student mapped to many
+universities; offline-conversion feedback and custom audiences to Facebook and Google; proctored exams through exam vendors; its own
+WhatsApp chat and telephony products; years of real DLT, telephony and gateway edge cases.
+Sources: help.meritto.com (connectors), meritto.com (loan connect, channel partner CRM, exam vendor integration), mettl.com/partners/meritto,
+leadsquared.com/education, extraaedge.com/use-case/admission-counselors, capterra.com (ExtraaEdge, Element451), g2.com (Slate),
+softwareadvice.com (Element451 Event451).
