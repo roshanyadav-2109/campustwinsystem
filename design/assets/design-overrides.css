@@ -7,7 +7,7 @@
    The black top bar and the black icon rail are never touched. The side panel always takes the content colour, no dividing line. */
 
 /* ---------- tokens per direction ---------- */
-html[data-v="1"] {
+html:is([data-v="1"],[data-v="5"]) {
   /* Studio, Mercury-style cards (owner, 16 Dec): white page, white cards, faint cool-grey hairline, 12px corners, no shadow,
      regular-weight titles, large light numbers, soft grey pill buttons. */
   --dv-page:#fff; --dv-card:#fff; --dv-line:rgba(112,115,147,.18); --dv-bw:1px; --dv-r:12px; --dv-pad:24px;
@@ -110,12 +110,12 @@ html[data-v] .ct .ct-frame-main .ct-me-wash .text-\[18px\] { font-size:22px; let
 html[data-v] .ct .ct-frame-main .ct-promoframe-img { background:#eef0f2; }
 
 /* ---------- 1 Studio ---------- */
-html[data-v="1"] .ct .ct-frame-side .ct-nav-on:before { display:block; background:var(--dv-accent); }
-html[data-v="1"] .ct .ct-frame-main .ct-quick:hover { border-color:#c6c6c6; box-shadow:none; }
+html:is([data-v="1"],[data-v="5"]) .ct .ct-frame-side .ct-nav-on:before { display:block; background:var(--dv-accent); }
+html:is([data-v="1"],[data-v="5"]) .ct .ct-frame-main .ct-quick:hover { border-color:#c6c6c6; box-shadow:none; }
 
-html[data-v="1"] .ct .ct-frame-main .ct-promoframe-cta { background:#0f0f0f; border-radius:18px; }
-html[data-v="1"] .ct .ct-frame-main .ct-strip-cell.is-now { background:#fff; border-top-color:var(--dv-accent); }
-html[data-v="1"] .ct .ct-frame-main .ct-strip-cell.is-now .ct-strip-note { color:var(--dv-accent); }
+html:is([data-v="1"],[data-v="5"]) .ct .ct-frame-main .ct-promoframe-cta { background:#0f0f0f; border-radius:18px; }
+html:is([data-v="1"],[data-v="5"]) .ct .ct-frame-main .ct-strip-cell.is-now { background:#fff; border-top-color:var(--dv-accent); }
+html:is([data-v="1"],[data-v="5"]) .ct .ct-frame-main .ct-strip-cell.is-now .ct-strip-note { color:var(--dv-accent); }
 
 /* ---------- 2 Console ---------- */
 html[data-v="2"] .ct .ct-frame-main { font-family:Inter, "Inter Fallback", var(--ct-ui); }
@@ -203,13 +203,13 @@ html[data-v="4"] .ct .ct-frame-main .ct-row-link { margin-left:0; margin-right:0
 html[data-v="4"] .ct .ct-frame-main table th { background:transparent !important; }
 
 /* Mercury-style pill buttons and quick links in Studio */
-html[data-v="1"] .ct .ct-frame-main .ct-quick { border-radius:9999px !important; background:rgba(112,115,147,.10) !important; border-color:transparent !important; }
-html[data-v="1"] .ct .ct-frame-main .ct-quick:hover { background:rgba(112,115,147,.16) !important; }
+html:is([data-v="1"],[data-v="5"]) .ct .ct-frame-main .ct-quick { border-radius:9999px !important; background:rgba(112,115,147,.10) !important; border-color:transparent !important; }
+html:is([data-v="1"],[data-v="5"]) .ct .ct-frame-main .ct-quick:hover { background:rgba(112,115,147,.16) !important; }
  /* ID card: red top edge (owner liked it) */
 
 /* ID card: the original premium blue (owner, 16 Dec) */
-html[data-v="1"] .ct .ct-frame-main section.ct-card.ct-me-wash, html[data-v="2"] .ct .ct-frame-main section.ct-card.ct-me-wash, html[data-v="3"] .ct .ct-frame-main .sh-home section.ct-card.ct-me-wash { background:linear-gradient(135deg,#b6dfff 0%,#d3ecff 45%,#eaf6ff 100%) !important; border:1px solid #a9d6fb !important; }
-html[data-v="1"] .ct .ct-frame-main .ct-me-wash .text-\[var\(--ct-muted\)\], html[data-v="2"] .ct .ct-frame-main .ct-me-wash .text-\[var\(--ct-muted\)\], html[data-v="3"] .ct .ct-frame-main .sh-home .ct-me-wash .text-\[var\(--ct-muted\)\] { color:#3f5a73 !important; }
+html:is([data-v="1"],[data-v="5"]) .ct .ct-frame-main section.ct-card.ct-me-wash, html[data-v="2"] .ct .ct-frame-main section.ct-card.ct-me-wash, html[data-v="3"] .ct .ct-frame-main .sh-home section.ct-card.ct-me-wash { background:linear-gradient(135deg,#b6dfff 0%,#d3ecff 45%,#eaf6ff 100%) !important; border:1px solid #a9d6fb !important; }
+html:is([data-v="1"],[data-v="5"]) .ct .ct-frame-main .ct-me-wash .text-\[var\(--ct-muted\)\], html[data-v="2"] .ct .ct-frame-main .ct-me-wash .text-\[var\(--ct-muted\)\], html[data-v="3"] .ct .ct-frame-main .sh-home .ct-me-wash .text-\[var\(--ct-muted\)\] { color:#3f5a73 !important; }
 
 /* ---------- Student overview (student-home.html, owner 16 Dec): easy-use layout, page-scoped .sh-* ----------
    Today = class timeline + the three main actions; Summary = four figures; Coming up = rows with date chips;
@@ -332,3 +332,46 @@ html[data-v="3"] .ct .sh-note { padding:12px; border-radius:16px; }
 html[data-v="3"] .ct .sh-note-title { font-size:15px; font-weight:700; }
 html[data-v="3"] .ct .ct-frame-main .sh-home .ct-capsule { background:#fff; color:#0b0b0c; font-weight:600; }
 html[data-v="3"] .ct .sh-more { color:#0b0b0c; font-weight:700; text-decoration:underline; text-underline-offset:3px; }
+
+/* ---------- 5 Mix (owner, 17 Dec; default): Mercury surfaces exactly (white page and panel, white hairline cards,
+   12px corners, no shadow, blue ID card, title tabs) with Bold's type and energy: display numbers, bolder titles,
+   more space, solid black pills for the main actions. No grey blocks, no black cards, no black band. ---------- */
+html[data-v="5"] {
+  --dv-pad:28px; --dv-gap-y:28px; --dv-gap-x:28px;
+  --dv-text:#0b0b0c; --dv-muted:#6b6b78;
+  --dv-h:16px; --dv-hw:700; --dv-hls:-.01em;
+  --dv-h1:32px; --dv-h1w:800;
+  --dv-fig:40px; --dv-figw:800; --dv-figls:-.035em;
+  --dv-label:13px; --dv-labelw:600;
+  --dv-link:#0b0b0c;
+}
+html[data-v="5"] .ct .sh-home { --sh-ink:#0b0b0c; --sh-mute:#6b6b78; --sh-acc:#0b0b0c; --sh-acc-ink:#fff; --sh-acc-soft:#0b0b0c; }
+html[data-v="5"] .ct .ct-frame-main .ct-me-wash .text-\[18px\] { font-size:24px; line-height:1.15; font-weight:800; letter-spacing:-.03em; }
+html[data-v="5"] .ct .ct-frame-main .ct-detail-link { color:#0b0b0c; font-weight:700; text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:2px; }
+/* today */
+html[data-v="5"] .ct .sh-tl-row { grid-template-columns:60px 14px minmax(0,1fr) auto; padding-bottom:24px; }
+html[data-v="5"] .ct .sh-tl-row:not(:last-child)::after { left:calc(60px + 14px + 6px); }
+html[data-v="5"] .ct .sh-tl-time { font-size:16px; font-weight:700; }
+html[data-v="5"] .ct .sh-tl-dot { width:14px; height:14px; }
+html[data-v="5"] .ct .sh-tl-main b { font-size:17px; font-weight:700; letter-spacing:-.01em; }
+html[data-v="5"] .ct .sh-tl-state { font-weight:600; color:#0b0b0c; }
+html[data-v="5"] .ct .sh-actions { gap:10px; padding-top:28px; }
+html[data-v="5"] .ct .sh-actions .sh-pill { height:48px; padding:0 22px 0 18px; background:#0b0b0c; color:#fff; font-size:15px; font-weight:600; }
+html[data-v="5"] .ct .sh-actions .sh-pill:hover { background:#2a2a30; }
+/* summary */
+html[data-v="5"] .ct .sh-stats { gap:32px 28px; }
+html[data-v="5"] .ct .sh-pill-sm { font-weight:600; }
+/* coming up */
+html[data-v="5"] .ct .sh-due { margin:-6px -14px; gap:6px; }
+html[data-v="5"] .ct .sh-due-row { grid-template-columns:104px minmax(0,1fr) auto; min-height:64px; padding:10px 14px; border-radius:12px; }
+html[data-v="5"] .ct .sh-chip { height:32px; padding:0 12px; font-weight:700; color:#0b0b0c; }
+html[data-v="5"] .ct .sh-chip.is-soon { color:#fff; }
+html[data-v="5"] .ct .sh-due-main b { font-size:16px; font-weight:700; }
+html[data-v="5"] .ct .sh-due-when.is-soon { color:#0b0b0c; font-weight:700; }
+/* twin, notices */
+html[data-v="5"] .ct .sh-twin-text { font-size:17px; line-height:1.5; font-weight:500; padding-top:6px; }
+html[data-v="5"] .ct .sh-notes { margin:-6px -12px; gap:6px; }
+html[data-v="5"] .ct .sh-note { padding:12px; border-radius:12px; }
+html[data-v="5"] .ct .sh-note-title { font-size:15px; font-weight:700; }
+html[data-v="5"] .ct .ct-frame-main .sh-home .ct-capsule { font-weight:600; color:#0b0b0c; }
+html[data-v="5"] .ct .sh-more { color:#0b0b0c; font-weight:700; text-decoration:underline; text-underline-offset:3px; }
