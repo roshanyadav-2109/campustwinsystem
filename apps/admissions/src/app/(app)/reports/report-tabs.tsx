@@ -6,5 +6,6 @@ export function ReportTabs() {
     { href: "/reports/sources", label: "By source and campaign" },
     { href: "/reports/cohorts", label: "Cohorts" },
     { href: "/reports/counsellors", label: "Counsellors" },
+    { href: "/reports/ads", label: "Ads" },
   ]} />;
 }

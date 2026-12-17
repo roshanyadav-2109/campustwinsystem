@@ -40,13 +40,28 @@ export const AUTO_ACTION_NAME: Record<string, string> = Object.fromEntries(AUTO_
 
 export const FEED_KINDS: [string, string][] = [
   ["meritto", "Meritto"], ["shiksha", "Shiksha"], ["collegedunia", "CollegeDunia"], ["collegedekho", "CollegeDekho"], ["careers360", "Careers360"],
-  ["google_ads", "Google lead forms"], ["meta_ads", "Meta lead forms"], ["landing", "Landing page"], ["telephony", "Telephony (calls)"], ["other", "Other"],
+  ["google_ads", "Google Ads lead forms"], ["meta_ads", "Meta (Facebook, Instagram) lead ads"], ["linkedin_ads", "LinkedIn Lead Gen"], ["zapier", "Zapier"], ["make", "Make"],
+  ["landing", "Landing page"], ["telephony", "Telephony (calls)"], ["other", "Other"],
 ];
 export const FEED_KIND_NAME: Record<string, string> = Object.fromEntries(FEED_KINDS);
 export const MAPPING_FIELDS: [string, string][] = [
   ["full_name", "Name"], ["phone", "Mobile"], ["email", "Email"], ["city", "City"], ["state", "State"], ["programme_code", "Programme code"],
   ["external_id", "Their enquiry id"], ["utm_source", "utm_source"], ["utm_campaign", "utm_campaign"], ["note", "Note"],
+  ["utm_medium", "utm_medium"], ["campaign_name", "Campaign name"], ["ad_id", "Ad id"], ["gclid", "Google click id (gclid)"],
 ];
+/** Where each kind of feed posts, and what to tell the platform (1051). */
+export function feedAddress(origin: string, kind: string, key: string): string {
+  if (kind === "telephony") return `${origin}/api/calls/${key}`;
+  if (kind === "meta_ads" || kind === "google_ads" || kind === "linkedin_ads") return `${origin}/api/feeds/${kind.replace("_ads", "")}/${key}`;
+  return `${origin}/api/feeds/${key}`;
+}
+export const FEED_HOWTO: Record<string, string> = {
+  meta_ads: "In your Meta app: Webhooks, Page, field leadgen. Callback URL = this address; Verify token = the key. Subscribe the page to the app, then save the page access token and app secret below. Each lead is read back from Meta.",
+  google_ads: "In the Google Ads lead form: Webhook integration. Webhook URL = this address; Key = the secret you set on this feed (header name google-key). Use Send test data: test leads wait in Lead feed review.",
+  linkedin_ads: "In your LinkedIn developer app: Webhooks, Lead Gen. Webhook URL = this address. Save the app's client secret (signatures) and an access token with lead permissions below. Leads LinkedIn cannot name wait in Lead feed review.",
+  zapier: "In Zapier: Webhooks by Zapier, POST, payload type JSON, to this address. Send full_name, phone, email, city, programme_code and any utm_ fields.",
+  make: "In Make: HTTP, Make a request, POST JSON to this address. Send full_name, phone, email, city, programme_code and any utm_ fields.",
+};
 export const MERITTO_MAPPING: Record<string, string> = { full_name: "name", phone: "mobile", email: "email", programme_code: "course", external_id: "lead_id" };
 
 /** "3 min 20 sec" from seconds. */

@@ -35,3 +35,18 @@ export async function newFeedKey(_: ActionResult, f: FormData): Promise<ActionRe
   revalidatePath("/setup/feeds");
   return { ok: "New key made. Update the sender with it." };
 }
+
+// Meta / LinkedIn keys of an ad feed (1051): public settings and write-only secrets (blank keeps what is saved).
+export async function saveFeedKeys(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const ctx = await getCtx();
+  if (!ctx.isHead) return { error: "Only an admissions head changes lead feeds." };
+  const id = str(f, "id");
+  if (!/^\d{1,18}$/.test(id)) return { error: "Feed not found." };
+  const meta = str(f, "kind") === "meta_ads";
+  const config = meta ? { page_id: str(f, "page_id"), form_ids: str(f, "form_ids") } : { organization_id: str(f, "organization_id") };
+  const secret = meta ? { page_token: str(f, "page_token"), app_secret: str(f, "app_secret") } : { client_secret: str(f, "client_secret"), access_token: str(f, "access_token") };
+  const { error } = await loose(ctx.db).rpc("feed_save_keys", { p_org: ctx.org.id, p_feed: Number(id), p_config: config, p_secret: secret });
+  if (error) return { error: friendly(error.message) };
+  revalidatePath("/setup/feeds");
+  return { ok: "Keys saved." };
+}
