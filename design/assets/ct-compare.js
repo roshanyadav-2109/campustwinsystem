@@ -4,8 +4,8 @@
 (function(){
   var K="ct-compare", el=document.currentScript, page=(el&&el.getAttribute("data-page"))||"ref", root=document.documentElement;
   var URL={a:"student-home-ref.html",b:"student-home-ref.html",mix:"student-home.html",orig:"student-home-original.html"};
-  var st={d:"a",pal:"rainbow",r:"16",gap:"8",cv:"grey",tt:"hi",v:"2"};
-  try{var s=JSON.parse(localStorage.getItem(K)||"{}");if(s.v!=="2"){delete s.tt;s.v="2"}for(var k in s)if(k in st)st[k]=String(s[k])}catch(e){}
+  var st={d:"a",pal:"light",r:"10",gap:"8",cv:"grey",tt:"hi",v:"3"};
+  try{var s=JSON.parse(localStorage.getItem(K)||"{}");if(!s.v){delete s.tt}if(s.v!=="3"){delete s.pal;delete s.r;s.v="3"}for(var k in s)if(k in st)st[k]=String(s[k])}catch(e){}
   if(page==="ref"){if(st.d!=="a"&&st.d!=="b")st.d="a"}else st.d=page;
   function save(){try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}}
   function apply(){if(page!=="ref")return;root.setAttribute("data-lay",st.d);root.setAttribute("data-pal",st.pal);root.setAttribute("data-r",st.r);root.setAttribute("data-gap",st.gap);root.setAttribute("data-cv",st.cv);root.setAttribute("data-tt",st.tt)}
@@ -28,9 +28,8 @@
       seg.appendChild(b)});
     function paint(){Array.prototype.forEach.call(seg.children,function(b){b.setAttribute("aria-pressed",b.getAttribute("data-k")===st.d)})}
     if(page==="ref"){
-      [["pal","Chart colours",[["rainbow","Colours: Rainbow"],["vivid","Colours: Vivid"],["blue","Colours: One blue"]]],
-       ["r","Corners",[["12","Corners 12"],["16","Corners 16"],["24","Corners 24"]]],
-       ["gap","Gap",[["8","Gap 8"],["12","Gap 12"],["20","Gap 20"]]],
+      [["pal","Chart colours",[["light","Colours: Light"],["rainbow","Colours: Rainbow"],["vivid","Colours: Vivid"],["blue","Colours: One blue"]]],
+             ["gap","Gap",[["8","Gap 8"],["12","Gap 12"],["20","Gap 20"]]],
        ["cv","Background",[["grey","Soft grey canvas"],["white","White + grey border"]]],
        ["tt","Card titles",[["plain","Titles: Plain"],["hi","Titles: Highlighted"]]]].forEach(function(g){
         var s=document.createElement("select");s.setAttribute("aria-label",g[1]);s.title=g[1];
