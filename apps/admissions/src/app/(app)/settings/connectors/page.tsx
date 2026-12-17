@@ -6,7 +6,8 @@ import { CHANNEL_TITLE, PROVIDERS, PROVIDER_BY_ID, type Connector, type Provider
 import { Section, Status, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { ConfirmSubmit } from "@/components/confirm-submit";
-import { saveConnector, activateConnector, removeConnector, testConnector } from "./actions";
+import { saveConnector, activateConnector, removeConnector, testConnector, setLine } from "./actions";
+import { counsellorsOf } from "@/lib/data";
 
 export const metadata = { title: "Connectors" };
 export const dynamic = "force-dynamic";
@@ -48,7 +49,9 @@ function Fields({ p, c }: { p: Provider; c?: Connector }) {
 // can do the same through the database). One provider per channel is on at a time.
 export default async function Connectors() {
   const ctx = await requireHead();
-  const [{ data }, h] = await Promise.all([loose(ctx.db).rpc("connectors", { p_org: ctx.org.id }), headers()]);
+  const [{ data }, h, { data: ln }, team] = await Promise.all([loose(ctx.db).rpc("connectors", { p_org: ctx.org.id }), headers(),
+    loose(ctx.db).rpc("agent_lines", { p_org: ctx.org.id }), counsellorsOf(ctx)]);
+  const lines = (ln ?? []) as { user_id: string; name: string; phone: string; agent_ref: string | null }[];
   const list = (data ?? []) as Connector[];
   const origin = `https://${h.get("host") ?? ""}`;
   const demo = process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1";
@@ -124,6 +127,22 @@ export default async function Connectors() {
                 })}
               </ul>
             ) : <Empty>{ch === "calls" ? "No calling provider. Counsellors can still call from their phones and log the call." : "No provider yet. Messages wait in Messages, Sent and waiting."}</Empty>}
+            {ch === "calls" && (
+              <div className="border-t border-cx-line px-5 py-3">
+                <p className="text-[13.5px] font-medium text-cx-text">Calling lines</p>
+                <p className="mt-0.5 text-[12.5px] text-cx-muted">Each counsellor sets their own in My devices; you can set them here.</p>
+                {lines.length > 0 && (
+                  <ul className="mt-2 space-y-1 text-[13px] text-cx-text-2">{lines.map((l) => <li key={l.user_id}>{l.name}: {l.phone}{l.agent_ref ? ` (agent ${l.agent_ref})` : ""}</li>)}</ul>
+                )}
+                <ActionForm action={setLine} className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
+                  <div><label className={labelCls}>Counsellor</label>
+                    <select name="user" className={inputCls}>{team.map((p) => <option key={p.user_id} value={p.user_id}>{p.name}</option>)}</select></div>
+                  <div><label className={labelCls}>Phone (blank removes)</label><input name="phone" inputMode="tel" className={inputCls} /></div>
+                  <div><label className={labelCls}>Agent id</label><input name="agent_ref" className={inputCls} /></div>
+                  <Submit className={btnGhost} pending="Saving">Save line</Submit>
+                </ActionForm>
+              </div>
+            )}
             <div className="border-t border-cx-line px-5 py-3">
               <details>
                 <summary className="cursor-pointer text-[13.5px] font-medium text-cx-link">Add a provider</summary>

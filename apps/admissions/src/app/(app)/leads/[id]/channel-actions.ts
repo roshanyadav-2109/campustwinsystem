@@ -2,6 +2,10 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { drainOutbox } from "@/lib/sender-run";
+import { headers } from "next/headers";
+import { serviceClient } from "@/lib/service";
+import { isDemoBuild } from "@/lib/senders";
+import { placeCall } from "@/lib/telephony";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { friendly } from "@/lib/format";
@@ -71,4 +75,28 @@ export async function optOut(_: ActionResult, f: FormData): Promise<ActionResult
   if (error) return { error: friendly(error.message) };
   revalidatePath(`/leads/${id}`);
   return { ok: "Saved. No more messages will be sent." };
+}
+
+// Click-to-call through the institution's calling provider (1050): the provider rings the counsellor's own line, then the enquiry.
+// A one-time ticket from the database (role, enquiry, provider and line checked there); the demo never calls.
+export async function clickToCall(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const ctx = await getCtx();
+  const id = lead(f);
+  if (!id) return { error: "Enquiry not found." };
+  const { data: ticket, error } = await loose(ctx.db).rpc("call_ticket_start", { p_org: ctx.org.id, p_lead: id });
+  if (error || !ticket) return { error: friendly(error?.message ?? "Not allowed") };
+  const svc = serviceClient("adm");
+  const { data } = await svc.rpc("call_ticket_load", { p_ticket: ticket });
+  const k = data as { ticket_id: number; provider: string; config: Record<string, unknown>; secret: string; to: string; agent_phone: string | null; agent_ref: string | null; callback: string; demo: boolean } | null;
+  if (!k) return { error: "The call could not start. Try again." };
+  if (isDemoBuild() || k.demo) {
+    await svc.rpc("call_ticket_done", { p_ticket_id: k.ticket_id, p_ok: false, p_note: "Demo: the demo never places calls" });
+    revalidatePath(`/leads/${id}`);
+    return { ok: "Demo: the call was not placed (the demo never calls)." };
+  }
+  const host = (await headers()).get("host") ?? "";
+  const r = await placeCall({ provider: k.provider, config: k.config, secret: k.secret, to: k.to, agentPhone: k.agent_phone, agentRef: k.agent_ref, callbackUrl: `https://${host}/api/connectors/calls/${k.callback}` });
+  await svc.rpc("call_ticket_done", { p_ticket_id: k.ticket_id, p_ok: r.ok, p_note: r.ok ? `ref ${r.ref}` : r.error });
+  revalidatePath(`/leads/${id}`);
+  return r.ok ? { ok: "Calling: your phone rings first, then the enquiry." } : { error: r.error };
 }

@@ -83,3 +83,18 @@ export async function testConnector(_: ActionResult, f: FormData): Promise<Actio
   revalidatePath("/settings/connectors");
   return r.ok ? { ok: "Test sent. Check that it arrived." } : { error: r.error };
 }
+
+// A counsellor's calling line (1050): their own (My devices), or anyone's for a head (Settings, Connectors). Blank removes it.
+export async function setLine(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const ctx = await getCtx();
+  const user = str(f, "user");
+  if (user && !/^[0-9a-f-]{36}$/i.test(user)) return { error: "Person not found." };
+  const phone = str(f, "phone"), ref = str(f, "agent_ref");
+  if (phone && phone.replace(/\D/g, "").length < 10) return { error: "Type a phone number with 10 digits or more." };
+  if (ref && !/^[A-Za-z0-9_.@+-]{1,80}$/.test(ref)) return { error: "The agent id has letters, digits and . _ @ + - only." };
+  const { error } = await loose(ctx.db).rpc("set_agent_line", { p_org: ctx.org.id, p_user: user || null, p_phone: phone, p_agent_ref: ref });
+  if (error) return { error: friendly(error.message) };
+  revalidatePath("/settings/connectors");
+  revalidatePath("/devices");
+  return { ok: phone ? "Calling line saved." : "Calling line removed." };
+}

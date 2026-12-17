@@ -17,6 +17,8 @@ import { assignLeads, logActivity, setStage, takeLead, updateLead } from "../act
 import { CallBox } from "./call-box";
 import { MessageBox } from "./message-box";
 import { TasksBox } from "./tasks-box";
+import { PhoneTools } from "@/components/phone-tools";
+import { clickToCall } from "./channel-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -37,11 +39,12 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   if (!/^\d{1,18}$/.test(id)) notFound();
   const db = loose(ctx.db);
-  const [{ data: l }, { data: acts }, programmes, sources, people] = await Promise.all([
+  const [{ data: l }, { data: acts }, programmes, sources, people, { data: callReady }] = await Promise.all([
     db.from("lead").select("*").eq("org_id", ctx.org.id).eq("id", Number(id)).maybeSingle(),
     db.from("activity").select("id, at, by_name, kind, outcome, note, next_follow_up_at, detail, duration_sec, direction, recording_url").eq("lead_id", Number(id)).order("at", { ascending: false }).limit(200),
-    programmesOf(ctx), sourcesOf(ctx), peopleOf(ctx),
+    programmesOf(ctx), sourcesOf(ctx), peopleOf(ctx), db.rpc("call_ready", { p_org: ctx.org.id }),
   ]);
+  const call = (callReady ?? null) as { provider: string | null; my_line: string | null } | null;
   const lead = l as Lead | null;
   if (!lead) notFound();
   await logAccess(ctx, "view", `lead:${lead.id}`, lead.lead_no);
@@ -115,7 +118,12 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
         <div className="space-y-4">
           <Section title="Contact">
             <dl className="space-y-2 text-[13.5px]">
-              <div><dt className="text-[12px] text-cx-muted">Mobile</dt><dd className="text-cx-text">{lead.phone ? <a href={`tel:+91${lead.phone}`} className={linkCls}>{phoneText(lead.phone)}</a> : "None"}{lead.alt_phone && <span className="block text-cx-text-2">Also {phoneText(lead.alt_phone)}</span>}</dd></div>
+              <div><dt className="text-[12px] text-cx-muted">Mobile</dt><dd className="text-cx-text">{lead.phone ? <PhoneTools phone={lead.phone} label={phoneText(lead.phone)} /> : "None"}{lead.alt_phone && <span className="block text-cx-text-2">Also <PhoneTools phone={lead.alt_phone} label={phoneText(lead.alt_phone)} /></span>}
+                {lead.phone && canWork && call?.provider && (
+                  call.my_line ? (
+                    <ActionForm action={clickToCall} className="mt-1.5"><input type="hidden" name="lead" value={lead.id} /><Submit className={btnGhost} pending="Calling">Call through {call.provider}</Submit></ActionForm>
+                  ) : <span className="mt-1 block text-[12px] text-cx-muted">To call through {call.provider}, set your calling line in My devices.</span>
+                )}</dd></div>
               <div><dt className="text-[12px] text-cx-muted">Email</dt><dd className="break-all text-cx-text">{lead.email ?? "None"}</dd></div>
               <div><dt className="text-[12px] text-cx-muted">Programme</dt><dd className="text-cx-text">{prog(lead.programme_id)?.name ?? "Not decided"}{lead.programme2_id && <span className="block text-cx-text-2">Second: {prog(lead.programme2_id)?.name}</span>}</dd></div>
               <div><dt className="text-[12px] text-cx-muted">Counsellor</dt><dd className="text-cx-text">{lead.owner_id ? names.get(lead.owner_id) ?? "Former staff" : "Unassigned"}</dd></div>
