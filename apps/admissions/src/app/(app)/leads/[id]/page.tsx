@@ -17,6 +17,7 @@ import { assignLeads, logActivity, setStage, takeLead, updateLead } from "../act
 import { CallBox } from "./call-box";
 import { MessageBox } from "./message-box";
 import { TasksBox } from "./tasks-box";
+import { JourneysBox } from "./journeys-box";
 import { PhoneTools } from "@/components/phone-tools";
 import { clickToCall } from "./channel-actions";
 
@@ -150,6 +151,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
 
           {canWork && <MessageBox ctx={ctx} leadId={lead.id} optedOutAt={lead.opted_out_at} optedOutBy={lead.opted_out_by} />}
           <TasksBox ctx={ctx} leadId={lead.id} counsellors={counsellors} canWork={canWork} />
+          <JourneysBox ctx={ctx} leadId={lead.id} canWork={canWork} />
 
           {ctx.isHead && !lead.merged_into && (
             <Section title="Counsellor">
