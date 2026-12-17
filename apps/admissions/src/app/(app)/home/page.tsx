@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { getCtx } from "@/lib/context";
+import { loose } from "@/lib/loose";
+import { todayIST } from "@/lib/format";
 import { programmesOf } from "@/lib/data";
 import { funnelOf, reached } from "@/lib/funnel";
 import { STAGE_NAME } from "@/lib/leads";
@@ -12,7 +14,14 @@ export const dynamic = "force-dynamic";
 // The admissions office's start page: this cycle's numbers, the funnel, and what to do next.
 export default async function Home() {
   const ctx = await getCtx();
-  const [f, programmes] = await Promise.all([funnelOf(ctx), programmesOf(ctx)]);
+  const [f, programmes, tasks, review] = await Promise.all([
+    funnelOf(ctx), programmesOf(ctx),
+    ctx.isCounsellor ? loose(ctx.db).rpc("my_tasks", { p_org: ctx.org.id, p_all: false }) : Promise.resolve({ data: [] }),
+    ctx.isHead ? loose(ctx.db).from("feed_intake").select("id", { count: "exact", head: true }).eq("org_id", ctx.org.id).eq("status", "new") : Promise.resolve({ count: 0 }),
+  ]);
+  const endOfToday = new Date(`${todayIST()}T23:59:59+05:30`).getTime();
+  const tasksToday = ((tasks.data ?? []) as { due_at: string }[]).filter((t) => new Date(t.due_at).getTime() <= endOfToday).length;
+  const toReview = Number(review.count ?? 0);
   const steps = ctx.isHead ? [
     { done: programmes.length > 0, text: "Add the programmes you admit to", href: "/setup/programmes" },
     { done: !!f?.cycle, text: "Set the current admission cycle", href: "/settings/institution" },
@@ -45,6 +54,8 @@ export default async function Home() {
           <Kpi label="New today" value={f.today} />
           <Kpi label="Follow-ups overdue" value={f.overdue} />
           {ctx.isHead && <Kpi label="Not assigned" value={f.unassigned} />}
+          {ctx.isCounsellor && <Link href="/tasks" className="block hover:bg-cx-raised"><Kpi label="My tasks due today" value={tasksToday} /></Link>}
+          {ctx.isHead && <Link href="/leads/feeds" className="block hover:bg-cx-raised"><Kpi label="Lead feed entries to review" value={toReview} /></Link>}
           <Kpi label="Applied or further" value={reached(f, "applied")} />
         </div>
       )}

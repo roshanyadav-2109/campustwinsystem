@@ -135,6 +135,19 @@ Admit (admissions head, after acceptance and document checks):
   public enquiry form `/enquire/<code>`, lead feed `POST /api/leads`.
 - **C part 1 (done):** migration 1042 and the applicant portal `/apply/<code>` (email one-time code, save and continue, submit, status,
   withdraw), office Applications list and check, application form builder.
-- **C part 2 (next):** document uploads in the existing `eternity-files` store through the shared file route, verification checklist per
-  programme and category, application fee through Finance.
-- Then D, E, F as above.
+- **C part 2 (done, 17 Dec):** migration 1044. Document checklist (form list + head rules by programme and category), uploads by the applicant
+  or the office into the file store "admissions" (folder of eternity-files, signed links), verifier approve / return per document (original seen,
+  valid until), "Documents to check" queue, form versions, application fee through Finance (new fin.fee_pay_order kind 'admissions', Finance's
+  applicant receipt, test gateway in the demo, Razorpay checkout), counter payment and waiver, fee settings.
+- **D (done, 17 Dec):** migration 1045. Test / interview / GD slots with panels and scorecards, portal booking, merit rules per programme,
+  seat matrix by quota and seat category (central preset, supernumerary), merit rounds (allot, publish, cut-offs, CSV), CAP allotment import.
+- **E (done, 17 Dec):** migration 1046. Offers (approval, expiry, acceptance fee through Finance, letter), waiting list that moves on by itself,
+  daily lapse job, withdrawal and refund requests (refund due on Finance's order), Admit into CampusTwin through CampusTwin's own admit
+  (one path: app._admit_enquiry_at), original documents register.
+- **F (done, 17 Dec):** migration 1047. Targets and leaderboard, funnel by source / campaign / UTM / programme / counsellor / city / week with
+  spend, cohorts, scoring rules, tasks and automation (every 15 minutes), templates, bulk and single messages into an outbox (never sent:
+  demo marks them, live waits for the institution's provider), DPDP opt-out, call logging with duration, telephony feed (missed calls),
+  lead feeds with mapping and review (aggregators, ad lead forms, Meritto), event messages to applicants, product links registered.
+- CampusTwin's removed admissions office (0989, commit 8c539c0e) is fully covered: register, follow-ups, public apply, status and accept /
+  decline, application fee, documents, slots, seats, merit with tie-breaks, offers, waiting list, offer letter, admit, Meritto webhook with
+  mapping and review queue, source report, export.

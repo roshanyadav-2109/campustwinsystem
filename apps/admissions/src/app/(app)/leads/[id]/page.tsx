@@ -9,19 +9,23 @@ import {
   phoneText, when, isPast,
 } from "@/lib/leads";
 import { fmtDate } from "@/lib/format";
+import { DIRECTION_NAME, talkTime } from "@/lib/channels";
 import { PageHeader, Section, Empty, inputCls, inputBase, labelCls, btnPrimary, btnGhost, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { LeadFields, type LeadValues } from "../lead-fields";
 import { assignLeads, logActivity, setStage, takeLead, updateLead } from "../actions";
+import { CallBox } from "./call-box";
+import { MessageBox } from "./message-box";
+import { TasksBox } from "./tasks-box";
 
 export const dynamic = "force-dynamic";
 
 type Lead = LeadValues & {
   id: number; lead_no: string; full_name: string; stage: string; score: number; owner_id: string | null; last_contact_at: string | null; attempts: number;
   lost_reason: string | null; lost_to: string | null; consent_at: string | null; consent_channel: string | null; consent_version: number | null; consent_by: string | null;
-  duplicate_of: number | null; merged_into: number | null; utm: Record<string, string> | null; created_at: string; next_follow_up_at: string | null;
+  duplicate_of: number | null; merged_into: number | null; opted_out_at: string | null; opted_out_by: string | null; utm: Record<string, string> | null; created_at: string; next_follow_up_at: string | null;
 };
-type Act = { id: number; at: string; by_name: string | null; kind: string; outcome: string | null; note: string | null; next_follow_up_at: string | null; detail: Record<string, unknown> | null };
+type Act = { id: number; at: string; by_name: string | null; kind: string; outcome: string | null; note: string | null; next_follow_up_at: string | null; detail: Record<string, unknown> | null; duration_sec: number | null; direction: string | null; recording_url: string | null };
 const CONSENT: Record<string, string> = { web_form: "Ticked on the enquiry form", office_verbal: "Said yes to the office", import: "Imported file", webhook: "Sent by a lead feed", legacy: "Recorded in CampusTwin" };
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -35,7 +39,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   const db = loose(ctx.db);
   const [{ data: l }, { data: acts }, programmes, sources, people] = await Promise.all([
     db.from("lead").select("*").eq("org_id", ctx.org.id).eq("id", Number(id)).maybeSingle(),
-    db.from("activity").select("id, at, by_name, kind, outcome, note, next_follow_up_at, detail").eq("lead_id", Number(id)).order("at", { ascending: false }).limit(200),
+    db.from("activity").select("id, at, by_name, kind, outcome, note, next_follow_up_at, detail, duration_sec, direction, recording_url").eq("lead_id", Number(id)).order("at", { ascending: false }).limit(200),
     programmesOf(ctx), sourcesOf(ctx), peopleOf(ctx),
   ]);
   const lead = l as Lead | null;
@@ -83,6 +87,8 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
             </Section>
           )}
 
+          {canWork && <CallBox leadId={lead.id} />}
+
           <Section title="Timeline" flush>
             {timeline.length ? (
               <ol className="divide-y divide-cx-line">
@@ -91,6 +97,8 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                     <p className="text-[13.5px] text-cx-text">
                       <span className="font-medium">{ACTIVITY_NAME[a.kind] ?? a.kind}</span>
                       {a.outcome && <span>: {OUTCOME_NAME[a.outcome] ?? a.outcome}</span>}
+                      {a.kind === "call" && (a.direction || a.duration_sec != null) && <span className="text-cx-text-2"> ({[a.direction ? DIRECTION_NAME[a.direction] ?? a.direction : "", a.duration_sec != null ? talkTime(a.duration_sec) : ""].filter(Boolean).join(", ")})</span>}
+                      {a.kind === "call" && a.recording_url && <> <a href={a.recording_url} target="_blank" rel="noopener noreferrer" className={linkCls}>Recording</a></>}
                       {a.kind === "stage" && a.detail && <span>: {STAGE_NAME[String(a.detail.from)] ?? String(a.detail.from)} to {STAGE_NAME[String(a.detail.to)] ?? String(a.detail.to)}{a.detail.lost_reason ? ` (${LOST_NAME[String(a.detail.lost_reason)] ?? ""}${a.detail.lost_to ? `, ${String(a.detail.lost_to)}` : ""})` : ""}</span>}
                       {a.kind === "assign" && a.detail && <span>: {a.detail.to ? names.get(String(a.detail.to)) ?? "a counsellor" : "nobody"}{a.detail.auto ? " (round robin)" : ""}</span>}
                       {a.kind === "merge" && a.detail && <span>: {String(a.detail.merged)} merged in</span>}
@@ -131,6 +139,9 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
               </ActionForm>
             </Section>
           )}
+
+          {canWork && <MessageBox ctx={ctx} leadId={lead.id} optedOutAt={lead.opted_out_at} optedOutBy={lead.opted_out_by} />}
+          <TasksBox ctx={ctx} leadId={lead.id} counsellors={counsellors} canWork={canWork} />
 
           {ctx.isHead && !lead.merged_into && (
             <Section title="Counsellor">

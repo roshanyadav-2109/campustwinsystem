@@ -83,6 +83,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<SP
   return (
     <div>
       <PageHeader title="All enquiries" sub={cycle ? `Admission cycle ${cycle.name}` : "Set the current admission cycle in Settings"}>
+        <a href={`/leads/export${qs(0).slice("/leads".length)}`} className={btnGhost}>Export</a>
         {ctx.isCounsellor && <Link href="/leads/new" className={btnPrimary}>New enquiry</Link>}
       </PageHeader>
       <form className="mb-4 flex flex-wrap items-end gap-2" action="/leads">

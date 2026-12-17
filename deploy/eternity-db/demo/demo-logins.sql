@@ -87,11 +87,11 @@ begin
   on conflict (id) do update set role = 'staff', school_id = excluded.school_id, staff_id = excluded.staff_id;
 end $ec$;
 
--- Eternity Admissions (1040-1041), demo only: an Admissions organisation for Vidyanidhi College of Commerce, Jaipur in the QA account,
+-- Eternity Admissions (1040-1047), demo only: an Admissions organisation for Vidyanidhi College of Commerce, Jaipur in the QA account,
 -- with position accounts on the college's official domain (admissions@ = head, counsellor1@ and counsellor2@, verification@), four
 -- programmes, the standard sources and a round-robin rule. No enquiries are made up: try the public form (Set-up, Enquiry form) or New enquiry.
 do $adm$
-declare v_acc uuid; v_org uuid; r record; v_uid uuid; v_dom text := 'qa-vcc-jaipur.qa.campustwin.test'; v_c1 uuid; v_c2 uuid;
+declare v_acc uuid; v_org uuid; r record; v_uid uuid; v_dom text := 'qa-vcc-jaipur.qa.campustwin.test'; v_c1 uuid; v_c2 uuid; v_fin uuid;
 begin
   if to_regclass('adm.settings') is null then return; end if;
   select id into v_acc from core.institution_account where name like 'Vidyanidhi Education Group%' order by created_at limit 1;
@@ -144,6 +144,33 @@ begin
       'fields', '[{"key":"medium","label":"Medium of study in Class 12","type":"select","options":["English","Hindi"],"required":true},{"key":"why_us","label":"Why do you want to study here?","type":"textarea"}]'::jsonb,
       'documents', '[{"kind":"marksheet_10","label":"Class 10 marksheet","required":true},{"kind":"marksheet_12","label":"Class 12 marksheet (or admit card if the result is awaited)","required":true},{"kind":"category_cert","label":"Category certificate (if not General)"}]'::jsonb));
   end if;
+  -- 1044-1047 (demo only, settings, no made-up people): admission fees go to the college's own Finance books on the built-in test
+  -- gateway (no money moves); B.Com and BBA join their CampusTwin first-year classes on Admit; central-pattern seats and a marks-only
+  -- merit rule; email templates for "application received", "offer made" and "admitted" (the demo never sends anything).
+  if to_regclass('adm.feed') is not null then
+    select o.id into v_fin from core.organisation o join public.school s on s.org_id = o.id
+     where o.account_id = v_acc and s.name = 'Vidyanidhi College of Commerce, Jaipur'
+       and exists (select 1 from core.subscription x where x.org_id = o.id and x.product_code = 'finance' and x.status in ('trial', 'active')) limit 1;
+    if v_fin is not null then
+      update adm.settings set fin_org_id = v_fin where org_id = v_org and fin_org_id is null;
+      if not exists (select 1 from fin.gateway_setting where org_id = v_fin and active) then
+        insert into fin.gateway_setting (org_id, provider, mode, label, active, enabled) values (v_fin, 'test', 'test', 'Test gateway (demo)', true, true);
+      end if;
+    end if;
+    update adm.programme p set ct_class_id = c.id, accept_fee = coalesce(p.accept_fee, 5000)
+      from public.class c join public.school s on s.id = c.school_id
+     where p.org_id = v_org and p.ct_class_id is null and s.name = 'Vidyanidhi College of Commerce, Jaipur' and c.name = p.code || ' Year 1';
+    perform adm.seat_preset(v_org, p.id, 'institute', p.intake, false) from adm.programme p
+     where p.org_id = v_org and p.code in ('BCOM', 'BBA') and p.intake is not null and not exists (select 1 from adm.seat x where x.programme_id = p.id);
+    perform adm.save_merit_rule(v_org, p.id, '{"w_last_exam":100,"min_last_exam":50,"min_by_category":{"sc":45,"st":45,"obc":45},"needs_fee":true,"tie_breaks":["last_exam","older","earlier_applied"]}')
+      from adm.programme p where p.org_id = v_org and p.code in ('BCOM', 'BBA') and not exists (select 1 from adm.merit_rule m where m.programme_id = p.id);
+    if not exists (select 1 from adm.template where org_id = v_org) then
+      perform adm.save_template(v_org, '{"channel":"email","name":"Application received","subject":"We have your application {{app_no}}","event":"received","body":"Dear {{name}},\n\nThank you for applying to {{institution}} for {{programme}}. Your application number is {{app_no}}. You can follow it here: {{link}}"}');
+      perform adm.save_template(v_org, '{"channel":"email","name":"Offer made","subject":"Your admission offer {{offer_no}} from {{institution}}","event":"offer","body":"Dear {{name}},\n\n{{institution}} offers you a seat in {{programme}} (offer {{offer_no}}). Please accept it in the applicant portal before the date on your offer: {{link}}"}');
+      perform adm.save_template(v_org, '{"channel":"email","name":"Admitted","subject":"Welcome to {{institution}}","event":"admitted","body":"Dear {{name}},\n\nYour admission to {{programme}} is complete. Sign in to CampusTwin with this email address."}');
+      perform adm.save_template(v_org, '{"channel":"sms","name":"Open day","body":"Hi {{first_name}}, {{institution}} open day this Saturday 10 am. Meet the faculty and see the campus. {{link}}"}');
+    end if;
+  end if;
   perform set_config('request.jwt.claims', '', true);
 end $adm$;
 
@@ -166,6 +193,7 @@ with wanted (sort, role, label, email, host, path) as (values
   (33, 'Principal (college)', 'Vidyanidhi College of Science, Udaipur: the head sees results, no exam-cell work', 'jyoti.gupta@qa-vcs-udaipur.qa.campustwin.test', 'qa-vcs-udaipur', '/dashboard'),
   (34, 'Admissions head', 'Eternity Admissions, Vidyanidhi College of Commerce: settings, programmes, sources, every enquiry', 'admissions@qa-vcc-jaipur.qa.campustwin.test', 'admissions', '/home'),
   (35, 'Admissions counsellor', 'B.Com and BBA enquiries: the follow-up queue', 'counsellor1@qa-vcc-jaipur.qa.campustwin.test', 'admissions', '/queue'),
+  (36, 'Admissions verifier', 'Document checks and fees for every programme', 'verification@qa-vcc-jaipur.qa.campustwin.test', 'admissions', '/verify'),
   (40, 'Finance head', 'Group finance: all nine sets of books', 'office@vidyanidhi-group.qa.campustwin.test', 'finance', '/'),
   (50, 'HoD', 'Head of Department, Vidyanidhi University Jaipur', 'aditi.jain@qa-vnu-jaipur.qa.campustwin.test', 'qa-vnu-jaipur', '/dashboard'),
   (60, 'Teacher', 'PGT, Vidyanidhi Public School Jaipur', 'garima.chauhan@qa-vps-jaipur.qa.campustwin.test', 'qa-vps-jaipur', '/dashboard'),

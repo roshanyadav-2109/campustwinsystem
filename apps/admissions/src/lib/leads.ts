@@ -15,7 +15,7 @@ export const LOST_NAME: Record<string, string> = Object.fromEntries(LOST_REASONS
 
 export const ACTIVITY_KINDS: [string, string][] = [["call", "Call"], ["whatsapp", "WhatsApp"], ["sms", "SMS"], ["email", "Email"], ["visit", "Campus visit"], ["note", "Note"]];
 export const ACTIVITY_NAME: Record<string, string> = {
-  ...Object.fromEntries(ACTIVITY_KINDS), stage: "Stage changed", assign: "Assigned", merge: "Merged", enquiry: "Enquiry", system: "System",
+  ...Object.fromEntries(ACTIVITY_KINDS), stage: "Stage changed", assign: "Assigned", merge: "Merged", enquiry: "Enquiry", system: "System", task: "Task", message: "Message",
 };
 export const OUTCOMES: [string, string][] = [
   ["connected", "Connected"], ["no_answer", "No answer"], ["busy", "Busy"], ["switched_off", "Switched off"], ["wrong_number", "Wrong number"],

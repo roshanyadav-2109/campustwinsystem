@@ -3,6 +3,7 @@ import { funnelOf, reached } from "@/lib/funnel";
 import { LOST_NAME, STAGE_NAME } from "@/lib/leads";
 import { logAudit } from "@/lib/access";
 import { Bars } from "@/components/bars";
+import { ReportTabs } from "./report-tabs";
 import { PageHeader, Section, Table, td, Empty, Kpi, kpiStrip } from "@/components/ui";
 
 export const metadata = { title: "Funnel" };
@@ -17,11 +18,12 @@ export default async function Reports() {
   const ctx = await requireOffice();
   const f = await funnelOf(ctx);
   await logAudit(ctx, "view", "funnel", "report", null, f?.cycle ?? null);
-  if (!f || !f.total) return (<div><PageHeader title="Funnel" sub={f?.cycle ? `Admission cycle ${f.cycle}` : undefined} /><Section><Empty>No enquiries in this cycle yet.</Empty></Section></div>);
+  if (!f || !f.total) return (<div><PageHeader title="Funnel" sub={f?.cycle ? `Admission cycle ${f.cycle}` : undefined} /><ReportTabs /><Section><Empty>No enquiries in this cycle yet.</Empty></Section></div>);
   const lost = f.stages.lost ?? 0;
   return (
     <div className="space-y-4">
       <PageHeader title="Funnel" sub={`Admission cycle ${f.cycle}`} />
+      <ReportTabs />
       <div className={kpiStrip}>
         <Kpi label="Enquiries" value={f.total.toLocaleString("en-IN")} />
         <Kpi label="Contacted" value={reached(f, "contacted")} sub={pct(reached(f, "contacted"), f.total)} />
