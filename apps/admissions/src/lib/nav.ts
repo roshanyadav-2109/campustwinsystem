@@ -14,6 +14,7 @@ export const NAV: NavEntry[] = [
   { href: "/leads/new", icon: "new", label: "New enquiry", group: "Enquiries", show: (c) => c.isCounsellor },
   { href: "/tasks", icon: "attendance", label: "My tasks", group: "Enquiries", show: (c) => c.isCounsellor },
   { href: "/leads/feeds", icon: "external", label: "Lead feed review", group: "Enquiries", show: (c) => c.isCounsellor },
+  { href: "/events", icon: "attendance", label: "Events and visits", group: "Enquiries", show: (c) => c.isOffice },
   { href: "/messages", icon: "announcements", label: "Messages", group: "Enquiries", show: (c) => c.isHead },
   { href: "/leads/duplicates", icon: "search", label: "Duplicates", group: "Enquiries", show: (c) => c.isHead },
   { href: "/leads/import", icon: "external", label: "Import", group: "Enquiries", show: (c) => c.isHead },

@@ -1,3 +1,4 @@
+import { fmtWhen } from "@/lib/format";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { APP_STATUS, CODE_RE, portalRpc, portalToken, type PortalMe, type PortalPublic } from "@/lib/portal";
@@ -86,6 +87,27 @@ export default async function Apply({ params, searchParams }: { params: Promise<
           </div>
         </>
       )}
+      <UpcomingEvents code={code} />
     </PortalFrame>
+  );
+}
+
+// Upcoming events the applicant can register for (1055)
+async function UpcomingEvents({ code }: { code: string }) {
+  const { data } = await portalRpc<{ slug: string; title: string; kind: string; starts_at: string }[]>("events_upcoming", { p_code: code });
+  const list = (data ?? []).slice(0, 6);
+  if (!list.length) return null;
+  return (
+    <>
+      <h2 className="mt-8 text-[16px] font-semibold text-cx-text">Webinars and campus visits</h2>
+      <div className="mt-3 divide-y divide-cx-line rounded-[10px] border border-cx-line bg-cx-card">
+        {list.map((e) => (
+          <div key={e.slug} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+            <div className="min-w-0"><p className="text-[14px] font-medium text-cx-text">{e.title}</p><p className="text-[13px] text-cx-muted">{fmtWhen(e.starts_at)}</p></div>
+            <Link href={`/event/${code}/${e.slug}`} className="rounded-md border border-cx-line-strong px-3 py-1.5 text-[13px] font-medium text-cx-text hover:bg-cx-raised">Register</Link>
+          </div>
+        ))}
+      </div>
+    </>
   );
 }
