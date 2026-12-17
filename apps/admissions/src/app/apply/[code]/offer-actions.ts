@@ -41,3 +41,20 @@ export async function askRequest(f: FormData): Promise<void> {
   const { error } = await portalRpc("portal_request", { p_code: code, p_token: token, p_app: app, p_kind: kind, p_reason: reason, p_payment: kind === "refund" ? pay : null });
   redirect(say(back, error ? friendly(error) : "Your request is with the office. You will see the answer here."));
 }
+
+// Loan or EMI (1056): the applicant asks a partner, with consent to share their details.
+export async function askLoan(f: FormData): Promise<void> {
+  const { code, app, token, back } = await start(f);
+  const partner = Number(f.get("partner")), amount = Math.round(Number(String(f.get("amount") ?? "").replace(/[, ]/g, ""))), tenure = Number(f.get("tenure") || 0);
+  if (!Number.isInteger(partner) || partner <= 0) redirect(say(back, "Choose a partner."));
+  const { data, error } = await portalRpc<string>("portal_loan_request", { p_code: code, p_token: token, p_app: app, p_partner: partner, p_amount: Number.isFinite(amount) ? amount : 0,
+    p_tenure: tenure > 0 ? tenure : null, p_consent: f.get("consent") === "on" });
+  redirect(say(back, error ? friendly(error) : `Sent. Your reference is ${data}. The partner will contact you.`));
+}
+
+export async function withdrawLoan(f: FormData): Promise<void> {
+  const { code, app, token, back } = await start(f);
+  const id = Number(f.get("request"));
+  const { error } = await portalRpc("portal_loan_withdraw", { p_code: code, p_token: token, p_app: app, p_request: id });
+  redirect(say(back, error ? friendly(error) : "Request withdrawn."));
+}

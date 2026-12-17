@@ -7,6 +7,7 @@ import { ApplicationForm } from "./application-form";
 import { DocumentsAndFees } from "./documents-fees";
 import { TestsAndInterviews } from "./selection";
 import { OfferSection } from "./offers";
+import { LoanOptions } from "./loans";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Application", robots: { index: false } };
@@ -36,6 +37,7 @@ export default async function FormPage({ params, searchParams }: { params: Promi
       {a?.id ? <DocumentsAndFees code={code} token={token} application={a.id} formId={Number(id)} status={a.status ?? "draft"} pay={pay || undefined} /> : null}
       {a?.id && a.status && a.status !== "draft" ? <TestsAndInterviews code={code} token={token} application={a.id} formId={Number(id)} msg={sel || undefined} /> : null}
       {a?.id && a.status && a.status !== "draft" ? <OfferSection code={code} token={token} application={a.id} formId={Number(id)} status={a.status} msg={off || undefined} /> : null}
+      {a?.id && a.status && a.status !== "draft" ? <LoanOptions code={code} token={token} application={a.id} formId={Number(id)} /> : null}
     </PortalFrame>
   );
 }
