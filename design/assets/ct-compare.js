@@ -4,8 +4,8 @@
 (function(){
   var K="ct-compare", el=document.currentScript, page=(el&&el.getAttribute("data-page"))||"ref", root=document.documentElement;
   var URL={a:"student-home-ref.html",b:"student-home-ref.html",mix:"student-home.html",orig:"student-home-original.html"};
-  var st={d:"a",pal:"light",r:"10",gap:"8",cv:"white",tt:"hi",rc:"line",uc:"1",sw:"b",bt:"ct1",v:"10"};
-  try{var s=JSON.parse(localStorage.getItem(K)||"{}");var ver=+s.v||0;if(ver<5){delete s.pal;delete s.r;delete s.cv;delete s.rc;delete s.ac}if(ver<6){delete s.uc}if(ver<8){delete s.tt}if(ver<9){delete s.sw}if(ver<10){delete s.bt}s.v="10";for(var k in s)if(k in st)st[k]=String(s[k])}catch(e){}
+  var st={d:"a",pal:"light",r:"10",gap:"8",cv:"white",tt:"hi",rc:"line",uc:"1",sw:"b",bt:"ct3",v:"11"};
+  try{var s=JSON.parse(localStorage.getItem(K)||"{}");var ver=+s.v||0;if(ver<5){delete s.pal;delete s.r;delete s.cv;delete s.rc;delete s.ac}if(ver<6){delete s.uc}if(ver<8){delete s.tt}if(ver<9){delete s.sw}if(ver<11){delete s.bt}s.v="11";for(var k in s)if(k in st)st[k]=String(s[k])}catch(e){}
   if(page==="ref"){if(st.d!=="a"&&st.d!=="b")st.d="a"}else st.d=page;
   function save(){try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}}
   function apply(){if(page!=="ref")return;root.setAttribute("data-lay",st.d);root.setAttribute("data-pal",st.pal);root.setAttribute("data-r",st.r);root.setAttribute("data-gap",st.gap);root.setAttribute("data-cv",st.cv);root.setAttribute("data-tt",st.tt);root.setAttribute("data-rc",st.rc);root.setAttribute("data-uc",st.uc);root.setAttribute("data-sw",st.sw);root.setAttribute("data-bt",st.bt)}
@@ -30,7 +30,7 @@
     if(page==="ref"){
       [["uc","Updates",[["1","Updates: 1 Time river"],["2","Updates: 2 Stacked deck"],["3","Updates: 3 Calendar"],["4","Updates: 4 Earlier"]]],
        ["sw","Switch",[["b","Switch: B Flip card"],["a","Switch: A Board + stubs"]]],
-       ["bt","Buttons",[["ct1","Buttons: CT 1 Pearl"],["ct2","Buttons: CT 2 Ice"],["ct3","Buttons: CT 3 Sand"],["mix","Buttons: Mix"],["sky","Buttons: Sky"],["screen","Buttons: By screen"],["muse","Buttons: Muse"]]],
+       ["bt","Buttons",[["ct3","Buttons: CT 3 Sand"],["ct1","Buttons: CT 1 Pearl"],["ct2","Buttons: CT 2 Ice"],["mix","Buttons: Mix"],["sky","Buttons: Sky"],["screen","Buttons: By screen"],["muse","Buttons: Muse"]]],
        ["tt","Card titles",[["hi","Titles: Highlighted"],["plain","Titles: Plain"]]],
        ["gap","Gap",[["8","Gap 8"],["12","Gap 12"],["20","Gap 20"]]],
        ["cv","Background",[["white","White + grey border"],["grey","Soft grey canvas"]]]].forEach(function(g){
