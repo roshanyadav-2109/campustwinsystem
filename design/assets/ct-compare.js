@@ -38,7 +38,6 @@
       document.addEventListener("click",function(e){if(!pan.hidden&&!bar.contains(e.target)){pan.hidden=true;opt.setAttribute("aria-expanded","false");opt.textContent="Options \u25b4"}});
       [["tm","Timetable",[["t6","Timetable: T6 Energy path"],["t2","Timetable: T2 Hour column"],["t1","Timetable: T1 Path"],["t3","Timetable: T3 Cards row"],["t4","Timetable: T4 Day dial"],["t5","Timetable: T5 Calendly"],["ribbon","Timetable: Now + ribbon"],["old","Timetable: Old"]]],
        ["uc","Updates",[["1","Updates: 1 Time river"],["2","Updates: 2 Stacked deck"],["3","Updates: 3 Calendar"],["4","Updates: 4 Earlier"]]],
-       ["od","Office DP",[["o1","Office DP: O1 Orb"],["o2","Office DP: O2 Monogram"],["o3","Office DP: O3 Line icon"],["marks","Office DP: Marks"]]],
        ["pl","Path layout",[["straight","Path layout: Straight"],["snake","Path layout: Snake"]]],
        ["rd","Road",[["r0","Road: Track"],["r1","Road: R1 Clay tube"],["r2","Road: R2 Sunrise to sunset"],["r3","Road: R3 Stepping stones"],["r4","Road: R4 Candy ribbon"]]],
        ["rc2","Road colour",[["c0","Road colour: C0 Silver"],["c1","Road colour: C1 Neutral clay"],["c2","Road colour: C2 Warm only"],["c3","Road colour: C3 Ink"]]],
