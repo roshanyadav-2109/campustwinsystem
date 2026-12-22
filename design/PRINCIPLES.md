@@ -16,3 +16,4 @@
 - Owner's illustrations (design/assets/art): flat 2D, white/grey bodies, #1F2430 outlines, one accent; offices use gradient orbs; people use photos or the default male/female DP.
 - Motion: Apple-style springs, blur-rise entrances, count-ups; calm when idle; reduced-motion respected.
 - Bold only where it earns it: hero number per card, card titles, the selected item, one short warning phrase (max one bold per line). Everything else regular 400; buttons 500; secondary numbers 500 max.
+- Never promote skipping: no "can miss N classes" anywhere; show On track / Close to 75% / Attend the next N classes.
