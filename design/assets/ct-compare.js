@@ -25,9 +25,9 @@
     var bar=document.createElement("div");bar.className="ctcmp";bar.setAttribute("role","group");bar.setAttribute("aria-label","Compare designs");bar.setAttribute("data-nosnippet","true");
     var l=document.createElement("span");l.className="ctcmp-l";l.textContent=(page==="res"||page==="st")?"Page":"Design";bar.appendChild(l);
     var seg=document.createElement("div");seg.className="ctcmp-seg";bar.appendChild(seg);
-    ((page==="res"||page==="st")?[["ov","Overview"],["res","Results"],["st","States"]]:[["a","New A"],["b","New B"],["c","New C"],["mix","Previous Mix"],["orig","Original"]]).forEach(function(o){
+    ((page==="res"||page==="st")?[["ov","Overview"],["res","Results"],["st","States"]]:[["a","New A"],["b","New B"],["c","New C"],["mix","Previous Mix"],["orig","Original"],["st","States"]]).forEach(function(o){
       var b=document.createElement("button");b.type="button";b.textContent=o[1];b.setAttribute("data-k",o[0]);
-      b.onclick=function(){if(page==="res"||page==="st"){var U={ov:"student-home-ref.html",res:"student-results.html",st:"student-states.html"};if(o[0]!==page)location.href=U[o[0]];return}if(page==="ref"&&(o[0]==="a"||o[0]==="b"||o[0]==="c")){st.d=o[0];save();apply();paint()}else if(o[0]!==st.d){st.d=o[0];save();location.href=URL[o[0]]}};
+      b.onclick=function(){if(page==="res"||page==="st"){var U={ov:"student-home-ref.html",res:"student-results.html",st:"student-states.html"};if(o[0]!==page)location.href=U[o[0]];return}if(o[0]==="st"){location.href="student-states.html";return}if(page==="ref"&&(o[0]==="a"||o[0]==="b"||o[0]==="c")){st.d=o[0];save();apply();paint()}else if(o[0]!==st.d){st.d=o[0];save();location.href=URL[o[0]]}};
       seg.appendChild(b)});
     function paint(){Array.prototype.forEach.call(seg.children,function(b){b.setAttribute("aria-pressed",(page==="res"||page==="st")?b.getAttribute("data-k")===page:b.getAttribute("data-k")===st.d)})}
     if(page==="ref"||page==="res"||page==="st"){
