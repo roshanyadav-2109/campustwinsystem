@@ -310,7 +310,7 @@ html.rf:not([data-rc="bars"]) .ct .rf-rc-line, html.rf[data-rc="bars"] .ct .rf-r
 .ct .rf .rf-btn.is-pri { border:1px solid #c6e2ff !important; background:linear-gradient(180deg,#f4faff 0%,#dbeeff 55%,#cfe7ff 100%) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.95); }
 .ct .rf .rf-btn.is-pri:hover { background:linear-gradient(180deg,#eef7ff 0%,#d2e9ff 55%,#c4e1ff 100%) !important; }
 </style>
-<script src="../assets/ct-compare.js?v=102" data-page="res"></script><script src="../assets/ct-icons.js?v=1" defer></script><style>
+<script src="../assets/ct-compare.js?v=104" data-page="res"></script><script src="../assets/ct-icons.js?v=1" defer></script><style>
 /* No wasted space (owner, 17 Dec): cards size to their content and stack in columns (masonry), so a short card never
    leaves a hole beside a tall one. JS picks the columns from the content width (A: 5:7 from 820px, B: three equal
    columns from 820px, two equal from 540px, one below) and drops each card into the shortest column, in reading order.
@@ -1997,6 +1997,17 @@ html.rf[data-ql][data-qd="ti"] .ct .rf-qc:nth-child(2) > svg { background:#fff4e
 html.rf[data-ql][data-qd="ti"] .ct .rf-qc:nth-child(3) > svg { background:#ecfdf3; color:#15803d; } html.rf[data-ql][data-qd="ti"] .ct .rf-qc:nth-child(3) > svg path { fill:#15803d !important; }
 html.rf[data-ql][data-qd="ti"] .ct .rf-qc:nth-child(4) > svg { background:#e6f7f5; color:#0f766e; } html.rf[data-ql][data-qd="ti"] .ct .rf-qc:nth-child(4) > svg path { fill:#0f766e !important; }
 @media (prefers-reduced-motion:reduce) { html.rf[data-ql][data-qd="ti"] .ct .rf-qc, html.rf[data-ql][data-qd="ti"] .ct .rf-qc::after { transition:none; } html.rf[data-ql][data-qd="ti"] .ct .rf-qc:hover { transform:none; } }
+</style><style>/* Buttons BT7 Muse + grey (owner, 22 Dec; default): iridescent Muse aurora primary that looks nothing like the blue
+   quick links, grey-filled secondaries and compact inline actions as in BT6 */
+html.rf[data-bt="bt7"] .gl, html.rf[data-bt="bt7"] .ct .rf .rf-btn.gl, html.rf[data-bt="bt7"] .ct .rr-rkbtn.gl { border:0 !important; background:#eef0f3 !important; box-shadow:none !important; color:#111 !important; font-weight:600; letter-spacing:-.01em; border-radius:10px; filter:none !important; transition:background-color .15s, background-position .5s cubic-bezier(.16,1,.3,1), transform .1s; }
+html.rf[data-bt="bt7"] .gl:hover, html.rf[data-bt="bt7"] .ct .rf .rf-btn.gl:hover, html.rf[data-bt="bt7"] .ct .rr-rkbtn.gl:hover { background:#e5e8ec !important; }
+html.rf[data-bt="bt7"] .gl:active, html.rf[data-bt="bt7"] .ct .rf .rf-btn.gl:active, html.rf[data-bt="bt7"] .ct .rr-rkbtn.gl:active { transform:scale(.98); }
+html.rf[data-bt="bt7"] .gl.is-pri, html.rf[data-bt="bt7"] .ct .rf .rf-btn.gl.is-pri, html.rf[data-bt="bt7"] .tw .tw-send.gl { border:1px solid #cfe3f5 !important; background:linear-gradient(110deg,#dffcf4 0%,#d6efff 45%,#fde4f6 100%) 0 0 / 200% 100% !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 4px 12px rgba(120,160,220,.18) !important; color:#111 !important; }
+html.rf[data-bt="bt7"] .gl.is-pri:hover, html.rf[data-bt="bt7"] .ct .rf .rf-btn.gl.is-pri:hover, html.rf[data-bt="bt7"] .tw .tw-send.gl:hover { background:linear-gradient(110deg,#dffcf4 0%,#d6efff 45%,#fde4f6 100%) 100% 0 / 200% 100% !important; }
+html.rf[data-bt="bt7"] .ct .rf .rf-btn.gl svg, html.rf[data-bt="bt7"] .gl svg, html.rf[data-bt="bt7"] .ct .rf .rf-btn.gl.is-pri svg, html.rf[data-bt="bt7"] .gl.is-pri svg, html.rf[data-bt="bt7"] .tw .tw-send.gl svg { color:#111 !important; } html.rf[data-bt="bt7"] .gl .rf-gl3 path { fill:#111 !important; }
+html.rf[data-bt="bt7"] .ct .rf .rf-btn.gl { height:40px; font-size:14px; }
+html.rf[data-bt="bt7"] .ct .rr-rkbtn.gl { height:32px !important; padding:0 12px !important; font-size:13px !important; border-radius:8px !important; }
+@media (prefers-reduced-motion:reduce) { html.rf[data-bt="bt7"] .gl, html.rf[data-bt="bt7"] .ct .rf .rf-btn.gl { transition:none !important; } }
 </style><style>/* Student Results page (owner, 22 Dec) - built on the approved overview system */
 .ct .rs { display:flex; flex-direction:column; gap:20px; }
 .ct .rs-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding-bottom:0 !important; padding-right:44px; }
