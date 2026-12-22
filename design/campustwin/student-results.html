@@ -310,7 +310,7 @@ html.rf:not([data-rc="bars"]) .ct .rf-rc-line, html.rf[data-rc="bars"] .ct .rf-r
 .ct .rf .rf-btn.is-pri { border:1px solid #c6e2ff !important; background:linear-gradient(180deg,#f4faff 0%,#dbeeff 55%,#cfe7ff 100%) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.95); }
 .ct .rf .rf-btn.is-pri:hover { background:linear-gradient(180deg,#eef7ff 0%,#d2e9ff 55%,#c4e1ff 100%) !important; }
 </style>
-<script src="../assets/ct-compare.js?v=101" data-page="res"></script><script src="../assets/ct-icons.js?v=1" defer></script><style>
+<script src="../assets/ct-compare.js?v=102" data-page="res"></script><script src="../assets/ct-icons.js?v=1" defer></script><style>
 /* No wasted space (owner, 17 Dec): cards size to their content and stack in columns (masonry), so a short card never
    leaves a hole beside a tall one. JS picks the columns from the content width (A: 5:7 from 820px, B: three equal
    columns from 820px, two equal from 540px, one below) and drops each card into the shortest column, in reading order.
@@ -1983,6 +1983,20 @@ html.rf[data-bt="bt6"] .ct .rf .rf-btn.gl.is-pri svg, html.rf[data-bt="bt6"] .gl
 html.rf[data-bt="bt6"] .ct .rf .rf-btn.gl { height:40px; font-size:14px; }
 html.rf[data-bt="bt6"] .ct .rr-rkbtn.gl { height:32px !important; padding:0 12px !important; font-size:13px !important; border-radius:8px !important; }
 @media (prefers-reduced-motion:reduce) { html.rf[data-bt="bt6"] .gl, html.rf[data-bt="bt6"] .ct .rf .rf-btn.gl { transition:none !important; } }
+</style><style>/* Quick links: Tiles (owner, 22 Dec; default) - navigation tiles, not buttons: white card, soft per-link icon tile,
+   dark label, grey chevron, lift on hover. The glossy colour looks stay in Options > Quick links. */
+html.rf[data-ql][data-qd="ti"] .ct .rf-qc { position:relative; min-height:64px; padding:12px 40px 12px 14px !important; gap:12px; border:1px solid #edeff3 !important; border-radius:14px !important; background:#fff !important; box-shadow:0 1px 2px rgba(16,24,40,.05) !important; filter:none !important; transition:transform .2s cubic-bezier(.16,1,.3,1), box-shadow .2s; }
+html.rf[data-ql][data-qd="ti"] .ct .rf-qc:hover { transform:translateY(-2px); box-shadow:0 6px 16px rgba(16,24,40,.08) !important; background:#fff !important; }
+html.rf[data-ql][data-qd="ti"] .ct .rf-qc > svg { box-sizing:border-box; width:36px !important; height:36px !important; padding:8px; border-radius:10px; flex-shrink:0; }
+html.rf[data-ql][data-qd="ti"] .ct .rf-qc-t b { color:#111 !important; font-size:14px !important; font-weight:600; text-shadow:none !important; }
+html.rf[data-ql][data-qd="ti"] .ct .rf-qc-t span { color:#6b7280 !important; text-shadow:none !important; }
+html.rf[data-ql][data-qd="ti"] .ct .rf-qc::after { content:""; position:absolute; right:18px; top:50%; width:7px; height:7px; margin-top:-4px; border-right:1.5px solid #9aa0a6; border-top:1.5px solid #9aa0a6; transform:rotate(45deg); transition:transform .2s; }
+html.rf[data-ql][data-qd="ti"] .ct .rf-qc:hover::after { transform:translateX(2px) rotate(45deg); border-color:#5f6368; }
+html.rf[data-ql][data-qd="ti"] .ct .rf-qc:nth-child(1) > svg { background:#eef4ff; color:#2a5ee0; } html.rf[data-ql][data-qd="ti"] .ct .rf-qc:nth-child(1) > svg path { fill:#2a5ee0 !important; }
+html.rf[data-ql][data-qd="ti"] .ct .rf-qc:nth-child(2) > svg { background:#fff4e5; color:#c2410c; } html.rf[data-ql][data-qd="ti"] .ct .rf-qc:nth-child(2) > svg path { fill:#c2410c !important; }
+html.rf[data-ql][data-qd="ti"] .ct .rf-qc:nth-child(3) > svg { background:#ecfdf3; color:#15803d; } html.rf[data-ql][data-qd="ti"] .ct .rf-qc:nth-child(3) > svg path { fill:#15803d !important; }
+html.rf[data-ql][data-qd="ti"] .ct .rf-qc:nth-child(4) > svg { background:#e6f7f5; color:#0f766e; } html.rf[data-ql][data-qd="ti"] .ct .rf-qc:nth-child(4) > svg path { fill:#0f766e !important; }
+@media (prefers-reduced-motion:reduce) { html.rf[data-ql][data-qd="ti"] .ct .rf-qc, html.rf[data-ql][data-qd="ti"] .ct .rf-qc::after { transition:none; } html.rf[data-ql][data-qd="ti"] .ct .rf-qc:hover { transform:none; } }
 </style><style>/* Student Results page (owner, 22 Dec) - built on the approved overview system */
 .ct .rs { display:flex; flex-direction:column; gap:20px; }
 .ct .rs-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding-bottom:0 !important; padding-right:44px; }
