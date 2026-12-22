@@ -310,7 +310,7 @@ html.rf:not([data-rc="bars"]) .ct .rf-rc-line, html.rf[data-rc="bars"] .ct .rf-r
 .ct .rf .rf-btn.is-pri { border:1px solid #c6e2ff !important; background:linear-gradient(180deg,#f4faff 0%,#dbeeff 55%,#cfe7ff 100%) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.95); }
 .ct .rf .rf-btn.is-pri:hover { background:linear-gradient(180deg,#eef7ff 0%,#d2e9ff 55%,#c4e1ff 100%) !important; }
 </style>
-<script src="../assets/ct-compare.js?v=118" data-page="st"></script><script src="../assets/ct-icons.js?v=2" defer></script><style>
+<script src="../assets/ct-compare.js?v=120" data-page="st"></script><script src="../assets/ct-icons.js?v=2" defer></script><style>
 /* No wasted space (owner, 17 Dec): cards size to their content and stack in columns (masonry), so a short card never
    leaves a hole beside a tall one. JS picks the columns from the content width (A: 5:7 from 820px, B: three equal
    columns from 820px, two equal from 540px, one below) and drops each card into the shortest column, in reading order.
@@ -2051,7 +2051,7 @@ html[data-es="on"] .ct .rf-a-nt .es { padding-top:28px; }
 .dpx { position:absolute; inset:0; display:block; border-radius:inherit; background:#eef1f5; }
 .dpx img { display:block; width:100%; height:100%; object-fit:cover; border-radius:inherit; }
 </style><style>/* State preview on real pages (owner, 22 Dec): Options > State preview shows inline states in place */
-.ct .sx-off { display:none; align-items:center; gap:8px; margin:0 0 16px; padding:8px 14px; border-radius:10px; background:#fff4e5; color:#7a3e00; font-size:13px; font-weight:500; }
+.ct .sx-off { display:none; align-items:center; gap:8px; margin:0 0 16px; padding:8px 14px; border-radius:10px; background:#FFF1E6; color:#B54708; font-size:13px; font-weight:500; }
 html[data-sp="offline"] .ct .sx-off { display:flex; }
 html[data-sp="offline"] .ct .rf .rf-card, html[data-sp="offline"] .ct .rf .rf-qc { filter:grayscale(.35); opacity:.85; }
 html[data-sp="classes"] .ct .rf-a-td > :not(.rf-ch):not(.es-classes), html[data-sp="holiday"] .ct .rf-a-td > :not(.rf-ch):not(.es-holiday),
@@ -2073,6 +2073,43 @@ html[data-sp="search"] .ct .sx-sheet-search { align-items:flex-start; padding-to
 .ct .sx-es .sx-acts { display:flex; justify-content:center; gap:10px; margin-top:12px; }
 .ct .sx-es .sx-acts .rf-btn { height:40px; padding:0 18px; text-decoration:none; }
 html.ct-embed .ctcmp, html.ct-embed .ctdemo-pill, html.ct-embed .ctdemo { display:none !important; }
+</style><style>/* Typography pass (owner, 23 Dec): 600 only for key numbers, card titles, the selected item and one warning phrase;
+   lists, values, dates, labels, captions regular; buttons 500; secondary numbers 500 */
+html.rf .gl, html.rf .ct .rf .rf-btn.gl, html.rf .ct .rr-rkbtn.gl, html.rf .tw .tw-send.gl { font-weight:500 !important; }
+.ct .rf-nr-t { font-weight:500; }
+.ct .ct-res-subj, .ct .rs-sub b, .ct .rc-am b, .ct .up-m b, .ct .rs-rm b, .ct .rs-al b, .ct .rc-t .rc-tk { font-weight:400 !important; }
+.ct .rc-al2 .rc-at b { font-weight:500; }
+.ct .rf-mx dd, .ct .ct-res-val, .ct .rs-tot b, .ct .rs-gn, .ct .rs-g, .ct .hero-stats b, .ct .up-d b, .ct .rc-ad b, .ct .as-n, .ct .as2-k dd, .ct .rs-row .rs-c, .ct .rc-cg span.is-today { font-weight:500 !important; }
+.ct .rf-qc-t b { font-weight:500 !important; }
+.ct .sc-st, .ct .at-st, .ct .rs-rs, .ct .rc-pill, .ct .rc-st, .ct .rs-hint, .ct .sc-n { font-weight:500 !important; }
+.ct .rq-h b { font-weight:500; }
+.ct .hero-warn, .ct .sc-need, .ct .at-need { font-weight:600; }
+.ct .sx-off { font-weight:400; }
+/* warning colours: clean orange for warning / at risk / pending, red for short / failed; leave is blue-grey */
+.ct .rs-rs.is-wait, .rs-rs.is-wait { background:#FFF1E6 !important; color:#B54708 !important; }
+/* semester dropdown pill */
+.ct .semp { position:relative; }
+.ct .semp-b { display:inline-flex; align-items:center; gap:8px; height:40px; padding:0 14px 0 16px; border:1px solid #e3e6eb; border-radius:999px; background:#fff; font:inherit; font-size:14px; font-weight:600; color:#111; cursor:pointer; box-shadow:0 1px 2px rgba(16,24,40,.05); }
+.ct .semp-b:hover { border-color:#cfd5de; }
+.ct .semp-l { position:absolute; top:calc(100% + 6px); left:0; z-index:50; min-width:180px; margin:0; padding:6px; list-style:none; border:1px solid #e3e6eb; border-radius:12px; background:#fff; box-shadow:0 12px 32px -8px rgba(16,24,40,.25); }
+.ct .semp-l li { padding:8px 10px; border-radius:8px; font-size:13px; color:#3c4043; cursor:pointer; }
+.ct .semp-l li:hover { background:#f2f4f7; } .ct .semp-l li[aria-selected=true] { background:linear-gradient(90deg,rgba(42,94,224,.14),rgba(42,94,224,0) 90%); color:#0b3d91; font-weight:600; }
+/* requests with steppers */
+.ct .rq-list { display:flex; flex-direction:column; gap:12px; }
+.ct .rq { display:flex; flex-direction:column; gap:10px; padding:14px; border-radius:12px; background:#f7f8fa; }
+.ct .rq-h { display:flex; flex-direction:column; gap:2px; } .ct .rq-h b { font-size:14px; font-weight:600; color:#202124; } .ct .rq-h span { font-size:12px; color:#6b7280; }
+.ct .rq-why { margin:0; font-size:12px; color:#3c4043; font-style:italic; }
+.ct .rq-file { display:inline-flex; align-items:center; gap:6px; align-self:flex-start; height:28px; padding:0 10px 0 6px; border-radius:8px; background:#fff; border:1px solid #e6e9ee; font-size:12px; color:#202124; }
+.ct .rq-art, .ct .rq-art img { width:20px; height:20px; }
+.ct .stp { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:2px 0 0; padding:0; list-style:none; }
+.ct .stp li { position:relative; display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; font-size:11px; color:#9aa0a6; }
+.ct .stp li::before { content:""; position:absolute; top:9px; left:-50%; right:50%; height:2px; background:#e3e6eb; }
+.ct .stp li:first-child::before { display:none; }
+.ct .stp li.is-done::before, .ct .stp li.is-now::before { background:#00aa7d; }
+.ct .stp i { position:relative; z-index:1; display:flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:inset 0 0 0 2px #e3e6eb; color:#fff; }
+.ct .stp li.is-done i { background:#00aa7d; box-shadow:none; }
+.ct .stp li.is-now i { background:#FFF1E6; box-shadow:inset 0 0 0 2px #FF7A1A; }
+.ct .stp li.is-now span { color:#B54708; font-weight:600; } .ct .stp li.is-done span { color:#3c4043; }
 </style><style>/* Student states page (owner, 22 Dec): full-screen states with a half globe rising from the bottom, inline states
    with the compact empty-state block, offline banner and loading skeleton */
 .ct .sx-wrap { display:grid; grid-template-columns:220px minmax(0,1fr); gap:20px; align-items:start; }
