@@ -3,10 +3,10 @@
    Choices are kept in localStorage "ct-compare"; on the new page they set html data attributes read by its CSS. */
 (function(){
   var THM={th1:["ab","sky"],th2:["cr","crimson"],th3:["ch","grey"],th4:["pe","grey"]};var COMBO={"1":["ct3","pearl","sky"],"2":["ct1","sand","sky"],"3":["ct3","dark","sky"],"4":["ct2","pearl","sand"],"5":["ct3","pearl","mint"]};var K="ct-compare", el=document.currentScript, page=(el&&el.getAttribute("data-page"))||"ref", root=document.documentElement;
-  var URL={a:"student-home-ref.html",b:"student-home-ref.html",mix:"student-home.html",orig:"student-home-original.html"};
+  var URL={a:"student-home-ref.html",b:"student-home-ref.html",c:"student-home-ref.html",mix:"student-home.html",orig:"student-home-original.html"};
   var st={d:"a",pal:"light",r:"10",gap:"8",cv:"white",tt:"hi",rc:"line",uc:"1",sw:"b",bt:"ct3",combo:"3",qd:"ab",tm:"t6",tk:"dark",qf:"",rd:"r0",rc2:"c0",tmr:"blocks",pl:"straight",od:"o1",tc:"sky",th:"th1",sh:"match",as:"as1",v:"24"};
   try{var s=JSON.parse(localStorage.getItem(K)||"{}");var ver=+s.v||0;if(ver<5){delete s.pal;delete s.r;delete s.cv;delete s.rc;delete s.ac}if(ver<6){delete s.uc}if(ver<8){delete s.tt}if(ver<9){delete s.sw}if(ver<11){delete s.bt}if(ver<12){delete s.combo;s.bt="ct3"}if(ver<15){delete s.qd}if(ver<17){delete s.tm}if(ver<18){delete s.tt}if(ver<19){delete s.rc2}if(ver<20){delete s.rd}if(ver<21){delete s.tt}if(ver<22){delete s.qd;delete s.tc;delete s.th;s.qf="1"}if(ver<24){delete s.sh}s.v="24";for(var k in s)if(k in st)st[k]=String(s[k])}catch(e){}
-  if(page==="ref"){if(st.d!=="a"&&st.d!=="b")st.d="a"}else st.d=page;
+  if(page==="ref"){if(st.d!=="a"&&st.d!=="b"&&st.d!=="c")st.d="a"}else st.d=page;
   function save(){try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}}
   function apply(){if(page!=="ref")return;root.setAttribute("data-lay",st.d);root.setAttribute("data-pal",st.pal);root.setAttribute("data-r",st.r);root.setAttribute("data-gap",st.gap);root.setAttribute("data-cv",st.cv);root.setAttribute("data-tt",st.tt);root.setAttribute("data-rc",st.rc);root.setAttribute("data-uc",st.uc);root.setAttribute("data-sw",st.sw);root.setAttribute("data-bt",st.bt);var cb=COMBO[st.combo]||COMBO["1"];root.setAttribute("data-combo",st.combo);root.setAttribute("data-ql",st.qf==="1"?"dark":cb[1]);root.setAttribute("data-idc",cb[2]);root.setAttribute("data-qd",st.qd);root.setAttribute("data-tm",st.tm);root.setAttribute("data-tk",st.tk);root.setAttribute("data-rd",st.rd);root.setAttribute("data-rc2",st.rc2);root.setAttribute("data-tmr",st.tmr);root.setAttribute("data-pl",st.pl);root.setAttribute("data-od",st.od);root.setAttribute("data-tc",st.tc);root.setAttribute("data-th",st.th);root.setAttribute("data-as",st.as);root.setAttribute("data-shell",st.sh==="match"?({th1:"graphite",th2:"wine",th3:"black",th4:"light"}[st.th]||"black"):st.sh)}
   save();apply();
@@ -25,9 +25,9 @@
     var bar=document.createElement("div");bar.className="ctcmp";bar.setAttribute("role","group");bar.setAttribute("aria-label","Compare designs");bar.setAttribute("data-nosnippet","true");
     var l=document.createElement("span");l.className="ctcmp-l";l.textContent="Design";bar.appendChild(l);
     var seg=document.createElement("div");seg.className="ctcmp-seg";bar.appendChild(seg);
-    [["a","New A"],["b","New B"],["mix","Previous Mix"],["orig","Original"]].forEach(function(o){
+    [["a","New A"],["b","New B"],["c","New C"],["mix","Previous Mix"],["orig","Original"]].forEach(function(o){
       var b=document.createElement("button");b.type="button";b.textContent=o[1];b.setAttribute("data-k",o[0]);
-      b.onclick=function(){if(page==="ref"&&(o[0]==="a"||o[0]==="b")){st.d=o[0];save();apply();paint()}else if(o[0]!==st.d){st.d=o[0];save();location.href=URL[o[0]]}};
+      b.onclick=function(){if(page==="ref"&&(o[0]==="a"||o[0]==="b"||o[0]==="c")){st.d=o[0];save();apply();paint()}else if(o[0]!==st.d){st.d=o[0];save();location.href=URL[o[0]]}};
       seg.appendChild(b)});
     function paint(){Array.prototype.forEach.call(seg.children,function(b){b.setAttribute("aria-pressed",b.getAttribute("data-k")===st.d)})}
     if(page==="ref"){
