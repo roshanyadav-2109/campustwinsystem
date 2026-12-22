@@ -310,7 +310,7 @@ html.rf:not([data-rc="bars"]) .ct .rf-rc-line, html.rf[data-rc="bars"] .ct .rf-r
 .ct .rf .rf-btn.is-pri { border:1px solid #c6e2ff !important; background:linear-gradient(180deg,#f4faff 0%,#dbeeff 55%,#cfe7ff 100%) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.95); }
 .ct .rf .rf-btn.is-pri:hover { background:linear-gradient(180deg,#eef7ff 0%,#d2e9ff 55%,#c4e1ff 100%) !important; }
 </style>
-<script src="../assets/ct-compare.js?v=110" data-page="res"></script><script src="../assets/ct-icons.js?v=1" defer></script><style>
+<script src="../assets/ct-compare.js?v=111" data-page="res"></script><script src="../assets/ct-icons.js?v=1" defer></script><style>
 /* No wasted space (owner, 17 Dec): cards size to their content and stack in columns (masonry), so a short card never
    leaves a hole beside a tall one. JS picks the columns from the content width (A: 5:7 from 820px, B: three equal
    columns from 820px, two equal from 540px, one below) and drops each card into the shortest column, in reading order.
@@ -2046,7 +2046,11 @@ html[data-es="on"] .ct .rf-a-nt .es { padding-top:28px; }
 /* document preview art inside attachment cards */
 .ga-doc { display:flex; align-items:center; justify-content:center; width:100%; height:100%; background:#f7f8fa; }
 .ga-doc picture, .ga-doc img { width:72px; height:72px; display:block; }
-</style><style>.ct .rc-ki .art, .ct .rs-ki .art { width:40px; height:40px; } .ct .rc-kpi .rc-ki { display:block; overflow:visible; }</style><style>/* Student Results page (owner, 22 Dec) - built on the approved overview system */
+</style><style>.ct .rc-ki .art, .ct .rs-ki .art { width:40px; height:40px; } .ct .rc-kpi .rc-ki { display:block; overflow:visible; }</style><style>/* default DPs sit on top of the initials / placeholder, same shape and size */
+.has-dpx { position:relative; overflow:hidden; }
+.dpx { position:absolute; inset:0; display:block; border-radius:inherit; background:#eef1f5; }
+.dpx img { display:block; width:100%; height:100%; object-fit:cover; border-radius:inherit; }
+</style><style>/* Student Results page (owner, 22 Dec) - built on the approved overview system */
 .ct .rs { display:flex; flex-direction:column; gap:20px; }
 .ct .rs-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding-bottom:0 !important; padding-right:44px; }
 .ct .rs-h1 { margin:0 8px 0 0; font-size:22px; line-height:28px; font-weight:600; letter-spacing:-.01em; color:#202124; }
@@ -2388,6 +2392,20 @@ html.tw-open .ctdemo{right:calc(var(--tw-w,360px) + var(--tw-in) + 16px)}
     c.addEventListener("pointerleave",function(){c.classList.remove("cin-hov");c.style.transform=""})});
   /* 5. header tightens on scroll */
   var on=false;window.addEventListener("scroll",function(){var s=window.scrollY>40;if(s!==on){on=s;root.classList.toggle("cin-scrolled",s)}},{passive:true});
+})();</script><script>/* Default profile pictures (owner, 22 Dec): a person with no photo gets the default male/female DP; Options > Profile
+   photos: Default shows it for every person (offices keep their orbs). Gender comes from the sample names. */
+(function(){var root=document.documentElement,M={RM:"m",HP:"m",VC:"m",AS:"m",RB:"m",AM:"m",KC:"f",NS:"f",KV:"f",NK:"f"},ORG={EO:1,LB:1,PC:1,HO:1,NU:1,DO:1},AV={rm:"RM",ns:"NS",kc:"KC"},busy=false;
+  function pic(g){return '<picture class="dpx"><source srcset="../assets/art/dp-student-'+(g==="f"?"female":"male")+'.webp" type="image/webp"><img src="../assets/art/dp-student-'+(g==="f"?"female":"male")+'.png" alt="" loading="lazy"></picture>'}
+  function run(){if(busy)return;busy=true;try{var all=root.getAttribute("data-dp")==="def";
+    document.querySelectorAll(".dpx").forEach(function(x){x.remove()});
+    document.querySelectorAll(".rf-av:not(.is-org)").forEach(function(a){var im=a.querySelector("img:not(.dpx img)"),ini=(a.textContent||"").trim(),k=ini;
+      if(im){var m=(im.getAttribute("src")||"").match(/avatars\/(\w+)\.svg/);k=m?AV[m[1]]:"";if(!all)return}
+      if(!k||ORG[k]||!M[k])return;a.classList.add("has-dpx");a.insertAdjacentHTML("beforeend",pic(M[k]))});
+    if(all)document.querySelectorAll(".ct-face").forEach(function(f){f.classList.add("has-dpx");f.insertAdjacentHTML("beforeend",pic("m"))});
+  }finally{setTimeout(function(){busy=false},0)}}
+  new MutationObserver(run).observe(root,{attributes:true,attributeFilter:["data-dp"]});
+  var t=0;new MutationObserver(function(ms){if(busy)return;for(var i=0;i<ms.length;i++)if(ms[i].addedNodes.length){clearTimeout(t);t=setTimeout(run,60);return}}).observe(document.body,{childList:true,subtree:true});
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",run);else run();
 })();</script><script>/* Results: subject breakdown in the shared side panel; semester switch updates SGPA and the chart marker */
 (function(){var D=[{"n": "Foundations of Computer Science and Engineering VII", "code": "BTCSE701", "cr": 4, "c": [["Mid-semester exam", 15, 20], ["Assignments", 9, 10], ["Lab and practical", 8, 10], ["End-semester exam", 43, 60]], "g": "A", "t": "Vivaan Chauhan", "ini": "VC", "rem": "Clear improvement in the unit tests. Keep practising the graph problems before the end-semester paper."}, {"n": "Computer Science and Engineering Laboratory VII", "code": "BTCSE702", "cr": 2, "c": [["Mid-semester exam", 12, 20], ["Assignments", 9, 10], ["Lab and practical", 9, 10], ["End-semester exam", 35, 60]], "g": "B+", "t": "Arjun Singhal", "ini": "AS", "rem": "Two lab records were submitted late and the viva was short. Re-evaluation of the practical is under review."}, {"n": "Professional Communication VII", "code": "BTCSE703", "cr": 2, "c": [["Mid-semester exam", 14, 20], ["Assignments", 8, 10], ["Lab and practical", 8, 10], ["End-semester exam", 40, 60]], "g": "A", "t": "Kavya Verma", "ini": "KV", "rem": "Good presentation; work on the written report structure."}, {"n": "Data Mining and Warehousing", "code": "BTCSE704", "cr": 3, "c": [["Mid-semester exam", 16, 20], ["Assignments", 9, 10], ["Lab and practical", 8, 10], ["End-semester exam", 45, 60]], "g": "A", "t": "Neha Kapoor", "ini": "NK", "rem": "Strong mini-project. Revise association rules for the final paper."}, {"n": "Cloud Computing", "code": "BTCSE705", "cr": 3, "c": [["Mid-semester exam", 17, 20], ["Assignments", 9, 10], ["Lab and practical", 9, 10], ["End-semester exam", 46, 60]], "g": "A+", "t": "Rahul Bansal", "ini": "RB", "rem": "Very good overall; small dip in the second quiz."}, {"n": "Project Phase I", "code": "BTCSE706", "cr": 4, "c": [["Mid-semester exam", 15, 20], ["Assignments", 8, 10], ["Lab and practical", 8, 10], ["End-semester exam", 41, 60]], "g": "A", "t": "Dr. Anil Mehta", "ini": "AM", "rem": "Problem statement and literature review are solid. Start the prototype early in January."}],SG=[7.2, 7.6, 7.4, 7.9, 7.6, 7.8, 7.0],root=document.documentElement,np=document.getElementById("rf-np"),bd=document.getElementById("rf-npbd"),lv=document.getElementById("rf-np-lv"),dv=document.getElementById("rf-np-dv"),ttl=document.getElementById("rf-np-t"),back=document.getElementById("rf-np-back"),opener=null;if(!np)return;
   function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
