@@ -23,8 +23,8 @@
     add(q1('.ct-frame-top a[aria-label="Notifications"] svg'),"bell");
     add(q1('.tw-ib[data-tw="close"] svg'),"close");add(q1('.tw-ib[data-tw="new"] svg'),"compose");add(q1('.tw-ib[aria-label="Attach a file"] svg'),"attach");add(q1(".tw-send svg"),"send");
     q(".rc-ac a svg").forEach(function(s){add(s,"edit")});q(".rc-ac button svg").forEach(function(s){add(s,"trash")});
-    var IDX=["school","idcard","mail","phone"];q(".rf-id-x > span > svg").forEach(function(s,i){add(s,IDX[i])});add(q1(".rf-id-ed svg"),"edit");
-    var ACT=["check","doc","star","card","flag"];q(".rc-ai svg").forEach(function(s,i){add(s,ACT[i%5])});
+    var IDX=["mail","phone"];q(".rf-id-x > span > svg").forEach(function(s,i){add(s,IDX[i])});add(q1(".rf-id-ed svg"),"edit");
+    var ACT=["star","check","card"];q(".rc-ai svg").forEach(function(s,i){add(s,ACT[i%3])});
     q(".rc-chip svg").forEach(function(s){add(s,"chd")});
     q(".eps-a.is-l svg,.cy-a[aria-label^=Previous] svg").forEach(function(s){add(s,"chl")});q(".eps-a.is-r svg,.cy-a[aria-label^=Next] svg").forEach(function(s){add(s,"chr")});
     q(".uc-pull svg").forEach(function(s){add(s,"chu")});
