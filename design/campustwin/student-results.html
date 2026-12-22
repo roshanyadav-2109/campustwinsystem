@@ -310,7 +310,7 @@ html.rf:not([data-rc="bars"]) .ct .rf-rc-line, html.rf[data-rc="bars"] .ct .rf-r
 .ct .rf .rf-btn.is-pri { border:1px solid #c6e2ff !important; background:linear-gradient(180deg,#f4faff 0%,#dbeeff 55%,#cfe7ff 100%) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.95); }
 .ct .rf .rf-btn.is-pri:hover { background:linear-gradient(180deg,#eef7ff 0%,#d2e9ff 55%,#c4e1ff 100%) !important; }
 </style>
-<script src="../assets/ct-compare.js?v=100" data-page="res"></script><script src="../assets/ct-icons.js?v=1" defer></script><style>
+<script src="../assets/ct-compare.js?v=101" data-page="res"></script><script src="../assets/ct-icons.js?v=1" defer></script><style>
 /* No wasted space (owner, 17 Dec): cards size to their content and stack in columns (masonry), so a short card never
    leaves a hole beside a tall one. JS picks the columns from the content width (A: 5:7 from 820px, B: three equal
    columns from 820px, two equal from 540px, one below) and drops each card into the shortest column, in reading order.
@@ -1971,6 +1971,18 @@ html.rf[data-bt="bt5"] .ct .rf .rf-btn.gl svg, html.rf[data-bt="bt5"] .gl svg { 
 html.rf[data-bt="bt5"] .ct .rf .rf-btn.gl.is-pri svg, html.rf[data-bt="bt5"] .gl.is-pri svg, html.rf[data-bt="bt5"] .tw .tw-send.gl svg { color:#5a3d0a !important; } html.rf[data-bt="bt5"] .gl.is-pri .rf-gl3 path { fill:#5a3d0a !important; }
 html.rf[data-bt="bt5"] .ct .rf .rf-btn.gl { height:40px; font-size:14px; }
 @media (prefers-reduced-motion:reduce) { html.rf[data-bt^="bt"] .gl, html.rf[data-bt^="bt"] .ct .rf .rf-btn.gl { transition:none !important; } }
+</style><style>/* Buttons BT6 Apple (owner, 22 Dec; default): one glossy blue primary with white text, gray-tinted secondaries with
+   near-black text, small inline actions as compact gray buttons */
+html.rf[data-bt="bt6"] .gl, html.rf[data-bt="bt6"] .ct .rf .rf-btn.gl, html.rf[data-bt="bt6"] .ct .rr-rkbtn.gl { border:0 !important; background:#eef0f3 !important; box-shadow:none !important; color:#111 !important; font-weight:600; letter-spacing:-.01em; border-radius:10px; filter:none !important; transition:background-color .15s, transform .1s, filter .15s; }
+html.rf[data-bt="bt6"] .gl:hover, html.rf[data-bt="bt6"] .ct .rf .rf-btn.gl:hover, html.rf[data-bt="bt6"] .ct .rr-rkbtn.gl:hover { background:#e5e8ec !important; }
+html.rf[data-bt="bt6"] .gl:active, html.rf[data-bt="bt6"] .ct .rf .rf-btn.gl:active, html.rf[data-bt="bt6"] .ct .rr-rkbtn.gl:active { transform:scale(.98); }
+html.rf[data-bt="bt6"] .gl.is-pri, html.rf[data-bt="bt6"] .ct .rf .rf-btn.gl.is-pri, html.rf[data-bt="bt6"] .tw .tw-send.gl { border:1px solid rgba(0,0,0,.08) !important; background:linear-gradient(180deg,#4a86ff 0%,#2f6bf0 50%,#255ee0 100%) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 4px 12px rgba(47,107,240,.28) !important; color:#fff !important; }
+html.rf[data-bt="bt6"] .gl.is-pri:hover, html.rf[data-bt="bt6"] .ct .rf .rf-btn.gl.is-pri:hover, html.rf[data-bt="bt6"] .tw .tw-send.gl:hover { background:linear-gradient(180deg,#4a86ff 0%,#2f6bf0 50%,#255ee0 100%) !important; filter:brightness(1.06) !important; }
+html.rf[data-bt="bt6"] .ct .rf .rf-btn.gl svg, html.rf[data-bt="bt6"] .gl svg { color:#111 !important; } html.rf[data-bt="bt6"] .gl .rf-gl3 path { fill:#111 !important; }
+html.rf[data-bt="bt6"] .ct .rf .rf-btn.gl.is-pri svg, html.rf[data-bt="bt6"] .gl.is-pri svg, html.rf[data-bt="bt6"] .tw .tw-send.gl svg { color:#fff !important; } html.rf[data-bt="bt6"] .gl.is-pri .rf-gl3 path { fill:#fff !important; }
+html.rf[data-bt="bt6"] .ct .rf .rf-btn.gl { height:40px; font-size:14px; }
+html.rf[data-bt="bt6"] .ct .rr-rkbtn.gl { height:32px !important; padding:0 12px !important; font-size:13px !important; border-radius:8px !important; }
+@media (prefers-reduced-motion:reduce) { html.rf[data-bt="bt6"] .gl, html.rf[data-bt="bt6"] .ct .rf .rf-btn.gl { transition:none !important; } }
 </style><style>/* Student Results page (owner, 22 Dec) - built on the approved overview system */
 .ct .rs { display:flex; flex-direction:column; gap:20px; }
 .ct .rs-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding-bottom:0 !important; padding-right:44px; }
