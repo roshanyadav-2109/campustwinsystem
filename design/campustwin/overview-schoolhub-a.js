@@ -6,8 +6,10 @@
   function short(k){var d=parse(k);return d.getDate()+" "+MON[d.getMonth()].slice(0,3)}
 
   /* frame */
-  var I={Home:'<path d="M3 8.75L10 3.25L17 8.75V17H12.25V12H7.75V17H3V8.75Z"/>',Academics:'<path d="M2.75 3.5H17.25V13H2.75V3.5Z"/><path d="M6.5 13L4.75 16.75M13.5 13L15.25 16.75"/><path d="M6 7.25H11M6 9.75H9"/>',Profile:'<path d="M10 4L2.5 7.75L10 11.5L17.5 7.75L10 4Z"/><path d="M5.5 9.5V13.5C5.5 14.6 7.5 15.75 10 15.75C12.5 15.75 14.5 14.6 14.5 13.5V9.5"/><path d="M17.5 7.75V12.25"/>',Fees:'<path d="M4.5 2.75H15.5V17.25L13.65 16L11.8 17.25L10 16L8.15 17.25L6.35 16L4.5 17.25V2.75Z"/><path d="M7.5 7H12.5M7.5 10H12.5M7.5 13H10"/>',Campus:'<path d="M3 17V7.5L9 4.75V17"/><path d="M9 9.25H17V17"/><path d="M2 17.25H18"/><path d="M5.5 9.5H6.5M5.5 12.5H6.5M12 12H14M12 14.75H14"/>',TALK:'<path d="M3.5 4.5H16.5V13.5H9L5.5 16.5V13.5H3.5V4.5Z"/><path d="M7 8H13"/><path d="M7 10.5H11"/>'};
-  $(".rail").innerHTML='<span class="vu" aria-hidden="true">VU</span>'+Object.keys(I).map(function(k){return '<a href="'+(k==="Fees"?"student-fees.html":"#")+'"'+(k==="Home"?' aria-current="page"':"")+'><svg viewBox="0 0 20 20" aria-hidden="true">'+I[k]+"</svg>"+k+"</a>"}).join("");
+  /* icons: Phosphor (MIT), one weight, saved in assets/icons/phosphor; fill marks the selected area */
+  function ph(n,w){return '<svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/'+(w||"bold")+".svg#"+n+'"/></svg>'}
+  var I={Home:"house",Academics:"chalkboard",Profile:"graduation-cap",Fees:"receipt",Campus:"buildings",TALK:"chat-text"};
+  $(".rail").innerHTML='<span class="vu" aria-hidden="true">VU</span>'+Object.keys(I).map(function(k){return '<a href="'+(k==="Fees"?"student-fees.html":"#")+'"'+(k==="Home"?' aria-current="page"':"")+'>'+ph(I[k],k==="Home"?"fill":"")+k+"</a>"}).join("");
   $(".side nav").innerHTML=["Overview","New request","Grievance","Certificates","Announcements","Forms and surveys","Calendar","Who to contact"].map(function(p,i){return '<a href="#"'+(i?"":' aria-current="page"')+">"+p+"</a>"}).join("");
   var menu=$(".menu"),side=$(".side");
   function drawer(o){side.classList.toggle("open",o);menu.setAttribute("aria-expanded",o)}
@@ -88,15 +90,12 @@
   function results(){var x=D.semesters[sem-1];panel('<p class="k">Semester '+sem+'</p><h2 id="pt">Results</h2>'+facts([["SGPA",D.trend[sem-1].toFixed(1)],["Grade",x[0]],["Average",x[1]+"%"]])+(sem===7?'<ul class="meter">'+D.results.subjects.slice().sort(function(a,b){return b.score-a.score}).map(function(s){return '<li style="--p:'+s.score+'"><span>'+s.name+"</span><b>"+s.score+"%</b><i></i></li>"}).join("")+"</ul>":"")+'<div class="ft" style="margin-top:18px"><a class="btn two" href="student-results.html">Open results</a></div>')}
 
   /* assignments: view or submit, nothing else */
-  var G={"Not started":["idle",'<circle class="line" cx="8" cy="8" r="6.25" fill="none" stroke-width="1.5"/>'],"Draft saved":["you",'<circle class="line" cx="8" cy="8" r="6.25" fill="none" stroke-width="1.5"/><path class="fill" d="M8 4a4 4 0 0 1 0 8Z"/>'],
-    Submitted:["sent",'<circle class="fill" cx="8" cy="8" r="7"/><path class="in" d="M8 11.2V5M5.4 7.4L8 4.8L10.6 7.4" fill="none" stroke-width="1.6"/>'],Graded:["done",'<circle class="fill" cx="8" cy="8" r="7"/><path class="in" d="M5 8.2L7.2 10.4L11.2 6" fill="none" stroke-width="1.6"/>'],
-    Missed:["fail",'<circle class="fill" cx="8" cy="8" r="7"/><path class="in" d="M5.6 5.6L10.4 10.4M10.4 5.6L5.6 10.4" stroke-width="1.6"/>'],"Not sent":["fail",'<circle class="fill" cx="8" cy="8" r="7"/><path class="in" d="M8 4.4V8.8M8 11V11.4" stroke-width="1.7"/>'],
-    Sending:["sent",'<path class="line" d="M8 1.8A6.2 6.2 0 1 1 1.8 8" fill="none" stroke-width="1.8"/>'],"Waiting for approval":["sent",'<circle class="fill" cx="8" cy="8" r="7"/><path class="in" d="M8 4.4V8.2L10.6 9.8" fill="none" stroke-width="1.6"/>']};
-  function sign(w){return '<span class="st k-'+G[w][0]+'"><svg viewBox="0 0 16 16" aria-hidden="true"'+(w==="Sending"?' class="spin"':"")+">"+G[w][1]+"</svg>"+w+"</span>"}
+  var G={"Not started":["idle","circle"],"Draft saved":["you","circle-half"],Submitted:["sent","arrow-circle-up"],Graded:["done","check-circle"],Missed:["fail","x-circle"],"Not sent":["fail","warning-circle"],Sending:["sent","circle-notch"],"Waiting for approval":["sent","clock"]};
+  function sign(w){return '<span class="st k-'+G[w][0]+(w==="Sending"?" spin":"")+'">'+ph(G[w][1])+w+"</span>"}
   /* buttons: rest, sending, done, failed */
-  var ICO={up:'<path d="M8 10.5V2.8M4.8 5.8L8 2.6L11.2 5.8M2.8 10.2V13.2H13.2V10.2"/>',ok:'<path d="M3.2 8.6L6.5 11.8L12.8 4.8"/>',go:'<path d="M8 2.2A5.8 5.8 0 1 1 2.2 8"/>',no:'<path d="M12.9 6.2A5.3 5.3 0 1 0 13.2 9.4M13.2 2.8V6.4H9.6"/>'};
+  var ICO={up:"upload-simple",ok:"check",go:"circle-notch",no:"arrow-clockwise"};
   function face(p,label,done){return p==="go"?["is-go",ICO.go,"Sending"]:p==="ok"?["is-ok",ICO.ok,done||"Submitted"]:p==="no"?["is-no",ICO.no,"Try again"]:["","",label]}
-  function button(p,label,cls,attr,ico,done){var x=face(p,label,done),i=x[1]||ico||"";return '<button class="btn '+cls+" "+x[0]+'" '+attr+(p==="go"?' aria-busy="true"':"")+">"+(i?'<svg viewBox="0 0 16 16" aria-hidden="true">'+i+"</svg>":"")+"<span>"+x[2]+"</span></button>"}
+  function button(p,label,cls,attr,ico,done){var x=face(p,label,done),i=x[1]||ico||"";return '<button class="btn '+cls+" "+x[0]+'" '+attr+(p==="go"?' aria-busy="true"':"")+">"+(i?ph(i):"")+"<span>"+x[2]+"</span></button>"}
   var W=D.work.map(function(a,i){return Object.assign({id:i},a)}),ORDER=["Draft saved","Not started","Submitted","Graded","Missed"],sort="due",dir=-1,all=false,file=$("#file"),at=0,fs=$("#fs"),fj=$("#fj");
   function todo(a){return a.status==="Not started"||a.status==="Draft saved"}
   function stat(a){return sign(a.phase==="go"?"Sending":a.phase==="no"?"Not sent":a.status)}

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Overview, CampusTwin</title>
+<link rel="icon" href="../assets/favicon-52fac9cd.ico">
+<link rel="stylesheet" href="overview-schoolhub-ms.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="rail" aria-label="Areas"></nav>
+<header class="top">
+  <button class="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="side"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#list"/></svg></button>
+  <b class="uni">Vidyanidhi University, Jaipur Campus</b>
+  <div class="find" role="search"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#magnifying-glass"/></svg><input id="q" type="text" placeholder="Search" aria-label="Search subjects, assignments and notices" autocomplete="off"><kbd>Ctrl K</kbd><ul class="hits" hidden></ul></div>
+  <button class="bell" type="button" aria-label="Notifications, 1 urgent"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#bell"/></svg></button>
+  <a class="me" href="student-details.html"><span><b>Harsh Pandey</b><span>BTCSE Year 4-A, Roll 8</span></span><img src="../assets/art/dp-student-male.webp" alt="" width="32" height="32"></a>
+</header>
+<aside class="side" id="side"><nav aria-label="Home pages"></nav><img src="../assets/campustwin-wordmark-51f664ca.webp" alt="CampusTwin" width="101" height="18"></aside>
+
+<div class="page">
+<main id="main">
+  <header class="head"><h1>Overview</h1><label class="pickr"><span class="sr">Semester</span><select id="sem"></select><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#caret-down"/></svg></label></header>
+  <div class="bar" role="toolbar" aria-label="Page actions">
+    <button class="btn" type="button" data-act="submit"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#upload-simple"/></svg><span>Submit work</span></button>
+    <button class="btn cmd" type="button" data-act="leave"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#calendar-minus"/></svg><span>Apply leave</span></button>
+    <i aria-hidden="true"></i>
+    <a class="cmd" href="#"><img src="../assets/art/ql-hall-ticket.png" alt="" width="24" height="24">Hall ticket</a>
+    <a class="cmd" href="student-exam-timetable.html"><img src="../assets/art/ql-exam-timetable.png" alt="" width="24" height="24">Exam timetable</a>
+    <a class="cmd" href="student-fees.html"><img src="../assets/art/ql-fee-receipt.png" alt="" width="24" height="24">Fee receipt</a>
+    <a class="cmd" href="student-results.html"><img src="../assets/art/ql-results.png" alt="" width="24" height="24">Marksheet</a>
+  </div>
+
+  <section class="day" aria-label="Timetable">
+    
+    <div class="info" aria-live="polite"></div>
+    <div class="strip">
+      <div class="day-h"><h2 class="date"></h2><button class="btn two sm back" type="button" hidden>Today</button><button class="ar" type="button" data-step="-1" aria-label="Previous day"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#caret-left"/></svg></button><button class="ar" type="button" data-step="1" aria-label="Next day"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#caret-right"/></svg></button></div>
+      <div class="path"></div>
+    </div>
+  </section>
+
+  <section class="card att" id="attendance">
+    <div class="ch"><h2>Attendance</h2><button class="link" type="button" data-act="att">Details</button></div>
+    <p class="kn"><b>88%</b><span>225 of 256</span></p>
+    <ul class="subs"></ul>
+    <p class="must"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#warning-circle"/></svg><span>Project is below 75%. Attend the next 4 classes.</span></p>
+  </section>
+
+  <section class="card res" id="results">
+    <div class="ch"><h2>Results</h2><button class="link" type="button" data-act="res">Subject marks</button></div>
+    <dl></dl>
+    <div class="trend" role="group" aria-label="SGPA by semester"></div>
+  </section>
+
+  <section class="card work" id="work">
+    <div class="ch"><h2 class="wh"></h2>
+      <label class="fl"><span>Status</span><select id="fs"><option value="">All</option><option value="todo">To submit</option><option>Submitted</option><option>Graded</option><option>Missed</option></select><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#caret-down"/></svg></label>
+      <label class="fl"><span>Subject</span><select id="fj"><option value="">All</option></select><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#caret-down"/></svg></label>
+    </div>
+    <div class="list" role="table" aria-label="Assignments"></div>
+    <button class="link more" type="button"></button>
+  </section>
+</main>
+
+<aside class="right" aria-label="Calendar and messages">
+  <section>
+    <div class="cal-h"><h2></h2><button class="ar" type="button" data-mon="-1" aria-label="Previous month"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#caret-left"/></svg></button><button class="ar" type="button" data-mon="1" aria-label="Next month"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#caret-right"/></svg></button></div>
+    <div class="cal"></div>
+  </section>
+  <section><h2>Agenda</h2><ul class="agenda"></ul></section>
+  <section id="messages"><h2>Messages</h2><ul class="msgs"></ul></section>
+</aside>
+</div>
+
+<aside class="panel" role="dialog" aria-labelledby="pt" tabindex="-1" hidden><button class="x" type="button" aria-label="Close"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#x"/></svg></button><div class="pb"></div></aside>
+<input type="file" id="file" hidden>
+<p class="sr" id="live" role="status"></p>
+<script src="overview-data.js"></script>
+<script src="overview-schoolhub-ms.js"></script>
+</body>
+</html>
