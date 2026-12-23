@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Overview, CampusTwin</title>
+<link rel="icon" href="../assets/favicon-52fac9cd.ico">
+<link rel="preload" href="../assets/fonts/gabarito-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="overview-schoolhub-a.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="rail" aria-label="Areas"></nav>
+<header class="top">
+  <button class="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 20 20"><path d="M3 6.5H17M3 13.5H12"/></svg></button>
+  <b class="uni">Vidyanidhi University, Jaipur Campus</b>
+  <div class="find" role="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.75" cy="8.75" r="5.5"/><path d="M13 13L17 17"/></svg><input id="q" type="text" placeholder="Search" aria-label="Search subjects, assignments and notices" autocomplete="off"><kbd>Ctrl K</kbd><ul class="hits" hidden></ul></div>
+  <button class="bell" type="button" aria-label="Notifications, 1 urgent"><svg viewBox="0 0 20 20"><path d="M5 14V8.5C5 5.7 7.2 3.5 10 3.5S15 5.7 15 8.5V14M3 14H17M8.5 17H11.5"/></svg></button>
+</header>
+<aside class="side" id="side"><nav aria-label="Home pages"></nav><img src="../assets/campustwin-wordmark-51f664ca.webp" alt="CampusTwin" width="112" height="20"></aside>
+
+<div class="page">
+<main id="main">
+  <header class="head">
+    <h1>Overview</h1>
+    <label class="pickr"><span class="sr">Semester</span><select id="sem"></select><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.75 8.25L10 12.5L14.25 8.25"/></svg></label>
+    <button class="btn two" type="button" data-act="leave"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.8H13.5V13.4H2.5ZM2.5 6.8H13.5M5.4 2.2V4.6M10.6 2.2V4.6M6.2 10.1H9.8"/></svg><span>Apply leave</span></button>
+    <button class="btn" type="button" data-act="submit"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10.5V2.8M4.8 5.8L8 2.6L11.2 5.8M2.8 10.2V13.2H13.2V10.2"/></svg><span>Submit work</span></button>
+  </header>
+
+  <section class="card id" aria-label="Profile">
+    <img src="../assets/art/dp-student-male.webp" alt="" width="44" height="44">
+    <div><h2>Harsh Pandey</h2><p>BTCSE Year 4-A, Roll 8</p></div>
+  </section>
+  <nav class="card quick" aria-label="Quick links">
+    <a href="#"><img src="../assets/art/ql-hall-ticket.png" alt=""><span><b>Hall ticket</b>Ready</span></a>
+    <a href="student-exam-timetable.html"><img src="../assets/art/ql-exam-timetable.png" alt=""><span><b>Exams</b>From 4 Jan</span></a>
+    <a href="student-fees.html"><img src="../assets/art/ql-fee-receipt.png" alt=""><span><b>Fees</b>₹0 due</span></a>
+    <a href="student-results.html"><img src="../assets/art/ql-results.png" alt=""><span><b>Marksheet</b>Semester 7</span></a>
+  </nav>
+
+  <section class="day" aria-label="Timetable">
+    <div class="sky" aria-hidden="true"><i class="s-am"></i><i class="s-noon"></i><i class="s-pm"></i><b class="sun"></b><u></u></div>
+    <div class="info" aria-live="polite"></div>
+    <div class="strip">
+      <div class="day-h"><h2 class="date"></h2><button class="btn two sm back" type="button" hidden>Today</button><button class="ar" type="button" data-step="-1" aria-label="Previous day"><svg viewBox="0 0 20 20"><path d="M12.25 4.75L7 10L12.25 15.25"/></svg></button><button class="ar" type="button" data-step="1" aria-label="Next day"><svg viewBox="0 0 20 20"><path d="M7.75 4.75L13 10L7.75 15.25"/></svg></button></div>
+      <div class="path"></div>
+    </div>
+  </section>
+
+  <section class="card att" id="attendance">
+    <div class="ch"><h2>Attendance</h2><button class="link" type="button" data-act="att">Details</button></div>
+    <p class="kn"><b>88%</b><span>225 of 256</span></p>
+    <ul class="subs"></ul>
+    <p class="must"><b>Project</b> Attend the next 4 classes</p>
+  </section>
+
+  <section class="card res" id="results">
+    <div class="ch"><h2>Results</h2><button class="link" type="button" data-act="res">Subject marks</button></div>
+    <dl></dl>
+    <div class="trend" role="group" aria-label="SGPA by semester"></div>
+  </section>
+
+  <section class="card work" id="work">
+    <div class="ch"><h2 class="wh"></h2>
+      <label class="fl"><span>Status</span><select id="fs"><option value="">All</option><option value="todo">To submit</option><option>Submitted</option><option>Graded</option><option>Missed</option></select><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.75 8.25L10 12.5L14.25 8.25"/></svg></label>
+      <label class="fl"><span>Subject</span><select id="fj"><option value="">All</option></select><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.75 8.25L10 12.5L14.25 8.25"/></svg></label>
+    </div>
+    <div class="list" role="table" aria-label="Assignments"></div>
+    <button class="link more" type="button"></button>
+  </section>
+</main>
+
+<aside class="right" aria-label="Calendar and messages">
+  <section>
+    <div class="cal-h"><h2></h2><button class="ar" type="button" data-mon="-1" aria-label="Previous month"><svg viewBox="0 0 20 20"><path d="M12.25 4.75L7 10L12.25 15.25"/></svg></button><button class="ar" type="button" data-mon="1" aria-label="Next month"><svg viewBox="0 0 20 20"><path d="M7.75 4.75L13 10L7.75 15.25"/></svg></button></div>
+    <div class="cal"></div>
+  </section>
+  <section><h2>Agenda</h2><ul class="agenda"></ul></section>
+  <section id="messages"><h2>Messages</h2><ul class="msgs"></ul></section>
+</aside>
+</div>
+
+<aside class="panel" role="dialog" aria-labelledby="pt" tabindex="-1" hidden><button class="x" type="button" aria-label="Close"><svg viewBox="0 0 20 20"><path d="M5 5L15 15M15 5L5 15"/></svg></button><div class="pb"></div></aside>
+<input type="file" id="file" hidden>
+<p class="sr" id="live" role="status"></p>
+<script src="overview-data.js"></script>
+<script src="overview-schoolhub-a.js"></script>
+</body>
+</html>

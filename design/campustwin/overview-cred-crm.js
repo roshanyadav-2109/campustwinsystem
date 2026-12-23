@@ -16,7 +16,7 @@
   var root=document.documentElement,sun=$(".sun");
   function named(){sun.setAttribute("aria-label","Switch to "+(root.dataset.theme==="dark"?"light":"dark")+" theme")}
   function theme(){var t=root.dataset.theme==="dark"?"light":"dark",go=function(){root.dataset.theme=t;named()};
-    try{localStorage.setItem("ct-overview-theme",t)}catch(e){}
+    try{localStorage.setItem("ct-overview-look",t)}catch(e){}
     if(document.startViewTransition&&!calm.matches)document.startViewTransition(go);else go()}
   named();
 
