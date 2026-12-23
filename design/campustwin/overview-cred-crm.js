@@ -12,6 +12,14 @@
   var menu=$(".menu"),side=$(".side");
   function drawer(o){side.classList.toggle("open",o);menu.setAttribute("aria-expanded",o)}
 
+  /* light by default, dark by choice, remembered */
+  var root=document.documentElement,sun=$(".sun");
+  function named(){sun.setAttribute("aria-label","Switch to "+(root.dataset.theme==="dark"?"light":"dark")+" theme")}
+  function theme(){var t=root.dataset.theme==="dark"?"light":"dark",go=function(){root.dataset.theme=t;named()};
+    try{localStorage.setItem("ct-overview-theme",t)}catch(e){}
+    if(document.startViewTransition&&!calm.matches)document.startViewTransition(go);else go()}
+  named();
+
   /* one side panel */
   var pan=$(".panel"),pb=$(".pb"),from=null;
   function panel(html,sel){if(pan.hidden)from=document.activeElement;pb.innerHTML=html;pan.hidden=false;pan.scrollTop=0;$$(".sel").forEach(function(e){e.classList.remove("sel")});chosen=sel||"";if(sel){var s=$(sel);if(s)s.classList.add("sel")}pan.focus({preventScroll:true})}
@@ -69,7 +77,7 @@
     res:function(){pane.innerHTML='<div class="rs"><div class="trend" role="group" aria-label="SGPA by semester">'+D.trend.map(function(v,i){return '<button type="button" data-sem="'+(i+1)+'" aria-pressed="'+(i+1===sem)+'" aria-label="Semester '+(i+1)+", SGPA "+v.toFixed(1)+'">Sem '+(i+1)+"</button>"}).join("")+'<svg aria-hidden="true"></svg></div>'+(sem===7?'<ul class="mk-l">'+D.results.subjects.slice().sort(function(a,b){return b.score-a.score}).map(function(s){return "<li><span>"+(s.name.length>30?s.short+" VII":s.name)+"</span><b>"+s.score+"</b></li>"}).join("")+"</ul>":'<div class="past"><p>Semester '+sem+' is closed. Subject marks are on the marksheet.</p><a class="btn two" href="student-results.html">Open marksheet</a></div>')+"</div>";draw()},
     fees:function(){pane.innerHTML='<div class="fe"><img class="ob" src="'+ART+'state-fees-paid.png" alt=""><div><h3>Nothing to pay</h3><p>Semester 7 is settled.</p><a class="btn two" href="student-fees.html">Open fees</a></div></div>'}};
   function draw(){var tr=$(".trend");if(!tr)return;var W=tr.clientWidth,H=tr.clientHeight,c=W/N,Q=D.trend.map(function(v,i){return [c*(i+.5),H-54-(v-7)/.9*(H-82)]});
-    $("svg",tr).innerHTML='<path d="M'+Q.map(function(p){return p.join(" ")}).join("L")+'" fill="none" stroke="#fff" stroke-width="2"/>'+Q.map(function(p,i){var on=i===sem-1;return '<rect x="'+(p[0]-(on?6:4))+'" y="'+(p[1]-(on?6:4))+'" width="'+(on?12:8)+'" height="'+(on?12:8)+'" fill="'+(on?"#fff":"#1e222a")+'" stroke="#fff" stroke-width="2"/><text x="'+p[0]+'" y="'+(p[1]+(i&&D.trend[i]<D.trend[i-1]&&!(D.trend[i+1]<D.trend[i])?24:-13))+'">'+D.trend[i].toFixed(1)+"</text>"}).join("")}
+    $("svg",tr).innerHTML='<path d="M'+Q.map(function(p){return p.join(" ")}).join("L")+'" fill="none" style="stroke:var(--w)" stroke-width="2"/>'+Q.map(function(p,i){var on=i===sem-1;return '<rect x="'+(p[0]-(on?6:4))+'" y="'+(p[1]-(on?6:4))+'" width="'+(on?12:8)+'" height="'+(on?12:8)+'" style="stroke:var(--w);fill:var(--'+(on?"w":"mark")+')" stroke-width="2"/><text x="'+p[0]+'" y="'+(p[1]+(i&&D.trend[i]<D.trend[i-1]&&!(D.trend[i+1]<D.trend[i])?24:-13))+'">'+D.trend[i].toFixed(1)+"</text>"}).join("")}
   function tell(n){now=n;$$(".figs button").forEach(function(b){b.setAttribute("aria-expanded",b.dataset.act===n)});P[n]()}
   function figures(){var x=D.semesters[sem-1];ss.value=sem;$(".f-sgpa").textContent=D.trend[sem-1].toFixed(1);$(".f-more").textContent="Grade "+x[0]+", average "+x[1]+"%"}
   function semester(n){sem=+n;figures();tell("res")}
@@ -77,24 +85,39 @@
   figures();tell("att");new ResizeObserver(draw).observe(pane);ss.onchange=function(){semester(ss.value)};
 
   /* assignments: view or submit, nothing else */
-  var G={"Not started":'<circle cx="8" cy="8" r="6.25" fill="none" stroke="#fff" stroke-width="1.5"/>',"Draft saved":'<circle cx="8" cy="8" r="6.25" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M8 4a4 4 0 0 1 0 8Z" fill="#fff"/>',Submitted:'<circle cx="8" cy="8" r="7" fill="#8f97a6"/><path d="M5 8.2L7.2 10.4L11.2 6" fill="none" stroke="#000" stroke-width="1.6"/>',Graded:'<circle cx="8" cy="8" r="7" fill="#fff"/><path d="M5 8.2L7.2 10.4L11.2 6" fill="none" stroke="#000" stroke-width="1.6"/>',Missed:'<circle cx="8" cy="8" r="7" fill="#ff8126"/><path d="M5.6 5.6L10.4 10.4M10.4 5.6L5.6 10.4" stroke="#000" stroke-width="1.6"/>'};
+  var G={"Not started":["idle",'<circle class="line" cx="8" cy="8" r="6.25" fill="none" stroke-width="1.5"/>'],"Draft saved":["you",'<circle class="line" cx="8" cy="8" r="6.25" fill="none" stroke-width="1.5"/><path class="fill" d="M8 4a4 4 0 0 1 0 8Z"/>'],
+    Submitted:["sent",'<circle class="fill" cx="8" cy="8" r="7"/><path class="in" d="M8 11.2V5M5.4 7.4L8 4.8L10.6 7.4" fill="none" stroke-width="1.6"/>'],Graded:["done",'<circle class="fill" cx="8" cy="8" r="7"/><path class="in" d="M5 8.2L7.2 10.4L11.2 6" fill="none" stroke-width="1.6"/>'],
+    Missed:["fail",'<circle class="fill" cx="8" cy="8" r="7"/><path class="in" d="M5.6 5.6L10.4 10.4M10.4 5.6L5.6 10.4" stroke-width="1.6"/>'],"Not sent":["fail",'<circle class="fill" cx="8" cy="8" r="7"/><path class="in" d="M8 4.4V8.8M8 11V11.4" stroke-width="1.7"/>'],
+    Sending:["sent",'<path class="line" d="M8 1.8A6.2 6.2 0 1 1 1.8 8" fill="none" stroke-width="1.8"/>'],"Waiting for approval":["sent",'<circle class="fill" cx="8" cy="8" r="7"/><path class="in" d="M8 4.4V8.2L10.6 9.8" fill="none" stroke-width="1.6"/>']};
+  function sign(w){return '<span class="st k-'+G[w][0]+'"><svg viewBox="0 0 16 16" aria-hidden="true"'+(w==="Sending"?' class="spin"':"")+">"+G[w][1]+"</svg>"+w+"</span>"}
+  /* buttons: rest, sending, done, failed */
+  var ICO={up:'<path d="M8 10.5V2.8M4.8 5.8L8 2.6L11.2 5.8M2.8 10.2V13.2H13.2V10.2"/>',ok:'<path d="M3.2 8.6L6.5 11.8L12.8 4.8"/>',go:'<path d="M8 2.2A5.8 5.8 0 1 1 2.2 8"/>',no:'<path d="M12.9 6.2A5.3 5.3 0 1 0 13.2 9.4M13.2 2.8V6.4H9.6"/>'};
+  function face(p,label,done){return p==="go"?["is-go",ICO.go,"Sending"]:p==="ok"?["is-ok",ICO.ok,done||"Submitted"]:p==="no"?["is-no",ICO.no,"Try again"]:["","",label]}
+  function button(p,label,cls,attr,ico,done){var x=face(p,label,done),i=x[1]||ico||"";return '<button class="btn '+cls+" "+x[0]+'" '+attr+(p==="go"?' aria-busy="true"':"")+">"+(i?'<svg viewBox="0 0 16 16" aria-hidden="true">'+i+"</svg>":"")+"<span>"+x[2]+"</span></button>"}
   var W=D.work.map(function(a,i){return Object.assign({id:i},a)}),ORDER=["Draft saved","Not started","Submitted","Graded","Missed"],sort="due",dir=-1,all=false,file=$("#file"),at=0,fs=$("#fs"),fj=$("#fj");
   function todo(a){return a.status==="Not started"||a.status==="Draft saved"}
-  function stat(a){return '<span class="st"><svg viewBox="0 0 16 16" aria-hidden="true">'+G[a.status]+"</svg>"+a.status+"</span>"}
+  function stat(a){return sign(a.phase==="go"?"Sending":a.phase==="no"?"Not sent":a.status)}
   fj.innerHTML+=W.map(function(a){return a.subject}).filter(function(s,i,l){return l.indexOf(s)===i}).map(function(s){return "<option>"+s+"</option>"}).join("");
   function list(){var v={subject:function(a){return a.subject},title:function(a){return a.title},due:function(a){return a.due},status:function(a){return ORDER.indexOf(a.status)},mark:function(a){return a.mark||0}}[sort];
-    var r=W.filter(function(a){return (!fs.value||(fs.value==="todo"?todo(a):a.status===fs.value))&&(!fj.value||a.subject===fj.value)}).sort(function(a,b){var x=v(a),y=v(b);return (x>y?1:x<y?-1:0)*dir||a.id-b.id});
-    var n=W.filter(todo).length;$(".work h2").innerHTML="Assignments<span>"+(n?n+" due Sunday":"All handed in")+"</span>";
+    var r=W.filter(function(a){return (!fs.value||(fs.value==="todo"?todo(a)||a.phase:a.status===fs.value))&&(!fj.value||a.subject===fj.value)}).sort(function(a,b){var x=v(a),y=v(b);return (x>y?1:x<y?-1:0)*dir||a.id-b.id});
+    var n=W.filter(todo).length;$(".work h2").innerHTML="Assignments<span>"+(n?'<i class="duel"></i>'+n+" due Sunday":"All handed in")+"</span>";
     var cols=[["subject","Subject"],["title","Work"],["due","Due"],["status","Status"],["mark","Marks"]],vis=all?r:r.slice(0,8);
     $(".list").innerHTML='<div class="row h" role="row">'+cols.map(function(c){return '<span role="columnheader"'+(c[0]===sort?' aria-sort="'+(dir>0?"ascending":"descending")+'"':"")+'><button type="button" data-sort="'+c[0]+'"'+(c[0]===sort?' aria-sort="'+(dir>0?"ascending":"descending")+'"':"")+">"+c[1]+"</button></span>"}).join("")+'<span class="sr" role="columnheader">Action</span></div>'+
-      vis.map(function(a){return '<div class="row" role="row" id="w'+a.id+'" data-w="'+a.id+'"><button type="button" class="nm" role="cell">'+a.subject+'</button><span class="ti" role="cell">'+a.title+'</span><span class="du'+(todo(a)?" soon":"")+'" role="cell">'+(todo(a)?"Sun, ":"")+short(a.due)+'</span><span class="stc" role="cell">'+stat(a)+'</span><span class="mk" role="cell">'+(a.mark?a.mark+" / 20":"")+'</span><span class="act" role="cell">'+(todo(a)?'<button class="btn" type="button" data-s="'+a.id+'">Submit</button>':"")+"</span></div>"}).join("")+(r.length?"":'<p class="none">Nothing here. '+(fs.value==="todo"?"You are all caught up.":"Try another filter.")+"</p>");
+      vis.map(function(a){return '<div class="row" role="row" id="w'+a.id+'" data-w="'+a.id+'"><button type="button" class="nm" role="cell">'+a.subject+'</button><span class="ti" role="cell">'+a.title+'</span><span class="du'+(todo(a)?" soon":"")+'" role="cell">'+(todo(a)?"Sun, ":"")+short(a.due)+'</span><span class="stc" role="cell">'+stat(a)+'</span><span class="mk" role="cell">'+(a.mark?a.mark+" / 20":"")+'</span><span class="act" role="cell">'+(todo(a)||a.phase?button(a.phase,"Submit","two",'type="button" data-s="'+a.id+'"'):"")+"</span></div>"}).join("")+(r.length?"":'<p class="none">Nothing here. '+(fs.value==="todo"?"You are all caught up.":"Try another filter.")+"</p>");
     var m=$(".more");m.hidden=r.length<=8;m.textContent=all?"Show fewer":"Show all "+r.length;if(chosen&&$(chosen))$(chosen).classList.add("sel")}
-  function work(i){var a=W[i];panel('<p class="k">'+a.title+'</p><h2 id="pt">'+a.subject+"</h2>"+facts([["Status",stat(a)],["Due",DAY[parse(a.due).getDay()]+", "+short(a.due)+", 11:59 pm"]].concat(a.mark?[["Marks",a.mark+" / 20"]]:[],a.file?[["File",a.file]]:[]))+(a.ask?'<p class="bd">'+a.ask+"</p>":"")+(todo(a)?'<div class="ft"><button class="btn" type="button" data-s="'+i+'">Choose file and submit</button></div>':""),"#w"+i)}
+  function work(i){var a=W[i];panel('<p class="k">'+a.title+'</p><h2 id="pt">'+a.subject+"</h2>"+facts([["Status",stat(a)],["Due",DAY[parse(a.due).getDay()]+", "+short(a.due)+", 11:59 pm"]].concat(a.mark?[["Marks",a.mark+" / 20"]]:[],a.file?[["File",a.file]]:[]))+(a.ask?'<p class="bd">'+a.ask+"</p>":"")+(a.why?'<p class="bd">'+a.why+"</p>":"")+(todo(a)||a.phase?'<div class="ft">'+button(a.phase,"Choose file","",'type="button" data-s="'+i+'"',ICO.up)+"</div>":""),"#w"+i)}
   list();fs.onchange=fj.onchange=function(){all=false;list()};
-  file.onchange=function(){if(!file.files.length)return;var n=document.createElement("i");n.textContent=file.files[0].name;W[at].status="Submitted";W[at].file=n.innerHTML;list();work(at)};
+  /* press, sending, then submitted or failed. Files over 25 MB, or no connection, fail for real. */
+  function step(a,p){a.phase=p;var f=document.activeElement,mine=f&&f.closest&&f.closest("#w"+a.id),inp=pan.contains(f);list();if(mine){var b=$("#w"+a.id+" .nm");if(b)b.focus({preventScroll:true})}if(!pan.hidden&&chosen==="#w"+a.id)work(a.id);
+    $("#live").textContent=a.subject+", "+a.title+": "+({go:"sending",ok:"submitted",no:"not sent"}[p]||"submitted")}
+  function send(a,f){var bad=!navigator.onLine?"You are offline. Connect and try again.":f.size>25*1048576?"This file is over 25 MB. Choose a smaller one.":"";a.why="";a.file=esc(f.name);step(a,"go");
+    setTimeout(function(){if(bad){a.why=bad;step(a,"no");return}a.status="Submitted";step(a,"ok");setTimeout(function(){step(a,"")},1800)},1100)}
+  function esc(t){var n=document.createElement("i");n.textContent=t;return n.innerHTML}
+  file.onchange=function(){if(file.files.length)send(W[at],file.files[0])};
 
-  function leave(){panel('<p class="k">New request</p><h2 id="pt">Apply leave</h2><form><label>From<input type="date" name="a" required min="2026-12-16" value="2026-12-17"></label><label>To<input type="date" name="b" required min="2026-12-16" value="2026-12-17"></label><label>Reason<textarea name="r" rows="4" required></textarea></label><button class="btn">Send request</button></form>')}
-  pan.addEventListener("submit",function(e){e.preventDefault();var f=e.target;if(f.b.value<f.a.value){f.b.setCustomValidity("Pick a date on or after the first day.");f.b.reportValidity();f.b.oninput=function(){f.b.setCustomValidity("")};return}panel('<p class="k">New request</p><h2 id="pt">Leave request sent</h2>'+facts([["From",short(f.a.value)],["To",short(f.b.value)],["Status","Waiting for approval"]]))});
+  function leave(){panel('<p class="k">New request</p><h2 id="pt">Apply leave</h2><form><label>From<input type="date" name="a" required min="2026-12-16" value="2026-12-17"></label><label>To<input type="date" name="b" required min="2026-12-16" value="2026-12-17"></label><label>Reason<textarea name="r" rows="4" required></textarea></label>'+button("","Send request","",'type="submit"',ICO.up)+'</form>')}
+  pan.addEventListener("submit",function(e){e.preventDefault();var f=e.target;if(f.b.value<f.a.value){f.b.setCustomValidity("Pick a date on or after the first day.");f.b.reportValidity();f.b.oninput=function(){f.b.setCustomValidity("")};return}var a=short(f.a.value),b=short(f.b.value),h=function(p){var o=$(".btn",f);if(o)o.outerHTML=button(p,"","",'type="button"',"","Sent")};h("go");
+    setTimeout(function(){h("ok");setTimeout(function(){if(pan.hidden||!pan.contains(f))return;panel('<p class="k">New request</p><h2 id="pt">Leave request</h2>'+facts([["Status",sign("Waiting for approval")],["From",a],["To",b]]))},1100)},1000)});
 
   function see(){$("#account").scrollIntoView({block:"nearest",behavior:calm.matches?"auto":"smooth"})}
 
@@ -110,8 +133,9 @@
     if(g(".menu"))return drawer(!side.classList.contains("open"));
     if(g(".hits button")){hits.hidden=true;q.value=""}else if(!g(".find"))hits.hidden=true;
     if(!g(".side"))drawer(false);
-    if(g(".bell"))notice(0);
-    else if(x=g("[data-s]")){at=+x.dataset.s;file.value="";file.click()}
+    if(g(".sun"))theme();
+    else if(g(".bell"))notice(0);
+    else if(x=g("[data-s]")){if(W[+x.dataset.s].phase==="go")return;at=+x.dataset.s;file.value="";file.click()}
     else if(x=g("[data-w]"))work(+x.dataset.w);
     else if(x=g("[data-n]"))notice(+x.dataset.n);
     else if(x=g("[data-sort]")){if(sort===x.dataset.sort)dir=-dir;else{sort=x.dataset.sort;dir=sort==="due"||sort==="mark"?-1:1}list();$('[data-sort="'+sort+'"]').focus()}

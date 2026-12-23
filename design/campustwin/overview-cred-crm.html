@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light dark">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("ct-overview-theme")==="dark"?"dark":"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 <title>Overview, CampusTwin</title>
 <link rel="icon" href="../assets/favicon-52fac9cd.ico">
 <link rel="preload" href="../assets/fonts/gabarito-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -17,9 +18,10 @@
   <button class="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 20 20"><path d="M3 6.5H17M3 13.5H12"/></svg></button>
   <b class="uni">Vidyanidhi University, Jaipur Campus</b>
   <div class="find" role="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.75" cy="8.75" r="5.5"/><path d="M13 13L17 17"/></svg><input id="q" type="text" placeholder="Search" aria-label="Search subjects, assignments and notices" autocomplete="off"><kbd>Ctrl K</kbd><ul class="hits" hidden></ul></div>
+  <button class="sun" type="button" aria-label="Switch theme"><svg class="day-i" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.5"/><path d="M10 2.5V4M10 16V17.5M2.5 10H4M16 10H17.5M4.7 4.7L5.75 5.75M14.25 14.25L15.3 15.3M15.3 4.7L14.25 5.75M5.75 14.25L4.7 15.3"/></svg><svg class="moon" viewBox="0 0 20 20"><path d="M16.5 12A7 7 0 1 1 8 3.5A5.6 5.6 0 0 0 16.5 12Z"/></svg></button>
   <button class="bell" type="button" aria-label="Notifications, 1 urgent"><svg viewBox="0 0 20 20"><path d="M5 14V8.5C5 5.7 7.2 3.5 10 3.5S15 5.7 15 8.5V14M3 14H17M8.5 17H11.5"/></svg></button>
 </header>
-<aside class="side" id="side"><nav aria-label="Home pages"></nav><img src="../assets/campustwin-wordmark-on-dark-8aa50b5f.png" alt="CampusTwin" width="112" height="20"></aside>
+<aside class="side" id="side"><nav aria-label="Home pages"></nav><div><img class="on-light" src="../assets/campustwin-wordmark-51f664ca.webp" alt="CampusTwin" width="112" height="20"><img class="on-dark" src="../assets/campustwin-wordmark-on-dark-8aa50b5f.png" alt="CampusTwin" width="112" height="20"></div></aside>
 
 <main id="main">
   <h1 class="sr">Overview</h1>
@@ -27,8 +29,8 @@
     <img src="../assets/art/dp-student-male.webp" alt="" width="40" height="40">
     <div><h2>Harsh Pandey</h2><p>BTCSE Year 4-A, Roll 8</p></div>
     <label class="pickr"><span class="sr">Semester</span><select id="sem"></select><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.75 8.25L10 12.5L14.25 8.25"/></svg></label>
-    <button class="btn two" type="button" data-act="leave">Apply leave</button>
-    <button class="btn" type="button" data-act="submit">Submit work</button>
+    <button class="btn two" type="button" data-act="leave"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.8H13.5V13.4H2.5ZM2.5 6.8H13.5M5.4 2.2V4.6M10.6 2.2V4.6M6.2 10.1H9.8"/></svg><span>Apply leave</span></button>
+    <button class="btn" type="button" data-act="submit"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10.5V2.8M4.8 5.8L8 2.6L11.2 5.8M2.8 10.2V13.2H13.2V10.2"/></svg><span>Submit work</span></button>
   </header>
 
   <section class="deck day" aria-label="Timetable">
@@ -41,9 +43,9 @@
   <div class="left">
     <section class="acct" id="account" aria-label="This semester">
       <div class="figs">
-        <button type="button" data-act="att" aria-controls="pane"><span>Attendance</span><b>88%</b><em class="hot">Project needs the next 4</em></button>
+        <button type="button" data-act="att" aria-controls="pane"><span>Attendance</span><b>88%</b><em class="hot">Project needs next 4</em></button>
         <button type="button" data-act="res" aria-controls="pane"><span>SGPA</span><b class="f-sgpa"></b><em class="f-more"></em></button>
-        <button type="button" data-act="fees" aria-controls="pane"><span>Fees due</span><b>₹0</b><em>All clear</em></button>
+        <button type="button" data-act="fees" aria-controls="pane"><span>Fees due</span><b>₹0</b><em><i class="st k-done"><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="fill" cx="8" cy="8" r="7"/><path class="in" d="M5 8.2L7.2 10.4L11.2 6" fill="none" stroke-width="1.6"/></svg></i> All clear</em></button>
       </div>
       <div class="pane" id="pane"></div>
     </section>
@@ -72,6 +74,7 @@
 
 <aside class="panel" role="dialog" aria-labelledby="pt" tabindex="-1" hidden><button class="x" type="button" aria-label="Close"><svg viewBox="0 0 20 20"><path d="M5 5L15 15M15 5L5 15"/></svg></button><div class="pb"></div></aside>
 <input type="file" id="file" hidden>
+<p class="sr" id="live" role="status"></p>
 <script src="overview-data.js"></script>
 <script src="overview-cred-crm.js"></script>
 </body>
