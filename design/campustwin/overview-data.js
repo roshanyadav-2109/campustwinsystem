@@ -38,3 +38,32 @@ window.OV = {
     { title: "Library open till 8 pm during examinations", from: "Central library", orb: "library", date: "13 Dec", body: "Open till 8 pm on working days until the exams end." }
   ]
 };
+
+/* Added for overview-schoolhub. Per-subject attendance adds up to 225 of 256; Project is 26 of 36, and 4 more make 30 of 40 = 75%. */
+OV.attendance.subjects = [
+  { short: "Data Mining", present: 37, total: 40 }, { short: "Foundations", present: 48, total: 52 }, { short: "Cloud", present: 42, total: 46 },
+  { short: "Communication", present: 38, total: 42 }, { short: "Laboratory", present: 34, total: 40 }, { short: "Project", present: 26, total: 36 } ];
+OV.trend = [7.2, 7.6, 7.4, 7.9, 7.6, 7.8, 7.0];
+/* December so far: every weekday was full except these */
+OV.month = { "2026-12-03": { missed: ["Project"] }, "2026-12-08": { missed: ["Project", "Laboratory"] }, "2026-12-10": { leave: ["Cloud", "Laboratory"] }, "2026-12-11": { missed: ["Project"] } };
+OV.special = {
+  "2026-12-17": { title: "Sports day", note: "No classes", art: "badge-top10" },
+  "2026-12-25": { title: "Christmas", note: "Holiday", art: "state-holiday" },
+  "2027-01-01": { title: "New Year", note: "Holiday", art: "state-holiday" },
+  "2027-01-04": { title: "First exam", note: "End-semester exams begin", art: "ql-exam-timetable" } };
+OV.agenda = [
+  { date: "2026-12-17", when: "Thu, 17 Dec", title: "Sports day", tag: "Event", tone: "sky" },
+  { date: "2026-12-20", when: "Sun, 20 Dec", title: "3 assignments due", tag: "Assignments", tone: "orange" },
+  { date: "2026-12-25", when: "Fri, 25 Dec", title: "Christmas", tag: "Holiday", tone: "green" },
+  { date: "2027-01-04", when: "Mon, 4 Jan", title: "First exam", tag: "Exam", tone: "ink" } ];
+OV.semesters = [ ["B1", 74], ["A2", 78], ["B1", 76], ["A2", 81], ["A2", 78], ["A2", 80], ["B2", 72] ];
+/* 24 in all: 3 due, 20 submitted (17 of them graded), 1 missed */
+OV.work = (function () {
+  var S = ["Foundations VII", "Laboratory VII", "Communication VII", "Data Mining", "Cloud Computing", "Project Phase I"], out = [];
+  var marks = { "Case study": [15, 13, 14, 16, 17, 12], "Assignment 1": [15, 12, 14, 15, 16, 13], "Assignment 2": [16, 14, 15, 17, 16, 0] };
+  OV.assignments.list.forEach(function (a) { out.push({ subject: a.subject, title: a.title, due: "2026-12-20", status: a.state, ask: a.ask }); });
+  S.slice(3).forEach(function (s) { out.push({ subject: s, title: "Assignment 3", due: "2026-12-14", status: "Submitted" }); });
+  [["Assignment 2", "2026-11-20"], ["Assignment 1", "2026-10-23"], ["Case study", "2026-09-18"]].forEach(function (t) {
+    S.forEach(function (s, i) { var m = marks[t[0]][i]; out.push({ subject: s, title: t[0], due: t[1], status: m ? "Graded" : "Missed", mark: m }); }); });
+  return out;
+})();
