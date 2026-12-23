@@ -29,18 +29,19 @@
     <button class="btn" type="button" data-act="submit">Submit work</button>
   </header>
 
-  <section class="id" aria-label="Profile">
-    <img src="../assets/art/dp-student-male.png" alt="">
-    <div><h2>Harsh Pandey</h2><p>BTCSE Year 4-A, Roll 8</p><p>Session 2026–27</p></div>
+  <section class="card id" aria-label="Profile">
+    <img src="../assets/art/dp-student-male.webp" alt="" width="44" height="44">
+    <div><h2>Harsh Pandey</h2><p>BTCSE Year 4-A, Roll 8</p></div>
   </section>
-  <section class="tiles" aria-label="At a glance">
-    <button type="button" data-act="att"><img src="../assets/art/kpi-attendance.png" alt=""><span><b>88%</b>Attendance</span></button>
-    <button type="button" data-act="res"><img src="../assets/art/kpi-average.png" alt=""><span><b>72%</b>Average</span></button>
-    <button type="button" data-act="due"><img src="../assets/art/kpi-assignments.png" alt=""><span><b class="n-due">3</b>Due Sunday</span></button>
-    <a href="student-fees.html"><img src="../assets/art/kpi-fees.png" alt=""><span><b>₹0</b>Fees due</span></a>
-  </section>
+  <nav class="card quick" aria-label="Quick links">
+    <a href="#"><img src="../assets/art/ql-hall-ticket.png" alt=""><span><b>Hall ticket</b>Ready</span></a>
+    <a href="student-exam-timetable.html"><img src="../assets/art/ql-exam-timetable.png" alt=""><span><b>Exams</b>From 4 Jan</span></a>
+    <a href="student-fees.html"><img src="../assets/art/ql-fee-receipt.png" alt=""><span><b>Fees</b>₹0 due</span></a>
+    <a href="student-results.html"><img src="../assets/art/ql-results.png" alt=""><span><b>Marksheet</b>Semester 7</span></a>
+  </nav>
 
-  <section class="card day" aria-label="Timetable">
+  <section class="day" aria-label="Timetable">
+    <div class="sky" aria-hidden="true"><i class="s-am"></i><i class="s-noon"></i><i class="s-pm"></i><b class="sun"></b><u></u></div>
     <div class="info" aria-live="polite"></div>
     <div class="strip">
       <div class="day-h"><h2 class="date"></h2><button class="btn line sm back" type="button" hidden>Today</button><button class="ar" type="button" data-step="-1" aria-label="Previous day"><svg viewBox="0 0 20 20"><path d="M12.25 4.75L7 10L12.25 15.25"/></svg></button><button class="ar" type="button" data-step="1" aria-label="Next day"><svg viewBox="0 0 20 20"><path d="M7.75 4.75L13 10L7.75 15.25"/></svg></button></div>
@@ -62,7 +63,7 @@
   </section>
 
   <section class="card work" id="work">
-    <div class="ch"><h2>Assignments</h2>
+    <div class="ch"><h2 class="wh"></h2>
       <label class="fl"><span>Status</span><select id="fs"><option value="">All</option><option value="todo">To submit</option><option>Submitted</option><option>Graded</option><option>Missed</option></select><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.75 8.25L10 12.5L14.25 8.25"/></svg></label>
       <label class="fl"><span>Subject</span><select id="fj"><option value="">All</option></select><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.75 8.25L10 12.5L14.25 8.25"/></svg></label>
     </div>

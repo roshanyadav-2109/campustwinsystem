@@ -43,7 +43,12 @@
 
   var cur,path=$(".path"),box=$(".info");
   function say(st,name,lines,next){box.innerHTML='<p class="st" style="color:var(--ink)">'+st+"</p><h3>"+name+"</h3>"+lines.filter(Boolean).map(function(l){return "<p>"+l+"</p>"}).join("")+(next?'<p class="nx">'+next+"</p>":"")}
-  function pick(i){var c=cur.list[i],n=cur.list[i+1];$$(".stop").forEach(function(s,k){s.setAttribute("aria-pressed",k===i)});
+  /* the sky follows the class you are looking at: soft morning, clear noon, warm late afternoon */
+  var day=$(".day"),HOUR=[.0,.35,.75,1,1.1,1.25,1.5,1.8,2];
+  function light(i){var h=HOUR[i],s=$$(".stop")[i];day.style.setProperty("--am",Math.max(0,1-h));day.style.setProperty("--pm",Math.max(0,h-1));
+    var x=s?s.getBoundingClientRect().left+s.offsetWidth/2-day.getBoundingClientRect().left:day.offsetWidth*.72;day.style.setProperty("--x",x+"px")}
+  addEventListener("resize",function(){var s=$('.stop[aria-pressed="true"]');light(s?+s.dataset.i:3)});
+  function pick(i){light(i);var c=cur.list[i],n=cur.list[i+1];$$(".stop").forEach(function(s,k){s.setAttribute("aria-pressed",k===i)});
     say({now:"Now, "+c.left,here:c.short==="Lunch"?"Lunch":"Attended",miss:"Missed",off:"On leave"}[c.st]||"Starts "+c.at,c.name,[c.room,c.by],c.st==="now"&&n?"Next: "+n.name+", "+n.at+"<br>"+n.room:"")}
   function open(d){sel=d;cur=info(d);var k=key(d);
     if(d.getMonth()!==shown.getMonth()){shown=new Date(d.getFullYear(),d.getMonth(),1);calendar()}
@@ -57,7 +62,7 @@
       else if(cur.past){var a=cur.m.missed||[],l=cur.m.leave||[],n=8-a.length-l.length;say("Attended",n+" of 8 classes",a.length?["Missed:"].concat(a.map(full)):l.length?["On leave:"].concat(l.map(full)):[])}
       else say("Timetable","8 classes",["First at 9:00",cur.list[0].name,cur.list[0].room]);
       var now=$(".stop.now");path.scrollLeft=now?now.offsetLeft-path.offsetLeft-(path.clientWidth-now.offsetWidth)/2:0}
-    path.classList.add("go")}
+    if(!$('.stop[aria-pressed="true"]'))light(3);path.classList.add("go")}
   calendar();open(today);
 
   $(".agenda").innerHTML=D.agenda.map(function(a){return '<li><button type="button" class="t-'+a.tone+'" data-d="'+a.date+'"><span>'+a.when+"</span><b>"+a.title+"</b><em>"+a.tag+"</em></button></li>"}).join("");
@@ -72,7 +77,7 @@
 
   /* results: the semester menu and the chart are the same control */
   var sem=7,ss=$("#sem"),tr=$(".trend"),N=D.trend.length;
-  ss.innerHTML=D.trend.map(function(v,i){return "<option value="+(i+1)+">Semester "+(i+1)+"</option>"}).reverse().join("");
+  ss.innerHTML=D.trend.map(function(v,i){return "<option value="+(i+1)+">Semester "+(i+1)+(i===6?", 2026–27":"")+"</option>"}).reverse().join("");
   tr.innerHTML=D.trend.map(function(v,i){return '<button type="button" data-sem="'+(i+1)+'" aria-label="Semester '+(i+1)+", SGPA "+v.toFixed(1)+'">Sem '+(i+1)+"</button>"}).join("")+'<svg aria-hidden="true"></svg>';
   function draw(){var W=tr.clientWidth,H=tr.clientHeight,c=W/N,P=D.trend.map(function(v,i){return [c*(i+.5),H-58-(v-7)/.9*(H-86)]});
     $("svg",tr).innerHTML='<path d="M'+P.map(function(p){return p.join(" ")}).join("L")+'" fill="none" stroke="#14171d" stroke-width="2" stroke-linejoin="round"/>'+P.map(function(p,i){var on=i===sem-1;return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(on?6:4.5)+'" fill="'+(on?"#14171d":"#fff")+'" stroke="#14171d" stroke-width="2"/><text x="'+p[0]+'" y="'+(p[1]+(i&&D.trend[i]<D.trend[i-1]&&!(D.trend[i+1]<D.trend[i])?23:-13))+'">'+D.trend[i].toFixed(1)+"</text>"}).join("")}
@@ -89,7 +94,7 @@
   fj.innerHTML+=W.map(function(a){return a.subject}).filter(function(s,i,l){return l.indexOf(s)===i}).map(function(s){return "<option>"+s+"</option>"}).join("");
   function list(){var v={subject:function(a){return a.subject},title:function(a){return a.title},due:function(a){return a.due},status:function(a){return ORDER.indexOf(a.status)},mark:function(a){return a.mark||0}}[sort];
     var r=W.filter(function(a){return (!fs.value||(fs.value==="todo"?todo(a):a.status===fs.value))&&(!fj.value||a.subject===fj.value)}).sort(function(a,b){var x=v(a),y=v(b);return (x>y?1:x<y?-1:0)*dir||a.id-b.id});
-    var n=W.filter(todo).length;$(".n-due").textContent=n;
+    var n=W.filter(todo).length;$(".wh").innerHTML="Assignments<span>"+(n?n+" due Sunday":"All handed in")+"</span>";
     var cols=[["subject","Subject"],["title","Work"],["due","Due"],["status","Status"],["mark","Marks"]],vis=all?r:r.slice(0,7);
     $(".list").innerHTML='<div class="row h" role="row">'+cols.map(function(c){return '<span role="columnheader"'+(c[0]===sort?' aria-sort="'+(dir>0?"ascending":"descending")+'"':"")+'><button type="button" data-sort="'+c[0]+'"'+(c[0]===sort?' aria-sort="'+(dir>0?"ascending":"descending")+'"':"")+">"+c[1]+"</button></span>"}).join("")+'<span class="sr" role="columnheader">Action</span></div>'+
       vis.map(function(a){return '<div class="row" role="row" id="w'+a.id+'" data-w="'+a.id+'"><button type="button" class="nm" role="cell">'+a.subject+'</button><span class="ti" role="cell">'+a.title+'</span><span class="du'+(todo(a)?" soon":"")+'" role="cell">'+(todo(a)?"Sun, ":"")+short(a.due)+'</span><span role="cell">'+stat(a)+'</span><span class="mk" role="cell">'+(a.mark?a.mark+" / 20":"")+'</span><span class="act" role="cell">'+(todo(a)?'<button class="btn" type="button" data-s="'+a.id+'">Submit</button>':"")+"</span></div>"}).join("")+(r.length?"":'<p class="none">Nothing here. '+(fs.value==="todo"?"You are all caught up.":"Try another filter.")+"</p>");
@@ -125,5 +130,5 @@
     else if(x=g("[data-step]"))open(new Date(sel.getFullYear(),sel.getMonth(),sel.getDate()+(+x.dataset.step)));
     else if(g(".back"))open(today);
     else if(x=g("[data-mon]")){shown=new Date(shown.getFullYear(),shown.getMonth()+(+x.dataset.mon),1);calendar()}
-    else if(x=g("[data-act]")){({att:attendance,res:results,leave:leave,submit:function(){var a=W.find(todo);if(a)work(a.id);else{fs.value="";list()}},due:function(){fs.value="todo";fj.value="";list();$("#work").scrollIntoView({block:"nearest",behavior:calm.matches?"auto":"smooth"})}})[x.dataset.act]()}});
+    else if(x=g("[data-act]")){({att:attendance,res:results,leave:leave,submit:function(){var a=W.find(todo);if(a)work(a.id);else{fs.value="";list()}}})[x.dataset.act]()}});
 })();
