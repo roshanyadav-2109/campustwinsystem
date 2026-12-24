@@ -4,9 +4,9 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
-import { day, Kpi, Note, StatusDot, Tabs } from "@/components/graduation/bits";
+import { day, Kpi, StatusDot, Tabs } from "@/components/graduation/bits";
 import {
-  autoAllot, confirmGuides, createGroup, decideJoin, decideTopic, deleteReview, deleteTopic, joinGroup, leaveGroup, releaseMarks, saveOffering,
+  autoAllot, confirmGuides, createGroup, decideJoin, decideTopic, deleteReview, deleteTopic, releaseMarks, saveOffering,
   saveReview, saveSchedule, saveTopic, sendMarks, setGuide, setGuides, type SlotInput,
 } from "@/app/dashboard/projects/actions";
 import { dateIn, localIn, localOut, Msg, useRun } from "./shared";
@@ -560,77 +560,5 @@ function SettingsForm({ o }: { o: Offering }) {
         </form>
       </CardBody>
     </Card>
-  );
-}
-
-// ============================================================ student, not yet in a group
-export function StudentOffering({ o }: { o: Offering }) {
-  const { pending, msg, run } = useRun();
-  const s = o.settings;
-  const requested = o.me.requested ?? [];
-  const deadlines: [string, string][] = [];
-  if (s.groups_by) deadlines.push(["Form your group by", s.groups_by]);
-  if (s.topics_by) deadlines.push(["Send your topic by", s.topics_by]);
-  if (s.prefs_by) deadlines.push(["Choose guides by", s.prefs_by]);
-  for (const r of o.reviews) {
-    if (r.held_on) deadlines.push([r.name, r.held_on]);
-    if (r.submit_kind && r.submit_by) deadlines.push([`${r.submit_kind[0].toUpperCase()}${r.submit_kind.slice(1)} due`, r.submit_by]);
-  }
-  return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader title="Your group" />
-        <CardBody className="space-y-3">
-          {o.status === "closed" ? <Note>This project is closed.</Note>
-            : s.formation === "hod" ? <Note>Your head of department puts students in groups. You will see your group here.</Note> : (
-            <>
-              <p className="text-[13.5px] text-ink-700">Groups have {s.min_size === s.max_size ? s.max_size : `${s.min_size} to ${s.max_size}`} students. Start one and others ask to join, or ask to join a group below.</p>
-              <div className="flex items-center gap-3">
-                <Button size="sm" disabled={pending} onClick={() => run(() => createGroup(o.id, "", null))}>Start a group</Button>
-                <Msg msg={msg} />
-              </div>
-            </>
-          )}
-        </CardBody>
-        {s.formation === "students" && o.status === "open" && o.groups.length > 0 && (
-          <ul className="divide-y divide-hair border-t border-hair">
-            {o.groups.map((g) => (
-              <li key={g.id} className="flex flex-wrap items-center justify-between gap-3 px-6 py-2.5 text-[13.5px]">
-                <div className="min-w-0">
-                  <p className="text-ink-900">{g.name}{g.title ? `: ${g.title}` : ""}</p>
-                  <p className="text-[12.5px] text-ink-500">{(g.members ?? []).map((m) => m.name).join(", ")}</p>
-                </div>
-                {requested.includes(g.id) ? (
-                  <span className="flex items-center gap-2 text-[12.5px] text-ink-500">Asked
-                    <button type="button" className="underline" disabled={pending} onClick={() => run(() => leaveGroup(g.id))}>Take back</button></span>
-                ) : g.size >= s.max_size ? <span className="text-[12.5px] text-ink-500">Full</span>
-                  : <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => joinGroup(g.id))}>Ask to join</Button>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-      {deadlines.length > 0 && (
-        <Card>
-          <CardHeader title="Dates" />
-          <ul className="divide-y divide-hair">
-            {deadlines.map(([k, v], i) => <li key={i} className="flex justify-between px-6 py-2 text-[13.5px]"><span>{k}</span><span>{day(v)}</span></li>)}
-          </ul>
-        </Card>
-      )}
-      {o.topics.length > 0 && (
-        <Card>
-          <CardHeader title="Topics faculty offer" />
-          <ul className="divide-y divide-hair">
-            {o.topics.map((t) => (
-              <li key={t.id} className="px-6 py-2.5 text-[13.5px]">
-                <p>{t.title}{t.taken ? <span className="text-ink-500"> (taken)</span> : null}</p>
-                <p className="text-[12px] text-ink-500">{[t.domain, t.by].filter(Boolean).join(", ")}</p>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-    </div>
   );
 }

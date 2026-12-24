@@ -4,6 +4,7 @@ import { ACCESS_LABEL, KIND_LABEL, KIND_ORDER, getResources, type Resource } fro
 import { libraryChild } from "@/lib/library-child";
 import { strParam } from "@/lib/utils";
 import { Btn, Card, Chip, Empty, Input, PageHead, Select } from "@/ui/parts";
+import { ELibrary } from "@/components/library/student-library";
 import { LibTabs } from "@/components/library/opac";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -16,7 +17,7 @@ export default async function ELibraryPage({ searchParams }: { searchParams: SP 
   if (denied) return denied;
   const [session, sp] = await Promise.all([getSession(), searchParams]);
   if (!session) return null;
-  const { child } = await libraryChild(session, sp);
+  const { child, children } = await libraryChild(session, sp);
   const all = await getResources();
   const q = (strParam(sp.q) ?? "").trim().slice(0, 80).toLowerCase();
   const kind = strParam(sp.kind) ?? "";
@@ -25,6 +26,7 @@ export default async function ELibraryPage({ searchParams }: { searchParams: SP 
   const shown = all.filter((r) => r.active
     && (!kind || r.kind === kind) && (!subject || r.subject === subject)
     && (!q || [r.title, r.subject, r.provider, r.description].some((s) => s?.toLowerCase().includes(q))));
+  if (session.role === "student" || session.role === "guardian") return <ELibrary family={{ child, children }} items={shown} any={all.some((r) => r.active)} subjects={subjects} q={q} kind={kind} subject={subject} />;
   const groups = KIND_ORDER.map((k) => ({ k, items: shown.filter((r) => r.kind === k) })).filter((g) => g.items.length);
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4">

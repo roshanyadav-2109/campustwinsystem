@@ -1,11 +1,8 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { guardTab } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
-import { PageHeader } from "@/components/ui/page-header";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Answers, Thread, day } from "@/components/linkd/request-views";
-import { GrievanceReplyForm } from "@/components/grievances/grievance-form";
+import { day } from "@/components/linkd/request-views";
+import { RecordTalk } from "@/components/student/record-talk";
 import { replyGrievance, trackLink } from "../actions";
 
 type Stage = { name: string; status: "done" | "current"; due_at: string | null; done_at: string | null };
@@ -27,43 +24,11 @@ export default async function GrievancePage({ params }: { params: Promise<{ ref:
   const link = await trackLink(g.token);
   const files = (g.files?.length ?? 0) + g.messages.reduce((n, m) => n + (m.files?.length ?? 0), 0);
   return (
-    <div className="max-w-3xl space-y-4">
-      <PageHeader title={g.subject} description={`${g.ref}${g.type ? `, ${g.type}` : ""}, raised ${day(g.created_at)}`} />
-      <p className="text-[13px]"><Link href="/dashboard/grievances" className="text-[#2a5ee0] hover:underline">Back to my grievances</Link></p>
-      <Card>
-        <CardHeader title={g.label} />
-        <CardBody className="space-y-3">
-          {g.stages.length > 0 && (
-            <ol className="space-y-1.5 text-[13.5px]" aria-label="Where it stands">
-              {g.stages.map((s, i) => (
-                <li key={i} className="flex flex-wrap justify-between gap-3">
-                  <span className={s.status === "current" ? "font-medium text-ink-900" : "text-ink-700"}>{s.name}</span>
-                  <span className="text-ink-500">{s.status === "done" ? (s.done_at ? `Done ${day(s.done_at)}` : "Done") : s.due_at ? `Moves up on ${day(s.due_at)} if not sorted` : "Now"}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-          {g.confidential && <p className="text-[13px] text-ink-500">Only the committee that handles this can read it.</p>}
-          <Answers answers={g.answers} />
-        </CardBody>
-      </Card>
-      <Thread first={g.description} firstName="You" firstAt={g.created_at}
-        messages={g.messages.map((m) => ({ id: m.id, name: m.name, body: m.body, at: m.created_at, mine: m.mine, staff: !m.mine }))} />
-      {g.can_reply && (
-        <Card>
-          <CardHeader title={g.can_reopen ? "Not sorted? Reply to reopen it" : "Add information"} />
-          <CardBody className="space-y-2">
-            {g.can_reopen && g.reopen_until && <p className="text-[13px] text-ink-500">You can reopen it until {day(g.reopen_until)}.</p>}
-            <GrievanceReplyForm reqRef={g.ref} action={replyGrievance} />
-          </CardBody>
-        </Card>
-      )}
-      {link && (
-        <p className="text-[13px] text-ink-500">
-          {files > 0 ? `${files} file${files === 1 ? "" : "s"} on this grievance. ` : ""}
-          <a href={link} target="_blank" rel="noreferrer noopener" className="text-[#2a5ee0] hover:underline">Add photos or documents</a> on the grievance&apos;s own page.
-        </p>
-      )}
-    </div>
+    <RecordTalk title={g.subject} back={{ href: "/dashboard/grievances", label: "My grievances" }}
+      facts={[["Status", g.label], ["Number", g.ref], ["About", g.type], ["Sent", day(g.created_at)], ["Files", files || null], ["Seen by", g.confidential && "The committee only"]]}
+      first={{ body: g.description, at: g.created_at }} messages={g.messages} answers={g.answers}
+      steps={g.stages.map((s) => ({ name: s.name, now: s.status === "current", done: s.status === "done", note: s.status === "done" ? day(s.done_at) : s.due_at ? `Moves up on ${day(s.due_at)} if not sorted` : "Now" }))}
+      actions={link && <a href={link} target="_blank" rel="noreferrer noopener" className="kc-btn kc-btn-subtle kc-btn-md">Add photos or documents</a>}
+      reply={g.can_reply ? { reqRef: g.ref, action: replyGrievance, label: g.can_reopen ? `Not sorted? Reply to open it again${g.reopen_until ? `, until ${day(g.reopen_until)}` : ""}` : "Add information" } : null} />
   );
 }

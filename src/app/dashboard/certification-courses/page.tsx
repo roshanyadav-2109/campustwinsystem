@@ -6,7 +6,7 @@ import { StudentCertCourses } from "@/components/cert-courses/student";
 import { StaffCertCourses } from "@/components/cert-courses/staff";
 import type { CcHome, MoocRow } from "@/components/cert-courses/types";
 
-// Certification courses (0996), colleges and universities. Students see Available, My courses (the institution's courses and the
+// Certification courses (0996), colleges and universities. Students see what is open, My courses (the institution's courses and the
 // SWAYAM / NPTEL / MOOC ones they reported under Courses) and Certificates. Staff run the institution's own courses.
 export default async function CertificationCoursesPage() {
   const denied = await guardTab("/dashboard/certification-courses");
@@ -21,12 +21,7 @@ export default async function CertificationCoursesPage() {
     const { data: ext } = await supabase.schema("acad" as never).from("external_credit" as never)
       .select("id, platform, course_name, provider, credits, grade, completed_on, status, note, file_key, cert_enrolment_id").is("cert_enrolment_id", null).order("created_at", { ascending: false }).limit(50);
     const mooc: MoocRow[] = ((ext ?? []) as unknown as (Omit<MoocRow, "has_file"> & { file_key: string | null })[]).map(({ file_key, ...x }) => ({ ...x, has_file: !!file_key }));
-    return (
-      <div className="max-w-3xl space-y-4">
-        <PageHeader title="Certification courses" description="Courses your institution runs, and outside courses you have reported." />
-        <StudentCertCourses available={d.available ?? []} mine={d.mine ?? []} certs={d.certificates ?? []} mooc={mooc} verifyBase={verifyBase} />
-      </div>
-    );
+    return <StudentCertCourses available={d.available ?? []} mine={d.mine ?? []} certs={d.certificates ?? []} mooc={mooc} verifyBase={verifyBase} />;
   }
   return (
     <div className="max-w-5xl space-y-4">

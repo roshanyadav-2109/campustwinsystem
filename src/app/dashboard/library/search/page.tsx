@@ -5,6 +5,7 @@ import { libraryChild } from "@/lib/library-child";
 import { fmtDay } from "@/components/library/shared";
 import { Card, Choice, Empty, PageHead } from "@/ui/parts";
 import Link from "@/components/ui/hover-link";
+import { Catalogue } from "@/components/library/student-library";
 import { LibTabs, Pager, ResultsTable, SearchForm } from "@/components/library/opac";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -25,6 +26,7 @@ export default async function LibrarySearchPage({ searchParams }: { searchParams
     searchCatalogue(f),
     searching ? Promise.resolve([]) : getNewArrivals(8),
   ]);
+  if (session.role === "student" || session.role === "guardian") return <Catalogue family={{ child, children }} f={f} facets={facets} list={list} fresh={fresh} searching={searching} />;
   const bookHref = (id: number) => `/dashboard/library/book/${id}${child ? `?child=${child}` : ""}`;
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4">

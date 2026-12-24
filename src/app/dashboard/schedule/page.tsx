@@ -10,6 +10,9 @@ import {
   getPeriods, getSectionSlots, getStaffSlots, sectionCells, teacherCells, getStudentSection,
   getTeachingStaff, getSectionAllotments, schoolToday,
 } from "@/lib/data/schedule";
+import { StudentWeek, WeekDownload } from "@/components/schedule/student-week";
+import { None } from "@/components/student/record-list";
+import { Choice, PageHead } from "@/ui/parts";
 import { WeekGrid } from "@/components/schedule/week-grid";
 import { SchedulePicker } from "@/components/schedule/schedule-picker";
 import { TimetableEditor } from "@/components/schedule/timetable-editor";
@@ -24,7 +27,8 @@ const TITLE = "Schedule";
 
 const pill = (on: boolean) => cn("inline-flex h-9 items-center rounded-sm border px-3 text-[13px] font-medium transition-colors", toggleCls(on));
 
-function NotSetUp() {
+function NotSetUp({ family }: { family?: boolean }) {
+  if (family) return <div><PageHead title={TITLE} /><None>The timetable is not set up yet.</None></div>;
   return (
     <div>
       <PageHeader title={TITLE} />
@@ -39,7 +43,9 @@ export default async function SchedulePage({ searchParams }: { searchParams: SP 
   const sp = await searchParams;
   const [session, year, bell] = await Promise.all([getSession(), getCurrentYear(), getPeriods()]);
   if (!session) return null;
-  if (bell.missing) return <NotSetUp />;
+  const family = session.role === "student" || session.role === "guardian";
+  if (bell.missing) return <NotSetUp family={family} />;
+  if (!year && family) return <div><PageHead title={TITLE} /><None>{higherWords("No school year is open yet.", session.school.edition)}</None></div>;
   if (!year) return (<div><PageHeader title={TITLE} /><EmptyState title={higherWords("No school year is open yet", session.school.edition)} hint="The office starts the new year on the Promotion page." /></div>);
 
   const periods = bell.periods;
@@ -47,10 +53,10 @@ export default async function SchedulePage({ searchParams }: { searchParams: SP 
   // the timetable is set up by the office, the main admin or the IT coordinator (1005)
   const isOffice = canSetUp(session);
 
-  if (!periods.length && !isOffice) return <NotSetUp />;
+  if (!periods.length && !isOffice) return <NotSetUp family={family} />;
 
   // ---- Student / parent: their own section ----
-  if (session.role === "student" || session.role === "guardian") {
+  if (family) {
     let studentId = session.studentId;
     let children: { id: number; full_name: string }[] = [];
     if (session.role === "guardian") {
@@ -59,25 +65,17 @@ export default async function SchedulePage({ searchParams }: { searchParams: SP 
       studentId = children.find((c) => c.id === want)?.id ?? children[0]?.id ?? null;
     }
     const section = studentId ? await getStudentSection(studentId, year.id) : null;
-    const child = children.find((c) => c.id === studentId);
     const cells = section ? await sectionCells(await getSectionSlots(section.id, year.id)) : {};
     return (
       <div>
-        <PageHeader title={TITLE}
-          description="Your class's lessons for the week." />
+        <PageHead title={TITLE}>
+          {section && Object.keys(cells).length > 0 && <WeekDownload periods={periods} cells={cells} title={section.label} />}
+        </PageHead>
         {children.length > 1 && (
-          <div className="seg mb-5 flex flex-wrap gap-2">
-            {children.map((c) => (
-              <Link prefetch={false} key={c.id} href={`/dashboard/schedule?child=${c.id}`} className={pill(c.id === studentId)}>{c.full_name}</Link>
-            ))}
-          </div>
+          <Choice label="Choose a child" items={children.map((c) => ({ href: `/dashboard/schedule?child=${c.id}`, label: c.full_name, active: c.id === studentId }))} />
         )}
-        {section ? (
-          <WeekGrid periods={periods} cells={cells} today={today} printTitle={section.label}
-            note={Object.keys(cells).length ? undefined : "No lessons entered yet."} />
-        ) : (
-          <EmptyState art="no-sections" title="No class found for this year" hint={higherWords("Please contact the school office.", session.school.edition)} />
-        )}
+        {section ? <StudentWeek key={section.id} periods={periods} cells={cells} today={today} section={section.label} />
+          : <None>{higherWords("No class found for this year. Please contact the school office.", session.school.edition)}</None>}
       </div>
     );
   }

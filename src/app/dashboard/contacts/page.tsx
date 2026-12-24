@@ -6,6 +6,9 @@ import { FacultyDirectory } from "@/components/contacts/faculty-directory";
 import { ContactsChart } from "@/components/contacts/contacts-chart";
 import { MyCardEditor } from "@/components/contacts/my-card-editor";
 import { HierarchyChart } from "@/components/contacts/hierarchy-chart";
+import { FactBlocks } from "@/components/student/record-list";
+import { Everyone, Faculty, ForYou } from "@/components/contacts/family-contacts";
+import { PageHead, Tabs } from "@/ui/parts";
 import Link from "@/components/ui/hover-link";
 
 // "Who to contact": who handles what at the institution and how to reach them (0266). Everyone signed in can open it;
@@ -26,6 +29,21 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
   ]);
   const tabs: readonly (readonly [string, string])[] = he && (session.staffId || dirOn)
     ? [["", "For you"], ["faculty", "Faculty directory"], ["chart", "Hierarchy chart"]] : [["", "For you"], ["chart", "Hierarchy chart"]];
+  if (session.role === "student" || session.role === "guardian") {
+    const line = office?.phone ?? null;
+    const views = [["", "For you"], ...(he && dirOn ? [["faculty", "Faculty directory"]] : []), ["chart", "The whole institution"]];
+    return (
+      <div>
+        <PageHead title="Who to contact" />
+        {(office?.phone || office?.email) && (
+          <FactBlocks facts={[["Institution office", office.phone && <a key="p" href={`tel:${office.phone.replace(/[^0-9+]/g, "")}`} className="underline underline-offset-3">{office.phone}</a>],
+            ["Office email", office.email && <a key="e" href={`mailto:${office.email}`} className="underline underline-offset-3">{office.email}</a>]]} />
+        )}
+        <Tabs label="Who to contact" items={views.map(([v, label]) => ({ href: v ? `/dashboard/contacts?view=${v}` : "/dashboard/contacts", label, active: v === (chart ? "chart" : faculty ? "faculty" : "") }))} />
+        {chart ? <Everyone nodes={nodes} office={line} /> : faculty ? <Faculty rows={facultyRows} enabled={dirOn} office={line} /> : <ForYou contacts={contacts} office={line} />}
+      </div>
+    );
+  }
   const tel = (p: string) => `tel:${p.replace(/[^0-9+]/g, "")}`;
   return (
     <div>

@@ -1,7 +1,8 @@
 import { guardTab } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
-import { PageHeader } from "@/components/ui/page-header";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Btn, PageHead } from "@/ui/parts";
+import { Icon, Sign } from "@/ui/kit";
+import { Facts, None, PanelButton, Records } from "@/components/student/record-list";
 import { day } from "@/components/linkd/request-views";
 import { CertRequestForm, DownloadButton, WithdrawButton } from "@/components/certificates/cert-request";
 
@@ -12,7 +13,6 @@ type Home = { can: boolean; reason?: string; on?: boolean; kind?: "student" | "p
   kinds?: { key: string; label: string }[]; students?: { id: number; name: string }[]; requests?: Req[]; certificates?: Cert[] };
 
 const STATUS: Record<string, string> = { requested: "With the office", in_progress: "Being prepared", issued: "Ready", rejected: "Not issued", withdrawn: "Withdrawn" };
-const TONE: Record<string, string> = { issued: "text-up", rejected: "text-down", withdrawn: "text-ink-500" };
 const inr = (n: number) => `₹${Number(n).toLocaleString("en-IN")}`;
 
 // Certificates (0946): ask the office for one, follow the request, download the issued certificate. The office prepares and
@@ -23,59 +23,45 @@ export default async function CertificatesPage() {
   const { data } = await (await createClient()).rpc("cert_home" as never);
   const d = (data ?? { can: false }) as unknown as Home;
   const many = (d.students ?? []).length > 1;
+  if (!d.can) {
+    return <div><PageHead title="Certificates" /><None>{d.reason === "parents" ? "Students ask for their own certificates here." : "Only students and parents can ask for certificates here."}</None></div>;
+  }
+  const certs = d.certificates ?? [], reqs = d.requests ?? [];
+  const open = !!d.on && d.writable !== false;
+  const child = many ? [{ label: "Child", width: "16%" }] : [];
+  const mark = (s: string) => {
+    const w = STATUS[s] ?? s;
+    return s === "issued" ? <span className="kc-word"><Sign kind="ok" size={18} />{w}</span> : s === "rejected" ? <span className="kc-word"><Sign kind="no" size={18} />{w}</span> : w;
+  };
+  const due = (r: Req) => r.fee != null && !r.fee_paid && r.status !== "withdrawn" && r.status !== "rejected";
   return (
-    <div className="max-w-3xl space-y-4">
-      <PageHeader title="Certificates" description="Ask the office for a certificate and download it when it is ready." />
-      {!d.can ? <p className="text-[14px] text-ink-500">{d.reason === "parents" ? "Students ask for their own certificates here." : "Only students and parents can ask for certificates here."}</p> : (
-        <>
-          <Card>
-            <CardHeader title="My certificates" />
-            {(d.certificates ?? []).length === 0 ? <CardBody><p className="text-[13.5px] text-ink-500">None yet.</p></CardBody> : (
-              <ul className="divide-y divide-hair">
-                {(d.certificates ?? []).map((c) => (
-                  <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                    <div className="min-w-0">
-                      <p className="text-[14px] font-medium text-ink-900">{c.label}{many ? `, ${c.student}` : ""}</p>
-                      <p className="mt-0.5 text-[12.5px] text-ink-500">{c.number ? `No. ${c.number}, ` : ""}issued {day(c.issued_on)}
-                        {" "}<a href={`/verify/${c.token}`} className="text-[#2a5ee0] hover:underline">Check</a></p>
-                    </div>
-                    {c.has_file ? <DownloadButton id={c.id} /> : <p className="text-[12.5px] text-ink-500">Collect it from the office</p>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-          <Card>
-            <CardHeader title="Ask for a certificate" />
-            <CardBody>
-              {!d.on ? <p className="text-[13.5px] text-ink-500">Your institution has not set up certificate requests yet. Please ask the office.</p>
-                : d.writable === false ? <p className="text-[13.5px] text-ink-500">Requests cannot be sent just now. Please try again later.</p>
-                : <CertRequestForm kinds={d.kinds ?? []} students={d.students ?? []} parent={d.kind === "parent"} />}
-            </CardBody>
-          </Card>
-          <Card>
-            <CardHeader title="My requests" />
-            {(d.requests ?? []).length === 0 ? <CardBody><p className="text-[13.5px] text-ink-500">No requests yet.</p></CardBody> : (
-              <ul className="divide-y divide-hair">
-                {(d.requests ?? []).map((r) => (
-                  <li key={r.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
-                    <div className="min-w-0">
-                      <p className="text-[14px] text-ink-900">{r.label}{many ? `, ${r.student}` : ""}{r.copies > 1 ? `, ${r.copies} copies` : ""}</p>
-                      <p className="mt-0.5 text-[12.5px] text-ink-500">{r.ref ? `${r.ref}, ` : ""}asked {day(r.created_at)}{r.purpose ? `, for ${r.purpose}` : ""}</p>
-                      {r.fee != null && <p className="mt-0.5 text-[12.5px] text-ink-700">Fee {inr(r.fee)}{r.fee_paid ? ", paid" : ", pay it under Fees"}</p>}
-                      {r.reply && <p className="mt-0.5 text-[12.5px] text-ink-700">{r.reply}</p>}
-                    </div>
-                    <div className="flex flex-col items-end gap-1">
-                      <p className={`text-[13px] ${TONE[r.status] ?? "text-ink-700"}`}>{STATUS[r.status] ?? r.status}</p>
-                      {r.status === "requested" && <WithdrawButton id={r.id} />}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-        </>
-      )}
+    <div>
+      <PageHead title="Certificates">
+        {open && <PanelButton label="Ask for a certificate" icon="plus"><CertRequestForm kinds={d.kinds ?? []} students={d.students ?? []} parent={d.kind === "parent"} /></PanelButton>}
+      </PageHead>
+      {!open && <div className="mb-6"><None>{!d.on ? "Your institution does not take certificate requests here yet. Please ask the office." : "Requests cannot be sent just now. Please try again later."}</None></div>}
+      <div className="space-y-9">
+        <Records label="My certificates" title="My certificates" none="No certificates yet."
+          columns={[{ label: "Certificate" }, ...child, { label: "Number", width: "20%" }, { label: "Issued", width: "16%" }, { label: "File", width: "18%" }]}
+          rows={certs.map((c) => ({
+            id: c.id, name: c.label, cells: [c.label, ...(many ? [c.student] : []), c.number ?? "", day(c.issued_on), c.has_file ? <DownloadButton key="d" id={c.id} /> : "Collect it from the office"],
+            body: <Facts facts={[["Student", many && c.student], ["Number", c.number], ["Issued", day(c.issued_on)], ["File", !c.has_file && "Collect it from the office"], ["Check", <a key="v" href={`/verify/${c.token}`} className="underline underline-offset-3">See that it is genuine</a>]]} />,
+            foot: c.has_file ? <DownloadButton id={c.id} main /> : undefined,
+          }))} />
+        <Records label="My requests" title="My requests" none="No requests yet."
+          columns={[{ label: "Certificate" }, ...child, { label: "Asked", width: "20%" }, { label: "Fee", width: "16%" }, { label: "Status", width: "18%" }]}
+          rows={reqs.map((r) => ({
+            id: r.id, name: r.label,
+            cells: [r.label, ...(many ? [r.student] : []), day(r.created_at), r.fee == null ? "" : due(r) ? <span key="f" className="kc-word"><Icon name="warning-circle" size={18} />{inr(r.fee)} to pay</span> : inr(r.fee), <span key="s">{mark(r.status)}</span>],
+            body: <Facts facts={[["Status", mark(r.status)], ["Student", many && r.student], ["Number", r.ref], ["Copies", r.copies], ["For", r.purpose], ["Asked", day(r.created_at)], ["Decided", day(r.decided_at)], ["Fee", r.fee != null && `${inr(r.fee)}${r.fee_paid ? ", paid" : ""}`], ["Office reply", r.reply]]} />,
+            foot: r.status === "requested" || due(r) ? (
+              <div className="flex flex-wrap gap-2">
+                {due(r) && <Btn kind="primary" href="/dashboard/fees">Pay in Fees</Btn>}
+                {r.status === "requested" && <WithdrawButton id={r.id} />}
+              </div>
+            ) : undefined,
+          }))} />
+      </div>
     </div>
   );
 }

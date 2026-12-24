@@ -3,6 +3,8 @@ import { exam } from "@/lib/exam-db";
 import { createClient } from "@/lib/supabase/server";
 import { getDashT } from "@/i18n/server";
 import { PageHeader } from "@/components/ui/page-header";
+import { PageHead } from "@/ui/parts";
+import { StudentCalendar } from "@/components/calendar/student-calendar";
 import { MonthCalendar, type CalItem } from "@/components/calendar/month-calendar";
 import { EventManager, type ClassOpt, type ManagedEvent } from "@/components/calendar/event-manager";
 import { guardTab } from "@/lib/access";
@@ -34,10 +36,19 @@ export default async function CalendarPage() {
   const { data: events } = await supabase.from("event")
     .select("id, title, event_type, start_date, end_date, class_id, section_id, description")
     .order("start_date");
+  if (session.role === "student" || session.role === "guardian") {
+    return (
+      <div>
+        <PageHead title={t("nav.calendar")} />
+        <StudentCalendar today={new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date())}
+          events={(events ?? []).map((e) => ({ id: e.id, title: e.title, kind: e.event_type, from: e.start_date, to: e.end_date && e.end_date > e.start_date ? e.end_date : e.start_date, about: e.description }))} />
+      </div>
+    );
+  }
   for (const e of events ?? []) for (const d of eachDay(e.start_date, e.end_date)) items.push({ date: d, kind: e.event_type, label: e.title });
 
   // Staff also see assessment/exam windows for their sections (deduped).
-  if (session.role !== "student" && session.role !== "guardian") {
+  {
     const { data: assess } = await exam(supabase).from("assessment").select("assessed_on, name");
     const seen = new Set<string>();
     for (const a of assess ?? []) {
