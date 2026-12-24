@@ -1,61 +1,116 @@
 "use client";
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/field";
+// Coded answer scripts. ScriptsDesk (the confidential section): each paper goes from coding to evaluators to decoding, and the row
+// opens on its next step. MyScripts (an evaluator): the scripts by code, with one box for each mark; names are never shown.
+import { useState } from "react";
 import { generateScripts, allotEvaluators, decodeScripts, saveScriptMarks } from "@/app/dashboard/exam-cell/actions";
 import { UnsavedGuard } from "@/components/marks/unsaved-guard";
+import { onControl } from "@/components/teacher/go-row";
+import tb from "@/components/teacher/teacher.module.css";
+import { Btn, Chip, Empty, Filter, FilterBar, Fld, IconBtn, Select } from "@/ui/parts";
+import { Bar, FactsRow, FactsTable, Icon, Insight, InsightRow, MarkCell, OpenButton, SidePanel, StateButton } from "@/ui/kit";
+import { TableHead, useAct } from "./desk-parts";
+import { count, day, num } from "./fmt";
 
 export type PaperProgress = { paper_id: number; subject: string; exam_date: string; class_name: string; scripts: number; allotted: number; marked: number; decoded: number };
 export type MyScript = { id: number; code: string; subject: string; exam_date: string; max_marks: number; marks: number | null; is_absent: boolean; status: string };
-function useAct() {
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, start] = useTransition();
-  const router = useRouter();
-  const run = (fn: () => Promise<{ ok: boolean; message?: string; error?: string }>) => start(async () => { const r = await fn(); setMsg(r.ok ? { ok: true, text: r.message ?? "Done." } : { ok: false, text: r.error ?? "Failed." }); if (r.ok) router.refresh(); });
-  return { msg, pending, run };
-}
-const M = ({ m }: { m: { ok: boolean; text: string } | null }) => m ? <span role={m.ok ? "status" : "alert"} className={`text-[12px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</span> : null;
 
-function PaperRow({ r, staff }: { r: PaperProgress; staff: { id: number; name: string }[] }) {
+// ---------------------------------------------------------------- the confidential section
+// marked and decoded are counted apart: a decoded script is no longer in "marked"
+type Step = "code" | "allot" | "mark" | "decode" | "done";
+const stepOf = (r: PaperProgress): Step => !r.scripts ? "code" : r.allotted < r.scripts ? "allot" : r.marked ? "decode" : r.decoded < r.scripts ? "mark" : "done";
+const STEP: Record<Step, string> = { code: "Code scripts", allot: "Allot evaluators", mark: "With evaluators", decode: "Decode", done: "Decoded" };
+const RANK: Record<Step, number> = { decode: 0, allot: 1, code: 2, mark: 3, done: 4 };
+
+export function ScriptsDesk({ rows, staff, filter, titled }: { rows: PaperProgress[]; staff: { id: number; name: string }[]; filter: React.ReactNode; titled?: boolean }) {
+  const [step, setStep] = useState("");
+  const [openId, setOpenId] = useState<number | null>(null);
+  const total = (k: "scripts" | "allotted" | "marked" | "decoded") => rows.reduce((n, r) => n + r[k], 0);
+  const scripts = total("scripts"), free = scripts - total("allotted"), out = total("allotted") - total("marked") - total("decoded");
+  const share = (n: number) => (scripts ? (n / scripts) * 100 : 0);
+  const list = rows.filter((r) => !step || stepOf(r) === step).sort((a, b) => RANK[stepOf(a)] - RANK[stepOf(b)] || a.exam_date.localeCompare(b.exam_date));
+  const cur = rows.find((r) => r.paper_id === openId);
+  return (
+    <section aria-label="Papers of the exam">
+      {titled && <TableHead title="Papers of the exam" />}
+      {scripts > 0 && (
+        <InsightRow className="[&>section]:min-h-0!">
+          <Insight title="To allot" figure={num(free)} word={`of ${count(scripts, "script")}`}><Bar pct={share(free)} label={`${free} of ${scripts} scripts to allot`} /></Insight>
+          <Insight title="With evaluators" figure={num(out)} word={`of ${count(scripts, "script")}`}><Bar pct={share(out)} label={`${out} of ${scripts} scripts with evaluators`} /></Insight>
+          <Insight title="To decode" figure={num(total("marked"))} word={`of ${count(scripts, "script")}`}><Bar pct={share(total("marked"))} label={`${total("marked")} of ${scripts} scripts to decode`} /></Insight>
+          <Insight title="Decoded" figure={num(total("decoded"))} word={`of ${count(scripts, "script")}`}><Bar pct={share(total("decoded"))} label={`${total("decoded")} of ${scripts} scripts decoded`} /></Insight>
+        </InsightRow>
+      )}
+      <FilterBar clear={step ? () => setStep("") : undefined}>
+        {filter}
+        {rows.length > 0 && <Filter label="Next step" value={step} changed={!!step} onChange={setStep} options={[{ value: "", label: "All" }, ...(Object.keys(STEP) as Step[]).map((k) => ({ value: k, label: STEP[k] }))]} />}
+      </FilterBar>
+      {!list.length ? <Empty icon="exams" title={rows.length ? "No papers match" : "No papers in this exam yet"} /> : (
+        <table className={`kc-stick w-full text-left ${tb.table}`}>
+          <thead><tr><th>Paper</th><th className="max-lg:hidden">Class</th><th className="max-lg:hidden">Exam date</th><th className="text-center max-lg:hidden">Coded</th><th className="text-center max-lg:hidden">Allotted</th><th className="text-center max-lg:hidden">To decode</th><th className="text-center max-lg:hidden">Decoded</th><th>Next step</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
+          <tbody>{list.map((r) => {
+            const s = stepOf(r);
+            return (
+              <tr key={r.paper_id} data-row="" onClick={(e) => { if (!onControl(e) && !window.getSelection()?.toString()) setOpenId(r.paper_id); }}>
+                <th scope="row">{r.subject}<span className="block text-[12px] font-normal lg:hidden">{r.class_name}, {day(r.exam_date)}</span></th>
+                <td className="max-lg:hidden">{r.class_name}</td><td className="whitespace-nowrap tabular-nums max-lg:hidden">{day(r.exam_date)}</td>
+                {[r.scripts, r.allotted, r.marked, r.decoded].map((n, i) => <td key={i} className="text-center tabular-nums max-lg:hidden">{num(n)}</td>)}
+                <td>{s === "done" ? <Chip tone="ok">Decoded</Chip> : <span className={s === "mark" ? "" : "font-semibold"}>{STEP[s]}</span>}</td>
+                <td className="kc-go"><OpenButton label={`${r.subject}, ${r.class_name}`} open={openId === r.paper_id} onClick={() => setOpenId(r.paper_id)} /></td>
+              </tr>);
+          })}</tbody>
+        </table>
+      )}
+      <SidePanel open={!!cur} onClose={() => setOpenId(null)} title={cur?.subject ?? "Paper"}>{cur && <PaperSteps key={cur.paper_id} r={cur} staff={staff} />}</SidePanel>
+    </section>
+  );
+}
+
+function PaperSteps({ r, staff }: { r: PaperProgress; staff: { id: number; name: string }[] }) {
   const [ev, setEv] = useState<number[]>([]);
-  const { msg, pending, run } = useAct();
+  const { note, pending, run } = useAct();
+  const step = stepOf(r);
+  const kind = (s: Step) => (step === s ? "primary" : "secondary");
   return (
-    <tr className="border-t border-hair align-top">
-      <td className="px-4 py-2"><b>{r.subject}</b> <span className="text-ink-500">{r.class_name} {r.exam_date}</span></td>
-      <td className="px-4 py-2 tabular">{r.scripts} coded {r.allotted} allotted {r.marked} marked {r.decoded} decoded</td>
-      <td className="px-4 py-2"><span className="flex flex-wrap items-center gap-1.5">
-        <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => generateScripts(r.paper_id))}>Code scripts</Button>
-        <Select className="h-8 text-[12px]" aria-label={`Evaluator for ${r.subject}`} value="" onChange={(e) => { const v = Number(e.target.value); if (v && !ev.includes(v)) setEv([...ev, v]); }}>
-          <option value="">Add evaluator…</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
-        {ev.length > 0 && <span className="text-[12px]">{ev.map((id) => staff.find((s) => s.id === id)?.name).join(", ")}</span>}
-        <Button size="sm" variant="subtle" disabled={pending || !ev.length} onClick={() => run(() => allotEvaluators(r.paper_id, ev))}>Allot</Button>
-        <Button size="sm" disabled={pending || !r.marked} onClick={() => run(() => decodeScripts(r.paper_id))}>Decode</Button>
-        <M m={msg} /></span></td>
-    </tr>
+    <div className="flex flex-col gap-7">
+      <FactsTable facts={[["Class", r.class_name], ["Exam date", day(r.exam_date)], ["Coded", num(r.scripts)], ["Allotted", num(r.allotted)], ["To decode", num(r.marked)], ["Decoded", num(r.decoded)]]} />
+      {note}
+      <section>
+        <h3 className="mb-3 text-[15.5px] font-semibold">1. Code</h3>
+        <Btn kind={kind("code")} disabled={pending} onClick={() => run(() => generateScripts(r.paper_id))}>Code scripts</Btn>
+      </section>
+      <section>
+        <h3 className="mb-3 text-[15.5px] font-semibold">2. Allot to evaluators</h3>
+        <Fld label="Evaluators" htmlFor="sc-ev"><Select id="sc-ev" value="" onChange={(e) => { const v = Number(e.target.value); if (v && !ev.includes(v)) setEv([...ev, v]); }}>
+          <option value="">Add a teacher</option>{staff.filter((s) => !ev.includes(s.id)).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Fld>
+        {ev.length > 0 && <ul className="mt-2">{ev.map((id) => { const name = staff.find((s) => s.id === id)?.name ?? ""; return (
+          <li key={id} className="flex min-h-10 items-center gap-2">{name}<IconBtn icon="x" className="ml-auto" label={`Remove ${name}`} onClick={() => setEv(ev.filter((x) => x !== id))} /></li>); })}</ul>}
+        <Btn kind={kind("allot")} className="mt-3" disabled={pending || !ev.length} onClick={() => run(() => allotEvaluators(r.paper_id, ev), () => setEv([]))}>Allot</Btn>
+      </section>
+      <section>
+        <h3 className="mb-3 text-[15.5px] font-semibold">3. Decode into the marks</h3>
+        <Btn kind={kind("decode")} disabled={pending || !r.marked} onClick={() => run(() => decodeScripts(r.paper_id))}>Decode {r.marked ? count(r.marked, "script") : ""}</Btn>
+      </section>
+    </div>
   );
 }
 
-export function ScriptsDesk({ rows, staff }: { rows: PaperProgress[]; staff: { id: number; name: string }[] }) {
-  return (
-    <Card>
-      <CardHeader title="Papers" />
-      <CardBody className="p-0">{rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No papers in this exam yet.</p> : (
-        <table className="w-full text-[13px]"><tbody>{rows.map((r) => <PaperRow key={r.paper_id} r={r} staff={staff} />)}</tbody></table>)}
-      </CardBody>
-    </Card>
-  );
-}
-
-export function MyScripts({ rows }: { rows: MyScript[] }) {
+// ---------------------------------------------------------------- an evaluator's scripts
+export function MyScripts({ rows, titled }: { rows: MyScript[]; titled?: boolean }) {
   const [vals, setVals] = useState<Record<number, { marks: string; absent: boolean }>>(Object.fromEntries(rows.map((r) => [r.id, { marks: r.marks == null ? "" : String(Number(r.marks)), absent: r.is_absent }])));
-  const { msg, pending, run } = useAct();
+  const [paper, setPaper] = useState("");
+  const { msg, setMsg, pending, run } = useAct();
+  const at = (r: MyScript) => vals[r.id] ?? { marks: r.marks == null ? "" : String(Number(r.marks)), absent: r.is_absent };
+  const set = (r: MyScript, v: Partial<{ marks: string; absent: boolean }>) => { setMsg(null); setVals({ ...vals, [r.id]: { ...at(r), ...v } }); };
   // a value that isn't a number from 0 to the paper's maximum is flagged and stops the save
-  const wrong = (r: MyScript) => { const v = vals[r.id]; if (!v || v.absent || !v.marks.trim()) return false; const n = Number(v.marks); return !Number.isFinite(n) || n < 0 || n > Number(r.max_marks); };
+  const wrong = (r: MyScript) => { const v = at(r); if (v.absent || !v.marks.trim()) return false; const n = Number(v.marks); return !Number.isFinite(n) || n < 0 || n > Number(r.max_marks); };
   const bad = rows.filter(wrong);
   // typed but not saved: differs from what the page loaded
-  const changed = rows.some((r) => { const v = vals[r.id]; return v && (v.absent !== r.is_absent || v.marks !== (r.marks == null ? "" : String(Number(r.marks)))); });
+  const touched = (r: MyScript) => { const v = at(r); return v.absent !== r.is_absent || (!v.absent && v.marks !== (r.marks == null ? "" : String(Number(r.marks)))); };
+  const changed = rows.filter(touched).length;
+  const done = rows.filter((r) => at(r).absent || at(r).marks.trim()).length;
+  const keyOf = (r: MyScript) => `${r.subject}|${r.exam_date}`;
+  const papers = [...new Set(rows.map(keyOf))];
+  const shown = rows.filter((r) => !paper || keyOf(r) === paper);
   // Enter or down goes to the next script, up to the one before
   const move = (ev: React.KeyboardEvent<HTMLInputElement>) => {
     if (!["Enter", "ArrowDown", "ArrowUp"].includes(ev.key)) return;
@@ -65,16 +120,29 @@ export function MyScripts({ rows }: { rows: MyScript[] }) {
     if (next) { next.focus(); next.select(); }
   };
   return (
-    <Card>
-      <CardHeader title={`Scripts for you to mark (${rows.length})`} action={<span className="flex items-center gap-2">{bad.length > 0 ? <span role="alert" className="text-[12px] font-medium text-down">Check {bad.map((r) => r.code).slice(0, 3).join(", ")}: marks are 0 to the maximum.</span> : <M m={msg} />}<Button size="sm" disabled={pending || bad.length > 0} onClick={() => run(() => saveScriptMarks(rows.map((r) => ({ id: r.id, ...vals[r.id] }))))}>Save marks</Button></span>} />
-      <CardBody className="p-0">
-        <UnsavedGuard dirty={changed && !pending} what="script marks" />
-        <table className="w-full text-[13px]"><thead className="bg-[#fafafa] text-left text-ink-500"><tr><th className="px-4 py-2 font-medium">Code</th><th className="px-4 py-2 font-medium">Paper</th><th className="px-4 py-2 font-medium">Marks</th></tr></thead>
-          <tbody>{rows.map((r) => { const v = vals[r.id] ?? { marks: "", absent: false }; return (
-            <tr key={r.id} className="border-t border-hair"><td className="px-4 py-1.5 font-mono">{r.code}</td><td className="px-4 py-1.5">{r.subject} <span className="text-ink-500">{r.exam_date}</span></td>
-              <td className="px-4 py-1.5"><span className="inline-flex items-center gap-2"><Input className={`h-8 w-20 text-right text-[13px] ${wrong(r) ? "border-down text-down" : ""}`} aria-label={`Marks for script ${r.code}`} aria-invalid={wrong(r) || undefined} inputMode="decimal" enterKeyHint="next" data-script-mark disabled={v.absent} value={v.marks} onKeyDown={move} onChange={(e) => setVals({ ...vals, [r.id]: { ...v, marks: e.target.value } })} />
-                <span className="text-ink-500">/ {Number(r.max_marks)}</span><label className="flex items-center gap-1 text-[12px]"><input type="checkbox" checked={v.absent} onChange={(e) => setVals({ ...vals, [r.id]: { ...v, absent: e.target.checked } })} />Absent</label></span></td></tr>); })}</tbody></table>
-      </CardBody>
-    </Card>
+    <section aria-label="Scripts for you to mark">
+      {titled && <TableHead title="Scripts for you to mark" />}
+      <UnsavedGuard dirty={changed > 0 && !pending} what="script marks" />
+      <FactsRow facts={[["Scripts", num(rows.length)], ["Marked", num(done)], ["Left", num(rows.length - done)], ["Papers", papers.length > 1 ? papers.length : null], ["Paper", papers.length === 1 ? rows[0].subject : null], ["Exam date", papers.length === 1 ? day(rows[0].exam_date) : null]]} />
+      {papers.length > 1 && <FilterBar clear={paper ? () => setPaper("") : undefined}><Filter label="Paper" value={paper} changed={!!paper} onChange={setPaper} options={[{ value: "", label: "All" }, ...papers.map((p) => ({ value: p, label: `${p.split("|")[0]}, ${day(p.split("|")[1])}` }))]} /></FilterBar>}
+      <table className={`kc-stick w-full text-left ${tb.table}`}>
+        <thead><tr><th>Code</th>{papers.length > 1 && <><th className="max-lg:hidden">Paper</th><th className="max-lg:hidden">Exam date</th></>}<th className="text-center lg:w-[180px]">Marks</th><th className="text-center lg:w-[120px]">Out of</th><th className="text-center lg:w-[120px]">Absent</th></tr></thead>
+        <tbody>{shown.map((r) => { const v = at(r); return (
+          <tr key={r.id}>
+            <th scope="row" className="tabular-nums">{r.code}{papers.length > 1 && <span className="block text-[12px] font-normal lg:hidden">{r.subject}</span>}</th>
+            {papers.length > 1 && <><td className="max-lg:hidden">{r.subject}</td><td className="whitespace-nowrap tabular-nums max-lg:hidden">{day(r.exam_date)}</td></>}
+            <td className="kc-mkc"><MarkCell label={`Marks for script ${r.code}`} problem={wrong(r) ? `0 to ${Number(r.max_marks)}` : null} changed={touched(r)} data-script-mark enterKeyHint="next" disabled={v.absent} value={v.absent ? "" : v.marks} onKeyDown={move} onChange={(e) => set(r, { marks: e.target.value })} /></td>
+            <td className="text-center tabular-nums">{Number(r.max_marks)}</td>
+            <td className="text-center"><input type="checkbox" aria-label={`Script ${r.code}: absent`} checked={v.absent} onChange={(e) => set(r, { absent: e.target.checked })} /></td>
+          </tr>); })}</tbody>
+      </table>
+      <div className={`kc-save ${tb.save}`} role="region" aria-label="Save marks">
+        <p aria-live="polite" className={bad.length || (msg && !msg.ok) ? "kc-warn" : undefined}>
+          {bad.length > 0 ? <><Icon name="warning-circle" size={18} />Check {bad.map((r) => r.code).slice(0, 3).join(", ")}: marks are 0 to the maximum</>
+            : msg ? <>{!msg.ok && <Icon name="warning-circle" size={18} />}{msg.text}</> : changed ? `${count(changed, "change")} not saved` : `${num(done)} of ${num(rows.length)} marked`}
+        </p>
+        <StateButton state={pending ? "working" : msg?.ok ? "done" : "ready"} ready="Save marks" working="Saving" done="Saved" disabled={bad.length > 0 || !changed} onClick={() => run(() => saveScriptMarks(rows.map((r) => ({ id: r.id, ...at(r) }))))} />
+      </div>
+    </section>
   );
 }

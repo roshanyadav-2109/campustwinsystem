@@ -1,6 +1,5 @@
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
-import { PageHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { getStaffScope } from "@/lib/data/scope";
 import { isExamsLead } from "@/lib/roles";
@@ -25,10 +24,7 @@ export default async function ReturnsPage() {
     : ((allSec ?? []) as unknown as { id: number; name: string; class: { name: string } | null }[]).map((s) => ({ id: s.id, label: `${s.class?.name ?? ""}-${s.name}` }));
   const a = aff as { affiliation_board: string | null; board_school_code: string | null } | null;
   return (
-    <div className="space-y-4">
-      <PageHeader title="Govt returns (AISHE/NAAC)" description={a?.affiliation_board ? `Affiliated to ${a.affiliation_board}${a.board_school_code ? `, college code ${a.board_school_code}` : ""}.` : "Counts for NAAC and AISHE, internal marks and results."} />
-      <Returns stats={stats as unknown as Stats | null} semesters={((semData ?? []) as unknown as { id: number; kind: string; starts_on: string }[]).map((s) => ({ id: s.id, label: `${s.kind === "odd" ? "Odd" : "Even"} ${s.starts_on.slice(0, 4)}` }))}
-        sections={sectionOpts} canImport={!!mayImport && isExamsLead(session)} collegeCode={a?.board_school_code ?? ""} />
-    </div>
+    <Returns board={a?.affiliation_board ?? ""} collegeCode={a?.board_school_code ?? ""} stats={stats as unknown as Stats | null} sections={sectionOpts} canImport={!!mayImport && isExamsLead(session)}
+      semesters={((semData ?? []) as unknown as { id: number; kind: string; starts_on: string }[]).map((s) => ({ id: s.id, label: `${s.kind === "odd" ? "Odd" : "Even"} ${s.starts_on.slice(0, 4)}` }))} />
   );
 }

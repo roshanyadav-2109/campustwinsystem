@@ -1,77 +1,168 @@
 import Link from "@/components/ui/hover-link";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { istToday, nowMs } from "@/lib/clock";
 import { createClient } from "@/lib/supabase/server";
 import { attachRows, exam } from "@/lib/exam-db";
-import { Incidents, type Incident } from "@/components/exams/incidents";
-import { AbsenceQueue, AbsenceSettingsCard, LateRequestQueue } from "@/components/exams/exam-absence";
+import { EmptyState } from "@/components/ui/empty";
+import { Btn, Card, Chip, Clear, PageHead } from "@/ui/parts";
+import { Bar, Icon, OpenButton } from "@/ui/kit";
+import { AbsenceRules, ExamRequests, type Incident } from "@/components/exams/exam-requests";
+import { TableHead } from "@/components/exams/desk-parts";
+import { count, daysTo, hm, inDays, num, shortDay, span } from "@/components/exams/fmt";
+import { GoRow } from "@/components/teacher/go-row";
 import type { AbsenceRow, AbsenceSettings } from "@/app/dashboard/exam-cell/absence-actions";
 import type { LateRequest } from "@/app/dashboard/exam-timetable/registration-actions";
+import s from "@/components/dashboards/student/home.module.css";
+import tb from "@/components/teacher/teacher.module.css";
 
+const D = "/dashboard";
+type ExamSession = { id: number; name: string; kind: string; published: boolean; papers: number; tickets: number; candidates: number; marks_missing: number; seated: number };
 type Overview = {
-  sessions: { id: number; name: string; kind: string; published: boolean; papers: number; tickets: number; candidates: number; marks_missing: number; seated: number }[];
+  sessions: ExamSession[];
   semesters: { id: number; kind: string; starts_on: string; registered: number; published: number }[];
   reval_waiting: number; reval_fee_pending: number; scripts_unmarked: number; scripts_to_decode: number; duties_today: number; can_publish: boolean;
 };
+type Paper = { id: number; session_id: number; exam_date: string; starts_at: string | null; ends_at: string | null; subject: { name: string } | null; cls: { name: string } | null };
 
-// The exam department's own home: sessions and their stage, results by semester, and what needs doing.
+const stageOf = (x: ExamSession) => !x.papers ? "Setting papers" : !x.published ? "Draft" : !x.tickets ? "Hall tickets not issued" : !x.seated ? "Seating not planned"
+  : x.kind !== "regular" && x.marks_missing ? "Marks being entered" : "Ready";
+const openExam = (x: ExamSession) => (x.kind === "regular" ? `${D}/exam-timetable?exam=${x.id}` : `${D}/supplementary?session=${x.id}`);
+const semesterName = (m: { kind: string; starts_on: string }) => `${m.kind === "odd" ? "Odd" : "Even"} semester ${m.starts_on.slice(0, 4)}`;
+
+// The exam cell's home: what is on today, what is late or waiting, then the requests to decide, the year's exams and its results.
 export default async function ExamCellPage() {
   const denied = await guardTab("/dashboard/exam-cell");
   if (denied) return denied;
   const session = await getSession();
   const supabase = await createClient();
-  const { data } = await supabase.rpc("exam_cell_overview" as never);
+  const today = istToday();
+  const [{ data }, { data: inc }, { data: lateQ }, { data: absQ }, { data: absSet }, { data: next }] = await Promise.all([
+    supabase.rpc("exam_cell_overview" as never),
+    exam(supabase).from("exam_incident" as never).select("id, exam_date, description, status, penalty, student_id, session:exam_session!session_id(name)").order("created_at", { ascending: false }).limit(50),
+    // very late registrations (0960) and absences on an exam day (0961)
+    supabase.rpc("late_exam_requests" as never), supabase.rpc("exam_absence_queue" as never), supabase.rpc("exam_absence_settings" as never),
+    // the papers from today on: today's (or the next exam day's) are listed, and each exam's first one says how soon it starts
+    exam(supabase).from("exam_paper" as never).select("id, session_id, class_id, subject_id, exam_date, starts_at, ends_at").gte("exam_date", today).order("exam_date").order("starts_at").limit(1000),
+  ]);
   const o = data as unknown as Overview | null;
-  const { data: inc } = await exam(supabase).from("exam_incident" as never).select("id, exam_date, description, status, penalty, student_id, session:exam_session!session_id(name)").order("created_at", { ascending: false }).limit(50);
-  await attachRows(supabase, inc ?? [], "student_id", "student", "student", "full_name, admission_no");
-  // very late registrations (0960) and absences on an exam day (0961)
-  const [{ data: lateQ }, { data: absQ }, { data: absSet }] = await Promise.all([
-    supabase.rpc("late_exam_requests" as never), supabase.rpc("exam_absence_queue" as never), supabase.rpc("exam_absence_settings" as never)]);
+  if (!session || !o) return (<div><PageHead title="Exam cell" /><EmptyState art="no-results" title="For the exam cell" /></div>);
+  const upcoming = (next ?? []) as unknown as Paper[];
+  const onDay = upcoming.filter((p) => p.exam_date === upcoming[0].exam_date);
+  await Promise.all([attachRows(supabase, inc ?? [], "student_id", "student", "student", "full_name, admission_no"),
+    attachRows(supabase, onDay, "subject_id", "subject", "subject", "name"), attachRows(supabase, onDay, "class_id", "cls", "class", "name")]);
   const absenceRules = absSet as unknown as AbsenceSettings | null;
-  if (!session || !o) return (<div><PageHeader title="Exam cell" /><EmptyState art="no-results" title="For the exam cell" /></div>);
-  const alerts = [
-    o.reval_waiting ? [`${o.reval_waiting} revaluation request${o.reval_waiting > 1 ? "s" : ""} waiting${o.reval_fee_pending ? ` (${o.reval_fee_pending} with the fee unpaid)` : ""}`, "/dashboard/revaluation"] : null,
-    o.scripts_unmarked ? [`${o.scripts_unmarked} coded scripts not yet marked`, "/dashboard/scripts"] : null,
-    o.scripts_to_decode ? [`${o.scripts_to_decode} marked scripts to decode`, "/dashboard/scripts"] : null,
-    ...o.sessions.filter((s) => s.kind !== "regular" && s.marks_missing > 0).map((s) => [`${s.name}: ${s.marks_missing} candidates without marks`, `/dashboard/supplementary?session=${s.id}`]),
-    ...o.sessions.filter((s) => s.published && s.papers === 0).map((s) => [`${s.name} is published but has no papers`, `/dashboard/exam-timetable?exam=${s.id}`]),
-  ].filter(Boolean) as [string, string][];
+  const incidents = (inc ?? []) as unknown as Incident[], late = (lateQ ?? []) as unknown as LateRequest[], absences = (absQ ?? []) as unknown as AbsenceRow[];
+  const requests = <ExamRequests incidents={incidents} late={late} absences={absences} canDecide={!!o.can_publish} />;
+  const undecided = incidents.some((r) => r.status === "open") || late.some((r) => r.status === "pending") || absences.some((r) => r.status === "pending");
+
+  const starts = new Map<number, string>();
+  for (const p of upcoming) if (!starts.has(p.session_id)) starts.set(p.session_id, p.exam_date);
+  type Item = { key: string; label: string; word: string; href: string; late?: boolean };
+  const items: Item[] = [];
+  // late: an exam within a week that is not ready for its first paper
+  for (const x of o.sessions) {
+    const on = starts.get(x.id), left = on ? daysTo(today, on) : null, soon = left != null && left <= 7;
+    if (x.published && !x.papers) items.push({ key: `p${x.id}`, label: `${x.name}: published without papers`, word: "", href: `${D}/exam-timetable?exam=${x.id}`, late: true });
+    if (soon && x.papers && !x.published) items.push({ key: `d${x.id}`, label: `${x.name}: timetable not published`, word: inDays(left), href: openExam(x), late: true });
+    else if (soon && x.published && !x.tickets) items.push({ key: `t${x.id}`, label: `${x.name}: hall tickets not issued`, word: inDays(left), href: openExam(x), late: true });
+    if (soon && x.published && !x.seated) items.push({ key: `s${x.id}`, label: `${x.name}: seating not planned`, word: inDays(left), href: `${D}/seating?session=${x.id}`, late: true });
+  }
+  const add = (key: string, label: string, n: number, href: string) => { if (n) items.push({ key, label, word: num(n), href }); };
+  add("inc", "Malpractice reports to decide", incidents.filter((r) => r.status === "open").length, "#requests");
+  add("abs", "Missed exams to decide", absences.filter((r) => r.status === "pending").length, "#requests");
+  add("lr", "Late registrations to decide", late.filter((r) => r.status === "pending").length, "#requests");
+  add("rev", "Revaluations to decide", o.reval_waiting - o.reval_fee_pending, `${D}/revaluation`);
+  add("revf", "Revaluations with the fee unpaid", o.reval_fee_pending, `${D}/revaluation`);
+  add("dec", "Marked scripts to decode", o.scripts_to_decode, `${D}/scripts`);
+  add("mark", "Scripts with evaluators", o.scripts_unmarked, `${D}/scripts`);
+  for (const x of o.sessions) if (x.kind !== "regular") add(`m${x.id}`, `${x.name}: marks to enter`, x.marks_missing, `${D}/supplementary?session=${x.id}`);
+
+  const isToday = upcoming[0]?.exam_date === today;
+  const clock = new Date(nowMs() + 5.5 * 3600_000).toISOString().slice(11, 16);
+  const names = new Map(o.sessions.map((x) => [x.id, x.name]));
   return (
-    <div className="space-y-4">
-      <PageHeader title="Exam cell" description="Exams by stage, results by semester, and what is waiting." />
-      <p className="text-[13px]"><Link href="/dashboard/exam-cell/online" className="text-[#2a5ee0] hover:underline">Online exams</Link> <span className="text-ink-500">proctored, no camera</span></p>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[["Revaluations waiting", o.reval_waiting, "/dashboard/revaluation"], ["Scripts to mark", o.scripts_unmarked, "/dashboard/scripts"], ["Scripts to decode", o.scripts_to_decode, "/dashboard/scripts"], ["Invigilation duties today", o.duties_today, "/dashboard/seating"]].map(([k, v, href]) => (
-          <Link key={k as string} href={href as string} className="rounded-sm border border-hair bg-white p-3 hover:bg-panel"><div className="text-[22px] font-semibold tabular">{v as number}</div><div className="text-[12px] text-ink-700">{k}</div></Link>))}
+    <div>
+      <PageHead title="Exam cell">
+        {absenceRules && <AbsenceRules s={absenceRules} />}
+        <Btn href={`${D}/exam-cell/online`}>Online exams</Btn>
+        <Btn kind="primary" icon="exams" href={`${D}/exam-timetable`}>Exam timetable</Btn>
+      </PageHead>
+      <div className={s.home}>
+        <div className={`${s.grid} items-start`}>
+          <Card title={!onDay.length || isToday ? "Exams today" : `Next exams, ${shortDay(upcoming[0].exam_date)}`} className={`${s.tile} ${s.c7}`}
+            right={o.duties_today > 0 ? <Btn size={28} href={`${D}/seating`}>{`${num(o.duties_today)} ${o.duties_today === 1 ? "duty" : "duties"} today`}</Btn> : undefined}>
+            {!onDay.length ? <p className={s.none}>No exams coming up</p> : (
+              <ul className={s.list}>
+                {onDay.slice(0, 8).map((p) => {
+                  const live = isToday && !!p.starts_at && hm(p.starts_at) <= clock && (!p.ends_at || clock < hm(p.ends_at));
+                  return (
+                    <li key={p.id} className={`flex min-h-[52px] items-center gap-4 rounded-[5px] px-3 py-1.5 ${live ? "bg-[var(--k-on)]" : ""}`}>
+                      <span className="w-24 flex-none tabular-nums">{span(p.starts_at, p.ends_at)}</span>
+                      <span className="min-w-0 flex-1"><span className="font-semibold">{p.subject?.name ?? "Paper"}</span><span className="block">{[p.cls?.name, names.get(p.session_id)].filter(Boolean).join(", ")}</span></span>
+                      {live && <span className="font-semibold">Now</span>}
+                    </li>
+                  );
+                })}
+                {onDay.length > 8 && <li><Link href={`${D}/exam-timetable?exam=${onDay[0].session_id}`} className={s.row}><span>{count(onDay.length - 8, "more paper")}</span><em /><Go /></Link></li>}
+              </ul>
+            )}
+          </Card>
+          <Card title="Waiting" className={`${s.tile} ${s.c5}`}>
+            {!items.length ? <Clear title="Nothing waiting" /> : (
+              <ul className={s.list}>{items.map((i) => (
+                <li key={i.key}><Link prefetch={false} href={i.href} className={s.row}>
+                  <span title={i.label} className="flex items-center gap-2">{i.late && <Icon name="warning-circle" size={18} className="text-[var(--k-alert)]" />}<span className="truncate">{i.label}</span></span>
+                  <em className="font-semibold">{i.word}</em><Go /></Link></li>))}
+              </ul>
+            )}
+          </Card>
+        </div>
       </div>
-      <Incidents rows={(inc ?? []) as unknown as Incident[]} canDecide={!!o.can_publish} />
-      <LateRequestQueue rows={(lateQ ?? []) as unknown as LateRequest[]} />
-      {(absenceRules?.enabled || ((absQ ?? []) as unknown[]).length > 0) && <AbsenceQueue rows={(absQ ?? []) as unknown as AbsenceRow[]} />}
-      {absenceRules && <AbsenceSettingsCard s={absenceRules} />}
-      {alerts.length > 0 && <Card><CardHeader title="Needs attention" /><CardBody className="space-y-1 text-[13px]">{alerts.map(([t, href]) => <p key={t}><Link href={href} className="text-[#2a5ee0] hover:underline">{t}</Link></p>)}</CardBody></Card>}
-      <Card>
-        <CardHeader title="Exams this year" />
-        <CardBody className="p-0">{o.sessions.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No exams yet.</p> : (
-          <table className="w-full text-[13px]"><thead className="bg-[#fafafa] text-left text-ink-500"><tr><th className="px-4 py-2 font-medium">Exam</th><th className="px-4 py-2 font-medium">Kind</th><th className="px-4 py-2 text-right font-medium">Papers</th><th className="px-4 py-2 text-right font-medium">Hall tickets</th><th className="px-4 py-2 text-right font-medium">Seated</th><th className="px-4 py-2 font-medium">Stage</th></tr></thead>
-            <tbody>{o.sessions.map((s) => {
-              const stage = !s.papers ? "Setting papers" : !s.published ? "Draft" : !s.tickets ? "Published, hall tickets not issued" : !s.seated ? "Hall tickets issued, seating not planned" : s.kind !== "regular" && s.marks_missing ? "Marks being entered" : "Ready";
-              return <tr key={s.id} className="border-t border-hair"><td className="px-4 py-1.5 font-medium"><Link href={s.kind === "regular" ? `/dashboard/exam-timetable?exam=${s.id}` : `/dashboard/supplementary?session=${s.id}`} className="hover:underline">{s.name}</Link></td>
-                <td className="px-4 py-1.5 capitalize">{s.kind}</td><td className="px-4 py-1.5 text-right tabular">{s.papers}</td><td className="px-4 py-1.5 text-right tabular">{s.tickets}</td><td className="px-4 py-1.5 text-right tabular">{s.seated}</td><td className="px-4 py-1.5">{stage}</td></tr>;
-            })}</tbody></table>)}
-        </CardBody>
-      </Card>
-      <Card>
-        <CardHeader title="Results by semester" />
-        <CardBody className="p-0"><table className="w-full text-[13px]"><tbody>{o.semesters.map((m) => (
-          <tr key={m.id} className="border-t border-hair first:border-t-0"><td className="px-4 py-1.5 font-medium">{m.kind === "odd" ? "Odd" : "Even"} semester {m.starts_on.slice(0, 4)}</td>
-            <td className="px-4 py-1.5 tabular">{m.published} of {m.registered} students published</td>
-            <td className="px-4 py-1.5 text-right"><Link href={`/dashboard/results?semester=${m.id}`} className="text-[#2a5ee0] hover:underline">Results</Link></td></tr>))}</tbody></table>
-          {!o.can_publish && <p className="px-4 pb-3 text-[12px] text-ink-500">The Controller of Examinations publishes results.</p>}
-        </CardBody>
-      </Card>
+
+      {undecided && requests}
+
+      <TableHead title="Exams this year" />
+      {!o.sessions.length ? <p>No exams yet</p> : (
+        <table className={`w-full text-left ${tb.table}`}>
+          <thead><tr><th>Exam</th><th className="max-lg:hidden">Kind</th><th className="max-lg:hidden">Next paper</th><th className="text-center max-lg:hidden">Papers</th><th className="text-center max-lg:hidden">Hall tickets</th><th className="text-center max-lg:hidden">Seated</th><th>Stage</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
+          <tbody>{o.sessions.map((x) => {
+            const stage = stageOf(x);
+            return (
+              <GoRow key={x.id} href={openExam(x)}>
+                <th scope="row">{x.name}</th>
+                <td className="capitalize max-lg:hidden">{x.kind}</td>
+                <td className="whitespace-nowrap max-lg:hidden">{shortDay(starts.get(x.id))}</td>
+                <td className="text-center tabular-nums max-lg:hidden">{num(x.papers)}</td>
+                <td className="text-center tabular-nums max-lg:hidden">{num(x.tickets)}</td>
+                <td className="text-center tabular-nums max-lg:hidden">{num(x.seated)}</td>
+                <td>{stage === "Ready" ? <Chip tone="ok">Ready</Chip> : <Chip>{stage}</Chip>}</td>
+                <td className="kc-go"><OpenButton href={openExam(x)} label={`Open ${x.name}`} /></td>
+              </GoRow>
+            );
+          })}</tbody>
+        </table>
+      )}
+
+      {o.semesters.length > 0 && <>
+        <TableHead title="Results published" />
+        <table className={`w-full text-left ${tb.table}`}>
+          <thead><tr><th>Semester</th><th>Students</th><th>Published</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
+          <tbody>{o.semesters.map((m) => (
+            <GoRow key={m.id} href={`${D}/results?semester=${m.id}`}>
+              <th scope="row">{semesterName(m)}</th>
+              <td className="tabular-nums">{num(m.registered)}</td>
+              <td className="tabular-nums"><span className="inline-flex items-center gap-3"><span className="max-lg:hidden"><Bar width={160} pct={m.registered ? (m.published / m.registered) * 100 : 0} label={`${m.published} of ${m.registered} published`} /></span>{num(m.published)} of {num(m.registered)}</span></td>
+              <td className="kc-go"><OpenButton href={`${D}/results?semester=${m.id}`} label={`Results, ${semesterName(m)}`} /></td>
+            </GoRow>))}
+          </tbody>
+        </table>
+        {!o.can_publish && <p className="mt-3">The Controller of Examinations publishes results.</p>}
+      </>}
+
+      {!undecided && requests}
     </div>
   );
 }
+
+const Go = () => <span className={s.rd} aria-hidden><Icon name="chevron-right" size={13} /></span>;

@@ -1,17 +1,18 @@
 "use client";
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/field";
-import { Tabs, Note } from "@/components/graduation/bits";
-import { AuditPanel } from "@/components/graduation/audit-panel";
+// Graduation for the Registrar, the exam cell and the head: degree audit, clearance, convocation, and the rules behind them.
+// Every tab puts its own buttons in the one title row (head). Departments that only mark clearance see that tab alone.
+import { useState } from "react";
+import { AuditDesk } from "@/components/graduation/audit-desk";
 import { ClearancePanel } from "@/components/graduation/clearance-panel";
 import { ConvocationPanel, type Convocation } from "@/components/graduation/convocation-panel";
 import { RulesPanel } from "@/components/graduation/rules-panel";
 import { EntryPanel } from "@/components/graduation/entry-panel";
 import { NepPanel } from "@/components/graduation/nep-panel";
+import type { Head } from "@/components/graduation/frame";
+import { useAct } from "@/components/exams/desk-parts";
 import { createBatch } from "@/app/dashboard/graduation/actions";
+import { Btn, Empty, Filter, Fld, Input, PageHead, Select } from "@/ui/parts";
+import { SidePanel } from "@/ui/kit";
 
 export type Batch = { id: number; name: string; programme_id: number; programme: string; class_name: string; year: string };
 export type Opt = { id: number; label: string };
@@ -24,75 +25,51 @@ export function StaffGraduation(props: {
   admin: boolean; reader: boolean; batches: Batch[]; programmes: Opt[]; classes: ClassOpt[]; years: Opt[]; currentYear: number | null;
   courses: Opt[]; convocations: Convocation[]; initialTab?: string; initialBatch?: number;
 }) {
-  const visible = props.reader ? TABS.filter(([k]) => (k !== "rules" && k !== "entry") || props.admin) : TABS.filter(([k]) => k === "clearance");
-  const [tab, setTab] = useState<Tab>((visible.find(([k]) => k === props.initialTab)?.[0] ?? visible[0][0]) as Tab);
-  const [batchId, setBatchId] = useState<number | null>(props.batches.find((b) => b.id === props.initialBatch)?.id ?? props.batches[0]?.id ?? null);
-  const batch = props.batches.find((b) => b.id === batchId) ?? null;
+  const { admin, reader, batches, programmes, courses, years } = props;
+  const visible = reader ? TABS.filter(([k]) => (k !== "rules" && k !== "entry") || admin) : TABS.filter(([k]) => k === "clearance");
+  const [tab, setTab] = useState<Tab>(visible.find(([k]) => k === props.initialTab)?.[0] ?? visible[0][0]);
+  const [batchId, setBatchId] = useState<number | null>(batches.find((b) => b.id === props.initialBatch)?.id ?? batches[0]?.id ?? null);
+  const [adding, setAdding] = useState(false);
+  const batch = batches.find((b) => b.id === batchId) ?? batches[0] ?? null;
 
+  const head: Head = (buttons) => (
+    <>
+      <PageHead title="Graduation">{buttons}</PageHead>
+      {visible.length > 1 && <div role="tablist" aria-label="Graduation" className="ct-tabs mb-5 overflow-x-auto">{visible.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className="ct-tab shrink-0 whitespace-nowrap" onClick={() => setTab(k)}>{label}</button>)}</div>}
+    </>
+  );
+  const picker = batch && <Filter label="Batch" value={String(batch.id)} changed={batch.id !== batches[0].id} onChange={(v) => setBatchId(Number(v))} options={batches.map((b) => ({ value: String(b.id), label: `${b.name} (${b.programme}, ${b.class_name}, ${b.year})` }))} />;
+  const add = admin && <Btn kind="primary" icon="plus" onClick={() => setAdding(true)}>Add a batch</Btn>;
   return (
-    <div className="space-y-4">
-      <Tabs tabs={visible} value={tab} onChange={setTab} />
-      {tab !== "rules" && tab !== "entry" && tab !== "convocation" && tab !== "nep" && (
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="block min-w-64">
-            <span className="t-label mb-1.5 block">Batch</span>
-            <Select value={batchId ?? ""} onChange={(e) => setBatchId(Number(e.target.value) || null)}>
-              {!props.batches.length && <option value="">No batches yet</option>}
-              {props.batches.map((b) => <option key={b.id} value={b.id}>{b.name} ({b.programme}, {b.class_name}, {b.year})</option>)}
-            </Select>
-          </label>
-        </div>
-      )}
-      {tab === "audit" && (
-        <>
-          {props.admin && <NewBatch programmes={props.programmes} classes={props.classes} years={props.years} currentYear={props.currentYear} />}
-          {batch ? <AuditPanel key={batch.id} batch={batch} admin={props.admin} /> : <Note>Add a batch first: the final-year class of a programme in a year.</Note>}
-        </>
-      )}
-      {tab === "clearance" && (batch ? <ClearancePanel key={batch.id} batch={batch} admin={props.admin} /> : <Note>No batch to clear yet. The Registrar adds batches under Degree audit.</Note>)}
-      {tab === "convocation" && <ConvocationPanel convocations={props.convocations} batches={props.batches} admin={props.admin} />}
-      {tab === "rules" && props.admin && <RulesPanel programmes={props.programmes} courses={props.courses} />}
-      {tab === "entry" && props.admin && <EntryPanel programmes={props.programmes} courses={props.courses} />}
-      {tab === "nep" && <NepPanel admin={props.admin} programmes={props.programmes} courses={props.courses} years={props.years} />}
+    <div>
+      {tab === "audit" && (batch ? <AuditDesk key={batch.id} batch={batch} admin={admin} head={head} picker={picker} addBatch={add} adding={adding} onPanel={() => setAdding(false)} onRules={() => setTab("rules")} />
+        : <>{head(add)}<Empty icon="students" title="No batches yet" line="A batch is the final-year class of a programme in a year." /></>)}
+      {tab === "clearance" && (batch ? <ClearancePanel key={batch.id} batch={batch} admin={admin} head={head} picker={picker} /> : <>{head()}<Empty icon="students" title="No batch to clear yet" line="The Registrar adds batches in Degree audit." /></>)}
+      {tab === "convocation" && <ConvocationPanel convocations={props.convocations} batches={batches} admin={admin} head={head} />}
+      {tab === "rules" && admin && <RulesPanel programmes={programmes} courses={courses} head={head} />}
+      {tab === "entry" && admin && <EntryPanel programmes={programmes} courses={courses} head={head} />}
+      {tab === "nep" && <NepPanel admin={admin} programmes={programmes} courses={courses} years={years} head={head} />}
+      <SidePanel open={adding && tab === "audit"} onClose={() => setAdding(false)} title="Add a batch"><NewBatch programmes={programmes} classes={props.classes} years={years} currentYear={props.currentYear} onDone={() => setAdding(false)} /></SidePanel>
     </div>
   );
 }
 
-function NewBatch({ programmes, classes, years, currentYear }: { programmes: Opt[]; classes: ClassOpt[]; years: Opt[]; currentYear: number | null }) {
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
+function NewBatch({ programmes, classes, years, currentYear, onDone }: { programmes: Opt[]; classes: ClassOpt[]; years: Opt[]; currentYear: number | null; onDone: () => void }) {
+  const last = (p: number) => classes.filter((c) => c.programme_id === p).at(-1)?.id ?? 0;
   const [prog, setProg] = useState<number>(programmes[0]?.id ?? 0);
-  const progClasses = classes.filter((c) => c.programme_id === prog);
-  const [cls, setCls] = useState<number>(progClasses[progClasses.length - 1]?.id ?? 0);
+  const [cls, setCls] = useState<number>(last(programmes[0]?.id ?? 0));
   const [year, setYear] = useState<number>(currentYear ?? years[0]?.id ?? 0);
   const [name, setName] = useState("");
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, start] = useTransition();
-  if (!open) return <div><Button size="sm" variant="subtle" onClick={() => setOpen(true)}>Add a batch</Button></div>;
+  const { pending, run, note } = useAct();
+  const own = classes.filter((c) => c.programme_id === prog);
   return (
-    <Card>
-      <CardHeader title="Add a batch" />
-      <CardBody className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-4">
-          <label className="block"><span className="t-label mb-1.5 block">Programme</span>
-            <Select required value={prog} onChange={(e) => { const p = Number(e.target.value); setProg(p); const pc = classes.filter((c) => c.programme_id === p); setCls(pc[pc.length - 1]?.id ?? 0); }}>
-              {programmes.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-            </Select></label>
-          <label className="block"><span className="t-label mb-1.5 block">Final-year class</span>
-            <Select required value={cls} onChange={(e) => setCls(Number(e.target.value))}>
-              {!progClasses.length && <option value={0}>No class for this programme</option>}
-              {progClasses.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-            </Select></label>
-          <label className="block"><span className="t-label mb-1.5 block">Year</span>
-            <Select required value={year} onChange={(e) => setYear(Number(e.target.value))}>{years.map((y) => <option key={y.id} value={y.id}>{y.label}</option>)}</Select></label>
-          <label className="block"><span className="t-label mb-1.5 block">Name</span><Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="2023-27 B.Tech CSE" /></label>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button size="sm" disabled={pending || !cls} onClick={() => start(async () => { const r = await createBatch({ programmeId: prog, classId: cls, yearId: year, name }); setMsg(r.ok ? { ok: true, text: r.message ?? "Added." } : { ok: false, text: r.error }); if (r.ok) { setOpen(false); router.refresh(); } })}>{pending ? "Adding" : "Add batch"}</Button>
-          <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-        </div>
-        {msg && <p className={msg.ok ? "text-[13px] text-up" : "text-[13px] text-down"}>{msg.text}</p>}
-      </CardBody>
-    </Card>
+    <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); run(() => createBatch({ programmeId: prog, classId: cls, yearId: year, name }), onDone); }}>
+      <Fld label="Programme" htmlFor="nb-p"><Select id="nb-p" value={prog} onChange={(e) => { const p = Number(e.target.value); setProg(p); setCls(last(p)); }}>{programmes.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</Select></Fld>
+      <Fld label="Final-year class" htmlFor="nb-c"><Select id="nb-c" value={cls} onChange={(e) => setCls(Number(e.target.value))}>{!own.length && <option value={0}>No class for this programme</option>}{own.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</Select></Fld>
+      <Fld label="Year" htmlFor="nb-y"><Select id="nb-y" value={year} onChange={(e) => setYear(Number(e.target.value))}>{years.map((y) => <option key={y.id} value={y.id}>{y.label}</option>)}</Select></Fld>
+      <Fld label="Name" htmlFor="nb-n"><Input id="nb-n" required placeholder="2023-27 B.Tech CSE" value={name} onChange={(e) => setName(e.target.value)} /></Fld>
+      <Btn type="submit" kind="primary" className="self-start" disabled={pending || !cls}>{pending ? "Adding…" : "Add batch"}</Btn>
+      {note}
+    </form>
   );
 }

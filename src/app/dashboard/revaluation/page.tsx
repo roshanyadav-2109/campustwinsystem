@@ -2,12 +2,12 @@ import { guardTab } from "@/lib/access";
 import { attachInvoices } from "@/lib/data/fee-invoice-link";
 import { getSession } from "@/lib/session";
 import { isExams } from "@/lib/roles";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHead } from "@/ui/parts";
 import { EmptyState } from "@/components/ui/empty";
 import { createClient } from "@/lib/supabase/server";
 import { attachRows, exam } from "@/lib/exam-db";
 import { acad } from "@/lib/acad-db";
-import { RevaluationDesk, type RevalRow } from "@/components/courses/revaluation";
+import { RevaluationDesk, type RevalRow } from "@/components/exams/reval-desk";
 
 // Revaluation and retotalling requests (colleges and universities): the exam cell decides.
 export default async function RevaluationPage() {
@@ -30,8 +30,8 @@ export default async function RevaluationPage() {
     attachRows(acad(supabase), reqs.map((r) => r.result).filter((r): r is object => !!r), "course_id", "course", "course", "code, name")]);
   const rows = (await attachInvoices(supabase, reqs as unknown as { invoice_id: number | null }[], "status, amount, paid_amount")) as unknown as RevalRow[];
   return (
-    <div className="space-y-4">
-      <PageHeader title="Revaluation" description="Revaluation (script marked again) and retotalling (marks added again). A revised result replaces the issued one; the old one is kept." />
+    <div>
+      <PageHead title="Revaluation" />
       <RevaluationDesk rows={rows} canDecide={pub === true} mode={mode} />
     </div>
   );

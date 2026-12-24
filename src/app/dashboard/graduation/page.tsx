@@ -60,14 +60,11 @@ export default async function GraduationPage({ searchParams }: { searchParams: P
     .map((b) => ({ id: b.id, name: b.name, programme_id: b.programme_id, programme: b.programme?.code ?? "", class_name: b.class?.name ?? "", year: b.year?.name ?? "" }));
   const sbatch = Number(sp.batch);
   return (
-    <div className="space-y-4">
-      <PageHeader title="Graduation" description="Degree audit, no-dues clearance and convocation." />
-      <StaffGraduation admin={acc.admin} reader={acc.reader} batches={batchList}
-        programmes={((progs ?? []) as unknown as { id: number; code: string; name: string }[]).map((p) => ({ id: p.id, label: `${p.code} ${p.name}` }))}
-        classes={((classes ?? []) as unknown as { id: number; name: string; programme_id: number }[]).map((c) => ({ id: c.id, label: c.name, programme_id: c.programme_id }))}
-        years={yearRows.map((y) => ({ id: y.id, label: y.name }))} currentYear={yearRows.find((y) => y.is_current)?.id ?? null}
-        courses={((courses ?? []) as unknown as { id: number; code: string; name: string }[]).map((c) => ({ id: c.id, label: `${c.code} ${c.name}` }))}
-        convocations={(convs ?? []) as unknown as Convocation[]} initialTab={sp.tab} initialBatch={Number.isFinite(sbatch) ? sbatch : undefined} />
-    </div>
+    <StaffGraduation admin={acc.admin} reader={acc.reader} batches={batchList}
+      programmes={((progs ?? []) as unknown as { id: number; code: string; name: string }[]).map((p) => ({ id: p.id, label: `${p.code} ${p.name}` }))}
+      classes={((classes ?? []) as unknown as { id: number; name: string; programme_id: number }[]).map((c) => ({ id: c.id, label: c.name, programme_id: c.programme_id }))}
+      years={yearRows.map((y) => ({ id: y.id, label: y.name }))} currentYear={yearRows.find((y) => y.is_current)?.id ?? null}
+      courses={((courses ?? []) as unknown as { id: number; code: string; name: string }[]).map((c) => ({ id: c.id, label: `${c.code} ${c.name}` }))}
+      convocations={(convs ?? []) as unknown as Convocation[]} initialTab={sp.tab} initialBatch={Number.isFinite(sbatch) ? sbatch : undefined} />
   );
 }

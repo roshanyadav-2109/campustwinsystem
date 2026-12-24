@@ -1,80 +1,173 @@
 "use client";
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/field";
+// Transcripts of a college or university: what students asked for, what was issued, and issuing one by admission number.
+// Rules as before: an unpaid fee is shown, only the examinations head can waive it, and a withdrawn transcript fails its QR check.
+import { useState } from "react";
 import { downloadPdf } from "@/lib/pdf";
 import { consolidatedPdf } from "@/components/courses/grade-card-pdf";
+import { onControl } from "@/components/teacher/go-row";
+import tb from "@/components/teacher/teacher.module.css";
+import { Btn, Chip, Empty, Filter, FilterBar, Fld, Input, PageHead, Select, inr } from "@/ui/parts";
+import { Checkbox, Choices, ConfirmDialog, FactsTable, OpenButton, SidePanel } from "@/ui/kit";
+import { useAct } from "@/components/exams/desk-parts";
+import { day } from "@/components/exams/fmt";
 import { issueTranscript, revokeTranscript, reprintTranscript, decideTranscriptRequest, setTranscriptFee, requestTranscriptFor } from "@/app/dashboard/returns/actions";
 
-export type Issued = { id: number; serial: string | null; issued_at: string; revoked_at: string | null; cgpa: number | null; student: { full_name: string; admission_no: string } };
+type Person = { full_name: string; admission_no: string } | null;
+export type Issued = { id: number; serial: string | null; issued_at: string; revoked_at: string | null; cgpa: number | null; student: Person };
+export type TRequest = { id: number; copies: number; purpose: string | null; sealed: boolean; status: string; created_at: string; delivery: string; address: string | null; note: string | null; student: Person; invoice: { status: string } | null };
+type Print = { signers: string[]; verifyBase: string };
+type Panel = { kind: "issue" | "add" | "fee" } | { kind: "request" | "issued"; id: number } | null;
 
-export type TRequest = { id: number; copies: number; purpose: string | null; sealed: boolean; status: string; created_at: string; delivery: string; address: string | null; note: string | null; student: { full_name: string; admission_no: string }; invoice: { status: string } | null };
+const cap = (s: string) => `${s[0]?.toUpperCase() ?? ""}${s.slice(1).replaceAll("_", " ")}`;
+const unpaid = (r: TRequest) => !!r.invoice && r.invoice.status !== "paid";
+const sent = (r: TRequest) => (r.delivery === "collect" ? "To collect" : `By ${r.delivery}`);
+const matches = (p: Person, q: string) => !q || `${p?.full_name ?? ""} ${p?.admission_no ?? ""}`.toLowerCase().includes(q.trim().toLowerCase());
+const RequestStatus = ({ r }: { r: TRequest }) => (r.status !== "requested" ? <Chip tone={r.status === "issued" ? "ok" : "neutral"}>{cap(r.status)}</Chip> : unpaid(r) ? <Chip>Fee not paid</Chip> : <Chip tone="bad">To issue</Chip>);
+
 export function Transcripts({ issued, signers, verifyBase, requests = [], fee = null, canWaive = false }: { issued: Issued[]; signers: string[]; verifyBase: string; requests?: TRequest[]; fee?: number | null; canWaive?: boolean }) {
-  const [feeV, setFeeV] = useState(fee == null ? "" : String(Number(fee)));
-  const [why, setWhy] = useState<Record<number, string>>({});
-  const [onBehalf, setOnBehalf] = useState({ adm: "", copies: "1", purpose: "", sealed: false, delivery: "collect", address: "" });
-  const [adm, setAdm] = useState("");
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, start] = useTransition();
-  const router = useRouter();
+  const waiting = requests.filter((r) => r.status === "requested");
+  const [view, setView] = useState<"requests" | "issued">("requests");
+  const [panel, setPanel] = useState<Panel>(null);
+  const [status, setStatus] = useState(""), [q, setQ] = useState("");
+  const req = panel?.kind === "request" ? requests.find((r) => r.id === panel.id) : undefined;
+  const done = panel?.kind === "issued" ? issued.find((t) => t.id === panel.id) : undefined;
+  const rank = (r: TRequest) => (r.status !== "requested" ? 2 : unpaid(r) ? 1 : 0);
+  const list = requests.filter((r) => (!status || r.status === status) && matches(r.student, q)).sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? b.created_at.localeCompare(a.created_at) : a.created_at.localeCompare(b.created_at)));
+  const papers = issued.filter((t) => matches(t.student, q));
+  const open = (e: React.MouseEvent, p: Panel) => { if (!onControl(e) && !window.getSelection()?.toString()) setPanel(p); };
+  const has = view === "requests" ? requests.length > 0 : issued.length > 0;
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader title={`Requests from students (${requests.filter((r) => r.status === "requested").length} waiting)`} />
-        <CardBody className="space-y-2 text-[13px]">
-          {requests.length === 0 ? <p className="text-ink-500">No requests yet.</p> : <ul className="space-y-1">{requests.map((r) => (
-            <li key={r.id} className="flex flex-wrap items-center gap-2 border-t border-hair pt-1"><b>{r.student.full_name}</b><span className="text-ink-500">{r.student.admission_no}</span>
-              {r.copies} cop{r.copies === 1 ? "y" : "ies"}{r.sealed ? ", sealed" : ""}{r.purpose ? `, for ${r.purpose}` : ""}{r.delivery !== "collect" ? `, by ${r.delivery}${r.address ? ` to ${r.address}` : ""}` : ", to collect"}
-              {r.status !== "requested" ? <span className="text-ink-700">({r.status}{r.note ? `: ${r.note}` : ""})</span> : <>
-                {r.invoice && r.invoice.status !== "paid" && <span className="text-down">fee not paid</span>}
-                <label className="flex items-center gap-1 text-[12px]">Reason <span className="text-cx-bad">*</span><Input className="h-8 w-48 text-[12px]" aria-label={`Note or reason for ${r.student.full_name}`} placeholder={canWaive ? "Reason (decline or waive dues)" : "Reason to decline"} value={why[r.id] ?? ""} onChange={(e) => setWhy({ ...why, [r.id]: e.target.value })} /></label>
-                <Button size="sm" disabled={pending} onClick={() => start(async () => { const x = await decideTranscriptRequest(r.id, true, "", ""); setMsg(x.ok ? { ok: true, text: x.message ?? "" } : { ok: false, text: x.error }); router.refresh(); })}>Issue</Button>
-                {canWaive && <Button size="sm" variant="subtle" disabled={pending || !(why[r.id] ?? "").trim()} onClick={() => start(async () => { const x = await decideTranscriptRequest(r.id, true, "", why[r.id] ?? ""); setMsg(x.ok ? { ok: true, text: x.message ?? "" } : { ok: false, text: x.error }); router.refresh(); })}>Issue, waiving dues</Button>}
-                <Button size="sm" variant="ghost" disabled={pending || !(why[r.id] ?? "").trim()} onClick={() => start(async () => { const x = await decideTranscriptRequest(r.id, false, why[r.id] ?? ""); setMsg(x.ok ? { ok: true, text: x.message ?? "" } : { ok: false, text: x.error }); router.refresh(); })}>Decline</Button></>}
-            </li>))}</ul>}
-          <div className="flex flex-wrap items-end gap-2 border-t border-hair pt-2">
-            <span className="w-full text-ink-700">Student or former student, by admission number:</span>
-            <label className="text-[12px]">Admission number<Input required className="mt-1 h-8 w-36" aria-label="Admission number for a transcript request" placeholder="Admission no." value={onBehalf.adm} onChange={(e) => setOnBehalf({ ...onBehalf, adm: e.target.value })} /></label>
-            <Input className="h-8 w-16" aria-label="Copies requested" inputMode="numeric" value={onBehalf.copies} onChange={(e) => setOnBehalf({ ...onBehalf, copies: e.target.value })} />
-            <Input className="h-8 w-40" aria-label="Purpose of the transcript" placeholder="Purpose" value={onBehalf.purpose} onChange={(e) => setOnBehalf({ ...onBehalf, purpose: e.target.value })} />
-            <select className="h-8 rounded-sm border border-hair text-[12px]" aria-label="How the transcript is sent" value={onBehalf.delivery} onChange={(e) => setOnBehalf({ ...onBehalf, delivery: e.target.value })}>
-              <option value="collect">Collect</option><option value="post">Post</option><option value="courier">Courier</option><option value="email">Email</option></select>
-            {onBehalf.delivery !== "collect" && <Input className="h-8 w-64" aria-label="Address or email" placeholder="Address or email" value={onBehalf.address} onChange={(e) => setOnBehalf({ ...onBehalf, address: e.target.value })} />}
-            <label className="flex items-center gap-1"><input type="checkbox" checked={onBehalf.sealed} onChange={(e) => setOnBehalf({ ...onBehalf, sealed: e.target.checked })} />Sealed</label>
-            <Button size="sm" variant="subtle" disabled={pending || !onBehalf.adm.trim()} onClick={() => start(async () => { const x = await requestTranscriptFor(onBehalf.adm, Number(onBehalf.copies) || 1, onBehalf.purpose, onBehalf.sealed, onBehalf.delivery, onBehalf.address); setMsg(x.ok ? { ok: true, text: x.message ?? "" } : { ok: false, text: x.error }); if (x.ok) router.refresh(); })}>Add the request</Button>
-          </div>
-          <label className="flex items-center gap-2">Fee per copy (Rs)<Input className="h-8 w-24" aria-label="Transcript fee per copy" inputMode="decimal" value={feeV} onChange={(e) => setFeeV(e.target.value)} />
-            <Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => { const x = await setTranscriptFee(feeV); setMsg(x.ok ? { ok: true, text: x.message ?? "" } : { ok: false, text: x.error }); })}>Save</Button></label>
-        </CardBody>
-      </Card>
-      <Card>
-        <CardHeader title="Issue a transcript" />
-        <CardBody className="flex flex-wrap items-end gap-2">
-          <label className="text-[13px]">Admission number<Input required className="mt-1 w-56" value={adm} onChange={(e) => setAdm(e.target.value)} aria-label="Admission number" /></label>
-          <Button disabled={pending || !adm.trim()} onClick={() => start(async () => {
-            const r = await issueTranscript(adm);
-            if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
-            await downloadPdf(consolidatedPdf(r.student, r.rows, r.standing, r.percent, { verifyUrl: verifyBase + r.token, signers, serial: r.serial }, r.external));
-            setMsg({ ok: true, text: `Transcript issued for ${r.student.name}.` }); setAdm(""); router.refresh();
-          })}>Issue and download</Button>
-          {msg && <p role={msg.ok ? "status" : "alert"} className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</p>}
-        </CardBody>
-      </Card>
-      <Card>
-        <CardHeader title="Issued" />
-        <CardBody className="p-0">
-          {issued.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No transcripts issued yet.</p> : (
-            <table className="w-full text-[13px]"><thead><tr className="text-left text-ink-500"><th className="px-4 py-2 font-medium">No.</th><th className="px-4 py-2 font-medium">Student</th><th className="px-4 py-2 font-medium">Admission no.</th><th className="px-4 py-2 text-right font-medium">CGPA</th><th className="px-4 py-2 font-medium">Issued</th><th className="px-4 py-2" /></tr></thead>
-              <tbody>{issued.map((t) => (
-                <tr key={t.id} className="border-t border-hair"><td className="px-4 py-2">{t.serial ?? "-"}</td><td className="px-4 py-2">{t.student.full_name}</td><td className="px-4 py-2">{t.student.admission_no}</td>
-                  <td className="tabular px-4 py-2 text-right">{t.cgpa ?? "-"}</td><td className="px-4 py-2">{t.issued_at.slice(0, 10).split("-").reverse().join("/")}</td>
-                  <td className="px-4 py-2 text-right">{t.revoked_at ? <span className="text-down">Withdrawn</span> : <><Button size="sm" variant="subtle" disabled={pending}
-                    onClick={() => start(async () => { const r = await reprintTranscript(t.id); if (!r.ok) { setMsg({ ok: false, text: r.error }); return; } await downloadPdf(consolidatedPdf(r.student, r.rows, r.standing, r.percent, { verifyUrl: verifyBase + r.token, signers, serial: r.serial }, r.external)); })}>Reprint</Button> <Button size="sm" variant="ghost" disabled={pending}
-                    onClick={() => start(async () => { const r = await revokeTranscript(t.id); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); router.refresh(); })}>Withdraw</Button></>}</td></tr>))}</tbody></table>)}
-        </CardBody>
-      </Card>
+    <div>
+      <PageHead title="Transcripts">
+        <Btn onClick={() => setPanel({ kind: "fee" })}>{fee == null ? "Set the fee" : `Fee ${inr(Number(fee))} a copy`}</Btn>
+        <Btn onClick={() => setPanel({ kind: "add" })}>Add a request</Btn>
+        <Btn kind="primary" onClick={() => setPanel({ kind: "issue" })}>Issue a transcript</Btn>
+      </PageHead>
+      <div className="mb-4"><Choices label="Show" value={view} onChange={([v]) => { setView(v as typeof view); setStatus(""); }} options={[{ value: "requests", label: waiting.length ? `Requests, ${waiting.length} waiting` : "Requests" }, { value: "issued", label: "Issued" }]} /></div>
+      {has && <FilterBar clear={status || q ? () => { setStatus(""); setQ(""); } : undefined}>
+        <Input type="search" aria-label="Find a student" placeholder="Name or admission number" className="w-64!" value={q} onChange={(e) => setQ(e.target.value)} />
+        {view === "requests" && <Filter label="Status" value={status} changed={!!status} onChange={setStatus} options={[{ value: "", label: "All" }, ...[...new Set(requests.map((r) => r.status))].map((s) => ({ value: s, label: s === "requested" ? "Waiting" : cap(s) }))]} />}
+      </FilterBar>}
+      {view === "requests" ? !list.length ? <Empty icon="exams" title={requests.length ? "No requests match" : "No requests yet"} /> : (
+        <table className={`kc-stick w-full text-left ${tb.table}`}>
+          <thead><tr><th>Student</th><th className="max-lg:hidden">Admission no</th><th className="text-center max-lg:hidden">Copies</th><th className="max-lg:hidden">For</th><th className="max-lg:hidden">Delivery</th><th className="max-lg:hidden">Asked on</th><th>Status</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
+          <tbody>{list.map((r) => (
+            <tr key={r.id} data-row="" onClick={(e) => open(e, { kind: "request", id: r.id })}>
+              <th scope="row">{r.student?.full_name}</th><td className="whitespace-nowrap max-lg:hidden">{r.student?.admission_no}</td><td className="text-center tabular-nums max-lg:hidden">{r.copies}</td><td className="max-w-[260px] truncate max-lg:hidden" title={r.purpose ?? undefined}>{r.purpose}</td>
+              <td className="whitespace-nowrap max-lg:hidden">{sent(r)}{r.sealed ? ", sealed" : ""}</td><td className="whitespace-nowrap tabular-nums max-lg:hidden">{day(r.created_at)}</td><td><RequestStatus r={r} /></td>
+              <td className="kc-go"><OpenButton label={`Request of ${r.student?.full_name}`} open={req?.id === r.id} onClick={() => setPanel({ kind: "request", id: r.id })} /></td>
+            </tr>))}</tbody>
+        </table>
+      ) : !papers.length ? <Empty icon="exams" title={issued.length ? "No transcripts match" : "No transcripts issued yet"} /> : (
+        <table className={`kc-stick w-full text-left ${tb.table}`}>
+          <thead><tr><th>Student</th><th className="max-lg:hidden">Admission no</th><th>Transcript no</th><th className="text-center max-lg:hidden">CGPA</th><th className="max-lg:hidden">Issued on</th><th className="max-lg:hidden">Status</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
+          <tbody>{papers.map((t) => (
+            <tr key={t.id} data-row="" onClick={(e) => open(e, { kind: "issued", id: t.id })}>
+              <th scope="row">{t.student?.full_name}</th><td className="whitespace-nowrap max-lg:hidden">{t.student?.admission_no}</td><td className="whitespace-nowrap tabular-nums">{t.serial}</td><td className="text-center tabular-nums max-lg:hidden">{t.cgpa}</td><td className="whitespace-nowrap tabular-nums max-lg:hidden">{day(t.issued_at)}</td>
+              <td className="max-lg:hidden">{t.revoked_at ? <Chip>Withdrawn</Chip> : <Chip tone="ok">Valid</Chip>}</td>
+              <td className="kc-go"><OpenButton label={`Transcript of ${t.student?.full_name}`} open={done?.id === t.id} onClick={() => setPanel({ kind: "issued", id: t.id })} /></td>
+            </tr>))}</tbody>
+        </table>
+      )}
+      <SidePanel open={!!panel && (panel.kind === "request" ? !!req : panel.kind === "issued" ? !!done : true)} onClose={() => setPanel(null)}
+        title={req?.student?.full_name ?? done?.student?.full_name ?? (panel?.kind === "fee" ? "Transcript fee" : panel?.kind === "add" ? "Add a request" : "Issue a transcript")}>
+        {panel?.kind === "fee" && <FeeForm fee={fee} />}
+        {panel?.kind === "add" && <AddRequest />}
+        {panel?.kind === "issue" && <IssueForm signers={signers} verifyBase={verifyBase} />}
+        {req && <RequestPanel key={req.id} r={req} canWaive={canWaive} />}
+        {done && <IssuedPanel key={done.id} t={done} signers={signers} verifyBase={verifyBase} />}
+      </SidePanel>
     </div>
+  );
+}
+
+function RequestPanel({ r, canWaive }: { r: TRequest; canWaive: boolean }) {
+  const [why, setWhy] = useState("");
+  const { pending, run, note } = useAct();
+  return (
+    <div className="flex flex-col gap-6">
+      <FactsTable facts={[["Admission no", r.student?.admission_no], ["Copies", `${r.copies}${r.sealed ? ", sealed" : ""}`], ["For", r.purpose], ["Delivery", sent(r)], ["Address", r.address], ["Asked on", day(r.created_at)], ["Fee", r.invoice ? unpaid(r) ? "Not paid" : "Paid" : null], ["Status", <RequestStatus key="s" r={r} />], ["Note", r.note]]} />
+      {r.status === "requested" && <>
+        <Btn kind="primary" className="self-start" disabled={pending} onClick={() => run(() => decideTranscriptRequest(r.id, true, "", ""))}>Issue</Btn>
+        <section className="flex flex-col gap-4">
+          <h3 className="text-[15.5px] font-semibold">{canWaive ? "Decline, or issue without the fee" : "Decline"}</h3>
+          <Fld label="Reason" htmlFor="tr-why"><Input id="tr-why" required value={why} onChange={(e) => setWhy(e.target.value)} /></Fld>
+          <div className="flex flex-wrap gap-2">
+            <Btn disabled={pending || !why.trim()} onClick={() => run(() => decideTranscriptRequest(r.id, false, why))}>Decline</Btn>
+            {canWaive && <Btn disabled={pending || !why.trim()} onClick={() => run(() => decideTranscriptRequest(r.id, true, "", why))}>Issue, waiving dues</Btn>}
+          </div>
+        </section>
+      </>}
+      {note}
+    </div>
+  );
+}
+
+function IssuedPanel({ t, signers, verifyBase }: { t: Issued } & Print) {
+  const [asking, setAsking] = useState(false);
+  const { msg, setMsg, pending, run, note } = useAct();
+  const reprint = () => run(async () => {
+    const r = await reprintTranscript(t.id);
+    if (!r.ok) return r;
+    await downloadPdf(consolidatedPdf(r.student, r.rows, r.standing, r.percent, { verifyUrl: verifyBase + r.token, signers, serial: r.serial }, r.external));
+    return { ok: true, message: "Downloaded" };
+  });
+  return (
+    <div className="flex flex-col gap-6">
+      <FactsTable facts={[["Admission no", t.student?.admission_no], ["Transcript no", t.serial], ["CGPA", t.cgpa], ["Issued on", day(t.issued_at)], ["Withdrawn on", t.revoked_at && day(t.revoked_at)], ["Status", t.revoked_at ? <Chip key="s">Withdrawn</Chip> : <Chip key="s" tone="ok">Valid</Chip>]]} />
+      {!t.revoked_at && <div className="flex gap-2"><Btn kind="primary" icon="download-simple" disabled={pending} onClick={reprint}>{pending ? "Preparing…" : "Reprint"}</Btn><Btn disabled={pending} onClick={() => { setMsg(null); setAsking(true); }}>Withdraw</Btn></div>}
+      {!asking && note}
+      <ConfirmDialog open={asking} onClose={() => setAsking(false)} busy={pending} error={msg && !msg.ok ? msg.text : null} title={`Withdraw transcript ${t.serial ?? ""}?`} confirm="Withdraw" onConfirm={() => run(() => revokeTranscript(t.id), () => setAsking(false))}>Its QR check will say it is not valid.</ConfirmDialog>
+    </div>
+  );
+}
+
+function IssueForm({ signers, verifyBase }: Print) {
+  const [adm, setAdm] = useState("");
+  const { pending, run, note } = useAct();
+  const issue = () => run(async () => {
+    const r = await issueTranscript(adm);
+    if (!r.ok) return r;
+    await downloadPdf(consolidatedPdf(r.student, r.rows, r.standing, r.percent, { verifyUrl: verifyBase + r.token, signers, serial: r.serial }, r.external));
+    return { ok: true, message: `Issued for ${r.student.name}` };
+  }, () => setAdm(""));
+  return (
+    <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); issue(); }}>
+      <Fld label="Admission number" htmlFor="ti-adm"><Input id="ti-adm" required autoComplete="off" value={adm} onChange={(e) => setAdm(e.target.value)} /></Fld>
+      <Btn type="submit" kind="primary" icon="download-simple" className="self-start" disabled={pending || !adm.trim()}>{pending ? "Issuing…" : "Issue and download"}</Btn>
+      {note}
+    </form>
+  );
+}
+
+// For a student or a former student who asks at the office.
+function AddRequest() {
+  const blank = { adm: "", copies: "1", purpose: "", sealed: false, delivery: "collect", address: "" };
+  const [f, setF] = useState(blank);
+  const { pending, run, note } = useAct();
+  const copies = Number(f.copies);
+  return (
+    <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); run(() => requestTranscriptFor(f.adm, copies || 1, f.purpose, f.sealed, f.delivery, f.address), () => setF(blank)); }}>
+      <Fld label="Admission number" htmlFor="ta-adm" hint="A former student's works too"><Input id="ta-adm" required autoComplete="off" value={f.adm} onChange={(e) => setF({ ...f, adm: e.target.value })} /></Fld>
+      <Fld label="Copies" htmlFor="ta-n"><Input id="ta-n" inputMode="numeric" className="w-28!" value={f.copies} onChange={(e) => setF({ ...f, copies: e.target.value })} /></Fld>
+      <Fld label="What it is for" htmlFor="ta-p"><Input id="ta-p" value={f.purpose} onChange={(e) => setF({ ...f, purpose: e.target.value })} /></Fld>
+      <Fld label="Delivery" htmlFor="ta-d"><Select id="ta-d" value={f.delivery} onChange={(e) => setF({ ...f, delivery: e.target.value })}><option value="collect">To collect</option><option value="post">Post</option><option value="courier">Courier</option><option value="email">Email</option></Select></Fld>
+      {f.delivery !== "collect" && <Fld label={f.delivery === "email" ? "Email" : "Address"} htmlFor="ta-a"><Input id="ta-a" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></Fld>}
+      <Checkbox label="In a sealed envelope" checked={f.sealed} onChange={(e) => setF({ ...f, sealed: e.target.checked })} />
+      <Btn type="submit" kind="primary" className="self-start" disabled={pending || !f.adm.trim()}>{pending ? "Adding…" : "Add request"}</Btn>
+      {note}
+    </form>
+  );
+}
+
+function FeeForm({ fee }: { fee: number | null }) {
+  const [v, setV] = useState(fee == null ? "" : String(Number(fee)));
+  const { pending, run, note } = useAct();
+  return (
+    <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); run(() => setTranscriptFee(v)); }}>
+      <Fld label="Fee a copy, ₹" htmlFor="tf-v" hint="Leave empty for no fee"><Input id="tf-v" inputMode="decimal" className="w-32!" value={v} onChange={(e) => setV(e.target.value)} /></Fld>
+      <Btn type="submit" kind="primary" className="self-start" disabled={pending}>{pending ? "Saving…" : "Save"}</Btn>
+      {note}
+    </form>
   );
 }

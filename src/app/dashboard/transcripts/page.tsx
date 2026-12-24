@@ -2,7 +2,6 @@ import { guardTab } from "@/lib/access";
 import { attachInvoices } from "@/lib/data/fee-invoice-link";
 import { getSession } from "@/lib/session";
 import { isExamsLead } from "@/lib/roles";
-import { PageHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { attachRows, exam } from "@/lib/exam-db";
 import { Transcripts, type Issued, type TRequest } from "@/components/courses/transcripts";
@@ -24,9 +23,6 @@ export default async function TranscriptsPage() {
     attachRows(supabase, reqs ?? [], "student_id", "student", "student", "full_name, admission_no")]);
   const signers = [((coe ?? []) as unknown as { title: string }[])[0]?.title ?? "Controller of Examinations", ((reg ?? []) as unknown as { title: string }[])[0]?.title ?? "Registrar"];
   return (
-    <div className="space-y-4">
-      <PageHeader title="Transcripts" description="Issue a transcript with grades, SGPA, CGPA and a verification QR code." />
-      <Transcripts canWaive={isExamsLead(session)} requests={(await attachInvoices(supabase, (reqs ?? []) as unknown as { invoice_id: number | null }[], "status")) as unknown as TRequest[]} fee={(feeRow as unknown as { transcript_fee: number | null } | null)?.transcript_fee ?? null} issued={(data ?? []) as unknown as Issued[]} signers={signers} verifyBase={`https://verify${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`} />
-    </div>
+    <Transcripts canWaive={isExamsLead(session)} requests={(await attachInvoices(supabase, (reqs ?? []) as unknown as { invoice_id: number | null }[], "status")) as unknown as TRequest[]} fee={(feeRow as unknown as { transcript_fee: number | null } | null)?.transcript_fee ?? null} issued={(data ?? []) as unknown as Issued[]} signers={signers} verifyBase={`https://verify${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`}/>
   );
 }

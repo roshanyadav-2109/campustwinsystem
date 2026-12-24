@@ -1,8 +1,9 @@
-import Link from "@/components/ui/hover-link";
 import { exam } from "@/lib/exam-db";
 import { guardTab } from "@/lib/access";
 import { getSession, getCurrentYear } from "@/lib/session";
-import { PageHeader } from "@/components/ui/page-header";
+import { istToday } from "@/lib/clock";
+import { Btn, Empty, PageHead } from "@/ui/parts";
+import { ExamFilter } from "@/components/exams/desk-parts";
 import { createClient } from "@/lib/supabase/server";
 import { MyQuestionPapers, SessionQuestionPapers, type MyPaper, type SessionPaper } from "@/components/exams/question-papers";
 
@@ -37,15 +38,13 @@ export default async function QuestionPapersPage({ searchParams }: { searchParam
   }
   const my = (mine ?? []) as unknown as MyPaper[];
   return (
-    <div className="space-y-4">
-      <PageHeader title="Question papers" description="Name a setter and a moderator per paper. The setter uploads; the moderator approves. The exam cell opens it just before the paper." />
-      {my.length > 0 && <MyQuestionPapers rows={my} />}
-      {runs && <>
-        <div className="flex flex-wrap gap-1.5">{sessions.map((s) => (
-          <Link key={s.id} href={`?session=${s.id}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${s.id === sessionId ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{s.name}</Link>))}</div>
-        {sessionId ? <SessionQuestionPapers rows={rows} staff={staff} /> : <p className="text-[13px] text-ink-500">No exams this year yet.</p>}
-      </>}
-      {!runs && my.length === 0 && <p className="text-[13px] text-ink-500">No papers to set or moderate.</p>}
+    <div>
+      <PageHead title="Question papers" />
+      {my.length > 0 && <MyQuestionPapers rows={my} titled={runs} />}
+      {runs && (sessionId
+        ? <SessionQuestionPapers key={sessionId} rows={rows} staff={staff} today={istToday()} titled={my.length > 0} filter={<ExamFilter sessions={sessions} sessionId={sessionId} />} />
+        : <Empty icon="exams" title="No exams this year yet" action={<Btn href="/dashboard/exam-timetable">Exam timetable</Btn>} />)}
+      {!runs && my.length === 0 && <Empty icon="exams" title="No papers to set or moderate" />}
     </div>
   );
 }

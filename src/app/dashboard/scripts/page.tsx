@@ -1,8 +1,8 @@
-import Link from "@/components/ui/hover-link";
 import { exam } from "@/lib/exam-db";
 import { guardTab } from "@/lib/access";
 import { getSession, getCurrentYear } from "@/lib/session";
-import { PageHeader } from "@/components/ui/page-header";
+import { Btn, Empty, PageHead } from "@/ui/parts";
+import { ExamFilter } from "@/components/exams/desk-parts";
 import { createClient } from "@/lib/supabase/server";
 import { ScriptsDesk, MyScripts, type PaperProgress, type MyScript } from "@/components/exams/scripts";
 
@@ -30,16 +30,15 @@ export default async function ScriptsPage({ searchParams }: { searchParams: SP }
     progress = (pr ?? []) as unknown as PaperProgress[];
     staff = (st ?? []).map((x) => ({ id: x.id, name: x.full_name }));
   }
+  const own = (mine ?? []) as unknown as MyScript[];
   return (
-    <div className="space-y-4">
-      <PageHeader title="Answer scripts (coded)" description="Scripts carry a code, not a name. Evaluators mark by code." />
-      {((mine ?? []) as unknown[]).length > 0 && <MyScripts rows={(mine ?? []) as unknown as MyScript[]} />}
-      {confidential && <>
-        <div className="flex flex-wrap gap-1.5">{sessions.map((s) => (
-          <Link key={s.id} href={`?session=${s.id}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${s.id === sessionId ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{s.name}</Link>))}</div>
-        <ScriptsDesk rows={progress} staff={staff} />
-      </>}
-      {!confidential && ((mine ?? []) as unknown[]).length === 0 && <p className="text-[13px] text-ink-500">No scripts are allotted to you.</p>}
+    <div>
+      <PageHead title="Answer scripts" />
+      {own.length > 0 && <MyScripts rows={own} titled={confidential} />}
+      {confidential && (sessionId
+        ? <ScriptsDesk key={sessionId} rows={progress} staff={staff} titled={own.length > 0} filter={<ExamFilter sessions={sessions} sessionId={sessionId} />} />
+        : <Empty icon="exams" title="No exams this year yet" action={<Btn href="/dashboard/exam-timetable">Exam timetable</Btn>} />)}
+      {!confidential && own.length === 0 && <Empty icon="exams" title="No scripts to mark" />}
     </div>
   );
 }

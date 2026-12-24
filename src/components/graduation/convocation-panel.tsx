@@ -1,177 +1,140 @@
 "use client";
-import { useEffect, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/field";
+// Convocations: the roll of degree takers with seat, class, rank and medal. The next step (add students, make the roll final, mark
+// everyone graduated) is the one main button; the rules of the day and new convocations open at the side.
+import { useState } from "react";
+import { onControl } from "@/components/teacher/go-row";
+import tb from "@/components/teacher/teacher.module.css";
 import { saveCsv } from "@/components/accreditation/csv";
-import { Kpi, Note, StatusDot, day, num } from "@/components/graduation/bits";
+import { day, num } from "@/components/graduation/bits";
 import type { Batch } from "@/components/graduation/staff-graduation";
+import { Loading, SaveBtn, matches, useDesk, type Act, type Head } from "@/components/graduation/frame";
 import { createConvocation, updateConvocation, loadRoll, buildRoll, editEntry, markGraduated, type RollRow } from "@/app/dashboard/graduation/actions";
+import { Btn, Chip, Empty, Filter, FilterBar, Fld, Input, Note, Select, fmtNum } from "@/ui/parts";
+import { Checkbox, ConfirmDialog, FactsRow, FactsTable, OpenButton, SidePanel } from "@/ui/kit";
 
 export type Convocation = { id: number; title: string; held_on: string; venue: string | null; choice_until: string | null; status: "draft" | "final" | "done";
   medals: number; medal_first_attempt: boolean; distinction_cgpa: number; first_cgpa: number; second_cgpa: number };
 const ATT: Record<string, string> = { undecided: "Not chosen", in_person: "In person", in_absentia: "In absentia" };
-type Res = { ok: true; message?: string } | { ok: false; error: string };
+const ROLL = { draft: "Draft", final: "Final", done: "Held, students graduated" };
+type Panel = "new" | "add" | "settings" | number | null;
 
-export function ConvocationPanel({ convocations, batches, admin }: { convocations: Convocation[]; batches: Batch[]; admin: boolean }) {
-  const router = useRouter();
-  const [convId, setConvId] = useState<number | null>(convocations[0]?.id ?? null);
-  const conv = convocations.find((c) => c.id === convId) ?? null;
-  const [rows, setRows] = useState<RollRow[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [batchId, setBatchId] = useState<number>(batches[0]?.id ?? 0);
-  const [confirmGrad, setConfirmGrad] = useState(false);
-
-  const reload = (id: number) => start(async () => { const r = await loadRoll(id); if (r.ok) { setRows(r.rows); setError(null); } else setError(r.error); });
-  useEffect(() => { if (convId) reload(convId); }, [convId]);
-  const act = (f: () => Promise<Res>) => start(async () => {
-    const r = await f(); setMsg(r.ok ? { ok: true, text: r.message ?? "Done." } : { ok: false, text: r.error });
-    if (r.ok && convId) { const x = await loadRoll(convId); if (x.ok) setRows(x.rows); router.refresh(); }
-  });
-
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="block min-w-64"><span className="t-label mb-1.5 block">Convocation</span>
-          <Select value={convId ?? ""} onChange={(e) => setConvId(Number(e.target.value) || null)}>
-            {!convocations.length && <option value="">None yet</option>}
-            {convocations.map((c) => <option key={c.id} value={c.id}>{c.title}, {day(c.held_on)}</option>)}
-          </Select></label>
-      </div>
-      {admin && <NewConvocation onAdded={() => router.refresh()} />}
-      {error && <Note tone="bad">{error}</Note>}
-      {conv && rows && (
-        <>
-          <div className="grid gap-3 sm:grid-cols-4">
-            <Kpi label="On the roll" value={rows.length.toLocaleString("en-IN")} />
-            <Kpi label="In person" value={rows.filter((r) => r.attendance === "in_person").length.toLocaleString("en-IN")} />
-            <Kpi label="In absentia" value={rows.filter((r) => r.attendance === "in_absentia").length.toLocaleString("en-IN")} />
-            <Kpi label="Medals" value={rows.filter((r) => r.medal).length.toLocaleString("en-IN")} />
-          </div>
-          <p className="text-[13px] text-ink-500">
-            {conv.status === "draft" ? <StatusDot tone="warn">Draft roll</StatusDot> : conv.status === "final" ? <StatusDot tone="ok">Final roll</StatusDot> : <StatusDot tone="none">Held, students graduated</StatusDot>}
-            {" "}{day(conv.held_on)}{conv.venue ? `, ${conv.venue}` : ""}.{conv.choice_until && ` Students choose until ${day(conv.choice_until)}.`}
-          </p>
-          {admin && conv.status !== "done" && (
-            <Card><CardHeader title="Prepare the roll" /><CardBody className="space-y-3">
-              {conv.status === "draft" && (
-                <div className="flex flex-wrap items-end gap-3">
-                  <label className="block min-w-64"><span className="t-label mb-1.5 block">Batch</span>
-                    <Select required value={batchId} onChange={(e) => setBatchId(Number(e.target.value))}>{batches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></label>
-                  <Button size="sm" disabled={pending || !batchId} onClick={() => act(() => buildRoll(conv.id, batchId))}>Add eligible and cleared students</Button>
-                </div>
-              )}
-              <p className="text-[12px] text-muted">The roll takes students whose degree audit says Eligible and whose every clearance row is clear. Building again adds new ones and drops anyone no longer eligible. Medals: top {conv.medals} by CGPA in each programme{conv.medal_first_attempt ? ", passed every course at the first attempt" : ""}. Class: distinction from CGPA {conv.distinction_cgpa}, first {conv.first_cgpa}, second {conv.second_cgpa}.</p>
-              <Settings conv={conv} pending={pending} onSave={(p) => act(() => updateConvocation(conv.id, p))} />
-              <div className="flex flex-wrap gap-2 border-t border-hair pt-3">
-                {conv.status === "draft" && <Button size="sm" variant="subtle" disabled={pending || !rows.length} onClick={() => act(() => updateConvocation(conv.id, { status: "final" }))}>Make the roll final</Button>}
-                {conv.status === "final" && <Button size="sm" variant="subtle" disabled={pending} onClick={() => act(() => updateConvocation(conv.id, { status: "draft" }))}>Back to draft</Button>}
-                {conv.status === "final" && !confirmGrad && <Button size="sm" variant="ghost" className="text-down" disabled={pending} onClick={() => setConfirmGrad(true)}>Mark everyone graduated</Button>}
-                {confirmGrad && <span className="flex items-center gap-2 text-[13px]">{rows.length} students become alumni (left on {day(conv.held_on)}). This can&apos;t be undone here.
-                  <Button size="sm" variant="danger" disabled={pending} onClick={() => { setConfirmGrad(false); act(() => markGraduated(conv.id)); }}>Confirm</Button>
-                  <Button size="sm" variant="ghost" onClick={() => setConfirmGrad(false)}>Cancel</Button></span>}
-              </div>
-            </CardBody></Card>
-          )}
-          <Card>
-            <CardHeader title="Convocation roll" action={<Button size="sm" variant="subtle" onClick={() => saveCsv(`convocation-${conv.title}.csv`,
-              ["Seat", "Name", "Admission no", "Register no", "Programme", "Degree", "Class", "CGPA", "Credits", "Rank", "Medal", "Attendance", "Graduated"],
-              rows.map((r) => [r.seat_no ?? "", r.full_name, r.admission_no, r.reg_no ?? "", r.programme_code ?? "", r.degree_title, r.division ?? "", r.cgpa ?? "", r.credits ?? "", r.rank ?? "", r.medal ?? "", ATT[r.attendance] ?? r.attendance, r.graduated_at ? day(r.graduated_at) : ""]))}>Download CSV</Button>} />
-            <CardBody className="overflow-x-auto p-0">
-              <table className="w-full min-w-[820px] text-[13.5px]">
-                <thead className="bg-[#f1f1f2] text-left text-[13px] text-ink-500"><tr>
-                  <th className="px-3 py-2 text-right font-medium">Seat</th><th className="px-3 py-2 font-medium">Student</th><th className="px-3 py-2 font-medium">Degree</th><th className="px-3 py-2 font-medium">Class</th>
-                  <th className="px-3 py-2 text-right font-medium">CGPA</th><th className="px-3 py-2 text-right font-medium">Rank</th><th className="px-3 py-2 font-medium">Medal</th><th className="px-3 py-2 font-medium">Attendance</th>
-                </tr></thead>
-                <tbody>
-                  {rows.map((r) => <RollLine key={r.entry_id} r={r} edit={admin && conv.status === "draft"} pending={pending} act={act} />)}
-                  {!rows.length && <tr><td colSpan={8} className="px-3 py-6 text-center text-ink-500">No one on the roll yet.</td></tr>}
-                </tbody>
-              </table>
-            </CardBody>
-          </Card>
-        </>
-      )}
-      {msg && <p className={msg.ok ? "text-[13px] text-up" : "text-[13px] text-down"}>{msg.text}</p>}
-    </div>
-  );
-}
-
-function RollLine({ r, edit, pending, act }: { r: RollRow; edit: boolean; pending: boolean; act: (f: () => Promise<Res>) => void }) {
-  const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState(r.degree_title);
-  const [division, setDivision] = useState(r.division ?? "");
+export function ConvocationPanel({ convocations, batches, admin, head }: { convocations: Convocation[]; batches: Batch[]; admin: boolean; head: Head }) {
+  const [convId, setConvId] = useState<number>(convocations[0]?.id ?? 0);
+  const conv = convocations.find((c) => c.id === convId) ?? convocations[0] ?? null;
+  const { data, error, msg, setMsg, pending, act, note } = useDesk<{ rows: RollRow[] }>(async () => (conv ? loadRoll(conv.id) : { ok: true, rows: [] }), conv?.id ?? 0, { refreshPage: true });
+  const [panel, setPanel] = useState<Panel>(null);
+  const [ask, setAsk] = useState<"final" | "graduate" | null>(null);
+  const [att, setAtt] = useState(""), [q, setQ] = useState("");
+  const rows = data?.rows ?? [], draft = conv?.status === "draft", final = conv?.status === "final";
+  const shown = rows.filter((r) => (!att || r.attendance === att) && matches(q, r.full_name, r.admission_no, r.reg_no));
+  const cur = typeof panel === "number" ? rows.find((r) => r.entry_id === panel) : undefined;
+  const show = (p: Panel) => { setMsg(null); setPanel(p); };
+  const askFor = (a: typeof ask) => { setMsg(null); setAsk(a); };
+  const failed = msg && !msg.ok ? msg.text : null;
+  const csv = () => saveCsv(`convocation-${conv?.title ?? ""}.csv`, ["Seat", "Name", "Admission no", "Register no", "Programme", "Degree", "Class", "CGPA", "Credits", "Rank", "Medal", "Attendance", "Graduated"],
+    rows.map((r) => [r.seat_no ?? "", r.full_name, r.admission_no, r.reg_no ?? "", r.programme_code ?? "", r.degree_title, r.division ?? "", r.cgpa ?? "", r.credits ?? "", r.rank ?? "", r.medal ?? "", ATT[r.attendance] ?? r.attendance, r.graduated_at ? day(r.graduated_at) : ""]));
   return (
     <>
-      <tr className="border-t border-hair">
-        <td className="px-3 py-2 text-right tabular-nums">{r.seat_no}</td>
-        <td className="px-3 py-2">{r.full_name}<div className="text-[12px] text-muted">{r.admission_no}{r.programme_code ? `, ${r.programme_code}` : ""}</div></td>
-        <td className="px-3 py-2">{r.degree_title}{edit && <button className="ml-2 text-[12px] text-[#0b57d0] hover:underline" onClick={() => setOpen(!open)}>Edit</button>}</td>
-        <td className="px-3 py-2">{r.division}</td>
-        <td className="px-3 py-2 text-right tabular-nums">{r.cgpa != null ? num(r.cgpa, 2) : ""}</td>
-        <td className="px-3 py-2 text-right tabular-nums">{r.rank}</td>
-        <td className="px-3 py-2">{r.medal}</td>
-        <td className="px-3 py-2">{r.attendance === "undecided" ? <StatusDot tone="none">Not chosen</StatusDot> : ATT[r.attendance]}</td>
-      </tr>
-      {open && (
-        <tr className="bg-[#fafafa]"><td colSpan={8} className="px-3 py-3">
-          <div className="flex flex-wrap items-end gap-2">
-            <label className="block min-w-72 flex-1"><span className="t-label mb-1.5 block">Degree as printed</span><Input required value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-            <label className="block w-56"><span className="t-label mb-1.5 block">Class</span><Input value={division} onChange={(e) => setDivision(e.target.value)} /></label>
-            <Button size="sm" disabled={pending} onClick={() => { setOpen(false); act(() => editEntry(r.entry_id, title, division)); }}>Save</Button>
-            <Button size="sm" variant="ghost" className="text-down" disabled={pending} onClick={() => { setOpen(false); act(() => editEntry(r.entry_id, title, division, true)); }}>Take off the roll</Button>
-          </div>
-        </td></tr>
-      )}
+      {head(<>
+        {admin && <Btn kind={conv ? "secondary" : "primary"} icon="plus" onClick={() => show("new")}>New convocation</Btn>}
+        {rows.length > 0 && <Btn icon="download-simple" onClick={csv}>Download CSV</Btn>}
+        {admin && conv && conv.status !== "done" && <Btn onClick={() => show("settings")}>Classes and medals</Btn>}
+        {admin && draft && <Btn kind={rows.length ? "secondary" : "primary"} onClick={() => show("add")}>Add students</Btn>}
+        {admin && draft && rows.length > 0 && <Btn kind="primary" disabled={pending} onClick={() => askFor("final")}>Make the roll final</Btn>}
+        {admin && final && <Btn disabled={pending} onClick={() => act(() => updateConvocation(conv.id, { status: "draft" }))}>Back to draft</Btn>}
+        {admin && final && <Btn kind="primary" disabled={pending} onClick={() => askFor("graduate")}>Mark everyone graduated</Btn>}
+      </>)}
+      {!conv ? <Empty icon="calendar" title="No convocation yet" /> : <>
+        <FilterBar clear={att || q ? () => { setAtt(""); setQ(""); } : undefined}>
+          <Filter label="Convocation" value={String(conv.id)} changed={conv.id !== convocations[0].id} onChange={(v) => { setConvId(Number(v)); show(null); }} options={convocations.map((c) => ({ value: String(c.id), label: `${c.title}, ${day(c.held_on)}` }))} />
+          {rows.length > 0 && <><Filter label="Attendance" value={att} changed={!!att} onChange={setAtt} options={[{ value: "", label: "Everyone" }, ...Object.entries(ATT).map(([value, label]) => ({ value, label }))]} />
+            <Input type="search" aria-label="Find a student" placeholder="Name or number" className="w-56!" value={q} onChange={(e) => setQ(e.target.value)} /></>}
+        </FilterBar>
+        {error ? <Note ok={false}>{error}</Note> : !data ? <Loading /> : <>
+          <FactsRow facts={[["Date", day(conv.held_on)], ["Venue", conv.venue], ["Roll", ROLL[conv.status]], ["Students choose until", conv.choice_until && day(conv.choice_until)], ["On the roll", fmtNum(rows.length)], ["In person", fmtNum(rows.filter((r) => r.attendance === "in_person").length)],
+            ["In absentia", fmtNum(rows.filter((r) => r.attendance === "in_absentia").length)], ["Medals", fmtNum(rows.filter((r) => r.medal).length)]]} />
+          {msg && !panel && !ask && <div className="mb-4">{note}</div>}
+          {!shown.length ? <Empty icon="students" title={rows.length ? "Nobody matches" : "Nobody on the roll yet"} /> : (
+            <table className={`kc-stick w-full text-left ${tb.table}`}>
+              <thead><tr><th className="w-16 text-center">Seat</th><th>Student</th><th className="max-lg:hidden">Admission no</th><th className="max-lg:hidden">Degree</th><th className="max-lg:hidden">Class</th><th className="text-center max-lg:hidden">CGPA</th><th className="text-center max-lg:hidden">Rank</th><th className="max-lg:hidden">Medal</th><th>Attendance</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
+              <tbody>{shown.map((r) => (
+                <tr key={r.entry_id} data-row="" onClick={(e) => { if (!onControl(e) && !window.getSelection()?.toString()) show(r.entry_id); }}>
+                  <td className="text-center tabular-nums">{r.seat_no}</td><th scope="row">{r.full_name}</th><td className="whitespace-nowrap max-lg:hidden">{r.admission_no}</td><td className="max-lg:hidden">{r.degree_title}</td><td className="max-lg:hidden">{r.division}</td>
+                  <td className="text-center tabular-nums max-lg:hidden">{r.cgpa != null ? num(r.cgpa, 2) : ""}</td><td className="text-center tabular-nums max-lg:hidden">{r.rank}</td><td className="max-lg:hidden">{r.medal}</td>
+                  <td>{r.attendance === "undecided" ? <Chip>Not chosen</Chip> : ATT[r.attendance]}</td><td className="kc-go"><OpenButton label={r.full_name} open={panel === r.entry_id} onClick={() => show(r.entry_id)} /></td>
+                </tr>))}</tbody>
+            </table>
+          )}
+        </>}
+        <ConfirmDialog open={ask === "final"} onClose={() => setAsk(null)} busy={pending} error={failed} title="Make the roll final?" confirm="Make final" keep="Not now" onConfirm={() => act(() => updateConvocation(conv.id, { status: "final" }), () => setAsk(null))}>{fmtNum(rows.length)} on the roll. You can take it back to draft.</ConfirmDialog>
+        <ConfirmDialog open={ask === "graduate"} onClose={() => setAsk(null)} busy={pending} error={failed} title={`Mark ${fmtNum(rows.length)} students graduated?`} confirm="Mark graduated" keep="Not now" onConfirm={() => act(() => markGraduated(conv.id), () => setAsk(null))}>They become alumni, left on {day(conv.held_on)}. This cannot be undone here.</ConfirmDialog>
+      </>}
+      <SidePanel open={panel === "new" || (!!conv && (panel === "add" || panel === "settings")) || !!cur} onClose={() => setPanel(null)} title={panel === "new" ? "New convocation" : panel === "add" ? "Add students" : panel === "settings" ? "Classes and medals" : cur?.full_name ?? "Student"}>
+        {panel === "new" && <NewConvocation pending={pending} act={act} note={note} onDone={() => setPanel(null)} />}
+        {panel === "add" && conv && <AddStudents conv={conv} batches={batches} pending={pending} act={act} note={note} />}
+        {panel === "settings" && conv && <Settings key={conv.id} conv={conv} pending={pending} act={act} note={note} />}
+        {cur && <Entry key={cur.entry_id} r={cur} edit={admin && !!draft} pending={pending} act={act} note={note} onGone={() => setPanel(null)} />}
+      </SidePanel>
     </>
   );
 }
+type Form = { pending: boolean; act: Act; note: React.ReactNode };
 
-function Settings({ conv, pending, onSave }: { conv: Convocation; pending: boolean; onSave: (p: Parameters<typeof updateConvocation>[1]) => void }) {
-  const [medals, setMedals] = useState(String(conv.medals));
-  const [first, setFirst] = useState(conv.medal_first_attempt);
-  const [dist, setDist] = useState(String(conv.distinction_cgpa));
-  const [fc, setFc] = useState(String(conv.first_cgpa));
-  const [sc, setSc] = useState(String(conv.second_cgpa));
-  const [until, setUntil] = useState(conv.choice_until ?? "");
+function Entry({ r, edit, pending, act, note, onGone }: { r: RollRow; edit: boolean; onGone: () => void } & Form) {
+  const [title, setTitle] = useState(r.degree_title), [division, setDivision] = useState(r.division ?? "");
+  const [asking, setAsking] = useState(false);
   return (
-    <div className="flex flex-wrap items-end gap-3">
-      <label className="block w-24"><span className="t-label mb-1.5 block">Medals</span><Input inputMode="numeric" value={medals} onChange={(e) => setMedals(e.target.value)} /></label>
-      <label className="block w-28"><span className="t-label mb-1.5 block">Distinction</span><Input inputMode="decimal" value={dist} onChange={(e) => setDist(e.target.value)} /></label>
-      <label className="block w-28"><span className="t-label mb-1.5 block">First class</span><Input inputMode="decimal" value={fc} onChange={(e) => setFc(e.target.value)} /></label>
-      <label className="block w-28"><span className="t-label mb-1.5 block">Second class</span><Input inputMode="decimal" value={sc} onChange={(e) => setSc(e.target.value)} /></label>
-      <label className="block"><span className="t-label mb-1.5 block">Students choose until</span><Input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
-      <label className="flex h-10 items-center gap-1.5 text-[13px]"><input type="checkbox" checked={first} onChange={(e) => setFirst(e.target.checked)} />Medals need first-attempt passes</label>
-      <Button size="sm" variant="subtle" disabled={pending} onClick={() => onSave({ medals: Number(medals), medal_first_attempt: first, distinction_cgpa: Number(dist), first_cgpa: Number(fc), second_cgpa: Number(sc), choice_until: until || null })}>Save settings</Button>
+    <div className="flex flex-col gap-7">
+      <FactsTable facts={[["Seat", r.seat_no], ["Admission no", r.admission_no], ["Register no", r.reg_no], ["Programme", r.programme_code], ["Degree", r.degree_title], ["Class", r.division], ["CGPA", r.cgpa != null ? num(r.cgpa, 2) : null], ["Credits", r.credits != null ? num(r.credits) : null], ["Rank", r.rank], ["Medal", r.medal], ["Attendance", ATT[r.attendance] ?? r.attendance], ["Graduated on", r.graduated_at && day(r.graduated_at)]]} />
+      {edit && <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); act(() => editEntry(r.entry_id, title, division)); }}>
+        <Fld label="Degree as printed" htmlFor="re-t"><Input id="re-t" required value={title} onChange={(e) => setTitle(e.target.value)} /></Fld>
+        <Fld label="Class" htmlFor="re-d"><Input id="re-d" value={division} onChange={(e) => setDivision(e.target.value)} /></Fld>
+        <div className="flex flex-wrap gap-2"><SaveBtn pending={pending}>Save</SaveBtn><Btn kind="danger" disabled={pending} onClick={() => setAsking(true)}>Take off the roll</Btn></div>
+      </form>}
+      {note}
+      <ConfirmDialog open={asking} onClose={() => setAsking(false)} busy={pending} title={`Take ${r.full_name} off the roll?`} confirm="Take off" onConfirm={() => { setAsking(false); act(() => editEntry(r.entry_id, title, division, true), onGone); }} />
     </div>
   );
 }
 
-function NewConvocation({ onAdded }: { onAdded: () => void }) {
-  const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState("");
-  const [heldOn, setHeldOn] = useState("");
-  const [venue, setVenue] = useState("");
-  const [until, setUntil] = useState("");
-  const [err, setErr] = useState<string | null>(null);
-  const [pending, start] = useTransition();
-  if (!open) return <div><Button size="sm" variant="subtle" onClick={() => setOpen(true)}>Add a convocation</Button></div>;
+function AddStudents({ conv, batches, pending, act, note }: { conv: Convocation; batches: Batch[] } & Form) {
+  const [batch, setBatch] = useState(batches[0]?.id ?? 0);
   return (
-    <Card><CardHeader title="Add a convocation" /><CardBody className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-4">
-        <label className="block"><span className="t-label mb-1.5 block">Title</span><Input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="12th Convocation" /></label>
-        <label className="block"><span className="t-label mb-1.5 block">Date</span><Input required type="date" value={heldOn} onChange={(e) => setHeldOn(e.target.value)} /></label>
-        <label className="block"><span className="t-label mb-1.5 block">Venue</span><Input value={venue} onChange={(e) => setVenue(e.target.value)} /></label>
-        <label className="block"><span className="t-label mb-1.5 block">Students choose until</span><Input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
-      </div>
-      <div className="flex gap-2">
-        <Button size="sm" disabled={pending} onClick={() => start(async () => { const r = await createConvocation({ title, heldOn, venue, choiceUntil: until }); if (r.ok) { setOpen(false); setErr(null); onAdded(); } else setErr(r.error); })}>Add</Button>
-        <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-      </div>
-      {err && <p className="text-[13px] text-down">{err}</p>}
-    </CardBody></Card>
+    <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); act(() => buildRoll(conv.id, batch)); }}>
+      <Fld label="Batch" htmlFor="rb-b"><Select id="rb-b" value={batch} onChange={(e) => setBatch(Number(e.target.value))}>{!batches.length && <option value={0}>No batches yet</option>}{batches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Fld>
+      <Btn type="submit" kind="primary" className="self-start" disabled={pending || !batch}>{pending ? "Adding…" : "Add eligible students"}</Btn>
+      {note}
+      <p>Only students who are eligible and cleared by every department are added. Doing it again adds new ones and drops anyone no longer eligible.</p>
+    </form>
+  );
+}
+
+function Settings({ conv, pending, act, note }: { conv: Convocation } & Form) {
+  const [v, setV] = useState({ medals: String(conv.medals), dist: String(conv.distinction_cgpa), first: String(conv.first_cgpa), second: String(conv.second_cgpa), until: conv.choice_until ?? "" });
+  const [once, setOnce] = useState(conv.medal_first_attempt);
+  const box = (k: "dist" | "first" | "second", label: string) => <Fld label={label} htmlFor={`cs-${k}`}><Input id={`cs-${k}`} required inputMode="decimal" value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></Fld>;
+  return (
+    <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); act(() => updateConvocation(conv.id, { medals: Number(v.medals), medal_first_attempt: once, distinction_cgpa: Number(v.dist), first_cgpa: Number(v.first), second_cgpa: Number(v.second), choice_until: v.until || null })); }}>
+      <fieldset><legend className="ct-label mb-3">CGPA from which each class starts</legend><div className="grid grid-cols-3 gap-3">{box("dist", "Distinction")}{box("first", "First")}{box("second", "Second")}</div></fieldset>
+      <Fld label="Medals in each programme" htmlFor="cs-m" hint="Given by CGPA, highest first"><Input id="cs-m" required inputMode="numeric" className="w-28!" value={v.medals} onChange={(e) => setV({ ...v, medals: e.target.value })} /></Fld>
+      <Checkbox label="Only for students who passed every course at the first attempt" checked={once} onChange={(e) => setOnce(e.target.checked)} />
+      <Fld label="Students choose until" htmlFor="cs-u"><Input id="cs-u" type="date" value={v.until} onChange={(e) => setV({ ...v, until: e.target.value })} /></Fld>
+      <SaveBtn pending={pending}>Save</SaveBtn>
+      {note}
+    </form>
+  );
+}
+
+function NewConvocation({ pending, act, note, onDone }: { onDone: () => void } & Form) {
+  const [f, setF] = useState({ title: "", heldOn: "", venue: "", choiceUntil: "" });
+  return (
+    <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); act(() => createConvocation(f), onDone); }}>
+      <Fld label="Title" htmlFor="nc-t"><Input id="nc-t" required placeholder="12th Convocation" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Fld>
+      <Fld label="Date" htmlFor="nc-d"><Input id="nc-d" required type="date" value={f.heldOn} onChange={(e) => setF({ ...f, heldOn: e.target.value })} /></Fld>
+      <Fld label="Venue" htmlFor="nc-v"><Input id="nc-v" value={f.venue} onChange={(e) => setF({ ...f, venue: e.target.value })} /></Fld>
+      <Fld label="Students choose until" htmlFor="nc-u"><Input id="nc-u" type="date" value={f.choiceUntil} onChange={(e) => setF({ ...f, choiceUntil: e.target.value })} /></Fld>
+      <Btn type="submit" kind="primary" className="self-start" disabled={pending}>{pending ? "Adding…" : "Add convocation"}</Btn>
+      {note}
+    </form>
   );
 }

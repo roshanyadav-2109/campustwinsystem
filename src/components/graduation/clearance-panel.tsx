@@ -1,186 +1,177 @@
 "use client";
-import { useEffect, useMemo, useState, useTransition } from "react";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/field";
+// Clearance (no dues) of a batch: every department's answer for every student in one table. A row opens at the side with the notes;
+// a department marks the students it ticks. Each department marks in the product it works in, and only its own column here.
+import { useState } from "react";
+import { onControl } from "@/components/teacher/go-row";
+import tb from "@/components/teacher/teacher.module.css";
 import { saveCsv } from "@/components/accreditation/csv";
-import { Kpi, Note, StatusDot, inr, day } from "@/components/graduation/bits";
+import { inr, day } from "@/components/graduation/bits";
 import type { Batch } from "@/components/graduation/staff-graduation";
+import { Loading, SaveBtn, matches, useDesk, type Act, type Head } from "@/components/graduation/frame";
 import { loadClearance, openClearance, refreshClearance, markClearance, closeClearance, saveDept, ensureDepts, type BoardRow, type Dept } from "@/app/dashboard/graduation/actions";
+import { Btn, Chip, Empty, Filter, FilterBar, Fld, Input, Note, Select, fmtNum } from "@/ui/parts";
+import { Bar, Checkbox, ConfirmDialog, FactsRow, FactsTable, Insight, InsightRow, OpenButton, SidePanel, Sign } from "@/ui/kit";
 
-type Run = { id: number; status: string; closes_on: string | null; refreshed_at: string | null };
 const SOURCE: Record<string, string> = { none: "Marked by hand", library: "Library books and fines", hostel: "Room not vacated", mess: "Unpaid mess bills",
   transport: "Bus route and bus pass", fees: "Unpaid fee invoices", exams: "Exam cell matters", placement: "Placement cell" };
-// 0945: each department marks in the product it works in; CampusTwin shows their state and marks only its own
-const HOME: Record<string, string> = { ops: "Marked in Eternity Operations", finance: "Marked in Eternity Finance", placement: "Marked in Eternity Placement" };
-const BY: Record<string, string> = { ops: "in Operations", finance: "in Finance", placement: "in Placement" };
-const TYPES = ["librarian", "student_affairs", "finance_head", "dept_head", "exams_head", "exams_deputy", "exams_staff", "dean", "advisor", "office_staff", "service"];
+// each department marks in the product it works in (0945); CampusTwin shows their state and marks only its own
+const HOME: Record<string, string> = { ops: "Eternity Operations", finance: "Eternity Finance", placement: "Eternity Placement" };
+const TYPES: [string, string][] = [["librarian", "Librarian"], ["student_affairs", "Student affairs"], ["finance_head", "Finance head"], ["dept_head", "Head of department"], ["exams_head", "Examinations head"], ["exams_deputy", "Deputy, examinations"],
+  ["exams_staff", "Exam cell staff"], ["dean", "Dean"], ["advisor", "Class advisor"], ["office_staff", "Office staff"], ["service", "Service staff"]];
+type Item = BoardRow["items"][number];
+type Panel = "start" | "mark" | "depts" | number | null;
+const when = (t: string) => new Date(t).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });
+const State = ({ i, short }: { i: Item | undefined; short?: boolean }) => (!i ? <>{short ? "" : "Not in this clearance"}</> : i.status === "clear" ? short ? <Sign kind="ok" label="Clear" /> : <Chip tone="ok">Clear</Chip> : i.status === "due" ? <Chip tone="bad">{`Due${i.amount ? ` ${inr(i.amount)}` : ""}`}</Chip> : <Chip>Waiting</Chip>);
 
-// Clearance (no-dues) for a batch: every department's state per student; each department marks its own column.
-export function ClearancePanel({ batch, admin }: { batch: Batch; admin: boolean }) {
-  const [run, setRun] = useState<Run | null>(null);
-  const [rows, setRows] = useState<BoardRow[] | null>(null);
-  const [depts, setDepts] = useState<Dept[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+export function ClearancePanel({ batch, admin, head, picker }: { batch: Batch; admin: boolean; head: Head; picker: React.ReactNode }) {
+  const { data, error, msg, setMsg, pending, act, note } = useDesk(() => loadClearance(batch.id), batch.id);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [ask, setAsk] = useState(false);
   const [dept, setDept] = useState<number | null>(null);
   const [picked, setPicked] = useState<Set<number>>(new Set());
-  const [onlyOpen, setOnlyOpen] = useState(false);
-  const [amount, setAmount] = useState("");
-  const [note, setNote] = useState("");
-  const [closes, setCloses] = useState("");
-
-  const reload = () => start(async () => {
-    const r = await loadClearance(batch.id);
-    if (!r.ok) { setError(r.error); return; }
-    setError(null); setRun(r.run); setRows(r.rows); setDepts(r.depts);
-    setDept((d) => d ?? r.depts.find((x) => x.can_mark && x.active)?.id ?? null);
-  });
-  useEffect(() => { reload(); }, [batch.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const act = (f: () => Promise<{ ok: true; message?: string } | { ok: false; error: string }>) => start(async () => {
-    const r = await f(); setMsg(r.ok ? { ok: true, text: r.message ?? "Done." } : { ok: false, text: r.error });
-    if (r.ok) { setPicked(new Set()); const x = await loadClearance(batch.id); if (x.ok) { setRun(x.run); setRows(x.rows); setDepts(x.depts); } }
-  });
-
-  const active = depts.filter((d) => d.active);
-  const markable = active.filter((d) => d.can_mark);
-  const shown = useMemo(() => (rows ?? []).filter((r) => !onlyOpen || !r.all_clear), [rows, onlyOpen]);
-  if (error) return <Note tone="bad">{error}</Note>;
-  if (!rows) return <p className="text-[13px] text-ink-500">Loading</p>;
-
-  if (!run) {
-    return (
-      <div className="space-y-4">
-        <Note>No clearance for this batch yet.{admin ? " Starting one makes a row for every student and department, and fills in dues already on record (fees, library, hostel, mess, transport, exam cell). Hostel, mess and transport mark in Eternity Operations, accounts in Eternity Finance when fees are kept there, the placement cell in Eternity Placement." : " The Registrar starts it."}</Note>
-        {admin && (
-          <Card><CardHeader title="Start the clearance" /><CardBody className="flex flex-wrap items-end gap-3">
-            <label className="block"><span className="t-label mb-1.5 block">Departments clear by</span><Input type="date" value={closes} onChange={(e) => setCloses(e.target.value)} /></label>
-            <label className="block min-w-64 flex-1"><span className="t-label mb-1.5 block">Note for departments</span><Input value={note} onChange={(e) => setNote(e.target.value)} /></label>
-            <Button size="sm" disabled={pending} onClick={() => act(() => openClearance(batch.id, closes, note))}>Start clearance</Button>
-          </CardBody></Card>
-        )}
-        {admin && <DeptSettings depts={depts} onChanged={reload} />}
-      </div>
-    );
-  }
-
-  const ticked = (rows ?? []).filter((r) => picked.has(r.student_id)).map((r) => r.items.find((i) => i.dept_id === dept)?.id).filter((x): x is number => !!x);
-  const clear = rows.filter((r) => r.all_clear).length;
-  const totalDue = rows.reduce((a, r) => a + Number(r.dues || 0), 0);
+  const [state, setState] = useState(""), [at, setAt] = useState(""), [q, setQ] = useState("");
+  const run = data?.run ?? null, rows = data?.rows ?? [], depts = data?.depts ?? [];
+  const active = depts.filter((d) => d.active), markable = active.filter((d) => d.can_mark);
+  const deptId = dept ?? markable[0]?.id ?? null;
+  const open = run?.status === "open", ticks = open && markable.length > 0;
+  const item = (r: BoardRow, d: number | null) => r.items.find((i) => i.dept_id === d);
+  const shown = rows.filter((r) => (!state || (state === "clear") === r.all_clear) && (!at || ["due", "pending"].includes(item(r, Number(at))?.status ?? "")) && matches(q, r.full_name, r.admission_no));
+  const clear = rows.filter((r) => r.all_clear).length, due = rows.reduce((a, r) => a + Number(r.dues || 0), 0);
+  const cur = typeof panel === "number" ? rows.find((r) => r.student_id === panel) : undefined;
+  const show = (p: Panel) => { setMsg(null); setPanel(p); };
+  const ids = (list: BoardRow[]) => list.map((r) => item(r, deptId)?.id).filter((x): x is number => !!x);
+  const csv = () => saveCsv(`clearance-${batch.name}.csv`, ["Name", "Admission no", ...active.map((d) => d.name), "All clear", "Amount due"],
+    shown.map((r) => [r.full_name, r.admission_no, ...active.map((d) => { const i = item(r, d.id); return i ? `${i.status}${i.amount ? ` ${i.amount}` : ""}${i.note ? ` (${i.note})` : ""}` : ""; }), r.all_clear ? "Yes" : "No", r.dues]));
+  const mark = (list: BoardRow[], done: () => void) => <MarkForm depts={markable} dept={deptId} setDept={setDept} ids={ids(list)} pending={pending} act={act} note={note} onDone={done} />;
   return (
-    <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Kpi label="All clear" value={clear.toLocaleString("en-IN")} />
-        <Kpi label="Still open" value={(rows.length - clear).toLocaleString("en-IN")} />
-        <Kpi label="Amount due" value={inr(totalDue) || "₹0"} />
-      </div>
-      <p className="text-[13px] text-ink-500">
-        {run.status === "open" ? <StatusDot tone="ok">Open</StatusDot> : <StatusDot tone="none">Closed</StatusDot>}
-        {run.closes_on && <> Departments clear by {day(run.closes_on)}.</>}
-        {run.refreshed_at && <> Dues last checked {new Date(run.refreshed_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}.</>}
-      </p>
-      <Card>
-        <CardHeader title="Clearance" action={
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-1.5 text-[13px]"><input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} /> Only students not clear</label>
-            {run.status === "open" && <Button size="sm" variant="subtle" disabled={pending} onClick={() => act(() => refreshClearance(run.id))}>Check dues again</Button>}
-            <Button size="sm" variant="subtle" onClick={() => saveCsv(`clearance-${batch.name}.csv`, ["Name", "Admission no", ...active.map((d) => d.name), "All clear", "Amount due"],
-              shown.map((r) => [r.full_name, r.admission_no, ...active.map((d) => { const i = r.items.find((x) => x.dept_id === d.id); return i ? `${i.status}${i.amount ? ` ${i.amount}` : ""}${i.note ? ` (${i.note})` : ""}` : ""; }), r.all_clear ? "Yes" : "No", r.dues]))}>Download CSV</Button>
-            {admin && <Button size="sm" variant="ghost" disabled={pending} onClick={() => act(() => closeClearance(run.id, run.status !== "open"))}>{run.status === "open" ? "Close clearance" : "Reopen"}</Button>}
-          </div>} />
-        <CardBody className="overflow-x-auto p-0">
-          <table className="w-full min-w-[720px] text-[13.5px]">
-            <thead className="bg-[#f1f1f2] text-left text-[13px] text-ink-500">
-              <tr>
-                {markable.length > 0 && run.status === "open" && <th className="w-8 px-3 py-2"><input type="checkbox" aria-label="Tick everyone shown" checked={shown.length > 0 && shown.every((r) => picked.has(r.student_id))} onChange={(e) => setPicked(e.target.checked ? new Set(shown.map((r) => r.student_id)) : new Set())} /></th>}
-                <th className="px-3 py-2 font-medium">Student</th>
-                {active.map((d) => <th key={d.id} className={`px-3 py-2 font-medium ${d.id === dept ? "text-ink-900" : ""}`}>{d.name}
-                  {d.home && HOME[d.home] && <div className="text-[11.5px] font-normal text-muted">{HOME[d.home].replace("Marked in Eternity ", "In ")}</div>}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((r) => (
-                <tr key={r.student_id} className="border-t border-hair align-top">
-                  {markable.length > 0 && run.status === "open" && <td className="px-3 py-2"><input type="checkbox" aria-label={`Tick ${r.full_name}`} checked={picked.has(r.student_id)} onChange={(e) => { const n = new Set(picked); if (e.target.checked) n.add(r.student_id); else n.delete(r.student_id); setPicked(n); }} /></td>}
-                  <td className="px-3 py-2">{r.full_name}<div className="text-[12px] text-muted">{r.admission_no}</div></td>
-                  {active.map((d) => {
-                    const i = r.items.find((x) => x.dept_id === d.id);
-                    if (!i) return <td key={d.id} className="px-3 py-2 text-muted">Not in this run</td>;
-                    return (
-                      <td key={d.id} className="px-3 py-2">
-                        {i.status === "clear" ? <StatusDot tone="ok">Clear</StatusDot> : i.status === "due" ? <StatusDot tone="bad">Due{i.amount ? ` ${inr(i.amount)}` : ""}</StatusDot> : <StatusDot tone="none">Waiting</StatusDot>}
-                        {i.note && <div className="max-w-52 text-[12px] text-ink-500">{i.note}</div>}
-                        {i.manual && <div className="text-[12px] text-muted">by the department{i.by && BY[i.by] ? ` ${BY[i.by]}` : ""}</div>}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-              {!shown.length && <tr><td colSpan={active.length + 2} className="px-3 py-6 text-center text-ink-500">{rows.length ? "Everyone shown is clear." : "No students in this batch."}</td></tr>}
-            </tbody>
+    <>
+      {head(<>
+        {admin && data && <Btn onClick={() => show("depts")}>Departments</Btn>}
+        {run && rows.length > 0 && <Btn icon="download-simple" onClick={csv}>Download CSV</Btn>}
+        {run && open && <Btn disabled={pending} onClick={() => act(() => refreshClearance(run.id))}>Check dues again</Btn>}
+        {run && admin && (open ? <Btn disabled={pending} onClick={() => { setMsg(null); setAsk(true); }}>Close clearance</Btn> : <Btn disabled={pending} onClick={() => act(() => closeClearance(run.id, true))}>Reopen</Btn>)}
+        {!run && data && admin && <Btn kind="primary" onClick={() => show("start")}>Start clearance</Btn>}
+      </>)}
+      {error ? <>{picker}<Note ok={false}>{error}</Note></> : !data ? <>{picker}<Loading /></> : !run ? <>{picker}<Empty icon="students" title="Clearance not started" line={admin ? undefined : "The Registrar starts it."} /></> : <>
+        <InsightRow className="[&>section]:min-h-0!">
+          <Insight title="All clear" figure={fmtNum(clear)} word={`of ${fmtNum(rows.length)} students`}><Bar pct={rows.length ? (clear / rows.length) * 100 : 0} label={`${clear} of ${rows.length} students are clear`} /></Insight>
+          <Insight title="Not clear yet" figure={fmtNum(rows.length - clear)} />
+          <Insight title="Amount due" figure={inr(due) || "₹0"} />
+        </InsightRow>
+        <FactsRow facts={[["Clearance", open ? "Open" : "Closed"], ["Departments clear by", run.closes_on && day(run.closes_on)], ["Dues last checked", run.refreshed_at && when(run.refreshed_at)]]} />
+        <FilterBar clear={state || at || q ? () => { setState(""); setAt(""); setQ(""); } : undefined}>
+          {picker}
+          <Filter label="Status" value={state} changed={!!state} onChange={setState} options={[{ value: "", label: "Everyone" }, { value: "not", label: "Not clear yet" }, { value: "clear", label: "All clear" }]} />
+          <Filter label="Not clear at" value={at} changed={!!at} onChange={setAt} options={[{ value: "", label: "Any department" }, ...active.map((d) => ({ value: String(d.id), label: d.name }))]} />
+          <Input type="search" aria-label="Find a student" placeholder="Name or number" className="w-56!" value={q} onChange={(e) => setQ(e.target.value)} />
+        </FilterBar>
+        {msg && !panel && !ask && <div className="mb-4">{note}</div>}
+        {!shown.length ? <Empty icon="students" title={rows.length ? "Nobody matches" : "No students in this batch"} /> : (
+          <table className={`kc-stick w-full text-left ${tb.table}`}>
+            <thead><tr>
+              {ticks && <th className="w-10"><input type="checkbox" aria-label="Tick everyone shown" checked={shown.every((r) => picked.has(r.student_id))} onChange={(e) => setPicked(e.target.checked ? new Set(shown.map((r) => r.student_id)) : new Set())} /></th>}
+              <th>Student</th><th className="max-xl:hidden">Admission no</th>{active.map((d) => <th key={d.id} className="text-center max-lg:hidden">{d.name}</th>)}<th className="lg:hidden">Status</th><th className="kc-go"><span className="sr-only">Open</span></th>
+            </tr></thead>
+            <tbody>{shown.map((r) => (
+              <tr key={r.student_id} data-row="" onClick={(e) => { if (!onControl(e) && !window.getSelection()?.toString()) show(r.student_id); }}>
+                {ticks && <td><input type="checkbox" aria-label={`Tick ${r.full_name}`} checked={picked.has(r.student_id)} onChange={(e) => { const n = new Set(picked); if (e.target.checked) n.add(r.student_id); else n.delete(r.student_id); setPicked(n); }} /></td>}
+                <th scope="row">{r.full_name}</th><td className="whitespace-nowrap max-xl:hidden">{r.admission_no}</td>
+                {active.map((d) => <td key={d.id} className="text-center max-lg:hidden"><State i={item(r, d.id)} short /></td>)}
+                <td className="lg:hidden">{r.all_clear ? <Chip tone="ok">All clear</Chip> : <Chip tone={r.dues ? "bad" : "neutral"}>{r.dues ? `Due ${inr(r.dues)}` : "Not clear yet"}</Chip>}</td>
+                <td className="kc-go"><OpenButton label={`Clearance of ${r.full_name}`} open={panel === r.student_id} onClick={() => show(r.student_id)} /></td>
+              </tr>))}</tbody>
           </table>
-        </CardBody>
-      </Card>
-      {markable.length > 0 && run.status === "open" && (
-        <Card><CardHeader title="Mark ticked students" /><CardBody className="space-y-3">
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="block"><span className="t-label mb-1.5 block">Department</span>
-              <Select required value={dept ?? ""} onChange={(e) => setDept(Number(e.target.value))}>{markable.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select></label>
-            <label className="block w-36"><span className="t-label mb-1.5 block">Amount due (₹)</span><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
-            <label className="block min-w-64 flex-1"><span className="t-label mb-1.5 block">Note</span><Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Lab coat not returned" /></label>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" disabled={pending || !ticked.length} onClick={() => act(() => markClearance(ticked, "clear", "", note))}>Mark {ticked.length} clear</Button>
-            <Button size="sm" variant="subtle" disabled={pending || !ticked.length} onClick={() => act(() => markClearance(ticked, "due", amount, note))}>Mark due</Button>
-            <Button size="sm" variant="ghost" disabled={pending || !ticked.length} onClick={() => act(() => markClearance(ticked, "automatic", "", ""))}>Back to automatic</Button>
-          </div>
-          <p className="text-[12px] text-muted">A department&apos;s mark overrides the automatic check until set back to automatic.</p>
-        </CardBody></Card>
-      )}
-      {msg && <p className={msg.ok ? "text-[13px] text-up" : "text-[13px] text-down"}>{msg.text}</p>}
-      {admin && <DeptSettings depts={depts} onChanged={reload} />}
-    </div>
+        )}
+        {ticks && picked.size > 0 && <div className={`kc-save ${tb.save}`} role="region" aria-label="Ticked students">
+          <p>{fmtNum(picked.size)} ticked</p><Btn onClick={() => setPicked(new Set())}>Clear</Btn><Btn kind="primary" onClick={() => show("mark")}>Mark clearance</Btn>
+        </div>}
+        <ConfirmDialog open={ask} onClose={() => setAsk(false)} busy={pending} error={msg && !msg.ok ? msg.text : null} title={`Close the clearance of ${batch.name}?`} confirm="Close clearance" keep="Keep open" onConfirm={() => act(() => closeClearance(run.id, false), () => setAsk(false))}>Departments can no longer mark. You can reopen it.</ConfirmDialog>
+      </>}
+      <SidePanel open={panel === "start" ? !run && admin : panel === "mark" ? !!ticks : panel === "depts" ? admin : !!cur} onClose={() => setPanel(null)} title={panel === "start" ? "Start clearance" : panel === "mark" ? "Mark clearance" : panel === "depts" ? "Departments" : cur?.full_name ?? "Student"}>
+        {panel === "start" && <StartForm pending={pending} act={act} batch={batch} note={note} onDone={() => setPanel(null)} />}
+        {panel === "mark" && mark(rows.filter((r) => picked.has(r.student_id)), () => { setPicked(new Set()); setPanel(null); })}
+        {panel === "depts" && <Departments depts={depts} pending={pending} act={act} note={note} />}
+        {cur && <div className="flex flex-col gap-7">
+          <FactsTable facts={[["Admission no", cur.admission_no], ["Status", cur.all_clear ? <Chip key="s" tone="ok">All clear</Chip> : <Chip key="s">Not clear yet</Chip>], ["Amount due", cur.dues ? inr(cur.dues) : null]]} />
+          <table className="kc-table w-full"><thead><tr><th>Department</th><th>Answer</th></tr></thead>
+            <tbody>{active.map((d) => { const i = item(cur, d.id); return <tr key={d.id}><th scope="row">{d.name}</th><td><State i={i} />{i?.note && <span className="mt-1 block">{i.note}</span>}
+              {i?.manual ? <span className="mt-1 block text-[12px]">{`Marked by the department${i.by && HOME[i.by] ? ` in ${HOME[i.by]}` : ""}`}</span> : d.home && HOME[d.home] ? <span className="mt-1 block text-[12px]">{`Marked in ${HOME[d.home]}`}</span> : null}</td></tr>; })}</tbody></table>
+          {ticks && <section><h3 className="mb-4 text-[15.5px] font-semibold">Mark</h3>{mark([cur], () => {})}</section>}
+        </div>}
+      </SidePanel>
+    </>
   );
 }
 
-function DeptSettings({ depts, onChanged }: { depts: Dept[]; onChanged: () => void }) {
-  const [open, setOpen] = useState(false);
-  const [pending, start] = useTransition();
-  const [msg, setMsg] = useState<string | null>(null);
-  const [name, setName] = useState("");
-  if (!open) return <div><Button size="sm" variant="ghost" onClick={() => setOpen(true)}>Clearance departments</Button></div>;
-  const run = (f: () => Promise<{ ok: true; message?: string } | { ok: false; error: string }>) => start(async () => { const r = await f(); setMsg(r.ok ? null : r.error); if (r.ok) onChanged(); });
+function StartForm({ batch, pending, act, note, onDone }: { batch: Batch; pending: boolean; act: Act; note: React.ReactNode; onDone: () => void }) {
+  const [closes, setCloses] = useState(""), [text, setText] = useState("");
   return (
-    <Card>
-      <CardHeader title="Clearance departments" action={<Button size="sm" variant="ghost" onClick={() => setOpen(false)}>Hide</Button>} />
-      <CardBody className="space-y-3 text-[13px]">
-        {!depts.length && <div className="flex items-center gap-3"><span className="text-ink-500">No departments yet.</span><Button size="sm" disabled={pending} onClick={() => run(ensureDepts)}>Add the usual departments</Button></div>}
-        {depts.map((d) => <DeptRow key={d.id} d={d} pending={pending} onSave={(x) => run(() => saveDept(x))} />)}
-        <div className="flex flex-wrap items-end gap-2 border-t border-hair pt-3">
-          <label className="block"><span className="t-label mb-1.5 block">New department</span><Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Training and placement" /></label>
-          <Button size="sm" variant="subtle" disabled={pending || !name.trim()} onClick={() => run(async () => { const r = await saveDept({ id: null, name, code: name, source: "none", accessTypes: [], active: true }); if (r.ok) setName(""); return r; })}>Add</Button>
-        </div>
-        <p className="text-[12px] text-muted">Ticked positions mark a department here. The Registrar, the Controller of Examinations and the head mark every department here. Hostel, mess and transport are marked in Eternity Operations, accounts in Eternity Finance when fees are kept there, the placement cell in Eternity Placement. Changes apply to rows added after a new check.</p>
-        {msg && <p className="text-down">{msg}</p>}
-      </CardBody>
-    </Card>
+    <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); act(() => openClearance(batch.id, closes, text), onDone); }}>
+      <Fld label="Departments clear by" htmlFor="cl-by"><Input id="cl-by" type="date" value={closes} onChange={(e) => setCloses(e.target.value)} /></Fld>
+      <Fld label="Note for departments" htmlFor="cl-n"><Input id="cl-n" value={text} onChange={(e) => setText(e.target.value)} /></Fld>
+      <Btn type="submit" kind="primary" className="self-start" disabled={pending}>{pending ? "Starting…" : "Start clearance"}</Btn>
+      {note}
+      <p>Every student gets a line for every department. Dues already on record are filled in.</p>
+    </form>
   );
 }
 
-function DeptRow({ d, pending, onSave }: { d: Dept; pending: boolean; onSave: (x: { id: number; name: string; code: string; source: string; accessTypes: string[]; active: boolean }) => void }) {
-  const [name, setName] = useState(d.name);
-  const [types, setTypes] = useState<string[]>(d.access_types);
-  const [active, setActive] = useState(d.active);
+function MarkForm({ depts, dept, setDept, ids, pending, act, note, onDone }: { depts: Dept[]; dept: number | null; setDept: (d: number) => void; ids: number[]; pending: boolean; act: Act; note: React.ReactNode; onDone: () => void }) {
+  const [amount, setAmount] = useState(""), [text, setText] = useState("");
+  const off = pending || !ids.length;
+  const n = ids.length === 1 ? "" : ` ${fmtNum(ids.length)}`;
+  const done = () => { setAmount(""); setText(""); onDone(); };
   return (
-    <div className="grid gap-2 border-t border-hair pt-3 sm:grid-cols-[220px_1fr_auto]">
-      <div><Input required value={name} onChange={(e) => setName(e.target.value)} /><div className="mt-1 text-[12px] text-muted">{SOURCE[d.source] ?? d.source}</div></div>
-      <div className="flex flex-wrap gap-x-3 gap-y-1">
-        {d.home && HOME[d.home] ? <span className="text-ink-500">{HOME[d.home]}</span>
-          : TYPES.map((t) => <label key={t} className="flex items-center gap-1"><input type="checkbox" checked={types.includes(t)} onChange={(e) => setTypes(e.target.checked ? [...types, t] : types.filter((x) => x !== t))} />{t.replace(/_/g, " ")}</label>)}
-        <label className="flex items-center gap-1 font-medium"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />In use</label>
+    <div className="flex flex-col gap-5">
+      {depts.length > 1 ? <Fld label="Department" htmlFor="mk-d"><Select id="mk-d" value={dept ?? ""} onChange={(e) => setDept(Number(e.target.value))}>{depts.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select></Fld> : <p className="font-semibold">{depts[0]?.name}</p>}
+      <Fld label="Amount due, ₹" htmlFor="mk-a"><Input id="mk-a" inputMode="decimal" className="w-36!" value={amount} onChange={(e) => setAmount(e.target.value)} /></Fld>
+      <Fld label="Note" htmlFor="mk-n"><Input id="mk-n" placeholder="Lab coat not returned" value={text} onChange={(e) => setText(e.target.value)} /></Fld>
+      <div className="flex flex-wrap gap-2">
+        <Btn kind="primary" disabled={off} onClick={() => act(() => markClearance(ids, "clear", "", text), done)}>{`Mark${n} clear`}</Btn>
+        <Btn disabled={off} onClick={() => act(() => markClearance(ids, "due", amount, text), done)}>Mark due</Btn>
+        <Btn disabled={off} onClick={() => act(() => markClearance(ids, "automatic", "", ""), done)}>Back to automatic</Btn>
       </div>
-      <Button size="sm" variant="subtle" disabled={pending} onClick={() => onSave({ id: d.id, name, code: d.code, source: d.source, accessTypes: types, active })}>Save</Button>
+      {!ids.length && <p>Not part of this department&apos;s clearance.</p>}
+      {note}
+      <p>Your mark stands until you set it back to automatic.</p>
     </div>
+  );
+}
+
+// Which departments clear, and which positions mark for them.
+function Departments({ depts, pending, act, note }: { depts: Dept[]; pending: boolean; act: Act; note: React.ReactNode }) {
+  const [edit, setEdit] = useState<number | null>(null);
+  const [name, setName] = useState("");
+  const cur = depts.find((d) => d.id === edit);
+  if (cur) return <DeptForm key={cur.id} d={cur} pending={pending} act={act} note={note} onBack={() => setEdit(null)} />;
+  return (
+    <div className="flex flex-col gap-7">
+      {!depts.length ? <Btn kind="primary" className="self-start" disabled={pending} onClick={() => act(ensureDepts)}>Add the usual departments</Btn> : (
+        <table className="kc-table w-full"><thead><tr><th>Department</th><th>Checks</th><th className="kc-go"><span className="sr-only">Change</span></th></tr></thead>
+          <tbody>{depts.map((d) => <tr key={d.id}><th scope="row">{d.name}{!d.active && <span className="block text-[12px] font-normal">Not in use</span>}</th><td>{SOURCE[d.source] ?? d.source}</td><td className="kc-go"><OpenButton label={`Change ${d.name}`} onClick={() => setEdit(d.id)} /></td></tr>)}</tbody></table>
+      )}
+      <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); act(() => saveDept({ id: null, name, code: name, source: "none", accessTypes: [], active: true }), () => setName("")); }}>
+        <Fld label="New department" htmlFor="dp-n"><Input id="dp-n" required value={name} onChange={(e) => setName(e.target.value)} /></Fld>
+        <Btn type="submit" className="self-start" disabled={pending || !name.trim()}>Add department</Btn>
+      </form>
+      {note}
+      <p>Changes count from the next check of dues.</p>
+    </div>
+  );
+}
+
+function DeptForm({ d, pending, act, note, onBack }: { d: Dept; pending: boolean; act: Act; note: React.ReactNode; onBack: () => void }) {
+  const [name, setName] = useState(d.name), [types, setTypes] = useState<string[]>(d.access_types), [active, setActive] = useState(d.active);
+  return (
+    <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); act(() => saveDept({ id: d.id, name, code: d.code, source: d.source, accessTypes: types, active }), onBack); }}>
+      <Fld label="Name" htmlFor="df-n"><Input id="df-n" required value={name} onChange={(e) => setName(e.target.value)} /></Fld>
+      {d.home && HOME[d.home] ? <p>Marked in {HOME[d.home]}</p> : (
+        <fieldset><legend className="ct-label mb-3">Who marks here</legend><div className="flex flex-col gap-2.5">{TYPES.map(([t, l]) => <Checkbox key={t} label={l} checked={types.includes(t)} onChange={(e) => setTypes(e.target.checked ? [...types, t] : types.filter((x) => x !== t))} />)}</div>
+          <p className="mt-3">The Registrar, the Controller of Examinations and the head can always mark.</p></fieldset>
+      )}
+      <Checkbox label="In use" checked={active} onChange={(e) => setActive(e.target.checked)} />
+      <div className="flex gap-2"><SaveBtn pending={pending}>Save</SaveBtn><Btn onClick={onBack}>Back</Btn></div>
+      {note}
+    </form>
   );
 }
