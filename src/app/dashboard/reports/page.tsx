@@ -1,19 +1,17 @@
 import { chosenChildCookie } from "@/lib/chosen-child-server";
-import { TrendArrow } from "@/components/ui/status";
 import Link from "@/components/ui/hover-link";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { getDashT, getT } from "@/i18n/server";
 import { higherWords } from "@/i18n/translate";
-import { fmtMonth, fmtPercent } from "@/i18n/format";
+import { fmtMonth } from "@/i18n/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { ReportControls } from "@/components/report/report-controls";
-import { StaffReportBar } from "@/components/report/staff-report-bar";
-import { ReportScopeBar } from "@/components/report/report-scope-bar";
+import { ReportsHead } from "@/components/lead/reports";
+import { EverySection, OneSection, OneStudent } from "@/components/lead/report-views";
+import { Empty, PageHead } from "@/ui/parts";
 import { ReportCard } from "@/components/report/monthly-report-card";
 import type { XlsxExport } from "@/components/report/report-downloads";
-import { ScopeBar } from "@/components/scope-bar";
 import { getMyChildren } from "@/lib/data/analytics";
 import { getStaffScope, getSectionStudents } from "@/lib/data/scope";
 import {
@@ -76,7 +74,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: SP }
   // ---- Staff: monthly / yearly / exam report, class or student detail ----
   const scope = await getStaffScope();
   if (!scope.sections.length || !scope.currentYearId) {
-    return (<div><PageHeader title={t("report.title")} /><EmptyState title={t("common.noData")} /></div>);
+    return (<div><PageHead title={t("report.title")} /><Empty icon="exams" title={t("common.noData")} /></div>);
   }
   const yearId = num(sp.year) ?? scope.currentYearId;
   const yearName = scope.years.find((y) => y.id === yearId)?.name ?? (await getCurrentYear())?.name ?? "";
@@ -96,25 +94,19 @@ export default async function ReportsPage({ searchParams }: { searchParams: SP }
       type === "exam" ? { kind: "exam", examName: examName! } : { kind: "range", start: range.start, end: range.end, yearly: type === "yearly" },
     );
     for (const s of sections) s.rows.sort(byRollOrMarks(sort));
+    const { xlsx, pdf } = wholeFiles(sections, { t, showAtt, edition: session.school.edition, kind: type, yearName, periodLabel: periodFor(examName, fmtMonth(locale, `${month}-01`)), periodEn: periodFor(examName, monthEn) });
+    const hrefFor = (id: number) => `/dashboard/reports?${new URLSearchParams({ ...asked(sp), section: String(id) })}`;
     return (
-      <SchoolView edition={session.school.edition} sections={sections} t={t} locale={locale} showAtt={showAtt}
-        scopeBar={<ReportScopeBar years={scope.years} sections={scope.sections} yearId={yearId} sectionId="all" />}
-        bar={(xlsx, pdf) => (
-          <StaffReportBar type={type} view="overview" month={month} examName={examName} exams={exams}
-            students={[]} studentId={null} sort={sort} xlsx={xlsx} pdf={pdf} wholeSchool />
-        )}
-        periodLabel={periodFor(examName, fmtMonth(locale, `${month}-01`))}
-        periodEn={periodFor(examName, monthEn)} kind={type} yearName={yearName} noExam={type === "exam" && !exams.length} />
+      <div>
+        <ReportsHead title={t("report.title")} whole years={scope.years} sections={scope.sections} yearId={yearId} sectionId="all" type={type} view="overview" month={month} examName={examName} exams={exams} students={[]} studentId={null} sort={sort} xlsx={xlsx} pdf={pdf} />
+        <EverySection sections={sections} showAtt={showAtt} edition={session.school.edition} hrefFor={hrefFor} none={type === "exam" && !exams.length ? higherWords("No exam has marks yet this school year.", session.school.edition) : t("common.noData")} />
+      </div>
     );
   }
 
   const section = scope.sections.find((s) => s.id === num(sp.section)) ?? scope.sections[0];
   const sectionLabel = `${section.class_name}-${section.name}`;
   const view = str(sp.view) === "student" ? "student" : "overview";
-  const scopeBar = session.seesAll
-    ? <ReportScopeBar years={scope.years} sections={scope.sections} yearId={yearId} sectionId={section.id} />
-    : <ScopeBar years={scope.years} sections={scope.sections} yearId={yearId} sectionId={section.id} />;
-
   const roster = await getSectionStudents(section.id, yearId);
   const exams = type === "exam" ? await getSectionExamNames(section.id, yearId) : [];
   const examName = str(sp.exam) ?? (type === "exam" ? exams[0] ?? null : null);
@@ -137,15 +129,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: SP }
     const pdf = report ? reportPdfFor(studentCardPdf(report, { kind: type, period: periodEn, yearName, section: sectionLabel }), session.school.edition) : undefined;
     return (
       <div>
-        <PageHeader title={t("report.title")} />
-        {scopeBar}
-        <StaffReportBar type={type} view={view} month={month} examName={examName} exams={exams}
+        <ReportsHead title={roster.find((s) => s.id === studentId)?.name ?? t("report.title")} back={{ href: `/dashboard/reports?${new URLSearchParams({ ...asked(sp), section: String(section.id) })}`, label: `${t("common.class")} ${sectionLabel}` }}
+          whole={session.seesAll} years={scope.years} sections={scope.sections} yearId={yearId} sectionId={section.id} type={type} view={view} month={month} examName={examName} exams={exams}
           students={roster.map((s) => ({ id: s.id, name: s.name }))} studentId={studentId} sort="roll" pdf={pdf} />
-        {report ? (
-          <ReportCard report={report} periodLabel={periodLabel} />
-        ) : (
-          <EmptyState art={type === "exam" && !exams.length ? "nothing-yet" : "pick-student"} title={type === "exam" && !exams.length ? t("common.noData") : t("x.reportPickStudent")} />
-        )}
+        {report ? <OneStudent report={report} period={periodLabel} />
+          : <Empty icon={type === "exam" && !exams.length ? "exams" : "students"} title={type === "exam" && !exams.length ? t("common.noData") : t("x.reportPickStudent")} />}
       </div>
     );
   }
@@ -177,80 +165,26 @@ export default async function ReportsPage({ searchParams }: { searchParams: SP }
 
   return (
     <div>
-      <PageHeader title={t("report.title")} />
-      {scopeBar}
-      <StaffReportBar type={type} view={view} month={month} examName={examName} exams={exams}
-        students={roster.map((s) => ({ id: s.id, name: s.name }))} studentId={studentId} sort={sort} xlsx={xlsx} pdf={pdf} cards={cards} />
-      <Card className="print-area">
-        <CardHeader eyebrow={`${sectionLabel} ${periodLabel}`} title={yearName} />
-        <CardBody className="pt-2">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[300px] text-[14px]">
-              <thead>
-                <tr className="text-left text-[12px] text-muted">
-                  <th className="pb-2 font-semibold">#</th>
-                  <th className="pb-2 font-semibold">{t("common.student")}</th>
-                  <th className="pb-2 text-right font-semibold">{t("report.avgMarks")}</th>
-                  {showAtt && <th className="pb-2 text-right font-semibold">{t("attendance.percent")}</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.id} className="border-t border-hair">
-                    <td className="py-2 text-muted tabular">{r.roll ?? "–"}</td>
-                    <td className="py-2">
-                      <Link prefetch={false} href={cardHref(r.id)} className="text-ink-900 hover:text-[#2a5ee0] hover:underline" title="Open this student's report card">{r.name}</Link>
-                    </td>
-                    <td className="py-2 text-right font-normal tabular text-ink-900">{r.avg != null ? fmtPercent(locale, r.avg, 1) : "—"}</td>
-                    {showAtt && <td className="py-2 text-right tabular text-ink-900"><AttPct v={r.attPct} /></td>}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {!rows.length && <p className="py-3 text-[13px] text-ink-900">{t("common.noData")}</p>}
-        </CardBody>
-      </Card>
+      <ReportsHead title={t("report.title")} whole={session.seesAll} years={scope.years} sections={scope.sections} yearId={yearId} sectionId={section.id} type={type} view={view} month={month} examName={examName} exams={exams}
+        students={roster.map((s) => ({ id: s.id, name: s.name }))} studentId={null} sort={sort} xlsx={xlsx} pdf={pdf} cards={cards} />
+      <OneSection rows={rows} showAtt={showAtt} hrefFor={cardHref} none={t("common.noData")} />
     </div>
   );
 }
 
-function AttPct({ v }: { v: number | null }) {
-  return <>{v != null && v < 75 && <TrendArrow tone="down" size={12} className="mr-1 align-[-1px]" />}{v != null ? `${v}%` : "—"}</>;
-}
+// the filters as they are, for a link to another section or back to the whole class
+const asked = (sp: Record<string, string | string[] | undefined>) => Object.fromEntries(Object.entries(sp).filter((e): e is [string, string] => typeof e[1] === "string" && !["student", "view", "section"].includes(e[0])));
 
 type T = Awaited<ReturnType<typeof getT>>["t"];
-type Locale = Awaited<ReturnType<typeof getT>>["locale"];
 
-// Whole-school list: one card per class, a table per section with its summary line.
-function SchoolView({
-  sections, t, locale, showAtt, scopeBar, bar, periodLabel, periodEn, kind, yearName, noExam, edition,
-}: {
-  edition: string;
-  sections: SchoolReportSection[];
-  t: T;
-  locale: Locale;
-  showAtt: boolean;
-  scopeBar: React.ReactNode;
-  bar: (xlsx: XlsxExport | undefined, pdf: ReturnType<typeof schoolListPdf> | undefined) => React.ReactNode;
-  periodLabel: string;
-  periodEn: string;
-  kind: ReportType;
-  yearName: string;
-  noExam: boolean;
-}) {
+// The files for every section at once: a workbook with a sheet per class, and the list as a PDF.
+function wholeFiles(sections: SchoolReportSection[], { t, showAtt, edition, kind, yearName, periodLabel, periodEn }: { t: T; showAtt: boolean; edition: string; kind: ReportType; yearName: string; periodLabel: string; periodEn: string }) {
   const classes: { name: string; sections: SchoolReportSection[] }[] = [];
   for (const s of sections) {
     const last = classes[classes.length - 1];
     if (last && last.name === s.className) last.sections.push(s);
     else classes.push({ name: s.className, sections: [s] });
   }
-  const students = sections.reduce((n, s) => n + s.rows.length, 0);
-  const all = sections.flatMap((s) => s.rows);
-  const avgs = all.map((r) => r.avg).filter((v): v is number => v != null);
-  const atts = all.map((r) => r.attPct).filter((v): v is number => v != null);
-  const mean = (a: number[]) => (a.length ? Math.round((a.reduce((x, y) => x + y, 0) / a.length) * 10) / 10 : null);
-
   const colClass = t("common.class"), colSection = t("common.section"), colStudent = t("common.student");
   const listHeaders = [colClass, colSection, "Roll", colStudent, t("report.avgMarks"), ...(showAtt ? [t("attendance.percent")] : [])];
   const listRow = (s: SchoolReportSection, r: ClassReportRow) =>
@@ -277,72 +211,5 @@ function SchoolView({
   } : undefined;
   const pdf0 = sections.length ? schoolListPdf(sections, { kind, period: periodEn, yearName, showAtt }) : undefined;
   const pdf = pdf0 && { ...pdf0, filename: higherWords(pdf0.filename, edition), title: higherWords(pdf0.title, edition), meta: pdf0.meta.map((m) => higherWords(m, edition)) };
-
-  return (
-    <div>
-      <PageHeader title={t("report.title")} />
-      {scopeBar}
-      {bar(xlsx, pdf)}
-      {!sections.length ? (
-        <EmptyState art="nothing-yet" title={noExam ? higherWords("No exam has marks yet this school year.", edition) : t("common.noData")} />
-      ) : (
-        <div className="print-area space-y-5">
-          <Card>
-            <CardHeader eyebrow={higherWords(`Whole school ${periodLabel}`, edition)} title={yearName} />
-            <CardBody className="pt-1">
-              <div className="flex flex-wrap gap-x-8 gap-y-2 text-[14px] text-ink-900">
-                <span><span className="text-muted">Students: </span><span className="tabular">{students}</span></span>
-                <span><span className="text-muted">Sections: </span><span className="tabular">{sections.length}</span></span>
-                <span><span className="text-muted">{higherWords("School average: ", edition)}</span><span className="tabular">{fmtPercent(locale, mean(avgs), 1)}</span></span>
-                {showAtt && <span><span className="text-muted">{higherWords("School attendance: ", edition)}</span><span className="tabular">{fmtPercent(locale, mean(atts), 1)}</span></span>}
-              </div>
-            </CardBody>
-          </Card>
-          {classes.map((c) => (
-            <Card key={c.name}>
-              <CardHeader eyebrow={periodLabel} title={`${colClass} ${c.name}`} />
-              <CardBody className="space-y-5 pt-2">
-                {c.sections.map((s) => (
-                  <section key={s.sectionId} aria-label={`${s.className}-${s.sectionName}`}>
-                    <p className="mb-2 rounded-sm bg-[#F5F9FE] px-3 py-2 text-[13px] text-ink-900">
-                      <span className="font-semibold">{colSection} {s.className}-{s.sectionName}</span>
-                      <span className="text-muted"> </span>{s.rows.length} students
-                      <span className="text-muted"> </span>section average <span className="tabular">{fmtPercent(locale, s.avg, 1)}</span>
-                      {showAtt && <><span className="text-muted"> </span>section attendance <span className="tabular">{fmtPercent(locale, s.attPct, 1)}</span></>}
-                    </p>
-                    <div className="overflow-x-auto">
-                      <table className="w-full min-w-[520px] text-[14px]">
-                        <thead>
-                          <tr className="text-left text-[12px] text-muted">
-                            <th className="pb-2 font-semibold">{colClass}</th>
-                            <th className="pb-2 font-semibold">{colSection}</th>
-                            <th className="pb-2 font-semibold">Roll</th>
-                            <th className="pb-2 font-semibold">{colStudent}</th>
-                            <th className="pb-2 text-right font-semibold">{t("report.avgMarks")}</th>
-                            {showAtt && <th className="pb-2 text-right font-semibold">{t("attendance.percent")}</th>}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {s.rows.map((r) => (
-                            <tr key={r.id} className="border-t border-hair">
-                              <td className="py-1.5 text-ink-900">{s.className}</td>
-                              <td className="py-1.5 text-ink-900">{s.sectionName}</td>
-                              <td className="py-1.5 text-muted tabular">{r.roll ?? "–"}</td>
-                              <td className="py-1.5 text-ink-900">{r.name}</td>
-                              <td className="py-1.5 text-right tabular text-ink-900">{r.avg != null ? fmtPercent(locale, r.avg, 1) : "—"}</td>
-                              {showAtt && <td className="py-1.5 text-right tabular text-ink-900"><AttPct v={r.attPct} /></td>}
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </section>
-                ))}
-              </CardBody>
-            </Card>
-          ))}
-        </div>
-      )}
-    </div>
-  );
+  return { xlsx, pdf };
 }
