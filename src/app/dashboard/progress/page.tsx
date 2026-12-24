@@ -1,10 +1,7 @@
 import { chosenChildCookie } from "@/lib/chosen-child-server";
-import Link from "@/components/ui/hover-link";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { getDashT } from "@/i18n/server";
-import { EmptyState } from "@/components/ui/empty";
-import { StudentProgressView } from "@/components/progress/student-progress-view";
-import { SessionChooser } from "@/components/progress/session-chooser";
+import { StudentMarks } from "@/components/student/marks";
 import { getStaffScope, getSectionStudents } from "@/lib/data/scope";
 import { getSectionAnalytics, getClassAnalytics, getExamAnalytics, getScopeExams, getStudentProgress, getStudentStanding, getMyChildren } from "@/lib/data/analytics";
 
@@ -12,7 +9,7 @@ import { ProgressFilters } from "@/components/teacher/progress-filters";
 import { ProgressClass, ProgressExam } from "@/components/teacher/progress-class";
 import { ProgressStudent } from "@/components/teacher/progress-student";
 import { Empty, PageHead } from "@/ui/parts";
-import { numParam, strParam, cn } from "@/lib/utils";
+import { numParam, strParam } from "@/lib/utils";
 import { guardTab, roleCanOpen } from "@/lib/access";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -34,7 +31,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: SP 
       children = await getMyChildren();
       { const asked = num(sp.child) ?? await chosenChildCookie(); studentId = children.find((c) => c.id === asked)?.id ?? children[0]?.id ?? null; }
     }
-    if (!studentId) return <EmptyState art="no-marks" title={t("progress.noMarks")} />;
+    if (!studentId) return <div><PageHead title={t(session.role === "guardian" ? "nav.childProgress" : "nav.myProgress")} /><p>{t("progress.noMarks")}</p></div>;
     const curYear = await getCurrentYear();
     // Session chooser: "lifetime" (full history), or a specific academic year.
     const sessionParam = typeof sp.session === "string" ? sp.session : undefined;
@@ -45,28 +42,13 @@ export default async function ProgressPage({ searchParams }: { searchParams: SP 
       getStudentProgress(studentId, selectedYearId, { schoolId: session.schoolId }),
       standingYearId ? getStudentStanding(studentId, standingYearId) : Promise.resolve(null),
     ]);
+    const child = children.find((c) => c.id === studentId);
+    // this year stands in the filter even before its first marks
+    const years = data.years.map((y) => ({ value: String(y.yearId), label: y.yearName, current: y.yearId === curYear?.id }));
+    if (curYear && !years.some((y) => y.current)) years.unshift({ value: String(curYear.id), label: curYear.name, current: true });
     return (
-      <div>
-        <SessionChooser
-          years={data.years}
-          active={lifetime ? "lifetime" : String(selectedYearId ?? "lifetime")}
-          lifetimeLabel={t("progress.lifetime")}
-          childId={session.role === "guardian" ? studentId : undefined}
-          leading={session.role === "guardian" && children.length > 1
-            ? children.map((c) => {
-                const active = c.id === studentId;
-                return (
-                  <Link prefetch={false} key={c.id} href={`/dashboard/progress?child=${c.id}`}
-                    className={cn("rounded-sm border px-3 py-1.5 text-[13px] font-medium transition-colors",
-                      active ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]")}>
-                    {c.full_name}
-                  </Link>
-                );
-              })
-            : undefined}
-        />
-        <StudentProgressView data={data} standing={standing} />
-      </div>
+      <StudentMarks key={`${studentId}-${selectedYearId ?? "all"}`} title={child ? `Marks of ${child.full_name}` : t("nav.myProgress")} data={data} standing={standing}
+        year={selectedYearId ? String(selectedYearId) : "lifetime"} years={years} family={children.map((c) => ({ id: c.id, name: c.full_name }))} studentId={studentId} />
     );
   }
 

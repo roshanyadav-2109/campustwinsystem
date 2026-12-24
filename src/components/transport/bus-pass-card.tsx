@@ -1,12 +1,12 @@
 "use client";
 import { useMemo } from "react";
 import qrcode from "qrcode-generator";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { useInst } from "@/i18n/provider";
 import { higherWords } from "@/i18n/translate";
+import { FactsTable } from "@/ui/kit";
 
-// The rider's bus pass (Eternity Operations 0317): the crew or the transport desk scan the QR or type the code to
-// check it. Only the code is in the QR; checking it needs a crew or desk login.
+// The rider's bus pass (Eternity Operations 0317), in the side panel: the crew or the transport desk scan the QR or type the code
+// to check it. Only the code is in the QR; checking it needs a crew or desk login.
 export type BusPass = { code: string; valid_to: string | null; status: string; issued_at: string };
 
 const group = (c: string) => c.replace(/(.{4})(?=.)/g, "$1 ");
@@ -20,19 +20,13 @@ export function BusPassCard({ pass, name }: { pass: BusPass; name: string }) {
     return { d, n };
   }, [pass.code]);
   return (
-    <Card className="mt-5 max-w-md">
-      <CardHeader title="Bus pass" />
-      <CardBody className="flex items-center gap-4">
-        <svg width={132} height={132} viewBox={`-2 -2 ${path.n + 4} ${path.n + 4}`} role="img" aria-label={`Bus pass QR code for ${name}`} shapeRendering="crispEdges" className="shrink-0 rounded-sm bg-white">
-          <path d={path.d} fill="#111" />
-        </svg>
-        <div className="min-w-0 text-[13px]">
-          <div className="font-semibold text-ink-900">{name}</div>
-          <div className="mt-1 font-mono text-[15px] tracking-wider text-ink-900">{group(pass.code)}</div>
-          <div className="mt-1 text-ink-500">{pass.valid_to ? `Valid until ${new Date(`${pass.valid_to}T00:00:00+05:30`).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })}` : higherWords("Valid this school year", inst)}</div>
-          <div className="mt-1 text-[12px] text-ink-500">Show this to the bus crew when asked.</div>
-        </div>
-      </CardBody>
-    </Card>
+    <>
+      <svg width={220} height={220} viewBox={`-2 -2 ${path.n + 4} ${path.n + 4}`} role="img" aria-label={`Bus pass QR code for ${name}`} shapeRendering="crispEdges" className="mx-auto rounded-lg bg-white">
+        <path d={path.d} fill="#111" />
+      </svg>
+      <p className="my-5 text-center">Show this to the bus crew when asked.</p>
+      <FactsTable facts={[["Student", name], ["Code", <span key="c" className="font-mono text-[15px]">{group(pass.code)}</span>],
+        ["Valid until", pass.valid_to ? new Date(`${pass.valid_to}T00:00:00+05:30`).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" }) : higherWords("The end of this school year", inst)]]} />
+    </>
   );
 }

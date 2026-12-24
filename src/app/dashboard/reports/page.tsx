@@ -1,11 +1,8 @@
 import { chosenChildCookie } from "@/lib/chosen-child-server";
-import Link from "@/components/ui/hover-link";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { getDashT, getT } from "@/i18n/server";
 import { higherWords } from "@/i18n/translate";
 import { fmtMonth } from "@/i18n/format";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty";
 import { ReportControls } from "@/components/report/report-controls";
 import { ReportsHead } from "@/components/lead/reports";
 import { EverySection, OneSection, OneStudent } from "@/components/lead/report-views";
@@ -52,20 +49,13 @@ export default async function ReportsPage({ searchParams }: { searchParams: SP }
       children = await getMyChildren();
       { const asked = num(sp.child) ?? await chosenChildCookie(); studentId = children.find((c) => c.id === asked)?.id ?? children[0]?.id ?? null; }
     }
-    if (!studentId) return <EmptyState title={t("common.noData")} />;
+    if (!studentId) return <div><PageHead title={t("nav.monthlyReport")} /><p>{t("common.noData")}</p></div>;
     const { start, end } = monthBounds(month);
     const r = await getStudentReport(studentId, start, end);
     return (
       <div>
-        <PageHeader title={t("nav.monthlyReport")} description="Attendance and marks for one month." />
-        {session.role === "guardian" && children.length > 1 && (
-          <div className="seg no-print mb-3 flex flex-wrap gap-2">
-            {children.map((c) => (
-              <Link prefetch={false} key={c.id} href={`/dashboard/reports?child=${c.id}&month=${month}`} className={`rounded-sm border px-3 py-1.5 text-[13px] font-medium ${c.id === studentId ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]"}`}>{c.full_name}</Link>
-            ))}
-          </div>
-        )}
-        <ReportControls month={month} pdf={reportPdfFor(studentCardPdf(r, { kind: "monthly", period: monthEn, yearName: "" }), session.school.edition)} />
+        <ReportControls title={t("nav.monthlyReport")} month={month} family={children.map((c) => ({ id: c.id, name: c.full_name }))} studentId={studentId}
+          pdf={reportPdfFor(studentCardPdf(r, { kind: "monthly", period: monthEn, yearName: "" }), session.school.edition)} />
         <ReportCard report={r} periodLabel={fmtMonth(locale, `${month}-01`)} />
       </div>
     );

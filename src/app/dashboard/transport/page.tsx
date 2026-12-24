@@ -12,6 +12,8 @@ import { guardTab } from "@/lib/access";
 import { sendToOps } from "@/lib/ops-redirect";
 import { BusPassCard, type BusPass } from "@/components/transport/bus-pass-card";
 import { createClient } from "@/lib/supabase/server";
+import { Filter, FilterBar, PageHead } from "@/ui/parts";
+import { PanelButton } from "@/components/student/record-list";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const istToday = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
@@ -39,6 +41,7 @@ export default async function TransportPage({ searchParams }: { searchParams: SP
     updated: t("transport.updated"), notStarted: t("transport.notStarted"),
     // Kept as the raw "{n}s ago" template: the tracker fills n in every second.
     secondsAgo: t("transport.secondsAgo"),
+    route: t("transport.route"), morning: t("transport.morning"), afternoon: t("transport.afternoon"),
   };
 
   // ---- Crew: their own bus lives on the conductor screen ----
@@ -88,26 +91,15 @@ export default async function TransportPage({ searchParams }: { searchParams: SP
       .order("issued_at", { ascending: false }).limit(1)).data ?? [])[0] as unknown as BusPass | undefined : undefined;
     return (
       <div>
-        <PageHeader title={t("transport.title")} description={t("transport.familyIntro")} />
-        {!ride ? (
-          <EmptyState art="no-bus" title={t("transport.noTransport")} hint={t("transport.noTransportHint")} />
-        ) : (
+        <PageHead title={t("transport.title")}>
+          {ride && pass && (!pass.valid_to || pass.valid_to >= todayIST) && <PanelButton key={`p${ride.studentId}`} label="Bus pass"><BusPassCard pass={pass} name={ride.studentName} /></PanelButton>}
+        </PageHead>
+        {!ride ? <p>{t("transport.noTransport")}. {t("transport.noTransportHint")}</p> : (
           <>
             {rides.length > 1 && (
-              <div className="mb-5 flex flex-wrap gap-2">
-                {rides.map((r) => (
-                  <Link prefetch={false}
-                    key={r.studentId}
-                    href={`/dashboard/transport?child=${r.studentId}`}
-                    className={`rounded-sm border px-3 py-1.5 text-[13px] font-medium ${r.studentId === ride.studentId ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]"}`}
-                  >
-                    {r.studentName}
-                  </Link>
-                ))}
-              </div>
+              <FilterBar label="Child"><Filter label="Student" items={rides.map((r) => ({ href: `/dashboard/transport?child=${r.studentId}`, label: r.studentName, active: r.studentId === ride.studentId }))} /></FilterBar>
             )}
             <RideTracker key={ride.studentId} ride={ride} labels={rideLabels} serverNow={serverNow} />
-            {pass && (!pass.valid_to || pass.valid_to >= todayIST) && <BusPassCard key={`p${ride.studentId}`} pass={pass} name={ride.studentName} />}
           </>
         )}
       </div>
