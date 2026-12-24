@@ -36,7 +36,7 @@ export async function AttendanceOverview({ overview, label, period, hrefForSecti
   return (
     <>
       <Figures items={[
-        s.pct != null && { title: t("x.schoolWide"), value: pct(s.pct), bad: s.pct < NEED, graph: <Bar pct={s.pct} mark={NEED} bad={s.pct < NEED} label={`${pct(s.pct)} attended, ${NEED}% needed`} /> },
+        s.pct != null && { title: t("attendance.title"), value: pct(s.pct), bad: s.pct < NEED, graph: <Bar pct={s.pct} mark={NEED} bad={s.pct < NEED} label={`${pct(s.pct)} attended, ${NEED}% needed`} /> },
         period === "day" && s.total > 0 && { title: "Students present", value: num(s.present), word: `of ${num(s.total)}` },
         marked.length > 0 && { title: `Classes below ${NEED}%`, value: num(low), bad: low > 0, word: `of ${num(marked.length)}` },
         { title: "Sections not marked", value: num(open), bad: period === "day" && open > 0, word: `of ${num(sections.length)}` },
@@ -46,7 +46,7 @@ export async function AttendanceOverview({ overview, label, period, hrefForSecti
           <AreaTrend label="Present each day" format={(n) => `${Math.round(n)}%`} cap={100} limit={NEED} height={220}
             points={trend.map((d) => ({ label: dayLabel(d.date), value: d.pct, tip: `${dayLabel(d.date)} ${pct(d.pct)} (${num(d.present)} of ${num(d.total)})` }))} />
         </Tile>}
-        {marked.length > 0 && <Tile title={`${t("common.class")} by ${t("common.class").toLowerCase()}`} size={trend?.length ? "c5" : ""}>
+        {marked.length > 0 && <Tile title="By class" size={trend?.length ? "c5" : ""}>
           <BarList label={`Attendance by class, ${label}`} max={100} format={(n) => `${Math.round(n * 10) / 10}%`}
             items={marked.map((c) => ({ key: String(c.id), label: c.name, value: Number(c.pct) }))} />
         </Tile>}
