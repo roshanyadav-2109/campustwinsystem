@@ -20,11 +20,12 @@ import { Change, SignMark, UrgentMark } from "./signs";
 import s from "./home.module.css";
 
 const D = "/dashboard";
-const greeting = () => { const m = minutesIST(); return m < 720 ? "Good morning" : m < 1020 ? "Good afternoon" : "Good evening"; };
+export const greeting = () => { const m = minutesIST(); return m < 720 ? "Good morning" : m < 1020 ? "Good afternoon" : "Good evening"; };
 // "Harsh Vardhan" is greeted as Harsh; "K. Ramesh" keeps the whole name
-const callName = (full: string) => { const first = full.trim().split(/\s+/)[0] ?? ""; return first.replace(/\./g, "").length > 2 ? first : full.trim(); };
+export const callName = (full: string) => { const first = full.trim().split(/\s+/)[0] ?? ""; return first.replace(/\./g, "").length > 2 ? first : full.trim(); };
 
-type Ctx = { id: number; schoolId: number; he: boolean; can: (href: string) => boolean; feesOn: boolean; attendance: string };
+/** Whose cards these are: a student, or the child a parent has chosen (../parent/parent-home.tsx uses the same cards). */
+export type Ctx = { id: number; schoolId: number; he: boolean; can: (href: string) => boolean; feesOn: boolean; attendance: string };
 
 export async function StudentHome({ session }: { session: Session }) {
   const he = !!session.school.higherEd;
@@ -79,7 +80,6 @@ function Cards({ c, work, results, full }: { c: Ctx; work: boolean; results: str
   const has = (k: keyof Full) => !full || full[k];
   const draw = (node: React.ReactNode) => (full ? node : <span className="sr-only">Loading</span>);
   const link: Record<keyof Full, [string, string?]> = { notices: ["Notices", `${D}/announcements`], todo: ["To do", `${D}/homework`], attendance: ["Attendance", c.attendance], activity: ["Recent activity"], results: [c.he ? "SGPA by semester" : "Results", results] };
-  type Block = { key: string; row: string; node: React.ReactNode };
   const wide: Block[] = [{ key: "classes", row: "row1", node: <Classes he={c.he} /> }], narrow: Block[] = [];
   if (has("notices")) narrow.push({ key: "notices", row: "row1", node: <Notices c={c} /> });
   if (work && has("todo")) narrow.push({ key: "todo", row: "row2", node: <Todo c={c} /> });
@@ -92,8 +92,15 @@ function Cards({ c, work, results, full }: { c: Ctx; work: boolean; results: str
   const none = EMPTY.filter(([k]) => !has(k) && (k !== "todo" || work));
   const lines = none.map(([k, words]) => {
     const [name, href] = link[k];
-    return <p key={k} className={s.line}>{href ? <Link prefetch={false} href={href}>{name}</Link> : <b>{name}</b>}<span>{words}</span></p>;
+    return <NoneLine key={k} name={name} href={href} words={words} />;
   });
+  return arrange(wide, narrow, lines, tile);
+}
+export type Block = { key: string; row: string; node: React.ReactNode };
+/** A card with nothing in it, as one short line. */
+export const NoneLine = ({ name, href, words }: { name: string; href?: string; words: string }) => <p className={s.line}>{href ? <Link prefetch={false} href={href}>{name}</Link> : <b>{name}</b>}<span>{words}</span></p>;
+/** A wide card beside a narrow one, the second row the other way round; what is left over takes the width it needs. */
+export function arrange(wide: Block[], narrow: Block[], lines: React.ReactNode[], tile: (b: Block, size: string) => React.ReactNode) {
   const out: React.ReactNode[] = [];
   let told = false;
   for (let i = 0; i < Math.max(wide.length, narrow.length); i++) {
@@ -108,7 +115,7 @@ function Cards({ c, work, results, full }: { c: Ctx; work: boolean; results: str
 }
 
 // A card with its title there from the start; the inside arrives when its read is done.
-function Tile({ title, href, size, children }: { title: string; href?: string; size: string; children: React.ReactNode }) {
+export function Tile({ title, href, size, children }: { title: string; href?: string; size: string; children: React.ReactNode }) {
   return (
     <Card title={title} href={href} className={`${s.tile} ${size.split(" ").filter(Boolean).map((x) => s[x]).join(" ")}`}>
       <Suspense fallback={<span className="sr-only">Loading</span>}>{children}</Suspense>
@@ -116,7 +123,7 @@ function Tile({ title, href, size, children }: { title: string; href?: string; s
   );
 }
 const Plain = ({ children }: { children: React.ReactNode }) => <p className={s.none}>{children}</p>;
-const Failed = () => <p className={s.none} role="status">This could not be loaded. Reload the page to try again.</p>;
+export const Failed = () => <p className={s.none} role="status">This could not be loaded. Reload the page to try again.</p>;
 
 // ---------------------------------------------------------------- quick links
 // Eight pages this student can really open, in the order they are used most; the later ones fill in where a module is off.
@@ -134,6 +141,10 @@ async function QuickLinks({ session, c }: { session: Session; c: Ctx }) {
     ["Report card", "grade-card", `${D}/report-cards`], ["Online tests", "test", `${D}/tests`], ["Certificates", "certificate", `${D}/certificates`], ["ID card", "hall-ticket", `${D}/id-card`],
   ];
   const links = all.filter((l): l is [string, string, string] => !!l && c.can(l[2])).slice(0, 8);
+  return <QuickNav links={links} />;
+}
+/** Up to eight equal blocks: a name, its picture, where it goes. */
+export function QuickNav({ links }: { links: [string, string, string][] }) {
   return (
     <nav aria-label="Quick links" className={s.quick}>
       <ul>
@@ -192,7 +203,7 @@ async function Notices({ c }: { c: Ctx }) {
   return <NoticesList items={items} alerts={alerts} href={`${D}/announcements`} />;
 }
 
-async function Todo({ c }: { c: Ctx }) {
+export async function Todo({ c }: { c: Ctx }) {
   const all = await readWork(c.id);
   if (!all) return <Failed />;
   const today = todayIST(), open = all.filter((w) => !w.submittedAt).map((w) => ({ id: w.id, title: w.title, subject: w.subject, day: w.due, date: shortDate(w.due) }));
@@ -204,7 +215,7 @@ async function Todo({ c }: { c: Ctx }) {
   return <TodoList due={due} late={late} sameDay={sameDay} href={`${D}/homework`} />;
 }
 
-async function Attendance({ c }: { c: Ctx }) {
+export async function Attendance({ c }: { c: Ctx }) {
   const a = await readAttendance(c.id, c.schoolId, c.he);
   if (!a) return <Failed />;
   if (a.pct == null) return <Plain>No attendance marked yet</Plain>;
@@ -242,13 +253,13 @@ async function Activity({ c }: { c: Ctx }) {
   );
 }
 
-async function Calendar({ c }: { c: Ctx }) {
+export async function Calendar({ c }: { c: Ctx }) {
   const { failed, days } = await calendarDays(c.id, c.can(`${D}/homework`) ? (c.he ? "assignments" : "homework tasks") : null, c.can(`${D}/tests`));
   if (failed) return <Failed />;
   return <Month days={days} today={todayIST()} back={MONTHS_BACK} ahead={MONTHS_AHEAD} />;
 }
 
-async function Sgpa({ id }: { id: number }) {
+export async function Sgpa({ id }: { id: number }) {
   const sems = await sgpaRows(id);
   if (!sems) return <Failed />;
   if (!sems.length) return <Plain>No results published yet</Plain>;
@@ -263,7 +274,7 @@ async function Sgpa({ id }: { id: number }) {
 }
 
 // Schools have no SGPA: the latest exam's marks by subject, as on My progress.
-async function SchoolMarks({ id }: { id: number }) {
+export async function SchoolMarks({ id }: { id: number }) {
   const x = await readSchoolYear(id);
   if (!x.marks.length || x.avg == null) return <Plain>No results published yet</Plain>;
   return (

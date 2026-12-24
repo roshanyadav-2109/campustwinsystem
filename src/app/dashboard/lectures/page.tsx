@@ -1,32 +1,24 @@
 import Link from "@/components/ui/hover-link";
-import { guardTab } from "@/lib/access";
+import { guardTab, roleCanOpen } from "@/lib/access";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { createClient } from "@/lib/supabase/server";
 import { acad, attach } from "@/lib/acad-db";
 import { getStaffScope, getSectionStudents } from "@/lib/data/scope";
-import { LectureMarker, AttendanceShortage, MyAttendance, type AttRow } from "@/components/courses/lectures";
-import { PartsTable, MyCorrections, CorrectionsInbox, PartsSetup, SubjectRules, type PartRow, type Absence, type Correction } from "@/components/courses/attendance-parts";
+import { LectureMarker, AttendanceShortage, type AttRow } from "@/components/courses/lectures";
+import { CorrectionsInbox, PartsSetup, SubjectRules, type Correction } from "@/components/courses/attendance-parts";
 import { isExamsDept } from "@/lib/roles";
-import { CourseSessions, type CourseSessionsData } from "@/components/attendance/course-sessions";
 import { Btn, Empty, Filter, FilterBar, PageHead, Tabs } from "@/ui/parts";
 import { CorrectionsPanel } from "@/components/teacher/corrections-panel";
 import { LabBatches } from "@/components/teacher/lab-batches";
 import { LectureRegister, ShortageTable } from "@/components/teacher/lecture-marker";
+import { AttendanceTabs, StudentAttendance } from "@/components/student/attendance";
+import { readOwnAttendance } from "@/components/student/attendance-data";
 import { LessonsView } from "@/components/lessons/lessons-view";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-
-// A college student's "Attendance and topics": one menu item, attendance first, topics a click away.
-function StudentTabs({ tab }: { tab: "attendance" | "topics" }) {
-  const cls = (on: boolean) => `rounded-sm border px-3 py-1.5 text-[13px] font-medium ${on ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700 hover:bg-panel"}`;
-  return (<nav aria-label="Attendance and topics" className="flex gap-1.5">
-    <Link href="/dashboard/lectures" aria-current={tab === "attendance" ? "page" : undefined} className={cls(tab === "attendance")}>Attendance</Link>
-    <Link href="/dashboard/lectures?tab=topics" aria-current={tab === "topics" ? "page" : undefined} className={cls(tab === "topics")}>Topics and materials</Link>
-  </nav>);
-}
 
 // the clock in India (the timetable's times are local)
 function istNow() { return new Date(Date.now() + 5.5 * 3600 * 1000); }
@@ -37,12 +29,15 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
   if (denied) return denied;
   const [session, year, sp] = await Promise.all([getSession(), getCurrentYear(), searchParams]);
   if (session?.role === "student" && one(sp.tab) === "topics")
-    return (<div className="space-y-4"><PageHeader title="Attendance and topics" description="What was covered, and how much of the syllabus is done." />
-      <StudentTabs tab="topics" /><LessonsView sp={sp} embedded /></div>);
+    return (<div><PageHeader title="Attendance and topics" /><AttendanceTabs tab="topics" /><LessonsView sp={sp} embedded /></div>);
+  // the student's own attendance, every class of this semester
+  if (session?.role === "student" && session.studentId && year)
+    return <StudentAttendance title="Attendance and topics" topics parent={false} higherEd leaveHref={roleCanOpen(session.navRole, "/dashboard/leave", session.school.modules, session.school.edition, session.accessTypes) ? "/dashboard/leave" : null}
+      data={await readOwnAttendance(session.studentId, { schoolId: session.schoolId, yearId: year.id, higherEd: true, wholeDays: false })} />;
   const supabase = await createClient();
   const { data: semData } = await supabase.from("semester" as never).select("id, kind, starts_on, ends_on").eq("is_current", true).maybeSingle();
   const sem = semData as unknown as { id: number; kind: string; starts_on: string; ends_on: string } | null;
-  if (!session || !year || !sem) return (<div className="space-y-4"><PageHeader title={session?.role === "student" ? "Attendance and topics" : "Lectures"} />{session?.role === "student" && <StudentTabs tab="attendance" />}<EmptyState art="nothing-yet" title="No current semester" hint="Ask the office to set the current semester." /></div>);
+  if (!session || !year || !sem) return (<div className="space-y-4"><PageHeader title={session?.role === "student" ? "Attendance and topics" : "Lectures"} /><EmptyState art="nothing-yet" title="No current semester" hint="Ask the office to set the current semester." /></div>);
   const { data: sch } = await supabase.from("school").select("attendance_minimum, attendance_lock_mode, attendance_edit_days" as "id").eq("id", session.schoolId).maybeSingle();
   const rules = sch as unknown as { attendance_minimum: number; attendance_lock_mode: string; attendance_edit_days: number } | null;
   const minimum = Number(rules?.attendance_minimum ?? 75);
@@ -55,29 +50,6 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
   ].filter(Boolean).join(" ") || null;
   const { data: waitData } = await supabase.schema("acad" as never).from("relaxation_request" as never).select("student_id, subject_id").eq("kind", "attendance").eq("status", "pending").eq("semester_id", sem.id);
   const waiting = ((waitData ?? []) as unknown as { student_id: number; subject_id: number }[]).map((w) => `${w.student_id}-${w.subject_id}`);
-
-  if (session.role === "student" && session.studentId) {
-    const since = new Date(istNow().getTime() - 15 * 86400000).toISOString().slice(0, 10);
-    const [{ data }, { data: partsData }, { data: absData }, { data: corrData }, { data: sessData }] = await Promise.all([
-      supabase.rpc("course_attendance" as never, { p_section: null, p_student: session.studentId } as never),
-      supabase.rpc("course_attendance_parts" as never, { p_section: null, p_student: session.studentId } as never),
-      acad(supabase).from("attendance_record").select("on_date, period, subject_id, component" as "on_date").eq("student_id", session.studentId).eq("status", "absent").not("period", "is", null).not("subject_id", "is", null).gte("on_date", since).order("on_date", { ascending: false }).limit(60),
-      acad(supabase).from("attendance_correction" as never).select("id, student_id, subject_id, on_date, period, reason, status, decision_note").eq("student_id", session.studentId).order("created_at", { ascending: false }).limit(30),
-      // every lecture with its topic, and the class average per course (0995)
-      supabase.rpc("my_course_sessions" as never, { p_student: session.studentId } as never),
-    ]);
-    await Promise.all([attach(supabase, absData ?? [], "subject_id", "subject", "subject", "name"), attach(supabase, corrData ?? [], "subject_id", "subject", "subject", "name")]);
-    const rows = (data ?? []) as unknown as AttRow[];
-    const names = Object.fromEntries(rows.map((r) => [r.subject_id, r.subject]));
-    const abs = ((absData ?? []) as unknown as (Omit<Absence, "subject"> & { subject: { name: string } | null })[]).map((a) => ({ ...a, subject: a.subject?.name ?? null }));
-    const sent = ((corrData ?? []) as unknown as (Omit<Correction, "subject"> & { subject: { name: string } | null })[]).map((c) => ({ ...c, subject: c.subject?.name ?? null }));
-    return (<div className="space-y-4"><PageHeader title="Attendance and topics" description={`Attendance this semester, per course. At least ${minimum}% is needed to sit the exam unless a course says otherwise.`} />
-      <StudentTabs tab="attendance" />
-      <MyAttendance rows={rows} minimum={minimum} waiting={waiting} />
-      <CourseSessions data={sessData as unknown as CourseSessionsData | null} minimum={minimum} />
-      <PartsTable rows={(partsData ?? []) as unknown as PartRow[]} names={names} minimum={minimum} />
-      <MyCorrections studentId={session.studentId} absences={abs} sent={sent} /></div>);
-  }
 
   const scope = await getStaffScope();
   const metas = scope.isAdmin ? scope.sectionMeta.length ? scope.sectionMeta : [] : scope.sectionMeta;

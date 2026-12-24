@@ -99,7 +99,7 @@ export function StudentCourses(p: StudentCoursesProps) {
   const panel = (() => {
     if (!open) return null;
     const id = Number(open.slice(1));
-    if (open === "rules") return { title: "How registration works", body: <dl className="space-y-4">{STUDENT_RULES.map(([k, v]) => <div key={k}><dt className="font-semibold">{k}</dt><dd className="mt-1">{v}</dd></div>)}</dl> };
+    if (open === "rules") return { title: p.parent ? "What students are told" : "How registration works", body: <dl className="space-y-4">{STUDENT_RULES.map(([k, v]) => <div key={k}><dt className="font-semibold">{k}</dt><dd className="mt-1">{v}</dd></div>)}</dl> };
     if (open === "outside") return {
       title: "Register an outside course",
       body: outside?.rule === "list" ? (
@@ -163,7 +163,7 @@ export function StudentCourses(p: StudentCoursesProps) {
           <>
             <FactsTable facts={[["Code", s.code], ["Credits", num(s.credits)], ["Type", s.type], ["Status", subjectState(s, true)], ["Class", s.section], ["Needs", c?.needs], ["Clashes with", c?.clash], ["Fee", s.status && c?.pay?.state === "confirmed" && "Paid"], ["Reason", s.status === "withdrawn" && s.reason],
               ["Withdraw", canWithdraw && active && (withdraw ? `By ${day(changes?.withdraw_until)}` : "Through the office")]]} />
-            {withdraw && <div className="mt-6"><Field label="Why you are withdrawing" hint="The grade card shows W: no credit." htmlFor="wd-why"><Textarea id="wd-why" required rows={2} value={why} onChange={(e) => setWhy(e.target.value)} /></Field></div>}
+            {withdraw && <div className="mt-6"><Field label={p.parent ? "Why the student is withdrawing" : "Why you are withdrawing"} hint="The grade card shows W: no credit." htmlFor="wd-why"><Textarea id="wd-why" required rows={2} value={why} onChange={(e) => setWhy(e.target.value)} /></Field></div>}
             {problem}
           </>
         ),
@@ -320,7 +320,7 @@ export function StudentCourses(p: StudentCoursesProps) {
 
       <SidePanel open={!!panel} title={panel?.title ?? ""} onClose={() => show(null)} foot={panel && "foot" in panel ? panel.foot : undefined}>{panel?.body}</SidePanel>
       <ConfirmDialog open={!!retake} title={`Retake ${retake?.name ?? ""}?`} confirm="Retake" keep="Go back" onClose={() => setRetake(null)} onConfirm={() => { const o = retake!; setRetake(null); act.run(() => repeatCourse(semesterId, studentId, o.pc)); }}>
-        <p>{changes?.repeat_fee ? `Fee ${money(changes.repeat_fee)}` : "You join a junior class for it."}</p>
+        <p>{changes?.repeat_fee ? `Fee ${money(changes.repeat_fee)}` : p.parent ? "The student joins a junior class for it." : "You join a junior class for it."}</p>
       </ConfirmDialog>
       <Notice said={act.said} onClose={act.hush} />
     </div>

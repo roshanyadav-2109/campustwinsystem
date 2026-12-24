@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Link from "@/components/ui/hover-link";
 import { Btn, Face } from "@/ui/parts";
 import { Icon } from "./icon";
+import { markNoticeRead } from "@/app/dashboard/announcements/notice-actions";
 import { cldImage } from "@/lib/cloudinary-url";
 import type { HomeNotice } from "./home-data";
 import { UrgentMark } from "./signs";
@@ -12,18 +13,21 @@ import s from "./home.module.css";
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const day = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return `${d} ${MON[m - 1]} ${y}`; };
 
-// Urgent notices and courses short of attendance first, then the latest. A notice opens at the side of the page.
+// Urgent notices and courses short of attendance first, then the ones not read yet, then the latest. A notice opens at the side of
+// the page, and has then been read (as on the notice board).
 export function NoticesList({ items, alerts, href }: { items: HomeNotice[]; alerts: { text: string; href: string }[]; href: string }) {
   const [sel, setSel] = useState<HomeNotice | null>(null);
   const box = useRef<HTMLDialogElement>(null);
-  const open = (n: HomeNotice) => { setSel(n); box.current?.showModal(); };
-  const urgent = items.filter((n) => n.urgent), rest = items.filter((n) => !n.urgent);
+  const [seen, setSeen] = useState<number[]>([]);
+  const fresh = (n: HomeNotice) => n.unread && !seen.includes(n.id);
+  const open = (n: HomeNotice) => { setSel(n); box.current?.showModal(); if (fresh(n)) { setSeen((l) => [...l, n.id]); void markNoticeRead(n.id); } };
+  const urgent = items.filter((n) => n.urgent), rest = items.filter((n) => !n.urgent).sort((a, b) => Number(b.unread) - Number(a.unread)); // the order stays while one is read
   const go = <span className={s.rd} aria-hidden><Icon name="chevron-right" size={13} /></span>;
   const line = (n: HomeNotice) => (
     <li key={n.id}>
       <button type="button" className={s.msg} onClick={() => open(n)} aria-haspopup="dialog">
         {n.urgent ? <UrgentMark label="Urgent" /> : n.by ? <span aria-hidden><Face name={n.by.name} size={32} /></span> : <span className={s.orb} aria-hidden />}
-        <span className={n.urgent ? s.hot : undefined} title={n.title}>{n.title}</span>{go}
+        <span className={n.urgent || fresh(n) ? s.hot : undefined} title={n.title}>{n.title}{fresh(n) && <span className="sr-only">, not read yet</span>}</span>{go}
       </button>
     </li>
   );

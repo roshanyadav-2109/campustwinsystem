@@ -37,7 +37,7 @@ type Kind = keyof typeof KINDS;
 const kindWord = (k: string) => KINDS[k as Kind] ?? k;
 const gradeWord = (g: string) => (g === "Ab" ? "Absent" : g === "W" ? "Withdrawn" : g);
 const Grade = ({ g, ok }: { g: string; ok: boolean }) => <b className={ok ? undefined : "text-down"}>{gradeWord(g)}</b>;
-const DELIVERY: [string, string][] = [["collect", "I will collect"], ["post", "Post"], ["courier", "Courier"], ["email", "Email"]];
+const DELIVERY: [string, string][] = [["collect", "Collect it"], ["post", "Post"], ["courier", "Courier"], ["email", "Email"]];
 // the same maximum everywhere goes in the heading; else it stands with each mark
 const sameMax = (l: (number | null)[]) => { const s = [...new Set(l.filter((x) => x != null).map(Number))]; return s.length === 1 ? s[0] : null; };
 const outOf = (v: number | null, max: number | null) => (v == null ? "" : max == null ? num(v) : `${num(v)} of ${num(max)}`);
@@ -244,7 +244,7 @@ export function StudentResults({ cards, family, studentId, now, held, byUniversi
       {promotion?.deadline && promotion.time_flag === "over" && <Line bad>The time allowed to finish the programme ended on {day(promotion.deadline)}. Speak to the exam cell.</Line>}
       {promotion && <FactsRow facts={[[`${promotion.from_year} to ${promotion.to_year}`, promoted], ["Credits earned", num(promotion.credits)], ["Backlogs", promotion.backlogs || null], ["Waiting for", promotion.outcome === "provisional" && promotion.pending.join(", ")],
         ["Why", promotion.outcome === "year_back" && promotion.reasons.filter((r) => !r.startsWith("Time limit")).join(", ")], ["Finish the programme by", promotion.time_flag === "warn" && day(promotion.deadline)]]} />}
-      {byUniversity && <Line>Your university prints the grade cards and transcripts.</Line>}
+      {byUniversity && <Line>The university prints the grade cards and transcripts.</Line>}
 
       {/* one figure alone would stand in a very wide block: then it is a fact */}
       {insights.length > 1 ? <InsightRow>{insights}</InsightRow> : <FactsRow facts={[["CGPA", cgpa != null && num(cgpa)], ["Backlogs", backlogs.length || null]]} />}

@@ -137,7 +137,7 @@ export const readAttendance = cache(async (studentId: number, schoolId: number, 
 });
 
 // ---------------------------------------------------------------- notices
-export type HomeNotice = NoticeItem & { urgent: boolean };
+export type HomeNotice = NoticeItem & { urgent: boolean; unread: boolean };
 /** The latest notices; ones the sender marked urgent in the last two weeks come first. */
 export async function readNotices(): Promise<HomeNotice[]> {
   const rows = await getAnnouncements(8);
@@ -150,6 +150,7 @@ export async function readNotices(): Promise<HomeNotice[]> {
     id: a.id, title: a.title, body: a.body, date: dayOf(a.published_at), imageUrl: a.image_url ?? null,
     by: a.staff ? { name: a.staff.full_name } : null,
     urgent: extra[String(a.id)]?.label === "urgent" && dayOf(a.published_at) >= recent,
+    unread: extra[String(a.id)]?.read === false,
   })).sort((a, b) => Number(b.urgent) - Number(a.urgent)); // stable: newest first within each
 }
 

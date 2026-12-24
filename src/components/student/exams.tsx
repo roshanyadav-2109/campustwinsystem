@@ -77,7 +77,7 @@ export function StudentExams({ higherEd, parent, family, kid, sessions, papers, 
   const problem = act.problem && <p role="alert" className="kc-warn mt-5"><Icon name="warning-circle" size={18} />{act.problem}</p>;
 
   const periods = [...new Map(offers.map((o) => [o.session_id, o])).values()];
-  const offerWord = (o: Offer, regular: boolean) => o.mine === "applied" ? <State kind="ok" word="Applied" full /> : o.mine === "repeat" ? (regular ? "Taking again" : "Taking the course again") : o.mine ? "Yours" : "No";
+  const offerWord = (o: Offer, regular: boolean) => o.mine === "applied" ? <State kind="ok" word="Applied" full /> : o.mine === "repeat" ? (regular ? "Taking again" : "Taking the course again") : o.mine ? (parent ? "Taking" : "Yours") : "No";
 
   const absState = (a: MyAbsence, full?: boolean) => a.status === "pending" ? <State kind="word" word="Waiting for the exam cell" /> : a.status === "rejected" ? <State kind="no" word="Not accepted" full={full} />
     : a.outcome === "re_exam" ? <State kind="ok" word="Special exam" full /> : a.outcome === "free_supp" ? <State kind="ok" word="Next supplementary is free" full />
@@ -91,7 +91,7 @@ export function StudentExams({ higherEd, parent, family, kid, sessions, papers, 
       const rows = offers.filter((o) => o.session_id === s.session_id).sort((a, b) => Number(!!b.mine) - Number(!!a.mine));
       return { title: `Papers in ${s.session_name}`, body: (
         <table className="kc-table w-full text-left">
-          <thead><tr><th>Day</th><th>Paper</th><th>Yours</th></tr></thead>
+          <thead><tr><th>Day</th><th>Paper</th><th>{parent ? "The student" : "Yours"}</th></tr></thead>
           <tbody>{rows.map((o) => <tr key={`${o.course_id}-${o.exam_date}-${o.starts_at}`}><td>{day(o.exam_date)}<br />{hours(o)}</td><td>{o.course_name}<br />{o.course_code}</td><td>{offerWord(o, s.kind === "regular")}</td></tr>)}</tbody>
         </table>
       ) };
@@ -137,7 +137,7 @@ export function StudentExams({ higherEd, parent, family, kid, sessions, papers, 
       {!open && act.problem && <Line bad>{act.problem}</Line>}
       {short?.held && !act.problem && <Line bad>The hall ticket is held back: {short.held}. Please contact the office.</Line>}
       {short && short.barred.map((b) => <Line key={b.subject_id} bad>{b.reason}</Line>)}
-      {short && short.barred.length > 0 && <Line>You may sit the other papers. If this is wrong, ask your department or the exam department.</Line>}
+      {short && short.barred.length > 0 && <Line>{parent ? "The student" : "You"} may sit the other papers. If this is wrong, ask {parent ? "the" : "your"} department or the exam department.</Line>}
 
       {kid && periods.map((s) => s.kind === "regular" && <Register key={s.session_id} s={s} w={windows.find((x) => x.session_id === s.session_id)} rows={offers.filter((o) => o.session_id === s.session_id)} kidId={kid.id} parent={parent} onPapers={() => show(`p${s.session_id}`)} open={open === `p${s.session_id}`} />)}
 
