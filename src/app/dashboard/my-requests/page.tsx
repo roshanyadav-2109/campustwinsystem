@@ -5,6 +5,11 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { MY_STATUS, day } from "@/components/linkd/request-views";
 import { NewRequestForm } from "@/components/linkd/request-forms";
+import { getSession } from "@/lib/session";
+import { Btn, PageHead } from "@/ui/parts";
+import { FactsRow, Icon } from "@/ui/kit";
+import { None, PanelButton, Records } from "@/components/student/records";
+import { AskPanel } from "@/components/student/ask-form";
 import { createMyRequest } from "./actions";
 
 type FieldDef = { key: string; label: string; kind: string; required: boolean; options: string[] | null; help: string | null };
@@ -21,6 +26,7 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
   const d = (data ?? { can: false }) as unknown as MyList;
   const types = d.types ?? [];
   const chosen = types.find((t) => t.id === typeId) ?? null;
+  if ((await getSession())?.role === "student") return <StudentRequests d={d} typeId={typeId} />;
   return (
     <div className="max-w-3xl space-y-4">
       <PageHeader title="My requests" description="Ask the offices for certificates, records or help."
@@ -65,6 +71,38 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
               )}
             </CardBody>
           </Card>
+        </>
+      )}
+    </div>
+  );
+}
+
+// The student's requests: what is waiting on them first in view, one table, and the form in the side panel.
+function StudentRequests({ d, typeId }: { d: MyList; typeId: number | null }) {
+  const rows = d.rows ?? [], over = (s: string) => s === "resolved" || s === "closed";
+  const waiting = rows.filter((r) => r.status === "waiting").length;
+  const can = d.can && !!d.on, open = can && d.form_open !== false;
+  return (
+    <div>
+      <PageHead title="My requests">
+        <Btn href="/dashboard/new-request">Other requests</Btn>
+        {open && <PanelButton label="Ask the office" icon="plus" startOpen={!!typeId}><AskPanel types={d.types ?? []} first={typeId} action={createMyRequest} /></PanelButton>}
+      </PageHead>
+      {!d.can ? <None>Only students and staff can send requests.</None> : !d.on ? <None>Requests are not switched on yet.</None> : (
+        <>
+          {rows.length > 0 && (
+            <FactsRow facts={[["In progress", rows.filter((r) => !over(r.status)).length],
+              ["Waiting on you", waiting > 0 && <span key="w" className="inline-flex items-center gap-2"><span className="text-down"><Icon name="warning-circle" size={18} /></span>{waiting}</span>],
+              ["Done", rows.filter((r) => over(r.status)).length], ["New requests", d.form_open === false && "Closed for now"]]} />
+          )}
+          <Records label="My requests" none={open ? "No requests yet." : "No requests yet. New requests are closed for now."}
+            columns={[{ label: "Request" }, { label: "Type", width: "20%" }, { label: "Number", width: "14%", wide: true }, { label: "Sent", width: "13%" }, { label: "Expected by", width: "13%" }, { label: "Status", width: "15%" }]}
+            filters={rows.length > 5 ? [{ key: "show", label: "Show", options: [{ value: "", label: "All" }, { value: "open", label: "In progress" }, { value: "over", label: "Done" }] }] : []}
+            rows={rows.map((r) => ({
+              id: r.ref, name: r.subject ?? r.type ?? "Request", href: `/dashboard/my-requests/${encodeURIComponent(r.ref)}`, tags: { show: over(r.status) ? "over" : "open" },
+              cells: [r.subject ?? r.type ?? "Request", r.type ?? "", r.ref, day(r.created_at), day(r.expected_by),
+                r.status === "waiting" ? <span key="s" className="kc-word"><Icon name="warning-circle" size={18} />{MY_STATUS.waiting}</span> : MY_STATUS[r.status] ?? r.status],
+            }))} />
         </>
       )}
     </div>

@@ -6,6 +6,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Answers, Thread, MY_STATUS, day } from "@/components/linkd/request-views";
 import { MyReplyForm } from "@/components/linkd/request-forms";
+import { getSession } from "@/lib/session";
+import { RecordTalk } from "@/components/student/record-talk";
 import { replyMyRequest } from "../actions";
 
 type MyTicket = {
@@ -21,6 +23,15 @@ export default async function MyRequestPage({ params }: { params: Promise<{ ref:
   const { data } = await (await createClient()).rpc("desk_my_request_get" as never, { p_product: "campustwin", p_org: null, p_ref: ref } as never);
   if (!data) notFound();
   const t = data as unknown as MyTicket;
+  if ((await getSession())?.role === "student") {
+    const steps = (t.stages ?? []).map((s) => s.name).filter(Boolean) as string[];
+    return (
+      <RecordTalk title={t.subject} back={{ href: "/dashboard/my-requests", label: "My requests" }}
+        facts={[["Status", MY_STATUS[t.status] ?? t.status], ["Number", t.ref], ["Type", t.type], ["Sent", day(t.created_at)], ["Expected by", day(t.expected_by)]]}
+        first={{ body: t.description, at: t.created_at }} messages={t.messages} answers={t.answers} steps={steps.map((name) => ({ name }))}
+        reply={t.can_reply ? { reqRef: t.ref, action: replyMyRequest, label: t.can_reopen ? "Not sorted? Reply to open it again" : "Add information" } : null} />
+    );
+  }
   return (
     <div className="max-w-3xl space-y-4">
       <PageHeader title={t.subject} description={`${t.ref}${t.type ? ` ${t.type}` : ""} raised ${day(t.created_at)}`} />
