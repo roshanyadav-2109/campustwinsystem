@@ -5,7 +5,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { AskButton } from "@/components/student/ask-button";
-import { decideCorrection, setSubjectParts, saveBatches, addPartAllotment, removePartAllotment, setSubjectAttendance } from "@/app/dashboard/lectures/actions";
+import { requestCorrection, decideCorrection, setSubjectParts, saveBatches, addPartAllotment, removePartAllotment, setSubjectAttendance } from "@/app/dashboard/lectures/actions";
 
 type Msg = { ok: boolean; text: string } | null;
 const Note = ({ m }: { m: Msg }) => (m ? <p role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</p> : null);
@@ -15,6 +15,55 @@ const dmy = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN",
 export type PartRow = { subject_id: number; component: string; held: number; attended: number; percent: number; short: boolean; needs?: number };
 export type Absence = { on_date: string; period: number | null; subject_id: number | null; subject: string | null; component: string | null };
 export type Correction = { id: number; student_id: number; student?: string; subject?: string | null; on_date: string; period: number | null; reason: string; status: string; decision_note: string | null; subject_id: number | null };
+
+// Under each course: theory, practical, tutorial separately (the compiled figure is the course row).
+export function PartsTable({ rows, names, minimum }: { rows: PartRow[]; names: Record<number, string>; minimum: number }) {
+  const multi = rows.filter((r, _, a) => a.filter((x) => x.subject_id === r.subject_id).length > 1 || r.component !== "theory");
+  if (!multi.length) return null;
+  return (
+    <Card>
+      <CardHeader title="By part (theory, practical)" />
+      <CardBody className="p-0">
+        <table className="w-full text-[13px]"><tbody>{multi.map((r) => (
+          <tr key={`${r.subject_id}-${r.component}`} className="border-t border-hair first:border-t-0">
+            <td className="px-4 py-1.5">{names[r.subject_id] ?? ""}</td><td className="px-4 py-1.5 text-ink-700">{PART[r.component] ?? r.component}</td>
+            <td className="px-4 py-1.5 text-right tabular">{r.attended} of {r.held}</td>
+            <td className={`px-4 py-1.5 text-right tabular ${r.short ? "text-down" : "text-ink-900"}`}>{Number(r.percent)}%</td>
+            <td className="px-4 py-1.5 text-[12px] text-ink-500">{r.short ? `short: this part needs ${Number(r.needs ?? minimum)}%` : ""}</td>
+          </tr>))}</tbody></table>
+      </CardBody>
+    </Card>
+  );
+}
+
+// The student's recent absences: "I was present" goes to the teacher; and the requests already sent.
+export function MyCorrections({ studentId, absences, sent, parent = false }: { studentId: number; absences: Absence[]; sent: Correction[]; parent?: boolean }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+  const [msg, setMsg] = useState<Msg>(null);
+  const [pending, start] = useTransition();
+  const router = useRouter();
+  const key = (a: Absence) => `${a.on_date}|${a.period ?? ""}|${a.subject_id ?? ""}`;
+  const waiting = new Set(sent.filter((c) => c.status === "pending").map((c) => `${c.on_date}|${c.period ?? ""}|${c.subject_id ?? ""}`));
+  return (
+    <Card>
+      <CardHeader title="Absences in the last 15 days" />
+      <CardBody className="space-y-2 text-[13px]">
+        <Note m={msg} />
+        {absences.length === 0 ? <p className="text-ink-500">No absences.</p> : <ul className="space-y-1.5">{absences.map((a) => (
+          <li key={key(a)} className="flex flex-wrap items-center gap-2">
+            <span className="tabular">{dmy(a.on_date)}{a.period ? ` P${a.period}` : ""}</span><span>{a.subject ?? "Day"}{a.component && a.component !== "theory" ? ` (${PART[a.component]})` : ""}</span>
+            {waiting.has(key(a)) ? <span className="text-ink-500">correction asked</span> : open === key(a) ? <>
+              <Input required className="h-8 w-72 text-[12px]" aria-label={`Why ${parent ? "your child was" : "you were"} present on ${a.on_date}`} placeholder={parent ? "What happened (your child was present)" : "What happened (you were present)"} value={reason} onChange={(e) => setReason(e.target.value)} />
+              <Button size="sm" disabled={pending || reason.trim().length < 3} onClick={() => start(async () => { const r = await requestCorrection({ studentId, date: a.on_date, period: a.period, subjectId: a.subject_id, reason }); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); if (r.ok) { setOpen(null); setReason(""); router.refresh(); } })}>Send</Button></>
+              : <button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" onClick={() => { setOpen(key(a)); setReason(""); }}>{parent ? "Was present" : "I was present"}</button>}
+          </li>))}</ul>}
+        {sent.length > 0 && <div className="border-t border-hair pt-2"><p className="font-medium text-ink-900">Corrections asked</p>
+          <ul className="mt-1 space-y-0.5">{sent.map((c) => <li key={c.id}>{dmy(c.on_date)}{c.period ? ` P${c.period}` : ""} {c.subject ?? ""}: <span className={c.status === "accepted" ? "text-up" : c.status === "declined" ? "text-down" : "text-ink-500"}>{c.status === "pending" ? "waiting" : c.status}{c.decision_note ? ` (${c.decision_note})` : ""}</span></li>)}</ul></div>}
+      </CardBody>
+    </Card>
+  );
+}
 
 // The teacher's inbox: corrections asked for their lectures.
 export function CorrectionsInbox({ rows }: { rows: Correction[] }) {
