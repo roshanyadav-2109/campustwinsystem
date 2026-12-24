@@ -2,7 +2,7 @@ import Link from "@/components/ui/hover-link";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { StatCard } from "@/components/dashboards/parts";
 import {
-  getAffairsSummary, getCoeSummary, getDepartmentDetail, getDepartmentSummary, getFacultyDay, getFinanceSummary, getHeadSummary,
+  getAffairsSummary, getDepartmentDetail, getDepartmentSummary, getFacultyDay, getFinanceSummary, getHeadSummary,
   getMentees, getRegistrarSummary, getWardenSummary,
 } from "@/components/dashboards/higher-ed/data";
 import { MenteeNote } from "@/components/dashboards/higher-ed/mentee-note";
@@ -131,34 +131,7 @@ export async function FinancePanel() {
 }
 
 // ---------- controller of examinations ----------
-export async function CoePanel() {
-  const s = await getCoeSummary();
-  if (!s) return null;
-  return (
-    <Card className="mb-5">
-      <CardHeader title="Exam sessions this year" action={<Link href="/dashboard/exam-cell" className="text-[13px] text-[#2a5ee0] hover:underline">Exam cell</Link>} />
-      <CardBody className="grid gap-4 pt-1">
-        {s.sessions.length === 0 && <p className="text-[13px] text-ink-500">No exam sessions this year yet.</p>}
-        {s.sessions.map((x) => (
-          <div key={x.id}>
-            <div className="mb-1.5 text-[14px] font-semibold text-ink-900">{x.name}{x.shortage_allowed ? <span className="ml-2 text-[12px] font-normal text-ink-500">{x.shortage_allowed} allowed despite shortage</span> : null}</div>
-            <Steps steps={[
-              { label: "Registered", done: x.registrations }, { label: "Hall tickets", done: x.admit_cards },
-              { label: "Papers received", done: x.papers_received, of: x.papers }, { label: "Exams held", done: x.papers_held, of: x.papers },
-              { label: "Evaluated", done: x.evaluated, of: x.scripts }, { label: "Moderated", done: x.moderated, of: x.scripts },
-              { label: "Published", done: x.published ? 1 : 0, of: 1 },
-            ]} />
-          </div>
-        ))}
-        <div className="grid grid-cols-3 gap-3">
-          <StatCard label="Revaluation requests" value={s.reval_pending} tone={s.reval_pending ? "watch" : "up"} href="/dashboard/revaluation" />
-          <StatCard label="Supplementary to publish" value={s.supp_pending} href="/dashboard/supplementary" />
-          <StatCard label="Transcripts requested" value={s.transcripts_pending} href="/dashboard/transcripts" />
-        </div>
-      </CardBody>
-    </Card>
-  );
-}
+export { CoePanel } from "@/components/exams/coe-panel";
 
 // ---------- dean of students ----------
 export async function AffairsPanel() {
