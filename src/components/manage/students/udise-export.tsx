@@ -1,8 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/field";
+import { Facts } from "@/components/student/record-list";
+import { Btn, Fld, Note, Select } from "@/ui/parts";
 import { downloadWorkbook } from "@/lib/xlsx";
 import { udiseRows, logUdiseExport, type UdiseRow } from "@/app/dashboard/students/manage/udise-actions";
 
@@ -41,29 +40,23 @@ export function UdiseExport({ sections }: { sections: { id: number; label: strin
     ]);
   });
   return (
-    <Card>
-      <CardHeader title="UDISE+ student data" />
-      <CardBody className="space-y-2">
-        <p className="text-[13px] text-ink-700">Students with the fields UDISE+ asks for, and a list of what is still missing. Aadhaar shows only its last four digits.</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <Select className="h-9 w-44 text-[13px]" aria-label="Section for UDISE+" value={sectionId} onChange={(e) => setSectionId(e.target.value ? Number(e.target.value) : "")}>
-            <option value="">Whole school</option>{sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select>
-          <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(false)}>Check what is missing</Button>
-          <Button size="sm" disabled={pending} onClick={() => run(true)}>{pending ? "Preparing…" : "Download Excel"}</Button>
+    <div className="space-y-6">
+      <Fld label="Students of" htmlFor="ud-s"><Select id="ud-s" value={sectionId} onChange={(e) => { setSummary(null); setSectionId(e.target.value ? Number(e.target.value) : ""); }}>
+        <option value="">Every class</option>{sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select></Fld>
+      <div className="flex flex-wrap gap-2">
+        <Btn kind="primary" icon="download" disabled={pending} onClick={() => run(true)}>{pending ? "Preparing" : "Download Excel"}</Btn>
+        <Btn disabled={pending} onClick={() => run(false)}>Check what is missing</Btn>
+      </div>
+      {err && <Note ok={false}>{err}</Note>}
+      {summary && (
+        <div className="space-y-4">
+          <Facts facts={[["Students", summary.total], ["With details missing", summary.missing.length ? <span key="m" className="text-[var(--k-alert)]">{summary.missing.length}</span> : "None"]]} />
+          {summary.missing.length > 0 && <ul className="max-h-80 space-y-2 overflow-y-auto">
+            {summary.missing.slice(0, 100).map((m, i) => <li key={i}><b className="font-semibold">{m.name}, {m.cls}</b><span className="block">{m.what.join(", ")}</span></li>)}
+            {summary.missing.length > 100 && <li>And {summary.missing.length - 100} more, all in the Excel file.</li>}
+          </ul>}
         </div>
-        {err && <p role="alert" className="text-[13px] font-medium text-down">{err}</p>}
-        {summary && (
-          <div className="text-[13px]">
-            <p className={summary.missing.length ? "text-down" : "text-up"}>{summary.total} students; {summary.missing.length ? `${summary.missing.length} have details missing.` : "nothing is missing."}</p>
-            {summary.missing.length > 0 && (
-              <ul className="mt-1 max-h-48 overflow-auto rounded-sm border border-hair text-[12px]">
-                {summary.missing.slice(0, 100).map((m, i) => <li key={i} className="border-b border-hair px-3 py-1 last:border-b-0">{m.name} ({m.cls}): {m.what.join(", ")}</li>)}
-                {summary.missing.length > 100 && <li className="px-3 py-1 text-ink-500">and {summary.missing.length - 100} more (all are in the Excel, sheet Missing details)</li>}
-              </ul>
-            )}
-          </div>
-        )}
-      </CardBody>
-    </Card>
+      )}
+    </div>
   );
 }

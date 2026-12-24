@@ -1,76 +1,83 @@
 "use client";
-import { useState, useTransition } from "react";
+// Substitutions: every lesson of a teacher who is away, the ones without a substitute first. A row opens the free teachers of that
+// period, best suggestion first. The main step gives every open lesson its best suggestion.
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/field";
 import { candidates, assign, unassign, assignAllSuggested, type Candidate } from "@/app/dashboard/substitutions/actions";
+import { Facts, usePanelOpen } from "@/components/student/record-list";
+import { Notice, Records, State, useAct } from "@/components/student/records";
+import { Btn, FilterDate, Note, PageHead } from "@/ui/parts";
+import { Insight, InsightRow, Radio, SidePanel } from "@/ui/kit";
 
 export type Need = { slot_id: number; period_no: number; period_label: string | null; start_time: string | null; end_time: string | null; section_label: string; subject: string | null;
   absent_staff_id: number; absent_name: string; substitute_id: number | null; substitute_name: string | null; substitution_id: number | null };
 
-function Lesson({ n, date }: { n: Need; date: string }) {
+const period = (n: Need) => n.period_label ?? `Period ${n.period_no}`;
+const time = (n: Need) => (n.start_time ? `${n.start_time.slice(0, 5)}${n.end_time ? ` to ${n.end_time.slice(0, 5)}` : ""}` : "");
+
+function Choose({ n, date, onDone }: { n: Need; date: string; onDone: (words: string) => void }) {
   const [list, setList] = useState<Candidate[] | null>(null);
-  const [pick, setPick] = useState<number | "">("");
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, start] = useTransition();
-  const router = useRouter();
-  const when = `${n.period_label ?? `Period ${n.period_no}`}${n.start_time ? ` (${n.start_time.slice(0, 5)}${n.end_time ? `-${n.end_time.slice(0, 5)}` : ""})` : ""}`;
+  const [pick, setPick] = useState<number | null>(null);
+  const { pending, run, make, problem } = useAct();
+  const find = () => make(async () => { const r = await candidates(date, n.slot_id); if (!r.ok) return r.error; setList(r.list); setPick(r.list[0]?.staff_id ?? null); });
+  if (n.substitute_id) return (
+    <div className="space-y-4">
+      {problem && <Note ok={false}>{problem}</Note>}
+      <Btn disabled={pending} onClick={() => run(() => unassign(n.substitution_id!), () => onDone(`${n.substitute_name} is no longer the substitute.`))}>{pending ? "Removing" : "Take off and choose again"}</Btn>
+    </div>
+  );
   return (
-    <li className="flex flex-wrap items-center gap-2 border-b border-hair px-4 py-2 text-[13px] last:border-b-0">
-      <span className="w-40 shrink-0 text-ink-700">{when}</span>
-      <span className="w-48 shrink-0 font-medium text-ink-900">{n.section_label}{n.subject ? `, ${n.subject}` : ""}</span>
-      {n.substitute_id ? (
-        <>
-          <span className="text-up">Taken by {n.substitute_name}</span>
-          <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => { const r = await unassign(n.substitution_id!); setMsg(r.ok ? null : { ok: false, text: r.error }); router.refresh(); })}>Change</Button>
-        </>
-      ) : list === null ? (
-        <Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => { const r = await candidates(date, n.slot_id); if (r.ok) { setList(r.list); setPick(r.list[0]?.staff_id ?? ""); } else setMsg({ ok: false, text: r.error }); })}>Find a substitute</Button>
-      ) : list.length === 0 ? (
-        <span className="text-down">No teacher is free in this period.</span>
-      ) : (
-        <>
-          <Select required className="h-8 w-72 text-[13px]" aria-label={`Substitute for ${n.section_label} ${when}`} value={pick} onChange={(e) => setPick(e.target.value ? Number(e.target.value) : "")}>
-            <option value="">Choose a free teacher</option>
-            {list.map((c) => <option key={c.staff_id} value={c.staff_id}>{c.full_name}{c.teaches_subject ? " teaches the subject" : ""}{c.teaches_section ? " teaches this class" : ""} {c.lessons_today} lessons today</option>)}
-          </Select>
-          <Button size="sm" disabled={pending || pick === ""} onClick={() => start(async () => { const r = await assign(date, n.slot_id, pick as number); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); if (r.ok) router.refresh(); })}>Assign</Button>
-        </>
-      )}
-      {msg && <span role={msg.ok ? "status" : "alert"} className={`text-[12px] ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</span>}
-    </li>
+    <div className="space-y-4">
+      {problem && <Note ok={false}>{problem}</Note>}
+      {list === null ? <Btn kind="primary" disabled={pending} onClick={find}>{pending ? "Looking" : "Find a free teacher"}</Btn>
+        : list.length === 0 ? <Note ok={false}>No teacher is free in this period.</Note> : (
+          <>
+            <div role="radiogroup" aria-label="Free teachers" className="space-y-1">
+              {list.map((c) => <Radio key={c.staff_id} name={`sub-${n.slot_id}`} label={c.full_name} checked={pick === c.staff_id} onChange={() => setPick(c.staff_id)}
+                help={[c.teaches_subject && "Teaches the subject", c.teaches_section && "Teaches this class", `${c.lessons_today} ${c.lessons_today === 1 ? "lesson" : "lessons"} today`].filter(Boolean).join(", ")} />)}
+            </div>
+            <Btn kind="primary" disabled={pending || pick === null} onClick={() => run(() => assign(date, n.slot_id, pick!), () => onDone("Assigned. The teacher is told."))}>{pending ? "Saving" : "Assign"}</Btn>
+          </>
+        )}
+    </div>
   );
 }
 
 export function SubstitutionBoard({ date, needs }: { date: string; needs: Need[] }) {
   const router = useRouter();
-  const byTeacher = new Map<number, Need[]>();
-  for (const n of needs) byTeacher.set(n.absent_staff_id, [...(byTeacher.get(n.absent_staff_id) ?? []), n]);
-  const open = needs.filter((n) => !n.substitute_id).length;
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, start] = useTransition();
+  const [open, setOpen] = usePanelOpen<string>(null);
+  const { pending, run, problem, said, setSaid, hush } = useAct();
+  const left = needs.filter((n) => !n.substitute_id).length;
+  const rows = [...needs].sort((a, b) => Number(!!a.substitute_id) - Number(!!b.substitute_id) || a.period_no - b.period_no);
+  const now = needs.find((n) => String(n.slot_id) === open) ?? null;
+  const all = () => run(async () => {
+    const r = await assignAllSuggested(date);
+    return r.ok ? { ok: true, message: `${r.assigned} ${r.assigned === 1 ? "lesson" : "lessons"} assigned, and each teacher is told.${r.left ? ` ${r.left} still open: press again, or no teacher is free for them.` : ""}` } : { ok: false, error: r.error };
+  });
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Input type="date" className="h-9 w-44 text-[13px]" aria-label="Date" value={date} onChange={(e) => router.push(`?date=${e.target.value}`)} />
-        <span className="text-[13px] text-ink-700">{needs.length === 0 ? "No substitutes needed." : `${needs.length} lessons need a substitute; ${open} open.`}</span>
-        {open > 1 && (
-          <Button size="sm" disabled={pending} onClick={() => start(async () => {
-            setMsg(null);
-            const r = await assignAllSuggested(date);
-            setMsg(r.ok ? { ok: r.left === 0, text: `${r.assigned} lessons assigned to the top suggested teacher.${r.left ? ` ${r.left} still open: press again, or no teacher is free for them.` : ""} Each teacher is told.` } : { ok: false, text: r.error });
-            router.refresh();
-          })}>{pending ? "Assigning…" : `Assign the top suggestion to all ${open}`}</Button>
-        )}
-        {msg && <span role={msg.ok ? "status" : "alert"} className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</span>}
-      </div>
-      {[...byTeacher.entries()].map(([id, list]) => (
-        <Card key={id}>
-          <CardHeader title={list[0].absent_name} action={<span className="text-[12px] text-ink-500">{list.length} lessons</span>} />
-          <CardBody className="p-0"><ul>{list.map((n) => <Lesson key={n.slot_id} n={n} date={date} />)}</ul></CardBody>
-        </Card>
-      ))}
-    </div>
+    <>
+      <PageHead title="Substitutions">{left > 1 && <Btn kind="primary" disabled={pending} onClick={all}>{pending ? "Assigning" : `Assign the best suggestion to all ${left}`}</Btn>}</PageHead>
+      {problem && <div className="mb-4"><Note ok={false}>{problem}</Note></div>}
+      {needs.length > 0 && (
+        <InsightRow>
+          <Insight title="Still open" figure={left} bad={left > 0} word={left === 1 ? "lesson" : "lessons"} />
+          <Insight title="Covered" figure={needs.length - left} word={`of ${needs.length}`} />
+          <Insight title="Teachers away" figure={new Set(needs.map((n) => n.absent_staff_id)).size} />
+        </InsightRow>
+      )}
+      <div role="group" aria-label="Day" className="ct-filterbar"><FilterDate label="Day" value={date} onChange={(v) => router.push(`?date=${v}`)} /></div>
+      <Records<Need> title="Lessons" rows={rows} page={30} none="No substitutes are needed on this day." rowKey={(n) => String(n.slot_id)} name={(n) => `${n.section_label}, ${period(n)}`} open={open} onOpen={setOpen}
+        cols={[
+          { head: "Period", width: "13%", cell: period }, { head: "Time", width: "15%", cell: time }, { head: "Class", lead: true, width: "15%", cell: (n) => n.section_label }, { head: "Subject", cell: (n) => n.subject ?? "" },
+          { head: "Teacher away", width: "19%", cell: (n) => n.absent_name }, { head: "Substitute", width: "19%", cell: (n) => (n.substitute_id ? n.substitute_name : <State kind="act" word="Nobody yet" />) },
+        ]} />
+      <SidePanel open={!!now} onClose={() => setOpen(null)} title={now ? `${now.section_label}, ${period(now)}` : ""}>
+        {now && <div key={`${now.slot_id}-${now.substitute_id}`} className="space-y-6">
+          <Facts facts={[["Time", time(now)], ["Subject", now.subject], ["Teacher away", now.absent_name], ["Substitute", now.substitute_name]]} />
+          <Choose n={now} date={date} onDone={(text) => setSaid({ ok: true, text })} />
+        </div>}
+      </SidePanel>
+      <Notice said={said} onClose={hush} />
+    </>
   );
 }

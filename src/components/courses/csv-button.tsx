@@ -10,5 +10,5 @@ export function CsvButton({ filename, headers, rows, label = "Download CSV" }: {
     const a = document.createElement("a"); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
     logDownload("CSV", filename, { rows: rows.length });
   };
-  return <button onClick={save} className="h-8 rounded-sm border border-hair bg-white px-3 text-[13px] text-ink-900 hover:bg-panel">{label}</button>;
+  return <button onClick={save} type="button" className="kc-btn kc-btn-subtle kc-btn-sm">{label}</button>;
 }

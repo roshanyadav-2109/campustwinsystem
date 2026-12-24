@@ -1,36 +1,29 @@
 "use client";
-import { useState, useTransition } from "react";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/field";
+import { useEffect, useState } from "react";
 import { campusExams, copyExam, resyncExam } from "@/app/dashboard/university/actions";
+import { useAct } from "@/components/student/records";
+import { Btn, Fld, Note, Select } from "@/ui/parts";
+import { Choices } from "@/ui/kit";
+import { CampusSelect, type Campus } from "./central-tools";
 
-// A common exam: one campus's timetable copied to the others (each campus checks and publishes its copy).
-export function CommonExam({ campuses }: { campuses: { id: number; name: string }[] }) {
+/** A common exam: one campus's timetable copied to the others (each campus checks and publishes its copy). */
+export function CommonExam({ campuses }: { campuses: Campus[] }) {
   const [from, setFrom] = useState(campuses[0]?.id ?? 0);
   const [exams, setExams] = useState<{ id: number; name: string; papers: number }[] | null>(null);
   const [exam, setExam] = useState(0);
-  const [to, setTo] = useState<number[]>([]);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, start] = useTransition();
-  if (campuses.length < 2) return null;
+  const [to, setTo] = useState<string[]>([]);
+  const { pending, run, problem, said } = useAct();
+  useEffect(() => { let live = true; void campusExams(from).then((x) => { if (live) { setExams(x); setExam(x[0]?.id ?? 0); } }, () => { if (live) setExams([]); }); return () => { live = false; }; }, [from]);
   return (
-    <Card>
-      <CardHeader title="Common exam across campuses" />
-      <CardBody className="space-y-2 text-[13px]">
-        <div className="flex flex-wrap items-end gap-2">
-          <label>From<Select required className="mt-1 h-8" aria-label="Exam from campus" value={from} onChange={(e) => { setFrom(Number(e.target.value)); setExams(null); setExam(0); }}>{campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></label>
-          {exams ? <label>Exam<Select required className="mt-1 h-8 w-64" aria-label="Exam to copy" value={exam} onChange={(e) => setExam(Number(e.target.value))}>{exams.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.papers} papers)</option>)}</Select></label>
-            : <Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => { const x = await campusExams(from); setExams(x); setExam(x[0]?.id ?? 0); })}>Choose the exam</Button>}
-        </div>
-        <div className="flex flex-wrap gap-1"><span className="mr-1 text-ink-700">To</span>{campuses.filter((c) => c.id !== from).map((c) => (
-          <label key={c.id} className="flex items-center gap-1 rounded-sm border border-hair px-1.5 py-0.5 text-[12px]"><input type="checkbox" checked={to.includes(c.id)} onChange={(e) => setTo(e.target.checked ? [...to, c.id] : to.filter((x) => x !== c.id))} />{c.name}</label>))}</div>
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" disabled={pending || !exam || !to.length} onClick={() => start(async () => { const r = await copyExam(exam, to); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); })}>Copy the timetable</Button>
-          <Button size="sm" variant="subtle" disabled={pending || !exam} onClick={() => start(async () => { const r = await resyncExam(exam); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); })}>Send date changes to the copies</Button>
-        </div>
-        {msg && <p role={msg.ok ? "status" : "alert"} className={`font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</p>}
-      </CardBody>
-    </Card>
+    <div className="space-y-5">
+      <p>Copies the timetable of one campus to the others. Each campus checks and publishes its own copy.</p>
+      <CampusSelect id="ce-f" label="From" campuses={campuses} value={from} onChange={(v) => { setFrom(v); setExams(null); setExam(0); setTo((l) => l.filter((x) => x !== String(v))); }} />
+      {!exams ? <p role="status">Opening its exams</p> : !exams.length ? <p>This campus has no exams.</p> : <>
+        <Fld label="Exam" htmlFor="ce-x"><Select required id="ce-x" value={exam} onChange={(e) => setExam(Number(e.target.value))}>{exams.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.papers} papers)</option>)}</Select></Fld>
+        <Fld label="To"><Choices many label="To" value={to} onChange={setTo} options={campuses.filter((c) => c.id !== from).map((c) => ({ value: String(c.id), label: c.name }))} /></Fld>
+      </>}
+      {problem ? <Note ok={false}>{problem}</Note> : said && <Note ok>{said.text}</Note>}
+      <div className="flex flex-wrap gap-2"><Btn kind="primary" disabled={pending || !exam || !to.length} onClick={() => run(() => copyExam(exam, to.map(Number)))}>{pending ? "Working" : "Copy the timetable"}</Btn><Btn disabled={pending || !exam} onClick={() => run(() => resyncExam(exam))}>Send date changes to the copies</Btn></div>
+    </div>
   );
 }

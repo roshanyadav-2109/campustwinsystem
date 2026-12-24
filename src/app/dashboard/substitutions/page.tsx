@@ -1,5 +1,4 @@
 import { guardTab } from "@/lib/access";
-import { PageHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { SubstitutionBoard, type Need } from "@/components/attendance/substitutions";
 
@@ -15,10 +14,5 @@ export default async function SubstitutionsPage({ searchParams }: { searchParams
   const date = raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : todayIST();
   const supabase = await createClient();
   const { data } = await supabase.rpc("substitution_needs" as never, { p_date: date } as never);
-  return (
-    <div className="space-y-4">
-      <PageHeader title="Substitutions" description="Lessons of teachers who are away, with free teachers suggested." />
-      <SubstitutionBoard key={date} date={date} needs={(data ?? []) as unknown as Need[]} />
-    </div>
-  );
+  return <SubstitutionBoard key={date} date={date} needs={(data ?? []) as unknown as Need[]} />;
 }

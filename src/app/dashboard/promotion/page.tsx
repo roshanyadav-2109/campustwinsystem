@@ -1,9 +1,5 @@
-import Link from "@/components/ui/hover-link";
 import { getSession } from "@/lib/session";
 import { getDashT } from "@/i18n/server";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty";
-import { Card, CardBody } from "@/components/ui/card";
 import { PromotionConsole } from "@/components/promotion/promotion-console";
 import { PromotionSummary } from "@/components/promotion/promotion-summary";
 import { NewSessionForm } from "@/components/promotion/new-session-form";
@@ -14,11 +10,16 @@ import { attach } from "@/lib/acad-db";
 import {
   getPromotionYears, getPromotableClasses, getPromotionRoster, getPromotionSummary, getSectionsOfClass, getNextClassSections, getYearSwitchCheck,
 } from "@/lib/data/promotion";
-import { StartYearCard, YearSwitchChecklist } from "@/components/promotion/start-year";
+import { StartYearLink, StartedLine, YearSwitchChecklist } from "@/components/promotion/start-year";
 import { numParam } from "@/lib/utils";
 import { guardTab } from "@/lib/access";
 import { PromotionRun, PromotionRulesCard, type ProgOpt, type YearClass, type RunInfo } from "@/components/promotion/promotion-rules";
 import type { PromRule, TimeLimit } from "@/app/dashboard/promotion/actions";
+import { Figures } from "@/components/lead/figures";
+import { None, PanelButton, Records } from "@/components/student/record-list";
+import { State } from "@/components/student/records";
+import { Empty, PageHead, Tabs } from "@/ui/parts";
+import { Bar } from "@/ui/kit";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -36,145 +37,90 @@ export default async function PromotionPage({ searchParams }: { searchParams: SP
   const supa = await createClient();
   const gradAdmin = he ? ((await supa.rpc("grad_access" as never)).data as unknown as { admin?: boolean } | null)?.admin === true : false;
 
-  if (!isOffice && !canSummary && !gradAdmin) {
-    return (<div><PageHeader title={t("nav.promotion")} /><EmptyState art="no-access" title={t("common.noAccess")} /></div>);
-  }
+  if (!isOffice && !canSummary && !gradAdmin) return <><PageHead title="Promotion" /><Empty icon="students" title={t("common.noAccess")} /></>;
 
   const canStart = isOffice || staffRole === "principal";
+  const home = "/dashboard/promotion", yearCheck = canStart ? await getYearSwitchCheck() : null;
   // "Start the new year" checklist screen (0802)
   if (sp.start === "1" && canStart) {
-    const check = await getYearSwitchCheck();
-    return (
-      <div>
-        <PageHeader title="Start the new year" description="Check what is ready, then start the next year." />
-        <p className="mb-4 text-[13px]"><Link prefetch={false} href="/dashboard/promotion" className="font-medium text-[#2a5ee0] hover:underline">Back to promotion</Link></p>
-        {check ? <YearSwitchChecklist check={check} canStart={canStart} /> : <EmptyState art="no-access" title={t("common.noAccess")} />}
-      </div>
-    );
+    const back = { href: home, label: "Promotion" };
+    return yearCheck ? <YearSwitchChecklist check={yearCheck} canStart={canStart} back={back} /> : <><PageHead title="Start the new year" back={back} /><Empty icon="calendar" title={t("common.noAccess")} /></>;
   }
-  const yearCheck = canStart ? await getYearSwitchCheck() : null;
 
   const { from, to } = await getPromotionYears();
-  if (!from) {
-    return (<div><PageHeader title={t("nav.promotion")} /><EmptyState art="no-next-year" title={t("x.noNextYear")} hint={t("x.noNextYearHint")} /></div>);
-  }
-  // No next session yet → office creates one here before promoting.
-  if (!to) {
-    if (!isOffice) {
-      return (<div><PageHeader title={t("nav.promotion")} /><EmptyState art="no-next-year" title={t("x.noNextYear")} hint={t("x.noNextYearHint")} /></div>);
-    }
-    const base = parseInt(from.name.slice(0, 4), 10);
-    const y = (Number.isFinite(base) ? base : new Date().getUTCFullYear()) + 1;
+  // No next session yet: the office creates one here before promoting.
+  if (!from || !to) {
+    const base = parseInt(from?.name.slice(0, 4) ?? "", 10), y = (Number.isFinite(base) ? base : new Date().getUTCFullYear()) + 1;
     return (
-      <div>
-        <PageHeader title={t("nav.promotion")} description={t("x.newSessionHint")} />
-        {yearCheck && <StartYearCard check={yearCheck} />}
-        <NewSessionForm name={`${y}-${String((y + 1) % 100).padStart(2, "0")}`} start={`${y}-04-01`} end={`${y + 1}-03-31`} />
-      </div>
-    );
-  }
-
-  const heBlock = gradAdmin ? await heRun(from.id, to.id, to.name, numParam(sp.run_class)) : null;
-
-  // ---- Exam cell of a college or university: promotion from results only ----
-  if (!isOffice && !canSummary) {
-    return (
-      <div className="space-y-4">
-        <PageHeader title={t("nav.promotion")} description={`Propose outcomes from results for ${to.name}, review, then confirm.`} />
-        {heBlock}
-      </div>
-    );
-  }
-
-  // ---- Principal / class teacher: recommend and approve (schools), then the outcome summary ----
-  if (!isOffice) {
-    const school = session?.school.edition === "school";
-    const [rows, flow] = await Promise.all([
-      getPromotionSummary(to.id),
-      !school ? Promise.resolve(null)
-        : staffRole === "principal" ? principalRecs(to.id).then((g) => <PrincipalApprovals groups={g} />)
-        : ctRecs(from.id, to.id, to.name),
-    ]);
-    return (
-      <div>
-        <PageHeader title={t("nav.promotion")} description={school
-          ? (staffRole === "principal" ? `Approve the class teachers' recommendations for ${to.name}. The office then moves each class.` : `Recommend your class's outcomes for ${to.name}.`)
-          : t("x.promotionSummaryDesc", { from: from.name, to: to.name })} />
-        {yearCheck && <StartYearCard check={yearCheck} />}
-        {flow && <div className="mb-6">{flow}</div>}
-        {heBlock && <div className="mb-6 space-y-4">{heBlock}</div>}
-        <PromotionSummary rows={rows} toYearName={to.name} />
-      </div>
-    );
-  }
-
-  // ---- Office: promotion console ----
-  const classes = await getPromotableClasses(from.id, to.id);
-  const selectedId = numParam(sp.class);
-  const selected = classes.find((c) => c.id === selectedId) ?? null;
-
-  let console_: React.ReactNode = null;
-  if (selected) {
-    const higherEd = !!session?.school.higherEd;
-    // schools: class XII passes out here; colleges and universities graduate through Graduation, and their next class is the
-    // programme's next year (several programme years can share a level number)
-    const graduating = !higherEd && selected.level >= 12;
-    const [roster, same, next] = await Promise.all([
-      getPromotionRoster(from.id, to.id, selected.id),
-      getSectionsOfClass(selected.id),
-      graduating ? Promise.resolve({ sections: [], finalYear: false }) : getNextClassSections(selected.id, higherEd),
-    ]);
-    console_ = (
       <>
-        {next.finalYear && (
-          <p className="mb-3 text-[13px] text-ink-700">Final year: students finish through Graduation. Mark here only those kept back or leaving.</p>
-        )}
-        <PromotionConsole
-          fromYear={from.id} toYear={to.id} toYearName={to.name}
-          className={selected.name} roster={roster}
-          sameSections={same} nextSections={next.sections}
-          graduating={graduating} finalYear={next.finalYear}
-        />
+        <PageHead title="Promotion" /><StartedLine check={yearCheck} />
+        {from && isOffice ? <NewSessionForm name={`${y}-${String((y + 1) % 100).padStart(2, "0")}`} start={`${y}-04-01`} end={`${y + 1}-03-31`} /> : <Empty icon="calendar" title={t("x.noNextYear")} line={t("x.noNextYearHint")} />}
       </>
     );
   }
 
-  return (
-    <div>
-      <PageHeader title={t("nav.promotion")} description={t("x.promotionConsoleDesc", { from: from.name, to: to.name })} />
-      {yearCheck && <StartYearCard check={yearCheck} />}
-      {session?.school.edition === "school" && (
-        <p className="mb-4 text-[13px] text-ink-700">Students move only after the principal approves the class teacher&apos;s recommended outcome.</p>
-      )}
-      {heBlock && <div className="mb-5 space-y-4">{heBlock}<h2 className="pt-2 text-[15px] font-semibold text-ink-900">Move by hand</h2></div>}
+  // ---- Office: one class, moved by hand ----
+  const classId = isOffice ? numParam(sp.class) : null;
+  const classes = isOffice && (classId || !gradAdmin || sp.view === "hand") ? await getPromotableClasses(from.id, to.id) : [];
+  const selected = classes.find((c) => c.id === classId);
+  if (selected) {
+    // schools: class XII passes out here; colleges and universities graduate through Graduation, and their next class is the
+    // programme's next year (several programme years can share a level number)
+    const graduating = !he && selected.level >= 12;
+    const [roster, same, next] = await Promise.all([
+      getPromotionRoster(from.id, to.id, selected.id), getSectionsOfClass(selected.id),
+      graduating ? Promise.resolve({ sections: [], finalYear: false }) : getNextClassSections(selected.id, he),
+    ]);
+    return (
+      <>
+        <PageHead title={he ? selected.name : `Class ${selected.name}`} back={{ href: he && gradAdmin ? `${home}?view=hand` : home, label: "Promotion" }} />
+        <PromotionConsole key={selected.id} fromYear={from.id} toYear={to.id} className={selected.name} roster={roster} sameSections={same} nextSections={next.sections} graduating={graduating} finalYear={next.finalYear} />
+      </>
+    );
+  }
 
-      <Card className="mb-5">
-        <CardBody>
-          <div className="t-label mb-2">{t("x.pickClass")}</div>
-          <div className="flex flex-wrap gap-2">
-            {classes.map((c) => {
-              const active = c.id === selectedId;
-              const allDone = c.promoted >= c.students && c.students > 0;
-              return (
-                <Link prefetch={false} key={c.id} href={`/dashboard/promotion?class=${c.id}`}
-                  className={`rounded-sm border px-3 py-2 text-[13px] transition-colors ${active ? "border-gold-500 bg-gold-100 text-ink-900" : "border-hair bg-surface text-ink-700 hover:border-gold-500 hover:bg-gold-100"}`}>
-                  <span className="font-semibold">{t("common.class")} {c.name}</span>
-                  <span className="ml-2 tabular text-muted">{c.students}</span>
-                  {allDone && <span className="ml-2 rounded-xs bg-up-soft px-1.5 py-0.5 text-[11px] font-semibold text-up">✓</span>}
-                </Link>
-              );
-            })}
-          </div>
-        </CardBody>
-      </Card>
+  // ---- Colleges and universities: from results; the office can also move a class by hand, the head reads the outcomes ----
+  const second = isOffice ? { key: "hand", label: "Move by hand" } : canSummary ? { key: "outcomes", label: "Outcomes" } : null;
+  if (gradAdmin && !(second && sp.view === second.key)) {
+    const d = await heRun(to.id);
+    return (
+      <>
+        <PageHead title={`Promotion to ${to.name}`}><StartYearLink check={yearCheck} /><PanelButton kind="secondary" label="Promotion rules"><PromotionRulesCard programmes={d.programmes} rules={d.rules} limits={d.limits} /></PanelButton></PageHead>
+        {second && <Views second={second} now="" />}
+        <PromotionRun classes={d.classes} runs={d.runs} fromYear={from.id} toYear={to.id} initialClass={numParam(sp.run_class) ?? undefined} />
+      </>
+    );
+  }
+  const head = <><PageHead title={`Promotion to ${to.name}`}><StartYearLink check={yearCheck} /></PageHead>{gradAdmin && second && <Views second={second} now={second.key} />}</>;
 
-      {console_ ?? <EmptyState art="pick-student" title={t("x.pickClassTitle")} hint={t("x.pickClassHint")} />}
-    </div>
-  );
+  // ---- Office: the classes and how far each is ----
+  if (isOffice) {
+    const left = classes.reduce((n, c) => n + Math.max(0, c.students - c.promoted), 0);
+    return (
+      <>
+        {head}
+        <Figures items={[{ title: "Classes done", value: classes.filter((c) => c.students > 0 && c.promoted >= c.students).length, word: `of ${classes.length}` }, { title: "Students left", value: left, bad: left > 0 }]} />
+        {!he && <p className="mb-4">Students move only after the principal approves the class teacher&apos;s recommended outcome.</p>}
+        <Records label="Classes" search="Class" none={<None>No classes with students this year.</None>} columns={[{ label: "Class" }, { label: "Students", align: "right", width: "14%" }, { label: "Moved", align: "right", width: "14%" }, { label: "Done", width: "26%" }]}
+          rows={classes.map((c) => ({ id: c.id, name: c.name, find: c.name, href: `${home}?class=${c.id}`, cells: [he ? c.name : `Class ${c.name}`, c.students, c.promoted, c.students > 0 && c.promoted >= c.students ? <State key="d" kind="ok" word="Done" /> : <Bar key="d" pct={c.students ? (100 * c.promoted) / c.students : 0} label={`${c.promoted} of ${c.students} moved`} />] }))} />
+      </>
+    );
+  }
+
+  // ---- Principal / class teacher: recommend and approve (schools), then the outcomes ----
+  const [rows, flow] = await Promise.all([
+    getPromotionSummary(to.id),
+    he ? Promise.resolve(null) : staffRole === "principal" ? principalRecs(to.id).then((g) => <PrincipalApprovals groups={g} />) : ctRecs(from.id, to.id),
+  ]);
+  return <>{head}{flow}<PromotionSummary rows={rows} title={flow ? "Outcomes by class" : undefined} /></>;
 }
 
+const Views = ({ second, now }: { second: { key: string; label: string }; now: string }) => (
+  <Tabs label="Promotion" items={[{ href: "/dashboard/promotion", label: "From results", active: !now }, { href: `/dashboard/promotion?view=${second.key}`, label: second.label, active: now === second.key }]} />
+);
+
 // The class teacher's own class with any recommendations already sent (0252).
-async function ctRecs(fromYear: number, toYear: number, toYearName: string) {
+async function ctRecs(fromYear: number, toYear: number) {
   const scope = await getStaffScope();
   const mine = scope.sectionMeta.find((m) => m.isClassTeacher);
   if (!mine) return null;
@@ -189,12 +135,12 @@ async function ctRecs(fromYear: number, toYear: number, toYearName: string) {
     .filter((e) => (e.student?.status ?? "active") === "active")
     .map((e) => {
       const r = recBy.get(e.student_id);
-      return { studentId: e.student_id, name: e.student?.full_name ?? "—", roll: e.roll_no, recId: r?.id ?? null, outcome: r?.outcome ?? null, remark: r?.remark ?? null, status: r?.status ?? null, note: r?.decision_note ?? null };
+      return { studentId: e.student_id, name: e.student?.full_name ?? "", roll: e.roll_no, recId: r?.id ?? null, outcome: r?.outcome ?? null, remark: r?.remark ?? null, status: r?.status ?? null, note: r?.decision_note ?? null };
     })
     .sort((a, b) => (a.roll ?? 9999) - (b.roll ?? 9999) || a.name.localeCompare(b.name));
   if (!rows.length) return null;
   const level = Number((sec as unknown as { class: { level: number } | null } | null)?.class?.level ?? 0);
-  return <RecommendForm fromYear={fromYear} toYear={toYear} toYearName={toYearName} classLabel={mine.label} rows={rows} graduating={level >= 12} />;
+  return <RecommendForm fromYear={fromYear} toYear={toYear} classLabel={mine.label} rows={rows} graduating={level >= 12} />;
 }
 
 // Every class's recommendations for the principal, grouped by class (0252).
@@ -211,7 +157,7 @@ async function principalRecs(toYear: number): Promise<ClassRecs[]> {
     student: { full_name: string } | null; section: { name: string; class: { name: string; level: number } | null } | null; by: { full_name: string } | null }[]) {
     const label = `${r.section?.class?.name ?? ""}-${r.section?.name ?? ""}`;
     const g = groups.get(label) ?? { classLabel: label, level: r.section?.class?.level ?? 0, rows: [] };
-    g.rows.push({ id: r.id, name: r.student?.full_name ?? "—", outcome: r.outcome, remark: r.remark, status: r.status, by: r.by?.full_name ?? null });
+    g.rows.push({ id: r.id, name: r.student?.full_name ?? "", outcome: r.outcome, remark: r.remark, status: r.status, by: r.by?.full_name ?? null });
     groups.set(label, g);
   }
   return [...groups.values()].sort((a, b) => a.level - b.level || a.classLabel.localeCompare(b.classLabel))
@@ -219,7 +165,7 @@ async function principalRecs(toYear: number): Promise<ClassRecs[]> {
 }
 
 // Colleges and universities (0941): promotion rules and the run from results, for the office, the head and the exam cell.
-async function heRun(fromYear: number, toYear: number, toYearName: string, runClass: number | null) {
+async function heRun(toYear: number) {
   const supabase = await createClient();
   const acadDb = supabase.schema("acad" as never);
   const [{ data: progs }, { data: cls }, { data: rules }, { data: limits }, { data: runs }] = await Promise.all([
@@ -235,10 +181,5 @@ async function heRun(fromYear: number, toYear: number, toYearName: string, runCl
   const classes: YearClass[] = ((cls ?? []) as unknown as { id: number; name: string; programme_id: number; year_no: number | null }[])
     .filter((c) => c.year_no != null && (years.get(c.programme_id) == null || c.year_no < (years.get(c.programme_id) as number)))
     .map((c) => ({ id: c.id, label: c.name, programme_id: c.programme_id, year_no: c.year_no as number }));
-  return (
-    <>
-      <PromotionRun classes={classes} runs={(runs ?? []) as unknown as RunInfo[]} fromYear={fromYear} toYear={toYear} toYearName={toYearName} initialClass={runClass ?? undefined} />
-      <PromotionRulesCard programmes={programmes} rules={(rules ?? []) as unknown as PromRule[]} limits={(limits ?? []) as unknown as TimeLimit[]} />
-    </>
-  );
+  return { programmes, classes, runs: (runs ?? []) as unknown as RunInfo[], rules: (rules ?? []) as unknown as PromRule[], limits: (limits ?? []) as unknown as TimeLimit[] };
 }

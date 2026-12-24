@@ -1,68 +1,37 @@
 import { getDashT } from "@/i18n/server";
-import { Card, Chip, Empty, Metric, PageHead, RowBlock, Track, fmtPct } from "@/ui/parts";
+import { AttendanceMark, Bar } from "@/ui/kit";
+import { Records, type RecordRow } from "@/components/student/record-list";
+import { Figures, num, pct } from "@/components/lead/parts";
 
 type Detail = Awaited<ReturnType<typeof import("@/lib/data/attendance").getSectionAttendanceRange>>;
+const NEED = 75;
 
-// Principal drill-down: per-student attendance for a section, one row block per student.
-// Day mode shows present/absent; month mode shows the attendance % over the range.
-export async function DetailedSectionAttendance({ students, period, sectionLabel, dateLabel, backHref }: {
-  students: Detail;
-  period: "day" | "month";
-  sectionLabel: string;
-  dateLabel: string;
-  backHref: string;
-}) {
+// One section, opened from the overview: who was there on the day, or everyone's share of the month (the lowest first).
+export async function DetailedSectionAttendance({ students, period }: { students: Detail; period: "day" | "month" }) {
   const { t } = await getDashT();
-  const marked = students.filter((s) => s.total > 0);
-  const present = period === "day" ? marked.filter((s) => s.present > 0).length : marked.reduce((n, s) => n + s.present, 0);
-  const total = period === "day" ? marked.length : marked.reduce((n, s) => n + s.total, 0);
-  const pct = total ? Math.round((present / total) * 1000) / 10 : null;
-  const low = period === "month" ? marked.filter((s) => s.pct != null && s.pct < 75).length : 0;
-
+  const day = period === "day", marked = students.filter((s) => s.total > 0);
+  const here = day ? marked.filter((s) => s.present > 0).length : marked.reduce((n, s) => n + s.present, 0);
+  const all = day ? marked.length : marked.reduce((n, s) => n + s.total, 0);
+  const share = all ? (here / all) * 100 : null, low = marked.filter((s) => s.pct != null && s.pct < NEED).length;
+  const order = day ? students : [...students].sort((a, b) => (a.pct ?? 101) - (b.pct ?? 101));
+  const rows = order.map((s): RecordRow => {
+    const bad = s.pct != null && s.pct < NEED, state = !s.total ? "open" : day ? (s.present > 0 ? "present" : "absent") : bad ? "low" : "fine";
+    return {
+      id: s.id, name: s.name, tags: { state },
+      cells: day
+        ? [s.name, s.roll ?? "", s.total ? <AttendanceMark key="a" status={s.present > 0 ? "present" : "absent"} /> : "Not marked"]
+        : [s.name, s.roll ?? "", s.pct == null ? "Not marked" : <span key="p" className="inline-flex items-center gap-3"><Bar pct={s.pct} mark={NEED} bad={bad} width={150} label={`${pct(s.pct)}, ${NEED}% needed`} /><b className={`tabular-nums ${bad ? "text-[var(--k-alert)]" : ""}`}>{pct(s.pct)}</b></span>, s.total ? `${s.present} of ${s.total}` : ""],
+    };
+  });
   return (
-    <div className="mx-auto max-w-[1240px]">
-      <PageHead title={`${t("common.class")} ${sectionLabel}`} sub={dateLabel} back={{ href: backHref, label: t("x.attendanceOverview") }} />
-
-      <div className="flex flex-col gap-4">
-        <Card title="Summary" meta={dateLabel}>
-          <div className="ct-metrics is-even gap-y-4">
-            {period === "day"
-              ? <Metric label={t("attendance.present")} size={32} value={marked.length ? `${present}/${students.length}` : "Not marked"} zero={!present} />
-              : <Metric label={t("attendance.percent")} size={32} value={pct != null ? fmtPct(pct) : "—"} zero={!pct} note={`${present}/${total} days`} />}
-            {marked.length > 0 && (
-              <div className="min-w-0 flex-[2]">
-                <div className="ct-mlabel">{period === "day" ? sectionLabel : t("attendance.percent")}</div>
-                <Track pct={pct ?? 0} className="mt-4" />
-              </div>
-            )}
-            {period === "day"
-              ? <Metric label={t("attendance.absent")} value={String(total - present)} zero={!(total - present)} kind={total - present ? "bad" : "neutral"} />
-              : <Metric label="Below 75%" value={String(low)} zero={!low} kind={low ? "bad" : "neutral"} />}
-          </div>
-        </Card>
-
-        <Card title={t("common.students")} count={students.length || undefined} flush>
-          {students.length === 0 ? (
-            <Empty icon="students" title="No students" line={sectionLabel} className="py-10" />
-          ) : (
-            students.map((st) => (
-              <RowBlock key={st.id} name={st.name} lead={st.roll ?? "–"}
-                chips={period === "month" && st.pct != null && st.pct < 75 ? <Chip tone="bad">Below 75%</Chip> : undefined}
-                aside={period === "day" ? (
-                  st.total > 0
-                    ? (st.present > 0 ? <Chip tone="ok">{t("attendance.present")}</Chip> : <Chip>{t("attendance.absent")}</Chip>)
-                    : <span className="text-[var(--ct-faint)]">—</span>
-                ) : st.total > 0 ? (
-                  <>
-                    <Track pct={st.pct ?? 0} className="hidden w-24 sm:block" />
-                    <span className="ct-meta">{st.present}/{st.total}</span>
-                    <span className="w-14">{st.pct != null ? fmtPct(st.pct) : "—"}</span>
-                  </>
-                ) : <span className="text-[var(--ct-faint)]">—</span>} />
-            ))
-          )}
-        </Card>
-      </div>
-    </div>
+    <>
+      {marked.length > 0 && <Figures items={day
+        ? [{ title: t("attendance.present"), value: num(here), word: `of ${num(students.length)}` }, { title: t("attendance.absent"), value: num(all - here), bad: all > here }, students.length > marked.length && { title: "Not marked", value: num(students.length - marked.length) }]
+        : [{ title: t("attendance.percent"), value: pct(share), bad: share != null && share < NEED, graph: <Bar pct={share ?? 0} mark={NEED} bad={share != null && share < NEED} label={`${pct(share)} attended, ${NEED}% needed`} /> }, { title: "Days attended", value: num(here), word: `of ${num(all)}` }, { title: `Below ${NEED}%`, value: num(low), bad: low > 0, word: `of ${num(marked.length)}` }]} />}
+      <Records label={t("common.students")} size={80} none="No students in this section" search="Find a student"
+        columns={[{ label: "Student", width: day ? "46%" : "32%" }, { label: "Roll", width: "12%" }, { label: "Attendance" }, ...(day ? [] : [{ label: "Days attended", wide: true }])]}
+        filters={[{ key: "state", label: "Show", options: [{ value: "", label: "Everyone" }, ...(day ? [{ value: "absent", label: "Absent" }, { value: "present", label: "Present" }] : [{ value: "low", label: `Below ${NEED}%` }]), ...(marked.length < students.length ? [{ value: "open", label: "Not marked" }] : [])] }]}
+        rows={rows} />
+    </>
   );
 }

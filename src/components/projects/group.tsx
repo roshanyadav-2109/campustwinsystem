@@ -1,459 +1,216 @@
 "use client";
-import { useRef, useState } from "react";
+// One project group for its staff (the coordinator, the HoD, the guide, the panel): where it stands and its topic first, then the
+// reviews, files and weekly log as tables. Marks, comments and every change open at the side. Students have student-project.tsx.
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Field, Input, Select, Textarea } from "@/components/ui/field";
-import { day, Note, StatusDot } from "@/components/graduation/bits";
+import { day } from "@/components/graduation/bits";
+import { PickOne } from "@/components/lead/pick";
+import { FactBlocks, Facts, usePanelOpen } from "@/components/student/record-list";
+import { Notice, Records, State, useAct } from "@/components/student/records";
+import { FilePick } from "@/components/student/file-pick";
+import { Btn, BtnRow, Fld, Input, Note, PageHead, Select, Textarea } from "@/ui/parts";
+import { Checkbox, Choices, ConfirmDialog, SidePanel } from "@/ui/kit";
 import {
-  addProjectFile, closeGroup, commentLog, decideJoin, decideTopic, deleteGroup, deleteProjectFile, leaveGroup, projectFileLink, saveLog, saveMarks,
+  addProjectFile, closeGroup, commentLog, decideJoin, decideTopic, deleteGroup, deleteProjectFile, projectFileLink, saveMarks,
   sendTopic, setMembers, setPrefs, setSimilarity, signProjectFile, type MarkInput,
 } from "@/app/dashboard/projects/actions";
-import { Msg, size, useRun, when } from "./shared";
+import { Stands } from "./offering";
+import { size, when } from "./shared";
 import { FILE_KIND, TOPIC_STATE, type Group, type GroupReview } from "./types";
-import { AskButton } from "@/components/student/ask-button";
 
-const staffSide = (g: Group) => g.me.manager || g.me.guide;
+type Act = ReturnType<typeof useAct>;
+type P = { g: Group; act: Act; done: () => void };
+const Oops = ({ act }: { act: Act }) => (act.problem ? <Note ok={false}>{act.problem}</Note> : null);
+const inGroup = (g: Group) => g.members.filter((m) => m.state === "member");
 
 export function GroupView({ g }: { g: Group }) {
+  const router = useRouter(), act = useAct(), { pending, run, setProblem } = act;
+  const [open, setOpen] = usePanelOpen<string>(null);
+  const [ask, setAsk] = useState<"group" | "file" | null>(null);
+  const show = (k: string | null) => { setProblem(null); setOpen(k); }, shut = () => show(null);
+  const mgr = g.me.manager, staff = mgr || g.me.guide, members = inGroup(g), asking = g.members.filter((m) => m.state === "requested");
+  const id = open?.split(":")[1], review = open?.startsWith("r:") ? g.reviews.find((r) => String(r.id) === id) : null, file = open?.startsWith("f:") ? g.files.find((f) => String(f.id) === id) : null, log = open?.startsWith("l:") ? g.logs.find((l) => String(l.id) === id) : null;
+  const hasMarks = g.reviews.some((r) => r.marks.length > 0), over = g.similarity != null && g.similarity > g.similarity_limit;
   return (
-    <div className="space-y-4">
-      <p className="flex flex-wrap items-center gap-3 text-[13px] text-ink-700">
-        <StatusDot tone={g.closed_at ? "ok" : g.status === "Topic returned" || g.status === "Needs guide" ? "bad" : "warn"}>{g.status}</StatusDot>
-        {g.offering_status === "closed" && <span className="text-ink-500">The project is closed.</span>}
-      </p>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Members g={g} />
-        <Guide g={g} />
-      </div>
-      <Topic g={g} />
-      <Reviews g={g} />
-      <Files g={g} />
-      {g.settings.log_on && <WeeklyLog g={g} />}
-      {g.me.manager && <ManagerTools g={g} />}
-    </div>
-  );
-}
+    <div>
+      <PageHead title={g.name} back={{ href: `/dashboard/projects/${g.offering_id}`, label: g.offering }}>
+        {mgr && <Btn icon="students" onClick={() => show("members")}>Members</Btn>}
+        {staff && <Btn onClick={() => show("similarity")}>Similarity check</Btn>}
+        {mgr && <Btn kind={g.closed_at ? "secondary" : "primary"} disabled={pending} onClick={() => run(() => closeGroup(g.id, !g.closed_at))}>{g.closed_at ? "Open again" : "Mark completed"}</Btn>}
+      </PageHead>
+      {act.problem && !open && !ask && <div className="mb-4"><Note ok={false}>{act.problem}</Note></div>}
+      <FactBlocks facts={[["Stands at", <Stands key="s" word={g.status} />], ["Project", g.offering_status === "closed" && "Closed"], ["Guide", g.guide ? `${g.guide.name}${g.guide.state === "proposed" ? ", for the HoD to confirm" : ""}` : "Not allotted yet"], ["Co-guide", g.co_guide?.name], ["External guide", g.external_guide && `${g.external_guide}${g.external_org ? `, ${g.external_org}` : ""}`],
+        ["Members", <span key="m">{members.map((m) => <span key={m.id} className="block">{m.name}{m.leader ? " (leader)" : ""}</span>)}{members.length < g.settings.min_size && <State kind="act" word={`Needs at least ${g.settings.min_size}`} />}</span>],
+        ["Similarity", g.similarity == null ? "Not checked yet" : over ? <State key="o" kind="act" word={`${g.similarity}%, limit ${g.similarity_limit}%`} /> : `${g.similarity}%, limit ${g.similarity_limit}%`]]} />
 
-// ------------------------------------------------------------ members
-function Members({ g }: { g: Group }) {
-  const router = useRouter();
-  const { pending, msg, run } = useRun();
-  const members = g.members.filter((m) => m.state === "member");
-  const requests = g.members.filter((m) => m.state === "requested");
-  const canAnswer = g.me.leader || g.me.manager;
-  return (
-    <Card>
-      <CardHeader title={`Members (${members.length} of ${g.settings.max_size})`} />
-      <ul className="divide-y divide-hair">
-        {members.map((m) => <li key={m.id} className="px-6 py-2 text-[13.5px]">{m.name} <span className="text-ink-500">{m.adm}{m.leader ? ", leader" : ""}</span></li>)}
-        {members.length < g.settings.min_size && <li className="px-6 py-2 text-[12.5px] text-down">A group needs at least {g.settings.min_size}.</li>}
-      </ul>
-      {canAnswer && requests.length > 0 && (
-        <div className="border-t border-hair px-6 py-3">
-          <p className="t-label mb-1">Asking to join</p>
-          {requests.map((m) => (
-            <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-1 text-[13.5px]">
-              <span>{m.name} <span className="text-ink-500">{m.adm}</span></span>
-              <span className="flex gap-2">
-                <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => decideJoin(g.id, m.id, true))}>Add</Button>
-                <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => decideJoin(g.id, m.id, false))}>Decline</Button>
-              </span>
-            </div>
-          ))}
+      {(g.me.leader || mgr) && asking.length > 0 && <section aria-label="Asking to join" className="mt-8"><h2 className="ct-h2 mb-3">Asking to join</h2>
+        <ul className="space-y-2">{asking.map((m) => <li key={m.id} className="flex flex-wrap items-center gap-3 rounded-[8px] bg-panel py-2 pl-4 pr-2"><span className="min-w-0 flex-1"><b className="font-semibold">{m.name}</b> ({m.adm})</span>
+          <Btn disabled={pending} onClick={() => run(() => decideJoin(g.id, m.id, false))}>Decline</Btn><Btn disabled={pending} onClick={() => run(() => decideJoin(g.id, m.id, true))}>Add</Btn></li>)}</ul></section>}
+
+      <section aria-label="Topic" className="mt-8">
+        <div className="mb-3 flex flex-wrap items-center gap-2"><h2 className="ct-h2 mr-auto">Topic</h2>
+          {mgr && !g.guide && g.guides.length > 0 && <Btn onClick={() => show("prefs")}>Guide choices</Btn>}
+          {staff && <Btn icon="edit" onClick={() => show("topic")}>{g.title ? "Change the topic" : "Enter the topic"}</Btn>}
+          {staff && g.topic_state === "proposed" && <><Btn disabled={pending} onClick={() => show("back")}>Send back</Btn><Btn disabled={pending} onClick={() => run(() => decideTopic(g.id, true, ""))}>Approve</Btn></>}</div>
+        <div className="max-w-[860px] rounded-[8px] bg-panel p-5">
+          {g.title ? <><h3 className="text-[16px] font-semibold">{g.title}</h3>{g.abstract && <p className="mt-2 whitespace-pre-line">{g.abstract}</p>}
+            <div className="mt-4"><Facts facts={[["Status", TOPIC_STATE[g.topic_state]], ["What to change", g.topic_state === "returned" && g.topic_note], ["Domain", g.domain], ["Company", g.industry && g.company]]} /></div></>
+            : <p>No topic yet{g.settings.topics_by ? `. It is due by ${day(g.settings.topics_by)}.` : "."}</p>}
+          {!g.guide && !mgr && g.prefs.length > 0 && <div className="mt-4"><Facts facts={[["Guide choices", g.prefs.map((p) => p.name).join(", ")]]} /></div>}
         </div>
-      )}
-      <div className="flex flex-wrap items-center gap-3 px-6 pb-4 pt-2">
-        {g.me.member && g.offering_status === "open" && g.guide?.state !== "confirmed" && (
-          <AskButton size={28} label="Leave group" ask="Leave this group?" confirm="Leave" keep="Stay" disabled={pending} act={() => leaveGroup(g.id)} after={() => router.push(`/dashboard/projects/${g.offering_id}`)} />
-        )}
-        <Msg msg={msg} />
-      </div>
-    </Card>
-  );
-}
+      </section>
 
-// ------------------------------------------------------------ guide and the group's choices
-function Guide({ g }: { g: Group }) {
-  const { pending, msg, run } = useRun();
-  const [prefs, setP] = useState<string[]>(Array.from({ length: g.settings.pref_count }, (_, i) => String(g.prefs[i]?.id ?? "")));
-  const canChoose = (g.me.member && !g.guide && g.offering_status === "open") || g.me.manager;
-  return (
-    <Card>
-      <CardHeader title="Guide" />
-      <CardBody className="space-y-2 text-[13.5px]">
-        {g.guide ? <p>{g.guide.name}{g.guide.state === "proposed" ? <span className="text-ink-500"> (waiting for the HoD to confirm)</span> : null}</p> : <p className="text-ink-500">Not allotted yet.</p>}
-        {g.co_guide && <p>Co-guide: {g.co_guide.name}</p>}
-        {g.external_guide && <p>External guide: {g.external_guide}{g.external_org ? `, ${g.external_org}` : ""}</p>}
-        {!g.guide && canChoose && g.guides.length > 0 && (
-          <div className="space-y-2 border-t border-hair pt-3">
-            <p className="text-[12.5px] text-ink-500">Your guide choices, best first{g.settings.prefs_by ? `, by ${day(g.settings.prefs_by)}` : ""}. Guides are allotted by choice and how many groups each can take.</p>
-            {prefs.map((v, i) => (
-              <Field key={i} label={`Choice ${i + 1}`} htmlFor={`pf-${i}`}>
-                <Select id={`pf-${i}`} value={v} required={i === 0} onChange={(e) => setP((x) => x.map((y, k) => (k === i ? e.target.value : y)))}>
-                  <option value="">{i === 0 ? "Choose" : "None"}</option>
-                  {g.guides.filter((s) => s.id === Number(v) || !prefs.includes(String(s.id))).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </Select>
-              </Field>
-            ))}
-            <div className="flex items-center gap-3">
-              <Button size="sm" disabled={pending || !prefs[0]} onClick={() => run(() => setPrefs(g.id, prefs.filter(Boolean).map(Number)))}>Save choices</Button>
-              <Msg msg={msg} />
-            </div>
-          </div>
-        )}
-        {!g.guide && !canChoose && g.prefs.length > 0 && <p className="text-[12.5px] text-ink-500">Choices: {g.prefs.map((p) => p.name).join(", ")}</p>}
-      </CardBody>
-    </Card>
-  );
-}
+      {g.reviews.length > 0 && <Records title="Reviews" named rows={g.reviews} rowKey={(r) => `r:${r.id}`} name={(r) => r.name} none="No reviews" open={open} onOpen={show}
+        cols={[{ head: "Review", cell: (r) => r.name, lead: true }, { head: "When", cell: (r) => (r.slot?.at ? when(r.slot.at) : r.held_on ? day(r.held_on) : "Not set"), width: "17%" }, { head: "Venue", cell: (r) => r.slot?.venue ?? "", width: "13%" }, { head: "File due", cell: (r) => (r.submit_kind && r.submit_by ? `${FILE_KIND[r.submit_kind]}, ${day(r.submit_by)}` : ""), width: "21%" }, { head: "Out of", cell: (r) => r.max_marks, align: "r", width: "8%" },
+          { head: "Marks", cell: (r) => (r.marks.length ? `${r.marks.length} of ${members.length} entered` : r.can_mark && !g.closed_at ? <State kind="act" word="To mark" /> : "Not entered"), width: "17%" }]} />}
+      <Records title="Files" named rows={g.files} rowKey={(f) => `f:${f.id}`} name={(f) => f.name} none="No files yet" open={open} onOpen={show} right={staff && <Btn icon="upload-simple" onClick={() => show("upload")}>Add a file</Btn>}
+        cols={[{ head: "File", cell: (f) => f.name, lead: true }, { head: "Kind", cell: (f) => FILE_KIND[f.kind] ?? f.kind, width: "16%" }, { head: "For", cell: (f) => f.review ?? "", width: "14%" }, { head: "Added by", cell: (f) => f.by ?? "", width: "17%" }, { head: "Added", cell: (f) => (f.late ? <State kind="act" word={`${when(f.at)}, late`} /> : when(f.at)), width: "20%" }]} />
+      {g.settings.log_on && <Records title="Weekly log" named rows={g.logs} rowKey={(l) => `l:${l.id}`} name={(l) => `${l.student}, week of ${day(l.week_of)}`} none="No entries yet" open={open} onOpen={show}
+        cols={[{ head: "Week of", cell: (l) => day(l.week_of), width: "13%" }, { head: "Student", cell: (l) => l.student, width: "19%", lead: true }, { head: "Work done", cell: (l) => <span className="line-clamp-2">{l.done}</span> }, { head: "Comment", cell: (l) => <span className="line-clamp-2">{l.comment ?? ""}</span>, width: "26%" }]} />}
 
-// ------------------------------------------------------------ topic
-function Topic({ g }: { g: Group }) {
-  const { pending, msg, run } = useRun();
-  const staff = staffSide(g);
-  const canSend = staff || (g.me.member && g.offering_status === "open" && g.topic_state !== "approved");
-  const [mode, setMode] = useState<"own" | "pick">(g.topic_id ? "pick" : g.settings.topics === "pick" ? "pick" : "own");
-  const [industry, setIndustry] = useState(g.industry);
-  const [note, setNote] = useState("");
-  const submit = (f: FormData) => run(() => sendTopic(g.id, mode === "pick" ? Number(f.get("topic")) || null : null, String(f.get("title") ?? ""),
-    String(f.get("abstract") ?? ""), String(f.get("domain") ?? ""), industry, String(f.get("company") ?? "")));
-  return (
-    <Card>
-      <CardHeader title="Topic" />
-      <CardBody className="space-y-3 text-[13.5px]">
-        {g.title ? (
-          <div>
-            <p className="font-medium text-ink-900">{g.title}</p>
-            <p className="text-[12.5px] text-ink-500">{TOPIC_STATE[g.topic_state]}{g.domain ? `, ${g.domain}` : ""}{g.industry ? `, industry project with ${g.company}` : ""}</p>
-            {g.abstract && <p className="mt-1 whitespace-pre-line text-ink-700">{g.abstract}</p>}
-          </div>
-        ) : <p className="text-ink-500">No topic yet{g.settings.topics_by ? `. Send it by ${day(g.settings.topics_by)}` : ""}.</p>}
-        {g.topic_state === "returned" && g.topic_note && <Note tone="warn">Sent back: {g.topic_note}</Note>}
-        {staff && g.topic_state === "proposed" && (
-          <div className="flex flex-wrap items-end gap-2 border-t border-hair pt-3">
-            <Button size="sm" disabled={pending} onClick={() => run(() => decideTopic(g.id, true, ""))}>Approve</Button>
-            <Field label="What to change" htmlFor="tp-note"><Input id="tp-note" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} className="w-72" /></Field>
-            <Button size="sm" variant="subtle" disabled={pending || !note.trim()} onClick={() => run(() => decideTopic(g.id, false, note))}>Send back</Button>
-          </div>
-        )}
-        {canSend && (
-          <form action={submit} className="space-y-3 border-t border-hair pt-3">
-            {(g.settings.topics === "both" || staff) && g.topics.length > 0 && (
-              <div className="flex gap-4 text-[13.5px]">
-                <label className="flex items-center gap-1.5"><input type="radio" checked={mode === "own"} onChange={() => setMode("own")} /> Own topic</label>
-                <label className="flex items-center gap-1.5"><input type="radio" checked={mode === "pick"} onChange={() => setMode("pick")} /> A faculty topic</label>
-              </div>
-            )}
-            {mode === "pick" && g.topics.length > 0 ? (
-              <Field label="Faculty topic" htmlFor="tp-topic">
-                <Select id="tp-topic" name="topic" required defaultValue={g.topic_id ?? ""}>
-                  <option value="" disabled>Choose</option>
-                  {g.topics.map((t) => <option key={t.id} value={t.id}>{t.title}{t.by ? ` (${t.by})` : ""}</option>)}
-                </Select>
-              </Field>
-            ) : (
-              <Field label="Title" htmlFor="tp-title"><Input id="tp-title" name="title" required minLength={3} maxLength={200} defaultValue={g.topic_id ? "" : g.title ?? ""} /></Field>
-            )}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Domain" htmlFor="tp-domain"><Input id="tp-domain" name="domain" maxLength={80} defaultValue={g.domain ?? ""} placeholder="Machine learning, IoT, Web" /></Field>
-              <label className="flex items-center gap-2 self-end pb-1.5 text-[13.5px]"><input type="checkbox" checked={industry} onChange={(e) => setIndustry(e.target.checked)} /> Industry project (done with a company)</label>
-            </div>
-            {industry && <Field label="Company" htmlFor="tp-company"><Input id="tp-company" name="company" required maxLength={120} defaultValue={g.company ?? ""} /></Field>}
-            <Field label="Abstract" htmlFor="tp-abs"><Textarea id="tp-abs" name="abstract" rows={3} maxLength={3000} defaultValue={g.abstract ?? ""} /></Field>
-            <div className="flex items-center gap-3">
-              <Button type="submit" size="sm" disabled={pending}>{staff ? "Save topic" : "Send for approval"}</Button>
-              <Msg msg={msg} />
-            </div>
-          </form>
-        )}
-        {!canSend && <Msg msg={msg} />}
-      </CardBody>
-    </Card>
-  );
-}
-
-// ------------------------------------------------------------ reviews and marks
-function Reviews({ g }: { g: Group }) {
-  if (g.reviews.length === 0) return null;
-  return (
-    <Card>
-      <CardHeader title="Reviews" />
-      <div className="divide-y divide-hair">
-        {g.reviews.map((r) => <ReviewBlock key={r.id} g={g} r={r} />)}
-      </div>
-    </Card>
-  );
-}
-
-function ReviewBlock({ g, r }: { g: Group; r: GroupReview }) {
-  const staff = !!g.me.staff_id;
-  const mine = r.marks.find((m) => m.student_id === g.me.student_id);
-  return (
-    <div className="space-y-2 px-6 py-3 text-[13.5px]">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="font-medium text-ink-900">{r.name} <span className="font-normal text-ink-500">out of {r.max_marks}</span></p>
-        <p className="text-[12.5px] text-ink-500">
-          {r.slot?.at ? when(r.slot.at) : r.held_on ? day(r.held_on) : "Date not set"}{r.slot?.venue ? `, ${r.slot.venue}` : ""}
-          {r.submit_kind && r.submit_by ? `. ${FILE_KIND[r.submit_kind]} due ${day(r.submit_by)}` : ""}
-        </p>
-      </div>
-      {r.slot && (r.slot.panel.length > 0 || r.slot.examiner) && (
-        <p className="text-[12.5px] text-ink-500">Panel: {r.slot.panel.join(", ") || "not set"}{r.slot.examiner ? `. External examiner: ${r.slot.examiner}${r.slot.examiner_org ? `, ${r.slot.examiner_org}` : ""}` : ""}</p>
-      )}
-      {staff && r.can_mark && !g.closed_at ? <MarksEntry g={g} r={r} /> : staff ? <MarksTable g={g} r={r} /> : (
-        !r.released ? <p className="text-[12.5px] text-ink-500">Marks not shown yet.</p>
-          : mine ? <p>{mine.absent ? "Absent" : `${mine.total} of ${r.max_marks}`}<span className="text-[12.5px] text-ink-500">{mine.scores ? ` (${r.criteria.map((c, i) => `${c.label} ${mine.scores?.[i] ?? ""}/${c.max}`).join(", ")})` : ""}</span>
-              {mine.remark ? <span className="block text-[12.5px] text-ink-700">{mine.remark}</span> : null}</p>
-          : <p className="text-[12.5px] text-ink-500">No marks for you in this review.</p>
-      )}
+      <SidePanel open={!!review} onClose={shut} title={review?.name ?? ""}>{review && <Review key={review.id} g={g} r={review} act={act} />}</SidePanel>
+      <SidePanel open={!!file} onClose={shut} title={file?.name ?? ""} foot={file && <>{(file.mine || mgr) && <Btn disabled={pending} onClick={() => { setProblem(null); setAsk("file"); }}>Remove</Btn>}<Btn kind="primary" icon="download" disabled={pending} onClick={() => act.make(async () => { const r = await projectFileLink(file.id); if (!r.ok) return r.error; window.location.assign(r.url); })}>Open the file</Btn></>}>
+        {file && <div className="space-y-6"><Facts facts={[["Kind", FILE_KIND[file.kind] ?? file.kind], ["For", file.review], ["Added by", file.by], ["Added", when(file.at)], ["Size", size(file.size)], ["Handed in", file.late && "Late"]]} />{!ask && <Oops act={act} />}</div>}
+      </SidePanel>
+      <SidePanel open={!!log} onClose={shut} title={log ? `${log.student}, week of ${day(log.week_of)}` : ""}>{log && <Log key={log.id} l={log} staff={staff} act={act} done={shut} />}</SidePanel>
+      <SidePanel open={open === "topic" && staff} onClose={shut} title="Topic"><Topic g={g} act={act} done={shut} /></SidePanel>
+      <SidePanel open={open === "back" && staff} onClose={shut} title="Send the topic back"><SendBack g={g} act={act} done={shut} /></SidePanel>
+      <SidePanel open={open === "prefs" && mgr} onClose={shut} title="Guide choices"><Prefs g={g} act={act} done={shut} /></SidePanel>
+      <SidePanel open={open === "upload" && staff} onClose={shut} title="Add a file"><Upload g={g} act={act} done={shut} /></SidePanel>
+      <SidePanel open={open === "similarity" && staff} onClose={shut} title="Similarity check"><Similarity g={g} act={act} done={shut} /></SidePanel>
+      <SidePanel open={open === "members" && mgr} onClose={shut} title="Members" foot={!hasMarks && <Btn kind="danger" disabled={pending} onClick={() => { setProblem(null); setAsk("group"); }}>Remove the group</Btn>}><Members g={g} act={act} done={shut} /></SidePanel>
+      <ConfirmDialog open={!!ask} onClose={() => setAsk(null)} title={ask === "group" ? "Remove this group?" : "Remove this file?"} confirm="Remove" busy={pending} error={act.problem}
+        onConfirm={() => (ask === "group" ? run(() => deleteGroup(g.id), () => router.push(`/dashboard/projects/${g.offering_id}?tab=groups`)) : file && run(() => deleteProjectFile(file.id), () => { setAsk(null); shut(); }))} />
+      <Notice said={act.said} onClose={act.hush} />
     </div>
   );
 }
 
-function MarksTable({ g, r }: { g: Group; r: GroupReview }) {
-  const members = g.members.filter((m) => m.state === "member");
-  return (
-    <table className="w-full text-[13px]">
-      <thead><tr className="text-left text-[12px] text-ink-500"><th className="py-1 font-medium">Student</th>{r.criteria.map((c, i) => <th key={i} className="py-1 font-medium">{c.label} /{c.max}</th>)}<th className="py-1 font-medium">Total</th></tr></thead>
-      <tbody>
-        {members.map((m) => {
-          const k = r.marks.find((x) => x.student_id === m.id);
-          return (
-            <tr key={m.id}><td className="py-1">{m.name}</td>
-              {r.criteria.map((_, i) => <td key={i} className="py-1">{k?.absent ? "" : k?.scores?.[i] ?? ""}</td>)}
-              <td className="py-1">{k ? (k.absent ? "Absent" : k.total) : ""}</td></tr>
-          );
-        })}
-      </tbody>
-    </table>
-  );
-}
-
-function MarksEntry({ g, r }: { g: Group; r: GroupReview }) {
-  const { pending, msg, run } = useRun();
-  const members = g.members.filter((m) => m.state === "member");
+// ------------------------------------------------------------ one review: when, who, and the marks of each member
+function Review({ g, r, act }: { g: Group; r: GroupReview; act: Act }) {
+  const members = inGroup(g), can = r.can_mark && !g.closed_at;
   const [rows, setRows] = useState<MarkInput[]>(members.map((m) => {
     const k = r.marks.find((x) => x.student_id === m.id);
     return { student_id: m.id, scores: k?.scores ?? r.criteria.map(() => null), absent: k?.absent ?? false, remark: k?.remark ?? "" };
   }));
   const set = (i: number, p: Partial<MarkInput>) => setRows((x) => x.map((y, k) => (k === i ? { ...y, ...p } : y)));
   return (
-    <div className="space-y-2">
-      <div className="overflow-x-auto">
-        <table className="w-full text-[13px]">
-          <thead>
-            <tr className="text-left text-[12px] text-ink-500">
-              <th className="py-1 pr-2 font-medium">Student</th>
-              {r.criteria.map((c, i) => <th key={i} className="py-1 pr-2 font-medium">{c.label} /{c.max}</th>)}
-              <th className="py-1 pr-2 font-medium">Total</th><th className="py-1 pr-2 font-medium">Absent</th><th className="py-1 font-medium">Remark</th>
-            </tr>
-          </thead>
-          <tbody>
-            {members.map((m, i) => {
-              const row = rows[i];
-              const total = row.absent ? null : (row.scores ?? []).reduce<number>((a, v) => a + (v ?? 0), 0);
-              return (
-                <tr key={m.id}>
-                  <td className="py-1 pr-2">{m.name}</td>
-                  {r.criteria.map((c, j) => (
-                    <td key={j} className="py-1 pr-2">
-                      <Input aria-label={`${c.label}, ${m.name}`} type="number" min={0} max={c.max} step={0.5} className="w-20" disabled={row.absent}
-                        value={row.scores?.[j] ?? ""} onChange={(e) => set(i, { scores: (row.scores ?? r.criteria.map(() => null)).map((v, k) => (k === j ? (e.target.value === "" ? null : Number(e.target.value)) : v)) })} />
-                    </td>
-                  ))}
-                  <td className="py-1 pr-2 tabular-nums">{total ?? ""}</td>
-                  <td className="py-1 pr-2"><input type="checkbox" aria-label={`Absent, ${m.name}`} checked={row.absent} onChange={(e) => set(i, { absent: e.target.checked })} /></td>
-                  <td className="py-1"><Input aria-label={`Remark, ${m.name}`} maxLength={300} value={row.remark} onChange={(e) => set(i, { remark: e.target.value })} /></td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <div className="flex items-center gap-3">
-        <Button size="sm" disabled={pending} onClick={() => run(() => saveMarks(r.id, g.id, rows))}>Save marks</Button>
-        <span className="text-[12px] text-ink-500">Rows not filled in are skipped.{r.released ? " Students can see these marks." : ""}</span>
-        <Msg msg={msg} />
-      </div>
+    <div className="space-y-6">
+      <Facts facts={[["When", r.slot?.at ? when(r.slot.at) : r.held_on ? day(r.held_on) : "Not set"], ["Venue", r.slot?.venue], ["Panel", r.slot?.panel.join(", ")], ["External examiner", r.slot?.examiner && `${r.slot.examiner}${r.slot.examiner_org ? `, ${r.slot.examiner_org}` : ""}`], ["File due", r.submit_kind && r.submit_by && `${FILE_KIND[r.submit_kind]}, ${day(r.submit_by)}`], ["Out of", r.max_marks], ["Students", r.released ? "Can see their marks" : "Cannot see their marks"]]} />
+      {members.map((m, i) => {
+        const row = rows[i], k = r.marks.find((x) => x.student_id === m.id), total = (row.scores ?? []).reduce<number>((a, v) => a + (v ?? 0), 0);
+        return (
+          <section key={m.id} aria-label={m.name} className="space-y-4 rounded-[8px] bg-panel p-4">
+            <h3 className="flex justify-between gap-3 text-[16px] font-semibold"><span>{m.name}</span><span className="tabular-nums">{can ? (row.absent ? "Absent" : `${total} of ${r.max_marks}`) : k ? (k.absent ? "Absent" : `${k.total} of ${r.max_marks}`) : "No marks"}</span></h3>
+            {can ? <>
+              <Checkbox label="Absent" checked={row.absent} onChange={(e) => set(i, { absent: e.target.checked })} />
+              {!row.absent && <div className="grid grid-cols-2 gap-4">{r.criteria.map((c, j) => (
+                <Fld key={j} label={`${c.label}, of ${c.max}`} htmlFor={`mk-${m.id}-${j}`}><Input id={`mk-${m.id}-${j}`} type="number" min={0} max={c.max} step={0.5} value={row.scores?.[j] ?? ""} onChange={(e) => set(i, { scores: (row.scores ?? r.criteria.map(() => null)).map((v, x) => (x === j ? (e.target.value === "" ? null : Number(e.target.value)) : v)) })} /></Fld>))}</div>}
+              <Fld label="Remark" htmlFor={`mk-${m.id}-r`}><Input id={`mk-${m.id}-r`} maxLength={300} value={row.remark} onChange={(e) => set(i, { remark: e.target.value })} /></Fld>
+            </> : k && <Facts facts={[...(k.absent ? [] : r.criteria.map((c, j): [string, React.ReactNode] => [`${c.label}, of ${c.max}`, k.scores?.[j] ?? null])), ["Remark", k.remark]]} />}
+          </section>
+        );
+      })}
+      <Oops act={act} />
+      {can && <BtnRow align="start"><Btn kind="primary" disabled={act.pending} onClick={() => act.run(() => saveMarks(r.id, g.id, rows))}>{act.pending ? "Saving" : "Save marks"}</Btn><span>Members left empty are skipped.</span></BtnRow>}
+    </div>
+  );
+}
+
+function Log({ l, staff, act, done }: { l: Group["logs"][number]; staff: boolean; act: Act; done: () => void }) {
+  const [c, setC] = useState(l.comment ?? "");
+  return (
+    <div className="space-y-6">
+      <section><h3 className="mb-1 text-[16px] font-semibold">Work done</h3><p className="whitespace-pre-line">{l.done}</p></section>
+      {l.next && <section><h3 className="mb-1 text-[16px] font-semibold">Next steps</h3><p className="whitespace-pre-line">{l.next}</p></section>}
+      {l.comment_by && <Facts facts={[["Comment by", l.comment_by], ["On", l.comment_at && when(l.comment_at)]]} />}
+      {staff ? <><Fld label="Comment" htmlFor="lg-c"><Textarea id="lg-c" rows={3} maxLength={1000} value={c} onChange={(e) => setC(e.target.value)} /></Fld><Oops act={act} />
+        <Btn kind="primary" disabled={act.pending || c === (l.comment ?? "")} onClick={() => act.run(() => commentLog(l.id, c), done)}>Save the comment</Btn></> : l.comment && <p className="whitespace-pre-line">{l.comment}</p>}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------ the topic
+function Topic({ g, act, done }: P) {
+  const [mode, setMode] = useState<string>(g.topic_id ? "pick" : g.settings.topics === "pick" ? "pick" : "own");
+  const [industry, setIndustry] = useState(g.industry), [topic, setTopic] = useState(g.topic_id ? String(g.topic_id) : "");
+  const pick = mode === "pick" && g.topics.length > 0;
+  const submit = (f: FormData) => act.run(() => sendTopic(g.id, mode === "pick" ? Number(topic) || null : null, String(f.get("title") ?? ""), String(f.get("abstract") ?? ""), String(f.get("domain") ?? ""), industry, String(f.get("company") ?? "")), done);
+  return (
+    <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); submit(new FormData(e.currentTarget)); }}>
+      {g.topics.length > 0 && <Choices label="Whose topic" value={mode} onChange={([v]) => setMode(v)} options={[{ value: "own", label: "Their own topic" }, { value: "pick", label: "A faculty topic" }]} />}
+      {pick ? <PickOne label="Faculty topic" placeholder="Words of the topic" options={g.topics.map((t) => ({ value: String(t.id), label: t.title, help: t.by ?? undefined }))} value={topic} onChange={setTopic} />
+        : <Fld label="Title" htmlFor="tp-t"><Input id="tp-t" name="title" required minLength={3} maxLength={200} defaultValue={g.topic_id ? "" : g.title ?? ""} /></Fld>}
+      <Fld label="Domain" htmlFor="tp-d"><Input id="tp-d" name="domain" maxLength={80} defaultValue={g.domain ?? ""} placeholder="Machine learning, IoT, Web" /></Fld>
+      <Checkbox label="Industry project" help="Done with a company" checked={industry} onChange={(e) => setIndustry(e.target.checked)} />
+      {industry && <Fld label="Company" htmlFor="tp-c"><Input id="tp-c" name="company" required maxLength={120} defaultValue={g.company ?? ""} /></Fld>}
+      <Fld label="Abstract" htmlFor="tp-a"><Textarea id="tp-a" name="abstract" rows={5} maxLength={3000} defaultValue={g.abstract ?? ""} /></Fld>
+      <Oops act={act} /><Btn type="submit" kind="primary" disabled={act.pending || (pick && !topic)}>Save the topic</Btn>
+    </form>
+  );
+}
+
+function SendBack({ g, act, done }: P) {
+  const [note, setNote] = useState("");
+  return <div className="space-y-5"><Fld label="What to change" htmlFor="tp-n"><Textarea required id="tp-n" rows={4} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></Fld><Oops act={act} /><Btn kind="primary" disabled={act.pending || !note.trim()} onClick={() => act.run(() => decideTopic(g.id, false, note), done)}>Send back</Btn></div>;
+}
+
+function Prefs({ g, act, done }: P) {
+  const [prefs, setP] = useState<string[]>(Array.from({ length: g.settings.pref_count }, (_, i) => String(g.prefs[i]?.id ?? "")));
+  return (
+    <div className="space-y-5">
+      {prefs.map((v, i) => <Fld key={i} label={i === 0 ? "First choice" : `Choice ${i + 1}`} htmlFor={`pf-${i}`}><Select id={`pf-${i}`} value={v} required={i === 0} onChange={(e) => setP((x) => x.map((y, k) => (k === i ? e.target.value : y)))}><option value="">{i === 0 ? "Choose" : "None"}</option>
+        {g.guides.filter((s) => s.id === Number(v) || !prefs.includes(String(s.id))).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Fld>)}
+      <Oops act={act} /><Btn kind="primary" disabled={act.pending || !prefs[0]} onClick={() => act.run(() => setPrefs(g.id, prefs.filter(Boolean).map(Number)), done)}>Save the choices</Btn>
     </div>
   );
 }
 
 // ------------------------------------------------------------ files and the similarity check
-function Files({ g }: { g: Group }) {
-  const { pending, msg, run, setMsg } = useRun();
-  const staff = staffSide(g);
-  const [busy, setBusy] = useState(false);
-  const [kind, setKind] = useState(staff ? "similarity" : "synopsis");
-  const [review, setReview] = useState("");
-  const input = useRef<HTMLInputElement>(null);
-  const canAdd = staff || (g.me.member && g.offering_status === "open");
-  const kinds = staff ? ["similarity", "report", "synopsis", "presentation", "other"] : ["synopsis", "report", "presentation", "other"];
-  const upload = async () => {
-    const file = input.current?.files?.[0];
-    if (!file) { setMsg({ ok: false, text: "Choose a file." }); return; }
-    setBusy(true); setMsg(null);
-    try {
-      const s = await signProjectFile(g.id, kind, file.type, file.size);
-      if (!s.ok) { setMsg({ ok: false, text: s.error }); return; }
-      const put = await fetch(s.uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": file.type } });
-      if (!put.ok) { setMsg({ ok: false, text: "The upload did not finish. Try again." }); return; }
-      run(() => addProjectFile(g.id, kind, review ? Number(review) : null, s.key, file.name, file.size), (r) => { if (r.ok && input.current) input.current.value = ""; });
-    } finally { setBusy(false); }
-  };
-  const open = (id: number) => run(async () => { const r = await projectFileLink(id); if (!r.ok) return r; window.location.assign(r.url); return { ok: true, message: "Opening." }; });
-  const simFiles = g.files.filter((f) => f.kind === "similarity");
+function Upload({ g, act, done }: P) {
+  const [kind, setKind] = useState("similarity"), [review, setReview] = useState(""), [file, setFile] = useState<File | null>(null);
+  const send = () => file && act.run(async () => {
+    const s = await signProjectFile(g.id, kind, file.type, file.size);
+    if (!s.ok) return s;
+    const put = await fetch(s.uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": file.type } });
+    if (!put.ok) return { ok: false as const, error: "The upload did not finish. Try again." };
+    return addProjectFile(g.id, kind, review ? Number(review) : null, s.key, file.name, file.size);
+  }, done, "File added.");
   return (
-    <Card>
-      <CardHeader title="Files" />
-      <ul className="divide-y divide-hair">
-        {g.files.length === 0 && <li className="px-6 py-2.5 text-[13.5px] text-ink-500">No files yet.</li>}
-        {g.files.map((f) => (
-          <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 px-6 py-2 text-[13.5px]">
-            <div className="min-w-0">
-              <button type="button" className="text-[#2a5ee0] hover:underline" onClick={() => open(f.id)}>{f.name}</button>
-              <p className="text-[12px] text-ink-500">{FILE_KIND[f.kind] ?? f.kind}{f.review ? `, ${f.review}` : ""}, {f.by ?? ""}, {when(f.at)}{f.size ? `, ${size(f.size)}` : ""}
-                {f.late && <span className="text-down">, late</span>}</p>
-            </div>
-            {(f.mine || g.me.manager) && <AskButton size={28} kind="danger" icon="trash" label="Remove" name={`Remove ${f.name}`} ask={`Remove ${f.name}?`} disabled={pending} act={() => deleteProjectFile(f.id)} />}
-          </li>
-        ))}
-      </ul>
-      <CardBody className="space-y-4">
-        {canAdd && (
-          <div className="flex flex-wrap items-end gap-2">
-            <Field label="Kind" htmlFor="fl-kind">
-              <Select id="fl-kind" value={kind} onChange={(e) => setKind(e.target.value)} className="w-44" required>
-                {kinds.map((k) => <option key={k} value={k}>{FILE_KIND[k]}</option>)}
-              </Select>
-            </Field>
-            {g.reviews.length > 0 && (
-              <Field label="For" htmlFor="fl-review">
-                <Select id="fl-review" value={review} onChange={(e) => setReview(e.target.value)} className="w-40">
-                  <option value="">No review</option>
-                  {g.reviews.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-                </Select>
-              </Field>
-            )}
-            <Field label="File (PDF, PowerPoint, Word or ZIP, up to 25 MB)" htmlFor="fl-file">
-              <input ref={input} id="fl-file" type="file" required accept=".pdf,.ppt,.pptx,.doc,.docx,.zip" className="text-[13px]" />
-            </Field>
-            <Button size="sm" disabled={busy || pending} onClick={upload}>{busy ? "Uploading" : "Upload"}</Button>
-          </div>
-        )}
-        <Msg msg={msg} />
-        <Similarity g={g} files={simFiles} />
-      </CardBody>
-    </Card>
-  );
-}
-
-function Similarity({ g, files }: { g: Group; files: Group["files"] }) {
-  const { pending, msg, run } = useRun();
-  const staff = staffSide(g);
-  const over = g.similarity != null && g.similarity > g.similarity_limit;
-  if (!staff && g.similarity == null) return null;
-  return (
-    <div className="space-y-2 border-t border-hair pt-3 text-[13.5px]">
-      <p className="t-label">Similarity check</p>
-      {g.similarity != null ? (
-        <p className={over ? "text-down" : ""}>{g.similarity}% (limit {g.similarity_limit}%){g.similarity_by ? `, recorded by ${g.similarity_by}` : ""}{g.similarity_at ? ` on ${day(g.similarity_at)}` : ""}</p>
-      ) : <p className="text-ink-500">Not checked yet. Enter the % from the library&apos;s plagiarism tool and add its report above as a similarity report.</p>}
-      {staff && (
-        <form action={(f) => run(() => setSimilarity(g.id, f.get("pct") === "" ? null : Number(f.get("pct")), Number(f.get("file")) || null))} className="flex flex-wrap items-end gap-2">
-          <Field label="Similarity (%)" htmlFor="sm-pct"><Input id="sm-pct" name="pct" type="number" min={0} max={100} step={0.01} required className="w-28" defaultValue={g.similarity ?? ""} /></Field>
-          <Field label="Report" htmlFor="sm-file">
-            <Select id="sm-file" name="file" defaultValue={g.similarity_file_id ?? ""} className="w-56">
-              <option value="">None</option>
-              {files.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-            </Select>
-          </Field>
-          <Button type="submit" size="sm" disabled={pending}>Save</Button>
-          <Msg msg={msg} />
-        </form>
-      )}
+    <div className="space-y-5">
+      <Fld label="Kind"><Choices label="Kind" value={kind} onChange={([k]) => setKind(k)} options={["similarity", "report", "synopsis", "presentation", "other"].map((k) => ({ value: k, label: FILE_KIND[k] }))} /></Fld>
+      {g.reviews.length > 0 && <Fld label="For" htmlFor="fl-r"><Select id="fl-r" value={review} onChange={(e) => setReview(e.target.value)}><option value="">No review</option>{g.reviews.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select></Fld>}
+      <Fld label="File" hint="PDF, PowerPoint, Word or ZIP, up to 25 MB"><FilePick label="File" required file={file} onPick={setFile} accept=".pdf,.ppt,.pptx,.doc,.docx,.zip" disabled={act.pending} /></Fld>
+      <Oops act={act} /><Btn kind="primary" disabled={act.pending || !file} onClick={send}>{act.pending ? "Uploading" : "Upload"}</Btn>
     </div>
   );
 }
 
-// ------------------------------------------------------------ weekly log
-function WeeklyLog({ g }: { g: Group }) {
-  const { pending, msg, run } = useRun();
-  const [k, setK] = useState(0);
-  const canComment = staffSide(g);
+function Similarity({ g, act, done }: P) {
+  const [pct, setPct] = useState(g.similarity == null ? "" : String(g.similarity)), [file, setFile] = useState(g.similarity_file_id ? String(g.similarity_file_id) : "");
+  const files = g.files.filter((f) => f.kind === "similarity");
   return (
-    <Card>
-      <CardHeader title="Weekly log" />
-      <CardBody className="space-y-3">
-        {g.me.member && g.offering_status === "open" && (
-          <form key={k} action={(f) => run(() => saveLog(g.id, String(f.get("week") ?? ""), String(f.get("done") ?? ""), String(f.get("next") ?? "")), (r) => { if (r.ok) setK((x) => x + 1); })} className="space-y-2">
-            <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
-              <Field label="Week of" htmlFor="lg-week"><Input id="lg-week" name="week" type="date" /></Field>
-              <Field label="What I did" htmlFor="lg-done"><Textarea id="lg-done" name="done" rows={2} maxLength={2000} required /></Field>
-            </div>
-            <Field label="Next steps" htmlFor="lg-next"><Input id="lg-next" name="next" maxLength={1000} /></Field>
-            <div className="flex items-center gap-3"><Button type="submit" size="sm" disabled={pending}>Save this week</Button><span className="text-[12px] text-ink-500">Leave the date empty for this week.</span><Msg msg={msg} /></div>
-          </form>
-        )}
-        {g.logs.length === 0 ? <p className="text-[13.5px] text-ink-500">No entries yet.</p> : (
-          <ul className="divide-y divide-hair border-t border-hair">
-            {g.logs.map((l) => <LogLine key={l.id} l={l} canComment={canComment} />)}
-          </ul>
-        )}
-        {!g.me.member && <Msg msg={msg} />}
-      </CardBody>
-    </Card>
+    <div className="space-y-5">
+      <Facts facts={[["Limit", `${g.similarity_limit}%`], ["Recorded", g.similarity != null && `${g.similarity}%`], ["Recorded by", g.similarity_by], ["On", day(g.similarity_at)]]} />
+      <Fld label="Similarity, %" hint="From the library's plagiarism tool" htmlFor="sm-p"><Input id="sm-p" className="max-w-[140px]" type="number" min={0} max={100} step={0.01} required value={pct} onChange={(e) => setPct(e.target.value)} /></Fld>
+      <Fld label="Its report" hint={files.length ? undefined : "Add it first under Files, as a similarity report"} htmlFor="sm-f"><Select id="sm-f" value={file} onChange={(e) => setFile(e.target.value)}><option value="">None</option>{files.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select></Fld>
+      <Oops act={act} /><Btn kind="primary" disabled={act.pending || pct.trim() === ""} onClick={() => act.run(() => setSimilarity(g.id, Number(pct), Number(file) || null), done)}>Save</Btn>
+    </div>
   );
 }
 
-function LogLine({ l, canComment }: { l: Group["logs"][number]; canComment: boolean }) {
-  const { pending, msg, run } = useRun();
-  const [c, setC] = useState(l.comment ?? "");
-  return (
-    <li className="space-y-1 py-2.5 text-[13.5px]">
-      <p className="text-[12.5px] text-ink-500">Week of {day(l.week_of)}, {l.student}</p>
-      <p className="whitespace-pre-line text-ink-900">{l.done}</p>
-      {l.next && <p className="text-ink-700">Next: {l.next}</p>}
-      {l.comment && !canComment && <p className="text-ink-700">Guide: {l.comment}{l.comment_by ? ` (${l.comment_by})` : ""}</p>}
-      {canComment && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Input aria-label={`Comment on ${l.student}'s week of ${day(l.week_of)}`} value={c} maxLength={1000} onChange={(e) => setC(e.target.value)} placeholder="Comment" className="max-w-md" />
-          <Button size="sm" variant="subtle" disabled={pending || c === (l.comment ?? "")} onClick={() => run(() => commentLog(l.id, c))}>Save</Button>
-          <Msg msg={msg} />
-        </div>
-      )}
-    </li>
-  );
-}
-
-// ------------------------------------------------------------ coordinator / HoD
-function ManagerTools({ g }: { g: Group }) {
-  const router = useRouter();
-  const { pending, msg, run } = useRun();
-  const members = g.members.filter((m) => m.state === "member");
-  const [picked, setPicked] = useState<number[]>(members.map((m) => m.id));
+// ------------------------------------------------------------ members, by the coordinator or HoD
+function Members({ g, act, done }: P) {
+  const members = inGroup(g), most = g.settings.max_size;
+  const [picked, setPicked] = useState<number[]>(members.map((m) => m.id)), [q, setQ] = useState("");
   const pool = [...members.map((m) => ({ id: m.id, name: m.name, adm: m.adm })), ...(g.free ?? [])];
-  const hasMarks = g.reviews.some((r) => r.marks.length > 0);
+  const shown = pool.filter((s) => picked.includes(s.id) || `${s.name} ${s.adm}`.toLowerCase().includes(q.trim().toLowerCase()));
   return (
-    <Card>
-      <CardHeader title="Coordinator" />
-      <CardBody className="space-y-3">
-        <p className="t-label">Members</p>
-        <div className="grid gap-1 sm:grid-cols-3">
-          {pool.map((s) => (
-            <label key={s.id} className="flex items-center gap-2 text-[13.5px]">
-              <input type="checkbox" checked={picked.includes(s.id)} onChange={() => setPicked((p) => (p.includes(s.id) ? p.filter((x) => x !== s.id) : [...p, s.id]))} /> {s.name} <span className="text-ink-500">{s.adm}</span>
-            </label>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="subtle" disabled={pending || picked.length > g.settings.max_size} onClick={() => run(() => setMembers(g.id, picked, members.find((m) => m.leader)?.id ?? null))}>Save members</Button>
-          <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => closeGroup(g.id, !g.closed_at))}>{g.closed_at ? "Open again" : "Mark completed"}</Button>
-          {!hasMarks && <AskButton size={28} kind="danger" icon="trash" label="Remove group" ask="Remove this group?" confirm="Remove" disabled={pending} act={() => deleteGroup(g.id)} after={() => router.push(`/dashboard/projects/${g.offering_id}?tab=groups`)} />}
-          <Msg msg={msg} />
-        </div>
-      </CardBody>
-    </Card>
+    <div className="space-y-5">
+      <p><b className="font-semibold">{picked.length}</b> chosen, {g.settings.min_size} to {most} in a group</p>
+      {pool.length > 12 && <Input type="search" aria-label="Find a student" placeholder="Name or admission number" value={q} onChange={(e) => setQ(e.target.value)} />}
+      <ul className="space-y-1">{shown.map((s) => <li key={s.id}><Checkbox label={s.name} help={s.adm} checked={picked.includes(s.id)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, s.id] : p.filter((x) => x !== s.id)))} /></li>)}</ul>
+      <Oops act={act} /><Btn kind="primary" disabled={act.pending || picked.length > most} onClick={() => act.run(() => setMembers(g.id, picked, members.find((m) => m.leader)?.id ?? null), done)}>Save the members</Btn>
+    </div>
   );
 }

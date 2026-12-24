@@ -1,12 +1,12 @@
 "use client";
-// A teacher's students in one class. The row opens the student at the side: contact first, then progress, the full profile and,
-// for the class teacher, Edit (the same limited form as before).
+// The students of one class, for its teachers, the head and the office. The row opens the student at the side: contact first, then progress, the full profile and,
+// for the class teacher (a limited form) and the office, Edit.
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Btn, Chip, Face, Note, fmtNum } from "@/ui/parts";
 import { FactsRow, FactsTable, OpenButton, SidePanel } from "@/ui/kit";
 import { Dialog, StudentForm, type FormStudent } from "@/components/students/student-form";
-import { updateStudentDetails } from "@/app/dashboard/students/manage/actions";
+import { saveStudent, updateStudentDetails } from "@/app/dashboard/students/manage/actions";
 import type { SectionRef } from "@/app/dashboard/students/manage/rules";
 import { onControl } from "./go-row";
 import tb from "./teacher.module.css";
@@ -15,8 +15,8 @@ type Item = { id: number; name: string; admissionNo: string; roll: number | null
 const age = (dob: string) => { const d = new Date(dob), n = new Date(); return n.getFullYear() - d.getFullYear() - (n < new Date(n.getFullYear(), d.getMonth(), d.getDate()) ? 1 : 0); };
 const longDay = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
-export function StudentRoster({ roster, records, sectionId, yearId, canEdit, higherEd, sections, filters }: {
-  roster: Item[]; records: FormStudent[]; sectionId: number; yearId: number; canEdit: boolean; higherEd: boolean; sections: SectionRef[]; filters: React.ReactNode;
+export function StudentRoster({ roster, records, sectionId, yearId, canEdit, office, higherEd, sections, filters }: {
+  roster: Item[]; records: FormStudent[]; sectionId: number; yearId: number; canEdit: boolean; /** the office and the principal edit the whole record, a class teacher the limited form */ office?: boolean; higherEd: boolean; sections: SectionRef[]; filters: React.ReactNode;
 }) {
   const router = useRouter();
   const [openId, setOpenId] = useState<number | null>(null);
@@ -89,7 +89,7 @@ export function StudentRoster({ roster, records, sectionId, yearId, canEdit, hig
 
       {editing && (
         <Dialog title={`Edit ${editing.fullName}`} onClose={() => setEditing(null)}>
-          <StudentForm student={editing} sections={sections} limited onSave={updateStudentDetails} onCancel={() => setEditing(null)}
+          <StudentForm student={editing} sections={sections} limited={!office} onSave={office ? saveStudent : updateStudentDetails} onCancel={() => setEditing(null)}
             onDone={() => { setEditing(null); setSaved(true); router.refresh(); }} />
         </Dialog>
       )}

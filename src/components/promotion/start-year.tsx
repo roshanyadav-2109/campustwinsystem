@@ -1,38 +1,22 @@
-import Link from "@/components/ui/hover-link";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { fmtDay, fmtMoney } from "@/components/fees/shared";
 import type { YearSwitchCheck } from "@/lib/data/promotion";
 import { StartYearButton } from "./start-year-button";
+import { Records } from "@/components/student/record-list";
+import { State } from "@/components/student/records";
+import { Btn, Empty, PageHead } from "@/ui/parts";
 
-// "Start the new year" (0802). The card on the Promotion page, and the checklist screen (?start=1) behind it.
+// "Start the new year" (0802). The button on the Promotion page, and the checklist screen (?start=1) behind it.
 
 const n = (v: number, one: string, many = `${one}s`) => `${v.toLocaleString("en-IN")} ${v === 1 ? one : many}`;
 
-// The short card at the top of the Promotion page.
-export function StartYearCard({ check }: { check: YearSwitchCheck }) {
-  if (check.state === "no_next_year") {
-    const s = check.last_switch;
-    if (!s || s.undone_at) return null;
-    return (
-      <p className="mb-4 text-[13px] text-ink-700">
-        {s.to} was started on {fmtDay(s.switched_at.slice(0, 10))}{s.by ? ` by ${s.by}` : ""}. {s.from} stays readable everywhere.
-      </p>
-    );
-  }
-  if (check.state !== "ready" || !check.to || !check.facts) return null;
-  const p = check.facts.promotion;
-  const blocked = (check.blocks ?? []).length > 0;
-  return (
-    <Card className="mb-5">
-      <CardHeader eyebrow="Start the new year" title={`${check.from?.name} → ${check.to.name}`}
-        action={<Link prefetch={false} href="/dashboard/promotion?start=1" className="inline-flex h-8 items-center rounded-sm border border-hair bg-panel px-3 text-[13px] font-medium text-ink-900 hover:bg-gold-100">Check and start</Link>} />
-      <CardBody className="text-[13px] text-ink-700">
-        {blocked
-          ? <>Promotion first: {n(p.pending, "student")} still {p.pending === 1 ? "has" : "have"} no outcome for {check.to.name}. When every class is done, start {check.to.name} here so everyone sees it.</>
-          : <>Every class has its outcome. Starting {check.to.name} makes it the current year for staff, students and parents; {check.from?.name} stays readable.</>}
-      </CardBody>
-    </Card>
-  );
+/** For the head of the Promotion page: the way to the checklist, when the next year can be started. */
+export function StartYearLink({ check }: { check: YearSwitchCheck | null }) {
+  return check?.state === "ready" && check.to && check.facts ? <Btn href="/dashboard/promotion?start=1">Start {check.to.name}</Btn> : null;
+}
+/** Once started: when, and by whom. */
+export function StartedLine({ check }: { check: YearSwitchCheck | null }) {
+  const s = check?.state === "no_next_year" ? check.last_switch : null;
+  return s && !s.undone_at ? <p className="mb-5">{s.to} was started on {fmtDay(s.switched_at.slice(0, 10))}{s.by ? ` by ${s.by}` : ""}. {s.from} stays readable everywhere.</p> : null;
 }
 
 type Row = { key: string; title: string; detail: string; state: "ok" | "warn" | "block"; href?: string; link?: string };
@@ -86,44 +70,17 @@ function rows(c: YearSwitchCheck): Row[] {
   return out;
 }
 
-// The full checklist screen.
-export function YearSwitchChecklist({ check, canStart }: { check: YearSwitchCheck; canStart: boolean }) {
-  if (check.state !== "ready" || !check.to || !check.from || !check.facts) {
-    return <p className="text-[14px] text-ink-700">No next year yet. Create it on this page first.</p>;
-  }
-  const list = rows(check);
-  const blocked = list.some((r) => r.state === "block");
-  const warns = list.filter((r) => r.state === "warn").length;
+/** The checklist: what must be finished first, then what to look at, then what is ready. */
+export function YearSwitchChecklist({ check, canStart, back }: { check: YearSwitchCheck; canStart: boolean; back: { href: string; label: string } }) {
+  if (check.state !== "ready" || !check.to || !check.from || !check.facts) return <><PageHead title="Start the new year" back={back} /><Empty icon="calendar" title="No next year yet" line="Create it on the Promotion page first." /></>;
+  const list = rows(check), of = (s: Row["state"]) => list.filter((r) => r.state === s);
+  const blocked = of("block").length > 0, warns = of("warn").length;
   return (
-    <Card>
-      <CardHeader eyebrow={`Start ${check.to.name}`} title={`${fmtDay(check.to.start_date)} to ${fmtDay(check.to.end_date)}`} />
-      <CardBody className="p-0">
-        <ul>
-          {list.map((r, i) => (
-            <li key={r.key} className={`flex items-start gap-3 px-4 py-3 ${i ? "border-t border-hair" : ""}`}>
-              <span aria-hidden className={`mt-0.5 inline-flex h-5 shrink-0 items-center rounded-xs px-1.5 text-[11px] font-semibold ${r.state === "ok" ? "bg-up-soft text-up" : r.state === "warn" ? "bg-watch-soft text-watch" : "bg-down-soft text-down"}`}>
-                {r.state === "ok" ? "Ready" : r.state === "warn" ? "Check" : "Must finish"}
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="text-[14px] font-semibold text-ink-900">{r.title}</div>
-                <div className="text-[13px] text-ink-700">{r.detail}</div>
-              </div>
-              {r.href && r.state !== "ok" && <Link prefetch={false} href={r.href} className="shrink-0 text-[13px] font-medium text-[#2a5ee0] hover:underline">{r.link}</Link>}
-            </li>
-          ))}
-        </ul>
-        <div className="space-y-2 border-t border-hair px-4 py-3">
-          <p className="text-[13px] text-ink-700">
-            Starting {check.to.name} makes it the current year for staff, students and parents at once.
-            {" "}{check.from.name} stays readable (marks, attendance, fees and reports). It can&apos;t be undone from here; if it was started by mistake, ask CampusTwin Support the same day.
-          </p>
-          {blocked
-            ? <p className="text-[13px] font-medium text-down">Finish promotion first. Nothing else stops the start.</p>
-            : canStart
-              ? <StartYearButton fromYear={check.from.id} toYear={check.to.id} toName={check.to.name} warnings={warns} />
-              : <p className="text-[13px] text-ink-500">Only the office or the head can start the year.</p>}
-        </div>
-      </CardBody>
-    </Card>
+    <>
+      <PageHead title={`Start ${check.to.name}`} back={back}>{!blocked && canStart && <StartYearButton fromYear={check.from.id} toYear={check.to.id} fromName={check.from.name} toName={check.to.name} warnings={warns} />}</PageHead>
+      <p className="mb-5">{check.to.name} runs from {fmtDay(check.to.start_date)} to {fmtDay(check.to.end_date)}. {blocked ? "Finish promotion first; nothing else stops the start." : warns ? "What needs a look does not stop the start." : "Everything is ready."}{!canStart && " Only the office or the head can start the year."}</p>
+      <Records label="Before the new year" columns={[{ label: "Check", width: "27%" }, { label: "Now" }, { label: "State", width: "15%" }]}
+        rows={[...of("block"), ...of("warn"), ...of("ok")].map((r) => ({ id: r.key, name: r.title, href: r.state !== "ok" ? r.href : undefined, cells: [r.title, r.detail, r.state === "ok" ? <State key="s" kind="ok" word="Ready" /> : <State key="s" kind="act" word={r.state === "warn" ? "Look at it" : "Finish first"} />] }))} />
+    </>
   );
 }

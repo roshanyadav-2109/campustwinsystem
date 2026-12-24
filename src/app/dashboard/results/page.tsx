@@ -7,12 +7,11 @@ import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { examOutsider, isExams } from "@/lib/roles";
 import { istToday, nowMs } from "@/lib/clock";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty";
 import { createClient } from "@/lib/supabase/server";
 import { getStaffScope } from "@/lib/data/scope";
 import { getMyChildren } from "@/lib/data/analytics";
-import { ResultsDesk, RankList, type PreviewRow } from "@/components/courses/results";
+import { ResultsDesk, type PreviewRow } from "@/components/lead/results-desk";
+import { Empty, PageHead } from "@/ui/parts";
 import { StudentResults, type Applied, type Backlog, type OpenSession, type Promotion, type RevalRequest, type Standing, type Transcript, type TranscriptRequest } from "@/components/student/results";
 import { loadCards } from "@/lib/data/results";
 
@@ -31,7 +30,8 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
   const [{ data: mayPublish }, { data: coe }, { data: head }] = await Promise.all([
     supabase.rpc("can_publish_results" as never),
     supabase.rpc("signatory" as never, { p_type: "exams_head" } as never), supabase.rpc("signatory" as never, { p_type: "head" } as never)]);
-  const signers = [((coe ?? []) as unknown as { title: string }[])[0]?.title ?? "Controller of Examinations", ((head ?? []) as unknown as { title: string }[])[0]?.title ?? "Principal"];
+  const coeTitle = ((coe ?? []) as unknown as { title: string }[])[0]?.title;
+  const signers = [coeTitle ?? "Controller of Examinations", ((head ?? []) as unknown as { title: string }[])[0]?.title ?? "Principal"];
 
   if (session.role === "student" || session.role === "guardian") {
     // one student at a time: a parent chooses the child on the page (?child=), else the one chosen elsewhere
@@ -78,7 +78,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
 
   const { data: semData } = await supabase.from("semester" as never).select("id, kind, starts_on, ends_on, is_current").in("kind", ["odd", "even"]).order("starts_on", { ascending: false }).limit(12);
   const sems = (semData ?? []) as unknown as { id: number; kind: string; starts_on: string; ends_on: string; is_current: boolean }[];
-  if (!sems.length) return (<div><PageHeader title="Results" /><EmptyState art="nothing-yet" title="No semesters yet" hint="Ask the office to set up semesters." /></div>);
+  if (!sems.length) return (<div><PageHead title="Results" /><Empty icon="calendar" title="No semesters yet" line="The office sets them up." /></div>);
   // opens on the current semester (else the latest one that has started), not on a future one with nobody in it yet
   const todayIST = istToday();
   const semId = Number(one(sp.semester)) || (sems.find((s) => s.is_current) ?? sems.find((s) => s.starts_on <= todayIST) ?? sems[0]).id;
@@ -87,7 +87,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
   // Heads of Department, Deans and coordinators: their department's sections too
   const { data: scoped } = scope.isAdmin ? { data: [] } : await supabase.rpc("my_scope_sections" as never);
   const sections = [...own, ...((scoped ?? []) as unknown as { id: number; label: string }[]).filter((x) => !own.some((o) => o.id === x.id))];
-  if (!sections.length) return (<div><PageHeader title="Results" /><EmptyState art="no-sections" title="No sections to show" hint="Shows your sections as in-charge, or your department's if you head it." /></div>);
+  if (!sections.length) return (<div><PageHead title="Results" /><Empty icon="classes" title="No sections to show" line="Your own class shows here, or your department's if you head it." /></div>);
   const sectionId = Number(one(sp.section)) || sections[0].id;
   const section = sections.find((s) => s.id === sectionId) ?? sections[0];
   // colleges and universities (1004): the head, the office, Deans and HoDs see published results only, never the exam cell's
@@ -103,31 +103,14 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
     : { data: [] };
   const published = new Map(((pub ?? []) as unknown as { student_id: number; sgpa: number | null; cgpa: number | null; withheld_reason: string | null }[]).map((p) => [p.student_id, p]));
   const link = (q: Record<string, number>) => `?${new URLSearchParams({ semester: String(semId), section: String(section.id), ...Object.fromEntries(Object.entries(q).map(([k, v]) => [k, String(v)])) })}`;
-  return (
-    <div className="space-y-4">
-      <PageHeader title="Results" description={viewOnly ? "Published results: grades, SGPA and CGPA. The exam cell computes and publishes them." : "CIA and ESE marks, grades, SGPA and CGPA. Publishing freezes them."} />
-      <div className="flex flex-wrap gap-1.5">{sems.map((s) => (
-        <Link key={s.id} href={link({ semester: s.id })} className={`rounded-sm border px-2.5 py-1 text-[13px] ${s.id === semId ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0]" : "border-hair bg-white text-ink-700"}`}>
-          {s.kind === "odd" ? "Odd" : "Even"} semester {s.starts_on.slice(0, 4)}{s.is_current ? " (current)" : ""}</Link>))}
-      </div>
-      <div className="flex flex-wrap gap-1.5">{sections.map((s) => (
-        <Link key={s.id} href={link({ section: s.id })} className={`rounded-sm border px-2.5 py-1 text-[13px] ${s.id === section.id ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{s.label}</Link>))}
-      </div>
-      {error ? <EmptyState art="error" title="Could not prepare results" hint={error.message} /> : (
-        <>
-        {universityRuns && (
-          <p className="text-[13px] text-ink-700">The university runs this programme&apos;s exams: its results come in through <Link href="/dashboard/university" className="font-medium text-[#2a5ee0] hover:underline">University</Link>. Internal marks are shown here; nothing is published from this page.</p>
-        )}
-        {!universityRuns && mayPublish !== true && !viewOnly && (session.staffRole === "office" || isExams(session)) && (
-          <p className="text-[13px] text-ink-700">{(() => { const c = ((coe ?? []) as unknown as { title: string }[])[0];
-            return c ? `The ${c.title} publishes results.` : "The office or the head publishes results."; })()}</p>
-        )}
-        <ResultsDesk key={`${semId}-${section.id}`} semesterId={semId} sectionId={section.id} rows={(prev ?? []) as unknown as PreviewRow[]}
-          published={Object.fromEntries(published)} canPublish={mayPublish === true && !universityRuns && !viewOnly} verifyBase={verifyBase} signers={signers} />
-          <RankList semesterId={semId} />
-        </>
-      )}
-    </div>
+  return (error ? <div><PageHead title="Results" /><Empty icon="exams" title="Could not prepare the results" line={error.message} /></div> :
+    <ResultsDesk key={`${semId}-${section.id}`} semesterId={semId} sectionId={section.id} rows={(prev ?? []) as unknown as PreviewRow[]} viewOnly={viewOnly}
+      semesters={sems.map((s) => ({ href: link({ semester: s.id }), label: `${s.kind === "odd" ? "Odd" : "Even"} semester ${s.starts_on.slice(0, 4)}${s.is_current ? " (current)" : ""}`, active: s.id === semId }))}
+      sections={sections.map((s) => ({ href: link({ section: s.id }), label: s.label, active: s.id === section.id }))}
+      note={universityRuns
+        ? <>The university runs this programme&apos;s exams, so its results come from <Link href="/dashboard/university" className="font-semibold underline">University</Link>.</>
+        : mayPublish !== true && !viewOnly && (session.staffRole === "office" || isExams(session)) ? (coeTitle ? `The ${coeTitle} publishes results.` : "The office or the head publishes results.") : undefined}
+      published={Object.fromEntries(published)} canPublish={mayPublish === true && !universityRuns && !viewOnly} verifyBase={verifyBase} signers={signers} />
   );
 }
 

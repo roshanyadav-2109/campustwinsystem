@@ -1,23 +1,25 @@
 "use client";
-import { useTransition, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+// Internal marks the head of department signs off, one course of one section at a time.
 import { signCia } from "@/app/dashboard/exam-cell/actions";
+import { Notice, Records, State, useAct } from "@/components/student/records";
+import { Btn, Note } from "@/ui/parts";
 
-export function CiaSignoff({ semesterId, rows }: { semesterId: number; rows: { section_id: number; section_label: string; subject_id: number; subject_name: string; signed: boolean }[] }) {
-  const [pending, start] = useTransition();
-  const [msg, setMsg] = useState<string | null>(null);
-  const router = useRouter();
-  const waiting = rows.filter((r) => !r.signed);
+type Row = { section_id: number; section_label: string; subject_id: number; subject_name: string; signed: boolean };
+
+export function CiaSignoff({ semesterId, rows }: { semesterId: number; rows: Row[] }) {
+  const { pending, run, problem, said, hush } = useAct();
   if (!rows.length) return null;
+  const list = [...rows].sort((a, b) => Number(a.signed) - Number(b.signed));
+  const waiting = rows.some((r) => !r.signed);
   return (
-    <div className="mt-3 border-t border-hair pt-3">
-      <div className="text-[13px] font-semibold">Internal marks to sign off ({waiting.length} of {rows.length})</div>
-      <ul className="mt-1 space-y-1 text-[13px]">{rows.slice(0, 30).map((r) => (
-        <li key={`${r.section_id}-${r.subject_id}`} className="flex flex-wrap items-center gap-2">{r.section_label}, {r.subject_name}
-          {r.signed ? <span className="text-up">signed off</span> : <Button size="sm" variant="ghost" disabled={pending} aria-label={`Sign off ${r.section_label}, ${r.subject_name}`}
-            onClick={() => start(async () => { const x = await signCia(semesterId, r.section_id, r.subject_id); setMsg(x.ok ? x.message ?? "" : x.error); router.refresh(); })}>Sign off</Button>}</li>))}</ul>
-      {msg && <p className="text-[12px] text-ink-700">{msg}</p>}
+    <div className="mb-9" id="sign-off">
+      {problem && <div className="mb-3"><Note ok={false}>{problem}</Note></div>}
+      <Records<Row> title="Internal marks to sign off" named rows={list} page={8} none="Nothing to sign off." rowKey={(r) => `${r.section_id}-${r.subject_id}`} name={(r) => `${r.section_label}, ${r.subject_name}`}
+        filters={waiting && rows.some((r) => r.signed) ? [{ key: "s", label: "Show", all: "All", start: "no", options: [{ value: "no", label: "Not signed off" }, { value: "yes", label: "Signed off" }], test: (r, v) => r.signed === (v === "yes") }] : []}
+        cols={[{ head: "Section", cell: (r) => r.section_label, width: "30%" }, { head: "Course", lead: true, cell: (r) => r.subject_name }]}
+        act={{ head: "Sign off", width: "170px", cell: (r) => (r.signed ? <State kind="ok" word="Signed off" full />
+          : <Btn size={28} disabled={pending} aria-label={`Sign off ${r.section_label}, ${r.subject_name}`} onClick={() => run(() => signCia(semesterId, r.section_id, r.subject_id), undefined, "Signed off.")}>Sign off</Btn>) }} />
+      <Notice said={said} onClose={hush} />
     </div>
   );
 }

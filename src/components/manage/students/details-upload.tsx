@@ -1,9 +1,9 @@
 "use client";
 import { readSpreadsheet, SpreadsheetError } from "@/lib/xlsx-read";
-import { useId, useState, useTransition } from "react";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { ExcelIcon } from "@/components/icons";
+import { useState, useTransition } from "react";
+import { FilePick } from "@/components/student/file-pick";
+import { Facts } from "@/components/student/record-list";
+import { Btn, Note } from "@/ui/parts";
 import { importStudentDetails } from "@/app/dashboard/students/manage/actions";
 import { parseCsv } from "@/app/dashboard/students/manage/rules";
 import { DETAILS_TEMPLATE, readDetails, type DetailsRow } from "@/app/dashboard/students/manage/details-rules";
@@ -20,7 +20,7 @@ function downloadTemplate() {
 // Add details to students already on the roll: admission no plus any of the
 // profile columns. Empty cells leave what is saved alone.
 export function DetailsUpload() {
-  const inputId = useId();
+  const [file, setFile] = useState<File | null>(null);
   const [rows, setRows] = useState<DetailsRow[] | null>(null);
   const [columns, setColumns] = useState<string[]>([]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -47,27 +47,20 @@ export function DetailsUpload() {
   });
 
   return (
-    <Card>
-      <CardHeader title="Upload more details" action={<Button size="sm" variant="ghost" onClick={downloadTemplate}><ExcelIcon size={16} /> Template</Button>} />
-      <CardBody className="space-y-3">
-        <p className="text-[13px] text-ink-700">Admission number plus any details to update (address, blood group, APAAR ID, PEN, Aadhaar and more). Empty cells change nothing. Only the last 4 digits of Aadhaar are kept.</p>
-        <label htmlFor={inputId} className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-hair bg-surface px-3 py-2 text-[14px] font-medium text-ink-900 hover:bg-panel">
-          <ExcelIcon size={18} /> Choose an Excel or CSV file
-        </label>
-        <input id={inputId} aria-label="File of more student details" type="file" accept=".xlsx,.csv,text/csv" className="sr-only" onChange={(e) => choose(e.target.files?.[0])} />
-        {rows && (
-          <div className="space-y-2">
-            <p className="text-[14px] text-ink-900">{rows.length} {rows.length === 1 ? "row" : "rows"}, {columns.length} {columns.length === 1 ? "column" : "columns"} of details{bad.length ? `, ${bad.length} with problems` : ""}.</p>
-            {bad.length > 0 && (
-              <ul className="max-h-48 overflow-y-auto rounded-sm border border-hair p-2 text-[13px] text-down">
-                {bad.slice(0, 100).map((r) => <li key={r.line}>Line {r.line} ({r.admissionNo || "no admission no"}): {r.errors.join("; ")}</li>)}
-              </ul>
-            )}
-            <Button disabled={pending || bad.length > 0} onClick={save}>{pending ? "Saving…" : "Save details"}</Button>
-          </div>
-        )}
-        {msg && <p role={msg.ok ? "status" : "alert"} className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</p>}
-      </CardBody>
-    </Card>
+    <div className="space-y-6">
+      <div className="space-y-3">
+        <p>One row for a student: the admission number, then any details to change, such as address, blood group, APAAR ID, PEN or Aadhaar. An empty cell changes nothing. Only the last 4 digits of Aadhaar are kept.</p>
+        <Btn icon="download" onClick={downloadTemplate}>Download the template</Btn>
+      </div>
+      <FilePick label="Excel or CSV file" accept=".xlsx,.csv,text/csv" file={file} required disabled={pending} onPick={(f) => { setFile(f); void choose(f ?? undefined); }} />
+      {rows && (
+        <div className="space-y-4">
+          <Facts facts={[["Students in the file", rows.length], ["Columns of details", columns.length], ["Rows with problems", bad.length || null]]} />
+          {bad.length > 0 && <ul className="max-h-64 space-y-2 overflow-y-auto">{bad.slice(0, 100).map((r) => <li key={r.line}><b className="font-semibold">Line {r.line}, {r.admissionNo || "no admission no"}</b><span className="block">{r.errors.join("; ")}</span></li>)}</ul>}
+          <Btn kind="primary" disabled={pending || bad.length > 0} onClick={save}>{pending ? "Saving" : "Save the details"}</Btn>
+        </div>
+      )}
+      {msg && <Note ok={msg.ok}>{msg.text}</Note>}
+    </div>
   );
 }

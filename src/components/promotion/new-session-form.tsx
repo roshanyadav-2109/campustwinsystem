@@ -1,48 +1,20 @@
 "use client";
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { Card, CardBody } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Field, Input } from "@/components/ui/field";
-import { useT } from "@/i18n/provider";
+// Office: create the next academic session, then promote students into it.
+import { useState } from "react";
 import { createAcademicYear } from "@/app/dashboard/promotion/actions";
+import { useAct } from "@/components/student/records";
+import { Btn, Fld, Input, Note } from "@/ui/parts";
 
-// Office: create the next academic session, then promote pupils into it.
 export function NewSessionForm({ name, start, end }: { name: string; start: string; end: string }) {
-  const t = useT();
-  const router = useRouter();
-  const [n, setN] = useState(name);
-  const [s, setS] = useState(start);
-  const [e, setE] = useState(end);
-  const [pending, startT] = useTransition();
-  const [err, setErr] = useState<string | null>(null);
-
-  function submit() {
-    setErr(null);
-    startT(async () => {
-      const res = await createAcademicYear({ name: n.trim(), startDate: s, endDate: e });
-      if (res.ok) router.refresh();
-      else setErr(res.error);
-    });
-  }
-
+  const [f, setF] = useState({ name, start, end });
+  const { pending, run, problem } = useAct();
   return (
-    <Card>
-      <CardBody className="space-y-4">
-        <div>
-          <div className="text-[15px] font-semibold text-ink-900">{t("x.newSession")}</div>
-          <p className="mt-1 text-[13px] text-ink-500">{t("x.newSessionHint")}</p>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Field label={t("x.sessionName")}><Input required value={n} onChange={(ev) => setN(ev.target.value)} placeholder="2026-27" /></Field>
-          <Field label={t("leave.from")}><Input required type="date" value={s} onChange={(ev) => setS(ev.target.value)} /></Field>
-          <Field label={t("leave.to")}><Input required type="date" value={e} onChange={(ev) => setE(ev.target.value)} /></Field>
-        </div>
-        {err && <p className="text-[13px] text-down">{err}</p>}
-        <Button onClick={submit} disabled={pending || !n.trim() || !s || !e}>
-          {pending ? t("common.saving") : t("x.createSession")}
-        </Button>
-      </CardBody>
-    </Card>
+    <form noValidate className="max-w-[560px] space-y-5 rounded-[8px] bg-panel p-6" onSubmit={(e) => { e.preventDefault(); run(() => createAcademicYear({ name: f.name.trim(), startDate: f.start, endDate: f.end })); }}>
+      <div><h2 className="ct-h2">Create the next year</h2><p className="mt-1">Students are promoted into it. It does not become the current year yet.</p></div>
+      <Fld label="Name" htmlFor="ny-n"><Input required id="ny-n" placeholder="2026-27" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Fld>
+      <div className="grid grid-cols-2 gap-4"><Fld label="From" htmlFor="ny-f"><Input required id="ny-f" type="date" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></Fld><Fld label="To" htmlFor="ny-t"><Input required id="ny-t" type="date" value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} /></Fld></div>
+      {problem && <Note ok={false}>{problem}</Note>}
+      <Btn type="submit" kind="primary" disabled={pending || !f.name.trim() || !f.start || !f.end}>{pending ? "Saving" : "Create the year"}</Btn>
+    </form>
   );
 }

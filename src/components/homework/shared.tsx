@@ -1,5 +1,3 @@
-import { StatusPill, type Status } from "@/components/ui/status";
-
 // Small pieces shared by the homework screens (server and client).
 
 const dayFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -28,22 +26,4 @@ export function submissionState(s: { is_late: boolean; checked_at: string | null
   if (!s) return "none";
   if (s.checked_at) return "checked";
   return s.is_late ? "late" : "submitted";
-}
-
-const stateLabel: Record<SubmissionState, string> = { none: "Not submitted", submitted: "Submitted", late: "Late", checked: "Checked" };
-const stateTone: Record<SubmissionState, Status> = { none: "flat", submitted: "up", late: "watch", checked: "up" };
-
-export function SubmissionStatus({ state }: { state: SubmissionState }) {
-  return <StatusPill status={stateTone[state]}>{stateLabel[state]}</StatusPill>;
-}
-
-// Links are stored only when they start with https://; checked again here so
-// nothing else is ever put in an href.
-export function OutLink({ href, children }: { href: string | null | undefined; children: React.ReactNode }) {
-  if (!href || !href.startsWith("https://")) return null;
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="text-[13px] font-medium text-[#2a5ee0] hover:underline">
-      {children}
-    </a>
-  );
 }

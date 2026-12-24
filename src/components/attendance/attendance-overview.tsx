@@ -1,105 +1,62 @@
-import Link from "@/components/ui/hover-link";
 import { getDashT } from "@/i18n/server";
-import { AreaTrend, PixelBars, Card, Empty, Gauge, Metric, Track, fmtNum, fmtPct } from "@/ui/parts";
+import { AreaTrend, BarList } from "@/ui/parts";
+import { Bar } from "@/ui/kit";
+import { Records, type RecordRow } from "@/components/student/record-list";
+import { Body, Figures, Row, Tile, num, pct } from "@/components/lead/parts";
 import { dayLabel, type AttDay } from "@/lib/data/charts";
 
 type Overview = Awaited<ReturnType<typeof import("@/lib/data/attendance").getAttendanceOverview>>;
+const NEED = 75;
 
-// School-wide + class-wise attendance. When `hrefForSection` is provided
-// (principal), each section becomes a link to the per-student detail.
-export async function AttendanceOverview({ overview, label, hrefForSection, selectedSection, trend }: {
+// Attendance for the head and the office: the chosen day or month in figures, the last 30 days, the classes, then every section.
+// When `hrefForSection` is given (principal, management) a section opens its students.
+export async function AttendanceOverview({ overview, label, period, hrefForSection, trend }: {
   overview: Overview;
-  /** the last 30 days that have attendance, for the trend chart */
-  trend?: AttDay[];
   label: string;
+  period: "day" | "month";
   hrefForSection?: (id: number) => string;
-  selectedSection?: number | null;
+  /** the last 30 days that have attendance */
+  trend?: AttDay[];
 }) {
   const { t } = await getDashT();
-  const s = overview.school;
-  const low = overview.classes.filter((c) => c.pct != null && c.pct < 75).length;
-
+  const s = overview.school, marked = overview.classes.filter((c) => c.pct != null);
+  const low = marked.filter((c) => Number(c.pct) < NEED).length;
+  const sections = overview.classes.flatMap((c) => c.sections.map((x) => ({ ...x, cls: c })));
+  const open = sections.filter((x) => x.pct == null).length;
+  const rows = sections.map((x): RecordRow => {
+    const bad = x.pct != null && x.pct < NEED;
+    return {
+      id: x.id, name: `${x.cls.name}-${x.name}`, group: String(x.cls.id), href: hrefForSection?.(x.id),
+      tags: { cls: String(x.cls.id), state: x.pct == null ? "open" : bad ? "low" : "fine" },
+      cells: [x.cls.name, x.name,
+        x.pct == null ? "Not marked" : <span key="p" className="inline-flex items-center gap-3"><Bar pct={x.pct} mark={NEED} bad={bad} width={150} label={`${pct(x.pct)}, ${NEED}% needed`} /><b className={`tabular-nums ${bad ? "text-[var(--k-alert)]" : ""}`}>{pct(x.pct)}</b></span>,
+        pct(x.cls.pct) ?? "", x.cls.total ? `${num(x.cls.present)} of ${num(x.cls.total)}` : ""],
+    };
+  });
   return (
-    <div className="flex flex-col gap-4">
-      {/* one row of figures */}
-      <Card title="Summary">
-        <div className="ct-metrics is-even gap-y-4">
-          <Metric label={t("x.schoolWide")} size={32} value={s.pct != null ? fmtPct(s.pct) : "—"} zero={!s.pct}
-            kind={!s.pct ? "neutral" : s.pct >= 90 ? "in" : s.pct < 75 ? "bad" : "neutral"}
-            mark={<Gauge pct={s.pct ?? 0} size={64} label={`${s.pct ?? 0}% attended`} />} />
-          <Metric label="Below 75%" info="Classes whose attendance is below 75% in this period." size={32} value={fmtNum(low)} zero={!low} kind={low ? "bad" : "neutral"} />
-        </div>
-      </Card>
-
-      {/* the period as pictures: 30-day trend beside the class ranking for the chosen day or month */}
-      <div className="grid gap-4 lg:grid-cols-12">
-        <div className="flex min-w-0 lg:col-span-8">
-          <Card icon="attendance" title="Attendance trend" className="w-full">
-            <AreaTrend label="Present each day" format={(n) => `${Math.round(n)}%`} cap={100} height={180} empty="No attendance yet"
-              points={(trend ?? []).map((d) => ({ label: dayLabel(d.date), value: d.pct, tip: `${dayLabel(d.date)} ${fmtPct(d.pct)} (${fmtNum(d.present)}/${fmtNum(d.total)})` }))} />
-          </Card>
-        </div>
-        <div className="flex min-w-0 lg:col-span-4">
-          <Card icon="classes" title="By class" className="w-full">
-            <PixelBars label={`Attendance by class, ${label}`} max={100} empty="Nothing marked"
-              items={overview.classes.filter((c) => c.pct != null).map((c) => ({
-                key: String(c.id), label: c.name, value: c.pct ?? 0, text: fmtPct(c.pct ?? 0),
-                color: (c.pct ?? 0) < 75 ? "var(--ct-bad)" : "var(--ct-c2)", note: `${c.name}: ${fmtNum(c.present)}/${fmtNum(c.total)}`,
-              }))} />
-          </Card>
-        </div>
-      </div>
-
-      <Card icon="classes" title={t("x.attendanceOverview")}>
-        {overview.classes.length ? (
-          <div className="overflow-x-auto"><table className="ct-table min-w-[560px]">
-            <thead>
-              <tr>
-                <th className="w-28">{t("common.class")}</th>
-                <th>Sections</th>
-                <th className="w-40"><span className="sr-only">{t("attendance.percent")}</span></th>
-                <th className="w-16 text-right">%</th>
-                <th className="w-28 !pr-0 text-right">{t("x.attended")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {overview.classes.map((c) => (
-                <tr key={c.id}>
-                  <td className="font-semibold">{c.name}</td>
-                  <td>
-                    <span className="flex flex-wrap gap-x-4 gap-y-1">
-                      {c.sections.map((sec) => {
-                        const body = (
-                          <>
-                            <span className="font-medium">{c.name}-{sec.name}</span>
-                            <span className={`ml-1.5 tabular-nums ${sec.pct == null ? "text-[var(--ct-faint)]" : sec.pct < 75 ? "text-[var(--ct-bad)]" : "text-[var(--ct-muted)]"}`}>
-                              {sec.pct != null ? fmtPct(sec.pct) : "—"}
-                            </span>
-                          </>
-                        );
-                        return hrefForSection ? (
-                          <Link prefetch={false} key={sec.id} href={hrefForSection(sec.id)} aria-current={selectedSection === sec.id ? "page" : undefined}
-                            className="ct-row-link -mx-1.5 px-1.5 py-0.5 text-[14px]">{body}</Link>
-                        ) : (
-                          <span key={sec.id} className="text-[14px]">{body}</span>
-                        );
-                      })}
-                    </span>
-                  </td>
-                  <td><Track pct={c.pct ?? 0} /></td>
-                  <td className="text-right font-semibold tabular-nums">
-                    {c.pct != null ? <span className={`inline-flex items-center justify-end gap-1.5 ${c.pct < 75 ? "text-[var(--ct-bad)]" : c.pct >= 90 ? "text-[var(--ct-ok)]" : ""}`}>{fmtPct(c.pct)}</span>
-                      : <span className="text-[var(--ct-faint)]">—</span>}
-                  </td>
-                  <td className="!pr-0 text-right ct-meta tabular-nums">{fmtNum(c.present)}/{fmtNum(c.total)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table></div>
-        ) : (
-          <Empty icon="attendance" title="Nothing marked" line={label} className="py-10" />
-        )}
-      </Card>
-    </div>
+    <>
+      <Figures items={[
+        s.pct != null && { title: t("attendance.title"), value: pct(s.pct), bad: s.pct < NEED, graph: <Bar pct={s.pct} mark={NEED} bad={s.pct < NEED} label={`${pct(s.pct)} attended, ${NEED}% needed`} /> },
+        period === "day" && s.total > 0 && { title: "Students present", value: num(s.present), word: `of ${num(s.total)}` },
+        marked.length > 0 && { title: `Classes below ${NEED}%`, value: num(low), bad: low > 0, word: `of ${num(marked.length)}` },
+        { title: "Sections not marked", value: num(open), bad: period === "day" && open > 0, word: `of ${num(sections.length)}` },
+      ]} />
+      {(!!trend?.length || marked.length > 0) && <Body><Row>
+        {!!trend?.length && <Tile title="Last 30 days" size={marked.length ? "c7" : ""}>
+          <AreaTrend label="Present each day" format={(n) => `${Math.round(n)}%`} cap={100} limit={NEED} height={220}
+            points={trend.map((d) => ({ label: dayLabel(d.date), value: d.pct, tip: `${dayLabel(d.date)} ${pct(d.pct)} (${num(d.present)} of ${num(d.total)})` }))} />
+        </Tile>}
+        {marked.length > 0 && <Tile title="By class" size={trend?.length ? "c5" : ""}>
+          <BarList label={`Attendance by class, ${label}`} max={100} format={(n) => `${Math.round(n * 10) / 10}%`}
+            items={marked.map((c) => ({ key: String(c.id), label: c.name, value: Number(c.pct) }))} />
+        </Tile>}
+      </Row></Body>}
+      <Records label={`${t("attendance.title")}, ${label}`} size={60} none="No sections yet"
+        columns={[{ label: t("common.class"), width: "18%" }, { label: "Section", width: "14%" }, { label: "Attendance", width: "30%" }, { label: "Whole class", wide: true }, { label: "Attended in the class", wide: true }]}
+        filters={[
+          { key: "cls", label: t("common.class"), options: [{ value: "", label: "Every class" }, ...overview.classes.map((c) => ({ value: String(c.id), label: c.name }))] },
+          { key: "state", label: "Show", options: [{ value: "", label: "Every section" }, { value: "low", label: `Below ${NEED}%` }, { value: "open", label: "Not marked" }] },
+        ]} rows={rows} />
+    </>
   );
 }

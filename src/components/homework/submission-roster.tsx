@@ -1,127 +1,86 @@
 "use client";
-import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/field";
+// The section's roll for one homework: who handed it in, what they sent, and for the teacher the marks and a remark, typed in the
+// row and saved one student at a time (Enter saves and goes to the next). A row opens what the student sent.
+import { useState } from "react";
 import { checkSubmission } from "@/app/dashboard/homework/actions";
-import { SubmissionStatus, OutLink, fmtStamp, fmtMarks, submissionState } from "@/components/homework/shared";
+import { fmtMarks, fmtStamp, submissionState } from "@/components/homework/shared";
 import { FileList, type ShownFile } from "@/components/homework/files";
+import { Facts, usePanelOpen } from "@/components/student/record-list";
+import { State, useAct } from "@/components/student/records";
+import { onControl } from "@/components/teacher/go-row";
+import tb from "@/components/teacher/teacher.module.css";
+import { Btn, Filter, FilterBar, Input, Note } from "@/ui/parts";
+import { OpenButton, SidePanel } from "@/ui/kit";
 
 export type RosterEntry = {
-  studentId: number;
-  name: string;
-  roll: number | null;
-  files: ShownFile[];
-  submission: {
-    id: number;
-    note: string | null;
-    link_url: string | null;
-    submitted_at: string;
-    is_late: boolean;
-    marks: number | null;
-    remark: string | null;
-    checked_at: string | null;
-  } | null;
+  studentId: number; name: string; roll: number | null; files: ShownFile[];
+  submission: { id: number; note: string | null; link_url: string | null; submitted_at: string; is_late: boolean; marks: number | null; remark: string | null; checked_at: string | null } | null;
+};
+const safe = (href: string | null | undefined) => (href?.startsWith("https://") ? href : null);
+const Sent = ({ e }: { e: RosterEntry }) => {
+  const s = submissionState(e.submission);
+  return s === "none" ? <State kind="word" word={e.files.some((f) => !f.removed) ? "Files only" : "Not yet"} /> : s === "late" ? <State kind="word" word="Late" /> : <State kind="ok" word="Handed in" />;
 };
 
-// The section's roll for one piece of homework: who has handed it in, what
-// they sent, and (for the teacher) marks and a remark, saved one student at a time.
 export function SubmissionRoster({ entries, maxMarks, canCheck }: { entries: RosterEntry[]; maxMarks: number | null; canCheck: boolean }) {
+  const [open, setOpen] = usePanelOpen<number>(null);
+  const [show, setShow] = useState("");
+  const list = entries.filter((e) => !show || (show === "none" ? !e.submission : show === "check" ? e.submission && !e.submission.checked_at : e.submission?.is_late));
+  const now = entries.find((e) => e.studentId === open) ?? null, sub = now?.submission;
   return (
-    <ul className="divide-y divide-hair">
-      {entries.map((e) => (
-        <RosterRow key={e.studentId} entry={e} maxMarks={maxMarks} canCheck={canCheck} />
-      ))}
-    </ul>
+    <>
+      <FilterBar label="Students filters" clear={show ? () => setShow("") : null}>
+        <Filter label="Show" value={show} changed={!!show} onChange={setShow} options={[{ value: "", label: "Everyone" }, { value: "none", label: "Not handed in" }, { value: "check", label: "To be checked" }, { value: "late", label: "Handed in late" }]} />
+      </FilterBar>
+      <table className={`kc-stick w-full text-left ${tb.table}`}>
+        <thead><tr><th className="w-px whitespace-nowrap">Roll</th><th>Student</th><th className="max-lg:hidden">Date</th><th className="text-center">Handed in</th>{maxMarks !== null && <th className="lg:w-[150px]">{`Marks of ${fmtMarks(maxMarks)}`}</th>}
+          <th className="max-lg:hidden">Remark</th>{canCheck && <th className="w-px">Checked</th>}<th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
+        <tbody>
+          {list.map((e) => <Row key={e.studentId} e={e} maxMarks={maxMarks} canCheck={canCheck} open={open === e.studentId} onOpen={() => setOpen(e.studentId)} />)}
+          {list.length === 0 && <tr><td colSpan={8}>Nothing matches this filter.</td></tr>}
+        </tbody>
+      </table>
+      <SidePanel open={!!now} onClose={() => setOpen(null)} title={now?.name ?? ""}>
+        {now && <div className="space-y-6">
+          <Facts facts={[["Roll", now.roll], ["Handed in", sub ? `${fmtStamp(sub.submitted_at)}${sub.is_late ? ", late" : ""}` : now.files.some((f) => !f.removed) ? "Files added, not marked as done" : "Not yet"],
+            ["Marks", sub?.marks != null && maxMarks !== null ? `${fmtMarks(sub.marks)} of ${fmtMarks(maxMarks)}` : null], ["Remark", sub?.remark]]} />
+          {sub?.note && <p className="whitespace-pre-line break-words">{sub.note}</p>}
+          {safe(sub?.link_url) && <a href={safe(sub?.link_url)!} target="_blank" rel="noopener noreferrer" className="font-semibold underline">Open the student&apos;s link</a>}
+          <FileList files={now.files} />
+        </div>}
+      </SidePanel>
+    </>
   );
 }
 
-function RosterRow({ entry, maxMarks, canCheck }: { entry: RosterEntry; maxMarks: number | null; canCheck: boolean }) {
-  const sub = entry.submission;
+function Row({ e, maxMarks, canCheck, open, onOpen }: { e: RosterEntry; maxMarks: number | null; canCheck: boolean; open: boolean; onOpen: () => void }) {
+  const sub = e.submission;
   const [marks, setMarks] = useState(sub?.marks != null ? String(sub.marks) : "");
   const [remark, setRemark] = useState(sub?.remark ?? "");
-  const [pending, start] = useTransition();
-  const [saved, setSaved] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-
-  function save() {
+  const [touched, setTouched] = useState(false);
+  const { pending, run, problem, setProblem } = useAct();
+  const save = () => {
     if (!sub) return;
-    setErr(null); setSaved(false);
-    if (maxMarks !== null && marks.trim()) {
-      const n = Number(marks);
-      if (!Number.isFinite(n) || n < 0 || n > maxMarks) { setErr(`Marks must be between 0 and ${fmtMarks(maxMarks)}.`); return; }
-    }
-    start(async () => {
-      const res = await checkSubmission({ submissionId: sub.id, marks: maxMarks !== null && marks.trim() ? marks.trim() : null, remark });
-      if (res.ok) { setSaved(true); setTimeout(() => setSaved(false), 2500); }
-      else setErr(res.error);
-    });
-  }
-
-  // Enter in marks or remark saves this student and moves to the next one waiting to be checked
-  function onEnter(ev: React.KeyboardEvent<HTMLInputElement>) {
+    const n = Number(marks);
+    if (maxMarks !== null && marks.trim() && (!Number.isFinite(n) || n < 0 || n > maxMarks)) { setProblem(`Between 0 and ${fmtMarks(maxMarks)}`); return; }
+    run(() => checkSubmission({ submissionId: sub.id, marks: maxMarks !== null && marks.trim() ? marks.trim() : null, remark }), () => setTouched(false));
+  };
+  const enter = (ev: React.KeyboardEvent<HTMLInputElement>) => {
     if (ev.key !== "Enter") return;
-    ev.preventDefault();
-    save();
-    const all = [...document.querySelectorAll<HTMLInputElement>("input[data-hw-check]")];
-    const mine = all.filter((el) => el.closest("li") === ev.currentTarget.closest("li"));
-    const next = all.slice(all.indexOf(mine[mine.length - 1]) + 1)[0];
-    next?.focus();
-  }
-
+    ev.preventDefault(); save();
+    const row = ev.currentTarget.closest("tr"), all = [...document.querySelectorAll<HTMLInputElement>("input[data-hw-check]")];
+    all.slice(all.findLastIndex((el) => el.closest("tr") === row) + 1)[0]?.focus();
+  };
+  const edit = canCheck && !!sub;
   return (
-    <li className="grid gap-3 px-4 py-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-start">
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="w-7 shrink-0 text-[13px] tabular text-ink-500">{entry.roll ?? ""}</span>
-          <span className="text-[14px] font-medium text-ink-900">{entry.name}</span>
-          <SubmissionStatus state={submissionState(sub)} />
-          {sub?.checked_at && sub.is_late && <span className="text-[12px] font-medium text-watch">Handed in late</span>}
-        </div>
-        {sub && (
-          <div className="mt-1.5 space-y-1 pl-9">
-            <div className="text-[12px] text-ink-500">Submitted {fmtStamp(sub.submitted_at)}</div>
-            {sub.note && <p className="whitespace-pre-line break-words text-[13px] text-ink-700">{sub.note}</p>}
-            <OutLink href={sub.link_url}>Open the student&apos;s link</OutLink>
-            <FileList files={entry.files} />
-          </div>
-        )}
-        {!sub && entry.files.some((f) => !f.removed) && (
-          <div className="mt-1.5 space-y-1 pl-9">
-            <div className="text-[12px] text-ink-500">Files added, not marked as done yet</div>
-            <FileList files={entry.files} />
-          </div>
-        )}
-      </div>
-
-      {sub && canCheck && (
-        <div className="pl-9 lg:pl-0">
-          <div className="flex flex-wrap items-center gap-2">
-            {maxMarks !== null && (
-              <div className="flex items-center gap-1.5">
-                <Input aria-label={`Marks for ${entry.name}`} type="number" inputMode="decimal" min={0} max={maxMarks} step="any"
-                  value={marks} onChange={(e) => setMarks(e.target.value)} onKeyDown={onEnter} enterKeyHint="next" data-hw-check className="h-9 w-20" />
-                <span className="text-[13px] tabular text-ink-500">/ {fmtMarks(maxMarks)}</span>
-              </div>
-            )}
-            <Input aria-label={`Remark for ${entry.name}`} placeholder="Remark" maxLength={500}
-              value={remark} onChange={(e) => setRemark(e.target.value)} onKeyDown={onEnter} enterKeyHint="next" data-hw-check className="h-9 min-w-[160px] flex-1" />
-            <Button size="sm" variant="subtle" disabled={pending} onClick={save} className="h-9">
-              {pending ? "Saving" : sub.checked_at ? "Update" : "Save"}
-            </Button>
-          </div>
-          {saved && <p className="mt-1 text-[12px] font-medium text-up">Saved</p>}
-          {err && <p className="mt-1 text-[12px] font-medium text-down" role="alert">{err}</p>}
-        </div>
-      )}
-
-      {sub && !canCheck && sub.checked_at && (
-        <div className="pl-9 text-[13px] text-ink-700 lg:pl-0">
-          {sub.marks !== null && maxMarks !== null && (
-            <span className="font-semibold tabular text-ink-900">{fmtMarks(sub.marks)} / {fmtMarks(maxMarks)}</span>
-          )}
-          {sub.remark && <p className="whitespace-pre-line break-words">{sub.remark}</p>}
-        </div>
-      )}
-    </li>
+    <tr data-row="" onClick={(ev) => { if (!onControl(ev)) onOpen(); }}>
+      <td className="tabular-nums">{e.roll ?? ""}</td><th scope="row" className="font-normal">{e.name}{problem && <Note ok={false}>{problem}</Note>}</th>
+      <td className="whitespace-nowrap max-lg:hidden">{sub ? fmtStamp(sub.submitted_at) : ""}</td><td className="text-center"><Sent e={e} /></td>
+      {maxMarks !== null && <td className="tabular-nums">{edit ? <Input aria-label={`Marks for ${e.name}`} type="number" inputMode="decimal" min={0} max={maxMarks} step="any" className="w-24!" enterKeyHint="next" data-hw-check value={marks}
+        onChange={(ev) => { setTouched(true); setMarks(ev.target.value); }} onKeyDown={enter} /> : sub?.marks != null ? fmtMarks(sub.marks) : ""}</td>}
+      <td className="max-lg:hidden">{edit ? <Input aria-label={`Remark for ${e.name}`} maxLength={500} enterKeyHint="next" data-hw-check value={remark} onChange={(ev) => { setTouched(true); setRemark(ev.target.value); }} onKeyDown={enter} /> : sub?.remark}</td>
+      {canCheck && <td className="whitespace-nowrap">{edit && (sub.checked_at && !touched ? <State kind="ok" word="Checked" /> : <Btn size={28} disabled={pending} onClick={save}>{pending ? "Saving" : "Save"}</Btn>)}</td>}
+      <td className="kc-go"><OpenButton label={`Details, ${e.name}`} open={open} onClick={onOpen} /></td>
+    </tr>
   );
 }

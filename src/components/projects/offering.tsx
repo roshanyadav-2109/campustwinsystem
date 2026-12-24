@@ -1,564 +1,298 @@
 "use client";
-import Link from "next/link";
+// One project for the staff who run it, guide in it or review it: the groups, who guides them, the topics on offer and the reviews.
+// Everything about one of them opens at the side; a group and a marks sheet have pages of their own.
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Field, Input, Select, Textarea } from "@/components/ui/field";
-import { day, Kpi, StatusDot, Tabs } from "@/components/graduation/bits";
+import { day } from "@/components/graduation/bits";
+import { Figures } from "@/components/lead/figures";
+import { PickOne } from "@/components/lead/pick";
+import { Facts, usePanelOpen } from "@/components/student/record-list";
+import { Notice, Records, State, useAct } from "@/components/student/records";
+import { Btn, BtnRow, Fld, IconBtn, Input, Note, PageHead, Select, Tabs, Textarea } from "@/ui/parts";
+import { Bar, Checkbox, Choices, ConfirmDialog, SidePanel } from "@/ui/kit";
 import {
   autoAllot, confirmGuides, createGroup, decideJoin, decideTopic, deleteReview, deleteTopic, releaseMarks, saveOffering,
   saveReview, saveSchedule, saveTopic, sendMarks, setGuide, setGuides, type SlotInput,
 } from "@/app/dashboard/projects/actions";
-import { dateIn, localIn, localOut, Msg, useRun } from "./shared";
-import { TOPIC_STATE, type Criterion, type GroupRow, type Offering, type ReviewRow } from "./types";
-import { AskButton } from "@/components/student/ask-button";
-import { IconBtn } from "@/ui/parts";
+import { FORMATION, TOPICS } from "./home";
+import { dateIn, localIn, localOut } from "./shared";
+import { FILE_KIND, TOPIC_STATE, type Criterion, type GroupRow, type Offering, type ReviewRow } from "./types";
 
-type Tab = "overview" | "groups" | "guides" | "reviews" | "settings";
+type Tab = "groups" | "guides" | "topics" | "reviews";
+type Act = ReturnType<typeof useAct>;
+type P = { o: Offering; act: Act };
+const Oops = ({ act }: { act: Act }) => (act.problem ? <Note ok={false}>{act.problem}</Note> : null);
+/** Where a group stands: a red mark only when somebody has to act. */
+export const Stands = ({ word }: { word: string }) => word === "Topic returned" || word === "Needs guide" ? <State kind="act" word={word} /> : word === "Completed" || word === "Viva done" ? <State kind="ok" word={word} /> : <>{word}</>;
 
-const tone = (s: string) => (s === "Completed" || s === "Viva done" || s === "In progress" || s === "Report in" ? "ok" : s === "Topic returned" || s === "Needs guide" ? "bad" : "warn");
-
-// ============================================================ staff workspace
 export function OfferingWorkspace({ o, tab }: { o: Offering; tab: string }) {
-  const mgr = o.me.manager;
-  const tabs: (readonly [Tab, string])[] = [
-    ...(mgr || o.me.reader ? [["overview", "Overview"] as const] : []),
-    ["groups", "Groups"], ["guides", "Guides and topics"], ["reviews", "Reviews and marks"],
-    ...(mgr ? [["settings", "Settings"] as const] : []),
-  ];
-  const first = tabs.some(([k]) => k === tab) ? (tab as Tab) : tabs[0][0];
-  const [t, setT] = useState<Tab>(first);
+  const act = useAct(), mgr = o.me.manager, c = o.counts, base = `/dashboard/projects/${o.id}`;
+  const now: Tab = tab === "guides" || tab === "topics" || tab === "reviews" ? tab : "groups";
+  const [open, setOpen] = usePanelOpen<string>(tab === "settings" && mgr ? "settings" : null);
+  const reviews = now === "reviews";
   return (
-    <div className="space-y-4">
-      <p className="text-[13px] text-ink-700">
-        {o.course.credits} credits, {o.semester.year} {o.semester.kind} semester{o.department ? `, ${o.department.name}` : ""}
-        {o.coordinator ? `, coordinator ${o.coordinator.name}` : ""}{o.status === "closed" ? ", closed" : ""}
-      </p>
-      <Tabs tabs={tabs} value={t} onChange={setT} />
-      {t === "overview" && <Overview o={o} />}
-      {t === "groups" && <Groups o={o} />}
-      {t === "guides" && <GuidesTopics o={o} />}
-      {t === "reviews" && <Reviews o={o} />}
-      {t === "settings" && mgr && <SettingsForm o={o} />}
-    </div>
-  );
-}
-
-function Overview({ o }: { o: Offering }) {
-  const { pending, msg, run } = useRun();
-  const c = o.counts;
-  if (!c) return null;
-  return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Kpi label="Students" value={c.eligible} hint={c.without_group ? `${c.without_group} not in a group` : "All in groups"} />
-        <Kpi label="Groups" value={c.groups} hint={c.too_small ? `${c.too_small} below ${o.settings.min_size}` : undefined} />
-        <Kpi label="Without a guide" value={c.without_guide} hint={c.guides_unconfirmed ? `${c.guides_unconfirmed} not confirmed` : undefined} />
-        <Kpi label="Topics to approve" value={c.topics_pending} hint={c.no_topic ? `${c.no_topic} without a topic` : undefined} />
-        <Kpi label="Reviews not marked" value={c.reviews_pending} hint="Held, marks missing" />
-        <Kpi label="Late files" value={c.late_files} hint={c.missing_files ? `${c.missing_files} not handed in` : undefined} />
-        <Kpi label="Over similarity limit" value={c.over_similarity} hint={`Limit ${o.settings.similarity_limit}%`} />
-        <Kpi label="Join requests" value={c.requests} />
-      </div>
-      {o.me.manager && (o.without_group ?? []).length > 0 && (
-        <Card>
-          <CardHeader title="Students not in a group" />
-          <CardBody>
-            <p className="text-[13.5px] text-ink-700">{(o.without_group ?? []).map((s) => `${s.name} (${s.adm})`).join(", ")}</p>
-          </CardBody>
-        </Card>
-      )}
-      {o.me.manager && (o.requests ?? []).length > 0 && (
-        <Card>
-          <CardHeader title="Join requests" />
-          <ul className="divide-y divide-hair">
-            {(o.requests ?? []).map((r) => (
-              <li key={`${r.group_id}-${r.student_id}`} className="flex flex-wrap items-center justify-between gap-3 px-6 py-2.5 text-[13.5px]">
-                <span>{r.name} ({r.adm}) asks to join {o.groups.find((g) => g.id === r.group_id)?.name ?? "a group"}</span>
-                <span className="flex gap-2">
-                  <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => decideJoin(r.group_id, r.student_id, true))}>Add</Button>
-                  <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => decideJoin(r.group_id, r.student_id, false))}>Decline</Button>
-                </span>
-              </li>
-            ))}
-          </ul>
-          <div className="px-6 pb-3"><Msg msg={msg} /></div>
-        </Card>
-      )}
+    <div>
+      <PageHead title={o.title} back={{ href: "/dashboard/projects", label: "Projects" }}><Btn icon="info" onClick={() => setOpen("about")}>About</Btn>{mgr && <Btn icon="settings" onClick={() => { act.setProblem(null); setOpen("settings"); }}>Settings</Btn>}</PageHead>
+      {c && <Figures items={reviews
+        ? [{ title: "Reviews held, not marked", value: c.reviews_pending, bad: c.reviews_pending > 0 }, { title: "Late files", value: c.late_files, bad: c.late_files > 0 }, { title: "Files not handed in", value: c.missing_files, bad: c.missing_files > 0 }, { title: `Over ${o.settings.similarity_limit}% similarity`, value: c.over_similarity, bad: c.over_similarity > 0 }]
+        : [{ title: "Not in a group", value: `${c.without_group} of ${c.eligible}`, bad: c.without_group > 0 }, { title: "Groups without a guide", value: `${c.without_guide} of ${c.groups}`, bad: c.without_guide > 0 }, { title: "Guides to confirm", value: c.guides_unconfirmed, bad: c.guides_unconfirmed > 0 }, { title: "Topics to approve", value: c.topics_pending, bad: c.topics_pending > 0 }]} />}
+      <div className="mt-6"><Tabs label="Project" items={([["groups", "Groups"], ["guides", "Guides"], ["topics", "Topics on offer"], ["reviews", "Reviews and marks"]] as const).map(([k, label]) => ({ href: k === "groups" ? base : `${base}?tab=${k}`, label, active: now === k, needs: k === "groups" && mgr ? c?.requests : 0 }))} /></div>
+      {now === "groups" ? <Groups o={o} act={act} /> : now === "guides" ? <Guides o={o} act={act} /> : now === "topics" ? <Topics o={o} act={act} /> : <Reviews o={o} act={act} />}
+      <SidePanel open={open === "about"} onClose={() => setOpen(null)} title="About this project">
+        <Facts facts={[["Course", `${o.course.code} ${o.course.name}`], ["Credits", o.course.credits], ["Semester", `${o.semester.year} ${o.semester.kind}`], ["Department", o.department?.name], ["Coordinator", o.coordinator?.name ?? "Not chosen yet"], ["Status", o.status === "open" ? "Open" : "Closed"],
+          ["Group size", `${o.settings.min_size} to ${o.settings.max_size}`], ["Groups per guide", o.settings.guide_capacity], ["Similarity limit", `${o.settings.similarity_limit}%`], ["Groups formed by", day(o.settings.groups_by)], ["Topics sent by", day(o.settings.topics_by)], ["Guide choices by", day(o.settings.prefs_by)]]} />
+      </SidePanel>
+      <SidePanel open={open === "settings" && mgr} onClose={() => setOpen(null)} title="Project settings"><SettingsForm o={o} act={act} done={() => setOpen(null)} /></SidePanel>
+      <Notice said={act.said} onClose={act.hush} />
     </div>
   );
 }
 
 // ------------------------------------------------------------ groups
-function Groups({ o }: { o: Offering }) {
-  const mgr = o.me.manager;
-  const { pending, msg, run } = useRun();
-  const proposed = o.groups.filter((g) => g.guide_state === "proposed").length;
-  return (
-    <div className="space-y-4">
-      {mgr && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => autoAllot(o.id))}>Allot guides by choice</Button>
-          {o.me.hod && proposed > 0 && <Button size="sm" disabled={pending} onClick={() => run(() => confirmGuides(o.id, null))}>Confirm {proposed} guide{proposed === 1 ? "" : "s"}</Button>}
-          {!o.me.hod && proposed > 0 && <span className="text-[13px] text-ink-500">{proposed} guide{proposed === 1 ? "" : "s"} waiting for the HoD to confirm</span>}
-          <Msg msg={msg} />
-        </div>
-      )}
-      <Card>
-        <CardHeader title={mgr || o.me.reader ? "All groups" : "Your groups"} />
-        {o.groups.length === 0 ? <CardBody><p className="text-[13.5px] text-ink-500">No groups yet.</p></CardBody> : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-[13.5px]">
-              <thead>
-                <tr className="border-b border-hair text-left text-[12.5px] text-ink-500">
-                  <th className="px-6 py-2 font-medium">Group</th><th className="px-3 py-2 font-medium">Title</th><th className="px-3 py-2 font-medium">Members</th>
-                  <th className="px-3 py-2 font-medium">Guide</th><th className="px-3 py-2 font-medium">Where it stands</th>
-                  {mgr && <th className="px-3 py-2 font-medium">Similarity</th>}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-hair">
-                {o.groups.map((g) => <GroupLine key={g.id} o={o} g={g} />)}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
-      {mgr && <MakeGroup o={o} />}
-    </div>
-  );
-}
-
-function GroupLine({ o, g }: { o: Offering; g: GroupRow }) {
-  const mgr = o.me.manager;
-  const { pending, msg, run } = useRun();
-  const [edit, setEdit] = useState(false);
-  const small = g.size < o.settings.min_size;
+function Groups({ o, act }: P) {
+  const { pending, run, setProblem } = act, mgr = o.me.manager, s = o.settings;
+  const [open, setOpen] = usePanelOpen<string>(null);
+  const show = (k: string | null) => { setProblem(null); setOpen(k); };
+  const g = o.groups.find((x) => String(x.id) === open) ?? null, proposed = o.groups.filter((x) => x.guide_state === "proposed").length;
+  const tests: [string, string, (x: GroupRow) => boolean][] = [["topic", "Topic to approve", (x) => x.topic_state === "proposed"], ["none", "No topic yet", (x) => x.topic_state === "none"], ["guide", "Without a guide", (x) => !x.guide], ["confirm", "Guide to confirm", (x) => x.guide_state === "proposed"],
+    ["small", "Too few members", (x) => x.size < s.min_size], ["late", "Late files", (x) => !!x.late], ["same", "Over the similarity limit", (x) => x.similarity != null && x.similarity > s.similarity_limit]];
+  const used = tests.filter(([, , t]) => o.groups.some(t));
   return (
     <>
-      <tr className="align-top">
-        <td className="px-6 py-2.5">
-          <Link href={`/dashboard/projects/${o.id}/group/${g.id}`} className="font-medium text-[#2a5ee0] hover:underline">{g.name}</Link>
-          {g.late ? <p className="text-[12px] text-down">{g.late} late file{g.late === 1 ? "" : "s"}</p> : null}
-        </td>
-        <td className="max-w-[260px] px-3 py-2.5">
-          <p className="text-ink-900">{g.title ?? "No topic yet"}</p>
-          <p className="text-[12px] text-ink-500">{TOPIC_STATE[g.topic_state]}{g.domain ? `, ${g.domain}` : ""}{g.industry ? `, industry: ${g.company}` : ""}</p>
-          {(mgr || g.mine) && g.topic_state === "proposed" && (
-            <span className="mt-1 flex gap-2">
-              <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => decideTopic(g.id, true, ""))}>Approve</Button>
-              <Link href={`/dashboard/projects/${o.id}/group/${g.id}`} className="text-[12.5px] text-ink-500 underline">Send back</Link>
-            </span>
-          )}
-        </td>
-        <td className="px-3 py-2.5">
-          {(g.members ?? []).map((m) => <p key={m.id}>{m.name}{m.leader ? " (leader)" : ""}</p>)}
-          {small && <p className="text-[12px] text-down">Below {o.settings.min_size}</p>}
-        </td>
-        <td className="px-3 py-2.5">
-          {g.guide ? <p>{g.guide}{g.guide_state === "proposed" ? " (not confirmed)" : ""}</p> : <p className="text-ink-500">None</p>}
-          {g.co_guide && <p className="text-[12px] text-ink-500">Co-guide {g.co_guide}</p>}
-          {g.external_guide && <p className="text-[12px] text-ink-500">External {g.external_guide}</p>}
-          {mgr && g.prefs && g.prefs.length > 0 && !g.guide && <p className="text-[12px] text-ink-500">Choices: {g.prefs.join(", ")}</p>}
-          {mgr && <button type="button" className="text-[12.5px] text-ink-500 underline" onClick={() => setEdit((v) => !v)}>{edit ? "Close" : "Change"}</button>}
-        </td>
-        <td className="px-3 py-2.5"><StatusDot tone={tone(g.status)}>{g.status}</StatusDot><Msg msg={msg} /></td>
-        {mgr && <td className="px-3 py-2.5">{g.similarity == null ? "" : <span className={g.similarity > o.settings.similarity_limit ? "text-down" : ""}>{g.similarity}%</span>}</td>}
-      </tr>
-      {edit && mgr && (
-        <tr><td colSpan={6} className="bg-[#fafafa] px-6 py-3"><GuideForm o={o} g={g} done={() => setEdit(false)} /></td></tr>
+      {mgr && (o.requests ?? []).length > 0 && (
+        <section aria-label="Asking to join" className="mb-8"><h2 className="ct-h2 mb-3">Asking to join a group</h2>
+          <ul className="space-y-2">{(o.requests ?? []).map((r) => (
+            <li key={`${r.group_id}-${r.student_id}`} className="flex flex-wrap items-center gap-3 rounded-[8px] bg-panel py-2 pl-4 pr-2"><span className="min-w-0 flex-1"><b className="font-semibold">{r.name}</b> ({r.adm}) to {o.groups.find((x) => x.id === r.group_id)?.name ?? "a group"}</span>
+              <Btn disabled={pending} onClick={() => run(() => decideJoin(r.group_id, r.student_id, false))}>Decline</Btn><Btn disabled={pending} onClick={() => run(() => decideJoin(r.group_id, r.student_id, true))}>Add</Btn></li>))}</ul></section>
       )}
+      {act.problem && !open && <div className="mb-4"><Note ok={false}>{act.problem}</Note></div>}
+      <Records title="Groups" rows={o.groups} rowKey={(x) => String(x.id)} name={(x) => x.name} none="No groups yet" page={30} open={open} onOpen={show}
+        right={mgr && <>
+          <Btn disabled={pending} onClick={() => run(() => autoAllot(o.id))}>Allot guides by choice</Btn>
+          {o.me.hod && proposed > 0 && <Btn disabled={pending} onClick={() => run(() => confirmGuides(o.id, null))}>Confirm {proposed} guide{proposed === 1 ? "" : "s"}</Btn>}
+          <Btn kind="primary" icon="new" onClick={() => show("new")}>Make a group</Btn></>}
+        filters={used.length ? [{ key: "show", label: "Show", all: "All groups", options: used.map(([value, label, t]) => ({ value, label: `${label} (${o.groups.filter(t).length})` })), test: (x, v) => tests.find(([k]) => k === v)![2](x) }] : []}
+        cols={[{ head: "Group", cell: (x) => x.name, width: "13%", lead: true }, { head: "Topic", cell: (x) => x.title ?? "" }, { head: "Members", cell: (x) => (x.size < s.min_size ? `${x.size}, needs ${s.min_size}` : x.size), align: "r", width: "11%" }, { head: "Guide", cell: (x) => (x.guide ? `${x.guide}${x.guide_state === "proposed" ? " (to confirm)" : ""}` : ""), width: "20%" },
+          { head: "Stands at", cell: (x) => <Stands word={x.status} />, width: "17%" }, ...(mgr ? [{ head: "Similarity", cell: (x: GroupRow) => (x.similarity == null ? "" : `${x.similarity}%`), align: "r" as const, width: "10%" }] : [])]} />
+      <SidePanel open={!!g} onClose={() => show(null)} title={g?.name ?? ""} foot={g && <>{(mgr || g.mine) && g.topic_state === "proposed" && <Btn disabled={pending} onClick={() => run(() => decideTopic(g.id, true, ""))}>Approve the topic</Btn>}<Btn kind="primary" href={`/dashboard/projects/${o.id}/group/${g.id}`}>Open the group</Btn></>}>
+        {g && <div className="space-y-6">
+          <Facts facts={[["Topic", g.title ?? "No topic yet"], ["Approval", g.title && TOPIC_STATE[g.topic_state]], ["Domain", g.domain], ["Company", g.industry && g.company], ["Members", (g.members ?? []).map((m) => <span key={m.id} className="block">{m.name}{m.leader ? " (leader)" : ""}</span>)],
+            ["Guide", g.guide ? `${g.guide}${g.guide_state === "proposed" ? ", not confirmed" : ""}` : "None"], ["Co-guide", g.co_guide], ["External guide", g.external_guide], ["Their choices", !g.guide && g.prefs?.join(", ")], ["Late files", g.late || null], ["Similarity", g.similarity != null && `${g.similarity}% (limit ${s.similarity_limit}%)`]]} />
+          {mgr && <GuideForm key={g.id} o={o} g={g} act={act} />}<Oops act={act} /></div>}
+      </SidePanel>
+      <SidePanel open={open === "new" && mgr} onClose={() => show(null)} title="Make a group"><MakeGroup o={o} act={act} done={() => show(null)} /></SidePanel>
     </>
   );
 }
 
-function GuideForm({ o, g, done }: { o: Offering; g: GroupRow; done: () => void }) {
-  const { pending, msg, run } = useRun();
-  const staff = o.staff ?? [];
-  const guides = o.guides;
-  const submit = (f: FormData) => run(() => setGuide(g.id, Number(f.get("guide")) || null, Number(f.get("co")) || null, String(f.get("ext") ?? ""), String(f.get("org") ?? "")),
-    (r) => { if (r.ok) done(); });
+function GuideForm({ o, g, act }: P & { g: GroupRow }) {
+  const s = (v: number | null | undefined) => (v ? String(v) : "");
+  const [guide, setG] = useState(s(g.guide_id)), [co, setCo] = useState(s(g.co_guide_id)), [ext, setExt] = useState(g.external_guide ?? ""), [org, setOrg] = useState(g.external_org ?? "");
+  const staff = o.staff ?? [], own = new Set(o.guides.map((x) => x.id));
   return (
-    <form action={submit} className="grid gap-3 sm:grid-cols-4">
-      <Field label="Guide" htmlFor={`gg-${g.id}`}>
-        <Select id={`gg-${g.id}`} name="guide" defaultValue={g.guide_id ?? ""}>
-          <option value="">None</option>
-          <optgroup label="Guides of this project">{guides.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.load}/{s.capacity})</option>)}</optgroup>
-          <optgroup label="Other staff">{staff.filter((s) => !guides.some((x) => x.id === s.id)).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>
-        </Select>
-      </Field>
-      <Field label="Co-guide" htmlFor={`gc-${g.id}`}>
-        <Select id={`gc-${g.id}`} name="co" defaultValue={g.co_guide_id ?? ""}>
-          <option value="">None</option>
-          {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </Select>
-      </Field>
-      <Field label="External guide" htmlFor={`ge-${g.id}`}><Input id={`ge-${g.id}`} name="ext" maxLength={120} defaultValue={g.external_guide ?? ""} /></Field>
-      <Field label="Their organisation" htmlFor={`go-${g.id}`}><Input id={`go-${g.id}`} name="org" maxLength={120} defaultValue={g.external_org ?? ""} /></Field>
-      <div className="flex items-center gap-3 sm:col-span-4">
-        <Button type="submit" size="sm" disabled={pending}>Save</Button>
-        <span className="text-[12.5px] text-ink-500">{o.me.hod ? "Saved as confirmed." : "The HoD confirms it."}</span>
-        <Msg msg={msg} />
-      </div>
+    <form noValidate className="space-y-5 rounded-[8px] bg-panel p-4" onSubmit={(e) => { e.preventDefault(); act.run(() => setGuide(g.id, Number(guide) || null, Number(co) || null, ext, org)); }}>
+      <h3 className="text-[16px] font-semibold">Change the guide</h3>
+      <PickOne label="Guide" options={[...o.guides.map((x) => ({ value: String(x.id), label: x.name, help: `${x.load} of ${x.capacity} groups` })), ...staff.filter((x) => !own.has(x.id)).map((x) => ({ value: String(x.id), label: x.name }))]} value={guide} onChange={setG} />
+      <PickOne label="Co-guide" options={staff.map((x) => ({ value: String(x.id), label: x.name }))} value={co} onChange={setCo} />
+      <Fld label="External guide" htmlFor="gg-e"><Input id="gg-e" maxLength={120} value={ext} onChange={(e) => setExt(e.target.value)} /></Fld>
+      <Fld label="Their organisation" htmlFor="gg-o"><Input id="gg-o" maxLength={120} value={org} onChange={(e) => setOrg(e.target.value)} /></Fld>
+      <Btn type="submit" disabled={act.pending}>{o.me.hod ? "Save and confirm" : "Save, for the HoD to confirm"}</Btn>
     </form>
   );
 }
 
 // the HoD or coordinator makes a group and puts students in it
-function MakeGroup({ o }: { o: Offering }) {
-  const { pending, msg, run } = useRun();
-  const free = o.without_group ?? [];
-  const [picked, setPicked] = useState<number[]>([]);
-  const toggle = (id: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= o.settings.max_size ? p : [...p, id]));
+function MakeGroup({ o, act, done }: P & { done: () => void }) {
+  const free = o.without_group ?? [], most = o.settings.max_size;
+  const [picked, setPicked] = useState<number[]>([]), [q, setQ] = useState("");
+  const shown = free.filter((s) => picked.includes(s.id) || `${s.name} ${s.adm}`.toLowerCase().includes(q.trim().toLowerCase()));
+  if (!free.length) return <p>Every student taking this project is in a group. Students come from course registration and the sections in Settings.</p>;
   return (
-    <Card>
-      <CardHeader title="Make a group" />
-      <CardBody className="space-y-3">
-        {free.length === 0 ? <p className="text-[13.5px] text-ink-500">Every student taking this project is in a group. Students come from course registration and the class sections in Settings.</p> : (
-          <>
-            <p className="text-[13px] text-ink-500">Pick up to {o.settings.max_size} students. The first one picked leads the group. To move a student, open their group.</p>
-            <div className="grid gap-1 sm:grid-cols-3">
-              {free.map((s) => (
-                <label key={s.id} className="flex items-center gap-2 text-[13.5px]">
-                  <input type="checkbox" checked={picked.includes(s.id)} onChange={() => toggle(s.id)} /> {s.name} <span className="text-ink-500">{s.adm}</span>
-                </label>
-              ))}
-            </div>
-            <div className="flex items-center gap-3">
-              <Button size="sm" disabled={pending || picked.length === 0} onClick={() => run(() => createGroup(o.id, "", picked), (r) => { if (r.ok) setPicked([]); })}>
-                Make group of {picked.length}
-              </Button>
-              <Msg msg={msg} />
-            </div>
-          </>
-        )}
-      </CardBody>
-    </Card>
-  );
-}
-
-// ------------------------------------------------------------ guides and topics
-function GuidesTopics({ o }: { o: Offering }) {
-  const mgr = o.me.manager;
-  const isGuide = o.guides.some((g) => g.id === o.me.staff_id);
-  return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      {mgr ? <GuideList o={o} /> : (
-        <Card>
-          <CardHeader title="Guides" />
-          <ul className="divide-y divide-hair">
-            {o.guides.map((g) => <li key={g.id} className="flex justify-between px-6 py-2.5 text-[13.5px]"><span>{g.name}</span><span className="text-ink-500">{g.load} of {g.capacity} groups</span></li>)}
-          </ul>
-        </Card>
-      )}
-      <Card>
-        <CardHeader title="Topics faculty offer" />
-        <ul className="divide-y divide-hair">
-          {o.topics.length === 0 && <li className="px-6 py-3 text-[13.5px] text-ink-500">None yet.</li>}
-          {o.topics.map((t) => <TopicLine key={t.id} o={o} t={t} />)}
-        </ul>
-        {(mgr || isGuide) && <CardBody><TopicForm offering={o.id} /></CardBody>}
-      </Card>
+    <div className="space-y-5">
+      <p>Choose up to {most} students. The first one leads the group. To move a student, open their group.</p>
+      {free.length > 12 && <Input type="search" aria-label="Find a student" placeholder="Name or admission number" value={q} onChange={(e) => setQ(e.target.value)} />}
+      <ul className="space-y-1">{shown.map((s) => <li key={s.id}><Checkbox label={picked[0] === s.id ? `${s.name}, leader` : s.name} help={s.adm} checked={picked.includes(s.id)} disabled={!picked.includes(s.id) && picked.length >= most} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, s.id] : p.filter((x) => x !== s.id)))} /></li>)}</ul>
+      <Oops act={act} />
+      <Btn kind="primary" disabled={act.pending || !picked.length} onClick={() => act.run(() => createGroup(o.id, "", picked), done)}>{picked.length ? `Make a group of ${picked.length}` : "Make a group"}</Btn>
     </div>
   );
 }
 
-function GuideList({ o }: { o: Offering }) {
-  const { pending, msg, run } = useRun();
-  const [rows, setRows] = useState(o.guides.map((g) => ({ staff_id: g.id, name: g.name, capacity: g.capacity as number | null, load: g.load, first: g.first_choice })));
-  const [add, setAdd] = useState("");
-  const staff = (o.staff ?? []).filter((s) => !rows.some((r) => r.staff_id === s.id));
+// ------------------------------------------------------------ guides
+function Guides({ o, act }: P) {
+  const mgr = o.me.manager, { pending, run, setProblem } = act;
+  const [open, setOpen] = usePanelOpen<string>(null);
+  const [most, setMost] = useState(""), [add, setAdd] = useState("");
+  const show = (k: string | null) => { setProblem(null); setAdd(""); setMost(k && k !== "new" ? String(o.guides.find((x) => String(x.id) === k)?.capacity ?? "") : ""); setOpen(k); };
+  const g = o.guides.find((x) => String(x.id) === open) ?? null, shut = () => show(null);
+  const rows = o.guides.map((x) => ({ staff_id: x.id, capacity: x.capacity as number | null })), num = most.trim() === "" ? null : Number(most);
+  const field = <Fld label="Most groups" hint={`Empty: ${o.settings.guide_capacity}, as for everyone`} htmlFor="gl-m"><Input id="gl-m" className="max-w-[120px]" type="number" min={0} max={30} value={most} onChange={(e) => setMost(e.target.value)} /></Fld>;
   return (
-    <Card>
-      <CardHeader title="Guides" />
-      <CardBody className="space-y-3">
-        <p className="text-[13px] text-ink-500">Each guide takes up to {o.settings.guide_capacity} groups unless you set their own number.</p>
-        {rows.length > 0 && (
-          <table className="w-full text-[13.5px]">
-            <thead><tr className="text-left text-[12.5px] text-ink-500"><th className="py-1 font-medium">Guide</th><th className="py-1 font-medium">Groups now</th><th className="py-1 font-medium">First choice of</th><th className="py-1 font-medium">Most groups</th><th /></tr></thead>
-            <tbody>
-              {rows.map((r, i) => (
-                <tr key={r.staff_id}>
-                  <td className="py-1">{r.name}</td><td className="py-1">{r.load}</td><td className="py-1">{r.first}</td>
-                  <td className="py-1"><Input aria-label={`Most groups for ${r.name}`} type="number" min={0} max={30} className="w-20" value={r.capacity ?? ""}
-                    onChange={(e) => setRows((x) => x.map((y, k) => (k === i ? { ...y, capacity: e.target.value === "" ? null : Number(e.target.value) } : y)))} /></td>
-                  <td className="py-1 text-right">{r.load === 0 && <IconBtn icon="trash" label={`Remove ${r.name}`} onClick={() => setRows((x) => x.filter((_, k) => k !== i))} />}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        <div className="flex flex-wrap items-end gap-2">
-          <Field label="Add a guide" htmlFor="gl-add">
-            <Select id="gl-add" value={add} onChange={(e) => setAdd(e.target.value)} className="w-64">
-              <option value="">Choose</option>
-              {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </Select>
-          </Field>
-          <Button size="sm" variant="subtle" disabled={!add} onClick={() => { const s = staff.find((x) => String(x.id) === add); if (s) setRows((x) => [...x, { staff_id: s.id, name: s.name, capacity: null, load: 0, first: 0 }]); setAdd(""); }}>Add</Button>
-          <Button size="sm" disabled={pending} onClick={() => run(() => setGuides(o.id, rows.map((r) => ({ staff_id: r.staff_id, capacity: r.capacity }))))}>Save guides</Button>
-          <Msg msg={msg} />
-        </div>
-      </CardBody>
-    </Card>
+    <>
+      <Records title="Guides" rows={o.guides} rowKey={(x) => String(x.id)} name={(x) => x.name} none="No guides yet" page={40} open={open} onOpen={mgr ? show : undefined} right={mgr && <Btn kind="primary" icon="new" onClick={() => show("new")}>Add a guide</Btn>}
+        cols={[{ head: "Guide", cell: (x) => x.name, lead: true }, { head: "Groups now", cell: (x) => <><span className="tabular-nums">{x.load} of {x.capacity}</span><Bar pct={x.capacity ? Math.min(100, (100 * x.load) / x.capacity) : 0} label={`${x.load} of ${x.capacity} groups`} /></>, width: "28%" }, ...(mgr ? [{ head: "First choice of", cell: (x: Offering["guides"][number]) => `${x.first_choice} group${x.first_choice === 1 ? "" : "s"}`, align: "r" as const, width: "20%" }] : [])]} />
+      <SidePanel open={mgr && !!g} onClose={shut} title={g?.name ?? ""} foot={g && <>{g.load === 0 && <Btn disabled={pending} onClick={() => run(() => setGuides(o.id, rows.filter((r) => r.staff_id !== g.id)), shut)}>Remove from the guides</Btn>}<Btn kind="primary" disabled={pending} onClick={() => run(() => setGuides(o.id, rows.map((r) => (r.staff_id === g.id ? { ...r, capacity: num } : r))), shut)}>Save</Btn></>}>
+        {g && <div className="space-y-6"><Facts facts={[["Groups now", g.load], ["First choice of", `${g.first_choice} group${g.first_choice === 1 ? "" : "s"}`]]} />{field}<Oops act={act} /></div>}
+      </SidePanel>
+      <SidePanel open={mgr && open === "new"} onClose={shut} title="Add a guide" foot={<Btn kind="primary" disabled={pending || !add} onClick={() => run(() => setGuides(o.id, [...rows, { staff_id: Number(add), capacity: num }]), shut)}>Add</Btn>}>
+        <div className="space-y-5"><PickOne label="Teacher" options={(o.staff ?? []).filter((s) => !o.guides.some((x) => x.id === s.id)).map((s) => ({ value: String(s.id), label: s.name }))} value={add} onChange={setAdd} />{field}<Oops act={act} /></div>
+      </SidePanel>
+    </>
   );
 }
 
-function TopicLine({ o, t }: { o: Offering; t: Offering["topics"][number] }) {
-  const mine = o.me.manager || t.by_id === o.me.staff_id;
+// ------------------------------------------------------------ topics faculty offer
+function Topics({ o, act }: P) {
+  const { pending, run, setProblem } = act, canAdd = o.me.manager || o.guides.some((g) => g.id === o.me.staff_id);
+  const [open, setOpen] = usePanelOpen<string>(null);
+  const show = (k: string | null) => { setProblem(null); setOpen(k); };
+  const t = o.topics.find((x) => String(x.id) === open) ?? null;
   return (
-    <li className="px-6 py-2.5 text-[13.5px]">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-ink-900">{t.title}</p>
-          <p className="text-[12px] text-ink-500">{[t.domain, t.by, t.taken ? "taken" : "free"].filter(Boolean).join(", ")}</p>
-          {t.abstract && <p className="mt-0.5 text-[12.5px] text-ink-700">{t.abstract}</p>}
-        </div>
-        {mine && !t.taken && <AskButton size={28} kind="danger" icon="trash" label="Remove" name={`Remove ${t.title}`} ask={`Remove the topic ${t.title}?`} act={() => deleteTopic(t.id)} />}
-      </div>
-    </li>
-  );
-}
-
-function TopicForm({ offering }: { offering: number }) {
-  const { pending, msg, run } = useRun();
-  const [k, setK] = useState(0);
-  const submit = (f: FormData) => run(() => saveTopic(null, offering, String(f.get("title") ?? ""), String(f.get("abstract") ?? ""), String(f.get("domain") ?? "")),
-    (r) => { if (r.ok) setK((x) => x + 1); });
-  return (
-    <form key={k} action={submit} className="space-y-2">
-      <Field label="Offer a topic" htmlFor="tf-title"><Input id="tf-title" name="title" required minLength={3} maxLength={200} /></Field>
-      <Field label="Domain" htmlFor="tf-domain"><Input id="tf-domain" name="domain" maxLength={80} placeholder="Machine learning, IoT, Web" /></Field>
-      <Field label="Short abstract" htmlFor="tf-abs"><Textarea id="tf-abs" name="abstract" rows={2} maxLength={2000} /></Field>
-      <div className="flex items-center gap-3"><Button type="submit" size="sm" disabled={pending}>Add topic</Button><Msg msg={msg} /></div>
-    </form>
+    <>
+      <Records title="Topics on offer" rows={o.topics} rowKey={(x) => String(x.id)} name={(x) => x.title} none="No topics on offer yet" page={30} open={open} onOpen={show} right={canAdd && <Btn kind="primary" icon="new" onClick={() => show("new")}>Offer a topic</Btn>}
+        filters={o.topics.some((x) => x.taken) && o.topics.some((x) => !x.taken) ? [{ key: "show", label: "Show", all: "All", options: [{ value: "free", label: "Free" }, { value: "taken", label: "Taken" }], test: (x, v) => x.taken === (v === "taken") }] : []}
+        cols={[{ head: "Topic", cell: (x) => x.title, lead: true }, { head: "Domain", cell: (x) => x.domain ?? "", width: "22%" }, { head: "Offered by", cell: (x) => x.by ?? "", width: "20%" }, { head: "Status", cell: (x) => (x.taken ? "Taken" : "Free"), width: "12%" }]} />
+      <SidePanel open={!!t} onClose={() => show(null)} title={t?.title ?? ""} foot={t && !t.taken && (o.me.manager || t.by_id === o.me.staff_id) && <Btn kind="danger" disabled={pending} onClick={() => run(() => deleteTopic(t.id), () => show(null))}>Remove the topic</Btn>}>
+        {t && <div className="space-y-6"><Facts facts={[["Domain", t.domain], ["Offered by", t.by], ["Status", t.taken ? "Taken" : "Free"]]} />{t.abstract && <p className="whitespace-pre-line">{t.abstract}</p>}<Oops act={act} /></div>}
+      </SidePanel>
+      <SidePanel open={open === "new" && canAdd} onClose={() => show(null)} title="Offer a topic">
+        <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); run(() => saveTopic(null, o.id, String(f.get("title") ?? ""), String(f.get("abstract") ?? ""), String(f.get("domain") ?? "")), () => show(null)); }}>
+          <Fld label="Topic" htmlFor="tf-t"><Input id="tf-t" name="title" required minLength={3} maxLength={200} /></Fld>
+          <Fld label="Domain" htmlFor="tf-d"><Input id="tf-d" name="domain" maxLength={80} placeholder="Machine learning, IoT, Web" /></Fld>
+          <Fld label="Short abstract" htmlFor="tf-a"><Textarea id="tf-a" name="abstract" rows={4} maxLength={2000} /></Fld>
+          <Oops act={act} /><Btn type="submit" kind="primary" disabled={pending}>Add the topic</Btn>
+        </form>
+      </SidePanel>
+    </>
   );
 }
 
 // ------------------------------------------------------------ reviews
-function Reviews({ o }: { o: Offering }) {
-  const mgr = o.me.manager;
-  const [editing, setEditing] = useState<number | "new" | null>(null);
+function Reviews({ o, act }: P) {
+  const mgr = o.me.manager, { pending, run, setProblem } = act;
+  const [open, setOpen] = usePanelOpen<string>(null);       // "<id>", "edit:<id>", "when:<id>" or "new"
+  const [gone, setGone] = useState(false);
+  const show = (k: string | null) => { setProblem(null); setOpen(k); };
+  const [what, id] = open?.includes(":") ? open.split(":") : ["see", open], r = o.reviews.find((x) => String(x.id) === id) ?? null, shut = () => show(null);
   return (
-    <div className="space-y-4">
-      {o.reviews.length === 0 && <Card><CardBody><p className="text-[13.5px] text-ink-500">No reviews planned yet.{mgr ? " Add Review 1, 2, 3 and the final viva below." : ""}</p></CardBody></Card>}
-      {o.reviews.map((r) => (
-        editing === r.id ? <ReviewForm key={r.id} o={o} r={r} done={() => setEditing(null)} /> : <ReviewCard key={r.id} o={o} r={r} edit={() => setEditing(r.id)} />
-      ))}
-      {mgr && (editing === "new" ? <ReviewForm o={o} r={null} done={() => setEditing(null)} /> : (
-        <div className="flex gap-2">
-          <Button size="sm" variant="subtle" onClick={() => setEditing("new")}>Add a review</Button>
-        </div>
-      ))}
-    </div>
+    <>
+      <Records title="Reviews" rows={o.reviews} rowKey={(x) => String(x.id)} name={(x) => x.name} none="No reviews planned yet" page={20} open={open} onOpen={show} right={mgr && <Btn kind="primary" icon="new" onClick={() => show("new")}>Add a review</Btn>}
+        cols={[{ head: "Review", cell: (x) => x.name, lead: true }, { head: "Date", cell: (x) => (x.held_on ? day(x.held_on) : "Not set"), width: "13%" }, { head: "File due", cell: (x) => (x.submit_kind ? `${FILE_KIND[x.submit_kind] ?? x.submit_kind}${x.submit_by ? `, ${day(x.submit_by)}` : ""}` : ""), width: "21%" }, { head: "Out of", cell: (x) => x.max_marks, align: "r", width: "8%" },
+          { head: "Marks entered", cell: (x) => x.marks, align: "r", width: "12%" }, { head: "Course marks", cell: (x) => (!x.assessment_type ? "Not linked" : x.sent_at ? (x.unsent ? <State kind="act" word="Changes to send" /> : "Sent") : "Not sent"), width: "15%" }, { head: "Students", cell: (x) => (x.released_at ? "See their marks" : "Cannot see"), width: "13%" }]} />
+      <SidePanel open={!!r && what === "see"} onClose={shut} title={r?.name ?? ""} foot={r && <>{mgr && <><Btn icon="edit" onClick={() => show(`edit:${r.id}`)}>Edit</Btn><Btn icon="calendar" onClick={() => show(`when:${r.id}`)}>Schedule</Btn></>}<Btn kind="primary" href={`/dashboard/projects/${o.id}/sheet/${r.id}`}>{r.kind === "viva" ? "Joint marks sheet" : "Marks sheet"}</Btn></>}>
+        {r && <div className="space-y-6">
+          <Facts facts={[["Kind", r.kind === "viva" ? "Final viva" : "Review"], ["Date", r.held_on ? day(r.held_on) : "Not set"], ["File due", r.submit_kind && `${FILE_KIND[r.submit_kind] ?? r.submit_kind}, ${r.submit_by ? day(r.submit_by) : "no date"}`], ["Out of", r.max_marks], ["Marks entered", r.marks], ["Counts in", r.assessment_type ?? "Not linked to the course's marks"], ["Course marks", r.sent_at && (r.unsent ? "Changes not sent yet" : "Sent")], ["Students", r.released_at ? "Can see their marks" : "Cannot see their marks"]]} />
+          <section className="space-y-3"><h3 className="text-[16px] font-semibold">Marked on</h3><Facts facts={r.criteria.map((c) => [c.label, c.max])} /></section>
+          {mgr && <BtnRow align="start">
+            {r.assessment_type_id && <Btn disabled={pending || r.marks === 0} onClick={() => run(() => sendMarks(r.id))}>{r.sent_at ? "Send changes to marks" : "Send to marks"}</Btn>}
+            <Btn disabled={pending} onClick={() => run(() => releaseMarks(r.id, !r.released_at))}>{r.released_at ? "Hide from students" : "Show students their marks"}</Btn>
+            {r.marks === 0 && <Btn kind="danger" disabled={pending} onClick={() => { setProblem(null); setGone(true); }}>Remove</Btn>}</BtnRow>}
+          {!gone && <Oops act={act} />}</div>}
+      </SidePanel>
+      <SidePanel open={mgr && (open === "new" || (!!r && what === "edit"))} onClose={shut} title={r ? `Edit ${r.name}` : "Add a review"}>{(open === "new" || r) && <ReviewForm key={r?.id ?? "new"} o={o} r={r} act={act} done={shut} />}</SidePanel>
+      <SidePanel open={mgr && !!r && what === "when"} onClose={shut} title={r ? `Schedule for ${r.name}` : ""}>{r && <Schedule key={r.id} o={o} r={r} act={act} />}</SidePanel>
+      <ConfirmDialog open={gone && !!r} onClose={() => setGone(false)} title={`Remove ${r?.name ?? "this review"}?`} confirm="Remove" busy={pending} error={act.problem} onConfirm={() => r && run(() => deleteReview(r.id), () => { setGone(false); shut(); })} />
+    </>
   );
 }
 
-function ReviewCard({ o, r, edit }: { o: Offering; r: ReviewRow; edit: () => void }) {
-  const mgr = o.me.manager;
-  const { pending, msg, run } = useRun();
-  const [sched, setSched] = useState(false);
-  return (
-    <Card>
-      <CardHeader title={r.name} action={
-        <span className="flex flex-wrap items-center gap-2">
-          <Link href={`/dashboard/projects/${o.id}/sheet/${r.id}`} className="text-[13px] text-[#2a5ee0] hover:underline">{r.kind === "viva" ? "Joint marks sheet" : "Marks sheet"}</Link>
-          {mgr && <Button size="sm" variant="ghost" onClick={() => setSched((v) => !v)}>{sched ? "Close schedule" : "Schedule"}</Button>}
-          {mgr && <Button size="sm" variant="ghost" onClick={edit}>Edit</Button>}
-        </span>} />
-      <CardBody className="space-y-2 text-[13.5px]">
-        <p className="text-ink-700">
-          {r.kind === "viva" ? "Final viva" : "Review"}{r.held_on ? ` on ${day(r.held_on)}` : ""}, out of {r.max_marks}
-          {r.submit_kind ? `, ${r.submit_kind} due ${r.submit_by ? day(r.submit_by) : "(no date)"}` : ""}
-        </p>
-        <p className="text-[12.5px] text-ink-500">{r.criteria.map((c) => `${c.label} ${c.max}`).join(", ")}</p>
-        <p className="text-[12.5px] text-ink-500">
-          {r.marks} mark{r.marks === 1 ? "" : "s"} entered.{" "}
-          {r.assessment_type ? `Counts in ${r.assessment_type}.` : "Not linked to the course's marks."}{" "}
-          {r.sent_at ? (r.unsent ? "Changes not sent yet." : "Sent to marks.") : ""}{" "}
-          {r.released_at ? "Students can see their marks." : "Hidden from students."}
-        </p>
-        {mgr && (
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            {r.assessment_type_id && <Button size="sm" variant="subtle" disabled={pending || r.marks === 0} onClick={() => run(() => sendMarks(r.id))}>{r.sent_at ? "Send changes to marks" : "Send to marks"}</Button>}
-            <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => releaseMarks(r.id, !r.released_at))}>{r.released_at ? "Hide from students" : "Show students their marks"}</Button>
-            {r.marks === 0 && <AskButton size={28} kind="danger" icon="trash" label="Remove" ask={r.kind === "viva" ? "Remove the final viva?" : "Remove this review?"} disabled={pending} act={() => deleteReview(r.id)} />}
-            <Msg msg={msg} />
-          </div>
-        )}
-        {sched && mgr && <Schedule o={o} r={r} />}
-      </CardBody>
-    </Card>
-  );
-}
-
-function ReviewForm({ o, r, done }: { o: Offering; r: ReviewRow | null; done: () => void }) {
-  const { pending, msg, run } = useRun();
+function ReviewForm({ o, r, act, done }: P & { r: ReviewRow | null; done: () => void }) {
   const [kind, setKind] = useState<"review" | "viva">(r?.kind ?? "review");
   const [crit, setCrit] = useState<Criterion[]>(r?.criteria ?? [{ label: "Problem and idea", max: 10 }, { label: "Work done", max: 20 }, { label: "Presentation", max: 10 }, { label: "Answers to questions", max: 10 }]);
-  const locked = !!r && r.marks > 0;
-  const total = crit.reduce((a, c) => a + (Number(c.max) || 0), 0);
-  const submit = (f: FormData) => run(() => saveReview(r?.id ?? null, o.id, {
+  const locked = !!r && r.marks > 0, total = crit.reduce((a, c) => a + (Number(c.max) || 0), 0);
+  const submit = (f: FormData) => act.run(() => saveReview(r?.id ?? null, o.id, {
     name: String(f.get("name") ?? ""), kind, held_on: String(f.get("held_on") ?? ""), submit_kind: String(f.get("submit_kind") ?? ""), submit_by: String(f.get("submit_by") ?? ""),
     criteria: crit.map((c) => ({ label: c.label, max: Number(c.max) })), assessment_type_id: Number(f.get("type")) || null,
-  }), (x) => { if (x.ok) done(); });
-  const setVivaDefaults = (k: "review" | "viva") => {
-    setKind(k);
-    if (k === "viva" && !r) setCrit([{ label: "Internal examiner", max: 50 }, { label: "External examiner", max: 50 }]);
-  };
+  }), done);
+  const turn = (k: "review" | "viva") => { setKind(k); if (k === "viva" && !r) setCrit([{ label: "Internal examiner", max: 50 }, { label: "External examiner", max: 50 }]); };
+  const part = (i: number, p: Partial<Criterion>) => setCrit((x) => x.map((y, k) => (k === i ? { ...y, ...p } : y)));
   return (
-    <Card>
-      <CardHeader title={r ? `Edit ${r.name}` : "New review"} />
-      <CardBody>
-        <form action={submit} className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Field label="Name" htmlFor="rf-name"><Input id="rf-name" name="name" required maxLength={60} defaultValue={r?.name ?? `Review ${o.reviews.length + 1}`} /></Field>
-            <Field label="Kind" htmlFor="rf-kind">
-              <Select id="rf-kind" value={kind} onChange={(e) => setVivaDefaults(e.target.value as "review" | "viva")} required>
-                <option value="review">Review</option><option value="viva">Final viva (with external examiner)</option>
-              </Select>
-            </Field>
-            <Field label="Date" htmlFor="rf-held"><Input id="rf-held" name="held_on" type="date" defaultValue={dateIn(r?.held_on)} /></Field>
-            <Field label="File due" htmlFor="rf-sk">
-              <Select id="rf-sk" name="submit_kind" defaultValue={r?.submit_kind ?? ""}>
-                <option value="">None</option><option value="synopsis">Synopsis</option><option value="report">Report</option><option value="presentation">Presentation</option>
-              </Select>
-            </Field>
-            <Field label="Due by" htmlFor="rf-sb"><Input id="rf-sb" name="submit_by" type="date" defaultValue={dateIn(r?.submit_by)} /></Field>
-            <Field label="Counts in (course marks)" htmlFor="rf-type" hint="Internal assessment component of the course">
-              <Select id="rf-type" name="type" defaultValue={r?.assessment_type_id ?? ""} disabled={!!r?.sent_at}>
-                <option value="">Not linked</option>
-                {(o.assessment_types ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}{t.part ? ` (${t.part})` : ""}</option>)}
-              </Select>
-            </Field>
-          </div>
-          <div>
-            <p className="t-label mb-1">Criteria (rubric), total {total}</p>
-            {locked && <p className="mb-1 text-[12.5px] text-ink-500">Marks are in, so the criteria can&apos;t change.</p>}
-            <div className="space-y-1.5">
-              {crit.map((c, i) => (
-                <div key={i} className="flex items-center gap-2">
-                  <Input aria-label={`Criterion ${i + 1}`} value={c.label} disabled={locked} maxLength={60} required
-                    onChange={(e) => setCrit((x) => x.map((y, k) => (k === i ? { ...y, label: e.target.value } : y)))} />
-                  <Input aria-label={`Marks for criterion ${i + 1}`} type="number" min={0.5} max={500} step={0.5} className="w-24" value={c.max} disabled={locked} required
-                    onChange={(e) => setCrit((x) => x.map((y, k) => (k === i ? { ...y, max: Number(e.target.value) } : y)))} />
-                  {!locked && crit.length > 1 && <IconBtn icon="trash" label={`Remove criterion ${i + 1}`} onClick={() => setCrit((x) => x.filter((_, k) => k !== i))} />}
-                </div>
-              ))}
-            </div>
-            {!locked && crit.length < 12 && <button type="button" className="mt-1 text-[12.5px] text-[#2a5ee0] underline" onClick={() => setCrit((x) => [...x, { label: "", max: 10 }])}>Add a criterion</button>}
-          </div>
-          <div className="flex items-center gap-3">
-            <Button type="submit" size="sm" disabled={pending}>Save</Button>
-            <Button type="button" size="sm" variant="ghost" onClick={done}>Cancel</Button>
-            <Msg msg={msg} />
-          </div>
-        </form>
-      </CardBody>
-    </Card>
+    <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); submit(new FormData(e.currentTarget)); }}>
+      <Fld label="Name" htmlFor="rf-n"><Input id="rf-n" name="name" required maxLength={60} defaultValue={r?.name ?? `Review ${o.reviews.length + 1}`} /></Fld>
+      <Fld label="Kind"><Choices label="Kind" value={kind} onChange={([k]) => turn(k as "review" | "viva")} options={[{ value: "review", label: "Review" }, { value: "viva", label: "Final viva, with an external examiner" }]} /></Fld>
+      <Fld label="Date" htmlFor="rf-h"><Input id="rf-h" name="held_on" type="date" defaultValue={dateIn(r?.held_on)} /></Fld>
+      <div className="grid grid-cols-2 gap-4">
+        <Fld label="File to hand in" htmlFor="rf-k"><Select id="rf-k" name="submit_kind" defaultValue={r?.submit_kind ?? ""}><option value="">None</option><option value="synopsis">Synopsis</option><option value="report">Report</option><option value="presentation">Presentation</option></Select></Fld>
+        <Fld label="Due by" htmlFor="rf-b"><Input id="rf-b" name="submit_by" type="date" defaultValue={dateIn(r?.submit_by)} /></Fld>
+      </div>
+      <Fld label="Counts in" hint="A part of the course's internal marks" htmlFor="rf-t"><Select id="rf-t" name="type" defaultValue={r?.assessment_type_id ?? ""} disabled={!!r?.sent_at}><option value="">Not linked</option>{(o.assessment_types ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}{t.part ? ` (${t.part})` : ""}</option>)}</Select></Fld>
+      <Fld label={`Marked on, ${total} in all`} hint={locked ? "Marks are in, so these cannot change" : undefined}>
+        <div className="space-y-2">{crit.map((c, i) => (
+          <div key={i} className="flex items-center gap-2"><Input className="min-w-0 flex-1" aria-label={`Part ${i + 1}`} value={c.label} disabled={locked} maxLength={60} required onChange={(e) => part(i, { label: e.target.value })} />
+            <Input className="w-20!" aria-label={`Marks for part ${i + 1}`} type="number" min={0.5} max={500} step={0.5} value={c.max} disabled={locked} required onChange={(e) => part(i, { max: Number(e.target.value) })} />
+            {!locked && crit.length > 1 && <IconBtn icon="x" label={`Remove part ${i + 1}`} onClick={() => setCrit((x) => x.filter((_, k) => k !== i))} />}</div>))}
+          {!locked && crit.length < 12 && <Btn size={28} icon="new" onClick={() => setCrit((x) => [...x, { label: "", max: 10 }])}>Add a part</Btn>}</div>
+      </Fld>
+      <Oops act={act} /><Btn type="submit" kind="primary" disabled={act.pending}>{act.pending ? "Saving" : "Save"}</Btn>
+    </form>
   );
 }
 
 // when and where each group meets its panel; the viva also names the external examiner
-function Schedule({ o, r }: { o: Offering; r: ReviewRow }) {
-  const { pending, msg, run } = useRun();
-  const staff = o.staff ?? [];
+function Schedule({ o, r, act }: P & { r: ReviewRow }) {
+  const staff = o.staff ?? [], nameOf = (id: number) => staff.find((s) => s.id === id)?.name ?? "";
   const [rows, setRows] = useState<SlotInput[]>(o.groups.map((g) => {
     const x = (r.slots ?? []).find((y) => y.group_id === g.id);
     return x ? { group_id: g.id, at: x.at, venue: x.venue ?? "", panel: x.panel, examiner: x.examiner ?? "", examiner_org: x.examiner_org ?? "" }
       : { group_id: g.id, at: null, venue: "", panel: g.guide_id ? [g.guide_id] : [], examiner: "", examiner_org: "" };
   }));
   const set = (i: number, p: Partial<SlotInput>) => setRows((x) => x.map((y, k) => (k === i ? { ...y, ...p } : y)));
+  if (!o.groups.length) return <p>No groups yet.</p>;
   return (
-    <div className="space-y-2 border-t border-hair pt-3">
-      <p className="text-[12.5px] text-ink-500">The guide is on the panel unless you change it. Hold Ctrl to pick several panel members.</p>
+    <div className="space-y-4">
       {o.groups.map((g, i) => (
-        <div key={g.id} className="grid items-end gap-2 sm:grid-cols-[120px_190px_120px_1fr_1fr]">
-          <p className="pb-1.5 text-[13.5px] font-medium">{g.name}</p>
-          <Input aria-label={`When, ${g.name}`} type="datetime-local" value={localIn(rows[i].at)} onChange={(e) => set(i, { at: localOut(e.target.value) })} />
-          <Input aria-label={`Venue, ${g.name}`} placeholder="Venue" maxLength={80} value={rows[i].venue} onChange={(e) => set(i, { venue: e.target.value })} />
-          <select aria-label={`Panel, ${g.name}`} multiple size={3} className="w-full rounded-[6px] border border-[#d6d9d8] px-1 text-[13px]"
-            value={rows[i].panel.map(String)} onChange={(e) => set(i, { panel: Array.from(e.target.selectedOptions).map((x) => Number(x.value)).slice(0, 8) })}>
-            {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
-          {r.kind === "viva" ? (
-            <div className="grid gap-1">
-              <Input aria-label={`External examiner, ${g.name}`} placeholder="External examiner" maxLength={120} value={rows[i].examiner} onChange={(e) => set(i, { examiner: e.target.value })} />
-              <Input aria-label={`Examiner's institution, ${g.name}`} placeholder="Their institution" maxLength={120} value={rows[i].examiner_org} onChange={(e) => set(i, { examiner_org: e.target.value })} />
+        <details key={g.id} open={o.groups.length < 4} className="rounded-[8px] bg-panel p-4">
+          <summary className="flex cursor-pointer flex-wrap justify-between gap-3 font-semibold"><span>{g.name}</span><span className="font-normal">{rows[i].at ? new Date(rows[i].at!).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "No time yet"}</span></summary>
+          <div className="mt-4 space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <Fld label="When" htmlFor={`sc-w${g.id}`}><Input id={`sc-w${g.id}`} type="datetime-local" value={localIn(rows[i].at)} onChange={(e) => set(i, { at: localOut(e.target.value) })} /></Fld>
+              <Fld label="Venue" htmlFor={`sc-v${g.id}`}><Input id={`sc-v${g.id}`} maxLength={80} value={rows[i].venue} onChange={(e) => set(i, { venue: e.target.value })} /></Fld>
             </div>
-          ) : <span />}
-        </div>
+            {rows[i].panel.length > 0 && <Fld label="Panel"><ul className="space-y-1">{rows[i].panel.map((id) => <li key={id} className="flex items-center justify-between gap-2 rounded-[8px] bg-white py-1 pl-4 pr-1">{nameOf(id) || "Teacher"}<IconBtn icon="x" label={`Take ${nameOf(id) || "the teacher"} off the panel`} onClick={() => set(i, { panel: rows[i].panel.filter((x) => x !== id) })} /></li>)}</ul></Fld>}
+            {rows[i].panel.length < 8 && <PickOne key={rows[i].panel.length} label="Add to the panel" options={staff.filter((s) => !rows[i].panel.includes(s.id)).map((s) => ({ value: String(s.id), label: s.name }))} value="" onChange={(v) => v && set(i, { panel: [...rows[i].panel, Number(v)] })} />}
+            {r.kind === "viva" && <div className="grid grid-cols-2 gap-4">
+              <Fld label="External examiner" htmlFor={`sc-e${g.id}`}><Input id={`sc-e${g.id}`} maxLength={120} value={rows[i].examiner} onChange={(e) => set(i, { examiner: e.target.value })} /></Fld>
+              <Fld label="Their institution" htmlFor={`sc-o${g.id}`}><Input id={`sc-o${g.id}`} maxLength={120} value={rows[i].examiner_org} onChange={(e) => set(i, { examiner_org: e.target.value })} /></Fld></div>}
+          </div>
+        </details>
       ))}
-      <div className="flex items-center gap-3">
-        <Button size="sm" disabled={pending} onClick={() => run(() => saveSchedule(r.id, rows))}>Save schedule</Button>
-        <Msg msg={msg} />
-      </div>
+      <Oops act={act} /><Btn kind="primary" disabled={act.pending} onClick={() => act.run(() => saveSchedule(r.id, rows))}>{act.pending ? "Saving" : "Save the schedule"}</Btn>
     </div>
   );
 }
 
 // ------------------------------------------------------------ settings
-function SettingsForm({ o }: { o: Offering }) {
-  const { pending, msg, run } = useRun();
+function SettingsForm({ o, act, done }: P & { done: () => void }) {
   const s = o.settings;
-  const [sections, setSections] = useState<number[]>(s.section_ids ?? []);
-  const submit = (f: FormData) => run(() => saveOffering(o.id, {
+  const [sections, setSections] = useState<string[]>((s.section_ids ?? []).map(String)), [coord, setCoord] = useState(o.coordinator ? String(o.coordinator.id) : "");
+  const [status, setStatus] = useState<string>(o.status), [formation, setFormation] = useState<string>(s.formation), [topics, setTopics] = useState<string>(s.topics), [log, setLog] = useState(s.log_on);
+  const submit = (f: FormData) => act.run(() => saveOffering(o.id, {
     course_id: o.course.id, semester_id: o.semester.id, department_id: o.department?.id ?? null, title: String(f.get("title") ?? ""),
-    coordinator_id: Number(f.get("coordinator")) || null, section_ids: sections, min_size: Number(f.get("min")), max_size: Number(f.get("max")),
-    formation: String(f.get("formation")), topics: String(f.get("topics")), pref_count: Number(f.get("prefs")), guide_capacity: Number(f.get("capacity")),
+    coordinator_id: Number(coord) || null, section_ids: sections.map(Number), min_size: Number(f.get("min")), max_size: Number(f.get("max")),
+    formation, topics, pref_count: Number(f.get("prefs")), guide_capacity: Number(f.get("capacity")),
     groups_by: String(f.get("groups_by") ?? ""), topics_by: String(f.get("topics_by") ?? ""), prefs_by: String(f.get("prefs_by") ?? ""),
-    similarity_limit: Number(f.get("sim")), log_on: f.get("log_on") === "on", status: String(f.get("status")),
-  }));
+    similarity_limit: Number(f.get("sim")), log_on: log, status,
+  }), done);
+  const n = (label: string, name: string, value: number, max: number, min = 1, step = 1) => <Fld label={label} htmlFor={`sf-${name}`}><Input id={`sf-${name}`} name={name} type="number" min={min} max={max} step={step} defaultValue={value} required /></Fld>;
+  const d = (label: string, name: string, value: string | null) => <Fld label={label} htmlFor={`sf-${name}`}><Input id={`sf-${name}`} name={name} type="date" defaultValue={dateIn(value)} /></Fld>;
+  const two = "grid grid-cols-2 gap-4", head = "text-[16px] font-semibold";
   return (
-    <Card>
-      <CardBody>
-        <form action={submit} className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Field label="Name" htmlFor="sf-title"><Input id="sf-title" name="title" required maxLength={120} defaultValue={o.title} /></Field>
-            <Field label="Coordinator" htmlFor="sf-coord">
-              <Select id="sf-coord" name="coordinator" defaultValue={o.coordinator?.id ?? ""}>
-                <option value="">None</option>
-                {(o.staff ?? []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-              </Select>
-            </Field>
-            <Field label="Status" htmlFor="sf-status">
-              <Select id="sf-status" name="status" defaultValue={o.status} required>
-                <option value="open">Open</option><option value="closed">Closed (students can&apos;t change anything)</option>
-              </Select>
-            </Field>
-            <Field label="Smallest group" htmlFor="sf-min"><Input id="sf-min" name="min" type="number" min={1} max={10} defaultValue={s.min_size} required /></Field>
-            <Field label="Largest group" htmlFor="sf-max"><Input id="sf-max" name="max" type="number" min={1} max={10} defaultValue={s.max_size} required /></Field>
-            <Field label="Who forms groups" htmlFor="sf-form">
-              <Select id="sf-form" name="formation" defaultValue={s.formation} required>
-                <option value="students">Students form groups</option><option value="hod">HoD or coordinator assigns</option>
-              </Select>
-            </Field>
-            <Field label="Topics" htmlFor="sf-topics">
-              <Select id="sf-topics" name="topics" defaultValue={s.topics} required>
-                <option value="both">Propose or pick a faculty topic</option><option value="propose">Students propose</option><option value="pick">Pick a faculty topic</option>
-              </Select>
-            </Field>
-            <Field label="Guide choices per group" htmlFor="sf-prefs"><Input id="sf-prefs" name="prefs" type="number" min={1} max={5} defaultValue={s.pref_count} required /></Field>
-            <Field label="Groups per guide" htmlFor="sf-cap"><Input id="sf-cap" name="capacity" type="number" min={1} max={30} defaultValue={s.guide_capacity} required /></Field>
-            <Field label="Groups formed by" htmlFor="sf-gb"><Input id="sf-gb" name="groups_by" type="date" defaultValue={dateIn(s.groups_by)} /></Field>
-            <Field label="Topics sent by" htmlFor="sf-tb"><Input id="sf-tb" name="topics_by" type="date" defaultValue={dateIn(s.topics_by)} /></Field>
-            <Field label="Guide choices by" htmlFor="sf-pb"><Input id="sf-pb" name="prefs_by" type="date" defaultValue={dateIn(s.prefs_by)} /></Field>
-            <Field label="Similarity limit (%)" htmlFor="sf-sim" hint="UGC 2018: up to 10% needs no change"><Input id="sf-sim" name="sim" type="number" min={0} max={100} step={0.5} defaultValue={s.similarity_limit} required /></Field>
-          </div>
-          <label className="flex items-center gap-2 text-[13.5px]"><input type="checkbox" name="log_on" defaultChecked={s.log_on} /> Weekly log (students write, guides comment)</label>
-          <div>
-            <p className="t-label mb-1">Class sections taking it</p>
-            <p className="mb-1 text-[12.5px] text-ink-500">Students registered for {o.course.code} this semester take it anyway. Add sections when the course is not registered for.</p>
-            <div className="grid max-h-48 gap-1 overflow-y-auto sm:grid-cols-4">
-              {(o.sections ?? []).map((x) => (
-                <label key={x.id} className="flex items-center gap-2 text-[13px]">
-                  <input type="checkbox" checked={sections.includes(x.id)} onChange={() => setSections((p) => (p.includes(x.id) ? p.filter((y) => y !== x.id) : [...p, x.id]))} /> {x.label}
-                </label>
-              ))}
-            </div>
-          </div>
-          <div className="flex items-center gap-3"><Button type="submit" disabled={pending}>Save</Button><Msg msg={msg} /></div>
-        </form>
-      </CardBody>
-    </Card>
+    <form className="space-y-8" onSubmit={(e) => { e.preventDefault(); submit(new FormData(e.currentTarget)); }}>
+      <section className="space-y-5">
+        <Fld label="Name" htmlFor="sf-title"><Input id="sf-title" name="title" required maxLength={120} defaultValue={o.title} /></Fld>
+        <PickOne label="Coordinator" options={(o.staff ?? []).map((x) => ({ value: String(x.id), label: x.name }))} value={coord} onChange={setCoord} />
+        <Fld label="Status" hint={status === "closed" ? "Students cannot change anything" : undefined}><Choices label="Status" value={status} onChange={([v]) => setStatus(v)} options={[{ value: "open", label: "Open" }, { value: "closed", label: "Closed" }]} /></Fld>
+      </section>
+      <section className="space-y-5"><h3 className={head}>Groups</h3>
+        <Fld label="Who forms groups"><Choices label="Who forms groups" value={formation} onChange={([v]) => setFormation(v)} options={FORMATION} /></Fld>
+        <div className={two}>{n("Smallest group", "min", s.min_size, 10)}{n("Largest group", "max", s.max_size, 10)}</div>{d("Formed by", "groups_by", s.groups_by)}</section>
+      <section className="space-y-5"><h3 className={head}>Topics and guides</h3>
+        <Fld label="Students choose a topic"><Choices label="Students choose a topic" value={topics} onChange={([v]) => setTopics(v)} options={TOPICS} /></Fld>
+        <div className={two}>{n("Guide choices of a group", "prefs", s.pref_count, 5)}{n("Groups per guide", "capacity", s.guide_capacity, 30)}{d("Topics sent by", "topics_by", s.topics_by)}{d("Guide choices by", "prefs_by", s.prefs_by)}</div></section>
+      <section className="space-y-5"><h3 className={head}>Work</h3>
+        <Fld label="Similarity limit, %" hint="UGC 2018: up to 10% needs no change" htmlFor="sf-sim"><Input id="sf-sim" className="max-w-[120px]" name="sim" type="number" min={0} max={100} step={0.5} defaultValue={s.similarity_limit} required /></Fld>
+        <Checkbox label="Weekly log" help="Students write, guides comment" checked={log} onChange={(e) => setLog(e.target.checked)} /></section>
+      {(o.sections ?? []).length > 0 && <Fld label="Sections taking it" hint={`Only when ${o.course.code} is not registered for. Registered students take it anyway`}><div className="max-h-60 overflow-y-auto"><Choices many label="Sections taking it" value={sections} onChange={setSections} options={(o.sections ?? []).map((x) => ({ value: String(x.id), label: x.label }))} /></div></Fld>}
+      <Oops act={act} /><Btn type="submit" kind="primary" disabled={act.pending}>{act.pending ? "Saving" : "Save"}</Btn>
+    </form>
   );
 }

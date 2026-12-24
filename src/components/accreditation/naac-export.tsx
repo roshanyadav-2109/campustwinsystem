@@ -1,10 +1,11 @@
 "use client";
 import { useState } from "react";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/field";
 import type { Stats } from "@/components/courses/returns";
 import { saveCsv } from "@/components/accreditation/csv";
+import { Facts, PanelButton, usePanelOpen } from "@/components/student/record-list";
+import { Records, State } from "@/components/student/records";
+import { Btn, BtnRow, Filter, FilterBar } from "@/ui/parts";
+import { SidePanel } from "@/ui/kit";
 
 // NAAC SSR and AQAR data templates from what CampusTwin holds, metric by metric, with the missing-data list.
 // Metric numbers, checked 1 Dec 2026 against:
@@ -78,43 +79,53 @@ function metrics(s: S, o: ObeSummary): Metric[] {
   ];
 }
 
-export function NaacExport({ summary, obe }: { summary: S; obe: ObeSummary }) {
-  const [kind, setKind] = useState<"college" | "university">("college");
-  const [mode, setMode] = useState<"ssr" | "aqar">("aqar");
-  const rows = metrics(summary, obe);
-  const num = (m: Metric) => (kind === "university" ? m.uni : m.col);
-  const flag = (m: Metric) => (kind === "university" || m.colChecked ? "" : " (check)");
-  const missing = rows.filter((r) => r.missing);
+/** What CampusTwin holds for NAAC, metric by metric; `criteria` is the same by criterion. */
+export function NaacExport({ summary, obe, criteria }: { summary: S; obe: ObeSummary; criteria: DataRow[] }) {
+  const [kind, setKind] = useState("college");
+  const [mode, setMode] = useState("aqar");
+  const [show, setShow] = useState("");
+  const [open, setOpen] = usePanelOpen<string>(null);
+  const rows = metrics(summary, obe), missing = rows.filter((r) => r.missing), M = mode.toUpperCase();
+  const num = (m: Metric) => (kind === "university" ? m.uni : m.col) + (kind === "university" || m.colChecked ? "" : " (check)");
+  const year = obe?.year ?? "this year", period = mode === "aqar" ? year : `${year} (CampusTwin holds the years since it was set up; earlier years from records)`;
   const header = ["Metric", "Title", mode === "aqar" ? "Year" : "Period", "Value", "Source"];
-  const period = mode === "aqar" ? obe?.year ?? "this year" : `${obe?.year ?? "this year"} (CampusTwin holds the years since it was set up; earlier years from records)`;
-  const row = (m: Metric) => [num(m) + flag(m), m.title, period, m.value, m.source];
-  const file = (m: Metric) => `NAAC ${mode.toUpperCase()} ${num(m)} - ${m.title.slice(0, 40)}.csv`;
-
+  const line = (m: Metric) => [num(m), m.title, period, m.value, m.source];
+  const now = rows.find((m) => `${m.uni}-${m.title}` === open);
+  const views = <Filter label="Show" value={show} changed={!!show} onChange={(v) => { setOpen(null); setShow(v); }} options={[{ value: "", label: "Every metric" }, { value: "missing", label: `Missing (${missing.length})` }, { value: "criteria", label: "By criterion" }]} />;
+  if (show === "criteria") return <DataTable rows={criteria} file="NAAC data by criterion.csv" title="NAAC by criterion" lead={views} />;
+  const list = show === "missing" ? missing : rows;
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader title={`NAAC ${mode === "ssr" ? "SSR" : "AQAR"} data by metric`} action={<Button size="sm" variant="subtle" onClick={() => saveCsv(`NAAC ${mode.toUpperCase()} data.csv`, header, rows.map(row))}>Download all (CSV)</Button>} />
-        <CardBody className="space-y-3 text-[13px]">
-          <div className="flex flex-wrap gap-2">
-            <label>Report<Select className="mt-1" value={mode} onChange={(e) => setMode(e.target.value as "ssr" | "aqar")}><option value="aqar">AQAR (one year)</option><option value="ssr">SSR (cycle)</option></Select></label>
-            <label>Manual<Select className="mt-1" value={kind} onChange={(e) => setKind(e.target.value as "college" | "university")}><option value="college">Affiliated / constituent college</option><option value="university">University</option></Select></label>
-          </div>
-          <p className="text-ink-500">Numbers follow the NAAC Revised Accreditation Framework manuals (University manual, January 2019; Affiliated colleges data-validation SOP). Numbers marked (check) are a draft format: check them against the current template. The NAAC 5.4 template is still to come from the owner. Values are for {obe?.year ?? "this year"}.</p>
-          {missing.length > 0 && <p className="text-down">{missing.length} metric{missing.length > 1 ? "s" : ""} still missing data in CampusTwin (list below).</p>}
-          <div className="overflow-x-auto"><table className="w-full"><thead><tr className="text-left text-ink-500"><th className="py-1 pr-2 font-medium">Metric</th><th className="py-1 pr-2 font-medium">Title</th><th className="py-1 pr-2 font-medium">Value</th><th className="py-1 pr-2 font-medium">Source</th><th /></tr></thead>
-            <tbody>{rows.map((m, i) => <tr key={i} className="border-t border-hair align-top"><td className="tabular py-1 pr-2 font-medium">{num(m)}<span className="font-normal text-ink-500">{flag(m)}</span></td>
-              <td className="py-1 pr-2">{m.title}</td><td className="tabular py-1 pr-2">{m.value}</td>
-              <td className={`py-1 pr-2 ${m.missing ? "text-down" : "text-ink-500"}`}>{m.source}</td>
-              <td className="py-1 text-right"><button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" onClick={() => saveCsv(file(m), header, [row(m)])}>CSV</button></td></tr>)}</tbody></table></div>
-        </CardBody>
-      </Card>
-      <Card>
-        <CardHeader title="Missing data" action={missing.length > 0 && <Button size="sm" variant="subtle" onClick={() => saveCsv("NAAC missing data.csv", ["Metric", "Title", "What is missing"], missing.map((m) => [num(m) + flag(m), m.title, m.source]))}>Download</Button>} />
-        <CardBody className="text-[13px]">
-          {missing.length === 0 ? <p className="text-ink-500">Nothing missing among the metrics CampusTwin can fill.</p> :
-            <ul className="list-disc space-y-1 pl-5">{missing.map((m, i) => <li key={i}><span className="font-medium">{num(m)}{flag(m)}</span> {m.title}: {m.source.replace(/^Missing: /, "")}</li>)}</ul>}
-        </CardBody>
-      </Card>
-    </div>
+    <>
+      <FilterBar label="NAAC filters" clear={show ? () => setShow("") : null} right={<BtnRow>
+        <PanelButton kind="secondary" label="About the numbers"><p>Metric numbers follow the NAAC Revised Accreditation Framework manuals: the University manual of January 2019 and the data validation manual for affiliated colleges. Those marked (check) are a draft format: check them against the current template. The NAAC 5.4 template is still to come. Values are for {year}.</p></PanelButton>
+        <Btn icon="download" onClick={() => (show === "missing" ? saveCsv("NAAC missing data.csv", ["Metric", "Title", "What is missing"], missing.map((m) => [num(m), m.title, m.source])) : saveCsv(`NAAC ${M} data.csv`, header, rows.map(line)))}>{show === "missing" ? "Download the missing" : "Download all"}</Btn></BtnRow>}>
+        {views}
+        <Filter label="Report" value={mode} onChange={setMode} options={[{ value: "aqar", label: "AQAR (one year)" }, { value: "ssr", label: "SSR (cycle)" }]} />
+        <Filter label="Manual" value={kind} onChange={setKind} options={[{ value: "college", label: "Affiliated or constituent college" }, { value: "university", label: "University" }]} />
+      </FilterBar>
+      <Records title="NAAC metrics" rows={list} rowKey={(m) => `${m.uni}-${m.title}`} name={(m) => m.title} none="Nothing missing among the metrics CampusTwin can fill" page={40} open={open} onOpen={setOpen}
+        cols={[{ head: "Number", cell: num, width: "12%" }, { head: "Metric", cell: (m) => m.title, lead: true }, { head: "Value", cell: (m) => (m.value === "-" ? "" : m.value), width: "30%" }, { head: "Data", cell: (m) => (m.missing ? <State kind="act" word="Missing" /> : <State kind="word" word={m.value === "-" ? "Elsewhere" : "Ready"} />), width: "13%" }]} />
+      <SidePanel open={!!now} onClose={() => setOpen(null)} title={now ? `Metric ${num(now)}` : ""}>
+        {now && <div className="space-y-6"><p className="font-semibold">{now.title}</p>
+          <Facts facts={[[mode === "aqar" ? "Year" : "Period", period], ["Value", now.value === "-" ? null : now.value], [now.missing ? "What is missing" : "Comes from", now.source.replace(/^Missing: /, "")]]} />
+          <Btn icon="download" onClick={() => saveCsv(`NAAC ${M} ${num(now).replace(" (check)", "")} - ${now.title.slice(0, 40)}.csv`, header, [line(now)])}>Download this metric</Btn></div>}
+      </SidePanel>
+    </>
+  );
+}
+
+export type DataRow = [criterion: string, metric: string, value: string | number, source: string];
+/** Rows of a report by criterion, with where each value comes from. */
+export function DataTable({ rows, file, title, lead }: { rows: DataRow[]; file: string; title: string; lead?: React.ReactNode }) {
+  const [only, setOnly] = useState("");
+  const gone = (r: DataRow) => /^Missing/.test(r[3]), missing = rows.filter(gone).length;
+  const group = (r: DataRow, i: number, list: DataRow[]) => (i && list[i - 1][0] === r[0] ? "" : r[0]);
+  const list = rows.filter((r) => !only || gone(r));
+  return (
+    <>
+      <FilterBar label={title} right={<Btn icon="download" onClick={() => saveCsv(file, ["Criterion", "Metric", "Value", "Source"], rows)}>Download</Btn>}>{lead}{missing > 0 && <Filter label="Data" value={only} changed={!!only} onChange={setOnly} options={[{ value: "", label: "All" }, { value: "1", label: `Missing (${missing})` }]} />}</FilterBar>
+      <Records title={title} rows={list} rowKey={(r) => r[1]} name={(r) => r[1]} none="" page={60}
+        cols={[{ head: "Criterion", cell: (r) => <b className="font-semibold">{group(r, list.indexOf(r), list)}</b>, width: "21%" }, { head: "Metric", cell: (r) => r[1], lead: true }, { head: "Value", cell: (r) => (r[2] === "-" ? "" : r[2]), width: "24%" }, { head: "Comes from", cell: (r) => (gone(r) ? <State kind="act" word={r[3].replace(/^Missing: (.)/, (_, c: string) => c.toUpperCase())} /> : r[3]), width: "28%" }]} />
+    </>
   );
 }

@@ -2,24 +2,10 @@ import { getSession } from "@/lib/session";
 import { exam } from "@/lib/exam-db";
 import { createClient } from "@/lib/supabase/server";
 import { getDashT } from "@/i18n/server";
-import { PageHeader } from "@/components/ui/page-header";
 import { PageHead } from "@/ui/parts";
 import { StudentCalendar, type CalendarEvent } from "@/components/calendar/student-calendar";
-import { MonthCalendar, type CalItem } from "@/components/calendar/month-calendar";
-import { EventManager, type ClassOpt, type ManagedEvent } from "@/components/calendar/event-manager";
+import { StaffCalendar, type ClassOpt, type StaffEvent } from "@/components/calendar/staff-calendar";
 import { guardTab } from "@/lib/access";
-
-// Every date from start to end, inclusive (capped so a typo can't flood the grid).
-function eachDay(from: string, to: string | null): string[] {
-  const out: string[] = [];
-  const end = to && to >= from ? to : from;
-  for (let d = new Date(`${from}T00:00:00Z`); out.length < 120; d.setUTCDate(d.getUTCDate() + 1)) {
-    const iso = d.toISOString().slice(0, 10);
-    out.push(iso);
-    if (iso >= end) break;
-  }
-  return out;
-}
 
 export default async function CalendarPage() {
   const denied = await guardTab("/dashboard/calendar");
@@ -29,10 +15,8 @@ export default async function CalendarPage() {
   const { t } = await getDashT();
   const isLeader = session.staffRole === "principal" || session.staffRole === "office" || session.erpCoordinator;
 
-  const items: CalItem[] = [];
-
-  // Events — visible to everyone in scope (RLS). A holiday or exam that runs
-  // over several days shows on each of them.
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  // Events, visible to everyone in scope (RLS)
   const { data: events } = await supabase.from("event")
     .select("id, title, event_type, start_date, end_date, class_id, section_id, description")
     .order("start_date");
@@ -40,7 +24,7 @@ export default async function CalendarPage() {
     return (
       <div>
         <PageHead title={t("nav.calendar")} />
-        <StudentCalendar today={new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date())}
+        <StudentCalendar today={today}
           events={(events ?? []).map((e) => ({ id: e.id, title: e.title, kind: e.event_type, from: e.start_date, to: e.end_date && e.end_date > e.start_date ? e.end_date : e.start_date, about: e.description }))} />
       </div>
     );
@@ -55,46 +39,24 @@ export default async function CalendarPage() {
     ].sort((a, b) => a.from.localeCompare(b.from));
     return <div><PageHead title={t("nav.calendar")} /><StudentCalendar today={new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date())} events={all} /></div>;
   }
-  for (const e of events ?? []) for (const d of eachDay(e.start_date, e.end_date)) items.push({ date: d, kind: e.event_type, label: e.title });
 
   // Staff also see assessment/exam windows for their sections (deduped).
-  {
-    const { data: assess } = await exam(supabase).from("assessment").select("assessed_on, name");
-    const seen = new Set<string>();
-    for (const a of assess ?? []) {
-      const key = `${a.assessed_on}|${a.name}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      items.push({ date: a.assessed_on, kind: "exam", label: a.name });
-    }
-  }
+  const { data: assess } = await exam(supabase).from("assessment").select("assessed_on, name");
+  const tests = [...new Map((assess ?? []).filter((a) => a.assessed_on).map((a) => [`${a.assessed_on}|${a.name}`, a])).entries()]
+    .map(([key, a]): StaffEvent => ({ key, id: null, title: a.name, kind: "exam", from: a.assessed_on, to: a.assessed_on, classId: null, sectionId: null, about: null }));
 
-  // Open on this month.
-  const defaultMonth = new Date().toISOString().slice(0, 7);
-
-  let manager: React.ReactNode = null;
+  // the principal and the office keep the calendar
+  let classes: ClassOpt[] | null = null, fromHr = new Set<number>();
   if (isLeader) {
-    const [{ data: classes }, { data: sections }] = await Promise.all([
+    const [{ data: cls }, { data: sections }, { data: hr }] = await Promise.all([
       supabase.from("class").select("id, name, level").order("level").order("name"),
       supabase.from("section").select("id, class_id, name").order("name"),
+      supabase.rpc("link_holiday_badges" as never, { p_product: "campustwin", p_org: null } as never),
     ]);
-    const classOpts: ClassOpt[] = (classes ?? []).map((c) => ({
-      id: c.id, name: c.name,
-      sections: (sections ?? []).filter((s) => s.class_id === c.id).map((s) => ({ id: s.id, name: s.name })),
-    }));
-    const fromHr = new Set(((await supabase.rpc("link_holiday_badges" as never, { p_product: "campustwin", p_org: null } as never)).data as unknown as number[] | null) ?? []);
-    const managed: ManagedEvent[] = (events ?? []).map((e) => ({
-      id: e.id, title: e.title, kind: e.event_type, from: e.start_date, to: e.end_date ?? e.start_date,
-      classId: e.class_id, sectionId: e.section_id, description: e.description, fromHr: fromHr.has(e.id),
-    }));
-    manager = <div className="mt-6"><EventManager events={managed} classes={classOpts} /></div>;
+    classes = (cls ?? []).map((c) => ({ id: c.id, name: c.name, sections: (sections ?? []).filter((s) => s.class_id === c.id).map((s) => ({ id: s.id, name: s.name })) }));
+    fromHr = new Set((hr as unknown as number[] | null) ?? []);
   }
-
-  return (
-    <div>
-      <PageHeader title={t("announce.events")} />
-      <MonthCalendar items={items} defaultMonth={defaultMonth} />
-      {manager}
-    </div>
-  );
+  const kept = (events ?? []).map((e): StaffEvent => ({ key: String(e.id), id: e.id, title: e.title, kind: e.event_type, from: e.start_date, to: e.end_date && e.end_date > e.start_date ? e.end_date : e.start_date,
+    classId: e.class_id, sectionId: e.section_id, about: e.description, fromHr: fromHr.has(e.id) }));
+  return <StaffCalendar title={t("announce.events")} today={today} classes={classes} events={[...kept, ...tests].sort((a, b) => a.from.localeCompare(b.from))} />;
 }

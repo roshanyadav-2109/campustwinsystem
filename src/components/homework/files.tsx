@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Btn, IconBtn, Note } from "@/ui/parts";
+import { FileName, Icon } from "@/ui/kit";
 import { startHomeworkUpload, finishHomeworkUpload, deleteHomeworkFile } from "@/app/dashboard/homework/file-actions";
 import { OfficePreview } from "@/components/homework/office-preview";
 import { KINDS, KIND_SHORT, acceptFor, fmtSize, kindOf, mimeOf, type Kind } from "@/lib/files/kinds";
@@ -67,32 +68,22 @@ export function FileList({ files, empty }: { files: ShownFile[]; empty?: string 
   const [pending, start] = useTransition();
   const [err, setErr] = useState<string | null>(null);
   const [shown, setShown] = useState<ShownFile | null>(null);
-  if (!files.length) return empty ? <p className="text-[13px] text-ink-500">{empty}</p> : null;
+  if (!files.length) return empty ? <p>{empty}</p> : null;
   return (
     <div>
-      <ul className="space-y-1">
-        {files.map((f) => f.removed ? (
-          <li key={f.id} className="flex items-center gap-2 text-[13px] text-ink-500">
-            <span className="min-w-0 truncate line-through">{f.name}</span>
-            <span className="shrink-0 tabular">{fmtSize(f.size)}</span>
-            <span className="shrink-0">{f.removed}</span>
-          </li>
-        ) : (
-          <li key={f.id} className="flex items-center gap-2 text-[13px]">
-            <button type="button" onClick={() => setShown(f)} className="min-w-0 truncate text-left font-medium text-[#2a5ee0] hover:underline">{f.name}</button>
-            <span className="shrink-0 tabular text-ink-500">{fmtSize(f.size)}</span>
-            <button type="button" onClick={() => setShown(f)} className="shrink-0 text-ink-500 hover:underline">Preview</button>
-            <a href={`/api/files/homework/${f.id}?download=1`} className="shrink-0 text-ink-500 hover:underline">Download</a>
-            {f.can_remove && (
-              <button type="button" disabled={pending} className="shrink-0 text-down hover:underline disabled:opacity-50"
-                onClick={() => { setErr(null); start(async () => { const r = await deleteHomeworkFile(f.id); if (r.ok) router.refresh(); else setErr(r.error); }); }}>
-                Remove
-              </button>
-            )}
+      <ul className="space-y-2">
+        {files.map((f) => (
+          <li key={f.id} className="flex min-h-[46px] items-center gap-2 rounded-[8px] bg-panel py-1 pl-3.5 pr-1">
+            {f.removed ? <span className="min-w-0 flex-1"><s>{f.name}</s><span className="block">{f.removed}</span></span>
+              : <button type="button" onClick={() => setShown(f)} className="min-w-0 flex-1 text-left" title={`Open ${f.name}`}><FileName name={f.name} kind={f.kind} /></button>}
+            <span className="shrink-0 tabular-nums">{fmtSize(f.size)}</span>
+            {!f.removed && <a href={`/api/files/homework/${f.id}?download=1`} className="ct-icon-btn" aria-label={`Download ${f.name}`} title="Download"><Icon name="download-simple" size={18} /></a>}
+            {!f.removed && f.can_remove && <IconBtn icon="trash" label={`Remove ${f.name}`} disabled={pending}
+              onClick={() => { setErr(null); start(async () => { const r = await deleteHomeworkFile(f.id); if (r.ok) router.refresh(); else setErr(r.error); }); }} />}
           </li>
         ))}
       </ul>
-      {err && <p className="mt-1 text-[12px] font-medium text-down" role="alert">{err}</p>}
+      {err && <div className="mt-2"><Note ok={false}>{err}</Note></div>}
       {shown && <Preview file={shown} onClose={() => setShown(null)} />}
     </div>
   );
@@ -164,14 +155,14 @@ export function FileUploader({ homeworkId, studentId, policy, count, label = "At
   }
 
   return (
-    <div className="space-y-1">
+    <div className="space-y-2">
       <input ref={input} type="file" multiple hidden accept={acceptFor(kinds)} onChange={(e) => picked(e.target.files)} />
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="subtle" disabled={busy || count >= max} onClick={() => input.current?.click()}>{busy ? "Uploading" : label}</Button>
-        <span className="text-[12px] text-ink-500">{allowedLine(policy)}. Up to {max} files.</span>
+        <Btn size={28} icon="paperclip" disabled={busy || count >= max} onClick={() => input.current?.click()}>{busy ? "Uploading" : label}</Btn>
+        <span className="text-[13px]">{allowedLine(policy)}. Up to {max} files.</span>
       </div>
       {progress && <Progress name={progress.name} f={progress.f} />}
-      {err && <p className="text-[12px] font-medium text-down" role="alert">{err}</p>}
+      {err && <Note ok={false}>{err}</Note>}
     </div>
   );
 }

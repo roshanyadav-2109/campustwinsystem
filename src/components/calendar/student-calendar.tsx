@@ -1,6 +1,6 @@
 "use client";
 // The calendar as a student or parent uses it: the month beside what is coming up. A day or a row opens in the side panel.
-// The office's calendar, with adding and changing events, is month-calendar.tsx and event-manager.tsx.
+// The office's calendar, with adding and changing events, is staff-calendar.tsx.
 import { useMemo, useState } from "react";
 import { useI18n } from "@/i18n/provider";
 import { intlTag } from "@/i18n/index";

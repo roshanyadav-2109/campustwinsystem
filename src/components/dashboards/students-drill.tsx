@@ -2,7 +2,7 @@
 // Students by class, with zoom: click a class's bar and the chart zooms into that class's sections
 // (owner, 4 Dec). "All classes" goes back. The Girls / Boys chips keep working in both views.
 import { useState } from "react";
-import { Columns, CAT, shade } from "@/ui/parts";
+import { Btn, Columns, CAT, shade } from "@/ui/parts";
 
 type Row = { id: number; name: string; level: number; girls: number; boys: number; other: number };
 type Sec = Row & { classId: number };
@@ -20,8 +20,8 @@ export function StudentsDrill({ classes, sections }: { classes: Row[]; sections:
   return cls ? (
     <div key={`c${cls.id}`} className="ct-zoom-in">
       <div className="mb-3 flex items-center gap-3">
-        <button type="button" className="ct-btn ct-btn-xs" onClick={() => setOpen(null)}>‹ Full view</button>
-        <span className="text-[14px] font-semibold">Class {cls.name}</span>
+        <span className="mr-auto text-[15.5px] font-semibold">Class {cls.name}</span>
+        <Btn size={28} onClick={() => setOpen(null)}>All classes</Btn>
       </div>
       <Columns label={`Class ${cls.name} by section`} height={150} series={series} values empty="No sections" items={items(secs.map((s) => ({ ...s, name: `${cls.name}-${s.name}` })))} />
     </div>

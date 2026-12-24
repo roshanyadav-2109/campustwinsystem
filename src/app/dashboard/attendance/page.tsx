@@ -110,16 +110,18 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
       if (period === "day") backQs.set("date", date); else backQs.set("month", month);
       return (
         <div>
-          <DetailedSectionAttendance students={detail} period={period} sectionLabel={sectionLabel} dateLabel={label} backHref={`/dashboard/attendance?${backQs.toString()}`} />
+          <PageHead title={`${t("common.class")} ${sectionLabel}`} back={{ href: `/dashboard/attendance?${backQs.toString()}`, label: t("x.attendanceOverview") }} />
+          <AttendanceAdminControls keepSection period={period} date={date} month={month} />
+          <DetailedSectionAttendance students={detail} period={period} />
         </div>
       );
     }
 
     return (
-      <div className="mx-auto max-w-[1240px]">
+      <div>
+        <PageHead title={t("attendance.title")} />
         <AttendanceAdminControls period={period} date={date} month={month} />
-        <PageHead title={t("attendance.title")} sub={label} />
-        <AttendanceOverview overview={overview} label={label} hrefForSection={hrefForSection} selectedSection={selectedSection} trend={trend?.days} />
+        <AttendanceOverview overview={overview} label={label} period={period} hrefForSection={hrefForSection} trend={trend?.days} />
       </div>
     );
   }

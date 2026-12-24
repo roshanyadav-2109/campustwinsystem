@@ -1,15 +1,14 @@
 "use client";
-import { useState, useTransition } from "react";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/field";
+import { useState } from "react";
 import type { Stats } from "@/components/courses/returns";
 import { CourseOutcomes } from "@/components/accreditation/course-outcomes";
-import { saveCsv } from "@/components/accreditation/csv";
 import { saveAccreditationSettings } from "@/app/dashboard/accreditation/actions";
 import { saveObeSettings } from "@/app/dashboard/accreditation/obe-actions";
 import { ProgrammeObe } from "@/components/accreditation/programme-obe";
-import { NaacExport, type ObeSummary } from "@/components/accreditation/naac-export";
+import { DataTable, NaacExport, type DataRow, type ObeSummary } from "@/components/accreditation/naac-export";
+import { Notice, useAct } from "@/components/student/records";
+import { Btn, Fld, Input, Note } from "@/ui/parts";
+import { Checkbox } from "@/ui/kit";
 
 export type Summary = Stats & { phd_students: number; library_books: number; programmes_with_pos: number; courses: number; courses_with_cos: number; courses_tagged: number;
   obe_target_percent: number; registrar_does: boolean; can_edit: boolean;
@@ -17,9 +16,7 @@ export type Summary = Stats & { phd_students: number; library_books: number; pro
   placement?: { source: string; placed: string; higher: string; exams: string; nirf: string } | null;
   exam?: { exams_counted: number; avg_days_to_result: number | null; appeared: number; grievance_students: number; grievance_requests: number } | null };
 type Opt = { id: number; label: string };
-type Row = [string, string, string | number, string];
-const TABS = [["naac", "NAAC"], ["nba", "NBA (outcomes)"], ["nirf", "NIRF"], ["outcomes", "Course outcomes"]] as const;
-type Tab = (typeof TABS)[number][0] | "settings";
+type Row = DataRow;
 
 const sum = (o?: Record<string, number>, test?: (k: string) => boolean) => Object.entries(o ?? {}).filter(([k]) => !test || test(k)).reduce((a, [, v]) => a + v, 0);
 const pct = (a: number, b: number) => (b ? `${Math.round((100 * a) / b)}%` : "-");
@@ -31,8 +28,8 @@ function naacRows(s: Summary): Row[] {
   const outgoing = (s.outgoing ?? []).reduce((a, o) => ({ ap: a.ap + o.appeared, pa: a.pa + o.passed }), { ap: 0, pa: 0 });
   return [
     ["1 Curricular aspects", "Programmes offered", s.programmes, "CampusTwin"],
-    ["1 Curricular aspects", "Courses with course outcomes (CO)", `${s.courses_with_cos} of ${s.courses}`, s.courses_with_cos < s.courses ? "Missing: add COs for the rest (Course outcomes tab)" : "CampusTwin"],
-    ["1 Curricular aspects", "Programmes with programme outcomes (PO)", `${s.programmes_with_pos} of ${s.programmes}`, s.programmes_with_pos < s.programmes ? "Missing: add POs (NBA tab)" : "CampusTwin"],
+    ["1 Curricular aspects", "Courses with course outcomes (CO)", `${s.courses_with_cos} of ${s.courses}`, s.courses_with_cos < s.courses ? "Missing: add COs for the rest (Course outcomes)" : "CampusTwin"],
+    ["1 Curricular aspects", "Programmes with programme outcomes (PO)", `${s.programmes_with_pos} of ${s.programmes}`, s.programmes_with_pos < s.programmes ? "Missing: add POs (NBA)" : "CampusTwin"],
     ["2 Teaching-learning", "Students enrolled", s.students, "CampusTwin"],
     ["2 Teaching-learning", "Female students", `${female} (${pct(female, s.students)})`, "CampusTwin"],
     ["2 Teaching-learning", "Teaching staff", s.staff, "CampusTwin"],
@@ -77,68 +74,28 @@ function nirfRows(s: Summary): Row[] {
   ];
 }
 
-function RowsTable({ rows, file, title }: { rows: Row[]; file: string; title: string }) {
-  const missing = rows.filter((r) => /^Missing/.test(r[3])).length;
-  return (
-    <Card>
-      <CardHeader title={title} action={<Button size="sm" variant="subtle" onClick={() => saveCsv(file, ["Criterion", "Metric", "Value", "Source"], rows)}>Download CSV</Button>} />
-      <CardBody className="space-y-2 text-[13px]">
-        {missing > 0 && <p className="text-down">{missing} item{missing > 1 ? "s" : ""} still missing data in CampusTwin.</p>}
-        <div className="overflow-x-auto"><table className="w-full"><thead><tr className="text-left text-ink-500"><th className="py-1 font-medium">Criterion</th><th className="py-1 font-medium">Metric</th><th className="py-1 font-medium">Value</th><th className="py-1 font-medium">Source</th></tr></thead>
-          <tbody>{rows.map((r, i) => <tr key={i} className="border-t border-hair align-top"><td className="py-1 pr-2 text-ink-500">{r[0]}</td><td className="py-1 pr-2">{r[1]}</td><td className="tabular py-1 pr-2 font-medium">{r[2]}</td>
-            <td className={`py-1 ${/^Missing/.test(r[3]) ? "text-down" : "text-ink-500"}`}>{r[3]}</td></tr>)}</tbody></table></div>
-      </CardBody>
-    </Card>
-  );
-}
-
 function Settings({ s, canSwitch, switchNote, obe }: { s: Summary; canSwitch: boolean; switchNote: string | null; obe: ObeSummary }) {
-  const [reg, setReg] = useState(s.registrar_does);
-  const [target, setTarget] = useState(String(s.obe_target_percent));
-  const [weight, setWeight] = useState(String(obe?.direct_weight ?? 80));
-  const [level, setLevel] = useState(String(obe?.target_level ?? 2));
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, start] = useTransition();
+  const [f, setF] = useState({ reg: s.registrar_does, target: String(s.obe_target_percent), weight: String(obe?.direct_weight ?? 80), level: String(obe?.target_level ?? 2) });
+  const { pending, run, problem, said, hush } = useAct();
   return (
-    <Card>
-      <CardHeader title="Accreditation settings" />
-      <CardBody className="space-y-3 text-[13px]">
-        <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={reg} disabled={!canSwitch} onChange={(e) => setReg(e.target.checked)} />
-          <span><span className="font-medium">Registrar handles accreditation</span><br /><span className="text-ink-500">Some colleges run NAAC and IQAC work from the Registrar&apos;s office. With this on, every Registrar gets this page without a separate IQAC title.{switchNote ? ` ${switchNote}` : ""}</span></span></label>
-        <label className="block w-48">CO target (% marks)<Input className="mt-1" type="number" min={1} max={100} value={target} onChange={(e) => setTarget(e.target.value)} /></label>
-        {msg && <p role={msg.ok ? "status" : "alert"} className={`font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</p>}
-        <div className="flex flex-wrap gap-3">
-          <label className="block w-56">Direct attainment weight (%)<Input className="mt-1" type="number" min={0} max={100} value={weight} onChange={(e) => setWeight(e.target.value)} />
-            <span className="text-ink-500">Indirect (surveys) gets {Math.max(0, 100 - (Number(weight) || 0))}%. Common: 80/20.</span></label>
-          <label className="block w-56">Default target level (0-3)<Input className="mt-1" type="number" min={0} max={3} step="0.1" value={level} onChange={(e) => setLevel(e.target.value)} />
-            <span className="text-ink-500">A CO or PO can have its own.</span></label>
-        </div>
-        <Button size="sm" disabled={pending} onClick={() => start(async () => {
-          const r = await saveAccreditationSettings(reg, Number(target));
-          if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
-          const o = await saveObeSettings(Number(weight), Number(level));
-          setMsg(o.ok ? { ok: true, text: r.message ?? "Saved." } : { ok: false, text: o.error });
-        })}>Save</Button>
-      </CardBody>
-    </Card>
+    <form noValidate className="max-w-[620px] space-y-6 rounded-[8px] bg-panel p-6" onSubmit={(e) => { e.preventDefault(); run(async () => { const r = await saveAccreditationSettings(f.reg, Number(f.target)); if (!r.ok) return r; const o = await saveObeSettings(Number(f.weight), Number(f.level)); return o.ok ? r : { ok: false, error: o.error }; }, undefined, "Saved."); }}>
+      <Checkbox label="The Registrar handles accreditation" help={`Every Registrar then gets this page without the IQAC title.${switchNote ? ` ${switchNote}` : ""}`} checked={f.reg} disabled={!canSwitch} onChange={(e) => setF({ ...f, reg: e.target.checked })} />
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Fld label="Marks to reach an outcome, %" htmlFor="ac-t"><Input id="ac-t" type="number" min={1} max={100} value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })} /></Fld>
+        <Fld label="Weight of direct, %" hint={`Surveys get ${Math.max(0, 100 - (Number(f.weight) || 0))}%`} htmlFor="ac-w"><Input id="ac-w" type="number" min={0} max={100} value={f.weight} onChange={(e) => setF({ ...f, weight: e.target.value })} /></Fld>
+        <Fld label="Usual target, 0 to 3" hint="An outcome can have its own" htmlFor="ac-l"><Input id="ac-l" type="number" min={0} max={3} step="0.1" value={f.level} onChange={(e) => setF({ ...f, level: e.target.value })} /></Fld>
+      </div>
+      {problem && <Note ok={false}>{problem}</Note>}
+      <Btn type="submit" kind="primary" disabled={pending}>{pending ? "Saving" : "Save"}</Btn>
+      <Notice said={said} onClose={hush} />
+    </form>
   );
 }
 
-export function AccreditationTabs({ summary, obe, programmes, courses, canSwitch, switchNote, initial }: { summary: Summary; obe: ObeSummary; programmes: Opt[]; courses: Opt[]; canSwitch: boolean; switchNote: string | null; initial?: string }) {
-  const [tab, setTab] = useState<Tab>((["naac", "nba", "nirf", "outcomes", "settings"].includes(initial ?? "") ? initial : "naac") as Tab);
-  const tabs: [Tab, string][] = [...TABS.map(([k, l]) => [k, l] as [Tab, string]), ...(summary.can_edit ? [["settings", "Settings"] as [Tab, string]] : [])];
-  return (
-    <div className="space-y-4">
-      <div role="tablist" className="flex flex-wrap gap-1 border-b border-hair">
-        {tabs.map(([k, l]) => <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)}
-          className={`-mb-px border-b-2 px-3 py-2 text-[13px] font-medium ${tab === k ? "border-[#2a5ee0] text-ink-900" : "border-transparent text-ink-500 hover:text-ink-900"}`}>{l}</button>)}
-      </div>
-      {tab === "naac" && <NaacExport summary={summary} obe={obe} />}
-      {tab === "naac" && <RowsTable rows={naacRows(summary)} file="NAAC data by criterion.csv" title="NAAC: summary by criterion" />}
-      {tab === "nba" && <ProgrammeObe programmes={programmes} canEdit={summary.can_edit} weight={Number(obe?.direct_weight ?? 80)} />}
-      {tab === "nirf" && <RowsTable rows={nirfRows(summary)} file="NIRF data sheet.csv" title="NIRF data sheet" />}
-      {tab === "outcomes" && <CourseOutcomes courses={courses} canDeleteActions={summary.can_edit} />}
-      {tab === "settings" && summary.can_edit && <Settings s={summary} canSwitch={canSwitch} switchNote={switchNote} obe={obe} />}
-    </div>
-  );
+export function AccreditationTabs({ summary, obe, programmes, courses, canSwitch, switchNote, tab }: { summary: Summary; obe: ObeSummary; programmes: Opt[]; courses: Opt[]; canSwitch: boolean; switchNote: string | null; tab: string }) {
+  if (tab === "nba") return <ProgrammeObe programmes={programmes} canEdit={summary.can_edit} weight={Number(obe?.direct_weight ?? 80)} />;
+  if (tab === "nirf") return <DataTable rows={nirfRows(summary)} file="NIRF data sheet.csv" title="NIRF data sheet" />;
+  if (tab === "outcomes") return <CourseOutcomes courses={courses} canDeleteActions={summary.can_edit} />;
+  if (tab === "settings" && summary.can_edit) return <Settings s={summary} canSwitch={canSwitch} switchNote={switchNote} obe={obe} />;
+  return <NaacExport summary={summary} obe={obe} criteria={naacRows(summary)} />;
 }

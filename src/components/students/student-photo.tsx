@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { PhotoUpload } from "@/components/photo-upload";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Checkbox, Icon } from "@/ui/kit";
 import { signStudentPhoto, saveStudentPhoto, removeStudentPhoto, studentsByAdmission } from "@/app/dashboard/students/[id]/photo-actions";
 
 // The office or class teacher sets a student's photo (printed on ID cards, report cards and admit cards).
@@ -30,20 +30,18 @@ export function PhotoBulkUpload() {
       if (!put.ok) { bad.push(`${f.name}: upload failed`); continue; }
       const r = await saveStudentPhoto(s.id, t.publicUrl);
       if (r.ok) done++; else bad.push(`${f.name}: ${r.error}`);
-      setLog([`${done} saved so far…`]);
+      setLog([`${done} saved so far`]);
     }
     setLog([`${done} photo${done === 1 ? "" : "s"} saved${skipped ? `, ${skipped} skipped (already have a photo)` : ""}.`, ...bad]);
     setBusy(false);
   };
   return (
-    <Card>
-      <CardHeader title="Student photos" />
-      <CardBody className="space-y-2 text-[13px]">
-        <p className="text-ink-700">Choose many photos at once. Name each by admission number, like GFP260012.jpg.</p>
-        <label className="flex items-center gap-2"><input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} />Replace photos students already have</label>
-        <input type="file" multiple accept="image/jpeg,image/png" aria-label="Student photos" disabled={busy} onChange={(e) => { const fs = [...(e.target.files ?? [])]; e.target.value = ""; if (fs.length) void run(fs); }} />
-        {log.length > 0 && <ul className="max-h-48 overflow-auto text-[12px] text-ink-700">{log.map((l, i) => <li key={i} className={i ? "text-down" : "font-medium text-ink-900"}>{l}</li>)}</ul>}
-      </CardBody>
-    </Card>
+    <div className="space-y-6">
+      <p>Name each photo by the admission number, like GFP260012.jpg. JPEG or PNG, under 8 MB each.</p>
+      <Checkbox label="Replace photos students already have" checked={replace} onChange={(e) => setReplace(e.target.checked)} />
+      <label className={`ct-btn ct-btn-primary cursor-pointer ${busy ? "pointer-events-none opacity-60" : ""}`}><Icon name="upload-simple" size={18} />{busy ? "Uploading" : "Choose the photos"}
+        <input type="file" multiple className="sr-only" accept="image/jpeg,image/png" aria-label="Student photos" disabled={busy} onChange={(e) => { const fs = [...(e.target.files ?? [])]; e.target.value = ""; if (fs.length) void run(fs); }} /></label>
+      {log.length > 0 && <div className="space-y-3" role="status"><p className="font-semibold">{log[0]}</p>{log.length > 1 && <ul className="max-h-64 space-y-1.5 overflow-y-auto">{log.slice(1).map((l) => <li key={l}>{l}</li>)}</ul>}</div>}
+    </div>
   );
 }

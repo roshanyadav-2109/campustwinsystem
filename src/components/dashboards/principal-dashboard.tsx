@@ -1,91 +1,103 @@
-import { Suspense } from "react";
-import { StudentsIcon, AttendanceIcon, AnnounceIcon } from "@/components/icons";
+// The principal's home (schools): what waits for a decision and what needs attention first, then how the school is doing in three
+// figures, marks by class, overdue fees by class (counts only, 0249) and health (counts only, 0260). Every figure opens its list.
+import { Suspense, cache } from "react";
 import { getCurrentYear, type Session } from "@/lib/session";
-import { getT, getDashT } from "@/i18n/server";
-import { TodoPanel } from "@/components/dashboards/todo-panel";
-import { MedicalCountsPanel } from "@/components/medical/medical-counts";
-import { fmtPercent } from "@/i18n/format";
+import { getT } from "@/i18n/server";
 import { getSchoolOverview } from "@/lib/data/dashboard";
+import { getMedicalSummary } from "@/lib/data/medical";
 import { createClient } from "@/lib/supabase/server";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { KVBarChart } from "@/components/charts";
-import { DashHeader, StatCard, AnnouncementsPanel, EventsPanel, ActionButtons } from "@/components/dashboards/parts";
+import { BarList, Btn, Columns } from "@/ui/parts";
+import { Bar, FactsTable } from "@/ui/kit";
+import { Figures, LeadHome, Lines, News, Plain, Row, Tile, Wait, Waiting, num, pct } from "@/components/lead/parts";
 
-// School-wide overview for the principal. The school-wide numbers read the whole year's marks and attendance,
-// so they stream in on their own and the rest of the page does not wait for them.
-export async function PrincipalDashboard({ session }: { session: Session }) {
-  const { t } = await getT(session.school.edition);
-  return (
-    <div>
-      <DashHeader name={session.fullName} />
-      <ActionButtons actions={[
-        { href: "/dashboard/progress", label: t("dashboard.ctaNeedHelp"), icon: StudentsIcon },
-        { href: "/dashboard/attendance", label: t("dashboard.ctaAttendanceToday"), icon: AttendanceIcon },
-        { href: "/dashboard/announcements#new-notice", label: t("dashboard.ctaPostNotice"), icon: AnnounceIcon },
-      ]} />
-      <TodoPanel session={session} />
-      <Suspense fallback={<div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-[92px] animate-pulse rounded-md border border-hair bg-surface" />)}</div>}>
-        <SchoolNumbers />
-      </Suspense>
-      {!session.school.higherEd && (
-        <Suspense fallback={null}>
-          <SchoolWatch />
-        </Suspense>
-      )}
-      {!session.school.higherEd && <Suspense fallback={null}><MedicalCountsPanel /></Suspense>}
-      <div className="grid gap-5 lg:grid-cols-2">
-        <AnnouncementsPanel />
-        <EventsPanel />
-      </div>
-    </div>
-  );
-}
+const D = "/dashboard";
 
-async function SchoolNumbers() {
-  const { t, locale } = await getDashT();
-  const year = await getCurrentYear();
-  const ov = year ? await getSchoolOverview(year.id) : null;
-  const classBars = (ov?.classes ?? []).filter((c) => c.avg != null).map((c) => ({ name: c.name, avg: c.avg as number }));
-  return (
-    <>
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label={t("common.students")} value={ov?.students ?? "—"} tone="gold" href="/dashboard/students" />
-        <StatCard label={`${t("progress.overall")} ${t("progress.average")}`} value={fmtPercent(locale, ov?.avg ?? null, 1)} href="/dashboard/progress" />
-        <StatCard label={t("attendance.percent")} value={ov?.attendancePct != null ? `${ov.attendancePct}%` : "—"} tone={ov && ov.attendancePct != null && ov.attendancePct < 75 ? "down" : "up"} href="/dashboard/attendance" />
-        <StatCard label={t("progress.slippage")} value={ov?.slippage ?? 0} tone={ov && ov.slippage > 0 ? "watch" : "up"} sub={t("progress.needsSupport")} href="/dashboard/progress" />
-      </div>
-      {classBars.length > 0 && (
-        <Card className="mb-6">
-          <CardHeader eyebrow={t("progress.classCompare")} title={t("progress.average")} />
-          <CardBody className="pt-2"><KVBarChart data={classBars} xKey="name" valueKey="avg" height={240} /></CardBody>
-        </Card>
-      )}
-    </>
-  );
-}
-
-// Schools: the principal sees fee defaulters as counts only (no payment rows, 0249) and open discipline incidents.
-async function SchoolWatch() {
+// each read once per request; the school-wide numbers read the whole year, so what needs them streams in on its own
+const overview = cache(async () => { const year = await getCurrentYear(); return year ? getSchoolOverview(year.id) : null; });
+const watch = cache(async () => {
   const supabase = await createClient();
-  const [{ data: dues }, { count: openIncidents }] = await Promise.all([
+  const [{ data: dues }, { count }] = await Promise.all([
     supabase.rpc("fee_defaulter_counts" as never),
     supabase.from("discipline_incident" as never).select("id", { count: "exact", head: true }).eq("status", "open"),
   ]);
-  const rows = ((dues ?? []) as unknown as { class_name: string; students: number }[]).filter((r) => Number(r.students) > 0);
-  const total = rows.reduce((a, r) => a + Number(r.students), 0);
+  const rows = ((dues ?? []) as unknown as { class_name: string; students: number }[]).map((r) => ({ name: r.class_name, n: Number(r.students) })).filter((r) => r.n > 0);
+  return { rows, total: rows.reduce((a, r) => a + r.n, 0), incidents: count ?? 0 };
+});
+
+export async function PrincipalDashboard({ session }: { session: Session }) {
+  const { t } = await getT(session.school.edition);
+  const school = !session.school.higherEd;
   return (
-    <div className="mb-6 grid gap-5 lg:grid-cols-[1fr_280px]">
-      <Card>
-        <CardHeader eyebrow="Fees" title={total ? `${total} student${total === 1 ? "" : "s"} with overdue fees` : "No overdue fees"} />
-        {rows.length > 0 && (
-          <CardBody className="pt-1">
-            <div className="flex flex-wrap gap-2 text-[13px]">
-              {rows.map((r) => <span key={r.class_name} className="rounded-sm border border-hair bg-surface px-2.5 py-1">Class {r.class_name}: <span className="font-semibold tabular">{Number(r.students)}</span></span>)}
-            </div>
-          </CardBody>
-        )}
-      </Card>
-      <StatCard label="Open discipline incidents" value={openIncidents ?? 0} tone={(openIncidents ?? 0) > 0 ? "watch" : "up"} href="/dashboard/discipline" />
-    </div>
+    <LeadHome name={session.fullName} actions={<>
+      <Btn href={`${D}/progress`}>{t("dashboard.ctaNeedHelp")}</Btn>
+      <Btn href={`${D}/attendance`}>{t("dashboard.ctaAttendanceToday")}</Btn>
+      <Btn kind="primary" href={`${D}/announcements#new-notice`}>{t("dashboard.ctaPostNotice")}</Btn>
+    </>}>
+      <Row>
+        <Tile title={t("todo.title")} size="c7"><Waiting session={session} /></Tile>
+        <Tile title="Needs attention" size="c5"><Attention school={school} /></Tile>
+      </Row>
+      <Suspense fallback={<Wait />}><Numbers /></Suspense>
+      <Suspense fallback={<Wait h={300} />}><ByClass school={school} /></Suspense>
+      {school && <Suspense fallback={null}><Health /></Suspense>}
+      <News />
+    </LeadHome>
+  );
+}
+
+async function Attention({ school }: { school: boolean }) {
+  const [ov, w] = await Promise.all([overview(), school ? watch() : null]);
+  return (
+    <Lines none="Nothing needs attention" items={[
+      { key: "help", label: "Students who need help", n: ov?.slippage, bad: true, href: `${D}/progress` },
+      { key: "dues", label: "Students with overdue fees", n: w?.total, bad: true },
+      { key: "discipline", label: "Open discipline incidents", n: w?.incidents, bad: true, href: `${D}/discipline` },
+    ]} />
+  );
+}
+
+async function Numbers() {
+  const ov = await overview();
+  const att = ov?.attendancePct ?? null, avg = ov?.avg ?? null;
+  return (
+    <Figures items={[
+      { title: "Students", value: ov ? num(ov.students) : "No figure yet", href: `${D}/students` },
+      { title: "Attendance this year", value: pct(att) ?? "Not marked yet", bad: att != null && att < 75, href: `${D}/attendance`, graph: att != null && <Bar pct={att} mark={75} bad={att < 75} label={`Attendance ${pct(att)}`} /> },
+      { title: "Average marks", value: pct(avg) ?? "No marks yet", href: `${D}/progress`, graph: avg != null && <Bar pct={avg} label={`Average marks ${pct(avg)}`} /> },
+    ]} />
+  );
+}
+
+async function ByClass({ school }: { school: boolean }) {
+  const [ov, w] = await Promise.all([overview(), school ? watch() : null]);
+  const marks = (ov?.classes ?? []).filter((c) => c.avg != null), dues = w?.rows ?? [];
+  if (!marks.length && !dues.length) return null;
+  const both = marks.length > 0 && dues.length > 0;
+  return (
+    <Row>
+      {marks.length > 0 && <Tile title="Average marks by class" href={`${D}/progress`} size={both ? "c7" : ""}>
+        <Columns label="Average marks by class" values height={200} format={(n) => `${Math.round(n)}%`} items={marks.map((c) => ({ key: String(c.id), label: c.name, value: c.avg as number, tip: `${c.name}: ${pct(c.avg)}` }))} />
+      </Tile>}
+      {dues.length > 0 && <Tile title="Overdue fees by class" size={both ? "c5" : ""}>
+        <BarList label="Students with overdue fees by class" items={dues.map((r) => ({ key: r.name, label: `Class ${r.name}`, value: r.n }))} />
+      </Tile>}
+    </Row>
+  );
+}
+
+// counts only, never a child's record
+async function Health() {
+  const m = await getMedicalSummary();
+  if (!m) return null;
+  return (
+    <Row>
+      <Tile title="Health">
+        {!m.has_nurse && <Plain>No school nurse is chosen yet. Choose one in Settings, Teachers.</Plain>}
+        <div className="grid gap-x-4 lg:grid-cols-2">
+          <FactsTable facts={[["With a condition", `${num(m.with_conditions)} of ${num(m.students)} children`], ["Visits this month", `${num(m.visits_month)}${m.sent_home_month ? `, ${num(m.sent_home_month)} sent home` : ""}`]]} />
+          <FactsTable facts={[["Checked this year", `${num(m.checked_this_year)} of ${num(m.students)}`], ["Vaccines due", `${num(m.vaccines_due)} in the next 30 days`]]} />
+        </div>
+      </Tile>
+    </Row>
   );
 }

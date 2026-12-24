@@ -1,14 +1,16 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
 import qrcode from "qrcode-generator";
+import { Notice, State } from "@/components/student/records";
+import { Note } from "@/ui/parts";
 
 // Small shared pieces for the OBE screens.
 export type Msg = { ok: boolean; text: string } | null;
 export type Res = { ok: boolean; message?: string; error?: string };
 
-export function Note({ msg }: { msg: Msg }) {
-  if (!msg) return null;
-  return <p role={msg.ok ? "status" : "alert"} className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</p>;
+/** What was said after an action: a problem stands on the page, the rest goes by itself. */
+export function Said({ msg, onClose }: { msg: Msg; onClose: () => void }) {
+  return <>{msg && !msg.ok && <div className="mb-4"><Note ok={false}>{msg.text}</Note></div>}<Notice said={msg?.ok ? msg : null} onClose={onClose} /></>;
 }
 
 // run a server action, show its message, then refresh
@@ -27,18 +29,10 @@ export function useRun(after?: () => void | Promise<void>, outerSetMsg?: (m: Msg
   return { msg, setMsg, pending, start, run };
 }
 
-// status by dot and word, never colour alone
-export function Met({ met }: { met: boolean | null }) {
-  if (met == null) return <span className="text-ink-500">not measured</span>;
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      <span aria-hidden className={`inline-block h-2 w-2 rounded-full ${met ? "bg-up" : "bg-down"}`} />
-      {met ? "met" : "below target"}
-    </span>
-  );
-}
+/** Reached its target: the sign; below it: a mark and the word. */
+export const Met = ({ met }: { met: boolean | null }) => (met == null ? <State kind="word" word="Not measured" /> : met ? <State kind="ok" word="Target met" /> : <State kind="act" word="Below" />);
 
-export const lv = (v: number | null | undefined) => (v == null ? "-" : Number(v).toFixed(2).replace(/\.?0+$/, "") || "0");
+export const lv = (v: number | null | undefined) => (v == null ? "" : Number(v).toFixed(2).replace(/\.?0+$/, "") || "0");
 
 export function Qr({ text, size = 132 }: { text: string; size?: number }) {
   const { d, n } = useMemo(() => {
@@ -70,5 +64,3 @@ export function parseCsv(text: string): string[][] {
   if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
   return rows.map((r) => r.map((c) => c.replace(/^﻿/, "").trim())).filter((r) => r.some((c) => c !== ""));
 }
-
-export const th = "py-1 pr-2 text-left font-medium";
