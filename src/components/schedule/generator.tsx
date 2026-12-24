@@ -499,7 +499,7 @@ function Make({ data, canEdit }: { data: GenData; canEdit: boolean }) {
         onConfirm={() => start(async () => { const r = await saveGenerated(data.yearId, result.sectionIds, rows()); setMsg(answer(r)); setConfirm(false); if (r.ok) router.refresh(); })}>
         {left > 0 ? `${plural(left, "period")} ${left === 1 ? "is" : "are"} not placed.` : null}
       </ConfirmDialog>
-      <SidePanel open={panel === "left"} onClose={() => setPanel(null)} title="Not placed"><FactsTable facts={result.unplaced.slice(0, 30).map((u) => [secLabel.get(u.sectionId) ?? "", <span key="r">{u.groupId ? groupLabel.get(u.groupId) : subjFull.get(u.subjectId)}, {plural(u.count, "period")}. {u.reason}</span>])} /></SidePanel>
+      <SidePanel open={panel === "left"} onClose={() => setPanel(null)} title="Not placed"><table className="kc-table w-full"><tbody>{result.unplaced.slice(0, 30).map((u, i) => <tr key={i}><th scope="row" className="w-32">{secLabel.get(u.sectionId)}</th><td>{u.groupId ? groupLabel.get(u.groupId) : subjFull.get(u.subjectId)}, {plural(u.count, "period")}. {u.reason}</td></tr>)}</tbody></table></SidePanel>
       <SidePanel open={panel === "draft"} onClose={() => setPanel(null)} title="Keep as a draft">
         <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await saveDraft(data.yearId, draftName, result.sectionIds, rows()); setMsg(answer(r)); if (r.ok) { setDraftName(""); setPanel(null); router.refresh(); } }); }}>
           <Fld label="Name" htmlFor="dr-name"><Input id="dr-name" required value={draftName} onChange={(e) => setDraftName(e.target.value)} /></Fld>

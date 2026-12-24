@@ -59,7 +59,7 @@ function Waiting({ boards, choose }: { boards: Board[]; choose: (key: string) =>
         <Records label="Waiting for an answer" none="Nothing is waiting for you."
           columns={[{ label: "Thread" }, { label: "Course", width: "18%" }, { label: "Why", width: "18%" }, { label: "Asked", width: "16%" }]}
           rows={rows.map((r, i) => ({ id: `${r.thread_id}-${r.why}-${i}`, name: r.title, href: `${BASE}?thread=${r.thread_id}`,
-            cells: [r.title, r.course_code, r.why === "reported" ? <span key="w" className="kc-word"><Sign kind="alert" size={18} />Reported</span> : "Unanswered", istShort(r.created_at)] }))} />
+            cells: [r.title, r.course_code, r.why === "reported" ? <span key="w" className="kc-word"><Icon name="warning-circle" size={16} />Reported</span> : "Unanswered", istShort(r.created_at)] }))} />
       )}
     </>
   );
@@ -84,7 +84,7 @@ function Threads({ board, boards, choose, staff }: { board: Board; boards: Board
     setMore(got.length === PAGE);
   }, [board.semester_id, board.course_id, filter, week, query]);
   useEffect(() => { let live = true; (async () => { if (live) await load(0); })(); return () => { live = false; }; }, [load]);
-  const status = (t: ThreadRow) => (t.flags > 0 ? <span className="kc-word"><Sign kind="alert" size={18} />Reported{t.flags > 1 ? ` ${t.flags} times` : ""}</span> : t.hidden ? "Hidden" : t.accepted ? <span className="kc-word"><Sign kind="ok" size={18} />Answered</span>
+  const status = (t: ThreadRow) => (t.flags > 0 ? <span className="kc-word"><Icon name="warning-circle" size={16} />Reported{t.flags > 1 ? ` ${t.flags} times` : ""}</span> : t.hidden ? "Hidden" : t.accepted ? <span className="kc-word"><Sign kind="ok" size={18} />Answered</span>
     : t.closed ? "Closed" : t.answered ? "Teacher replied" : t.kind === "doubt" ? "Waiting for an answer" : "");
   const changed = filter !== "all" || !!week || !!query;
   return (
