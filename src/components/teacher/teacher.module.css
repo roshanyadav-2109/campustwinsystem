@@ -1,0 +1,15 @@
+/* Only for the teacher's pages. From 1024px up the tables take the approved look from src/ui/kit.css; below that the same table
+   reads as compact rows (columns a phone does not need carry max-lg:hidden). */
+@media (max-width: 1023px) {
+  .table { width: 100%; border-spacing: 0; border-radius: 2px; }
+  .table :is(th, td) { padding: 9px 8px; font-size: 14px; line-height: 20px; vertical-align: middle; }
+  .table thead th { background: #e2e2e2; font-size: 13px; font-weight: 600; }
+  .table tbody tr > :first-child { background: #f4f4f4; }
+  .table tbody th { font-weight: 500; text-align: left; }
+  .table tbody tr:active[data-row] > * { background: #ececec; }
+  /* a box to type in needs its own width on a phone */
+  .table td:has(> :global(.kc-mk)) { min-width: 78px; padding: 5px 4px; }
+}
+
+/* a bar that stays in view stands above the phone's own bar */
+@media (max-width: 1023px) { .save { bottom: calc(72px + env(safe-area-inset-bottom)) !important; } }
