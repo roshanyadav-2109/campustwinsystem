@@ -32,11 +32,8 @@ export default async function GraduationPage({ searchParams }: { searchParams: P
       supabase.rpc("student_nep_status" as never, { p_student: sid } as never),
     ]);
     return (
-      <div className="space-y-4">
-        <PageHeader title="Graduation" description="Degree, no-dues clearance and convocation." />
-        <StudentGraduation audit={((audit ?? []) as unknown as AuditRow[])[0] ?? null} clearance={(clr ?? []) as unknown as MyClearance[]} entry={(entry ?? null) as unknown as MyEntry | null} today={today}
-          nep={(nep ?? null) as unknown as NepStatus | null} />
-      </div>
+      <StudentGraduation audit={((audit ?? []) as unknown as AuditRow[])[0] ?? null} clearance={(clr ?? []) as unknown as MyClearance[]} entry={(entry ?? null) as unknown as MyEntry | null} today={today}
+        nep={(nep ?? null) as unknown as NepStatus | null} />
     );
   }
 

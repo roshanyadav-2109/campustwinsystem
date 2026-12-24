@@ -1,144 +1,143 @@
 "use client";
+// A student's NEP options (0956): minor, honours, leaving with an award and coming back, one row each; applying is in the side
+// panel. Shown only when the programme switched something on (or the student holds an exit award).
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/field";
-import { Note, StatusDot, day, num, NEP_KIND } from "@/components/graduation/bits";
+import { Field, Input, Select } from "@/components/ui/field";
+import { Btn, Note } from "@/ui/parts";
+import { Choices, Icon, Sign, StateButton } from "@/ui/kit";
+import { FactBlocks, Facts, Records, type RecordRow } from "@/components/student/records";
+import { day, num, NEP_KIND } from "@/components/graduation/bits";
 import { nepApply, nepWithdraw, type NepStatus, type NepRequest } from "@/app/dashboard/graduation/nep-actions";
 
-type Res = { ok: true; message?: string } | { ok: false; error: string };
-const Req = () => <span data-req className="text-down" aria-hidden> *</span>;
+type Req = NonNullable<NepStatus["requests"]>[number];
+const good = (words: string) => <span className="kc-word"><Sign kind="ok" size={18} />{words}</span>;
+const Line = ({ children }: { children: React.ReactNode }) => <p className="text-[14px] text-ink-900">{children}</p>;
 
-// A student's NEP options (0956): the award they qualify for now, minor, honours, exit with an award, coming back.
-// Shown only when their programme switched something on (or they hold an exit award).
 export function NepStudent({ s }: { s: NepStatus }) {
-  const router = useRouter();
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, start] = useTransition();
-  const act = (f: () => Promise<Res>) => start(async () => { const r = await f(); setMsg(r.ok ? { ok: true, text: r.message ?? "Sent." } : { ok: false, text: r.error }); if (r.ok) router.refresh(); });
   const set = s.setting;
   const waiting = (kinds: NepRequest["kind"][]) => (s.requests ?? []).find((r) => r.status === "pending" && kinds.includes(r.kind));
   const openAward = (s.awards ?? []).find((a) => !a.reentered_at);
+  const rows: RecordRow[] = [];
+  const add = (id: string, name: string, stands: React.ReactNode, status: React.ReactNode, body: React.ReactNode) => rows.push({ id, name, cells: [name, stands, <span key="s">{status}</span>], body });
+  const asked = (r: Req | undefined) => r && <span className="kc-word"><Icon name="clock" size={18} />Waiting for a decision</span>;
 
+  if (set?.minor_on) {
+    const w = waiting(["minor"]), m = s.minor;
+    add("minor", "Minor", m ? `${m.name}, ${num(m.earned)} of ${num(m.required)} credits` : `None yet. From semester ${set.minor_from_semester}, ${num(set.minor_credits)} credits`, asked(w) ?? (m ? (m.earned >= m.required ? good("Met") : "In progress") : "Not chosen"), (
+      <>
+        {m ? <Facts facts={[["Minor", m.name], ["Credits", `${num(m.earned)} of ${num(m.required)}`]]} /> : <Line>Choose one from semester {set.minor_from_semester}: {num(set.minor_credits)} credits of another department&apos;s courses.</Line>}
+        {w ? <Waiting r={w} /> : <MinorForm minors={(s.minors ?? []).filter((x) => x.id !== m?.id)} change={!!m} />}
+      </>
+    ));
+  }
+  if (set?.honours_on || set?.research_on) {
+    const w = waiting(["honours", "research"]);
+    const need = `After semester ${set.gate_semester} results`;
+    add("honours", "Honours", s.track ? "" : need, asked(w) ?? (s.track ? good(s.track === "research" ? "With research, approved" : "Approved") : "Not applied"), (
+      <>
+        <Facts facts={[["Apply", !s.track && need], ["Honours", set.honours_on && set.honours_min_cgpa != null && `CGPA of ${set.honours_min_cgpa}`], ["With research", set.research_on && `CGPA of ${set.research_min_cgpa} and ${num(set.research_credits)} research project credits`], [`CGPA after semester ${set.gate_semester}`, s.gate_cgpa]]} />
+        {w ? <Waiting r={w} /> : s.track !== "research" && <TrackForm honours={!!set.honours_on && !s.track} research={!!set.research_on} />}
+      </>
+    ));
+  }
+  if (set?.exits_on && !openAward) {
+    const w = waiting(["exit"]), ready = (s.exits ?? []).filter((e) => !e.reasons.length);
+    add("exit", "Leave with an award", ready.length ? `You qualify after year ${ready.map((e) => e.year_no).join(", ")}` : "You do not qualify yet", asked(w) ?? "Not asked", (
+      <>
+        {(s.exits ?? []).map((e) => <Facts key={e.year_no} facts={[["After year", e.year_no], ["Award", e.title], ["Credits", num(e.min_credits)], ["Exit course", e.exit_course], ["You", e.reasons.length ? `Not yet: ${e.reasons.join("; ")}` : good("You qualify")]]} />)}
+        {w ? <Waiting r={w} /> : ready.length > 0 && <ExitForm years={ready.map((e) => e.year_no)} />}
+      </>
+    ));
+  }
+  for (const a of s.awards ?? []) {
+    const w = a === openAward ? waiting(["reentry"]) : undefined;
+    add(`a${a.id}`, a.title, a.reentered_at ? `Came back ${day(a.reentered_at)}` : a.reentry_until ? `You may come back until ${day(a.reentry_until)}` : "", asked(w) ?? "Award given", (
+      <>
+        <Facts facts={[["Credits", num(a.credits)], ["Given on", day(a.awarded_on)], ["Came back", a.reentered_at && day(a.reentered_at)], ["Come back until", !a.reentered_at && a.reentry_until && day(a.reentry_until)]]} />
+        {a === openAward && (w ? <Waiting r={w} /> : <Send label="Ask to come back" run={() => nepApply("reentry", {})} />)}
+      </>
+    ));
+  }
+  const past = (s.requests ?? []).filter((r) => r.status !== "pending");
+  const what = (r: Req) => `${NEP_KIND[r.kind]}${r.minor ? `, ${r.minor}` : ""}${r.exit_year ? `, after year ${r.exit_year}` : ""}`;
+  const answer = (r: Req) => (r.status === "approved" ? good("Approved") : r.status === "rejected" ? <span className="kc-word"><Sign kind="no" size={18} />Not approved</span> : "Withdrawn");
   return (
-    <Card>
-      <CardHeader title="Minor, honours and exits" />
-      <CardBody className="space-y-4 text-[13.5px]">
-        <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
-          <dt className="text-ink-500">You qualify now for</dt><dd className="font-medium">{s.qualifies ?? "No award yet"}</dd>
-          {s.full?.title && <><dt className="text-ink-500">On completing the programme</dt><dd>{s.full.title}</dd></>}
-          {s.gate_cgpa != null && <><dt className="text-ink-500">CGPA after semester {set?.gate_semester}</dt><dd>{s.gate_cgpa}</dd></>}
-        </dl>
-
-        {set?.minor_on && (
-          <Section title="Minor">
-            {s.minor ? <p>Minor in <span className="font-medium">{s.minor.name}</span>: {num(s.minor.earned)} of {num(s.minor.required)} credits{s.minor.earned >= s.minor.required ? <StatusDot tone="ok" className="ml-2">Met</StatusDot> : null}</p>
-              : <p className="text-ink-500">No minor yet. Choose one from semester {set.minor_from_semester}: {num(set.minor_credits)} credits of another department&apos;s courses.</p>}
-            {waiting(["minor"]) ? <Waiting r={waiting(["minor"])!} pending={pending} onWithdraw={(id) => act(() => nepWithdraw(id))} />
-              : (s.minors ?? []).length > 0 && <MinorApply minors={s.minors ?? []} current={s.minor?.id ?? null} pending={pending} onApply={(id, note) => act(() => nepApply("minor", { minorId: id, note }))} />}
-          </Section>
+    <section>
+      <h2 className="t-h2 mb-3 text-ink-900">Minor, honours and exits</h2>
+      <FactBlocks facts={[["You qualify now for", s.qualifies ?? "No award yet"], ["On completing the programme", s.full?.title]]} />
+      <div className="space-y-9">
+        {rows.length > 0 && <Records label="Minor, honours and exits" columns={[{ label: "Option", width: "26%" }, { label: "Where it stands" }, { label: "Status", width: "26%" }]} rows={rows} />}
+        {past.length > 0 && (
+          <Records label="Earlier requests" title="Earlier requests" columns={[{ label: "Request" }, { label: "Sent", width: "18%" }, { label: "Answer", width: "26%" }]}
+            rows={past.map((r) => ({ id: r.id, name: what(r), cells: [what(r), day(r.created_at), <span key="a">{answer(r)}</span>], body: <Facts facts={[["Sent", day(r.created_at)], ["Answer", answer(r)], ["Answered", r.decided_at && day(r.decided_at)], ["Reason", r.decision_note], ["My note", r.note]]} /> }))} />
         )}
-
-        {(set?.honours_on || set?.research_on) && (
-          <Section title="Honours">
-            {s.track ? <p><StatusDot tone="ok">{s.track === "research" ? "Honours with research approved" : "Honours approved"}</StatusDot></p>
-              : <p className="text-ink-500">Apply after your semester {set.gate_semester} results.
-                  {set.honours_min_cgpa != null ? ` Honours needs a CGPA of ${set.honours_min_cgpa}.` : ""}{set.research_on ? ` Honours with research needs ${set.research_min_cgpa} and ${num(set.research_credits)} research project credits.` : ""}</p>}
-            {waiting(["honours", "research"]) ? <Waiting r={waiting(["honours", "research"])!} pending={pending} onWithdraw={(id) => act(() => nepWithdraw(id))} />
-              : s.track !== "research" && <TrackApply honours={!!set.honours_on && !s.track} research={!!set.research_on} pending={pending} onApply={(k, note) => act(() => nepApply(k, { note }))} />}
-          </Section>
-        )}
-
-        {set?.exits_on && !openAward && (
-          <Section title="Leave with an award">
-            {(s.exits ?? []).map((e) => (
-              <div key={e.year_no} className="flex flex-wrap items-center justify-between gap-2 border-b border-hair pb-2">
-                <span>After year {e.year_no}: <span className="font-medium">{e.title}</span>, {num(e.min_credits)} credits{e.exit_course ? `, exit course ${e.exit_course}` : ""}</span>
-                {e.reasons.length ? <span className="text-ink-500">Not yet: {e.reasons.join("; ")}</span> : <StatusDot tone="ok">You qualify</StatusDot>}
-              </div>
-            ))}
-            {waiting(["exit"]) ? <Waiting r={waiting(["exit"])!} pending={pending} onWithdraw={(id) => act(() => nepWithdraw(id))} />
-              : (s.exits ?? []).some((e) => !e.reasons.length) && <ExitApply years={(s.exits ?? []).filter((e) => !e.reasons.length).map((e) => e.year_no)} pending={pending} onApply={(y, note) => act(() => nepApply("exit", { exitYear: y, note }))} />}
-          </Section>
-        )}
-
-        {(s.awards ?? []).length > 0 && (
-          <Section title="Your exit awards">
-            {(s.awards ?? []).map((a) => (
-              <p key={a.id}>{a.title}, {num(a.credits)} credits, {day(a.awarded_on)}{a.reentered_at ? `. Came back ${day(a.reentered_at)}` : a.reentry_until ? `. You may come back until ${day(a.reentry_until)}` : ""}</p>
-            ))}
-            {openAward && (waiting(["reentry"]) ? <Waiting r={waiting(["reentry"])!} pending={pending} onWithdraw={(id) => act(() => nepWithdraw(id))} />
-              : <Button size="sm" variant="subtle" disabled={pending} onClick={() => act(() => nepApply("reentry", {}))}>Ask to come back</Button>)}
-          </Section>
-        )}
-
-        {(s.requests ?? []).some((r) => r.status !== "pending") && (
-          <Section title="Earlier requests">
-            {(s.requests ?? []).filter((r) => r.status !== "pending").map((r) => (
-              <p key={r.id}>{NEP_KIND[r.kind]}{r.minor ? ` (${r.minor})` : ""}{r.exit_year ? ` after year ${r.exit_year}` : ""}:{" "}
-                <StatusDot tone={r.status === "approved" ? "ok" : r.status === "rejected" ? "bad" : "none"}>{r.status === "approved" ? "Approved" : r.status === "rejected" ? "Not approved" : "Withdrawn"}</StatusDot>
-                {r.decision_note ? <span className="text-ink-500"> {r.decision_note}</span> : null}</p>
-            ))}
-          </Section>
-        )}
-        {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? "text-[13px] text-up" : "text-[13px] text-down"}>{msg.text}</p>}
-      </CardBody>
-    </Card>
-  );
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return <section className="space-y-2 border-t border-hair pt-3"><h3 className="text-[14px] font-semibold text-ink-900">{title}</h3>{children}</section>;
-}
-
-function Waiting({ r, pending, onWithdraw }: { r: NonNullable<NepStatus["requests"]>[number]; pending: boolean; onWithdraw: (id: number) => void }) {
-  return (
-    <Note tone="warn">{NEP_KIND[r.kind]}{r.minor ? ` (${r.minor})` : ""}{r.exit_year ? ` after year ${r.exit_year}` : ""}: waiting for a decision since {day(r.created_at)}.{" "}
-      <button className="underline" disabled={pending} onClick={() => onWithdraw(r.id)}>Withdraw</button></Note>
-  );
-}
-
-function MinorApply({ minors, current, pending, onApply }: { minors: NonNullable<NepStatus["minors"]>; current: number | null; pending: boolean; onApply: (id: number, note: string) => void }) {
-  const list = minors.filter((m) => m.id !== current);
-  const [id, setId] = useState(0);
-  const [note, setNote] = useState("");
-  const pick = list.find((m) => m.id === id);
-  if (!list.length) return null;
-  return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="block w-64"><span className="t-label mb-1.5 block">{current ? "Change to" : "Minor"}<Req /></span>
-          <Select required value={id} onChange={(e) => setId(Number(e.target.value))}><option value={0}>Choose</option>{list.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></label>
-        <label className="block w-64"><span className="t-label mb-1.5 block">Note</span><Input value={note} onChange={(e) => setNote(e.target.value)} /></label>
-        <Button size="sm" disabled={pending || !id} onClick={() => onApply(id, note)}>Apply</Button>
       </div>
-      {pick?.courses?.length ? <p className="text-[12px] text-ink-500">Courses: {pick.courses.join(", ")}</p> : null}
-    </div>
+    </section>
   );
 }
 
-function TrackApply({ honours, research, pending, onApply }: { honours: boolean; research: boolean; pending: boolean; onApply: (k: "honours" | "research", note: string) => void }) {
-  const [note, setNote] = useState("");
+function useSend() {
+  const router = useRouter();
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, start] = useTransition();
+  const send = (f: () => Promise<{ ok: true; message?: string } | { ok: false; error: string }>) => start(async () => { const r = await f(); setMsg(r.ok ? { ok: true, text: r.message ?? "Sent." } : { ok: false, text: r.error }); if (r.ok) router.refresh(); });
+  return { pending, send, note: msg && <Note ok={msg.ok}>{msg.text}</Note> };
+}
+
+function Send({ label, run }: { label: string; run: Parameters<ReturnType<typeof useSend>["send"]>[0] }) {
+  const { pending, send, note } = useSend();
+  return <div className="space-y-3"><StateButton type="button" state={pending ? "working" : "ready"} ready={label} working="Sending" done="Sent" onClick={() => send(run)} />{note}</div>;
+}
+
+function Waiting({ r }: { r: Req }) {
+  const { pending, send, note } = useSend();
+  return <div className="space-y-3"><Line>{NEP_KIND[r.kind]}{r.minor ? ` (${r.minor})` : ""}{r.exit_year ? ` after year ${r.exit_year}` : ""}: waiting for a decision since {day(r.created_at)}.</Line><Btn kind="danger" disabled={pending} onClick={() => send(() => nepWithdraw(r.id))}>Withdraw</Btn>{note}</div>;
+}
+
+function MinorForm({ minors, change }: { minors: NonNullable<NepStatus["minors"]>; change: boolean }) {
+  const { pending, send, note } = useSend();
+  const [id, setId] = useState(0);
+  const [why, setWhy] = useState("");
+  const pick = minors.find((m) => m.id === id);
+  if (!minors.length) return null;
+  return (
+    <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); if (id) send(() => nepApply("minor", { minorId: id, note: why })); }}>
+      <Field label={change ? "Change to" : "Minor"} htmlFor="ne-minor" hint={pick?.courses?.length ? `Courses: ${pick.courses.join(", ")}` : undefined}>
+        <Select id="ne-minor" required value={id || ""} onChange={(e) => setId(Number(e.target.value))}><option value="" disabled>Choose</option>{minors.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select>
+      </Field>
+      <Field label="Note" htmlFor="ne-note"><Input id="ne-note" value={why} onChange={(e) => setWhy(e.target.value)} /></Field>
+      <StateButton type="submit" state={pending ? "working" : "ready"} ready="Apply" working="Sending" done="Sent" />
+      {note}
+    </form>
+  );
+}
+
+function TrackForm({ honours, research }: { honours: boolean; research: boolean }) {
+  const { pending, send, note } = useSend();
+  const [track, setTrack] = useState<"honours" | "research">(honours ? "honours" : "research");
+  const [why, setWhy] = useState("");
   if (!honours && !research) return null;
   return (
-    <div className="flex flex-wrap items-end gap-2">
-      <label className="block w-64"><span className="t-label mb-1.5 block">Note</span><Input value={note} onChange={(e) => setNote(e.target.value)} /></label>
-      {honours && <Button size="sm" variant="subtle" disabled={pending} onClick={() => onApply("honours", note)}>Apply for honours</Button>}
-      {research && <Button size="sm" disabled={pending} onClick={() => onApply("research", note)}>Apply for honours with research</Button>}
-    </div>
+    <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); send(() => nepApply(track, { note: why })); }}>
+      {honours && research && <Field label="Apply for"><Choices label="Apply for" options={[{ value: "honours", label: "Honours" }, { value: "research", label: "Honours with research" }]} value={track} onChange={(v) => setTrack(v[0] as "honours" | "research")} /></Field>}
+      <Field label="Note" htmlFor="ne-note"><Input id="ne-note" value={why} onChange={(e) => setWhy(e.target.value)} /></Field>
+      <StateButton type="submit" state={pending ? "working" : "ready"} ready={track === "research" ? "Apply for honours with research" : "Apply for honours"} working="Sending" done="Sent" />
+      {note}
+    </form>
   );
 }
 
-function ExitApply({ years, pending, onApply }: { years: number[]; pending: boolean; onApply: (year: number, note: string) => void }) {
+function ExitForm({ years }: { years: number[] }) {
+  const { pending, send, note } = useSend();
   const [year, setYear] = useState(years[years.length - 1] ?? 0);
-  const [note, setNote] = useState("");
+  const [why, setWhy] = useState("");
   return (
-    <div className="flex flex-wrap items-end gap-2">
-      <label className="block w-40"><span className="t-label mb-1.5 block">Leave after year<Req /></span>
-        <Select required value={year} onChange={(e) => setYear(Number(e.target.value))}>{years.map((y) => <option key={y} value={y}>{y}</option>)}</Select></label>
-      <label className="block w-64"><span className="t-label mb-1.5 block">Why</span><Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="A job, family, another course" /></label>
-      <Button size="sm" variant="subtle" disabled={pending || !year} onClick={() => onApply(year, note)}>Ask to leave with the award</Button>
-    </div>
+    <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); send(() => nepApply("exit", { exitYear: year, note: why })); }}>
+      <Field label="Leave after year"><Choices label="Leave after year" options={years.map((y) => ({ value: String(y), label: `Year ${y}` }))} value={String(year)} onChange={(v) => setYear(Number(v[0]))} /></Field>
+      <Field label="Why" htmlFor="ne-why"><Input id="ne-why" value={why} onChange={(e) => setWhy(e.target.value)} placeholder="A job, family, another course" /></Field>
+      <StateButton type="submit" state={pending ? "working" : "ready"} ready="Ask to leave with the award" working="Sending" done="Sent" />
+      {note}
+    </form>
   );
 }

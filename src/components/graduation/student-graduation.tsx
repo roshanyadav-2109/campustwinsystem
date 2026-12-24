@@ -1,84 +1,103 @@
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Kpi, Note, StatusDot, day, inr, num } from "@/components/graduation/bits";
-import { AuditDetail } from "@/components/graduation/audit-panel";
+// A student's own graduation (0480-0485): how far the degree is, what is still missing, clearance by department, the convocation,
+// and minor, honours or an exit where the programme has them. The Registrar's and departments' screens are staff-graduation.tsx.
+import { PageHead } from "@/ui/parts";
+import { Icon, Sign } from "@/ui/kit";
+import { FactBlocks, Facts, None } from "@/components/student/records";
+import { day, inr, num } from "@/components/graduation/bits";
 import { AttendanceChoice } from "@/components/graduation/attendance-choice";
+import { NepStudent } from "@/components/graduation/nep-student";
 import type { AuditRow } from "@/app/dashboard/graduation/actions";
 import type { NepStatus } from "@/app/dashboard/graduation/nep-actions";
-import { NepStudent } from "@/components/graduation/nep-student";
 
 export type MyClearance = { run_status: string; closes_on: string | null; dept: string; status: string; amount: number | null; note: string | null };
 export type MyEntry = { id: number; degree_title: string; division: string | null; cgpa: number | null; rank: number | null; medal: string | null; seat_no: number | null;
   attendance: string; graduated_at: string | null; convocation: { title: string; held_on: string; venue: string | null; choice_until: string | null; status: string } | null };
 
-// A student's own graduation: where they stand for the degree, their clearance, and the convocation.
+const good = (words: string) => <span className="kc-word"><Sign kind="ok" size={18} />{words}</span>;
+const warn = (words: string) => <span className="kc-word"><Icon name="warning-circle" size={18} />{words}</span>;
+const Title = ({ children }: { children: React.ReactNode }) => <h2 className="t-h2 mb-3 text-ink-900">{children}</h2>;
+
 export function StudentGraduation({ audit, clearance, entry, today, nep }: { audit: AuditRow | null; clearance: MyClearance[]; entry: MyEntry | null; today: string; nep?: NepStatus | null }) {
-  const due = clearance.filter((c) => c.status === "due");
-  const waiting = clearance.filter((c) => c.status === "pending");
   return (
-    <div className="space-y-4">
+    <div>
+      <PageHead title="Graduation" />
       {audit ? (
-        <>
-          <div className="grid gap-3 sm:grid-cols-4">
-            <Kpi label="Credits earned" value={num(audit.credits_earned)} hint={audit.credits_required != null ? `of ${num(audit.credits_required)} needed` : undefined} />
-            <Kpi label="CGPA" value={audit.cgpa ?? "-"} hint={audit.min_cgpa != null ? `at least ${audit.min_cgpa} needed` : undefined} />
-            <Kpi label="Active backlogs" value={audit.backlogs} />
-            <Kpi label="For the degree" value={audit.eligible ? <StatusDot tone="ok" className="text-[20px]">Eligible</StatusDot> : <StatusDot tone="warn" className="text-[20px]">Not yet</StatusDot>} />
-          </div>
-          <Card>
-            <CardHeader title="Degree audit" />
-            <CardBody className="space-y-3">
-              {!audit.eligible && <Note tone="warn">Still to do: {audit.reasons.join("; ")}.</Note>}
-              <AuditDetail r={audit} />
-            </CardBody>
-          </Card>
-        </>
-      ) : <Note>Your degree audit is not ready.</Note>}
-
-      {nep?.on && <NepStudent s={nep} />}
-
-      <Card>
-        <CardHeader title="Clearance (no dues)" />
-        <CardBody className="text-[13.5px]">
-          {!clearance.length ? <p className="text-ink-500">Clearance has not started for your batch.</p> : (
-            <>
-              {due.length > 0 && <div className="mb-3"><Note tone="bad">Clear these with the departments: {due.map((d) => `${d.dept}${d.amount ? ` ${inr(d.amount)}` : ""}`).join(", ")}.</Note></div>}
-              {!due.length && !waiting.length && <div className="mb-3"><Note tone="ok">Every department has cleared you.</Note></div>}
-              <table className="w-full"><tbody>
-                {clearance.map((c) => (
-                  <tr key={c.dept} className="border-t border-hair first:border-t-0">
-                    <td className="py-2 pr-3">{c.dept}</td>
-                    <td className="py-2 pr-3">{c.status === "clear" ? <StatusDot tone="ok">Clear</StatusDot> : c.status === "due" ? <StatusDot tone="bad">Due{c.amount ? ` ${inr(c.amount)}` : ""}</StatusDot> : <StatusDot tone="none">Waiting</StatusDot>}</td>
-                    <td className="py-2 text-ink-500">{c.note}</td>
-                  </tr>
-                ))}
-              </tbody></table>
-              {clearance[0]?.closes_on && <p className="mt-2 text-[12px] text-muted">Departments clear by {day(clearance[0].closes_on)}.</p>}
-            </>
-          )}
-        </CardBody>
-      </Card>
-
-      <Card>
-        <CardHeader title="Convocation" />
-        <CardBody className="space-y-3 text-[13.5px]">
-          {!entry ? <p className="text-ink-500">Not on a convocation roll yet. You are added when eligible and cleared by every department.</p> : (
-            <>
-              <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
-                {entry.convocation && <><dt className="text-ink-500">Convocation</dt><dd>{entry.convocation.title}, {day(entry.convocation.held_on)}{entry.convocation.venue ? `, ${entry.convocation.venue}` : ""}</dd></>}
-                <dt className="text-ink-500">Degree</dt><dd>{entry.degree_title}</dd>
-                {entry.division && <><dt className="text-ink-500">Class</dt><dd>{entry.division}</dd></>}
-                {entry.rank != null && <><dt className="text-ink-500">Rank in programme</dt><dd>{entry.rank}{entry.medal ? `, ${entry.medal} medal` : ""}</dd></>}
-                {entry.seat_no != null && <><dt className="text-ink-500">Seat</dt><dd>{entry.seat_no}</dd></>}
-                {entry.graduated_at && <><dt className="text-ink-500">Graduated</dt><dd>{day(entry.graduated_at)}</dd></>}
-              </dl>
-              {entry.convocation && entry.convocation.status !== "done" && (
-                <AttendanceChoice entryId={entry.id} current={entry.attendance}
-                  closed={!!entry.convocation.choice_until && entry.convocation.choice_until < today} until={entry.convocation.choice_until} />
-              )}
-            </>
-          )}
-        </CardBody>
-      </Card>
+        <FactBlocks facts={[["For the degree", audit.eligible ? good("Eligible") : "Not yet"], ["Credits", audit.credits_required != null ? `${num(audit.credits_earned)} of ${num(audit.credits_required)}` : num(audit.credits_earned)],
+          ["CGPA", `${audit.cgpa ?? "Not yet"}${audit.min_cgpa != null ? `, ${audit.min_cgpa} needed` : ""}`], ["Active backlogs", audit.backlogs]]} />
+      ) : <div className="mb-8"><None>Your degree audit is not ready.</None></div>}
+      <div className="space-y-9">
+        {audit && <Audit r={audit} />}
+        <div className="grid items-start gap-8 lg:grid-cols-2">
+          <Clearance list={clearance} />
+          <section>
+            <Title>Convocation</Title>
+            {!entry ? <None>Not on a convocation roll yet. You are added when you are eligible and every department has cleared you.</None> : (
+              <div className="space-y-5">
+                <Facts facts={[["Convocation", entry.convocation?.title], ["Date", entry.convocation && day(entry.convocation.held_on)], ["Place", entry.convocation?.venue], ["Degree", entry.degree_title], ["Class", entry.division], ["Rank", entry.rank != null && `${entry.rank} in the programme${entry.medal ? `, ${entry.medal} medal` : ""}`], ["Seat", entry.seat_no], ["Graduated", entry.graduated_at && day(entry.graduated_at)]]} />
+                {entry.convocation && entry.convocation.status !== "done" && (
+                  <AttendanceChoice entryId={entry.id} current={entry.attendance} closed={!!entry.convocation.choice_until && entry.convocation.choice_until < today} until={entry.convocation.choice_until} />
+                )}
+              </div>
+            )}
+          </section>
+        </div>
+        {nep?.on && <NepStudent s={nep} />}
+      </div>
     </div>
+  );
+}
+
+// what is still missing first, then the credits it is counted from
+function Audit({ r }: { r: AuditRow }) {
+  return (
+    <div className="grid items-start gap-8 lg:grid-cols-2">
+      <section>
+        <Title>Still to do</Title>
+        {!r.reasons.length && !r.missing_courses.length && !r.extras.length ? <None>Nothing. You meet every condition.</None> : (
+          <table className="w-full" aria-label="Still to do">
+            <thead><tr><th scope="col">Condition</th><th scope="col" className="w-36">Status</th></tr></thead>
+            <tbody>
+              {!r.eligible && r.reasons.map((x) => <tr key={x}><th scope="row">{x}</th><td>{warn("Not met")}</td></tr>)}
+              {r.missing_courses.map((c) => <tr key={c.course_id}><th scope="row">{c.code} {c.name}</th><td>Not passed</td></tr>)}
+              {r.extras.map((x) => <tr key={x.id}><th scope="row">{x.label}</th><td>{x.met ? good("Met") : warn("Not met")}</td></tr>)}
+            </tbody>
+          </table>
+        )}
+        {r.degree_title && <p className="mt-3 text-[14px] text-ink-900">Degree: {r.degree_title}</p>}
+      </section>
+      <section>
+        <Title>Credits</Title>
+        {!r.categories.length ? <None>No categories set.</None> : (
+          <table className="w-full" aria-label="Credits by category">
+            <thead><tr><th scope="col">Category</th><th scope="col" className="text-right">Earned</th><th scope="col" className="text-right">Needed</th><th scope="col" className="w-28">Status</th></tr></thead>
+            <tbody>
+              {r.categories.map((c) => {
+                const counted = c.match === "entry"; // lateral entry exemption or transferred credits (0940): counted in the total, nothing required
+                return <tr key={c.name}><th scope="row">{c.name}</th><td className="text-right tabular-nums">{num(c.earned)}</td><td className="text-right tabular-nums">{counted ? "" : num(c.required)}</td><td>{counted ? "Counted" : Number(c.earned) >= Number(c.required) ? good("Met") : warn("Short")}</td></tr>;
+              })}
+            </tbody>
+          </table>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function Clearance({ list }: { list: MyClearance[] }) {
+  const due = list.filter((c) => c.status === "due"), rest = list.filter((c) => c.status === "pending");
+  const order = [...due, ...rest, ...list.filter((c) => c.status !== "due" && c.status !== "pending")];
+  return (
+    <section>
+      <Title>No dues</Title>
+      {!list.length ? <None>Clearance has not started for your batch.</None> : (
+        <>
+          <p className="mb-3 text-[14px] text-ink-900">{!due.length && !rest.length ? good("Every department has cleared you.") : <>{due.length ? `Clear ${due.length === 1 ? "one due" : `${due.length} dues`} with the departments. ` : ""}{list[0].closes_on ? `Departments clear by ${day(list[0].closes_on)}.` : ""}</>}</p>
+          <table className="w-full" aria-label="No dues">
+            <thead><tr><th scope="col">Department</th><th scope="col">Status</th><th scope="col">Note</th></tr></thead>
+            <tbody>{order.map((c) => <tr key={c.dept}><th scope="row">{c.dept}</th><td>{c.status === "clear" ? good("Clear") : c.status === "due" ? warn(`Due${c.amount ? ` ${inr(c.amount)}` : ""}`) : "Waiting"}</td><td>{c.note}</td></tr>)}</tbody>
+          </table>
+        </>
+      )}
+    </section>
   );
 }
