@@ -1,8 +1,9 @@
 "use client";
-// Breadcrumbs above the page title (desktop): Home › Area › Page › record, like Semrush.
-// Built from the menu the person already has (navFor items + area names), so every page gets it
-// from its address. A page adds its record or view name with <Crumb items={["VIII-A", "Aarav Basu"]} />.
-// Phone: one back arrow with the parent's name instead.
+// The way back on a phone: one arrow with the name of the page above, over the title. Computers have no line above the
+// title (design, 24 Dec 2026): the second menu says where you are, and an opened record or a full-width page draws a small
+// round arrow beside its own title (the page header's job, not the shell's).
+// A page still adds the name of what is open below the menu page with <Crumb items={["VIII-A", "Aarav Basu"]} />, so the
+// arrow leads back to the menu page itself.
 import { createContext, useContext, useEffect, useState } from "react";
 import Link from "@/components/ui/hover-link";
 import { usePathname } from "next/navigation";
@@ -28,32 +29,13 @@ export function Crumb({ items }: { items: (string | null | undefined)[] }) {
 
 export type CrumbLink = { href: string; label: string };
 
-// `trail` is Home, the area and the menu page (computed by the shell); the page's own tail follows.
-export function Breadcrumbs({ trail }: { trail: CrumbLink[] }) {
+// `trail` is Home, the area and the menu page (computed by the shell); the page's own tail follows. The page title already
+// names where you are, so the way back is the last page before it.
+export function PhoneBack({ trail }: { trail: CrumbLink[] }) {
   const { tail } = useContext(CrumbCtx);
   if (trail.length < 2 && !tail.length) return null;
-  const all: { href?: string; label: string }[] = [...trail, ...tail.map((label) => ({ label }))];
-  // The page title already names where you are, so the trail stops at its parent (no "Admissions" twice).
-  const parts = all.slice(0, -1);
-  const parent = [...parts].reverse().find((p) => p.href);
-  if (parts.length < 2) return parent?.href ? <BackLink href={parent.href} label={parent.label} /> : null;
-  return (
-    <>
-      <nav aria-label="Breadcrumb" className="mb-2 hidden lg:block">
-        <ol className="flex flex-wrap items-center gap-1.5 text-[14px] leading-5">
-          {parts.map((p, i) => (
-            <li key={`${i}-${p.label}`} className="flex min-w-0 items-center gap-1">
-              {i > 0 && <Icon name="chevron-right" size={16} className="shrink-0 text-[var(--ct-faint)]" />}{/* Semrush: a 16px chevron, light grey */}
-              {!p.href
-                ? <span className="truncate text-[var(--ct-muted)]">{p.label}</span>
-                : <Link prefetch={false} href={p.href} className="truncate text-[var(--ct-muted)] transition-colors hover:text-[var(--ct-link)] hover:underline">{p.label}</Link>}
-            </li>
-          ))}
-        </ol>
-      </nav>
-      {parent?.href && <BackLink href={parent.href} label={parent.label} />}
-    </>
-  );
+  const parent = (tail.length ? trail : trail.slice(0, -1)).at(-1);
+  return parent ? <BackLink href={parent.href} label={parent.label} /> : null;
 }
 
 // Phone only: one back arrow with the parent's name.

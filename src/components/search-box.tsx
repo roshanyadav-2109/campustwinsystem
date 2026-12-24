@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
-import { SearchIcon } from "@/components/icons";
+import { ShellIcon } from "@/ui/shell-icons";
 import { useT } from "@/i18n/provider";
 import { quickSearch } from "@/app/dashboard/search/actions";
 import type { SearchGroup } from "@/lib/data/search";
@@ -93,9 +93,9 @@ export function SearchBox({ placeholder }: { placeholder: string }) {
   const term = q.trim();
 
   return (
-    <div ref={box} className="relative w-full max-w-[720px]">
-      <div className="flex h-12 items-center gap-3 rounded-full border border-transparent bg-[var(--ct-paper,#f5f6f8)] px-5 text-[var(--ct-muted,#77777f)] transition-colors focus-within:border-[var(--ct-line-strong,#d3d6dc)] focus-within:bg-white">
-        <SearchIcon size={18} />
+    <div ref={box} className="sh-find relative w-full max-w-[720px]">
+      <div className="sh-field flex h-12 items-center gap-3 rounded-full border border-transparent bg-[var(--ct-paper,#f5f6f8)] px-5 text-[var(--ct-muted,#77777f)] transition-colors focus-within:border-[var(--ct-line-strong,#d3d6dc)] focus-within:bg-white">
+        <ShellIcon name="magnifying-glass" size={18} className="shrink-0" />
         <input
           ref={input}
           value={q}
@@ -111,10 +111,11 @@ export function SearchBox({ placeholder }: { placeholder: string }) {
           className="h-12 w-full bg-transparent text-[15px] text-[var(--ct-text,#17171a)] outline-none placeholder:text-[var(--ct-muted,#77777f)]"
         />
         {pending && <span className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-hair border-t-[var(--ct-ink,#17171a)]" aria-hidden />}
+        {!q && <kbd className="hidden" aria-hidden>Ctrl K</kbd>}
       </div>
 
       {open && term.length >= 2 && (
-        <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-[70vh] overflow-y-auto rounded-[var(--ct-r-lg,12px)] border border-[var(--ct-line,#e5e7eb)] bg-white shadow-[var(--ct-shadow-pop)]" role="listbox">
+        <div className="sh-drop absolute left-0 right-0 top-full z-50 mt-1 max-h-[70vh] overflow-y-auto rounded-[var(--ct-r-lg,12px)] border border-[var(--ct-line,#e5e7eb)] bg-white shadow-[var(--ct-shadow-pop)]" role="listbox">
           {shown.length === 0 && !pending && (
             <p className="px-3 py-3 text-[13px] text-ink-500">{t("x.searchNothing", { q: term })}</p>
           )}
