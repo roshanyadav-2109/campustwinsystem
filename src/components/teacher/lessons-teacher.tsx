@@ -37,8 +37,8 @@ function FileLink({ m, open }: { m: { id: number; title: string; url: string | n
   return m.url ? <a href={m.url} target="_blank" rel="noopener noreferrer" className={cls}>{m.title}</a> : <button type="button" className={cls} onClick={() => open(m)}>{m.title}</button>;
 }
 
-export function LessonsTeacher({ classes, sectionId, subjectId, classId, feed, progress, resources, today, otherSections, higherEd }: {
-  classes: { href: string; label: string; active: boolean }[]; sectionId: number; subjectId: number; classId: number | null;
+export function LessonsTeacher({ classes, subjects, sectionId, subjectId, classId, feed, progress, resources, today, otherSections, higherEd }: {
+  classes: { href: string; label: string; active: boolean }[]; subjects?: { href: string; label: string; active: boolean }[]; sectionId: number; subjectId: number; classId: number | null;
   feed: FeedRow[]; progress: ProgressRow[]; resources: Res[]; today: string; otherSections: { id: number; label: string }[]; higherEd: boolean;
 }) {
   const us = useMemo(() => units(progress), [progress]);
@@ -79,7 +79,8 @@ export function LessonsTeacher({ classes, sectionId, subjectId, classId, feed, p
         </InsightRow>
       )}
       <FilterBar label="Lessons filters">
-        <Filter label={higherEd ? "Course" : "Class"} items={classes} />
+        <Filter label={higherEd && !subjects ? "Course" : "Class"} items={classes} />
+        {subjects && <Filter label={higherEd ? "Course" : "Subject"} items={subjects} />}
         <Filter label="Show" value={view} onChange={setView} options={[{ value: "lessons", label: "Lessons" }, { value: "syllabus", label: "Syllabus" }, ...(resources.length ? [{ value: "files", label: "Pinned files" }] : [])]} />
       </FilterBar>
       {msg && panel === null && <div className="mb-3"><Note ok={msg.ok}>{msg.text}</Note></div>}
