@@ -1,9 +1,7 @@
-// Fees (desktop), in the new visual language: docs/design/campustwin/visual-language.md.
-// The office lands on the counter: find the student, one Collect button, print the receipt in the same dialog.
+// Fees. The office lands on the counter: find the student, collect in the side panel, print the receipt there.
 import { AccessBeacon } from "@/components/access-beacon";
 import { isFinance } from "@/lib/roles";
 import Link from "@/components/ui/hover-link";
-import { Icon } from "@/ui/icon";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { higherWords } from "@/i18n/translate";
 import { guardTab } from "@/lib/access";
@@ -17,21 +15,24 @@ import {
   getStudentBrief, getStudentConcessions, getStudentLedger, searchStudents, getFeeApprovals, getStudentCredit,
   getSponsorShares, getMyDay, getDayCloses, getFeeControls,
 } from "@/lib/data/fees";
-import { DayCloseCard, FeeControlsCard, HostelRentCard, JoinerBilling, RefundQuoteCard, SponsorShares } from "@/components/fees/fees-more";
+import { CloseMyDay, DayCloses, FeeControlsCard, HostelRentCard, JoinerBilling, RefundQuoteCard, SponsorShares } from "@/components/fees/fees-more";
 import { InstalmentRaise, StudentConcessions } from "@/components/fees/fees-plan";
 import { createClient } from "@/lib/supabase/server";
 import { sendTo } from "@/lib/product-redirect";
-import { CollectCard, FeeApprovals, InvoiceActions, RaiseFeesForm, StudentCredit } from "@/components/fees/fees-office";
+import { CollectCard, FeeApprovals, RaiseFeesForm, StudentCredit } from "@/components/fees/fees-office";
 import { OfficeFeeLetters } from "@/components/fees/fees-letters";
-import { CopyNumbersButton, DemandNoticesButton, DuesExcelButton, TuitionCertificateButton } from "@/components/fees/fees-downloads";
-import { FEE_HUE, InvoiceTable, ModeDonut, OverviewView, PaymentTable, ReceiptRows, shortMoney, toReceipt } from "@/components/fees/fees-views";
+import { CopyNumbersButton, DemandNoticesButton, DuesExcelButton, TuitionCertificateForm } from "@/components/fees/fees-downloads";
+import { ModeDonut, ModeTable, OverviewView, shortMoney, toReceipt } from "@/components/fees/fees-views";
+import { BillsList, DayFilter, DuesList, ReceiptsList } from "@/components/fees/fees-lists";
 import { StudentFees } from "@/components/student/fees";
-import { Btn, Card, Chip, Clear, Empty, Filter, FilterBar, Metric, PageHead, PixelBars, RowBlock, Tabs, Track, Kv } from "@/ui/parts";
+import { BarList, Btn, Filter, FilterBar, Input, PageHead, Tabs } from "@/ui/parts";
+import { Bar, Insight, InsightRow } from "@/ui/kit";
+import { FactBlocks, None, PanelButton, Records } from "@/components/student/record-list";
 import { createClient as createSupabase } from "@/lib/supabase/server";
-import { fmtDay, fmtMoney, MODE_LABEL } from "@/components/fees/shared";
+import { fmtDay, fmtMoney } from "@/components/fees/shared";
 import { schoolTodayISO } from "@/lib/data/homework";
 import type { Session } from "@/lib/session";
-import type { InvoiceView, PaymentView } from "@/components/fees/shared";
+import type { PaymentView } from "@/components/fees/shared";
 
 type SP = Record<string, string | string[] | undefined>;
 const BASE = "/dashboard/fees";
@@ -48,13 +49,8 @@ const VIEWS = [
 ] as const;
 type ViewKey = (typeof VIEWS)[number]["key"];
 
-function Plain({ title, next }: { title: string; next?: React.ReactNode }) {
-  return (
-    <div className="mx-auto max-w-[1240px]">
-      <PageHead title="Fees" />
-      <Card><Empty icon="fees" title={title} line={next} className="py-14" /></Card>
-    </div>
-  );
+function Plain({ title, next }: { title: string; next?: string }) {
+  return <div><PageHead title="Fees" /><None>{title}.{next && ` ${next}`}</None></div>;
 }
 
 // Fees taken each day over the last 30 days, net of refunds (the same read as Home's fee chart).
@@ -81,26 +77,6 @@ function byMode(rows: PaymentView[]) {
     by.set(r.mode, m);
   }
   return by;
-}
-
-// Today at the counter: the receipts as rows and the money by mode, side by side.
-function TodayCards({ rows }: { rows: PaymentView[] }) {
-  const modes = [...byMode(rows)].map(([mode, m]) => ({ mode, amount: m.inAmt - m.outAmt }));
-  const net = modes.reduce((n, m) => n + m.amount, 0);
-  return (
-    <div className="grid gap-4 lg:grid-cols-12">
-      <div className="flex lg:col-span-8">
-        <Card title="Today's receipts" href={`${BASE}?view=dayend`} className="w-full">
-          <ReceiptRows payments={rows} studentHref={(id) => `${BASE}?view=collect&student=${id}`} />
-        </Card>
-      </div>
-      <div className="flex lg:col-span-4">
-        <Card title="Today by mode" className="w-full">
-          <ModeDonut label="Taken today by mode" modes={modes} size={120} center={net > 0 ? { value: shortMoney(net), label: "today" } : undefined} />
-        </Card>
-      </div>
-    </div>
-  );
 }
 
 export default async function FeesPage({ searchParams }: { searchParams: Promise<SP> }) {
@@ -182,8 +158,8 @@ async function adminScreen(session: Session, sp: SP) {
   const [year, scope] = await Promise.all([getCurrentYear(), getStaffScope()]);
   const waitingLetters = isOffice && session.school.higherEd ? (await getFeeLetters({ limit: 200 })).filter((l) => l.status === "pending").length : 0;
   const frame = (body: React.ReactNode, action?: React.ReactNode) => (
-    <div className="mx-auto max-w-[1240px]">
-      <PageHead title="Fees" sub={[year?.name, isOffice ? null : "View only"].filter(Boolean).join(" ") || undefined}>
+    <div>
+      <PageHead title="Fees" sub={isOffice ? undefined : <span>View only</span>}>
         {action ?? (isOffice && view !== "collect" ? <Btn kind="primary" href={`${BASE}?view=collect`}>Collect fee</Btn> : undefined)}
       </PageHead>
       <Tabs label="Fees sections" items={views.map((v) => ({ href: `${BASE}?view=${v.key}`, label: v.label, active: v.key === view, needs: v.key === "letters" ? waitingLetters : 0 }))} />
@@ -191,7 +167,7 @@ async function adminScreen(session: Session, sp: SP) {
     </div>
   );
   if (!year) return frame(
-    <Card><Empty icon="fees" title="No year open yet" action={<Btn href="/dashboard/promotion">Start the new year</Btn>} className="py-14" /></Card>,
+    <None>No year open yet. <Link href="/dashboard/promotion" className="underline underline-offset-[3px]">Start the new year</Link></None>,
   );
 
   if (view === "overview") {
@@ -201,11 +177,11 @@ async function adminScreen(session: Session, sp: SP) {
       canDecide ? getFeeControls(year.id) : Promise.resolve(null), lastThirtyDays(),
     ]);
     return frame(
-      <div className="flex flex-col gap-4">
+      <>
         <FeeApprovals items={approvals} myUid={session.userId} canDecide={canDecide} />
-        <OverviewView data={data} yearName={year.name} edition={session.school.edition} days={days} />
+        <OverviewView data={data} yearName={year.name} edition={session.school.edition} days={days} office={isOffice} />
         {controls && <FeeControlsCard controls={controls} higherEd={session.school.higherEd} />}
-      </div>,
+      </>,
     );
   }
 
@@ -222,14 +198,12 @@ async function adminScreen(session: Session, sp: SP) {
     ]);
     const sections = scope.sections.map((s) => ({ id: s.id, name: s.name, class_id: s.class_id }));
     return frame(
-      <div className="grid gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-7"><InstalmentRaise instalments={instalments} classes={scope.classes} sections={sections} enrolled={enrolled ?? 0} /></div>
-        <div className="flex flex-col gap-4 lg:col-span-5">
-          <RaiseFeesForm classes={scope.classes} classTotals={classTotals} sections={sections} />
-          <HostelRentCard controls={controls} />
-          <Link href="/dashboard/settings/fees" className="ct-more self-start">Fee heads and amounts<Icon name="chevron-right" size={14} /></Link>
-        </div>
-      </div>,
+      <InstalmentRaise instalments={instalments} classes={scope.classes} sections={sections} enrolled={enrolled ?? 0}
+        right={<>
+          {controls.hostels.length > 0 && <PanelButton label="Hostel rent" kind="secondary"><HostelRentCard controls={controls} /></PanelButton>}
+          <Btn href="/dashboard/settings/fees">Fee heads and amounts</Btn>
+        </>} />,
+      <PanelButton label="Raise one bill" title="One bill for the year" icon="plus"><RaiseFeesForm classes={scope.classes} classTotals={classTotals} sections={sections} /></PanelButton>,
     );
   }
 
@@ -248,41 +222,38 @@ async function adminScreen(session: Session, sp: SP) {
       : [null, [], [], 0, []];
     const due = ledger ? ledger.invoices.reduce((n, i) => n + i.balance, 0) : 0;
 
-    // one big field: name or admission number, Enter to find
+    // name or admission number, Enter to find
     const search = (
-      <form method="get" action={BASE} className="flex gap-2" role="search">
+      <form method="get" action={BASE} className="mb-6 flex w-full max-w-[560px] gap-2" role="search">
         <input type="hidden" name="view" value="collect" />
         <label htmlFor="fee-q" className="sr-only">Student name or admission number</label>
-        <span className="ct-bigsearch flex-1">
-          <Icon name="search" size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--ct-muted)]" />
-          <input id="fee-q" name="q" type="search" defaultValue={student ? "" : q} maxLength={60} placeholder="Find a student by name or admission number"
-            autoFocus={!student} autoComplete="off" />
-        </span>
-        <button type="submit" className="ct-btn h-12! px-5!">Find</button>
+        <Input id="fee-q" name="q" type="search" defaultValue={student ? "" : q} maxLength={60} placeholder="Student name or admission number" autoFocus={!student} autoComplete="off" />
+        <Btn type="submit" kind={student ? "secondary" : "primary"}>Find</Btn>
       </form>
     );
 
     if (!student || !ledger) {
+      const modes = [...byMode(today)].map(([mode, m]) => ({ mode, amount: m.inAmt - m.outAmt }));
+      const net = modes.reduce((n, m) => n + m.amount, 0);
       return frame(
-        <div className="flex flex-col gap-4">
+        <>
           {search}
-          {q ? (
-            matches.length === 0 ? (
-              <Card><Empty icon="students" title="No student found" line="Try two letters of the name, or the admission number." /></Card>
-            ) : (
-              <Card title="Students found">
-                {matches.map((m) => (
-                  <RowBlock key={m.id} name={m.name} href={`${BASE}?view=collect&student=${m.id}`}
-                    code={<><Kv k="Class" v={m.classLabel} /><Kv k="Adm no" v={m.admissionNo} /></>}
-                    actions={<Btn size={28} href={`${BASE}?view=collect&student=${m.id}`}>Open</Btn>} />
-                ))}
-              </Card>
-            )
-          ) : studentId ? (
-            <Card><Empty icon="students" title="Student not found" line="Search again by name or admission number." /></Card>
-          ) : null}
-          <TodayCards rows={today} />
-        </div>,
+          {(q || studentId) && (
+            <div className="mb-9">
+              {q && matches.length > 0
+                ? <Records label="Students found" title="Students found" columns={[{ label: "Student", width: "40%" }, { label: "Class" }, { label: "Admission number" }]}
+                    rows={matches.map((m) => ({ id: m.id, name: m.name, cells: [m.name, m.classLabel, m.admissionNo], href: `${BASE}?view=collect&student=${m.id}` }))} />
+                : <None>No student found. Try two letters of the name, or the admission number.</None>}
+            </div>
+          )}
+          {today.length > 0 && (
+            <InsightRow>
+              <Insight title="Taken today" href={`${BASE}?view=dayend`} figure={fmtMoney(net)} word={`${today.length} ${today.length === 1 ? "receipt" : "receipts"}`} />
+              <Insight title="How it was paid"><ModeDonut label="Taken today by mode" modes={modes} center={net > 0 ? { value: shortMoney(net), label: "today" } : undefined} /></Insight>
+            </InsightRow>
+          )}
+          <ReceiptsList title="Today's receipts" payments={today} showStudent openStudent newestLast none="No fees taken today yet" />
+        </>,
       );
     }
 
@@ -290,58 +261,34 @@ async function adminScreen(session: Session, sp: SP) {
     const billed = live.reduce((n, i) => n + i.amount, 0);
     const paid = live.reduce((n, i) => n + i.paid, 0);
     const late = live.filter((i) => i.overdue && i.balance > 0).reduce((n, i) => n + i.balance, 0);
+    const paidPct = billed > 0 ? Math.round((paid / billed) * 100) : 0;
+    const openBills = ledger.invoices.some((i) => i.balance > 0 && i.status !== "cancelled");
     return frame(
-      <div className="flex flex-col gap-4">
+      <div key={student.id}>
         {search}
-        <Card>
-          <RowBlock name={student.name} faceSize={48}
-            title={<span className="text-[16px] font-semibold">{student.name}</span>}
-            code={<><Kv k="Class" v={student.classLabel} /><Kv k="Adm no" v={student.admissionNo} /></>}
-            chips={due > 0
-              ? <>{late > 0 && <Chip tone="bad">{fmtMoney(late)} late</Chip>}<Chip tone={late > 0 ? "bad" : "neutral"}>{fmtMoney(due)} due</Chip></>
-              : <Chip tone="ok">Nothing due</Chip>}
-            aside={billed > 0 ? (
-              <span className="flex w-[200px] flex-col gap-2">
-                <span className="flex items-baseline justify-between gap-2 text-[12px] font-normal text-[var(--ct-muted)]">
-                  <span>Paid this year</span><span className="tabular-nums text-[var(--ct-text)]">{fmtMoney(paid)}/{fmtMoney(billed)}</span>
-                </span>
-                <Track done={paid} total={billed} />
-              </span>
-            ) : undefined} />
-          <StudentCredit studentId={student.id} credit={credit} hasOpen={due > 0} />
-        </Card>
-        <div className="grid gap-4 lg:grid-cols-12">
-          <div className="flex min-w-0 lg:col-span-8">
-            <Card title="Dues" className="w-full min-w-0">
-              <InvoiceTable invoices={ledger.invoices}
-                empty={<Empty icon="fees" title="No bills yet" action={<Btn href={`${BASE}?view=raise`}>Raise fees</Btn>} />}
-                action={(inv: InvoiceView) => <InvoiceActions key={inv.id} invoice={inv} loans={session.school.higherEd} student={student} />} />
-            </Card>
-          </div>
-          <div className="flex lg:col-span-4">
-            <Card title="Collect" className="w-full">
-              <CollectCard invoices={ledger.invoices} student={student} loans={session.school.higherEd} />
-            </Card>
-          </div>
+        <div className="mb-4 flex min-h-9 flex-wrap items-center gap-2">
+          <h2 className="t-h2 mr-auto text-ink-900">{student.name}</h2>
+          {(types.length > 0 || granted.length > 0) && <PanelButton label="Concessions" kind="secondary"><StudentConcessions studentId={student.id} granted={granted} types={types} /></PanelButton>}
+          {(shares.length > 0 || openBills) && <PanelButton label="Sponsor or scholarship" kind="secondary"><SponsorShares shares={shares} invoices={ledger.invoices} /></PanelButton>}
+          {/* the form is open when the student owes something: collecting is what the counter is for */}
+          <PanelButton label="Collect" title={`Collect from ${student.name}`} startOpen={due > 0}><CollectCard invoices={ledger.invoices} student={student} loans={session.school.higherEd} /></PanelButton>
         </div>
-        <div className="grid gap-4 lg:grid-cols-12">
-          <div className="flex min-w-0 lg:col-span-8">
-            <Card title="Payments" right={<TuitionCertificateButton studentId={student.id} />} className="w-full min-w-0">
-              <PaymentTable payments={ledger.payments} manage empty="No payments yet" />
-            </Card>
-          </div>
-          <div className="flex lg:col-span-4">
-            <Card title="Today's receipts" href={`${BASE}?view=dayend`} className="w-full">
-              <ReceiptRows payments={today} studentHref={(id) => `${BASE}?view=collect&student=${id}`} />
-            </Card>
-          </div>
+        <FactBlocks facts={[
+          ["Class", student.classLabel], ["Admission number", student.admissionNo],
+          ["Due", due > 0 ? <>{fmtMoney(due)}{late > 0 && <span className="text-[var(--k-alert)]">, {late === due ? "all" : fmtMoney(late)} late</span>}</> : "Nothing due"],
+          ["Paid this year", billed > 0 && <span key="p" className="block">{fmtMoney(paid)} of {fmtMoney(billed)}<span className="mt-2 block"><Bar pct={paidPct} label={`${paidPct}% paid`} /></span></span>],
+          ["Concessions", granted.map((g) => g.name).join(", ")],
+        ]} />
+        <StudentCredit studentId={student.id} credit={credit} hasOpen={due > 0} />
+        <div className="mb-9">
+          <BillsList invoices={ledger.invoices} student={student} loans={session.school.higherEd}
+            right={<><PanelButton label="Joined mid-year" kind="secondary"><JoinerBilling studentId={student.id} /></PanelButton>{ledger.invoices.length === 0 && <Btn href={`${BASE}?view=raise`}>Raise fees</Btn>}</>} />
         </div>
-        <div className="grid gap-4 lg:grid-cols-2">
-          <StudentConcessions studentId={student.id} granted={granted} types={types} />
-          <SponsorShares shares={shares} invoices={ledger.invoices} />
-          <JoinerBilling studentId={student.id} />
-          {session.school.higherEd && <RefundQuoteCard studentId={student.id} />}
-        </div>
+        <ReceiptsList title="Payments" payments={ledger.payments} manage none="No payments yet"
+          right={<>
+            {session.school.higherEd && <PanelButton label="Refund on withdrawal" kind="secondary"><RefundQuoteCard studentId={student.id} /></PanelButton>}
+            <PanelButton label="Tuition certificate" kind="secondary"><TuitionCertificateForm studentId={student.id} /></PanelButton>
+          </>} />
       </div>,
     );
   }
@@ -359,7 +306,7 @@ async function adminScreen(session: Session, sp: SP) {
     const ages = [
       { key: "0", label: "Not late yet", value: age(0, 0) },
       { key: "1", label: "Up to 30 days", value: age(1, 30) },
-      { key: "31", label: "31–90 days", value: age(31, 90) },
+      { key: "31", label: "31 to 90 days", value: age(31, 90) },
       { key: "90", label: "Over 90 days", value: age(91, Infinity) },
     ].map((a) => ({ ...a, text: fmtMoney(a.value) }));
     // filters are links: choosing a class clears the section, so the two never disagree
@@ -371,49 +318,23 @@ async function adminScreen(session: Session, sp: SP) {
       return `${BASE}?${u}`;
     };
     return frame(
-      <div className="flex flex-col gap-4">
-        <FilterBar label="Dues filters">
+      <>
+        {rows.length > 0 && (
+          <InsightRow>
+            <Insight title="To collect" figure={fmtMoney(total)} word={`${rows.length} ${rows.length === 1 ? "student" : "students"} in ${label}`} />
+            <Insight title="How late"><BarList label="Dues by how late" items={ages} color="var(--ct-bad)" format={fmtMoney} empty="No dues" /></Insight>
+          </InsightRow>
+        )}
+        <FilterBar label="Dues filters" clear={classId || sectionId || overBy ? href({}) : null}
+          right={rows.length > 0 && <><CopyNumbersButton rows={rows} /><DemandNoticesButton rows={rows} label={`${label} ${year.name}`} /><DuesExcelButton rows={rows} label={`${label} ${year.name}`} /></>}>
           <Filter label="Class" items={[{ href: href({ over: overBy }), label: "All", active: !classId && !sectionId },
             ...scope.classes.map((c) => ({ href: href({ class: c.id, over: overBy }), label: c.name, active: c.id === classId }))]} />
           <Filter label="Section" items={[{ href: href({ class: classId, over: overBy }), label: "All", active: !sectionId },
             ...scope.sections.map((s) => ({ href: href({ section: s.id, over: overBy }), label: `${s.class_name}-${s.name}`, active: s.id === sectionId }))]} />
           <Filter label="Late by" items={[0, 30, 60, 90].map((d) => ({ href: href({ class: classId, section: sectionId, over: d }), label: d ? `Over ${d} days` : "Any", active: d === overBy }))} />
         </FilterBar>
-
-        <div className="grid gap-4 lg:grid-cols-12">
-          <div className="flex lg:col-span-4">
-            <Card title="To collect" meta={label} className="w-full">
-              <Metric label={`${rows.length} ${rows.length === 1 ? "student" : "students"}`} value={fmtMoney(total)} zero={!total} kind="due" size={32} />
-            </Card>
-          </div>
-          <div className="flex lg:col-span-8">
-            <Card title="How late" className="w-full">
-              <PixelBars label="Dues by how late" items={ages} color="var(--ct-bad)" format={fmtMoney} empty="No dues" />
-            </Card>
-          </div>
-        </div>
-
-        <Card title="Students with dues" meta={label}
-          right={rows.length > 0 && <><CopyNumbersButton rows={rows} /><DemandNoticesButton rows={rows} label={`${label} ${year.name}`} /><DuesExcelButton rows={rows} label={`${label} ${year.name}`} /></>}>
-          {rows.length === 0 ? <Clear title="No dues here" line={`Everyone in ${label} has paid.`} /> : (
-            <div>
-              {rows.map((r) => (
-                <RowBlock key={r.studentId} name={r.name} href={isOffice ? `${BASE}?view=collect&student=${r.studentId}` : undefined}
-                  code={<><Kv k="Class" v={r.classLabel} /><Kv k="Adm no" v={r.admissionNo} /></>}
-                  chips={r.overdue ? <Chip tone="bad">{r.daysOverdue}d late</Chip> : undefined}
-                  aside={<>
-                    {r.parentPhone && <a href={`tel:${r.parentPhone.replace(/[^\d+]/g, "")}`} className="ct-link relative z-[1] text-[14px] font-normal">{r.parentPhone}</a>}
-                    <span className="flex flex-col items-end">
-                      <span>{fmtMoney(r.pending)}</span>
-                      <span className="ct-meta font-normal">{r.invoices} {r.invoices === 1 ? "bill" : "bills"} from {fmtDay(r.oldestDue)}</span>
-                    </span>
-                  </>}
-                  actions={isOffice ? <Btn size={28} href={`${BASE}?view=collect&student=${r.studentId}`}>Collect</Btn> : undefined} />
-              ))}
-            </div>
-          )}
-        </Card>
-      </div>,
+        <DuesList key={`${classId}-${sectionId}-${overBy}`} rows={rows} office={isOffice} none={overBy ? `Nobody in ${label} is over ${overBy} days late.` : `No dues here. Everyone in ${label} has paid.`} />
+      </>,
     );
   }
 
@@ -432,75 +353,28 @@ async function adminScreen(session: Session, sp: SP) {
     const cash = by.get("cash");
     const net = totalIn - totalOut;
     return frame(
-      <div className="flex flex-col gap-4">
-        <FilterBar label="Day">
-          <form className="flex items-center gap-2">
-            <input type="hidden" name="view" value="dayend" />
-            <span className="ct-filter ct-filter-date">
-              <span className="ct-filter-k">Day</span>
-              <input type="date" name="day" aria-label="Day" defaultValue={day} max={schoolTodayISO()} />
-            </span>
-            <Btn type="submit" kind="quiet">Show</Btn>
-          </form>
-        </FilterBar>
-        <div className="grid gap-4 lg:grid-cols-12">
-          <div className="flex lg:col-span-4">
-            <Card title={isToday ? "Taken today" : `Taken on ${fmtDay(day)}`} className="w-full">
-              <div className="ct-metrics mb-5">
-                <Metric label={`${rows.length} ${rows.length === 1 ? "receipt" : "receipts"}`} value={fmtMoney(net)} zero={!net} kind="in" size={28}
-                  note={totalOut ? `${fmtMoney(totalOut)} refunded` : undefined} />
-                {cash && <Metric label="Cash box" info="What the cash box should hold for this day." value={fmtMoney(cash.inAmt - cash.outAmt)} />}
-              </div>
-              <ModeDonut label="Taken by mode" size={120} modes={modes.map(([mode, m]) => ({ mode, amount: m.inAmt - m.outAmt }))}
-                center={net > 0 ? { value: shortMoney(net), label: "net" } : undefined} />
-            </Card>
-          </div>
-          <div className="flex min-w-0 lg:col-span-8">
-            <Card title="By mode" className="w-full min-w-0">
-              {rows.length === 0 ? <p className="ct-meta py-6 text-center">No fees yet</p> : (
-                <div className="overflow-x-auto">
-                  <table className="ct-table">
-                    <thead><tr><th>Mode</th><th className="text-right">Receipts</th><th className="text-right">Received</th><th className="text-right">Refunded</th><th className="text-right pr-0!">Net</th></tr></thead>
-                    <tbody>
-                      {modes.map(([mode, m]) => (
-                        <tr key={mode}>
-                          <td>{MODE_LABEL[mode as keyof typeof MODE_LABEL] ?? mode}</td>
-                          <td className="text-right tabular-nums text-[var(--ct-text-2)]">{m.n}</td>
-                          <td className="text-right font-semibold tabular-nums" style={{ color: FEE_HUE }}>{fmtMoney(m.inAmt)}</td>
-                          <td className={`text-right tabular-nums ${m.outAmt ? "font-semibold text-[var(--ct-bad)]" : "text-[var(--ct-muted)]"}`}>{m.outAmt ? fmtMoney(m.outAmt) : "—"}</td>
-                          <td className="pr-0! text-right font-semibold tabular-nums">{fmtMoney(m.inAmt - m.outAmt)}</td>
-                        </tr>
-                      ))}
-                      <tr className="font-semibold">
-                        <td>Total</td><td className="text-right tabular-nums">{rows.length}</td><td className="text-right tabular-nums">{fmtMoney(totalIn)}</td>
-                        <td className="text-right tabular-nums">{totalOut ? fmtMoney(totalOut) : "—"}</td><td className="pr-0! text-right tabular-nums">{fmtMoney(net)}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </Card>
-          </div>
-        </div>
-        <DayCloseCard mine={mine} closes={closes} canReopen={canReopen} />
-        {rows.length > 0 && (
-          <Card title="Receipts" meta={fmtDay(day)}>
-            <PaymentTable payments={rows} showStudent empty="" studentHref={(id) => `${BASE}?view=collect&student=${id}`} />
-          </Card>
+      <>
+        <FilterBar label="Day"><DayFilter day={day} today={schoolTodayISO()} /></FilterBar>
+        {rows.length === 0 ? <div className="mb-9"><None>{isToday ? "No fees taken today yet" : `No fees taken on ${fmtDay(day)}`}</None></div> : (
+          <>
+            <InsightRow>
+              <Insight title={isToday ? "Taken today" : `Taken on ${fmtDay(day)}`} figure={fmtMoney(net)} word={`${rows.length} ${rows.length === 1 ? "receipt" : "receipts"}${totalOut ? `, ${fmtMoney(totalOut)} refunded` : ""}`} />
+              {cash && <Insight title="Cash box" figure={fmtMoney(cash.inAmt - cash.outAmt)} word="should be in the box" />}
+              <Insight title="How it was paid"><ModeDonut label="Taken by mode" modes={modes.map(([mode, m]) => ({ mode, amount: m.inAmt - m.outAmt }))} center={net > 0 ? { value: shortMoney(net), label: "net" } : undefined} /></Insight>
+            </InsightRow>
+            <ModeTable modes={modes.map(([mode, m]) => ({ mode, ...m }))} />
+          </>
         )}
-      </div>,
+        <DayCloses closes={closes} canReopen={canReopen} />
+        {rows.length > 0 && <ReceiptsList title="Receipts" payments={rows} showStudent openStudent search none="" />}
+      </>,
+      mine ? <PanelButton key={day} label={mine.closed ? "My day" : "Close my day"} title={mine.closed ? `My day, ${fmtDay(day)}` : `Close my day, ${fmtDay(day)}`} kind={mine.closed ? "secondary" : "primary"}><CloseMyDay mine={mine} /></PanelButton> : undefined,
     );
   }
 
-  // Receipts
-  const payments = await getRecentPayments(200);
-  return frame(
-    <Card title="Receipts" meta="Latest 200">
-      <PaymentTable payments={payments} showStudent
-        empty={<Empty icon="fees" title="No receipts yet" action={isOffice ? <Btn href={`${BASE}?view=collect`}>Collect a fee</Btn> : undefined} />}
-        studentHref={isOffice ? (id) => `${BASE}?view=collect&student=${id}` : undefined} />
-    </Card>,
-  );
+  // Receipts: the latest 200
+  return frame(<ReceiptsList payments={await getRecentPayments(200)} showStudent openStudent={isOffice} search
+    none={<>No receipts yet.{isOffice && <> <Link href={`${BASE}?view=collect`} className="underline underline-offset-[3px]">Collect a fee</Link></>}</>} />);
 }
 
 // the office opening the fee ledger is recorded in the access log (0250)
