@@ -19,7 +19,6 @@
 .sh-dlink[aria-current="page"] { font-weight: 600; background: linear-gradient(90deg, rgb(42 94 224 / .16), rgb(42 94 224 / .07) 55%, rgb(42 94 224 / 0)); }
 
 /* the question before signing out */
-.sh-ask { max-height: 85vh; overflow-y: auto; }
 
 @media screen and (min-width: 1024px) {
   .sh { --sh-left: calc(84px + var(--sh-menu, 200px)); padding: 60px 0 0 var(--sh-left); background: #fff; }
@@ -109,13 +108,6 @@
   .sh .sh-main { max-width: 1760px; padding: 28px 40px 72px; }
   .sh-main:focus { outline: 0; }
 
-  .sh-ask { width: 420px; padding: 28px 32px; border-radius: 8px; background: #fff; box-shadow: 0 8px 28px rgb(0 0 0 / .12), 0 1px 4px rgb(0 0 0 / .07); text-align: left; }
-  .sh-ask-back { background: rgb(17 18 21 / .45); }
-  .sh-ask > p { font-size: 25px; line-height: 32px; font-weight: 640; letter-spacing: -.022em; color: #17181b; }
-  .sh-ask button { height: 44px; padding: 0 20px; border: 0; border-radius: 8px; font-size: 13.5px; font-weight: 590; color: #17181b; }
-  .sh-ask button.sh-go { background: linear-gradient(#da1b2d, #c60a1c 52%, #b20014); box-shadow: inset 0 1px 0 rgb(255 255 255 / .42); color: #fff; }
-  .sh-ask button.sh-go:hover { background: linear-gradient(#c20d1f, #ae0012 52%, #9b000e); }
-  .sh-ask button:focus-visible { outline: 2px solid #17181b; outline-offset: 2px; }
 }
 @media screen and (min-width: 1024px) and (max-width: 1340px) {
   .sh-top { padding-right: 16px; }
