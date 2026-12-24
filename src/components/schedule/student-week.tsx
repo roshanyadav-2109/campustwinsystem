@@ -1,6 +1,7 @@
 "use client";
 // A student's (or their parent's) week: one timetable, days across and times down; a class opens its details in the side panel.
 // Phones show one day at a time. The office's and teachers' timetable is week-grid.tsx.
+import { roomName } from "@/lib/room-name";
 import { useState } from "react";
 import { downloadPdf } from "@/lib/pdf";
 import { timetablePdf } from "@/components/schedule/print";
@@ -57,7 +58,7 @@ export function StudentWeek({ periods, cells, today, section }: { periods: Perio
                         <button type="button" aria-expanded={open === k} onClick={() => setOpen(k)} aria-label={`${c.title}, ${d.long}, ${fmtTime(p.start_time)}${c.room ? `, room ${c.room}` : ""}`}
                           className="block min-h-[66px] w-full rounded-none! px-3.5 py-2.5 text-left hover:bg-[#ececec] aria-expanded:bg-[#e2e2e2]">
                           <span className="line-clamp-2 font-semibold" title={c.title}>{c.title}</span>
-                          {(c.room || c.sub) && <span className="block truncate text-[12px]">{c.room ? (/^room\b/i.test(c.room) ? c.room : `Room ${c.room}`) : c.sub}</span>}
+                          {(c.room || c.sub) && <span className="block truncate text-[12px]">{c.room ? roomName(c.room) : c.sub}</span>}
                         </button>
                       )}
                     </td>
@@ -81,7 +82,7 @@ export function StudentWeek({ periods, cells, today, section }: { periods: Perio
               <li key={k}>
                 <button type="button" onClick={() => setOpen(k)} className="flex w-full gap-3 rounded-[8px] bg-panel px-4 py-3 text-left text-[14px] text-ink-900">
                   <span className="w-[76px] shrink-0 tabular-nums">{fmtTime(p.start_time)}</span>
-                  <span className="min-w-0"><span className="block font-semibold">{c.title}</span>{c.sub && <span className="block text-[13px]">{c.sub}</span>}{c.room && <span className="block text-[13px]">Room {c.room}</span>}</span>
+                  <span className="min-w-0"><span className="block font-semibold">{c.title}</span>{c.sub && <span className="block text-[13px]">{c.sub}</span>}{c.room && <span className="block text-[13px]">{roomName(c.room)}</span>}</span>
                 </button>
               </li>
             );

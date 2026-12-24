@@ -1,6 +1,7 @@
 "use client";
 // A teacher's week, a class's week, or any teacher's week for the office: days across, times down. A lesson opens its details at the
 // side; free periods stay empty. Phones show one day at a time. The student's week is student-week.tsx.
+import { roomName } from "@/lib/room-name";
 import { useState } from "react";
 import { DAYS, cellKey, fmtRange, fmtTime, type GridCells, type Period } from "@/components/schedule/shared";
 import { Empty } from "@/ui/parts";
@@ -56,7 +57,7 @@ export function WeekGrid({ periods, cells, today, label, own, none }: {
                         className="block min-h-[66px] w-full rounded-none! px-3.5 py-2.5 text-left hover:bg-[#ececec] aria-expanded:bg-[#e2e2e2]">
                         <span className="line-clamp-2 font-semibold" title={c.title}>{c.title}</span>
                         {c.sub && <span className="block truncate text-[13px]" title={c.sub}>{c.sub}</span>}
-                        {c.room && <span className="block truncate text-[13px]">Room {c.room}</span>}
+                        {c.room && <span className="block truncate text-[13px]">{roomName(c.room)}</span>}
                       </button>
                     )}
                   </td>
@@ -77,7 +78,7 @@ export function WeekGrid({ periods, cells, today, label, own, none }: {
             return (
               <li key={p.period_no} className="flex gap-3 rounded-[8px] bg-panel px-4 py-3 text-[14px]">
                 <span className="w-[76px] shrink-0"><span className="block tabular-nums">{fmtTime(p.start_time)}</span><span className="block text-[12px]">{p.label}</span></span>
-                {c ? <span className="min-w-0"><span className="block font-semibold">{c.title}</span>{c.sub && <span className="block text-[13px]">{c.sub}</span>}{c.room && <span className="block text-[13px]">Room {c.room}</span>}</span> : <span>Free</span>}
+                {c ? <span className="min-w-0"><span className="block font-semibold">{c.title}</span>{c.sub && <span className="block text-[13px]">{c.sub}</span>}{c.room && <span className="block text-[13px]">{roomName(c.room)}</span>}</span> : <span>Free</span>}
               </li>
             );
           })}

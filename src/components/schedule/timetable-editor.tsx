@@ -1,6 +1,7 @@
 "use client";
 // Fill in one class's week. The week is on the page; a period opens at the side, where the subject, the teacher and the room are
 // chosen, and "Next period" goes on. Nothing is saved until Save timetable, which stays in view while something is changed.
+import { roomName } from "@/lib/room-name";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { DAYS, cellKey, fmtRange, fmtTime, type Named, type Period, type SlotRow } from "@/components/schedule/shared";
@@ -123,7 +124,7 @@ export function TimetableEditor({ sectionId, sectionLabel, yearId, periods, slot
     return (
       <button type="button" aria-expanded={open === k} onClick={() => { setMsg(null); setOpen(k); }} aria-label={`${DAYS[d - 1].long}, ${p.label}: ${w ? `${w.title}, ${w.sub}` : "free"}${changed.includes(k) ? ", changed" : ""}`}
         className={`block min-h-[66px] w-full rounded-none! px-3.5 py-2.5 text-left hover:bg-[#ececec] aria-expanded:bg-[#e2e2e2] max-lg:rounded-[8px]! max-lg:bg-panel ${changed.includes(k) ? "bg-[var(--k-on)]" : ""}`}>
-        {w ? <><span className="line-clamp-2 font-semibold">{w.title}</span><span className="block truncate text-[13px]">{w.sub}</span>{w.room && <span className="block truncate text-[13px]">Room {w.room}</span>}</> : <span className="lg:hidden">Free</span>}
+        {w ? <><span className="line-clamp-2 font-semibold">{w.title}</span><span className="block truncate text-[13px]">{w.sub}</span>{w.room && <span className="block truncate text-[13px]">{roomName(w.room)}</span>}</> : <span className="lg:hidden">Free</span>}
       </button>
     );
   };
