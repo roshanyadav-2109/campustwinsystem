@@ -2,7 +2,7 @@
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Label, Select } from "@/components/ui/field";
-import { CloseIcon } from "@/components/icons";
+import { SidePanel } from "@/ui/kit";
 import { checkStudentInput, type Gender, type SectionRef, type StudentInput } from "@/app/dashboard/students/manage/rules";
 import type { Result } from "@/app/dashboard/students/manage/actions";
 import { INCOME_BANDS, OCCUPATIONS } from "@/lib/data/profile-options";
@@ -208,29 +208,7 @@ export function StudentForm({
   );
 }
 
-// A simple pop-up panel over the page. Closes on Escape or the close button.
+// A form beside the page: the same side panel as everywhere. Closes on Escape or the close button.
 export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
-  }, [onClose]);
-  return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[rgba(32,32,32,0.28)] p-4 sm:p-8"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div role="dialog" aria-modal="true" aria-label={title}
-        className="w-full max-w-2xl rounded-md border border-hair bg-surface shadow-lg">
-        <div className="flex items-center justify-between gap-3 border-b border-hair px-5 py-3">
-          <h2 className="text-[16px] font-semibold text-ink-900">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close"
-            className="rounded-sm p-1 text-ink-500 hover:bg-panel hover:text-ink-900">
-            <CloseIcon size={18} />
-          </button>
-        </div>
-        <div className="px-5 py-4">{children}</div>
-      </div>
-    </div>
-  );
+  return <SidePanel open onClose={onClose} title={title}>{children}</SidePanel>;
 }

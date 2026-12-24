@@ -4,6 +4,7 @@ import { useInst } from "@/i18n/provider";
 import { higherWords } from "@/i18n/translate";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { Btn } from "@/ui/parts";
 import { Dialog } from "@/components/students/student-form";
 import { saveStudentIdentity, saveStudentProfile } from "@/app/dashboard/students/[id]/actions";
 import type { StudentIdentity, StudentProfile } from "@/lib/data/student-record";
@@ -41,10 +42,10 @@ export function EditProfileButton({ studentId, profile, higherEd = false }: { st
   });
   return (
     <>
-      <Button size="sm" variant="subtle" onClick={() => { setF(profile); setOpen(true); }}>Edit details</Button>
+      <Btn icon="edit" onClick={() => { setF(profile); setOpen(true); }}>Edit details</Btn>
       {open && (
         <Dialog title="Student details" onClose={() => setOpen(false)}>
-          <div className="max-h-[70vh] space-y-5 overflow-y-auto pr-1 text-left">
+          <div className="space-y-5 text-left">
             <fieldset className="grid gap-3 sm:grid-cols-2">
               <legend className="mb-2 text-[13px] font-semibold text-ink-900">Admission and personal</legend>
               {input("admission_date", "Date of admission", { type: "date" })}
@@ -155,7 +156,7 @@ export function EditIdentityButton({ studentId, identity, higherEd = false }: { 
   });
   return (
     <>
-      <Button size="sm" variant="subtle" onClick={() => { setF(identity); setAadhaar(""); setOpen(true); }}>Edit</Button>
+      <Btn size={28} icon="edit" aria-label="Edit identity and category" onClick={() => { setF(identity); setAadhaar(""); setOpen(true); }}>Edit</Btn>
       {open && (
         <Dialog title="Identity and category" onClose={() => setOpen(false)}>
           <div className="grid gap-3 text-left sm:grid-cols-2">
