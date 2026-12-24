@@ -10,6 +10,10 @@ import { LectureMarker, AttendanceShortage, MyAttendance, type AttRow } from "@/
 import { PartsTable, MyCorrections, CorrectionsInbox, PartsSetup, SubjectRules, type PartRow, type Absence, type Correction } from "@/components/courses/attendance-parts";
 import { isExamsDept } from "@/lib/roles";
 import { CourseSessions, type CourseSessionsData } from "@/components/attendance/course-sessions";
+import { Btn, Empty, Filter, FilterBar, PageHead, Tabs } from "@/ui/parts";
+import { CorrectionsPanel } from "@/components/teacher/corrections-panel";
+import { LabBatches } from "@/components/teacher/lab-batches";
+import { LectureRegister, ShortageTable } from "@/components/teacher/lecture-marker";
 import { LessonsView } from "@/components/lessons/lessons-view";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -84,6 +88,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
     const { data: scoped } = await supabase.rpc("my_scope_sections" as never);
     for (const x of (scoped ?? []) as unknown as { id: number; label: string }[]) if (!sections.some((o) => o.id === x.id)) sections.push({ id: x.id, label: x.label, subjects: [] });
   }
+  if (!sections.length && !scope.isAdmin) return (<div><PageHead title="Lectures"><Btn href="/dashboard/lectures/backlog">Backlog classes</Btn></PageHead><Empty icon="classes" title="No sections to show" line="They show once the office gives you courses." /></div>);
   if (!sections.length) return (<div className="space-y-4"><PageHeader title="Lectures" /><Link href="/dashboard/lectures/backlog" className="text-[13px] font-medium text-[#2a5ee0] hover:underline">Backlog classes</Link><EmptyState art="no-sections" title="No sections to show" hint="Your lectures show once the office assigns you courses." /></div>);
   // electives this teacher takes across sections: one roster for the whole course
   const { data: elData } = await supabase.rpc("my_elective_courses" as never);
@@ -130,6 +135,39 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
   const allowed = scope.isAdmin ? undefined : allot.filter((a) => a.staff_id === session.staffId).map((a) => ({ subject_id: a.subject_id, component: a.component, batch: a.batch }));
   const inbox = ((corrData ?? []) as unknown as (Omit<Correction, "subject" | "student"> & { subject: { name: string } | null; student: { full_name: string } | null })[]).map((c) => ({ ...c, subject: c.subject?.name ?? null, student: c.student?.full_name ?? "" }));
   const view = one(sp.view);
+  if (!scope.isAdmin) {
+    // teachers and heads of department: the register first, who is short and the set-up a tab away. The office keeps the page below.
+    const base = elective ? `?elective=${elective.subject_id}` : `?section=${section.id}`;
+    const marks = !!elective || section.subjects.length > 0;
+    const tab = view === "setup" && isCt && !elective ? "setup" : view === "short" || !marks ? "short" : "mark";
+    const short = (att.data ?? []) as unknown as AttRow[];
+    const keep = tab === "mark" ? "" : `&view=${tab}`;
+    const classFilter = <Filter label="Class" items={[...sections.map((x) => ({ href: `?section=${x.id}${keep}`, label: x.label, active: !elective && x.id === section.id })),
+      ...(tab === "setup" ? [] : electives.map((e) => ({ href: `?elective=${e.subject_id}`, label: `${e.subject_name} (elective, ${e.sections} sections)`, active: e.subject_id === electiveId })))]} />;
+    // the home page's Take attendance names the course and the period
+    const asked = Number(one(sp.subject)) && Number(one(sp.period)) ? { subjectId: Number(one(sp.subject)), period: Number(one(sp.period)) } : null;
+    return (
+      <div>
+        <PageHead title="Lectures">
+          <CorrectionsPanel rows={inbox} course="Course" />
+          <Btn href="/dashboard/lectures/backlog">Backlog classes</Btn>
+          {isCt && <Btn href={`/dashboard/attendance?section=${section.id}`}>Day attendance</Btn>}
+        </PageHead>
+        <Tabs label="Lectures" items={[
+          ...(marks ? [{ href: base, label: "Take attendance", active: tab === "mark" }] : []),
+          ...(elective ? [] : [{ href: `${base}&view=short`, label: "Short of attendance", active: tab === "short", needs: short.filter((r) => r.short && !r.condoned).length }]),
+          ...(isCt && !elective ? [{ href: `${base}&view=setup`, label: "Lab batches", active: tab === "setup" }] : []),
+        ]} />
+        {tab !== "mark" && <FilterBar label="Lectures filters">{classFilter}</FilterBar>}
+        {tab === "setup" ? <LabBatches key={section.id} sectionId={section.id} roster={roster.map((r) => ({ id: r.id, name: r.name, roll: r.roll }))} batches={batches} />
+          : tab === "short" ? <ShortageTable rows={short} minimum={minimum} waiting={waiting} />
+          : elective ? <LectureRegister key={`el-${elective.subject_id}`} classFilter={classFilter} soFar={[]} sectionId={elRoster[0]?.section_id ?? section.id} electiveSubject={elective.subject_id} lockNote={lockNote}
+              subjects={[{ id: elective.subject_id, name: elective.subject_name, parts: partsOf.get(elective.subject_id) }]} roster={elRoster.map((r) => ({ id: r.student_id, name: r.student_name, roll: r.roll_no, section: r.section_label }))} />
+          : <LectureRegister key={`${section.id}-${asked?.subjectId ?? 0}-${asked?.period ?? 0}`} classFilter={classFilter} soFar={short} sectionId={section.id} lockNote={lockNote} batches={batches} allowed={allowed} suggest={asked ?? suggest}
+              subjects={section.subjects.map((x) => ({ id: x.id, name: x.name, parts: partsOf.get(x.id) }))} roster={roster.map((r) => ({ id: r.id, name: r.name, roll: r.roll }))} />}
+      </div>
+    );
+  }
   if (view === "setup" && (scope.isAdmin || isCt)) {
     const { data: staffData } = await supabase.from("staff").select("id, full_name").in("role", ["subject_teacher", "class_teacher", "principal"]).order("full_name").limit(1000);
     return (

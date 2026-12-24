@@ -6,6 +6,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { createClient } from "@/lib/supabase/server";
 import { BacklogDesk } from "@/components/courses/backlog-classes";
+import { BacklogTeacher } from "@/components/teacher/backlog-teacher";
+import { PageHead } from "@/ui/parts";
 import type { Batch, Waiting, ModeRow } from "@/app/dashboard/courses/backlog-actions";
 
 // Backlog classes (colleges): students taking a failed course again in a class of its own, at any day and time.
@@ -27,6 +29,14 @@ export default async function BacklogClassesPage() {
     supabase.rpc("repeat_issues" as never, { p_semester: sem.id } as never),
   ]);
   const courses = ((modes ?? []) as unknown as ModeRow[]).filter((m) => m.backlog_mode === "separate" && m.can_change).map((m) => ({ id: m.course_id, code: m.code, name: m.name }));
+  const batches = (b ?? []) as unknown as Batch[], numeric = ((types ?? []) as unknown as { id: number; name: string; is_numeric: boolean }[]).filter((t) => t.is_numeric).map((t) => ({ id: t.id, name: t.name }));
+  // a teacher only marks and enters; whoever makes the classes (office, exam department, head of department) keeps the desk below
+  if (!courses.length && !batches.some((x) => x.can_manage)) return (
+    <div>
+      <PageHead title="Backlog classes" back={{ href: "/dashboard/lectures", label: "Lectures" }} />
+      <BacklogTeacher batches={batches} types={numeric} issues={(iss ?? []) as unknown as { student_id: number; student_name: string; course_code: string; issue: string }[]} />
+    </div>
+  );
   return (
     <div className="space-y-4">
       <PageHeader title="Backlog classes" description="Failed courses taken again in a class of their own. Choose the courses in Settings, Programmes." />
