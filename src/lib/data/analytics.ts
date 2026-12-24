@@ -352,6 +352,8 @@ export async function getStudentProgress(studentId: number, yearId?: number | nu
   return {
     student: student as { id: number; full_name: string; admission_no: string } | null,
     subjects, chartData, seriesSubjects, yearOnYear, currentAvg, observations, sessions, years,
+    // every mark in the chosen years, oldest first, with the exam's full name (the short names above can be the same for two exams)
+    marks: trend.map((r) => ({ yearId: r.academic_year_id, yearName: r.year_name, exam: r.assessment_name, on: r.assessed_on, term: r.term, code: r.subject_code, subject: r.subject_name, percent: Number(r.percent), band: r.band, delta: r.delta, prev: r.prev_percent })),
     hasData: trend.length > 0,
   };
 }
