@@ -49,6 +49,7 @@ export function Progress({ rows }: { rows: ProgressRow[] }) {
 // The lessons of a subject, newest first: what was taught, the material shared, and (for a student) attendance.
 export function Feed({ rows, canEdit, showAttendance, pinned = [] }: { rows: FeedRow[]; canEdit: boolean; showAttendance: boolean; pinned?: number[] }) {
   const [msg, setMsg] = useState<Msg>(null);
+  const [gone, setGone] = useState<FeedRow["materials"][number] | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
   if (!rows.length) return <p className="text-[13px] text-ink-500">No lessons logged yet.</p>;
