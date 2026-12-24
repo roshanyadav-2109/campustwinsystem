@@ -10,6 +10,7 @@ import { guardTab } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { CourseAnnouncement, type AnnounceCourse } from "@/components/announcements/course-announcement";
 import { StudentNotices } from "@/components/announcements/student-notices";
+import { TeacherNotices } from "@/components/announcements/teacher-notices";
 import type { Deadline, NoticeExtra } from "@/lib/notice-types";
 
 const posterKey: Record<string, string> = { principal: "announce.byPrincipal", office: "announce.byOffice", class_teacher: "announce.byClassTeacher", subject_teacher: "announce.byTeacher" };
@@ -101,6 +102,14 @@ export default async function AnnouncementsPage() {
   const batchSections = session.school.higherEd && !session.isAdminScope
     ? scope.sectionMeta.filter((m) => m.isClassTeacher).map((m) => ({ id: m.id, name: m.sectionName, class_id: m.classId, class_name: m.className, class_level: m.classLevel }))
     : scope.sections;
+  if (!session.isAdminScope && !scope.isAdmin) {
+    // teachers: one table, posting at the side; the head and the office keep the board below
+    return (
+      <TeacherNotices title={t("announce.title")} colleges={session.school.higherEd} sections={batchSections} courses={courses} parents={parents}
+        items={ordered.map((a) => ({ id: a.id, from: t(posterKey[a.staff?.role ?? "subject_teacher"] ?? "announce.byOffice"), date: istDate(a.published_at), time: istTime(a.published_at),
+          title: a.title, body: a.body, audience: audience(a), imageUrl: a.image_url, extra: extras[a.id] ?? null }))} />
+    );
+  }
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
       {feed}
