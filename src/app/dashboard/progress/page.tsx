@@ -14,8 +14,12 @@ import { ExamAnalyticsView } from "@/components/progress/exam-analytics-view";
 import { getStaffScope, getSectionStudents } from "@/lib/data/scope";
 import { getSectionAnalytics, getClassAnalytics, getExamAnalytics, getScopeExams, getStudentProgress, getStudentStanding, getMyChildren } from "@/lib/data/analytics";
 
+import { ProgressFilters } from "@/components/teacher/progress-filters";
+import { ProgressClass, ProgressExam } from "@/components/teacher/progress-class";
+import { ProgressStudent } from "@/components/teacher/progress-student";
+import { Empty, PageHead } from "@/ui/parts";
 import { numParam, strParam, cn } from "@/lib/utils";
-import { guardTab } from "@/lib/access";
+import { guardTab, roleCanOpen } from "@/lib/access";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const num = numParam;
@@ -75,6 +79,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: SP 
   // ---- Staff view: section / class analytics, scoped by allotment -------------
   const scope = await getStaffScope();
   if (!scope.sections.length || !scope.currentYearId) {
+    if (!scope.isAdmin) return <div><PageHead title={t("progress.title")} /><Empty icon="exams" title="No classes yet" line="They show once the office gives you a class." /></div>;
     return (
       <div>
         <PageHeader title={t("progress.title")} />
@@ -87,7 +92,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: SP 
 
   const classId = num(sp.class);
   const level: "class" | "section" = classId ? "class" : "section";
-  const section = scope.sections.find((s) => s.id === num(sp.section)) ?? scope.sections[0];
+  const section = scope.sections.find((s) => s.id === num(sp.section)) ?? scope.sections.find((s) => !scope.isAdmin && s.id === scope.classSectionId) ?? scope.sections[0]; // a class teacher's own class first
   const cls = classId ? (scope.classes.find((c) => c.id === classId) ?? scope.classes[0]) : null;
   const scopeId = level === "class" && cls ? cls.id : section.id;
 
@@ -119,6 +124,35 @@ export default async function ProgressPage({ searchParams }: { searchParams: SP 
   const examName = wantExam && exams.some((e) => e.name === wantExam) ? wantExam : null;
   const wantStudent = num(sp.studentId);
   const studentId = wantStudent != null && scopeRoster.some((s) => s.id === wantStudent) ? wantStudent : null;
+
+  // teachers: their own screens. The office, heads and the exam cell keep the ones below.
+  if (!scope.isAdmin) {
+    const higherEd = !!session.school.higherEd;
+    if (studentId) {
+      const [data, standing] = await Promise.all([getStudentProgress(studentId), getStudentStanding(studentId, yearId)]);
+      const qs = new URLSearchParams({ year: String(yearId), ...(level === "class" && cls ? { class: String(cls.id) } : { section: String(section.id) }), ...(subjectId ? { subject: String(subjectId) } : {}) });
+      const profile = roleCanOpen(session.navRole, "/dashboard/students", session.school.modules, session.school.edition, session.accessTypes) ? `/dashboard/students/${studentId}` : null;
+      return <ProgressStudent key={studentId} data={data} standing={standing} back={{ href: `/dashboard/progress?${qs.toString()}`, label: "Progress" }} profile={profile} higherEd={higherEd} />;
+    }
+    const bar = (
+      <ProgressFilters years={scope.years} classes={scope.classes} sectionMeta={scope.sectionMeta} subjects={availableSubjects} exams={exams.map((e) => e.name)} examName={examName}
+        students={scopeRoster.map((s) => ({ id: s.id, name: s.name }))} yearId={yearId} classId={level === "class" && cls ? cls.id : section.class_id} sectionId={level === "class" ? null : section.id} subjectId={subjectId} higherEd={higherEd} />
+    );
+    if (examName) {
+      const d = await getExamAnalytics(scopeSectionIds, subjectId, yearId, examName);
+      return <ProgressExam examName={examName} subjectName={subjectName} average={d.average} count={d.count} distribution={d.distribution} sectionComparison={d.sectionComparison} higherEd={higherEd} filters={bar}
+        top={d.sectionComparison.length > 1 ? d.topPerformers : d.topPerformers.map((x) => ({ student_name: x.student_name, avg_percent: x.avg_percent }))} />;
+    }
+    const roster = scopeRoster.map((s) => ({ id: s.id, name: s.name, roll: s.roll }));
+    const k = `${level}-${scopeId}-${subjectId ?? 0}-${yearId}`;
+    if (level === "class" && cls) {
+      const d = await getClassAnalytics(cls.id, scopeSectionIds, yearId, subjectId);
+      return <ProgressClass key={k} subjectAverages={d.subjectAverages} distribution={d.distribution} sectionComparison={d.sectionComparison} top={d.topPerformers} help={d.needsSupport} roster={roster} subjectName={subjectName} higherEd={higherEd} filters={bar} />;
+    }
+    const d = await getSectionAnalytics(section.id, section.class_id, yearId, subjectId);
+    return <ProgressClass key={k} subjectAverages={d.subjectAverages} distribution={d.distribution} termTrend={d.termTrend} top={d.topPerformers} help={d.needsSupport} roster={roster} subjectName={subjectName} higherEd={higherEd} filters={bar}
+      sectionComparison={d.sectionComparison.map((x) => ({ name: x.section_name, avg: Math.round(Number(x.avg_percent) * 10) / 10 }))} />;
+  }
 
   const filters = (
     <FilterBar years={scope.years} classes={scope.classes} sectionMeta={scope.sectionMeta} subjects={scope.subjects} subjectsByClass={scope.subjectsByClass}
