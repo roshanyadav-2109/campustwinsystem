@@ -1,11 +1,13 @@
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { sendToOps } from "@/lib/ops-redirect";
-import { Card, Chip, Empty, Kv, PageHead } from "@/ui/parts";
+import { PageHead } from "@/ui/parts";
+import { Sign } from "@/ui/kit";
+import { FactBlocks } from "@/components/student/record-list";
 import { fmtDay, fmtMoney } from "@/components/fees/shared";
 import { getDepartments, getItems, getRequestPage } from "@/lib/data/purchase";
-import { EditRequest, RequestActions } from "@/components/purchase/forms";
-import { reqStatusText } from "@/components/purchase/views";
+import { RequestActions } from "@/components/purchase/forms";
+import { NoRequest, ReqState } from "@/components/purchase/views";
 
 const BASE = "/dashboard/purchase";
 
@@ -18,45 +20,41 @@ export default async function PurchaseRequestPage({ params }: { params: Promise<
   const n = Number(id);
   if (Number.isInteger(n) && n > 0) sendToOps(session, "inventory", `/inventory/requests/${n}`);
   const page = session.staffId && Number.isInteger(n) && n > 0 ? await getRequestPage(n, session.staffId) : null;
-  const back = { href: BASE, label: "Purchase requests" };
-  if (!page) return <div className="mx-auto max-w-[1240px]"><PageHead title="Purchase request" back={back} /><Card><Empty icon="overview" title="This request could not be found" /></Card></div>;
+  if (!page) return <NoRequest title="This request could not be found." back />;
   const { request: r, lines, steps, poNo } = page;
   const [departments, items] = await Promise.all([r.status === "draft" ? getDepartments() : Promise.resolve([]), r.status === "draft" ? getItems() : Promise.resolve([])]);
   const titles = Object.fromEntries(steps.map((s) => [s.level, s.title]));
+  const step = (t: string) => (t === "approved" ? <span className="kc-word"><Sign kind="ok" size={18} />Approved</span> : t === "rejected" ? <span className="kc-word"><Sign kind="no" size={18} />Rejected</span> : t === "pending" ? "Waiting" : "Skipped");
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-4">
-      <PageHead title={r.reqNo ?? "Draft request"} back={back} sub={<Chip tone={r.status === "approved" ? "ok" : r.status === "rejected" || r.status === "cancelled" ? "bad" : "link"}>{reqStatusText(r, titles)}</Chip>} />
-      <Card title="Request">
-        <div className="mt-2 grid gap-3 sm:grid-cols-3"><Kv k="For" v={r.deptName} /><Kv k="Needed by" v={fmtDay(r.neededBy)} /><Kv k="Estimate" v={fmtMoney(r.estTotal)} /></div>
-        <p className="mt-3 text-[13px]">{r.purpose}</p>
-        {r.decisionNote && <p className="ct-meta mt-2">Note: {r.decisionNote}</p>}
-        {r.cancelReason && <p className="ct-meta mt-2">Cancelled: {r.cancelReason}</p>}
-        {poNo && <p className="mt-2 text-[13px]">Order {poNo} has been made for this request.</p>}
-      </Card>
-      <Card flush title="Items">
-        <table className="ct-table">
-          <thead><tr><th>Item</th><th className="text-right">Quantity</th><th className="text-right">Estimated rate</th><th className="text-right">Estimate</th></tr></thead>
-          <tbody>
-            {lines.map((l) => <tr key={l.id}><td>{l.description}</td><td className="text-right tabular-nums">{l.qty} {l.unit}</td><td className="text-right tabular-nums">{fmtMoney(l.estRate)}</td><td className="text-right tabular-nums">{fmtMoney(l.estAmount)}</td></tr>)}
-            <tr><td colSpan={3} className="text-right font-medium">Estimated total</td><td className="text-right font-medium tabular-nums">{fmtMoney(r.estTotal)}</td></tr>
-          </tbody>
-        </table>
-      </Card>
-      {steps.length > 0 && (
-        <Card title="Approval">
-          <ol className="mt-2 flex flex-col gap-2">
-            {steps.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-baseline gap-2 text-[13px]">
-                <span className="w-44 font-medium">{s.title}</span>
-                <Chip tone={s.status === "approved" ? "ok" : s.status === "rejected" ? "bad" : s.status === "pending" ? "link" : "neutral"}>{s.status === "pending" ? "Waiting" : s.status === "approved" ? "Approved" : s.status === "rejected" ? "Rejected" : "Skipped"}</Chip>
-                <span className="ct-meta">{[s.decidedName, s.decidedAt ? fmtDay(s.decidedAt) : null, s.note].filter(Boolean).join(", ")}</span>
-              </li>
-            ))}
-          </ol>
-        </Card>
-      )}
-      {["draft", "pending", "approved"].includes(r.status) && <Card title="Actions"><div className="mt-2"><RequestActions r={r} mine /></div></Card>}
-      {r.status === "draft" && <EditRequest r={r} lines={lines} departments={departments} items={items} />}
+    <div>
+      <PageHead title={r.reqNo ?? "Draft request"} back={{ href: BASE, label: "Purchase requests" }}><RequestActions r={r} lines={lines} departments={departments} items={items} /></PageHead>
+      <FactBlocks facts={[["Status", <ReqState key="s" r={r} titles={titles} />], ["Department", r.deptName], ["Needed by", fmtDay(r.neededBy)], ["Order", poNo]]} />
+      <div className="mb-8 max-w-[820px] space-y-2">
+        <p>{r.purpose}</p>
+        {r.decisionNote && <p>Note: {r.decisionNote}</p>}
+        {r.cancelReason && <p>Cancelled: {r.cancelReason}</p>}
+      </div>
+      <div className="space-y-9">
+        <section>
+          <h2 className="t-h2 mb-3 text-ink-900">Items</h2>
+          <div className="overflow-x-auto"><table className="w-full lg:max-w-[1000px]">
+            <thead><tr><th className="text-left">Item</th><th className="w-[18%] text-right">Quantity</th><th className="w-[20%] text-right">Rate, about</th><th className="w-[20%] text-right">Amount, about</th></tr></thead>
+            <tbody>
+              {lines.map((l) => <tr key={l.id}><th scope="row" className="text-left">{l.description}</th><td className="text-right tabular-nums">{l.qty} {l.unit}</td><td className="text-right tabular-nums">{fmtMoney(l.estRate)}</td><td className="text-right tabular-nums">{fmtMoney(l.estAmount)}</td></tr>)}
+              <tr className="font-semibold"><th scope="row" className="text-left" colSpan={3}>Total</th><td className="text-right tabular-nums">{fmtMoney(r.estTotal)}</td></tr>
+            </tbody>
+          </table></div>
+        </section>
+        {steps.length > 0 && (
+          <section>
+            <h2 className="t-h2 mb-3 text-ink-900">Approval</h2>
+            <div className="overflow-x-auto"><table className="w-full lg:max-w-[1000px]">
+              <thead><tr>{["Who approves", "Decision", "By", "On", "Note"].map((h) => <th key={h} className="text-left">{h}</th>)}</tr></thead>
+              <tbody>{steps.map((s) => <tr key={s.id}><th scope="row" className="text-left">{s.title}</th><td>{step(s.status)}</td><td>{s.decidedName}</td><td>{s.decidedAt && fmtDay(s.decidedAt)}</td><td>{s.note}</td></tr>)}</tbody>
+            </table></div>
+          </section>
+        )}
+      </div>
     </div>
   );
 }
