@@ -1,9 +1,9 @@
 import { chosenChildCookie } from "@/lib/chosen-child-server";
-import Link from "@/components/ui/hover-link";
 import { getSession, getCurrentYear } from "@/lib/session";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { FactBlocks, Facts, PanelButton, Records, type RecordRow } from "@/components/student/record-list";
+import { Figures, num } from "@/components/lead/parts";
+import { Bar } from "@/ui/kit";
+import { Empty, PageHead } from "@/ui/parts";
 import { getStaffScope, getSectionStudents } from "@/lib/data/scope";
 import { getMyChildren } from "@/lib/data/analytics";
 import { getNames, getStudentSection } from "@/lib/data/schedule";
@@ -15,7 +15,7 @@ import { HomeworkFilters } from "@/components/homework/homework-filters";
 import { HomeworkForm, HomeworkOwnerActions, type FormSection } from "@/components/homework/homework-form";
 import { SubmissionRoster, type RosterEntry } from "@/components/homework/submission-roster";
 import { StudentHomework, type HomeworkItem } from "@/components/student/homework";
-import { OutLink, fmtDay, fmtMarks } from "@/components/homework/shared";
+import { fmtDay, fmtMarks } from "@/components/homework/shared";
 import { numParam } from "@/lib/utils";
 import { getFilePolicy, listFilesMany, listHomeworkFiles, type HomeworkFile } from "@/lib/files/homework-files";
 import { FileList, FileUploader, type ShownFile } from "@/components/homework/files";
@@ -27,12 +27,7 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 const BASE = "/dashboard/homework";
 const TITLE_SCHOOL = "Homework";
 
-const notSetUp = (
-  <div>
-    <PageHeader title={TITLE_SCHOOL} />
-    <EmptyState art="coming-soon" title="Homework is not set up yet" hint="The office is still setting this up." />
-  </div>
-);
+const notSetUp = <div><PageHead title={TITLE_SCHOOL} /><Empty icon="calendar" title="Homework is not set up yet" line="The office is still setting this up." /></div>;
 
 export default async function HomeworkPage({ searchParams }: { searchParams: SP }) {
   const denied = await guardTab(BASE);
@@ -53,7 +48,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
       const asked = numParam(sp.child) ?? await chosenChildCookie();
       studentId = children.find((c) => c.id === asked)?.id ?? children[0]?.id ?? null;
     }
-    if (!studentId || !year) return (<div><PageHeader title={TITLE} /><p>{session.school.higherEd ? "No assignments yet." : "No homework yet."}</p></div>);
+    if (!studentId || !year) return (<div><PageHead title={TITLE} /><p>{session.school.higherEd ? "No assignments yet." : "No homework yet."}</p></div>);
     const view = { title: TITLE, higherEd: session.school.higherEd, parent: session.role === "guardian", studentId, family: children.map((c) => ({ id: c.id, name: c.full_name })) };
 
     const section = await getStudentSection(studentId, year.id);
@@ -92,17 +87,12 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
   }
 
   // ---- Staff ----
-  if (!session.staffId) return (<div><PageHeader title={TITLE} /><EmptyState title="Nothing to show yet" /></div>);
+  if (!session.staffId) return (<div><PageHead title={TITLE} /><Empty icon="classes" title="Nothing to show yet" /></div>);
   const scope = await getStaffScope();
   const yearId = scope.currentYearId ?? year?.id ?? null;
   const isAdmin = scope.isAdmin; // principal / office: read only
   if (!yearId || !scope.sections.length) {
-    return (
-      <div>
-        <PageHeader title={TITLE} />
-        <EmptyState art="no-sections" title={session.school.higherEd ? "No class sections to show" : "No classes to show"} hint={isAdmin ? (session.school.higherEd ? "No programmes or sections set up this year." : "No classes or sections set up this year.") : "No class or subject allotted to you. Ask the office."} />
-      </div>
-    );
+    return <div><PageHead title={TITLE} /><Empty icon="classes" title={session.school.higherEd ? "No class sections to show" : "No classes to show"} line={isAdmin ? (session.school.higherEd ? "No programmes or sections set up this year." : "No classes or sections set up this year.") : "No class or subject allotted to you. Ask the office."} /></div>;
   }
 
   const sectionLabel = new Map(scope.sectionMeta.map((m) => [m.id, m.label]));
@@ -134,14 +124,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
   if (openId) {
     const hw = await getHomework(openId);
     if (!hw) {
-      return (
-        <div>
-          <PageHeader title={TITLE} />
-          <EmptyState art="not-found" title="This homework is not available" hint="It was deleted, or it is for a class you don't teach.">
-            <Link prefetch={false} href={listHref} className="text-[14px] font-medium text-[#2a5ee0] hover:underline">Back to homework</Link>
-          </EmptyState>
-        </div>
-      );
+      return <div><PageHead title={TITLE} back={{ href: listHref, label: TITLE }} /><Empty icon="search" title="This homework is not available" line="It was deleted, or it is for a class you don't teach." /></div>;
     }
     const [roster, subs, names, files, policy] = await Promise.all([
       getSectionStudents(hw.section_id, hw.academic_year_id),
@@ -167,48 +150,30 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
     const checkedCount = entries.filter((e) => e.submission?.checked_at).length;
     const canCheck = mayCheck(hw);
     const isMine = !isAdmin && hw.created_by === session.staffId;
-    const where = `${names.section.get(hw.section_id) ?? sectionLabel.get(hw.section_id) ?? "Class"} ${names.subject.get(hw.subject_id) ?? "Subject"}`;
-
+    const late = entries.filter((e) => e.submission?.is_late).length, waiting = submitted - checkedCount, passed = hw.due_date < today;
     return (
       <div>
-        <Link prefetch={false} href={listHref} className="mb-3 inline-block text-[13px] font-medium text-[#2a5ee0] hover:underline">Back to homework</Link>
-        <PageHeader eyebrow={where} title={hw.title}
-          actions={isMine ? <HomeworkOwnerActions hw={hw} afterDeleteHref={listHref} /> : undefined} />
-        <div className="grid gap-5 lg:grid-cols-[1fr_300px] lg:items-start">
-          <Card>
-            <CardHeader title="Students" action={<span className="text-[13px] tabular text-ink-500">{submitted} of {entries.length} submitted, {checkedCount} checked</span>} />
-            {entries.length ? (
-              <SubmissionRoster key={hw.id} entries={entries} maxMarks={hw.max_marks} canCheck={canCheck} />
-            ) : (
-              <CardBody><p className="text-[14px] text-ink-500">No students in this section.</p></CardBody>
-            )}
-            {canCheck && entries.length > 0 && (
-              <p className="border-t border-hair px-4 py-2.5 text-[12px] text-ink-500">Marks open once a student marks it done.</p>
-            )}
-          </Card>
-          <Card>
-            <CardHeader title="Details" />
-            <CardBody className="space-y-3">
-              <Detail label="Due date" value={`${fmtDay(hw.due_date)}${hw.due_date < today ? " (passed)" : ""}`} />
-              <Detail label="Set by" value={names.staffName.get(hw.created_by) ?? "Teacher"} />
-              <Detail label="Maximum marks" value={hw.max_marks !== null ? fmtMarks(hw.max_marks) : "Not marked"} />
-              {hw.instructions && (
-                <div>
-                  <div className="t-label mb-1">Instructions</div>
-                  <p className="whitespace-pre-line break-words text-[14px] leading-relaxed text-ink-700">{hw.instructions}</p>
-                </div>
-              )}
-              <OutLink href={hw.link_url}>Open worksheet</OutLink>
-              {(teacherFiles.length > 0 || isMine) && (
-                <div className="space-y-2">
-                  <div className="t-label">Files</div>
-                  <FileList files={teacherFiles} empty="No files attached." />
-                  {isMine && policy && <FileUploader homeworkId={hw.id} studentId={null} policy={policy} count={teacherFiles.length} />}
-                </div>
-              )}
-            </CardBody>
-          </Card>
-        </div>
+        <PageHead title={hw.title} back={{ href: listHref, label: TITLE }}>
+          {(hw.instructions || hw.link_url || teacherFiles.length > 0 || isMine) && (
+            <PanelButton kind="secondary" label="What was asked" title={hw.title}>
+              <div className="space-y-6">
+                <Facts facts={[["Set by", names.staffName.get(hw.created_by) ?? "Teacher"], ["Maximum marks", hw.max_marks !== null ? fmtMarks(hw.max_marks) : "Not marked"],
+                  ["Worksheet", hw.link_url?.startsWith("https://") ? <a key="w" href={hw.link_url} target="_blank" rel="noopener noreferrer" className="font-semibold underline">Open worksheet</a> : null]]} />
+                {hw.instructions && <p className="whitespace-pre-line break-words">{hw.instructions}</p>}
+                <FileList files={teacherFiles} empty={isMine ? "No files attached" : undefined} />
+                {isMine && policy && <FileUploader homeworkId={hw.id} studentId={null} policy={policy} count={teacherFiles.length} />}
+              </div>
+            </PanelButton>
+          )}
+          {isMine && <HomeworkOwnerActions hw={hw} afterDeleteHref={listHref} />}
+        </PageHead>
+        <FactBlocks facts={[["Section", names.section.get(hw.section_id) ?? sectionLabel.get(hw.section_id)], [session.school.higherEd ? "Course" : "Subject", names.subject.get(hw.subject_id)], [passed ? "Was due" : "Due", fmtDay(hw.due_date)]]} />
+        {entries.length > 0 && <Figures items={[
+          { title: "Handed in", value: submitted, word: `of ${entries.length}`, graph: <Bar pct={(submitted / entries.length) * 100} label={`${submitted} of ${entries.length} handed in`} /> },
+          { title: "Not handed in", value: entries.length - submitted, bad: passed && entries.length > submitted },
+          { title: "To be checked", value: waiting, bad: canCheck && waiting > 0 }, { title: "Late", value: late },
+        ]} />}
+        {entries.length ? <SubmissionRoster key={hw.id} entries={entries} maxMarks={hw.max_marks} canCheck={canCheck} /> : <Empty icon="students" title="No students in this section" />}
       </div>
     );
   }
@@ -228,84 +193,30 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
     getNames({ subjectIds: rows.map((h) => h.subject_id), staffIds: rows.map((h) => h.created_by) }),
   ]);
 
-  const filters = (
-    <HomeworkFilters
-      classes={isAdmin ? scope.classes.map((c) => ({ id: c.id, label: c.name })) : undefined}
-      sections={sectionPool.map((m) => ({ id: m.id, label: m.label }))}
-      subjects={subjectPool.map((s) => ({ id: s.id, label: s.name }))}
-      classId={classId} sectionId={sectionId} subjectId={subjectId}
-    />
-  );
-
-  const feed = rows.length ? (
-    <Card>
-      <ul className="divide-y divide-hair">
-        {rows.map((h) => {
-          const c = counts.get(h.id) ?? { submitted: 0, checked: 0 };
-          const total = sizes.get(h.section_id);
-          const mine = !isAdmin && h.created_by === session.staffId;
-          return (
-            <li key={h.id} className="px-4 py-3">
-              <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-                <div className="min-w-0">
-                  <div className="t-label">{sectionLabel.get(h.section_id) ?? "Class"} {names.subject.get(h.subject_id) ?? "Subject"}</div>
-                  <Link prefetch={false} href={openHref(h.id)} className="mt-0.5 block text-[15px] font-semibold text-[#2a5ee0] hover:underline">{h.title}</Link>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-ink-700">
-                    <span className="tabular">Due {fmtDay(h.due_date)}</span>
-                    <span className="tabular">{c.submitted} of {total ?? "-"} submitted</span>
-                    {c.submitted > 0 && <span className="tabular text-ink-500">{c.checked} checked</span>}
-                    {!mine && <span className="text-ink-500">Set by {names.staffName.get(h.created_by) ?? "Teacher"}</span>}
-                  </div>
-                </div>
-                {mine && <HomeworkOwnerActions hw={h} />}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </Card>
-  ) : (
-    <Card>
-      <EmptyState title={session.school.higherEd ? "No assignments yet" : "No homework yet"}
-        hint={session.school.higherEd ? (isAdmin ? "Faculty assignments show here." : "Use the form to set one.") : isAdmin ? "Teachers' homework shows here." : "Use the form to set some."} />
-    </Card>
-  );
-
-  if (isAdmin) {
-    return (
-      <div>
-        <PageHeader title={TITLE} description={session.school.higherEd ? "Assignments this semester, with submissions." : "Homework this year, with submissions."} />
-        {filters}
-        {feed}
-      </div>
-    );
-  }
-
-  const policy = await getFilePolicy();
-  const formSections: FormSection[] = scope.sectionMeta
-    .filter((m) => m.subjects.length > 0)
+  const policy = isAdmin ? null : await getFilePolicy();
+  const formSections: FormSection[] = isAdmin ? [] : scope.sectionMeta.filter((m) => m.subjects.length > 0)
     .map((m) => ({ id: m.id, label: m.label, subjects: m.subjects.map((s) => ({ id: s.id, name: s.name })) }));
-
+  const word = session.school.higherEd ? "assignment" : "homework";
+  const all = rows.map((h) => ({ h, c: counts.get(h.id) ?? { submitted: 0, checked: 0 }, total: sizes.get(h.section_id) ?? 0 }));
+  const sent = all.reduce((n, x) => n + x.c.submitted, 0), asked = all.reduce((n, x) => n + x.total, 0), toCheck = all.reduce((n, x) => n + x.c.submitted - x.c.checked, 0);
   return (
     <div>
-      <PageHeader title={TITLE} />
-      {filters}
-      <div className="grid gap-5 lg:grid-cols-[1fr_360px] lg:items-start">
-        {feed}
-        {formSections.length > 0 && (
-          <HomeworkForm key={`${sectionId ?? 0}-${subjectId ?? 0}`} sections={formSections}
-            defaultSectionId={sectionId} defaultSubjectId={subjectId} today={today} policy={policy} />
-        )}
-      </div>
-    </div>
-  );
-}
-
-function Detail({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <div className="t-label mb-0.5">{label}</div>
-      <div className="text-[14px] text-ink-900">{value}</div>
+      <PageHead title={TITLE}>
+        {formSections.length > 0 && <PanelButton icon="new" label={`Set ${word}`}>
+          <HomeworkForm key={`${sectionId ?? 0}-${subjectId ?? 0}`} sections={formSections} defaultSectionId={sectionId} defaultSubjectId={subjectId} today={today} policy={policy} />
+        </PanelButton>}
+      </PageHead>
+      {rows.length > 0 && <Figures items={[
+        { title: "Set", value: num(rows.length) }, { title: "Still open", value: num(rows.filter((h) => h.due_date >= today).length) },
+        asked > 0 && { title: "Handed in", value: num(sent), word: `of ${num(asked)}`, graph: <Bar pct={(sent / asked) * 100} label={`${sent} of ${asked} handed in`} /> },
+        { title: "To be checked", value: num(toCheck), bad: !isAdmin && toCheck > 0 },
+      ]} />}
+      <HomeworkFilters higherEd={!!session.school.higherEd} classes={isAdmin ? scope.classes.map((c) => ({ id: c.id, label: c.name })) : undefined}
+        sections={sectionPool.map((m) => ({ id: m.id, label: m.label }))} subjects={subjectPool.map((s) => ({ id: s.id, label: s.name }))} classId={classId} sectionId={sectionId} subjectId={subjectId} />
+      <Records label={TITLE} none={session.school.higherEd ? "No assignments yet" : "No homework yet"}
+        columns={[{ label: "Title", width: "26%" }, { label: "Section", width: "12%" }, { label: session.school.higherEd ? "Course" : "Subject" }, { label: "Due", width: "13%" }, { label: "Handed in", width: "13%" }, { label: "Checked", width: "10%", align: "right" }, ...(isAdmin ? [{ label: "Set by", width: "15%", wide: true }] : [])]}
+        rows={all.map(({ h, c, total }): RecordRow => ({ id: h.id, name: h.title, href: openHref(h.id),
+          cells: [h.title, sectionLabel.get(h.section_id) ?? "", names.subject.get(h.subject_id) ?? "", fmtDay(h.due_date), total ? `${c.submitted} of ${total}` : c.submitted, c.checked, ...(isAdmin ? [names.staffName.get(h.created_by) ?? ""] : [])] }))} />
     </div>
   );
 }

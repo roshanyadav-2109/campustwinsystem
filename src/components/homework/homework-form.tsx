@@ -1,6 +1,5 @@
 "use client";
 import { useState, useTransition } from "react";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea, Select } from "@/components/ui/field";
 import { Dialog } from "@/components/students/student-form";
@@ -9,6 +8,8 @@ import { createHomework, updateHomework, deleteHomework } from "@/app/dashboard/
 import { uploadFiles, fileProblem, allowedLine, Progress, type ClientFilePolicy } from "@/components/homework/files";
 import { KINDS, acceptFor, fmtSize } from "@/lib/files/kinds";
 import { UnsavedGuard } from "@/components/marks/unsaved-guard";
+import { Btn, IconBtn, Note } from "@/ui/parts";
+import { ConfirmDialog, FileName, Icon } from "@/ui/kit";
 
 export type FormSection = { id: number; label: string; subjects: { id: number; name: string }[] };
 
@@ -57,8 +58,7 @@ function HomeworkFields({
           {chips.length > 0 && (
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {chips.map(([label, d]) => (
-                <button key={label} type="button" onClick={() => setDue(d)} aria-pressed={due === d}
-                  className={`h-8 rounded-sm border px-2.5 text-[12px] font-medium ${due === d ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0]" : "border-hair bg-surface text-ink-700 hover:bg-panel"}`}>{label}</button>
+                <Btn key={label} size={28} aria-pressed={due === d} onClick={() => setDue(d)}>{label}</Btn>
               ))}
             </div>
           )}
@@ -159,9 +159,7 @@ export function HomeworkForm({
   }
 
   return (
-    <Card className="self-start">
-      <CardHeader title="Set homework" />
-      <CardBody className="space-y-3 pt-3">
+    <div className="space-y-5">
         <UnsavedGuard dirty={!done && !pending && !!(title.trim() || instructions.trim() || files.length)} what="homework details" />
         <div className="grid grid-cols-2 gap-3">
           <Field label="Section" htmlFor="hw-new-section">
@@ -180,17 +178,13 @@ export function HomeworkForm({
           due={due} setDue={setDue} link={link} setLink={setLink} maxMarks={maxMarks} setMaxMarks={setMaxMarks} />
         {canAttach && policy && (
           <Field label="Files" htmlFor="hw-new-files" hint={`Optional. ${allowedLine(policy)}.`}>
-            <input id="hw-new-files" type="file" multiple accept={acceptFor(kinds)} disabled={pending}
-              onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }}
-              className="block w-full text-[13px] text-ink-700 file:mr-3 file:rounded-sm file:border file:border-hair file:bg-surface file:px-3 file:py-1.5 file:text-[13px] file:font-medium" />
+            <label className="ct-btn ct-btn-28 cursor-pointer"><Icon name="paperclip" size={18} />Attach files
+              <input id="hw-new-files" type="file" multiple className="sr-only" accept={acceptFor(kinds)} disabled={pending} onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} /></label>
             {files.length > 0 && (
               <ul className="mt-2 space-y-1">
                 {files.map((f, i) => (
-                  <li key={`${f.name}-${i}`} className="flex items-center gap-2 text-[13px]">
-                    <span className="min-w-0 truncate text-ink-900">{f.name}</span>
-                    <span className="shrink-0 tabular text-ink-500">{fmtSize(f.size)}</span>
-                    <button type="button" disabled={pending} className="shrink-0 text-down hover:underline" onClick={() => setFiles(files.filter((_, j) => j !== i))}>Remove</button>
-                  </li>
+                  <li key={`${f.name}-${i}`} className="flex items-center gap-2 rounded-[8px] bg-panel py-1 pl-3.5 pr-1"><span className="min-w-0 flex-1"><FileName name={f.name} kind={f.type} /></span>
+                    <span className="tabular-nums">{fmtSize(f.size)}</span><IconBtn icon="x" label={`Remove ${f.name}`} disabled={pending} onClick={() => setFiles(files.filter((_, j) => j !== i))} /></li>
                 ))}
               </ul>
             )}
@@ -205,19 +199,15 @@ export function HomeworkForm({
           {(title || instructions || link || maxMarks) && !pending && <Button variant="ghost" onClick={clear}>{done ? "Set new homework" : "Clear"}</Button>}
         </div>
         {done && (
-          <div role="status" className="rounded-sm border border-hair bg-panel px-3 py-2 text-[13px] text-ink-900">
-            <span className="font-medium text-up">Homework set for {sections.find((x) => x.id === lastSet?.sectionId)?.label ?? "the section"}.</span>
+          <div className="space-y-3">
+            <Note ok>{`Set for ${sections.find((x) => x.id === lastSet?.sectionId)?.label ?? "the section"}.`}</Note>
             {others.length > 0 && <>
-              <span className="ml-1">Set the same for:</span>
-              <span className="mt-1.5 flex flex-wrap gap-1.5">
-                {others.map((o) => <Button key={o.id} size="sm" variant="subtle" onClick={() => sameFor(o.id)}>{o.label}</Button>)}
-              </span>
-              <span className="mt-1 hidden text-[12px] text-ink-500 sm:block">Text is kept. Check it, then press Set homework.{canAttach ? " Attach files again." : ""}</span>
+              <p>Set the same for another section. The text stays; press Set homework again.{canAttach ? " Files have to be attached again." : ""}</p>
+              <div className="flex flex-wrap gap-2">{others.map((o) => <Btn key={o.id} size={28} onClick={() => sameFor(o.id)}>{o.label}</Btn>)}</div>
             </>}
           </div>
         )}
-      </CardBody>
-    </Card>
+    </div>
   );
 }
 
@@ -249,22 +239,14 @@ export function HomeworkOwnerActions({ hw, afterDeleteHref }: { hw: EditableHome
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      {confirming ? (
-        <>
-          <span className="text-[13px] text-ink-700">Delete this homework and its submissions?</span>
-          <Button size="sm" variant="danger" disabled={pending} onClick={remove}>{pending ? "Deleting" : "Delete"}</Button>
-          <Button size="sm" variant="ghost" disabled={pending} onClick={() => { setConfirming(false); setErr(null); }}>Cancel</Button>
-        </>
-      ) : (
-        <>
-          <Button size="sm" variant="subtle" onClick={() => setEditing(true)}>Edit</Button>
-          <Button size="sm" variant="ghost" onClick={() => setConfirming(true)}>Delete</Button>
-        </>
-      )}
-      {err && <span className="text-[13px] font-medium text-down" role="alert">{err}</span>}
+    <>
+      <Btn icon="trash" kind="danger" onClick={() => setConfirming(true)}>Delete</Btn>
+      <Btn icon="edit" onClick={() => setEditing(true)}>Edit</Btn>
+      <ConfirmDialog open={confirming} onClose={() => { setConfirming(false); setErr(null); }} title="Delete this homework?" confirm="Delete" busy={pending} error={err} onConfirm={remove}>
+        What the students sent is deleted with it.
+      </ConfirmDialog>
       {editing && <EditDialog hw={hw} onClose={() => setEditing(false)} />}
-    </div>
+    </>
   );
 }
 
