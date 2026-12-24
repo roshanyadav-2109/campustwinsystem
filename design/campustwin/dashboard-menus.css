@@ -7,26 +7,25 @@ html:not([data-menu="1"]) main{margin-left:var(--left)}html:not([data-menu="1"])
 
 /* 1. tabs: always one row. Academics shows the everyday pages; the rest sit under "More pages", and the open one is named in the row */
 .tabs{overflow:visible}.tabs button{display:flex;align-items:center;gap:7px;height:52px;padding:0 13px;color:var(--mute);white-space:nowrap;border-radius:0}.tabs button:hover,.tabs button[aria-expanded=true]{color:var(--ink)}.tabs button svg{width:12px;height:12px;transition:transform .15s}.tabs button[aria-expanded=true] svg{transform:rotate(180deg)}
-.pop{position:relative}.pages{position:absolute;right:0;top:50px;display:flex;gap:12px;padding:20px 16px 16px;background:#fff;border-radius:var(--r);box-shadow:0 0 0 1px rgba(17,18,21,.07),0 12px 40px rgba(17,18,21,.1)}.pages p{font:var(--t-label);letter-spacing:var(--ls-label);color:var(--mute);padding:0 12px 6px}.tabs .pages a{height:40px;min-width:164px;padding:0 12px;border-radius:var(--rs);color:var(--ink)}.tabs .pages a::after{display:none}.tabs .pages a:hover{background:var(--fill)}.tabs .pages a[aria-current]{background:var(--fill2)}
+.pop{position:relative}.pages{position:absolute;right:0;top:50px;display:flex;gap:12px;padding:20px 16px 16px;background:#fff;border-radius:var(--r);box-shadow:0 0 0 1px rgba(17,18,21,.07),0 12px 40px rgba(17,18,21,.1)}.pages p{font:var(--t-label);letter-spacing:var(--ls-label);color:var(--mute);padding:0 12px 6px}.tabs .pages a{height:40px;min-width:164px;padding:0 12px;border-radius:var(--rs);color:var(--ink)}.tabs .pages a::after{display:none}.tabs .pages a:hover{background:var(--fill)}.tabs .pages a[aria-current]{background:#e6d4ff}
 
 /* 2. before: a wide pale column, small rows, groups that fold */
-[data-menu="2"] .side{position:fixed;z-index:16;left:84px;top:60px;bottom:var(--strip);width:264px;background:#fff;overflow-y:auto;padding:12px 8px;box-shadow:1px 0 0 rgba(17,18,21,.08)}
-[data-menu="2"] .side a{display:flex;align-items:center;min-height:28px;padding:4px 12px;border-radius:6px}[data-menu="2"] .side a:hover{background:var(--fill)}[data-menu="2"] .side [aria-current]{background:var(--fill2);font:var(--t-strong);letter-spacing:var(--ls-strong)}
+[data-menu="2"] .side{position:fixed;z-index:16;left:84px;top:60px;bottom:var(--strip);width:264px;background:#fff;overflow-y:auto;padding:12px 8px;box-shadow:1px 0 0 var(--ink)}
+[data-menu="2"] .side a{display:flex;align-items:center;min-height:28px;padding:4px 12px;border-radius:6px}[data-menu="2"] .side a:hover{background:var(--fill)}[data-menu="2"] .side [aria-current]{background:#e6d4ff;font:var(--t-strong);letter-spacing:var(--ls-strong)}
 [data-menu="2"] .side details{margin-top:10px}[data-menu="2"] .side summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:32px;padding:4px 12px;border-radius:6px;cursor:pointer}[data-menu="2"] .side summary:hover{background:var(--fill)}[data-menu="2"] .side summary svg{width:12px;height:12px;transition:transform .15s}[data-menu="2"] .side details[open] summary svg{transform:rotate(180deg)}[data-menu="2"] .side details a{margin-left:16px}
 
 /* 3. improved: six daily pages that never move, today's figure beside each, the section's other pages below.
    The open page's row is white and runs into the page, so the name and the page are one shape. */
-[data-menu="3"] .side{position:fixed;z-index:16;left:84px;top:60px;bottom:var(--strip);width:241px;background:linear-gradient(#eceef2,#eceef2) no-repeat 0 0/238px 100%;overflow-y:auto;scrollbar-width:none;padding:34px 0 12px 8px}
-[data-menu="3"] .side a{position:relative;display:flex;align-items:center;gap:9px;height:40px;padding:0 15px 0 12px;white-space:nowrap;border-radius:8px 0 0 8px}[data-menu="3"] .side a:hover{background:#dfe2e8}[data-menu="3"] .side svg{width:18px;height:18px;color:var(--mute)}[data-menu="3"] .side em{margin-left:auto;color:var(--mute)}[data-menu="3"] .side .need{color:var(--ink);font:var(--t-strong)}
+[data-menu="3"] .side{position:fixed;z-index:16;left:84px;top:60px;bottom:var(--strip);width:241px;background:linear-gradient(#f0e6ff,#f0e6ff) no-repeat 0 0/238px 100%;overflow-y:auto;scrollbar-width:none;padding:34px 0 12px 8px}
+[data-menu="3"] .side a{position:relative;display:flex;align-items:center;gap:9px;height:40px;padding:0 15px 0 12px;white-space:nowrap;border-radius:8px 0 0 8px}[data-menu="3"] .side a:hover{background:#e6d4ff}[data-menu="3"] .side svg{width:18px;height:18px;color:var(--mute)}[data-menu="3"] .side em{margin-left:auto;color:var(--mute)}[data-menu="3"] .side .need{color:var(--ink);font:var(--t-strong)}
 [data-menu="3"] .side h2{font:var(--t-label);letter-spacing:var(--ls-label);color:var(--mute);height:32px;padding:12px 12px 0}[data-menu="3"] .side h2:first-of-type{margin-top:6px}
 [data-menu="3"] .side a[aria-current],[data-menu="3"] .side a[aria-current]:hover{background:#fff;font:var(--t-strong);letter-spacing:var(--ls-strong)}[data-menu="3"] .side a[aria-current] em{color:var(--ink)}[data-menu="3"] .side a[aria-current] svg{color:var(--red)}
 @media (max-height:800px){[data-menu="3"] .side{padding-top:6px;padding-bottom:0}[data-menu="3"] .side a{height:35px}[data-menu="3"] .side h2,[data-menu="3"] .side h2:first-of-type{height:20px;margin:0;padding-top:3px}}
 
 [data-menu="3"] main{padding-left:40px;padding-right:40px}[data-menu="2"] main{padding-left:36px;padding-right:36px}
 /* the content fits the room each menu leaves */
-html:not([data-menu="1"]) main{--side:416px}[data-menu="2"] main{--side:420px}
-@container (max-width:270px){.row{column-gap:12px;position:relative}.row>.st{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.msgs button{grid-template-columns:32px minmax(0,1fr) auto;gap:12px}.msgs :is(img,.orb){width:32px;height:32px}}
-@media (max-width:1340px){html:not([data-menu="1"]) main{--side:392px;padding-left:28px;padding-right:28px}html[data-menu="2"]{--left:332px}[data-menu="2"] .side{width:248px}.tabs button{padding:0 8px}}
+@container (max-width:270px){.row{column-gap:12px;position:relative}.row>.st{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (max-width:1340px){html:not([data-menu="1"]) main{padding-left:28px;padding-right:28px}html[data-menu="2"]{--left:332px}[data-menu="2"] .side{width:248px}.tabs button{padding:0 8px}}
 
 /* pages without a design */
 .ph2{padding:40px 30px;color:var(--mute)}.ph2 p{margin-bottom:18px}.ph2 .btn{align-self:flex-start}
