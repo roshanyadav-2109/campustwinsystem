@@ -213,6 +213,24 @@ export function StudentResults({ cards, family, studentId, now, held, byUniversi
   const lastMarks = last ? marks.filter((m) => m.semId === last.semester_id && total(m) != null && totalMax(m)) : [];
   const failed = backlogs.map((b) => b.course_name);
   const promoted = promotion && (promotion.outcome === "year_back" ? `Repeating the year in ${promotion.to_year}` : `${promotion.outcome === "provisional" ? "Promoted for now to" : "Promoted to"} ${promotion.class_name ?? promotion.to_year}`);
+  const insights = [
+    cgpa != null && (
+      <Insight key="cgpa" title="CGPA" figure={num(cgpa)} change={step ? { by: Math.abs(step).toFixed(2), up: step > 0 } : undefined}>
+        <p className="flex justify-between gap-3"><span>Credits earned</span><b className="tabular">{num(standing?.credits_earned ?? bySem.reduce((a, c) => a + c.credits_earned, 0))}</b></p>
+      </Insight>
+    ),
+    bySem.filter((c) => c.sgpa != null).length > 1 && (
+      <Insight key="sgpa" title="SGPA by semester">
+        <Columns label="SGPA by semester" values height={76} format={(n) => (Number.isInteger(n) ? String(n) : n.toFixed(1))} items={bySem.filter((c) => c.sgpa != null).map((c, i) => ({ key: c.token, label: String(c.semester_no ?? i + 1), value: Number(c.sgpa), tip: `Semester ${c.semester_no ?? ""}: SGPA ${num(c.sgpa)}, ${num(c.credits_earned)} of ${num(c.credits_registered)} credits` }))} />
+      </Insight>
+    ),
+    lastMarks.length > 0 && (
+      <Insight key="last" title={`Marks in semester ${last.semester_no ?? ""}`}>
+        <div className="[&_.ct-bl-row]:min-h-5!"><BarList label={`Marks in semester ${last.semester_no ?? ""}`} max={100} limit={6} items={lastMarks.map((m) => ({ key: m.code, label: m.name, value: (total(m)! / totalMax(m)!) * 100, text: num(total(m)), note: `${m.name}: ${outOf(total(m), totalMax(m))}` }))} /></div>
+      </Insight>
+    ),
+    backlogs.length > 0 && <Insight key="back" title={backlogs.length === 1 ? "Backlog" : "Backlogs"} figure={backlogs.length} bad>{failed.slice(0, 2).map((f) => <p key={f} className="truncate" title={f}>{f}</p>)}</Insight>,
+  ].filter(Boolean);
   const showPapers = !byUniversity && studentId > 0 && (cards.length > 0 || transcripts.length > 0 || transcriptRequests.length > 0);
 
   return (
@@ -228,26 +246,8 @@ export function StudentResults({ cards, family, studentId, now, held, byUniversi
         ["Why", promotion.outcome === "year_back" && promotion.reasons.filter((r) => !r.startsWith("Time limit")).join(", ")], ["Finish the programme by", promotion.time_flag === "warn" && day(promotion.deadline)]]} />}
       {byUniversity && <Line>Your university prints the grade cards and transcripts.</Line>}
 
-      {(cgpa != null || cards.length > 0 || backlogs.length > 0) && (
-        <InsightRow>
-          {cgpa != null && (
-            <Insight title="CGPA" figure={num(cgpa)} change={step ? { by: Math.abs(step).toFixed(2), up: step > 0 } : undefined}>
-              <p className="flex justify-between gap-3"><span>Credits earned</span><b className="tabular">{num(standing?.credits_earned ?? bySem.reduce((a, c) => a + c.credits_earned, 0))}</b></p>
-            </Insight>
-          )}
-          {bySem.some((c) => c.sgpa != null) && (
-            <Insight title="SGPA by semester">
-              <Columns label="SGPA by semester" values height={76} format={(n) => (Number.isInteger(n) ? String(n) : n.toFixed(1))} items={bySem.filter((c) => c.sgpa != null).map((c, i) => ({ key: c.token, label: String(c.semester_no ?? i + 1), value: Number(c.sgpa), tip: `Semester ${c.semester_no ?? ""}: SGPA ${num(c.sgpa)}, ${num(c.credits_earned)} of ${num(c.credits_registered)} credits` }))} />
-            </Insight>
-          )}
-          {lastMarks.length > 0 && (
-            <Insight title={`Marks in semester ${last.semester_no ?? ""}`}>
-              <div className="[&_.ct-bl-row]:min-h-5!"><BarList label={`Marks in semester ${last.semester_no ?? ""}`} max={100} limit={6} items={lastMarks.map((m) => ({ key: m.code, label: m.name, value: (total(m)! / totalMax(m)!) * 100, text: num(total(m)), note: `${m.name}: ${outOf(total(m), totalMax(m))}` }))} /></div>
-            </Insight>
-          )}
-          {backlogs.length > 0 && <Insight title={backlogs.length === 1 ? "Backlog" : "Backlogs"} figure={backlogs.length} bad>{failed.slice(0, 2).map((f) => <p key={f} className="truncate" title={f}>{f}</p>)}</Insight>}
-        </InsightRow>
-      )}
+      {/* one figure alone would stand in a very wide block: then it is a fact */}
+      {insights.length > 1 ? <InsightRow>{insights}</InsightRow> : <FactsRow facts={[["CGPA", cgpa != null && num(cgpa)], ["Backlogs", backlogs.length || null]]} />}
 
       {(cards.length > 0 || !held.length) && (
         <Records title="Marks by semester" rows={marks} rowKey={(m) => `m${m.result_id}`} name={(m) => `${m.name}, semester ${m.sem ?? ""}`} none="No results published yet" open={open} onOpen={show}

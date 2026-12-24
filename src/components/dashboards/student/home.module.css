@@ -28,6 +28,7 @@
 .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
 .grid > .tile { grid-column: 1 / -1; min-width: 0; }
 .grid > .c7 { grid-column: span 7; }
+.lines.c7 { grid-template-columns: minmax(0, 1fr); }
 .grid > .c5 { grid-column: span 5; }
 .row1 { min-height: 296px; }
 .row2 { min-height: 370px; }
@@ -35,6 +36,11 @@
 .row4 { min-height: 374px; }
 .tile > :last-child { flex: 1; min-width: 0; container-type: inline-size; }
 .none { padding: 4px 0; }
+/* the cards with nothing in them: a short line each */
+.lines { grid-column: 1 / -1; align-self: start; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.line { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; padding: 8px 28px; border-radius: 8px; background: #f4f4f4; }
+.line :is(a, b) { font-weight: 590; }
+.line a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* classes today */
 .day { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 44px; align-items: center; }

@@ -56,7 +56,7 @@ export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [
   const press = (r: T) => (e: React.MouseEvent) => { if (onOpen && !(e.target as HTMLElement).closest("a, button, input, label")) onOpen(rowKey(r)); };
   const lead = cols.find((c) => c.lead) ?? cols[0], last = cols[cols.length - 1];
   return (
-    <section aria-label={title} className={named ? "mt-9" : undefined}>
+    <section aria-label={title} className={named ? "mt-9 first:mt-0" : undefined}>
       {(named || right) && <div className="mb-3 flex flex-wrap items-center gap-3">{named && <h2 className="t-h2">{title}</h2>}{right && <div className="ml-auto flex flex-wrap gap-2">{right}</div>}</div>}
       {bar || (filters.length > 0 && rows.length > 0 && (
         <FilterBar clear={changed ? () => { setPick(start()); setMore(1); } : null}>

@@ -9,6 +9,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { StatusPill, type Status } from "@/components/ui/status";
 import { LeaveDecision, ProofLink } from "@/components/leave/leave-ui";
 import { StudentLeave } from "@/components/student/leave";
+import { readAttendance, todayIST } from "@/components/dashboards/student/home-data";
 import { AbsenceList } from "@/components/leave/absence-ui";
 import { getMyChildren } from "@/lib/data/analytics";
 import { getAbsenceNotices } from "@/lib/data/absence";
@@ -18,7 +19,7 @@ import { approveLeaves } from "./actions";
 
 const statusStatus: Record<string, Status> = { pending: "watch", approved: "up", rejected: "down", cancelled: "flat" };
 
-export default async function LeavePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default async function LeavePage() {
   const denied = await guardTab("/dashboard/leave");
   if (denied) return denied;
   const session = (await getSession())!;
@@ -45,8 +46,10 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
   // students and parents: their own page, the requests as one table and the form in the side panel
   if (isOwner) {
     const students = isGuardian ? children.map((c) => ({ id: c.id, full_name: c.full_name })) : higherEd && session.role === "student" && session.studentId ? [{ id: session.studentId, full_name: session.fullName || "Me" }] : [];
+    // the attendance the leave touches, for each student leave can be asked for
+    const attendance = Object.fromEntries(await Promise.all(students.map(async (c) => [c.id, await readAttendance(c.id, session.schoolId, higherEd).catch(() => null)] as const)));
     return (
-      <StudentLeave title={t("nav.leave")} higherEd={higherEd} guardian={isGuardian} students={students} notices={notices} applyNow={(await searchParams).apply === "1"}
+      <StudentLeave title={t("nav.leave")} higherEd={higherEd} guardian={isGuardian} students={students} notices={notices} today={todayIST()} attendance={attendance}
         leaves={(rowsAll ?? []).map((l) => ({ id: l.id, student: l.student?.full_name ?? "", from: l.from_date, to: l.to_date, reason: l.reason, status: l.status, kind: l.kind, proof: l.file_key ? l.file_key.split(".").pop() ?? "pdf" : null, note: l.decision_note }))} />
     );
   }

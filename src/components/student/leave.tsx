@@ -1,7 +1,9 @@
 "use client";
 // Leave for a student and for a parent. Colleges and universities: students apply themselves, with a kind and a proof. Schools:
-// the parent applies; a student there only gives reasons for days marked absent.
+// the parent applies; a student there only gives reasons for days marked absent. The form is on the page, a block of its own width,
+// beside the attendance the leave touches; every request is in the table under them.
 import { useState } from "react";
+import { AreaTrend, Card } from "@/ui/parts";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -19,18 +21,20 @@ type Kind = "leave" | "medical" | "on_duty";
 type Child = { id: number; full_name: string };
 const KINDS: { value: Kind; label: string }[] = [{ value: "leave", label: "Leave" }, { value: "medical", label: "Medical leave" }, { value: "on_duty", label: "Event or sports" }];
 const kindWord = (k: string) => KINDS.find((x) => x.value === k)?.label ?? "Leave";
+/** One student's attendance so far: the same figures as their Overview. */
+export type LeaveAttendance = { pct: number | null; present: number; total: number; minimum: number; weeks: { start: string; ok: number; n: number; pct: number }[] };
 const SIGN: Record<string, [StateKind, string]> = { pending: ["word", "Waiting for approval"], approved: ["ok", "Approved"], rejected: ["no", "Declined"], cancelled: ["word", "Cancelled"] };
 
-export function StudentLeave({ title, higherEd, guardian, students, leaves, notices, applyNow }: {
+export function StudentLeave({ title, higherEd, guardian, students, leaves, notices, today, attendance }: {
   title: string; higherEd: boolean; guardian: boolean;
   /** Who leave can be asked for here: none for a school student. */
-  students: Child[]; leaves: LeaveRow[]; notices: AbsenceNotice[]; applyNow: boolean;
+  students: Child[]; leaves: LeaveRow[]; notices: AbsenceNotice[]; today: string; attendance: Record<number, LeaveAttendance | null>;
 }) {
   const { t, locale } = useI18n();
   const d = (iso: string) => day(iso, intlTag[locale]);
   const canApply = students.length > 0;
   const seesLeave = guardian || higherEd;
-  const [open, setOpen] = useState<string | null>(applyNow && canApply ? "apply" : null);
+  const [open, setOpen] = useState<string | null>(null);
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [leaving, setLeaving] = useState<{ to: string | null } | null>(null);
   const act = useAct();
@@ -39,16 +43,16 @@ export function StudentLeave({ title, higherEd, guardian, students, leaves, noti
   const chosen = useChosenChild();
   const [picked, setPicked] = useState<number | null>(null);
   const studentId = picked ?? students.find((c) => c.id === chosen)?.id ?? students[0]?.id ?? 0;
-  const blank = { kind: "leave" as Kind, from: "", to: "", reason: "", file: null as File | null };
+  const blank = { kind: "leave" as Kind, from: today, to: today, reason: "", file: null as File | null };
   const [f, setF] = useState(blank);
   const [asking, setAsking] = useState(false);
   const [why, setWhy] = useState("");
   const proof = higherEd && f.kind !== "leave";
   const backwards = !!f.from && !!f.to && f.to < f.from;
   const ready = !!f.from && !!f.to && !backwards && !!f.reason.trim() && (!proof || !!f.file);
-  const typed = open === "apply" ? !!(f.from || f.to || f.reason.trim() || f.file) : open === "reasons" || open?.startsWith("n") ? !!why.trim() : false;
+  const typed = (open === "reasons" || !!open?.startsWith("n")) && !!why.trim();
 
-  const go = (to: string | null) => { act.setProblem(null); setWhy(""); setF(blank); setOpen(to); };
+  const go = (to: string | null) => { act.setProblem(null); setWhy(""); setOpen(to); };
   const show = (to: string | null) => { if (act.pending || to === open) return; if (typed) setLeaving({ to }); else go(to); };
   const send = () => act.run(async () => {
     if (!higherEd) return applyLeave({ studentId, fromDate: f.from, toDate: f.to, reason: f.reason });
@@ -61,7 +65,7 @@ export function StudentLeave({ title, higherEd, guardian, students, leaves, noti
       key = s.key;
     }
     return applyStudentLeave({ studentId, fromDate: f.from, toDate: f.to, reason: f.reason, kind: f.kind, fileKey: key });
-  }, () => go(null), "Leave request sent. You will be told the decision.");
+  }, () => setF(blank), "Leave request sent. You will be told the decision.");
   const explain = (ids: number[]) => act.run(() => explainAbsences(ids, why), () => { setTicked(new Set()); go(null); }, ids.length === 1 ? "Reason sent" : `Reason sent for ${ids.length} days`);
 
   const many = new Set([...leaves.map((l) => l.student), ...notices.map((n) => n.studentName)]).size > 1;
@@ -73,32 +77,7 @@ export function StudentLeave({ title, higherEd, guardian, students, leaves, noti
   const reasonButton = (ids: number[]) => <StateButton state={act.pending ? "working" : act.problem ? "failed" : "ready"} ready="Send" working="Sending" done="Sent" disabled={!why || !ids.length} onClick={() => explain(ids)} />;
   const problem = act.problem && <p role="alert" className="kc-warn mt-5"><Icon name="warning-circle" size={18} />{act.problem}</p>;
 
-  const panel = open === "apply" ? {
-    title: "Apply leave",
-    body: (
-      <div className="space-y-6">
-        {students.length > 1 && (
-          <Field label={t("common.student")} htmlFor="leave-who">
-            <Select id="leave-who" required value={studentId} onChange={(e) => setPicked(Number(e.target.value))}>{students.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}</Select>
-          </Field>
-        )}
-        {higherEd && <div><p className="kc-label mb-2">Kind</p><Choices label="Kind" options={KINDS} value={f.kind} onChange={([v]) => setF({ ...f, kind: v as Kind, file: null })} /></div>}
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={t("leave.from")} htmlFor="leave-from"><Input id="leave-from" required type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></Field>
-          <Field label={t("leave.to")} htmlFor="leave-to"><Input id="leave-to" required type="date" min={f.from || undefined} value={f.to} aria-invalid={backwards || undefined} aria-describedby={backwards ? "leave-dates" : undefined} onChange={(e) => setF({ ...f, to: e.target.value })} /></Field>
-          {backwards && <p id="leave-dates" role="alert" className="kc-warn col-span-2"><Icon name="warning-circle" size={18} />The last day is before the first day. Change one of them.</p>}
-        </div>
-        <Field label={f.kind === "on_duty" ? "The event and your part in it" : t("leave.reason")} htmlFor="leave-why"><Textarea id="leave-why" required rows={3} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
-        {proof && (
-          <Field label={f.kind === "medical" ? "Medical certificate" : "Certificate or letter from the event"} hint="PDF, JPG or PNG, up to 10 MB">
-            <FilePick label={f.kind === "medical" ? "Medical certificate" : "Certificate or letter from the event"} required file={f.file} accept="application/pdf,image/jpeg,image/png" onPick={(file) => setF({ ...f, file })} disabled={act.pending} />
-          </Field>
-        )}
-        {problem}
-      </div>
-    ),
-    foot: <StateButton state={act.pending ? "working" : act.problem ? "failed" : "ready"} ready="Send" working="Sending" done="Sent" disabled={!ready} onClick={() => setAsking(true)} />,
-  } : leave ? {
+  const panel = leave ? {
     title: higherEd ? kindWord(leave.kind) : "Leave",
     body: <FactsTable facts={[["Status", status(leave.status, true)], [t("common.student"), many && leave.student], [t("leave.from"), d(leave.from)], [t("leave.to"), d(leave.to)], [t("leave.reason"), leave.reason],
       ["Proof", leave.proof && <Proof id={leave.id} type={leave.proof} />], [leave.status === "rejected" ? "Why declined" : "Why cancelled", (leave.status === "rejected" || leave.status === "cancelled") && leave.note]]} />,
@@ -113,11 +92,55 @@ export function StudentLeave({ title, higherEd, guardian, students, leaves, noti
     foot: reasonButton([...ticked].map((k) => Number(k.slice(1)))),
   } : null;
 
+  const child = students.find((c) => c.id === studentId);
+  const a = attendance[studentId];
+  const whole = a?.pct == null ? 0 : Math.round(a.pct), low = a?.pct != null && a.pct < a.minimum;
+  const unit = higherEd ? "classes" : "days";
+  const trend = !!a && a.weeks.length > 1;
+
   return (
     <div>
-      <PageHeader title={title} actions={canApply && <Button aria-expanded={open === "apply"} onClick={() => show("apply")}><Icon name="calendar-minus" size={18} />Apply leave</Button>} />
+      <PageHeader title={title} />
+      {canApply && (
+        <div className="@container mb-9"><div className={`grid gap-4 @[780px]:grid-cols-[minmax(0,540px)_minmax(0,1fr)] ${trend ? "" : "items-start"}`}>
+          <Card title="Apply for leave">
+            <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); if (ready && !act.pending) setAsking(true); }}>
+              {students.length > 1 && (
+                <Field label={t("common.student")} htmlFor="leave-who">
+                  <Select id="leave-who" required value={studentId} onChange={(e) => setPicked(Number(e.target.value))}>{students.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}</Select>
+                </Field>
+              )}
+              {higherEd && <Choices label="Kind of leave" options={KINDS} value={f.kind} onChange={([v]) => setF({ ...f, kind: v as Kind, file: null })} />}
+              <div className="grid grid-cols-2 gap-3">
+                <Field label={t("leave.from")} htmlFor="leave-from"><Input id="leave-from" required type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value, to: f.to && f.to < e.target.value ? e.target.value : f.to })} /></Field>
+                <Field label={t("leave.to")} htmlFor="leave-to"><Input id="leave-to" required type="date" min={f.from || undefined} value={f.to} aria-invalid={backwards || undefined} aria-describedby={backwards ? "leave-dates" : undefined} onChange={(e) => setF({ ...f, to: e.target.value })} /></Field>
+                {backwards && <p id="leave-dates" role="alert" className="kc-warn col-span-2"><Icon name="warning-circle" size={18} />The last day is before the first day. Change one of them.</p>}
+              </div>
+              <Field label={f.kind === "on_duty" ? "The event and your part in it" : t("leave.reason")} htmlFor="leave-why"><Textarea id="leave-why" required rows={2} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
+              {proof && (
+                <Field label={f.kind === "medical" ? "Medical certificate" : "Certificate or letter from the event"} hint="PDF, JPG or PNG, up to 10 MB">
+                  <FilePick label={f.kind === "medical" ? "Medical certificate" : "Certificate or letter from the event"} required file={f.file} accept="application/pdf,image/jpeg,image/png" onPick={(file) => setF({ ...f, file })} disabled={act.pending} />
+                </Field>
+              )}
+              {!panel && problem}
+              <StateButton type="submit" state={!panel && act.pending ? "working" : !panel && act.problem ? "failed" : "ready"} ready="Send request" working="Sending" done="Sent" disabled={!ready} />
+            </form>
+          </Card>
+          {a?.pct != null && (
+            <Card title={students.length > 1 && child ? `Attendance of ${child.full_name}` : "Attendance"}>
+              <p className="flex flex-wrap items-baseline gap-x-3"><b className={`text-[36px] font-[640] leading-10 tracking-[-0.03em] tabular ${low ? "text-down" : ""}`}>{low && whole >= a.minimum ? a.pct.toFixed(1) : whole}%</b><span>{a.present} of {a.total} {unit}</span></p>
+              {trend && (
+                <div className="mt-6">
+                  <AreaTrend limit={a.minimum} label="Attendance by week" height={higherEd ? 226 : 170} min={Math.min(a.minimum, ...a.weeks.map((w) => w.pct)) > 50 ? 50 : 0} max={100} format={(n) => `${Math.round(n)}%`}
+                    points={a.weeks.map((w) => ({ label: d(w.start).split(" ").slice(1).join(" "), value: w.pct, tip: `${w.ok} of ${w.n} ${unit}, ${w.pct}%` }))} />
+                </div>
+              )}
+            </Card>
+          )}
+        </div></div>
+      )}
       {seesLeave && (
-        <Records title="Leave requests" rows={leaves} rowKey={(l) => `l${l.id}`} name={(l) => `${kindWord(l.kind)}, ${d(l.from)}`} none="No leave requests yet" open={open} onOpen={show}
+        <Records title="Leave requests" named={canApply} rows={leaves} rowKey={(l) => `l${l.id}`} name={(l) => `${kindWord(l.kind)}, ${d(l.from)}`} none="No leave requests yet" open={open} onOpen={show}
           cols={[
             { head: t("leave.from"), cell: (l) => <span className="whitespace-nowrap">{d(l.from)}</span>, lead: true, width: "15%" },
             { head: t("leave.to"), cell: (l) => <span className="whitespace-nowrap">{d(l.to)}</span>, width: "15%" },
