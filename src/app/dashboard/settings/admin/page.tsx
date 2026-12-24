@@ -1,13 +1,14 @@
-import Link from "@/components/ui/hover-link";
 import { hw } from "@/lib/words";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { guardTab } from "@/lib/access";
-import { cn, strParam } from "@/lib/utils";
-import { PageHeader } from "@/components/ui/page-header";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty";
-import { UpgradeRequest } from "@/components/admin/upgrade-request";
+import { strParam } from "@/lib/utils";
+import { Btn, Tabs, Track } from "@/ui/parts";
+import { Insight, InsightRow, Sign } from "@/ui/kit";
+import { Facts, None, Records } from "@/components/student/record-list";
+import { Line } from "@/components/student/records";
+import { SettingsHead } from "@/components/settings/kit";
+import { ChangeFilters, ChangePlan } from "@/components/settings/plan-parts";
 import { getOwnerSettings } from "@/lib/data/management";
 import { analyticsConfigured, hostDetail } from "@/lib/console/health";
 import { nowMs } from "@/lib/clock";
@@ -19,18 +20,15 @@ import { nowMs } from "@/lib/clock";
 // admin, the campus they are working in).
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
-type View = "overview" | "activity" | "access" | "health";
+type View = "overview" | "activity" | "access" | "signins" | "health";
 const BASE = "/dashboard/settings/admin";
+const TITLE = "Plan, activity and health";
 const MODULES: { key: string; label: string }[] = [
   { key: "fees", label: "Fees" }, { key: "library", label: "Library" }, { key: "homework", label: "Homework" },
   { key: "admissions", label: "Admissions" }, { key: "hr", label: "Staff leave" }, { key: "transport", label: "Transport" },
 ];
-const tabCls = (on: boolean) => cn("rounded-sm border px-3.5 py-2 text-[14px] font-medium transition-colors",
-  on ? "border-[#2a5ee0] bg-[#f4f5f5] font-semibold text-[#2a5ee0]" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]");
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "Never");
 const ROLE: Record<string, string> = { staff: "Staff", guardian: "Parent", student: "Student" };
-const th = "py-2 pr-3 text-left text-[12px] font-semibold text-ink-700";
-const td = "py-2 pr-3 text-[14px] text-ink-900 align-top";
 const rupees = (paise: number) => `₹${Math.round(paise / 100).toLocaleString("en-IN")}`;
 
 export default async function SchoolAdminPage({ searchParams }: { searchParams: SP }) {
@@ -39,33 +37,25 @@ export default async function SchoolAdminPage({ searchParams }: { searchParams: 
   const session = (await getSession())!;
   const sp = await searchParams;
   const views: { view: View; label: string }[] = [
-    { view: "overview", label: "Plan and usage" }, { view: "activity", label: "Activity" },
-    { view: "access", label: "Logins" }, { view: "health", label: "Health" },
+    { view: "overview", label: "Plan and use" }, { view: "activity", label: "Changes" },
+    { view: "access", label: "Logins" }, { view: "signins", label: "Sign-ins" }, { view: "health", label: "Is it working" },
   ];
   const view = (views.find((v) => v.view === strParam(sp.view))?.view ?? "overview") as View;
-  const desc: Record<View, string> = {
-    overview: await hw("Your plan and how much the school uses it."),
-    activity: await hw("Changes to the school's records, newest first."),
-    access: "Who can sign in, and sign-ins.",
-    health: "How your portal is running.",
-  };
+  const tabs = <Tabs label="Plan, activity and health" items={views.map((v) => ({ href: v.view === "overview" ? BASE : `${BASE}?view=${v.view}`, label: v.label, active: v.view === view }))} />;
+  if (view === "overview") return <Overview schoolId={session.schoolId} tabs={tabs} />;
   return (
     <div>
-      <PageHeader title={await hw("School admin")} description={desc[view]} />
-      <nav className="mb-5 flex flex-wrap gap-1.5 border-b border-hair pb-3" aria-label={await hw("School admin")}>
-        {views.map((v) => (
-          <Link prefetch={false} key={v.view} href={v.view === "overview" ? BASE : `${BASE}?view=${v.view}`} aria-current={v.view === view ? "page" : undefined} className={tabCls(v.view === view)}>{v.label}</Link>
-        ))}
-      </nav>
-      {view === "overview" && <Overview schoolId={session.schoolId} />}
+      <SettingsHead title={TITLE} actions={view === "access" ? <Btn href="/dashboard/settings/access">Give or remove access</Btn> : view === "activity" ? <Btn href="/dashboard/settings/access-log">Full access log</Btn> : undefined} />
+      {tabs}
       {view === "activity" && <Activity who={strParam(sp.who) ?? undefined} what={strParam(sp.what) ?? undefined} />}
-      {view === "access" && <Access />}
+      {view === "access" && <Logins />}
+      {view === "signins" && <SignIns />}
       {view === "health" && <Health slug={session.school.slug} />}
     </div>
   );
 }
 
-async function Overview({ schoolId }: { schoolId: number }) {
+async function Overview({ schoolId, tabs }: { schoolId: number; tabs: React.ReactNode }) {
   const supabase = await createClient();
   const year = await getCurrentYear();
   const owner = await getOwnerSettings();   // plan changes belong to the head of the institution (0249)
@@ -83,46 +73,32 @@ async function Overview({ schoolId }: { schoolId: number }) {
   const pending = ((requests ?? []) as { requested_plan: string; status: string }[]).find((r) => r.status === "pending");
   const loginRows = (logins ?? []) as { role: string; last_sign_in_at: string | null }[];
   const active30 = loginRows.filter((l) => l.last_sign_in_at && nowMs() - Date.parse(l.last_sign_in_at) < 30 * 86_400_000).length;
-  const stat = (label: string, value: number | string, sub?: string) => (
-    <Card><CardBody><div className="text-[13px] text-ink-700">{label}</div><div className="mt-1 tabular text-[26px] font-semibold leading-none text-ink-900">{value}</div>{sub && <div className="mt-1.5 text-[12px] text-ink-500">{sub}</div>}</CardBody></Card>
-  );
+  const count = (r: unknown) => ((r as { count: number | null }).count ?? 0).toLocaleString("en-IN");
+  const asked = pending ? plans.find((p) => p.code === pending.requested_plan)?.name ?? pending.requested_plan : null;
   return (
-    <div className="space-y-5">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {stat("Students this year", ((students as { count: number | null }).count ?? 0).toLocaleString("en-IN"))}
-        {stat("Staff", ((staff as { count: number | null }).count ?? 0).toLocaleString("en-IN"))}
-        {stat("Logins", loginRows.length.toLocaleString("en-IN"), `${active30} used in the last 30 days`)}
-        {stat("Plan", current?.name ?? me?.plan ?? "—", current && current.price_paise ? `${rupees(current.price_paise)} per student a year` : undefined)}
+    <div>
+      <SettingsHead title={TITLE} actions={owner.settings && !asked ? <ChangePlan plans={plans.map((p) => ({ code: p.code, name: p.name }))} current={me?.plan ?? ""} /> : undefined} />
+      {tabs}
+      {asked && owner.settings && <Line>Your request to move to {asked} is with the Eternity team. Once approved, what it adds switches on by itself.</Line>}
+      <InsightRow>
+        <Insight title="Your plan" figure={current?.name ?? me?.plan ?? "None"} word={current?.price_paise ? `${rupees(current.price_paise)} a student a year` : undefined} />
+        <Insight title="Students this year" figure={count(students)} />
+        <Insight title="Staff" figure={count(staff)} />
+        <Insight title="Logins" figure={loginRows.length.toLocaleString("en-IN")} word={`${active30.toLocaleString("en-IN")} used in the last 30 days`} />
+      </InsightRow>
+      <h2 className="t-h2 mb-3 mt-8 text-ink-900">What each plan has</h2>
+      <div className="overflow-x-auto">
+        <table className="kc-table w-full min-w-[560px] text-left">
+          <thead><tr><th scope="col" style={{ width: "24%" }}>Part</th><th scope="col" className="text-center">{await hw("Your school")}</th>{plans.map((p) => <th key={p.code} scope="col" className="text-center">{p.name}{p.code === me?.plan && <small className="block font-normal">Yours</small>}</th>)}</tr></thead>
+          <tbody>
+            {MODULES.map((m) => (
+              <tr key={m.key}><th scope="row">{m.label}</th><td className="text-center">{mods[m.key] ? "On" : "Off"}</td>{plans.map((p) => <td key={p.code} className="text-center">{p.modules[m.key] ? <Sign kind="ok" label="Included" /> : <span className="sr-only">Not included</span>}</td>)}</tr>
+            ))}
+            <tr><th scope="row">Price, a student a year</th><td />{plans.map((p) => <td key={p.code} className="text-center tabular">{p.price_paise ? rupees(p.price_paise) : "Ask us"}</td>)}</tr>
+          </tbody>
+        </table>
       </div>
-      <div className="grid items-start gap-5 2xl:grid-cols-[1fr_340px]">
-        <Card>
-          <CardHeader title="What each plan includes" />
-          <CardBody className="overflow-x-auto pt-1">
-            <table className="w-full min-w-[520px]">
-              <thead><tr className="border-b border-hair"><th className={th}>Module</th>{plans.map((p) => <th key={p.code} className={cn(th, p.code === me?.plan && "text-[#2a5ee0]")}>{p.name}{p.code === me?.plan ? " (yours)" : ""}</th>)}<th className={th}>{await hw("Your school")}</th></tr></thead>
-              <tbody>
-                {MODULES.map((m) => (
-                  <tr key={m.key} className="border-b border-hair last:border-0">
-                    <td className={td}>{m.label}</td>
-                    {plans.map((p) => <td key={p.code} className={td}>{p.modules[m.key] ? "Included" : "—"}</td>)}
-                    <td className={cn(td, "font-medium")}>{mods[m.key] ? "On" : "Off"}</td>
-                  </tr>
-                ))}
-                <tr><td className={td}>Price</td>{plans.map((p) => <td key={p.code} className={td}>{p.price_paise ? `${rupees(p.price_paise)}/student/year` : "Ask us"}</td>)}<td className={td} /></tr>
-              </tbody>
-            </table>
-            <p className="mt-3 text-[12px] text-ink-500">Attendance, marks, timetable, report cards, calendar and announcements are in every plan.</p>
-          </CardBody>
-        </Card>
-        <Card>
-          <CardHeader title="Change plan" />
-          <CardBody className="pt-1">
-            {owner.settings
-              ? <UpgradeRequest plans={plans.map((p) => ({ code: p.code, name: p.name }))} current={me?.plan ?? ""} pending={pending ? plans.find((p) => p.code === pending.requested_plan)?.name ?? pending.requested_plan : null} />
-              : <p className="text-[13px] text-ink-500">Only the {owner.title.toLowerCase()} can ask for a plan change.</p>}
-          </CardBody>
-        </Card>
-      </div>
+      <p className="mt-4">Attendance, marks, timetable, report cards, calendar and announcements are in every plan.{!owner.settings && ` Only the ${owner.title.toLowerCase()} can ask for a plan change.`}</p>
     </div>
   );
 }
@@ -138,66 +114,37 @@ async function Activity({ who, what }: { who?: string; what?: string }) {
   const people = [...new Set(fx.map((f) => f.actor_name))].sort();
   const kinds = [...new Set(fx.map((f) => f.entity))].sort();
   const words = (f: string) => f.replace(/_id$/, "").replace(/_/g, " ");
+  const did = (r: (typeof rows)[number]) => `${r.action.charAt(0).toUpperCase()}${r.action.slice(1)} ${r.entity.toLowerCase()}`;
   return (
-    <Card>
-      <CardHeader title="Activity" action={
-        <form className="flex flex-wrap gap-2" action={BASE}>
-          <input type="hidden" name="view" value="activity" />
-          <select name="who" defaultValue={who ?? ""} aria-label="Who" className="h-8 rounded-sm border border-hair bg-surface px-2 text-[13px]"><option value="">Everyone</option>{people.map((p) => <option key={p}>{p}</option>)}</select>
-          <select name="what" defaultValue={what ?? ""} aria-label="What" className="h-8 rounded-sm border border-hair bg-surface px-2 text-[13px]"><option value="">Everything</option>{kinds.map((k) => <option key={k}>{k}</option>)}</select>
-          <button className="h-8 rounded-sm border border-hair bg-surface px-3 text-[13px] font-medium">Show</button>
-          <Link prefetch={false} href="/dashboard/settings/access-log" className="inline-flex h-8 items-center rounded-sm border border-hair bg-surface px-3 text-[13px] font-medium text-[#2a5ee0]">Full access log</Link>
-        </form>
-      } />
-      <CardBody className="pt-1">
-        {rows.length === 0 ? <EmptyState title="Nothing yet" hint="New changes appear here." /> : (
-          <ul className="divide-y divide-hair">
-            {rows.map((r, i) => (
-              <li key={i} className="py-2">
-                <div className="text-[14px] text-ink-900"><span className="font-medium">{r.actor_name}</span> {r.action} {r.entity.toLowerCase()}{r.label ? <> <span className="font-medium">{r.label}</span></> : null}</div>
-                <div className="text-[12px] text-ink-500">{when(r.at)}{r.fields.length ? ` ${r.fields.slice(0, 6).map(words).join(", ")}${r.fields.length > 6 ? ` and ${r.fields.length - 6} more` : ""}` : ""}</div>
-              </li>
-            ))}
-          </ul>
-        )}
-        {rows.length === 300 && <p className="mt-2 text-[12px] text-ink-500">Latest 300 shown. Use the filters for older ones.</p>}
-      </CardBody>
-    </Card>
+    <>
+      <ChangeFilters base={BASE} who={who ?? ""} what={what ?? ""} people={people} kinds={kinds} />
+      <Records label="Changes" none={who || what ? "No changes match." : "No changes yet."}
+        columns={[{ label: "Who", width: "22%" }, { label: "Did" }, { label: "Record" }, { label: "Parts changed", wide: true }, { label: "When" }]}
+        rows={rows.map((r, i) => ({ id: i, name: did(r), cells: [r.actor_name, did(r), r.label, r.fields.length > 3 ? `${r.fields.slice(0, 3).map(words).join(", ")} and ${r.fields.length - 3} more` : r.fields.map(words).join(", "), when(r.at)],
+          body: <Facts facts={[["Who", r.actor_name], ["Did", did(r)], ["Record", r.label], ["Parts changed", r.fields.map(words).join(", ")], ["When", when(r.at)]]} /> }))} />
+      {rows.length === 300 && <p className="mt-3">The latest 300 are shown. Use the filters for older ones.</p>}
+    </>
   );
 }
 
-async function Access() {
-  const supabase = await createClient();
-  const [{ data: logins }, { data: signIns }] = await Promise.all([
-    supabase.rpc("my_school_logins" as never),
-    supabase.rpc("my_school_sign_ins" as never, { p_limit: 300 } as never),
-  ]);
-  const people = (logins ?? []) as { full_name: string; role: string; email: string | null; created_at: string; last_sign_in_at: string | null }[];
-  const events = (signIns ?? []) as { at: string; full_name: string; role: string; email: string | null }[];
+const roles = [{ value: "", label: "All" }, ...Object.entries(ROLE).map(([value, label]) => ({ value, label }))];
+async function Logins() {
+  const { data } = await (await createClient()).rpc("my_school_logins" as never);
+  const people = (data ?? []) as { full_name: string; role: string; email: string | null; created_at: string; last_sign_in_at: string | null }[];
   return (
-    <div className="grid items-start gap-5 xl:grid-cols-2">
-      <Card>
-        <CardHeader title={`Logins (${people.length})`} action={<Link href="/dashboard/settings/access" className="text-[13px] font-medium text-[#2a5ee0] hover:underline">Give or remove access</Link>} />
-        <CardBody className="overflow-x-auto pt-1">
-          <table className="w-full min-w-[480px]">
-            <thead><tr className="border-b border-hair"><th className={th}>Person</th><th className={th}>Signs in as</th><th className={th}>Last signed in</th></tr></thead>
-            <tbody>{people.map((p, i) => (
-              <tr key={i} className="border-b border-hair last:border-0"><td className={td}><div className="font-medium">{p.full_name}</div><div className="text-[12px] text-ink-500">{p.email ?? ""}</div></td><td className={td}>{ROLE[p.role] ?? p.role}</td><td className={td}>{when(p.last_sign_in_at)}</td></tr>
-            ))}</tbody>
-          </table>
-        </CardBody>
-      </Card>
-      <Card>
-        <CardHeader title="Sign-ins" />
-        <CardBody className="pt-1">
-          {events.length === 0 ? <EmptyState title="No sign-ins recorded yet" hint="New sign-ins appear here." /> : (
-            <ul className="divide-y divide-hair">{events.map((e, i) => (
-              <li key={i} className="flex justify-between gap-3 py-2 text-[14px]"><span><span className="font-medium text-ink-900">{e.full_name}</span> <span className="text-ink-500">({ROLE[e.role] ?? e.role})</span></span><span className="shrink-0 text-ink-700">{when(e.at)}</span></li>
-            ))}</ul>
-          )}
-        </CardBody>
-      </Card>
-    </div>
+    <Records label="Logins" none="No logins yet." search="Name or email" filters={[{ key: "role", label: "Signs in as", options: roles }]}
+      columns={[{ label: "Person", width: "28%" }, { label: "Email", wide: true }, { label: "Signs in as" }, { label: "Last signed in" }]}
+      rows={people.map((p, i) => ({ id: i, name: p.full_name, find: p.email ?? "", tags: { role: p.role }, cells: [p.full_name, p.email, ROLE[p.role] ?? p.role, when(p.last_sign_in_at)] }))} />
+  );
+}
+
+async function SignIns() {
+  const { data } = await (await createClient()).rpc("my_school_sign_ins" as never, { p_limit: 300 } as never);
+  const events = (data ?? []) as { at: string; full_name: string; role: string; email: string | null }[];
+  return (
+    <Records label="Sign-ins" none="No sign-ins yet." search="Name or email" filters={[{ key: "role", label: "As", options: roles }]}
+      columns={[{ label: "Person", width: "34%" }, { label: "Email", wide: true }, { label: "As" }, { label: "When" }]}
+      rows={events.map((e, i) => ({ id: i, name: e.full_name, find: e.email ?? "", tags: { role: e.role }, cells: [e.full_name, e.email, ROLE[e.role] ?? e.role, when(e.at)] }))} />
   );
 }
 
@@ -210,33 +157,31 @@ async function Health({ slug }: { slug: string }) {
   const d = analyticsConfigured() ? await hostDetail(host, "24h").catch(() => null) : null;
   const errPct = d && d.requests ? (d.errors / d.requests) * 100 : 0;
   const ok = !error && errPct < 1;
-  const stat = (label: string, value: string, sub?: string) => (
-    <Card><CardBody><div className="text-[13px] text-ink-700">{label}</div><div className="mt-1 tabular text-[24px] font-semibold leading-none text-ink-900">{value}</div>{sub && <div className="mt-1.5 text-[12px] text-ink-500">{sub}</div>}</CardBody></Card>
-  );
+  const share = (n: number) => Math.round((n / Math.max(1, d?.requests ?? 1)) * 100);
+  const DEVICE: Record<string, string> = { desktop: "Computer", mobile: "Phone", tablet: "Tablet" };
   return (
-    <div className="space-y-5">
-      <Card><CardBody className="flex items-center gap-3">
-        <span className={cn("h-2.5 w-2.5 rounded-full", ok ? "bg-up" : "bg-down")} />
-        <span className="text-[15px] font-medium text-ink-900">{ok ? "Your portal is running normally" : error ? await hw("Your school's data is not responding") : "Some pages are failing"}</span>
-        <span className="text-[13px] text-ink-500">{host}</span>
-      </CardBody></Card>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {stat("Data response", error ? "Not responding" : `${dbMs} ms`, "Measured just now")}
-        {d ? stat("Visits, last 24 hours", d.visits.toLocaleString("en-IN")) : null}
-        {d ? stat("Pages served, last 24 hours", d.requests.toLocaleString("en-IN")) : null}
-        {d ? stat("Server errors, last 24 hours", d.errors.toLocaleString("en-IN"), d.requests ? `${errPct.toFixed(2)}% of pages` : undefined) : null}
+    <div className="grid gap-9">
+      <div>
+        <p className="flex items-center gap-3 text-[17px] font-semibold text-ink-900"><Sign kind={ok ? "ok" : "no"} />{ok ? "Everything is working" : error ? await hw("Your school's data is not responding") : "Some pages are failing"}</p>
+        <p className="mt-1">{host}</p>
       </div>
-      {d && d.failing.length > 0 && (
-        <Card><CardHeader title="Pages that failed in the last 24 hours" /><CardBody className="pt-1">
-          <ul className="divide-y divide-hair">{d.failing.slice(0, 10).map((f) => <li key={f.key} className="flex justify-between py-1.5 text-[13px]"><span className="font-mono text-ink-900">{f.key}</span><span className="text-ink-700">{f.count}</span></li>)}</ul>
-        </CardBody></Card>
-      )}
+      <InsightRow>
+        <Insight title="Data answers in" figure={error ? "No answer" : `${dbMs} ms`} bad={!!error} word="Measured just now" />
+        {d ? <Insight title="Visits" figure={d.visits.toLocaleString("en-IN")} word="last 24 hours" /> : null}
+        {d ? <Insight title="Pages opened" figure={d.requests.toLocaleString("en-IN")} word="last 24 hours" /> : null}
+        {d ? <Insight title="Pages that failed" figure={d.errors.toLocaleString("en-IN")} bad={errPct >= 1} word={d.requests ? `${errPct.toFixed(2)}% of pages, last 24 hours` : "last 24 hours"} /> : null}
+      </InsightRow>
       {d && d.devices.length > 0 && (
-        <Card><CardHeader title="How people open the portal" /><CardBody className="pt-1 text-[14px] text-ink-900">
-          {d.devices.map((x) => `${x.key === "desktop" ? "Computer" : x.key === "mobile" ? "Phone" : x.key === "tablet" ? "Tablet" : "Other"} ${Math.round((x.count / Math.max(1, d.requests)) * 100)}%`).join(" ")}
-        </CardBody></Card>
+        <section className="lg:max-w-[620px]"><h2 className="t-h2 mb-4 text-ink-900">How people open it</h2>
+          <ul className="grid gap-3">{d.devices.map((x) => <li key={x.key} className="grid grid-cols-[90px_minmax(0,1fr)_48px] items-center gap-3"><span>{DEVICE[x.key] ?? "Other"}</span><Track pct={share(x.count)} /><b className="text-right font-semibold tabular">{share(x.count)}%</b></li>)}</ul>
+        </section>
       )}
-      {!d && <p className="text-[13px] text-ink-500">No traffic figures yet.</p>}
+      {d && d.failing.length > 0 && (
+        <section className="lg:max-w-[760px]"><h2 className="t-h2 mb-3 text-ink-900">Pages that failed in the last 24 hours</h2>
+          <table className="kc-table w-full text-left"><thead><tr><th scope="col">Page</th><th scope="col" className="text-right">Times</th></tr></thead><tbody>{d.failing.slice(0, 10).map((f) => <tr key={f.key}><th scope="row" className="break-all">{f.key}</th><td className="text-right tabular">{f.count}</td></tr>)}</tbody></table>
+        </section>
+      )}
+      {!d && <None>No visit figures yet.</None>}
     </div>
   );
 }

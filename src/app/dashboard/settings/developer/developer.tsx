@@ -28,7 +28,7 @@ const EVENTS: { id: string; label: string }[] = [
   { id: "result.published", label: "Results are released" },
   { id: "fee.paid", label: "A fee is paid" },
 ];
-const SENT: Record<string, string> = { delivered: "Arrived", dead: "Gave up", pending: "Waiting", failed: "Trying again" };
+const SENT: Record<string, string> = { delivered: "Arrived", dead: "Gave up", pending: "Waiting", sending: "Being sent" };
 const when = (d: string | null) => (d ? new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "Never");
 const event = (e: string) => EVENTS.find((x) => x.id === e)?.label ?? e;
 const scope = (s: string) => SCOPES.find((x) => x.id === s)?.label ?? s;
