@@ -1,28 +1,33 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
+import { getT } from "@/i18n/server";
 import { createClient } from "@/lib/supabase/server";
-import { PageHeader } from "@/components/ui/page-header";
+import { SettingsHead } from "@/components/settings/kit";
+import { SettingsIndex } from "@/components/settings/settings-nav";
 import { GoLiveCard, goLiveSteps, type GoLive } from "@/components/settings/golive-card";
-import { settingsSections } from "./sections";
+import { GoLiveDismiss } from "@/components/settings/golive-dismiss";
+import { GROUP_ORDER, settingsGroup, settingsHelp, visibleSettingsSections } from "./sections";
 
-// Settings home. While a new institution is still setting up, it shows "Get ready to go live" (0800, one read);
-// once every step is done, or someone hides the card, Settings opens on its first section as before.
-export default async function SettingsIndex() {
+// Settings home: what still needs setting up first (0800, one read; gone once every step is done or someone hides it), then every
+// section by name under plain groups. Someone with a single section goes straight to it.
+export default async function SettingsHome() {
   const session = await getSession();
-  const first = session ? settingsSections(session)[0] : undefined;
-  if (session) {
-    const supabase = await createClient();
-    const { data, error } = await supabase.rpc("golive_checklist" as never);
-    const g = (error ? null : data) as GoLive | null;
-    if (g && !g.dismissed && goLiveSteps(g).some((s) => !s.done)) {
-      return (
-        <div>
-          <PageHeader title="Settings" description="Finish these before anyone starts. Steps tick themselves." />
-          <GoLiveCard data={g} session={session} />
-          <p className="mt-3 text-[13px] text-ink-500">Other settings are in the Settings list.</p>
-        </div>
-      );
-    }
-  }
-  redirect(first?.href ?? "/dashboard");
+  if (!session) redirect("/dashboard");
+  const sections = await visibleSettingsSections(session);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("golive_checklist" as never);
+  const g = (error ? null : data) as GoLive | null;
+  const left = !!g && goLiveSteps(g).some((s) => !s.done);
+  const listed = !!g && left && !g.dismissed;
+  if (!listed && sections.length < 2) redirect(sections[0]?.href ?? "/dashboard");
+  const { t } = await getT(session.school.edition);
+  const items = sections.map((r) => ({ href: r.href, label: t(r.labelKey), group: settingsGroup(r.href), help: settingsHelp(r.href) }))
+    .sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group));
+  return (
+    <div>
+      <SettingsHead title={t("settings.title")} back={null} actions={left && g?.dismissed ? <GoLiveDismiss show /> : undefined} />
+      {listed && <GoLiveCard data={g} session={session} />}
+      <SettingsIndex items={items} />
+    </div>
+  );
 }

@@ -1,12 +1,12 @@
 "use client";
-import { useId, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { readSpreadsheet, SpreadsheetError } from "@/lib/xlsx-read";
 import { parseCsv } from "@/app/dashboard/students/manage/rules";
 import { importStaff, type StaffImportRow } from "@/app/dashboard/settings/teachers/actions";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { ExcelIcon } from "@/components/icons";
+import { Btn } from "@/ui/parts";
+import { Icon, Sign, StateButton } from "@/ui/kit";
+import { FilePick } from "@/components/student/file-pick";
 import type { StaffRole } from "@/lib/session";
 
 const HEADERS = ["Full name", "Role", "Employee code", "Email", "Phone"];
@@ -63,73 +63,68 @@ function downloadTemplate() {
   URL.revokeObjectURL(url);
 }
 
-// Manage School › Teachers: add or update many staff from one Excel or CSV file.
+/** Add or update many staff from one Excel or CSV file, inside the side panel: the template, the file, what was read, then Import. */
 export function StaffImport() {
   const router = useRouter();
-  const inputId = useId();
+  const [file, setFile] = useState<File | null>(null);
   const [rows, setRows] = useState<Checked[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  async function choose(file: File | undefined) {
-    setRows(null); setProblem(null); setDone(null);
-    if (!file) return;
-    if (file.size > 3 * 1024 * 1024) { setProblem("This file is too big. Please import at most 1000 staff at a time."); return; }
+  async function choose(f: File | null) {
+    setFile(f); setRows(null); setProblem(null); setDone(null);
+    if (!f) return;
+    if (f.size > 3 * 1024 * 1024) { setProblem("This file is too big. Import at most 1000 staff at a time."); return; }
     try {
-      const res = check(await readSpreadsheet(file, parseCsv));
+      const res = check(await readSpreadsheet(f, parseCsv));
       if (res.problem) { setProblem(res.problem); return; }
       setRows(res.rows);
     } catch (e) {
-      setProblem(e instanceof SpreadsheetError ? e.message : "We could not read this file. Please check it is an Excel or CSV file.");
+      setProblem(e instanceof SpreadsheetError ? e.message : "We could not read this file. Check that it is an Excel or CSV file.");
     }
   }
   const good = rows?.filter((r) => !r.errors.length) ?? [];
-  const bad = rows ? rows.length - good.length : 0;
+  const bad = rows?.filter((r) => r.errors.length) ?? [];
   function run() {
     setProblem(null);
     start(async () => {
       const res = await importStaff(good.map((r) => r.row));
       if (!res.ok) { setProblem(res.error); return; }
-      setRows(null);
+      setRows(null); setFile(null);
       setDone([res.added && `${res.added} added`, res.updated && `${res.updated} updated`].filter(Boolean).join(", ") || "Nothing changed");
       router.refresh();
     });
   }
-
   return (
-    <Card>
-      <CardHeader title="Upload a list of staff" />
-      <CardBody>
-        <ol className="list-decimal space-y-1 pl-5 text-[14px] text-ink-900">
-          <li>Use the template, or any sheet with the headings <span className="font-medium">{HEADERS.join(", ")}</span>.{" "}
-            <button type="button" onClick={downloadTemplate} className="inline-flex items-center gap-1 font-medium text-[#2a5ee0] hover:underline"><ExcelIcon size={15} />Download template</button>
-          </li>
-          <li>Write the role in plain words: Teacher, Class teacher, Principal, Office, Driver or Conductor.</li>
-          <li>Staff already on file (same employee code, or same email) are updated; blank cells never wipe what is there.</li>
-        </ol>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <label htmlFor={inputId} className="inline-flex h-9 cursor-pointer items-center rounded-sm border border-hair bg-surface px-3 text-[14px] font-medium text-ink-900 hover:bg-panel">Choose an Excel or CSV file</label>
-          <input id={inputId} type="file" accept=".xlsx,.csv,text/csv,.xls" className="sr-only" onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ""; }} />
-          {rows && <span className="text-[13px] text-ink-700">{good.length} ready{bad ? `, ${bad} with problems (not imported)` : ""}</span>}
+    <div className="space-y-6">
+      <div>
+        <p className="kc-label mb-2 font-semibold">1. Fill in the template</p>
+        <Btn icon="download-simple" onClick={downloadTemplate}>Download template</Btn>
+        <p className="mt-3">Or use your own sheet with these headings: {HEADERS.join(", ")}. For the role write Teacher, Class teacher, Principal, Office, Driver or Conductor.</p>
+      </div>
+      <div>
+        <p className="kc-label mb-2 font-semibold">2. Choose the file</p>
+        <FilePick file={file} label="Excel or CSV file" accept=".xlsx,.csv,text/csv,.xls" onPick={choose} disabled={pending} />
+      </div>
+      {problem && <p role="alert" className="kc-warn"><Icon name="warning-circle" size={18} />{problem}</p>}
+      {done && <p role="status" className="kc-fine"><Sign kind="ok" size={18} />{done}</p>}
+      {rows && (
+        <div className="space-y-4">
+          <p className="kc-label font-semibold">3. Import {good.length} staff</p>
+          {bad.length > 0 && (
+            <>
+              <p className="kc-warn"><Icon name="warning-circle" size={18} />{bad.length} {bad.length === 1 ? "row has a problem and is" : "rows have a problem and are"} left out.</p>
+              <div className="max-h-72 overflow-y-auto">
+                <table className="kc-table w-full text-left"><thead><tr><th scope="col">Row</th><th scope="col">What to correct</th></tr></thead>
+                  <tbody>{bad.slice(0, 200).map((r) => <tr key={r.line}><th scope="row">{r.line}</th><td>{r.row.fullName && <b className="block font-semibold">{r.row.fullName}</b>}{r.errors.join("; ")}</td></tr>)}</tbody></table>
+              </div>
+            </>
+          )}
+          <p>People already here, with the same employee code or email, are updated. An empty cell never removes anything.</p>
+          <StateButton state={pending ? "working" : "ready"} ready={`Import ${good.length} staff`} working="Importing" done="Imported" disabled={!good.length} onClick={run} />
         </div>
-        {problem && <p role="alert" className="mt-3 text-[13px] font-medium text-down">{problem}</p>}
-        {done && <p role="status" className="mt-3 text-[13px] font-medium text-up">Upload finished: {done}.</p>}
-        {rows && (
-          <>
-            <ul className="mt-3 max-h-72 divide-y divide-hair overflow-y-auto rounded-sm border border-hair">
-              {[...rows].sort((a, b) => Number(!a.errors.length) - Number(!b.errors.length) || a.line - b.line).slice(0, 200).map((r) => (
-                <li key={r.line} className="flex flex-wrap gap-x-3 px-3 py-1.5 text-[13px]">
-                  <span className="w-12 text-ink-500">Row {r.line}</span>
-                  <span className="min-w-[160px] flex-1 text-ink-900">{r.row.fullName || "(no name)"}</span>
-                  {r.errors.length ? <span className="text-down">{r.errors.join("; ")}</span> : <span className="text-ink-500">{[r.row.employeeCode, r.row.email].filter(Boolean).join(" ")}</span>}
-                </li>
-              ))}
-            </ul>
-            <div className="mt-3"><Button onClick={run} disabled={pending || !good.length}>{pending ? "Importing…" : `Import ${good.length} staff`}</Button></div>
-          </>
-        )}
-      </CardBody>
-    </Card>
+      )}
+    </div>
   );
 }

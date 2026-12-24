@@ -2,13 +2,13 @@ import { getSetupRoles } from "@/lib/setup-roles";
 import { hw } from "@/lib/words";
 import { AccessBeacon } from "@/components/access-beacon";
 import { guardTab } from "@/lib/access";
-import { PageHeader } from "@/components/ui/page-header";
+import { SettingsHead } from "@/components/settings/kit";
+import { None } from "@/components/student/record-list";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentYear, getSession } from "@/lib/session";
-import { EmptyState } from "@/components/ui/empty";
-import { StaffList, type StaffRow } from "@/components/manage/teachers/staff-list";
-import { StaffImport } from "@/components/manage/teachers/staff-import";
-import { Assignments, type AssignRow, type SectionOpt, type SubjectOpt } from "@/components/manage/teachers/assignments";
+import type { StaffRow } from "@/components/manage/teachers/staff-list";
+import type { AssignRow, SectionOpt, SubjectOpt } from "@/components/manage/teachers/assignments";
+import { TeachersPage } from "@/components/manage/teachers/teachers-page";
 import { istToday } from "@/lib/clock";
 
 // The API returns at most 1000 rows per request, so read the year's
@@ -29,12 +29,12 @@ async function loadAllotments(supabase: Awaited<ReturnType<typeof createClient>>
   return out;
 }
 
-// Manage School › Assigned Teachers: the staff list, and who teaches which
+// The staff list, and who teaches which
 // subject in which section (plus each section's class teacher) this year.
 async function ManageTeachersPageBody() {
   const supabase = await createClient();
   const year = await getCurrentYear();
-  if (!year) return <EmptyState art="error" title={await hw("No current school year is set")} hint="Ask the person who set up the portal to mark this year as current." />;
+  if (!year) return <><SettingsHead title="Teachers and assignments" /><None>{await hw("No current school year is set")}. Ask CampusTwin support to open it.</None></>;
 
   const [staffRes, loginRes, sectionRes, subjectRes, classSubjectRes, allotRes] = await Promise.all([
     supabase.from("staff").select("id, full_name, role, employee_code, email, phone, photo_path, gender, qualification, appointment, joined_on, left_on, transport_head, medical_officer, erp_coordinator" as "id, full_name, role, employee_code, email, phone, photo_path").order("full_name"),
@@ -95,21 +95,9 @@ async function ManageTeachersPageBody() {
   const helpAllowed = !!me && me.staffRole !== "management" && (me.isHead || me.erpCoordinator || me.staffRole === "office");
 
   return (
-    <div className="space-y-6">
-      <StaffList staff={staff} signInHelp={helpAllowed} transportTick={!(await getSession())?.school.higherEd && (await getSetupRoles()).allotments} coordinatorTick={!(await getSession())?.school.higherEd && !(await getSession())?.erpCoordinator} canGrantManagement={(await getSession())?.staffRole === "management" || (["office", "principal"].includes((await getSession())?.staffRole ?? "") && !staff.some((x) => x.role === "management" && !x.leftOn))} />
-      <StaffImport />
-      {/* the Allotments page (Staff) links here with #assignments */}
-      <div id="assignments" className="scroll-mt-4">
-      <Assignments
-        yearName={year.name}
-        staff={staff.map((s) => ({ id: s.id, fullName: s.fullName, role: s.role }))}
-        sections={sections}
-        subjects={subjects}
-        classSubjects={classSubjects}
-        rows={rows}
-      />
-      </div>
-    </div>
+    <TeachersPage yearName={year.name} staff={staff} sections={sections} subjects={subjects} classSubjects={classSubjects} rows={rows} signInHelp={helpAllowed}
+      transportTick={!me?.school.higherEd && (await getSetupRoles()).allotments} coordinatorTick={!me?.school.higherEd && !me?.erpCoordinator}
+      canGrantManagement={me?.staffRole === "management" || (["office", "principal"].includes(me?.staffRole ?? "") && !staff.some((x) => x.role === "management" && !x.leftOn))} />
   );
 }
 
@@ -120,7 +108,6 @@ export default async function ManageTeachersPage() {
   return (
     <div>
       <AccessBeacon entity="Staff member" label="Staff list" />
-      <PageHeader title="Teachers and assignments" description="Who teaches what, in which section." />
       {await ManageTeachersPageBody()}
     </div>
   );
