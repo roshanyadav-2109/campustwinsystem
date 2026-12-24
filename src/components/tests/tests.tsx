@@ -7,7 +7,7 @@ import { setExamRoom } from "@/lib/exam-room";
 import { ProctorNotice, ProctorGuard, FileAnswer, enterFullscreen } from "@/components/proctor/proctor";
 import { proctorPing, isTakenOver, type ProctorInfo } from "@/components/proctor/live";
 import { TestStep } from "@/components/student/tests";
-import { Icon as AlertIcon } from "@/ui/kit";
+import { ConfirmDialog, Icon as AlertIcon } from "@/ui/kit";
 import type { Rules } from "@/app/dashboard/tests/proctor-actions";
 import { startTest, submitTest, testAdvance, type Started, type TakeQ, type Where } from "@/app/dashboard/tests/actions";
 
@@ -44,6 +44,7 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
   const [review, setReview] = useState<Set<number>>(new Set());
   const [leaves, setLeaves] = useState(0);
   const [pending, start] = useTransition();
+  const [ask, setAsk] = useState<{ title: string; text: string; yes: string; keep: string; then: () => void } | null>(null);   // the question before submitting or moving on
   const submitted = useRef(false);
   const skew = useRef(0);                                  // server time minus this device's time
   const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
@@ -226,10 +227,11 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
     else if (timers.current.size || inflight.current.size) await flush();
     const notSaved = failedRef.current.size;
     const unanswered = count - answered;
-    if (notSaved) { if (!confirm(`${notSaved} answer${notSaved === 1 ? " is" : "s are"} NOT saved (question${notSaved === 1 ? "" : "s"} ${qsAll.filter((q) => failedRef.current.has(q.id)).map((q) => qsAll.indexOf(q) + 1).join(", ")}). If you submit now ${notSaved === 1 ? "it" : "they"} will be lost. Submit anyway?`)) return; submit(); return; }
+    if (notSaved) { setAsk({ title: `Submit without ${notSaved === 1 ? "1 answer" : `${notSaved} answers`}?`, yes: "Submit anyway", keep: "Go back", then: submit,
+      text: `${notSaved} answer${notSaved === 1 ? " is" : "s are"} not saved (question${notSaved === 1 ? "" : "s"} ${qsAll.filter((q) => failedRef.current.has(q.id)).map((q) => qsAll.indexOf(q) + 1).join(", ")}). If you submit now ${notSaved === 1 ? "it" : "they"} will be lost.` }); return; }
     if (missing.length) { setMsg({ ok: false, text: `Answer the required question${missing.length === 1 ? "" : "s"} (marked *) first: ${missing.map((q) => qsAll.indexOf(q) + 1).join(", ")}.` }); return; }
-    const text = unanswered ? `${unanswered} question${unanswered === 1 ? " is" : "s are"} not answered. Submit the test? You can't change answers afterwards.` : "Submit the test? You can't change answers afterwards.";
-    if (confirm(text)) submit();
+    setAsk({ title: isSurvey ? "Submit the survey?" : "Submit the test?", yes: "Submit", keep: "Go back", then: submit,
+      text: `${unanswered ? `${unanswered} question${unanswered === 1 ? " is" : "s are"} not answered. ` : ""}You can't change answers afterwards.` });
   };
   const isSurvey = (t as { kind?: string }).kind === "survey";
   const warn = (text: React.ReactNode) => <p role="alert" className="kc-warn"><AlertIcon name="warning-circle" size={18} /><span>{text}</span></p>;
@@ -279,12 +281,13 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
           {t.one_per_page && cur < count - 1 && <Button variant="subtle" disabled={pending} onClick={() => {
             const q = qsAll[cur];
             if (q?.required && !has(q.id)) { setMsg({ ok: false, text: "This question is required: answer it to move on." }); return; }
-            if (t.no_back && !confirm("Move on? You cannot come back to this question.")) return;
+            if (t.no_back) { setAsk({ title: "Move on?", text: "You cannot come back to this question.", yes: "Move on", keep: "Stay here", then: () => go(cur + 1) }); return; }
             go(cur + 1);
           }}>Next</Button>}
           {(!t.one_per_page || cur === count - 1 || !t.no_back) && <Button disabled={pending} onClick={askSubmit}>Submit the test</Button>}
         </div>
       </div>
+      <ConfirmDialog open={!!ask} onClose={() => setAsk(null)} title={ask?.title ?? ""} confirm={ask?.yes ?? ""} keep={ask?.keep} onConfirm={() => { const yes = ask?.then; setAsk(null); yes?.(); }}>{ask?.text}</ConfirmDialog>
     </div>
   );
   return proctored ? <ProctorGuard testId={testId} attempt={attempt} info={pinfo} fullscreen={!!rules?.fullscreen} questionNo={cur + 1} onInfo={onInfo} onLost={setLost}>{body}</ProctorGuard> : body;
@@ -300,17 +303,17 @@ function Answer({ q, i, value, put, type, attempt, set }: { q: TakeQ; i: number;
   if (q.kind === "dropdown") return <Select className="w-72" aria-label={`Answer to question ${i + 1}`} value={value == null ? "" : String(value)} onChange={(e) => put(q.id, e.target.value === "" ? null : Number(e.target.value))}><option value="">Choose</option>{order.map((k) => <option key={k} value={k}>{q.options[k]}</option>)}</Select>;
   if (q.kind === "scale") {
     const lo = q.config?.min ?? 1, hi = q.config?.max ?? 5;
-    return (<div className="flex flex-wrap items-end gap-3">{q.config?.low && <span className="text-[12px] text-ink-500">{q.config.low}</span>}
+    return (<div className="flex flex-wrap items-end gap-3">{q.config?.low && <span className="text-[13px]">{q.config.low}</span>}
       {Array.from({ length: hi - lo + 1 }, (_, k) => lo + k).map((v) => (
-        <label key={v} className="flex flex-col items-center gap-0.5 text-[12px]"><span className="tabular">{v}</span><input type="radio" name={`q${q.id}`} aria-label={`${v}`} checked={value === v} onChange={() => put(q.id, v)} /></label>))}
-      {q.config?.high && <span className="text-[12px] text-ink-500">{q.config.high}</span>}</div>);
+        <label key={v} className="flex flex-col items-center gap-1.5 text-[14px]"><span className="tabular">{v}</span><input type="radio" name={`q${q.id}`} aria-label={`${v}`} checked={value === v} onChange={() => put(q.id, v)} /></label>))}
+      {q.config?.high && <span className="text-[13px]">{q.config.high}</span>}</div>);
   }
   if (q.kind === "grid") {
     const cur = (value as (number | null)[] | undefined) ?? (q.config?.rows ?? []).map(() => null);
-    return (<div className="overflow-x-auto"><table className="text-[13px]"><thead><tr><th />{q.options.map((o, c) => <th key={c} className="px-2 text-[12px] font-normal text-ink-700">{o}</th>)}</tr></thead>
+    return (<div className="overflow-x-auto"><table className="text-[14px]"><thead><tr><th />{q.options.map((o, c) => <th key={c} className="px-3 pb-2 text-[13px] font-semibold">{o}</th>)}</tr></thead>
       <tbody>{(q.config?.rows ?? []).map((row, r) => (
-        <tr key={r} className="border-t border-hair"><td className="py-1 pr-3">{row}</td>{q.options.map((o, c) => (
-          <td key={c} className="px-2 text-center"><input type="radio" name={`q${q.id}-${r}`} aria-label={`${row}: ${o}`} checked={cur[r] === c} onChange={() => { const n = [...cur]; n[r] = c; put(q.id, n); }} /></td>))}</tr>))}</tbody></table></div>);
+        <tr key={r} className="hover:bg-[var(--k-sec2)]"><td className="py-2.5 pr-4">{row}</td>{q.options.map((o, c) => (
+          <td key={c} className="px-3 text-center"><input type="radio" name={`q${q.id}-${r}`} aria-label={`${row}: ${o}`} checked={cur[r] === c} onChange={() => { const n = [...cur]; n[r] = c; put(q.id, n); }} /></td>))}</tr>))}</tbody></table></div>);
   }
   if (q.kind === "truefalse") return <div className="space-y-1">{["True", "False"].map((o) => <label key={o} className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-3 py-1.5 hover:bg-[var(--k-sec2)] has-[:checked]:bg-[var(--k-on)]"><input type="radio" name={`q${q.id}`} checked={value === (o === "True")} onChange={() => put(q.id, o === "True")} />{o}</label>)}</div>;
   if (q.kind === "number") return <Input className="w-40" inputMode="decimal" aria-label={`Answer to question ${i + 1}`} defaultValue={value != null ? String(value) : ""} onChange={(e) => { const v = e.target.value.trim(); type(q.id, v === "" || !Number.isFinite(Number(v)) ? null : Number(v)); }} />;

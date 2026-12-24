@@ -117,18 +117,18 @@ export function FileAnswer({ attempt, question, value, onSaved, disabled }: { at
     } catch { setErr("No connection: the file was not saved."); } finally { setBusy(false); }
   };
   return (
-    <div className="space-y-1 text-[13px]">
+    <div className="space-y-2 text-[14px]">
       {v?.name && <p>Saved: <b>{v.name}</b>{v.size ? ` (${Math.max(1, Math.round(v.size / 1024))} KB)` : ""}</p>}
       <label className={`kc-btn kc-btn-subtle kc-btn-md cursor-pointer ${disabled || busy ? "pointer-events-none opacity-60" : ""}`}>
-        {busy ? "Uploading…" : v?.name ? "Replace the file" : "Upload a file (PDF or picture, up to 10 MB)"}
+        {busy ? "Uploading" : v?.name ? "Replace the file" : "Upload a file (PDF or picture, up to 10 MB)"}
         <input type="file" accept="application/pdf,image/png,image/jpeg,image/webp" className="hidden" aria-label="Answer file" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ""; }} /></label>
-      {err && <p role="alert" className="text-down">{err}</p>}
+      {err && <p role="alert" className="kc-warn"><Icon name="warning-circle" size={18} />{err}</p>}
     </div>);
 }
 
 /** Opens an answer file (teacher marking, or the student's own) through a short-lived private link. */
 export function AnswerFileLink({ attempt, question, name }: { attempt: number; question: number; name?: string }) {
   const [busy, setBusy] = useState(false);
-  return <button type="button" disabled={busy} className="text-[#2a5ee0] hover:underline" onClick={async () => { setBusy(true); const u = await answerFileLink(attempt, question); setBusy(false); if (u) window.open(u, "_blank", "noopener"); }}>
-    {busy ? "Opening…" : `Open ${name ?? "the file"}`}</button>;
+  return <button type="button" disabled={busy} className="underline underline-offset-[3px]" onClick={async () => { setBusy(true); const u = await answerFileLink(attempt, question); setBusy(false); if (u) window.open(u, "_blank", "noopener"); }}>
+    {busy ? "Opening" : `Open ${name ?? "the file"}`}</button>;
 }
