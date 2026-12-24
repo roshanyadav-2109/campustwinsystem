@@ -9,7 +9,7 @@ import { DepartmentPanel } from "@/components/dashboards/department-panel";
 import { isScopedLead } from "@/lib/roles";
 import { AccreditationPanel } from "@/components/accreditation/accreditation-panel";
 import {
-  AffairsPanel, CoePanel, FinancePanel, HeadPanel, LibrarianPanel, MenteesPanel, PanelSkeleton, RegistrarPanel, TodayStrip, WardenPanel,
+  AffairsPanel, CoePanel, FinancePanel, HeadPanel, LibrarianPanel, MenteesPanel, PanelSkeleton, RegistrarPanel, WardenPanel,
 } from "@/components/dashboards/higher-ed/panels";
 
 // Home for staff at a college or university: the parts each position needs,
@@ -94,7 +94,7 @@ export async function HigherEdDashboard({ session }: { session: Session }) {
   // faculty (subject or class teacher), with any positions they hold
   return (
     <div>
-      <TeacherDashboard session={session} lead={<>{isScopedLead(session) && <Part><DepartmentPanel session={session} /></Part>}<Part><TodayStrip /></Part>{extra}{(has("advisor") || session.isClassTeacher) && <Part><MenteesPanel /></Part>}</>} />
+      <TeacherDashboard session={session} lead={<>{isScopedLead(session) && <Part><DepartmentPanel session={session} /></Part>}{extra}{(has("advisor") || session.isClassTeacher) && <Part><MenteesPanel /></Part>}</>} />
     </div>
   );
 }

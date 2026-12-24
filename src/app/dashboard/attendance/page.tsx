@@ -3,11 +3,11 @@ import Link from "@/components/ui/hover-link";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { getDashT } from "@/i18n/server";
 import { fmtDate, fmtMonth } from "@/i18n/format";
-import { AttendanceFilters } from "@/components/attendance/attendance-filters";
 import { AttendanceBoard } from "@/components/attendance/attendance-board";
 import { AttendanceOverview } from "@/components/attendance/attendance-overview";
 import { getAttendanceDaily } from "@/lib/data/charts";
 import { AttendanceAdminControls } from "@/components/attendance/attendance-admin-controls";
+import { CorrectionsPanel } from "@/components/teacher/corrections-panel";
 import { DetailedSectionAttendance } from "@/components/attendance/detailed-section-attendance";
 import { getStaffScope, getSectionStudents } from "@/lib/data/scope";
 import { getMyChildren } from "@/lib/data/analytics";
@@ -20,8 +20,8 @@ import { createClient } from "@/lib/supabase/server";
 import { acad, attach } from "@/lib/acad-db";
 import type { Absence, Correction } from "@/components/courses/attendance-parts";
 import { CourseSessions, type CourseSessionsData } from "@/components/attendance/course-sessions";
-import { MyCorrections, CorrectionsInbox } from "@/components/attendance/corrections";
-import { Card, Empty, PageHead, Track, fmtPct } from "@/ui/parts";
+import { MyCorrections } from "@/components/attendance/corrections";
+import { Btn, Card, Empty, PageHead, Track, fmtPct } from "@/ui/parts";
 import { higherWords } from "@/i18n/translate";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -222,7 +222,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
   // every other section (subject-only, or for principal/office) is read-only.
   const ctIds = new Set(scope.sectionMeta.filter((m) => m.isClassTeacher).map((m) => m.id));
   const sections = scope.sections;
-  const section = sections.find((s) => s.id === num(sp.section)) ?? sections[0];
+  const section = sections.find((s) => s.id === num(sp.section)) ?? sections.find((s) => s.id === scope.classSectionId) ?? sections[0]; // their own class first
   const canMark = ctIds.has(section.id);
   // The class teacher marks today, so the register opens on today; a read-only view opens on the last marked day.
   const date = str(sp.date) ?? (canMark ? daysAgoIST(0) : (await getLatestAttendanceDate(section.id)) ?? daysAgoIST(0));
@@ -269,13 +269,11 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
   for (const [k, v] of summaryMap) summary[k] = { pct: v.pct, present: v.present, total: v.total };
 
   return (
-    <div className="mx-auto max-w-[1240px]">
-      {session.school.higherEd && (
-        <p className="mb-3 text-[13px] text-ink-700">Lecture-wise attendance is the register at a {session.school.edition}; exam eligibility counts lectures. This day view is extra.{" "}
-          <Link href={`/dashboard/lectures?section=${section.id}`} className="font-medium text-[#2a5ee0] hover:underline">Mark lectures</Link></p>
-      )}
-      <AttendanceBoard filters={<AttendanceFilters years={scope.years} sections={sections} yearId={yearId} sectionId={section.id} date={date} />} key={`${section.id}-${date}`} sectionId={section.id} yearId={yearId} date={date} roster={roster} initial={initial} summary={summary} onLeave={onLeave} holidayName={holidayName} minimum={minimum} insight={{ daily, streak }} readOnly={!canMark}
-        extra={inbox.length > 0 ? <CorrectionsInbox rows={inbox} /> : undefined} />
-    </div>
+    <AttendanceBoard key={`${section.id}-${date}`} years={scope.years} sections={sections} sectionId={section.id} yearId={yearId} date={date} roster={roster} initial={initial} summary={summary} onLeave={onLeave} holidayName={holidayName} minimum={minimum} insight={{ daily, streak }} readOnly={!canMark}
+      tools={<>
+        <CorrectionsPanel rows={inbox} />
+        {/* at a college or university the lecture is the register; this day view is extra */}
+        {session.school.higherEd && <Btn icon="chalkboard" href={`/dashboard/lectures?section=${section.id}`}>Mark lectures</Btn>}
+      </>} />
   );
 }
