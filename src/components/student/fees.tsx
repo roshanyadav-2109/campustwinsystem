@@ -102,7 +102,7 @@ export function StudentFees({ parent, student, family, bills, payments, letters,
     const l = letters?.find((x) => x.id === id);
     return l ? {
       title: PURPOSE_LABEL[l.purpose],
-      body: <><FactsTable facts={[["Addressed to", l.addressedTo], ["Asked on", day(l.createdAt)], ["Status", letterState(l, true)], ["Letter number", l.letterNo], ["Your note", l.note], ["From the office", l.officeNote]]} />{problem}</>,
+      body: <><FactsTable facts={[["Addressed to", l.addressedTo], ["Asked on", day(l.createdAt)], ["Status", letterState(l, true)], ["Letter number", l.letterNo], ["Note sent", l.note], ["From the office", l.officeNote]]} />{problem}</>,
       foot: l.status === "issued" && l.content && l.letterNo ? <StateButton state={state} ready="Download letter" working="Making the PDF" done="Downloaded" onClick={() => getLetter(l)} /> : undefined,
     } : null;
   })();
