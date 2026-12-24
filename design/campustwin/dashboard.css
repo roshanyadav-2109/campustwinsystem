@@ -1,7 +1,7 @@
 /* CampusTwin student dashboard: tokens, frame, cards, side panel.
    Surfaces, never lines: white page, grey section, white block inside it, nothing deeper. What floats is white with a soft shadow.
    Red = main buttons and problems, and it goes on the figure, arrow or icon, never on a line of words. Green = good, the same way. Text is black.
-   Blue = graphs, today, leave, quick links, and the open page in the second menu. Chosen elsewhere = a flat darker grey (--on) and a bold label. Yellow = opens details, nothing else. Only the rail and top bar are black. */
+   Blue = graphs, today, leave, quick links, and the open page in the second menu. Chosen elsewhere = a flat darker grey (--on) and a bold label. Only the rail and top bar are black. */
 @font-face{font-family:InterV;src:url(../assets/fonts/inter-latin.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:InterV;src:url(../assets/fonts/inter-latin-ext.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+20A0-20CF}
 @font-face{font-family:Figtree;src:url(../assets/fonts/figtree-latin.woff2) format("woff2");font-weight:300 900;font-display:swap}
@@ -86,10 +86,11 @@ html{--g1:#0f62fe;--g2:#0f62fe;--g3:#5c9dff;--gs:#a6c8ff;--gd:#4f86e3;--track:#c
 
 /* the foot of a card holds its one way onward */
 .foot{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 10px;margin-left:-10px;border-radius:var(--rb);color:var(--mute);font:var(--t-strong);letter-spacing:var(--ls-strong);align-self:flex-start}.foot svg.ph{width:12px;height:12px}.foot:hover,.foot[aria-expanded=true]{background:var(--fill);color:var(--ink)}
-/* the round button that ends a row which opens details. Yellow means only this. Same finish as the red buttons; a step deeper under the pointer, deeper with a ring while its panel is open */
-.rd{--y1:#ffe14a;--y2:#ffd60a;--y3:#ffcc00;display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:linear-gradient(180deg,var(--y1),var(--y2) 52%,var(--y3));box-shadow:inset 0 1px 0 rgb(255 255 255/.7);color:#111}.rd svg.ph{width:11px;height:11px;margin-left:1px;transition:transform .2s var(--out)}
-:is(tr[data-row],.row,.msgs a,.msgs button):hover .rd,.rd:hover,.rd[aria-expanded=true],[aria-expanded=true]>.rd{--y1:#ffd21f;--y2:#ffc800;--y3:#ffbd00}:is(tr[data-row],.row,.msgs a,.msgs button):hover .rd svg,.rd:hover svg{transform:translateX(2px)}:is(tr[data-row],.row,.msgs a,.msgs button):active .rd,.rd:active{--y1:#ffc400;--y2:#fdb900;--y3:#f8b000}
-.rd[aria-expanded=true],[aria-expanded=true]>.rd{box-shadow:inset 0 1px 0 rgb(255 255 255/.7),0 0 0 2px #fff,0 0 0 4px #ffc800}
+/* the round button that ends a row which opens details. Neutral, and it follows the surface: grey on the white page, white in a grey section. A step darker under the pointer; the chosen grey while its panel is open */
+html{--rd:var(--row)}.card{--rd:var(--in)}
+.rd{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--rd);color:var(--ink);transition:background .15s}.rd svg.ph{width:11px;height:11px;margin-left:1px;transition:transform .2s var(--out)}
+:where(tr[data-row],.row,.msgs a,.msgs button):hover .rd,.rd:hover{background:#d8d8d8}:where(tr[data-row],.row,.msgs a,.msgs button):hover .rd svg,.rd:hover svg{transform:translateX(2px)}
+.rd[aria-expanded=true],[aria-expanded=true]>.rd{background:var(--on)}
 /* notices: urgent first, then the rest; the mark says which is which */
 .msgs :is(a,button){display:grid;grid-template-columns:34px minmax(0,1fr) 24px;gap:16px;align-items:center;width:100%;min-height:48px;padding:5px 12px;border-radius:var(--rs);transition:background .15s}.msgs :is(a,button):is(:hover,[aria-expanded=true]){background:var(--fill)}.msgs svg.go2{width:26px;height:26px;color:var(--alert);justify-self:center}.msgs{margin:0 -12px}.g-not .msgs img,.g-not .orb{width:32px;height:32px;justify-self:center}
 /* quick links: eight equal blocks on the same edges as the cards below; they are not put in a card, so no line sits inside another */
@@ -97,7 +98,7 @@ html{--g1:#0f62fe;--g2:#0f62fe;--g3:#5c9dff;--gs:#a6c8ff;--gd:#4f86e3;--track:#c
 .g-quick{container-type:inline-size;margin:0 0 var(--gap)}.g-quick ul{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:var(--gap)}
 .g-quick li>:is(a,button){--s1:#d0e9ff;--s2:#c3e2ff;--s3:#b6dbff;display:grid;justify-items:center;align-content:center;gap:6px;width:100%;height:94px;padding:0 4px;border-radius:var(--rb);background:linear-gradient(180deg,var(--s1),var(--s2) 52%,var(--s3));box-shadow:inset 0 1px 0 rgb(255 255 255/.9);color:#111;text-align:center;transition:transform .12s}
 .g-quick li>:is(:hover,:focus-visible,[aria-expanded=true]){--s1:#b8deff;--s2:#a9d6ff;--s3:#9bceff}.g-quick li>:is(a,button):active{transform:scale(.97);--s1:#a9d6ff;--s2:#9bceff;--s3:#8dc6ff}.g-quick img{width:46px;height:46px;object-fit:contain}.g-quick span{white-space:nowrap}
-@container (max-width:960px){.g-quick ul{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px var(--gap)}.g-quick li>:is(a,button){height:56px;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:10px}.g-quick img{width:34px;height:34px}}@container (max-width:680px){.g-quick ul{gap:8px}.g-quick li>:is(a,button){height:84px;grid-template-columns:none;gap:4px}}
+@container (max-width:1000px){.g-quick ul{gap:12px}.g-quick li>:is(a,button){padding:0 2px}}@container (max-width:910px){.g-quick ul{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px var(--gap)}.g-quick li>:is(a,button){height:56px;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:10px}.g-quick img{width:34px;height:34px}}@container (max-width:680px){.g-quick ul{gap:8px}.g-quick li>:is(a,button){height:84px;grid-template-columns:none;gap:4px}}
 /* the summary at the top of To do: three counts that also choose what is listed */
 .sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}.sum button{position:relative;display:grid;row-gap:2px;padding:10px 14px 14px;border-radius:var(--rb);background:var(--in);transition:background .15s}.sum button:hover{background:var(--over)}.sum b{font:var(--t-page);letter-spacing:var(--ls-page);line-height:28px}.sum span{grid-column:1/-1;color:var(--mute)}.sum [aria-pressed=true] span{font:var(--t-strong);letter-spacing:var(--ls-strong)}.sum [aria-pressed=true]{background:var(--on)}.sum .red{color:var(--alert)}
 @container (max-width:250px){.sum{gap:6px}.sum button{padding:10px 8px 8px}}

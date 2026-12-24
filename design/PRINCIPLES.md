@@ -12,7 +12,6 @@ The owner's current rules (25 December 2026). The System page, `campustwin/syste
 - Text is black. Never grey.
 - Red is for main buttons, problems and the mark in the black bar. Green is for good, and there is one green, the bright one of the ticks (#34C759); no dark green anywhere. As a figure it is bold, 16, with a solid arrow. On a green button the tick is white and the words are black. Both go on the figure, arrow or icon, never on a line of words. A problem without a figure: a red icon and black words.
 - Blue is for graphs, today, leave, quick links and the open page in the second menu. Graphs are never green.
-- Yellow means only "open details": the round button at the end of a row.
 - Main buttons share one deep red. Quiet choices are plain text.
 
 ## Chosen
@@ -23,13 +22,13 @@ The owner's current rules (25 December 2026). The System page, `campustwin/syste
 - A changed filter turns bold and "Clear" appears.
 
 ## Menus
-- The black bar holds the sections. The white second menu holds six daily pages with today's figure, then the section's pages in their groups. All in view, nothing folded.
+- The black bar holds the sections. The white second menu is names only: no icons, figures, dots or badges. The six daily pages are the first group, then the section's pages in their groups. Every name and heading starts on one left edge, and the menu is as wide as its longest name needs. All in view, nothing folded.
 - TALK opens the institution's own TALK site in a new page.
 
 ## Tables and lists
 - Simple tables: grey heading row, lighter label column, white cells, fine vertical lines, no horizontal lines, 48 high rows. A date is written once per day.
 - Tables fill the width. Repeated tables on a page share their columns.
-- A row ends in a round yellow button and opens the side panel. The whole row can be pressed.
+- A row ends in a small round button with an arrow and opens the side panel. The button is plain: light grey on the white page, white in a grey section, a step darker under the pointer, the chosen grey while open. In the rows of a table, only ticks and crosses have colour. The whole row can be pressed.
 - Things that are not a table (notices, to do, activity, classes today) stay lists.
 
 ## Details and forms

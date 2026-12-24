@@ -9,8 +9,8 @@
     Profile: { icon: "graduation-cap", groups: [["Records", [["Personal details", "details", "profile photo address phone"], ["My portfolio", "portfolio", "resume achievements"], ["ID card", "idcard", "identity"]]], ["Care", [["Leave", "leave", "sick medical absent holiday event sports"]]]] },
     Fees: { icon: "receipt", groups: [["", [["Fees", "fees", "pay dues money receipt"], ["Scholarships", "scholarships", "aid money"]]]] },
     Campus: { icon: "buildings", groups: [["", [["Library", "library", "books loan fine"], ["Hostel", "hostel", "room mess"], ["Transport", "transport", "bus route"]]]] } };
-  /* what a student opens every day, in the order of the day, each with today's figure. Every figure comes from its page */
-  var DAILY = [["schedule", "calendar-dots", "45 min"], ["attendance", "user-check", "88%"], ["assignments", "notebook", function () { return CT.work.filter(function (w) { return w.status === "Not submitted" || w.status === "Overdue"; }).length || ""; }], ["results", "chart-bar", "7.8"], ["exams", "exam", "23 Dec"], ["fees", "receipt", "₹0"]];
+  /* what a student opens every day, in the order of the day: the first group in every section */
+  var DAILY = ["schedule", "attendance", "assignments", "results", "exams", "fees"];
   var ALL = {}; Object.keys(S).forEach(function (s) { S[s].groups.forEach(function (g) { g[1].forEach(function (p) { ALL[p[1]] = { name: p[0], id: p[1], sec: s, words: p[2], page: p[3] }; }); }); });
   if (window.SYSTEM) ALL.system = { name: "System", id: "system", sec: "Home" };
   var TALK = "talk.html", OUTSIDE = '<span class="sr">, opens in a new page</span>', ALIAS = { academics: "courses", profile: "details", campus: "library" };
@@ -28,7 +28,7 @@
       tabs.innerHTML = top.map(link).join("") + (USUAL.indexOf(now) < 0 ? a(now, ALL[now].name) : "") + '<div class="pop"><button type="button" aria-expanded="false" aria-controls="morepages">More pages' + ph("caret-down") + '</button><div class="pages" id="morepages" hidden>' + rest.map(function (x) { return "<div><p>" + x[0] + "</p>" + x[1].map(link).join("") + "</div>"; }).join("") + "</div></div>"; }
     else tabs.innerHTML = flat.map(link).join("");
     if (menu === 2) side.innerHTML = g.map(function (x) { var l = x[1].map(function (p) { return a(p[1], p[0]); }).join(""); return x[0] ? '<details data-g="' + x[0] + '"' + (folds[x[0]] ? "" : " open") + "><summary>" + x[0] + ph("caret-down") + "</summary>" + l + "</details>" : l; }).join("");
-    if (menu === 3) { var day = DAILY.map(function (d) { return d[0]; }); side.innerHTML = DAILY.map(function (d) { return a(d[0], ph(d[1], d[0] === now ? "fill" : "") + "<span>" + ALL[d[0]].name + "</span><em>" + (d[2].call ? d[2]() : d[2]) + "</em>"); }).join("") + g.map(function (x) { var l = x[1].filter(function (p) { return day.indexOf(p[1]) < 0; }); return l.length ? "<div><h2>" + (x[0] || sec) + "</h2>" + l.map(function (p) { return a(p[1], "<span>" + p[0] + "</span>"); }).join("") + "</div>" : ""; }).join(""); }
+    if (menu === 3) side.innerHTML = "<div>" + DAILY.map(function (d) { return a(d, ALL[d].name); }).join("") + "</div>" + g.map(function (x) { var l = x[1].filter(function (p) { return DAILY.indexOf(p[1]) < 0; }); return l.length ? "<div><h2>" + (x[0] || sec) + "</h2>" + l.map(link).join("") + "</div>" : ""; }).join("");
     side.scrollTop = keep; }
 
   /* ---------- views */
@@ -45,7 +45,6 @@
   $(".side").addEventListener("toggle", function (e) { if (e.target.dataset.g) folds[e.target.dataset.g] = !e.target.open; }, true);
   document.addEventListener("click", function (e) { var l = e.target.closest("a[href]"); if (!l || l.closest(".mswitch") || l.hasAttribute("data-out") || e.ctrlKey || e.metaKey) return; var h = l.getAttribute("href"), id = h[0] === "#" ? h.slice(1) : FROM[h]; if (h === "#") return e.preventDefault(); if (h === "#main" || !id) return; e.preventDefault(); if (window.SYSTEM) return location.href = "dashboard.html#" + id; if (id.split("/")[0] === now) return; var go = function () { location.hash = id; }; if (CT.busy()) CT.leave(go); else go(); });
   addEventListener("hashchange", function () { show(location.hash.slice(1) || START); });
-  var was = CT.changed; CT.changed = function () { was(); menus(); };
   /* search finds every page by its everyday words */
   CT.bank.unshift(["Apply leave", "sick medical absent holiday form", "data-leave"], ["Hall ticket", "admit card exam", 'data-go="hall"'], ["Grade card", "marksheet marks result", 'data-go="gradecard"'], ["TALK", "talk forum students", "", TALK, "", 1]); Object.keys(ALL).reverse().forEach(function (k) { if (k !== "system") CT.bank.unshift([ALL[k].name, ALL[k].words, "", "#" + k, ALL[k].sec]); });
   var want = 3; if (REVIEW) { want = +new URLSearchParams(location.search).get("menu"); try { want = want || +localStorage.getItem("ct-menu2"); } catch (e) {} if ([1, 2, 3].indexOf(want) < 0) want = 3; }

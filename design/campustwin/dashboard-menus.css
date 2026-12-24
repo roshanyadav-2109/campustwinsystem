@@ -1,5 +1,5 @@
 /* The second menu. The final design is menu 3; 1 and 2 are earlier ones, seen only with ?compare=1 (html[data-compare]). */
-html{--left:346px;--strip:0px}html[data-compare]{--strip:44px}html[data-compare] body{padding-bottom:44px}
+html{--left:268px;--strip:0px}html[data-compare]{--strip:44px}html[data-compare] body{padding-bottom:44px}
 html[data-menu="1"]{--left:84px}html[data-menu="2"]{--left:348px}
 .rail{bottom:var(--strip)}.panel{bottom:var(--strip)}.toast{bottom:calc(var(--strip) + 24px)}
 html:not([data-menu="1"]) main{margin-left:var(--left)}html:not([data-menu="1"]) .tabs{display:none}html[data-menu="1"] .side{display:none}
@@ -16,17 +16,17 @@ html:not([data-menu="1"]) main{margin-left:var(--left)}html:not([data-menu="1"])
 [data-menu="2"] .side a{display:flex;align-items:center;min-height:28px;padding:4px 12px;border-radius:6px}[data-menu="2"] .side a:hover{background:var(--fill)}[data-menu="2"] .side [aria-current],[data-menu="2"] .side [aria-current]:hover{background:var(--in);font:var(--t-strong);letter-spacing:var(--ls-strong)}
 [data-menu="2"] .side details{margin-top:10px}[data-menu="2"] .side summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:32px;padding:4px 12px;border-radius:6px;cursor:pointer}[data-menu="2"] .side summary:hover{background:var(--fill)}[data-menu="2"] .side summary svg{width:12px;height:12px;transition:transform .15s}[data-menu="2"] .side details[open] summary svg{transform:rotate(180deg)}[data-menu="2"] .side details a{margin-left:16px}
 
-/* 3. white, like the page: space and one shared left edge make it a column, not a line. Six daily pages that never move, today's figure beside each, then the section's other pages in their groups */
-[data-menu="3"] .side{position:fixed;z-index:16;left:84px;top:60px;bottom:var(--strip);width:266px;background:var(--page);overflow-y:auto;scrollbar-width:none;padding:26px 8px 20px 14px}
-[data-menu="3"] .side a{position:relative;display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;white-space:nowrap;border-radius:var(--rb)}[data-menu="3"] .side a:hover{background:var(--sec)}[data-menu="3"] .side svg{width:18px;height:18px}[data-menu="3"] .side em{margin-left:auto}
-[data-menu="3"] .side h2{font:var(--t-label);font-weight:600;letter-spacing:var(--ls-label);padding:0 12px 6px}[data-menu="3"] .side div{margin-top:22px}
+/* 3. white, like the page: space and one shared left edge make it a column, not a line. Names only: six daily pages that never move, then the section's other pages in their groups. As wide as the longest name needs */
+[data-menu="3"] .side{position:fixed;z-index:16;left:84px;top:60px;bottom:var(--strip);width:200px;background:var(--page);overflow-y:auto;scrollbar-width:none;padding:26px 8px 20px 14px}
+[data-menu="3"] .side a{position:relative;display:flex;align-items:center;height:40px;padding:0 12px;white-space:nowrap;border-radius:var(--rb)}[data-menu="3"] .side a:hover{background:var(--sec)}
+[data-menu="3"] .side h2{font:var(--t-label);font-weight:600;letter-spacing:var(--ls-label);padding:0 12px 6px}[data-menu="3"] .side div+div{margin-top:22px}
 [data-menu="3"] .side a[aria-current],[data-menu="3"] .side a[aria-current]:hover{background:var(--self);box-shadow:inset 0 1px 0 rgb(255 255 255/.7);font:var(--t-strong);letter-spacing:var(--ls-strong)}[data-menu="3"] .side a[aria-current]::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--selb);box-shadow:0 0 8px rgb(42 94 224/.45)}
-@media (max-height:800px){[data-menu="3"] .side{padding-top:14px}[data-menu="3"] .side a{height:36px}[data-menu="3"] .side div{margin-top:14px}}
+@media (max-height:800px){[data-menu="3"] .side{padding-top:14px}[data-menu="3"] .side a{height:36px}[data-menu="3"] .side div+div{margin-top:14px}}
 
-[data-menu="3"] main{padding-left:40px;padding-right:40px}[data-menu="2"] main{padding-left:36px;padding-right:36px}
+[data-menu="3"] main{padding-left:40px;padding-right:40px}/* the top bar shares the names' left edge and the page's right edge */[data-menu="3"] .top{padding:0 28px 0 26px}[data-menu="2"] main{padding-left:36px;padding-right:36px}
 /* the content fits the room each menu leaves */
 @container (max-width:270px){.row{column-gap:12px;position:relative}.row>.st{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
-@media (max-width:1340px){html:not([data-menu="1"]) main{padding-left:28px;padding-right:28px}html[data-menu="2"]{--left:332px}[data-menu="2"] .side{width:248px}.tabs button{padding:0 8px}}
+@media (max-width:1340px){html:not([data-menu="1"]) main{padding-left:28px;padding-right:28px}[data-menu="3"] .top{padding-right:16px}html[data-menu="2"]{--left:332px}[data-menu="2"] .side{width:248px}.tabs button{padding:0 8px}}
 
 /* pages without a design */
 .ph2{padding:0;color:var(--mute)}.ph2 p{margin-bottom:18px}.ph2 .btn{align-self:flex-start}
