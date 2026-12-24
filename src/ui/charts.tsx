@@ -1,13 +1,16 @@
-// CampusTwin report charts (Semrush-style): a trend with a soft area, columns, a ranked bar list, a donut and a
-// 100% stacked bar. Dependency-free, server and client safe (no hooks), drawn in code. Each one names its data
-// for screen readers (role="img" + aria-label) and shows values on hover with CSS only. Styles: ct.css "charts".
-// Colours: the category palette (indigo, mint, lilac, orange, grey). Every chart takes `empty` for the calm
-// one-line state shown when there is nothing to draw. Re-exported from src/ui/parts.tsx.
+// CampusTwin report charts: a line over time, columns, a ranked bar list and one bar for the parts of a whole. No circles:
+// Donut and Speedometer kept their names and draw a figure with a bar. Dependency-free, server and client safe, drawn in
+// code. Each names its data for screen readers and shows values on hover with CSS only. Styles: ct.css "charts", kit.css.
+// Colour is blue: one series in the middle blue, two or more in dark, middle and light; red only for what is under a minimum.
 import Link from "@/components/ui/hover-link";
+import { Bar } from "./marks";
 
-// owner, 4 Dec: ONE hue per section; parts of a whole are shades of that hue (deep, then lighter)
-/** k-th shade of one hue: 100%, 62%, 38%, 22% of the colour on white. */
-export const shade = (color: string, k: number) => [color, `color-mix(in srgb, ${color} 62%, white)`, `color-mix(in srgb, ${color} 38%, white)`, `color-mix(in srgb, ${color} 22%, white)`][Math.min(k, 3)];
+/** k-th part of a whole. On the dashboard: dark, middle, light, lighter (kit.css); on paper, shades of one hue. */
+export const shade = (color: string, k: number) => {
+  const i = Math.min(k, 3);
+  const mix = [color, `color-mix(in srgb, ${color} 62%, white)`, `color-mix(in srgb, ${color} 38%, white)`, `color-mix(in srgb, ${color} 22%, white)`][i];
+  return color === C[0] ? `var(--k-part${i}, ${mix})` : mix;
+};
 const C = ["var(--ct-c1)", "var(--ct-c2)", "var(--ct-c3)", "var(--ct-c4)", "var(--ct-c5)", "var(--ct-c6)", "var(--ct-c7)", "var(--ct-c8)", "var(--ct-c9)", "var(--ct-c10)"] as const;
 const n0 = (n: number) => Number(n).toLocaleString("en-IN");
 const pctText = (n: number) => `${Math.round(n)}%`;
@@ -197,38 +200,23 @@ export function BarList({ items, label, max, format = n0, color, empty = "No dat
 }
 
 // ------------------------------------------------------------------ Donut
-// Parts of a whole as a ring with a legend of value and percent; `center` puts a figure in the hole.
+// Parts of a whole: `center` as the large figure, one bar split into the parts, and a list. `size` and `stroke` are no longer used.
 export type Slice = { key: string; label: string; value: number; text?: string; color?: string };
-export function Donut({ parts, label, center, size = 136, stroke = 18, format = n0, empty = "No data yet" }: {
+export function Donut({ parts, label, center, format = n0, empty = "No data yet" }: {
   parts: Slice[]; label: string; center?: { value: string; label?: string }; size?: number; stroke?: number;
   format?: (n: number) => string; empty?: string;
 }) {
   const total = parts.reduce((a, p) => a + Math.max(0, p.value), 0);
-  if (total <= 0) return <ChartEmpty text={empty} kind="donut" />;
-  const r = (size - stroke) / 2, c = 2 * Math.PI * r, gap = parts.filter((p) => p.value > 0).length > 1 ? 2 : 0;
-  const lens = parts.map((p) => (Math.max(0, p.value) / total) * c);
-  const arcs = parts.map((p, i) => ({
-    key: p.key, color: p.color ?? shade(C[0], i), dash: `${Math.max(0, lens[i] - gap)} ${c}`, len: lens[i],
-    offset: -lens.slice(0, i).reduce((a, b) => a + b, 0),
-  }));
+  if (total <= 0) return <ChartEmpty text={empty} kind="bars" height={90} />;
+  const color = (p: Slice, i: number) => p.color ?? shade(C[0], i);
   const aria = `${label}: ${parts.map((p) => `${p.label} ${p.text ?? format(p.value)} (${pctText((p.value / total) * 100)})`).join("; ")}`;
   return (
-    <figure className="ct-chart ct-donut" role="img" aria-label={aria}>
-      <span className="relative shrink-0" style={{ width: size, height: size }}>
-        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden style={{ transform: "rotate(-90deg)" }}>
-          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#eceeed" strokeWidth={stroke} />
-          {arcs.map((a) => a.len > 0 && (
-            <circle key={a.key} cx={size / 2} cy={size / 2} r={r} fill="none" stroke={a.color} strokeWidth={stroke} strokeDasharray={a.dash} strokeDashoffset={a.offset} />
-          ))}
-        </svg>
-        {center && (
-          <span className="ct-donut-center" aria-hidden>
-            <span className="ct-fig text-[20px]">{center.value}</span>
-            {center.label && <span className="ct-meta">{center.label}</span>}
-          </span>
-        )}
-      </span>
-      <Legend rows items={parts.map((p, i) => ({ label: p.label, color: p.color ?? shade(C[0], i), text: p.text ?? format(p.value), pct: pctText((p.value / total) * 100) }))} />
+    <figure className="ct-chart kc-whole" role="img" aria-label={aria}>
+      {center && <b aria-hidden>{center.value}{center.label && <small>{center.label}</small>}</b>}
+      <div className="ct-stackbar" style={{ height: 22 }} aria-hidden>
+        {parts.map((p, i) => p.value > 0 && <i key={p.key} style={{ width: `${(p.value / total) * 100}%`, background: color(p, i) }} title={`${p.label} ${p.text ?? format(p.value)}`} />)}
+      </div>
+      <Legend rows items={parts.map((p, i) => ({ label: p.label, color: color(p, i), text: p.text ?? format(p.value), pct: pctText((p.value / total) * 100) }))} />
     </figure>
   );
 }
@@ -269,83 +257,23 @@ function Legend({ items, rows }: { items: { label: string; color: string; text: 
   );
 }
 
-// ------------------------------------------------------------------ pixel visuals (owner, 4 Dec)
-// Pixel bars: each row is a strip of small squares filled up to its value, shading from light to dark in ONE
-// colour, so the strongest rows read darkest. Empty squares stay a pale grey. Same rows API as BarList.
-export function PixelBars({ items, label, max, cells = 16, format = n0, color = C[0], empty = "No data yet" }: {
+// ------------------------------------------------------------------ older names, now drawn as bars
+export function PixelBars({ items, label, max, format, color, empty }: {
   items: BarItem[]; label: string; max?: number; cells?: number; format?: (n: number) => string; color?: string; empty?: string;
 }) {
-  const top = max ?? Math.max(...items.map((b) => b.value), 0);
-  if (!items.length || top <= 0) return <ChartEmpty text={empty} kind="bars" height={items.length ? items.length * 26 : 140} />;
-  const aria = `${label}: ${items.map((b) => `${b.label} ${b.text ?? format(b.value)}`).join("; ")}`;
-  return (
-    <figure className="ct-chart ct-pixbars" role="img" aria-label={aria}>
-      {items.map((b) => {
-        const on = Math.round((Math.max(0, Math.min(top, b.value)) / top) * cells);
-        const hue = b.color ?? color;
-        const row = (
-          <>
-            <span className="ct-pix-label">{b.label}</span>
-            <span className="ct-pix-cells" aria-hidden>
-              {Array.from({ length: cells }, (_, i) => (
-                <i key={i} style={i < on ? { background: `color-mix(in srgb, ${hue} ${Math.round(28 + (72 * (i + 1)) / Math.max(1, on))}%, white)` } : undefined} />
-              ))}
-            </span>
-            <span className="ct-pix-value">{b.text ?? format(b.value)}</span>
-          </>
-        );
-        return b.href
-          ? <Link prefetch={false} key={b.key} href={b.href} className="ct-pix-row is-link" title={b.note}>{row}</Link>
-          : <div key={b.key} className="ct-pix-row" title={b.note}>{row}</div>;
-      })}
-    </figure>
-  );
+  return <BarList items={items} label={label} max={max} format={format} color={color} empty={empty} />;
 }
-
-// Pixel grid: one square per thing (sections marked, students present...). `done` squares dark, the rest pale.
-export function PixelGrid({ done, total, label, color = C[0], cols = 12 }: { done: number; total: number; label: string; color?: string; cols?: number }) {
-  const n = Math.max(0, Math.min(total, 200));
-  return (
-    <figure className="ct-chart ct-pixgrid" role="img" aria-label={`${label}: ${done} of ${total}`} style={{ gridTemplateColumns: `repeat(${cols}, 14px)` }}>
-      {Array.from({ length: n }, (_, i) => <i key={i} style={i < done ? { background: color } : undefined} />)}
-    </figure>
-  );
+/** done of total (sections marked, students present) as one bar. */
+export function PixelGrid({ done, total, label }: { done: number; total: number; label: string; color?: string; cols?: number }) {
+  return <Bar pct={total > 0 ? (done / total) * 100 : 0} label={`${label}: ${done} of ${total}`} />;
 }
-
-// ------------------------------------------------------------------ speedometer (owner, 4 Dec: a bolder meter)
-// A half-circle meter: a thick arc running red to green, a needle at the value, a white tick at the institution's
-// minimum, and the % in the middle. Readable at a glance: is the class in the safe zone?
+/** A share against the institution's minimum: the figure, a bar with a line at the minimum; red when it is under. */
 export function Speedometer({ pct, minimum = 75, label, size = 220 }: { pct: number; minimum?: number; label: string; size?: number }) {
-  const p = Math.max(0, Math.min(100, pct));
-  const w = size, h = size * 0.62, cx = w / 2, cy = size * 0.54, r = size * 0.4, sw = size * 0.085;
-  const pt = (v: number, rr = r) => { const a = Math.PI * (1 - v / 100); return [cx + rr * Math.cos(a), cy - rr * Math.sin(a)]; };
-  const arc = (a: number, b: number) => { const [x1, y1] = pt(a), [x2, y2] = pt(b); return `M ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2}`; };
-  const [nx, ny] = pt(p, r - sw * 1.1); // the needle stays inside the arc
-  const [m1x, m1y] = pt(minimum, r - sw / 2 - 2), [m2x, m2y] = pt(minimum, r + sw / 2 + 2);
-  const id = `spd-${Math.round(p * 10)}-${size}`;
-  const ok = p >= minimum;
+  const p = Math.max(0, Math.min(100, pct)), under = p < minimum;
   return (
-    <figure className="ct-speedo" role="img" aria-label={`${label}: ${Math.round(p)}%, minimum ${minimum}%`} style={{ width: w }}>
-      <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden>
-        <defs>
-          {/* one colour fading light to deep (owner, 4 Dec): green at or above the minimum, red below it */}
-          <linearGradient id={id} x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0%" stopColor={ok ? "#1f9d55" : "#d93025"} stopOpacity="0.18" />
-            <stop offset="100%" stopColor={ok ? "#1f9d55" : "#d93025"} stopOpacity="1" />
-          </linearGradient>
-        </defs>
-        <path d={arc(0, 100)} fill="none" stroke="#eef0f1" strokeWidth={sw} strokeLinecap="round" />
-        {p > 0 && <path d={arc(0, Math.max(0.5, p))} fill="none" stroke={`url(#${id})`} strokeWidth={sw} strokeLinecap="round" />}
-        <line x1={m1x} y1={m1y} x2={m2x} y2={m2y} stroke="#1b1d1c" strokeOpacity="0.55" strokeWidth="2.5" strokeLinecap="round" />
-        <g className="ct-speedo-needle" style={{ transformOrigin: `${cx}px ${cy}px` }}>
-          <line x1={cx} y1={cy} x2={nx} y2={ny} stroke="#1b1d1c" strokeWidth="4" strokeLinecap="round" />
-        </g>
-        <circle cx={cx} cy={cy} r={sw * 0.55} fill="#1b1d1c" /><circle cx={cx} cy={cy} r={sw * 0.22} fill="#fff" />
-      </svg>
-      <figcaption>
-        <span className="ct-speedo-val" style={{ color: ok ? "var(--ct-present)" : "var(--ct-absent)" }}>{Math.round(p)}%</span>
-        <span className="ct-speedo-min">Minimum {minimum}%</span>
-      </figcaption>
+    <figure className="kc-whole" style={{ maxWidth: size }}>
+      <b className={under ? "text-down" : undefined}>{Math.round(p)}%<small className="text-ink-900">Minimum {minimum}%</small></b>
+      <Bar pct={p} mark={minimum} bad={under} label={`${label}: ${Math.round(p)}%, minimum ${minimum}%`} />
     </figure>
   );
 }
