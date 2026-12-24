@@ -32,6 +32,8 @@ export function LeadHome({ name, actions, children }: { name: string | null; act
   );
 }
 
+/** The same grid and tiles on a page that is not a home: the page keeps its own PageHead. */
+export const Body = ({ children }: { children: React.ReactNode }) => <div className={s.home}>{children}</div>;
 export const Row = ({ children }: { children: React.ReactNode }) => <div className={`${s.grid} mb-4`}>{children}</div>;
 /** One grey section. size: 7 or 5 of the 12 columns, else the whole width. */
 export function Tile({ title, href, size = "", children }: { title: string; href?: string; size?: "c7" | "c5" | ""; children: React.ReactNode }) {
