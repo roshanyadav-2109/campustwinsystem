@@ -5,6 +5,7 @@ import { getMyChildren } from "@/lib/data/analytics";
 import { chosenChildCookie } from "@/lib/chosen-child-server";
 import { getFamilyScholarships, getScholarshipsAtRisk } from "@/lib/data/scholarships";
 import { Card, Chip, Choice, Empty, PageHead } from "@/ui/parts";
+import { None } from "@/components/student/records";
 import { FamilyScholarships } from "@/components/scholarships/family";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -50,16 +51,16 @@ export default async function ScholarshipsPage({ searchParams }: { searchParams:
     const asked = numParam(sp.child) ?? await chosenChildCookie();
     studentId = children.find((c) => c.id === asked)?.id ?? children[0]?.id ?? null;
   }
-  if (!studentId) return <div className="mx-auto max-w-[1240px]"><PageHead title="Scholarships" /><Card><Empty icon="fees" title="No student found" /></Card></div>;
+  if (!studentId) return <div><PageHead title="Scholarships" /><None>No student is linked to your account.</None></div>;
   const view = await getFamilyScholarships(studentId);
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-4">
+    <div>
       <PageHead title="Scholarships" />
       {session.role === "guardian" && children.length > 1 && (
         <Choice label="Choose a child" items={children.map((c) => ({ href: `${BASE}?child=${c.id}`, label: c.full_name, active: c.id === studentId }))} />
       )}
       {view.offered ? <FamilyScholarships key={studentId} studentId={studentId} view={view} />
-        : <Card><Empty icon="fees" title="Scholarships are not offered here" /></Card>}
+        : <None>Scholarships are not offered here.</None>}
     </div>
   );
 }

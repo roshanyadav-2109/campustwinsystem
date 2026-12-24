@@ -1,178 +1,125 @@
 "use client";
-import { useId, useState, useTransition } from "react";
-import { Btn, Card, Fld, Input, Note, Textarea } from "@/ui/parts";
+// Scholarships as a student (colleges) or a parent (schools) uses them: what can be applied for now, the government portals,
+// what was applied for, and awards. Applying and the portal number are in the side panel. The office works in Eternity Finance.
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Field, Input, Textarea } from "@/components/ui/field";
+import { Btn, Note } from "@/ui/parts";
+import { Icon, Sign, StateButton } from "@/ui/kit";
+import { Facts, Records, useClosePanel } from "@/components/student/records";
 import { fmtDay, fmtMoney } from "@/components/fees/shared";
 import { APP_STATUS, GOVT_STATUS, SCHEME_KIND, type FamilyView, type OpenScheme, type PortalOpen } from "@/lib/scholarships-shared";
 import { applyScholarship, reportPortalId, withdrawApplication } from "@/app/dashboard/scholarships/actions";
 
+type Said = { ok: boolean; text: string } | null;
 const amountText = (s: Pick<OpenScheme, "amountKind" | "amount">) => (s.amountKind === "percent" ? `${s.amount}% of the fee` : fmtMoney(s.amount));
-const statusClass = (s: string) => (s === "approved" || s === "credited" ? "ct-status ct-ok" : s === "rejected" ? "text-[var(--ct-bad)]" : "ct-meta");
+const warn = (words: React.ReactNode) => <span className="kc-word"><Icon name="warning-circle" size={18} />{words}</span>;
+const mark = (s: string, words: string) => (s === "approved" || s === "credited" ? <span className="kc-word"><Sign kind="ok" size={18} />{words}</span> : s === "rejected" ? <span className="kc-word"><Sign kind="no" size={18} />{words}</span> : words);
+const last = (d: number) => (d < 0 ? "Closed" : d === 0 ? "Last day today" : `${d} ${d === 1 ? "day" : "days"} left`);
 
-function Apply({ scheme, studentId, onDone }: { scheme: OpenScheme; studentId: number; onDone: () => void }) {
-  const uid = useId();
+function Apply({ scheme, studentId }: { scheme: OpenScheme; studentId: number }) {
+  const router = useRouter();
   const [statement, setStatement] = useState("");
   const [docs, setDocs] = useState("");
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<Said>(null);
   const [pending, start] = useTransition();
-  const send = () => start(async () => {
-    setMsg(null);
-    const r = await applyScholarship({ schemeId: scheme.id, studentId, statement, docsNote: docs });
-    if (r.ok) onDone(); else setMsg({ ok: false, text: r.error });
-  });
+  if (scheme.applied || msg?.ok) return <Note ok>{msg?.text ?? "You have applied for this."}</Note>;
   return (
-    <div className="mt-3 rounded-[8px] border border-[var(--ct-line)] p-4">
-      <Fld label="Why this scholarship (optional)" htmlFor={`${uid}-s`}><Textarea id={`${uid}-s`} rows={3} maxLength={1000} value={statement} onChange={(e) => setStatement(e.target.value)} /></Fld>
-      {scheme.docs.length > 0 && (
-        <Fld label={`Documents you will bring to the office: ${scheme.docs.join(", ")}`} htmlFor={`${uid}-d`} className="mt-3">
-          <Input id={`${uid}-d`} value={docs} maxLength={500} placeholder="For example: all ready, income certificate by Friday" onChange={(e) => setDocs(e.target.value)} />
-        </Fld>
-      )}
-      <div className="mt-3 flex gap-2">
-        <Btn kind="primary" disabled={pending} onClick={send}>{pending ? "Sending" : "Send application"}</Btn>
-        <Btn kind="quiet" disabled={pending} onClick={onDone}>Cancel</Btn>
-      </div>
-      {msg && <div className="mt-2"><Note ok={msg.ok}>{msg.text}</Note></div>}
-    </div>
+    <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); start(async () => {
+      const r = await applyScholarship({ schemeId: scheme.id, studentId, statement, docsNote: docs });
+      setMsg(r.ok ? { ok: true, text: "Your application is sent." } : { ok: false, text: r.error });
+      if (r.ok) router.refresh();
+    }); }}>
+      <Field label="Why this scholarship" htmlFor="sc-why"><Textarea id="sc-why" rows={3} maxLength={1000} value={statement} onChange={(e) => setStatement(e.target.value)} /></Field>
+      {scheme.docs.length > 0 && <Field label="Documents you will bring to the office" htmlFor="sc-docs" hint={scheme.docs.join(", ")}><Input id="sc-docs" maxLength={500} value={docs} placeholder="All ready, income certificate by Friday" onChange={(e) => setDocs(e.target.value)} /></Field>}
+      <StateButton type="submit" state={pending ? "working" : "ready"} ready="Send application" working="Sending" done="Sent" />
+      {msg && <Note ok={false}>{msg.text}</Note>}
+    </form>
   );
 }
 
 function Withdraw({ id }: { id: number }) {
+  const router = useRouter();
+  const close = useClosePanel();
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
-    <>
-      <Btn size={28} kind="quiet" disabled={pending} onClick={() => start(async () => { const r = await withdrawApplication(id); if (!r.ok) setMsg(r.error); })}>{pending ? "Withdrawing" : "Withdraw"}</Btn>
+    <div className="space-y-2">
+      <Btn kind="danger" disabled={pending} onClick={() => start(async () => { const r = await withdrawApplication(id); if (r.ok) { router.refresh(); close(); } else setMsg(r.error); })}>{pending ? "Withdrawing" : "Withdraw"}</Btn>
       {msg && <Note ok={false}>{msg}</Note>}
-    </>
+    </div>
   );
 }
 
 // 0983: give the portal application id (NSP / state); the office verifies it before the institute's date
 function PortalId({ p, studentId }: { p: PortalOpen; studentId: number }) {
-  const uid = useId();
+  const router = useRouter();
   const [v, setV] = useState(p.reported?.portalAppId ?? "");
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<Said>(null);
   const [pending, start] = useTransition();
-  if (p.reported && p.reported.status !== "applied") return <p className="ct-meta mt-1">Application {p.reported.portalAppId}: {GOVT_STATUS[p.reported.status]}</p>;
+  if (p.reported && p.reported.status !== "applied") return null;
   return (
-    <div className="mt-2 flex flex-wrap items-end gap-2">
-      <Fld label="Your application id on the portal" htmlFor={`${uid}-id`}>
-        <Input id={`${uid}-id`} required value={v} maxLength={60} className="w-56" onChange={(e) => setV(e.target.value)} placeholder="As the portal shows it" />
-      </Fld>
-      <Btn size={32} kind={p.reported ? "secondary" : "primary"} disabled={pending || !v.trim()} onClick={() => start(async () => {
-        setMsg(null);
-        const r = await reportPortalId({ windowId: p.id, studentId, appId: v });
-        setMsg(r.ok ? { ok: true, text: r.message ?? "Saved." } : { ok: false, text: r.error });
-      })}>{pending ? "Saving" : p.reported ? "Change" : "Save"}</Btn>
+    <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); start(async () => {
+      const r = await reportPortalId({ windowId: p.id, studentId, appId: v });
+      setMsg(r.ok ? { ok: true, text: r.message ?? "Saved." } : { ok: false, text: r.error });
+      if (r.ok) router.refresh();
+    }); }}>
+      <Field label="Your application number on the portal" htmlFor="sc-portal"><Input id="sc-portal" required maxLength={60} value={v} onChange={(e) => { setV(e.target.value); setMsg(null); }} placeholder="As the portal shows it" /></Field>
+      <StateButton type="submit" state={pending ? "working" : "ready"} ready={p.reported ? "Change" : "Save"} working="Saving" done="Saved" disabled={!v.trim()} />
       {msg && <Note ok={msg.ok}>{msg.text}</Note>}
-    </div>
+    </form>
   );
 }
 
-// A student (colleges) or a parent (schools): schemes open now, what was applied for, awards and government portal records.
 export function FamilyScholarships({ studentId, view }: { studentId: number; view: FamilyView }) {
-  const [applying, setApplying] = useState<number | null>(null);
-  const open = view.open;
   return (
-    <div className="flex flex-col gap-4">
+    <div className="space-y-9">
       {view.warnings.length > 0 && (
-        <Card title="Renewal at risk">
-          <ul className="mt-1 flex flex-col gap-1.5">
-            {view.warnings.map((w) => <li key={`${w.scheme}-${w.kind}`} className="text-[14px] font-medium text-[var(--ct-bad)]">{w.message}</li>)}
-          </ul>
-          <p className="ct-meta mt-2">There is still time. Speak to your mentor or the scholarship office.</p>
-        </Card>
+        <section className="space-y-2">
+          <h2 className="t-h2 text-ink-900">Renewal at risk</h2>
+          {view.warnings.map((w) => <p key={`${w.scheme}-${w.kind}`} className="kc-warn"><Icon name="warning-circle" size={18} />{w.message}</p>)}
+          <p className="text-[14px] text-ink-900">There is still time. Speak to your mentor or the scholarship office.</p>
+        </section>
       )}
+      <Records label="Open for applications" title="Open for applications" none="No scholarship is open right now."
+        columns={[{ label: "Scholarship" }, { label: "Kind", width: "14%", wide: true }, { label: "Amount", width: "16%" }, { label: "Seats", width: "9%", wide: true }, { label: "Apply by", width: "15%" }, { label: "Status", width: "14%" }]}
+        rows={view.open.map((s) => ({
+          id: s.id, name: s.name, cells: [s.name, SCHEME_KIND[s.kind], amountText(s), s.seats ?? "", s.closesOn ? fmtDay(s.closesOn) : "No closing date", s.applied ? <span key="a" className="kc-word"><Sign kind="ok" size={18} />Applied</span> : "Not applied"],
+          body: <><Facts facts={[["Kind", SCHEME_KIND[s.kind]], ["Year", s.fy], ["Amount", amountText(s)], ["Seats", s.seats], ["Apply by", s.closesOn ? fmtDay(s.closesOn) : "No closing date"], ["Who can apply", s.eligibility]]} /><Apply scheme={s} studentId={studentId} /></>,
+        }))} />
       {view.portals.length > 0 && (
-        <Card title="Government scholarship dates">
-          <ul className="mt-2">
-            {view.portals.map((p) => (
-              <li key={p.id} className="border-t border-[var(--ct-line)] py-3 first:border-t-0">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <div className="text-[15px] font-medium">{p.schemeName}</div>
-                    <div className="ct-meta">{[p.portal, p.fy].filter(Boolean).join(", ")}{p.link && <>, <a href={p.link} target="_blank" rel="noopener noreferrer" className="text-[var(--ct-link)] hover:underline">open the portal</a></>}</div>
-                  </div>
-                  <span className={`text-[13px] ${p.daysLeft <= 7 && !p.reported ? "font-medium text-[var(--ct-bad)]" : "ct-meta"}`}>
-                    {p.daysLeft < 0 ? "Applications closed" : p.daysLeft === 0 ? "Last day today" : `Apply by ${fmtDay(p.applyBy)} (${p.daysLeft} day${p.daysLeft === 1 ? "" : "s"} left)`}
-                  </span>
-                </div>
-                {p.note && <p className="mt-1 text-[13px] text-[var(--ct-text-2)]">{p.note}</p>}
-                <PortalId p={p} studentId={studentId} />
-              </li>
-            ))}
-          </ul>
-        </Card>
+        <Records label="Government scholarship dates" title="Government scholarship dates"
+          columns={[{ label: "Scheme" }, { label: "Portal", width: "22%" }, { label: "Apply by", width: "15%" }, { label: "Time left", width: "15%" }, { label: "My number", width: "18%" }]}
+          rows={view.portals.map((p) => {
+            const time = p.daysLeft <= 7 && p.daysLeft >= 0 && !p.reported ? <span key="t">{warn(last(p.daysLeft))}</span> : last(p.daysLeft);
+            return {
+              id: p.id, name: p.schemeName, cells: [p.schemeName, p.portal, fmtDay(p.applyBy), time, p.reported?.portalAppId ?? "Not given"],
+              body: <><Facts facts={[["Portal", p.link ? <a key="l" href={p.link} target="_blank" rel="noopener noreferrer" className="underline underline-offset-3">{p.portal}</a> : p.portal], ["Year", p.fy], ["Apply by", fmtDay(p.applyBy)], ["Time left", last(p.daysLeft)], ["My number", p.reported?.portalAppId], ["Status", p.reported && mark(p.reported.status, GOVT_STATUS[p.reported.status])], ["Note", p.note]]} /><PortalId p={p} studentId={studentId} /></>,
+            };
+          })} />
       )}
-      <Card title="Open for applications">
-        {open.length === 0 ? <p className="ct-meta mt-2">No scholarship is open right now.</p> : (
-          <ul className="mt-2">
-            {open.map((s) => (
-              <li key={s.id} className="border-t border-[var(--ct-line)] py-3 first:border-t-0">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <div className="text-[15px] font-medium">{s.name}</div>
-                    <div className="ct-meta">{[SCHEME_KIND[s.kind], s.fy, amountText(s), s.seats ? `${s.seats} seats` : null].filter(Boolean).join(", ")}</div>
-                    <div className="ct-meta">{s.closesOn ? `Apply by ${fmtDay(s.closesOn)}` : "No closing date"}</div>
-                  </div>
-                  {s.applied ? <span className="ct-meta">Applied</span>
-                    : applying === s.id ? null : <Btn size={28} kind="primary" onClick={() => setApplying(s.id)}>Apply</Btn>}
-                </div>
-                {s.eligibility && <p className="mt-1 text-[13px] text-[var(--ct-text-2)]">{s.eligibility}</p>}
-                {applying === s.id && <Apply scheme={s} studentId={studentId} onDone={() => setApplying(null)} />}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-      <Card title="My applications">
-        {view.mine.length === 0 ? <p className="ct-meta mt-2">Nothing applied for yet.</p> : (
-          <ul className="mt-2">
-            {view.mine.map((a) => {
-              const mine = a.payments;
-              return (
-                <li key={a.id} className="border-t border-[var(--ct-line)] py-3 first:border-t-0">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <div className="text-[15px] font-medium">{a.scheme}</div>
-                      <div className="ct-meta">Applied {fmtDay(a.createdAt)}</div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className={`text-[13px] ${statusClass(a.status)}`}>{APP_STATUS[a.status]}</span>
-                      {(a.status === "submitted" || a.status === "shortlisted") && <Withdraw id={a.id} />}
-                    </div>
-                  </div>
-                  {a.status === "approved" && a.awarded != null && <p className="mt-1 text-[13px]">Awarded {fmtMoney(a.awarded)}, received {fmtMoney(a.paid)}</p>}
-                  {a.reason && <p className="ct-meta mt-1">{a.reason}</p>}
-                  {mine.length > 0 && (
-                    <ul className="mt-1">{mine.map((p) => (
-                      <li key={`${p.createdAt}-${p.amount}`} className="ct-meta">{fmtDay(p.createdAt)}: {fmtMoney(p.amount)} {p.mode === "fee_credit" ? `taken off ${p.bill ?? "your fee bill"}` : `paid to your bank account${p.reference ? `, ref ${p.reference}` : ""}`}</li>
-                    ))}</ul>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Card>
+      <Records label="My applications" title="My applications" none="Nothing applied for yet."
+        columns={[{ label: "Scholarship" }, { label: "Applied", width: "15%" }, { label: "Awarded", width: "14%" }, { label: "Received", width: "14%" }, { label: "Status", width: "18%" }]}
+        rows={view.mine.map((a) => ({
+          id: a.id, name: a.scheme, cells: [a.scheme, fmtDay(a.createdAt), a.status === "approved" && a.awarded != null ? fmtMoney(a.awarded) : "", a.status === "approved" && a.awarded != null ? fmtMoney(a.paid) : "", <span key="s">{mark(a.status, APP_STATUS[a.status])}</span>],
+          body: (
+            <>
+              <Facts facts={[["Status", mark(a.status, APP_STATUS[a.status])], ["Applied", fmtDay(a.createdAt)], ["Awarded", a.status === "approved" && a.awarded != null && fmtMoney(a.awarded)], ["Received", a.status === "approved" && a.awarded != null && fmtMoney(a.paid)], ["Reason", a.reason]]} />
+              {a.payments.length > 0 && (
+                <table className="w-full" aria-label="Payments"><thead><tr><th scope="col">Date</th><th scope="col">Amount</th><th scope="col">Where it went</th></tr></thead>
+                  <tbody>{a.payments.map((p) => <tr key={`${p.createdAt}-${p.amount}`}><th scope="row">{fmtDay(p.createdAt)}</th><td>{fmtMoney(p.amount)}</td><td>{p.mode === "fee_credit" ? `Taken off ${p.bill ?? "your fee bill"}` : `Your bank account${p.reference ? `, reference ${p.reference}` : ""}`}</td></tr>)}</tbody></table>
+              )}
+            </>
+          ),
+          foot: a.status === "submitted" || a.status === "shortlisted" ? <Withdraw id={a.id} /> : undefined,
+        }))} />
       {view.govt.length > 0 && (
-        <Card title="Government scholarship">
-          <ul className="mt-2">
-            {view.govt.map((g) => (
-              <li key={g.id} className="border-t border-[var(--ct-line)] py-3 first:border-t-0">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="text-[15px] font-medium">{g.scheme ?? g.portal}</div>
-                    <div className="ct-meta">{[g.portal, g.portalAppId ? `Application ${g.portalAppId}` : null, g.fy].filter(Boolean).join(", ")}</div>
-                  </div>
-                  <span className={`text-[13px] ${statusClass(g.status)}`}>{GOVT_STATUS[g.status]}</span>
-                </div>
-                {g.sanctioned != null && <p className="mt-1 text-[13px]">Sanctioned {fmtMoney(g.sanctioned)}{g.creditedOn ? `, credited ${fmtDay(g.creditedOn)}` : ""}</p>}
-                {g.note && <p className="ct-meta mt-1">{g.note}</p>}
-              </li>
-            ))}
-          </ul>
-        </Card>
+        <Records label="Government scholarship" title="Government scholarship"
+          columns={[{ label: "Scheme" }, { label: "Portal", width: "18%", wide: true }, { label: "Number", width: "16%" }, { label: "Sanctioned", width: "14%" }, { label: "Status", width: "20%" }]}
+          rows={view.govt.map((g) => ({
+            id: g.id, name: g.scheme ?? g.portal, cells: [g.scheme ?? g.portal, g.portal, g.portalAppId ?? "", g.sanctioned != null ? fmtMoney(g.sanctioned) : "", <span key="s">{mark(g.status, GOVT_STATUS[g.status])}</span>],
+            body: <Facts facts={[["Status", mark(g.status, GOVT_STATUS[g.status])], ["Portal", g.portal], ["Number", g.portalAppId], ["Year", g.fy], ["Sanctioned", g.sanctioned != null && fmtMoney(g.sanctioned)], ["Credited", g.creditedOn && fmtDay(g.creditedOn)], ["Note", g.note]]} />,
+          }))} />
       )}
     </div>
   );
