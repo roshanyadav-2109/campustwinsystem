@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Overview, CampusTwin</title>
+<link rel="icon" href="../assets/favicon-52fac9cd.ico">
+<link rel="preload" href="../assets/fonts/hanken-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="overview-twin.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="rail" aria-label="Areas"></nav>
+<header class="top">
+  <span class="uni">Vidyanidhi University, Jaipur Campus</span>
+  <form class="ask" autocomplete="off">
+    <svg class="tc" viewBox="0 0 40 40" aria-hidden="true"><use href="#twin-cell"/></svg>
+    <input id="q" type="text" aria-label="Ask Twin or search" placeholder="Ask Twin or search">
+    <button class="send">Ask</button>
+    <div class="reply" aria-live="polite" hidden></div>
+  </form>
+  <div class="drive" role="group" aria-label="Twin" hidden></div>
+  <button class="bell" type="button" data-act="inbox" aria-label="Notices, 1 urgent"></button>
+  <button class="me" type="button" data-act="me" aria-label="Harsh Pandey, your details"><img src="../assets/art/dp-student-male.webp" alt="" width="32" height="32">Harsh</button>
+</header>
+<nav class="tabs" aria-label="Home pages"></nav>
+
+<main id="main">
+  <header class="head">
+    <h1>Good morning, Harsh</h1>
+    <button class="btn alt" type="button" data-hand="leave"></button>
+    <button class="btn" type="button" data-act="due"></button>
+  </header>
+  <aside class="intro" aria-label="About Twin"></aside>
+  <div class="grid">
+    <section class="card g-today today" aria-label="Classes"></section>
+    <section class="card g-cal cal" aria-label="Calendar"></section>
+    <section class="card g-not" id="c-msg" aria-label="Notices"></section>
+    <section class="card g-fig" id="c-fig" aria-label="At a glance"></section>
+    <section class="card g-att" id="c-att" aria-label="Project attendance"></section>
+    <section class="card g-res" id="c-res" aria-label="Results"></section>
+    <section class="card g-req" id="c-req" aria-label="Leave"></section>
+    <section class="card g-work" id="c-work" aria-label="Assignments"></section>
+    <nav class="card g-doc" id="c-doc" aria-label="Documents"></nav>
+  </div>
+  <p class="demo">Demo page with sample answers. No real AI is connected.</p>
+</main>
+
+<div class="edge" aria-hidden="true"></div>
+<div class="tw" aria-hidden="true" hidden><svg viewBox="0 0 30 34"><path d="M3.2 2.4 26.4 16.6c1.5.9 1.2 3.1-.5 3.5l-9.5 2.3-5.3 8.4c-.9 1.5-3.2 1.1-3.5-.6L1 4.3C.7 2.7 2 1.6 3.2 2.4Z" fill="url(#tg1)" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></svg><i></i><span><b>Twin</b><em></em></span></div>
+<div class="toast" role="status" hidden></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <radialGradient id="tg1" cx=".38" cy=".34" r=".72"><stop offset="0" stop-color="#ffc64a"/><stop offset=".55" stop-color="#ff8a1c"/><stop offset="1" stop-color="#d92a08"/></radialGradient>
+  <symbol id="twin-cell" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="url(#tg1)"/><circle cx="17" cy="22.5" r="7.5" fill="#ffe27a"/><circle cx="25.5" cy="14.5" r="5" fill="#f2501c"/></symbol>
+</defs></svg>
+<div class="scrim" hidden></div>
+<aside class="panel" role="dialog" aria-modal="true" aria-labelledby="pt" tabindex="-1" hidden><button class="x" type="button" aria-label="Close"></button><div class="pb"></div></aside>
+<input type="file" id="file" hidden>
+<p class="sr" id="live" role="status"></p>
+<script src="overview-data.js"></script>
+<script src="overview-twin.js"></script>
+</body>
+</html>
