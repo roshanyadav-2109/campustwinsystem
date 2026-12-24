@@ -248,7 +248,7 @@ export function StudentCourses(p: StudentCoursesProps) {
           </Card>
         </div>
       )}
-      {insights.length > 1 ? <InsightRow>{insights}</InsightRow> : !toRegister && credits > 0 && <FactsRow facts={[["Semester", p.semesterNo], ["Credits", num(credits)], ["Earned here", p.summary && num(p.summary.earned)]]} />}
+      {insights.length > 1 ? <InsightRow>{insights}</InsightRow> : !toRegister && (reg || credits > 0) && <FactsRow facts={[["Semester", reg?.semester_no ?? p.semesterNo], ["Credits", credits > 0 && num(credits)], ["Registered", reg && day(reg.registered_at)], ["Approval", reg && (locked ? <State kind="ok" word="Approved" full /> : "Waiting")], ["Late fee", reg?.late && reg.late_fine ? money(reg.late_fine) : null], ["Earned here", p.summary && num(p.summary.earned)]]} />}
       {!open && !toRegister && act.problem && <Line bad>{act.problem}</Line>}
 
       {options.length > 0 && (
