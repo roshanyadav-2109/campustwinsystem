@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { getCurrentYear, type Session } from "@/lib/session";
 import { getDashT } from "@/i18n/server";
 import { createClient } from "@/lib/supabase/server";
@@ -5,6 +6,7 @@ import { getRideSummaries } from "@/lib/data/transport";
 import { Empty } from "@/ui/parts";
 import { TransportCard } from "@/components/transport/transport-card";
 import { transportOn } from "@/lib/transport-on";
+import { ParentHome } from "@/components/dashboards/parent/parent-home";
 import { GuardianHome, type ChildHome } from "@/components/dashboards/guardian-home";
 import { EventsCard } from "@/components/dashboards/family-parts";
 import { NoticesCard } from "@/components/dashboards/family-notices";
@@ -14,7 +16,14 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 // Parent view (0252): today for each child, one read for all of them, plus each child's attendance days and
 // latest marks (row security: a parent reads only their own children). The page switches children in the browser.
+// On a computer the parent gets the approved Overview, one child at a time (parent/parent-home.tsx, 24 Dec 2026); phones keep the home
+// below until their own design is made. Chosen here, not with CSS, so only one of the two is read from the database and sent.
 export async function GuardianDashboard({ session }: { session: Session }) {
+  const phone = /Mobi/i.test((await headers()).get("user-agent") ?? "");
+  return phone ? <PhoneHome session={session} /> : <ParentHome session={session} />;
+}
+
+async function PhoneHome({ session }: { session: Session }) {
   const supabase = await createClient();
   const { data } = await supabase.rpc("guardian_home" as never);
   const kids = ((data ?? []) as ChildHome[]).filter((k, i, all) => all.findIndex((x) => x.id === k.id) === i);   // one tab per child
