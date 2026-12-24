@@ -1,7 +1,6 @@
 "use client";
 import { useId, useState, useTransition } from "react";
 import { useInst } from "@/i18n/provider";
-import { higherWords } from "@/i18n/translate";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Btn } from "@/ui/parts";
