@@ -5,6 +5,8 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { getMyChildren } from "@/lib/data/analytics";
 import { Feed, Progress, Resources, TeacherLessons, type FeedRow, type ProgressRow } from "@/components/lessons/lessons";
+import { LessonsTeacher } from "@/components/teacher/lessons-teacher";
+import { Empty, PageHead } from "@/ui/parts";
 import { istToday } from "@/lib/clock";
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -48,6 +50,15 @@ export async function LessonsView({ sp, embedded = false }: { sp: Record<string,
   const teaches = isStaff && !!cur && (session.isAdminScope || pairs.some((p) => p.section_id === cur.section_id && p.subject_id === cur.subject_id));
   const today = istToday();
   const qs = (p: Pair) => `?${embedded ? "tab=topics&" : ""}p=${p.section_id}:${p.subject_id}${student && session.role === "guardian" ? `&child=${student}` : ""}`;
+  // teachers have their own screen; the office and heads, students and parents keep the page below
+  if (isStaff && !session.seesAll) {
+    if (!cur) return <div><PageHead title="Lessons" /><Empty icon="classes" title="No subjects yet" line="They show once the office gives you a class." /></div>;
+    return (
+      <LessonsTeacher key={`${cur.section_id}:${cur.subject_id}`} classes={uniq.map((p) => ({ href: qs(p), label: p.label, active: p === cur }))} sectionId={cur.section_id} subjectId={cur.subject_id} classId={cur.class_id}
+        feed={(feed ?? []) as unknown as FeedRow[]} progress={(prog ?? []) as unknown as ProgressRow[]} resources={resources} today={today} higherEd={!!session.school.higherEd}
+        otherSections={session.isAdminScope ? [] : uniq.filter((p) => p.subject_id === cur.subject_id && p.section_id !== cur.section_id).map((p) => ({ id: p.section_id, label: p.label }))} />
+    );
+  }
   return (
     <div className="space-y-4">
       {!embedded && <PageHeader title="Lessons" description={isStaff ? "Log what each lecture covered. Students and parents see it." : "What was covered, and how much of the syllabus is done."} />}
