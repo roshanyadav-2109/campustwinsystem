@@ -163,6 +163,10 @@ export async function readSgpa(studentId: number): Promise<Sem[] | null> {
   return ((data ?? []) as unknown as { semester_no: number | null; sgpa: number }[]).map((r, i) => ({ name: `Semester ${r.semester_no ?? i + 1}`, sgpa: Number(r.sgpa) }));
 }
 
+// ---------------------------------------------------------------- fees
+/** What the student owes now and the latest receipt (the same read as the phone home). Null when it could not be read. */
+export const readFees = cache(async (studentId: number) => getFamilySummary([studentId]).then((m) => m[studentId] ?? null).catch(() => null));
+
 // ---------------------------------------------------------------- recent activity
 export type Act = { key: string; date: string; sign: Sign; word: string; text: string; href: string };
 /** What happened lately, put together from the student's own rows: work handed in and checked, decisions on leave and
@@ -176,7 +180,7 @@ export async function readActivity(studentId: number, has: { work: string | null
       .in("status", ["approved", "rejected"]).not("decided_at", "is", null).order("decided_at", { ascending: false }).limit(4) : none,
     acad(supabase).from("attendance_correction" as never).select("id, on_date, subject_id, status, decided_at").eq("student_id", studentId)
       .in("status", ["accepted", "declined"]).not("decided_at", "is", null).order("decided_at", { ascending: false }).limit(4),
-    has.fees ? getFamilySummary([studentId]).then((m) => m[studentId]?.latestReceipt ?? null).catch(() => null) : null,
+    has.fees ? readFees(studentId).then((f) => f?.latestReceipt ?? null) : null,
     has.results ? exam(supabase).from("reval_request" as never).select("id, course_id, kind, status, new_grade, decided_at").eq("student_id", studentId)
       .in("status", ["revised", "no_change", "rejected"]).not("decided_at", "is", null).order("decided_at", { ascending: false }).limit(4) : none,
     getReference(),

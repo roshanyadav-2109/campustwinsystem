@@ -4,19 +4,19 @@
 import { Suspense } from "react";
 import Link from "@/components/ui/hover-link";
 import { Icon } from "./icon";
-import { AreaTrend, Btn, Card, Columns } from "@/ui/parts";
+import { AreaTrend, Btn, Card, Columns, inr } from "@/ui/parts";
 import { roleCanOpen } from "@/lib/access";
 import { menuTrim } from "@/lib/menu-trim";
 import { createClient } from "@/lib/supabase/server";
 import type { Session } from "@/lib/session";
 import {
-  calendarDays, holidayToday, minutesIST, MONTHS_AHEAD, MONTHS_BACK, readActivity, readAttendance, readNotices, readSchoolYear, readSgpa, readToday, readWork, shortDate, todayIST,
+  calendarDays, holidayToday, minutesIST, MONTHS_AHEAD, MONTHS_BACK, readActivity, readAttendance, readFees, readNotices, readSchoolYear, readSgpa, readToday, readWork, shortDate, todayIST,
 } from "./home-data";
 import { ClassesToday } from "./classes-card";
 import { Month } from "./month";
 import { NoticesList } from "./notices-list";
 import { TodoList } from "./todo-list";
-import { Change, SignMark } from "./signs";
+import { Change, SignMark, UrgentMark } from "./signs";
 import s from "./home.module.css";
 
 const D = "/dashboard";
@@ -29,8 +29,13 @@ type Ctx = { id: number; schoolId: number; he: boolean; can: (href: string) => b
 export async function StudentHome({ session }: { session: Session }) {
   const he = !!session.school.higherEd;
   const can = (href: string) => roleCanOpen(session.navRole, href, session.school.modules, session.school.edition, session.accessTypes);
-  const c: Ctx = { id: session.studentId!, schoolId: session.schoolId, he, can, feesOn: can(`${D}/fees`), attendance: he ? `${D}/lectures` : `${D}/attendance` };
+  const c: Ctx = { id: session.studentId!, schoolId: session.schoolId, he, can, feesOn: !!session.school.modules?.fees && can(`${D}/fees`), attendance: he ? `${D}/lectures` : `${D}/attendance` };
   const work = can(`${D}/homework`), results = he ? `${D}/results` : `${D}/progress`;
+  // Fees due stands above the cards, so it is known before they are drawn and nothing is pushed down later. The cards' own
+  // reads start alongside it, so the page does not wait twice; a card that fails says so itself.
+  const feesP = c.feesOn ? readFees(c.id) : null;
+  for (const read of [readToday(), readAttendance(c.id, c.schoolId, he), work ? readWork(c.id) : null]) read?.catch(() => {});
+  const fees = await feesP;
   return (
     <div className={s.home}>
       <header className={s.head}>
@@ -40,6 +45,7 @@ export async function StudentHome({ session }: { session: Session }) {
         {work && <Btn kind="primary" icon="upload-simple" href={`${D}/homework`}>Submit work</Btn>}
       </header>
       <Suspense fallback={<div className={s.quick} aria-hidden><div className={s.quickWait} /></div>}><QuickLinks session={session} c={c} /></Suspense>
+      {fees && fees.due > 0 && <FeesDue due={fees.due} by={fees.nextDue} />}
       <div className={s.grid}>
         <Tile title="Classes today" size="c7 row1"><Classes he={he} /></Tile>
         <Tile title="Notices" href={`${D}/announcements`} size="c5 row1"><Notices c={c} /></Tile>
@@ -93,6 +99,19 @@ async function QuickLinks({ session, c }: { session: Session; c: Ctx }) {
         ))}
       </ul>
     </nav>
+  );
+}
+
+// ---------------------------------------------------------------- fees due
+// Only while money is pending. The total can hold bills not yet late, so overdue is a red mark, not a red total.
+function FeesDue({ due, by }: { due: number; by: string | null }) {
+  const late = !!by && by.slice(0, 10) < todayIST();
+  return (
+    <Link prefetch={false} href={`${D}/fees`} className={s.fees}>
+      {late && <UrgentMark label="Overdue" />}
+      <span>Fees due</span><b>{inr(due)}</b>{by && <span>{late ? "Overdue since" : "Pay by"} {shortDate(by)}</span>}
+      <span className={s.rd} aria-hidden><Icon name="chevron-right" size={13} /></span>
+    </Link>
   );
 }
 
