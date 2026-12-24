@@ -330,7 +330,7 @@ export async function getStudentProgress(studentId: number, yearId?: number | nu
   for (const r of trend) {
     let s = sessMap.get(r.academic_year_id);
     if (!s) { s = { yearId: r.academic_year_id, yearName: r.year_name, isCurrent: r.is_current, assessments: [], assessSet: new Set(), subjects: new Map() }; sessMap.set(r.academic_year_id, s); }
-    const aName = shortName(r.assessment_name);
+    const aName = r.assessment_name;
     if (!s.assessSet.has(aName)) { s.assessSet.add(aName); s.assessments.push(aName); }
     let subj = s.subjects.get(r.subject_code);
     if (!subj) { subj = { name: r.subject_name, code: r.subject_code, cells: {} }; s.subjects.set(r.subject_code, subj); }
@@ -374,20 +374,8 @@ export async function getStudentStanding(studentId: number, yearId: number) {
   };
 }
 
-function shortName(assessment: string): string {
-  const map: Record<string, string> = {
-    "Periodic Test 1": "PT1", "Periodic Test 2": "PT2", "Periodic Test 3": "PT3", "Periodic Test 4": "PT4",
-    "Half-Yearly Examination": "HY", "Half-Yearly": "HY",
-    "Final Examination": "Final", "Annual": "Annual",
-  };
-  if (map[assessment]) return map[assessment];
-  const m = assessment.match(/Monthly Test\s*[—–-]\s*([A-Za-z]{3})/); // "Monthly Test — July" -> "Jul"
-  if (m) return m[1];
-  return assessment.length > 10 ? assessment.slice(0, 9) + "…" : assessment;
-}
-
 function shortLabel(assessment: string, year: string): string {
-  return `${shortName(assessment)} '${year.slice(2, 4)}`; // '2024-25' -> '24'
+  return `${assessment} '${year.slice(2, 4)}`; // '2024-25' -> '24'
 }
 
 // Children of the signed-in guardian (for the child switcher).
