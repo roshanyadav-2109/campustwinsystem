@@ -1,10 +1,10 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { guardTab } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
-import { PageHeader } from "@/components/ui/page-header";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Answers, Thread, REQ_STATUS, when } from "@/components/linkd/request-views";
+import { PageHead } from "@/ui/parts";
+import { FactBlocks, Facts, None } from "@/components/student/record-list";
+import { Thread } from "@/components/student/thread";
+import { REQ_STATUS, showValue, when } from "@/components/linkd/request-views";
 import { ReplyForm } from "@/components/linkd/request-forms";
 import { replyRequest } from "../actions";
 
@@ -23,26 +23,19 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   const { data } = await (await createClient()).rpc("desk_req_get" as never, { p_product: "campustwin", p_org: null, p_ticket: id } as never);
   if (!data) notFound();
   const t = data as unknown as Ticket;
+  const posts = [...(t.description ? [{ id: "first" as string | number, name: t.requester, at: when(t.created_at), body: t.description }] : []),
+    ...t.messages.map((m) => ({ id: m.id as string | number, name: m.name, at: when(m.at), body: m.body, reply: m.from === "agent" }))];
   return (
-    <div className="max-w-4xl space-y-4">
-      <PageHeader title={t.subject} description={`${t.ref} from ${t.requester}${t.requester_kind ? ` (${t.requester_kind})` : ""} ${when(t.created_at)}`} />
-      <p className="text-[13px]"><Link href="/dashboard/requests" className="text-[#2a5ee0] hover:underline">Back to requests</Link></p>
-      <Card>
-        <CardHeader title={REQ_STATUS[t.status] ?? t.status} />
-        <CardBody className="space-y-3">
-          <p className="text-[12.5px] text-ink-500">{[t.type, t.team, t.priority !== "normal" ? `${t.priority} priority` : null, t.due ? `due ${when(t.due)}` : null].filter(Boolean).join(" ")}</p>
-          <Answers answers={t.answers} />
-          {t.files > 0 && <p className="text-[12.5px] text-ink-500">{t.files} attached file{t.files === 1 ? "" : "s"}: open them in Eternity Desk.</p>}
-        </CardBody>
-      </Card>
-      <Thread first={t.description} firstName={t.requester} firstAt={t.created_at}
-        messages={t.messages.map((m) => ({ id: m.id, name: m.name, body: m.body, at: m.at, mine: false, staff: m.from === "agent" }))} />
-      {t.status !== "closed" && (
-        <Card>
-          <CardHeader title="Reply" />
-          <CardBody><ReplyForm id={t.id} status={t.status} action={replyRequest} /></CardBody>
-        </Card>
-      )}
+    <div>
+      <PageHead title={t.subject} back={{ href: "/dashboard/requests", label: "Requests" }} />
+      <FactBlocks facts={[["Status", REQ_STATUS[t.status] ?? t.status], ["From", `${t.requester}${t.requester_kind ? `, ${t.requester_kind}` : ""}`], ["Number", t.ref], ["Sent", when(t.created_at)], ["Due", when(t.due)], ["Type", t.type], ["Queue", t.team], ["Priority", t.priority !== "normal" && t.priority], ["Files", t.files > 0 && `${t.files}, open in Eternity Desk`]]} />
+      <div className={t.answers.length ? "grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]" : "max-w-[760px]"}>
+        <section className="space-y-5" aria-label="Conversation">
+          {posts.length ? <Thread posts={posts} /> : <None>No messages yet.</None>}
+          {t.status !== "closed" && <ReplyForm id={t.id} status={REQ_STATUS[t.status] ?? t.status} action={replyRequest} />}
+        </section>
+        {t.answers.length > 0 && <section><h2 className="t-h2 mb-3 text-ink-900">What they filled in</h2><Facts facts={t.answers.map((a) => [a.label, showValue(a.value) || "Not filled in"])} /></section>}
+      </div>
     </div>
   );
 }

@@ -1,8 +1,8 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Field, Input, Textarea } from "@/components/ui/field";
+import { Btn, Fld, Input, Note, Textarea } from "@/ui/parts";
+import { Checkbox } from "@/ui/kit";
 import { saveMyContactCard } from "@/app/dashboard/contacts/actions";
 import type { Card } from "@/lib/data/contacts";
 
@@ -19,42 +19,30 @@ export function MyCardEditor({ card, higherEd }: { card: Card; higherEd: boolean
   const router = useRouter();
   const set = (k: "email" | "phone" | "room" | "hours" | "qualifications" | "specialisation" | "bio") => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   return (
-    <div className="space-y-3">
-      <p className="text-[13px] text-ink-700">
-        {higherEd ? "Shown to people at your institution, and to students in the faculty directory. " : "Shown to everyone at your institution next to your role. "}
-        Add only work details; leave a field empty to hide it. Your personal phone, home address and HR details are never shown.
-      </p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Work email" htmlFor="card-email"><Input id="card-email" type="email" value={f.email} onChange={set("email")} /></Field>
-        <Field label="Work phone" htmlFor="card-phone"><Input id="card-phone" inputMode="tel" value={f.phone} onChange={set("phone")} /></Field>
-        <Field label={higherEd ? "Cabin or office" : "Office or room"} htmlFor="card-room"><Input id="card-room" placeholder={higherEd ? "For example: Block B, cabin 4" : "For example: Admin block, room 4"} value={f.room} onChange={set("room")} /></Field>
-        <Field label={higherEd ? "Office hours" : "Available hours"} htmlFor="card-hours"><Input id="card-hours" placeholder="For example: Mon to Sat, 9:00 to 2:00" value={f.hours} onChange={set("hours")} /></Field>
-      </div>
+    <form className="flex flex-col gap-5" onSubmit={(e) => {
+      e.preventDefault();
+      start(async () => {
+        const r = await saveMyContactCard(f);
+        setMsg(r.ok ? { ok: true, text: "Card saved" } : { ok: false, text: r.error });
+        if (r.ok) router.refresh();
+      });
+    }}>
+      <p>{higherEd ? "Your institution sees this, and students in the faculty directory. " : "Everyone at your institution sees this. "}Leave a field empty to hide it.</p>
+      <Fld label="Work email" htmlFor="card-email"><Input id="card-email" type="email" value={f.email} onChange={set("email")} /></Fld>
+      <Fld label="Work phone" htmlFor="card-phone"><Input id="card-phone" inputMode="tel" value={f.phone} onChange={set("phone")} /></Fld>
+      {higherEd && <Checkbox label="Show my work phone to students" checked={f.showPhone} disabled={!f.phone.trim()} onChange={(e) => setF({ ...f, showPhone: e.target.checked })} />}
+      <Fld label={higherEd ? "Cabin or office" : "Office or room"} htmlFor="card-room"><Input id="card-room" placeholder={higherEd ? "Block B, cabin 4" : "Admin block, room 4"} value={f.room} onChange={set("room")} /></Fld>
+      <Fld label={higherEd ? "Office hours" : "Available hours"} htmlFor="card-hours"><Input id="card-hours" placeholder="Mon to Sat, 9:00 to 2:00" value={f.hours} onChange={set("hours")} /></Fld>
       {higherEd && (
         <>
-          <label className="flex items-center gap-2 text-[13px] text-ink-900">
-            <input type="checkbox" checked={f.showPhone} disabled={!f.phone.trim()} onChange={(e) => setF({ ...f, showPhone: e.target.checked })} />
-            Show my work phone to students (off by default)
-          </label>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Qualifications (optional)" htmlFor="card-qual"><Input id="card-qual" maxLength={200} placeholder="For example: PhD, M.Tech" value={f.qualifications} onChange={set("qualifications")} /></Field>
-            <Field label="Specialisation or research areas (optional)" htmlFor="card-spec"><Input id="card-spec" maxLength={300} placeholder="For example: Databases, machine learning" value={f.specialisation} onChange={set("specialisation")} /></Field>
-          </div>
-          <Field label="Short bio (optional)" htmlFor="card-bio"><Textarea id="card-bio" rows={3} maxLength={600} value={f.bio} onChange={set("bio")} /></Field>
-          <label className="flex items-center gap-2 text-[13px] text-ink-900">
-            <input type="checkbox" checked={f.listed} onChange={(e) => setF({ ...f, listed: e.target.checked })} />
-            List me in the faculty directory
-          </label>
+          <Fld label="Qualifications" htmlFor="card-qual"><Input id="card-qual" maxLength={200} placeholder="PhD, M.Tech" value={f.qualifications} onChange={set("qualifications")} /></Fld>
+          <Fld label="Specialisation or research areas" htmlFor="card-spec"><Input id="card-spec" maxLength={300} value={f.specialisation} onChange={set("specialisation")} /></Fld>
+          <Fld label="About me" htmlFor="card-bio"><Textarea id="card-bio" rows={3} maxLength={600} value={f.bio} onChange={set("bio")} /></Fld>
+          <Checkbox label="List me in the faculty directory" checked={f.listed} onChange={(e) => setF({ ...f, listed: e.target.checked })} />
         </>
       )}
-      <div className="flex items-center gap-3">
-        <Button disabled={pending} onClick={() => start(async () => {
-          const r = await saveMyContactCard(f);
-          setMsg(r.ok ? { ok: true, text: "Saved." } : { ok: false, text: r.error });
-          if (r.ok) router.refresh();
-        })}>Save my card</Button>
-        {msg && <p role={msg.ok ? "status" : "alert"} className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</p>}
-      </div>
-    </div>
+      <Btn type="submit" kind="primary" className="self-start" disabled={pending}>{pending ? "Saving…" : "Save my card"}</Btn>
+      {msg && <Note ok={msg.ok}>{msg.text}</Note>}
+    </form>
   );
 }

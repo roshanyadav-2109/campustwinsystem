@@ -1,8 +1,8 @@
 import { guardTab } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
-import { PageHeader } from "@/components/ui/page-header";
 import { HealthRoomHome } from "@/components/medical/health-room-home";
-import { MedicineDesk, type DueDose, type MedicineRow } from "@/components/front-desk/medicines";
+import { NurseMedicines } from "@/components/medical/nurse-medicines";
+import type { DueDose, MedicineRow } from "@/components/front-desk/medicines";
 
 const todayIST = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 
@@ -16,14 +16,5 @@ export default async function HealthRoomPage() {
     supabase.rpc("medicine_due" as never),
     supabase.from("student_medicine" as never).select("id, student_id, medicine, dose, times, from_date, to_date, instructions, doctor, status, student:student_id(full_name)").eq("status", "active").gte("to_date", today).order("to_date").limit(300),
   ]);
-  return (
-    <div>
-      <PageHeader title="Health room" description="Full medical records are visible only to you." />
-      <HealthRoomHome />
-      <section id="medicines" className="mt-6">
-        <h2 className="mb-2 text-[15px] font-semibold text-ink-900">Medicines today</h2>
-        <MedicineDesk due={(due ?? []) as unknown as DueDose[]} active={(active ?? []) as unknown as MedicineRow[]} />
-      </section>
-    </div>
-  );
+  return <HealthRoomHome page><NurseMedicines due={(due ?? []) as unknown as DueDose[]} active={(active ?? []) as unknown as MedicineRow[]} /></HealthRoomHome>;
 }

@@ -1,10 +1,8 @@
 import { chosenChildCookie } from "@/lib/chosen-child-server";
-import { PageHead } from "@/ui/parts";
-import Link from "@/components/ui/hover-link";
+import { Empty, PageHead } from "@/ui/parts";
 import { attachRows, exam } from "@/lib/exam-db";
 import { guardTab } from "@/lib/access";
 import { getCurrentYear, getSession } from "@/lib/session";
-import { PageHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { getStaffScope } from "@/lib/data/scope";
 import { isExams } from "@/lib/roles";
@@ -12,7 +10,7 @@ import { getMyChildren } from "@/lib/data/analytics";
 import { ExamsDesk, type SessionView, type PaperView } from "@/components/exams/exams-desk";
 import { ExamRegistrationSettings } from "@/components/exams/exam-registration";
 import { ExamShortage } from "@/components/exams/exam-shortage";
-import { AbsenceQueue, AbsenceSettingsCard, LateRequestQueue } from "@/components/exams/exam-absence";
+import { AbsenceRules, ExamRequests } from "@/components/exams/exam-requests";
 import type { Offer, ExamWindow, LateRequest } from "@/app/dashboard/exam-timetable/registration-actions";
 import type { MyAbsence, AbsenceRow, AbsenceSettings } from "@/app/dashboard/exam-cell/absence-actions";
 import { StudentExams } from "@/components/student/exams";
@@ -92,29 +90,32 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
     : [{ data: null }, { data: null }, { data: null }];
   const absenceRules = absSet as unknown as AbsenceSettings | null;
 
+  const waiting = ((lateQ ?? []) as unknown as LateRequest[]).filter((r) => r.status === "pending").length + ((absQ ?? []) as unknown as AbsenceRow[]).filter((r) => r.status === "pending").length;
+  // the exam department's other work on this exam, each a tab; everybody else sees the papers alone
+  const views: { key: string; label: string; needs?: number }[] = [
+    { key: "papers", label: "Papers" },
+    ...(cur && cur.kind === "regular" && isExams(session) ? [{ key: "registration", label: "Registration" }] : []),
+    ...(cur && shortRule ? [{ key: "shortage", label: "Attendance shortage" }] : []),
+    ...(schoolDesk ? [{ key: "requests", label: "Requests", needs: waiting }] : []),
+  ];
+  const view = views.find((v) => v.key === one(sp.tab))?.key ?? "papers";
+  const tabs = views.map((v) => ({ href: `${PATH}?${new URLSearchParams({ ...(sessionId ? { exam: String(sessionId) } : {}), ...(v.key === "papers" ? {} : { tab: v.key }) })}`, label: v.label, active: v.key === view, needs: v.needs }));
+
   return (
-    <div className="space-y-4">
-      <PageHeader title="Exam timetable" description={session.school.higherEd ? `Exam timetables and hall tickets for ${year.name}. Each paper creates its marks column in every class section of the programme.` : `Date sheets and admit cards for ${year.name}. Each paper creates its marks column in every section of the class.`} />
-      <div className="flex flex-wrap gap-1.5" role="navigation" aria-label="Choose an exam">
-        {sessions.map((s) => (
-          <Link key={s.id} href={`${PATH}?exam=${s.id}`}
-            className={`rounded-sm border px-2.5 py-1 text-[13px] ${s.id === sessionId ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700 hover:bg-panel"}`}>
-            {s.name}{s.published_at ? "" : " (draft)"}</Link>
-        ))}
-      </div>
-      <ExamsDesk key={sessionId ?? "none"} canEdit={isExams(session)} sessions={sessions} sessionId={sessionId} papers={papers}
-        types={(types ?? []).filter((t) => t.is_numeric).map((t) => ({ id: t.id, name: t.name }))}
-        classes={scope.classes.map((c) => ({ id: c.id, name: c.name, subjects: (cs ?? []).filter((x) => x.class_id === c.id).map((x) => x.subject_id) }))}
-        subjects={(subjects ?? []).map((s) => ({ id: s.id, name: s.name }))}
-        sections={printable} school={session.school.name} verifyBase={verifyBase} />
-      {cur && cur.kind === "regular" && isExams(session) && (
-        <ExamRegistrationSettings key={cur.id} sessionId={cur.id} on={cur.needs_registration} fee={cur.exam_fee} closes={cur.registration_closes}
+    <ExamsDesk key={`${sessionId ?? "none"}-${view}`} canEdit={isExams(session)} sessions={sessions} sessionId={sessionId} papers={papers} tabs={tabs}
+      types={(types ?? []).filter((t) => t.is_numeric).map((t) => ({ id: t.id, name: t.name }))}
+      classes={scope.classes.map((c) => ({ id: c.id, name: c.name, subjects: (cs ?? []).filter((x) => x.class_id === c.id).map((x) => x.subject_id) }))}
+      subjects={(subjects ?? []).map((s) => ({ id: s.id, name: s.name }))}
+      sections={printable} school={session.school.name} verifyBase={verifyBase}
+      aside={view === "requests" && absenceRules ? <AbsenceRules s={absenceRules} /> : undefined}>
+      {view === "registration" && cur ? (
+        <ExamRegistrationSettings sessionId={cur.id} on={cur.needs_registration} fee={cur.exam_fee} closes={cur.registration_closes}
           late={{ lateUntil: cur.late_until, lateFine: cur.late_fine, superUntil: cur.super_late_until, superFine: cur.super_late_fine }} />
-      )}
-      {cur && shortRule && <ExamShortage key={`short-${cur.id}-${shortRule}`} sessionId={cur.id} rule={shortRule} />}
-      {schoolDesk && <LateRequestQueue rows={(lateQ ?? []) as unknown as LateRequest[]} />}
-      {schoolDesk && (absenceRules?.enabled || ((absQ ?? []) as unknown[]).length > 0) && <AbsenceQueue rows={(absQ ?? []) as unknown as AbsenceRow[]} />}
-      {schoolDesk && absenceRules && <AbsenceSettingsCard s={absenceRules} />}
-    </div>
+      ) : view === "shortage" && cur && shortRule ? <ExamShortage key={shortRule} sessionId={cur.id} rule={shortRule} />
+        : view === "requests" ? (((lateQ ?? []) as unknown[]).length + ((absQ ?? []) as unknown[]).length > 0
+          ? <ExamRequests incidents={[]} late={(lateQ ?? []) as unknown as LateRequest[]} absences={(absQ ?? []) as unknown as AbsenceRow[]} canDecide={false} />
+          : <Empty icon="exams" title="No requests yet" />)
+        : null}
+    </ExamsDesk>
   );
 }

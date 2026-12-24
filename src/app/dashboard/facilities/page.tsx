@@ -3,7 +3,10 @@ import { getSession } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { createClient } from "@/lib/supabase/server";
-import { BookRoom, MyBookings, MyReports, ReportProblem, type Busy, type FacilityOpt, type MyBooking, type MyRequest } from "./facilities-client";
+import { MyReports, ReportProblem, type Busy, type FacilityOpt, type MyBooking, type MyRequest } from "./facilities-client";
+import { BookRoom, MyBookings, MyReports as StaffReports, ReportProblem as StaffReport } from "./facilities-staff";
+import { PanelButton } from "@/components/student/record-list";
+import { Empty, PageHead } from "@/ui/parts";
 
 // Facilities (Eternity Operations package E, 0320). Staff (teachers, office...): book a room or hall and report problems.
 // Students: report problems in the hostel room they are allocated to. Approving bookings and fixing problems happen in
@@ -47,7 +50,7 @@ export default async function FacilitiesPage({ searchParams }: { searchParams: S
       </div>
     );
   }
-  if (!session.staffId) return <EmptyState art="no-access" title="Facilities is for staff and hostel students" />;
+  if (!session.staffId) return <Empty icon="access" title="Facilities is for staff and hostel students" />;
 
   const { data: fac } = await supabase.schema("ops").from("facility" as never).select("id, name, kind, capacity, needs_approval, building, bookable")
     .eq("active" as never, true as never).order("name").limit(1000);
@@ -65,12 +68,15 @@ export default async function FacilitiesPage({ searchParams }: { searchParams: S
     myReports(),
   ]);
   return (
-    <div className="space-y-4">
-      <PageHeader title="Facilities" description="Book a room, lab or hall, or report a fault. Halls need approval." />
-      <BookRoom facilities={bookable} facilityId={facilityId} day={day} busy={(busyRes.data ?? []) as unknown as Busy[]} />
-      <MyBookings rows={(mine.data ?? []) as unknown as MyBooking[]} />
-      <ReportProblem facilities={all} room={null} />
-      <MyReports rows={reports} />
+    <div>
+      <PageHead title="Facilities">
+        <PanelButton kind="secondary" label="Report a problem"><StaffReport facilities={all} /></PanelButton>
+        <PanelButton label="Book a room" icon="new" startOpen={facilityId > 0}><BookRoom facilities={bookable} facilityId={facilityId} day={day} busy={(busyRes.data ?? []) as unknown as Busy[]} /></PanelButton>
+      </PageHead>
+      <div className="space-y-9">
+        <MyBookings rows={(mine.data ?? []) as unknown as MyBooking[]} />
+        <StaffReports rows={reports} />
+      </div>
     </div>
   );
 }

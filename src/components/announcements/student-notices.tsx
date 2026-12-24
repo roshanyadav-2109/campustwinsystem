@@ -81,7 +81,8 @@ function Due({ d }: { d: DueLine }) {
 // ---------------------------------------------------------------- under an open notice
 type Part = { id: number; extra: NoticeExtra; onChanged: (patch: Partial<NoticeExtra>) => void };
 
-function Answer({ id, extra, onChanged }: Part) {
+// (the staff page passes its own comments, which the sender can hide or delete)
+export function Answer({ id, extra, onChanged, comments }: Part & { comments?: React.ReactNode }) {
   const [pending, start] = useTransition();
   const [err, setErr] = useState<string | null>(null);
   // opening a notice counts as reading it
@@ -106,7 +107,7 @@ function Answer({ id, extra, onChanged }: Part) {
         </div>
       ) : <Facts facts={[["Liked", extra.like], ["Got it", extra.ack]]} />)}
       {extra.poll && <Poll id={id} extra={extra} onChanged={onChanged} />}
-      {extra.comments && <Comments id={id} extra={extra} onChanged={onChanged} />}
+      {extra.comments && (comments ?? <Comments id={id} extra={extra} onChanged={onChanged} />)}
       {err && <Warn>{err}</Warn>}
     </>
   );

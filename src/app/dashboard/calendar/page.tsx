@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getDashT } from "@/i18n/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageHead } from "@/ui/parts";
-import { StudentCalendar } from "@/components/calendar/student-calendar";
+import { StudentCalendar, type CalendarEvent } from "@/components/calendar/student-calendar";
 import { MonthCalendar, type CalItem } from "@/components/calendar/month-calendar";
 import { EventManager, type ClassOpt, type ManagedEvent } from "@/components/calendar/event-manager";
 import { guardTab } from "@/lib/access";
@@ -44,6 +44,16 @@ export default async function CalendarPage() {
           events={(events ?? []).map((e) => ({ id: e.id, title: e.title, kind: e.event_type, from: e.start_date, to: e.end_date && e.end_date > e.start_date ? e.end_date : e.start_date, about: e.description }))} />
       </div>
     );
+  }
+  if (!isLeader) {
+    // teachers: the month beside what is coming up, with the exams of their classes
+    const { data: tests } = await exam(supabase).from("assessment").select("assessed_on, name");
+    const seen = [...new Map((tests ?? []).filter((a) => a.assessed_on).map((a) => [`${a.assessed_on}|${a.name}`, a])).values()];
+    const all: CalendarEvent[] = [
+      ...(events ?? []).map((e) => ({ id: e.id, title: e.title, kind: e.event_type, from: e.start_date, to: e.end_date && e.end_date > e.start_date ? e.end_date : e.start_date, about: e.description })),
+      ...seen.map((a, i) => ({ id: -1 - i, title: a.name, kind: "exam", from: a.assessed_on, to: a.assessed_on, about: null })),
+    ].sort((a, b) => a.from.localeCompare(b.from));
+    return <div><PageHead title={t("nav.calendar")} /><StudentCalendar today={new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date())} events={all} /></div>;
   }
   for (const e of events ?? []) for (const d of eachDay(e.start_date, e.end_date)) items.push({ date: d, kind: e.event_type, label: e.title });
 

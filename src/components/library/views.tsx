@@ -1,5 +1,5 @@
 import Link from "@/components/ui/hover-link";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card, CardBody } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { StatusPill } from "@/components/ui/status";
@@ -208,97 +208,6 @@ export function OverdueTable({ loans }: { loans: Loan[] }) {
           ))}
         </tbody>
       </table>
-    </div>
-  );
-}
-
-// A member's own books: what they hold now, then what they have returned.
-export function MyBooks({ current, history, limit }: { current: Loan[]; history: Loan[]; limit: number }) {
-  const overdue = current.filter((l) => l.days_late > 0).length;
-  return (
-    <div className="space-y-5">
-      <Card>
-        <CardHeader title="Books with me" action={<span className="text-[13px] tabular text-ink-500">{current.length} of {limit} allowed</span>} />
-        {current.length === 0 ? (
-          <CardBody><p className="text-[14px] text-ink-500">You do not have any library books right now.</p></CardBody>
-        ) : (
-          <>
-            {overdue > 0 && (
-              <p role="alert" className="border-b border-hair px-4 py-2.5 text-[13px] font-medium text-down">
-                {plural(overdue, "book is", "books are")} overdue. Return {overdue === 1 ? "it" : "them"} to the library. The fine grows each day.
-              </p>
-            )}
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[620px]">
-                <thead>
-                  <tr className="border-b border-hair">
-                    <th className={thCls}>Book</th>
-                    <th className={thCls}>Issued</th>
-                    <th className={thCls}>Due</th>
-                    <th className={thCls}>Status</th>
-                    <th className={thCls}>Fine so far</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {current.map((l) => (
-                    <tr key={l.id} className="border-b border-hair last:border-b-0">
-                      <td className={tdCls}>
-                        <div className="font-medium">{l.title}</div>
-                        <div className="text-[12px] text-ink-500">{[l.author, l.accession_no].filter(Boolean).join(" ")}</div>
-                      </td>
-                      <td className={cn(tdCls, "tabular whitespace-nowrap")}>{fmtDay(l.issued_on)}</td>
-                      <td className={cn(tdCls, "tabular whitespace-nowrap")}>{fmtDay(l.due_on)}</td>
-                      <td className={cn(tdCls, "whitespace-nowrap")}>
-                        {l.days_late > 0
-                          ? <StatusPill status="down">Overdue by {lateText(l.days_late)}</StatusPill>
-                          : <span className="text-ink-500">On time</span>}
-                      </td>
-                      <td className={cn(tdCls, "tabular whitespace-nowrap")}>{l.fine > 0 ? fmtMoney(l.fine) : "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-      </Card>
-
-      <Card>
-        <CardHeader title="Books I have returned" />
-        {history.length === 0 ? (
-          <CardBody><p className="text-[14px] text-ink-500">Nothing returned yet.</p></CardBody>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[620px]">
-              <thead>
-                <tr className="border-b border-hair">
-                  <th className={thCls}>Book</th>
-                  <th className={thCls}>Issued</th>
-                  <th className={thCls}>Returned</th>
-                  <th className={thCls}>Fine</th>
-                </tr>
-              </thead>
-              <tbody>
-                {history.map((l) => (
-                  <tr key={l.id} className="border-b border-hair last:border-b-0">
-                    <td className={tdCls}>
-                      <div className="font-medium">{l.title}</div>
-                      <div className="text-[12px] text-ink-500">{[l.author, l.accession_no].filter(Boolean).join(" ")}</div>
-                    </td>
-                    <td className={cn(tdCls, "tabular whitespace-nowrap")}>{fmtDay(l.issued_on)}</td>
-                    <td className={cn(tdCls, "tabular whitespace-nowrap")}>{fmtDay(l.returned_on)}</td>
-                    <td className={cn(tdCls, "whitespace-nowrap")}>
-                      {l.fine > 0 ? (
-                        <span className="tabular">{fmtMoney(l.fine)} <span className={l.fine_paid ? "text-ink-500" : "font-medium text-down"}>{l.fine_paid ? "paid" : "to pay"}</span></span>
-                      ) : "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
     </div>
   );
 }

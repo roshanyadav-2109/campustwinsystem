@@ -1,46 +1,40 @@
-import Link from "@/components/ui/hover-link";
-import { Card, Chip, Choice } from "@/ui/parts";
+// My purchase requests: what I asked for and where each one stands, and what the store issued to me.
+import { Btn, PageHead } from "@/ui/parts";
+import { Icon, Sign } from "@/ui/kit";
+import { Facts, Records } from "@/components/student/record-list";
 import { fmtDay, fmtMoney } from "@/components/fees/shared";
 import { IssueAck, NewRequest } from "@/components/purchase/forms";
-import { REQ_STATUS, type Issue, type Item, type Request } from "@/lib/data/purchase";
+import { REQ_STATUS, type Issue, type Item, type ReqStatus, type Request } from "@/lib/data/purchase";
 
 const BASE = "/dashboard/purchase";
-const tone = (s: string): "ok" | "bad" | "neutral" | "link" => (s === "approved" ? "ok" : s === "rejected" || s === "cancelled" ? "bad" : s === "pending" || s === "ordered" ? "link" : "neutral");
-const Dash = ({ text }: { text: string }) => <p className="ct-meta py-2">{text}</p>;
-export const reqStatusText = (r: Request, titles: Record<string, string>) =>
-  r.status === "pending" && r.waitingFor ? `Waiting for ${(titles[r.waitingFor] ?? "approval").toLowerCase()}` : REQ_STATUS[r.status];
+export function ReqState({ r, titles }: { r: Request; titles: Record<string, string> }) {
+  if (r.status === "approved" || r.status === "rejected") return <span className="kc-word"><Sign kind={r.status === "approved" ? "ok" : "no"} size={18} />{REQ_STATUS[r.status]}</span>;
+  return <>{r.status === "pending" && r.waitingFor ? `Waiting for ${(titles[r.waitingFor] ?? "approval").toLowerCase()}` : REQ_STATUS[r.status]}</>;
+}
 
-/** "My requests": what I asked for and where each one stands; what the store issued to me. */
-export function MyRequestsView({ requests, status, departments, items, issues, titles }: {
-  requests: Request[]; status: string; departments: { id: number; name: string }[]; items: Item[]; issues: Issue[]; titles: Record<string, string>;
+export function MyRequestsView({ requests, status, departments, items, issues, titles, waiting }: {
+  requests: Request[]; status: string; departments: { id: number; name: string }[]; items: Item[]; issues: Issue[]; titles: Record<string, string>; /** wait for this person's decision, in Operations */ waiting: number;
 }) {
-  const shown = status ? requests.filter((r) => r.status === status) : requests;
+  const got = (i: Issue) => (i.status === "issued" ? <span className="kc-word"><Icon name="warning-circle" size={18} />Say you have it</span> : i.status === "acknowledged" ? <span className="kc-word"><Sign kind="ok" size={18} />Received</span> : "Returned");
   return (
-    <div className="flex flex-col gap-4">
-      <NewRequest departments={departments} items={items} />
-      <Choice label="Show" items={[{ href: BASE, label: "All", active: !status }, ...(["draft", "pending", "approved", "ordered", "rejected", "cancelled"] as const).map((s) => ({ href: `${BASE}?status=${s}`, label: REQ_STATUS[s], active: status === s }))]} />
-      {shown.length === 0 ? <Card><Dash text="You have not raised any purchase requests." /></Card> : (
-        <Card flush>
-          <table className="ct-table">
-            <thead><tr><th>Request</th><th>For</th><th className="text-right">Estimate</th><th>Needed by</th><th>Status</th></tr></thead>
-            <tbody>{shown.map((r) => (
-              <tr key={r.id}>
-                <td><Link prefetch={false} href={`${BASE}/request/${r.id}`} className="ct-title-link">{r.reqNo ?? "Draft"}</Link><div className="ct-meta">{r.purpose.slice(0, 80)}</div></td>
-                <td>{r.deptName}</td><td className="text-right tabular-nums">{fmtMoney(r.estTotal)}</td><td className="tabular-nums">{fmtDay(r.neededBy)}</td>
-                <td><Chip tone={tone(r.status)}>{reqStatusText(r, titles)}</Chip></td>
-              </tr>))}
-            </tbody>
-          </table>
-        </Card>
-      )}
-      {issues.length > 0 && (
-        <Card title="Issued to you">
-          <table className="ct-table mt-2"><tbody>{issues.map((i) => (
-            <tr key={i.id}><td>{i.issueNo}<div className="ct-meta">{fmtDay(i.issuedAt)}</div></td><td>{i.itemName}</td><td className="text-right tabular-nums">{i.qty} {i.unit}</td>
-              <td><Chip tone={i.status === "issued" ? "link" : "ok"}>{i.status === "issued" ? "Waiting for you to acknowledge" : i.status === "acknowledged" ? "Acknowledged" : "Returned"}</Chip></td>
-              <td><IssueAck i={i} /></td></tr>))}</tbody></table>
-        </Card>
-      )}
+    <div>
+      <PageHead title="Purchase requests"><NewRequest departments={departments} items={items} /></PageHead>
+      {waiting > 0 && <p className="kc-warn mb-5"><Icon name="warning-circle" size={18} /><span>{waiting} {waiting === 1 ? "request waits" : "requests wait"} for your decision in Eternity Operations.</span></p>}
+      <div className="space-y-9">
+        <Records label="My requests" none="You have not asked for anything yet."
+          filters={[{ key: "status", label: "Status", options: [{ value: "", label: "All" }, ...(["draft", "pending", "approved", "ordered", "rejected", "cancelled"] as ReqStatus[]).map((s) => ({ value: s, label: REQ_STATUS[s] }))], start: status || undefined }]}
+          columns={[{ label: "Request", width: "14%" }, { label: "For" }, { label: "Department", width: "18%", wide: true }, { label: "Needed by", width: "13%" }, { label: "About", width: "12%", align: "right" }, { label: "Status", width: "20%" }]}
+          rows={requests.map((r) => ({ id: r.id, name: r.reqNo ?? "Draft", href: `${BASE}/request/${r.id}`, tags: { status: r.status },
+            cells: [r.reqNo ?? "Draft", r.purpose.slice(0, 80), r.deptName, fmtDay(r.neededBy), fmtMoney(r.estTotal), <span key="s"><ReqState r={r} titles={titles} /></span>] }))} />
+        {issues.length > 0 && (
+          <Records label="Issued to me" title="Issued to me" size={10}
+            columns={[{ label: "Item" }, { label: "Quantity", width: "16%", align: "right" }, { label: "Issued", width: "16%" }, { label: "Number", width: "16%", wide: true }, { label: "Status", width: "20%" }]}
+            rows={issues.map((i) => ({ id: i.id, name: i.itemName, cells: [i.itemName, `${i.qty} ${i.unit}`, fmtDay(i.issuedAt), i.issueNo, <span key="s">{got(i)}</span>],
+              body: <Facts facts={[["Status", got(i)], ["Quantity", `${i.qty} ${i.unit}`], ["Issued", fmtDay(i.issuedAt)], ["Number", i.issueNo]]} />, foot: i.status === "issued" ? <IssueAck i={i} /> : undefined }))} />
+        )}
+      </div>
     </div>
   );
 }
+
+export const NoRequest = ({ title, back }: { title: string; back?: boolean }) => <div><PageHead title="Purchase requests" /><p className="w-fit rounded-[8px] bg-panel px-5 py-4">{title}</p>{back && <Btn className="mt-4" href={BASE}>My requests</Btn>}</div>;

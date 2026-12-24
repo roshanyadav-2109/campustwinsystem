@@ -1,12 +1,8 @@
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
-import { getFacets, getNewArrivals, OPAC_PAGE, OPAC_TYPE, readQuery, searchCatalogue } from "@/lib/data/opac";
+import { getFacets, getNewArrivals, readQuery, searchCatalogue } from "@/lib/data/opac";
 import { libraryChild } from "@/lib/library-child";
-import { fmtDay } from "@/components/library/shared";
-import { Card, Empty, PageHead } from "@/ui/parts";
-import Link from "@/components/ui/hover-link";
 import { Catalogue } from "@/components/library/student-library";
-import { LibTabs, Pager, ResultsTable, SearchForm } from "@/components/library/opac";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const BASE = "/dashboard/library/search";
@@ -26,37 +22,5 @@ export default async function LibrarySearchPage({ searchParams }: { searchParams
     searchCatalogue(f),
     searching ? Promise.resolve([]) : getNewArrivals(8),
   ]);
-  if (session.role === "student" || session.role === "guardian") return <Catalogue family={{ child, children }} f={f} facets={facets} list={list} fresh={fresh} searching={searching} />;
-  const bookHref = (id: number) => `/dashboard/library/book/${id}${child ? `?child=${child}` : ""}`;
-  return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-4">
-      <PageHead title="Library" />
-      <LibTabs active="search" child={child} />
-      <Card>
-        <SearchForm action={BASE} f={f} facets={facets} child={child} />
-      </Card>
-      {!searching && fresh.length > 0 && (
-        <Card title="New arrivals">
-          <ul className="grid gap-x-8 gap-y-2 sm:grid-cols-2">
-            {fresh.map((b) => (
-              <li key={b.id} className="min-w-0">
-                <Link prefetch={false} href={bookHref(b.id)} className="ct-row-name ct-row-hit">{b.title}</Link>
-                <div className="ct-meta">{[b.author, OPAC_TYPE[b.type] ?? b.type, `added ${fmtDay(b.added.slice(0, 10))}`].filter(Boolean).join(", ")}</div>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-      <Card title={searching ? `${list.total} ${list.total === 1 ? "title" : "titles"} found` : "All titles"} meta={searching ? undefined : `${list.total} in the catalogue`}>
-        {list.rows.length === 0 ? (
-          <Empty icon="library" title={searching ? "No title matches that" : "The catalogue is empty"} line={searching ? "Try fewer words, or clear a filter." : "Titles show here once the library adds them."} />
-        ) : (
-          <>
-            <ResultsTable rows={list.rows} href={bookHref} />
-            <Pager f={f} total={list.total} size={OPAC_PAGE} base={BASE} extra={{ child }} />
-          </>
-        )}
-      </Card>
-    </div>
-  );
+  return <Catalogue family={{ child, children }} f={f} facets={facets} list={list} fresh={fresh} searching={searching} />;
 }

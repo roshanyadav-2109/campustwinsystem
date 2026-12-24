@@ -1,9 +1,5 @@
 // Small helpers shared by the schedule components (no React here).
 
-// Very light tints so each subject is easy to spot; text stays black.
-const TINTS = ["#F3F8FE", "#F2FAF5", "#FEF8F0", "#F7F4FD", "#FDF3F5", "#F1F9FA", "#FAFAEE", "#F4F6F8"];
-export const tintFor = (id: number | undefined) => (id == null ? undefined : TINTS[Math.abs(id) % TINTS.length]);
-
 // "13:25" -> "1:25 pm"
 export function fmtTime(t: string): string {
   const [h, m] = t.split(":").map(Number);
@@ -13,11 +9,6 @@ export function fmtTime(t: string): string {
   return `${h12}:${String(m ?? 0).padStart(2, "0")} ${suffix}`;
 }
 export const fmtRange = (a: string, b: string) => `${fmtTime(a)} – ${fmtTime(b)}`;
-
-export const toggleCls = (on: boolean) =>
-  on
-    ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0] font-semibold"
-    : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]";
 
 export const DAYS = [
   { n: 1, short: "Mon", long: "Monday" },

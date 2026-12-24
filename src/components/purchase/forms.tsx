@@ -1,8 +1,10 @@
 "use client";
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Btn, Card, Fld, Input, Note, Select, Textarea } from "@/ui/parts";
-import { fmtDay, fmtMoney } from "@/components/fees/shared";
+import { Btn, Fld, Input, Note, Select, Textarea } from "@/ui/parts";
+import { FactsTable } from "@/ui/kit";
+import { PanelButton, useClosePanel } from "@/components/student/record-list";
+import { fmtMoney } from "@/components/fees/shared";
 import { purchaseCall } from "@/app/dashboard/purchase/actions";
 import type { Issue, Item, ReqLine, Request } from "@/lib/data/purchase";
 
@@ -22,7 +24,7 @@ function useAct() {
   };
   return { msg, setMsg, pending, run };
 }
-const Say = ({ msg }: { msg: Msg }) => (msg ? <div className="mt-2"><Note ok={msg.ok}>{msg.text}</Note></div> : null);
+const Say = ({ msg }: { msg: Msg }) => (msg ? <Note ok={msg.ok}>{msg.text}</Note> : null);
 const call = (fn: string, args: Record<string, unknown>) => purchaseCall(fn, args);
 
 // ---------------------------------------------------------------------------------------------------------------- request
@@ -63,88 +65,81 @@ export function RequestForm({ init, departments, items, onDone }: { init: Reques
       return s.ok ? { ok: true as const, id: r.id } : { ok: false as const, error: `Saved as a draft, but not sent: ${s.error}` };
     }, (id) => { onDone?.(); if (id) router.push(`/dashboard/purchase/request/${id}`); });
   };
+  const usable = f.purpose.trim() && (f.deptId || f.deptName.trim()) && f.lines.some((l) => (l.itemId || l.description.trim()) && l.qty);
   return (
-    <div className="rounded-[8px] border border-[var(--ct-line)] p-4">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Fld label="Department" htmlFor={`${uid}-d`}>
-          <Select id={`${uid}-d`} value={f.deptId} onChange={set("deptId")}><option value="">Other (type below)</option>{departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select>
-        </Fld>
-        {!f.deptId && <Fld label="Section or department name" htmlFor={`${uid}-dn`}><Input required id={`${uid}-dn`} value={f.deptName} maxLength={80} onChange={set("deptName")} /></Fld>}
-        <Fld label="Needed by" htmlFor={`${uid}-nb`}><Input id={`${uid}-nb`} type="date" value={f.neededBy} onChange={set("neededBy")} /></Fld>
-        <Fld label="What it is needed for" htmlFor={`${uid}-p`} className="sm:col-span-3"><Textarea required id={`${uid}-p`} rows={2} maxLength={500} value={f.purpose} onChange={set("purpose")} /></Fld>
-      </div>
-      <div className="mt-3 flex flex-col gap-2">
-        {f.lines.map((l, i) => (
-          <div key={i} className="grid gap-2 rounded-[6px] border border-[var(--ct-line)] p-3 sm:grid-cols-12">
-            <Fld label="From the stock list" className="sm:col-span-3">
-              <Select aria-label={`Item ${i + 1} from the stock list`} value={l.itemId} onChange={(e) => pick(i, e.target.value)}><option value="">Not in stock list</option>{items.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select>
-            </Fld>
-            <Fld label="Item" className="sm:col-span-3"><Input required aria-label={`Item ${i + 1} name`} value={l.description} maxLength={120} onChange={(e) => setLine(i, "description", e.target.value)} /></Fld>
-            <Fld label="Unit" className="sm:col-span-1"><Input aria-label={`Item ${i + 1} unit`} value={l.unit} maxLength={20} onChange={(e) => setLine(i, "unit", e.target.value)} /></Fld>
-            <Fld label="Quantity" className="sm:col-span-1"><Input required aria-label={`Item ${i + 1} quantity`} inputMode="decimal" value={l.qty} onChange={(e) => setLine(i, "qty", e.target.value)} /></Fld>
-            <Fld label="Estimated rate" className="sm:col-span-2"><Input aria-label={`Item ${i + 1} estimated rate`} inputMode="decimal" value={l.rate} onChange={(e) => setLine(i, "rate", e.target.value)} /></Fld>
-            <div className="flex items-end sm:col-span-2">{f.lines.length > 1 && <Btn size={28} kind="quiet" onClick={() => setF((x) => ({ ...x, lines: x.lines.filter((_, j) => j !== i) }))}>Remove</Btn>}</div>
+    <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); save(true); }}>
+      <Fld label="Department" htmlFor={`${uid}-d`}><Select id={`${uid}-d`} value={f.deptId} onChange={set("deptId")}><option value="">Not in the list</option>{departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select></Fld>
+      {!f.deptId && <Fld label="Section or department name" htmlFor={`${uid}-dn`}><Input required id={`${uid}-dn`} value={f.deptName} maxLength={80} onChange={set("deptName")} /></Fld>}
+      <Fld label="What it is needed for" htmlFor={`${uid}-p`}><Textarea required id={`${uid}-p`} rows={2} maxLength={500} value={f.purpose} onChange={set("purpose")} /></Fld>
+      <Fld label="Needed by" htmlFor={`${uid}-nb`}><Input id={`${uid}-nb`} type="date" value={f.neededBy} onChange={set("neededBy")} /></Fld>
+      {f.lines.map((l, i) => (
+        <fieldset key={i} className="kc-block flex flex-col gap-4 rounded-[8px] bg-[var(--k-in)] p-4">
+          <legend className="sr-only">Item {i + 1}</legend>
+          <div className="flex items-center"><b className="mr-auto text-[14px] font-semibold">Item {i + 1}</b>{f.lines.length > 1 && <Btn size={28} kind="quiet" onClick={() => setF((x) => ({ ...x, lines: x.lines.filter((_, j) => j !== i) }))}>Remove</Btn>}</div>
+          {items.length > 0 && <Fld label="From the stock list" htmlFor={`${uid}-i${i}`}><Select id={`${uid}-i${i}`} value={l.itemId} onChange={(e) => pick(i, e.target.value)}><option value="">Not in the list</option>{items.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></Fld>}
+          <Fld label="Item" htmlFor={`${uid}-n${i}`}><Input required id={`${uid}-n${i}`} value={l.description} maxLength={120} onChange={(e) => setLine(i, "description", e.target.value)} /></Fld>
+          <div className="grid grid-cols-3 gap-3">
+            <Fld label="Quantity" htmlFor={`${uid}-q${i}`}><Input required id={`${uid}-q${i}`} inputMode="decimal" value={l.qty} onChange={(e) => setLine(i, "qty", e.target.value)} /></Fld>
+            <Fld label="Unit" htmlFor={`${uid}-u${i}`}><Input id={`${uid}-u${i}`} value={l.unit} maxLength={20} onChange={(e) => setLine(i, "unit", e.target.value)} /></Fld>
+            <Fld label="Rate, about" htmlFor={`${uid}-r${i}`}><Input id={`${uid}-r${i}`} inputMode="decimal" value={l.rate} onChange={(e) => setLine(i, "rate", e.target.value)} /></Fld>
           </div>
-        ))}
-        {f.lines.length < 60 && <div><Btn size={28} onClick={() => setF((x) => ({ ...x, lines: [...x.lines, blankLine()] }))}>Add an item</Btn></div>}
-      </div>
-      <p className="ct-meta mt-3">Estimated total {money(total)}. The estimate decides who approves it.</p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Btn kind="primary" disabled={pending} onClick={() => save(true)}>{pending ? "Saving" : "Send for approval"}</Btn>
-        <Btn disabled={pending} onClick={() => save(false)}>Save as draft</Btn>
-        {onDone && <Btn kind="quiet" disabled={pending} onClick={onDone}>Cancel</Btn>}
+        </fieldset>
+      ))}
+      {f.lines.length < 60 && <Btn icon="new" className="self-start" onClick={() => setF((x) => ({ ...x, lines: [...x.lines, blankLine()] }))}>Add an item</Btn>}
+      {total > 0 && <FactsTable facts={[["Total, about", money(total)]]} />}
+      <div className="flex flex-wrap gap-2">
+        <Btn type="submit" kind="primary" disabled={pending || !usable}>{pending ? "Saving…" : "Send for approval"}</Btn>
+        <Btn disabled={pending} onClick={() => save(false)}>Keep as a draft</Btn>
       </div>
       <Say msg={msg} />
-    </div>
+    </form>
   );
 }
 
-export function NewRequest({ departments, items }: { departments: { id: number; name: string }[]; items: Item[] }) {
-  const [open, setOpen] = useState(false);
-  return open ? <RequestForm init={blankRequest()} departments={departments} items={items} onDone={() => setOpen(false)} /> : <div><Btn kind="primary" onClick={() => setOpen(true)}>New purchase request</Btn></div>;
-}
+export const NewRequest = ({ departments, items }: { departments: { id: number; name: string }[]; items: Item[] }) => (
+  <PanelButton label="New request" title="New purchase request" icon="new"><RequestForm init={blankRequest()} departments={departments} items={items} /></PanelButton>
+);
 
-// ---- send, discard, cancel (the approval itself is in Eternity Operations)
-export function RequestActions({ r, mine }: { r: Request; mine: boolean }) {
+// ---- send, change, discard, cancel (the approval itself is in Eternity Operations): the buttons beside the title
+export function RequestActions({ r, lines, departments, items }: { r: Request; lines: ReqLine[]; departments: { id: number; name: string }[]; items: Item[] }) {
+  const router = useRouter();
+  const { msg, pending, run } = useAct();
+  return (
+    <>
+      <Say msg={msg} />
+      {r.status === "draft" && (
+        <>
+          <Btn kind="quiet" disabled={pending} onClick={() => run(() => call("pur_request_cancel", { p_id: r.id }), () => router.refresh())}>Discard</Btn>
+          <PanelButton kind="secondary" icon="edit" label="Edit" title="Edit the request"><EditForm r={r} lines={lines} departments={departments} items={items} /></PanelButton>
+          <Btn kind="primary" disabled={pending} onClick={() => run(() => call("pur_request_submit", { p_id: r.id }), () => router.refresh())}>Send for approval</Btn>
+        </>
+      )}
+      {(r.status === "pending" || r.status === "approved") && <PanelButton kind="secondary" label="Cancel request" title="Cancel this request"><CancelForm id={r.id} /></PanelButton>}
+    </>
+  );
+}
+function EditForm({ r, lines, departments, items }: { r: Request; lines: ReqLine[]; departments: { id: number; name: string }[]; items: Item[] }) {
+  const router = useRouter();
+  const close = useClosePanel();
+  return <RequestForm init={fromRequest(r, lines)} departments={departments} items={items} onDone={() => { close(); router.refresh(); }} />;
+}
+function CancelForm({ id }: { id: number }) {
   const router = useRouter();
   const [note, setNote] = useState("");
   const { msg, pending, run } = useAct();
   return (
-    <div className="flex flex-col gap-3">
-      {mine && r.status === "draft" && (
-        <div className="flex gap-2">
-          <Btn kind="primary" disabled={pending} onClick={() => run(() => call("pur_request_submit", { p_id: r.id }), () => router.refresh())}>Send for approval</Btn>
-          <Btn kind="quiet" disabled={pending} onClick={() => run(() => call("pur_request_cancel", { p_id: r.id }), () => router.refresh())}>Discard</Btn>
-        </div>
-      )}
-      {mine && (r.status === "pending" || r.status === "approved") && (
-        <div className="flex flex-wrap items-end gap-2">
-          <Fld label="Reason for cancelling"><Input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} /></Fld>
-          <Btn kind="danger" disabled={pending} onClick={() => run(() => call("pur_request_cancel", { p_id: r.id, p_reason: note }), () => router.refresh())}>Cancel request</Btn>
-        </div>
-      )}
+    <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); run(() => call("pur_request_cancel", { p_id: id, p_reason: note }), () => router.refresh()); }}>
+      <Fld label="Reason" htmlFor="pc-why"><Input id="pc-why" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} /></Fld>
+      <Btn type="submit" kind="danger" className="self-start" disabled={pending}>Cancel request</Btn>
       <Say msg={msg} />
-    </div>
+    </form>
   );
 }
 
-export function EditRequest({ r, lines, departments, items }: { r: Request; lines: ReqLine[]; departments: { id: number; name: string }[]; items: Item[] }) {
-  const [open, setOpen] = useState(false);
-  const router = useRouter();
-  return open
-    ? <RequestForm init={fromRequest(r, lines)} departments={departments} items={items} onDone={() => { setOpen(false); router.refresh(); }} />
-    : <Btn onClick={() => setOpen(true)}>Edit the request</Btn>;
-}
-
-// ---- acknowledge what was issued to me (the store desk is in Eternity Operations)
+// ---- say that I got what was issued to me (the store desk is in Eternity Operations)
 export function IssueAck({ i }: { i: Issue }) {
   const router = useRouter();
   const { msg, pending, run } = useAct();
   if (i.status !== "issued") return null;
-  return (
-    <div className="flex flex-col gap-1">
-      <Btn size={28} disabled={pending} onClick={() => run(() => call("pur_issue_ack", { p_id: i.id }), () => router.refresh())}>Acknowledge receipt</Btn>
-      <Say msg={msg} />
-    </div>
-  );
+  return <><Btn kind="primary" disabled={pending} onClick={() => run(() => call("pur_issue_ack", { p_id: i.id }), () => router.refresh())}>I have received it</Btn><Say msg={msg} /></>;
 }

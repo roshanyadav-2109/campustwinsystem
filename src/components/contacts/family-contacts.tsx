@@ -1,6 +1,6 @@
 "use client";
 // "Who to contact" as a student or parent uses it: three views, each one table with the phone number in the row and the way to
-// call or write in the side panel. Staff keep contacts-chart.tsx, faculty-directory.tsx and hierarchy-chart.tsx.
+// call or write in the side panel. Staff see the same three views, with their own card and the switch from staff-contacts.tsx.
 import { useState } from "react";
 import type { ChartNode, Contact, FacultyRow } from "@/lib/data/contacts";
 import { Btn, Face } from "@/ui/parts";

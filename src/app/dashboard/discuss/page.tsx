@@ -1,9 +1,8 @@
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty";
+import { Empty } from "@/ui/parts";
 import { StudentBoards, StudentThread } from "@/components/discuss/student-board";
-import { CourseBoard } from "@/components/discuss/board";
+import { StaffBoards, StaffThread } from "@/components/discuss/board";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -14,15 +13,8 @@ export default async function DiscussPage({ searchParams }: { searchParams: SP }
   if (denied) return denied;
   const [session, sp] = await Promise.all([getSession(), searchParams]);
   if (!session) return null;
-  if (!session.school.higherEd) return <EmptyState art="nothing-yet" title="For colleges and universities" />;
-  if (session.role === "student") {
-    const thread = Number(one(sp.thread)) || null;
-    return thread ? <StudentThread key={thread} id={thread} /> : <StudentBoards start={one(sp.board) ?? ""} />;
-  }
-  return (
-    <div className="space-y-4">
-      <PageHeader title="Course discussion" description="Doubts and talk for each of your courses. Only its students and teachers see a board." />
-      <CourseBoard startThread={Number(one(sp.thread)) || null} />
-    </div>
-  );
+  if (!session.school.higherEd) return <Empty icon="team" title="For colleges and universities" />;
+  const thread = Number(one(sp.thread)) || null, start = one(sp.board) ?? "";
+  if (session.role === "student") return thread ? <StudentThread key={thread} id={thread} /> : <StudentBoards start={start} />;
+  return thread ? <StaffThread key={thread} id={thread} /> : <StaffBoards key={start} start={start} />;
 }

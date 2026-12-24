@@ -6,7 +6,9 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { Card, CardBody } from "@/components/ui/card";
 import { StatusPill, type Status } from "@/components/ui/status";
-import { FeedbackForm, RespondForm } from "@/components/feedback/feedback-ui";
+import { FeedbackForm } from "@/components/feedback/feedback-ui";
+import { FeedbackList } from "@/components/feedback/feedback-staff";
+import { PageHead } from "@/ui/parts";
 import { getMyChildren } from "@/lib/data/analytics";
 import { guardTab } from "@/lib/access";
 import { untyped } from "@/lib/comms-db";
@@ -35,12 +37,20 @@ export default async function FeedbackPage() {
     return { ...f, student: full_name ? { full_name } : null };
   });
 
-  const children = isGuardian ? await getMyChildren() : [];
+  if (!isGuardian) {
+    return (
+      <div>
+        <PageHead title={t("feedback.title")} />
+        <FeedbackList rows={rows.map((f) => ({ id: f.id, subject: f.subject, body: f.body, status: f.status, response: f.response, at: fmtDate(locale, f.created_at), student: f.student?.full_name ?? "" }))} />
+      </div>
+    );
+  }
+  const children = await getMyChildren();
 
   return (
     <div>
       <PageHeader title={t("feedback.title")} />
-      <div className={isGuardian ? "grid gap-5 lg:grid-cols-[1fr_360px]" : ""}>
+      <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
         <div className="space-y-3">
           {rows && rows.length ? (
             rows.map((f) => {
@@ -61,18 +71,15 @@ export default async function FeedbackPage() {
                         {f.response}
                       </div>
                     )}
-                    {!isGuardian && !f.response && (
-                      <div className="mt-3 border-t border-hair pt-3"><RespondForm id={f.id} /></div>
-                    )}
                   </CardBody>
                 </Card>
               );
             })
           ) : (
-            <EmptyState title={t("common.noData")} hint={isGuardian ? t("feedback.send") : undefined} />
+            <EmptyState title={t("common.noData")} hint={t("feedback.send")} />
           )}
         </div>
-        {isGuardian && children.length > 0 && <FeedbackForm kids={children} />}
+        {children.length > 0 && <FeedbackForm kids={children} />}
       </div>
     </div>
   );

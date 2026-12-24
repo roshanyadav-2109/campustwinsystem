@@ -1,15 +1,19 @@
 "use client";
+// Making a whole week at once, in five steps: how many periods each subject needs, lessons taught together or split, when teachers
+// are not available, the rules of the day, and then the timetable itself, which is looked at, changed and saved in one go.
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/field";
 import { solveTimetable, type SolverInput, type SolverResult, type SolverCell, type SolverFixed } from "@/lib/timetable-solver";
 import { saveLoads, copyLoads, saveUnavailable, saveRules, saveShape, saveGroup, deleteGroup, saveGenerated, saveConsecutive, saveDraft, deleteDraft, type SaveRow } from "@/app/dashboard/schedule/generate/actions";
-import { DAYS, toggleCls } from "@/components/schedule/shared";
+import { DAYS, fmtTime } from "@/components/schedule/shared";
 import { downloadPdf, downloadPdfBook } from "@/lib/pdf";
 import { timetablePdf } from "@/components/schedule/print";
 import { randomSeed } from "@/lib/clock";
+import { UnsavedGuard } from "@/components/marks/unsaved-guard";
+import { Records, type RecordRow } from "@/components/student/record-list";
+import tb from "@/components/teacher/teacher.module.css";
+import { Btn, Card, Empty, Filter, FilterBar, Fld, IconBtn, Input, Note as Said, Select } from "@/ui/parts";
+import { Bar, Checkbox, Choices, ConfirmDialog, FactsRow, FactsTable, Icon, Insight, InsightRow, MarkCell, SidePanel } from "@/ui/kit";
 
 export type GenData = {
   yearId: number; yearName: string;
@@ -27,27 +31,41 @@ export type GenData = {
 };
 type Tab = "loads" | "groups" | "teachers" | "rules" | "make";
 type Msg = { ok: boolean; text: string } | null;
-
-function Note({ m }: { m: Msg }) {
-  if (!m) return null;
-  return <p role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</p>;
-}
+type Answer = { ok: true; message: string } | { ok: false; error: string };
+const answer = (r: Answer): Msg => (r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error });
+const Note = ({ m }: { m: Msg }) => (m ? <Said ok={m.ok}>{m.text}</Said> : null);
 const num = (v: string) => (v.trim() === "" ? null : Number(v));
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const teacherOptions = (data: GenData) => data.teachers.map((t) => ({ value: String(t.id), label: t.name }));
 
 export function TimetableGenerator({ data, canEdit }: { data: GenData; canEdit: boolean }) {
   const [tab, setTab] = useState<Tab>("loads");
-  const tabs: [Tab, string][] = [["loads", "Periods per week"], ["groups", "Combined and split lessons"], ["teachers", "Teacher availability"], ["rules", "Rules and the day"], ["make", "Make the timetable"]];
+  const [dirty, setDirty] = useState(false);
+  const [next, setNext] = useState<Tab | null>(null);
+  const go = (t: Tab) => { setDirty(false); setNext(null); setTab(t); };
+  const part = { data, canEdit, onDirty: setDirty };
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">{tabs.map(([k, l]) => (
-        <button key={k} onClick={() => setTab(k)} className={`inline-flex h-9 items-center rounded-sm border px-3 text-[13px] font-medium ${toggleCls(tab === k)}`}>{l}</button>))}</div>
-      {tab === "loads" && <Loads data={data} canEdit={canEdit} />}
+    <div>
+      <UnsavedGuard dirty={dirty} what="timetable settings" />
+      <div className="mb-5"><Choices label="Step" value={tab} onChange={([v]) => (dirty ? setNext(v as Tab) : go(v as Tab))}
+        options={[{ value: "loads", label: "1. Periods a week" }, { value: "groups", label: "2. Combined or split" }, { value: "teachers", label: "3. Teachers not free" }, { value: "rules", label: "4. Rules of the day" }, { value: "make", label: "5. Make it" }]} /></div>
+      {tab === "loads" && <Loads {...part} />}
       {tab === "groups" && <Groups data={data} canEdit={canEdit} />}
-      {tab === "teachers" && <Availability data={data} canEdit={canEdit} />}
-      {tab === "rules" && <Rules data={data} canEdit={canEdit} />}
+      {tab === "teachers" && <Availability {...part} />}
+      {tab === "rules" && <Rules {...part} />}
       {tab === "make" && <Make data={data} canEdit={canEdit} />}
+      <Leave open={!!next} onStay={() => setNext(null)} onLeave={() => next && go(next)} />
     </div>
   );
+}
+const Leave = ({ open, onStay, onLeave }: { open: boolean; onStay: () => void; onLeave: () => void }) => (
+  <ConfirmDialog open={open} onClose={onStay} onConfirm={onLeave} title="Leave without saving?" confirm="Leave without saving" keep="Stay">Your changes here are not saved.</ConfirmDialog>
+);
+type Part = { data: GenData; canEdit: boolean; onDirty: (dirty: boolean) => void };
+/** Stays in view while something is changed; after saving it only says so. */
+function SaveBar({ dirty, pending, msg, onSave }: { dirty: boolean; pending: boolean; msg: Msg; onSave: () => void }) {
+  if (!dirty) return msg ? <div className="mt-5"><Note m={msg} /></div> : null;
+  return <div className={`kc-save ${tb.save}`}><p>Changes not saved</p><Note m={msg} /><Btn kind="primary" disabled={pending} onClick={onSave}>{pending ? "Saving…" : "Save"}</Btn></div>;
 }
 
 const teachingPerWeek = (data: GenData) => {
@@ -56,155 +74,179 @@ const teachingPerWeek = (data: GenData) => {
   return data.rules.days.reduce((a, d) => a + teaching.filter((p, i) => !blocked.has(`${d}|${p.no}`) && (data.rules.dayPeriods[d] == null || i < data.rules.dayPeriods[d])).length, 0);
 };
 
-function Loads({ data, canEdit }: { data: GenData; canEdit: boolean }) {
-  const rowsFor = (id: number) => Object.fromEntries((data.classes.find((c) => c.id === id)?.subjects ?? []).map((s) => {
+type LoadRow = { periods: string; double: boolean; max: string; room: string };
+function Loads({ data, canEdit, onDirty }: Part) {
+  const rowsFor = (id: number): Record<number, LoadRow> => Object.fromEntries((data.classes.find((c) => c.id === id)?.subjects ?? []).map((s) => {
     const l = data.loads.find((x) => x.class_id === id && x.subject_id === s.id);
     return [s.id, { periods: l ? String(l.periods) : "", double: !!l?.double_period, max: l?.max_per_day ? String(l.max_per_day) : "", room: l?.room ?? "" }];
   }));
   const [classId, setClassId] = useState(data.classes[0]?.id ?? 0);
-  const [rows, setRows] = useState<Record<number, { periods: string; double: boolean; max: string; room: string }>>(() => rowsFor(data.classes[0]?.id ?? 0));
-  const [copyTo, setCopyTo] = useState<number[]>([]);
+  const [rows, setRows] = useState<Record<number, LoadRow>>(() => rowsFor(data.classes[0]?.id ?? 0));
+  const [dirty, setD] = useState(false);
+  const [next, setNext] = useState<number | null>(null);
+  const [copying, setCopying] = useState(false);
+  const [copyTo, setCopyTo] = useState<string[]>([]);
   const [msg, setMsg] = useState<Msg>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
+  const mark = (d: boolean) => { setD(d); onDirty(d); };
   const cls = data.classes.find((c) => c.id === classId);
   const capacity = teachingPerWeek(data);
   const inGroups = data.groups.filter((g) => g.sectionIds.some((s) => data.sections.find((x) => x.id === s)?.classId === classId)).reduce((a, g) => a + g.periods, 0);
   const total = Object.values(rows).reduce((a, r) => a + (Number(r.periods) || 0), 0) + inGroups;
+  const open = (id: number) => { setClassId(id); setRows(rowsFor(id)); setMsg(null); setCopyTo([]); setNext(null); mark(false); };
+  const save = () => cls && start(async () => {
+    const out = cls.subjects.map((s) => ({ subjectId: s.id, periods: Number(rows[s.id]?.periods || 0), double: !!rows[s.id]?.double, maxPerDay: num(rows[s.id]?.max ?? ""), room: rows[s.id]?.room || null }));
+    if (out.some((o) => Number.isNaN(o.periods) || (o.maxPerDay != null && Number.isNaN(o.maxPerDay)))) { setMsg({ ok: false, text: "Use whole numbers." }); return; }
+    const r = await saveLoads(data.yearId, classId, out); setMsg(answer(r)); if (r.ok) { mark(false); router.refresh(); }
+  });
+  if (!cls) return <Empty icon="classes" title="No classes yet" />;
   return (
-    <Card>
-      <CardHeader title="How many periods a week each subject needs" />
-      <CardBody className="space-y-3 text-[13px]">
-        <div className="flex flex-wrap items-center gap-2">
-          <Select aria-label="Class" className="h-9 w-48" value={classId} onChange={(e) => { const id = Number(e.target.value); setClassId(id); setRows(rowsFor(id)); setMsg(null); setCopyTo([]); }}>{data.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
-          <span className={total > capacity ? "font-semibold text-down" : "text-ink-700"}>{total} of {capacity} periods in the week{inGroups ? ` (${inGroups} in combined or split lessons)` : ""}{total > capacity ? ": more than the week has" : ""}</span>
+    <section aria-label="Periods a week">
+      <FilterBar right={canEdit && cls.subjects.length > 0 && data.classes.length > 1 && <Btn size={28} disabled={dirty} title={dirty ? "Save first" : undefined} onClick={() => { setMsg(null); setCopying(true); }}>Copy to other classes</Btn>}>
+        <Filter label="Class" value={String(classId)} onChange={(v) => (dirty ? setNext(Number(v)) : open(Number(v)))} options={data.classes.map((c) => ({ value: String(c.id), label: c.name }))} />
+      </FilterBar>
+      <FactsRow className="lg:max-w-[720px]" facts={[["Periods set", <span key="t" className={total > capacity ? "text-[var(--k-alert)]" : ""}>{total}</span>], ["Periods in the week", capacity], ["Too many", total > capacity ? total - capacity : null], ["In combined or split lessons", inGroups || null]]} />
+      {!cls.subjects.length ? <Empty icon="classes" title="This class has no subjects yet" line="Add them in Settings, Classes and subjects" /> : (
+        <table className={`w-full text-left ${tb.table}`}>
+          <thead><tr><th>Subject</th><th className="w-[150px]">Periods a week</th><th className="w-[150px]">Most in a day</th><th className="w-[150px] text-center">Double periods</th><th className="w-[260px]">Room or lab</th></tr></thead>
+          <tbody>{cls.subjects.map((s) => {
+            const r = rows[s.id] ?? { periods: "", double: false, max: "", room: "" };
+            const set = (x: Partial<LoadRow>) => { setRows({ ...rows, [s.id]: { ...r, ...x } }); setMsg(null); mark(true); };
+            return (
+              <tr key={s.id}>
+                <th scope="row">{s.name}</th>
+                <td className="kc-mkc"><MarkCell label={`${s.name}: periods a week`} inputMode="numeric" readOnly={!canEdit} value={r.periods} onChange={(e) => set({ periods: e.target.value })} /></td>
+                <td className="kc-mkc"><MarkCell label={`${s.name}: most in a day`} inputMode="numeric" readOnly={!canEdit} hint="Empty: decided for you" value={r.max} onChange={(e) => set({ max: e.target.value })} /></td>
+                <td className="text-center"><input type="checkbox" aria-label={`${s.name}: double periods`} disabled={!canEdit} checked={r.double} onChange={(e) => set({ double: e.target.checked })} /></td>
+                <td className="kc-mkc"><MarkCell label={`${s.name}: room or lab`} inputMode="text" className="text-left" readOnly={!canEdit} maxLength={40} hint="Holds one class at a time" value={r.room} onChange={(e) => set({ room: e.target.value })} /></td>
+              </tr>);
+          })}</tbody>
+        </table>
+      )}
+      <SaveBar dirty={dirty} pending={pending} msg={copying ? null : msg} onSave={save} />
+      <SidePanel open={copying} onClose={() => { setCopying(false); setMsg(null); }} title={`Copy the periods of ${cls.name}`}>
+        <div className="flex flex-col gap-5">
+          <Choices many label="Copy to" value={copyTo} onChange={setCopyTo} options={data.classes.filter((c) => c.id !== classId).map((c) => ({ value: String(c.id), label: c.name }))} />
+          <Btn kind="primary" className="self-start" disabled={pending || !copyTo.length} onClick={() => start(async () => { const r = await copyLoads(data.yearId, classId, copyTo.map(Number)); setMsg(answer(r)); if (r.ok) { setCopyTo([]); router.refresh(); } })}>{copyTo.length ? `Copy to ${copyTo.length} ${copyTo.length === 1 ? "class" : "classes"}` : "Copy"}</Btn>
+          <Note m={msg} />
         </div>
-        {!cls?.subjects.length ? <p className="text-ink-500">This class has no subjects yet (Settings, Classes and subjects).</p> : (
-          <table className="w-full max-w-3xl"><thead><tr className="text-left text-ink-500"><th className="py-1 font-medium">Subject</th><th className="py-1 font-medium">Periods a week</th><th className="py-1 font-medium">Double periods</th><th className="py-1 font-medium">At most a day</th><th className="py-1 font-medium">Room or lab</th></tr></thead>
-            <tbody>{cls.subjects.map((s) => { const r = rows[s.id] ?? { periods: "", double: false, max: "", room: "" }; const set = (x: Partial<typeof r>) => setRows({ ...rows, [s.id]: { ...r, ...x } }); return (
-              <tr key={s.id} className="border-t border-hair">
-                <td className="py-1.5">{s.name}</td>
-                <td className="py-1.5"><Input aria-label={`${s.name}: periods a week`} className="h-8 w-20" inputMode="numeric" disabled={!canEdit} value={r.periods} onChange={(e) => set({ periods: e.target.value })} /></td>
-                <td className="py-1.5"><input type="checkbox" aria-label={`${s.name}: double periods`} disabled={!canEdit} checked={r.double} onChange={(e) => set({ double: e.target.checked })} /></td>
-                <td className="py-1.5"><Input aria-label={`${s.name}: at most a day`} className="h-8 w-20" inputMode="numeric" placeholder="auto" disabled={!canEdit} value={r.max} onChange={(e) => set({ max: e.target.value })} /></td>
-                <td className="py-1.5"><Input aria-label={`${s.name}: room`} className="h-8 w-40" placeholder="any" maxLength={40} disabled={!canEdit} value={r.room} onChange={(e) => set({ room: e.target.value })} /></td>
-              </tr>); })}</tbody></table>)}
-        {canEdit && cls?.subjects.length ? <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" disabled={pending} onClick={() => start(async () => {
-            const out = cls.subjects.map((s) => ({ subjectId: s.id, periods: Number(rows[s.id]?.periods || 0), double: !!rows[s.id]?.double, maxPerDay: num(rows[s.id]?.max ?? ""), room: rows[s.id]?.room || null }));
-            if (out.some((o) => Number.isNaN(o.periods) || (o.maxPerDay != null && Number.isNaN(o.maxPerDay)))) { setMsg({ ok: false, text: "Use whole numbers." }); return; }
-            const r = await saveLoads(data.yearId, classId, out); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); if (r.ok) router.refresh();
-          })}>Save</Button>
-          <span className="text-ink-500">Copy these to:</span>
-          <div className="flex flex-wrap gap-1">{data.classes.filter((c) => c.id !== classId).map((c) => (
-            <label key={c.id} className="flex items-center gap-1 rounded-sm border border-hair px-1.5 py-0.5 text-[12px]"><input type="checkbox" checked={copyTo.includes(c.id)} onChange={(e) => setCopyTo(e.target.checked ? [...copyTo, c.id] : copyTo.filter((x) => x !== c.id))} />{c.name}</label>))}</div>
-          <Button size="sm" variant="subtle" disabled={pending || !copyTo.length} onClick={() => start(async () => { const r = await copyLoads(data.yearId, classId, copyTo); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); if (r.ok) router.refresh(); })}>Copy (save first)</Button>
-        </div> : null}
-        <Note m={msg} />
-        <p className="text-[12px] text-ink-500">Teachers come from each section&apos;s subject allotments (Settings, Teachers). A room or lab named here holds one class at a time. Subjects taught in a combined or split lesson are set on that tab instead (leave them 0 here).</p>
-      </CardBody>
-    </Card>
+      </SidePanel>
+      <Leave open={next !== null} onStay={() => setNext(null)} onLeave={() => next !== null && open(next)} />
+    </section>
   );
 }
 
+type GroupDraft = { id: number | null; label: string; sectionIds: number[]; periods: string; double: boolean; max: string; room: string; items: { subjectId: number; staffId: number | null }[] };
+const NEW_GROUP: GroupDraft = { id: null, label: "", sectionIds: [], periods: "", double: false, max: "", room: "", items: [] };
 function Groups({ data, canEdit }: { data: GenData; canEdit: boolean }) {
-  type Draft = { id: number | null; label: string; sectionIds: number[]; periods: string; double: boolean; max: string; room: string; items: { subjectId: number; staffId: number | null }[] };
-  const blank: Draft = { id: null, label: "", sectionIds: [], periods: "", double: false, max: "", room: "", items: [] };
-  const [d, setD] = useState<Draft>(blank);
-  const [msg, setMsg] = useState<Msg>(null);
-  const [pending, start] = useTransition();
-  const router = useRouter();
+  const [adding, setAdding] = useState(false);
   const subjects = useMemo(() => { const m = new Map<number, string>(); for (const c of data.classes) for (const s of c.subjects) m.set(s.id, s.name); return [...m.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)); }, [data.classes]);
   const subjName = new Map(subjects.map((s) => [s.id, s.name]));
   const tName = new Map(data.teachers.map((t) => [t.id, t.name]));
   const secLabel = new Map(data.sections.map((s) => [s.id, s.label]));
+  const rows = data.groups.map((g): RecordRow => {
+    const who = g.items.map((i) => `${subjName.get(i.subjectId) ?? "Subject"}${i.staffId ? `, ${tName.get(i.staffId) ?? ""}` : ""}`), secs = g.sectionIds.map((s) => secLabel.get(s)).join(", ");
+    return { id: g.id, name: g.label, cells: [g.label, g.items.length > 1 ? "Split" : "Combined", secs, who.map((w) => <span key={w} className="block">{w}</span>), g.periods, g.double ? "Yes" : "", g.room ?? ""],
+      body: canEdit ? <GroupForm key={g.id} data={data} subjects={subjects} first={{ id: g.id, label: g.label, sectionIds: g.sectionIds, periods: String(g.periods), double: g.double, max: g.maxPerDay ? String(g.maxPerDay) : "", room: g.room ?? "", items: g.items }} />
+        : <FactsTable facts={[["Sections", secs], ["Subjects", who.join("; ")], ["Periods a week", g.periods], ["Most in a day", g.maxPerDay], ["Room", g.room]]} /> };
+  });
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader title="Lessons taught together or split" />
-        <CardBody className="space-y-2 text-[13px]">
-          <p className="text-ink-700"><b>Combined:</b> two or more sections with one teacher at once (games, library, moral science). <b>Split:</b> a section, or sections together, divided into groups with their own subject and teacher at the same time (second language, optional subjects, boys&apos; and girls&apos; PE).</p>
-          {data.groups.length === 0 ? <p className="text-ink-500">None yet.</p> : (
-            <ul className="space-y-1">{data.groups.map((g) => (
-              <li key={g.id} className="flex flex-wrap items-center gap-2 border-t border-hair pt-1">
-                <b>{g.label}</b><span className="text-ink-700">{g.sectionIds.map((s) => secLabel.get(s)).join(", ")}: {g.items.map((i) => `${subjName.get(i.subjectId) ?? ""}${i.staffId ? ` (${tName.get(i.staffId) ?? ""})` : ""}`).join(" / ")}; {g.periods} a week{g.double ? ", doubles" : ""}{g.room ? `, ${g.room}` : ""}</span>
-                {canEdit && <><Button size="sm" variant="ghost" onClick={() => setD({ id: g.id, label: g.label, sectionIds: g.sectionIds, periods: String(g.periods), double: g.double, max: g.maxPerDay ? String(g.maxPerDay) : "", room: g.room ?? "", items: g.items })}>Change</Button>
-                  <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => { const r = await deleteGroup(g.id); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); router.refresh(); })}>Remove</Button></>}
-              </li>))}</ul>)}
-        </CardBody>
-      </Card>
-      {canEdit && <Card>
-        <CardHeader title={d.id ? "Change the lesson" : "Add a combined or split lesson"} />
-        <CardBody className="space-y-2 text-[13px]">
-          <div className="flex flex-wrap items-end gap-2">
-            <label>Name<Input required aria-label="Lesson name" className="mt-1 h-8 w-52" placeholder="Second language" value={d.label} onChange={(e) => setD({ ...d, label: e.target.value })} /></label>
-            <label>Periods a week<Input required aria-label="Group periods a week" className="mt-1 h-8 w-20" inputMode="numeric" value={d.periods} onChange={(e) => setD({ ...d, periods: e.target.value })} /></label>
-            <label>At most a day<Input aria-label="Group at most a day" className="mt-1 h-8 w-20" inputMode="numeric" placeholder="auto" value={d.max} onChange={(e) => setD({ ...d, max: e.target.value })} /></label>
-            <label>Room<Input aria-label="Group room" className="mt-1 h-8 w-36" placeholder="any" value={d.room} onChange={(e) => setD({ ...d, room: e.target.value })} /></label>
-            <label className="flex items-center gap-1"><input type="checkbox" checked={d.double} onChange={(e) => setD({ ...d, double: e.target.checked })} />Double periods</label>
-          </div>
-          <div className="flex flex-wrap gap-1"><span className="mr-1 text-ink-700">Sections</span>{data.sections.map((s) => (
-            <label key={s.id} className="flex items-center gap-1 rounded-sm border border-hair px-1.5 py-0.5 text-[12px]"><input type="checkbox" aria-label={`Section ${s.label}`} checked={d.sectionIds.includes(s.id)} onChange={(e) => setD({ ...d, sectionIds: e.target.checked ? [...d.sectionIds, s.id] : d.sectionIds.filter((x) => x !== s.id) })} />{s.label}</label>))}</div>
-          <div className="space-y-1">{d.items.map((it, i) => (
-            <div key={i} className="flex flex-wrap items-center gap-2">
-              <Select aria-label={`Subject ${i + 1}`} className="h-8 w-48" value={it.subjectId} onChange={(e) => setD({ ...d, items: d.items.map((x, j) => (j === i ? { ...x, subjectId: Number(e.target.value) } : x)) })}>{subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
-              <Select aria-label={`Teacher ${i + 1}`} className="h-8 w-56" value={it.staffId ?? ""} onChange={(e) => setD({ ...d, items: d.items.map((x, j) => (j === i ? { ...x, staffId: e.target.value ? Number(e.target.value) : null } : x)) })}><option value="">No teacher yet</option>{data.teachers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>
-              <Button size="sm" variant="ghost" onClick={() => setD({ ...d, items: d.items.filter((_, j) => j !== i) })}>Remove</Button>
-            </div>))}
-            <Button size="sm" variant="subtle" disabled={!subjects.length} onClick={() => setD({ ...d, items: [...d.items, { subjectId: subjects[0].id, staffId: null }] })}>Add a subject and teacher</Button>
-          </div>
-          <div className="flex gap-2">
-            <Button size="sm" disabled={pending} onClick={() => start(async () => {
-              const r = await saveGroup(data.yearId, { id: d.id, label: d.label, sectionIds: d.sectionIds, periods: Number(d.periods), double: d.double, maxPerDay: num(d.max), room: d.room || null, items: d.items });
-              setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); if (r.ok) { setD(blank); router.refresh(); }
-            })}>Save the lesson</Button>
-            {d.id && <Button size="sm" variant="ghost" onClick={() => setD(blank)}>Cancel</Button>}
-          </div>
-          <Note m={msg} />
-        </CardBody>
-      </Card>}
-    </div>
+    <section aria-label="Combined and split lessons">
+      <Records label="Combined and split lessons" none="No lessons are combined or split. Use this for games, a second language or optional subjects." rows={rows}
+        right={canEdit && <Btn kind="primary" icon="new" onClick={() => setAdding(true)}>Add a lesson</Btn>}
+        columns={[{ label: "Lesson", width: "16%" }, { label: "Kind", width: "10%" }, { label: "Sections", width: "20%" }, { label: "Subjects and teachers" }, { label: "Periods a week", align: "right", width: "130px" }, { label: "Double periods", width: "130px", wide: true }, { label: "Room", width: "12%", wide: true }]} />
+      <SidePanel open={adding} onClose={() => setAdding(false)} title="Add a combined or split lesson"><GroupForm data={data} subjects={subjects} first={NEW_GROUP} /></SidePanel>
+    </section>
   );
 }
 
-function Availability({ data, canEdit }: { data: GenData; canEdit: boolean }) {
-  const teaching = data.periods.filter((p) => !p.isBreak);
-  const [staffId, setStaffId] = useState(data.teachers[0]?.id ?? 0);
-  const of = (id: number) => new Set(data.unavailable.filter((u) => u.staff_id === id).map((u) => `${u.day_of_week}-${u.period_no}`));
-  const [off, setOff] = useState<Set<string>>(() => of(data.teachers[0]?.id ?? 0));
+function GroupForm({ data, subjects, first }: { data: GenData; subjects: { id: number; name: string }[]; first: GroupDraft }) {
+  const [d, setD] = useState<GroupDraft>(first);
+  const [asking, setAsking] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
-  const days = DAYS.filter((d) => data.rules.days.includes(d.n));
+  const put = (x: Partial<GroupDraft>) => { setMsg(null); setD({ ...d, ...x }); };
+  const item = (i: number, x: Partial<GroupDraft["items"][number]>) => put({ items: d.items.map((y, j) => (j === i ? { ...y, ...x } : y)) });
+  const save = () => start(async () => {
+    const r = await saveGroup(data.yearId, { id: d.id, label: d.label, sectionIds: d.sectionIds, periods: Number(d.periods), double: d.double, maxPerDay: num(d.max), room: d.room || null, items: d.items });
+    setMsg(answer(r)); if (r.ok) { if (!d.id) setD(NEW_GROUP); router.refresh(); }
+  });
   return (
-    <Card>
-      <CardHeader title="Periods a teacher cannot take" />
-      <CardBody className="space-y-3 text-[13px]">
-        <Select aria-label="Teacher" className="h-9 w-64" value={staffId} onChange={(e) => { const id = Number(e.target.value); setStaffId(id); setOff(of(id)); setMsg(null); }}>{data.teachers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>
-        <Grid days={days} periods={teaching} isOn={(d, p) => off.has(`${d}-${p}`)} onLabel="Off" disabled={!canEdit} label={(d, p, on) => `${d} ${p}: ${on ? "not available" : "available"}`}
-          toggle={(d, p) => { const n = new Set(off); const k = `${d}-${p}`; if (n.has(k)) n.delete(k); else n.add(k); setOff(n); }} />
-        {canEdit && <Button size="sm" disabled={pending} onClick={() => start(async () => {
-          const cells = [...off].map((k) => { const [d, p] = k.split("-").map(Number); return { day: d, period: p }; });
-          const r = await saveUnavailable(staffId, cells); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); if (r.ok) router.refresh();
-        })}>Save</Button>}
-        <Note m={msg} />
-      </CardBody>
-    </Card>
+    <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <Fld label="Name" htmlFor="gr-name"><Input id="gr-name" required placeholder="Second language" value={d.label} onChange={(e) => put({ label: e.target.value })} /></Fld>
+      <Fld label="Sections taught together"><Choices many label="Sections taught together" value={d.sectionIds.map(String)} onChange={(v) => put({ sectionIds: v.map(Number) })} options={data.sections.map((s) => ({ value: String(s.id), label: s.label }))} /></Fld>
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-3 text-[15.5px] font-semibold">Subjects at the same time</legend>
+        {d.items.map((it, i) => (
+          <div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_40px] items-end gap-2">
+            <Fld label="Subject" htmlFor={`gr-s${i}`}><Select id={`gr-s${i}`} required value={it.subjectId} onChange={(e) => item(i, { subjectId: Number(e.target.value) })}>{subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Fld>
+            <Fld label="Teacher" htmlFor={`gr-t${i}`}><Select id={`gr-t${i}`} value={it.staffId ?? ""} onChange={(e) => item(i, { staffId: e.target.value ? Number(e.target.value) : null })}><option value="">No teacher yet</option>{data.teachers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></Fld>
+            <IconBtn icon="trash" label={`Remove subject ${i + 1}`} onClick={() => put({ items: d.items.filter((_, j) => j !== i) })} />
+          </div>
+        ))}
+        <Btn size={28} icon="new" className="self-start" disabled={!subjects.length} onClick={() => put({ items: [...d.items, { subjectId: subjects[0].id, staffId: null }] })}>{d.items.length ? "Another subject" : "Add a subject"}</Btn>
+      </fieldset>
+      <div className="grid grid-cols-2 items-end gap-3">
+        <Fld label="Periods a week" htmlFor="gr-n"><Input id="gr-n" required inputMode="numeric" value={d.periods} onChange={(e) => put({ periods: e.target.value })} /></Fld>
+        <Fld label="Most in a day" htmlFor="gr-m"><Input id="gr-m" inputMode="numeric" value={d.max} onChange={(e) => put({ max: e.target.value })} /></Fld>
+      </div>
+      <Fld label="Room" htmlFor="gr-r"><Input id="gr-r" value={d.room} onChange={(e) => put({ room: e.target.value })} /></Fld>
+      <Checkbox label="Double periods" checked={d.double} onChange={(e) => put({ double: e.target.checked })} />
+      <div className="flex flex-wrap gap-2">
+        <Btn type="submit" kind="primary" disabled={pending}>{pending ? "Saving…" : "Save"}</Btn>
+        {d.id && <Btn kind="danger" icon="trash" disabled={pending} onClick={() => setAsking(true)}>Remove</Btn>}
+      </div>
+      <Note m={msg} />
+      {d.id && <ConfirmDialog open={asking} onClose={() => setAsking(false)} busy={pending} title={`Remove ${first.label}?`} confirm="Remove lesson" onConfirm={() => start(async () => { const r = await deleteGroup(d.id!); setAsking(false); setMsg(answer(r)); router.refresh(); })} />}
+    </form>
   );
 }
 
-function Grid({ days, periods, isOn, toggle, onLabel, disabled, label }: { days: readonly { n: number; short: string; long: string }[]; periods: { no: number; label: string }[];
-  isOn: (d: number, p: number) => boolean; toggle: (d: number, p: number) => void; onLabel: string; disabled: boolean; label: (d: string, p: string, on: boolean) => string }) {
+function Availability({ data, canEdit, onDirty }: Part) {
+  const of = (id: number) => new Set(data.unavailable.filter((u) => u.staff_id === id).map((u) => `${u.day_of_week}-${u.period_no}`));
+  const [staffId, setStaffId] = useState(data.teachers[0]?.id ?? 0);
+  const [off, setOff] = useState<Set<string>>(() => of(data.teachers[0]?.id ?? 0));
+  const [dirty, setD] = useState(false);
+  const [next, setNext] = useState<number | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
+  const [pending, start] = useTransition();
+  const router = useRouter();
+  const mark = (d: boolean) => { setD(d); onDirty(d); };
+  const open = (id: number) => { setStaffId(id); setOff(of(id)); setMsg(null); setNext(null); mark(false); };
+  const save = () => start(async () => {
+    const cells = [...off].map((k) => { const [d, p] = k.split("-").map(Number); return { day: d, period: p }; });
+    const r = await saveUnavailable(staffId, cells); setMsg(answer(r)); if (r.ok) { mark(false); router.refresh(); }
+  });
+  if (!data.teachers.length) return <Empty icon="staff" title="No teachers yet" />;
   return (
-    <table className="border-collapse"><thead><tr><th />{periods.map((p) => <th key={p.no} className="px-1 text-[12px] font-medium text-ink-500">{p.label || p.no}</th>)}</tr></thead>
-      <tbody>{days.map((d) => (
-        <tr key={d.n}><td className="pr-2 text-ink-700">{d.short}</td>{periods.map((p) => { const on = isOn(d.n, p.no); return (
-          <td key={p.no} className="p-0.5"><button aria-label={label(d.long, p.label || String(p.no), on)} aria-pressed={on} disabled={disabled} onClick={() => toggle(d.n, p.no)}
-            className={`h-8 w-10 rounded-sm border text-[11px] ${on ? "border-down bg-down text-white" : "border-hair bg-white text-ink-500"}`}>{on ? onLabel : ""}</button></td>); })}</tr>))}</tbody></table>
+    <section aria-label="Periods a teacher cannot take">
+      <FilterBar><Filter label="Teacher" value={String(staffId)} onChange={(v) => (dirty ? setNext(Number(v)) : open(Number(v)))} options={teacherOptions(data)} /></FilterBar>
+      <PeriodGrid data={data} days={DAYS.filter((d) => data.rules.days.includes(d.n))} isOn={(d, p) => off.has(`${d}-${p}`)} word="Not free" disabled={!canEdit}
+        toggle={(d, p) => { const n = new Set(off), k = `${d}-${p}`; if (!n.delete(k)) n.add(k); setOff(n); setMsg(null); mark(true); }} />
+      <SaveBar dirty={dirty} pending={pending} msg={msg} onSave={save} />
+      <Leave open={next !== null} onStay={() => setNext(null)} onLeave={() => next !== null && open(next)} />
+    </section>
   );
 }
 
-function Rules({ data, canEdit }: { data: GenData; canEdit: boolean }) {
+/** The teaching periods of a week, each one pressed to mark it. */
+function PeriodGrid({ data, days, isOn, toggle, word, disabled, top }: { data: GenData; days: readonly { n: number; long: string }[]; isOn: (d: number, p: number) => boolean; toggle: (d: number, p: number) => void; word: string; disabled: boolean; top?: React.ReactNode }) {
+  return (
+    <div className="overflow-x-auto"><table className="kc-dense w-full table-fixed text-left max-lg:min-w-[640px]">
+      <thead><tr><th scope="col" className="w-[150px]">Period</th>{days.map((d) => <th key={d.n} scope="col">{d.long}</th>)}</tr></thead>
+      <tbody>{top}{data.periods.filter((p) => !p.isBreak).map((p) => (
+        <tr key={p.no}><th scope="row"><span className="block">{p.label || p.no}</span><span className="block text-[12px] font-normal">{fmtTime(p.start)}</span></th>
+          {days.map((d) => { const on = isOn(d.n, p.no); return (
+            <td key={d.n} className="p-0!"><button type="button" aria-pressed={on} aria-label={`${d.long}, ${p.label || p.no}: ${word}`} disabled={disabled} onClick={() => toggle(d.n, p.no)}
+              className={`block min-h-[52px] w-full rounded-none! px-3 text-left ${on ? "bg-[var(--k-on)] font-semibold" : "enabled:hover:bg-[var(--k-onh)]"}`}>{on ? word : ""}</button></td>); })}</tr>
+      ))}</tbody>
+    </table></div>
+  );
+}
+
+function Rules({ data, canEdit, onDirty }: Part) {
   const teaching = data.periods.filter((p) => !p.isBreak);
   const [days, setDays] = useState<number[]>(data.rules.days);
   const [max, setMax] = useState(String(data.rules.teacherMaxDay));
@@ -212,40 +254,45 @@ function Rules({ data, canEdit }: { data: GenData; canEdit: boolean }) {
   const [cons, setCons] = useState(String(data.rules.maxConsecutive));
   const [dp, setDp] = useState<Record<number, string>>(() => Object.fromEntries(Object.entries(data.rules.dayPeriods).map(([k, v]) => [Number(k), String(v)])));
   const [blocked, setBlocked] = useState<Set<string>>(() => new Set(data.rules.blocked.map((b) => `${b.day}-${b.period}`)));
+  const [dirty, setD] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
+  const mark = (d: boolean) => { setD(d); onDirty(d); if (d) setMsg(null); };
+  const save = () => start(async () => {
+    const r1 = await saveRules(days, Number(max), ct);
+    if (!r1.ok) { setMsg({ ok: false, text: r1.error }); return; }
+    const r0 = await saveConsecutive(Number(cons) || 4);
+    if (!r0.ok) { setMsg({ ok: false, text: r0.error }); return; }
+    const shape = Object.fromEntries(Object.entries(dp).filter(([, v]) => v.trim() !== "").map(([k, v]) => [Number(k), Number(v)]));
+    if (Object.values(shape).some((v) => !Number.isInteger(v) || v < 1 || v > teaching.length)) { setMsg({ ok: false, text: `A day has 1 to ${teaching.length} teaching periods.` }); return; }
+    const r2 = await saveShape(shape, [...blocked].map((k) => { const [d, p] = k.split("-").map(Number); return { day: d, period: p }; }));
+    setMsg(r2.ok ? { ok: true, text: "Saved" } : { ok: false, text: r2.error }); if (r2.ok) { mark(false); router.refresh(); }
+  });
+  const open = DAYS.filter((d) => days.includes(d.n));
   return (
-    <Card>
-      <CardHeader title="Rules and the shape of the day" />
-      <CardBody className="space-y-3 text-[13px]">
-        <div className="flex flex-wrap items-center gap-3"><span className="text-ink-700">Working days</span>{DAYS.map((d) => (
-          <label key={d.n} className="flex items-center gap-1"><input type="checkbox" disabled={!canEdit} checked={days.includes(d.n)} onChange={(e) => setDays(e.target.checked ? [...days, d.n].sort() : days.filter((x) => x !== d.n))} />{d.short}</label>))}</div>
-        <div className="flex flex-wrap items-center gap-3"><span className="text-ink-700">Teaching periods on a shorter day</span>{DAYS.filter((d) => days.includes(d.n)).map((d) => (
-          <label key={d.n} className="flex items-center gap-1">{d.short}<Input aria-label={`${d.long}: teaching periods`} className="h-8 w-14" inputMode="numeric" placeholder={String(teaching.length)} disabled={!canEdit} value={dp[d.n] ?? ""} onChange={(e) => setDp({ ...dp, [d.n]: e.target.value })} /></label>))}</div>
-        <label className="flex items-center gap-2">A teacher teaches at most<Input required aria-label="Periods a teacher teaches at most a day" className="h-8 w-16" inputMode="numeric" disabled={!canEdit} value={max} onChange={(e) => setMax(e.target.value)} />periods a day</label>
-        <label className="flex items-center gap-2">and at most<Input aria-label="Periods in a row at most" className="h-8 w-16" inputMode="numeric" disabled={!canEdit} value={cons} onChange={(e) => setCons(e.target.value)} />periods in a row</label>
-        <label className="flex items-center gap-2"><input type="checkbox" disabled={!canEdit} checked={ct} onChange={(e) => setCt(e.target.checked)} />The class teacher takes the first period where possible</label>
-        <p className="text-ink-700">Periods with no lessons for anyone (assembly, clubs):</p>
-        <Grid days={DAYS.filter((d) => days.includes(d.n))} periods={teaching} isOn={(d, p) => blocked.has(`${d}-${p}`)} onLabel="No" disabled={!canEdit} label={(d, p, on) => `${d} ${p}: ${on ? "no lessons" : "lessons"}`}
-          toggle={(d, p) => { const n = new Set(blocked); const k = `${d}-${p}`; if (n.has(k)) n.delete(k); else n.add(k); setBlocked(n); }} />
-        {canEdit && <Button size="sm" disabled={pending} onClick={() => start(async () => {
-          const r1 = await saveRules(days, Number(max), ct);
-          if (!r1.ok) { setMsg({ ok: false, text: r1.error }); return; }
-          const r0 = await saveConsecutive(Number(cons) || 4);
-          if (!r0.ok) { setMsg({ ok: false, text: r0.error }); return; }
-          const shape = Object.fromEntries(Object.entries(dp).filter(([, v]) => v.trim() !== "").map(([k, v]) => [Number(k), Number(v)]));
-          if (Object.values(shape).some((v) => !Number.isInteger(v) || v < 1 || v > teaching.length)) { setMsg({ ok: false, text: `A day has 1 to ${teaching.length} teaching periods.` }); return; }
-          const r2 = await saveShape(shape, [...blocked].map((k) => { const [d, p] = k.split("-").map(Number); return { day: d, period: p }; }));
-          setMsg(r2.ok ? { ok: true, text: "Saved." } : { ok: false, text: r2.error }); if (r2.ok) router.refresh();
-        })}>Save</Button>}
-        <Note m={msg} />
-      </CardBody>
-    </Card>
+    <section aria-label="Rules of the day">
+      <div className="mb-6 grid items-start gap-4 lg:grid-cols-2">
+        <Card title="Working days"><Choices many label="Working days" disabled={!canEdit} value={days.map(String)} onChange={(v) => { setDays(v.map(Number).sort()); mark(true); }} options={DAYS.map((d) => ({ value: String(d.n), label: d.short }))} /></Card>
+        <Card title="A teacher's day">
+          <div className="grid max-w-[420px] grid-cols-2 gap-3">
+            <Fld label="Most periods in a day" htmlFor="ru-max"><Input id="ru-max" required inputMode="numeric" disabled={!canEdit} value={max} onChange={(e) => { setMax(e.target.value); mark(true); }} /></Fld>
+            <Fld label="Most in a row" htmlFor="ru-row"><Input id="ru-row" inputMode="numeric" disabled={!canEdit} value={cons} onChange={(e) => { setCons(e.target.value); mark(true); }} /></Fld>
+          </div>
+          <Checkbox className="mt-3" label="The class teacher takes the first period where possible" disabled={!canEdit} checked={ct} onChange={(e) => { setCt(e.target.checked); mark(true); }} />
+        </Card>
+      </div>
+      <h2 className="mb-3 text-[15.5px] font-semibold">Shorter days, and periods without lessons</h2>
+      <PeriodGrid data={data} days={open} isOn={(d, p) => blocked.has(`${d}-${p}`)} word="No lessons" disabled={!canEdit}
+        toggle={(d, p) => { const n = new Set(blocked), k = `${d}-${p}`; if (!n.delete(k)) n.add(k); setBlocked(n); mark(true); }}
+        top={<tr><th scope="row">Periods that day</th>{open.map((d) => <td key={d.n} className="kc-mkc"><MarkCell label={`${d.long}: teaching periods`} inputMode="numeric" placeholder={String(teaching.length)} readOnly={!canEdit} value={dp[d.n] ?? ""} onChange={(e) => { setDp({ ...dp, [d.n]: e.target.value }); mark(true); }} /></td>)}</tr>} />
+      <SaveBar dirty={dirty} pending={pending} msg={msg} onSave={save} />
+    </section>
   );
 }
 
 type Result = SolverResult & { sectionIds: number[]; kept: SolverCell[] };
+const Warn = ({ children }: { children: React.ReactNode }) => <p className="kc-warn"><Icon name="warning-circle" size={18} /><span>{children}</span></p>;
 
 function Make({ data, canEdit }: { data: GenData; canEdit: boolean }) {
   const [classes, setClasses] = useState<number[]>(data.classes.map((c) => c.id));
@@ -257,6 +304,9 @@ function Make({ data, canEdit }: { data: GenData; canEdit: boolean }) {
   const [mode, setMode] = useState<"swap" | "lock">("swap");
   const [confirm, setConfirm] = useState(false);
   const [draftName, setDraftName] = useState("");
+  const [setup, setSetup] = useState(true); // choosing the classes; a result takes its place
+  const [panel, setPanel] = useState<"draft" | "left" | null>(null);
+  const [gone, setGone] = useState<GenData["drafts"][number] | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const [busy, setBusy] = useState(false);
   const worker = useRef<Worker | null>(null);
@@ -317,7 +367,7 @@ function Make({ data, canEdit }: { data: GenData; canEdit: boolean }) {
       const keptCells: SolverCell[] = keep ? data.slots.filter((x) => genIds.has(x.section_id) && x.subject_id != null && !locked.has(`${x.section_id}|${x.day_of_week}|${x.period_no}`))
         .map((x) => ({ sectionId: x.section_id, day: x.day_of_week, period: x.period_no, subjectId: x.subject_id!, staffId: x.staff_id, groupId: x.group_id, room: x.room, extras: (x.extra ?? []).map((e) => ({ subjectId: e.subject_id, staffId: e.staff_id })) })) : [];
       setResult({ ...r, cells: [...r.cells, ...lockedFull], sectionIds: gen.map((s) => s.id), kept: keptCells });
-      setView((v) => v ?? gen[0]?.id ?? null); setBusy(false); worker.current = null;
+      setView((v) => (v != null && genIds.has(v) ? v : gen[0]?.id ?? null)); setSetup(false); setPick(null); setBusy(false); worker.current = null;
     };
     try {
       const w = new Worker(new URL("../../lib/timetable-worker.ts", import.meta.url));
@@ -365,59 +415,98 @@ function Make({ data, canEdit }: { data: GenData; canEdit: boolean }) {
     return `${here.map((c) => secLabel.get(c.sectionId)).join(", ")}\n${sub ?? ""}`;
   });
 
+  const openDraft = (d: GenData["drafts"][number]) => {
+    setResult({ cells: d.rows.map((x) => ({ sectionId: x.section_id, day: x.day, period: x.period, subjectId: x.subject_id, staffId: x.staff_id, groupId: x.group_id, room: x.room, extras: x.extras.map((e) => ({ subjectId: e.subject_id, staffId: e.staff_id })) })),
+      unplaced: [], attempts: 0, placed: d.rows.length, wanted: d.rows.length, sectionIds: d.section_ids, kept: [] });
+    setView(d.section_ids[0] ?? null); setPick(null); setMsg(null); setSetup(false);
+  };
+  const left = result ? result.unplaced.reduce((a, u) => a + u.count, 0) : 0;
+  const warnings = (
+    <>
+      {gen.length === 0 && <Warn>None of the chosen classes has periods a week or lessons set yet.</Warn>}
+      {partialGroups.length > 0 && <Warn>Left out, because not all their classes are chosen: {partialGroups.map((g) => g.label).join(", ")}</Warn>}
+      {over.length > 0 && <Warn>More periods than the week allows ({cap}): {over.join(", ")}</Warn>}
+      {noTeacher.length > 0 && <Warn>No teacher allotted, placed without one: {noTeacher.slice(0, 8).join(", ")}{noTeacher.length > 8 ? ` and ${noTeacher.length - 8} more` : ""}</Warn>}
+    </>
+  );
+  const makeButton = <Btn kind={result && !setup ? "secondary" : "primary"} disabled={busy || !gen.length} onClick={make}>{busy ? "Making…" : result && !setup ? "Make another" : `Make it for ${plural(gen.length, "section")}`}</Btn>;
+
+  if (setup || !result) return (
+    <section aria-label="Make the timetable">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Card title="Classes" right={<Btn size={28} onClick={() => setClasses(classes.length === data.classes.length ? [] : data.classes.map((c) => c.id))}>{classes.length === data.classes.length ? "Choose none" : "Choose all"}</Btn>}>
+          <Choices many label="Classes" value={classes.map(String)} onChange={(v) => setClasses(v.map(Number))} options={data.classes.map((c) => ({ value: String(c.id), label: c.name }))} />
+          <Checkbox className="mt-4" checked={keep} onChange={(e) => setKeep(e.target.checked)} label="Keep the lessons already entered and fill the rest" />
+          <div className="mt-4 flex flex-col gap-2">{warnings}</div>
+          <div className="mt-5 flex flex-wrap items-center gap-2">{makeButton}{busy && <Btn kind="quiet" onClick={cancel}>Stop</Btn>}{result && !busy && <Btn onClick={() => setSetup(false)}>Back to the last one</Btn>}</div>
+        </Card>
+        {data.drafts.length > 0 && (
+          <Card title="Drafts">
+            <ul className="flex flex-col gap-2">{data.drafts.map((d) => (
+              <li key={d.id} className="kc-block flex min-h-12 items-center gap-2 rounded-[8px] bg-[var(--k-in)] py-1.5 pl-4 pr-2"><span className="min-w-0 flex-1 truncate font-semibold">{d.name}</span>
+                <Btn size={28} onClick={() => openDraft(d)}>Open</Btn>{canEdit && <IconBtn icon="trash" label={`Remove draft ${d.name}`} disabled={pending} onClick={() => setGone(d)} />}</li>
+            ))}</ul>
+          </Card>
+        )}
+      </div>
+      {msg && <div className="mt-4"><Note m={msg} /></div>}
+      <ConfirmDialog open={!!gone} onClose={() => setGone(null)} busy={pending} title={`Remove the draft ${gone?.name ?? ""}?`} confirm="Remove draft" onConfirm={() => gone && start(async () => { await deleteDraft(gone.id); setGone(null); router.refresh(); })} />
+    </section>
+  );
+
+  const m = view != null ? cellsOf(view) : new Map<string, SolverCell & { kept?: boolean }>();
+  const days = DAYS.filter((d) => data.rules.days.includes(d.n));
+  const shownSections = data.sections.filter((s) => result.sectionIds.includes(s.id));
   return (
-    <Card>
-      <CardHeader title="Make the timetable" />
-      <CardBody className="space-y-3 text-[13px]">
-        <div className="flex flex-wrap items-center gap-1"><span className="mr-1 text-ink-700">Classes</span>{data.classes.map((c) => (
-          <label key={c.id} className="flex items-center gap-1 rounded-sm border border-hair px-1.5 py-0.5 text-[12px]"><input type="checkbox" checked={classes.includes(c.id)} onChange={(e) => setClasses(e.target.checked ? [...classes, c.id] : classes.filter((x) => x !== c.id))} />{c.name}</label>))}</div>
-        <label className="flex items-center gap-2"><input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} />Keep the lessons already entered in these classes and fill the rest</label>
-        {gen.length === 0 && <p className="text-down">None of the chosen classes has periods per week or lessons set yet.</p>}
-        {partialGroups.length > 0 && <p className="text-down">Lessons shared with classes not chosen are left out: {partialGroups.map((g) => g.label).join(", ")}. Choose all their classes to include them.</p>}
-        {noTeacher.length > 0 && <p className="text-ink-700">No teacher allotted (placed without a teacher): {noTeacher.slice(0, 8).join(", ")}{noTeacher.length > 8 ? ` and ${noTeacher.length - 8} more` : ""}.</p>}
-        {over.length > 0 && <p className="text-down">More periods than the week allows ({cap}): {over.join(", ")}.</p>}
-        <div className="flex flex-wrap gap-2">
-          <Button disabled={busy || !gen.length} onClick={make}>{busy ? "Making the timetable…" : result ? "Make another" : `Make the timetable for ${gen.length} section${gen.length === 1 ? "" : "s"}`}</Button>
-          {busy && <Button variant="ghost" onClick={cancel}>Stop</Button>}
-        </div>
-        {data.drafts.length > 0 && <div className="flex flex-wrap items-center gap-2 text-[12px]"><span className="text-ink-700">Drafts:</span>{data.drafts.map((d) => (
-          <span key={d.id} className="flex items-center gap-1 rounded-sm border border-hair px-1.5 py-0.5">{d.name}
-            <button className="text-[#2a5ee0] hover:underline" onClick={() => { setResult({ cells: d.rows.map((x) => ({ sectionId: x.section_id, day: x.day, period: x.period, subjectId: x.subject_id, staffId: x.staff_id, groupId: x.group_id, room: x.room, extras: x.extras.map((e) => ({ subjectId: e.subject_id, staffId: e.staff_id })) })),
-              unplaced: [], attempts: 0, placed: d.rows.length, wanted: d.rows.length, sectionIds: d.section_ids, kept: [] }); setView(d.section_ids[0] ?? null); }}>open</button>
-            {canEdit && <button className="text-ink-500 hover:underline" onClick={() => start(async () => { await deleteDraft(d.id); router.refresh(); })}>remove</button>}</span>))}</div>}
-        {result && <div className="space-y-3">
-          <p className={result.unplaced.length ? "font-semibold text-down" : "font-semibold text-up"}>{result.placed} of {result.wanted} lessons placed{result.unplaced.length ? "" : ", every lesson fits"}.</p>
-          {result.unplaced.length > 0 && <ul className="list-disc pl-5 text-ink-700">{result.unplaced.slice(0, 30).map((u, i) => <li key={i}>{secLabel.get(u.sectionId)}: {u.groupId ? groupLabel.get(u.groupId) : subjFull.get(u.subjectId)}, {u.count} period{u.count === 1 ? "" : "s"} not placed. {u.reason}</li>)}</ul>}
-          <div className="flex flex-wrap items-center gap-2">
-            <Select aria-label="Section to preview" className="h-9 w-48" value={view ?? ""} onChange={(e) => { setView(Number(e.target.value)); setPick(null); }}>{gen.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select>
-            <span className="text-ink-700">Click two lessons to</span>
-            <button onClick={() => setMode("swap")} className={`h-8 rounded-sm border px-2 text-[12px] ${toggleCls(mode === "swap")}`}>swap them</button>
-            <button onClick={() => setMode("lock")} className={`h-8 rounded-sm border px-2 text-[12px] ${toggleCls(mode === "lock")}`}>lock lessons for the next try</button>
-            <Button size="sm" variant="subtle" onClick={() => view != null && void downloadPdf(printOne(view))}>Print this class</Button>
-            <Button size="sm" variant="subtle" onClick={() => void downloadPdfBook(gen.map((s) => printOne(s.id)), "Class timetables")}>Print all classes</Button>
-            <Button size="sm" variant="subtle" onClick={() => { const ts = [...new Set(allCells.flatMap((c) => teachers(c)))].sort((a, b) => (tName.get(a) ?? "").localeCompare(tName.get(b) ?? "")); void downloadPdfBook(ts.map(printTeacher), "Teacher timetables"); }}>Print teachers</Button>
-          </div>
-          {view != null && <div className="overflow-x-auto"><table className="border-collapse text-[12px]">
-            <thead><tr><th />{data.periods.map((per) => <th key={per.no} className={`px-1 py-1 font-medium ${per.isBreak ? "text-ink-400" : "text-ink-500"}`}>{per.label || per.no}</th>)}</tr></thead>
-            <tbody>{DAYS.filter((d) => data.rules.days.includes(d.n)).map((d) => { const m = cellsOf(view); return (
-              <tr key={d.n}><td className="pr-2 text-ink-700">{d.short}</td>{data.periods.map((per) => { const c = m.get(`${d.n}-${per.no}`);
-                const isLocked = locked.has(`${view}|${d.n}|${per.no}`), isPick = pick?.sec === view && pick.d === d.n && pick.p === per.no;
-                if (per.isBreak) return <td key={per.no} className="h-11 w-24 border border-hair bg-panel" />;
-                return <td key={per.no} className={`h-11 w-24 cursor-pointer border px-1 align-top ${isPick ? "border-[#2a5ee0] bg-[#f4f5f5]" : "border-hair"} ${c?.kept ? "bg-[#F5F9FE]" : "bg-white"}`}
-                  onClick={() => click(view, d.n, per.no)} aria-label={`${d.long} ${per.label || per.no}: ${label(c) || "free"}`}>
-                  {c ? <><div className="font-medium">{label(c)}{isLocked ? " (locked)" : ""}</div><div className="truncate text-ink-500">{teachers(c).map((t) => tName.get(t) ?? "").join(", ") || "no teacher"}</div>{c.room && <div className="truncate text-ink-400">{c.room}</div>}</> : null}</td>; })}</tr>); })}</tbody></table></div>}
-          {canEdit && <div className="flex flex-wrap items-center gap-2">
-            <label className="text-[12px] text-ink-700">Draft name<Input required className="h-8 w-48" aria-label="Draft name" value={draftName} onChange={(e) => setDraftName(e.target.value)} /></label>
-            <Button size="sm" variant="subtle" disabled={pending || !draftName.trim()} onClick={() => start(async () => { const r = await saveDraft(data.yearId, draftName, result.sectionIds, rows()); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); if (r.ok) { setDraftName(""); router.refresh(); } })}>Keep as a draft</Button>
-          </div>}
-          {canEdit && (confirm ? <div className="flex flex-wrap items-center gap-2 rounded-sm border border-down bg-white px-3 py-2">
-            <span>Replace {replacing} lesson{replacing === 1 ? "" : "s"} in {gen.length} section{gen.length === 1 ? "" : "s"}{result.unplaced.length ? `; ${result.unplaced.reduce((a, u) => a + u.count, 0)} periods are not placed` : ""}?</span>
-            <Button disabled={pending} onClick={() => start(async () => { const r = await saveGenerated(data.yearId, result.sectionIds, rows()); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); setConfirm(false); if (r.ok) router.refresh(); })}>Yes, save</Button>
-            <Button variant="ghost" onClick={() => setConfirm(false)}>Cancel</Button>
-          </div> : <Button disabled={pending} onClick={() => setConfirm(true)}>Save this timetable</Button>)}
-        </div>}
-        <Note m={msg} />
-      </CardBody>
-    </Card>
+    <section aria-label="The timetable made">
+      <InsightRow className="[&>section]:min-h-0!">
+        <Insight title="Lessons placed" figure={result.placed} word={`of ${result.wanted}`}><Bar pct={result.wanted ? (result.placed / result.wanted) * 100 : 0} label={`${result.placed} of ${result.wanted} lessons placed`} /></Insight>
+        <Insight title="Not placed" figure={left} bad={left > 0}>{left > 0 && <Btn size={28} onClick={() => setPanel("left")}>See why</Btn>}</Insight>
+        <Insight title="Locked for the next try" figure={locked.size} />
+      </InsightRow>
+      <FilterBar label="Timetable" right={<>
+        <Btn size={28} icon="download-simple" onClick={() => view != null && void downloadPdf(printOne(view))}>This class</Btn>
+        <Btn size={28} icon="download-simple" onClick={() => void downloadPdfBook(shownSections.map((s) => printOne(s.id)), "Class timetables")}>All classes</Btn>
+        <Btn size={28} icon="download-simple" onClick={() => { const ts = [...new Set(allCells.flatMap((c) => teachers(c)))].sort((a, b) => (tName.get(a) ?? "").localeCompare(tName.get(b) ?? "")); void downloadPdfBook(ts.map(printTeacher), "Teacher timetables"); }}>Teachers</Btn>
+      </>}>
+        <Filter label="Section" value={String(view ?? "")} onChange={(v) => { setView(Number(v)); setPick(null); }} options={shownSections.map((s) => ({ value: String(s.id), label: s.label }))} />
+        <Filter label="Press a lesson to" value={mode} onChange={(v) => { setMode(v as typeof mode); setPick(null); }} options={[{ value: "swap", label: "swap it with another" }, { value: "lock", label: "keep it for the next try" }]} />
+      </FilterBar>
+      {pick && <p className="mb-3" role="status">Now press the period to swap it with.</p>}
+      {view != null && <div className="overflow-x-auto"><table className="kc-dense w-full table-fixed text-left max-lg:min-w-[720px]" aria-label={`Timetable, ${secLabel.get(view) ?? ""}`}>
+        <thead><tr><th scope="col" className="w-[132px]">Time</th>{days.map((d) => <th key={d.n} scope="col">{d.long}</th>)}</tr></thead>
+        <tbody>{data.periods.map((per) => (
+          <tr key={per.no}><th scope="row"><span className="block">{fmtTime(per.start)}</span><span className="block text-[12px] font-normal">{per.label || per.no}</span></th>
+            {per.isBreak ? <td colSpan={days.length} className="text-center">{per.label}</td> : days.map((d) => {
+              const c = m.get(`${d.n}-${per.no}`), isLocked = locked.has(`${view}|${d.n}|${per.no}`), isPick = pick?.sec === view && pick.d === d.n && pick.p === per.no;
+              return (
+                <td key={d.n} className="p-0! align-top"><button type="button" aria-pressed={isPick || isLocked} onClick={() => click(view, d.n, per.no)} aria-label={`${d.long}, ${per.label || per.no}: ${label(c) || "free"}${isLocked ? ", locked" : ""}${c?.kept ? ", kept" : ""}`}
+                  className={`block min-h-[66px] w-full rounded-none! px-3 py-2.5 text-left ${isPick ? "bg-[var(--k-on)]" : "hover:bg-[#ececec]"}`}>
+                  {c && <><span className="flex items-center gap-1.5 font-semibold"><span className="min-w-0 truncate">{label(c)}</span>{isLocked && <Icon name="lock" size={14} />}</span>
+                    <span className="block truncate text-[13px]">{teachers(c).map((t) => tName.get(t) ?? "").join(", ") || "No teacher"}</span>{c.room && <span className="block truncate text-[13px]">{c.room}</span>}{c.kept && <span className="block text-[12px]">Kept</span>}</>}
+                </button></td>);
+            })}</tr>
+        ))}</tbody>
+      </table></div>}
+      <div className={`kc-save ${tb.save}`}>
+        <div className="mr-auto">{msg ? <Note m={msg} /> : "Not saved yet"}</div>
+        {busy ? <Btn kind="quiet" onClick={cancel}>Stop</Btn> : <Btn kind="quiet" onClick={() => { setMsg(null); setSetup(true); }}>Change classes</Btn>}
+        {makeButton}
+        {canEdit && <Btn disabled={pending} onClick={() => { setMsg(null); setPanel("draft"); }}>Keep as a draft</Btn>}
+        {canEdit && <Btn kind="primary" disabled={pending || busy} onClick={() => setConfirm(true)}>Save this timetable</Btn>}
+      </div>
+      <ConfirmDialog open={confirm} onClose={() => setConfirm(false)} busy={pending} title={`Replace ${plural(replacing, "lesson")} in ${plural(gen.length, "section")}?`} confirm="Save the timetable" keep="Cancel"
+        onConfirm={() => start(async () => { const r = await saveGenerated(data.yearId, result.sectionIds, rows()); setMsg(answer(r)); setConfirm(false); if (r.ok) router.refresh(); })}>
+        {left > 0 ? `${plural(left, "period")} ${left === 1 ? "is" : "are"} not placed.` : null}
+      </ConfirmDialog>
+      <SidePanel open={panel === "left"} onClose={() => setPanel(null)} title="Not placed"><table className="kc-table w-full"><tbody>{result.unplaced.slice(0, 30).map((u, i) => <tr key={i}><th scope="row" className="w-32">{secLabel.get(u.sectionId)}</th><td>{u.groupId ? groupLabel.get(u.groupId) : subjFull.get(u.subjectId)}, {plural(u.count, "period")}. {u.reason}</td></tr>)}</tbody></table></SidePanel>
+      <SidePanel open={panel === "draft"} onClose={() => setPanel(null)} title="Keep as a draft">
+        <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await saveDraft(data.yearId, draftName, result.sectionIds, rows()); setMsg(answer(r)); if (r.ok) { setDraftName(""); setPanel(null); router.refresh(); } }); }}>
+          <Fld label="Name" htmlFor="dr-name"><Input id="dr-name" required value={draftName} onChange={(e) => setDraftName(e.target.value)} /></Fld>
+          <Btn type="submit" kind="primary" className="self-start" disabled={pending || !draftName.trim()}>{pending ? "Saving…" : "Keep draft"}</Btn>
+          {msg && !msg.ok && <Note m={msg} />}
+        </form>
+      </SidePanel>
+    </section>
   );
 }

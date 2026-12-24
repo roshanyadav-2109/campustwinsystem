@@ -1,76 +1,75 @@
 "use client";
-import { useEffect, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/field";
+// Students short of attendance in one exam: may they sit it (hall ticket and seat)? The rule is one choice for the whole exam; under
+// "only those allowed" each student opens at the side, where the exam department allows them with a reason.
+import { useEffect, useState } from "react";
 import { shortList, setShortageRule, allowShort, revokeShort, type ShortRow } from "@/app/dashboard/exam-timetable/shortage-actions";
+import { onControl } from "@/components/teacher/go-row";
+import tb from "@/components/teacher/teacher.module.css";
+import { Btn, Chip, Clear, Fld, Input } from "@/ui/parts";
+import { Choices, FactsTable, OpenButton, SidePanel } from "@/ui/kit";
+import { TableHead, useAct } from "./desk-parts";
+import { num } from "./fmt";
 
 type Rule = "withhold" | "allow" | "approve";
-function Msg({ m }: { m: { ok: boolean; text: string } | null }) {
-  if (!m) return null;
-  return <span role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</span>;
-}
+const word = (x: ShortRow, rule: Rule) => (rule === "allow" ? <Chip>Sits</Chip> : rule === "withhold" ? <Chip tone="bad">{x.whole === false && x.barred ? "Some papers barred" : "Held back"}</Chip>
+  : x.allowed ? <Chip tone="ok">Allowed</Chip> : <Chip tone="bad">To decide</Chip>);
 
-// The exam department: may students short of attendance sit this exam (hall ticket and seat)?
 export function ExamShortage({ sessionId, rule }: { sessionId: number; rule: Rule }) {
-  const [r, setR] = useState<Rule>(rule);
+  const [pick, setPick] = useState<Rule>(rule);
   const [rows, setRows] = useState<ShortRow[] | null>(null);
-  const [reasons, setReasons] = useState<Record<number, string>>({});
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [openId, setOpenId] = useState<number | null>(null);
   const [tick, setTick] = useState(0);
-  const [pending, start] = useTransition();
-  const router = useRouter();
+  const { pending, run, note, setMsg } = useAct();
   useEffect(() => {
     let live = true;
     shortList(sessionId).then((x) => { if (live) setRows(x.ok ? x.rows : []); });
     return () => { live = false; };
   }, [sessionId, tick]);
-  const act = (fn: () => Promise<{ ok: boolean; message?: string; error?: string }>) => start(async () => {
-    const x = await fn(); setMsg(x.ok ? { ok: true, text: x.message ?? "Done." } : { ok: false, text: x.error ?? "Failed." });
-    if (x.ok) { setTick((t) => t + 1); router.refresh(); }
-  });
+  const again = () => setTick((t) => t + 1);
+  const cur = rows?.find((r) => r.student_id === openId);
+  const show = (id: number | null) => { setMsg(null); setOpenId(id); };
   return (
-    <Card>
-      <CardHeader title="Attendance shortage" action={<Msg m={msg} />} />
-      <CardBody className="space-y-3 text-[13px]">
-        <div className="flex flex-wrap items-center gap-2">
-          <Select className="h-9 text-[13px]" aria-label="Students short of attendance" value={r} onChange={(e) => setR(e.target.value as Rule)}>
-            <option value="withhold">Short of attendance: no hall ticket, no seat</option>
-            <option value="approve">Only the students the exam department allows</option>
-            <option value="allow">Everyone sits, short or not</option>
-          </Select>
-          <Button size="sm" disabled={pending || r === rule} onClick={() => act(() => setShortageRule(sessionId, r))}>Save</Button>
-        </div>
-        <p className="hidden text-[12px] text-ink-500 sm:block">Condoned or relaxed shortages count as not short. Plan seating again after changes.</p>
-        {rows === null ? <p className="text-ink-500">Loading…</p> : rows.length === 0 ? <p className="text-ink-500">Nobody is short of attendance.</p> : (
-          <table className="w-full">
-            <thead><tr className="text-left text-[12px] text-ink-500"><th className="py-1 pr-3 font-medium">Student</th><th className="py-1 pr-3 font-medium">Short in</th><th className="py-1 font-medium">{rule === "approve" ? "Allowed" : "Status"}</th></tr></thead>
-            <tbody>{rows.map((x) => (
-              <tr key={x.student_id} className="border-t border-hair align-top">
-                <td className="py-1.5 pr-3">{x.student_name} <span className="text-ink-500">{x.admission_no} {x.class_label}</span></td>
-                <td className="py-1.5 pr-3 text-down">{x.short_in}</td>
-                <td className="py-1.5">
-                  {rule === "allow" ? <span className="text-ink-500">Sits (everyone sits)</span>
-                    : rule === "withhold" ? (x.whole === false && x.barred
-                      ? <span><span className="text-down">Barred from some papers only</span><span className="block text-ink-700">{x.barred}</span><span className="block text-ink-500">Those papers show as Debarred on the hall ticket. Other seats stay.</span></span>
-                      : <span className="text-down">Held back</span>)
-                    : x.allowed ? (
-                      <span className="inline-flex flex-wrap items-center gap-2"><span className="text-up">Allowed: {x.reason}</span>
-                        <Button size="sm" variant="ghost" disabled={pending} onClick={() => act(() => revokeShort(sessionId, x.student_id))}>Revoke</Button></span>
-                    ) : (
-                      <span className="inline-flex flex-wrap items-center gap-2">
-                        <label className="text-[12px] text-ink-700">Reason<Input required className="h-8 w-56 text-[12px]" aria-label={`Reason to allow ${x.student_name}`} value={reasons[x.student_id] ?? ""}
-                          onChange={(e) => setReasons({ ...reasons, [x.student_id]: e.target.value })} /></label>
-                        <Button size="sm" variant="subtle" disabled={pending || (reasons[x.student_id] ?? "").trim().length < 3} onClick={() => act(() => allowShort(sessionId, x.student_id, reasons[x.student_id] ?? ""))}>Allow</Button>
-                      </span>
-                    )}
-                </td>
-              </tr>))}
-            </tbody>
-          </table>
-        )}
-      </CardBody>
-    </Card>
+    <section aria-label="Attendance shortage">
+      <div className="mb-2 font-semibold" id="short-rule">Students short of attendance</div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Choices label="Students short of attendance" value={pick} onChange={([v]) => { setMsg(null); setPick(v as Rule); }}
+          options={[{ value: "withhold", label: "No hall ticket, no seat" }, { value: "approve", label: "Only those we allow" }, { value: "allow", label: "Everyone sits" }]} />
+        {pick !== rule && <Btn kind="primary" disabled={pending} onClick={() => run(() => setShortageRule(sessionId, pick), again)}>{pending ? "Saving…" : "Save"}</Btn>}
+      </div>
+      {openId === null && note && <div className="mt-3">{note}</div>}
+      <TableHead title={rows?.length ? `${num(rows.length)} ${rows.length === 1 ? "student" : "students"} short` : "Students"} />
+      {rows === null ? <p>Loading…</p> : !rows.length ? <Clear title="Nobody is short of attendance" /> : (
+        <table className={`kc-stick w-full text-left ${tb.table}`}>
+          <thead><tr><th>Student</th><th className="max-lg:hidden">Admission no</th><th className="max-lg:hidden">Class</th><th>Short in</th><th>Status</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
+          <tbody>{rows.map((x) => (
+            <tr key={x.student_id} data-row="" onClick={(e) => { if (!onControl(e) && !window.getSelection()?.toString()) show(x.student_id); }}>
+              <th scope="row">{x.student_name}</th><td className="whitespace-nowrap max-lg:hidden">{x.admission_no}</td><td className="whitespace-nowrap max-lg:hidden">{x.class_label}</td>
+              <td>{x.short_in}</td><td className="whitespace-nowrap">{word(x, rule)}</td>
+              <td className="kc-go"><OpenButton label={`Details, ${x.student_name}`} open={openId === x.student_id} onClick={() => show(x.student_id)} /></td>
+            </tr>))}</tbody>
+        </table>
+      )}
+      <SidePanel open={!!cur} onClose={() => show(null)} title={cur?.student_name ?? "Student"}>
+        {cur && <div className="flex flex-col gap-6">
+          <FactsTable facts={[["Admission no", cur.admission_no], ["Class", cur.class_label], ["Short in", cur.short_in], ["Status", word(cur, rule)], ["Barred from", rule === "withhold" && cur.whole === false ? cur.barred : null], ["Reason", rule === "approve" && cur.allowed ? cur.reason : null]]} />
+          {rule === "withhold" && cur.whole === false && cur.barred && <p>Those papers show as Debarred on the hall ticket. Seats for the other papers stay.</p>}
+          {rule === "approve" && (cur.allowed
+            ? <Btn className="self-start" disabled={pending} onClick={() => run(() => revokeShort(sessionId, cur.student_id), again)}>Take the permission back</Btn>
+            : <Allow key={cur.student_id} name={cur.student_name} pending={pending} onAllow={(why) => run(() => allowShort(sessionId, cur.student_id, why), again)} />)}
+          {note}
+          {rule === "approve" && <p>Plan the seating again after a change.</p>}
+        </div>}
+      </SidePanel>
+    </section>
+  );
+}
+
+function Allow({ name, pending, onAllow }: { name: string; pending: boolean; onAllow: (why: string) => void }) {
+  const [why, setWhy] = useState("");
+  return (
+    <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); onAllow(why); }}>
+      <Fld label="Reason to allow" htmlFor="sh-why"><Input id="sh-why" required aria-label={`Reason to allow ${name}`} value={why} onChange={(e) => setWhy(e.target.value)} /></Fld>
+      <Btn type="submit" kind="primary" className="self-start" disabled={pending || why.trim().length < 3}>{pending ? "Saving…" : "Allow"}</Btn>
+    </form>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
-// A student's or parent's search of the catalogue or the e-library: one line to type in, and the filters under it. A filter works as soon as it is changed;
-// every search is a page address that can be shared. Staff keep SearchForm in opac.tsx.
+// A search of the catalogue or the e-library: one line to type in, and the filters under it. A filter works as soon as it is changed;
+// every search is a page address that can be shared.
 import Form from "next/form";
 import { useRef } from "react";
 import { Btn, Input, Select } from "@/ui/parts";

@@ -12,12 +12,11 @@ import { CatalogueActions, CatalogueTable } from "@/components/library/catalogue
 import { IssueDesk } from "@/components/library/issue-desk";
 import { OverdueDownload, SettingsForm } from "@/components/library/library-ui";
 import {
-  FinesDueTable, LoansOutTable, MyBooks, OverdueTable, Pager, SearchBar, StatTile, ViewTabs, hrefFor,
+  FinesDueTable, LoansOutTable, OverdueTable, Pager, SearchBar, StatTile, ViewTabs, hrefFor,
 } from "@/components/library/views";
 import { fmtMoney, plural, type LibrarySettings, type Loan, type MemberRef } from "@/components/library/shared";
 import Link from "@/components/ui/hover-link";
 import { sendToOps } from "@/lib/ops-redirect";
-import { LibTabs } from "@/components/library/opac";
 import { LibraryPageHead, MyLibrary } from "@/components/library/student-library";
 import { libraryChild } from "@/lib/library-child";
 
@@ -42,7 +41,6 @@ const PRINCIPAL_VIEWS = [
   { key: "search", label: "Search" },
   { key: "digital", label: "E-library" },
 ];
-const MEMBER_VIEWS = [{ key: "mine", label: "My books" }];
 
 // Where the old tabs went (0847): the reservation queue, e-resource management, online use and the public catalogue switch are
 // in Eternity Operations (Library); searching, reserving and the e-library are their own pages here.
@@ -94,17 +92,17 @@ export default async function LibraryPage({ searchParams }: { searchParams: SP }
     return <EmptyState art="no-access" title="The library is not available for this account" />;
   }
 
-  if (member?.kind === "student" && !isOffice && !isPrincipal) {
+  if (member && !isOffice && !isPrincipal) {
     const { current, history } = await getMemberLoans(member, settings.fine_per_day);
     return (
       <div>
         <LibraryPageHead active="mine" family={family ?? { child: null, children: [] }} />
-        <MyLibrary current={current} history={history} limit={settings.max_books_student} />
+        <MyLibrary current={current} history={history} limit={member.kind === "student" ? settings.max_books_student : settings.max_books_staff} />
       </div>
     );
   }
 
-  const views = isOffice ? OFFICE_VIEWS : isPrincipal ? PRINCIPAL_VIEWS : MEMBER_VIEWS;
+  const views = isOffice ? OFFICE_VIEWS : PRINCIPAL_VIEWS;
   const asked = strParam(sp.view);
   const view = views.some((v) => v.key === asked) ? (asked as string) : views[0].key;
 
@@ -114,14 +112,12 @@ export default async function LibraryPage({ searchParams }: { searchParams: SP }
   else if (view === "issue") body = <IssueDesk />;
   else if (view === "return") body = await ReturnView({ sp, settings });
   else if (view === "overdue") body = await OverdueView({ settings });
-  else if (view === "settings") body = <SettingsForm settings={settings} />;
-  else body = await MineView({ member: member as MemberRef, settings });
+  else body = <SettingsForm settings={settings} />;
 
-  const memberView = !isOffice && !isPrincipal;
   return (
     <div>
       <PageHeader title={TITLE} />
-      {memberView ? <LibTabs active="mine" /> : <ViewTabs view={view} items={views} />}
+      <ViewTabs view={view} items={views} />
       {body}
     </div>
   );
@@ -245,13 +241,5 @@ async function OverdueView({ settings }: { settings: LibrarySettings }) {
         <OverdueTable loans={overdue} />
       )}
     </Card>
-  );
-}
-
-async function MineView({ member, settings }: { member: MemberRef; settings: LibrarySettings }) {
-  const { current, history } = await getMemberLoans(member, settings.fine_per_day);
-  return (
-    <MyBooks current={current} history={history}
-      limit={member.kind === "student" ? settings.max_books_student : settings.max_books_staff} />
   );
 }
