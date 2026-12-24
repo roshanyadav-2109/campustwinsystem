@@ -1,12 +1,11 @@
-import Link from "@/components/ui/hover-link";
 import { attachRows, exam } from "@/lib/exam-db";
 import { guardTab } from "@/lib/access";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { isExams } from "@/lib/roles";
-import { PageHeader } from "@/components/ui/page-header";
+import { istToday } from "@/lib/clock";
 import { EmptyState } from "@/components/ui/empty";
 import { createClient } from "@/lib/supabase/server";
-import { SeatingDesk, type RoomRow, type Accommodation, type HrDutyStatus } from "@/components/exams/seating";
+import { SeatingDesk, type Duty, type RoomRow, type Accommodation, type HrDutyStatus } from "@/components/exams/seating";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -36,14 +35,8 @@ export default async function SeatingPage({ searchParams }: { searchParams: SP }
   const { data: leaveClash } = sessionId ? await supabase.rpc("duties_on_leave" as never, { p_session: sessionId } as never) : { data: [] };
   const { count: seated } = sessionId ? await exam(supabase).from("exam_seat" as never).select("id", { count: "exact", head: true }).eq("session_id", sessionId) : { count: 0 };
   return (
-    <div className="space-y-4">
-      <PageHeader title="Seating and invigilation" description="Rooms, seats and invigilators per exam. Re-plan after adding papers or candidates." />
-      <div className="flex flex-wrap gap-1.5">{sessions.map((s) => (
-        <Link key={s.id} href={`?session=${s.id}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${s.id === sessionId ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{s.name}</Link>))}</div>
-      <SeatingDesk rooms={(rooms ?? []) as unknown as RoomRow[]} sessionId={sessionId} sessionName={sessions.find((s) => s.id === sessionId)?.name ?? ""} seated={seated ?? 0} school={session.school.name}
-        duties={(duties ?? []) as unknown as { id: number; exam_date: string; starts_at: string; role: string; room: { name: string }; staff: { id: number; full_name: string } }[]}
-        teachers={((teachers ?? []) as { id: number; full_name: string }[]).map((t) => ({ id: t.id, name: t.full_name }))}
-        accommodations={(acc ?? []) as unknown as Accommodation[]} hrStatus={(hrStatus ?? null) as unknown as HrDutyStatus} onLeave={(leaveClash ?? []) as unknown as { duty_id: number; staff_name: string; exam_date: string }[]} />
-    </div>
+    <SeatingDesk key={sessionId} rooms={(rooms ?? []) as unknown as RoomRow[]} sessions={sessions} sessionId={sessionId} sessionName={sessions.find((s) => s.id === sessionId)?.name ?? ""} seated={seated ?? 0} school={session.school.name}
+      duties={(duties ?? []) as unknown as Duty[]} teachers={((teachers ?? []) as { id: number; full_name: string }[]).map((t) => ({ id: t.id, name: t.full_name }))} today={istToday()}
+      accommodations={(acc ?? []) as unknown as Accommodation[]} hrStatus={(hrStatus ?? null) as unknown as HrDutyStatus} onLeave={(leaveClash ?? []) as unknown as { duty_id: number; staff_name: string; exam_date: string }[]} />
   );
 }
