@@ -1,4 +1,5 @@
-import { PageHeader } from "@/components/ui/page-header";
+import { SettingsHead } from "@/components/settings/kit";
+import { None } from "@/components/student/record-list";
 import { getMine } from "./actions";
 import { exportsOf } from "./load";
 import { ClosePanel } from "./close-panel";
@@ -7,10 +8,10 @@ import { ClosePanel } from "./close-panel";
 export default async function CloseInstitutionPage() {
   const mine = await getMine();
   return (
-    <div className="space-y-5">
-      <PageHeader title="Close the institution" description="Close a campus or the whole account, restore it, and download its records." />
+    <div>
+      <SettingsHead title="Close the institution" />
       {mine.length ? <ClosePanel mine={mine} exports={await exportsOf(mine)} />
-        : <p className="text-[14px] text-ink-500">Only the account&apos;s main admin can close the institution.</p>}
+        : <None>Only the account&apos;s main admin can close the institution.</None>}
     </div>
   );
 }
