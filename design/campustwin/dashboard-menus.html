@@ -50,7 +50,7 @@
 <input type="file" id="file" hidden>
 <p class="sr" id="live" role="status"></p>
 <script src="overview-data.js"></script>
-<script>window.CTMENUS = true;</script>
+<script>window.CTMENUS = true; (function () { var t; try { t = localStorage.getItem("ct-table"); } catch (e) {} t = (/table=(simple|register)/.exec(location.search) || [])[1] || t; document.documentElement.dataset.table = t === "register" ? t : "simple"; })();</script>
 <script src="page-kit.js"></script>
 <script src="dashboard.js"></script>
 <script src="pages.js"></script>
