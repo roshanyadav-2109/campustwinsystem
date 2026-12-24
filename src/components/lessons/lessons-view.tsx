@@ -1,11 +1,9 @@
-import Link from "@/components/ui/hover-link";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { chosenChildCookie } from "@/lib/chosen-child-server";
 import { getMyChildren } from "@/lib/data/analytics";
-import { Feed, Progress, Resources, type FeedRow, type ProgressRow } from "@/components/lessons/lessons";
+import type { FeedRow, ProgressRow } from "@/components/lessons/lessons";
 import { LessonsTeacher } from "@/components/teacher/lessons-teacher";
 import { StudentTopics } from "@/components/student/topics";
 import { Empty, PageHead } from "@/ui/parts";
@@ -65,29 +63,11 @@ export async function LessonsView({ sp, embedded = false }: { sp: Record<string,
     );
   }
   // students and parents follow along: their own page, one subject at a time
-  if (!isStaff) {
-    return (
-      <div>
-        {!embedded && <PageHeader title="Lessons" />}
-        <StudentTopics key={`${student}:${cur?.section_id}:${cur?.subject_id}`} students={kids.map((k) => ({ href: `?${embedded ? "tab=topics&" : ""}child=${k.id}`, label: k.name, active: k.id === student }))} subjects={uniq.map((p) => ({ href: qs(p), label: p.label, active: p === cur }))}
-          feed={(feed ?? []) as unknown as FeedRow[]} progress={(prog ?? []) as unknown as ProgressRow[]} pinned={resources} />
-      </div>
-    );
-  }
   return (
-    <div className="space-y-4">
+    <div>
       {!embedded && <PageHeader title="Lessons" />}
-      {uniq.length === 0 ? <p className="text-[13px] text-ink-500">No subjects allotted to you yet.</p> : <>
-        <div className="flex flex-wrap gap-1.5">{uniq.slice(0, 60).map((p) => (
-          <Link key={`${p.section_id}:${p.subject_id}`} href={qs(p)} className={`rounded-sm border px-2.5 py-1 text-[13px] ${p === cur ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{p.label}</Link>))}</div>
-        {cur && <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-          <div className="space-y-4">
-            <Resources rows={resources} />
-            <Card><CardHeader title="Lessons so far" /><CardBody><Feed rows={(feed ?? []) as unknown as FeedRow[]} canEdit={false} showAttendance={false} pinned={resources.map((r) => r.id)} /></CardBody></Card>
-          </div>
-          <Card><CardHeader title="Syllabus" /><CardBody><Progress rows={(prog ?? []) as unknown as ProgressRow[]} /></CardBody></Card>
-        </div>}
-      </>}
+      <StudentTopics key={`${student}:${cur?.section_id}:${cur?.subject_id}`} students={kids.map((k) => ({ href: `?${embedded ? "tab=topics&" : ""}child=${k.id}`, label: k.name, active: k.id === student }))} subjects={uniq.map((p) => ({ href: qs(p), label: p.label, active: p === cur }))}
+        feed={(feed ?? []) as unknown as FeedRow[]} progress={(prog ?? []) as unknown as ProgressRow[]} pinned={resources} />
     </div>
   );
 }

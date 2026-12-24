@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { addLessonFile, logLesson, materialLink, pinMaterial, removeMaterial, saveSyllabus, signLessonUpload } from "@/app/dashboard/lessons/actions";
 import type { FeedRow, ProgressRow } from "@/components/lessons/lessons";
 import { Btn, Empty, Filter, FilterBar, Fld, IconBtn, Input, Note, PageHead, Textarea } from "@/ui/parts";
-import { Bar, Checkbox, FactsTable, Insight, InsightRow, OpenButton, SidePanel, Sign, StateButton } from "@/ui/kit";
+import { Bar, Checkbox, ConfirmDialog, FactsTable, Insight, InsightRow, OpenButton, SidePanel, Sign, StateButton } from "@/ui/kit";
 import { onControl } from "./go-row";
 import tb from "./teacher.module.css";
 
@@ -46,6 +46,7 @@ export function LessonsTeacher({ classes, subjects, sectionId, subjectId, classI
   const [view, setView] = useState("lessons");
   const [panel, setPanel] = useState<"log" | "syllabus" | number | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
+  const [gone, setGone] = useState<{ id: number; title: string } | null>(null); // the file asked to be removed
   const [pending, start] = useTransition();
   const router = useRouter();
   const openFile = useOpenFile(setMsg);
@@ -124,7 +125,7 @@ export function LessonsTeacher({ classes, subjects, sectionId, subjectId, classI
         )}>
         {lesson && (
           <div className="flex flex-col gap-6">
-            {msg && <Note ok={msg.ok}>{msg.text}</Note>}
+            {msg && !gone && <Note ok={msg.ok}>{msg.text}</Note>}
             <FactsTable facts={[["Period", lesson.period], ["Teacher", lesson.teacher], ["For", lesson.course_wide ? "All sections" : null], ["Unit", [...new Set(lesson.topics.map((t) => t.unit))].join(", ")], ["Topics", lesson.topics.map((t) => t.title).join(", ")]]} />
             {lesson.summary && <p className="whitespace-pre-line">{lesson.summary}</p>}
             {lesson.materials.length > 0 && (
@@ -134,7 +135,7 @@ export function LessonsTeacher({ classes, subjects, sectionId, subjectId, classI
                   <li key={m.id} className="flex min-h-11 items-center gap-2">
                     <span className="min-w-0 flex-1"><FileLink m={m} open={openFile} /></span>
                     <Btn size={28} disabled={pending} aria-pressed={pinned.has(m.id)} title={pinned.has(m.id) ? "Remove from the pinned files" : "Keep with the pinned files of this class"} onClick={() => act(() => pinMaterial(m.id, !pinned.has(m.id)))}>{pinned.has(m.id) ? "Unpin" : "Pin"}</Btn>
-                    <IconBtn icon="trash" label={`Remove ${m.title}`} disabled={pending} onClick={() => act(() => removeMaterial(m.id))} />
+                    <IconBtn icon="trash" label={`Remove ${m.title}`} disabled={pending} onClick={() => { setMsg(null); setGone(m); }} />
                   </li>
                 ))}</ul>
               </section>
@@ -142,6 +143,8 @@ export function LessonsTeacher({ classes, subjects, sectionId, subjectId, classI
           </div>
         )}
       </SidePanel>
+      <ConfirmDialog open={!!gone} onClose={() => setGone(null)} title={`Remove ${gone?.title ?? ""}?`} confirm="Remove" busy={pending} error={msg && !msg.ok ? msg.text : null}
+        onConfirm={() => gone && start(async () => { const r = await removeMaterial(gone.id); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); if (r.ok) setGone(null); router.refresh(); })} />
       <SidePanel open={panel === "log"} onClose={() => show(null)} title="Log a lesson">
         <LogForm us={us} today={today} sectionId={sectionId} subjectId={subjectId} others={otherSections} />
       </SidePanel>
