@@ -95,7 +95,7 @@ async function Cards({ c, child, due, by }: { c: Ctx; child: ChildHome; due: num
   const work = c.can(`${D}/homework`), today = todayIST();
   const [att, noReason, tasks, notices, results] = await Promise.all([
     readAttendance(c.id, c.schoolId, c.he).catch(() => null),
-    !c.he && c.can(`${D}/leave`) ? unexplained(c.id).catch(() => []) : [],
+    !c.he && c.can(`${D}/leave`) ? unexplained(c.id).catch((): string[] => []) : ([] as string[]),
     work ? readWork(c.id).catch(() => null) : [],
     readNotices().catch(() => null),
     c.he ? readSgpa(c.id).then((l) => !l || l.length > 0, () => true) : readSchoolYear(c.id).then((x) => x.marks.length > 0 && x.avg != null, () => true),
