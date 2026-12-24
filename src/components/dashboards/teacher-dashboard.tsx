@@ -186,7 +186,12 @@ async function ToDo({ myClass, higherEd, yearId }: { myClass: SectionMeta | null
   const items: { key: string; label: string; word: string; href: string }[] = [];
   const add = (key: string, label: string, n: number | undefined, href: string) => { if (n) items.push({ key, label, word: num(n), href }); };
   if (c && !c.marked && !higherEd) items.push({ key: "att", label: `${c.label} attendance`, word: "Not marked", href: `${D}/attendance?section=${myClass!.id}` });
-  for (const m of d?.marks ?? []) items.push({ key: `m${m.id}`, label: `${m.name}, ${m.subject}, ${m.section}`, word: m.approval === "returned" ? "Returned" : `${num(m.missing)} marks`, href: `${D}/marks?assessment=${m.id}` });
+  // one line for an exam, however many classes it has; a sheet sent back keeps its own line
+  const exams = Map.groupBy((d?.marks ?? []).filter((m) => m.approval !== "returned"), (m) => m.name);
+  for (const m of (d?.marks ?? []).filter((x) => x.approval === "returned")) items.push({ key: `m${m.id}`, label: `${m.name}, ${m.subject}, ${m.section}`, word: "Returned", href: `${D}/marks?assessment=${m.id}` });
+  for (const [name, list] of exams) items.push(list.length === 1
+    ? { key: `m${list[0].id}`, label: `${name}, ${list[0].subject}, ${list[0].section}`, word: `${num(list[0].missing)} marks`, href: `${D}/marks?assessment=${list[0].id}` }
+    : { key: `e${name}`, label: name, word: `${num(list.reduce((n, m) => n + m.missing, 0))} marks`, href: `${D}/marks` });
   add("hw", higherEd ? "Assignments to check" : "Homework to check", d?.to_check, `${D}/homework`);
   add("scripts", "Answer scripts to mark", f?.scripts_pending, `${D}/scripts`);
   add("board", "Student questions to answer", f?.board_unanswered, `${D}/discuss`);

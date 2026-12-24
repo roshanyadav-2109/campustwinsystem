@@ -16,6 +16,18 @@ async function dayOffRefusal(sectionId: number | null, date: string, confirmed?:
 }
 type Part = "theory" | "practical" | "tutorial" | null;
 
+// What is already saved for one lecture, so opening it again shows the real absences (tester issue 33). Reads as the
+// signed-in teacher; null when nothing is marked yet.
+export async function savedLecture(input: { subjectId: number; date: string; period: number; studentIds: number[] }): Promise<{ ok: true; absent: number[] | null } | { ok: false }> {
+  const ids = input.studentIds.filter(Number.isInteger).slice(0, 400);
+  if (!ids.length || !Number.isInteger(input.subjectId) || !/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !Number.isInteger(input.period)) return { ok: true, absent: null };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("attendance_record").select("student_id, status")
+    .eq("subject_id", input.subjectId).eq("on_date", input.date).eq("period", input.period).in("student_id", ids);
+  if (error) return { ok: false };
+  return { ok: true, absent: data.length ? data.filter((r) => r.status !== "present").map((r) => r.student_id) : null };
+}
+
 export async function markCourseLecture(input: { subjectId: number; sectionId?: number | null; date: string; period: number; absent: number[]; component?: Part; reason?: string; confirmDayOff?: boolean }): Promise<R> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !Number.isInteger(input.period) || input.period < 1 || input.period > 12) return { ok: false, error: "Choose the date and period." };
   const off = await dayOffRefusal(input.sectionId ?? null, input.date, input.confirmDayOff);
