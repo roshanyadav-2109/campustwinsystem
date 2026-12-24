@@ -1,25 +1,22 @@
-import Link from "@/components/ui/hover-link";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { StatCard } from "@/components/dashboards/parts";
+import { createClient } from "@/lib/supabase/server";
+import { Btn } from "@/ui/parts";
+import { Bar } from "@/ui/kit";
+import { Figures, num } from "@/components/lead/parts";
 
 // Home panel for the IQAC (0270): how much of outcome-based education is in place.
 export async function AccreditationPanel() {
-  const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
   const { data } = await supabase.rpc("accreditation_summary" as never);
   const s = data as { programmes: number; programmes_with_pos: number; courses: number; courses_with_cos: number; courses_tagged: number; students: number } | null;
   if (!s) return null;
+  const share = (title: string, done: number, all: number, tab: string) => ({ title, value: num(done), word: `of ${num(all)}`, href: `/dashboard/accreditation?tab=${tab}`,
+    graph: all > 0 && <Bar pct={(100 * done) / all} label={`${done} of ${all}`} /> });
   return (
-    <Card className="mb-5">
-      <CardHeader eyebrow="Accreditation" title="Outcome-based education" action={<Link href="/dashboard/accreditation" className="text-[13px] text-[#2a5ee0] hover:underline">NAAC, NBA and NIRF reports</Link>} />
-      <CardBody>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard label="Programmes with POs" value={`${s.programmes_with_pos} / ${s.programmes}`} tone={s.programmes_with_pos < s.programmes ? "watch" : "up"} href="/dashboard/accreditation?tab=nba" />
-          <StatCard label="Courses with COs" value={`${s.courses_with_cos} / ${s.courses}`} tone={s.courses_with_cos < s.courses ? "watch" : "up"} href="/dashboard/accreditation?tab=outcomes" />
-          <StatCard label="Courses measuring attainment" value={`${s.courses_tagged} / ${s.courses}`} tone={s.courses_tagged < s.courses ? "watch" : "up"} href="/dashboard/accreditation?tab=outcomes" />
-          <StatCard label="Students" value={s.students} href="/dashboard/accreditation?tab=naac" />
-        </div>
-      </CardBody>
-    </Card>
+    <Figures title="Accreditation" right={<Btn size={28} href="/dashboard/accreditation">NAAC, NBA and NIRF reports</Btn>} items={[
+      share("Programmes with outcomes (POs)", s.programmes_with_pos, s.programmes, "nba"),
+      share("Courses with outcomes (COs)", s.courses_with_cos, s.courses, "outcomes"),
+      share("Courses measuring attainment", s.courses_tagged, s.courses, "outcomes"),
+      { title: "Students", value: num(s.students), href: "/dashboard/accreditation?tab=naac" },
+    ]} />
   );
 }

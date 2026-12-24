@@ -1,369 +1,254 @@
-import Link from "@/components/ui/hover-link";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { StatCard } from "@/components/dashboards/parts";
+// Home parts for college and university positions. Each is one database call (migration 0251) and streams in on its own: a row of
+// at most four figures that open their lists, then one table or graph where the figures need it.
+import { Facts, PanelButton, Records } from "@/components/student/record-list";
+import { BarList, Btn } from "@/ui/parts";
+import { Bar, Icon } from "@/ui/kit";
+import { Figures, Lines, Plain, Row, Section, Tile, Wait, num, pct, rupees } from "@/components/lead/parts";
 import {
-  getAffairsSummary, getCoeSummary, getDepartmentDetail, getDepartmentSummary, getFacultyDay, getFinanceSummary, getHeadSummary,
+  getAffairsSummary, getCoeSummary, getDepartmentDetail, getDepartmentSummary, getFinanceSummary, getHeadSummary,
   getMentees, getRegistrarSummary, getWardenSummary,
 } from "@/components/dashboards/higher-ed/data";
 import { MenteeNote } from "@/components/dashboards/higher-ed/mentee-note";
 
-// Dashboard parts for college and university positions. Each part is one
-// database call (migration 0251) and streams in on its own.
+const D = "/dashboard";
+const OVER = 24; // periods a week
+const of = (done: number, all: number) => `${num(done)} of ${num(all)}`;
+const r = "text-right tabular-nums";
+export const PanelSkeleton = () => <Wait />;
+/** A red mark before a figure someone should look at. */
+const Flag = ({ on, children }: { on: boolean; children: React.ReactNode }) => (on ? <span className="kc-word"><Icon name="warning-circle" size={18} />{children}</span> : <>{children}</>);
 
-const inr = (n: number | null | undefined) => "₹" + Math.round(Number(n ?? 0)).toLocaleString("en-IN");
-const pct = (n: number | null | undefined) => (n == null ? "—" : `${Number(n).toFixed(1)}%`);
-const th = "py-1.5 pr-3 text-left text-[12px] font-semibold text-ink-700";
-const td = "py-1.5 pr-3 text-[13px] text-ink-900 tabular";
-
-function Grid({ children }: { children: React.ReactNode }) {
-  return <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">{children}</div>;
-}
-function Steps({ steps }: { steps: { label: string; done: number; of?: number }[] }) {
+// ---------------------------------------------------------------- head of the institution
+// The head follows the exam cell's progress here and opens published results (1004: exam-cell work is the exam cell's own).
+export async function HeadAttention({ schoolId }: { schoolId: number }) {
+  const s = await getHeadSummary(schoolId);
+  if (!s) return <Plain>This could not be loaded. Reload the page to try again.</Plain>;
   return (
-    <ol className="grid gap-2 sm:grid-cols-3 lg:grid-cols-7">
-      {steps.map((s) => {
-        const full = s.of != null ? s.of > 0 && s.done >= s.of : s.done > 0;
-        return (
-          <li key={s.label} className={`rounded-sm border p-2 ${full ? "border-[#9fd3b0] bg-[#f1faf4]" : "border-hair bg-white"}`}>
-            <div className="text-[12px] text-ink-700">{s.label}</div>
-            <div className="text-[16px] font-semibold tabular text-ink-900">{s.of != null ? `${s.done} / ${s.of}` : s.done}</div>
-          </li>
-        );
-      })}
-    </ol>
+    <Lines none="Nothing needs attention" items={[
+      { key: "short", label: `Students below ${s.attendance_minimum}% attendance`, n: s.departments.reduce((a, d) => a + d.short, 0), bad: true, href: `${D}/lectures` },
+      { key: "over", label: `Teachers with more than ${OVER} periods a week`, n: s.overloaded, bad: true, href: `${D}/workload` },
+      { key: "fees", label: "Fees overdue", n: (s.fees?.overdue ?? 0) > 0 ? rupees(s.fees?.overdue) : null, bad: true, href: `${D}/fees` },
+    ]} />
   );
 }
-export function PanelSkeleton() {
-  return <div className="mb-5 h-[140px] animate-pulse rounded-md border border-hair bg-surface" />;
-}
-
-// ---------- head ----------
-// the head follows the exam cell's progress here and opens published results (1004: exam-cell work is the exam cell's own)
 export async function HeadPanel({ schoolId }: { schoolId: number }) {
   const s = await getHeadSummary(schoolId);
   if (!s) return null;
+  const fees = s.fees, paid = fees && fees.billed > 0 ? Math.round((100 * fees.collected) / fees.billed) : null;
+  const x = s.exam;
   return (
     <>
-      <Grid>
-        <StatCard label="Students this semester" value={s.departments.reduce((a, d) => a + d.students, 0)} href="/dashboard/students" />
-        <StatCard label="Below the attendance minimum" value={s.departments.reduce((a, d) => a + d.short, 0)} tone={s.departments.some((d) => d.short > 0) ? "watch" : "up"} sub={`Minimum ${s.attendance_minimum}%`} href="/dashboard/lectures" />
-        <StatCard label="Fees collected this month" value={inr(s.collected_month)} href="/dashboard/fees" />
-        <StatCard label="Fees overdue" value={inr(s.fees?.overdue)} tone={(s.fees?.overdue ?? 0) > 0 ? "down" : "up"} href="/dashboard/fees" />
-      </Grid>
-      <Card className="mb-5">
-        <CardHeader title="Departments" />
-        <CardBody className="overflow-x-auto pt-1">
-          {s.departments.length === 0 ? <p className="text-[13px] text-ink-500">No departments set up yet.</p> : (
-            <table className="w-full min-w-[600px]">
-              <thead><tr><th className={th}>Department</th><th className={th}>Students</th><th className={th}>Students per teacher</th><th className={th}>Attendance</th><th className={th}>Below minimum</th><th className={th}>Pass rate (last results)</th></tr></thead>
-              <tbody>{s.departments.map((d) => (
-                <tr key={d.id} className="border-t border-hair">
-                  <td className="py-1.5 pr-3 text-[13px] text-ink-900">{d.name}</td><td className={td}>{d.students}</td><td className={td}>{d.faculty ? Math.round(d.students / d.faculty) : "—"}</td><td className={td}>{pct(d.attendance)}</td>
-                  <td className={td}>{d.short}</td><td className={td}>{pct(d.pass_pct)}</td>
-                </tr>))}</tbody>
-            </table>
-          )}
-        </CardBody>
-      </Card>
-      <div className="mb-5 grid gap-5">
-        <Card>
-          <CardHeader title={s.exam ? s.exam.session : "No exam session this year"} action={<Link href="/dashboard/results" className="text-[13px] text-[#2a5ee0] hover:underline">Results</Link>} />
-          {s.exam && <CardBody className="pt-1"><Steps steps={[
-            { label: "Registered", done: s.exam.registrations }, { label: "Hall tickets", done: s.exam.admit_cards },
-            { label: "Papers ready", done: s.exam.papers_ready, of: s.exam.papers }, { label: "Papers held", done: s.exam.papers_held, of: s.exam.papers },
-            { label: "Scripts marked", done: s.exam.scripts_marked, of: s.exam.scripts }, { label: "Results", done: s.exam.published ? 1 : 0, of: 1 },
-          ]} /></CardBody>}
-        </Card>
-      </div>
-      <Card className="mb-5">
-        <CardHeader title="Workload" action={<Link href="/dashboard/workload" className="text-[13px] text-[#2a5ee0] hover:underline">Workload</Link>} />
-        <CardBody className="pt-1 text-[13px] text-ink-900">
-          {s.overloaded > 0 ? `${s.overloaded} teacher${s.overloaded === 1 ? " has" : "s have"} more than 24 periods a week.` : "No teacher has more than 24 periods a week."}
-        </CardBody>
-      </Card>
+      <Figures items={[
+        { title: "Students this semester", value: num(s.departments.reduce((a, d) => a + d.students, 0)), href: `${D}/students` },
+        { title: "Fees collected this month", value: rupees(s.collected_month), href: `${D}/fees` },
+        paid != null && { title: "Fees paid of what is billed", value: `${paid}%`, word: `${rupees(fees!.collected)} of ${rupees(fees!.billed)}`, href: `${D}/fees`, graph: <Bar pct={paid} label={`${paid}% paid`} /> },
+      ]} />
+      <Section title="Departments">
+        {s.departments.length === 0 ? <Plain>No departments set up yet.</Plain> : (
+          <div className="overflow-x-auto"><table className="w-full text-left">
+            <thead><tr><th>Department</th><th className="text-right">Students</th><th className="text-right">Students per teacher</th><th>Attendance</th><th className="text-right">Below minimum</th><th className="text-right">Passed, last results</th></tr></thead>
+            <tbody>{s.departments.map((d) => (
+              <tr key={d.id}><th scope="row">{d.name}</th><td className={r}>{num(d.students)}</td><td className={r}>{d.faculty ? Math.round(d.students / d.faculty) : "No teachers"}</td>
+                <td><Share value={d.attendance} minimum={s.attendance_minimum} /></td><td className={r}>{num(d.short)}</td><td className={r}>{pct(d.pass_pct) ?? "No results"}</td></tr>))}</tbody>
+          </table></div>
+        )}
+      </Section>
+      <Section title={x ? `Exams, ${x.session}` : "Exams"} right={<Btn size={28} href={`${D}/results`}>Results</Btn>}>
+        {!x ? <Plain>No exam session this year.</Plain> : (
+          <div className="overflow-x-auto"><table className="w-full text-left">
+            <thead><tr><th>Registered</th><th>Hall tickets</th><th>Papers ready</th><th>Papers held</th><th>Answer scripts marked</th><th>Results</th></tr></thead>
+            <tbody><tr><td className="tabular-nums">{num(x.registrations)}</td><td className="tabular-nums">{num(x.admit_cards)}</td><td className="tabular-nums">{of(x.papers_ready, x.papers)}</td><td className="tabular-nums">{of(x.papers_held, x.papers)}</td>
+              <td className="tabular-nums">{of(x.scripts_marked, x.scripts)}</td><td>{x.published ? "Published" : "Not published yet"}</td></tr></tbody>
+          </table></div>
+        )}
+      </Section>
     </>
   );
 }
+function Share({ value, minimum }: { value: number | null; minimum: number }) {
+  if (value == null) return <>Not marked</>;
+  return <span className="flex items-center gap-3"><span className="w-12 tabular-nums">{pct(value)}</span><Bar pct={value} mark={minimum} bad={value < minimum} label={`${pct(value)}, minimum ${minimum}%`} width={120} /></span>;
+}
 
-// ---------- registrar ----------
+// ---------------------------------------------------------------- registrar
 export async function RegistrarPanel() {
   const s = await getRegistrarSummary();
   if (!s) return null;
   return (
-    <Card className="mb-5">
-      <CardHeader title="Requests waiting" />
-      <CardBody className="pt-1">
-        <Grid>
-          <StatCard label="Letters to issue" value={s.letters_pending} tone={s.letters_pending ? "watch" : "up"} href="/dashboard/fees" />
-          <StatCard label="Transcripts requested" value={s.transcripts_pending} tone={s.transcripts_pending ? "watch" : "up"} href="/dashboard/transcripts" />
-          <StatCard label="Transfers out / in" value={`${s.transfers_out} / ${s.transfers_in}`} href="/dashboard/students" />
-          <StatCard label="Certificates issued this month" value={s.certificates_month} href="/dashboard/students" />
-        </Grid>
-      </CardBody>
-    </Card>
+    <Figures title="Requests and records" items={[
+      { title: "Letters to issue", value: num(s.letters_pending), bad: s.letters_pending > 0, href: `${D}/fees` },
+      { title: "Transcripts asked for", value: num(s.transcripts_pending), bad: s.transcripts_pending > 0, href: `${D}/transcripts` },
+      { title: "Transfers", value: num(s.transfers_out + s.transfers_in), word: `${num(s.transfers_out)} out, ${num(s.transfers_in)} in`, href: `${D}/students` },
+      { title: "Certificates this month", value: num(s.certificates_month), href: `${D}/students` },
+    ]} />
   );
 }
 
-// ---------- finance officer ----------
+// ---------------------------------------------------------------- finance officer
 export async function FinancePanel() {
   const s = await getFinanceSummary();
   if (!s) return null;
   return (
-    <Card className="mb-5">
-      <CardHeader title="Fee collection" action={<Link href="/dashboard/fees" className="text-[13px] text-[#2a5ee0] hover:underline">Fees</Link>} />
-      <CardBody className="pt-1">
-        <Grid>
-          <StatCard label="Collected today" value={inr(s.today)} />
-          <StatCard label="Collected this month" value={inr(s.month)} />
-          <StatCard label="Refunds this month" value={inr(s.refunds_month)} />
-          <StatCard label="Students with overdue fees" value={s.overdue_students} tone={s.overdue_students ? "down" : "up"} />
-        </Grid>
-        <div className="text-[13px] font-semibold text-ink-900">Overdue, by how late</div>
-        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {([["Up to 30 days", s.ageing.d30], ["31–60 days", s.ageing.d60], ["61–90 days", s.ageing.d90], ["Over 90 days", s.ageing.over90]] as const).map(([l, v]) => (
-            <div key={l} className="rounded-sm border border-hair bg-white p-2"><div className="text-[12px] text-ink-700">{l}</div><div className="text-[15px] font-semibold tabular">{inr(v)}</div></div>
-          ))}
-        </div>
-        <p className="mt-3 text-[13px] text-ink-700">{s.concessions} concession{s.concessions === 1 ? "" : "s"} this year {s.letters_pending} fee letter{s.letters_pending === 1 ? "" : "s"} waiting.</p>
-      </CardBody>
-    </Card>
-  );
-}
-
-// ---------- controller of examinations ----------
-export async function CoePanel() {
-  const s = await getCoeSummary();
-  if (!s) return null;
-  return (
-    <Card className="mb-5">
-      <CardHeader title="Exam sessions this year" action={<Link href="/dashboard/exam-cell" className="text-[13px] text-[#2a5ee0] hover:underline">Exam cell</Link>} />
-      <CardBody className="grid gap-4 pt-1">
-        {s.sessions.length === 0 && <p className="text-[13px] text-ink-500">No exam sessions this year yet.</p>}
-        {s.sessions.map((x) => (
-          <div key={x.id}>
-            <div className="mb-1.5 text-[14px] font-semibold text-ink-900">{x.name}{x.shortage_allowed ? <span className="ml-2 text-[12px] font-normal text-ink-500">{x.shortage_allowed} allowed despite shortage</span> : null}</div>
-            <Steps steps={[
-              { label: "Registered", done: x.registrations }, { label: "Hall tickets", done: x.admit_cards },
-              { label: "Papers received", done: x.papers_received, of: x.papers }, { label: "Exams held", done: x.papers_held, of: x.papers },
-              { label: "Evaluated", done: x.evaluated, of: x.scripts }, { label: "Moderated", done: x.moderated, of: x.scripts },
-              { label: "Published", done: x.published ? 1 : 0, of: 1 },
-            ]} />
-          </div>
-        ))}
-        <div className="grid grid-cols-3 gap-3">
-          <StatCard label="Revaluation requests" value={s.reval_pending} tone={s.reval_pending ? "watch" : "up"} href="/dashboard/revaluation" />
-          <StatCard label="Supplementary to publish" value={s.supp_pending} href="/dashboard/supplementary" />
-          <StatCard label="Transcripts requested" value={s.transcripts_pending} href="/dashboard/transcripts" />
-        </div>
-      </CardBody>
-    </Card>
-  );
-}
-
-// ---------- dean of students ----------
-export async function AffairsPanel() {
-  const s = await getAffairsSummary();
-  if (!s) return null;
-  return (
-    <Card className="mb-5">
-      <CardHeader eyebrow="Dean of Students" title="Hostels, TALK and student requests" />
-      <CardBody className="pt-1">
-        <Grid>
-          <StatCard label="Hostel beds taken" value={`${s.occupied} / ${s.beds}`} href="/dashboard/hostel" />
-          <StatCard label="Out of hostel now" value={s.out_now} sub={s.late ? `${s.late} late back` : undefined} tone={s.late ? "down" : "up"} href="/dashboard/hostel" />
-          <StatCard label="TALK posts reported" value={s.talk_flags} tone={s.talk_flags ? "watch" : "up"} href="/dashboard/talk" />
-          <StatCard label="Outing requests waiting" value={s.passes_pending} href="/dashboard/hostel" />
-        </Grid>
-        <div className="text-[13px] font-semibold text-ink-900">Student requests waiting</div>
-        <ul className="mt-1 grid gap-1 text-[13px] text-ink-900 sm:grid-cols-2">
-          <li>Attendance corrections: <span className="tabular">{s.corrections_pending}</span></li>
-          <li>Attendance relaxations: <span className="tabular">{s.relaxations_pending}</span></li>
-          <li>Letters (bonafide, fee): <span className="tabular">{s.letters_pending}</span></li>
-          <li>Transcripts: <span className="tabular">{s.transcripts_pending}</span></li>
-        </ul>
-      </CardBody>
-    </Card>
-  );
-}
-
-// ---------- warden ----------
-export async function WardenPanel() {
-  const rows = await getWardenSummary();
-  if (!rows || rows.length === 0) return null;
-  return (
-    <Card className="mb-5">
-      <CardHeader title="Your hostels" action={<Link href="/dashboard/hostel" className="text-[13px] text-[#2a5ee0] hover:underline">Hostel</Link>} />
-      <CardBody className="grid gap-3 pt-1">
-        {rows.map((h) => (
-          <div key={h.hostel} className="rounded-sm border border-hair bg-white p-3 text-[13px] text-ink-900">
-            <div className="font-semibold">{h.hostel}</div>
-            <div className="mt-1 tabular">Beds {h.occupied} / {h.beds} out now {h.out_now} requests waiting {h.pending}</div>
-            {h.late.length > 0 && <div className="mt-1 text-down">Late back: {h.late.map((x) => x.name).join(", ")}</div>}
-          </div>
-        ))}
-      </CardBody>
-    </Card>
-  );
-}
-
-// ---------- HoD / Dean / coordinator: their area ----------
-export async function DepartmentNumbers({ dean }: { dean: boolean }) {
-  const s = await getDepartmentSummary();
-  if (!s) return null;
-  return (
-    <div className="mt-4 grid gap-4">
-      {dean && s.departments.length > 1 && (
-        <div>
-          <div className="mb-1 text-[13px] font-semibold text-ink-900">Departments compared (attendance this semester)</div>
-          <div className="flex flex-wrap gap-2">{s.departments.map((d) => <span key={d.name} className="rounded-sm border border-hair bg-white px-2 py-1 text-[13px] tabular">{d.name}: {pct(d.attendance)}</span>)}</div>
-        </div>
-      )}
-      <div className="overflow-x-auto">
-        <div className="mb-1 text-[13px] font-semibold text-ink-900">Courses</div>
-        {s.courses.length === 0 ? <p className="text-[13px] text-ink-500">No courses this semester yet.</p> : (
-          <table className="w-full min-w-[560px]">
-            <thead><tr><th className={th}>Course</th><th className={th}>Attendance</th><th className={th}>Below minimum</th><th className={th}>Pass rate</th><th className={th}>Syllabus covered</th></tr></thead>
-            <tbody>{s.courses.map((c) => (
-              <tr key={c.label} className="border-t border-hair"><td className="py-1.5 pr-3 text-[13px]">{c.label}</td><td className={td}>{pct(c.attendance)}</td>
-                <td className={td}>{c.short}</td><td className={td}>{pct(c.pass_pct)}</td><td className={td}>{pct(c.coverage)}</td></tr>))}</tbody>
-          </table>
-        )}
-      </div>
-      <div className="overflow-x-auto">
-        <div className="mb-1 text-[13px] font-semibold text-ink-900">Faculty</div>
-        {s.faculty.length === 0 ? <p className="text-[13px] text-ink-500">No teachers allotted yet.</p> : (
-          <table className="w-full min-w-[480px]">
-            <thead><tr><th className={th}>Teacher</th><th className={th}>Periods a week</th><th className={th}>Pass rate</th><th className={th}>Scripts to mark</th></tr></thead>
-            <tbody>{s.faculty.map((f) => (
-              <tr key={f.name} className="border-t border-hair"><td className="py-1.5 pr-3 text-[13px]">{f.name}</td>
-                <td className={td}>{f.periods}{f.periods > 24 ? " (over 24)" : ""}</td><td className={td}>{pct(f.pass_pct)}</td><td className={td}>{f.scripts_pending}</td></tr>))}</tbody>
-          </table>
-        )}
-      </div>
-    </div>
-  );
-}
-// The department home's own overview (1012): who is below the attendance minimum, the results as a whole, who teaches what.
-export async function DepartmentDetail() {
-  const d = await getDepartmentDetail();
-  if (!d) return null;
-  return (
-    <div className="mt-4 grid gap-4 lg:grid-cols-2">
-      <div className="rounded-sm border border-hair bg-white p-3">
-        <div className="flex items-baseline justify-between gap-2">
-          <div className="text-[13px] font-semibold text-ink-900">Students below {d.minimum}% attendance</div>
-          <div className="text-[12px] text-ink-500 tabular">{d.short_total} of {d.students}{d.average != null ? `, average ${pct(d.average)}` : ""}</div>
-        </div>
-        {d.short.length === 0 ? <p className="mt-2 text-[13px] text-ink-500">Nobody is below the minimum this semester.</p> : (
-          <table className="mt-2 w-full">
-            <tbody>{d.short.map((x) => (
-              <tr key={x.id} className="border-t border-hair">
-                <td className="py-1.5 pr-3 text-[13px]"><Link href={`/dashboard/progress?studentId=${x.id}`} className="text-[#2a5ee0] hover:underline">{x.name}</Link>{x.roll ? <span className="ml-2 text-[12px] text-ink-500">{x.roll}</span> : null}</td>
-                <td className="py-1.5 pr-3 text-[12px] text-ink-700">{x.section ?? ""}</td>
-                <td className={`${td} text-right`}>{pct(x.pct)}</td></tr>))}</tbody>
-          </table>
-        )}
-        {d.short_total > d.short.length && <p className="mt-2 text-[12px] text-ink-500">The {d.short.length} lowest are shown.</p>}
-      </div>
-      <div className="grid content-start gap-4">
-        <div className="rounded-sm border border-hair bg-white p-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <div className="text-[13px] font-semibold text-ink-900">Latest published results</div>
-            <Link href="/dashboard/results" className="text-[12px] text-[#2a5ee0] hover:underline">Results</Link>
-          </div>
-          {!d.results ? <p className="mt-2 text-[13px] text-ink-500">No results published yet.</p> : (
-            <>
-              <div className="mt-1 text-[22px] font-semibold tabular text-ink-900">{pct(d.results.pass_pct)}<span className="ml-2 text-[12px] font-normal text-ink-700">{d.results.passed} of {d.results.appeared} papers passed</span></div>
-              {d.results.weakest.length > 0 && <p className="mt-1 text-[12px] text-ink-700">Lowest pass rate: {d.results.weakest.map((w) => `${w.label} ${pct(w.pass_pct)}`).join("; ")}</p>}
-            </>
-          )}
-        </div>
-        <div className="rounded-sm border border-hair bg-white p-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <div className="text-[13px] font-semibold text-ink-900">Who teaches what</div>
-            <Link href="/dashboard/allotments" className="text-[12px] text-[#2a5ee0] hover:underline">Allotments</Link>
-          </div>
-          {d.teaching.length === 0 ? <p className="mt-2 text-[13px] text-ink-500">No teachers allotted yet.</p> : (
-            <ul className="mt-2 grid gap-1.5">{d.teaching.map((t) => (
-              <li key={t.teacher} className="text-[13px] text-ink-900"><span className="font-medium">{t.teacher}</span>
-                <span className="text-ink-700">: {t.items.map((i) => `${i.subject}${i.section ? ` (${i.section})` : ""}`).join(", ")}</span></li>))}</ul>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export async function DepartmentTiles() {
-  const s = await getDepartmentSummary();
-  const short = s ? s.courses.reduce((a, c) => a + c.short, 0) : 0;
-  const withPass = s ? s.courses.filter((c) => c.pass_pct != null) : [];
-  const avgPass = withPass.length ? withPass.reduce((a, c) => a + (c.pass_pct ?? 0), 0) / withPass.length : null;
-  return (
     <>
-      <Link href="/dashboard/lectures" className="rounded-sm border border-hair bg-white p-3 hover:bg-panel">
-        <div className="text-[22px] font-semibold tabular text-ink-900">{short}</div>
-        <div className="text-[12px] text-ink-700">Below the attendance minimum (counted once per student per course)</div>
-      </Link>
-      <Link href="/dashboard/results" className="rounded-sm border border-hair bg-white p-3 hover:bg-panel">
-        <div className="text-[22px] font-semibold tabular text-ink-900">{pct(avgPass)}</div>
-        <div className="text-[12px] text-ink-700">Average pass rate (last results)</div>
-      </Link>
+      <Figures title="Fee collection" right={<Btn size={28} href={`${D}/fees`}>Fees</Btn>} items={[
+        { title: "Collected today", value: rupees(s.today) }, { title: "Collected this month", value: rupees(s.month) }, { title: "Refunds this month", value: rupees(s.refunds_month) },
+        { title: "Students with overdue fees", value: num(s.overdue_students), bad: s.overdue_students > 0 },
+      ]} />
+      <Row>
+        <Tile title="Overdue, by how late" size="c7"><BarList label="Overdue fees by how late" empty="Nothing overdue" format={rupees} items={[
+          { key: "30", label: "Up to 30 days", value: Number(s.ageing.d30) }, { key: "60", label: "31 to 60 days", value: Number(s.ageing.d60) }, { key: "90", label: "61 to 90 days", value: Number(s.ageing.d90) }, { key: "more", label: "Over 90 days", value: Number(s.ageing.over90) }]} /></Tile>
+        <Tile title="Letters and concessions" size="c5"><Lines none="No letters waiting and no concessions this year" items={[{ key: "l", label: "Fee letters waiting", n: s.letters_pending }, { key: "c", label: "Concessions this year", n: s.concessions }]} /></Tile>
+      </Row>
     </>
   );
 }
 
-// ---------- mentor ----------
+// ---------------------------------------------------------------- controller of examinations
+export async function CoePanel() {
+  const s = await getCoeSummary();
+  if (!s) return null;
+  return (
+    <>
+      <Figures title="Exam cell" right={<Btn size={28} href={`${D}/exam-cell`}>Open the exam cell</Btn>} items={[
+        { title: "Revaluation requests", value: num(s.reval_pending), bad: s.reval_pending > 0, href: `${D}/revaluation` },
+        { title: "Supplementary results to publish", value: num(s.supp_pending), bad: s.supp_pending > 0, href: `${D}/supplementary` },
+        { title: "Transcripts asked for", value: num(s.transcripts_pending), bad: s.transcripts_pending > 0, href: `${D}/transcripts` },
+      ]} />
+      <Section title="Exam sessions this year">
+        {s.sessions.length === 0 ? <Plain>No exam sessions this year yet.</Plain> : (
+          <div className="overflow-x-auto"><table className="w-full text-left">
+            <thead><tr><th>Session</th><th>Registered</th><th>Hall tickets</th><th>Papers received</th><th>Exams held</th><th>Marked</th><th>Moderated</th><th>Allowed despite shortage</th><th>Results</th></tr></thead>
+            <tbody>{s.sessions.map((x) => (
+              <tr key={x.id} className="tabular-nums"><th scope="row">{x.name}</th><td>{num(x.registrations)}</td><td>{num(x.admit_cards)}</td><td>{of(x.papers_received, x.papers)}</td><td>{of(x.papers_held, x.papers)}</td><td>{of(x.evaluated, x.scripts)}</td><td>{of(x.moderated, x.scripts)}</td><td>{num(x.shortage_allowed)}</td><td>{x.published ? "Published" : "Not yet"}</td></tr>))}</tbody>
+          </table></div>
+        )}
+      </Section>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- dean of students
+export async function AffairsPanel() {
+  const s = await getAffairsSummary();
+  if (!s) return null;
+  return (
+    <>
+      <Figures title="Student affairs" items={[
+        { title: "Hostel beds taken", value: num(s.occupied), word: `of ${num(s.beds)}`, href: `${D}/hostel`, graph: s.beds > 0 && <Bar pct={(100 * s.occupied) / s.beds} label={`${of(s.occupied, s.beds)} beds taken`} /> },
+        { title: "Out of the hostel now", value: num(s.out_now), word: s.late ? `${num(s.late)} late back` : undefined, bad: s.late > 0, href: `${D}/hostel` },
+        { title: "Outing requests waiting", value: num(s.passes_pending), href: `${D}/hostel` },
+        { title: "TALK posts reported", value: num(s.talk_flags), bad: s.talk_flags > 0, href: `${D}/talk` },
+      ]} />
+      <Row><Tile title="Student requests waiting"><Lines none="Nothing is waiting" items={[
+        { key: "c", label: "Attendance corrections", n: s.corrections_pending }, { key: "r", label: "Attendance relaxations", n: s.relaxations_pending },
+        { key: "l", label: "Letters (bonafide, fee)", n: s.letters_pending }, { key: "t", label: "Transcripts", n: s.transcripts_pending }]} /></Tile></Row>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- warden
+export async function WardenPanel() {
+  const rows = await getWardenSummary();
+  if (!rows || rows.length === 0) return null;
+  return (
+    <Section title="Your hostels" right={<Btn size={28} href={`${D}/hostel`}>Hostel</Btn>}>
+      <div className="overflow-x-auto"><table className="w-full text-left">
+        <thead><tr><th>Hostel</th><th>Beds taken</th><th>Out now</th><th>Requests waiting</th><th>Late back</th></tr></thead>
+        <tbody>{rows.map((h) => <tr key={h.hostel} className="tabular-nums"><th scope="row">{h.hostel}</th><td>{of(h.occupied, h.beds)}</td><td>{num(h.out_now)}</td><td>{num(h.pending)}</td><td><Flag on={h.late.length > 0}>{h.late.map((x) => x.name).join(", ") || "Nobody"}</Flag></td></tr>)}</tbody>
+      </table></div>
+    </Section>
+  );
+}
+
+// ---------------------------------------------------------------- HoD, dean, programme coordinator: their area
+export async function DepartmentAttention() {
+  const [s, d] = await Promise.all([getDepartmentSummary(), getDepartmentDetail()]);
+  return (
+    <Lines none="Nothing needs attention" items={[
+      { key: "short", label: `Students below ${d?.minimum ?? s?.attendance_minimum ?? 75}% attendance`, n: d?.short_total, bad: true, href: `${D}/lectures` },
+      { key: "over", label: `Teachers with more than ${OVER} periods a week`, n: s?.faculty.filter((f) => f.periods > OVER).length, bad: true, href: "#faculty" },
+      { key: "scripts", label: "Answer scripts still to mark", n: s?.scripts_pending, href: "#faculty" },
+    ]} />
+  );
+}
+
+// How the area is doing, and who is below the attendance minimum (1012).
+export async function DepartmentDetail() {
+  const d = await getDepartmentDetail();
+  if (!d) return null;
+  const res = d.results, weak = res?.weakest[0];
+  return (
+    <>
+      <Figures items={[
+        { title: "Average attendance", value: pct(d.average) ?? "Not marked yet", bad: d.average != null && d.average < d.minimum, word: d.average != null ? `${num(d.students)} students` : undefined, href: `${D}/lectures`,
+          graph: d.average != null && <Bar pct={d.average} mark={d.minimum} bad={d.average < d.minimum} label={`${pct(d.average)}, minimum ${d.minimum}%`} /> },
+        { title: "Passed, latest results", value: pct(res?.pass_pct) ?? "No results yet", word: res ? `${of(res.passed, res.appeared)} papers` : undefined, href: `${D}/results`, graph: res?.pass_pct != null && <Bar pct={res.pass_pct} label={`${pct(res.pass_pct)} passed`} /> },
+        weak && { title: "Lowest pass rate", value: pct(weak.pass_pct) ?? "", word: weak.label, href: `${D}/results`, graph: res!.weakest.length > 1 && <ul className="text-[12px] leading-4">{res!.weakest.slice(1).map((w) => <li key={w.label} className="flex justify-between gap-3"><span className="truncate" title={w.label}>{w.label}</span><span className="tabular-nums">{pct(w.pass_pct)}</span></li>)}</ul> },
+      ]} />
+      {d.short.length > 0 && (
+        <div className="mb-9">
+          <Records label={`Students below ${d.minimum}% attendance`} title={`Students below ${d.minimum}% attendance`} size={6}
+            right={d.short_total > d.short.length && <Btn size={28} href={`${D}/lectures`}>See all {num(d.short_total)}</Btn>}
+            columns={[{ label: "Student" }, { label: "Roll number", width: "24%" }, { label: "Section", width: "24%" }, { label: "Attendance", width: "130px", align: "right" }]}
+            rows={d.short.map((x) => ({ id: x.id, name: x.name, href: `${D}/progress?studentId=${x.id}`, cells: [x.name, x.roll ?? "", x.section ?? "", pct(x.pct)] }))} />
+        </div>
+      )}
+    </>
+  );
+}
+
+export async function DepartmentNumbers({ dean, sections = [] }: { dean: boolean; sections?: string[] }) {
+  const [s, d] = await Promise.all([getDepartmentSummary(), getDepartmentDetail()]);
+  if (!s && !d) return null;
+  const min = s?.attendance_minimum ?? 75;
+  const departments = dean ? (s?.departments ?? []) : [];
+  // what each teacher teaches is a second read, joined by name; two teachers of one name are not told apart
+  const taught = new Map<string, string[]>();
+  const twice = new Set<string>();
+  for (const t of d?.teaching ?? []) { if (taught.has(t.teacher)) twice.add(t.teacher); taught.set(t.teacher, t.items.map((i) => `${i.subject}${i.section ? ` (${i.section})` : ""}`)); }
+  const names = new Set((s?.faculty ?? []).map((f) => f.name));
+  const teaches = (name: string) => (twice.has(name) ? "Two teachers have this name" : (taught.get(name) ?? []).join(", "));
+  const faculty = [...(s?.faculty ?? []).map((f) => ({ name: f.name, periods: f.periods as number | null, pass: f.pass_pct, scripts: f.scripts_pending as number | null })),
+    ...[...taught.keys()].filter((n) => !names.has(n)).map((name) => ({ name, periods: null, pass: null, scripts: null }))];
+  return (
+    <>
+      {departments.length > 1 && <Row><Tile title="Attendance by department"><BarList label="Attendance this semester by department" max={100}
+        items={departments.map((x) => ({ key: x.name, label: x.name, value: x.attendance ?? 0, text: pct(x.attendance) ?? "Not marked", color: x.attendance != null && x.attendance < min ? "var(--k-alert)" : undefined }))} /></Tile></Row>}
+      <div className="mb-9">
+        <Records label="Courses" title="Courses" size={8} none="No courses this semester yet."
+          right={sections.length > 0 && <PanelButton kind="secondary" size={28} label="Sections" title="Your sections"><ul className="space-y-2">{sections.map((x) => <li key={x}>{x}</li>)}</ul></PanelButton>}
+          columns={[{ label: "Course" }, { label: "Attendance", width: "14%", align: "right" }, { label: "Below minimum", width: "14%", align: "right" }, { label: "Passed", width: "14%", align: "right" }, { label: "Syllabus covered", width: "15%", align: "right" }]}
+          rows={(s?.courses ?? []).map((c, i) => ({ id: i, name: c.label, cells: [c.label, c.attendance != null ? <Flag key="a" on={c.attendance < min}>{pct(c.attendance)}</Flag> : "Not marked", num(c.short), pct(c.pass_pct) ?? "No results", pct(c.coverage) ?? "Not logged"] }))} />
+      </div>
+      <div className="mb-9" id="faculty">
+        <Records label="Teachers" title="Teachers" size={8} none="No teachers allotted yet." right={<Btn size={28} href={`${D}/workload`}>Workload</Btn>}
+          columns={[{ label: "Teacher", width: "22%" }, { label: "Teaches", wide: true }, { label: "Periods a week", width: "13%", align: "right" }, { label: "Passed", width: "11%", align: "right" }, { label: "Scripts to mark", width: "13%", align: "right" }]}
+          rows={faculty.map((f, i) => ({ id: i, name: f.name, cells: [f.name, <span key="t" className="line-clamp-2" title={teaches(f.name)}>{teaches(f.name)}</span>, f.periods == null ? "" : <Flag key="p" on={f.periods > OVER}>{f.periods}</Flag>, pct(f.pass) ?? "No results", f.scripts == null ? "" : num(f.scripts)],
+            body: <Facts facts={[["Teaches", <span key="t" className="block whitespace-pre-line">{twice.has(f.name) ? "Two teachers have this name" : (taught.get(f.name) ?? []).join("\n")}</span>], ["Periods a week", f.periods == null ? null : f.periods > OVER ? `${f.periods}, more than ${OVER}` : String(f.periods)], ["Passed", pct(f.pass)], ["Scripts to mark", f.scripts == null ? null : num(f.scripts)]]} /> }))} />
+      </div>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- mentor
 export async function MenteesPanel() {
   const rows = await getMentees();
   if (!rows || rows.length === 0) return null;
   return (
-    <Card className="mb-5">
-      <CardHeader eyebrow="Mentoring" title={`My mentees (${rows.length})`} />
-      <CardBody className="overflow-x-auto pt-1">
-        <table className="w-full min-w-[640px]">
-          <thead><tr><th className={th}>Student</th><th className={th}>Attendance</th><th className={th}>Backlogs</th><th className={th}>CGPA</th><th className={th}>Fees overdue</th><th className={th}>Last note</th></tr></thead>
-          <tbody>{rows.map((m) => (
-            <tr key={m.id} className="border-t border-hair align-top">
-              <td className="py-1.5 pr-3 text-[13px]">{m.name}<div className="text-[12px] text-ink-500">{m.admission_no}</div></td>
-              <td className={td}>{pct(m.attendance)}</td>
-              <td className={td}>{m.backlogs ?? "—"}</td>
-              <td className={td}>{m.cgpa.length ? m.cgpa.map((c) => Number(c).toFixed(2)).join(" → ") : "—"}</td>
-              <td className={td}>{m.dues > 0 ? inr(m.dues) : "—"}</td>
-              <td className="py-1.5 pr-3 text-[13px] text-ink-900"><MenteeNote studentId={m.id} last={m.last_note?.note ?? null} /></td>
-            </tr>))}</tbody>
-        </table>
-      </CardBody>
-    </Card>
+    <div className="mb-9">
+      <Records label="My mentees" title="My mentees" size={8}
+        columns={[{ label: "Student" }, { label: "Attendance", width: "12%", align: "right" }, { label: "Backlogs", width: "11%", align: "right" }, { label: "CGPA", width: "10%", align: "right" }, { label: "Fees overdue", width: "13%", align: "right" }, { label: "Last note", width: "28%", wide: true }]}
+        rows={rows.map((m) => {
+          const cg = m.cgpa.map((c) => Number(c).toFixed(2));
+          return { id: m.id, name: m.name, cells: [m.name, pct(m.attendance) ?? "", m.backlogs ?? "", cg.at(-1) ?? "", m.dues > 0 ? rupees(m.dues) : "", <span key="n" className="line-clamp-1">{m.last_note?.note ?? "No notes yet"}</span>],
+            body: <div className="space-y-6"><Facts facts={[["Admission number", m.admission_no], ["Attendance", pct(m.attendance)], ["Backlogs", m.backlogs == null ? null : String(m.backlogs)], ["CGPA by semester", cg.join(", ")], ["Fees overdue", m.dues > 0 ? rupees(m.dues) : null], ["Last note", m.last_note?.note]]} /><MenteeNote studentId={m.id} /></div> };
+        })} />
+    </div>
   );
 }
 
-// ---------- a teacher's day ----------
-export async function TodayStrip() {
-  const d = await getFacultyDay();
-  if (!d) return null;
-  const notMarked = d.lectures.filter((l) => !l.marked).length;
-  return (
-    <Card className="mb-5">
-      <CardHeader title={d.lectures.length ? `${d.lectures.length} lecture${d.lectures.length === 1 ? "" : "s"} today` : "No lectures today"} />
-      <CardBody className="pt-1">
-        {d.lectures.length > 0 && (
-          <ul className="mb-3 flex flex-wrap gap-2">{d.lectures.map((l) => (
-            <li key={`${l.period}-${l.section}`} className={`rounded-sm border px-2 py-1 text-[13px] ${l.marked ? "border-hair bg-white" : "border-[#f0c36d] bg-[#fff8e8]"}`}>
-              Period {l.period} {l.subject ?? "—"} {l.section}{l.room ? ` ${l.room}` : ""}{l.marked ? "" : " attendance not marked"}
-            </li>))}</ul>
-        )}
-        <div className="flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-ink-900">
-          <Link href="/dashboard/lectures" className="hover:underline">Attendance not marked: <b className="tabular">{notMarked}</b></Link>
-          <Link href="/dashboard/scripts" className="hover:underline">Scripts to mark: <b className="tabular">{d.scripts_pending}</b></Link>
-          <Link href="/dashboard/discuss" className="hover:underline">Board questions waiting for a teacher: <b className="tabular">{d.board_unanswered}</b></Link>
-        </div>
-      </CardBody>
-    </Card>
-  );
-}
-
-// The librarian's day: books out, overdue, issued and returned today, holds waiting (row rules give the librarian the library).
+// ---------------------------------------------------------------- librarian
+// Books out, overdue, issued and returned today, holds waiting (row rules give the librarian the library).
 export async function LibrarianPanel() {
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
@@ -377,17 +262,11 @@ export async function LibrarianPanel() {
     supabase.schema("ops").from("library_issue" as never).select("id", head).eq("returned_on", today),
     supabase.schema("ops").from("library_hold" as never).select("id", head).in("status", ["waiting", "ready"]),
   ]);
+  const href = `${D}/library`;
   return (
-    <Card className="mb-5">
-      <CardHeader title="Library today" action={<Link href="/dashboard/library" className="text-[13px] text-[#2a5ee0] hover:underline">Issue or return a book</Link>} />
-      <CardBody>
-        <Grid>
-          <StatCard label="Books out now" value={out.count ?? 0} href="/dashboard/library" />
-          <StatCard label="Overdue" value={overdue.count ?? 0} tone={overdue.count ? "down" : "up"} href="/dashboard/library" />
-          <StatCard label="Issued / returned today" value={`${issued.count ?? 0} / ${returned.count ?? 0}`} href="/dashboard/library" />
-          <StatCard label="Holds waiting" value={holds.count ?? 0} tone={holds.count ? "watch" : "ink"} href="/dashboard/library" />
-        </Grid>
-      </CardBody>
-    </Card>
+    <Figures title="Library today" right={<Btn size={28} href={href}>Issue or return a book</Btn>} items={[
+      { title: "Books out now", value: num(out.count), href }, { title: "Overdue", value: num(overdue.count), bad: (overdue.count ?? 0) > 0, href },
+      { title: "Issued today", value: num(issued.count), word: `${num(returned.count)} returned`, href }, { title: "Holds waiting", value: num(holds.count), href },
+    ]} />
   );
 }

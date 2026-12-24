@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { isolateCache } from "@/lib/isolate-cache";
 
@@ -63,13 +64,13 @@ export const getFinanceSummary = () => rpc<FinanceSummary>("he_finance_summary")
 export const getCoeSummary = () => rpc<CoeSummary>("he_coe_summary");
 export const getAffairsSummary = () => rpc<AffairsSummary>("he_affairs_summary");
 export const getWardenSummary = () => rpc<WardenHostel[]>("he_warden_summary");
-export const getDepartmentSummary = () => rpc<DepartmentSummary>("he_department_summary");
+export const getDepartmentSummary = cache(() => rpc<DepartmentSummary>("he_department_summary")); // several blocks of the home ask for it
 export type DepartmentDetail = {
   minimum: number; students: number; average: number | null; short_total: number;
   short: { id: number; name: string; roll: string | null; section: string | null; pct: number }[];
   results: { appeared: number; passed: number; pass_pct: number | null; weakest: { label: string; pass_pct: number | null; failed: number }[] } | null;
   teaching: { teacher: string; items: { subject: string; section: string | null; part: string | null }[] }[];
 };
-export const getDepartmentDetail = () => rpc<DepartmentDetail>("he_department_detail");
+export const getDepartmentDetail = cache(() => rpc<DepartmentDetail>("he_department_detail")); // several blocks of the home ask for it
 export const getMentees = () => rpc<Mentee[]>("he_mentees");
 export const getFacultyDay = () => rpc<FacultyDay>("he_faculty_today");

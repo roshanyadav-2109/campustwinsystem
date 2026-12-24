@@ -1,15 +1,16 @@
 import { Suspense } from "react";
 import type { Session } from "@/lib/session";
-import { TodoPanel } from "@/components/dashboards/todo-panel";
+import { getDashT } from "@/i18n/server";
 import { OfficeDashboard } from "@/components/dashboards/office-dashboard";
 import { TeacherDashboard } from "@/components/dashboards/teacher-dashboard";
-import { DashHeader, AnnouncementsPanel, EventsPanel } from "@/components/dashboards/parts";
 import { TransportHeadPanel } from "@/components/dashboards/transport-head-panel";
 import { DepartmentPanel } from "@/components/dashboards/department-panel";
 import { isScopedLead } from "@/lib/roles";
 import { AccreditationPanel } from "@/components/accreditation/accreditation-panel";
+import { LeadHome, News, Row, Tile, Waiting } from "@/components/lead/parts";
+import { Btn } from "@/ui/parts";
 import {
-  AffairsPanel, CoePanel, FinancePanel, HeadPanel, LibrarianPanel, MenteesPanel, PanelSkeleton, RegistrarPanel, WardenPanel,
+  AffairsPanel, CoePanel, FinancePanel, HeadAttention, HeadPanel, LibrarianPanel, MenteesPanel, PanelSkeleton, RegistrarPanel, WardenPanel,
 } from "@/components/dashboards/higher-ed/panels";
 
 // Home for staff at a college or university: the parts each position needs,
@@ -38,18 +39,18 @@ export async function HigherEdDashboard({ session }: { session: Session }) {
   );
 
   if (session.effectiveRole === "principal") {
+    const { t } = await getDashT();
     return (
-      <div>
-        <DashHeader name={session.fullName} />
-        <TodoPanel session={session} />
+      <LeadHome name={session.fullName} actions={<Btn kind="primary" href="/dashboard/announcements#new-notice">{t("dashboard.ctaPostNotice")}</Btn>}>
+        <Row>
+          <Tile title={t("todo.title")} size="c7"><Waiting session={session} /></Tile>
+          <Tile title="Needs attention" size="c5"><HeadAttention schoolId={session.schoolId} /></Tile>
+        </Row>
         <Part><HeadPanel schoolId={session.schoolId} /></Part>
         {has("registrar") && <Part><RegistrarPanel /></Part>}
         {extra}
-        <div className="grid gap-5 lg:grid-cols-2">
-          <AnnouncementsPanel />
-          <EventsPanel />
-        </div>
-      </div>
+        <News />
+      </LeadHome>
     );
   }
 
@@ -57,44 +58,23 @@ export async function HigherEdDashboard({ session }: { session: Session }) {
   // Dean of Students, Finance Officer...): only their position's parts, no teacher or office dashboard
   if (session.navRole === "support") {
     return (
-      <div>
-        <DashHeader name={session.fullName} />
+      <LeadHome name={session.fullName}>
+        {isScopedLead(session) && <Part><DepartmentPanel session={session} /></Part>}
         {extra}
-        {isScopedLead(session) && <DepartmentPanel session={session} />}
-        <div className="grid gap-5 lg:grid-cols-2">
-          <AnnouncementsPanel />
-          <EventsPanel />
-        </div>
-      </div>
+        <News />
+      </LeadHome>
     );
   }
 
   // the Finance Officer / Accounts Officer on the office role: money only, not the front office
   if (session.effectiveRole === "office" && has("finance_head") && !has("registrar", "office_staff")) {
-    return (
-      <div>
-        <DashHeader name={session.fullName} />
-        <Part><FinancePanel /></Part>
-        <div className="grid gap-5 lg:grid-cols-2">
-          <AnnouncementsPanel />
-          <EventsPanel />
-        </div>
-      </div>
-    );
+    return <LeadHome name={session.fullName}><Part><FinancePanel /></Part><News /></LeadHome>;
   }
 
-  if (session.effectiveRole === "office") {
-    return (
-      <div>
-        <OfficeDashboard session={session} lead={<><Part><RegistrarPanel /></Part>{extra}</>} />
-      </div>
-    );
-  }
+  if (session.effectiveRole === "office") return <OfficeDashboard session={session} lead={<><Part><RegistrarPanel /></Part>{extra}</>} />;
 
   // faculty (subject or class teacher), with any positions they hold
   return (
-    <div>
-      <TeacherDashboard session={session} lead={<>{isScopedLead(session) && <Part><DepartmentPanel session={session} /></Part>}{extra}{(has("advisor") || session.isClassTeacher) && <Part><MenteesPanel /></Part>}</>} />
-    </div>
+    <TeacherDashboard session={session} lead={<>{isScopedLead(session) && <Part><DepartmentPanel session={session} /></Part>}{extra}{(has("advisor") || session.isClassTeacher) && <Part><MenteesPanel /></Part>}</>} />
   );
 }

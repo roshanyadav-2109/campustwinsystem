@@ -107,6 +107,8 @@ export function Records({ label, title, right, columns, rows, filters = [], sear
     show(r.id); onOpen?.(r.id);
   };
   const bar = rows.length > 0 && (filters.length > 0 || !!search);
+  // a list whose rows hold nothing more than their cells has no arrows
+  const opens = rows.some((r) => r.href || r.body);
   return (
     <section aria-label={label}>
       {title && <div className="mb-3 flex min-h-9 flex-wrap items-center gap-2"><h2 className="t-h2 mr-auto text-ink-900">{title}</h2>{!bar && right}</div>}
@@ -123,19 +125,19 @@ export function Records({ label, title, right, columns, rows, filters = [], sear
               <thead>
                 <tr>
                   {columns.map((c) => <th key={c.label} scope="col" className={side(c.align)} style={c.width ? { width: c.width } : undefined}>{c.label}</th>)}
-                  <th className="kc-go"><span className="sr-only">Open</span></th>
+                  {opens && <th className="kc-go"><span className="sr-only">Open</span></th>}
                 </tr>
               </thead>
               <tbody>
-                {page.length === 0 && <tr><td colSpan={columns.length + 1}>Nothing matches.</td></tr>}
+                {page.length === 0 && <tr><td colSpan={columns.length + (opens ? 1 : 0)}>Nothing matches.</td></tr>}
                 {page.map((r, i) => {
                   const same = !!r.group && page[i - 1]?.group === r.group;
                   return (
-                    <tr key={r.id} data-row onClick={(e) => { if (!(e.target as HTMLElement).closest("a, button, input, label")) go(r); }}>
+                    <tr key={r.id} data-row={opens ? "" : undefined} onClick={(e) => { if (opens && !(e.target as HTMLElement).closest("a, button, input, label")) go(r); }}>
                       {r.cells.map((c, n) => (n === 0
                         ? <th key={n} scope="row" className={side(columns[n]?.align)}>{same ? <span className="sr-only">{c}</span> : c}</th>
                         : <td key={n} className={side(columns[n]?.align)}>{c}</td>))}
-                      <td className="kc-go"><OpenButton label={`Details, ${r.name}`} href={r.href} open={now?.id === r.id} onClick={() => go(r)} /></td>
+                      {opens && <td className="kc-go"><OpenButton label={`Details, ${r.name}`} href={r.href} open={now?.id === r.id} onClick={() => go(r)} /></td>}
                     </tr>
                   );
                 })}
@@ -152,8 +154,8 @@ export function Records({ label, title, right, columns, rows, filters = [], sear
                     : n === 0 ? <div key={n} className="font-semibold">{c}</div>
                     : <div key={n} className="flex gap-2 text-[13px]"><span className="w-24 shrink-0">{columns[n]?.label}</span><span className="min-w-0">{c}</span></div>))}
                 </div>
-                <Icon name="caret-right" size={14} />
-                <button type="button" className="absolute inset-0 rounded-[8px]" aria-label={`Details, ${r.name}`} onClick={() => go(r)} />
+                {opens && <><Icon name="caret-right" size={14} />
+                <button type="button" className="absolute inset-0 rounded-[8px]" aria-label={`Details, ${r.name}`} onClick={() => go(r)} /></>}
               </li>
             ))}
           </ul>
