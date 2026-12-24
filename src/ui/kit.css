@@ -227,7 +227,7 @@
 @media (min-width: 1024px) {
   :root:root:root .ct main .kc-facts { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 28px; }
   :root:root:root .ct main .kc-ins { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 16px; margin-bottom: 36px; }
-  :root:root:root .ct main .kc-ins > * { min-height: 166px; }
+  :root:root:root .ct main .kc-ins:has(.kc-ins-b svg) > * { min-height: 166px; }
 }
 
 /* ---------------------------------------------------------------- results and changes */

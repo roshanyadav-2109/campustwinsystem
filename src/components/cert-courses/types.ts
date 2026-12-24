@@ -32,5 +32,5 @@ export type CcExportRow = { title: string; department: string | null; mode: stri
 export type MoocRow = { id: number; platform: string; course_name: string; provider: string | null; credits: number; grade: string | null; completed_on: string; status: string; note: string | null; has_file: boolean };
 
 export const MODE: Record<string, string> = { campus: "On campus", online: "Online", hybrid: "Hybrid" };
-export const dmy = (d: string | null | undefined) => (d ? d.slice(0, 10).split("-").reverse().join("/") : "");
+export const dmy = (d: string | null | undefined) => (d ? new Date(`${d.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "");
 export const hrs = (n: number) => `${Number(n)} hour${Number(n) === 1 ? "" : "s"}`;

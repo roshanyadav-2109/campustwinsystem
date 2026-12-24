@@ -61,10 +61,10 @@ export function WorkloadTable({ rows, min, max, semester, file, canSet }: { rows
           ...(departments.length > 1 ? [{ key: "dept", label: "Department", all: "All", options: departments.map((d) => ({ value: d, label: d })), test: (r: WorkloadRow, v: string) => r.department === v }] : []),
         ]}
         cols={[
-          { head: "Teacher", lead: true, width: "21%", cell: (r) => r.staff_name }, { head: "Department", cell: (r) => r.department ?? "" }, { head: "Sections", align: "r", width: "100px", cell: (r) => r.sections },
-          { head: "Hours a week", width: "22%", cell: (r) => <span className="flex items-center gap-3"><span className="w-8 text-right tabular-nums">{Number(r.planned_hours)}</span><Bar pct={(100 * Number(r.planned_hours)) / top} mark={(100 * max) / top} bad={r.load === "over"} label={`${Number(r.planned_hours)} hours, at most ${max}`} width={110} /></span> },
+          { head: "Teacher", lead: true, width: "17%", cell: (r) => r.staff_name }, { head: "Department", cell: (r) => r.department ?? "" }, { head: "Sections", align: "r", width: "88px", cell: (r) => r.sections },
+          { head: "Hours a week", width: "19%", cell: (r) => <span className="flex items-center gap-3"><span className="w-8 text-right tabular-nums">{Number(r.planned_hours)}</span><Bar pct={(100 * Number(r.planned_hours)) / top} mark={(100 * max) / top} bad={r.load === "over"} label={`${Number(r.planned_hours)} hours, at most ${max}`} width={110} /></span> },
           { head: "Timetabled", align: "r", width: "115px", cell: (r) => r.timetabled_periods },
-          { head: "Look at", width: "17%", cell: (r) => (r.clashes ? <State kind="act" word={clashes(r.clashes)} /> : r.load === "over" ? <State kind="act" word={LOAD.over} /> : LOAD[r.load] ?? "") },
+          { head: "Look at", width: "13%", cell: (r) => (r.clashes ? <State kind="act" word={clashes(r.clashes)} /> : r.load === "over" ? <State kind="act" word={LOAD.over} /> : LOAD[r.load] ?? "") },
         ]} />
       <SidePanel open={!!now} onClose={() => setOpen(null)} title={now?.staff_name ?? ""}>
         {now && <Facts facts={[["Department", now.department], ["Courses", now.courses], ["Sections", String(now.sections)], ["Hours a week", `${Number(now.planned_hours)}${LOAD[now.load] ? `, ${LOAD[now.load].toLowerCase()}` : ""}`], ["Timetabled", `${now.timetabled_periods} periods`], ["Clashes", now.clashes ? clashes(now.clashes) : null]]} />}

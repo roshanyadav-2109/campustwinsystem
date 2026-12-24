@@ -155,7 +155,8 @@ export async function DepartmentAttention() {
 export async function DepartmentDetail() {
   const d = await getDepartmentDetail();
   if (!d) return null;
-  const res = d.results, weak = res?.weakest[0];
+  // the figures come sorted as words, so 100% can stand before 90%: sort them as numbers
+  const res = d.results && { ...d.results, weakest: [...d.results.weakest].sort((a, b) => Number(a.pass_pct ?? 101) - Number(b.pass_pct ?? 101)) }, weak = res?.weakest[0];
   return (
     <>
       <Figures items={[

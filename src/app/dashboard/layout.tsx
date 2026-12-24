@@ -101,12 +101,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <I18nProvider locale={locale} edition={session.school.edition}>
     <AppShell name={session.fullName} role={session.navRole as NavRole} types={session.accessTypes} trim={trim} roleLabel={roleLabel} modules={session.school.modules} edition={session.school.edition} institutions={institutions} brand={{ name: session.school.name, place: session.school.place, logo: session.school.logoUrl, monogram: session.school.monogram }} university={university} unread={typeof unread === "number" ? unread : 0} talkName={session.school.talkName} talkHref={talkRedirect(host, session.school.talkHost, "/")} switchView={session.switchView} opsHref={session.opsAccess ? opsUrl("/", session.school.slug) : null} twin={twin}>
       {session.support && (
-        <div className="mb-4 rounded-sm border border-[#F2C94C] bg-[#FFF8E1] px-4 py-2.5 text-[13px] text-ink-900">
+        <div className="mb-5 rounded-[8px] bg-[#FFF8E1] px-4 py-2.5 text-[13px] text-ink-900">
           <b>CampusTwin Support access</b> until {new Date(session.support.expiresAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })} (IST), granted by {session.support.grantedBy}. You can do setup, roles and data import; every change is in the institution&apos;s access log.
         </div>
       )}
       {ro?.read_only && (
-        <div role="alert" className="mb-4 rounded-sm border border-[#D93025] bg-[#FCE8E6] px-4 py-2.5 text-[13px] text-ink-900">
+        <div role="alert" className="mb-5 rounded-[8px] bg-[#FCE8E6] px-4 py-2.5 text-[13px] text-ink-900">
           {ro.staff
             ? <><b>Read-only mode.</b> This institution&apos;s CampusTwin account is read-only until a payment to CampusTwin is settled. Everyone can still sign in and see everything, but no changes can be saved. Nothing has been deleted. The main admin can pay the invoice, or contact CampusTwin billing.</>
             : <><b>View-only for now.</b> You can see everything as usual, but changes can&apos;t be saved at the moment.</>}

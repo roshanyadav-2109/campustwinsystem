@@ -184,7 +184,7 @@ export function BarList({ items, label, max, format = n0, color, empty = "No dat
   const top = max ?? Math.max(...shown.map((b) => b.value), 1);
   // one label and one value column for every row, so the bars line up (about 7.5px a character at 14px)
   const cols = {
-    gridTemplateColumns: `minmax(0, ${Math.min(180, Math.max(32, Math.max(...shown.map((b) => b.label.length)) * 7.5))}px) minmax(40px, 1fr) ${Math.max(36, Math.max(...shown.map((b) => (b.text ?? format(b.value)).length)) * 8.5)}px`,
+    gridTemplateColumns: `minmax(0, ${Math.min(190, Math.max(32, Math.max(...shown.map((b) => b.label.length)) * 8.4 + 4))}px) minmax(40px, 1fr) ${Math.max(36, Math.max(...shown.map((b) => (b.text ?? format(b.value)).length)) * 8.5)}px`,
   };
   return (
     <ul className="ct-barlist" aria-label={`${label}: ${shown.map((b) => `${b.label} ${b.text ?? format(b.value)}`).join("; ")}`}>

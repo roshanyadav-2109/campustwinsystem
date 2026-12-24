@@ -26,7 +26,7 @@ import { guardTab } from "@/lib/access";
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const num = numParam;
 const str = strParam;
-const DEFAULT_MONTH = "2026-02";
+const thisMonth = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date()).slice(0, 7);
 type ReportType = "monthly" | "yearly" | "exam";
 type Sort = "roll" | "marks";
 
@@ -40,7 +40,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: SP }
   const sp = await searchParams;
   const session = (await getSession())!;
   const { t, locale } = await getDashT();
-  const month = str(sp.month) ?? DEFAULT_MONTH;
+  const month = str(sp.month) ?? thisMonth();
   // PDFs are always in English (the built-in PDF fonts cannot draw Hindi/Bengali).
   const monthEn = fmtMonth("en", `${month}-01`);
 
