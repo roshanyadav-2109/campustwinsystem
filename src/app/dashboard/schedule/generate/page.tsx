@@ -1,8 +1,6 @@
-import Link from "@/components/ui/hover-link";
 import { guardTab } from "@/lib/access";
 import { getSession, getCurrentYear } from "@/lib/session";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty";
+import { Btn, Empty, PageHead } from "@/ui/parts";
 import { createClient } from "@/lib/supabase/server";
 import { getStaffScope } from "@/lib/data/scope";
 import { getPeriods, getTeachingStaff, untyped } from "@/lib/data/schedule";
@@ -10,16 +8,18 @@ import { TimetableGenerator, type GenData } from "@/components/schedule/generato
 import { higherWords } from "@/i18n/translate";
 import { canSetUp } from "@/lib/roles";
 
+const BACK = { href: "/dashboard/schedule", label: "Schedule" };
+
 // Timetable generator: what each class needs per week, teachers' unavailable periods, the rules,
 // then a whole-school week made in the browser, previewed and saved in one step.
 export default async function GeneratePage() {
   const denied = await guardTab("/dashboard/schedule");
   if (denied) return denied;
   const [session, year, bell] = await Promise.all([getSession(), getCurrentYear(), getPeriods()]);
-  if (!session?.isAdminScope) return <EmptyState art="no-access" title={higherWords("The timetable is made by the school office", session?.school.edition)} />;
-  if (!year) return <EmptyState art="nothing-yet" title={higherWords("No school year is open yet", session.school.edition)} hint="The office starts the new year on the Promotion page." />;
+  if (!session?.isAdminScope) return <Empty icon="access" title={higherWords("The timetable is made by the school office", session?.school.edition)} />;
+  if (!year) return <Empty icon="calendar" title={higherWords("No school year is open yet", session.school.edition)} line="The office starts the new year on the Promotion page." />;
   if (bell.missing || !bell.periods.length) return (
-    <div><PageHeader title="Generate timetable" /><EmptyState art="nothing-yet" title="Set the bell times first" hint="Add periods and breaks under Schedule, Bell times." /></div>
+    <div><PageHead title="Make the timetable" back={BACK} /><Empty icon="calendar" title="Set the bell times first" action={<Btn href="/dashboard/schedule?bell=1">Bell times</Btn>} /></div>
   );
   const supabase = await createClient();
   const db = await untyped();
@@ -61,9 +61,8 @@ export default async function GeneratePage() {
       maxConsecutive: r?.tt_max_consecutive ?? 4, dayPeriods: Object.fromEntries(Object.entries(r?.tt_day_periods ?? {}).map(([k, v]) => [Number(k), Number(v)])), blocked: r?.tt_blocked ?? [] },
   };
   return (
-    <div className="space-y-4">
-      <PageHeader title="Generate timetable" description={`Set how many periods each subject needs, when teachers are not available and the rules; then make the week for ${year.name}, check it and save.`} />
-      <Link href="/dashboard/schedule" className="text-[13px] font-medium text-[#2a5ee0] hover:underline">Back to the schedule</Link>
+    <div>
+      <PageHead title={`Make the timetable for ${year.name}`} back={BACK} />
       <TimetableGenerator data={data} canEdit={canSetUp(session)} />
     </div>
   );

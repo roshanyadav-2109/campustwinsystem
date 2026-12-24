@@ -1,13 +1,15 @@
 "use client";
+// Fill in one class's week. The week is on the page; a period opens at the side, where the subject, the teacher and the room are
+// chosen, and "Next period" goes on. Nothing is saved until Save timetable, which stays in view while something is changed.
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/field";
-import { CheckIcon } from "@/components/icons";
-import { cn } from "@/lib/utils";
-import { DAYS, cellKey, fmtRange, tintFor, toggleCls, type Named, type Period, type SlotRow } from "@/components/schedule/shared";
+import { DAYS, cellKey, fmtRange, fmtTime, type Named, type Period, type SlotRow } from "@/components/schedule/shared";
+import { DayHeads, TimeHead } from "@/components/schedule/week-grid";
 import { saveTimetable, loadSectionForCopy, type CellInput } from "@/app/dashboard/schedule/actions";
+import { UnsavedGuard } from "@/components/marks/unsaved-guard";
+import tb from "@/components/teacher/teacher.module.css";
+import { Btn, Fld, Input, Note, Select } from "@/ui/parts";
+import { ConfirmDialog, FactsTable, SidePanel } from "@/ui/kit";
 
 type Cell = { subjectId: number | null; staffId: number | null; room: string };
 type Cells = Record<string, Cell>;
@@ -15,9 +17,7 @@ type Cells = Record<string, Cell>;
 const EMPTY: Cell = { subjectId: null, staffId: null, room: "" };
 const isFilled = (c: Cell | undefined) => !!c && (c.subjectId != null || c.staffId != null);
 const same = (a: Cell | undefined, b: Cell | undefined) =>
-  (a?.subjectId ?? null) === (b?.subjectId ?? null) &&
-  (a?.staffId ?? null) === (b?.staffId ?? null) &&
-  (a?.room ?? "").trim() === (b?.room ?? "").trim();
+  (a?.subjectId ?? null) === (b?.subjectId ?? null) && (a?.staffId ?? null) === (b?.staffId ?? null) && (a?.room ?? "").trim() === (b?.room ?? "").trim();
 
 function toCells(slots: SlotRow[]): Cells {
   const out: Cells = {};
@@ -25,29 +25,23 @@ function toCells(slots: SlotRow[]): Cells {
   return out;
 }
 
-// Office: fill in a section's week. Each cell = subject + teacher (+ room).
 export function TimetableEditor({ sectionId, sectionLabel, yearId, periods, slots, subjects, bySubject, classTeacher, allStaff, otherSections }: {
-  sectionId: number;
-  sectionLabel: string;
-  yearId: number;
-  periods: Period[];
-  slots: SlotRow[];
-  subjects: Named[];
-  bySubject: Record<number, Named[]>;
-  classTeacher: Named | null;
-  allStaff: Named[];
-  otherSections: Named[];
+  sectionId: number; sectionLabel: string; yearId: number; periods: Period[]; slots: SlotRow[]; subjects: Named[];
+  bySubject: Record<number, Named[]>; classTeacher: Named | null; allStaff: Named[]; otherSections: Named[];
 }) {
   const router = useRouter();
   const initial = useMemo(() => toCells(slots), [slots]);
   const [cells, setCells] = useState<Cells>(initial);
   const [day, setDay] = useState<number>(1);
-  const [copyFrom, setCopyFrom] = useState<string>("");
+  const [open, setOpen] = useState<string | null>(null); // a period's key, or "copy"
+  const [copyFrom, setCopyFrom] = useState("");
+  const [asking, setAsking] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
 
   const teaching = periods.filter((p) => !p.is_break);
   const subjectName = useMemo(() => new Map(subjects.map((s) => [s.id, s.name])), [subjects]);
+  const staffName = useMemo(() => new Map([...allStaff, ...Object.values(bySubject).flat(), ...(classTeacher ? [classTeacher] : [])].map((s) => [s.id, s.name])), [allStaff, bySubject, classTeacher]);
 
   // Teachers who take this subject in this section (class teacher included).
   const allottedFor = (subjectId: number | null): Named[] => {
@@ -67,7 +61,7 @@ export function TimetableEditor({ sectionId, sectionLabel, yearId, periods, slot
   function pickSubject(k: string, value: string) {
     if (!value) { update(k, { ...EMPTY }); return; }
     const subjectId = Number(value);
-    const allotted = (subjectId != null ? bySubject[subjectId] : undefined) ?? [];
+    const allotted = bySubject[subjectId] ?? [];
     const current = cells[k]?.staffId ?? null;
     const keep = current != null && allotted.some((p) => p.id === current);
     update(k, { subjectId, staffId: keep ? current : (allotted[0]?.id ?? null) });
@@ -86,7 +80,7 @@ export function TimetableEditor({ sectionId, sectionLabel, yearId, periods, slot
     start(async () => {
       const res = await saveTimetable({ sectionId, yearId, upserts, deletes });
       if (res.ok) {
-        setMsg({ ok: true, text: "Timetable saved." });
+        setMsg({ ok: true, text: "Timetable saved" });
         router.refresh();
       } else setMsg({ ok: false, text: res.error });
     });
@@ -96,10 +90,10 @@ export function TimetableEditor({ sectionId, sectionLabel, yearId, periods, slot
     const from = Number(copyFrom);
     if (!from) return;
     const name = otherSections.find((s) => s.id === from)?.name ?? "that class";
-    if (!window.confirm(`Replace this week with ${name}'s timetable? Nothing is saved until you press "Save timetable".`)) return;
     setMsg(null);
     start(async () => {
       const res = await loadSectionForCopy({ sectionId: from, yearId });
+      setAsking(false);
       if (!res.ok) { setMsg({ ok: false, text: res.error }); return; }
       const next: Cells = {};
       for (const s of res.slots) {
@@ -108,123 +102,95 @@ export function TimetableEditor({ sectionId, sectionLabel, yearId, periods, slot
         next[cellKey(s.day_of_week, s.period_no)] = { subjectId: s.subject_id, staffId: ok ? s.staff_id : null, room: "" };
       }
       setCells(next);
-      setMsg({ ok: true, text: `Copied the subjects from ${name}. Check the teachers, then press "Save timetable".` });
+      setOpen(null);
+      setMsg({ ok: true, text: `Copied the subjects from ${name}. Check the teachers, then save.` });
     });
   }
 
-  const renderCell = (d: number, p: Period) => {
-    const k = cellKey(d, p.period_no);
-    const c = cells[k] ?? EMPTY;
-    const allotted = allottedFor(c.subjectId);
-    const others = allStaff.filter((s) => !allotted.some((a) => a.id === s.id));
-    const dirty = changed.includes(k);
+  const from = otherSections.find((s) => String(s.id) === copyFrom);
+  const [od, op] = open && open !== "copy" ? open.split("-").map(Number) : [0, 0];
+  const period = teaching.find((p) => p.period_no === op);
+  const next = (() => {
+    const i = teaching.findIndex((p) => p.period_no === op);
+    return i < 0 ? null : i + 1 < teaching.length ? cellKey(od, teaching[i + 1].period_no) : od < DAYS.length ? cellKey(od + 1, teaching[0].period_no) : null;
+  })();
+  const words = (k: string) => {
+    const c = cells[k];
+    return isFilled(c) ? { title: c.subjectId == null ? "No subject" : subjectName.get(c.subjectId) ?? "Other subject", sub: c.staffId == null ? "No teacher" : staffName.get(c.staffId) ?? "Teacher", room: c.room.trim() } : null;
+  };
+  const press = (d: number, p: Period) => {
+    const k = cellKey(d, p.period_no), w = words(k);
     return (
-      <div className={cn("space-y-1 rounded-sm p-1", dirty && "ring-1 ring-[#B4D6FA]")}
-        style={c.subjectId != null ? { background: tintFor(c.subjectId) } : undefined}>
-        <Select aria-label={`Subject, ${DAYS[d - 1].long}, ${p.label}`} className="h-8 px-2 pr-7 text-[12px]"
-          value={c.subjectId ?? ""} onChange={(e) => pickSubject(k, e.target.value)}>
-          <option value="">— Free —</option>
-          {c.subjectId != null && !subjectName.has(c.subjectId) && <option value={c.subjectId}>Other subject</option>}
-          {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </Select>
-        <Select aria-label={`Teacher, ${DAYS[d - 1].long}, ${p.label}`} className="h-8 px-2 pr-7 text-[12px]"
-          value={c.staffId ?? ""} onChange={(e) => update(k, { staffId: e.target.value ? Number(e.target.value) : null })}>
-          <option value="">— No teacher —</option>
-          {allotted.length > 0 && (
-            <optgroup label="Teaches this here">
-              {allotted.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </optgroup>
-          )}
-          <optgroup label="Any teacher">
-            {others.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </optgroup>
-        </Select>
-        <Input aria-label={`Room, ${DAYS[d - 1].long}, ${p.label}`} placeholder="Room" maxLength={40} className="h-8 px-2 text-[12px]"
-          value={c.room} onChange={(e) => update(k, { room: e.target.value })} disabled={!isFilled(c)} />
-      </div>
+      <button type="button" aria-expanded={open === k} onClick={() => { setMsg(null); setOpen(k); }} aria-label={`${DAYS[d - 1].long}, ${p.label}: ${w ? `${w.title}, ${w.sub}` : "free"}${changed.includes(k) ? ", changed" : ""}`}
+        className={`block min-h-[66px] w-full rounded-none! px-3.5 py-2.5 text-left hover:bg-[#ececec] aria-expanded:bg-[#e2e2e2] max-lg:rounded-[8px]! max-lg:bg-panel ${changed.includes(k) ? "bg-[var(--k-on)]" : ""}`}>
+        {w ? <><span className="line-clamp-2 font-semibold">{w.title}</span><span className="block truncate text-[13px]">{w.sub}</span>{w.room && <span className="block truncate text-[13px]">Room {w.room}</span>}</> : <span className="lg:hidden">Free</span>}
+      </button>
     );
   };
+  const c = (open && cells[open]) || EMPTY;
+  const allotted = allottedFor(c.subjectId), others = allStaff.filter((s) => !allotted.some((a) => a.id === s.id));
 
   return (
-    <Card>
-      <CardHeader eyebrow={`Edit timetable — ${sectionLabel}`}
-        action={<span className="text-[12px] text-ink-500">{changed.length ? `${changed.length} unsaved change${changed.length === 1 ? "" : "s"}` : "No changes yet"}</span>} />
-      <CardBody className="space-y-4">
-        <p className="hidden text-[13px] text-ink-700 sm:block">
-          Pick a subject and teacher per period. Teachers of that subject in {sectionLabel} come first.
-          Pick Free to clear a period.
-        </p>
+    <div>
+      <UnsavedGuard dirty={changed.length > 0 && !pending} what="timetable changes" />
+      {otherSections.length > 0 && <div className="mb-4 flex justify-end"><Btn size={28} aria-expanded={open === "copy"} onClick={() => { setMsg(null); setOpen("copy"); }}>Copy another class</Btn></div>}
+      <div className="hidden overflow-x-auto lg:block">
+        <table className="kc-dense w-full table-fixed" aria-label={`Timetable, ${sectionLabel}`}>
+          <DayHeads days={DAYS} />
+          <tbody>{periods.map((p) => (
+            <tr key={p.period_no}>
+              <TimeHead p={p} />
+              {p.is_break ? <td colSpan={DAYS.length} className="text-center">{p.label}</td> : DAYS.map((d) => <td key={d.n} className="p-0! align-top">{press(d.n, p)}</td>)}
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <div className="lg:hidden">
+        <div className="ct-seg mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Day">
+          {DAYS.map((d) => <button key={d.n} type="button" aria-pressed={d.n === day} onClick={() => setDay(d.n)}>{d.short}</button>)}
+        </div>
+        <ul className="space-y-2">{teaching.map((p) => (
+          <li key={p.period_no} className="flex gap-3"><span className="w-[76px] shrink-0 pt-2.5 text-[14px]"><span className="block tabular-nums">{fmtTime(p.start_time)}</span><span className="block text-[12px]">{p.label}</span></span><div className="min-w-0 flex-1">{press(day, p)}</div></li>
+        ))}</ul>
+      </div>
 
-        {otherSections.length > 0 && (
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <label className="text-[13px] text-ink-700">Copy from another class:</label>
-            <Select required aria-label="Copy from class" className="sm:w-48" value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)}>
-              <option value="">Choose a class</option>
-              {otherSections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </Select>
-            <Button size="sm" variant="subtle" disabled={!copyFrom || pending} onClick={copy}>Copy</Button>
+      {changed.length > 0 ? (
+        <div className={`kc-save ${tb.save}`}>
+          <p>{changed.length} {changed.length === 1 ? "period" : "periods"} not saved</p>
+          {msg && <Note ok={msg.ok}>{msg.text}</Note>}
+          <Btn kind="quiet" disabled={pending} onClick={() => { setCells(initial); setMsg(null); }}>Undo changes</Btn>
+          <Btn kind="primary" disabled={pending} onClick={save}>{pending ? "Saving…" : "Save timetable"}</Btn>
+        </div>
+      ) : msg && <div className="mt-5"><Note ok={msg.ok}>{msg.text}</Note></div>}
+
+      <SidePanel open={!!period} onClose={() => setOpen(null)} title={period ? `${DAYS[od - 1].long}, ${period.label}` : ""}
+        foot={<>{next && <Btn onClick={() => setOpen(next)}>Next period</Btn>}{isFilled(c) && <Btn kind="quiet" onClick={() => open && update(open, { ...EMPTY })}>Make it free</Btn>}</>}>
+        {period && open && (
+          <div className="flex flex-col gap-5">
+            <FactsTable facts={[["Class", sectionLabel], ["Time", fmtRange(period.start_time, period.end_time)]]} />
+            <Fld label="Subject" htmlFor="tt-sub"><Select id="tt-sub" value={c.subjectId ?? ""} onChange={(e) => pickSubject(open, e.target.value)}>
+              <option value="">Free</option>
+              {c.subjectId != null && !subjectName.has(c.subjectId) && <option value={c.subjectId}>Other subject</option>}
+              {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </Select></Fld>
+            <Fld label="Teacher" htmlFor="tt-who"><Select id="tt-who" value={c.staffId ?? ""} onChange={(e) => update(open, { staffId: e.target.value ? Number(e.target.value) : null })}>
+              <option value="">No teacher</option>
+              {allotted.length > 0 && <optgroup label="Teaches this here">{allotted.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>}
+              <optgroup label="Any teacher">{others.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>
+            </Select></Fld>
+            <Fld label="Room" htmlFor="tt-room"><Input id="tt-room" maxLength={40} value={c.room} disabled={!isFilled(c)} onChange={(e) => update(open, { room: e.target.value })} /></Fld>
           </div>
         )}
-
-        {/* Wide screens: the full week */}
-        <div className="hidden overflow-x-auto lg:block">
-          <table className="w-full min-w-[960px] table-fixed text-[13px]">
-            <thead>
-              <tr>
-                <th className="w-[120px] py-2 text-left font-semibold">Period</th>
-                {DAYS.map((d) => <th key={d.n} className="py-2 text-left font-semibold">{d.long}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {periods.map((p) => p.is_break ? (
-                <tr key={p.period_no} className="bg-[#fafafa]">
-                  <td className="py-1.5"><div className="font-medium">{p.label}</div><div className="text-[12px] text-ink-500">{fmtRange(p.start_time, p.end_time)}</div></td>
-                  <td colSpan={DAYS.length} className="py-1.5 text-center text-[12px] text-ink-500">{p.label}</td>
-                </tr>
-              ) : (
-                <tr key={p.period_no}>
-                  <td className="py-2 align-top"><div className="font-medium">{p.label}</div><div className="text-[12px] text-ink-500">{fmtRange(p.start_time, p.end_time)}</div></td>
-                  {DAYS.map((d) => <td key={d.n} className="px-1! py-1 align-top">{renderCell(d.n, p)}</td>)}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Smaller screens: one day at a time */}
-        <div className="lg:hidden">
-          <div className="seg mb-3 flex flex-wrap gap-1.5">
-            {DAYS.map((d) => (
-              <button key={d.n} type="button" onClick={() => setDay(d.n)} aria-pressed={d.n === day}
-                className={cn("h-8 rounded-sm border px-3 text-[13px] font-medium transition-colors", toggleCls(d.n === day))}>
-                {d.short}
-              </button>
-            ))}
-          </div>
-          <ul className="divide-y divide-hair rounded-md border border-hair">
-            {teaching.map((p) => (
-              <li key={p.period_no} className="flex flex-col gap-2 px-3 py-2 sm:flex-row">
-                <div className="w-[120px] shrink-0">
-                  <div className="text-[13px] font-medium text-ink-900">{p.label}</div>
-                  <div className="text-[12px] text-ink-500">{fmtRange(p.start_time, p.end_time)}</div>
-                </div>
-                <div className="flex-1">{renderCell(day, p)}</div>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <Button onClick={save} disabled={pending || changed.length === 0}>
-            <CheckIcon size={16} />
-            {pending ? "Saving…" : "Save timetable"}
-          </Button>
-          {changed.length > 0 && !pending && (
-            <Button variant="ghost" onClick={() => { setCells(initial); setMsg(null); }}>Undo changes</Button>
-          )}
-          {msg && <span className={cn("text-[13px] font-medium", msg.ok ? "text-up" : "text-down")}>{msg.text}</span>}
-        </div>
-      </CardBody>
-    </Card>
+      </SidePanel>
+      <SidePanel open={open === "copy"} onClose={() => setOpen(null)} title="Copy another class">
+        <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); setAsking(true); }}>
+          <Fld label="Copy the subjects of" htmlFor="tt-from"><Select id="tt-from" required value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)}>
+            <option value="">Choose a class</option>{otherSections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Fld>
+          <Btn type="submit" kind="primary" className="self-start" disabled={!from || pending}>Copy</Btn>
+          {msg && !msg.ok && <Note ok={false}>{msg.text}</Note>}
+        </form>
+      </SidePanel>
+      <ConfirmDialog open={asking} onClose={() => setAsking(false)} onConfirm={copy} busy={pending} title={`Replace this week with ${from?.name ?? "that class"}'s timetable?`} confirm="Replace the week">Nothing is saved until you press Save timetable.</ConfirmDialog>
+    </div>
   );
 }

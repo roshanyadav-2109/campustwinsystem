@@ -1,122 +1,92 @@
 "use client";
+// A teacher's week, a class's week, or any teacher's week for the office: days across, times down. A lesson opens its details at the
+// side; free periods stay empty. Phones show one day at a time. The student's week is student-week.tsx.
 import { useState } from "react";
-import { downloadPdf } from "@/lib/pdf";
-import { timetablePdf } from "@/components/schedule/print";
-import { cn } from "@/lib/utils";
-import { DAYS, cellKey, fmtRange, tintFor, toggleCls, type GridCell, type GridCells, type Period } from "@/components/schedule/shared";
+import { DAYS, cellKey, fmtRange, fmtTime, type GridCells, type Period } from "@/components/schedule/shared";
+import { Empty } from "@/ui/parts";
+import { SidePanel } from "@/ui/kit";
+import { FactBlocks, Facts } from "@/components/student/record-list";
 
-// Read-only week view. Wide screens: days across, periods down. Phones: one day
-// at a time, picked with the day buttons.
-export function WeekGrid({ periods, cells, today, note, printTitle }: {
-  periods: Period[];
-  cells: GridCells;
+export const weekDays = (periods: Period[], cells: GridCells) => DAYS.filter((d) => d.n <= 5 || periods.some((p) => cells[cellKey(d.n, p.period_no)]));
+
+/** The head of a week's table: the days, today marked. */
+export function DayHeads({ days, today }: { days: readonly { n: number; long: string }[]; today?: number }) {
+  return (
+    <thead><tr>
+      <th scope="col" className="w-[132px] text-left">Time</th>
+      {days.map((d) => <th key={d.n} scope="col" aria-current={d.n === today ? "date" : undefined} className="text-left">{d.n === today ? <span className="-ml-2.5 inline-block rounded-[14px] bg-[#0f62fe] px-2.5 py-1 text-white">{d.long}<span className="sr-only">, today</span></span> : d.long}</th>)}
+    </tr></thead>
+  );
+}
+export const TimeHead = ({ p }: { p: Period }) => <th scope="row" className="align-middle"><span className="block">{fmtTime(p.start_time)}</span><span className="block text-[12px] font-normal">{p.label}</span></th>;
+
+export function WeekGrid({ periods, cells, today, label, own, none }: {
+  periods: Period[]; cells: GridCells;
   today: number; // 1 = Mon .. 7 = Sun
-  note?: string;
-  printTitle?: string;
+  /** whose week it is */ label: string;
+  /** a teacher's week: the class stands first and the subject under it; else the subject first and the teacher under it */ own: boolean;
+  /** the words when there is no lesson at all */ none: string;
 }) {
-  const [day, setDay] = useState<number>(today >= 1 && today <= 6 ? today : 1);
-  const usedDays = [1, 2, 3, 4, 5, 6].filter((d) => d <= 5 || periods.some((p) => cells[cellKey(d, p.period_no)]));
-  const print = () => void downloadPdf(timetablePdf(printTitle ?? "Week", [], usedDays,
-    periods.map((p) => ({ no: p.period_no, label: p.label, isBreak: p.is_break, start: p.start_time })),
-    (d, p) => { const c = cells[cellKey(d, p)]; return c ? [c.title, c.sub, c.room].filter(Boolean).join(" / ") : ""; }));
-
+  const [open, setOpen] = useState<string | null>(null);
+  const [day, setDay] = useState(today >= 1 && today <= 6 ? today : 1);
+  if (!Object.keys(cells).length) return <Empty icon="calendar" title={none} />;
+  const teaching = periods.filter((p) => !p.is_break), days = weekDays(periods, cells);
+  const on = (d: number) => teaching.filter((p) => cells[cellKey(d, p.period_no)]);
+  const now = on(today), week = days.reduce((n, d) => n + on(d.n).length, 0);
+  const count = (n: number) => `${n} ${n === 1 ? "period" : "periods"}`;
+  const workday = days.some((d) => d.n === today);
+  const free = teaching.filter((p) => !cells[cellKey(today, p.period_no)]);
+  const [od, op] = (open ?? "").split("-").map(Number);
+  const cell = open ? cells[open] : undefined, period = periods.find((p) => p.period_no === op);
   return (
     <div>
-      {printTitle && Object.keys(cells).length > 0 && (
-        <div className="mb-2 flex justify-end"><button onClick={print} className="h-8 rounded-sm border border-hair bg-white px-3 text-[13px] text-ink-900 hover:bg-panel">Print the week</button></div>
-      )}
-      {note && (
-        <p className="mb-3 rounded-sm border border-hair bg-[#fafafa] px-3 py-2 text-[13px] text-ink-700">{note}</p>
-      )}
-
-      {/* Wide screens */}
-      <div className="hidden md:block">
-        <table className="w-full table-fixed text-[13px]">
-          <thead>
-            <tr>
-              <th className="w-[150px] py-2 text-left font-semibold text-ink-900">Period</th>
-              {DAYS.map((d) => (
-                <th key={d.n} className={cn("py-2 text-left font-semibold text-ink-900", d.n === today && "bg-[#f4f5f5]! text-[#2a5ee0]")}>
-                  {d.long}
-                  {d.n === today && <span className="ml-1.5 text-[11px] font-medium">(today)</span>}
-                </th>
-              ))}
+      <FactBlocks facts={[[own ? "Teacher" : "Class", label], ["Today", workday ? now.length ? count(now.length) : "None" : "No classes"], ["Free today", workday && now.length ? free.map((p) => p.label).join(", ") || "None" : null], ["This week", count(week)]]} />
+      <div className="hidden overflow-x-auto lg:block">
+        <table className="kc-dense w-full table-fixed" aria-label={`Timetable, ${label}`}>
+          <DayHeads days={days} today={today} />
+          <tbody>{periods.map((p) => (
+            <tr key={p.period_no}>
+              <TimeHead p={p} />
+              {p.is_break ? <td colSpan={days.length} className="text-center">{p.label}</td> : days.map((d) => {
+                const k = cellKey(d.n, p.period_no), c = cells[k];
+                return (
+                  <td key={d.n} className="p-0! align-top">
+                    {c && (
+                      <button type="button" aria-expanded={open === k} onClick={() => setOpen(k)} aria-label={`${c.title}${c.sub ? `, ${c.sub}` : ""}, ${d.long}, ${fmtTime(p.start_time)}`}
+                        className="block min-h-[66px] w-full rounded-none! px-3.5 py-2.5 text-left hover:bg-[#ececec] aria-expanded:bg-[#e2e2e2]">
+                        <span className="line-clamp-2 font-semibold" title={c.title}>{c.title}</span>
+                        {c.sub && <span className="block truncate text-[13px]" title={c.sub}>{c.sub}</span>}
+                        {c.room && <span className="block truncate text-[13px]">Room {c.room}</span>}
+                      </button>
+                    )}
+                  </td>
+                );
+              })}
             </tr>
-          </thead>
-          <tbody>
-            {periods.map((p) =>
-              p.is_break ? (
-                <tr key={p.period_no} className="bg-[#fafafa]">
-                  <td className="py-1.5">
-                    <div className="font-medium text-ink-900">{p.label}</div>
-                    <div className="text-[12px] text-ink-500">{fmtRange(p.start_time, p.end_time)}</div>
-                  </td>
-                  <td colSpan={DAYS.length} className="py-1.5 text-center text-[12px] text-ink-500">{p.label}</td>
-                </tr>
-              ) : (
-                <tr key={p.period_no}>
-                  <td className="py-2 align-top">
-                    <div className="font-medium text-ink-900">{p.label}</div>
-                    <div className="text-[12px] text-ink-500">{fmtRange(p.start_time, p.end_time)}</div>
-                  </td>
-                  {DAYS.map((d) => {
-                    const c = cells[cellKey(d.n, p.period_no)];
-                    return (
-                      <td key={d.n} className={cn("py-2 align-top", d.n === today && !c && "bg-[#F8FBFE]")}
-                        style={c ? { background: tintFor(c.tint) } : undefined}>
-                        <CellText cell={c} />
-                      </td>
-                    );
-                  })}
-                </tr>
-              ),
-            )}
-          </tbody>
+          ))}</tbody>
         </table>
       </div>
 
-      {/* Phones */}
-      <div className="md:hidden">
-        <div className="seg mb-3 flex flex-wrap gap-1.5">
-          {DAYS.map((d) => (
-            <button key={d.n} type="button" onClick={() => setDay(d.n)} aria-pressed={d.n === day}
-              className={cn("h-8 rounded-sm border px-3 text-[13px] font-medium transition-colors", toggleCls(d.n === day))}>
-              {d.short}{d.n === today ? " •" : ""}
-            </button>
-          ))}
+      <div className="lg:hidden">
+        <div className="ct-seg mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Day">
+          {days.map((d) => <button key={d.n} type="button" aria-pressed={d.n === day} onClick={() => setDay(d.n)}>{d.short}</button>)}
         </div>
-        <div className="mb-2 text-[13px] font-semibold text-ink-900">
-          {DAYS.find((d) => d.n === day)?.long}{day === today ? " (today)" : ""}
-        </div>
-        <ul className="divide-y divide-hair rounded-md border border-hair bg-surface">
-          {periods.map((p) => {
-            const c = p.is_break ? undefined : cells[cellKey(day, p.period_no)];
+        <ul className="space-y-2">
+          {teaching.map((p) => {
+            const c = cells[cellKey(day, p.period_no)];
             return (
-              <li key={p.period_no} className={cn("flex gap-3 px-3 py-2", p.is_break && "bg-[#fafafa]")}
-                style={c ? { background: tintFor(c.tint) } : undefined}>
-                <div className="w-[128px] shrink-0">
-                  <div className="text-[13px] font-medium text-ink-900">{p.label}</div>
-                  <div className="whitespace-nowrap text-[12px] text-ink-500">{fmtRange(p.start_time, p.end_time)}</div>
-                </div>
-                <div className="min-w-0 flex-1">
-                  {p.is_break ? null : <CellText cell={c} />}
-                </div>
+              <li key={p.period_no} className="flex gap-3 rounded-[8px] bg-panel px-4 py-3 text-[14px]">
+                <span className="w-[76px] shrink-0"><span className="block tabular-nums">{fmtTime(p.start_time)}</span><span className="block text-[12px]">{p.label}</span></span>
+                {c ? <span className="min-w-0"><span className="block font-semibold">{c.title}</span>{c.sub && <span className="block text-[13px]">{c.sub}</span>}{c.room && <span className="block text-[13px]">Room {c.room}</span>}</span> : <span>Free</span>}
               </li>
             );
           })}
         </ul>
       </div>
-    </div>
-  );
-}
 
-function CellText({ cell }: { cell: GridCell | undefined }) {
-  if (!cell) return <span className="text-ink-500">—</span>;
-  return (
-    <div className="min-w-0">
-      <div className="truncate text-[13px] font-medium text-ink-900" title={cell.title}>{cell.title}</div>
-      {cell.sub && <div className="truncate text-[12px] text-ink-700" title={cell.sub}>{cell.sub}</div>}
-      {cell.room && <div className="truncate text-[12px] text-ink-500">Room {cell.room}</div>}
+      <SidePanel open={!!cell} onClose={() => setOpen(null)} title={cell?.title ?? ""}>
+        <Facts facts={[["Day", DAYS.find((d) => d.n === od)?.long], ["Time", period && fmtRange(period.start_time, period.end_time)], ["Period", period?.label], [own ? "Subject" : "Teacher", cell?.sub], ["Room", cell?.room]]} />
+      </SidePanel>
     </div>
   );
 }
