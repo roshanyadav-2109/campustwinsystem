@@ -66,23 +66,3 @@ export function DigitalIdCard({ c, verifyBase }: { c: FamilyCard; verifyBase: st
     </div>
   );
 }
-
-export function FamilyDetails({ c }: { c: FamilyCard }) {
-  const rows: [string, string][] = [
-    ["Admission no.", c.admission_no], ["Class", c.class ?? "-"], ["Date of birth", dmy(c.dob)], ["Gender", c.gender ?? "-"],
-    ["Admitted on", dmy(c.profile?.admission_date ?? null)], ["Blood group", c.profile?.blood_group ?? "-"], ["House", c.profile?.house ?? "-"],
-    ["Address", c.profile?.address || "-"], ["Emergency contact", [c.profile?.emergency_name, c.profile?.emergency_phone].filter(Boolean).join(", ") || "-"],
-    ["Allergies", c.profile?.allergies ?? "-"], ["APAAR id", c.identity?.apaar_id ?? "-"], ["PEN", c.identity?.pen ?? "-"],
-    ["Aadhaar", c.identity?.aadhaar_last4 ? `ending ${c.identity.aadhaar_last4}` : "-"],
-  ];
-  return (
-    <div className="rounded-md border border-hair bg-white">
-      <dl className="divide-y divide-hair text-[13px]">
-        {rows.map(([k, v]) => <div key={k} className="flex gap-4 px-4 py-2"><dt className="w-40 shrink-0 text-ink-500">{k}</dt><dd className="text-ink-900">{v}</dd></div>)}
-        <div className="flex gap-4 px-4 py-2"><dt className="w-40 shrink-0 text-ink-500">Parents</dt>
-          <dd className="space-y-0.5 text-ink-900">{c.guardians.map((g) => <p key={g.name}>{g.name}{g.relation ? ` (${g.relation})` : ""}{g.phone ? `, ${g.phone}` : ""}{g.email ? `, ${g.email}` : ""}</p>)}</dd></div>
-      </dl>
-      <p className="border-t border-hair px-4 py-2 text-[12px] text-ink-500">Wrong? Ask the office.</p>
-    </div>
-  );
-}
