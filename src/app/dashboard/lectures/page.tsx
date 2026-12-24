@@ -1,4 +1,3 @@
-import Link from "@/components/ui/hover-link";
 import { guardTab, roleCanOpen } from "@/lib/access";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
@@ -6,8 +5,8 @@ import { EmptyState } from "@/components/ui/empty";
 import { createClient } from "@/lib/supabase/server";
 import { acad, attach } from "@/lib/acad-db";
 import { getStaffScope, getSectionStudents } from "@/lib/data/scope";
-import { MyAttendance, type AttRow } from "@/components/courses/lectures";
-import { PartsTable, MyCorrections, type PartRow, type Absence, type Correction } from "@/components/courses/attendance-parts";
+import type { AttRow } from "@/components/courses/lectures";
+import type { Correction } from "@/components/courses/attendance-parts";
 import { isExamsDept } from "@/lib/roles";
 import { Btn, Empty, Filter, FilterBar, PageHead, Tabs } from "@/ui/parts";
 import { CorrectionsPanel } from "@/components/teacher/corrections-panel";

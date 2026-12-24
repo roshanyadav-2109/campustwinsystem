@@ -208,12 +208,6 @@ function combinedReceiptPdf(r: ReceiptData, c: NonNullable<ReceiptData["combined
   };
 }
 
-// Table look shared by every fees list.
-export const TH = "pb-2 pr-3 text-left text-[12px] font-semibold text-muted";
-export const TH_R = "pb-2 pl-3 text-right text-[12px] font-semibold text-muted";
-export const TD = "py-2 pr-3 text-ink-700";
-export const TD_R = "py-2 pl-3 text-right tabular text-ink-900";
-
 // A fee letter as a printable document (letterhead added by the PDF writer).
 export function feeLetterPdf(r: { letterNo: string; issuedOn: string; purpose: FeeLetterPurpose; addressedTo: string | null; content: FeeLetterContent }): PdfDoc {
   const c = r.content;
