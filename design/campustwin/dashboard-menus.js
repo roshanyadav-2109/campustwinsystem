@@ -19,7 +19,7 @@
   function first(s) { return S[s].groups[0][1][0][1]; }
   var FROM = {}; Object.keys(ALL).forEach(function (k) { if (ALL[k].page && ALL[k].page !== "solo") FROM[ALL[k].page] = k; }); FROM["student-details.html"] = "details"; FROM["student-attendance.html"] = "attendance"; FROM["student-results.html"] = "results";
   var USUAL = ["schedule", "attendance", "assignments", "results", "exams", "courses"];
-  var START = window.SYSTEM ? "s-new" : "home", now = START, menu = 3, folds = {};
+  var START = window.SYSTEM ? "s-base" : "home", now = START, menu = 3, folds = {};
   function a(id, inner, extra) { return '<a href="#' + id + '"' + (id === now ? ' aria-current="page"' : "") + (extra || "") + ">" + inner + "</a>"; }
 
   function menus() { if (window.SYSFRAME && window.SYSFRAME(now)) return; var sec = ALL[now].sec, g = S[sec].groups, side = $(".side"), tabs = $(".tabs"), keep = side.scrollTop;
@@ -35,7 +35,7 @@
 
   /* ---------- views */
   function blankPage(p) { return '<div class="pg-h"><h1>' + p.name + '</h1></div><section class="ph2"><p>' + (p.page ? "This page is not redrawn in the new design yet." : "This page has no design yet.") + "</p>" + (p.page ? '<a class="btn" data-out href="' + p.page + '">Open the earlier design</a>' : "") + "</section>"; }
-  function show(hash, still) { var id = hash.split("/")[0]; id = ALIAS[id] || id; if (!ALL[id]) id = START; if (hash.indexOf("/") > 0) history.replaceState(null, "", "#" + id); /* older links to #results/details and the like open the one page */ now = id; var home = id === "home", v = $("#view"); $("#home").hidden = !home; v.hidden = home; KIT.reset(); if (!home) { v.innerHTML = ""; if (Object.prototype.hasOwnProperty.call(window.PAGES, id) && ["log", "weeks", "sgpa", "cls"].indexOf(id) < 0) window.PAGES[id](v); else v.innerHTML = blankPage(ALL[id]); } if (ALL[id].page === "solo") root.dataset.solo = 1; else delete root.dataset.solo; document.title = ALL[id].name + ", CampusTwin"; menus(); CT.tip.hidden = true; if (!still) scrollTo({ top: CT.back && Y[id] || 0, behavior: "instant" }); CT.back = false; }
+  function show(hash, still) { var id = hash.split("/")[0]; id = ALIAS[id] || id; if (!ALL[id]) { id = START; hash = "/" + id; } if (hash.indexOf("/") > -1) history.replaceState(null, "", "#" + id); /* older links to #results/details and the like open the one page */ now = id; var home = id === "home", v = $("#view"); $("#home").hidden = !home; v.hidden = home; KIT.reset(); if (!home) { v.innerHTML = ""; if (Object.prototype.hasOwnProperty.call(window.PAGES, id) && ["log", "weeks", "sgpa", "cls"].indexOf(id) < 0) window.PAGES[id](v); else v.innerHTML = blankPage(ALL[id]); } if (ALL[id].page === "solo") root.dataset.solo = 1; else delete root.dataset.solo; document.title = ALL[id].name + ", CampusTwin"; menus(); CT.tip.hidden = true; if (!still) scrollTo({ top: CT.back && Y[id] || 0, behavior: "instant" }); CT.back = false; }
 
   /* ---------- the switcher changes the menu only: page, open panel and place on the page stay */
   

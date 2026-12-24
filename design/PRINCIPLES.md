@@ -1,6 +1,6 @@
 # CampusTwin design principles
 
-The owner's current rules (24 December 2026). Items marked (to approve) are proposals until the owner agrees; they are shown on the System page under New decisions. The System page, `campustwin/system.html`, shows every piece live. Where an older page differs, this file wins.
+The owner's current rules (24 December 2026). All of them are approved and frozen as the reference for the real product. The exact values are in `HANDOFF.md`. The System page, `campustwin/system.html`, shows every piece live. Where an older page differs, this file wins.
 
 ## The page
 - White page, grey section, white block inside a section. Nothing deeper. No borders, no black outlines, no shadows, except a soft one on what floats (tooltip, dropdown, notice).
@@ -26,15 +26,15 @@ The owner's current rules (24 December 2026). Items marked (to approve) are prop
 - A changed filter turns bold and "Clear" appears.
 
 ## Buttons
-- Main: one deep red. One on a page, two at most; one in a side panel, a question or a form. Grey: side jobs such as Download and Print (to approve). Plain: leaving and cancelling.
+- Main: one deep red. One on a page, two at most; one in a side panel, a question or a form. Grey: side jobs such as Download, Print and Message. Plain: leaving and cancelling.
 - All states share one size and place, and fade into each other: ready is red; not yet, sending, done and failed are light grey (white in a grey section) with black words. Done has the round green tick, failed a red arrow. Done cannot be pressed.
-- Delete on a page is grey with a red bin. Only the question after it has a red button, and that button names what goes away; "Keep" stands beside it (to approve).
+- Delete on a page is grey with a red bin. Only the question after it has a red button, and that button names what goes away; "Keep" stands beside it.
 - An icon alone only for well-known jobs; its name shows on hover and on keyboard focus.
 
 ## Menus
 - The black bar holds the sections. The white second menu is names only: no icons, figures, dots or badges. The six daily pages are the first group, then the section's pages in their groups. Every name and heading starts on one left edge, and the menu is as wide as its longest name needs. All in view, nothing folded.
 - CampusTwin is for students, parents, teachers, heads of department, heads of institution and the exam cell. Transport, hostel, mess, gate, store, accounts, HR and front desk staff work in the other Eternity products and never appear here, not even as an example.
-- A role with up to seven pages has them in the black bar and no second menu (to approve). A work screen such as marks entry hides the second menu.
+- A role with up to seven pages has them in the black bar and no second menu, so its page is wider. A work screen such as marks entry hides the second menu.
 - No "back" line above a title. Where the second menu shows, it says where you are. Only where it is hidden (marks entry) or a record was opened from a list, one small round arrow button stands left of the title, without words; its name is "Back to Marks". The list comes back with its filters and its place on the page, and marks not saved are asked about first.
 - An example page shows the person who uses it, with that person's menus: a teacher's page has a teacher signed in.
 - TALK opens the institution's own TALK site in a new page.
@@ -45,16 +45,17 @@ The owner's current rules (24 December 2026). Items marked (to approve) are prop
 - A row ends in a small round button with an arrow and opens the side panel. The button is plain: light grey on the white page, white in a grey section, a step darker under the pointer, the chosen grey while open. In the rows of a table, only ticks and crosses have colour. The whole row can be pressed.
 - Things that are not a table (notices, to do, activity, classes today) stay lists.
 - Sorting is on the heading. Ticked rows bring their actions in place of the filters. Download and Print stand at the right end above the table.
-- Your own records use Show more. Lists over 100 that staff work through use numbered pages (to approve).
+- Your own records use Show more. Lists over 100 that staff work through use numbered pages.
+- A box to type marks in has a light grey fill with a little white around it, in its white cell; no outline until it is in use. The total is counted, not typed, so it has no fill. Marks sent for approval can only be read, and lose the fill.
 - Empty, loading and failed keep the heading, so the page does not jump.
 
 ## Figures and graphs
-- Several series: dark, middle and light blue, three at most, named at the line's end (to approve). More than that is a table.
-- No donut. Parts of a whole are one bar and its list, four parts at most (to approve).
+- Several series: dark, middle and light blue, three at most, named at the line's end. More than that is a table.
+- No donut. Parts of a whole are one bar and its list, four parts at most.
 - A rise that is bad is red.
 
 ## Status
-- Settled: tick or cross alone in a list, with its word in the details. Someone must act: a red mark and the word. Still open, or over: the word alone (to approve). The full list of words is on the System page.
+- Settled: tick or cross alone in a list, with its word in the details. Someone must act: a red mark and the word. Still open, or over: the word alone. The full list of words is on the System page.
 
 ## Details and forms
 - Details open in the side panel. A dialog only asks to confirm. Nothing opens inside a card.

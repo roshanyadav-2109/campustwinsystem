@@ -1,6 +1,6 @@
 /* The System page: only the spacing around the real pieces. Every piece itself is drawn by the same files as the pages */
 .jp{display:flex;flex-wrap:wrap;gap:6px 22px;margin:-10px 0 34px}.jp a:hover{text-decoration:underline;text-underline-offset:3px}
-.sy{margin-bottom:44px}.sy:focus{outline:0!important}.sy>h2{display:flex;align-items:baseline;gap:14px}.sy>p{margin-top:3px;max-width:78ch}.sy-b{margin-top:14px}.sy h3{font:var(--t-strong);letter-spacing:var(--ls-strong);margin-bottom:6px}.nw{font:var(--t-label);letter-spacing:var(--ls-label);text-decoration:underline;text-underline-offset:3px}
+.sy{margin-bottom:44px}.sy:focus{outline:0!important}.sy>h2{display:flex;align-items:baseline;gap:14px}.sy>p{margin-top:3px;max-width:78ch}.sy-b{margin-top:14px}.sy h3{font:var(--t-strong);letter-spacing:var(--ls-strong);margin-bottom:6px}
 .sy-r{display:flex;flex-wrap:wrap;gap:var(--gap);align-items:center}.sy-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:22px var(--gap)}.sy-g.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .sy-c{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);align-items:stretch}.sy-c.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.sy .card{min-width:0}.mt{margin-top:12px}
 .vl2,.sy-g>div>small,.sts small,.szs small{display:block;font:var(--t-label);letter-spacing:var(--ls-label)}.vl2{margin-top:10px}
