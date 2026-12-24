@@ -28,4 +28,4 @@ html:not([data-menu="1"]) main{margin-left:var(--left)}html:not([data-menu="1"])
 @media (max-width:1340px){html:not([data-menu="1"]) main{padding-left:28px;padding-right:28px}html[data-menu="2"]{--left:332px}[data-menu="2"] .side{width:248px}.tabs button{padding:0 8px}}
 
 /* pages without a design */
-.ph2{padding:40px 30px;color:var(--mute)}.ph2 p{margin-bottom:18px}.ph2 .btn{align-self:flex-start}
+.ph2{padding:0;color:var(--mute)}.ph2 p{margin-bottom:18px}.ph2 .btn{align-self:flex-start}
