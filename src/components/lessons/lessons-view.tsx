@@ -3,9 +3,11 @@ import { getSession, getCurrentYear } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
+import { chosenChildCookie } from "@/lib/chosen-child-server";
 import { getMyChildren } from "@/lib/data/analytics";
 import { Feed, Progress, Resources, TeacherLessons, type FeedRow, type ProgressRow } from "@/components/lessons/lessons";
 import { LessonsTeacher } from "@/components/teacher/lessons-teacher";
+import { StudentTopics } from "@/components/student/topics";
 import { Empty, PageHead } from "@/ui/parts";
 import { istToday } from "@/lib/clock";
 
@@ -29,7 +31,7 @@ export async function LessonsView({ sp, embedded = false }: { sp: Record<string,
     pairs = ((data ?? []) as unknown as { section_id: number; subject_id: number; section: { name: string; class_id: number; class: { name: string } | null } | null; subject: { name: string } | null }[])
       .map((r) => ({ section_id: r.section_id, subject_id: r.subject_id, class_id: r.section?.class_id ?? null, label: `${r.subject?.name ?? ""} ${r.section?.class?.name ?? ""}-${r.section?.name ?? ""}` }));
   } else {
-    if (session.role === "guardian") { kids = (await getMyChildren()).map((k) => ({ id: k.id, name: k.full_name })); student = Number(one(sp.child)) || kids[0]?.id || null; }
+    if (session.role === "guardian") { kids = (await getMyChildren()).map((k) => ({ id: k.id, name: k.full_name })); const asked = Number(one(sp.child)) || await chosenChildCookie(); student = (kids.find((k) => k.id === asked) ?? kids[0])?.id ?? null; }
     else student = session.studentId;
     if (student) {
       const { data } = await supabase.rpc("lesson_subjects" as never, { p_student: student } as never);
@@ -59,11 +61,20 @@ export async function LessonsView({ sp, embedded = false }: { sp: Record<string,
         otherSections={session.isAdminScope ? [] : uniq.filter((p) => p.subject_id === cur.subject_id && p.section_id !== cur.section_id).map((p) => ({ id: p.section_id, label: p.label }))} />
     );
   }
+  // students and parents follow along: their own page, one subject at a time
+  if (!isStaff) {
+    return (
+      <div>
+        {!embedded && <PageHeader title="Lessons" />}
+        <StudentTopics key={`${student}:${cur?.section_id}:${cur?.subject_id}`} students={kids.map((k) => ({ href: `?${embedded ? "tab=topics&" : ""}child=${k.id}`, label: k.name, active: k.id === student }))} subjects={uniq.map((p) => ({ href: qs(p), label: p.label, active: p === cur }))}
+          feed={(feed ?? []) as unknown as FeedRow[]} progress={(prog ?? []) as unknown as ProgressRow[]} pinned={resources} />
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
-      {!embedded && <PageHeader title="Lessons" description={isStaff ? "Log what each lecture covered. Students and parents see it." : "What was covered, and how much of the syllabus is done."} />}
-      {kids.length > 1 && <div className="flex flex-wrap gap-1.5">{kids.map((k) => <Link key={k.id} href={`?${embedded ? "tab=topics&" : ""}child=${k.id}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${k.id === student ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{k.name}</Link>)}</div>}
-      {uniq.length === 0 ? <p className="text-[13px] text-ink-500">{isStaff ? "No subjects allotted to you yet." : "No subjects found for this year yet."}</p> : <>
+      {!embedded && <PageHeader title="Lessons" description="Log what each lecture covered. Students and parents see it." />}
+      {uniq.length === 0 ? <p className="text-[13px] text-ink-500">No subjects allotted to you yet.</p> : <>
         <div className="flex flex-wrap gap-1.5">{uniq.slice(0, 60).map((p) => (
           <Link key={`${p.section_id}:${p.subject_id}`} href={qs(p)} className={`rounded-sm border px-2.5 py-1 text-[13px] ${p === cur ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{p.label}</Link>))}</div>
         {cur && <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
@@ -71,7 +82,7 @@ export async function LessonsView({ sp, embedded = false }: { sp: Record<string,
             <Resources rows={resources} />
             {teaches && <TeacherLessons key={`${cur.section_id}:${cur.subject_id}`} sectionId={cur.section_id} subjectId={cur.subject_id} classId={cur.class_id} progress={(prog ?? []) as unknown as ProgressRow[]} today={today}
               otherSections={session.isAdminScope ? [] : uniq.filter((p) => p.subject_id === cur.subject_id && p.section_id !== cur.section_id).map((p) => ({ id: p.section_id, label: p.label }))} />}
-            <Card><CardHeader title="Lessons so far" /><CardBody><Feed rows={(feed ?? []) as unknown as FeedRow[]} canEdit={teaches} showAttendance={!isStaff} pinned={resources.map((r) => r.id)} /></CardBody></Card>
+            <Card><CardHeader title="Lessons so far" /><CardBody><Feed rows={(feed ?? []) as unknown as FeedRow[]} canEdit={teaches} showAttendance={false} pinned={resources.map((r) => r.id)} /></CardBody></Card>
           </div>
           {!teaches && <Card><CardHeader title="Syllabus" /><CardBody><Progress rows={(prog ?? []) as unknown as ProgressRow[]} /></CardBody></Card>}
         </div>}

@@ -1,5 +1,4 @@
 import { chosenChildCookie } from "@/lib/chosen-child-server";
-import Link from "@/components/ui/hover-link";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { getDashT } from "@/i18n/server";
 import { fmtDate, fmtMonth } from "@/i18n/format";
@@ -11,26 +10,22 @@ import { CorrectionsPanel } from "@/components/teacher/corrections-panel";
 import { DetailedSectionAttendance } from "@/components/attendance/detailed-section-attendance";
 import { getStaffScope, getSectionStudents } from "@/lib/data/scope";
 import { getMyChildren } from "@/lib/data/analytics";
-import { getDateAttendance, getApprovedLeaveIds, getHolidayFor, getSectionAttendanceSummary, getStudentAttendance, getLatestAttendanceDate, getLatestAttendanceDateAll, getAttendanceOverview, getSectionAttendanceRange } from "@/lib/data/attendance";
+import { getDateAttendance, getApprovedLeaveIds, getHolidayFor, getSectionAttendanceSummary, getLatestAttendanceDate, getLatestAttendanceDateAll, getAttendanceOverview, getSectionAttendanceRange } from "@/lib/data/attendance";
 import type { AttStatus } from "@/app/dashboard/attendance/actions";
 
 import { numParam, strParam } from "@/lib/utils";
-import { guardTab } from "@/lib/access";
+import { guardTab, roleCanOpen } from "@/lib/access";
+import { StudentAttendance } from "@/components/student/attendance";
+import { readOwnAttendance } from "@/components/student/attendance-data";
 import { createClient } from "@/lib/supabase/server";
 import { acad, attach } from "@/lib/acad-db";
-import type { Absence, Correction } from "@/components/courses/attendance-parts";
-import { CourseSessions, type CourseSessionsData } from "@/components/attendance/course-sessions";
-import { MyCorrections } from "@/components/attendance/corrections";
-import { Btn, Card, Empty, PageHead, Track, fmtPct } from "@/ui/parts";
+import type { Correction } from "@/components/courses/attendance-parts";
+import { Btn, Empty, PageHead } from "@/ui/parts";
 import { higherWords } from "@/i18n/translate";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const num = numParam;
 const str = strParam;
-// a day's status as a word with a dot (present green, absent ink, the rest quiet)
-const statusCls: Record<string, string> = { present: "ct-ok", absent: "text-[var(--ct-text)]", leave: "text-[var(--ct-muted)]", holiday: "text-[var(--ct-muted)]" };
-// unit squares: present blue, absent burnt orange ("needs a look"), leave and holidays idle
-const unitCls: Record<string, string> = { present: "on", absent: "warn" };
 
 // Page frame for a short message with one next step.
 function Message({ title, heading, line, action }: { title: string; heading: string; line?: React.ReactNode; action?: React.ReactNode }) {
@@ -61,93 +56,12 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
       children = await getMyChildren();
       { const asked = num(sp.child) ?? await chosenChildCookie(); studentId = children.find((c) => c.id === asked)?.id ?? children[0]?.id ?? null; }
     }
-    if (!studentId || !year) return <Message title={t("attendance.title")} heading={t("common.noData")} line={higherWords("Ask the class teacher or the office.", session.school.edition)} />;
-    const since = daysAgoIST(15);
-    const supabase = await createClient();
-    const [att, { data: absData }, { data: corrData }, { data: punchData }, { data: sessData }] = await Promise.all([
-      getStudentAttendance(studentId, year.id),
-      // students raise lecture corrections on Lectures; here the whole days (and, for families, lectures too)
-      (session.role === "guardian"
-        ? acad(supabase).from("attendance_record").select("on_date, period, subject_id, component" as "on_date").eq("student_id", studentId).eq("status", "absent").gte("on_date", since)
-        : acad(supabase).from("attendance_record").select("on_date, period, subject_id, component" as "on_date").eq("student_id", studentId).eq("status", "absent").is("period", null).gte("on_date", since))
-        .order("on_date", { ascending: false }).limit(60),
-      acad(supabase).from("attendance_correction" as never).select("id, student_id, subject_id, on_date, period, reason, status, decision_note").eq("student_id", studentId).order("created_at", { ascending: false }).limit(30),
-      // 0910: punches on the campus's attendance machines (time and machine); school parents see them too, college parents do not
-      supabase.rpc("my_machine_punches" as never, { p_student: studentId, p_days: 15 } as never),
-      // every lecture or period with the topic taught, and the class average per course (0995)
-      supabase.rpc("my_course_sessions" as never, { p_student: studentId } as never),
-    ]);
-    const punches = ((punchData ?? []) as unknown as { at: string; direction: string | null; machine: string; place_kind: string; outcome: string | null }[]).slice(0, 40);
-    await Promise.all([attach(supabase, absData ?? [], "subject_id", "subject", "subject", "name"), attach(supabase, corrData ?? [], "subject_id", "subject", "subject", "name")]);
-    const absences = ((absData ?? []) as unknown as (Omit<Absence, "subject"> & { subject: { name: string } | null })[]).map((a) => ({ ...a, subject: a.subject?.name ?? null }));
-    const sent = ((corrData ?? []) as unknown as (Omit<Correction, "subject"> & { subject: { name: string } | null })[]).map((c) => ({ ...c, subject: c.subject?.name ?? null }));
-    const childName = children.find((c) => c.id === studentId)?.full_name;
-    const days = [...att.recent].reverse(); // oldest first, for the squares
-    const absentDays = att.recent.filter((r) => r.status === "absent").length;
-    return (
-      <div className="mx-auto max-w-[1240px]">
-        <PageHead title={t("attendance.title")} sub={`${childName ? `${childName} ` : ""}${year.name}`} />
-        {session.role === "guardian" && children.length > 1 && (
-          <nav className="ct-tabs mb-4" aria-label="Children">
-            {children.map((c) => (
-              <Link prefetch={false} key={c.id} href={`/dashboard/attendance?child=${c.id}`} className="ct-tab" aria-current={c.id === studentId ? "page" : undefined}>{c.full_name}</Link>
-            ))}
-          </nav>
-        )}
-        <div className="grid gap-4 lg:grid-cols-12">
-          <Card icon="attendance" title="This year" className="lg:col-span-4">
-            <div className="mt-4 flex items-baseline gap-2">
-              <span className={`ct-fig text-[32px]${att.total ? "" : " is-zero"}`}>{att.total ? fmtPct(att.pct) : "—"}</span>
-              <span className="ct-meta">{att.present}/{att.total} days</span>
-            </div>
-            <Track pct={att.pct} className="mt-4" />
-            <div className="mt-auto pt-4">
-              {!att.total ? <span className="ct-meta">Nothing marked yet</span>
-                : att.pct < 75 ? <span className="ct-needs">{t("attendance.belowThreshold")}</span>
-                : <span className="ct-meta">75% or more</span>}
-            </div>
-          </Card>
-          <Card icon="calendar" title={`Last ${att.recent.length || 30} days`} className="lg:col-span-8"
-            right={absentDays ? <span className="ct-meta">{absentDays} absent</span> : undefined}>
-            {att.recent.length === 0 ? (
-              <div className="ct-meta">No days marked yet</div>
-            ) : (
-              <>
-                <div className="ct-units mt-4" role="img" aria-label={`${att.recent.length - absentDays} days present or off, ${absentDays} absent`}>
-                  {days.map((r, i) => <i key={i} className={unitCls[r.status === "late" ? "present" : r.status] ?? ""} title={`${fmtDate(locale, r.on_date, { day: "numeric", month: "short" })}: ${t(`attendance.${r.status === "late" ? "present" : r.status}`)}`} />)}
-                </div>
-                <ul className="mt-4 grid grid-cols-2 gap-x-6 border-t border-[var(--ct-line)] sm:grid-cols-3">
-                  {att.recent.map((r, i) => {
-                    const st = r.status === "late" ? "present" : r.status; // only present / absent
-                    return (
-                      <li key={i} className="flex items-center justify-between border-b border-[var(--ct-line)] py-2">
-                        <span className="text-[14px] tabular-nums text-[var(--ct-text)]">{fmtDate(locale, r.on_date, { day: "numeric", month: "short" })}</span>
-                        <span className={`ct-status ${statusCls[st] ?? "text-[var(--ct-muted)]"}`}>{t(`attendance.${st}`)}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </>
-            )}
-          </Card>
-        </div>
-        {punches.length > 0 && (
-          <Card icon="attendance" title="Machine punches" className="mt-4" right={<span className="ct-meta">Last 15 days</span>}>
-            <ul className="mt-3 border-t border-[var(--ct-line)]">
-              {punches.map((p, i) => (
-                <li key={i} className="flex flex-wrap items-center justify-between gap-x-4 border-b border-[var(--ct-line)] py-2 text-[14px]">
-                  <span className="tabular-nums text-[var(--ct-text)]">{fmtDate(locale, new Date(p.at), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })}</span>
-                  <span className="text-[var(--ct-text)]">{p.direction === "out" ? "Out" : "In"} · {p.machine}</span>
-                  <span className="ct-meta">{p.outcome ?? ""}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        )}
-        <div className="mt-4"><CourseSessions data={sessData as unknown as CourseSessionsData | null} /></div>
-        {(absences.length > 0 || sent.length > 0) && <div className="mt-4"><MyCorrections key={studentId} studentId={studentId} absences={absences} sent={sent} parent={session.role === "guardian"} /></div>}
-      </div>
-    );
+    if (!studentId || !year) return <div><PageHead title={t("attendance.title")} /><p>{t("common.noData")}. {higherWords("Ask the class teacher or the office.", session.school.edition)}</p></div>;
+    const higherEd = !!session.school.higherEd, parent = session.role === "guardian";
+    const data = await readOwnAttendance(studentId, { schoolId: session.schoolId, yearId: year.id, higherEd, wholeDays: true });
+    // leave is asked for by a school's parents, and by college and university students themselves
+    const mayApply = parent !== higherEd && roleCanOpen(session.navRole, "/dashboard/leave", session.school.modules, session.school.edition, session.accessTypes);
+    return <StudentAttendance key={studentId} title={t("attendance.title")} data={data} parent={parent} higherEd={higherEd} family={children.map((c) => ({ id: c.id, name: c.full_name }))} leaveHref={mayApply ? "/dashboard/leave" : null} />;
   }
 
   // ---- Principal / Office: aggregate attendance (no per-pupil board) ----

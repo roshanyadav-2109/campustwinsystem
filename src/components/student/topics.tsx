@@ -1,0 +1,85 @@
+"use client";
+// Topics and materials, for a student and for a parent (approved patterns, 24 Dec 2026): one subject at a time. How much of the
+// syllabus is done and what the teacher keeps at hand come first, then every class with what was taught, then the syllabus itself.
+import { useState } from "react";
+import { BarList, Filter, FilterBar } from "@/ui/parts";
+import { AttendanceMark, FactsRow, FactsTable, Insight, InsightRow, SidePanel } from "@/ui/kit";
+import { materialLink } from "@/app/dashboard/lessons/actions";
+import type { FeedRow, ProgressRow } from "@/components/lessons/lessons";
+import { day, Notice, openLink, Records, State, useAct } from "./records";
+
+type Item = { href: string; label: string; active: boolean };
+type Material = { id: number; title: string; url: string | null };
+
+export function StudentTopics({ students, subjects, feed, progress, pinned }: { /** a parent's children, when there are several */ students: Item[]; subjects: Item[]; feed: FeedRow[]; progress: ProgressRow[]; pinned: (Material & { on_date: string })[] }) {
+  const act = useAct();
+  const [open, setOpen] = useState<string | null>(null);
+  const units = [...new Map(progress.map((r) => [r.unit_id, r.unit])).entries()].map(([id, name]) => {
+    const topics = progress.filter((r) => r.unit_id === id && r.topic_id);
+    return { id, name, n: topics.length, done: topics.filter((r) => r.covered_on).length };
+  });
+  const topics = progress.filter((r) => r.topic_id);
+  const done = topics.filter((r) => r.covered_on).length;
+  const taught = (l: FeedRow) => l.topics.map((x) => x.title).join(", ") || l.summary || "";
+  const mark = (s: string | null, word?: boolean) => (!s ? null : s === "present" || s === "absent" || s === "leave" ? <AttendanceMark status={s} word={word} />
+    : s === "late" ? <State kind="ok" word="Late" full={word} /> : <State kind="word" word={{ half_day: "Half day", excused: "Excused", holiday: "Holiday" }[s] ?? s} />);
+  // a link opens at once; a file is asked for first, and opens in a new tab
+  const file = (m: Material) => m.url ? <a href={m.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-[3px]">{m.title}</a>
+    : <button type="button" className="text-left underline underline-offset-[3px]" disabled={act.pending} onClick={() => act.make(() => openLink(() => materialLink(m.id)))}>{m.title}</button>;
+  const lesson = open?.startsWith("l") ? feed.find((l) => `l${l.id}` === open) : undefined;
+  const withTopics = units.filter((u) => u.n > 0);
+
+  const insights = [
+    topics.length > 0 && <Insight key="done" title="Syllabus covered" figure={`${Math.round((done / topics.length) * 100)}%`} word={`${done} of ${topics.length} topics`} />,
+    withTopics.length > 1 && (
+      <Insight key="units" title="By unit"><div className="[&_.ct-bl-row]:min-h-5!"><BarList label="Syllabus covered by unit" max={100} limit={6} empty="Not started" items={withTopics.map((u) => ({ key: String(u.id), label: u.name, value: (u.done / u.n) * 100, text: `${u.done} of ${u.n}`, note: `${u.name}: ${u.done} of ${u.n} topics` }))} /></div></Insight>
+    ),
+    pinned.length > 0 && (
+      <Insight key="pinned" title="Materials"><ul className="space-y-1">{pinned.slice(0, 4).map((m) => <li key={m.id} className="truncate" title={m.title}>{file(m)}</li>)}</ul>
+        {pinned.length > 4 && <button type="button" className="mt-2 underline underline-offset-[3px]" onClick={() => setOpen("pinned")}>All {pinned.length} materials</button>}</Insight>
+    ),
+  ].filter(Boolean);
+
+  return (
+    <div>
+      {(students.length > 1 || subjects.length > 1) && (
+        <FilterBar label="Whose, and which subject">
+          {students.length > 1 && <Filter label="Student" items={students} />}
+          {subjects.length > 1 && <Filter label="Subject" items={subjects} />}
+        </FilterBar>
+      )}
+      {subjects.length === 0 ? <p>No subjects found for this year yet</p> : (
+        <>
+          {insights.length > 1 ? <InsightRow>{insights}</InsightRow> : <FactsRow facts={[["Subject", subjects.length === 1 && subjects[0].label], ["Syllabus covered", topics.length > 0 && `${done} of ${topics.length} topics`], ["Materials", pinned.length > 0 && <span className="flex flex-wrap gap-x-4">{pinned.map((m) => <span key={m.id}>{file(m)}</span>)}</span>]]} />}
+          <Records title="Classes" rows={feed} rowKey={(l) => `l${l.id}`} name={(l) => `${day(l.on_date)}${l.period ? `, period ${l.period}` : ""}`} page={16} none="No classes recorded yet" open={open} onOpen={setOpen}
+            cols={[
+              { head: "Date", cell: (l) => <span className="whitespace-nowrap">{day(l.on_date)}</span>, width: "13%" },
+              { head: "Period", cell: (l) => l.period, width: "9%" },
+              { head: "Topic", cell: (l) => <span className="line-clamp-2">{taught(l)}</span>, lead: true },
+              { head: "Teacher", cell: (l) => l.teacher, width: "19%" },
+              { head: "Materials", cell: (l) => l.materials.length || null, width: "11%" },
+              { head: "Attendance", cell: (l) => mark(l.attended), align: "c", width: "12%" },
+            ]} />
+          {progress.length > 0 && (
+            <Records title="Syllabus" named rows={topics.length ? topics : progress} rowKey={(r) => `${r.unit_id}-${r.topic_id ?? 0}`} name={(r) => r.topic ?? r.unit} page={16} none=""
+              filters={[{ key: "u", label: "Unit", all: "All units", options: units.map((u) => ({ value: String(u.id), label: u.name })), test: (r, v) => String(r.unit_id) === v },
+                { key: "c", label: "Covered", all: "All topics", options: [{ value: "yes", label: "Covered" }, { value: "no", label: "Still to come" }], test: (r, v) => !!r.covered_on === (v === "yes") }]}
+              cols={[
+                { head: "Unit", cell: (r) => r.unit, width: "30%" },
+                { head: "Topic", cell: (r) => r.topic, lead: true },
+                { head: "Covered on", cell: (r) => r.covered_on && <span className="whitespace-nowrap">{day(r.covered_on)}</span>, width: "18%" },
+              ]} />
+          )}
+        </>
+      )}
+      <SidePanel open={!!lesson || open === "pinned"} title={lesson ? day(lesson.on_date) : "Materials"} onClose={() => setOpen(null)}>
+        {lesson ? (
+          <FactsTable facts={[["Period", lesson.period], ["Teacher", lesson.teacher], ["For", lesson.course_wide && "All sections"], ["Unit", [...new Set(lesson.topics.map((x) => x.unit))].join(", ")], ["Topic", lesson.topics.map((x) => x.title).join(", ")],
+            ["About", lesson.summary && <span className="whitespace-pre-line">{lesson.summary}</span>], ["Attendance", mark(lesson.attended, true)],
+            ["Materials", lesson.materials.length > 0 && <ul className="space-y-1">{lesson.materials.map((m) => <li key={m.id}>{file(m)}</li>)}</ul>]]} />
+        ) : open === "pinned" && <FactsTable facts={pinned.map((m) => [day(m.on_date), file(m)])} />}
+      </SidePanel>
+      <Notice said={act.said} onClose={act.hush} />
+    </div>
+  );
+}
