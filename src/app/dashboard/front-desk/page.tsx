@@ -1,4 +1,4 @@
-import { MedicineDesk, FamilyMedicines, type DueDose, type MedicineRow, type DoseRow } from "@/components/front-desk/medicines";
+import { MedicineDesk, type DueDose, type MedicineRow, type DoseRow } from "@/components/front-desk/medicines";
 import Link from "@/components/ui/hover-link";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
@@ -9,7 +9,8 @@ import { opsStaffIn } from "@/lib/ops-redirect";
 import { opsUrl } from "@/lib/ops-link";
 import { redirect } from "next/navigation";
 import { attachPeople } from "@/lib/data/attach-people";
-import { VisitorsDesk, GatePassDesk, HealthDesk, FamilyFrontDesk, type VisitorRow, type PassRow, type HealthRow, type PickupRow } from "@/components/front-desk/front-desk";
+import { VisitorsDesk, GatePassDesk, HealthDesk, type VisitorRow, type PassRow, type HealthRow, type PickupRow } from "@/components/front-desk/front-desk";
+import { FamilyDesk } from "@/components/front-desk/family";
 import { isoFromNow, istToday } from "@/lib/clock";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -35,13 +36,8 @@ export default async function FrontDeskPage({ searchParams }: { searchParams: SP
       supabase.from("medicine_dose" as never).select("id, medicine_id, due_on, due_at, status, note, given_at").order("given_at", { ascending: false }).limit(50),
       supabase.schema("ops").from("pickup_person" as never).select("id, student_id, name, relation, phone").eq("active" as never, true as never).order("created_at").limit(100),
     ]);
-    return (
-      <div className="space-y-4">
-        <PageHeader title="Pick-up and medicines" description="Ask for an early pick-up or a medicine for your child." />
-        <FamilyFrontDesk kids={kids} pickups={session.role === "guardian" ? ((pickups.data ?? []) as unknown as PickupRow[]) : null} passes={(passes.data ?? []) as unknown as PassRow[]} visits={(visits.data ?? []) as unknown as HealthRow[]} />
-        {session.role === "guardian" && <FamilyMedicines kids={kids} active={(meds.data ?? []) as unknown as MedicineRow[]} doses={(doses.data ?? []) as unknown as DoseRow[]} />}
-      </div>
-    );
+    return <FamilyDesk kids={kids} passes={(passes.data ?? []) as unknown as PassRow[]} visits={(visits.data ?? []) as unknown as HealthRow[]} pickups={session.role === "guardian" ? ((pickups.data ?? []) as unknown as PickupRow[]) : null}
+      active={(meds.data ?? []) as unknown as MedicineRow[]} doses={(doses.data ?? []) as unknown as DoseRow[]} />;
   }
 
   const sp = await searchParams;
