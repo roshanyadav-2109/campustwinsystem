@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Overview, CampusTwin</title>
 <link rel="icon" href="../assets/favicon-52fac9cd.ico">
-<link rel="preload" href="../assets/fonts/gabarito-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/hanken-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="overview-schoolhub-a.css">
 </head>
 <body>
@@ -22,50 +22,47 @@
 
 <div class="page">
 <main id="main">
+  <h1 class="sr">Overview</h1>
   <header class="head">
-    <h1>Overview</h1>
+    <button class="who" type="button" data-act="me"><img src="../assets/art/dp-student-male.webp" alt="" width="40" height="40">Harsh Pandey</button>
     <label class="pickr"><span class="sr">Semester</span><select id="sem"></select><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#caret-down"/></svg></label>
     <button class="btn two" type="button" data-act="leave"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#calendar-minus"/></svg><span>Apply leave</span></button>
     <button class="btn" type="button" data-act="submit"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#upload-simple"/></svg><span>Submit work</span></button>
   </header>
 
-  <section class="card id" aria-label="Profile">
-    <img src="../assets/art/dp-student-male.webp" alt="" width="44" height="44">
-    <div><h2>Harsh Pandey</h2><p>BTCSE Year 4-A, Roll 8</p></div>
-  </section>
-  <nav class="card quick" aria-label="Quick links">
-    <a href="#"><img src="../assets/art/ql-hall-ticket.png" alt=""><span><b>Hall ticket</b>Ready</span></a>
-    <a href="student-exam-timetable.html"><img src="../assets/art/ql-exam-timetable.png" alt=""><span><b>Exams</b>From 4 Jan</span></a>
-    <a href="student-fees.html"><img src="../assets/art/ql-fee-receipt.png" alt=""><span><b>Fees</b>₹0 due</span></a>
-    <a href="student-results.html"><img src="../assets/art/ql-results.png" alt=""><span><b>Marksheet</b>Semester 7</span></a>
-  </nav>
-
   <section class="day" aria-label="Timetable">
     <div class="sky" aria-hidden="true"><i class="s-am"></i><i class="s-noon"></i><i class="s-pm"></i><b class="sun"></b><u></u></div>
     <div class="info" aria-live="polite"></div>
     <div class="strip">
-      <div class="day-h"><h2 class="date"></h2><button class="btn two sm back" type="button" hidden>Today</button><button class="ar" type="button" data-step="-1" aria-label="Previous day"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#caret-left"/></svg></button><button class="ar" type="button" data-step="1" aria-label="Next day"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#caret-right"/></svg></button></div>
+      <div class="day-h"><h2 class="date sr"></h2><button class="btn two sm back" type="button" hidden>Today</button><button class="ar" type="button" data-step="-1" aria-label="Previous day"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#caret-left"/></svg></button><button class="ar" type="button" data-step="1" aria-label="Next day"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#caret-right"/></svg></button></div>
       <div class="path"></div>
     </div>
   </section>
 
+  <nav class="quick" aria-label="Quick links">
+    <a href="#"><img src="../assets/art/ql-hall-ticket.png" alt="">Hall ticket</a>
+    <a href="student-exam-timetable.html"><img src="../assets/art/ql-exam-timetable.png" alt="">Exam timetable</a>
+    <a href="student-fees.html"><img src="../assets/art/ql-fee-receipt.png" alt="">Fee receipt</a>
+    <a href="student-results.html"><img src="../assets/art/ql-results.png" alt="">Marksheet</a>
+  </nav>
+
   <section class="card att" id="attendance">
-    <div class="ch"><h2>Attendance</h2><button class="link" type="button" data-act="att">Details</button></div>
-    <p class="kn"><b>88%</b><span>225 of 256</span></p>
-    <ul class="subs"></ul>
-    <p class="must"><b>Project</b> Attend the next 4 classes</p>
+    <h2><button class="tl" type="button" data-act="att">Attendance<svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#caret-right"/></svg></button></h2>
+    <p class="fig"><b>88%</b></p>
+    <div class="whole" role="img" aria-label="88%, above the 75% minimum"></div>
+    <button class="need" type="button" data-act="att" aria-label="Project is below 75%. Attend the next 4 classes. None of the 4 attended yet." title="Attend the next 4 Project classes"><span>Attend Project</span><i></i><i></i><i></i><i></i></button>
   </section>
 
   <section class="card res" id="results">
-    <div class="ch"><h2>Results</h2><button class="link" type="button" data-act="res">Subject marks</button></div>
-    <dl></dl>
+    <h2><button class="tl" type="button" data-act="res">Results<svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#caret-right"/></svg></button></h2>
+    <p class="fig"><b class="sg"></b>SGPA</p>
     <div class="trend" role="group" aria-label="SGPA by semester"></div>
   </section>
 
   <section class="card work" id="work">
     <div class="ch"><h2 class="wh"></h2>
-      <label class="fl"><span>Status</span><select id="fs"><option value="">All</option><option value="todo">To submit</option><option>Submitted</option><option>Graded</option><option>Missed</option></select><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#caret-down"/></svg></label>
-      <label class="fl"><span>Subject</span><select id="fj"><option value="">All</option></select><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#caret-down"/></svg></label>
+      <label class="fl"><span class="sr">Status</span><select id="fs"><option value="todo">To submit</option><option value="">All work</option><option>Submitted</option><option>Graded</option><option>Missed</option></select><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#caret-down"/></svg></label>
+      <label class="fl fj"><span class="sr">Subject</span><select id="fj"><option value="">All subjects</option></select><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#caret-down"/></svg></label>
     </div>
     <div class="list" role="table" aria-label="Assignments"></div>
     <button class="link more" type="button"></button>
@@ -77,8 +74,8 @@
     <div class="cal-h"><h2></h2><button class="ar" type="button" data-mon="-1" aria-label="Previous month"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#caret-left"/></svg></button><button class="ar" type="button" data-mon="1" aria-label="Next month"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#caret-right"/></svg></button></div>
     <div class="cal"></div>
   </section>
-  <section><h2>Agenda</h2><ul class="agenda"></ul></section>
-  <section id="messages"><h2>Messages</h2><ul class="msgs"></ul></section>
+  <section><h2><button class="tl" type="button" data-act="agenda">Agenda<svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#caret-right"/></svg></button></h2><ul class="agenda"></ul></section>
+  <section id="messages"><h2><button class="tl" type="button" data-act="msgs">Messages<svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/bold.svg#caret-right"/></svg></button></h2><ul class="msgs"></ul></section>
 </aside>
 </div>
 
