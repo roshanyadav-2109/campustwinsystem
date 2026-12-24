@@ -134,12 +134,12 @@ export function LectureRegister({ sectionId, subjects, roster, lockNote, electiv
 
       <div className={`kc-save ${tb.save}`} role="region" aria-label="Save lecture">
         <p aria-live="polite" className={msg && !msg.ok ? "kc-warn" : undefined}>
-          {failed ? <><Icon name="warning-circle" size={18} />Could not load this lecture. <button type="button" className="underline" onClick={() => setAgain((n) => n + 1)}>Try again</button></>
+          {failed && !msg ? <><Icon name="warning-circle" size={18} />Could not check if this lecture is already marked. <button type="button" className="underline" onClick={() => setAgain((n) => n + 1)}>Try again</button></>
             : loading ? "Loading this lecture" : msg ? <>{!msg.ok && <Icon name="warning-circle" size={18} />}{msg.text}</> : <>{base && !changed && "Already marked: "}<b className="font-semibold">{shown.length - away}</b> present, <b className="font-semibold">{away}</b> absent</>}
         </p>
         {askWhy && <Input required value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason for the change *" aria-label="Reason for changing this lecture" className="w-auto! min-w-[220px] flex-1" />}
         {locked && <AskButton key={`${subjectId}-${date}`} label="Ask to unlock this day" ariaLabel="Reason to unlock" send={(why) => askRelaxation({ kind: "unlock", sectionId, subjectId, date, reason: why })} />}
-        <StateButton state={pending ? "working" : msg?.ok ? "done" : "ready"} ready="Save lecture" working="Saving" done="Saved" disabled={loading || failed || !subjectId || !shown.length || (askWhy && !reason.trim())} onClick={save} />
+        <StateButton state={pending ? "working" : msg?.ok ? "done" : "ready"} ready="Save lecture" working="Saving" done="Saved" disabled={loading || !subjectId || !shown.length || (askWhy && !reason.trim())} onClick={save} />
       </div>
     </>
   );

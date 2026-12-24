@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { acad } from "@/lib/acad-db";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { dayOffNote } from "@/app/dashboard/attendance/actions";
 
@@ -22,7 +23,7 @@ export async function savedLecture(input: { subjectId: number; date: string; per
   const ids = input.studentIds.filter(Number.isInteger).slice(0, 400);
   if (!ids.length || !Number.isInteger(input.subjectId) || !/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !Number.isInteger(input.period)) return { ok: true, absent: null };
   const supabase = await createClient();
-  const { data, error } = await supabase.from("attendance_record").select("student_id, status")
+  const { data, error } = await acad(supabase).from("attendance_record").select("student_id, status")
     .eq("subject_id", input.subjectId).eq("on_date", input.date).eq("period", input.period).in("student_id", ids);
   if (error) return { ok: false };
   return { ok: true, absent: data.length ? data.filter((r) => r.status !== "present").map((r) => r.student_id) : null };
