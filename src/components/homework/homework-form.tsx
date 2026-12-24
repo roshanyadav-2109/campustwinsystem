@@ -1,15 +1,13 @@
 "use client";
 import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea, Select } from "@/components/ui/field";
-import { Dialog } from "@/components/students/student-form";
 import { useNavigate } from "@/components/nav-progress";
 import { createHomework, updateHomework, deleteHomework } from "@/app/dashboard/homework/actions";
 import { uploadFiles, fileProblem, allowedLine, Progress, type ClientFilePolicy } from "@/components/homework/files";
 import { KINDS, acceptFor, fmtSize } from "@/lib/files/kinds";
 import { UnsavedGuard } from "@/components/marks/unsaved-guard";
 import { Btn, IconBtn, Note } from "@/ui/parts";
-import { ConfirmDialog, FileName, Icon } from "@/ui/kit";
+import { ConfirmDialog, FileName, Icon, SidePanel, StateButton } from "@/ui/kit";
 
 export type FormSection = { id: number; label: string; subjects: { id: number; name: string }[] };
 
@@ -56,7 +54,7 @@ function HomeworkFields({
         <Field label="Due date" htmlFor={`${idPrefix}-due`}>
           <Input required id={`${idPrefix}-due`} type="date" value={due} min={minDue} onChange={(e) => setDue(e.target.value)} />
           {chips.length > 0 && (
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <div className="mt-2 flex flex-wrap gap-1.5">
               {chips.map(([label, d]) => (
                 <Btn key={label} size={28} aria-pressed={due === d} onClick={() => setDue(d)}>{label}</Btn>
               ))}
@@ -181,22 +179,21 @@ export function HomeworkForm({
             <label className="ct-btn ct-btn-28 cursor-pointer"><Icon name="paperclip" size={18} />Attach files
               <input id="hw-new-files" type="file" multiple className="sr-only" accept={acceptFor(kinds)} disabled={pending} onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} /></label>
             {files.length > 0 && (
-              <ul className="mt-2 space-y-1">
+              <ul className="mt-2 space-y-2">
                 {files.map((f, i) => (
                   <li key={`${f.name}-${i}`} className="flex items-center gap-2 rounded-[8px] bg-panel py-1 pl-3.5 pr-1"><span className="min-w-0 flex-1"><FileName name={f.name} kind={f.type} /></span>
-                    <span className="tabular-nums">{fmtSize(f.size)}</span><IconBtn icon="x" label={`Remove ${f.name}`} disabled={pending} onClick={() => setFiles(files.filter((_, j) => j !== i))} /></li>
+                    <span className="tabular-nums">{fmtSize(f.size)}</span><IconBtn icon="trash" label={`Remove ${f.name}`} disabled={pending} onClick={() => setFiles(files.filter((_, j) => j !== i))} /></li>
                 ))}
               </ul>
             )}
           </Field>
         )}
         {progress && <Progress name={progress.name} f={progress.f} />}
-        {err && <p className="text-[13px] font-medium text-down" role="alert">{err}</p>}
+        {err && <Note ok={false}>{err}</Note>}
         <div className="flex items-center gap-3">
-          <Button onClick={submit} disabled={pending || !sectionId || !subjectId || !title.trim() || !due || (lastSet !== null && lastSet.sectionId === sectionId && lastSet.subjectId === subjectId)}>
-            {pending ? "Saving" : "Set homework"}
-          </Button>
-          {(title || instructions || link || maxMarks) && !pending && <Button variant="ghost" onClick={clear}>{done ? "Set new homework" : "Clear"}</Button>}
+          <StateButton type="button" state={pending ? "working" : "ready"} ready="Set homework" working="Saving" done="Set" onClick={submit}
+            disabled={!sectionId || !subjectId || !title.trim() || !due || (lastSet !== null && lastSet.sectionId === sectionId && lastSet.subjectId === subjectId)} />
+          {(title || instructions || link || maxMarks) && !pending && <Btn kind="quiet" onClick={clear}>{done ? "Set new homework" : "Clear"}</Btn>}
         </div>
         {done && (
           <div className="space-y-3">
@@ -272,17 +269,14 @@ function EditDialog({ hw, onClose }: { hw: EditableHomework; onClose: () => void
   }
 
   return (
-    <Dialog title="Edit homework" onClose={onClose}>
-      <div className="space-y-3">
+    <SidePanel open title="Edit homework" onClose={onClose}
+      foot={<StateButton type="button" state={pending ? "working" : err ? "failed" : "ready"} ready="Save changes" working="Saving" done="Saved" disabled={!title.trim() || !due} onClick={save} />}>
+      <div className="space-y-5">
         <HomeworkFields idPrefix={`hw-edit-${hw.id}`}
           title={title} setTitle={setTitle} instructions={instructions} setInstructions={setInstructions}
           due={due} setDue={setDue} link={link} setLink={setLink} maxMarks={maxMarks} setMaxMarks={setMaxMarks} />
-        {err && <p className="text-[13px] font-medium text-down" role="alert">{err}</p>}
-        <div className="flex items-center justify-end gap-2 pt-1">
-          <Button variant="ghost" onClick={onClose} disabled={pending}>Cancel</Button>
-          <Button onClick={save} disabled={pending || !title.trim() || !due}>{pending ? "Saving" : "Save changes"}</Button>
-        </div>
+        {err && <Note ok={false}>{err}</Note>}
       </div>
-    </Dialog>
+    </SidePanel>
   );
 }

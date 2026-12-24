@@ -1,8 +1,8 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- R2/CDN already serves the image directly */
 import { useRef, useState } from "react";
-import { ConfirmDialog } from "@/ui/kit";
-import { Btn } from "@/ui/parts";
+import { ConfirmDialog, Icon } from "@/ui/kit";
+import { Btn, Note } from "@/ui/parts";
 
 type Ticket = { ok: true; uploadUrl: string; publicUrl: string } | { ok: false; error: string };
 type Res = { ok: true } | { ok: false; error: string };
@@ -66,22 +66,19 @@ export function PhotoUpload({
   return (
     <div className="flex items-center gap-4">
       {/* Square frame, gently rounded corners. */}
-      <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-hair bg-panel text-[22px] font-semibold text-ink-500">
-        {current ? <img src={current} alt="" className="h-full w-full object-cover" /> : (initials || "—")}
+      <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-panel text-[22px] font-semibold text-ink-900">
+        {current ? <img src={current} alt="" className="h-full w-full object-cover" /> : (initials || <Icon name="user" size={32} />)}
       </div>
       <div className="flex flex-col gap-2">
         <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => onPick(e.target.files?.[0] ?? null)} />
-        <div className="flex gap-2">
-          <button type="button" onClick={() => input.current?.click()} disabled={busy}
-            className="rounded-md border border-hair px-3 py-1.5 text-[13px] font-medium text-ink-900 hover:bg-panel disabled:opacity-50">
-            {busy ? "Working…" : current ? "Change photo" : "Upload photo"}
-          </button>
+        <div className="flex flex-wrap gap-2">
+<Btn icon="upload-simple" disabled={busy} onClick={() => input.current?.click()}>{busy ? "Uploading" : current ? "Change photo" : "Upload photo"}</Btn>
           {current && !busy && (
             <Btn kind="danger" icon="trash" onClick={() => { setErr(null); setAsking(true); }}>Remove</Btn>
           )}
         </div>
-        <p className="text-[12px] text-muted">Square photo, up to 8 MB.</p>
-        {err && !asking && <p className="text-[12px] text-red-600">{err}</p>}
+        <p className="text-[13px]">Square photo, up to 8 MB</p>
+        {err && !asking && <Note ok={false}>{err}</Note>}
         <ConfirmDialog open={asking} onClose={() => setAsking(false)} onConfirm={onRemove} title="Remove this photo?" confirm="Remove" busy={busy} error={err} />
       </div>
     </div>

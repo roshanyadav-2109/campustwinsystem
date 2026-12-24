@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Btn, IconBtn, Note } from "@/ui/parts";
-import { FileName, Icon } from "@/ui/kit";
+import { Bar, ConfirmDialog, FileName, Icon } from "@/ui/kit";
 import { startHomeworkUpload, finishHomeworkUpload, deleteHomeworkFile } from "@/app/dashboard/homework/file-actions";
 import { OfficePreview } from "@/components/homework/office-preview";
 import { KINDS, KIND_SHORT, acceptFor, fmtSize, kindOf, mimeOf, type Kind } from "@/lib/files/kinds";
@@ -68,6 +68,8 @@ export function FileList({ files, empty }: { files: ShownFile[]; empty?: string 
   const [pending, start] = useTransition();
   const [err, setErr] = useState<string | null>(null);
   const [shown, setShown] = useState<ShownFile | null>(null);
+  const [gone, setGone] = useState<ShownFile | null>(null);   // the file asked about before it is removed
+  const remove = (f: ShownFile) => { setErr(null); start(async () => { const r = await deleteHomeworkFile(f.id); if (r.ok) { setGone(null); router.refresh(); } else setErr(r.error); }); };
   if (!files.length) return empty ? <p>{empty}</p> : null;
   return (
     <div>
@@ -78,12 +80,11 @@ export function FileList({ files, empty }: { files: ShownFile[]; empty?: string 
               : <button type="button" onClick={() => setShown(f)} className="min-w-0 flex-1 text-left" title={`Open ${f.name}`}><FileName name={f.name} kind={f.kind} /></button>}
             <span className="shrink-0 tabular-nums">{fmtSize(f.size)}</span>
             {!f.removed && <a href={`/api/files/homework/${f.id}?download=1`} className="ct-icon-btn" aria-label={`Download ${f.name}`} title="Download"><Icon name="download-simple" size={18} /></a>}
-            {!f.removed && f.can_remove && <IconBtn icon="trash" label={`Remove ${f.name}`} disabled={pending}
-              onClick={() => { setErr(null); start(async () => { const r = await deleteHomeworkFile(f.id); if (r.ok) router.refresh(); else setErr(r.error); }); }} />}
+            {!f.removed && f.can_remove && <IconBtn icon="trash" label={`Remove ${f.name}`} disabled={pending} onClick={() => { setErr(null); setGone(f); }} />}
           </li>
         ))}
       </ul>
-      {err && <div className="mt-2"><Note ok={false}>{err}</Note></div>}
+      <ConfirmDialog open={!!gone} onClose={() => setGone(null)} onConfirm={() => gone && remove(gone)} title="Remove this file?" confirm="Remove" busy={pending} error={err}>{gone?.name}</ConfirmDialog>
       {shown && <Preview file={shown} onClose={() => setShown(null)} />}
     </div>
   );
@@ -91,38 +92,32 @@ export function FileList({ files, empty }: { files: ShownFile[]; empty?: string 
 
 // Formats a browser can show by itself; Word, Excel, PowerPoint and zip are downloaded instead.
 const SHOWABLE_IMAGE = /\.(jpe?g|png|webp|gif)$/i;
+/** One file, large, over the page: the browser's own dialog keeps the focus inside and closes on Escape. */
 export function Preview({ file, onClose }: { file: ShownFile; onClose: () => void }) {
   const src = `/api/files/homework/${file.id}`;
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [onClose]);
+  const box = useRef<HTMLDialogElement>(null);
+  useEffect(() => { const d = box.current; if (d && !d.open) d.showModal(); }, []);
   let body: React.ReactNode;
-  if (file.kind === "pdf" || file.kind === "text") body = <iframe src={src} title={file.name} className="h-full w-full rounded bg-white" />;
+  if (file.kind === "pdf" || file.kind === "text") body = <iframe src={src} title={file.name} className="h-full w-full bg-white" />;
   // eslint-disable-next-line @next/next/no-img-element -- a private file behind a permission check, not a site image
   else if (file.kind === "image" && SHOWABLE_IMAGE.test(file.name)) body = <img src={src} alt={file.name} className="mx-auto max-h-full max-w-full object-contain" />;
   else if (file.kind === "video") body = <video src={src} controls controlsList="nodownload" className="mx-auto max-h-full max-w-full" />;
   else if (file.kind === "audio") body = <audio src={src} controls controlsList="nodownload" className="mx-auto mt-10 w-full max-w-md" />;
   else if (file.kind === "word" || file.kind === "excel" || file.kind === "powerpoint") body = <OfficePreview id={file.id} kind={file.kind} name={file.name} />;
-  else body = (
-    <div className="mx-auto mt-16 max-w-sm text-center text-[14px] text-ink-700">
-      <p>No preview. Download it to open.</p>
-      <a href={`${src}?download=1`} className="mt-3 inline-block font-medium text-[#2a5ee0] hover:underline">Download {file.name}</a>
-    </div>
-  );
+  else body = <p className="p-6">This kind of file cannot be shown here. Download it to open it.</p>;
   return (
-    <div className="fixed inset-0 z-[70] flex flex-col bg-black/70 p-4" role="dialog" aria-modal="true" aria-label={file.name} onClick={onClose}>
-      <div className="mx-auto flex h-full w-full max-w-5xl flex-col rounded-md bg-white p-3" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-2 flex items-center gap-3 text-[13px]">
-          <span className="min-w-0 flex-1 truncate font-medium">{file.name}</span>
-          <span className="tabular text-ink-500">{fmtSize(file.size)}</span>
-          <a href={`${src}?download=1`} className="text-ink-500 hover:underline">Download</a>
-          <button type="button" onClick={onClose} className="font-medium hover:underline">Close</button>
+    <dialog ref={box} aria-label={file.name} className="kc-dialog h-[calc(100dvh-32px)] w-[min(1100px,calc(100vw-32px))]! overflow-hidden! p-0!"
+      onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => { e.stopPropagation(); if (e.target === box.current) onClose(); }}>
+      <div className="flex h-full flex-col">
+        <div className="flex items-center gap-3 py-3 pl-5 pr-3">
+          <span className="min-w-0 flex-1"><FileName name={file.name} kind={file.kind} /></span>
+          <span className="shrink-0 tabular-nums max-sm:hidden">{fmtSize(file.size)}</span>
+          <a href={`${src}?download=1`} className="kc-btn kc-btn-subtle kc-btn-sm"><Icon name="download-simple" size={18} />Download</a>
+          <IconBtn icon="x" label="Close" autoFocus onClick={onClose} />
         </div>
-        <div className="min-h-0 flex-1 overflow-auto rounded bg-ink-50">{body}</div>
+        <div className="min-h-0 flex-1 overflow-auto bg-panel">{body}</div>
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -168,11 +163,12 @@ export function FileUploader({ homeworkId, studentId, policy, count, label = "At
 }
 
 export function Progress({ name, f }: { name: string; f: number }) {
+  const pct = Math.round(f * 100);
   return (
-    <div className="flex items-center gap-2 text-[12px] text-ink-700" aria-live="polite">
+    <div className="flex items-center gap-3" aria-live="polite">
       <span className="min-w-0 truncate">{name}</span>
-      <span className="h-1.5 w-28 shrink-0 overflow-hidden rounded-full bg-[#eee]"><span className="block h-full bg-[#c8102e]" style={{ width: `${Math.round(f * 100)}%` }} /></span>
-      <span className="tabular">{Math.round(f * 100)}%</span>
+      <Bar pct={pct} label={`${name} sent`} width={120} />
+      <span className="tabular-nums">{pct}%</span>
     </div>
   );
 }

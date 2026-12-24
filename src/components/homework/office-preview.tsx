@@ -69,16 +69,16 @@ export function OfficePreview({ id, kind, name }: { id: number; kind: Kind; name
   if (st.s === "loading" || st.s === "word") {
     return (
       <div className="h-full overflow-auto">
-        {st.s === "loading" && <p className="mt-16 text-center text-[14px] text-ink-500">Opening the preview…</p>}
+        {st.s === "loading" && <p className="mt-16 text-center text-[14px]">Opening the preview</p>}
         <div ref={docRef} className="docx-host" />
       </div>
     );
   }
   if (st.s === "error") {
     return (
-      <div className="mx-auto mt-16 max-w-sm text-center text-[14px] text-ink-700">
+      <div className="mx-auto mt-16 max-w-sm text-center text-[14px]">
         <p>{st.msg}</p>
-        <a href={`/api/files/homework/${id}?download=1`} className="mt-3 inline-block font-medium text-[#2a5ee0] hover:underline">Download {name}</a>
+        <a href={`/api/files/homework/${id}?download=1`} className="mt-3 inline-block font-semibold underline underline-offset-[3px]">Download {name}</a>
       </div>
     );
   }
@@ -87,10 +87,10 @@ export function OfficePreview({ id, kind, name }: { id: number; kind: Kind; name
     return (
       <div className="flex h-full flex-col">
         {st.sheets.length > 1 && (
-          <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-ink-200 bg-white px-2 pt-2 text-[13px]" role="tablist">
+          <div className="flex shrink-0 gap-1 overflow-x-auto bg-white px-2 pt-2 text-[13px]" role="tablist">
             {st.sheets.map((s, i) => (
               <button key={i} type="button" role="tab" aria-selected={i === tab} onClick={() => setTab(i)}
-                className={`shrink-0 rounded-t px-3 py-1 ${i === tab ? "bg-ink-100 font-medium" : "text-ink-500 hover:bg-ink-50"}`}>{s.name}</button>
+                className={`shrink-0 rounded-t px-3 py-1 ${i === tab ? "bg-ink-100 font-semibold" : " hover:bg-ink-50"}`}>{s.name}</button>
             ))}
           </div>
         )}
@@ -100,15 +100,15 @@ export function OfficePreview({ id, kind, name }: { id: number; kind: Kind; name
               <tbody>
                 {sh.rows.map((r, i) => (
                   <tr key={i}>
-                    <td className="sticky left-0 border border-ink-200 bg-ink-50 px-2 text-right tabular text-ink-500">{i + 1}</td>
+                    <td className="sticky left-0 border border-ink-200 bg-ink-50 px-2 text-right tabular">{i + 1}</td>
                     {r.map((c, j) => <td key={j} className="max-w-[320px] truncate whitespace-pre border border-ink-200 px-2 py-0.5" title={c}>{c}</td>)}
                   </tr>
                 ))}
               </tbody>
             </table>
-          ) : <p className="p-6 text-[13px] text-ink-500">This sheet is empty.</p>}
+          ) : <p className="p-6 text-[13px]">This sheet is empty.</p>}
           {sh && (sh.moreRows || sh.moreCols) && (
-            <p className="p-3 text-[12px] text-ink-500">
+            <p className="p-3 text-[12px]">
               Showing the first {sh.moreRows ? `${ROWS} rows` : ""}{sh.moreRows && sh.moreCols ? " and " : ""}{sh.moreCols ? `${COLS} columns` : ""}. Download the file to see everything.
             </p>
           )}
@@ -118,10 +118,10 @@ export function OfficePreview({ id, kind, name }: { id: number; kind: Kind; name
   }
   return (
     <div className="h-full space-y-4 overflow-auto p-4">
-      {!st.slides.length && <p className="text-center text-[13px] text-ink-500">This presentation has no slides.</p>}
+      {!st.slides.length && <p className="text-center text-[13px]">This presentation has no slides.</p>}
       {st.slides.map((sl) => (
-        <section key={sl.n} className="mx-auto max-w-3xl rounded border border-ink-200 bg-white p-5 shadow-sm">
-          <p className="mb-2 text-[11px] text-ink-500">Slide {sl.n}</p>
+        <section key={sl.n} className="mx-auto max-w-3xl rounded-[8px] bg-white p-5">
+          <p className="mb-2 text-[11px]">Slide {sl.n}</p>
           {sl.lines.map((l, i) => l.title
             ? <h3 key={i} className="mb-2 text-[18px] font-semibold">{l.text}</h3>
             : <p key={i} className="text-[14px]" style={{ paddingLeft: `${l.level * 18}px` }}>{l.level > 0 || sl.lines.some((x) => x.title) ? "• " : ""}{l.text}</p>)}
@@ -131,10 +131,10 @@ export function OfficePreview({ id, kind, name }: { id: number; kind: Kind; name
               {sl.images.map((u, i) => <img key={i} src={u} alt="" className="max-h-64 max-w-full rounded border border-ink-100 object-contain" />)}
             </div>
           )}
-          {!sl.lines.length && !sl.images.length && <p className="text-[13px] text-ink-500">(No text on this slide)</p>}
+          {!sl.lines.length && !sl.images.length && <p className="text-[13px]">(No text on this slide)</p>}
         </section>
       ))}
-      <p className="hidden text-center text-[12px] text-ink-500 sm:block">Download the file for the full design.</p>
+      <p className="hidden text-center text-[12px] sm:block">Download the file for the full design.</p>
     </div>
   );
 }

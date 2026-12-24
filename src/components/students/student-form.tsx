@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
+import { Btn, Note } from "@/ui/parts";
 import { Field, Input, Label, Select } from "@/components/ui/field";
-import { SidePanel } from "@/ui/kit";
+import { SidePanel, StateButton } from "@/ui/kit";
 import { checkStudentInput, type Gender, type SectionRef, type StudentInput } from "@/app/dashboard/students/manage/rules";
 import type { Result } from "@/app/dashboard/students/manage/actions";
 import { INCOME_BANDS, OCCUPATIONS } from "@/lib/data/profile-options";
@@ -106,8 +106,8 @@ export function StudentForm({
 
   return (
     <form onSubmit={submit} noValidate>
-      <h3 className="t-h3 text-ink-900">Student</h3>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <h3 className="t-h2 text-ink-900">Student</h3>
+      <div className="mt-4 grid gap-x-3 gap-y-5 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <Field label="Full name" htmlFor={`${id}-name`}>
             <Input required id={`${id}-name`} value={v.fullName} autoFocus maxLength={120}
@@ -120,10 +120,10 @@ export function StudentForm({
         </Field>
         <Field label="Class and section" htmlFor={`${id}-sec`} hint={limited ? "Only the office can change this." : undefined}>
           {limited ? (
-            <Input id={`${id}-sec`} value={student?.classSection ?? "—"} disabled />
+            <Input id={`${id}-sec`} value={student?.classSection ?? "Not given"} disabled />
           ) : (
             <Select required id={`${id}-sec`} value={v.sectionId ?? ""} onChange={(e) => set("sectionId", Number(e.target.value) || null)}>
-              <option value="">Choose…</option>
+              <option value="">Choose</option>
               {sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </Select>
           )}
@@ -143,29 +143,29 @@ export function StudentForm({
           <Input id={`${id}-roll`} inputMode="numeric" value={v.rollNo} maxLength={4}
             onChange={(e) => set("rollNo", e.target.value.replace(/\D/g, ""))} />
         </Field>
-        <Field label="Student's email" htmlFor={`${id}-semail`} hint="The student signs in with Google using this email.">
+        <div className="sm:col-span-2"><Field label="Student's email" htmlFor={`${id}-semail`} hint="The student signs in with Google using this email.">
           <Input id={`${id}-semail`} type="email" value={v.studentEmail} maxLength={120}
             onChange={(e) => set("studentEmail", e.target.value)} />
-        </Field>
+        </Field></div>
         <Field label="Student's phone" htmlFor={`${id}-sphone`}>
           <Input id={`${id}-sphone`} type="tel" inputMode="tel" value={v.studentPhone} maxLength={20}
             onChange={(e) => set("studentPhone", e.target.value)} />
         </Field>
       </div>
 
-      <h3 className="t-h3 mt-6 text-ink-900">Parent or guardian</h3>
+      <h3 className="t-h2 mt-9 text-ink-900">Parent or guardian</h3>
       {parentLocked && (
-        <p className="mt-1 text-[13px] text-ink-500">No parent on record. Ask the office.</p>
+        <p className="mt-2">No parent on record. Ask the office.</p>
       )}
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <div>
-          <Label htmlFor={`${id}-pname`}>Name{(v.guardian.relation.trim() || v.guardian.phone.trim() || v.guardian.email.trim()) && !parentLocked ? <span className="text-cx-bad"> *</span> : null}</Label>
+      <div className="mt-4 grid gap-x-3 gap-y-5 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <Label htmlFor={`${id}-pname`}>Name{(v.guardian.relation.trim() || v.guardian.phone.trim() || v.guardian.email.trim()) && !parentLocked ? <span className="text-down"> *</span> : null}</Label>
           <Input id={`${id}-pname`} value={v.guardian.fullName} disabled={parentLocked} maxLength={120}
             onChange={(e) => setG("fullName", e.target.value)} />
         </div>
         <Field label="Relation" htmlFor={`${id}-rel`}>
           <Input id={`${id}-rel`} list={`${id}-rel-list`} value={v.guardian.relation} disabled={parentLocked} maxLength={40}
-            placeholder="Father, Mother…" onChange={(e) => setG("relation", e.target.value)} />
+            placeholder="Father" onChange={(e) => setG("relation", e.target.value)} />
           <datalist id={`${id}-rel-list`}>
             {RELATIONS.map((r) => <option key={r} value={r} />)}
           </datalist>
@@ -174,35 +174,31 @@ export function StudentForm({
           <Input id={`${id}-phone`} type="tel" inputMode="tel" value={v.guardian.phone} disabled={parentLocked} maxLength={20}
             onChange={(e) => setG("phone", e.target.value)} />
         </Field>
-        <Field label="Email" htmlFor={`${id}-email`} hint="The parent signs in with Google using this email.">
+        <div className="sm:col-span-2"><Field label="Email" htmlFor={`${id}-email`} hint="The parent signs in with Google using this email.">
           <Input id={`${id}-email`} type="email" value={v.guardian.email} disabled={parentLocked} maxLength={120}
             onChange={(e) => setG("email", e.target.value)} />
-        </Field>
+        </Field></div>
         <Field label="Occupation" htmlFor={`${id}-occ`}>
           <Input id={`${id}-occ`} list={`${id}-occ-list`} value={v.guardian.occupation ?? ""} disabled={parentLocked} maxLength={80}
             onChange={(e) => setG("occupation", e.target.value)} />
           <datalist id={`${id}-occ-list`}>{OCCUPATIONS.map((o) => <option key={o} value={o} />)}</datalist>
         </Field>
-        <Field label="Organisation or employer" htmlFor={`${id}-org`}>
+        <div className="sm:col-span-2"><Field label="Organisation or employer" htmlFor={`${id}-org`}>
           <Input id={`${id}-org`} value={v.guardian.organisation ?? ""} disabled={parentLocked} maxLength={120}
             onChange={(e) => setG("organisation", e.target.value)} />
-        </Field>
-        <Field label="Annual income (optional)" htmlFor={`${id}-inc`}>
+        </Field></div>
+        <Field label="Annual income" htmlFor={`${id}-inc`} hint="Optional">
           <Input id={`${id}-inc`} list={`${id}-inc-list`} value={v.guardian.incomeBand ?? ""} disabled={parentLocked} maxLength={40}
             onChange={(e) => setG("incomeBand", e.target.value)} />
           <datalist id={`${id}-inc-list`}>{INCOME_BANDS.map((o) => <option key={o} value={o} />)}</datalist>
         </Field>
       </div>
 
-      {error && <p role="alert" className="mt-4 text-[13px] font-medium text-down">{error}</p>}
-      <div className="mt-5 flex flex-wrap gap-2">
-        <Button type="submit" disabled={pending} onClick={() => { another.current = false; }}>
-          {pending ? "Saving…" : student ? "Save changes" : "Add student"}
-        </Button>
-        {!student && onDoneAnother && (
-          <Button type="submit" variant="subtle" disabled={pending} onClick={() => { another.current = true; }}>Add and add another</Button>
-        )}
-        <Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>Cancel</Button>
+      {error && <div className="mt-5"><Note ok={false}>{error}</Note></div>}
+      <div className="mt-7 flex flex-wrap gap-2">
+        <StateButton type="submit" state={pending ? "working" : "ready"} ready={student ? "Save changes" : "Add student"} working="Saving" done="Saved" onClick={() => { another.current = false; }} />
+        {!student && onDoneAnother && <Btn type="submit" disabled={pending} onClick={() => { another.current = true; }}>Add and add another</Btn>}
+        <Btn kind="quiet" onClick={onCancel} disabled={pending}>Cancel</Btn>
       </div>
     </form>
   );

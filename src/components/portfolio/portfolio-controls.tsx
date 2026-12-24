@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Btn } from "@/ui/parts";
 import { Input } from "@/components/ui/field";
 import { PortfolioView, type ViewItem } from "@/components/portfolio/portfolio-view";
 import { portfolioFileLink, verifyItem } from "@/app/dashboard/portfolio/actions";
@@ -13,7 +13,7 @@ export function FileLink({ itemId, name }: { itemId: number; name?: string | nul
   const [pending, start] = useTransition();
   return (
     <span>
-      <button className="text-[#0b57d0] hover:underline disabled:opacity-50" disabled={pending}
+      <button className="underline underline-offset-[3px] disabled:opacity-50" disabled={pending}
         onClick={() => start(async () => { const r = await portfolioFileLink(itemId); if (r.ok) window.open(r.url, "_blank", "noopener"); else setErr(r.error); })}>
         {name ? `Open ${name}` : "Open file"}
       </button>
@@ -34,10 +34,10 @@ export function VerifyControl({ itemId, verified }: { itemId: number; verified: 
     <div className="flex flex-wrap items-center gap-2 text-[13px]">
       {verified ? <AskButton size={28} kind="danger" icon="trash" label="Remove verification" ask="Remove the verification?" confirm="Remove" disabled={pending} act={() => verifyItem(itemId, false, note)} after={(r) => setMsg({ ok: true, text: r?.message ?? "Saved." })} />
         : open ? (<>
-          <Input className="h-8 w-64" placeholder="What you checked (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
-          <Button size="sm" disabled={pending} onClick={verify}>Verify</Button>
-          <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-        </>) : <Button size="sm" variant="subtle" onClick={() => setOpen(true)}>Verify</Button>}
+          <Input className="w-64!" aria-label="What you checked" placeholder="What you checked (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+          <Btn kind="primary" disabled={pending} onClick={verify}>Verify</Btn>
+          <Btn kind="quiet" onClick={() => setOpen(false)}>Cancel</Btn>
+        </>) : <Btn size={28} onClick={() => setOpen(true)}>Verify</Btn>}
       {msg && <span className={msg.ok ? "text-up" : "text-down"}>{msg.text}</span>}
     </div>
   );
@@ -53,5 +53,5 @@ export function PortfolioReadOnly({ items, canVerify, empty }: { items: ViewItem
 }
 
 export function PrintButton() {
-  return <Button size="sm" variant="subtle" className="print:hidden" onClick={() => window.print()}>Print or save as PDF</Button>;
+  return <Btn icon="printer" className="print:hidden" onClick={() => window.print()}>Print or save as PDF</Btn>;
 }
