@@ -39,7 +39,7 @@ export function SupportAccess({ info }: { info: SupportInfo }) {
           {o.grant && <Problem act={act} className="mt-3" />}
         </section>
       ))}
-      <p>Support sees nothing of yours unless you let them in. <PanelButton kind="quiet" size={28} label="What they can and cannot see"><Limits /></PanelButton></p>
+      <div className="flex flex-wrap items-center gap-3">Support sees nothing of yours unless you let them in. <PanelButton kind="quiet" size={28} label="What they can and cannot see"><Limits /></PanelButton></div>
     </div>
   );
   return (

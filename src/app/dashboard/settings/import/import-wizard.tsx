@@ -37,9 +37,9 @@ function downloadCsv(name: string, headers: string[], example: string[]) {
 export function ImportPage({ kinds, sections, runs, finance, children }: { kinds: Kind[]; sections: SectionRef[]; runs: RunRow[]; finance: string | null; children?: React.ReactNode }) {
   return (
     <div>
-      <SettingsHead title="Bring in data" />
+      <SettingsHead title="Data import" />
       {children}
-      <Views label="Bring in data" items={[
+      <Views label="Data import" items={[
         { id: "file", label: "Bring in a file", body: <>
           {kinds.length ? <ImportWizard kinds={kinds} sections={sections} /> : <None>There is nothing here that your role can bring in.</None>}
           {finance && <p className="mt-6">What families still owe from before is brought in through <a href={finance} className="underline underline-offset-2">Eternity Finance</a>.</p>}

@@ -31,7 +31,7 @@ export function AttendanceRulesPage({ initial, canEdit, hasSemester, labels, con
   const act = useAct();
   return (
     <div>
-      <SettingsHead title="Attendance rules" />
+      <SettingsHead title="Attendance lock and holds" />
       <Views label="Attendance rules" items={[
         { id: "rules", label: "For everyone", body: <Everyone act={act} {...{ initial, canEdit, hasSemester, labels, condonationFee }} /> },
         ...(subjects?.length ? [{ id: "subjects", label: "For one subject", body: <Subjects act={act} subjects={subjects} minimum={initial.minimum} /> }] : []),

@@ -1,9 +1,13 @@
 "use client";
-import { useId, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+// API and webhooks, for the institution's software team: keys that let another system read CampusTwin, addresses that are told when
+// something happens, and what was sent. A key or a signing secret is shown once, right after it is made, and never again.
+import { useState } from "react";
+import { Btn } from "@/ui/parts";
 import { Field, Input, Select } from "@/components/ui/field";
+import { Checkbox, ConfirmDialog, Icon } from "@/ui/kit";
+import { Facts, PanelButton, Records, useClosePanel } from "@/components/student/record-list";
+import { day, Notice, State, useAct } from "@/components/student/records";
+import { CopyLine, LiveSwitch, PanelForm, Problem, SettingsHead, Views } from "@/components/settings/kit";
 import { addWebhook, createKey, redeliver, removeWebhook, revokeKey, rotateWebhook, setWebhook, testWebhook } from "./actions";
 
 export type KeyRow = { id: number; name: string; key_hint: string; scopes: string[]; ip_allow: string[] | null; expires_at: string | null; revoked_at: string | null;
@@ -24,157 +28,113 @@ const EVENTS: { id: string; label: string }[] = [
   { id: "result.published", label: "Results are released" },
   { id: "fee.paid", label: "A fee is paid" },
 ];
-const when = (d: string | null) => (d ? new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "never");
+const SENT: Record<string, string> = { delivered: "Arrived", dead: "Gave up", pending: "Waiting", failed: "Trying again" };
+const when = (d: string | null) => (d ? new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "Never");
+const event = (e: string) => EVENTS.find((x) => x.id === e)?.label ?? e;
+const scope = (s: string) => SCOPES.find((x) => x.id === s)?.label ?? s;
+const flip = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+type Act = ReturnType<typeof useAct>;
+type Show = (once: { title: string; value: string }) => void;
+type Ask = { title: string; text: string; confirm: string; go: () => void };
 
-function OnceBox({ title, value, onClose }: { title: string; value: string; onClose: () => void }) {
-  const [copied, setCopied] = useState(false);
+export function Developer({ site, sso, keys, hooks, deliveries }: { site: string; sso: boolean; keys: KeyRow[]; hooks: HookRow[]; deliveries: DeliveryRow[] }) {
+  const act = useAct();
+  const [once, setOnce] = useState<{ title: string; value: string } | null>(null);
+  const [ask, setAsk] = useState<Ask | null>(null);
+  const done = () => setAsk(null);
+  const url = new Map(hooks.map((h) => [h.id, h.url]));
+  // eslint-disable-next-line react-hooks/purity -- whether a key has run out is read as the page is drawn, as before
+  const now = Date.now();
+  const status = (k: KeyRow) => (k.revoked_at ? "Cancelled" : k.expires_at && Date.parse(k.expires_at) <= now ? "Ran out" : "");
   return (
-    <div role="status" className="rounded-sm border border-gold-300 bg-gold-100 p-3">
-      <p className="text-[13px] font-semibold text-ink-900">{title}</p>
-      <p className="mt-1 text-[12.5px] text-ink-700">Copy it now. It is shown only this once; CampusTwin keeps only a scrambled form.</p>
-      <code className="mt-2 block break-all rounded-sm bg-surface px-2 py-1.5 font-mono text-[13px] text-ink-900">{value}</code>
-      <div className="mt-2 flex gap-4 text-[13px]">
-        <button type="button" className="font-medium text-gold-700" onClick={() => { void navigator.clipboard.writeText(value).then(() => setCopied(true)); }}>{copied ? "Copied" : "Copy"}</button>
-        <button type="button" className="font-medium text-ink-700" onClick={onClose}>I have saved it</button>
-      </div>
+    <div>
+      <SettingsHead title="API and webhooks" actions={<>{sso && <Btn kind="quiet" href="/dashboard/settings/developer/sso">Single sign-on</Btn>}<a className="kc-btn kc-btn-ghost kc-btn-md" href="/api/v1/openapi.json">API description</a><PanelButton kind="secondary" label="How it works"><How site={site} /></PanelButton></>} />
+      {once && (
+        <section role="status" className="kc-sec mb-7 rounded-[8px] bg-[#f4f4f4] p-5 lg:max-w-[760px]">
+          <h2 className="t-h2 mb-1">{once.title}</h2>
+          <p className="mb-4">Copy it now. It is shown only this once. CampusTwin keeps only a scrambled form.</p>
+          <CopyLine key={once.value} label={once.title} value={once.value} />
+          <Btn className="mt-4" onClick={() => setOnce(null)}>I have saved it</Btn>
+        </section>
+      )}
+      <Views label="API and webhooks" items={[
+        { id: "keys", label: "Keys", body: (
+          <Records label="Keys" none="No keys yet. A key lets another system read CampusTwin." onOpen={() => act.setProblem(null)} right={<PanelButton label="Make a key" icon="plus"><KeyForm act={act} show={setOnce} /></PanelButton>}
+            columns={[{ label: "Used by", width: "26%" }, { label: "Key", wide: true }, { label: "Last used" }, { label: "Calls", align: "right" }, { label: "Works until" }, { label: "Status" }]}
+            rows={keys.map((k) => ({ id: k.id, name: k.name, cells: [k.name, k.key_hint, when(k.last_used_at), k.total, k.expires_at ? day(k.expires_at) : "No end", status(k) || <State key="s" kind="ok" word="Works" full />],
+              body: <Facts facts={[["Key", k.key_hint], ["Can read", k.scopes.map(scope).join(", ")], ["Only from", k.ip_allow?.join(", ")], ["Calls a minute, at most", k.rate_limit], ["Made on", day(k.created_at)], ["Works until", k.expires_at ? day(k.expires_at) : "No end"], ["Last used", when(k.last_used_at)], ["Calls so far", k.total]]} />,
+              foot: !status(k) && <Btn kind="danger" onClick={() => { act.setProblem(null); setAsk({ title: `Cancel the key of ${k.name}?`, text: "It stops working at once and cannot be brought back.", confirm: "Cancel this key", go: () => act.run(() => revokeKey(k.id), done, "Key cancelled") }); }}>Cancel this key</Btn> }))} />
+        ) },
+        { id: "webhooks", label: "Webhooks", body: (
+          <Records label="Webhooks" none="No addresses yet. A webhook tells another system when something happens." onOpen={() => act.setProblem(null)} right={<PanelButton label="Add an address" icon="plus"><HookForm act={act} show={setOnce} /></PanelButton>}
+            columns={[{ label: "Address", width: "44%" }, { label: "Told when", wide: true }, { label: "Status" }]}
+            rows={hooks.map((h) => ({ id: h.id, name: h.description || h.url, cells: [<span key="u" className="break-all">{h.url}{h.description && <small className="block font-normal">{h.description}</small>}</span>, h.events.map(event).join(", "), h.active ? <State key="s" kind="ok" word="On" full /> : h.disabled_reason ? <State key="s" kind="act" word={h.disabled_reason} /> : "Off"],
+              body: <HookPanel h={h} act={act} onSecret={() => setAsk({ title: "Make a new signing secret?", text: `The present one stops working at once. ${h.url} must be given the new one.`, confirm: "Make a new one", go: () => { let made = ""; act.run(async () => { const r = await rotateWebhook(h.id); if (r.ok) made = r.data; return r; }, () => { done(); setOnce({ title: `New signing secret for ${h.url}`, value: made }); }, "New secret made"); } })} />,
+              foot: <Btn kind="danger" onClick={() => { act.setProblem(null); setAsk({ title: "Remove this address?", text: `${h.url} is no longer told when something happens.`, confirm: "Remove", go: () => act.run(() => removeWebhook(h.id), done, "Address removed") }); }}>Remove</Btn> }))} />
+        ) },
+        { id: "sent", label: "Sent", body: (
+          <Records label="The last 40 messages sent" none="Nothing sent yet." onOpen={() => act.setProblem(null)}
+            filters={[{ key: "s", label: "Status", options: [{ value: "", label: "All" }, ...[...new Set(deliveries.map((d) => d.status))].map((v) => ({ value: v, label: SENT[v] ?? v }))] }]}
+            columns={[{ label: "What happened", width: "32%" }, { label: "When" }, { label: "Sent to", wide: true }, { label: "Tries", align: "right" }, { label: "Status" }]}
+            rows={deliveries.map((d) => ({ id: d.id, name: event(d.event), tags: { s: d.status }, cells: [event(d.event), when(d.created_at), <span key="u" className="break-all">{url.get(d.endpoint_id)}</span>, d.attempts, <State key="s" kind={d.status === "delivered" ? "ok" : d.status === "dead" ? "act" : "word"} word={SENT[d.status] ?? d.status} full />],
+              body: <><Facts facts={[["When", when(d.created_at)], ["Arrived", d.delivered_at ? when(d.delivered_at) : null], ["Sent to", url.get(d.endpoint_id)], ["Status", SENT[d.status] ?? d.status], ["Answer", d.http_status], ["Tries", d.attempts], ["What went wrong", d.status !== "delivered" ? d.last_error : null]]} /><Problem act={act} className="mt-4" /></>,
+              foot: d.status === "dead" && <Btn disabled={act.pending} onClick={() => act.run(() => redeliver(d.id), undefined, "Sent again")}>Send again</Btn> }))} />
+        ) },
+      ]} />
+      <ConfirmDialog open={!!ask} onClose={() => { act.setProblem(null); done(); }} title={ask?.title ?? ""} confirm={ask?.confirm ?? ""} busy={act.pending} error={act.problem} onConfirm={() => ask?.go()}>{ask?.text}</ConfirmDialog>
+      <Notice said={act.said} onClose={act.hush} />
     </div>
   );
 }
 
-export function Developer({ site, keys, hooks, deliveries }: { site: string; keys: KeyRow[]; hooks: HookRow[]; deliveries: DeliveryRow[] }) {
-  const router = useRouter();
-  const id = useId();
-  const [pending, start] = useTransition();
-  const [problem, setProblem] = useState<string | null>(null);
-  const [shown, setShown] = useState<{ title: string; value: string } | null>(null);
-  const [k, setK] = useState({ name: "", scopes: new Set<string>(["students:read", "classes:read"]), ips: "", days: 365, rate: 120 });
-  const [w, setW] = useState({ url: "", description: "", events: new Set<string>(["student.admitted", "fee.paid"]) });
-
-  const act = (fn: () => Promise<{ ok: boolean; error?: string }>, after?: (r: unknown) => void) => {
-    setProblem(null);
-    start(async () => {
-      const r = await fn();
-      if (!r.ok) { setProblem((r as { error: string }).error); return; }
-      after?.(r);
-      router.refresh();
-    });
-  };
-  const toggle = (set: Set<string>, v: string) => { const n = new Set(set); if (n.has(v)) n.delete(v); else n.add(v); return n; };
-
+const Code = ({ children }: { children: React.ReactNode }) => <code className="break-all font-mono text-[13px]">{children}</code>;
+function How({ site }: { site: string }) {
   return (
-    <div className="space-y-5">
-      {problem && <p role="alert" className="text-[13px] font-medium text-down">{problem}</p>}
-      {shown && <OnceBox title={shown.title} value={shown.value} onClose={() => setShown(null)} />}
+    <div className="space-y-6">
+      <div><h3 className="t-h2 mb-1.5">What leaves CampusTwin</h3><p>Other systems can only read. Dates of birth, contacts, ID numbers, health, discipline and bank data are never sent.</p></div>
+      <div><h3 className="t-h2 mb-1.5">Using a key</h3><p>Send it as <Code>Authorization: Bearer ctk_...</Code> to <Code>{site}/api/v1/students</Code>. The others are classes, attendance, results and fees. Each key reads only what you ticked, up to its calls a minute.</p></div>
+      <div><h3 className="t-h2 mb-1.5">Receiving a webhook</h3><p>CampusTwin sends a JSON POST to your https address. Check it with the signing secret: <Code>X-Eternity-Signature</Code> is <Code>v1=</Code> plus HMAC-SHA256 of <Code>X-Eternity-Timestamp + &quot;.&quot; + body</Code>.</p></div>
+      <div><h3 className="t-h2 mb-1.5">If it does not arrive</h3><p>It is tried again for about a day. An address that fails 10 times in a row is switched off.</p></div>
+    </div>
+  );
+}
 
-      <Card>
-        <CardHeader title="API keys" />
-        <CardBody>
-          <p className="text-[13px] text-ink-700">Send the key as <code className="font-mono">Authorization: Bearer ctk_…</code> to <code className="font-mono">{site}/api/v1/students</code> (also classes, attendance, results, fees). Each key reads only what you tick, at most its limit of calls a minute.</p>
-          <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); act(() => createKey({ name: k.name, scopes: [...k.scopes], ips: k.ips, days: k.days || null, rate: k.rate }), (r) => {
-            const d = (r as { data: { key: string } }).data; setShown({ title: `Key for ${k.name}`, value: d.key }); setK({ ...k, name: "" }); }); }}>
-            <Field label="Name" htmlFor={`${id}-kn`} hint="Who uses it, like Tally ERP or State portal sync"><Input id={`${id}-kn`} required maxLength={80} value={k.name} onChange={(e) => setK({ ...k, name: e.target.value })} /></Field>
-            <Field label="Expires" htmlFor={`${id}-kd`}>
-              <Select id={`${id}-kd`} value={k.days} onChange={(e) => setK({ ...k, days: Number(e.target.value) })}>
-                <option value={30}>In 30 days</option><option value={90}>In 90 days</option><option value={365}>In a year</option><option value={730}>In two years</option><option value={0}>Never</option>
-              </Select>
-            </Field>
-            <fieldset className="sm:col-span-2">
-              <legend className="t-label mb-1.5">Can read</legend>
-              <div className="grid gap-1 sm:grid-cols-2">
-                {SCOPES.map((s) => (
-                  <label key={s.id} className="flex items-center gap-2 text-[13px] text-ink-900"><input type="checkbox" checked={k.scopes.has(s.id)} onChange={() => setK({ ...k, scopes: toggle(k.scopes, s.id) })} />{s.label}</label>
-                ))}
-              </div>
-            </fieldset>
-            <Field label="Only from these addresses (optional)" htmlFor={`${id}-ki`} hint="IP addresses or ranges, like 203.0.113.5 or 203.0.113.0/24"><Input id={`${id}-ki`} value={k.ips} onChange={(e) => setK({ ...k, ips: e.target.value })} /></Field>
-            <Field label="Calls a minute" htmlFor={`${id}-kr`}>
-              <Select id={`${id}-kr`} value={k.rate} onChange={(e) => setK({ ...k, rate: Number(e.target.value) })}>
-                {[30, 60, 120, 300, 600].map((n) => <option key={n} value={n}>{n}</option>)}
-              </Select>
-            </Field>
-            <div className="sm:col-span-2"><Button type="submit" disabled={pending || !k.name.trim() || !k.scopes.size}>Make key</Button></div>
-          </form>
-          {keys.length > 0 && (
-            <div className="mt-5 overflow-x-auto">
-              <table className="w-full min-w-[720px] text-[13px]">
-                <thead><tr className="text-left text-ink-700"><th className="py-2 font-semibold">Name</th><th className="py-2 font-semibold">Key</th><th className="py-2 font-semibold">Can read</th><th className="py-2 font-semibold">Last used</th><th className="py-2 font-semibold">Status</th><th /></tr></thead>
-                <tbody>
-                  {keys.map((x) => {
-                    const off = !!x.revoked_at || (!!x.expires_at && new Date(x.expires_at) <= new Date());
-                    return (
-                      <tr key={x.id} className="border-t border-hair align-top">
-                        <td className="py-1.5 text-ink-900">{x.name}</td>
-                        <td className="py-1.5 font-mono text-ink-700">{x.key_hint}</td>
-                        <td className="py-1.5 text-ink-700">{x.scopes.map((s) => s.replace(":read", "")).join(", ")}{x.ip_allow?.length ? ` from ${x.ip_allow.join(", ")}` : ""}</td>
-                        <td className="py-1.5 text-ink-700">{when(x.last_used_at)}{x.total ? ` (${x.total} calls)` : ""}</td>
-                        <td className="py-1.5">{x.revoked_at ? <span className="text-ink-500">Revoked</span> : off ? <span className="text-ink-500">Expired</span> : <span className="text-up">Active{x.expires_at ? ` until ${new Date(x.expires_at).toLocaleDateString("en-IN")}` : ""}</span>}</td>
-                        <td className="py-1.5 text-right">{!off && <button type="button" disabled={pending} className="font-medium text-down" onClick={() => act(() => revokeKey(x.id))}>Revoke</button>}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardBody>
-      </Card>
+function KeyForm({ act, show }: { act: Act; show: Show }) {
+  const close = useClosePanel();
+  const [k, setK] = useState({ name: "", scopes: ["students:read", "classes:read"], ips: "", days: 365, rate: 120 });
+  const save = () => { let key = ""; act.run(async () => { const r = await createKey({ name: k.name, scopes: k.scopes, ips: k.ips, days: k.days || null, rate: k.rate }); if (r.ok) key = (r as { data: { key: string } }).data.key; return r; }, () => { show({ title: `Key for ${k.name}`, value: key }); close(); }, "Key made"); };
+  return (
+    <PanelForm act={act} save="Make the key" working="Making" ready={!!k.name.trim() && k.scopes.length > 0} onSave={save}>
+      <Field label="Used by" htmlFor="key-name" hint="Such as Tally ERP."><Input id="key-name" required maxLength={80} value={k.name} onChange={(e) => setK({ ...k, name: e.target.value })} /></Field>
+      <fieldset><legend className="kc-label mb-2 font-semibold">Can read</legend>{SCOPES.map((s) => <Checkbox key={s.id} className="flex" label={s.label} checked={k.scopes.includes(s.id)} onChange={() => setK({ ...k, scopes: flip(k.scopes, s.id) })} />)}</fieldset>
+      <Field label="Works for" htmlFor="key-days"><Select id="key-days" value={k.days} onChange={(e) => setK({ ...k, days: Number(e.target.value) })}><option value={30}>30 days</option><option value={90}>90 days</option><option value={365}>A year</option><option value={730}>Two years</option><option value={0}>No end</option></Select></Field>
+      <Field label="Calls a minute, at most" htmlFor="key-rate"><Select id="key-rate" value={k.rate} onChange={(e) => setK({ ...k, rate: Number(e.target.value) })}>{[30, 60, 120, 300, 600].map((n) => <option key={n} value={n}>{n}</option>)}</Select></Field>
+      <Field label="Only from these IP addresses" htmlFor="key-ips" hint="Such as 203.0.113.5 or 203.0.113.0/24. Empty: from anywhere."><Input id="key-ips" value={k.ips} onChange={(e) => setK({ ...k, ips: e.target.value })} /></Field>
+    </PanelForm>
+  );
+}
 
-      <Card>
-        <CardHeader title="Webhooks" />
-        <CardBody>
-          <p className="text-[13px] text-ink-700">CampusTwin sends a JSON POST to your https address. Check it with the signing secret: <code className="font-mono">X-Eternity-Signature</code> is <code className="font-mono">v1=</code> plus HMAC-SHA256 of <code className="font-mono">X-Eternity-Timestamp + &quot;.&quot; + body</code>. Failed deliveries are retried for about a day; an address that fails 10 times in a row is switched off.</p>
-          <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); act(() => addWebhook({ url: w.url, description: w.description, events: [...w.events] }), (r) => {
-            const d = (r as { data: { secret: string } }).data; setShown({ title: `Signing secret for ${w.url}`, value: d.secret }); setW({ ...w, url: "", description: "" }); }); }}>
-            <Field label="Address" htmlFor={`${id}-wu`}><Input id={`${id}-wu`} required type="url" placeholder="https://erp.example.com/campustwin" value={w.url} onChange={(e) => setW({ ...w, url: e.target.value })} /></Field>
-            <Field label="Description (optional)" htmlFor={`${id}-wd`}><Input id={`${id}-wd`} maxLength={120} value={w.description} onChange={(e) => setW({ ...w, description: e.target.value })} /></Field>
-            <fieldset className="sm:col-span-2">
-              <legend className="t-label mb-1.5">Send when</legend>
-              <div className="grid gap-1 sm:grid-cols-2">
-                {EVENTS.map((ev) => <label key={ev.id} className="flex items-center gap-2 text-[13px] text-ink-900"><input type="checkbox" checked={w.events.has(ev.id)} onChange={() => setW({ ...w, events: toggle(w.events, ev.id) })} />{ev.label}</label>)}
-              </div>
-            </fieldset>
-            <div className="sm:col-span-2"><Button type="submit" disabled={pending || !w.url || !w.events.size}>Add address</Button></div>
-          </form>
-          {hooks.length > 0 && (
-            <ul className="mt-5 divide-y divide-hair rounded-sm border border-hair">
-              {hooks.map((h) => (
-                <li key={h.id} className="px-3 py-2 text-[13px]">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="break-all font-medium text-ink-900">{h.url}</span>
-                    <span className={h.active ? "text-up" : "text-ink-500"}>{h.active ? "On" : "Off"}{h.disabled_reason ? `: ${h.disabled_reason}` : ""}</span>
-                  </div>
-                  <p className="text-ink-700">{h.events.map((e) => EVENTS.find((x) => x.id === e)?.label ?? e).join(" ")}{h.description ? ` ${h.description}` : ""} secret ends …{h.secret_hint}</p>
-                  <div className="mt-1 flex flex-wrap gap-4">
-                    <button type="button" disabled={pending} className="font-medium text-gold-700" onClick={() => act(() => testWebhook(h.id))}>Send a test</button>
-                    <button type="button" disabled={pending} className="font-medium text-gold-700" onClick={() => act(() => setWebhook(h.id, !h.active))}>{h.active ? "Switch off" : "Switch on"}</button>
-                    <button type="button" disabled={pending} className="font-medium text-gold-700" onClick={() => act(() => rotateWebhook(h.id), (r) => setShown({ title: `New signing secret for ${h.url}`, value: (r as { data: string }).data }))}>New secret</button>
-                    <button type="button" disabled={pending} className="font-medium text-down" onClick={() => act(() => removeWebhook(h.id))}>Remove</button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-          {deliveries.length > 0 && (
-            <div className="mt-5 overflow-x-auto">
-              <p className="t-label mb-1.5">Recent deliveries</p>
-              <table className="w-full min-w-[640px] text-[13px]">
-                <thead><tr className="text-left text-ink-700"><th className="py-1.5 font-semibold">When</th><th className="py-1.5 font-semibold">Event</th><th className="py-1.5 font-semibold">Status</th><th className="py-1.5 font-semibold">Tries</th><th /></tr></thead>
-                <tbody>
-                  {deliveries.map((d) => (
-                    <tr key={d.id} className="border-t border-hair">
-                      <td className="py-1.5 text-ink-700">{when(d.created_at)}</td>
-                      <td className="py-1.5 text-ink-900">{d.event}</td>
-                      <td className={`py-1.5 ${d.status === "delivered" ? "text-up" : d.status === "dead" ? "text-down" : "text-ink-700"}`}>{d.status}{d.http_status ? ` (${d.http_status})` : ""}{d.last_error && d.status !== "delivered" ? ` ${d.last_error}` : ""}</td>
-                      <td className="py-1.5 tabular">{d.attempts}</td>
-                      <td className="py-1.5 text-right">{d.status === "dead" && <button type="button" disabled={pending} className="font-medium text-gold-700" onClick={() => act(() => redeliver(d.id))}>Send again</button>}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardBody>
-      </Card>
+function HookForm({ act, show }: { act: Act; show: Show }) {
+  const close = useClosePanel();
+  const [w, setW] = useState({ url: "", description: "", events: ["student.admitted", "fee.paid"] });
+  const save = () => { let secret = ""; act.run(async () => { const r = await addWebhook(w); if (r.ok) secret = (r as { data: { secret: string } }).data.secret; return r; }, () => { show({ title: `Signing secret for ${w.url}`, value: secret }); close(); }, "Address added"); };
+  return (
+    <PanelForm act={act} save="Add" ready={!!w.url && w.events.length > 0} onSave={save}>
+      <Field label="Address" htmlFor="hook-url"><Input id="hook-url" required type="url" placeholder="https://erp.example.com/campustwin" value={w.url} onChange={(e) => setW({ ...w, url: e.target.value })} /></Field>
+      <Field label="What it is" htmlFor="hook-desc"><Input id="hook-desc" maxLength={120} value={w.description} onChange={(e) => setW({ ...w, description: e.target.value })} /></Field>
+      <fieldset><legend className="kc-label mb-2 font-semibold">Tell it when</legend>{EVENTS.map((x) => <Checkbox key={x.id} className="flex" label={x.label} checked={w.events.includes(x.id)} onChange={() => setW({ ...w, events: flip(w.events, x.id) })} />)}</fieldset>
+    </PanelForm>
+  );
+}
+
+function HookPanel({ h, act, onSecret }: { h: HookRow; act: Act; onSecret: () => void }) {
+  return (
+    <div className="space-y-6">
+      <Facts facts={[["Address", h.url], ["What it is", h.description], ["Told when", h.events.map(event).join(", ")], ["Signing secret", `Ends in ${h.secret_hint}`], ["Added on", day(h.created_at)]]} />
+      <div className="flex items-center gap-4"><span className="mr-auto">Send to this address</span><LiveSwitch checked={h.active} label="Send to this address" save={async (on) => { const r = await setWebhook(h.id, on); return r.ok ? { ok: true } : r; }} askOff={{ title: "Stop sending?", text: `${h.url} is not told anything until you turn it on again.`, confirm: "Turn off" }} /></div>
+      {h.disabled_reason && <p className="kc-warn"><Icon name="warning-circle" size={18} />{h.disabled_reason}</p>}
+      <div className="flex flex-wrap gap-2"><Btn disabled={act.pending} onClick={() => act.run(() => testWebhook(h.id), undefined, "Test sent")}>Send a test</Btn><Btn disabled={act.pending} onClick={() => { act.setProblem(null); onSecret(); }}>New signing secret</Btn></div>
+      <Problem act={act} />
     </div>
   );
 }
