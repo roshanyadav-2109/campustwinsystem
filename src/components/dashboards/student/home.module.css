@@ -110,8 +110,6 @@
 /* the institution's minimum, drawn across the weekly graph */
 .weeks { position: relative; }
 .weeks > small { display: block; margin-bottom: 8px; font-size: 12px; line-height: 16px; }
-.weeks :global(.ct-plot)::before { content: ""; position: absolute; z-index: 1; left: 0; right: 0; bottom: var(--at); border-top: 1px dashed var(--ink); pointer-events: none; }
-.weeks :global(.ct-plot)::after { content: var(--says); position: absolute; z-index: 1; right: 8px; bottom: calc(var(--at) - 20px); font-size: 12px; line-height: 16px; pointer-events: none; }
 
 /* the month */
 .mon { display: flex; align-items: center; gap: 4px; margin-bottom: 12px; }

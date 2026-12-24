@@ -167,9 +167,9 @@ async function Attendance({ c }: { c: Ctx }) {
     <>
       <p className={s.fig}><b>{shown}%</b><span>{a.present} of {a.total} {unit}</span></p>
       {a.weeks.length > 1 && (
-        <div className={s.weeks} style={{ "--at": `${((a.minimum - min) / (100 - min)) * 100}%`, "--says": `"${a.minimum}% minimum"` } as React.CSSProperties}>
+        <div className={s.weeks}>
           {min > 0 && <small>Axis from {min}%</small>}
-          <AreaTrend label="Attendance by week" height={186} min={min} max={100} format={(n) => `${Math.round(n)}%`}
+          <AreaTrend limit={a.minimum} label="Attendance by week" height={186} min={min} max={100} format={(n) => `${Math.round(n)}%`}
             points={a.weeks.map((w) => ({ label: shortDate(w.start), value: w.pct, tip: `Week of ${shortDate(w.start)}: ${w.pct}%, ${w.ok} of ${w.n} ${unit}` }))} />
         </div>
       )}
