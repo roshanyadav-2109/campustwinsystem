@@ -43,7 +43,7 @@ export async function AttendanceOverview({ overview, label, period, hrefForSecti
       ]} />
       {(!!trend?.length || marked.length > 0) && <Body><Row>
         {!!trend?.length && <Tile title="Last 30 days" size={marked.length ? "c7" : ""}>
-          <AreaTrend label="Present each day" format={(n) => `${Math.round(n)}%`} cap={100} limit={NEED} height={220}
+          <AreaTrend label="Present each day" format={(n) => `${Math.round(n)}%`} cap={100} limit={NEED} height={Math.max(220, Math.min(420, marked.length * 30 - 30))}
             points={trend.map((d) => ({ label: dayLabel(d.date), value: d.pct, tip: `${dayLabel(d.date)} ${pct(d.pct)} (${num(d.present)} of ${num(d.total)})` }))} />
         </Tile>}
         {marked.length > 0 && <Tile title="By class" size={trend?.length ? "c5" : ""}>
