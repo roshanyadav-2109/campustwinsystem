@@ -3,6 +3,7 @@ import { exam } from "@/lib/exam-db";
 import { guardTab } from "@/lib/access";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
+import { PageHead } from "@/ui/parts";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { TestBuilder, TakeTest, Review, TestSummary, ResultsCsv, TestMonitor, type Pair } from "@/components/tests/tests";
@@ -24,7 +25,8 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
   const denied = await guardTab("/dashboard/tests");
   if (denied) return denied;
   const [session, year, sp] = await Promise.all([getSession(), getCurrentYear(), searchParams]);
-  if (!session || !year) return null;
+  if (!session) return null;
+  if (!year) return <><PageHead title="Tests" /><p>No academic year is open yet.</p></>;
   const supabase = await createClient();
 
   // ---------- students ----------

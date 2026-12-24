@@ -1,4 +1,5 @@
 import { chosenChildCookie } from "@/lib/chosen-child-server";
+import { PageHead } from "@/ui/parts";
 import Link from "@/components/ui/hover-link";
 import { attachRows, exam } from "@/lib/exam-db";
 import { guardTab } from "@/lib/access";
@@ -26,7 +27,7 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
   const denied = await guardTab(PATH);
   if (denied) return denied;
   const [session, year, sp] = await Promise.all([getSession(), getCurrentYear(), searchParams]);
-  if (!session || !year) return <EmptyState art="error" title="No current academic year is set" hint="Ask the office to set the academic year." />;
+  if (!session || !year) return <><PageHead title="Exam timetable" /><p>No academic year is open yet.</p></>;
   const supabase = await createClient();
   const verifyBase = `https://verify${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`;
 

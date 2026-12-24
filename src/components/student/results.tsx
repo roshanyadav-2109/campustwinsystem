@@ -254,25 +254,25 @@ export function StudentResults({ cards, family, studentId, now, held, byUniversi
           filters={[{ key: "sem", label: "Semester", all: "All semesters", start: last ? String(last.semester_id) : "", options: [...bySem].reverse().map((c) => ({ value: String(c.semester_id), label: `Semester ${c.semester_no ?? ""}` })), test: (m, v) => String(m.semId) === v }]}
           cols={[
             { head: "Subject", cell: (m) => m.name, lead: true },
-            { head: "Code", cell: (m) => m.code, width: "12%" },
-            { head: "Semester", cell: (m) => m.sem, align: "c", width: "9%" },
-            { head: "Credits", cell: (m) => num(m.credits), align: "c", width: "9%" },
-            { head: ciaMax ? `Internal, out of ${ciaMax}` : "Internal", cell: (m) => outOf(m.cia, ciaMax ? null : m.cia_max), align: "c", width: "14%" },
-            { head: eseMax ? `External, out of ${eseMax}` : "External", cell: (m) => outOf(m.ese, eseMax ? null : m.ese_max), align: "c", width: "14%" },
-            { head: allMax ? `Total, out of ${allMax}` : "Total", cell: (m) => <b className={m.passed ? undefined : "text-down"}>{outOf(total(m), allMax ? null : totalMax(m))}</b>, align: "c", width: "13%" },
-            { head: "Grade", cell: (m) => <Grade g={m.grade} ok={m.passed} />, align: "c", width: "10%" },
+            { head: "Code", cell: (m) => m.code, width: "11%" },
+            { head: "Semester", cell: (m) => m.sem, align: "c", width: "8.5%" },
+            { head: "Credits", cell: (m) => num(m.credits), align: "c", width: "8%" },
+            { head: ciaMax ? `Internal, out of ${ciaMax}` : "Internal", cell: (m) => outOf(m.cia, ciaMax ? null : m.cia_max), align: "c", width: "10%" },
+            { head: eseMax ? `External, out of ${eseMax}` : "External", cell: (m) => outOf(m.ese, eseMax ? null : m.ese_max), align: "c", width: "10%" },
+            { head: allMax ? `Total, out of ${allMax}` : "Total", cell: (m) => <b className={m.passed ? undefined : "text-down"}>{outOf(total(m), allMax ? null : totalMax(m))}</b>, align: "c", width: "10%" },
+            { head: "Grade", cell: (m) => <Grade g={m.grade} ok={m.passed} />, align: "c", width: "7.5%" },
           ]} />
       )}
       {backlogs.length > 0 && (
         <Records title="Backlogs" named rows={backlogs} rowKey={(b) => `b${b.course_id}`} name={(b) => b.course_name} none="" open={open} onOpen={show}
           cols={[
             { head: "Subject", cell: (b) => b.course_name, lead: true },
-            { head: "Code", cell: (b) => b.course_code, width: "12%" },
+            { head: "Code", cell: (b) => b.course_code, width: "11%" },
             { head: "Semester", cell: (b) => b.semester_no, align: "c", width: "9%" },
             { head: "Attempts", cell: (b) => b.attempts, align: "c", width: "9%" },
-            { head: "Last grade", cell: (b) => <Grade g={b.last_grade} ok={false} />, align: "c", width: "14%" },
+            { head: "Last grade", cell: (b) => <Grade g={b.last_grade} ok={false} />, align: "c", width: "9.5%" },
             { head: "Exam", cell: (b) => mineOf(b)?.session_name ?? sessionOf(b)?.session_name, width: "22%" },
-            { head: "Status", cell: (b) => backState(b), align: "c", width: "15%" },
+            { head: "Status", cell: (b) => backState(b), align: "c", width: "12%" },
           ]} />
       )}
       {attempts.length > 0 && (
