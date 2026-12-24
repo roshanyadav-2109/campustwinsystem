@@ -5,6 +5,8 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/field";
 import { saveSyllabus, logLesson, signLessonUpload, addLessonFile, removeMaterial, materialLink, pinMaterial } from "@/app/dashboard/lessons/actions";
+import { ConfirmDialog } from "@/ui/kit";
+import { IconBtn } from "@/ui/parts";
 
 export type FeedRow = { id: number; on_date: string; period: number | null; teacher: string | null; topics: { id: number; title: string; unit: string }[]; summary: string | null;
   materials: { id: number; title: string; url: string | null; file: boolean }[]; attended: string | null; course_wide: boolean };
@@ -79,13 +81,15 @@ export function Feed({ rows, canEdit, showAttendance, pinned = [] }: { rows: Fee
                 {canEdit && <button type="button" aria-label={`${pinned.includes(m.id) ? "Unpin" : "Pin"} ${m.title} as a resource`} title={pinned.includes(m.id) ? "Unpin from resources" : "Pin to the course's resources"}
                   className={`text-[11px] ${pinned.includes(m.id) ? "font-medium text-[#2a5ee0]" : "text-ink-500 hover:text-[#2a5ee0]"}`} disabled={pending}
                   onClick={() => start(async () => { const r = await pinMaterial(m.id, !pinned.includes(m.id)); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); router.refresh(); })}>{pinned.includes(m.id) ? "Pinned" : "Pin"}</button>}
-                {canEdit && <button type="button" aria-label={`Remove ${m.title}`} className="text-ink-500 hover:text-down" disabled={pending} onClick={() => start(async () => { const r = await removeMaterial(m.id); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); router.refresh(); })}>×</button>}
+                {canEdit && <IconBtn icon="trash" label={`Remove ${m.title}`} disabled={pending} onClick={() => { setMsg(null); setGone(m); }} />}
               </span>))}
             {canEdit && <label className="cursor-pointer text-[12px] text-[#2a5ee0] hover:underline">Add a file
               <input type="file" className="sr-only" aria-label={`File for the lesson of ${l.on_date}`} accept=".pdf,.docx,.pptx,.xlsx,.jpg,.jpeg,.png" disabled={pending}
                 onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload(l.id, f); }} /></label>}
           </div>}
         </li>))}</ol>
+      <ConfirmDialog open={!!gone} onClose={() => setGone(null)} title={`Remove ${gone?.title ?? ""}?`} confirm="Remove" busy={pending} error={msg && !msg.ok ? msg.text : null}
+        onConfirm={() => gone && start(async () => { const r = await removeMaterial(gone.id); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); if (r.ok) setGone(null); router.refresh(); })} />
     </div>
   );
 }

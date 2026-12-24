@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Btn, Filter, FilterBar, Fld, Input, Note, PageHead, Select, Textarea } from "@/ui/parts";
 import { Checkbox, Choices, Icon, Sign, StateButton } from "@/ui/kit";
+import { AskButton } from "@/components/student/ask-button";
 import { FactBlocks, None, PanelButton, Records } from "@/components/student/record-list";
 import { Thread } from "@/components/student/thread";
 import { KIND, Report, Wait } from "@/components/discuss/student-board";
@@ -210,7 +211,10 @@ export function StaffThread({ id }: { id: number }) {
               {rare && more !== r.id && <Btn size={28} kind="quiet" aria-expanded={false} onClick={() => setMore(r.id)}>More</Btn>}
               {rare && more === r.id && <>
                 {t.can_moderate && (r.hidden ? small("Show again", () => void act(() => moderate(null, r.id, "unhide"), "Shown again")) : small("Hide", () => setAsk({ what: "hide", reply: r.id })))}
-                {t.can_moderate && r.student_id != null && small(assistants.has(r.student_id) ? "Remove as teaching assistant" : "Make teaching assistant", () => void act(() => setTa(t.semester_id, t.course_id, r.student_id!, !assistants.has(r.student_id!)), assistants.has(r.student_id!) ? "No longer a teaching assistant" : "Made a teaching assistant for this course"))}
+                {t.can_moderate && r.student_id != null && (assistants.has(r.student_id)
+                  ? <AskButton size={28} kind="danger" icon="trash" label="Remove as teaching assistant" ask={`Remove ${r.author} as teaching assistant?`} confirm="Remove" disabled={busy}
+                      act={async () => { await act(() => setTa(t.semester_id, t.course_id, r.student_id!, false), "No longer a teaching assistant"); }} />
+                  : small("Make teaching assistant", () => void act(() => setTa(t.semester_id, t.course_id, r.student_id!, true), "Made a teaching assistant for this course")))}
                 {!r.mine && small("Report", () => setAsk({ what: "report", reply: r.id }))}
               </>}
             </div>

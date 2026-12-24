@@ -1,12 +1,10 @@
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty";
 import { createClient } from "@/lib/supabase/server";
-import { MyReports, ReportProblem, type Busy, type FacilityOpt, type MyBooking, type MyRequest } from "./facilities-client";
+import type { Busy, FacilityOpt, MyBooking, MyRequest } from "./shared";
 import { BookRoom, MyBookings, MyReports as StaffReports, ReportProblem as StaffReport } from "./facilities-staff";
-import { PanelButton } from "@/components/student/record-list";
-import { Empty, PageHead } from "@/ui/parts";
+import { Facts, None, PanelButton } from "@/components/student/record-list";
+import { Card, Empty, PageHead } from "@/ui/parts";
 
 // Facilities (Eternity Operations package E, 0320). Staff (teachers, office...): book a room or hall and report problems.
 // Students: report problems in the hostel room they are allocated to. Approving bookings and fixing problems happen in
@@ -41,12 +39,17 @@ export default async function FacilitiesPage({ searchParams }: { searchParams: S
   if (session.role === "student") {
     const [{ data: room }, reports] = await Promise.all([supabase.rpc("my_hostel_room" as never), myReports()]);
     const rm = ((room ?? []) as unknown as { room_id: number; room: string; hostel: string }[])[0];
+    const fixing = reports.filter((r) => ["new", "assigned", "in_progress", "on_hold"].includes(r.status)).length, confirm = reports.filter((r) => r.status === "done").length;
     return (
-      <div className="space-y-4">
-        <PageHeader title="Facilities" description="Report a problem in your hostel room and follow the repair." />
-        {rm ? <ReportProblem facilities={[]} room={{ id: rm.room_id, label: `${rm.hostel}, room ${rm.room}` }} />
-          : <EmptyState art="nothing-yet" title="You have no hostel room" hint="Problems in classrooms and other places are reported by your teachers or the office." />}
-        {(rm || reports.length > 0) && <MyReports rows={reports} />}
+      <div>
+        <PageHead title="Facilities" />
+        {!rm ? <div className="mb-9"><None>You have no hostel room. Problems in classrooms and other places are reported by your teachers or the office.</None></div> : (
+          <div className="mb-9 grid items-start gap-4 lg:grid-cols-[minmax(0,540px)_minmax(0,1fr)]">
+            <Card title="Report a problem"><StaffReport facilities={[]} room={{ id: rm.room_id }} /></Card>
+            <Card title="My room"><Facts facts={[["Hostel", rm.hostel], ["Room", rm.room], ["Being fixed", fixing || "Nothing"], ["Please confirm", confirm > 0 && `${confirm} fixed`]]} /></Card>
+          </div>
+        )}
+        {(rm || reports.length > 0) && <StaffReports rows={reports} />}
       </div>
     );
   }

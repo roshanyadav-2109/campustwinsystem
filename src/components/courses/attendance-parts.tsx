@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
+import { AskButton } from "@/components/student/ask-button";
 import { requestCorrection, decideCorrection, setSubjectParts, saveBatches, addPartAllotment, removePartAllotment, setSubjectAttendance } from "@/app/dashboard/lectures/actions";
 
 type Msg = { ok: boolean; text: string } | null;
@@ -128,7 +129,7 @@ export function PartsSetup({ sectionId, sectionLabel, subjects, roster, batches,
         <CardHeader title="Who takes which part" />
         <CardBody className="space-y-2">
           {allotments.length > 0 && <ul className="space-y-0.5">{allotments.map((a) => <li key={a.id} className="flex items-center gap-2">{a.staff}: {subjects.find((s) => s.id === a.subject_id)?.name} {PART[a.component]}{a.batch ? ` batch ${a.batch}` : ""}
-            <button type="button" className="text-[12px] text-ink-500 hover:text-down" onClick={() => start(async () => done(await removePartAllotment(a.id)))}>remove</button></li>)}</ul>}
+            <AskButton size={28} kind="danger" icon="trash" label="Remove" name={`Remove ${a.staff}`} ask={`Remove ${a.staff} from ${subjects.find((s) => s.id === a.subject_id)?.name ?? "this subject"}, ${(PART[a.component] ?? a.component).toLowerCase()}?`} act={() => removePartAllotment(a.id)} after={() => setMsg({ ok: true, text: "Removed." })} /></li>)}</ul>}
           <div className="flex flex-wrap items-end gap-2">
             <Select required className="h-8 w-44" aria-label="Teacher for the part" value={al.staff} onChange={(e) => setAl({ ...al, staff: Number(e.target.value) })}>{staff.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select>
             <Select required className="h-8 w-44" aria-label="Subject for the part" value={al.subject} onChange={(e) => setAl({ ...al, subject: Number(e.target.value) })}>{subjects.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select>

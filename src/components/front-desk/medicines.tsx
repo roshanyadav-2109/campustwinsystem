@@ -3,7 +3,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/field";
+import { Input } from "@/components/ui/field";
 import { addMedicine, stopMedicine, recordDose } from "@/app/dashboard/front-desk/medicine-actions";
 import { istToday } from "@/lib/clock";
 
@@ -15,14 +15,13 @@ const dmy = (d: string) => d.split("-").reverse().join("/");
 type Msg = { ok: boolean; text: string } | null;
 const Note = ({ m }: { m: Msg }) => (m ? <p role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</p> : null);
 
-function MedicineForm({ kids, onDone }: { kids: { id: number; name: string }[] | null; onDone: (m: Msg) => void }) {
+function MedicineForm({ onDone }: { onDone: (m: Msg) => void }) {
   const today = istToday();
-  const [f, setF] = useState({ child: kids?.[0]?.id ?? 0, adm: "", medicine: "", dose: "", times: "10:30", from: today, to: today, instructions: "", doctor: "", consent: false });
+  const [f, setF] = useState({ adm: "", medicine: "", dose: "", times: "10:30", from: today, to: today, instructions: "", doctor: "", consent: false });
   const [pending, start] = useTransition();
   return (
     <div className="flex flex-wrap items-end gap-2 text-[13px]">
-      {kids ? (kids.length > 1 && <label>Child<Select required className="mt-1 h-8" aria-label="Child" value={f.child} onChange={(e) => setF({ ...f, child: Number(e.target.value) })}>{kids.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}</Select></label>)
-        : <label>Admission no.<Input required className="mt-1 h-8 w-32" aria-label="Admission number for the medicine" value={f.adm} onChange={(e) => setF({ ...f, adm: e.target.value })} /></label>}
+      <label>Admission no.<Input required className="mt-1 h-8 w-32" aria-label="Admission number for the medicine" value={f.adm} onChange={(e) => setF({ ...f, adm: e.target.value })} /></label>
       <label>Medicine<Input required className="mt-1 h-8 w-40" aria-label="Medicine" value={f.medicine} onChange={(e) => setF({ ...f, medicine: e.target.value })} /></label>
       <label>Dose<Input required className="mt-1 h-8 w-24" aria-label="Dose" placeholder="5 ml" value={f.dose} onChange={(e) => setF({ ...f, dose: e.target.value })} /></label>
       <label>Times<Input required className="mt-1 h-8 w-32" aria-label="Times of day" placeholder="10:30, 13:00" value={f.times} onChange={(e) => setF({ ...f, times: e.target.value })} /></label>
@@ -30,10 +29,10 @@ function MedicineForm({ kids, onDone }: { kids: { id: number; name: string }[] |
       <label>To<Input required type="date" className="mt-1 h-8" aria-label="Last day" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></label>
       <label>Instructions<Input className="mt-1 h-8 w-48" aria-label="Instructions" placeholder="After lunch" value={f.instructions} onChange={(e) => setF({ ...f, instructions: e.target.value })} /></label>
       <label>Doctor<Input className="mt-1 h-8 w-36" aria-label="Doctor" value={f.doctor} onChange={(e) => setF({ ...f, doctor: e.target.value })} /></label>
-      <label className="flex items-center gap-1"><input type="checkbox" checked={f.consent} onChange={(e) => setF({ ...f, consent: e.target.checked })} />{kids ? "I ask the school to give this medicine" : "The parent has given written consent"}</label>
+      <label className="flex items-center gap-1"><input type="checkbox" checked={f.consent} onChange={(e) => setF({ ...f, consent: e.target.checked })} />The parent has given written consent</label>
       <Button size="sm" disabled={pending} onClick={() => start(async () => {
         const times = f.times.split(/[,\s]+/).filter(Boolean);
-        const r = await addMedicine({ studentId: kids ? f.child : null, admissionNo: f.adm, medicine: f.medicine, dose: f.dose, times, from: f.from, to: f.to, instructions: f.instructions, doctor: f.doctor, consent: f.consent });
+        const r = await addMedicine({ studentId: null, admissionNo: f.adm, medicine: f.medicine, dose: f.dose, times, from: f.from, to: f.to, instructions: f.instructions, doctor: f.doctor, consent: f.consent });
         onDone(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error });
         if (r.ok) setF({ ...f, medicine: "", dose: "", instructions: "", doctor: "", consent: false });
       })}>Add the medicine</Button>
@@ -70,7 +69,7 @@ export function MedicineDesk({ due, active }: { due: DueDose[]; active: Medicine
       </Card>
       <Card>
         <CardHeader title="Add a medicine" />
-        <CardBody><MedicineForm kids={null} onDone={(m) => { setMsg(m); if (m?.ok) router.refresh(); }} /></CardBody>
+        <CardBody><MedicineForm onDone={(m) => { setMsg(m); if (m?.ok) router.refresh(); }} /></CardBody>
       </Card>
       {active.length > 0 && <Card>
         <CardHeader title="Medicines being given" />
@@ -79,28 +78,5 @@ export function MedicineDesk({ due, active }: { due: DueDose[]; active: Medicine
             <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => { const r = await stopMedicine(m.id); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); router.refresh(); })}>Stop</Button></p>))}</CardBody>
       </Card>}
     </div>
-  );
-}
-
-// The family's side: ask the school to give a medicine; see what was given.
-export function FamilyMedicines({ kids, active, doses }: { kids: { id: number; name: string }[]; active: MedicineRow[]; doses: DoseRow[] }) {
-  const [msg, setMsg] = useState<Msg>(null);
-  const [pending, start] = useTransition();
-  const router = useRouter();
-  const byId = new Map(active.map((m) => [m.id, m]));
-  return (
-    <Card>
-      <CardHeader title="Medicines at school" />
-      <CardBody className="space-y-3 text-[13px]">
-        <Note m={msg} />
-        {active.length > 0 && <div className="space-y-1">{active.map((m) => (
-          <p key={m.id} className="flex flex-wrap items-center gap-2">{m.medicine}, {m.dose} at {m.times.map(hm).join(", ")}, {dmy(m.from_date)} to {dmy(m.to_date)}
-            <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => { const r = await stopMedicine(m.id); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); router.refresh(); })}>Stop</Button></p>))}</div>}
-        {doses.length > 0 && <ul className="space-y-0.5 text-ink-700">{doses.slice(0, 20).map((d) => (
-          <li key={d.id}>{dmy(d.due_on)} {hm(d.due_at)}: {byId.get(d.medicine_id)?.medicine ?? "Medicine"} {d.status}{d.note ? ` (${d.note})` : ""}</li>))}</ul>}
-        {kids.length > 0 && <MedicineForm kids={kids} onDone={(m) => { setMsg(m); if (m?.ok) router.refresh(); }} />}
-        <p className="text-[12px] text-ink-500">Send it in its original pack. The school gives it only with a request here.</p>
-      </CardBody>
-    </Card>
   );
 }

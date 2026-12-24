@@ -11,6 +11,8 @@ import {
 } from "@/app/dashboard/projects/actions";
 import { dateIn, localIn, localOut, Msg, useRun } from "./shared";
 import { TOPIC_STATE, type Criterion, type GroupRow, type Offering, type ReviewRow } from "./types";
+import { AskButton } from "@/components/student/ask-button";
+import { IconBtn } from "@/ui/parts";
 
 type Tab = "overview" | "groups" | "guides" | "reviews" | "settings";
 
@@ -279,7 +281,7 @@ function GuideList({ o }: { o: Offering }) {
                   <td className="py-1">{r.name}</td><td className="py-1">{r.load}</td><td className="py-1">{r.first}</td>
                   <td className="py-1"><Input aria-label={`Most groups for ${r.name}`} type="number" min={0} max={30} className="w-20" value={r.capacity ?? ""}
                     onChange={(e) => setRows((x) => x.map((y, k) => (k === i ? { ...y, capacity: e.target.value === "" ? null : Number(e.target.value) } : y)))} /></td>
-                  <td className="py-1 text-right">{r.load === 0 && <button type="button" className="text-[12.5px] text-ink-500 underline" onClick={() => setRows((x) => x.filter((_, k) => k !== i))}>Remove</button>}</td>
+                  <td className="py-1 text-right">{r.load === 0 && <IconBtn icon="trash" label={`Remove ${r.name}`} onClick={() => setRows((x) => x.filter((_, k) => k !== i))} />}</td>
                 </tr>
               ))}
             </tbody>
@@ -302,7 +304,6 @@ function GuideList({ o }: { o: Offering }) {
 }
 
 function TopicLine({ o, t }: { o: Offering; t: Offering["topics"][number] }) {
-  const { pending, msg, run } = useRun();
   const mine = o.me.manager || t.by_id === o.me.staff_id;
   return (
     <li className="px-6 py-2.5 text-[13.5px]">
@@ -312,9 +313,8 @@ function TopicLine({ o, t }: { o: Offering; t: Offering["topics"][number] }) {
           <p className="text-[12px] text-ink-500">{[t.domain, t.by, t.taken ? "taken" : "free"].filter(Boolean).join(", ")}</p>
           {t.abstract && <p className="mt-0.5 text-[12.5px] text-ink-700">{t.abstract}</p>}
         </div>
-        {mine && !t.taken && <button type="button" disabled={pending} className="text-[12.5px] text-ink-500 underline" onClick={() => run(() => deleteTopic(t.id))}>Remove</button>}
+        {mine && !t.taken && <AskButton size={28} kind="danger" icon="trash" label="Remove" name={`Remove ${t.title}`} ask={`Remove the topic ${t.title}?`} act={() => deleteTopic(t.id)} />}
       </div>
-      <Msg msg={msg} />
     </li>
   );
 }
@@ -381,7 +381,7 @@ function ReviewCard({ o, r, edit }: { o: Offering; r: ReviewRow; edit: () => voi
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {r.assessment_type_id && <Button size="sm" variant="subtle" disabled={pending || r.marks === 0} onClick={() => run(() => sendMarks(r.id))}>{r.sent_at ? "Send changes to marks" : "Send to marks"}</Button>}
             <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => releaseMarks(r.id, !r.released_at))}>{r.released_at ? "Hide from students" : "Show students their marks"}</Button>
-            {r.marks === 0 && <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => deleteReview(r.id))}>Remove</Button>}
+            {r.marks === 0 && <AskButton size={28} kind="danger" icon="trash" label="Remove" ask={r.kind === "viva" ? "Remove the final viva?" : "Remove this review?"} disabled={pending} act={() => deleteReview(r.id)} />}
             <Msg msg={msg} />
           </div>
         )}
@@ -441,7 +441,7 @@ function ReviewForm({ o, r, done }: { o: Offering; r: ReviewRow | null; done: ()
                     onChange={(e) => setCrit((x) => x.map((y, k) => (k === i ? { ...y, label: e.target.value } : y)))} />
                   <Input aria-label={`Marks for criterion ${i + 1}`} type="number" min={0.5} max={500} step={0.5} className="w-24" value={c.max} disabled={locked} required
                     onChange={(e) => setCrit((x) => x.map((y, k) => (k === i ? { ...y, max: Number(e.target.value) } : y)))} />
-                  {!locked && crit.length > 1 && <button type="button" className="text-[12.5px] text-ink-500 underline" onClick={() => setCrit((x) => x.filter((_, k) => k !== i))}>Remove</button>}
+                  {!locked && crit.length > 1 && <IconBtn icon="trash" label={`Remove criterion ${i + 1}`} onClick={() => setCrit((x) => x.filter((_, k) => k !== i))} />}
                 </div>
               ))}
             </div>

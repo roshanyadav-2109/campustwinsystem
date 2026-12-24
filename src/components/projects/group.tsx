@@ -11,6 +11,7 @@ import {
 } from "@/app/dashboard/projects/actions";
 import { Msg, size, useRun, when } from "./shared";
 import { FILE_KIND, TOPIC_STATE, type Group, type GroupReview } from "./types";
+import { AskButton } from "@/components/student/ask-button";
 
 const staffSide = (g: Group) => g.me.manager || g.me.guide;
 
@@ -64,7 +65,7 @@ function Members({ g }: { g: Group }) {
       )}
       <div className="flex flex-wrap items-center gap-3 px-6 pb-4 pt-2">
         {g.me.member && g.offering_status === "open" && g.guide?.state !== "confirmed" && (
-          <Button size="sm" variant="ghost" disabled={pending} onClick={() => { if (confirm("Leave this group?")) run(() => leaveGroup(g.id), (r) => { if (r.ok) router.push(`/dashboard/projects/${g.offering_id}`); }); }}>Leave group</Button>
+          <AskButton size={28} label="Leave group" ask="Leave this group?" confirm="Leave" keep="Stay" disabled={pending} act={() => leaveGroup(g.id)} after={() => router.push(`/dashboard/projects/${g.offering_id}`)} />
         )}
         <Msg msg={msg} />
       </div>
@@ -315,7 +316,7 @@ function Files({ g }: { g: Group }) {
               <p className="text-[12px] text-ink-500">{FILE_KIND[f.kind] ?? f.kind}{f.review ? `, ${f.review}` : ""}, {f.by ?? ""}, {when(f.at)}{f.size ? `, ${size(f.size)}` : ""}
                 {f.late && <span className="text-down">, late</span>}</p>
             </div>
-            {(f.mine || g.me.manager) && <button type="button" disabled={pending} className="text-[12.5px] text-ink-500 underline" onClick={() => { if (confirm("Remove this file?")) run(() => deleteProjectFile(f.id)); }}>Remove</button>}
+            {(f.mine || g.me.manager) && <AskButton size={28} kind="danger" icon="trash" label="Remove" name={`Remove ${f.name}`} ask={`Remove ${f.name}?`} disabled={pending} act={() => deleteProjectFile(f.id)} />}
           </li>
         ))}
       </ul>
@@ -449,7 +450,7 @@ function ManagerTools({ g }: { g: Group }) {
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="subtle" disabled={pending || picked.length > g.settings.max_size} onClick={() => run(() => setMembers(g.id, picked, members.find((m) => m.leader)?.id ?? null))}>Save members</Button>
           <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => closeGroup(g.id, !g.closed_at))}>{g.closed_at ? "Open again" : "Mark completed"}</Button>
-          {!hasMarks && <Button size="sm" variant="ghost" disabled={pending} onClick={() => { if (confirm("Remove this group?")) run(() => deleteGroup(g.id), (r) => { if (r.ok) router.push(`/dashboard/projects/${g.offering_id}?tab=groups`); }); }}>Remove group</Button>}
+          {!hasMarks && <AskButton size={28} kind="danger" icon="trash" label="Remove group" ask="Remove this group?" confirm="Remove" disabled={pending} act={() => deleteGroup(g.id)} after={() => router.push(`/dashboard/projects/${g.offering_id}?tab=groups`)} />}
           <Msg msg={msg} />
         </div>
       </CardBody>

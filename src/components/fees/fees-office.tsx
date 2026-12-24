@@ -1,194 +1,19 @@
 "use client";
 import { useId, useMemo, useState, useSyncExternalStore, useTransition } from "react";
-import { Card as OldCard, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Field, Input } from "@/components/ui/field";
 import Link from "@/components/ui/hover-link";
 import { Icon } from "@/ui/icon";
 import { ReceiptButton } from "@/components/fees/fees-downloads";
 import { FeeDialog } from "@/components/fees/fee-dialog";
 import { Card, Clear, Fld, Note } from "@/ui/parts";
 import {
-  cancelInvoice, cancelReceipt, chequeBounced, chequeCleared, decideFeeApproval, lastYearFeeAmounts, moveStudentCredit, payBills, raiseFees, recordPayment, saveFeeHead, saveFeeStructure,
+  cancelInvoice, cancelReceipt, chequeBounced, chequeCleared, decideFeeApproval, moveStudentCredit, payBills, raiseFees, recordPayment,
   waiveLateFee, waivePart, withdrawFeeApproval, type PayBillsLine,
 } from "@/app/dashboard/fees/actions";
-import { FEE_MODES, MODE_LABEL, fmtMoney, fmtDay, round2, todayIST, type FeeApproval, type FeeHead, type FeeMode, type InvoiceView, type PaymentView, type ReceiptData, type StructureRow, type StudentBrief } from "@/components/fees/shared";
+import { FEE_MODES, MODE_LABEL, fmtMoney, fmtDay, round2, todayIST, type FeeApproval, type FeeMode, type InvoiceView, type PaymentView, type ReceiptData, type StudentBrief } from "@/components/fees/shared";
+import { AskButton } from "@/components/student/ask-button";
 
 type ClassOpt = { id: number; name: string };
 type SectionOpt = { id: number; name: string; class_id: number };
-
-const ERR = "text-[13px] text-down";
-const OK = "text-[13px] font-medium text-up";
-
-// Fee setup parts (FeeHeadsManager, FeeStructureGrid) are used by Settings only and keep the
-// older parts until Settings is redesigned. Everything from "Raise fees" down is the new language.
-
-// ---------------------------------------------------------------------------
-// Fee setup: the list of fee heads
-// ---------------------------------------------------------------------------
-export function FeeHeadsManager({ heads }: { heads: FeeHead[] }) {
-  const [name, setName] = useState("");
-  const [editing, setEditing] = useState<{ id: number; name: string } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
-
-  const run = (input: { id?: number; name: string; isActive: boolean }, after?: () => void) => {
-    setError(null);
-    start(async () => {
-      const res = await saveFeeHead(input);
-      if (res.ok) after?.(); else setError(res.error);
-    });
-  };
-
-  return (
-    <OldCard>
-      <CardHeader title="Fee heads" />
-      <CardBody className="space-y-3">
-        {heads.length === 0 && <p className="text-[13px] text-ink-500">No fee heads yet. Add the first one below.</p>}
-        <ul>
-          {heads.map((h) => (
-            <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-hair py-2">
-              {editing?.id === h.id ? (
-                <label className="text-[12px] text-ink-700">Name<Input required className="h-8 max-w-56" value={editing.name} maxLength={60} aria-label="Fee head name"
-                  onChange={(e) => setEditing({ id: h.id, name: e.target.value })} /></label>
-              ) : (
-                <span className={`text-[14px] ${h.is_active ? "text-ink-900" : "text-muted line-through"}`}>{h.name}</span>
-              )}
-              <div className="flex gap-2">
-                {editing?.id === h.id ? (
-                  <>
-                    <Button size="sm" disabled={pending || !editing.name.trim()}
-                      onClick={() => run({ id: h.id, name: editing.name, isActive: h.is_active }, () => setEditing(null))}>Save</Button>
-                    <Button size="sm" variant="ghost" disabled={pending} onClick={() => setEditing(null)}>Cancel</Button>
-                  </>
-                ) : (
-                  <>
-                    <Button size="sm" variant="ghost" disabled={pending} onClick={() => setEditing({ id: h.id, name: h.name })}>Rename</Button>
-                    <Button size="sm" variant="ghost" disabled={pending}
-                      onClick={() => run({ id: h.id, name: h.name, isActive: !h.is_active })}>{h.is_active ? "Switch off" : "Switch on"}</Button>
-                  </>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-        <div className="flex items-end gap-2">
-          <div className="min-w-0 flex-1">
-            <Field label="New fee head">
-              <Input required value={name} maxLength={60} placeholder="For example, Library" onChange={(e) => setName(e.target.value)} />
-            </Field>
-          </div>
-          <Button disabled={pending || !name.trim()} onClick={() => run({ name, isActive: true }, () => setName(""))}>Add</Button>
-        </div>
-        {error && <p role="alert" className={ERR}>{error}</p>}
-        <p className="hidden text-[12px] text-muted sm:block">A head that is off stays out of new bills. Past bills keep it.</p>
-      </CardBody>
-    </OldCard>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Fee setup: amount per class per head
-// ---------------------------------------------------------------------------
-export function FeeStructureGrid({ classes, heads, structure, yearName }: { classes: ClassOpt[]; heads: FeeHead[]; structure: StructureRow[]; yearName: string }) {
-  const saved = useMemo(() => {
-    const m: Record<string, string> = {};
-    for (const r of structure) m[`${r.class_id}:${r.fee_head_id}`] = String(r.amount);
-    return m;
-  }, [structure]);
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
-  const [pending, start] = useTransition();
-
-  const [filled, setFilled] = useState<string | null>(null);
-  const valueOf = (k: string) => values[k] ?? saved[k] ?? "";
-
-  // a new year starts empty: put last year's amounts in the boxes, to check and change before saving
-  function fillFromLastYear() {
-    setError(null); setFilled(null);
-    start(async () => {
-      const res = await lastYearFeeAmounts();
-      if (!res.ok) { setError(res.error); return; }
-      const shown = new Set(classes.flatMap((c) => heads.map((h) => `${c.id}:${h.id}`)));
-      const next: Record<string, string> = {};
-      for (const r of res.rows) {
-        const k = `${r.classId}:${r.headId}`;
-        if (shown.has(k) && String(r.amount) !== (saved[k] ?? "")) next[k] = String(r.amount);
-      }
-      setValues((v) => ({ ...v, ...next }));
-      const n = Object.keys(next).length;
-      setFilled(n ? `${n} ${n === 1 ? "amount" : "amounts"} filled in from ${res.yearName}. Change any that went up, then Save amounts.` : `The amounts already match ${res.yearName}.`);
-    });
-  }
-  const changed = Object.keys(values).filter((k) => (values[k].trim() || "0") !== (saved[k] ?? "0"));
-  const rowTotal = (classId: number) => heads.reduce((n, h) => n + (Number(valueOf(`${classId}:${h.id}`)) || 0), 0);
-
-  function save() {
-    setError(null); setDone(false);
-    const entries: { classId: number; headId: number; amount: number }[] = [];
-    for (const k of changed) {
-      const [classId, headId] = k.split(":").map(Number);
-      const amount = Number(values[k].trim() || "0");
-      if (!Number.isFinite(amount) || amount < 0) { setError("Enter each amount as a number, zero or more."); return; }
-      entries.push({ classId, headId, amount });
-    }
-    start(async () => {
-      const res = await saveFeeStructure(entries);
-      if (res.ok) { setValues({}); setFilled(null); setDone(true); setTimeout(() => setDone(false), 2500); } else setError(res.error);
-    });
-  }
-
-  return (
-    <OldCard>
-      <CardHeader eyebrow="Amounts by class" title={yearName}
-        action={heads.length > 0 && <Button size="sm" variant="subtle" disabled={pending} onClick={fillFromLastYear}>Fill from last year</Button>} />
-      <CardBody>
-        {heads.length === 0 ? (
-          <p className="text-[13px] text-ink-500">Add a fee head first.</p>
-        ) : (
-          <>
-            <div className="overflow-x-auto">
-              <table className="w-full text-[14px]">
-                <thead>
-                  <tr>
-                    <th className="pb-2 pr-3 text-left text-[12px] font-semibold text-muted">Class</th>
-                    {heads.map((h) => (<th key={h.id} className="pb-2 pr-3 text-left text-[12px] font-semibold text-muted">{h.name}</th>))}
-                    <th className="pb-2 pl-3 text-right text-[12px] font-semibold text-muted">Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {classes.map((c) => (
-                    <tr key={c.id} className="border-t border-hair">
-                      <td className="py-1.5 pr-3 font-medium text-ink-900">{c.name}</td>
-                      {heads.map((h) => {
-                        const k = `${c.id}:${h.id}`;
-                        return (
-                          <td key={h.id} className="py-1.5 pr-3">
-                            <Input className="h-8 w-28 tabular" type="number" min={0} step="0.01" inputMode="decimal" placeholder="0"
-                              aria-label={`${h.name} for class ${c.name}`} value={valueOf(k)}
-                              onChange={(e) => setValues((v) => ({ ...v, [k]: e.target.value }))} />
-                          </td>
-                        );
-                      })}
-                      <td className="py-1.5 pl-3 text-right tabular text-ink-900">{fmtMoney(rowTotal(c.id))}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="mt-4 flex items-center gap-3">
-              <Button onClick={save} disabled={pending || changed.length === 0}>{pending ? "Saving" : "Save amounts"}</Button>
-              {done && <span className={OK}>Saved</span>}
-              {error && <span role="alert" className={ERR}>{error}</span>}
-            </div>
-            {filled && <p role="status" className="mt-2 text-[13px] text-ink-700">{filled}</p>}
-          </>
-        )}
-      </CardBody>
-    </OldCard>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Raise fees (one bill per student, without instalments)
@@ -303,12 +128,6 @@ export function InvoiceActions({ invoice, loans = false, student = null }: { inv
     });
   };
 
-  const cancel = () => {
-    if (!window.confirm(`Cancel "${invoice.title}"? The student will no longer be asked to pay it.`)) return;
-    setError(null);
-    start(async () => { const res = await cancelInvoice(invoice.id); if (!res.ok) setError(res.error); });
-  };
-
   return (
     <div className="flex flex-col items-end gap-1.5">
       <div className="flex flex-wrap justify-end gap-1">
@@ -316,7 +135,7 @@ export function InvoiceActions({ invoice, loans = false, student = null }: { inv
         {invoice.paid > 0 && <button type="button" className="ct-btn ct-btn-quiet ct-btn-28" onClick={() => setOpen("refund")}>Refund</button>}
         {hasLateFee && invoice.balance > 0 && !waiving && <button type="button" className="ct-btn ct-btn-quiet ct-btn-28" onClick={() => setWaiving("late")}>Waive late fee</button>}
         {invoice.balance > 0 && !waiving && <button type="button" className="ct-btn ct-btn-quiet ct-btn-28" onClick={() => setWaiving("part")}>Waive part</button>}
-        {invoice.paid <= 0 && <button type="button" className="ct-btn ct-btn-quiet ct-btn-28" disabled={pending} onClick={cancel}>Cancel bill</button>}
+        {invoice.paid <= 0 && <AskButton size={28} kind="quiet" label="Cancel bill" name={`Cancel ${invoice.title}`} ask={`Cancel "${invoice.title}"?`} disabled={pending} act={() => cancelInvoice(invoice.id)}>The student will no longer be asked to pay it.</AskButton>}
       </div>
       {waiving && (
         <div className="flex flex-wrap items-center justify-end gap-1.5">

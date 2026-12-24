@@ -1,15 +1,14 @@
 "use client";
+// Hostel booking (Eternity Operations 0909): what became of the application, then each open booking with its form beside the rooms,
+// their fees and the seats left. Up to three choices in order and an optional roommate. Fees are paid in Fees.
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import Link from "@/components/ui/hover-link";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input, Select, Textarea } from "@/components/ui/field";
 import { applyHostel, withdrawHostel } from "@/app/dashboard/hostel/family-actions";
+import { AskButton } from "@/components/student/ask-button";
+import { Facts, None, PanelButton } from "@/components/student/record-list";
+import { Btn, Card, Fld, Input, Note, Select, Textarea } from "@/ui/parts";
+import { Icon, Sign, StateButton } from "@/ui/kit";
 
-// Hostel booking on CampusTwin (Eternity Operations 0909): open bookings the student may apply to, room types with fees and seats
-// left, up to three choices in order and an optional roommate; then the application's path: Applied, Waiting list #n,
-// Room offered, Allotted (room, roommates, check-in day), Checked in. Fees are paid in Fees.
 export type BookingView = {
   on: boolean;
   windows: { id: number; name: string; opens_at: string; closes_at: string; check_in: string | null; max_choices: number; roommates: boolean; booking_fee: number;
@@ -19,105 +18,105 @@ export type BookingView = {
     check_in: string | null; open: boolean; choice_ids: number[]; choices: string[]; roommate: string | null; room: string | null; roommates: string[] | null;
     booking_bill: number | null; booking_state: string | null; fee_bill: number | null }[];
 };
+type App = BookingView["apps"][number];
+type Win = BookingView["windows"][number];
 
 const when = (s: string) => new Date(s).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 const day = (s: string) => new Date(`${s}T00:00:00+05:30`).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" });
-const STEPS = ["Applied", "Waiting list", "Room offered", "Allotted", "Checked in"];
-type Msg = { ok: boolean; text: string } | null;
-const Req = () => <span data-req className="text-down" aria-hidden="true"> *</span>;
+const rs = (n: number) => `₹${Number(n).toLocaleString("en-IN")}`;
+const STEPS = ["Applied", "Waiting list", "Room offered", "Room given", "Checked in"];
 
-function step(a: BookingView["apps"][number]): [number, string] {
+function step(a: App): [number, string] {
   switch (a.status) {
-    case "submitted": return [0, "Applied. Rooms are given after booking closes."];
-    case "waitlisted": return [1, `On the waiting list${a.rank ? `, number ${a.rank}` : ""}. You are told as soon as a room is free.`];
-    case "allotted": return [2, `Room offered: ${a.room ?? ""}. The hostel office will confirm it.`];
-    case "confirmed": return [3, `Allotted: ${a.room ?? ""}.${a.check_in ? ` Check in from ${day(a.check_in)}.` : ""}`];
-    case "checked_in": return [4, `Checked in: ${a.room ?? ""}${a.checked_in_at ? ` on ${when(a.checked_in_at)}` : ""}.`];
-    case "rejected": return [-1, `Not accepted${a.reason ? `: ${a.reason}` : "."}`];
-    default: return [-1, "Withdrawn."];
+    case "submitted": return [0, "Rooms are given after booking closes."];
+    case "waitlisted": return [1, `${a.rank ? `Number ${a.rank} on` : "On"} the waiting list. You are told as soon as a room is free.`];
+    case "allotted": return [2, `${a.room ?? "A room"} is offered. The hostel office will confirm it.`];
+    case "confirmed": return [3, `${a.room ?? "A room"} is given.${a.check_in ? ` Check in from ${day(a.check_in)}.` : ""}`];
+    case "checked_in": return [4, `${a.room ?? "Room"}${a.checked_in_at ? `, checked in ${when(a.checked_in_at)}` : ""}`];
+    case "rejected": return [-1, `Not accepted${a.reason ? `. ${a.reason}` : ""}`];
+    default: return [-1, "Withdrawn"];
   }
 }
 
 export function HostelBooking({ studentId, view, isParent }: { studentId: number; view: BookingView; isParent: boolean }) {
-  const [msg, setMsg] = useState<Msg>(null);
-  const [pending, start] = useTransition();
-  const router = useRouter();
-  const [form, setForm] = useState<{ w: number; picks: number[]; mate: string; note: string } | null>(null);
-  const done = (r: { ok: true; message?: string } | { ok: false; error: string }) => { setMsg(r.ok ? { ok: true, text: r.message ?? "Done." } : { ok: false, text: r.error }); if (r.ok) { setForm(null); router.refresh(); } };
-  if (!view.on) return <Card><CardBody className="text-[13px] text-ink-700">Hostel booking is not used here. Ask the hostel office for a room.</CardBody></Card>;
-  const editable = (w: BookingView["windows"][number]) => { const a = view.apps.find((x) => x.window_id === w.id); return !a || ["submitted", "waitlisted", "withdrawn"].includes(a.status); };
+  if (!view.on) return <None>Hostel booking is not used here. Ask the hostel office for a room.</None>;
+  if (!view.windows.length && !view.apps.length) return <None>No hostel booking is open now. The hostel office opens booking before each session.</None>;
   return (
-    <div className="space-y-4 text-[13px]">
-      {msg && <p role={msg.ok ? "status" : "alert"} className={`font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</p>}
-      {view.apps.map((a) => {
-        const [at, text] = step(a);
-        return (
-          <Card key={a.id}>
-            <CardHeader title={a.window} />
-            <CardBody className="space-y-3">
-              {at >= 0 && (
-                <ol className="flex flex-wrap gap-1.5">
-                  {STEPS.map((s, i) => (i === 1 && at !== 1 ? null : (
-                    <li key={s} className={`rounded-sm px-2 py-1 text-[12px] ${i === at ? "bg-ink-900 text-white" : i < at ? "bg-[#f4f5f5] text-ink-700" : "border border-hair text-ink-500"}`}>{i === 1 && a.rank ? `Waiting list #${a.rank}` : s}</li>)))}
-                </ol>
-              )}
-              <p className="text-ink-900">{text}</p>
-              {a.roommates && a.roommates.length > 0 && <p className="text-ink-700">Roommates: {a.roommates.join(", ")}</p>}
-              <p className="text-ink-500">Choices: {a.choices.join("; ")}{a.roommate ? `. Roommate asked: ${a.roommate}` : ""}.</p>
-              {(a.booking_bill || a.fee_bill) && (
-                <p className="text-ink-700">{a.booking_bill ? `Booking fee: ${a.booking_state === "paid" ? "paid" : a.booking_state === "cancelled" ? "cancelled" : "to pay"}. ` : ""}{a.fee_bill ? "The hostel fee is in Fees. " : ""}
-                  {(a.booking_bill && a.booking_state !== "paid" && a.booking_state !== "cancelled") || a.fee_bill ? <Link prefetch={false} href="/dashboard/fees" className="text-[#2a5ee0] hover:underline">Pay in Fees</Link> : null}</p>
-              )}
-              {["submitted", "waitlisted", "allotted", "confirmed"].includes(a.status) && (
-                <button type="button" disabled={pending} className="text-[12px] text-ink-500 hover:text-down"
-                  onClick={() => { if (window.confirm("Withdraw this hostel application?")) start(async () => done(await withdrawHostel(a.id))); }}>Withdraw</button>
-              )}
-            </CardBody>
-          </Card>
-        );
-      })}
-      {view.windows.map((w) => {
-        const mine = view.apps.find((x) => x.window_id === w.id);
-        const f = form?.w === w.id ? form : null;
-        return (
-          <Card key={w.id}>
-            <CardHeader title={w.name} />
-            <CardBody className="space-y-3">
-              <p className="text-ink-700">{w.state === "upcoming" ? `Opens ${when(w.opens_at)}` : `Open until ${when(w.closes_at)}`}{w.check_in ? `. Check-in from ${day(w.check_in)}` : ""}.
-                {Number(w.booking_fee) > 0 ? ` Booking fee ₹${Number(w.booking_fee).toLocaleString("en-IN")}${w.pay_first ? ", to be paid before a room is given" : ""}.` : ""}</p>
-              {w.note && <p className="text-ink-500">{w.note}</p>}
-              <table className="w-full"><thead><tr className="text-left text-[12px] text-ink-500"><th className="py-1 font-medium">Hostel</th><th className="font-medium">Room</th><th className="text-right font-medium">Fee</th><th className="text-right font-medium">Seats left</th></tr></thead>
-                <tbody>{w.options.map((o) => (
-                  <tr key={o.id} className="border-t border-hair"><td className="py-1.5">{o.hostel}</td><td>{o.label} <span className="text-ink-500">({o.sharing} a room)</span></td>
-                    <td className="text-right">₹{Number(o.fee).toLocaleString("en-IN")}</td><td className="text-right">{o.seats_left}</td></tr>))}</tbody></table>
-              {w.why_not ? <p className="text-ink-500">{w.why_not}.</p> : w.state === "open" && editable(w) && !f && (
-                <Button size="sm" onClick={() => setForm({ w: w.id, picks: mine?.choice_ids ?? [], mate: "", note: "" })}>{mine && mine.status !== "withdrawn" ? "Change choices" : isParent ? "Apply for a room" : "Apply"}</Button>
-              )}
-              {f && (
-                <div className="space-y-2">
-                  {Array.from({ length: w.max_choices }, (_, i) => (
-                    <label key={i} className="flex items-center gap-2">Choice {i + 1}{i === 0 && <Req />}
-                      <Select required={i === 0} className="h-8 max-w-sm" value={f.picks[i] ?? ""} onChange={(e) => {
-                        const p = [...f.picks]; p[i] = Number(e.target.value); setForm({ ...f, picks: p.slice(0, w.max_choices) });
-                      }}>
-                        <option value="">{i === 0 ? "Choose" : "None"}</option>
-                        {w.options.map((o) => <option key={o.id} value={o.id}>{o.hostel}, {o.label} (₹{Number(o.fee).toLocaleString("en-IN")})</option>)}
-                      </Select></label>
-                  ))}
-                  {w.roommates && <label className="flex items-center gap-2">Roommate&apos;s admission or university number<Input className="h-8 max-w-[200px]" maxLength={40} value={f.mate} onChange={(e) => setForm({ ...f, mate: e.target.value })} /></label>}
-                  <Textarea className="min-h-12" placeholder="Anything the hostel office should know (optional)" maxLength={300} value={f.note} onChange={(e) => setForm({ ...f, note: e.target.value })} />
-                  <div className="flex gap-2">
-                    <Button size="sm" disabled={pending || !f.picks.filter((x) => x > 0).length}
-                      onClick={() => start(async () => done(await applyHostel(studentId, w.id, f.picks.filter((x) => x > 0), f.mate, f.note)))}>Send</Button>
-                    <Button size="sm" variant="ghost" onClick={() => setForm(null)}>Cancel</Button>
-                  </div>
-                </div>
-              )}
-            </CardBody>
-          </Card>
-        );
-      })}
-      {!view.windows.length && !view.apps.length && <Card><CardBody className="text-[13px] text-ink-700">No hostel booking is open now. The hostel office opens booking before each session.</CardBody></Card>}
+    <div className="space-y-9">
+      {view.apps.length > 0 && <div className="grid items-start gap-4 lg:grid-cols-2">{view.apps.map((a) => <Application key={a.id} a={a} />)}</div>}
+      {view.windows.map((w) => <Booking key={w.id} w={w} mine={view.apps.find((x) => x.window_id === w.id)} studentId={studentId} isParent={isParent} />)}
     </div>
+  );
+}
+
+function Application({ a }: { a: App }) {
+  const [at, text] = step(a);
+  const toPay = (!!a.booking_bill && a.booking_state !== "paid" && a.booking_state !== "cancelled") || !!a.fee_bill;
+  return (
+    <Card title={a.window}>
+      <div className="space-y-5">
+        {at >= 0 && (
+          <ol className="flex flex-wrap gap-x-5 gap-y-2">{STEPS.map((s, i) => (i === 1 && at !== 1 ? null : (
+            <li key={s} aria-current={i === at ? "step" : undefined} className={`kc-word ${i === at ? "font-semibold" : ""}`}>{i < at || at === 4 ? <Sign kind="ok" size={18} /> : null}{s}</li>)))}</ol>
+        )}
+        <p className="text-[16px] font-semibold">{text}</p>
+        <Facts facts={[["Choices", a.choices.join("; ")], ["Roommate asked for", a.roommate], ["Roommates", a.roommates?.join(", ")],
+          ["Booking fee", a.booking_bill && (a.booking_state === "paid" ? "Paid" : a.booking_state === "cancelled" ? "Cancelled" : "To pay")], ["Hostel fee", a.fee_bill && "In Fees"]]} />
+        <div className="flex flex-wrap gap-2">
+          {toPay && <Btn kind="primary" href="/dashboard/fees">Pay in Fees</Btn>}
+          {["submitted", "waitlisted", "allotted", "confirmed"].includes(a.status) && <AskButton label="Withdraw" className="bg-white!" ask="Withdraw this hostel application?" act={() => withdrawHostel(a.id)} />}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+function Booking({ w, mine, studentId, isParent }: { w: Win; mine?: App; studentId: number; isParent: boolean }) {
+  const may = !w.why_not && w.state === "open" && (!mine || ["submitted", "waitlisted", "withdrawn"].includes(mine.status));
+  const applied = !!mine && mine.status !== "withdrawn";
+  const form = <Apply w={w} picks={mine?.choice_ids ?? []} studentId={studentId} change={applied} />;
+  return (
+    <section>
+      <div className="mb-3 flex min-h-9 flex-wrap items-center gap-2"><h2 className="t-h2 mr-auto text-ink-900">{w.name}</h2>{may && applied && <PanelButton kind="secondary" size={28} label="Change choices">{form}</PanelButton>}</div>
+      {w.why_not && <p className="kc-warn mb-4"><Icon name="warning-circle" size={18} />{w.why_not}</p>}
+      <div className={`grid items-start gap-4 ${may && !applied ? "lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)]" : ""}`}>
+        {may && !applied && <Card title={isParent ? "Apply for a room" : "Apply"}>{form}</Card>}
+        <div className="min-w-0 space-y-4">
+          <Facts facts={[[w.state === "upcoming" ? "Opens" : "Open until", when(w.state === "upcoming" ? w.opens_at : w.closes_at)], ["Check in from", w.check_in && day(w.check_in)],
+            ["Booking fee", Number(w.booking_fee) > 0 && `${rs(w.booking_fee)}${w.pay_first ? ", to be paid before a room is given" : ""}`], ["Note", w.note]]} />
+          <div className="overflow-x-auto"><table className="w-full" aria-label={`Rooms, ${w.name}`}>
+            <thead><tr><th scope="col" className="text-left">Hostel</th><th scope="col" className="text-left">Room</th><th scope="col" className="text-right">In a room</th><th scope="col" className="text-right">Fee</th><th scope="col" className="text-right">Seats left</th></tr></thead>
+            <tbody>{w.options.map((o) => <tr key={o.id}><th scope="row" className="text-left">{o.hostel}</th><td>{o.label}</td><td className="text-right tabular-nums">{o.sharing}</td><td className="text-right tabular-nums">{rs(o.fee)}</td><td className="text-right tabular-nums">{o.seats_left}</td></tr>)}</tbody>
+          </table></div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const ORDER = ["First choice", "Second choice", "Third choice"];
+function Apply({ w, picks: first, studentId, change }: { w: Win; picks: number[]; studentId: number; change: boolean }) {
+  const router = useRouter();
+  const [picks, setPicks] = useState<number[]>(first);
+  const [mate, setMate] = useState("");
+  const [note, setNote] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, start] = useTransition();
+  const chosen = picks.filter((x) => x > 0);
+  return (
+    <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await applyHostel(studentId, w.id, chosen, mate, note); setMsg(r.ok ? { ok: true, text: r.message ?? "Sent" } : { ok: false, text: r.error }); if (r.ok) router.refresh(); }); }}>
+      {Array.from({ length: w.max_choices }, (_, i) => (
+        <Fld key={i} label={ORDER[i] ?? `Choice ${i + 1}`} htmlFor={`hb-${w.id}-${i}`}>
+          <Select id={`hb-${w.id}-${i}`} required={i === 0} value={picks[i] || ""} onChange={(e) => { const p = Array.from({ length: w.max_choices }, (_, n) => picks[n] ?? 0); p[i] = Number(e.target.value); setPicks(p); }}>
+            <option value="">{i === 0 ? "Choose" : "None"}</option>
+            {w.options.map((o) => <option key={o.id} value={o.id} disabled={picks.some((x, n) => n !== i && x === o.id)}>{o.hostel}, {o.label}, {rs(o.fee)}</option>)}
+          </Select>
+        </Fld>
+      ))}
+      {w.roommates && <Fld label="Roommate's admission or university number" htmlFor={`hb-${w.id}-m`}><Input id={`hb-${w.id}-m`} maxLength={40} value={mate} onChange={(e) => setMate(e.target.value)} /></Fld>}
+      <Fld label="Anything the hostel office should know" htmlFor={`hb-${w.id}-n`}><Textarea id={`hb-${w.id}-n`} rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} /></Fld>
+      <StateButton type="submit" state={pending ? "working" : "ready"} ready={change ? "Send the new choices" : "Send"} working="Sending" done="Sent" disabled={!chosen.length} />
+      {msg && <Note ok={msg.ok}>{msg.text}</Note>}
+    </form>
   );
 }

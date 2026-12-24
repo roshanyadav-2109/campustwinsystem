@@ -1,7 +1,9 @@
 "use client";
 import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
 import { downloadPdf, type PdfDoc } from "@/lib/pdf";
+import { usePanelOpen } from "@/components/student/record-list";
+import { Btn, Note } from "@/ui/parts";
+import { SidePanel } from "@/ui/kit";
 import { emergencyCard, type EmergencyCard } from "@/app/dashboard/health-room/actions";
 
 // One tap: blood group, allergies, conditions with what to do, and who to call.
@@ -24,54 +26,40 @@ export function emergencyPdf(c: EmergencyCard): PdfDoc {
 }
 
 export function EmergencyCardButton({ studentId, label = "Emergency card", size = "sm" }: { studentId: number; label?: string; size?: "sm" | "md" }) {
-  const [card, setCard] = useState<EmergencyCard | null>(null);
+  const [card, show] = usePanelOpen<EmergencyCard>(null);
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
     <>
-      <Button size={size} variant="subtle" disabled={pending} onClick={() => start(async () => {
+      <Btn size={size === "sm" ? 28 : 32} disabled={pending} aria-expanded={!!card} onClick={() => start(async () => {
         setErr(null);
         const r = await emergencyCard(studentId);
-        if (r.ok) setCard(r.card); else setErr(r.error);
-      })}>{pending ? "Opening…" : label}</Button>
-      {err && <span className="ml-2 text-[12px] font-medium text-down" role="alert">{err}</span>}
-      {card && (
-        <div role="dialog" aria-modal="true" aria-label="Emergency medical card" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setCard(null)}>
-          <div className="w-full max-w-md rounded-md bg-white p-5" onClick={(e) => e.stopPropagation()}>
-            <div className="mb-3 flex items-start justify-between gap-3">
-              <div>
-                <div className="text-[12px] font-semibold uppercase tracking-wide text-down">Emergency medical card</div>
-                <div className="text-[18px] font-semibold text-ink-900">{card.name}</div>
-                <div className="text-[13px] text-ink-500">{[card.class, card.admission_no].filter(Boolean).join(" ")}</div>
-              </div>
-              <div className="rounded-sm border-2 border-down px-3 py-1 text-center">
-                <div className="text-[11px] text-ink-500">Blood</div>
-                <div className="text-[20px] font-bold text-down">{card.blood_group || "?"}</div>
-              </div>
-            </div>
-            <dl className="space-y-2 text-[14px]">
-              <div><dt className="text-[12px] font-semibold text-ink-500">Allergies</dt><dd className="text-ink-900">{card.allergies || "None recorded"}</dd></div>
-              <div>
-                <dt className="text-[12px] font-semibold text-ink-500">Conditions and what to do</dt>
-                <dd>{card.conditions.length ? (
-                  <ul className="space-y-1">{card.conditions.map((x, i) => <li key={i}><b>{x.name}</b>{x.instruction ? `: ${x.instruction}` : ""}</li>)}</ul>
-                ) : "None recorded"}</dd>
-              </div>
-              <div>
-                <dt className="text-[12px] font-semibold text-ink-500">Who to call</dt>
-                <dd><ul className="space-y-0.5">
-                  {(card.emergency_name || card.emergency_phone) && <li>{card.emergency_name || "Emergency contact"}: <span className="tabular">{card.emergency_phone}</span></li>}
-                  {card.guardians.map((g, i) => <li key={i}>{g.name}{g.relation ? ` (${g.relation})` : ""}: <span className="tabular">{g.phone || "no phone"}</span></li>)}
-                </ul></dd>
-              </div>
-            </dl>
-            <div className="mt-4 flex gap-2">
-              <Button size="sm" onClick={() => downloadPdf(emergencyPdf(card))}>Download PDF</Button>
-              <Button size="sm" variant="subtle" onClick={() => setCard(null)}>Close</Button>
-            </div>
-          </div>
-        </div>
-      )}
+        if (r.ok) show(r.card); else setErr(r.error);
+      })}>{pending ? "Opening" : label}</Btn>
+      {err && <Note ok={false}>{err}</Note>}
+      <SidePanel open={!!card} onClose={() => show(null)} title="Emergency card" foot={card && <Btn kind="primary" icon="download-simple" onClick={() => downloadPdf(emergencyPdf(card))}>Download</Btn>}>
+        {card && <CardFacts c={card} />}
+      </SidePanel>
     </>
+  );
+}
+
+/** What someone needs in the first minute: blood group and allergies large, then what to do, then who to call (a phone calls at once). */
+function CardFacts({ c }: { c: EmergencyCard }) {
+  const people = [...(c.emergency_name || c.emergency_phone ? [{ name: c.emergency_name || "Emergency contact", relation: "Emergency contact", phone: c.emergency_phone }] : []), ...c.guardians];
+  return (
+    <div className="space-y-6">
+      <p><b className="block text-[18px] font-semibold">{c.name}</b>{[c.class, c.admission_no].filter(Boolean).join(", ")}</p>
+      <div className="grid grid-cols-2 gap-2">
+        <p className="rounded-[8px] bg-panel px-4 py-3">Blood group<b className="block text-[26px] font-semibold leading-9">{c.blood_group || "Not recorded"}</b></p>
+        <p className="rounded-[8px] bg-panel px-4 py-3">Allergies<b className="block text-[16px] font-semibold leading-6">{c.allergies || "None recorded"}</b></p>
+      </div>
+      <section><h3 className="mb-3 text-[15.5px] font-semibold">What to do</h3>
+        {c.conditions.length ? <ul className="space-y-2">{c.conditions.map((x, i) => <li key={i} className="rounded-[8px] bg-panel px-4 py-3"><b className="block font-semibold">{x.name}</b>{x.instruction || "Call the school nurse"}</li>)}</ul> : <p>No conditions recorded.</p>}</section>
+      <section><h3 className="mb-3 text-[15.5px] font-semibold">Who to call</h3>
+        {people.length ? <ul className="space-y-2">{people.map((g, i) => (
+          <li key={i} className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] bg-panel px-4 py-3"><span><b className="block font-semibold">{g.name}</b>{g.relation || "Guardian"}</span>
+            {g.phone ? <a href={`tel:${g.phone}`} className="text-[16px] font-semibold tabular-nums underline underline-offset-3">{g.phone}</a> : "No phone"}</li>))}</ul> : <p>Nobody recorded.</p>}</section>
+    </div>
   );
 }

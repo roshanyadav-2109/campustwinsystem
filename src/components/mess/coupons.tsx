@@ -1,11 +1,6 @@
 "use client";
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input, Select, Textarea } from "@/components/ui/field";
 import { Qr } from "@/components/students/digital-id-card";
-import { askToJoinMess, cancelJoinMess } from "@/app/dashboard/hostel/family-actions";
 
 // Meal coupons on CampusTwin (Eternity Operations 0908). A coupon's QR shows only on its own day (from 12 AM); before that it says
 // when it opens, after it is expired. The counter checks the code and the meal time. Parents see the coupons without the QR.
@@ -14,20 +9,12 @@ export type CouponView = {
   coupons?: { id: number; day: string; meals: number; used: number; void: number; used_at: string | null; state: string; token: string | null }[];
   closures?: { from: string; to: string; meals: number; reason: string }[];
 };
-export type MessOptions = {
-  messes: { id: number; name: string; hostel: string | null; billing: string; monthly: number; rates: number[]; meals: number; requests: boolean }[];
-  request: { id: number; mess: string; from: string; meals: number; status: string; note: string | null; at: string } | null;
-};
 
 const MEALS = [["breakfast", "Breakfast", 1], ["lunch", "Lunch", 2], ["snacks", "Snacks", 4], ["dinner", "Dinner", 8]] as const;
 const mealNames = (mask: number) => MEALS.filter(([, , b]) => (mask & b) > 0).map(([, l]) => l).join(", ");
 const day = (s: string) => new Date(`${s}T00:00:00+05:30`).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" });
 const time = (s: string) => new Date(s).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false });
-const addDays = (s: string, n: number) => { const d = new Date(`${s}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const STATE: Record<string, string> = { locked: "Opens at 12 AM", used: "Used", void: "Void (skipped or mess closed)", expired: "Expired", open: "Valid today" };
-type Msg = { ok: boolean; text: string } | null;
-const Note = ({ m }: { m: Msg }) => (m ? <p role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</p> : null);
-const Req = () => <span data-req className="text-down" aria-hidden="true"> *</span>;
 
 export function MessCoupons({ v }: { v: CouponView }) {
   const today = v.today ?? "";
@@ -91,50 +78,6 @@ export function MessCoupons({ v }: { v: CouponView }) {
           </details>
         )}
         {closures.filter((c) => c.from > today).map((c, i) => <p key={i} className="text-ink-700">Mess closed {day(c.from)}{c.to !== c.from ? ` to ${day(c.to)}` : ""} ({mealNames(c.meals).toLowerCase()}): {c.reason}</p>)}
-      </CardBody>
-    </Card>
-  );
-}
-
-// Not on a plan: the campus's messes and their rates; ask to join where the mess takes requests
-export function MessJoin({ studentId, today, options }: { studentId: number; today: string; options: MessOptions }) {
-  const [msg, setMsg] = useState<Msg>(null);
-  const [pending, start] = useTransition();
-  const router = useRouter();
-  const open = options.messes.filter((m) => m.requests);
-  const [f, setF] = useState({ mess: open[0]?.id ?? 0, from: addDays(today, 1), meals: 15, note: "" });
-  const done = (r: { ok: true; message?: string } | { ok: false; error: string }) => { setMsg(r.ok ? { ok: true, text: r.message ?? "Done." } : { ok: false, text: r.error }); if (r.ok) router.refresh(); };
-  const req = options.request;
-  return (
-    <Card>
-      <CardHeader title="Mess" />
-      <CardBody className="space-y-3 text-[13px]">
-        <Note m={msg} />
-        <p className="text-ink-700">Not on a mess plan now. Once on a plan, the menu, meal coupons, skipping a meal and the mess bill appear here.</p>
-        {options.messes.length > 0 && (
-          <table className="w-full"><tbody>{options.messes.map((m) => (
-            <tr key={m.id} className="border-t border-hair">
-              <td className="py-1.5 pr-2 font-medium text-ink-900">{m.name}{m.hostel ? <span className="block text-[12px] font-normal text-ink-500">{m.hostel}</span> : null}</td>
-              <td className="py-1.5 text-ink-700">{m.billing === "flat" ? `₹${Number(m.monthly).toLocaleString("en-IN")} a month` : MEALS.map(([, l, b], i) => ((m.meals & b) > 0 ? `${l} ₹${Number(m.rates[i] ?? 0)}` : "")).filter(Boolean).join(", ")}</td>
-              <td className="py-1.5 text-right text-ink-500">{m.requests ? "Takes requests" : "Ask the office"}</td>
-            </tr>))}</tbody></table>
-        )}
-        {req && (
-          <p className="text-ink-700">Your request to join {req.mess} from {day(req.from)}: {{ requested: "waiting", approved: "approved", declined: "declined", cancelled: "cancelled" }[req.status] ?? req.status}{req.note ? ` (${req.note})` : ""}.
-            {req.status === "requested" && <button type="button" disabled={pending} className="ml-2 text-[12px] text-ink-500 hover:text-down" onClick={() => start(async () => done(await cancelJoinMess(req.id)))}>cancel</button>}</p>
-        )}
-        {open.length > 0 && req?.status !== "requested" && (
-          <div className="flex flex-wrap items-end gap-2">
-            <label>Mess<Req /><Select required className="mt-1 h-8" value={f.mess} onChange={(e) => setF({ ...f, mess: Number(e.target.value) })}>{open.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></label>
-            <label>From<Req /><Input required type="date" className="mt-1 h-8" min={today} value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></label>
-            <fieldset className="flex flex-wrap items-center gap-2 pb-1"><legend className="sr-only">Meals</legend>
-              {MEALS.map(([k, l, bit]) => <label key={k} className="flex items-center gap-1"><input type="checkbox" checked={(f.meals & bit) > 0} onChange={(e) => setF({ ...f, meals: e.target.checked ? f.meals | bit : f.meals & ~bit })} />{l}</label>)}
-            </fieldset>
-            <Textarea className="min-h-10 w-full" placeholder="Note for the mess (optional)" maxLength={300} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
-            <Button size="sm" disabled={pending || !f.mess || f.meals < 1 || !f.from} onClick={() => start(async () => done(await askToJoinMess(studentId, f.mess, f.from, f.meals, f.note)))}>Ask to join</Button>
-          </div>
-        )}
-        {!open.length && !req && <p className="text-ink-500">To join a mess, ask the hostel or mess office.</p>}
       </CardBody>
     </Card>
   );

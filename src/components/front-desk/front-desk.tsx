@@ -1,11 +1,10 @@
 "use client";
 import { useId, useState, useTransition } from "react";
-import { useChosenChild } from "@/lib/chosen-child";
 import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Field, Input, Select } from "@/components/ui/field";
-import { addVisitor, visitorOut, requestGatePass, decideGatePass, addHealthVisit, findStudents, studentHealth, savePickup, removePickup } from "@/app/dashboard/front-desk/actions";
+import { Field, Input } from "@/components/ui/field";
+import { addVisitor, visitorOut, requestGatePass, decideGatePass, addHealthVisit, findStudents, studentHealth } from "@/app/dashboard/front-desk/actions";
 import { useInst } from "@/i18n/provider";
 import { higherWords } from "@/i18n/translate";
 
@@ -94,30 +93,24 @@ export function VisitorsDesk({ today, stillIn }: { today: VisitorRow[]; stillIn:
   );
 }
 
-function PassForm({ kids }: { kids?: { id: number; name: string }[] }) {
+function PassForm() {
   const uid = useId();
-  // a parent's form starts on the child they chose on Home (or the only child); undefined = not touched yet
-  const chosen = useChosenChild();
-  const [touched, setStudent] = useState<{ id: number; name: string } | null | undefined>(undefined);
-  const student = touched !== undefined ? touched : (kids?.find((k) => k.id === chosen) ?? (kids?.length === 1 ? kids[0] : null));
+  const [student, setStudent] = useState<{ id: number; name: string } | null>(null);
   const [f, setF] = useState({ reason: "", pickupName: "", relation: "", phone: "", leaveAt: "" });
   const { msg, pending, run } = useAct();
   return (
     <Card>
-      <CardHeader title={kids ? "Ask for an early pick-up" : "Raise a gate pass"} action={<Msg m={msg} />} />
+      <CardHeader title="Raise a gate pass" action={<Msg m={msg} />} />
       <CardBody className="grid items-end gap-2 sm:grid-cols-3 xl:grid-cols-7">
         <Field label="Student" htmlFor={`${uid}-s`}>
-          {kids ? (
-            <Select id={`${uid}-s`} required value={student?.id ?? ""} onChange={(e) => setStudent(kids.find((k) => k.id === Number(e.target.value)) ?? null)}>
-              <option value="">Choose</option>{kids.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}</Select>
-          ) : <StudentPicker required label="Student for the gate pass" onPick={setStudent} />}
+          <StudentPicker required label="Student for the gate pass" onPick={setStudent} />
         </Field>
         <Field label="Reason" htmlFor={`${uid}-r`}><Input id={`${uid}-r`} required value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
         <Field label="Picked up by" htmlFor={`${uid}-p`}><Input id={`${uid}-p`} required value={f.pickupName} onChange={(e) => setF({ ...f, pickupName: e.target.value })} /></Field>
         <Field label="Relation" htmlFor={`${uid}-rel`}><Input id={`${uid}-rel`} value={f.relation} onChange={(e) => setF({ ...f, relation: e.target.value })} /></Field>
         <Field label="Their phone" htmlFor={`${uid}-ph`}><Input id={`${uid}-ph`} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
         <Field label="Leaving at" htmlFor={`${uid}-t`}><Input id={`${uid}-t`} required type="datetime-local" value={f.leaveAt} onChange={(e) => setF({ ...f, leaveAt: e.target.value })} /></Field>
-        <Button disabled={pending || !student} onClick={() => run(() => requestGatePass({ studentId: student!.id, ...f }), () => setF({ reason: "", pickupName: "", relation: "", phone: "", leaveAt: "" }))}>{kids ? "Send to the office" : "Raise"}</Button>
+        <Button disabled={pending || !student} onClick={() => run(() => requestGatePass({ studentId: student!.id, ...f }), () => setF({ reason: "", pickupName: "", relation: "", phone: "", leaveAt: "" }))}>Raise</Button>
       </CardBody>
     </Card>
   );
@@ -192,68 +185,5 @@ export function HealthDesk({ visits }: { visits: HealthRow[] }) {
         </CardBody>
       </Card>
     </div>
-  );
-}
-
-export function FamilyFrontDesk({ kids, passes, visits, pickups = null }: { kids: { id: number; name: string }[]; passes: PassRow[]; visits: HealthRow[]; pickups?: PickupRow[] | null }) {
-  const inst = useInst();
-  const { msg, pending, run } = useAct();
-  return (
-    <div className="space-y-4">
-      {kids.length > 0 && <PassForm kids={kids} />}
-      {pickups && kids.length > 0 && <PickupList kids={kids} rows={pickups} />}
-      <Card>
-        <CardHeader title="Early pick-ups" action={<Msg m={msg} />} />
-        <CardBody className="p-0">
-          {passes.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">None yet.</p> : (
-            <ul>{passes.map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center gap-2 border-b border-hair px-4 py-2 text-[13px] last:border-b-0">
-                <span className="font-medium">{p.student?.full_name}</span><span className="tabular text-ink-700">{time(p.leave_at)}</span><span className="text-ink-700">{p.reason}</span>
-                <span className="flex-1" /><span>{higherWords(STATUS[p.status], inst)}{p.decision_note ? `: ${p.decision_note}` : ""}</span>
-                {p.status === "requested" && <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => decideGatePass(p.id, "cancelled", ""))}>Cancel</Button>}
-              </li>))}
-            </ul>
-          )}
-        </CardBody>
-      </Card>
-      <Card>
-        <CardHeader title="Health room visits" />
-        <CardBody className="p-0">
-          {visits.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No visits.</p> : (
-            <table className="w-full text-[13px]"><tbody>{visits.map((v) => (
-              <tr key={v.id} className="border-t border-hair first:border-t-0"><td className="px-4 py-1.5 tabular">{time(v.visited_at)}</td><td className="px-4 py-1.5 font-medium">{v.student?.full_name}</td>
-                <td className="px-4 py-1.5">{v.complaint}</td><td className="px-4 py-1.5 text-ink-700">{v.action_taken}</td></tr>))}
-            </tbody></table>
-          )}
-        </CardBody>
-      </Card>
-    </div>
-  );
-}
-
-// 0652: people besides the guardians who may pick the child up. The gate asks for an ID check for anyone else.
-function PickupList({ kids, rows }: { kids: { id: number; name: string }[]; rows: PickupRow[] }) {
-  const { msg, pending, run } = useAct();
-  const [f, setF] = useState({ child: kids[0]?.id ?? 0, name: "", relation: "", phone: "" });
-  return (
-    <Card>
-      <CardHeader title="Who may pick up" action={<Msg m={msg} />} />
-      <CardBody className="space-y-3 text-[13px]">
-        <p className="text-ink-500">Parents on record can always pick up. Add anyone else (driver, relative). Others are stopped at the gate until ID is checked and a parent is called.</p>
-        {rows.length > 0 && <ul>{rows.map((r) => (
-          <li key={r.id} className="flex items-center gap-2 border-b border-hair py-1.5 last:border-b-0">
-            {kids.length > 1 && <span className="text-ink-500">{kids.find((k) => k.id === r.student_id)?.name}:</span>}
-            <span className="font-medium">{r.name}</span><span className="text-ink-700">{r.relation ?? ""}{r.phone ? `, ${r.phone}` : ""}</span><span className="flex-1" />
-            <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => removePickup(r.id))}>Remove</Button>
-          </li>))}</ul>}
-        <div className="flex flex-wrap items-end gap-2">
-          {kids.length > 1 && <label>Child<Select required className="mt-1 h-8" aria-label="Child" value={f.child} onChange={(e) => setF({ ...f, child: Number(e.target.value) })}>{kids.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}</Select></label>}
-          <label>Full name<Input required className="mt-1 h-8" aria-label="Full name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-          <label>Relation<Input className="mt-1 h-8 w-28" aria-label="Relation" value={f.relation} onChange={(e) => setF({ ...f, relation: e.target.value })} /></label>
-          <label>Phone<Input className="mt-1 h-8 w-32" aria-label="Phone" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
-          <Button size="sm" disabled={pending || f.name.trim().length < 2} onClick={() => run(() => savePickup(f.child, f.name, f.relation, f.phone), () => setF({ ...f, name: "", relation: "", phone: "" }))}>Add</Button>
-        </div>
-      </CardBody>
-    </Card>
   );
 }

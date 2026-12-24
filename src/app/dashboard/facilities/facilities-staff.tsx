@@ -1,13 +1,13 @@
 "use client";
 // Rooms and repairs for the staff: my bookings and the problems I reported, each one table. Booking a room and reporting a problem
-// open at the side. The student's hostel-room view stays in facilities-client.tsx.
+// open at the side. A student reports only for their own hostel room, on the page itself.
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Btn, Fld, Input, Note, Select, Textarea } from "@/ui/parts";
 import { ConfirmDialog, Icon, Sign, StateButton } from "@/ui/kit";
 import { Facts, Records } from "@/components/student/record-list";
 import { bookRoom, cancelBooking, reportProblem, requestStep } from "./actions";
-import { CATEGORIES, PHOTO_MAX, PHOTO_TYPES, type Busy, type FacilityOpt, type MyBooking, type MyRequest } from "./facilities-client";
+import { CATEGORIES, PHOTO_MAX, PHOTO_TYPES, type Busy, type FacilityOpt, type MyBooking, type MyRequest } from "./shared";
 
 type Msg = { ok: boolean; text: string } | null;
 const Say = ({ m }: { m: Msg }) => (m ? <Note ok={m.ok}>{m.text}</Note> : null);
@@ -96,7 +96,7 @@ function CancelBooking({ id, many }: { id: number; many: boolean }) {
   );
 }
 
-export function ReportProblem({ facilities }: { facilities: FacilityOpt[] }) {
+export function ReportProblem({ facilities, room }: { facilities: FacilityOpt[]; /** a student's own hostel room: no other place can be chosen */ room?: { id: number } }) {
   const router = useRouter();
   const blank = { title: "", category: "electrical", priority: "normal", description: "", facilityId: 0, location: "" };
   const [f, setF] = useState(blank);
@@ -105,9 +105,9 @@ export function ReportProblem({ facilities }: { facilities: FacilityOpt[] }) {
   const [msg, setMsg] = useState<Msg>(null);
   const [pending, start] = useTransition();
   const photoBad = !!photo && (!PHOTO_TYPES.includes(photo.type) || photo.size > PHOTO_MAX);
-  const ready = f.title.trim().length >= 3 && (f.facilityId > 0 || f.location.trim().length >= 2) && !photoBad;
+  const ready = f.title.trim().length >= 3 && (!!room || f.facilityId > 0 || f.location.trim().length >= 2) && !photoBad;
   const send = () => start(async () => {
-    const r = await reportProblem({ ...f, facilityId: f.facilityId || null, hostelRoomId: null });
+    const r = await reportProblem({ ...f, facilityId: f.facilityId || null, hostelRoomId: room?.id ?? null });
     if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
     let text = r.message ?? "Reported";
     if (photo && r.id) {
@@ -124,8 +124,10 @@ export function ReportProblem({ facilities }: { facilities: FacilityOpt[] }) {
     <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); if (ready) send(); }}>
       <Fld label="What is wrong" htmlFor="rp-title"><Input required minLength={3} id="rp-title" maxLength={160} placeholder="Ceiling fan not working" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Fld>
       <Fld label="Kind" htmlFor="rp-kind"><Select required id="rp-kind" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Fld>
+      {!room && <>
       <Fld label="Room" htmlFor="rp-room"><Select id="rp-room" value={f.facilityId || ""} onChange={(e) => setF({ ...f, facilityId: Number(e.target.value) || 0 })}><option value="">Not in the list</option>{facilities.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Fld>
       <Fld label="Where exactly" htmlFor="rp-where"><Input required={!f.facilityId} id="rp-where" maxLength={200} placeholder={f.facilityId ? "Near the door" : "Block B, 2nd floor corridor"} value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} /></Fld>
+      </>}
       <Fld label="How urgent" htmlFor="rp-urgent"><Select required id="rp-urgent" value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value })}>{URGENT.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Fld>
       <Fld label="More detail" htmlFor="rp-more"><Textarea id="rp-more" rows={2} maxLength={2000} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Fld>
       <Fld label="Photo" htmlFor="rp-photo" error={photoBad ? "Use a JPEG, PNG or WebP picture up to 4 MB." : null}><input key={photoKey} id="rp-photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="block min-h-10 w-full text-[14px]" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} /></Fld>
