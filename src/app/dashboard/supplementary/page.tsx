@@ -1,13 +1,11 @@
-import Link from "@/components/ui/hover-link";
 import { attachRows, exam } from "@/lib/exam-db";
 import { acad } from "@/lib/acad-db";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { isExams } from "@/lib/roles";
-import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { createClient } from "@/lib/supabase/server";
-import { NewSupplementary, SupplementaryDesk, type SuppRow } from "@/components/courses/supplementary";
+import { SupplementaryPage as Desk, type SuppRow } from "@/components/exams/supplementary-desk";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -40,7 +38,7 @@ export default async function SupplementaryPage({ searchParams }: { searchParams
   const cur = sessions.find((s) => s.id === sessionId) ?? null;
   let rows: SuppRow[] = [];
   let backlogCount = 0;
-  let courses: { id: number; code: string }[] = [];
+  let courses: { id: number; code: string; name: string }[] = [];
   let courseId = 0;
   let paperCount = 0;
   if (cur) {
@@ -50,7 +48,7 @@ export default async function SupplementaryPage({ searchParams }: { searchParams
     const cr = [...new Set(((cl ?? []) as unknown as { course_id: number }[]).map((x) => x.course_id))].map((id) => ({ course_id: id, course: null as { id: number; code: string; name: string } | null }));
     await attachRows(acad(supabase), cr, "course_id", "course", "course", "code, name");
     const courseById = new Map(cr.flatMap((x) => (x.course ? [[x.course_id, x.course] as const] : [])));
-    courses = [...courseById.values()].map((c) => ({ id: c.id, code: c.code })).sort((a, b) => a.code.localeCompare(b.code));
+    courses = [...courseById.values()].map((c) => ({ id: c.id, code: c.code, name: c.name })).sort((a, b) => a.code.localeCompare(b.code));
     courseId = course && courses.some((c) => c.id === course) ? course : courses[0]?.id ?? 0;
     const [{ data: regs }, { data: bl }] = await Promise.all([
       exam(supabase).from("supp_registration" as never).select("id, attempt, cia, cia_max, ese_marks, ese_max, is_absent, status, student_id, course_id, result:course_result!result_id(grade, passed)")
@@ -68,21 +66,8 @@ export default async function SupplementaryPage({ searchParams }: { searchParams
     }
   }
   return (
-    <div className="space-y-4">
-      <PageHeader title="Supplementary and improvement exams" description="Supplementary exams clear backlogs. Improvement exams let students better a passed course; the better grade counts. Internal marks carry forward." />
-      <div className="flex flex-wrap gap-1.5">{sessions.map((s) => (
-        <Link key={s.id} href={`?session=${s.id}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${s.id === sessionId ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{s.name}</Link>))}
-      </div>
-      {sems.length ? <NewSupplementary semesters={sems} /> : <p className="text-[13px] text-ink-500">Available once a semester&apos;s results are published.</p>}
-      {cur && courses.length > 1 && (
-        <div className="flex flex-wrap gap-1.5">{courses.map((c) => (
-          <Link key={c.id} href={`?session=${cur.id}&course=${c.id}`} className={`rounded-sm border px-2.5 py-1 text-[12px] ${c.id === courseId ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0]" : "border-hair bg-white text-ink-700"}`}>{c.code}</Link>))}
-        </div>
-      )}
-      {cur ? (
-        <SupplementaryDesk key={cur.id} sessionId={cur.id} name={cur.name} kind={cur.kind} fee={cur.fee_per_course} rows={rows} openBacklogs={backlogCount} canPublish={pub === true}
-          semester={cur.for_semester_id == null ? "" : allSems.find((s) => s.id === cur.for_semester_id)?.label ?? ""} regulars={cur.kind === "supplementary" ? regulars : []} papers={paperCount} />
-      ) : <EmptyState art="nothing-yet" title="No supplementary exam yet" hint="Create one for a semester's backlogs." />}
-    </div>
+    <Desk key={`${cur?.id ?? 0}-${courseId}`} semesters={sems} sessions={sessions} courses={courses} courseId={courseId} rows={rows} openBacklogs={backlogCount} canPublish={pub === true} papers={paperCount}
+      regulars={cur?.kind === "supplementary" ? regulars : []}
+      exam={cur && { id: cur.id, name: cur.name, kind: cur.kind, fee: cur.fee_per_course, closes: cur.registration_closes, semester: cur.for_semester_id == null ? "" : allSems.find((s) => s.id === cur.for_semester_id)?.label ?? "" }} />
   );
 }
