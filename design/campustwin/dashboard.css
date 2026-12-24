@@ -62,7 +62,7 @@ html{--tt:#6920c4;--b1:rgb(230,212,255);--b2:rgba(230,212,255,.75);--b3:rgba(230
 
 .g-today,.g-todo,.g-not,.g-cal,.g-att,.g-res,.vis{container-type:inline-size}
 @container (max-width:430px){.ct{gap:10px}.ct>h2{padding-right:36px}}@container (max-width:310px){.ct>h2{padding-right:12px}}
-@container (max-width:560px){.day{gap:26px}.day .cl{grid-template-columns:40px 4px minmax(0,1fr);column-gap:12px}.day .cl small{display:none}.day .on h3{font-size:17px;line-height:24px;white-space:nowrap}}
+@container (max-width:600px){.day{gap:26px}.day .cl{grid-template-columns:40px 4px minmax(0,1fr);column-gap:12px}.day .cl small{display:none}.day .on h3{font-size:17px;line-height:24px;white-space:nowrap}}
 
 /* today */
 .day{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:44px;align-items:center}.on h3{font:var(--t-page);letter-spacing:var(--ls-page)}.on p{color:var(--mute)}
