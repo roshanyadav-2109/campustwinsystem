@@ -11,7 +11,7 @@
     TALK: { icon: "chat-text", groups: [["", [["TALK", "talk", "forum students"]]]] } };
   var HEAD = { Home: "house", Academics: "chalkboard", Students: "graduation-cap", Fees: "receipt", Campus: "buildings", Staff: "user-check", Settings: "circle", TALK: "chat-text" }, head = /role=head/.test(location.search);
   /* what a student opens every day, in the order of the day, each with today's figure */
-  var DAILY = [["schedule", "calendar-dots", "45 min"], ["attendance", "user-check", "88%"], ["assignments", "notebook", "3", 1], ["results", "chart-bar", "7.0"], ["exams", "exam", "4 Jan"], ["fees", "receipt", "₹0"]];
+  var DAILY = [["schedule", "calendar-dots", "45 min"], ["attendance", "user-check", "88%"], ["assignments", "notebook", "3", 1], ["results", "chart-bar", "7.8"], ["exams", "exam", "4 Jan"], ["fees", "receipt", "₹0"]];
   var ALL = {}; Object.keys(S).forEach(function (s) { S[s].groups.forEach(function (g) { g[1].forEach(function (p) { ALL[p[1]] = { name: p[0], id: p[1], sec: s, words: p[2], page: p[3] }; }); }); });
   function first(s) { return S[s].groups[0][1][0][1]; }
   var FROM = {}; Object.keys(ALL).forEach(function (k) { if (ALL[k].page) FROM[ALL[k].page] = k; }); FROM["student-attendance.html"] = "attendance"; FROM["student-results.html"] = "results";
