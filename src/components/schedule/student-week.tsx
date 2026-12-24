@@ -42,7 +42,7 @@ export function StudentWeek({ periods, cells, today, section }: { periods: Perio
           <thead>
             <tr>
               <th scope="col" className="w-[132px] text-left">Time</th>
-              {days.map((d) => <th key={d.n} scope="col" aria-current={d.n === today ? "date" : undefined} className={`text-left ${d.n === today ? "bg-[#d9edff]!" : ""}`}>{d.long}{d.n === today && <span className="sr-only">, today</span>}</th>)}
+              {days.map((d) => <th key={d.n} scope="col" aria-current={d.n === today ? "date" : undefined} className="text-left">{d.n === today ? <span className="-ml-2.5 inline-block rounded-[14px] bg-[#0f62fe] px-2.5 py-1 text-white">{d.long}<span className="sr-only">, today</span></span> : d.long}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -52,10 +52,10 @@ export function StudentWeek({ periods, cells, today, section }: { periods: Perio
                 {p.is_break ? <td colSpan={days.length} className="text-center">{p.label}</td> : days.map((d) => {
                   const k = cellKey(d.n, p.period_no), c = cells[k];
                   return (
-                    <td key={d.n} className="p-1! align-middle">
+                    <td key={d.n} className="p-0! align-top">
                       {c && (
                         <button type="button" aria-expanded={open === k} onClick={() => setOpen(k)} aria-label={`${c.title}, ${d.long}, ${fmtTime(p.start_time)}${c.room ? `, room ${c.room}` : ""}`}
-                          className="block min-h-[58px] w-full rounded-[5px] px-3 py-2 text-left hover:bg-[#eff7ff] aria-expanded:bg-[#d9edff]">
+                          className="block min-h-[66px] w-full rounded-none! px-3.5 py-2.5 text-left hover:bg-[#ececec] aria-expanded:bg-[#e2e2e2]">
                           <span className="line-clamp-2 font-semibold" title={c.title}>{c.title}</span>
                           {(c.room || c.sub) && <span className="block truncate text-[12px]">{c.room ? `Room ${c.room}` : c.sub}</span>}
                         </button>

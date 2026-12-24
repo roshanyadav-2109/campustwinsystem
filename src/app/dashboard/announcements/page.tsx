@@ -9,10 +9,14 @@ import { getStaffScope } from "@/lib/data/scope";
 import { guardTab } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { CourseAnnouncement, type AnnounceCourse } from "@/components/announcements/course-announcement";
-import { NoticeRail } from "@/components/announcements/notice-rail";
+import { StudentNotices } from "@/components/announcements/student-notices";
 import type { Deadline, NoticeExtra } from "@/lib/notice-types";
 
 const posterKey: Record<string, string> = { principal: "announce.byPrincipal", office: "announce.byOffice", class_teacher: "announce.byClassTeacher", subject_teacher: "announce.byTeacher" };
+
+const istDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(d);
+const istDate = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+const istTime = (d: string) => new Date(d).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
 export default async function AnnouncementsPage() {
   const denied = await guardTab("/dashboard/announcements");
@@ -48,6 +52,19 @@ export default async function AnnouncementsPage() {
 
   // urgent notices stay on top; otherwise newest first
   const ordered = [...items].sort((a, b) => Number(extras[b.id]?.label === "urgent") - Number(extras[a.id]?.label === "urgent"));
+  if (!isStaff || !scope) {
+    // students and parents: what is new, urgent and due, then one table
+    const today = istDay(new Date());
+    return (
+      <StudentNotices title={t("announce.title")}
+        items={ordered.map((a) => ({ id: a.id, from: t(posterKey[a.staff?.role ?? "subject_teacher"] ?? "announce.byOffice"), date: istDate(a.published_at), time: istTime(a.published_at),
+          title: a.title, body: a.body, audience: audience(a), imageUrl: a.image_url, extra: extras[a.id] ?? null }))}
+        deadlines={deadlines.map((d) => {
+          const days = Math.round((Date.parse(`${d.due}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
+          return { ...d, day: new Date(`${d.due}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }), left: days <= 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days` };
+        })} />
+    );
+  }
   const gridItems = ordered.map((a) => {
     const role = a.staff?.role ?? "subject_teacher";
     return {
@@ -61,17 +78,12 @@ export default async function AnnouncementsPage() {
       extra: extras[a.id] ?? null,
     };
   });
-  const urgent = gridItems.filter((g) => g.extra?.label === "urgent").slice(0, 5).map((g) => ({ id: g.id, title: g.title, time: g.time }));
   const feed = gridItems.length ? (
     <AnnouncementsGrid items={gridItems} />
   ) : (
-    <EmptyState title={t("common.noData")} hint={isStaff ? t("announce.new") : undefined} />
+    <EmptyState title={t("common.noData")} hint={t("announce.new")} />
   );
 
-  if (!isStaff || !scope) {
-    // students and parents: the notices with a rail of deadlines and urgent notices beside them
-    return <div className="grid gap-5 lg:grid-cols-[1fr_300px]"><div className="min-w-0">{feed}</div><NoticeRail deadlines={deadlines} urgent={urgent} /></div>;
-  }
   // colleges and universities: a teacher can announce to one course's registered students
   let courses: AnnounceCourse[] = [];
   let parents = false;
