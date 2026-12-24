@@ -1,6 +1,6 @@
 "use client";
-// A student or parent fills one form or survey: one column of questions as wide as reading needs, Send always in view.
-// What may be answered, and when, is the same as in forms.tsx (FormFill), which staff keep.
+// Anyone fills one form or survey: one column of questions as wide as reading needs, Send always in view.
+// A form with "preview" is only looked at by the person who made it.
 import { useRef, useState, useTransition } from "react";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Btn, Choice, Note, PageHead } from "@/ui/parts";
@@ -8,7 +8,7 @@ import { Checkbox, Choices, Icon, Radio, Sign, StateButton } from "@/ui/kit";
 import { FactBlocks } from "@/components/student/record-list";
 import { when } from "@/lib/when";
 import { submitForm } from "@/app/dashboard/forms/actions";
-import type { OpenForm } from "./forms";
+import type { OpenForm } from "./types";
 
 type Q = OpenForm["questions"][number];
 

@@ -1,19 +1,19 @@
-import Link from "@/components/ui/hover-link";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
-import { PageHeader } from "@/components/ui/page-header";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { PageHead } from "@/ui/parts";
+import { Btn, Filter, FilterBar, PageHead, Tabs } from "@/ui/parts";
 import { Icon, Sign } from "@/ui/kit";
 import { Facts, None, Records, type RecordRow } from "@/components/student/record-list";
 import { StudentFill } from "@/components/forms/student-fill";
 import { createClient } from "@/lib/supabase/server";
 import { when } from "@/lib/when";
-import { FormBuilder, FormFill, FormResults, type FormEdit, type OpenForm, type FormResultsData } from "@/components/forms/forms";
+import { FormBuilder, type FormEdit } from "@/components/forms/builder";
+import { FormResults, type FormResultsData } from "@/components/forms/results";
+import type { OpenForm } from "@/components/forms/types";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-const back = <Link href="/dashboard/forms" className="text-[13px] text-[#2a5ee0] hover:underline">Back to forms</Link>;
+const back = { href: "/dashboard/forms", label: "Forms" };
+const Gone = ({ title }: { title: string }) => <div><PageHead title={title} back={back} /><None>This form is gone.</None></div>;
 
 // Forms and surveys: everyone fills the ones sent to them; the office, principal, examinations department, Deans,
 // Heads of Department and class teachers make them for their groups.
@@ -26,13 +26,9 @@ export default async function FormsPage({ searchParams }: { searchParams: SP }) 
   const fill = Number(one(sp.fill)) || 0, edit = Number(one(sp.edit)) || 0, results = Number(one(sp.results)) || 0, child = Number(one(sp.child)) || null;
 
   const family = session.role === "student" || session.role === "guardian";
-  if (family) return fill ? <FamilyFill id={fill} child={child} /> : <FamilyForms />;
+  if (fill) return <Fill id={fill} child={child} />;
+  if (family) { const list = await myForms(); return <div><PageHead title="Forms and surveys" /><ToFill list={list} /></div>; }
 
-  if (fill) {
-    const { data, error } = await supabase.rpc("open_form" as never, { p_id: fill, p_student: child } as never);
-    if (error || !data) return <div className="space-y-3"><PageHeader title="Form" />{back}<p className="text-[13px] text-ink-700">This form is not for you or is gone.</p></div>;
-    return <div className="mx-auto max-w-3xl space-y-3"><PageHeader title="Form" />{back}<FormFill key={child ?? 0} form={data as unknown as OpenForm} /></div>;
-  }
   const staff = !!session.staffId;
   const { data: secs } = staff ? await supabase.rpc("form_sections" as never) : { data: [] };
   const sections = (secs ?? []) as unknown as { id: number; label: string }[];
@@ -42,59 +38,46 @@ export default async function FormsPage({ searchParams }: { searchParams: SP }) 
   if (canMake && (one(sp.new) || edit)) {
     const [{ data }, { data: pos }] = await Promise.all([edit ? supabase.rpc("form_for_editing" as never, { p_id: edit } as never) : Promise.resolve({ data: null }),
       session.isAdminScope ? supabase.rpc("form_positions" as never) : Promise.resolve({ data: [] })]);
-    if (edit && !data) return <div className="space-y-3"><PageHeader title="Form" />{back}<p className="text-[13px] text-ink-700">Unknown form.</p></div>;
-    return <div className="space-y-3"><PageHeader title={edit ? "Edit form" : "New form or survey"} />{back}<FormBuilder key={edit || "new"} initial={(data ?? null) as unknown as FormEdit | null} sections={sections} isAdmin={session.isAdminScope}
-      positions={(pos ?? []) as unknown as { id: number; name: string }[]} years={years.map((y) => ({ id: y.id, name: y.name, current: y.is_current }))} /></div>;
+    if (edit && !data) return <Gone title="Form" />;
+    return <FormBuilder key={edit || "new"} initial={(data ?? null) as unknown as FormEdit | null} sections={sections} isAdmin={session.isAdminScope}
+      positions={(pos ?? []) as unknown as { id: number; name: string }[]} years={years.map((y) => ({ id: y.id, name: y.name, current: y.is_current }))} />;
   }
   if (staff && results) {
     const [{ data }, { data: f }] = await Promise.all([supabase.rpc("form_results" as never, { p_id: results } as never), supabase.rpc("form_for_editing" as never, { p_id: results } as never)]);
     const meta = f as unknown as { title: string; anonymous: boolean } | null;
-    if (!data || !meta) return <div className="space-y-3"><PageHeader title="Results" />{back}<p className="text-[13px] text-ink-700">Unknown form.</p></div>;
-    return <div className="space-y-3"><PageHeader title={meta.title} />{back}<FormResults formId={results} title={meta.title} anonymous={meta.anonymous} data={data as unknown as FormResultsData} /></div>;
+    if (!data || !meta) return <Gone title="Results" />;
+    return <FormResults formId={results} title={meta.title} anonymous={meta.anonymous} data={data as unknown as FormResultsData} />;
   }
 
+  // those who make forms see the ones they run first; the forms sent to them have a tab with how many still wait
   const year = Number(one(sp.year)) || years.find((y) => y.is_current)?.id || null;
-  const [{ data: mine }, { data: run }] = await Promise.all([
-    supabase.rpc("my_forms" as never),
-    canMake ? supabase.rpc("forms_i_run" as never, { p_year: year } as never) : Promise.resolve({ data: [] }),
-  ]);
-  const toFill = (mine ?? []) as unknown as { id: number; title: string; description: string | null; opens_at: string; closes_at: string | null; answered: boolean; editable: boolean; anonymous: boolean; open: boolean;
-    children: { id: number; name: string; answered: boolean }[] | null }[];
-  const nowIso = new Date().toISOString();
+  const [mine, { data: run }] = await Promise.all([myForms(), canMake ? supabase.rpc("forms_i_run" as never, { p_year: year } as never) : Promise.resolve({ data: [] })]);
+  if (!canMake) return <div><PageHead title="Forms and surveys" /><ToFill list={mine} /></div>;
   const made = (run ?? []) as unknown as { id: number; title: string; published: boolean; opens_at: string; closes_at: string | null; responses: number; anonymous: boolean; audience: string }[];
+  const filling = one(sp.view) === "fill", waiting = mine.filter((f) => f.open && !f.answered).length, now = new Date().toISOString();
+  const word = (f: (typeof made)[number]) => (!f.published ? "Draft" : f.closes_at && f.closes_at < now ? "Closed" : f.opens_at > now ? "Opens later" : "Open");
   return (
-    <div className="space-y-4">
-      <PageHeader title="Forms and surveys" description="Forms sent to you, and the ones you send." />
-      <Card><CardHeader title="For you to fill" /><CardBody className="p-0">{toFill.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">Nothing to fill.</p> : (
-        <table className="w-full text-[13px]"><tbody>{toFill.map((f) => (
-          <tr key={f.id} className="border-t border-hair first:border-t-0">
-            <td className="px-4 py-2"><b>{f.title}</b>{f.anonymous && <span className="ml-1.5 text-[12px] text-ink-500">anonymous</span>}<span className="block text-[12px] text-ink-500">{f.closes_at ? `closes ${when(f.closes_at)}` : "open"}{f.description ? ` ${f.description.slice(0, 90)}` : ""}</span></td>
-            <td className="px-4 py-2 text-right">{f.open && f.children && f.children.length > 1 ? (
-              <span className="flex flex-col items-end gap-0.5">{f.children.map((c) => (c.answered
-                ? (f.editable ? <Link key={c.id} href={`?fill=${f.id}&child=${c.id}`} className="text-[#2a5ee0] hover:underline">{c.name}: answered change</Link> : <span key={c.id} className="text-up">{c.name}: answered</span>)
-                : <Link key={c.id} href={`?fill=${f.id}&child=${c.id}`} className="font-medium text-[#2a5ee0] hover:underline">Fill it for {c.name}</Link>))}</span>
-            ) : !f.open ? <span className="text-ink-500">{f.answered ? "answered" : f.closes_at && f.closes_at < nowIso ? "closed" : `opens ${when(f.opens_at)}`}</span> : f.answered
-              ? (f.editable ? <Link href={`?fill=${f.id}`} className="text-[#2a5ee0] hover:underline">Answered change</Link> : <span className="text-up">answered</span>)
-              : <Link href={`?fill=${f.id}`} className="font-medium text-[#2a5ee0] hover:underline">Fill it</Link>}</td>
-          </tr>))}</tbody></table>)}</CardBody></Card>
-      {canMake && <>
-        <Link href="?new=1" className="inline-block rounded-sm bg-ink-900 px-3 py-1.5 text-[13px] font-medium text-white">New form or survey</Link>
-        <Card><CardHeader title="Forms you run" action={years.length > 1 ? <span className="flex flex-wrap gap-1.5">{years.map((y) => (
-          <Link key={y.id} href={`?year=${y.id}`} className={`rounded-sm border px-2 py-0.5 text-[12px] ${y.id === year ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{y.name}</Link>))}</span> : undefined} /><CardBody className="p-0">{made.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">None yet.</p> : (
-          <table className="w-full text-[13px]"><tbody>{made.map((f) => (
-            <tr key={f.id} className="border-t border-hair first:border-t-0">
-              <td className="px-4 py-2"><b>{f.title}</b><span className="block text-[12px] text-ink-500">to {f.audience}{f.closes_at ? ` closes ${when(f.closes_at)}` : ""}{f.anonymous ? " anonymous" : ""}</span></td>
-              <td className="px-2 py-2">{f.published ? <span className="text-up">published</span> : <span className="text-ink-500">draft</span>}</td>
-              <td className="px-2 py-2 tabular">{f.responses} response{f.responses === 1 ? "" : "s"}</td>
-              <td className="px-4 py-2 text-right"><Link href={`?edit=${f.id}`} className="text-[#2a5ee0] hover:underline">Edit</Link> <Link href={`?results=${f.id}`} className="text-[#2a5ee0] hover:underline">Results</Link></td>
-            </tr>))}</tbody></table>)}</CardBody></Card>
-      </>}
+    <div>
+      <PageHead title="Forms and surveys"><Btn kind="primary" icon="new" href="/dashboard/forms?new=1">New form</Btn></PageHead>
+      <Tabs label="Forms" items={[{ href: "/dashboard/forms", label: "Forms you run", active: !filling }, { href: "/dashboard/forms?view=fill", label: "For you to fill", active: filling, needs: waiting }]} />
+      {filling ? <ToFill list={mine} /> : (
+        <>
+          {years.length > 1 && <FilterBar><Filter label="Year" changed={year !== years.find((y) => y.is_current)?.id} items={years.map((y) => ({ href: `/dashboard/forms?year=${y.id}`, label: y.name, active: y.id === year }))} /></FilterBar>}
+          <Records label="Forms you run" none="No forms yet." search={made.length > 8 ? "Search forms" : undefined}
+            columns={[{ label: "Form" }, { label: "Sent to", width: "24%", wide: true }, { label: "Closes", width: "17%" }, { label: "Responses", width: "11%", align: "right" }, { label: "Status", width: "12%" }]}
+            rows={made.map((f): RecordRow => ({
+              id: f.id, name: f.title, cells: [f.title, f.audience, f.closes_at ? when(f.closes_at) : "", f.responses, word(f)],
+              body: <Facts facts={[["Status", word(f)], ["Sent to", f.audience], ["Opens", when(f.opens_at)], ["Closes", f.closes_at && when(f.closes_at)], ["Responses", f.responses], ["Names", f.anonymous ? "Not shown" : "Shown"]]} />,
+              foot: <><Btn href={`/dashboard/forms?fill=${f.id}`}>Preview</Btn><Btn icon="edit" href={`/dashboard/forms?edit=${f.id}`}>Edit</Btn><Btn kind="primary" href={`/dashboard/forms?results=${f.id}`}>Results</Btn></>,
+            }))} />
+        </>
+      )}
     </div>
   );
 }
 
-// ---------------------------------------------------------------- students and parents
-async function FamilyFill({ id, child }: { id: number; child: number | null }) {
+// ---------------------------------------------------------------- filling
+async function Fill({ id, child }: { id: number; child: number | null }) {
   const { data, error } = await (await createClient()).rpc("open_form" as never, { p_id: id, p_student: child } as never);
   if (error || !data) return <div><PageHead title="Form" back={{ href: "/dashboard/forms", label: "Forms" }} /><None>This form is not for you or is gone.</None></div>;
   return <StudentFill key={`${id}-${child ?? 0}`} form={data as unknown as OpenForm} />;
@@ -104,10 +87,10 @@ type Mine = { id: number; title: string; description: string | null; opens_at: s
   children: { id: number; name: string; answered: boolean }[] | null };
 
 // One table: what still has to be filled comes first. A parent of several children has one row for each child.
-async function FamilyForms() {
-  const { data } = await (await createClient()).rpc("my_forms" as never);
+const myForms = async () => ((await (await createClient()).rpc("my_forms" as never)).data ?? []) as unknown as Mine[];
+function ToFill({ list }: { list: Mine[] }) {
   const nowIso = new Date().toISOString();
-  const lines = ((data ?? []) as unknown as Mine[]).flatMap((f) => {
+  const lines = list.flatMap((f) => {
     const kids = f.open && f.children && f.children.length > 1 ? f.children : null;
     return kids ? kids.map((c) => ({ f, child: c as { id: number; name: string } | null, answered: c.answered })) : [{ f, child: null as { id: number; name: string } | null, answered: f.answered }];
   });
@@ -127,11 +110,8 @@ async function FamilyForms() {
     };
   });
   return (
-    <div>
-      <PageHead title="Forms and surveys" />
       <Records label="Forms and surveys" none="Nothing to fill." rows={rows}
         columns={[{ label: "Form" }, ...(many ? [{ label: "Child", width: "17%" }] : []), { label: "Closes", width: "17%" }, { label: "Your name", width: "13%", wide: true }, { label: "Status", width: "24%" }]}
         filters={rows.length > 5 ? [{ key: "show", label: "Show", options: [{ value: "", label: "All" }, { value: "todo", label: "To fill" }] }] : []} />
-    </div>
   );
 }
