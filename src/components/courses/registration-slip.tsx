@@ -1,5 +1,6 @@
 "use client";
-import Link from "@/components/ui/hover-link";
+import { PageHeader } from "@/components/ui/page-header";
+import { Icon } from "@/ui/kit";
 import { Button } from "@/components/ui/button";
 import type { MyReg } from "@/components/courses/semester-registration";
 import type { MyCourse } from "@/components/courses/courses";
@@ -10,8 +11,9 @@ const dmy = (d: string | null) => (d ? new Date(d).toLocaleDateString("en-IN", {
 export function RegistrationSlip({ school, student, semester, reg, courses }: { school: string; student: { name: string; id: number }; semester: { kind: string; starts_on: string; ends_on: string; no: number }; reg: MyReg; courses: MyCourse[] }) {
   const credits = courses.reduce((n, c) => n + Number(c.credits), 0);
   return (
-    <div className="mx-auto max-w-2xl space-y-4 bg-white p-6 text-[13px] text-ink-900 print:p-0">
-      <div className="flex gap-2 print:hidden"><Button size="sm" onClick={() => window.print()}>Print or save as PDF</Button><Link href="/dashboard/courses" className="self-center text-[#2a5ee0] hover:underline">Back</Link></div>
+    <div>
+    <div className="print:hidden"><PageHeader title="Registration slip" back={{ href: "/dashboard/courses", label: "Courses" }} actions={<Button onClick={() => window.print()}><Icon name="printer" size={18} />Print or save as PDF</Button>} /></div>
+    <div className="print-area kc-plain max-w-2xl space-y-4 bg-white text-[13px] text-ink-900">
       <div className="border-b border-ink-900 pb-2 text-center"><p className="text-[18px] font-semibold">{school}</p><p className="text-[14px]">Semester registration slip</p></div>
       <table className="w-full"><tbody>
         <tr><td className="w-40 py-0.5 text-ink-700">Student</td><td className="font-medium">{student.name}</td></tr>
@@ -23,6 +25,7 @@ export function RegistrationSlip({ school, student, semester, reg, courses }: { 
         <tbody>{courses.map((c) => <tr key={c.id} className="border-b border-hair"><td className="py-1">{c.code}</td><td>{c.name}</td><td>{c.group ? `Elective (${c.group})` : "Core"}</td><td className="text-right tabular">{Number(c.credits)}</td></tr>)}
           <tr><td colSpan={3} className="py-1 text-right font-medium">Total credits</td><td className="text-right font-semibold tabular">{credits}</td></tr></tbody></table>
       <div className="grid grid-cols-2 gap-8 pt-10 text-center text-[12px]"><p className="border-t border-ink-700 pt-1">Student</p><p className="border-t border-ink-700 pt-1">Class teacher / Head of Department</p></div>
+    </div>
     </div>
   );
 }

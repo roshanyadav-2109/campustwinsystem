@@ -33,13 +33,15 @@ export type RowFilter<T> = { key: string; label: string; all: string; options: {
 
 const side = { c: "text-center", r: "text-right" } as const;
 
-export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [], page = 12, none, open, onOpen, tick, bar, right }: {
+export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [], page = 12, none, open, onOpen, tick, bar, right, act }: {
   /** The name of the table. Shown above it only when `named`: the page's first table is named by the page. */
   title: string; named?: boolean; rows: T[]; rowKey: (row: T) => string; name: (row: T) => string; cols: Col<T>[]; filters?: RowFilter<T>[]; page?: number;
   /** One plain line when there is nothing at all. */
   none: string;
   /** What can be done with this table as a whole, at the right end of its title. */
   right?: React.ReactNode;
+  /** The one thing done with a row from the list itself, as a button: "Choose", "Submit". Cells hold no buttons of their own. */
+  act?: { head: string; cell: (row: T) => React.ReactNode; width?: string };
   open?: string | null; onOpen?: (key: string) => void;
   /** Rows that can be ticked. `bar` then takes the place of the filters while some are. */
   tick?: { can: (row: T) => boolean; on: Set<string>; set: (next: Set<string>) => void }; bar?: React.ReactNode;
@@ -73,6 +75,7 @@ export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [
               <thead><tr>
                 {can.length > 0 && <th className="kc-ckc"><input type="checkbox" aria-label="Choose all" checked={allOn} onChange={() => tick!.set(allOn ? new Set() : new Set(can.map(rowKey)))} /></th>}
                 {cols.map((c) => <th key={c.head} scope="col" className={c.align && side[c.align]} style={{ width: c.width }}>{c.head}</th>)}
+                {act && <th style={{ width: act.width }}>{act.head}</th>}
                 {onOpen && <th className="kc-go"><span className="sr-only">Details</span></th>}
               </tr></thead>
               <tbody>
@@ -80,10 +83,11 @@ export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [
                   <tr key={rowKey(r)} data-row={onOpen ? "" : undefined} onClick={press(r)}>
                     {can.length > 0 && <td className="kc-ckc">{tick!.can(r) && <input type="checkbox" aria-label={`Choose ${name(r)}`} checked={tick!.on.has(rowKey(r))} onChange={() => flip(r)} />}</td>}
                     {cols.map((c) => <td key={c.head} className={`${c.align ? side[c.align] : ""} tabular`}>{c.cell(r)}</td>)}
+                    {act && <td>{act.cell(r)}</td>}
                     {onOpen && <td className="kc-go"><OpenButton label={`Details, ${name(r)}`} open={open === rowKey(r)} onClick={() => onOpen(rowKey(r))} /></td>}
                   </tr>
                 ))}
-                {shown.length === 0 && <tr><td colSpan={cols.length + (onOpen ? 1 : 0) + (can.length ? 1 : 0)}>Nothing matches these filters.</td></tr>}
+                {shown.length === 0 && <tr><td colSpan={cols.length + (act ? 1 : 0) + (onOpen ? 1 : 0) + (can.length ? 1 : 0)}>Nothing matches these filters.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -102,6 +106,7 @@ export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [
                 <li key={rowKey(r)} className="rounded-lg bg-panel">
                   {tick?.can(r) && <div className="px-3 pt-1"><Checkbox label="Choose" checked={tick.on.has(rowKey(r))} onChange={() => flip(r)} /></div>}
                   {onOpen ? <button type="button" className="block w-full p-3 text-left" onClick={() => onOpen(rowKey(r))}>{body}</button> : <div className="p-3">{body}</div>}
+                  {act && <div className="px-3 pb-3 empty:hidden">{act.cell(r)}</div>}
                 </li>
               );
             })}

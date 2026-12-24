@@ -1,5 +1,5 @@
 // The one place the rules of course registration are explained; every screen links here instead of carrying notes.
-const STUDENT: [string, string][] = [
+export const STUDENT_RULES: [string, string][] = [
   ["Register", "Register for the semester first. Your core courses are added for you. Overdue fees, an overdue library book or a hold stop registration until cleared."],
   ["Electives", "Pick one course in each group, or rank them if seats are allotted. You can change until the add and drop date."],
   ["Full courses", "Join the waiting list. When a seat frees up, the next student is registered and told."],
@@ -21,8 +21,8 @@ const STAFF: [string, string][] = [
   ["Outside courses", "Setup sets the rule: report after finishing only, choose from the list, all compulsory, or free choice. A programme can have its own rule. Students link their report to the registered course."],
 ];
 
-export function HowRegistrationWorks({ who }: { who: "student" | "staff" }) {
-  const items = who === "student" ? STUDENT : STAFF;
+export function HowRegistrationWorks() {
+  const items = STAFF;
   return (
     <details className="relative text-[13px] [&_summary::-webkit-details-marker]:hidden">
       <summary className="cursor-pointer list-none text-[#2a5ee0] hover:underline">How registration works</summary>
