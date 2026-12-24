@@ -1,6 +1,6 @@
 "use client";
 // Announcements as a student or a parent reads them: what is new, urgent or due, then one table. A notice opens in the side
-// panel with its picture, reactions, poll and comments. The staff's board (posting, readers, moderation) is announcements-grid.tsx.
+// panel with its picture, reactions, poll and comments. The staff's board (posting, readers, moderation) is notice-board.tsx.
 import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/field";
@@ -112,7 +112,7 @@ function Answer({ id, extra, onChanged }: Part) {
   );
 }
 
-function Poll({ id, extra, onChanged }: Part) {
+export function Poll({ id, extra, onChanged }: Part) {
   const p = extra.poll!;
   const [pick, setPick] = useState<number[]>([]);
   const [err, setErr] = useState<string | null>(null);
