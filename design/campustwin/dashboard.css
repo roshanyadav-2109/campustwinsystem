@@ -49,10 +49,17 @@ body::before{content:"";position:fixed;z-index:19;left:84px;top:60px;width:12px;
 .hits{position:absolute;top:48px;left:0;right:0;background:#fff;color:var(--ink);border-radius:var(--r);padding:6px;box-shadow:var(--float)}.hits :is(a,button,p){display:flex;justify-content:space-between;gap:16px;width:100%;padding:11px 12px;border-radius:6px}.hits :is(a,button):is(:hover,:focus){background:var(--fill);outline:0}.hits span{white-space:nowrap}.hits svg.ph{width:14px;height:14px;margin:auto 0}
 
 /* buttons */
-/* one finish: a smooth colour, a fine light along the inside top edge, no outline. Every major button is the same deep red, cooler than the #d90000 of a missed or failed mark; grey (.low) = a quiet choice */
-.btn{--b1:#da1b2d;--b2:#c60a1c;--b3:#b20014;display:inline-flex;align-items:center;justify-content:center;gap:9px;height:44px;padding:0 20px;border-radius:var(--rb);background:linear-gradient(180deg,var(--b1),var(--b2) 52%,var(--b3));box-shadow:inset 0 1px 0 rgb(255 255 255/.42);color:#fff;font:var(--t-strong);letter-spacing:var(--ls-strong);white-space:nowrap;transition:transform .35s var(--spring)}.btn:is(:hover,[aria-expanded=true]){--b1:#c20d1f;--b2:#ae0012;--b3:#9b000e}.btn:active{transform:scale(.97);--b1:#a90010;--b2:#98000d;--b3:#87000a;transition-duration:.12s}.btn:has(svg){padding-left:16px}
-.btn.low{background:none;box-shadow:none;color:var(--ink)}.btn.low:is(:hover,:active){background:var(--tint)}.btn.low svg.ph{width:12px;height:12px}.btn[disabled]{opacity:.4;pointer-events:none}
-.btn.is-go{background:var(--fill2);color:var(--ink);pointer-events:none}.btn.is-go svg,.spin>svg:first-child{animation:spin .8s linear infinite}.btn.is-ok{background:var(--tick);color:var(--ink);pointer-events:none}.btn.is-ok svg{color:#fff;stroke:#fff;stroke-width:14;stroke-linejoin:round}.btn.is-no{background:var(--sec);box-shadow:none;color:var(--ink)}.btn.is-no svg{color:var(--alert)}@keyframes spin{to{transform:rotate(1turn)}}
+/* one finish: a smooth colour, a fine light along the inside top edge, no outline. Only a button that can be pressed as the main step is red. Everything else in its place is quiet: light grey, or white in a grey section.
+   The red lies on its own layer, so a change of state is one short fade */
+.btn{--b1:#da1b2d;--b2:#c60a1c;--b3:#b20014;position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:9px;height:44px;padding:0 20px;border-radius:var(--rb);background:var(--tint);color:#fff;font:var(--t-strong);letter-spacing:var(--ls-strong);white-space:nowrap;transition:transform .35s var(--spring),color .2s,background-color .2s}
+.btn::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;background:linear-gradient(180deg,var(--b1),var(--b2) 52%,var(--b3));box-shadow:inset 0 1px 0 rgb(255 255 255/.42);transition:opacity .2s}
+.btn:is(:hover,[aria-expanded=true]){--b1:#c20d1f;--b2:#ae0012;--b3:#9b000e}.btn:active{transform:scale(.97);--b1:#a90010;--b2:#98000d;--b3:#87000a;transition-duration:.12s}.btn:has(svg){padding-left:17px}
+.btn.low{background:none;color:var(--ink)}.btn.low::before{display:none}.btn.low:is(:hover,:active){background:var(--tint)}.btn.low svg.ph{width:12px;height:12px}
+/* not yet, working, done, try again: the same size and words, without the red */
+.btn:is([disabled],.is-go,.is-ok,.is-no){color:var(--ink)}.btn:is([disabled],.is-go,.is-ok,.is-no)::before{opacity:0}.btn[disabled]{color:#5c5e63}.btn:is([disabled],.is-go,.is-ok){pointer-events:none}.btn.is-no:hover{background:var(--over)}
+/* all the states of one button lie on top of each other, so it is always as wide as its longest word */
+.stk{display:grid}.stk>span{grid-area:1/1;display:inline-flex;align-items:center;justify-content:center;gap:9px;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}.stk>.on{opacity:1;visibility:visible}.stk i{display:grid;place-items:center;width:18px;height:18px}.stk .sig{width:18px;height:18px}.stk .sig svg.ph{width:12px;height:12px}.stk .no svg.ph{color:var(--alert)}
+.stk .go svg,.spin>svg:first-child{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
 .quiet{color:var(--mute);padding:9px 12px}.quiet:hover{color:var(--ink);background:var(--fill)}
 
 /* page */
@@ -72,7 +79,7 @@ html{--g1:#0f62fe;--g2:#0f62fe;--g3:#5c9dff;--gs:#a6c8ff;--gd:#4f86e3;--track:#c
 .warn{display:inline-flex;align-items:center;gap:8px}.warn svg{color:var(--alert)}.red{color:var(--alert)}
 
 .g-today,.g-todo,.g-not,.g-cal,.g-att,.g-res,.vis{container-type:inline-size}
-@container (max-width:600px){.day{gap:26px}.day .cl{grid-template-columns:40px 4px minmax(0,1fr);column-gap:12px}.day .cl small{display:none}.day .on h3{font-size:17px;line-height:24px;white-space:nowrap}}
+@container (max-width:600px){.day{gap:26px}.day .cl{grid-template-columns:40px 4px minmax(0,1fr);column-gap:12px;height:44px}.day .cl :is(time,i){grid-row:1/3}.day .cl span{align-self:end}.day .cl small{grid-column:3;align-self:start;text-align:left;font:var(--t-label);letter-spacing:var(--ls-label)}.day .cl :is(span,small):has(+small:empty),.day .cl.lunch span{grid-row:1/3;align-self:center}.day .on h3{font-size:17px;line-height:24px;white-space:nowrap}}
 
 /* today */
 .day{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:44px;align-items:center}.on h3{font:var(--t-page);letter-spacing:var(--ls-page)}.on p{color:var(--mute)}
