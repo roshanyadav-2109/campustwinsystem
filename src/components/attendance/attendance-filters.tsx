@@ -8,8 +8,9 @@ import { FilterBar, Filter, FilterDate } from "@/ui/parts";
 
 const todayIST = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 
-export function AttendanceFilters({ years, sections, yearId, sectionId, date }: {
+export function AttendanceFilters({ years, sections, yearId, sectionId, date, right, children }: {
   years: YearOpt[]; sections: SectionOpt[]; yearId: number; sectionId: number; date: string;
+  right?: React.ReactNode; children?: React.ReactNode; // more filters, and what acts on the whole table
 }) {
   const t = useT();
   const navigate = useNavigate();
@@ -25,12 +26,13 @@ export function AttendanceFilters({ years, sections, yearId, sectionId, date }: 
   }
 
   return (
-    <FilterBar label={t("common.filter")}>
-      <Filter label={t("common.year")} value={String(yearId)} onChange={(v) => update({ year: v })}
+    <FilterBar label={t("common.filter")} right={right}>
+      <Filter label={t("common.year")} value={String(yearId)} changed={!years.find((y) => y.id === yearId)?.is_current} onChange={(v) => update({ year: v })}
         options={years.map((y) => ({ value: String(y.id), label: y.name }))} />
       <Filter label={t("common.section")} value={String(sectionId)} onChange={(v) => update({ section: v })}
         options={sections.map((s) => ({ value: String(s.id), label: `${s.class_name}-${s.name}` }))} />
       <FilterDate label={t("attendance.date")} value={date} max={todayIST()} onChange={(v) => update({ date: v })} />
+      {children}
     </FilterBar>
   );
 }

@@ -59,7 +59,9 @@ export function MarksList({ rows, years, yearId, sections, sectionId, oneSection
   const ready = open.filter((r) => r.size > 0 && r.entered >= r.size && r.approval !== "submitted");
   const released = inScope.filter((r) => r.released);
   const returned = open.filter((r) => r.approval === "returned"), waiting = open.filter((r) => r.approval === "submitted");
-  const shown = inScope.filter((r) => !state || (state === "enter" ? !r.released && missing(r) > 0 : markState(r.released, school ? r.approval : null) === state));
+  const shown = inScope.filter((r) => !state || (state === "enter" ? !r.released && missing(r) > 0 : markState(r.released, school ? r.approval : null) === state))
+    // what still needs marks comes first, then the newest exam
+    .sort((a, b) => Number(!b.released && missing(b) > 0) - Number(!a.released && missing(a) > 0) || b.date.localeCompare(a.date));
 
   const back = params.toString();
   const hrefOf = (r: SheetRow) => `/dashboard/marks?section=${r.sectionId}&subject=${r.subjectId}&year=${yearId}&assessment=${r.id}${back ? `&back=${encodeURIComponent(back)}` : ""}`;
@@ -70,14 +72,16 @@ export function MarksList({ rows, years, yearId, sections, sectionId, oneSection
     <div>
       <PageHead title={t("marks.title")}>{tools}</PageHead>
       {rows.length > 0 && (
-        <InsightRow>
+        <InsightRow className="[&>section]:min-h-0!">
           <Insight title="Marks to enter" figure={num(left)} word={left ? exams(toEnter.length) : undefined}>
             {dueAll > 0 && <Bar pct={((dueAll - left) / dueAll) * 100} label={`${num(dueAll - left)} of ${num(dueAll)} marks entered`} />}
           </Insight>
-          <Insight title={school ? "Ready to send" : "Ready to release"} figure={num(ready.length)} word={ready.length === 1 ? "exam" : "exams"} />
+          <Insight title={school ? "Ready to send" : "Ready to release"} figure={num(ready.length)} word={`of ${exams(open.length)}`}>
+            {open.length > 0 && <Bar pct={(ready.length / open.length) * 100} label={`${ready.length} of ${open.length} exams have every mark`} />}
+          </Insight>
           {school && (returned.length > 0
-            ? <Insight title="Returned" figure={num(returned.length)} bad word={returned.length === 1 ? "exam" : "exams"} />
-            : <Insight title="With principal" figure={num(waiting.length)} word={waiting.length === 1 ? "exam" : "exams"} />)}
+            ? <Insight title="Returned" figure={num(returned.length)} bad word={`of ${exams(inScope.length)}`}><Bar pct={(returned.length / inScope.length) * 100} label={`${returned.length} of ${inScope.length} exams returned`} /></Insight>
+            : <Insight title="With principal" figure={num(waiting.length)} word={`of ${exams(inScope.length)}`}><Bar pct={(waiting.length / inScope.length) * 100} label={`${waiting.length} of ${inScope.length} exams with the principal`} /></Insight>)}
           <Insight title="Released" figure={num(released.length)} word={`of ${exams(inScope.length)}`}>
             {inScope.length > 0 && <Bar pct={(released.length / inScope.length) * 100} label={`${released.length} of ${inScope.length} exams released`} />}
           </Insight>
