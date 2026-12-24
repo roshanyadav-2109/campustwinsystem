@@ -40,5 +40,18 @@ export function Note({ tone = "info", children }: { tone?: "info" | "warn" | "ba
   return <p className="rounded-md px-3 py-2 text-[13px] text-ink-900" style={{ background: bg }}>{children}</p>;
 }
 
+export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: readonly (readonly [T, string])[]; value: T; onChange: (t: T) => void }) {
+  return (
+    <div role="tablist" className="flex flex-wrap gap-4 border-b border-hair">
+      {tabs.map(([k, label]) => (
+        <button key={k} role="tab" aria-selected={value === k} onClick={() => onChange(k)}
+          className={cn("-mb-px border-b-2 px-0.5 pb-2 text-[13.5px]", value === k ? "border-ink-900 font-semibold text-ink-900" : "border-transparent text-ink-500 hover:text-ink-900")}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** NEP request kinds (0956) in plain words. */
 export const NEP_KIND: Record<"minor" | "honours" | "research" | "exit" | "reentry", string> = { minor: "Minor", honours: "Honours", research: "Honours with research", exit: "Exit with award", reentry: "Come back" };
