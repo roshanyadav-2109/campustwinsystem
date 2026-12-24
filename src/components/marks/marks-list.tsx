@@ -81,7 +81,7 @@ export function MarksList({ rows, years, yearId, sections, sectionId, oneSection
           </Insight>
           {school && (returned.length > 0
             ? <Insight title="Returned" figure={num(returned.length)} bad word={`of ${exams(inScope.length)}`}><Bar pct={(returned.length / inScope.length) * 100} label={`${returned.length} of ${inScope.length} exams returned`} /></Insight>
-            : <Insight title="With principal" figure={num(waiting.length)} word={`of ${exams(inScope.length)}`}><Bar pct={(waiting.length / inScope.length) * 100} label={`${waiting.length} of ${inScope.length} exams with the principal`} /></Insight>)}
+            : <Insight title="With principal" figure={num(waiting.length)} word={`of ${exams(inScope.length)}`}><Bar pct={inScope.length ? (waiting.length / inScope.length) * 100 : 0} label={`${waiting.length} of ${inScope.length} exams with the principal`} /></Insight>)}
           <Insight title="Released" figure={num(released.length)} word={`of ${exams(inScope.length)}`}>
             {inScope.length > 0 && <Bar pct={(released.length / inScope.length) * 100} label={`${released.length} of ${inScope.length} exams released`} />}
           </Insight>

@@ -1,5 +1,5 @@
 import { AccessBeacon } from "@/components/access-beacon";
-import { isFinance } from "@/lib/roles";
+import { isExams, isFinance } from "@/lib/roles";
 import Link from "@/components/ui/hover-link";
 import { notFound } from "next/navigation";
 import { getSession, getCurrentYear } from "@/lib/session";
@@ -14,6 +14,9 @@ import { untyped } from "@/lib/data/schedule";
 import { StudentPhoto } from "@/components/students/student-photo";
 import { AskTransfer } from "@/components/students/ask-transfer";
 import { SignInHelp } from "@/components/sign-in-help";
+import { Btn, Chip, PageHead } from "@/ui/parts";
+import { FactsRow, FactsTable } from "@/ui/kit";
+import tb from "@/components/teacher/teacher.module.css";
 import { StudentStatusPanel } from "@/components/students/student-status-panel";
 
 // One student, everything in one place: admission, address, family,
@@ -66,6 +69,58 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
       const { count } = await db.from("id_card").select("id", { count: "exact", head: true }).eq("student_id", s.id).eq("academic_year_id", year.id).eq("status", "active");
       hasCard = (count ?? 0) > 0;
     }
+  }
+
+  // the teacher's view: contact and health first, only what is on record (the office and heads keep the page below)
+  if (!admin && !isFinance(session) && !isExams(session)) {
+    const cap = (x: string | null) => (x ? x[0].toUpperCase() + x.slice(1) : null);
+    const status = LEFT_LABEL[s.status] ? `${LEFT_LABEL[s.status]}${s.leftOn ? ` on ${fmtDay(s.leftOn)}` : ""}${s.exitRemark ? `: ${s.exitRemark}` : ""}`
+      : s.status === "suspended" ? "Suspended" : s.status === "completed_pending" ? "Studies over, result pending" : null;
+    const blocks: [string, [string, React.ReactNode][]][] = [
+      ["Medical and emergency", [["Blood group", p.blood_group], ["Allergies", p.allergies], ["Medical notes", p.medical_notes], ["Emergency contact", p.emergency_name], ["Emergency phone", p.emergency_phone]]],
+      ["Address and contact", [["Current address", address], ["Permanent address", p.perm_same !== false ? (address ? "Same as current" : null) : permAddress], ["Student phone", s.phone], ["Student email", s.email]]],
+      ["Admission and personal", [["Date of admission", p.admission_date ? fmtDay(p.admission_date) : null], ["Class at admission", p.admitted_class], ["Previous school", p.previous_school],
+        ["Place of birth", p.place_of_birth], ["Nationality", p.nationality], ["Mother tongue", p.mother_tongue], ["House", p.house], ["Admission quota", p.admission_quota], ["Programme", p.admission_programme]]],
+      ["Qualifying exam", [["Exam", qual], ["Marks", qualMarks]]],
+    ];
+    const known = blocks.map(([title, rows]) => [title, rows.filter(([, v]) => !!v)] as const);
+    const empty = known.filter(([, rows]) => !rows.length).map(([title]) => title);
+    return (
+      <div>
+        <AccessBeacon entity="Student profile" id={s.id} label={s.fullName} />
+        <PageHead title={s.fullName} back={{ href: "/dashboard/students", label: "Students" }} sub={status ? <Chip tone="bad">{status}</Chip> : undefined}>
+          {canEdit && <EditProfileButton studentId={s.id} profile={p} higherEd={!!session?.school.higherEd} />}
+        </PageHead>
+        <FactsRow facts={[["Class", s.classLabel], ["Roll", s.rollNo], ["Admission no", s.admissionNo], ["Date of birth", s.dob ? fmtDay(s.dob) : null], ["Gender", cap(s.gender)]]} />
+        {canEdit && <div className="mb-6"><StudentPhoto studentId={s.id} url={s.photoUrl} name={s.fullName} /></div>}
+        <section className="mb-8">
+          <h2 className="ct-h2 mb-3">Family</h2>
+          {s.guardians.length ? (
+            <table className={`w-full text-left ${tb.table}`}>
+              <thead><tr><th>Name</th><th>Relation</th><th>Phone</th><th className="max-lg:hidden">Email</th></tr></thead>
+              <tbody>{s.guardians.map((g) => (
+                <tr key={g.id}><th scope="row" className="font-normal">{g.name}{canHelp && g.email && <span className="mt-1 block"><SignInHelp kind="guardian" id={g.id} name={g.name} compact /></span>}</th>
+                  <td>{g.relation ?? ""}</td><td className="whitespace-nowrap tabular-nums">{g.phone ? <a href={`tel:${g.phone}`}>{g.phone}</a> : "No phone"}</td><td className="max-lg:hidden">{g.email ?? ""}</td></tr>
+              ))}</tbody>
+            </table>
+          ) : <p>No parent linked</p>}
+          {s.siblings.length > 0 && (
+            <p className="mt-3 flex flex-wrap items-center gap-2"><span>Brothers and sisters here</span>
+              {s.siblings.map((b) => <Btn key={b.id} size={28} href={`/dashboard/students/${b.id}`}>{b.name}{b.classLabel ? `, ${b.classLabel}` : ""}</Btn>)}</p>
+          )}
+        </section>
+        <div className="gap-x-8 lg:columns-2">
+          {known.filter(([, rows]) => rows.length).map(([title, rows]) => (
+            <section key={title} className="mb-8 break-inside-avoid">
+              <h2 className="ct-h2 mb-3">{title}</h2>
+              <FactsTable facts={[...rows]} />
+            </section>
+          ))}
+        </div>
+        {canHelp && s.email && <div className="mb-6"><SignInHelp kind="student" id={s.id} name={s.fullName} /></div>}
+        {empty.length > 0 && <p>Not recorded: {empty.join(", ")}</p>}
+      </div>
+    );
   }
 
   return (

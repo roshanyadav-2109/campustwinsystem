@@ -7,6 +7,10 @@ import { getStaffScope, getSectionStudents, type YearOpt, type SectionOpt } from
 import { createClient } from "@/lib/supabase/server";
 import {
   Card, PageHead, Metric, Donut, Ring, Empty, Btn, BtnRow, FilterBar, Filter, RowBlock, Input, CAT, fmtNum, shade, Kv } from "@/ui/parts";
+import { OpenButton } from "@/ui/kit";
+import { StudentRoster } from "@/components/teacher/student-roster";
+import { GoRow } from "@/components/teacher/go-row";
+import tb from "@/components/teacher/teacher.module.css";
 import { Crumb } from "@/ui/breadcrumbs";
 
 import { numParam, strParam } from "@/lib/utils";
@@ -68,6 +72,27 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
   if (q) {
     const results = await searchStudents(q, scope.currentYearId);
     const yr = scope.currentYearId;
+    // teachers: a table with the class of each student; the office and heads keep theirs below
+    if (!scope.isAdmin) return (
+      <div>
+        <PageHead title={`Search: ${q}`} back={{ href: BASE, label: t("nav.students") }}><Search q={q} />{actions}</PageHead>
+        {results.length ? (
+          <table className={`kc-stick w-full text-left ${tb.table}`}>
+            <thead><tr><th>Student</th><th>Class</th><th className="max-lg:hidden">Roll</th><th className="max-lg:hidden">Admission no</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
+            <tbody>{results.map((r) => {
+              const href = `/dashboard/progress?studentId=${r.id}${r.sectionId ? `&section=${r.sectionId}&year=${yr}` : ""}`;
+              return (
+                <GoRow key={r.id} href={href}>
+                  <th scope="row" className="font-normal">{r.name}</th><td>{r.classSection ?? "No class"}</td>
+                  <td className="tabular-nums max-lg:hidden">{r.roll ?? ""}</td><td className="max-lg:hidden">{r.admissionNo}</td>
+                  <td className="kc-go"><OpenButton label={`Open ${r.name}`} href={href} /></td>
+                </GoRow>
+              );
+            })}</tbody>
+          </table>
+        ) : <Empty icon="students" title={t("transport.noResults")} line="Try the admission number" />}
+      </div>
+    );
     return (
       <div className="mx-auto max-w-[1240px]">
         <FilterBar label="Students filters" right={<Search q={q} />}>
@@ -91,7 +116,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
     );
   }
 
-  const section = scope.sections.find((s) => s.id === num(sp.section)) ?? scope.sections[0];
+  const section = scope.sections.find((s) => s.id === num(sp.section)) ?? scope.sections.find((s) => !scope.isAdmin && s.id === scope.classSectionId) ?? scope.sections[0]; // a class teacher's own class first
 
   // Who may edit details here: the office and principal for everyone, a class
   // teacher for their own class — and only this year's roster (that is what an edit changes).
@@ -106,6 +131,17 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
   const sectionRefs = scope.sections.map((s) => ({
     id: s.id, label: `${s.class_name}-${s.name}`, className: s.class_name, sectionName: s.name, classLevel: s.class_level,
   }));
+
+  if (!scope.isAdmin) {
+    const filters = <Scope years={scope.years} sections={scope.sections} yearId={yearId} sectionId={section.id} />;
+    return (
+      <div>
+        <PageHead title={t("nav.students")}>{actions}</PageHead>
+        {roster.length ? <StudentRoster key={`${section.id}-${yearId}`} roster={roster} records={records} sectionId={section.id} yearId={yearId} canEdit={mode !== "none"} higherEd={!!session?.school.higherEd} sections={sectionRefs} filters={filters} />
+          : <>{filters}<Empty icon="students" title="No students yet" /></>}
+      </div>
+    );
+  }
 
   const secName = `${section.class_name}-${section.name}`;
   return (
