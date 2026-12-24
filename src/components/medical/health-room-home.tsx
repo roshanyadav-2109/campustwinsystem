@@ -15,7 +15,8 @@ export async function HealthRoomHome({ page, children }: { /** the health room p
   return (
     <div>
       {page ? <PageHead title="Health room"><HealthRoomButtons /></PageHead> : <div className="mb-5 flex flex-wrap items-center gap-2"><h2 className="t-h2 mr-auto text-ink-900">Health room today</h2><HealthRoomButtons /></div>}
-      <FactBlocks facts={[["Medicines to give", t.medicines_due], ["Visits today", `${t.visits_today}${t.sent_home_today ? `, ${t.sent_home_today} sent home` : ""}`], ["Vaccines due in 30 days", t.vaccines_due], ["No checkup in a year", t.checkups_due], ["Fitness ending", t.fitness_expiring || null]]} />
+      <FactBlocks facts={[["Medicines to give", t.medicines_due], ["Visits today", `${t.visits_today}${t.sent_home_today ? `, ${t.sent_home_today} sent home` : ""}`], ["Vaccines due in 30 days", t.vaccines_due], ["No checkup in a year", t.checkups_due]]]} />
+      {t.fitness_expiring > 0 && <p className="kc-warn mb-5"><Icon name="warning-circle" size={18} />Sports fitness ends soon for {t.fitness_expiring} {t.fitness_expiring === 1 ? "student" : "students"}</p>}
       <div className="space-y-9">
         {children}
         <Records label="Visits today" title="Visits today" none="No visits yet today."

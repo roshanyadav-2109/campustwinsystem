@@ -47,7 +47,8 @@ export function MedicalDesk({ record }: { record: MedicalRecord }) {
     <div>
       <PageHead title={s.name} back={{ href: "/dashboard/health-room", label: "Health room" }}><EmergencyCardButton studentId={s.id} size="md" /></PageHead>
       <FactBlocks facts={[["Class", s.class], ["Blood group", s.blood_group || "Not recorded"], ["Allergies", s.allergies ? <span key="a" className="kc-word"><Icon name="warning-circle" size={18} />{s.allergies}</span> : "None recorded"],
-        ["In an emergency", [s.emergency_name, s.emergency_phone].filter(Boolean).join(", ") || "No contact yet"], ["Sports", fit ? `${fit.fit ? "Fit" : "Not fit"}${fit.valid_until ? ` until ${day(fit.valid_until)}` : ""}` : "Not recorded"], ["From the profile", s.medical_notes]]} />
+        ["In an emergency", [s.emergency_name, s.emergency_phone].filter(Boolean).join(", ") || "No contact yet"]]} />
+      {s.medical_notes && <p className="kc-warn mb-5"><Icon name="warning-circle" size={18} />{s.medical_notes}</p>}
       <div className="mb-6"><Choices label="Part of the record" value={part} onChange={([v]) => setPart(v)} options={PARTS.map(([value, label]) => ({ value, label }))} /></div>
       <div className="space-y-9">
         {part === "care" && <><Conditions sid={s.id} rows={record.conditions} /><Sports sid={s.id} fitness={fit} /></>}
