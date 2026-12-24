@@ -35,14 +35,14 @@ export function StudentTests({ tests, failed, higherEd }: { tests: StudentTest[]
           filters={new Set(rows.map((x) => x.stage)).size > 1 && rows.length > 6 ? [{ key: "stage", label: "Show", all: "All tests", options: [{ value: "open", label: "Open now" }, { value: "coming", label: "Coming" }, { value: "over", label: "Over" }], test: (x, v) => x.stage === v }] : []}
           cols={[
             { head: "Test", cell: (x) => (x.survey ? `${x.title}, survey` : x.title), lead: true },
-            { head: "Subject", cell: (x) => x.subject, width: "18%" },
-            { head: "Opens", cell: (x) => when(x.opens), width: "14%" },
-            { head: "Closes", cell: (x) => when(x.closes), width: "14%" },
+            { head: "Subject", cell: (x) => x.subject, width: "17%" },
+            { head: "Opens", cell: (x) => when(x.opens), width: "12%" },
+            { head: "Closes", cell: (x) => when(x.closes), width: "12%" },
             { head: "Minutes", cell: (x) => x.minutes, align: "c", width: "8%" },
-            { head: "Marks", cell: score, align: "c", width: "10%" },
-            { head: "Result", cell: (x) => result(x), align: "c", width: "12%" },
+            { head: "Marks", cell: score, align: "c", width: "8%" },
+            { head: "Result", cell: (x) => result(x), align: "c", width: "9%" },
           ]}
-          act={{ head: "Open", width: "13%", cell: (x) => x.go === "Continue" ? <Link href={`?take=${x.id}`} className={START}>Continue</Link> : x.go ? <button type="button" className={START} aria-expanded={open === String(x.id)} onClick={() => setOpen(String(x.id))}>{x.go}</button>
+          act={{ head: "Open", width: "10%", cell: (x) => x.go === "Continue" ? <Link href={`?take=${x.id}`} className={START}>Continue</Link> : x.go ? <button type="button" className={START} aria-expanded={open === String(x.id)} onClick={() => setOpen(String(x.id))}>{x.go}</button>
             : x.stage === "coming" ? "Not open yet" : x.review ? <Link href={`?review=${x.review.attempt}`} className={START}>{seeWord(x)}</Link> : "Closed" }} />
       )}
       <SidePanel open={!!t} title={t?.title ?? ""} onClose={() => setOpen(null)} foot={t && (t.go ? <Link href={`?take=${t.id}`} className={MAIN}>{t.go === "Start" && t.survey ? "Start the survey" : t.go === "Start" ? "Start the test" : t.go}</Link> : t.review ? <Link href={`?review=${t.review.attempt}`} className="kc-btn kc-btn-subtle kc-btn-md">{seeWord(t)}</Link> : undefined)}>

@@ -57,7 +57,7 @@ export function StudentWeek({ periods, cells, today, section }: { periods: Perio
                         <button type="button" aria-expanded={open === k} onClick={() => setOpen(k)} aria-label={`${c.title}, ${d.long}, ${fmtTime(p.start_time)}${c.room ? `, room ${c.room}` : ""}`}
                           className="block min-h-[66px] w-full rounded-none! px-3.5 py-2.5 text-left hover:bg-[#ececec] aria-expanded:bg-[#e2e2e2]">
                           <span className="line-clamp-2 font-semibold" title={c.title}>{c.title}</span>
-                          {(c.room || c.sub) && <span className="block truncate text-[12px]">{c.room ? `Room ${c.room}` : c.sub}</span>}
+                          {(c.room || c.sub) && <span className="block truncate text-[12px]">{c.room ? (/^room\b/i.test(c.room) ? c.room : `Room ${c.room}`) : c.sub}</span>}
                         </button>
                       )}
                     </td>
