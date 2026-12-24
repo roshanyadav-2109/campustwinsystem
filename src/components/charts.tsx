@@ -6,31 +6,33 @@ import {
 } from "recharts";
 import { ArrowRightIcon } from "@/components/icons";
 
-// Token values (Recharts needs concrete colours).
+// Colours: the approved design's blues on the dashboard, the older ones on a printed sheet (the --k-* values in
+// src/ui/kit.css exist only on the dashboard's screen; what follows the comma is used everywhere else).
 export const C = {
-  ink: "#1b1d1c",
-  ink500: "#6b6d6c",
-  muted: "#6b6d6c",
-  gold: "#0f8f7a", // no gold/yellow any more (owner, 3 Dec): old names point at Semrush indigo
-  gold700: "#0b6e5e",
-  gold300: "#b7ddd5",
-  hair: "#eceeed",
-  panel: "#f4f5f5",
-  up: "#08916a",
-  watch: "#c2410c",
-  down: "#c2410c",
+  ink: "var(--k-ink, #1b1d1c)",
+  ink500: "var(--k-ink, #6b6d6c)",
+  muted: "var(--k-ink, #6b6d6c)",
+  gold: "var(--k-g1, #0f8f7a)", // no gold any more: the old names stay for the pages that use them
+  gold700: "var(--k-g2, #0b6e5e)",
+  gold300: "var(--k-gs, #b7ddd5)",
+  hair: "var(--k-track, #eceeed)",
+  panel: "var(--k-over, #f4f5f5)",
+  up: "var(--k-g1, #08916a)",
+  watch: "var(--k-alert, #c2410c)",
+  down: "var(--k-alert, #c2410c)",
 };
-// Multi-series palette, Semrush chart hues first (indigo, mint, lilac), then cool extras. No yellow.
-export const SERIES = ["#0f8f7a", "#f2873a", "#2a5ee0", "#5b6472", "#a3a8a6", "#0b6e5e", "#c8102e", "#1b1d1c"]; // no pink or purple
-// Single-series bars and the exam-history line.
-export const PRIMARY = "#0f8f7a";
+// Several series: dark, middle and light blue first. One series uses PRIMARY.
+export const SERIES = ["var(--k-s1, #0f8f7a)", "var(--k-s2, #f2873a)", "var(--k-s3, #2a5ee0)", "var(--k-s4, #5b6472)", "var(--k-s5, #a3a8a6)", "var(--k-s6, #0b6e5e)", "var(--k-s7, #c8102e)", "var(--k-ink, #1b1d1c)"];
+const seriesColor = (i: number, of: number) => (of === 1 ? PRIMARY : SERIES[i % SERIES.length]);
+// One series.
+export const PRIMARY = "var(--k-g1, #0f8f7a)";
 
-const axis = { stroke: "#BDBDBD", tick: { fill: "#242424", fontSize: 12, fontWeight: 600 }, tickLine: false };
+const axis = { stroke: "var(--k-ink, #BDBDBD)", tick: { fill: "var(--k-ink, #242424)", fontSize: 12, fontWeight: 500 }, tickLine: false };
 
 function TooltipBox({ active, payload, label }: { active?: boolean; payload?: Array<{ name?: string; value?: number; color?: string }>; label?: string }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-sm border border-hair bg-surface px-3 py-2 text-[12px] shadow-[var(--shadow-pop)]">
+    <div className="kc-tip rounded-sm border border-hair bg-surface px-3 py-2 text-[12px] shadow-[var(--shadow-pop)]">
       <div className="mb-1 font-semibold text-ink-900">{label}</div>
       {payload.map((p, i) => (
         <div key={i} className="flex items-center gap-2 tabular">
@@ -99,19 +101,19 @@ export function KVLineChart({
     <HScroll minWidth={minWidth}>
       <ResponsiveContainer width="100%" height={height}>
         <Chart data={data} margin={{ top: 8, right: 12, left: -12, bottom: 4 }}>
-          <CartesianGrid stroke={C.hair} strokeDasharray="3 3" vertical={false} />
+          <CartesianGrid stroke={C.hair} vertical={false} />
           <XAxis dataKey={xKey} {...axis} interval={0} height={30} tickMargin={6} />
           <YAxis domain={yDomain} {...axis} width={40} />
           <Tooltip content={<TooltipBox />} cursor={{ stroke: PRIMARY, strokeOpacity: 0.3 }} />
           {lines.map((l, i) =>
             area ? (
               <Area key={l.key} type="monotone" dataKey={l.key} name={l.name}
-                stroke={l.color ?? SERIES[i % SERIES.length]} fill={l.color ?? SERIES[i % SERIES.length]}
+                stroke={l.color ?? seriesColor(i, lines.length)} fill={l.color ?? seriesColor(i, lines.length)}
                 fillOpacity={0.18} strokeWidth={2.75} dot={{ r: 2.5 }} activeDot={{ r: 4 }} />
             ) : (
               <Line key={l.key} type="monotone" dataKey={l.key} name={l.name}
-                stroke={l.color ?? SERIES[i % SERIES.length]} strokeWidth={2.25}
-                dot={{ r: 2.5, strokeWidth: 0, fill: l.color ?? SERIES[i % SERIES.length] }} activeDot={{ r: 4 }} />
+                stroke={l.color ?? seriesColor(i, lines.length)} strokeWidth={2.25}
+                dot={{ r: 2.5, strokeWidth: 0, fill: l.color ?? seriesColor(i, lines.length) }} activeDot={{ r: 4 }} />
             ),
           )}
         </Chart>
@@ -135,12 +137,12 @@ export function KVGroupedBarChart({
     <HScroll minWidth={minWidth}>
       <ResponsiveContainer width="100%" height={height}>
         <BarChart data={data} margin={{ top: 8, right: 12, left: -12, bottom: 4 }}>
-          <CartesianGrid stroke={C.hair} strokeDasharray="3 3" vertical={false} />
+          <CartesianGrid stroke={C.hair} vertical={false} />
           <XAxis dataKey={xKey} {...axis} interval={0} height={30} tickMargin={6} />
           <YAxis domain={yDomain} {...axis} width={40} />
           <Tooltip content={<TooltipBox />} cursor={{ fill: PRIMARY, fillOpacity: 0.08 }} />
           {bars.map((b, i) => (
-            <Bar key={b.key} dataKey={b.key} name={b.name} fill={b.color ?? SERIES[i % SERIES.length]} radius={[3, 3, 0, 0]} maxBarSize={16} />
+            <Bar key={b.key} dataKey={b.key} name={b.name} fill={b.color ?? seriesColor(i, bars.length)} radius={[3, 3, 0, 0]} maxBarSize={16} />
           ))}
         </BarChart>
       </ResponsiveContainer>
@@ -161,8 +163,8 @@ export function KVBarChart({
   maxDomain?: number;
 }) {
   const BAR = PRIMARY;
-  // Grades: green good → yellow middling → red weak, in Power BI's status colours.
-  const bandColor: Record<string, string> = { A1: "#08916a", A2: "#08916a", B1: "#4fb8a4", B2: "#4fb8a4", C1: "#f0a37a", C2: "#f0a37a", D: "#c2410c", E: "#c2410c" };
+  // Grades: blue, and red for the ones that are not a pass
+  const bandColor: Record<string, string> = { A1: "var(--k-g1, #08916a)", A2: "var(--k-g1, #08916a)", B1: "var(--k-g1, #4fb8a4)", B2: "var(--k-g1, #4fb8a4)", C1: "var(--k-g1, #f0a37a)", C2: "var(--k-g1, #f0a37a)", D: "var(--k-alert, #c2410c)", E: "var(--k-alert, #c2410c)" };
   // Vertical bars with many categories scroll horizontally instead of squashing;
   // horizontal bars grow taller so each row stays readable.
   const minWidth = !horizontal && data.length > 8 ? data.length * 52 : undefined;
@@ -170,7 +172,7 @@ export function KVBarChart({
   const chart = (
     <ResponsiveContainer width="100%" height={h}>
       <BarChart data={data} layout={horizontal ? "vertical" : "horizontal"} margin={{ top: 8, right: 24, left: horizontal ? 8 : -12, bottom: 4 }}>
-        <CartesianGrid stroke={C.hair} strokeDasharray="3 3" horizontal={!horizontal} vertical={horizontal} />
+        <CartesianGrid stroke={C.hair} horizontal={!horizontal} vertical={horizontal} />
         {horizontal ? (
           <>
             <XAxis type="number" domain={[0, maxDomain]} {...axis} />
@@ -186,7 +188,7 @@ export function KVBarChart({
         <Bar dataKey={valueKey} radius={horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0]} maxBarSize={44}>
           {showValues && (
             <LabelList dataKey={valueKey} position={horizontal ? "right" : "top"} className="tabular"
-              style={{ fill: "#111827", fontSize: 11, fontWeight: 600 }} />
+              style={{ fill: "var(--k-ink, #111827)", fontSize: 11, fontWeight: 600 }} />
           )}
           {data.map((d, i) => (
             <Cell key={i} fill={colorByBand ? bandColor[String(d[xKey])] ?? BAR : BAR} />

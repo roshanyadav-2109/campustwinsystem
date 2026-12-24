@@ -1,0 +1,454 @@
+/* CampusTwin approved design (24 Dec 2026) on the dashboard's shared pieces. Values: design/HANDOFF.md, rules: design/PRINCIPLES.md.
+   Loaded first by ct.css. How it is kept away from everything else:
+   - New look: only inside the dashboard's content area, :root:root:root .ct main (written P below), and only on screen.
+     TALK, the console, sign-in and public pages have no ".ct main"; paper and "Save as PDF" are not a screen.
+   - Old look: the .kc-* rules without P, so the same components elsewhere, and on paper, stay exactly as they were.
+   - Sizes change from 1024px up only. Phones take the colours, not the measures (phones get their own design).
+   - A table keeps out with the class kc-plain (on it or around it), border-collapse, or by sitting in .print-area.
+   Rules in "layer components" give way to a Tailwind class on the element; the unlayered ones at the end do not. */
+
+/* ================================================================ old look, for everywhere else and for paper */
+@layer components {
+  .kc-btn { display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; font-weight: 500; user-select: none; transition: color .15s, background-color .15s, border-color .15s; }
+  .kc-btn:disabled { opacity: .5; pointer-events: none; }
+  .kc-btn-md { height: 2rem; padding: 0 .75rem; gap: .5rem; border-radius: 6px; font-size: 14px; }
+  .kc-btn-sm { height: 1.75rem; padding: 0 .625rem; gap: .375rem; border-radius: 6px; font-size: 14px; }
+  .kc-btn-primary { background: #c8102e; color: #fff; } .kc-btn-primary:hover { background: #a50d26; }
+  .kc-btn-subtle { background: #fff; color: var(--color-ink-900); border-color: #d6d9d8; } .kc-btn-subtle:hover { background: #f4f5f5; }
+  .kc-btn-ghost { background: transparent; color: var(--color-ink-700); } .kc-btn-ghost:hover { background: #ebecec; }
+  .kc-btn-danger { background: #c2410c; color: #fff; } .kc-btn-danger:hover { opacity: .9; }
+
+  .kc-card { border-radius: 12px; border: 1px solid #e3e5e4; background: #fff; }
+  .kc-ch { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: .75rem; row-gap: .5rem; min-height: 2rem; padding: 1.25rem 1.5rem .25rem; }
+  .kc-ch-t { font-size: 16px; font-weight: 700; line-height: 1.5rem; color: var(--color-ink-900); }
+  .kc-ch-s { font-size: 14px; color: var(--color-ink-500); }
+  .kc-cb { padding: 1rem 1.5rem 1.5rem; }
+
+  .kc-in { height: 2rem; width: 100%; border-radius: 6px; border: 1px solid #d6d9d8; background-color: #fff; padding: 0 .625rem; font-size: 14px; color: var(--color-ink-900); }
+  .kc-in::placeholder { color: var(--color-muted); }
+  .kc-in:focus-visible { border-color: #2a5ee0; outline: none; box-shadow: 0 0 0 3px rgb(42 94 224 / .15); }
+  textarea.kc-in { height: auto; min-height: 5rem; padding-top: .5rem; padding-bottom: .5rem; line-height: 1.625; }
+  .kc-sel { appearance: none; cursor: pointer; padding-right: 2.25rem; background-repeat: no-repeat; background-position: right .6rem center;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b5b57' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+  .kc-hint { margin-top: .25rem; font-size: 12px; color: var(--color-muted); }
+
+  .kc-pill { display: inline-flex; align-items: center; gap: .25rem; border-radius: 4px; padding: .125rem .5rem; font-size: 12px; font-weight: 600; }
+  .kc-pill > .kc-sign { display: none; }
+  .kc-pill.is-up { background: var(--color-up-soft); color: var(--color-up); } .kc-pill.is-watch { background: var(--color-watch-soft); color: var(--color-watch); }
+  .kc-pill.is-down { background: var(--color-down-soft); color: var(--color-down); } .kc-pill.is-flat { background: var(--color-panel); color: var(--color-ink-500); }
+  .kc-band { padding: .125rem .375rem; }
+  .kc-delta { display: inline-flex; align-items: center; gap: .125rem; border-radius: 4px; background: var(--color-panel); padding: .125rem .375rem; font-size: 12px; font-weight: 600; color: var(--color-ink-900); font-variant-numeric: tabular-nums; }
+  .kc-arr { display: inline-block; flex-shrink: 0; } .kc-arr-new { display: none; }
+  .kc-arr.is-up { color: #08916a; } .kc-arr.is-watch { color: #f0a37a; } .kc-arr.is-down { color: #c2410c; }
+
+}
+
+/* ================================================================ the approved look */
+/* motion shared by the new pieces */
+@keyframes kc-turn { to { transform: rotate(1turn); } }
+@keyframes kc-rise { from { transform: translateY(10px); opacity: 0; } }
+@keyframes kc-in { from { transform: translateX(24px); opacity: 0; } }
+
+@media screen {
+/* ---------------------------------------------------------------- values */
+:root:root:root .ct main {
+  --k-ink: #17181b; --k-off: #5c5e63; --k-red: #c90000; --k-alert: #d90000; --k-tick: #34c759; --k-cross: #e5121b;
+  --k-sec: #f4f4f4; --k-sec2: #e9e9e9; --k-over: #eee; --k-th: #e2e2e2; --k-row: #ececec;
+  --k-on: #d9edff; --k-onh: #eff7ff; --k-pick: #0f62fe; --k-ring: inset 0 0 0 1.5px #8b9099;
+  --k-g1: #0f62fe; --k-g2: #0a2f86; --k-g3: #5c9dff; --k-gs: #a6c8ff; --k-track: #cfdff8;
+  --k-s1: #0a2f86; --k-s2: #0f62fe; --k-s3: #5c9dff; --k-s4: #a6c8ff; --k-s5: #3b82f6; --k-s6: #2b4c9b; --k-s7: #7fb0ff; --k-part0: #0a2f86; --k-part1: #0f62fe; --k-part2: #5c9dff; --k-part3: #a6c8ff;
+  --k-hl: rgb(0 0 0 / .3); --k-float: 0 8px 28px rgb(0 0 0 / .12), 0 1px 4px rgb(0 0 0 / .07); --k-out: cubic-bezier(.16, 1, .3, 1);
+  /* a control or a block, and the same under the pointer: grey on the white page, white in a grey section */
+  --k-in: var(--k-sec); --k-in2: var(--k-sec2); --k-rd: var(--k-row);
+
+  /* what the older pages and pieces already read */
+  --color-ink-900: var(--k-ink); --color-ink-700: var(--k-ink); --color-ink-500: var(--k-ink); --color-muted: var(--k-ink);
+  --color-hair: transparent; --color-panel: var(--k-sec); --color-surface: #fff; --color-paper: #fff;
+  --color-gold-100: var(--k-on); --color-gold-300: var(--k-track); --color-gold-500: var(--k-g1); --color-gold-700: var(--k-ink);
+  --color-up: var(--k-tick); --color-up-soft: transparent; --color-watch: var(--k-alert); --color-watch-soft: transparent; --color-down: var(--k-alert); --color-down-soft: transparent;
+  --color-cx-bad: var(--k-alert);
+  --ct-ink: var(--k-ink); --ct-text: var(--k-ink); --ct-text-2: var(--k-ink); --ct-muted: var(--k-ink); --ct-faint: var(--k-off);
+  --ct-canvas: #fff; --ct-paper: var(--k-sec); --ct-paper-hover: var(--k-sec2); --ct-paper-on: var(--k-th); --ct-sunk: var(--k-sec);
+  --ct-line: transparent; --ct-line-strong: transparent; --ct-card-border: transparent;
+  --ct-crimson: var(--k-red); --ct-crimson-soft: var(--k-sec); --ct-present: var(--k-tick); --ct-absent: var(--k-alert);
+  --ct-ok: var(--k-tick); --ct-ok-soft: transparent; --ct-warn: var(--k-alert); --ct-bad: var(--k-alert); --ct-bad-soft: transparent;
+  --ct-link: var(--k-ink); --ct-link-hover: var(--k-ink); --ct-r: 8px; --ct-r-sm: 8px; --ct-r-lg: 8px; --ct-shadow-pop: var(--k-float);
+  /* graphs are blue: one series in the middle blue, several in dark, middle and light. Order as src/ui/parts.tsx CAT */
+  --ct-c1: #0f62fe; --ct-c2: #0a2f86; --ct-c3: #5c9dff; --ct-c4: #a6c8ff; --ct-c5: #2b4c9b; --ct-c6: #c9deff; --ct-c7: #3b82f6; --ct-c8: #08215e; --ct-c9: #7fb0ff; --ct-c10: #8b9099;
+  background: #fff; color: var(--k-ink); accent-color: var(--k-pick);
+}
+/* inside space of a section */
+@media (min-width: 1024px) { :root:root:root .ct main { --k-pt: 20px; --k-px: 24px; --k-pb: 22px; } }
+@media (min-width: 1341px) { :root:root:root .ct main { --k-pt: 22px; --k-px: 28px; --k-pb: 24px; } }
+/* every area has the same blue */
+:root:root:root .ct main :is(.t-blue, .t-violet, .t-teal, .t-sky, .t-slate, .t-ok) { --tone: var(--k-g1); --tone-soft: var(--k-on); --tone-ink: var(--k-ink); }
+/* in a grey section what can be pressed or typed in is white */
+:root:root:root .ct main :is(.kc-card, .ct-card:not(.ct-card-bare), .kc-sec) { --k-in: #fff; --k-in2: var(--k-over); --k-rd: #fff; --color-panel: #fff; --ct-paper: #fff; --ct-paper-hover: var(--k-over); --ct-sunk: #fff; }
+/* a white block, a table cell and what floats are white again, so what stands in them is grey */
+:root:root:root .ct main :is(td, tbody th, .ct-fm-panel, .ct-menu, .kc-panel, .kc-dialog, .kc-block) { --k-in: var(--k-sec); --k-in2: var(--k-sec2); --k-rd: var(--k-row); --color-panel: var(--k-sec); --ct-paper: var(--k-sec); --ct-paper-hover: var(--k-sec2); --ct-sunk: var(--k-sec); }
+:root:root:root .ct main tbody > tr > :first-child { --k-in: #fff; --k-in2: var(--k-over); --k-rd: #fff; } /* the grey label column */
+/* a sheet that will be printed keeps its own colours and lines on the screen too */
+:root:root:root .ct main .print-area { --color-ink-900: #1b1d1c; --color-ink-700: #1b1d1c; --color-ink-500: #6b6d6c; --color-muted: #6b6d6c; --color-hair: #e8eaed; --color-panel: #f1f3f4; }
+
+@layer components {
+/* ---------------------------------------------------------------- page head */
+:root:root:root .ct main .kc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 44px; margin-bottom: 26px; }
+:root:root:root .ct main .kc-head-end { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+
+/* ---------------------------------------------------------------- buttons: Button (.kc-btn) and Btn (.ct-btn) */
+:root:root:root .ct main :is(.kc-btn, .ct-btn) { position: relative; isolation: isolate; border: 0; border-radius: 8px; background: var(--k-in); color: var(--k-ink); font-weight: 590; letter-spacing: -.005em; white-space: nowrap; transition: transform .35s var(--k-out), color .2s, background-color .15s; }
+:root:root:root .ct main :is(.kc-btn, .ct-btn):is(:hover, [aria-expanded="true"]) { background: var(--k-over); opacity: 1; }
+:root:root:root .ct main :is(.kc-btn, .ct-btn):active { transform: scale(.97); transition-duration: .12s, .2s, .15s; }
+/* the main step: the red lies on its own layer, so a change of state is one short fade */
+:root:root:root .ct main :is(.kc-btn-primary, .ct-btn-primary) { color: #fff; }
+:root:root:root .ct main :is(.kc-btn-primary, .ct-btn-primary)::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: linear-gradient(180deg, #da1b2d, #c60a1c 52%, #b20014); box-shadow: inset 0 1px 0 rgb(255 255 255 / .42); transition: opacity .2s; }
+:root:root:root .ct main :is(.kc-btn-primary, .ct-btn-primary):hover::before { background: linear-gradient(180deg, #c20d1f, #ae0012 52%, #9b000e); }
+:root:root:root .ct main :is(.kc-btn-primary, .ct-btn-primary):active::before { background: linear-gradient(180deg, #a90010, #98000d 52%, #87000a); }
+:root:root:root .ct main :is(.kc-btn-primary, .ct-btn-primary):is(:disabled, [aria-disabled="true"], [data-state="working"], [data-state="done"], [data-state="failed"])::before { opacity: 0; }
+:root:root:root .ct main :is(.kc-btn, .ct-btn):is([data-state="working"], [data-state="done"], [data-state="failed"]) { color: var(--k-ink); }
+:root:root:root .ct main :is(.kc-btn, .ct-btn):is(:disabled, [aria-disabled="true"]) { color: var(--k-off); opacity: 1; pointer-events: none; }
+:root:root:root .ct main :is(.kc-btn-ghost, .ct-btn-quiet) { background: transparent; }
+:root:root:root .ct main :is(.kc-btn-ghost, .ct-btn-quiet):hover { background: var(--k-in); }
+:root:root:root .ct main :is(.kc-btn-danger, .ct-btn-danger) { color: var(--k-ink); }
+:root:root:root .ct main :is(.kc-btn-danger, .ct-btn-danger) > svg { color: var(--k-alert); }
+:root:root:root .ct main .kc-spin { animation: kc-turn .8s linear infinite; }
+:root:root:root .ct main .ct-icon-btn { border-radius: 8px; color: var(--k-ink); }
+:root:root:root .ct main .ct-icon-btn:is(:hover, [aria-expanded="true"]) { background: var(--k-in); color: var(--k-ink); }
+:root:root:root .ct main .ct-btnrow { gap: 8px; }
+:root:root:root .ct main :is(.ct-btn-xs, .ct-btn-sec) { background: var(--k-in); border: 0; color: var(--k-ink); }
+@media (min-width: 1024px) {
+  :root:root:root .ct main :is(.kc-btn-md, .ct-btn) { height: 44px; padding: 0 20px; gap: 9px; font-size: 13.5px; line-height: 20px; }
+  :root:root:root .ct main :is(.kc-btn-md, .ct-btn):has(> svg:first-child) { padding-left: 17px; }
+  :root:root:root .ct main :is(.kc-btn-sm, .ct-btn-28, .ct-btn-xs, .ct-btn-sec) { height: 34px; padding: 0 12px; gap: 7px; font-size: 13.5px; line-height: 20px; }
+  :root:root:root .ct main .ct-icon-btn { width: 36px; height: 36px; }
+}
+
+/* ---------------------------------------------------------------- the round arrow buttons: open details, and back */
+:root:root:root .ct main .kc-rd { position: relative; display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--k-rd); color: var(--k-ink); vertical-align: middle; transition: background-color .15s; }
+:root:root:root .ct main .kc-rd::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
+:root:root:root .ct main .kc-rd > svg { margin-left: 1px; transition: transform .2s var(--k-out); }
+:root:root:root .ct main :is(.kc-rd:hover, tr[data-row]:hover .kc-rd) { background: #d8d8d8; }
+:root:root:root .ct main :is(.kc-rd:hover, tr[data-row]:hover .kc-rd) > svg { transform: translateX(2px); }
+:root:root:root .ct main .kc-rd[aria-expanded="true"] { background: var(--k-th); }
+:root:root:root .ct main .kc-rd[data-back] > svg { margin: 0 1px 0 0; }
+:root:root:root .ct main .kc-rd[data-back]:hover > svg { transform: translateX(-2px); }
+
+/* ---------------------------------------------------------------- sections */
+:root:root:root .ct main :is(.kc-card, .ct-card:not(.ct-card-bare)) { border: 0; border-radius: 8px; background: var(--k-sec); box-shadow: none; }
+:root:root:root .ct main :is(.kc-card, .ct-card) :is(.kc-card, .ct-card:not(.ct-card-bare)) { background: #fff; } /* a block inside a section */
+:root:root:root .ct main a:is(.kc-card, .ct-card):hover { background: var(--k-sec2); }
+:root:root:root .ct main .kc-ch-t { font-size: 15.5px; font-weight: 600; line-height: 22px; letter-spacing: -.011em; }
+:root:root:root .ct main .ct-card-head h2 { font-size: 15.5px; font-weight: 600; line-height: 22px; letter-spacing: -.011em; }
+@media (min-width: 1024px) {
+  :root:root:root .ct main :is(.kc-ch, .ct-card-head) { padding: var(--k-pt) var(--k-px) 0; min-height: 0; }
+  :root:root:root .ct main :is(.kc-cb, .ct-card-body) { padding: 16px var(--k-px) var(--k-pb); }
+  :root:root:root .ct main :is(.kc-card, .ct-card) > :is(.kc-cb, .ct-card-body):first-child { padding-top: var(--k-pt); }
+}
+
+/* ---------------------------------------------------------------- fields */
+:root:root:root .ct main :is(.kc-in, .ct-input, .ct-select) { border: 0; border-radius: 8px; background-color: var(--k-in); color: var(--k-ink); transition: background-color .15s; }
+:root:root:root .ct main :is(.kc-in, .ct-input, .ct-select):hover { background-color: var(--k-in2); }
+:root:root:root .ct main :is(.kc-in, .ct-input, .ct-select):is(:focus, :focus-visible) { outline: 2px solid var(--k-ink); outline-offset: 0; box-shadow: none; background-color: var(--k-in2); }
+:root:root:root .ct main :is(.kc-in, .ct-input)::placeholder { color: var(--k-off); opacity: 1; }
+:root:root:root .ct main :is(.kc-in, .ct-input, .ct-select):disabled { color: var(--k-off); }
+:root:root:root .ct main :is(.kc-in, .ct-input)[readonly] { background: none; padding-inline: 0; }
+:root:root:root .ct main :is(.kc-in, .ct-input, .ct-select)[aria-invalid="true"] { outline: 2px solid var(--k-alert); outline-offset: 0; }
+:root:root:root .ct main :is(.kc-sel, .ct-select) { background-repeat: no-repeat; background-position: right 14px center; background-size: 12px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='3 3 18 18' fill='none' stroke='%2317181b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 9c0 0-4.4 6-6 6s-6-6-6-6'/%3E%3C/svg%3E"); }
+:root:root:root .ct main :is(.kc-hint, .ct-hint) { margin-top: 7px; font-size: 12px; line-height: 16px; color: var(--k-ink); }
+@media (min-width: 1024px) {
+  :root:root:root .ct main :is(.kc-in, .ct-input, .ct-select) { height: 46px; padding-left: 14px; padding-right: 14px; font-size: 13.5px; }
+  :root:root:root .ct main textarea:is(.kc-in, .ct-input) { height: auto; min-height: 92px; padding-top: 12px; padding-bottom: 12px; line-height: 20px; }
+  :root:root:root .ct main :is(.kc-sel, .ct-select) { padding-right: 38px; }
+  /* tick boxes and round marks, every one on the dashboard. Hidden ones (a chip or a switch drawn around them) are left alone */
+  :root:root:root .ct main input:is([type="checkbox"], [type="radio"]):not(.sr-only, .peer, .chk, .ct-tog *, .ct-seg *, [class*="opacity-0"]) { appearance: none; position: relative; flex: none; width: 18px; height: 18px; border-radius: 5px; background: #fff; box-shadow: var(--k-ring); cursor: pointer; vertical-align: -4px; transition: background-color .15s, box-shadow .15s; }
+  :root:root:root .ct main input[type="radio"]:not(.sr-only, .peer, .chk, .ct-tog *, .ct-seg *, [class*="opacity-0"]) { border-radius: 50%; }
+  :root:root:root .ct main input:is([type="checkbox"], [type="radio"]):not(:checked, :indeterminate, :disabled, .sr-only, .peer, .chk, .ct-tog *, .ct-seg *):hover { background: var(--k-onh); box-shadow: inset 0 0 0 1.5px var(--k-pick); }
+  :root:root:root .ct main input[type="checkbox"]:is(:checked, :indeterminate):not(.sr-only, .peer, .chk, .ct-tog *, .ct-seg *) { box-shadow: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='white' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.7 9.4l2.9 2.9 5.7-6.4'/%3E%3C/svg%3E") center / 100% no-repeat, linear-gradient(#2670ff, #0f5ff8); }
+  :root:root:root .ct main input[type="checkbox"]:indeterminate:not(.sr-only, .peer, .chk, .ct-tog *, .ct-seg *) { background: linear-gradient(#fff, #fff) center / 9px 2.3px no-repeat, linear-gradient(#2670ff, #0f5ff8); }
+  :root:root:root .ct main input[type="radio"]:checked:not(.sr-only, .peer, .chk, .ct-tog *, .ct-seg *) { box-shadow: inset 0 0 0 5.5px var(--k-pick); }
+  :root:root:root .ct main input:is([type="checkbox"], [type="radio"]):disabled { opacity: .5; cursor: default; }
+}
+:root:root:root .ct main .kc-ck { display: inline-flex; align-items: flex-start; gap: 10px; min-height: 32px; padding: 6px 0; cursor: pointer; }
+:root:root:root .ct main .kc-ck > input { margin: 1px 0 0; }
+:root:root:root .ct main .kc-ck:has(:checked) > span { font-weight: 590; }
+:root:root:root .ct main .kc-ck:has(:disabled) { color: var(--k-off); cursor: default; }
+:root:root:root .ct main .kc-ck small { display: block; margin-top: 2px; font-size: 12px; font-weight: 430; line-height: 16px; }
+/* choices shown as chips: one of several has a round mark, any of several a tick box */
+:root:root:root .ct main .kc-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+:root:root:root .ct main .kc-choices > label { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px 0 12px; border-radius: 8px; background: var(--k-in); cursor: pointer; transition: background-color .15s; }
+:root:root:root .ct main .kc-choices > label:hover { background: var(--k-onh); }
+:root:root:root .ct main .kc-choices > label:has(:checked) { background: var(--k-on); font-weight: 590; }
+:root:root:root .ct main .kc-choices > label:has(:focus-visible) { outline: 2px solid var(--k-ink); outline-offset: 2px; }
+:root:root:root .ct main .kc-choices input:focus-visible { outline: 0; }
+
+@media (min-width: 1024px) {
+  :root:root:root .ct main .kc-choices > label > input:is([type="checkbox"], [type="radio"]):not(.peer, .chk) { width: 14px; height: 14px; border-radius: 4px; vertical-align: 0; }
+  :root:root:root .ct main .kc-choices > label > input[type="radio"]:not(.peer, .chk) { border-radius: 50%; }
+  :root:root:root .ct main .kc-choices > label > input[type="radio"]:checked:not(.peer, .chk) { box-shadow: inset 0 0 0 4.5px var(--k-pick); }
+}
+
+/* a problem: a red mark and black words */
+:root:root:root .ct main .kc-warn { display: flex; align-items: flex-start; gap: 8px; color: var(--k-ink); font-size: 13.5px; font-weight: 430; line-height: 20px; }
+:root:root:root .ct main .kc-warn > svg { margin-top: 1px; color: var(--k-alert); }
+:root:root:root .ct main .kc-fine { display: flex; align-items: center; gap: 8px; color: var(--k-ink); font-size: 13.5px; font-weight: 430; line-height: 20px; }
+
+/* ---------------------------------------------------------------- switch: green on, grey off */
+:root:root:root .ct main .kc-sw { display: inline-flex; align-items: center; gap: 10px; min-height: 32px; border-radius: 4px; cursor: pointer; text-align: left; }
+:root:root:root .ct main .kc-sw > i { position: relative; flex: none; width: 42px; height: 26px; border-radius: 13px; background: #858a92; transition: background-color .2s; }
+:root:root:root .ct main .kc-sw > i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .25); transition: transform .25s var(--k-out); }
+:root:root:root .ct main .kc-sw[aria-checked="true"] > i { background: var(--k-tick); }
+:root:root:root .ct main .kc-sw[aria-checked="true"] > i::after { transform: translateX(16px); }
+:root:root:root .ct main .kc-sw > b { min-width: 22px; font-weight: 400; }
+:root:root:root .ct main .kc-sw:disabled { color: var(--k-off); cursor: default; }
+:root:root:root .ct main .kc-sw:disabled > i { background: #c6c9ce; } :root:root:root .ct main .kc-sw:disabled[aria-checked="true"] > i { background: #a3e2b3; }
+:root:root:root .ct main .kc-sw[aria-busy="true"] { cursor: progress; }
+:root:root:root .ct main .kc-sw[aria-busy="true"] > i::before { content: ""; position: absolute; z-index: 1; left: 8px; top: 8px; width: 10px; height: 10px; box-sizing: border-box; border: 2px solid var(--k-ink); border-right-color: transparent; border-radius: 50%; animation: kc-turn .8s linear infinite; }
+:root:root:root .ct main .kc-sw[aria-busy="true"][aria-checked="true"] > i::before { left: 24px; }
+
+/* ---------------------------------------------------------------- facts and insights */
+:root:root:root .ct main .kc-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 20px; }
+:root:root:root .ct main .kc-facts > div { min-width: 0; padding: 10px 16px 11px; border-radius: 8px; background: var(--k-in); }
+:root:root:root .ct main .kc-facts dt { font-size: 12px; font-weight: 430; line-height: 16px; letter-spacing: .008em; }
+:root:root:root .ct main .kc-facts dd { margin: 1px 0 0; font-size: 15.5px; font-weight: 600; line-height: 22px; letter-spacing: -.011em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+:root:root:root .ct main .kc-ins { display: grid; gap: 12px; margin-bottom: 24px; }
+:root:root:root .ct main .kc-ins > * { display: flex; flex-direction: column; min-width: 0; padding: 13px 16px; border-radius: 8px; background: var(--k-in); }
+:root:root:root .ct main .kc-ins a > h2:hover { text-decoration: underline; text-underline-offset: 3px; }
+:root:root:root .ct main .kc-ins h2 { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 590; line-height: 20px; }
+:root:root:root .ct main .kc-ins-f { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-top: 4px; }
+:root:root:root .ct main .kc-ins-f > b { font-size: 30px; font-weight: 640; line-height: 36px; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+:root:root:root .ct main .kc-ins-f.is-bad > b { color: var(--k-alert); }
+:root:root:root .ct main .kc-ins-b { margin-top: auto; padding-top: 10px; }
+@media (min-width: 1024px) {
+  :root:root:root .ct main .kc-facts { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 28px; }
+  :root:root:root .ct main .kc-ins { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 16px; margin-bottom: 36px; }
+  :root:root:root .ct main .kc-ins > * { min-height: 166px; }
+}
+
+/* ---------------------------------------------------------------- results and changes */
+:root:root:root .ct main .kc-sign { display: inline-grid; place-items: center; flex: none; width: 21px; height: 21px; border-radius: 50%; background: var(--k-tick); color: #fff; vertical-align: middle; }
+:root:root:root .ct main .kc-sign.is-no { background: var(--k-cross); } :root:root:root .ct main .kc-sign.is-leave { background: var(--k-pick); }
+:root:root:root .ct main .kc-word { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 400; line-height: 20px; white-space: nowrap; color: var(--k-ink); }
+:root:root:root .ct main .kc-word > .kc-sign { width: 18px; height: 18px; }
+:root:root:root .ct main .kc-word > svg { color: var(--k-alert); }
+:root:root:root .ct main .kc-pill { gap: 7px; padding: 0; background: none; color: var(--k-ink); font-size: 13.5px; font-weight: 400; line-height: 20px; }
+:root:root:root .ct main .kc-pill > .kc-sign { display: inline-grid; width: 18px; height: 18px; }
+:root:root:root .ct main .kc-band { font-weight: 590; } :root:root:root .ct main .kc-band.is-down { color: var(--k-alert); }
+:root:root:root .ct main .kc-delta { gap: 3px; padding: 0; background: none; font-size: 16px; font-weight: 700; line-height: 20px; letter-spacing: -.01em; }
+:root:root:root .ct main .kc-delta.is-up { color: var(--k-tick); } :root:root:root .ct main .kc-delta:is(.is-down, .is-watch) { color: var(--k-alert); }
+:root:root:root .ct main .kc-arr-new { display: inline; } :root:root:root .ct main .kc-arr-old { display: none; }
+:root:root:root .ct main .kc-arr.is-up { color: var(--k-tick); } :root:root:root .ct main .kc-arr:is(.is-down, .is-watch) { color: var(--k-alert); }
+
+/* ---------------------------------------------------------------- lists of people and things */
+:root:root:root .ct main .ct-row { min-height: 52px; background: none; }
+:root:root:root .ct main .ct-row:hover { background: var(--k-in); }
+:root:root:root .ct main .ct-row-name { font-size: 13.5px; font-weight: 590; }
+:root:root:root .ct main .ct-row-aside { font-size: 15.5px; }
+:root:root:root .ct main .ct-rowgrid > .ct-row { box-shadow: none; background: var(--k-in); }
+:root:root:root .ct main .ct-notice { border: 0; background: var(--k-in); }
+:root:root:root .ct main .ct-pill { border: 0; border-radius: 8px; background: var(--k-in); color: var(--k-ink); }
+:root:root:root .ct main .ct-face { border-radius: 50%; }
+:root:root:root .ct main .ct-face-init { background: var(--k-th); color: var(--k-ink); font-weight: 600; letter-spacing: 0; }
+:root:root:root .ct main .ct-face-zoom { border-radius: 50%; }
+:root:root:root .ct main .kc-file { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; vertical-align: middle; }
+:root:root:root .ct main .kc-file > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root:root:root .ct main .ct-status::before { display: none; }
+
+/* ---------------------------------------------------------------- empty, loading */
+:root:root:root .ct main .kc-empty { border-radius: 8px; background: var(--k-in); }
+:root:root:root .ct main :is(.kc-card, .ct-card) .kc-empty { background: none; }
+:root:root:root .ct main .ct-skel { background-image: linear-gradient(90deg, #e6e6e6 30%, #f1f1f1 50%, #e6e6e6 70%); }
+
+/* the bar that keeps Save, or the actions on ticked rows, in view */
+:root:root:root .ct main .kc-save { position: sticky; z-index: 12; bottom: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 28px; padding: 10px 10px 10px 20px; border-radius: 8px; background: #fff; box-shadow: var(--k-float); }
+:root:root:root .ct main .kc-save > p { margin-right: auto; }
+
+/* ---------------------------------------------------------------- the side panel and the question */
+:root:root:root .ct main .kc-panel { position: fixed; z-index: 60; inset: 0; display: flex; flex-direction: column; background: #fff; color: var(--k-ink); animation: kc-in .28s var(--k-out); }
+:root:root:root .ct main .kc-panel > header { padding: 26px 120px 0 20px; } :root:root:root .ct main .kc-panel > div { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 20px; } :root:root:root .ct main .kc-panel > footer { padding: 14px 20px 20px; }
+:root:root:root .ct main .kc-panel > footer > :is(.kc-btn, .ct-btn):only-child { width: 100%; }
+:root:root:root .ct main :is(.kc-panel, .kc-dialog) h2 { font-size: 25px; font-weight: 640; line-height: 32px; letter-spacing: -.022em; }
+:root:root:root .ct main .kc-panel-x { position: absolute; z-index: 1; right: 10px; top: 22px; display: flex; align-items: center; gap: 7px; height: 40px; padding: 0 12px; border-radius: 8px; background: #fff; }
+:root:root:root .ct main .kc-panel-x:hover { background: var(--k-sec); }
+:root:root:root .ct main .kc-dim { display: none; }
+:root:root:root .ct main .kc-dialog { margin: auto; width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; padding: 28px 32px 30px; border: 0; border-radius: 8px; background: #fff; color: var(--k-ink); box-shadow: var(--k-float); }
+:root:root:root .ct main .kc-dialog[open] { animation: kc-rise .22s var(--k-out); }
+:root:root:root .ct main .kc-dialog::backdrop { background: rgb(17 18 21 / .45); }
+:root:root:root .ct main .kc-dialog-b { margin-top: 6px; }
+:root:root:root .ct main .kc-dialog-e { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+@media (min-width: 1024px) {
+  :root:root:root .ct main .kc-panel { z-index: 28; top: var(--ct-top, 60px); left: auto; width: 420px; }
+  :root:root:root .ct main .kc-panel > header { padding: 30px 132px 0 40px; } :root:root:root .ct main .kc-panel > div { padding: 26px 48px 26px 40px; } :root:root:root .ct main .kc-panel > footer { padding: 18px 48px 26px 40px; }
+  :root:root:root .ct main .kc-panel-x { right: 36px; top: 26px; }
+  /* the page behind is dimmed and stays usable: another row swaps the panel */
+  :root:root:root .ct main .kc-dim { display: block; position: fixed; z-index: 27; inset: var(--ct-top, 60px) 0 0 0; background: #111215; opacity: .34; pointer-events: none; }
+}
+@media (min-width: 1341px) {
+  :root:root:root .ct main .kc-panel { width: 460px; }
+}
+
+/* ---------------------------------------------------------------- the box to type marks in: a light grey fill, a little white around it */
+:root:root:root .ct main .kc-mk { position: relative; }
+:root:root:root .ct main .kc-mk > input { display: block; width: 100%; height: 38px; border: 0; border-radius: 5px; background: var(--k-sec); text-align: center; font-variant-numeric: tabular-nums; transition: background-color .15s; }
+:root:root:root .ct main .kc-mk > input:hover { background: var(--k-sec2); }
+:root:root:root .ct main .kc-mk > input:focus { outline: 2px solid var(--k-ink); outline-offset: -2px; background: #fff; }
+:root:root:root .ct main .kc-mk.is-changed > input { font-weight: 590; }
+:root:root:root .ct main .kc-mk > input[readonly] { background: none; pointer-events: none; }
+:root:root:root .ct main .kc-mk > svg { position: absolute; right: 8px; top: 12px; color: var(--k-alert); pointer-events: none; }
+:root:root:root .ct main .kc-mk-hint { position: absolute; z-index: 5; bottom: calc(100% + 8px); left: calc(50% + 22px); width: max-content; white-space: pre-line; text-align: left; padding: 4px 9px 5px; border-radius: 5px; background: #fff; box-shadow: var(--k-float); font-size: 12px; line-height: 15px; pointer-events: none; }
+
+/* ---------------------------------------------------------------- graphs */
+:root:root:root .ct main .ct-split { height: 22px; background: var(--k-track); border-radius: 3px; }
+:root:root:root .ct main .ct-stackbar { background: var(--k-track); border-radius: 3px; }
+:root:root:root .ct main .ct-track { background: var(--k-track); border-radius: 2px; } :root:root:root .ct main .ct-track > i { border-radius: 2px; background: var(--k-g1); }
+:root:root:root .ct main .ct-grid { border-top-color: var(--k-track); } :root:root:root .ct main .ct-grid:first-child { border-top-color: var(--k-ink); }
+:root:root:root .ct main .ct-dot { width: 12px; height: 12px; border-radius: 2px; }
+:root:root:root .ct main .ct-bl-track { height: 14px; border-radius: 2px; background: none; } :root:root:root .ct main .ct-bl-track > i { border-radius: 2px; }
+:root:root:root .ct main .ct-bar-stack { border-radius: 2px 2px 0 0; } :root:root:root .ct main .ct-bar-stack > i, :root:root:root .ct main .ct-bar-stack > i:last-of-type { border-radius: 2px 2px 0 0; }
+:root:root:root .ct main :is(.ct-hit, .ct-bar) > b { background: #fff; color: var(--k-ink); border-radius: 5px; box-shadow: var(--k-float); padding: 8px 12px; font-weight: 430; }
+:root:root:root .ct main .ct-chart-empty > span { background: none; color: var(--k-ink); }
+:root:root:root .ct main .ct-legend.is-rows > span { grid-template-columns: 12px minmax(0, 1fr) auto 44px; gap: 10px; }
+:root:root:root .ct main .kc-whole { display: grid; gap: 14px; width: 100%; } :root:root:root .ct main .kc-whole > b { font-size: 30px; font-weight: 640; line-height: 36px; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+:root:root:root .ct main .kc-whole small { margin-left: 8px; font-size: 13.5px; font-weight: 400; letter-spacing: 0; }
+:root:root:root .ct main .kc-bar { position: relative; display: inline-block; flex: none; height: 8px; border-radius: 2px; background: var(--k-track); vertical-align: middle; }
+:root:root:root .ct main .kc-tip { border-radius: 5px; background: #fff; box-shadow: var(--k-float); }
+:root:root:root .ct main .kc-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--k-g1); } :root:root:root .ct main .kc-bar.is-bad > i { background: var(--k-alert); }
+:root:root:root .ct main .kc-bar > u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--k-ink); }
+}
+
+/* ================================================================ not to be undone by a class on the page (unlayered) */
+/* type. The .t-* helpers in globals.css sit outside the layers, so these do too */
+:root:root:root .ct main :is(.t-h1, .ct-h1) { font-size: 25px; font-weight: 640; line-height: 32px; letter-spacing: -.022em; color: var(--k-ink); }
+:root:root:root .ct main :is(.t-label, .ct-label, .ct-mlabel) { color: var(--k-ink); }
+:root:root:root .ct main :is(.kc-label, label.ct-label) { font-weight: 590; }
+@media (min-width: 1024px) {
+  :root:root:root .ct main { font-size: 13.5px; line-height: 20px; letter-spacing: -.003em; }
+  :root:root:root .ct main :is(.t-h2, .t-h3, .ct-h2) { font-size: 15.5px; font-weight: 600; line-height: 22px; letter-spacing: -.011em; }
+  :root:root:root .ct main :is(.kc-label, label.ct-label) { margin-bottom: 9px; font-size: 13.5px; line-height: 20px; }
+  :root:root:root .ct main .ct-mlabel { font-size: 13.5px; line-height: 20px; }
+}
+
+/* borders: none. A box drawn by hand with a hairline becomes a light grey section, or a white block inside one */
+:root:root:root .ct main .border.border-hair:not(.bg-panel, .bg-gold-100, .kc-tip, .kc-plain, .print-area, .print-area *) { background-color: var(--k-in); border-radius: 8px; }
+:root:root:root .ct main .border.border-hair:not(input, select, textarea, button, a, .print-area, .print-area *) > * { --k-in: #fff; --k-in2: var(--k-over); --k-rd: #fff; }
+:root:root:root .ct main .bg-hair:not(.print-area *) { background-color: var(--k-track); }
+:root:root:root .ct main :is([class*="border-[#d6d9d8]"], [class*="border-[#e3e5e4]"], .border-gold-500):not(.print-area *) { border-color: transparent; }
+/* a control drawn by hand */
+:root:root:root .ct main :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea):is(.border-hair, [class*="border-[#"]) { background-color: var(--k-in); border-radius: 8px; }
+:root:root:root .ct main :is(input, select, textarea):is(.border-hair, [class*="border-[#"]):focus { outline: 2px solid var(--k-ink); outline-offset: 0; }
+/* links are black and underlined; blue belongs to graphs and to what is chosen */
+:root:root:root .ct main :is(.text-gold-700, .text-\[\#2a5ee0\], .ct-name, .ct-more, .ct-detail-link):not(svg) { color: var(--k-ink); }
+:root:root:root .ct main :is(a, button):is(.text-gold-700, .text-\[\#2a5ee0\], .ct-name, .ct-more, .ct-detail-link) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+:root:root:root .ct main :is(a, button):is(.text-gold-700, .text-\[\#2a5ee0\], .ct-name, .ct-more, .ct-detail-link):hover { text-decoration-thickness: 2px; background: none; }
+/* words are black. Green goes on a mark, never on a word; a message about a problem gets a red mark in front */
+:root:root:root .ct main :is(.text-up, .ct-ok, .ct-up, .text-\[var\(--ct-ok\)\]):not(svg, .kc-arr) { color: var(--k-ink); }
+:root:root:root .ct main p:is(.text-down, .text-watch) { color: var(--k-ink); }
+:root:root:root .ct main p:is(.text-down, .text-watch):not(:empty, :has(> svg:first-child))::before { content: ""; display: inline-block; width: 16px; height: 16px; margin-right: 7px; vertical-align: -3px; background: var(--k-alert);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 7.5v5.5M12 16.3v.1'/%3E%3C/svg%3E") center / contain no-repeat; }
+:root:root:root .ct main .hover\:bg-gold-100:hover { background-color: var(--k-onh); }
+:root:root:root .ct main :focus-visible { outline-color: var(--k-ink); border-radius: 8px; }
+:root:root:root .ct main .kc-rd:focus-visible { border-radius: 50%; }
+
+/* tabs and one-of-a-few views: a flat soft sky for the open one, no lines */
+:root:root:root .ct main .ct-tabs { gap: 4px; border: 0; }
+:root:root:root .ct main .ct-tab { height: 36px; padding: 0 14px; border-radius: 8px; font-size: 13.5px; font-weight: 400; line-height: 20px; color: var(--k-ink); display: inline-flex; align-items: center; transition: background-color .15s; }
+:root:root:root .ct main .ct-tab:hover { background: var(--k-onh); }
+:root:root:root .ct main .ct-tab:is([aria-current="page"], [aria-selected="true"]) { background: var(--k-on); font-weight: 590; } :root:root:root .ct main .ct-tab::after { display: none !important; }
+:root:root:root .ct main .ct-tab:focus-visible { outline-offset: -2px; }
+:root:root:root .ct main .ct-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+:root:root:root .ct main .ct-seg > :is(a, button, label) { gap: 6px; height: 34px; margin: 0; padding: 0 12px; border: 0; border-radius: 8px; background: var(--k-in); color: var(--k-ink); font-weight: 400; cursor: pointer; transition: background-color .15s; }
+:root:root:root .ct main .ct-seg.is-big > * { height: 42px; padding: 0 16px; }
+:root:root:root .ct main .ct-seg > :is(a, button, label):hover { background: var(--k-onh); }
+:root:root:root .ct main .ct-seg:is(.ct-att, *) > :is([aria-current="page"], [aria-pressed="true"], [aria-checked="true"], label:has(input:checked)) { background: var(--k-on); color: var(--k-ink); font-weight: 590; }
+/* the register's two sides: chosen is sky like every choice, and the mark says which */
+:root:root:root .ct main .ct-seg.ct-att > button[aria-pressed="true"]::before { content: ""; width: 17px; height: 17px; border-radius: 50%; background: var(--k-tick) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.6 12.7l3.6 3.6 7.2-8'/%3E%3C/svg%3E") center / 14px no-repeat; }
+:root:root:root .ct main .ct-seg.ct-att > button[aria-pressed="true"]:last-child::before { background: var(--k-cross) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M7.8 7.8l8.4 8.4m0-8.4l-8.4 8.4'/%3E%3C/svg%3E") center / 14px no-repeat; }
+
+/* filters */
+:root:root:root .ct main .ct-filterbar { gap: 8px; margin-bottom: 22px; }
+:root:root:root .ct main .ct-filter { height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--k-in); color: var(--k-ink); font-size: 13.5px; font-weight: 400; }
+:root:root:root .ct main .ct-filter:is(:hover, [aria-expanded="true"]) { background: var(--k-in2); } :root:root:root .ct main .ct-filter > svg { color: var(--k-ink); }
+:root:root:root .ct main .ct-filter.is-changed { font-weight: 590; } :root:root:root .ct main .ct-filter-k { color: var(--k-ink); font-weight: 400; }
+:root:root:root .ct main .kc-clear { height: 34px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 8px; text-decoration: underline; text-underline-offset: 3px; } :root:root:root .ct main .kc-clear:hover { background: var(--k-in); }
+:root:root:root .ct main :is(.ct-fm-panel, .ct-menu) { padding: 6px !important; border: 0; border-radius: 8px !important; animation: kc-rise .18s var(--k-out); background: #fff; box-shadow: var(--k-float); }
+:root:root:root .ct main :is(.ct-fm-opt, .ct-menu > a) { min-height: 40px; padding: 8px 12px; border-radius: 6px; color: var(--k-ink); font-size: 13.5px; font-weight: 400; }
+:root:root:root .ct main :is(.ct-fm-opt.is-hi, .ct-fm-opt:hover, .ct-menu > a:hover) { background: var(--k-sec); }
+:root:root:root .ct main :is(.ct-fm-opt.is-on, .ct-menu > a[aria-current="true"]) { background: var(--k-on); font-weight: 590; } :root:root:root .ct main .ct-fm-opt svg { color: var(--k-ink); }
+:root:root:root .ct main .ct-fm-pick { border: 0; color: var(--k-ink); font-size: 13.5px; } :root:root:root .ct main .ct-fm-pick input { height: 36px; border: 0; background: var(--k-sec); }
+:root:root:root .ct main .ct-tog { height: 34px; background: var(--k-in); font-size: 13.5px; font-weight: 400; color: var(--k-ink); } :root:root:root .ct main .ct-tog:hover { background: var(--k-onh); }
+
+/* figures: black, large and tight; red only for a problem */
+:root:root:root .ct main .ct-fig { color: var(--k-ink); font-weight: 640; letter-spacing: -.03em; } :root:root:root .ct main .ct-fig.v-bad { color: var(--k-alert); }
+:root:root:root .ct main a.ct-fig:hover { color: var(--k-ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+:root:root:root .ct main .ct-na { color: var(--k-ink); font-weight: 400; letter-spacing: 0; }
+:root:root:root .ct main .ct-delta { gap: 3px; font-size: 16px; font-weight: 700; line-height: 20px; letter-spacing: -.01em; }
+:root:root:root .ct main .ct-delta.good { color: var(--k-tick); } :root:root:root .ct main .ct-delta.bad { color: var(--k-alert); } :root:root:root .ct main .ct-delta.flat { color: var(--k-ink); }
+:root:root:root .ct main .ct-minibar { height: 8px; border-radius: 2px; background: var(--k-track); } :root:root:root .ct main .ct-minibar > i { background: var(--k-g1); }
+:root:root:root .ct main .ct-metrics > * { border-left: 0; }
+:root:root:root .ct main .ct-needs { color: var(--k-ink); } :root:root:root .ct main .ct-needs::before { background: var(--k-alert); }
+
+/* a title is a title: no coloured corner */
+:root:root:root .ct main .ct-card-tab { position: static; padding: var(--k-pt, 18px) var(--k-px, 20px) 0; background: none; color: var(--k-ink); font-size: 15.5px; font-weight: 600; line-height: 22px; letter-spacing: -.011em; }
+:root:root:root .ct main .ct-card.has-tab > .ct-card-head { padding-top: 4px; min-height: 0; } :root:root:root .ct main .ct-card.has-tab:not(:has(> .ct-card-head)) > :nth-child(2) { margin-top: 0; }
+:root:root:root .ct main :is(.ct-quick, .ct-next, .ct-person) { border: 0; border-radius: 8px; background: var(--k-in); box-shadow: none; } :root:root:root .ct main :is(.ct-quick, .ct-next, .ct-person):hover { border: 0; background: var(--k-in2); box-shadow: none; }
+:root:root:root .ct main .ct-quick-ic { background: none; color: var(--k-ink); }
+:root:root:root .ct main .ct-capsule { height: auto; padding: 0; background: none; color: var(--k-ink); font-weight: 400; }
+:root:root:root .ct main .ct-row.is-absent, :root:root:root .ct main .ct-row.is-absent:hover { background: none; }
+/* what is not saved yet: a white bar with a soft shadow that stays in view */
+:root:root:root .ct main .ct-floatbar { padding: 10px 10px 10px 20px; border: 0; border-radius: 8px; background: #fff; color: var(--k-ink); box-shadow: var(--k-float); }
+:root:root:root .ct main .ct-floatbar :is(.ct-meta, .ct-needs, .ct-status, .ct-undo) { color: var(--k-ink); } :root:root:root .ct main .ct-floatbar .ct-btn { border-radius: 8px; }
+:root:root:root .ct main .ct-floatbar .ct-btn-primary, :root:root:root .ct main .ct-floatbar .ct-btn-primary:hover:not(:disabled) { background: var(--k-sec); filter: none; } :root:root:root .ct main .ct-floatbar .ct-btn-primary:disabled { color: var(--k-off); }
+:root:root:root .ct main .ct-bigsearch { border: 0; border-radius: 8px; background: var(--k-in); } :root:root:root .ct main .ct-bigsearch:focus-within { box-shadow: 0 0 0 2px var(--k-ink); }
+
+/* ---------------------------------------------------------------- tables, from 1024px: every plain full-width table on the dashboard.
+   Grey heading row, lighter first column, white cells, fine lines between columns only, rows 48 high. */
+@media (min-width: 1024px) {
+  :root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) { border-collapse: separate; border-spacing: 0; border-radius: 2px; }
+  :root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > * > tr > :is(th, td) { height: 48px; padding: 4px 16px; border: 0; font-size: 13.5px; line-height: 20px; color: var(--k-ink); }
+  :root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > * > tr > :is(th, td) + :is(th, td) { border-left: 1px solid var(--k-hl); }
+  :root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > thead > tr > :is(th, td) { height: 46px; background: var(--k-th); font-size: 14px; font-weight: 650; }
+  :root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > tfoot > tr > :is(th, td) { background: var(--k-sec); font-weight: 590; }
+  /* dense grids (a week, a small matrix) keep their room */
+  :root:root:root .ct main table:is(.table-fixed, .kc-dense, .text-\[12px\]):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > * > tr > :is(th, td) { height: auto; padding: 6px 8px; }
+  /* a tick box, a mark to type, and the button that ends a row */
+  :root:root:root .ct main table:not(.kc-plain, .print-area *) > * > tr > .kc-ckc { width: 46px; padding: 0 0 0 16px; }
+  :root:root:root .ct main table:not(.kc-plain, .print-area *) > * > tr > .kc-ckc + * { border-left: 0; padding-left: 12px; }
+  :root:root:root .ct main table:not(.kc-plain, .print-area *) > * > tr > .kc-mkc { padding: 0 5px; }
+  :root:root:root .ct main table:not(.kc-plain, .print-area *) > * > tr > .kc-go { width: 58px; border-left: 0; padding: 0 18px 0 0; text-align: right; }
+  /* a long table that is not in a sideways scroller keeps its heading in view: class kc-stick */
+  :root:root:root .ct main table.kc-stick > thead > tr > th { position: sticky; z-index: 3; top: var(--ct-top, 60px); }
+  /* a wide table scrolls inside itself, never the page */
+  :root:root:root .ct main :is(.kc-card, .kc-cb, .ct-card-body, .kc-scroll):has(> table:not(.kc-stick)) { overflow-x: auto; }
+
+  /* a section that only holds a table: no grey around it, the table stands on the page, edge to edge with what is above */
+  :root:root:root .ct main .kc-card:has(> table, > .overflow-x-auto > table, > .kc-cb.p-0 > table, > .kc-cb.p-0 > .overflow-x-auto > table, > .kc-cb.overflow-x-auto > table):not(.kc-card *, :has(> form)),
+  :root:root:root .ct main .ct-card:has(> .ct-card-body > table, > .ct-card-body > .overflow-x-auto > table):not(.ct-card *, :has(> form)) { background: none; border-radius: 0; }
+  :root:root:root .ct main .kc-card:has(> table, > .overflow-x-auto > table, > .kc-cb.p-0 > table, > .kc-cb.p-0 > .overflow-x-auto > table, > .kc-cb.overflow-x-auto > table):not(.kc-card *, :has(> form)) > .kc-ch,
+  :root:root:root .ct main .ct-card:has(> .ct-card-body > table, > .ct-card-body > .overflow-x-auto > table):not(.ct-card *, :has(> form)) > .ct-card-head { padding: 0 0 12px; }
+  :root:root:root .ct main .kc-card:has(> .kc-cb.overflow-x-auto > table):not(.kc-card *, :has(> form)) > .kc-cb,
+  :root:root:root .ct main .ct-card:has(> .ct-card-body > table, > .ct-card-body > .overflow-x-auto > table):not(.ct-card *, :has(> form)) > .ct-card-body,
+  :root:root:root .ct main .ct-card:not(.ct-card *, :has(> form)) > .ct-card-body > .overflow-x-auto:has(> table) { padding: 0; }
+}
+}
+
+/* fills of a row or a cell sit in the layer, so a page's own colour on it still shows */
+@media screen and (min-width: 1024px) {
+@layer components {
+  :root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > tbody > tr { background: #fff; }
+  :root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > tbody > tr > :first-child:not([colspan]) { background: var(--k-sec); }
+  :root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > tbody > tr > th { font-weight: 590; text-align: left; }
+  :root:root:root .ct main table > tbody > tr:is([data-row], .cursor-pointer) { cursor: pointer; }
+  :root:root:root .ct main table:not(.kc-plain, .print-area *) > tbody > tr:is([data-row], .cursor-pointer):is(:hover, :has(.kc-rd[aria-expanded="true"])) > * { background: var(--k-row); }
+  :root:root:root .ct main table:not(.kc-plain, .print-area *) > tbody > tr:has(> .kc-ckc input:checked) > * { background: var(--k-on); }
+}
+/* the open side panel takes its room from the page, where there is room to give */
+@media (min-width: 1280px) { :root:root:root[data-ct-beside] .ct main { padding-right: 438px; } }
+@media (min-width: 1341px) { :root:root:root[data-ct-beside] .ct main { padding-right: 476px; } }
+}
+
+@media screen and (prefers-reduced-motion: reduce) {
+  :root:root:root .ct main :is(.kc-btn, .ct-btn, .kc-rd > svg, .kc-sw > i, .kc-sw > i::after) { transition: none; }
+  :root:root:root .ct main :is(.kc-btn, .ct-btn):active { transform: none; }
+  :root:root:root .ct main :is(.kc-panel, .kc-dialog[open], .kc-spin, .ct-fm-panel, .ct-menu) { animation: none; }
+  :root:root:root .ct main .kc-sw[aria-busy="true"] > i::before { animation: none; }
+}

@@ -1,30 +1,25 @@
 import { ArrowRightIcon } from "@/components/icons";
+import { Sign } from "@/ui/marks";
 import { cn } from "@/lib/utils";
 
 export type Status = "up" | "watch" | "down" | "flat";
 
-const styles: Record<Status, string> = {
-  up: "bg-up-soft text-up",
-  watch: "bg-watch-soft text-watch",
-  down: "bg-down-soft text-down",
-  flat: "bg-panel text-ink-500",
-};
+const cls = (status: Status) => `is-${status}`;
 
-// Numbers stay black everywhere; status is carried only by a small coloured
-// triangle beside them — green ▲ good, light orange ▼ keep an eye on it, red ▼ needs attention.
+// A figure stays black; whether it is good or bad is carried by a solid arrow beside it: green up, red down.
+// Two drawings: the arrow of the approved set on the dashboard, the older triangle on printed sheets (kit.css picks one).
 export type Tone = "up" | "watch" | "down";
-const TRIANGLE_COLOUR: Record<Tone, string> = { up: "#08916a", watch: "#f0a37a", down: "#c2410c" } // no yellow;
 
 export function TrendArrow({ tone, size = 14, className }: { tone: Tone; size?: number; className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill={TRIANGLE_COLOUR[tone]} aria-hidden
-      className={cn("inline-block shrink-0", className)}>
-      {tone === "up" ? <path d="M12 4 22 20H2z" /> : <path d="M12 20 2 4h20z" />}
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden className={cn("kc-arr", cls(tone), className)}>
+      <path className="kc-arr-old" d={tone === "up" ? "M12 4 22 20H2z" : "M12 20 2 4h20z"} />
+      <path className="kc-arr-new" d={tone === "up" ? "M12 3.6L18.8 11h-3.9v9H9.1v-9H5.2z" : "M12 20.4L5.2 13h3.9V4h5.8v9h3.9z"} stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round" />
     </svg>
   );
 }
 
-// Delta chip: "+7" up, "-4" down, etc. Black figure, coloured arrow.
+// A change: "+7" up, "-4" down.
 export function DeltaBadge({ value, className }: { value: number | null | undefined; className?: string }) {
   if (value === null || value === undefined || Number.isNaN(value)) {
     return <span className={cn("text-muted tabular", className)}>—</span>;
@@ -32,7 +27,7 @@ export function DeltaBadge({ value, className }: { value: number | null | undefi
   const status: Status = value >= 2 ? "up" : value <= -2 ? "down" : value < 0 ? "watch" : "flat";
   const sign = value > 0 ? "+" : "";
   return (
-    <span className={cn("inline-flex items-center gap-0.5 rounded-xs bg-panel px-1.5 py-0.5 text-[12px] font-semibold tabular text-ink-900", className)}>
+    <span className={cn("kc-delta", cls(status), className)}>
       {status === "flat" ? <ArrowRightIcon size={12} /> : <TrendArrow tone={status} size={12} />}
       {sign}
       {value}
@@ -40,6 +35,8 @@ export function DeltaBadge({ value, className }: { value: number | null | undefi
   );
 }
 
+// The state of a thing. up: settled (green tick and the word). watch, down: someone must act (red mark and the word).
+// flat: still open, or over (the word alone). No coloured pills on the dashboard.
 export function StatusPill({
   status,
   children,
@@ -50,7 +47,8 @@ export function StatusPill({
   className?: string;
 }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-xs px-2 py-0.5 text-[12px] font-semibold", styles[status], className)}>
+    <span className={cn("kc-pill", cls(status), className)}>
+      {status !== "flat" && <Sign kind={status === "up" ? "ok" : "no"} size={18} />}
       {children}
     </span>
   );
@@ -61,9 +59,5 @@ const bandStatus: Record<string, Status> = {
 };
 export function BandChip({ band }: { band: string | null }) {
   if (!band) return <span className="text-muted">—</span>;
-  return (
-    <span className={cn("inline-block rounded-xs px-1.5 py-0.5 text-[12px] font-semibold tabular", styles[bandStatus[band] ?? "flat"])}>
-      {band}
-    </span>
-  );
+  return <span className={cn("kc-pill kc-band tabular", cls(bandStatus[band] ?? "flat"))}>{band}</span>;
 }

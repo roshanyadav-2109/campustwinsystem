@@ -38,7 +38,7 @@ export function BulkProvider({ ids, verb, doneLabel, action, children }: {
       {children}
       {/* under the list, and kept in view at the bottom of the screen while scrolling through it */}
       {ids.length > 1 && (
-        <div className="sticky bottom-0 z-10 mt-3 flex flex-wrap items-center gap-3 rounded-md border border-hair bg-white/95 px-3 py-2 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
+        <div className="kc-save sticky bottom-0 gap-3 lg:bottom-5">
           <label className="flex min-h-11 items-center gap-2 text-[14px] text-ink-900 lg:min-h-0">
             <input type="checkbox" className="h-5 w-5" checked={all} disabled={busy}
               ref={(el) => { if (el) el.indeterminate = live.length > 0 && !all; }}

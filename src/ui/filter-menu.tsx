@@ -3,7 +3,7 @@
 // with roomy rows and a tick on the chosen one. Keyboard: Enter/Space/ArrowDown opens, arrows move, Enter picks,
 // Escape closes. Dates read as Today / Yesterday / Tomorrow, other days as "4 Dec 2026", picked from the same panel.
 import { useEffect, useId, useRef, useState } from "react";
-import { Icon } from "@/components/console/icons";
+import { Icon } from "./icon";
 
 type Opt = { value: string; label: string };
 
@@ -21,12 +21,10 @@ function usePopover() {
   return { open, setOpen, box };
 }
 
-const Tick = () => (
-  <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" aria-hidden><path d="M4.5 10.5L8.25 14.25L15.5 6.5" /></svg>
-);
+const Tick = () => <Icon name="check" size={16} />;
 
-export function FilterSelect({ label, value, options, onChange, disabled, className = "" }: {
-  label: string; value: string; options: Opt[]; onChange: (v: string) => void; disabled?: boolean; className?: string;
+export function FilterSelect({ label, value, options, onChange, disabled, changed, className = "" }: {
+  label: string; value: string; options: Opt[]; onChange: (v: string) => void; disabled?: boolean; changed?: boolean; className?: string;
 }) {
   const { open, setOpen, box } = usePopover();
   const [hi, setHi] = useState(0);
@@ -36,7 +34,7 @@ export function FilterSelect({ label, value, options, onChange, disabled, classN
   const show = () => { setHi(Math.max(0, options.findIndex((o) => o.value === value))); setOpen(true); };
   return (
     <span ref={box} className={`ct-fm ${className}`}>
-      <button type="button" className="ct-filter" disabled={disabled} aria-haspopup="listbox" aria-expanded={open} aria-controls={id}
+      <button type="button" className={`ct-filter${changed ? " is-changed" : ""}`} disabled={disabled} aria-haspopup="listbox" aria-expanded={open} aria-controls={id}
         onClick={() => (open ? setOpen(false) : show())}
         onKeyDown={(e) => {
           if (!open && (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ")) { e.preventDefault(); show(); return; }
@@ -45,7 +43,7 @@ export function FilterSelect({ label, value, options, onChange, disabled, classN
           if (e.key === "ArrowUp") { e.preventDefault(); setHi((h) => Math.max(0, h - 1)); }
           if (e.key === "Enter") { e.preventDefault(); const o = options[hi]; if (o) pick(o.value); }
         }}>
-        <span className="ct-filter-k">{label}</span>{current?.label ?? "Choose"}<Icon name="chevron-down" size={14} />
+        <span className="ct-filter-k">{label}</span>{current?.label ?? "Choose"}<Icon name="chevron-down" size={12} />
       </button>
       {open && (
         <ul id={id} role="listbox" aria-label={label} className="ct-fm-panel">
@@ -83,7 +81,7 @@ export function FilterDay({ label, value, onChange, max, className = "" }: {
   return (
     <span ref={box} className={`ct-fm ${className}`}>
       <button type="button" className="ct-filter" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <span className="ct-filter-k">{label}</span>{word}<Icon name="chevron-down" size={14} />
+        <span className="ct-filter-k">{label}</span>{word}<Icon name="chevron-down" size={12} />
       </button>
       {open && (
         <div role="dialog" aria-label={label} className="ct-fm-panel">
