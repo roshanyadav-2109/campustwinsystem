@@ -1,7 +1,14 @@
 "use client";
-// The CampusTwin shell, rebuilt on the new foundation (src/ui/ct.css). Nothing here uses the old
-// shell styles. Desktop: charcoal icon strip + warm paper panel for office, principal and
-// management; one paper menu for everyone else. Phones: drawer + bottom bar (own design later).
+// The CampusTwin shell (design approved 24 Dec 2026). Styles: src/ui/shell.css, every class sh-.
+// Computers: a black top bar, a black icon bar with the sections, and a white second menu with names only: the pages
+// opened every day, then the section's other pages in their groups (src/lib/shell-menu.ts arranges them; what is in the
+// menu is decided by the registry and menu-trim, never here). Up to seven pages stand in the black bar, no second menu.
+// Phones: drawer and bottom bar.
+//
+// A page that needs the whole width (marks entry, a register) renders <FullWidth /> from src/ui/full-width.tsx and the
+// second menu is left out while that page is on screen. It works on the first paint, without a script. Such a page draws
+// the small round arrow back beside its own title, because the menu no longer says where you are.
+import "@/ui/shell.css";
 import { TalkUnreadBadge } from "@/components/talk/unread-badge";
 import { useLive } from "@/lib/live";
 import { createClient } from "@/lib/supabase/client";
@@ -16,6 +23,7 @@ import { switchView as switchViewAction } from "@/app/dashboard/switch-view-acti
 import { navFor, type NavRole } from "@/lib/nav";
 import { NAV_GROUPS, type NavGroup } from "@/core/routes";
 import type { MenuTrim } from "@/lib/nav";
+import { shellMenu, type SectionId } from "@/lib/shell-menu";
 import type { Edition } from "@/core/edition";
 import { useT } from "@/i18n/provider";
 import { SCHOOL } from "@/lib/school";
@@ -27,7 +35,9 @@ import { ProductSwitcher } from "@/components/product-switcher";
 import { BgSwitch } from "@/components/bg-switch";
 import { phoneBarHrefs } from "@/lib/phone-bar";
 import { useChosenChild, setChosenChild, withChild, CHILD_KEY } from "@/lib/chosen-child";
-import { Breadcrumbs, CrumbProvider, type CrumbLink } from "@/ui/breadcrumbs";
+import { PhoneBack, CrumbProvider, type CrumbLink } from "@/ui/breadcrumbs";
+import { ShellIcon, pageIcon, type ShellIconName } from "@/ui/shell-icons";
+import { useDrop } from "@/ui/use-drop";
 import { Theme } from "@astryxdesign/core/theme";
 import { themes, defaultThemeSlug } from "@/astryx-themes";
 import dynamic from "next/dynamic";
@@ -36,7 +46,7 @@ import type { TwinCtx } from "@/components/twin-demo/scenarios";
 // investor demo only: on a live build the flag is "" so this import is never made
 const TwinDemo = process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" ? dynamic(() => import("@/components/twin-demo/twin-demo").then((m) => m.TwinDemo), { ssr: false }) : null;
 
-// Areas of the strip. Icons: the Figma-drawn Eternity set, never an icon library.
+// Areas of the menu on phones (drawer and bottom bar).
 const AREA: Record<NavGroup, { label: string; icon: IconName }> = {
   home: { label: "Home", icon: "home" },
   academics: { label: "Academics", icon: "classes" },
@@ -47,7 +57,14 @@ const AREA: Record<NavGroup, { label: string; icon: IconName }> = {
   duties: { label: "Duties", icon: "briefcase" },
   settings: { label: "Settings", icon: "settings" },
 };
-const STRIP_ROLES: NavRole[] = ["office", "principal", "management", "class_teacher", "subject_teacher", "student"]; // owner, 4 Dec: teachers get the icon bar too
+
+// The sections of the black bar on a computer.
+const SECTION_ICON: Record<SectionId, ShellIconName> = {
+  home: "house", academics: "chalkboard", exams: "exam", records: "graduation-cap", students: "users", fees: "receipt",
+  campus: "buildings", staff: "chalkboard-teacher", duties: "identification-card", settings: "gear",
+};
+const sectionIcon = (id: SectionId, role: NavRole): ShellIconName =>
+  id === "students" && role === "student" ? "user" : id === "students" && role === "guardian" ? "student" : SECTION_ICON[id];
 
 // Small glyphs drawn to the same spec as the Figma set: 20 grid, 1.5 stroke, square caps, mitred joins.
 function Glyph({ d, size = 20 }: { d: string[]; size?: number }) {
@@ -57,7 +74,6 @@ function Glyph({ d, size = 20 }: { d: string[]; size?: number }) {
     </svg>
   );
 }
-const BELL = ["M5 14V8.5C5 5.74 7.24 3.5 10 3.5C12.76 3.5 15 5.74 15 8.5V14L16.5 15.5H3.5L5 14Z", "M8 17.25H12"];
 const MENU = ["M3 5.5H17M3 10H17M3 14.5H17"];
 const CLOSE = ["M5 5L15 15M15 5L5 15"];
 
@@ -73,10 +89,9 @@ function ChildFromUrl() {
   return null;
 }
 
-// design-time frame colour, kept in this browser's storage
+// design-time School / College preview
 const frameSub = (cb: () => void) => { window.addEventListener("ct-frame", cb); window.addEventListener("storage", cb); return () => { window.removeEventListener("ct-frame", cb); window.removeEventListener("storage", cb); }; };
 const setKindCookie = (k: "school" | "college") => { document.cookie = `ct-design-kind=${k}; path=/; max-age=31536000; samesite=lax`; window.dispatchEvent(new Event("ct-frame")); };
-const frameNow = (): "black" | "grey" => { try { return localStorage.getItem("ct-frame") === "grey" ? "grey" : "black"; } catch { return "black"; } };
 
 // The institution's mark: its logo, or its monogram.
 function Mark({ logo, mono, name, size, onInk, bare }: { logo?: string; mono?: string; name: string; size: number; onInk?: boolean; bare?: boolean }) {
@@ -93,33 +108,13 @@ function Mark({ logo, mono, name, size, onInk, bare }: { logo?: string; mono?: s
         style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }}>{letters}</span>;
 }
 
-// Sub-headings inside an area, as Semrush's panel ("Site Performance", "Competitive Analysis"). Display only:
-// the route registry keeps the area; pages not listed here sit at the top with no heading.
-const SUB: Record<string, string> = {
-  "/dashboard/attendance": "Classroom", "/dashboard/schedule": "Classroom", "/dashboard/lessons": "Classroom", "/dashboard/homework": "Classroom",
-  "/dashboard/lectures": "Classroom", "/dashboard/discuss": "Classroom", "/dashboard/courses": "Classroom",
-  "/dashboard/exam-timetable": "Exams", "/dashboard/tests": "Exams", "/dashboard/marks": "Exams", "/dashboard/results": "Exams",
-  "/dashboard/report-cards": "Exams", "/dashboard/exam-cell": "Exams", "/dashboard/seating": "Exams", "/dashboard/scripts": "Exams",
-  "/dashboard/question-papers": "Exams", "/dashboard/invigilation": "Exams", "/dashboard/revaluation": "Exams", "/dashboard/supplementary": "Exams",
-  "/dashboard/relaxations": "Exams", "/dashboard/returns": "Exams", "/dashboard/transcripts": "Exams", "/dashboard/graduation": "Exams",
-  "/dashboard/progress": "Insights", "/dashboard/reports": "Insights", "/dashboard/accreditation": "Insights", "/dashboard/outcomes": "Insights", "/dashboard/outcomes/surveys": "Insights", "/dashboard/course-feedback": "Insights",
-  "/dashboard/students": "Records", "/dashboard/students/manage": "Records", "/dashboard/details": "Records", "/dashboard/portfolio": "Records", "/dashboard/id-card": "Records",
-  "/dashboard/admissions": "Admissions", "/dashboard/admissions/meritto": "Admissions", "/dashboard/front-desk": "Admissions", "/dashboard/promotion": "Admissions",
-  "/dashboard/leave": "Care", "/dashboard/discipline": "Care", "/dashboard/health": "Care", "/dashboard/health-room": "Care",
-  "/dashboard/announcements": "Messages", "/dashboard/forms": "Messages", "/dashboard/calendar": "Messages", "/dashboard/contacts": "Messages", "/dashboard/talk": "Messages", "/dashboard/twin": "Messages",
-  "/dashboard/transport": "Services", "/dashboard/transport/riders": "Services", "/dashboard/library": "Services", "/dashboard/hostel": "Services",
-  "/dashboard/inventory": "Services", "/dashboard/purchase": "Services", "/dashboard/gate-scan": "Services", "/dashboard/facilities": "Services", "/dashboard/requests": "Services",
-  "/dashboard/allotments": "Teaching", "/dashboard/workload": "Teaching", "/dashboard/substitutions": "Teaching",
-};
-function bySub<T extends { href: string }>(list: T[]): { sub: string; items: T[] }[] {
-  const out: { sub: string; items: T[] }[] = [];
-  for (const i of list) {
-    const sub = SUB[i.href] ?? "";
-    const g = out.find((o) => o.sub === sub) ?? (out.push({ sub, items: [] }), out[out.length - 1]);
-    g.items.push(i);
-  }
-  return out.sort((a, b) => (a.sub === "" ? -1 : b.sub === "" ? 1 : 0));
+// "Harsh" for Harsh Vardhan Singh; short names and names with a title stay whole ("Ms. Rao", "Exam cell").
+function shortName(name: string) {
+  const w = name.trim().split(/\s+/);
+  return w.length <= 2 && name.length <= 16 ? name : /\.$/.test(w[0]) && w[1] ? `${w[0]} ${w[1]}` : w[0];
 }
+
+const institutionHref = (slug: string) => `https://${slug}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/dashboard`;
 
 export function AppShell({
   name,
@@ -166,12 +161,9 @@ export function AppShell({
   twin?: TwinCtx | null;
   children: React.ReactNode;
 }) {
-  // design-time frame colour (owner, 5 Dec), remembered on this browser; black is the default
-  const frame = useSyncExternalStore(frameSub, frameNow, () => "black" as const);
   // design-time School / College preview for the student home: a cookie the server reads, then a refresh
   const kind = useSyncExternalStore(frameSub, () => (typeof document !== "undefined" && document.cookie.includes("ct-design-kind=college") ? "college" : "school"), () => "school" as const);
   const pickKind = (k: "school" | "college") => { setKindCookie(k); window.location.reload(); };
-  const pickFrame = (f: "black" | "grey") => { try { localStorage.setItem("ct-frame", f); } catch { /* storage off */ } window.dispatchEvent(new Event("ct-frame")); };
   const bName = brand?.name || SCHOOL.name;
   const bPlace = brand?.place ?? SCHOOL.place;
   // Every PDF download uses this institution's name on its letterhead.
@@ -202,7 +194,6 @@ export function AppShell({
   // phones: Home, the role's three daily pages and Menu at the bottom of the screen
   const barItems = role === "transport" ? [] : phoneBarHrefs(role, edition, items.map((i) => i.href))
     .map((h) => items.find((i) => i.href === h)!).filter(Boolean);
-  const [folded, setFolded] = useState(false);
   const isStaffRole = role === "principal" || role === "office" || role === "class_teacher" || role === "subject_teacher";
   const isDashboard = pathname === "/dashboard";
 
@@ -212,24 +203,29 @@ export function AppShell({
   const isActive = (href: string) => href === activeHref;
   const universityActive = pathname === "/dashboard/university" || pathname.startsWith("/dashboard/university/");
 
-  const strip = STRIP_ROLES.includes(role);
-  const groups = NAV_GROUPS.filter((g) => items.some((i) => i.group === g) || (g === "campus" && !!opsHref));
-  const activeGroup = items.find((i) => i.href === activeHref)?.group;
-  const [picked, setPicked] = useState<NavGroup | null>(null);
-  useEffect(() => { setPicked(null); }, [pathname]);
-  const shown: NavGroup = picked ?? activeGroup ?? groups[0] ?? "home";
+  // computers: the same items in sections (src/lib/shell-menu.ts)
+  const menu = shellMenu(items, { role, edition, types, talkOutside: !!talkHref, ops: !!opsHref });
+  const activeSection = menu.sections.find((x) => x.items.some((i) => i.href === activeHref))?.id;
+  // a pressed section shows its pages at once, before its first page has loaded
+  const [picked, setPicked] = useState<{ from: string; id: SectionId } | null>(null);
+  if (picked && picked.from !== pathname) setPicked(null); // arrived: the open page decides again
+  const shownId: SectionId = picked?.id ?? activeSection ?? "home";
+  const shown = menu.sections.find((x) => x.id === shownId) ?? menu.sections[0];
 
   const label = (labelKey: string) => (labelKey === "nav.talk" && talkName ? talkName : t(labelKey));
   // a student or parent's "students" area is their own record: call it Profile (owner, 5 Dec: "Students" read as staff)
   const own = role === "student" || role === "guardian";
+  const pageName = (item: (typeof items)[number]) => (item.href === "/dashboard" ? "Overview" : label(item.labelKey));
+  // the second menu is as wide as the longest name anywhere in this person's menu needs, so it never changes between sections
+  const menuWidth = Math.min(264, Math.max(200, 48 + Math.ceil(7.2 * Math.max(0, ...menu.pages.map((i) => pageName(i).length)))));
   const areaName = (g: NavGroup) => (g === "duties" ? t("navGroup.duties") : g === "students" && own ? "Profile" : AREA[g].label);
-  // No name twice in the panel: an item called like its area (or Home's "Dashboard") says what it is.
+  // No name twice in the drawer: an item called like its area (or Home's "Dashboard") says what it is.
   const itemName = (item: (typeof items)[number]) => {
     const l = label(item.labelKey);
     if (item.href === "/dashboard") return "Overview";
     return l === areaName(item.group) ? (item.group === "students" || item.group === "staff" ? `All ${l.toLowerCase()}` : "Overview") : l;
   };
-  // Breadcrumb trail from the menu: Home › Area › Page (the area's own first page is not repeated).
+  // The way back on a phone, from the menu: Home › Area › Page (the area's own first page is not repeated).
   const activeItem = items.find((i) => i.href === activeHref);
   const trail: CrumbLink[] = !activeItem || activeItem.href === "/dashboard" ? [] : (() => {
     const first = items.find((i) => i.group === activeItem.group)!;
@@ -244,8 +240,7 @@ export function AppShell({
       <Link key={item.href + item.labelKey} href={isTalk ? talkHref! : hrefFor(item.href)}
         target={isTalk ? "_blank" : undefined} rel={isTalk ? "noopener" : undefined}
         onClick={onDone} aria-current={on ? "page" : undefined}
-        className={cn("flex min-h-7 items-center gap-2 rounded-[6px] px-3 py-1 text-[14px] leading-5 text-[var(--ct-text)] transition-colors duration-100",
-          on ? "ct-nav-on" : "ct-nav-item")}>
+        className="sh-dlink">
         <span className="min-w-0 flex-1 truncate">{itemName(item)}</span>
         {item.labelKey === "nav.talk" && talkName && <TalkUnreadBadge />}
       </Link>
@@ -253,7 +248,7 @@ export function AppShell({
   };
   const opsLink = opsHref ? (
     <a href={opsHref} title="Hostel, mess, transport, library, front desk, gate and stores: opens Eternity Operations"
-      className="flex min-h-7 items-center rounded-[6px] px-3 py-1 text-[14px] leading-5 text-[var(--ct-text)] hover:bg-[var(--ct-paper-hover)]">Operations</a>
+      className="sh-dlink">Operations</a>
   ) : null;
   const universityLink = university ? (
     <Link href="/dashboard/university" aria-current={universityActive ? "page" : undefined}
@@ -263,34 +258,14 @@ export function AppShell({
     </Link>
   ) : null;
 
-  // One area's pages (strip roles), or the whole menu in groups (everyone else, and the phone drawer).
-  const panelArea = (
-    <nav aria-label={areaName(shown)} className="flex flex-col px-2 pb-3 pt-0">
-      {universityLink}
-      {/* the institution's logo and name at the top of the panel, plain (no box); a campus name under it when there is one */}
-      <div className="ct-frame-brand mb-2 flex h-16 shrink-0 items-center gap-3 px-3">
-        <span className="lg:hidden"><Mark logo={bLogo} mono={bMono} name={bName} size={32} /></span>
-        <span className="min-w-0 leading-tight">
-          <span className="ct-frame-name line-clamp-2 block text-[14px] font-semibold leading-[18px] text-[var(--ct-text)]" title={bName}>{bName}</span>
-          {university?.activeCampusName && <span className="ct-frame-place block truncate text-[12px] text-[var(--ct-muted)]">{university.activeCampusName}</span>}
-        </span>
-      </div>
-      {(() => { const list = items.filter((i) => i.group === shown && !(i.labelKey === "nav.talk" && talkHref)); /* TALK sits on the black bar instead */ const parts = bySub(list);
-        return parts.length < 2 ? list.map((i) => itemLink(i)) : parts.map((p) => (
-          p.sub ? (
-            // a group folds up or down from its heading; the group holding the open page starts open
-            <details key={p.sub} className="ct-navgrp" open>
-              <summary className="ct-navgrp-head">
-                <span>{p.sub}</span>
-                <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="square" aria-hidden className="ct-navgrp-chev"><path d="M5.5 12L10 7.5L14.5 12" /></svg>
-              </summary>
-              {p.items.map((i) => itemLink(i))}
-            </details>
-          ) : <div key="top">{p.items.map((i) => itemLink(i))}</div>
-        )); })()}
-      {shown === "campus" && opsLink}
-    </nav>
+  // One name in the second menu, or one page in the black bar.
+  const pageLink = (item: (typeof items)[number], inBar = false) => (
+    <Link key={item.href + item.labelKey} href={hrefFor(item.href)} aria-current={isActive(item.href) ? "page" : undefined}>
+      {inBar && <ShellIcon name={pageIcon(item.href)} />}
+      {inBar ? <span className={/\S{12}/.test(pageName(item)) ? "sh-long" : undefined}>{pageName(item)}</span> : pageName(item)}
+    </Link>
   );
+  // the phone drawer: the whole menu in its groups
   const fullMenu = (onDone?: () => void) => (
     <nav aria-label="Menu" className="flex flex-col px-2 py-3">
       {universityLink}
@@ -318,7 +293,7 @@ export function AppShell({
           <ul className="border-t border-[var(--ct-line)] py-1">
             {institutions.map((i) => (
               <li key={`${i.slug}-${i.role}`}>
-                <a href={`https://${i.slug}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/dashboard`} aria-current={i.current ? "true" : undefined}
+                <a href={institutionHref(i.slug)} aria-current={i.current ? "true" : undefined}
                   className={cn("block px-3 py-1.5 text-[13px] hover:bg-[var(--ct-paper-hover)]", i.current && "font-semibold")}>
                   {i.name}<span className="block text-[12px] font-normal text-[var(--ct-muted)]">{i.role === "staff" ? "Staff" : i.role === "guardian" ? "Parent" : "Student"}{i.current ? " here now" : ""}</span>
                 </a>
@@ -333,7 +308,7 @@ export function AppShell({
         </form>
       )}
       <button onClick={() => { setOpen(false); setMenuOpen(true); }} aria-haspopup="dialog"
-        className={cn("flex w-full items-center gap-2.5 rounded-[var(--ct-r)] px-2 py-1.5 text-left hover:bg-[var(--ct-paper-hover)]", strip && "lg:hidden")}>
+        className="flex w-full items-center gap-2.5 rounded-[var(--ct-r)] px-2 py-1.5 text-left hover:bg-[var(--ct-paper-hover)]">
         <span className="ct-face h-8 w-8 text-[12px]">{initials}</span>
         <span className="min-w-0 flex-1 leading-tight">
           <span className="block truncate text-[13px] font-semibold">{name}</span>
@@ -343,93 +318,54 @@ export function AppShell({
     </div>
   );
 
-  const head = (
-    <div className="flex h-14 shrink-0 items-center gap-2.5 px-4">
-      {!strip && <Mark logo={bLogo} mono={bMono} name={bName} size={28} />}
-      <div className="min-w-0 leading-tight">
-        <div className="truncate font-[family-name:var(--ct-title)] text-[14px] font-bold">{bName}</div>
-        {bPlace && <div className="truncate text-[12px] text-[var(--ct-muted)]">{bPlace}</div>}
-      </div>
-    </div>
-  );
-
-  // An area with a single page needs no panel (the strip already names it).
-  const single = strip && !university && !(shown === "campus" && opsHref) && items.filter((i) => i.group === shown).length <= 1;
-  const panelOff = folded; // the panel always shows (it carries the institution card), unless folded away
-  void single;
-  const cols = strip ? (panelOff ? "lg:grid-cols-[76px_1fr]" : "lg:grid-cols-[76px_280px_1fr]") : (folded ? "lg:grid-cols-[1fr]" : "lg:grid-cols-[248px_1fr]");
+  // Top bar, left: where you are. A university's own admins open its campuses here, people of several institutions switch here.
+  const place = university ? (bName.includes(university.name) ? bName : `${university.name}, ${bName}`) : bPlace && !bName.includes(bPlace) ? `${bName}, ${bPlace}` : bName;
+  const uniDrop = useDrop();
+  const meDrop = useDrop();
+  const canDetails = own && items.some((i) => i.href === "/dashboard/details");
 
   return (
     <NavProgress>
     <CrumbProvider>
     <Theme theme={themes[defaultThemeSlug]}>
-    <div className={cn("ct min-h-dvh bg-[var(--ct-page)] lg:grid", cols)} data-frame={frame}>
-      {strip && (
-        <aside className="sticky top-0 z-40 hidden h-dvh flex-col bg-[var(--ct-strip)] text-[var(--ct-strip-text)] lg:flex">
-          {/* the institution's logo in the top-left corner, level with the black top bar (owner, 5 Dec); the areas start below it */}
-          <div className="flex h-16 shrink-0 items-center justify-center"><Mark logo={bLogo} mono={bMono} name={bName} size={36} bare /></div>
-          <nav aria-label="Areas" className="flex flex-1 flex-col gap-1 overflow-y-auto px-1.5 pb-2 pt-4">
-            {groups.map((g) => {
-              const on = g === shown;
-              const cls = cn("relative flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-[6px] px-0.5 py-2.5 text-[12px] font-medium leading-4 transition-colors",
-                on ? "ct-rail-on font-semibold text-white" : "text-[#9d9da6] hover:text-white"); // TALK-style: no box, a glowing line marks the area
-              const inner = (
-                <>
-                  <SetIcon name={AREA[g].icon} size={20} />
-                  <span>{g === "duties" ? AREA.duties.label : areaName(g)}</span>
-                </>
-              );
-              // every area opens on the first tab of its own panel; Home always opens the role's home (and clears a picked area)
-              if (g === "home") return <Link key={g} href={hrefFor("/dashboard")} onClick={() => { setPicked(null); setFolded(false); }} aria-current={isDashboard ? "page" : undefined} className={cls}>{inner}</Link>;
-              const first = bySub(items.filter((i) => i.group === g && !(i.labelKey === "nav.talk" && talkHref)))[0]?.items[0];   // the panel's top entry
-              return first
-                ? <Link key={g} href={hrefFor(first.href)} onClick={() => { setPicked(g); setFolded(false); }} aria-current={on ? "page" : undefined} className={cls}>{inner}</Link>
-                : <button key={g} type="button" aria-pressed={on} onClick={() => { setPicked(g); setFolded(false); }} className={cls}>{inner}</button>;
-            })}
-            {/* TALK last on the black bar (owner, 5 Dec), only where this person has TALK */}
-            {talkHref && items.some((i) => i.labelKey === "nav.talk") && (
-              <Link href={talkHref} target="_blank" rel="noopener" className="relative flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-[6px] px-0.5 py-2.5 text-[12px] font-medium leading-4 text-[#9d9da6] transition-colors hover:text-white">
-                <SetIcon name="talk" size={20} />
-                <span>TALK</span>
-                <TalkUnreadBadge />
-              </Link>
+    <div className="ct sh min-h-dvh bg-[var(--ct-page)]" data-few={menu.few ? "" : undefined} style={{ "--sh-menu": `${menuWidth}px` } as React.CSSProperties}>
+      <a href="#main" className="sh-skip">Skip to content</a>
+      <aside className="sh-rail hidden">
+        <div className="sh-logo"><Mark logo={bLogo} mono={bMono} name={bName} size={36} bare /></div>
+        <nav aria-label={menu.few ? "Pages" : "Sections"}>
+          {menu.few ? menu.pages.map((i) => pageLink(i, true)) : menu.sections.map((x) => {
+            const on = x.id === shown?.id;
+            const inner = <><ShellIcon name={sectionIcon(x.id, role)} /><span>{x.label}</span></>;
+            const pick = () => setPicked({ from: pathname, id: x.id });
+            return x.first
+              ? <Link key={x.id} href={hrefFor(x.first.href)} onClick={(e) => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) pick(); }} aria-current={on ? "true" : undefined}>{inner}</Link>
+              : <button key={x.id} type="button" onClick={pick} aria-current={on ? "true" : undefined}>{inner}</button>;
+          })}
+          {menu.few && opsHref && <a href={opsHref}><ShellIcon name="buildings" /><span>Operations</span></a>}
+          {/* TALK last, only where this person has it, on its own address in a new page */}
+          {menu.talk && (
+            <Link href={talkHref!} target="_blank" rel="noopener" className="sh-talk" title={talkName ?? undefined}>
+              <ShellIcon name="chat-text" />
+              <span className="sh-out">TALK<ShellIcon name="arrow-square-out" size={11} className="sh-out-i" /></span>
+              <span className="sr-only">, opens in a new page</span>
+              <TalkUnreadBadge />
+            </Link>
+          )}
+        </nav>
+        {twin && TwinDemo && <TwinDemo ctx={twin} variant="rail" />}
+      </aside>
+
+      {!menu.few && shown && (
+        <aside className="sh-menu hidden">
+          <nav aria-label="Pages">
+            {menu.daily.length > 0 && <div>{menu.daily.map((i) => pageLink(i))}</div>}
+            {shown.groups.map((g) => <div key={g.name}><h2>{g.name}</h2>{g.items.map((i) => pageLink(i))}</div>)}
+            {shown.id === "campus" && opsHref && (
+              <div><a href={opsHref} title="Hostel, mess, transport, library, front desk, gate and stores: opens Eternity Operations">Operations</a></div>
             )}
           </nav>
-          {twin && TwinDemo && <TwinDemo ctx={twin} variant="rail" />}
-          {/* my profile on the black bar (owner, 4 Dec): the picture opens a small profile card; sign out is its own icon below */}
-          <details className="ct-me relative mx-auto mb-3">
-            <summary aria-label={`${name}, ${roleLabel}: profile`} title={name}
-              className="flex cursor-pointer list-none rounded-[10px] ring-2 ring-transparent transition hover:ring-white/40 [&::-webkit-details-marker]:hidden"><Face name={name} size={40} /></summary>
-            <div className="ct-me-card flex-wrap">
-              <Face name={name} size={48} />
-              <span className="min-w-0 leading-tight">
-                <span className="block truncate text-[14px] font-semibold text-[var(--ct-text)]">{name}</span>
-                <span className="block truncate text-[12px] text-[var(--ct-muted)]">{roleLabel}</span>
-                {(role === "student" || role === "guardian") && <Link href="/dashboard/details" className="mt-2 inline-block text-[13px] font-medium text-[var(--ct-link)] hover:underline">Personal details</Link>}
-              </span>
-              {/* page background trial (owner, 16 Dec): its own full-width line under the name; remove once one is picked */}
-              <BgSwitch className="basis-full" />
-            </div>
-          </details>
-          <button type="button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog" aria-label="Sign out" title="Sign out"
-            className="mx-auto mb-4 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--ct-strip-text)] transition hover:bg-[var(--ct-strip-hover)] hover:text-white">
-            <SetIcon name="sign-out" size={18} />
-          </button>
-          <button type="button" onClick={() => setFolded((f) => !f)} aria-label={folded ? "Show panel" : "Hide panel"} title={folded ? "Show panel" : "Hide panel"}
-            className="flex h-11 shrink-0 items-center justify-center text-[16px] hover:text-white">{folded ? "»" : "«"}</button>
         </aside>
       )}
-      <aside className={cn("ct-frame-side sticky top-0 hidden h-dvh flex-col bg-white", !(strip ? panelOff : folded) && "lg:flex")}>
-        {!strip && head}
-        <div className="flex-1 overflow-y-auto">{strip ? panelArea : fullMenu()}{!strip && twin && TwinDemo && <div className="px-2 pb-3"><TwinDemo ctx={twin} /></div>}</div>
-        {person}
-        {/* our brand at the foot of the panel: the CampusTwin wordmark, then "A product of Eternity" in Reddit Sans caps */}
-        <div className="flex flex-col items-center px-5 pb-5 pt-2 text-center">
-          {/* eslint-disable-next-line @next/next/no-img-element -- static brand wordmark */}
-          <img src="/brand/campustwin-wordmark.webp" alt="CampusTwin" width={118} height={21} className="block h-auto w-[118px]" />
-          <div className="mt-1.5 text-[10px] font-normal tracking-[0.14em] text-[var(--ct-muted)]" style={{ fontFamily: "var(--font-body), sans-serif" }}>A PRODUCT OF ETERNITY INC</div>
-        </div>
-      </aside>
 
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
@@ -453,44 +389,68 @@ export function AppShell({
       <SignOutModal open={menuOpen} onClose={() => setMenuOpen(false)}
         promptLabel={t("dashboard.logoutPrompt")} confirmLabel={t("dashboard.confirmSignOut")} cancelLabel={t("dashboard.cancel")} />
 
-      <div className="ct-frame-col flex min-w-0 flex-col bg-[var(--ct-canvas)]">
-        <header className="ct-frame-top sticky top-0 z-30 flex h-14 items-center gap-3 bg-[var(--ct-canvas)] px-3 sm:px-6 lg:h-16 lg:px-8">
-          <button aria-label="Menu" onClick={() => setOpen(true)} className="flex h-11 w-11 shrink-0 items-center justify-center lg:hidden"><Glyph d={MENU} /></button>
-          {!strip && (
-            <button aria-label={folded ? "Show menu" : "Hide menu"} title={folded ? "Show menu" : "Hide menu"} onClick={() => setFolded((f) => !f)}
-              className="hidden h-8 w-8 items-center justify-center rounded-[var(--ct-r-sm)] text-[var(--ct-muted)] hover:bg-[var(--ct-paper)] hover:text-[var(--ct-text)] lg:flex"><Glyph d={MENU} size={18} /></button>
+      <header className="sh-top sticky top-0 z-30 flex h-14 items-center gap-3 bg-[var(--ct-canvas)] px-3 sm:px-6">
+        <div className="sh-uni hidden">
+          {university || institutions.length > 1 ? (
+            <details ref={uniDrop}>
+              <summary title={place}><span>{place}</span><ShellIcon name="caret-down" size={12} /></summary>
+              <div className="sh-drop">
+                {university && <Link href="/dashboard/university" className="sh-row" aria-current={universityActive ? "page" : undefined}>All campuses<small>Switch campus</small></Link>}
+                {institutions.length > 1 && <h2>Your institutions</h2>}
+                {institutions.length > 1 && institutions.map((i) => (
+                  <a key={`${i.slug}-${i.role}`} href={institutionHref(i.slug)} className="sh-row" aria-current={i.current ? "true" : undefined}>
+                    <span>{i.name}</span><small>{i.role === "staff" ? "Staff" : i.role === "guardian" ? "Parent" : "Student"}</small>
+                  </a>
+                ))}
+              </div>
+            </details>
+          ) : <span title={place}>{place}</span>}
+        </div>
+        <button aria-label="Menu" onClick={() => setOpen(true)} className="flex h-11 w-11 shrink-0 items-center justify-center lg:hidden"><Glyph d={MENU} /></button>
+        {role !== "transport" && <SearchBox placeholder={t(isStaffRole ? "x.searchEverything" : "x.searchFamily")} />}
+        {role === "transport" && <span className="hidden lg:block" />}
+        <div className="sh-right ml-auto flex items-center gap-1">
+          {/* design-time only (not on the live site) */}
+          {process.env.NODE_ENV !== "production" && role === "student" && isDashboard && (
+            <span className="ct-frame-switch mr-2 hidden lg:inline-flex" role="group" aria-label="Institution kind (design preview)">
+              {(["school", "college"] as const).map((k) => (
+                <button key={k} type="button" aria-pressed={kind === k} onClick={() => pickKind(k)}>{k === "school" ? "School" : "College"}</button>
+              ))}
+            </span>
           )}
-          {role !== "transport" && <SearchBox placeholder={t(isStaffRole ? "x.searchEverything" : "x.searchFamily")} />}
-          <div className="ml-auto flex items-center gap-1">
-            {/* design-time only: flip the frame between black and grey (not on the live site) */}
-            {process.env.NODE_ENV !== "production" && role === "student" && isDashboard && (
-              <span className="ct-frame-switch mr-2 hidden lg:inline-flex" role="group" aria-label="Institution kind (design preview)">
-                {(["school", "college"] as const).map((k) => (
-                  <button key={k} type="button" aria-pressed={kind === k} onClick={() => pickKind(k)}>{k === "school" ? "School" : "College"}</button>
-                ))}
-              </span>
-            )}
-            {process.env.NODE_ENV !== "production" && (
-              <span className="ct-frame-switch mr-2 hidden lg:inline-flex" role="group" aria-label="Frame colour (design preview)">
-                {(["black", "grey"] as const).map((f) => (
-                  <button key={f} type="button" aria-pressed={frame === f} onClick={() => pickFrame(f)}>{f === "black" ? "Black" : "Grey"}</button>
-                ))}
-              </span>
-            )}
-            {role === "guardian" && isDashboard && <LocaleSwitcher />}
-            {role !== "student" && role !== "guardian" && role !== "transport" && <ProductSwitcher />}
-            <Link href="/dashboard/notifications" aria-label={unreadNow ? `Notifications, ${unreadNow} unread` : "Notifications"} title="Notifications"
-              className="relative flex h-9 w-9 items-center justify-center rounded-[var(--ct-r)] text-[var(--ct-text-2)] hover:bg-[var(--ct-paper)] hover:text-[var(--ct-text)]">
-              <Glyph d={BELL} />
-              {unreadNow > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[var(--ct-crimson)] ring-2 ring-white" aria-hidden />}
-            </Link>
-          </div>
-        </header>
+          {role === "guardian" && isDashboard && <span className="lg:hidden"><LocaleSwitcher /></span>}
+          {role !== "student" && role !== "guardian" && role !== "transport" && <ProductSwitcher />}
+          <Link href="/dashboard/notifications" aria-label={unreadNow ? `Notifications, ${unreadNow} unread` : "Notifications"} title="Notifications"
+            className="sh-ib relative flex h-9 w-9 items-center justify-center rounded-[var(--ct-r)] text-[var(--ct-text-2)] hover:bg-[var(--ct-paper)] hover:text-[var(--ct-text)]">
+            <ShellIcon name="bell" size={20} />
+            {unreadNow > 0 && <span className="sh-dot absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[var(--ct-crimson)] ring-2 ring-white" aria-hidden />}
+          </Link>
+          {/* the person: details, the other view, language, sign out */}
+          <details ref={meDrop} className="sh-me hidden">
+            <summary aria-label={`${name}, ${roleLabel}`} title={name}><Face name={name} size={32} />{shortName(name)}</summary>
+            <div className="sh-drop">
+              <div className="sh-who"><Face name={name} size={32} /><span className="min-w-0"><b>{name}</b><small>{roleLabel}</small></span></div>
+              {canDetails && <Link href={hrefFor("/dashboard/details")} className="sh-row"><ShellIcon name="user" size={18} />{label("nav.details")}</Link>}
+              {switchView && (
+                <form action={switchViewAction.bind(null, switchView)}>
+                  <button type="submit" className="sh-row"><ShellIcon name="users" size={18} />{switchView === "guardian" ? "Switch to parent view" : "Switch to staff view"}</button>
+                </form>
+              )}
+              {role === "guardian" && <div className="sh-set"><LocaleSwitcher /></div>}
+              {/* page background trial (owner, 16 Dec): remove once one is picked */}
+              <BgSwitch className="sh-set" />
+              <button type="button" className="sh-row" aria-haspopup="dialog" onClick={(e) => { e.currentTarget.closest("details")?.removeAttribute("open"); setMenuOpen(true); }}><ShellIcon name="sign-out" size={18} />{t("common.signOut")}</button>
+            </div>
+          </details>
+        </div>
+      </header>
 
-        <main data-phonebar={barItems.length > 0 ? "" : undefined}
-          className={cn("ct-frame-main w-full flex-1 px-4 py-4 lg:px-8 lg:pb-8 lg:pt-5", barItems.length > 0 && "pb-[calc(68px+env(safe-area-inset-bottom))] lg:pb-6")}>
+      <div className="sh-col ct-frame-col flex min-w-0 flex-col bg-[var(--ct-canvas)]">
+
+        <main id="main" tabIndex={-1} data-phonebar={barItems.length > 0 ? "" : undefined}
+          className={cn("sh-main ct-frame-main w-full flex-1 px-4 py-4", barItems.length > 0 && "pb-[calc(68px+env(safe-area-inset-bottom))]")}>
           {role === "guardian" && <Suspense fallback={null}><ChildFromUrl /></Suspense>}
-          <div className={cn(isDashboard ? "" : "mx-auto max-w-[1240px]")}><Breadcrumbs trail={trail} /></div>
+          <PhoneBack trail={trail} />
           {children}
         </main>
 
