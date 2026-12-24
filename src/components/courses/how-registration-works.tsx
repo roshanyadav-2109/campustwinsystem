@@ -9,7 +9,7 @@ export const STUDENT_RULES: [string, string][] = [
   ["Outside credits", "Add a SWAYAM, NPTEL or other online course with its certificate. The office approves it."],
   ["Outside courses", "If your institution lists outside courses, register for them here like other courses. Compulsory ones are added for you. When you finish, report it under Outside credits."],
 ];
-const STAFF: [string, string][] = [
+export const STAFF_RULES: [string, string][] = [
   ["Opening", "Opening adds every student of a programme. Running it again adds only new students. Students can't register with overdue fees (unless extended), an overdue library book, or a hold."],
   ["Electives", "Choices stay open until the add and drop date. When students rank, allot after registration closes: each gets the best-ranked course with a seat and prerequisites met. Run it again after changes, then confirm."],
   ["Add and drop", "Students can't change courses between registration closing and add and drop opening. After it closes, only the office can."],
@@ -20,15 +20,3 @@ const STAFF: [string, string][] = [
   ["Outside credits", "Record a course for a certificate you have seen; students add their own on My courses. The ABC list has one line per course by APAAR ID; add missing IDs on the student's details."],
   ["Outside courses", "Setup sets the rule: report after finishing only, choose from the list, all compulsory, or free choice. A programme can have its own rule. Students link their report to the registered course."],
 ];
-
-export function HowRegistrationWorks() {
-  const items = STAFF;
-  return (
-    <details className="relative text-[13px] [&_summary::-webkit-details-marker]:hidden">
-      <summary className="cursor-pointer list-none text-[#2a5ee0] hover:underline">How registration works</summary>
-      <div className="absolute left-0 top-full z-20 mt-2 w-[min(34rem,calc(100vw-2rem))] rounded-md border border-hair bg-surface p-4 shadow-[0_8px_24px_rgba(0,0,0,0.08)] sm:left-auto sm:right-0">
-        <dl className="space-y-2">{items.map(([k, v]) => <div key={k}><dt className="font-semibold text-ink-900">{k}</dt><dd className="text-ink-700">{v}</dd></div>)}</dl>
-      </div>
-    </details>
-  );
-}

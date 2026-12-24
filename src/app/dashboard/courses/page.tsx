@@ -2,24 +2,25 @@ import { chosenChildCookie } from "@/lib/chosen-child-server";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { isScopedLead, isExamsDept } from "@/lib/roles";
-import Link from "@/components/ui/hover-link";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty";
 import { createClient } from "@/lib/supabase/server";
 import { attach } from "@/lib/acad-db";
-import { ChoiceApprovals, CoreCourses, type PendingRow, type MyCourse } from "@/components/courses/courses";
-import { RegistrationDesk, RegistrationDates, ElectiveAllotment, type MyReg, type SectionCount } from "@/components/courses/semester-registration";
+import type { PendingRow, MyCourse } from "@/components/courses/courses";
+import type { MyReg, SectionCount } from "@/components/courses/semester-registration";
 import { getMyChildren } from "@/lib/data/analytics";
 import { RegistrationSlip } from "@/components/courses/registration-slip";
-import { RegistrationReports, type ReportRow, type CourseCount } from "@/components/courses/registration-reports";
-import { ChangeRulesCard, type CourseChanges, type ChangeRules } from "@/components/courses/repeat-withdraw";
-import { WaitlistDesk, CbcsRules, ExternalCreditDesk, type MyWait, type MyExternal, type CreditSummary, type BoardWait,
-  type CbcsSettings, type WindowChange, type OpenRow, type DeskExternal } from "@/components/courses/cbcs";
-import { HowRegistrationWorks } from "@/components/courses/how-registration-works";
-import { OutsideCoursesSetup, OutsideRegistrationBoard, type MyOutside, type OutsideSetup, type OutsideBoardRow } from "@/components/courses/outside-courses";
+import type { CourseChanges, ChangeRules } from "@/components/courses/repeat-withdraw";
+import type { MyWait, MyExternal, CreditSummary } from "@/components/courses/cbcs";
+import type { MyOutside, OutsideBoardRow } from "@/components/courses/outside-courses";
+import { STAFF_RULES } from "@/components/courses/how-registration-works";
+import { ChoiceApprovals, ExternalCreditDesk, RegistrationDesk, RegistrationReports, WaitlistDesk, type BoardWait, type CourseCount, type DeskExternal, type ReportRow } from "@/components/lead/registration";
+import { RegistrationSetup, type CbcsSettings, type OpenRow, type OutsideSetup, type WindowChange } from "@/components/lead/registration-setup";
+import { Facts, PanelButton } from "@/components/student/record-list";
+import { Btn, Empty, PageHead, Tabs } from "@/ui/parts";
 import { StudentCourses } from "@/components/student/courses";
 import { readWork } from "@/components/dashboards/student/home-data";
 import { istToday } from "@/lib/clock";
+
+const day = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -34,7 +35,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
   const supabase = await createClient();
   const { data: sem } = await supabase.from("semester" as never).select("id, kind, starts_on, ends_on, elective_mode, electives_allotted_at").eq("is_current", true).maybeSingle();
   const s = sem as unknown as { id: number; kind: string; starts_on: string; ends_on: string; elective_mode: "choose" | "preference"; electives_allotted_at: string | null } | null;
-  if (!s) return (<div><PageHeader title="Courses" /><EmptyState art="nothing-yet" title="No current semester" hint="Ask the office to set the semester." /></div>);
+  if (!s) return (<div><PageHead title="Courses" /><Empty icon="calendar" title="No current semester" line="Ask the office to set the semester." /></div>);
   const kindWord = s.kind === "odd" ? "Odd" : s.kind === "even" ? "Even" : "Summer";
 
   // parents: a child's semester registration (they may register for them); electives are the student's
@@ -53,7 +54,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
     const sid = session.studentId;
     const { data: mine } = await supabase.rpc("student_semester" as never, { p_student: sid, p_semester: s.id } as never);
     const st = ((mine ?? []) as unknown as { programme_id: number; semester_no: number }[])[0];
-    if (!st) return (<div><PageHeader title="Courses" /><p>Your programme is not set up yet. Ask the office to add you to one.</p></div>);
+    if (!st) return (<div><PageHead title="Courses" /><p>Your programme is not set up yet. Ask the office to add you to one.</p></div>);
     const acad = () => supabase.schema("acad" as never);
     const [pcs, regs, { data: regData }] = await Promise.all([
       acad().from("programme_course" as never).select("id, elective_group, seat_limit, course:course_id(id, code, name, kind, credits, shared_seat_limit)").eq("programme_id", st.programme_id).eq("semester_no", st.semester_no),
@@ -133,16 +134,14 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
   const sectionCounts = !tab || tab === "approvals" || (tab === "setup" && runs && !summer) ? await sectionsRead() : [];
   if (!tab) tab = runs && !summer && sectionCounts.length === 0 ? "setup" : "approvals";
 
-  const tabs = (
-    <nav aria-label="Course registration" className="flex gap-5 overflow-x-auto border-b border-hair text-[13.5px]">
-      {([["approvals", "Approvals"], ...(cbcs ? [["waitlists", "Waiting lists"], ["credits", "Outside credits"]] as const : []), ["reports", "Reports"], ...(cbcs ? [["setup", "Setup"]] as const : [])] as const).map(([k, l]) => (
-        <Link key={k} href={`?tab=${k}`} aria-current={tab === k ? "page" : undefined}
-          className={`-mb-px shrink-0 border-b-2 px-0.5 pb-2 ${tab === k ? "border-ink-900 font-semibold text-ink-900" : "border-transparent text-ink-500 hover:text-ink-900"}`}>{l}</Link>))}
-    </nav>);
   const frame = (children: React.ReactNode) => (
-    <div className="space-y-4">
-      <PageHeader title="Course registration" description={`${kindWord} semester, ${s.starts_on.split("-").reverse().join("/")} to ${s.ends_on.split("-").reverse().join("/")}`} actions={<HowRegistrationWorks />} />
-      {tabs}
+    <div>
+      <PageHead title="Course registration"><PanelButton kind="secondary" label="How registration works"><div className="space-y-6">
+        <Facts facts={[["Semester", kindWord], ["From", day(s.starts_on)], ["To", day(s.ends_on)]]} />
+        <dl className="space-y-4">{STAFF_RULES.map(([k, v]) => <div key={k}><dt className="font-semibold">{k}</dt><dd>{v}</dd></div>)}</dl>
+      </div></PanelButton></PageHead>
+      <Tabs label="Course registration" items={([["approvals", "Approvals"], ...(cbcs ? [["waitlists", "Waiting lists"], ["credits", "Outside credits"]] as const : []), ["reports", "Reports"], ...(cbcs ? [["setup", "Set-up"]] as const : [])] as const)
+        .map(([k, label]) => ({ href: `?tab=${k}`, label, active: tab === k }))} />
       {children}
     </div>);
 
@@ -158,7 +157,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
       supabase.rpc("external_credit_desk" as never, { p_status: "pending" } as never),
       supabase.rpc("outside_registration_board" as never, { p_semester: s.id } as never),   // 0870
     ]);
-    return frame(<><ExternalCreditDesk rows={(data ?? []) as unknown as DeskExternal[]} /><OutsideRegistrationBoard rows={(ob ?? []) as unknown as OutsideBoardRow[]} /></>);
+    return frame(<ExternalCreditDesk rows={(data ?? []) as unknown as DeskExternal[]} registered={(ob ?? []) as unknown as OutsideBoardRow[]} />);
   }
   if (tab === "reports") {
     const [{ data: rep }, { data: cc }] = await Promise.all([
@@ -184,25 +183,19 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
     const w = (win ?? {}) as unknown as { add_drop_opens: string | null; add_drop_until: string | null; registration_opens: string | null; registration_closes: string | null; late_until: string | null; late_fine: number | null };
     // programme codes come from the programme list read above (programme stays in public, programme_course is in acad)
     const progCode = new Map(((progs ?? []) as unknown as { id: number; code: string }[]).map((p) => [p.id, p.code]));
-    const any = (runs && !summer) || office || !!st || !!rules || !!outSetup;
-    return frame(<>
-        {runs && !summer && <RegistrationDates semesterId={s.id} opened={sectionCounts.length > 0}
-          semester={{ registration_opens: w.registration_opens ?? null, registration_closes: w.registration_closes ?? null, late_until: w.late_until ?? null, late_fine: w.late_fine ?? null }} />}
-        {st ? <CbcsRules semesterId={s.id} settings={st as unknown as CbcsSettings} window={{ opens: w.add_drop_opens ?? null, closes: w.add_drop_until ?? null, regCloses: w.registration_closes ?? null }}
-          history={(hist ?? []) as unknown as WindowChange[]}
-          fees={((pcs ?? []) as unknown as { id: number; semester_no: number; course_fee: number | null; programme_id: number; course: { code: string; name: string; credits: number } }[])
-            .map((x) => ({ id: x.id, label: `${progCode.get(x.programme_id)} sem ${x.semester_no}: ${x.course.code} ${x.course.name}`, fee: x.course_fee, credits: Number(x.course.credits) }))}
-          open={(open ?? []) as unknown as OpenRow[]}
-          courses={((crs ?? []) as unknown as { id: number; code: string; name: string }[]).map((c) => ({ id: c.id, label: `${c.code} ${c.name}` }))}
-          programmes={((progs ?? []) as unknown as { id: number; code: string; name: string }[]).map((p) => ({ id: p.id, label: p.code }))}
-          prereqs={((pq ?? []) as unknown as { course_id: number; needs_course_id: number; kind: string; min_point: number | null; course: { code: string }; needs: { code: string } }[])
-            .map((p) => ({ course_id: p.course_id, needs_course_id: p.needs_course_id, kind: p.kind, min_point: p.min_point, course: p.course.code, needs: p.needs.code }))} /> : null}
-        {runs && !summer && <ElectiveAllotment semesterId={s.id} mode={s.elective_mode ?? "choose"} allottedAt={s.electives_allotted_at} />}
-        {office && <CoreCourses semesterId={s.id} />}
-        {outSetup ? <OutsideCoursesSetup data={outSetup as unknown as OutsideSetup} /> : null}
-        {rules ? <ChangeRulesCard rules={rules as unknown as ChangeRules} /> : null}
-        {!any && <EmptyState art="nothing-yet" title="Nothing to set here" />}
-      </>);
+    const cb = st as unknown as CbcsSettings | null;
+    return frame(<RegistrationSetup d={{
+      semesterId: s.id, core: office, outside: (outSetup ?? null) as unknown as OutsideSetup | null, change: (rules ?? null) as unknown as ChangeRules | null,
+      dates: runs && !summer ? { opened: sectionCounts.length > 0, registration_opens: w.registration_opens ?? null, registration_closes: w.registration_closes ?? null, late_until: w.late_until ?? null, late_fine: w.late_fine ?? null } : null,
+      electives: runs && !summer ? { mode: s.elective_mode ?? "choose", allottedAt: s.electives_allotted_at } : null,
+      cbcs: cb ? { settings: cb, opens: w.add_drop_opens ?? null, closes: w.add_drop_until ?? null, regCloses: w.registration_closes ?? null, history: (hist ?? []) as unknown as WindowChange[], open: (open ?? []) as unknown as OpenRow[],
+        fees: ((pcs ?? []) as unknown as { id: number; semester_no: number; course_fee: number | null; programme_id: number; course: { code: string; name: string; credits: number } }[])
+          .map((x) => ({ id: x.id, label: `${x.course.code} ${x.course.name}, ${progCode.get(x.programme_id)} semester ${x.semester_no}`, fee: x.course_fee, credits: Number(x.course.credits) })),
+        courses: ((crs ?? []) as unknown as { id: number; code: string; name: string }[]).map((c) => ({ id: c.id, label: `${c.code} ${c.name}` })),
+        programmes: ((progs ?? []) as unknown as { id: number; code: string; name: string }[]).map((p) => ({ id: p.id, label: p.code })),
+        prereqs: ((pq ?? []) as unknown as { course_id: number; needs_course_id: number; kind: string; min_point: number | null; course: { code: string }; needs: { code: string } }[])
+          .map((p) => ({ course_id: p.course_id, needs_course_id: p.needs_course_id, kind: p.kind, min_point: p.min_point, course: p.course.code, needs: p.needs.code })) } : null,
+    }} />);
   }
   // Approvals: the semester board (slips) and the course choices waiting
   const { data: regs } = await supabase.schema("acad" as never).from("course_registration" as never).select("id, status, programme_course_id, student_id, pc:programme_course_id(course:course_id(code, name))").eq("semester_id", s.id).eq("status", "registered").limit(500);
@@ -211,9 +204,11 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
   const pending: PendingRow[] = regRows.map((r) => ({ id: r.id, student: r.student?.full_name ?? "", adm: r.student?.admission_no ?? "", course: r.pc?.course ? `${r.pc.course.code} ${r.pc.course.name}` : "" }));
   const unallotted = runs && !summer && sectionCounts.length > 0 && s.elective_mode === "preference" && !s.electives_allotted_at;
   return frame(<>
-      {unallotted && <p className="text-[13px] text-ink-700">Students rank electives; seats aren&apos;t allotted yet. <Link href="?tab=setup" className="text-[#2a5ee0] hover:underline">Allot in Setup</Link></p>}
-      <RegistrationDesk semesterId={s.id} sections={sectionCounts} runs={runs} summer={summer} override={office || !!session?.isAdminScope} />
+      {unallotted && <div className="mb-5 flex flex-wrap items-center gap-3 rounded-[8px] bg-panel p-4"><p className="mr-auto">Students have ranked their electives. The seats are not allotted yet.</p><Btn size={28} href="?tab=setup">Allot seats</Btn></div>}
+      {sectionCounts.length > 0 ? <RegistrationDesk semesterId={s.id} sections={sectionCounts} runs={runs} override={office || !!session?.isAdminScope} />
+        : summer ? pending.length > 0 && <p>In the summer semester courses are approved one by one, below.</p>
+        : runs && <Empty icon="calendar" title="Registration is not open" action={<Btn kind="primary" href="?tab=setup">Open registration</Btn>} />}
       {pending.length > 0 && <ChoiceApprovals semesterId={s.id} pending={pending} canApprove={office || isScopedLead(session)} more={pending.length >= 500} />}
-      {pending.length === 0 && sectionCounts.length === 0 && !runs && <EmptyState art="all-done" title="Nothing to approve" hint="Registration hasn't opened, or none of your sections is on it." />}
+      {pending.length === 0 && sectionCounts.length === 0 && (!runs || summer) && <Empty icon="exams" title="Nothing to approve" line="Registration has not opened, or none of your sections is on it." />}
     </>);
 }
