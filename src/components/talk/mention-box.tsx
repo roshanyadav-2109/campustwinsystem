@@ -74,13 +74,13 @@ export function MentionBox({ value, onChange, picked, label, placeholder, classN
           else if (e.key === "Escape") { setQuery(null); }
         }} />
       {shown.length > 0 && (
-        <ul role="listbox" aria-label="People to mention" className="absolute left-2 z-20 mt-1 w-72 rounded-sm border border-hair bg-white py-1 text-[13px] shadow-sm">
+        <ul role="listbox" aria-label="People to mention" className="absolute left-2 z-20 mt-1 w-72 rounded-[8px] bg-white py-1 text-[14px] text-ink-900 shadow-[0_8px_24px_rgba(0,0,0,0.14)]">
           {shown.map((p, i) => (
             <li key={p.key} role="option" aria-selected={i === pick}>
               <button type="button" className={`flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left ${i === pick ? "bg-panel" : ""}`}
                 onMouseDown={(e) => { e.preventDefault(); choose(p); }}>
                 <span className="truncate font-medium text-ink-900">{p.name}</span>
-                <span className="shrink-0 text-[12px] text-ink-500">{p.role}{p.campus ? `, ${p.campus}` : ""}</span>
+                <span className="shrink-0 text-[13px]">{p.role}{p.campus ? `, ${p.campus}` : ""}</span>
               </button>
             </li>
           ))}

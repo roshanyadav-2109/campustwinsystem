@@ -26,8 +26,8 @@ export function Body({ text, people = {} }: { text: string; people?: Record<stri
     <p className="whitespace-pre-wrap break-words text-[14px] leading-6 text-ink-900">
       {parts.map((p, i) => {
         if (i % 2 === 0) return <span key={i}>{p}</span>;
-        if (p.startsWith("@[")) return <b key={i} className="font-semibold text-[#2a5ee0]">@{people[p.slice(2, -1)] ?? "someone"}</b>;
-        return <a key={i} href={p} target="_blank" rel="noopener noreferrer nofollow" className="text-[#2a5ee0] underline">{p}</a>;
+        if (p.startsWith("@[")) return <b key={i} className="font-semibold">@{people[p.slice(2, -1)] ?? "someone"}</b>;
+        return <a key={i} href={p} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-[3px]">{p}</a>;
       })}
     </p>
   );
