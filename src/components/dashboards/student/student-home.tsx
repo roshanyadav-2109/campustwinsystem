@@ -41,7 +41,7 @@ export async function StudentHome({ session }: { session: Session }) {
       <header className={s.head}>
         <h1>{greeting()}{session.fullName ? `, ${callName(session.fullName)}` : ""}</h1>
         {/* in a school the parent applies for leave, so the student has no form there */}
-        {he && can(`${D}/leave`) && <Btn kind="primary" icon="calendar-minus" href={`${D}/leave`}>Apply leave</Btn>}
+        {he && can(`${D}/leave`) && <Btn kind="primary" icon="calendar-minus" href={`${D}/leave?apply=1`}>Apply leave</Btn>}
         {work && <Btn kind="primary" icon="upload-simple" href={`${D}/homework`}>Submit work</Btn>}
       </header>
       <Suspense fallback={<div className={s.quick} aria-hidden><div className={s.quickWait} /></div>}><QuickLinks session={session} c={c} /></Suspense>

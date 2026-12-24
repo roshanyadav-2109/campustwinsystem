@@ -7,7 +7,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { StatusPill, type Status } from "@/components/ui/status";
-import { LeaveForm, LeaveDecision, StudentLeaveForm, ProofLink } from "@/components/leave/leave-ui";
+import { LeaveDecision, ProofLink } from "@/components/leave/leave-ui";
+import { StudentLeave } from "@/components/student/leave";
 import { AbsenceList } from "@/components/leave/absence-ui";
 import { getMyChildren } from "@/lib/data/analytics";
 import { getAbsenceNotices } from "@/lib/data/absence";
@@ -17,7 +18,7 @@ import { approveLeaves } from "./actions";
 
 const statusStatus: Record<string, Status> = { pending: "watch", approved: "up", rejected: "down", cancelled: "flat" };
 
-export default async function LeavePage() {
+export default async function LeavePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const denied = await guardTab("/dashboard/leave");
   if (denied) return denied;
   const session = (await getSession())!;
@@ -39,22 +40,30 @@ export default async function LeavePage() {
   const rowsAll = (rowsRaw ?? null) as unknown as { id: number; from_date: string; to_date: string; reason: string; status: string; kind: string; file_key: string | null; decision_note: string | null; student: { full_name: string } | null }[] | null;
   // waiting requests first (newest first within each), so the ones to decide are at the top
   const rows = rowsAll ? [...rowsAll].sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending")) : null;
-  const bulkIds = !isOwner && rows ? rows.filter((l) => l.status === "pending").map((l) => l.id) : [];
+  const bulkIds = rows ? rows.filter((l) => l.status === "pending").map((l) => l.id) : [];
+
+  // students and parents: their own page, the requests as one table and the form in the side panel
+  if (isOwner) {
+    const students = isGuardian ? children.map((c) => ({ id: c.id, full_name: c.full_name })) : higherEd && session.role === "student" && session.studentId ? [{ id: session.studentId, full_name: session.fullName || "Me" }] : [];
+    return (
+      <StudentLeave title={t("nav.leave")} higherEd={higherEd} guardian={isGuardian} students={students} notices={notices} applyNow={(await searchParams).apply === "1"}
+        leaves={(rowsAll ?? []).map((l) => ({ id: l.id, student: l.student?.full_name ?? "", from: l.from_date, to: l.to_date, reason: l.reason, status: l.status, kind: l.kind, proof: l.file_key ? l.file_key.split(".").pop() ?? "pdf" : null, note: l.decision_note }))} />
+    );
+  }
 
   return (
     <div>
       <PageHeader title={t("leave.title")} />
-      <div className={isGuardian ? "grid gap-5 lg:grid-cols-[1fr_360px]" : ""}>
+      <div>
         <div className="space-y-5">
-          {/* Absence notices — auto-created when a class teacher marks a pupil absent */}
+          {/* Absence notices, made when a class teacher marks a pupil absent */}
           <Card>
             <CardBody>
-              <AbsenceList notices={notices} canExplain={isOwner} />
+              <AbsenceList notices={notices} />
             </CardBody>
           </Card>
 
-          {/* Leave applications (guardian applies; class teacher decides) */}
-          {(!(session.role === "student") || higherEd) && (
+          {/* Leave applications: the class teacher decides */}
             <Card>
               <CardHeader title={t("leave.title")} />
               <CardBody className="space-y-3 pt-1">
@@ -67,7 +76,7 @@ export default async function LeavePage() {
                       <div key={l.id} className="rounded-md border border-hair bg-surface p-3">
                         <div className="flex items-start justify-between gap-3">
                           <div>
-                            {!isOwner && l.status === "pending" && <BulkTick id={l.id} label={name} />}
+                            {l.status === "pending" && <BulkTick id={l.id} label={name} />}
                             <div className="text-[14px] font-semibold text-ink-900">{name}</div>
                             <div className="mt-0.5 text-[13px] text-ink-500 tabular">{fmtDate(locale, l.from_date)} – {fmtDate(locale, l.to_date)}</div>
                             {KIND[(l as unknown as { kind: string }).kind] && <div className="mt-0.5 text-[12px] font-medium text-ink-700">{KIND[(l as unknown as { kind: string }).kind]}</div>}
@@ -79,7 +88,7 @@ export default async function LeavePage() {
                           </div>
                           <StatusPill status={statusStatus[l.status]}>{t(`leave.${l.status}`)}</StatusPill>
                         </div>
-                        {!isOwner && l.status === "pending" && (
+                        {l.status === "pending" && (
                           <div className="mt-3 border-t border-hair pt-3"><LeaveDecision id={l.id} /></div>
                         )}
                       </div>
@@ -88,15 +97,11 @@ export default async function LeavePage() {
                   </div>
                   </BulkProvider>
                 ) : (
-                  <EmptyState title={t("common.noData")} hint={isGuardian ? t("leave.apply") : undefined} />
+                  <EmptyState title={t("common.noData")} />
                 )}
               </CardBody>
             </Card>
-          )}
         </div>
-        {higherEd && (isGuardian ? children.length > 0 : session.role === "student" && !!session.studentId) && (
-          <StudentLeaveForm students={isGuardian ? children.map((c) => ({ id: c.id, full_name: c.full_name })) : [{ id: session.studentId!, full_name: session.fullName || "Me" }]} />)}
-        {!higherEd && isGuardian && children.length > 0 && <LeaveForm students={children} />}
       </div>
     </div>
   );
