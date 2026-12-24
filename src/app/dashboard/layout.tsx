@@ -9,6 +9,8 @@ import { AppShell } from "@/components/app-shell";
 import { talkRedirect } from "@/lib/talk-host";
 import type { NavRole } from "@/lib/nav";
 import { opsUrl } from "@/lib/ops-link";
+import { FileFamilyProvider } from "@/ui/file-icon";
+import { fileFamily } from "@/ui/file-family";
 import { IS_SANDBOX_BUILD, sandboxReady } from "@/lib/sandbox";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -59,7 +61,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
   const { menuTrim } = await import("@/lib/menu-trim");
-  const [{ data: inst }, { data: unread }, trim, { data: officeMail }, , { data: readOnly }] = await Promise.all([
+  const [{ data: inst }, { data: unread }, trim, { data: officeMail }, , { data: readOnly }, family] = await Promise.all([
     supabase.rpc("my_institutions" as never),
     supabase.rpc("my_unread_notifications" as never),
     menuTrim(session, supabase as never),
@@ -69,6 +71,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     session.support ? supabase.rpc("log_access" as never, { p_kind: "view", p_entity: "support_session", p_label: "CampusTwin Support opened the institution's website" } as never) : null,
     // restricted for an unpaid or bounced payment (1024): read-only for everyone, enforced in the database; this only says so
     supabase.rpc("read_only_me" as never),
+    // Google's or Microsoft's file icons, by how the institution signs in
+    fileFamily(session.school.slug),
   ]);
   const ro = readOnly as { read_only?: boolean; staff?: boolean } | null;
   const institutions = ((inst ?? []) as { slug: string; name: string; role: string; school_id: number }[])
@@ -113,7 +117,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <b>Use your institution&apos;s email for office work.</b> {(officeMail as { message?: string } | null)?.message}
         </div>
       )}
-      {children}
+      <FileFamilyProvider family={family}>{children}</FileFamilyProvider>
     </AppShell>
     </I18nProvider>
   );
