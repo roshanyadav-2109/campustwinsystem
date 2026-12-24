@@ -1,6 +1,6 @@
 /* Six sketches at real size with the same sample content: three for the exams, three for the next two weeks. */
 (function () {
-  function ph(n, w) { return '<svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/' + (w || "bold") + ".svg#" + n + '"/></svg>'; }
+  function ph(n, w) { return '<svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/huge/' + (w || "bold") + ".svg#" + n + '"/></svg>'; }
   var NEXT = [["6 Jan", "Communication VII"], ["8 Jan", "Data Mining"], ["11 Jan", "Cloud Computing"], ["13 Jan", "Project viva"]];
   var pend = '<p class="pend">' + ph("warning-circle", "fill") + 'Attendance short in Project<a href="#">See attendance' + ph("caret-right") + "</a></p>";
   function facts() { return '<dl class="tf"><div><dt>Day</dt><dd>Mon, 4 January</dd></div><div><dt>Time</dt><dd>10 am to 1 pm</dd></div><div><dt>Hall</dt><dd>Main hall</dd></div><div><dt>Seat</dt><dd>C 14</dd></div></dl>'; }

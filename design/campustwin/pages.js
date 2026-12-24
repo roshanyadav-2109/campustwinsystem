@@ -154,7 +154,7 @@
   /* requests sent from a panel */
   document.addEventListener("input", function (e) { if (e.target.id === "f-why") $("[data-pg=fixsend]").disabled = e.target.value.trim().length < 3; });
   document.addEventListener("click", function (e) { var b = e.target.closest("[data-pg]"); if (!b) return; var a = b.dataset.pg;
-    if (a === "fix") { var i = b.dataset.log, r = LOG[+i]; CT.panel("xfix", [r.name, CT.long(r.day) + ", " + pm(r.at)], CT.fld("What happened?", '<textarea class="field" id="f-why" rows="3"></textarea>', "f-why"), '<button class="btn" type="button" data-pg="fixsend" data-log="' + i + '" disabled>Send</button>'); $("#f-why").focus(); }
+    if (a === "fix") { var i = b.dataset.log, r = LOG[+i]; CT.panel("xfix", [r.name, CT.long(r.day) + ", " + pm(r.at)], CT.fld("What happened?", '<textarea class="field" id="f-why" rows="3"></textarea>', "f-why", 1), '<button class="btn" type="button" data-pg="fixsend" data-log="' + i + '" disabled>Send</button>'); $("#f-why").focus(); }
     if (a === "fixsend") { var c = LOG[+b.dataset.log]; fixes.unshift({ mine: true, row: c, date: dm(c.day), what: c.name, why: $("#f-why").value.trim(), s: "Waiting" }); CT.shut(); refix(); CT.toast("Correction request sent", 'data-pg="unfix"'); }
     if (a === "unfix") { fixes = fixes.filter(function (x) { return !x.mine; }); CT.shut(); CT.toastOff(); if ($("#d-fix")) refix(); } });
 })();

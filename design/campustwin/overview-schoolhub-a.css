@@ -137,7 +137,7 @@ select{appearance:none;height:100%;background:#fff;border:1px solid transparent;
 .simple .row{grid-template-columns:18px minmax(0,1fr) 108px;gap:14px}.simple .st{justify-content:center}
 .row:not(.h):hover{background:var(--fill)}.row.sel{background:var(--fill)}
 .row.h{height:32px;cursor:default}.row.h button:hover,.row.h button[aria-sort]{color:var(--ink)}
-.row.h button::after{content:"";display:inline-block;width:12px;height:12px;margin-left:5px;vertical-align:-2px;background:currentColor;opacity:0;-webkit-mask:url(../assets/icons/phosphor/caret-down.svg) center/contain no-repeat;mask:url(../assets/icons/phosphor/caret-down.svg) center/contain no-repeat}.row.h button[aria-sort]::after{opacity:1;rotate:180deg}.row.h button[aria-sort=descending]::after{rotate:0deg}
+.row.h button::after{content:"";display:inline-block;width:12px;height:12px;margin-left:5px;vertical-align:-2px;background:currentColor;opacity:0;-webkit-mask:url(../assets/icons/huge/caret-down.svg) center/contain no-repeat;mask:url(../assets/icons/huge/caret-down.svg) center/contain no-repeat}.row.h button[aria-sort]::after{opacity:1;rotate:180deg}.row.h button[aria-sort=descending]::after{rotate:0deg}
 .row .nm{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row .mk{color:var(--ink)}.row .act{justify-self:end}
 .st{display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--k)}
 .k-done{--k:var(--green)}.k-sent{--k:var(--blue)}.k-you{--k:var(--orange)}.k-fail{--k:var(--red-deep)}.k-idle{--k:var(--mute)}.st.spin svg{animation:spin .8s linear infinite}

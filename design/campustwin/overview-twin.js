@@ -6,7 +6,7 @@
   var D = window.OV, $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
   var calm = matchMedia("(prefers-reduced-motion:reduce)"), root = document.documentElement, ART = "../assets/art/", MOOD = "../assets/moods/";
   var MON = "January February March April May June July August September October November December".split(" "), DAY = "Sunday Monday Tuesday Wednesday Thursday Friday Saturday".split(" ");
-  function ph(n, w, c) { return '<svg class="ph ' + (c || "") + '" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/' + (w || "bold") + ".svg#" + n + '"/></svg>'; }
+  function ph(n, w, c) { return '<svg class="ph ' + (c || "") + '" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/huge/' + (w || "bold") + ".svg#" + n + '"/></svg>'; }
   var TC = '<svg class="tc" viewBox="0 0 40 40" aria-hidden="true"><use href="#twin-cell"/></svg>';
   function esc(t) { var n = document.createElement("i"); n.textContent = t; return n.innerHTML; }
   function key(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }

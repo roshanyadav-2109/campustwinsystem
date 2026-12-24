@@ -6,8 +6,8 @@
   function short(k){var d=parse(k);return d.getDate()+" "+MON[d.getMonth()].slice(0,3)}
 
   /* frame */
-  /* icons: Phosphor (MIT), one weight, saved in assets/icons/phosphor; fill marks the selected area */
-  function ph(n,w){return '<svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/phosphor/'+(w||"bold")+".svg#"+n+'"/></svg>'}
+  /* icons: Hugeicons (MIT), one weight, saved in assets/icons/huge; fill marks the selected area */
+  function ph(n,w){return '<svg class="ph" viewBox="0 0 256 256" aria-hidden="true"><use href="../assets/icons/huge/'+(w||"bold")+".svg#"+n+'"/></svg>'}
   var I={Home:"house",Academics:"chalkboard",Profile:"graduation-cap",Fees:"receipt",Campus:"buildings",TALK:"chat-text"};
   $(".rail").innerHTML='<span class="vu" aria-hidden="true">VU</span>'+Object.keys(I).map(function(k){return '<a href="'+(k==="Fees"?"student-fees.html":"#")+'"'+(k==="Home"?' aria-current="page"':"")+'>'+ph(I[k],k==="Home"?"fill":"")+k+"</a>"}).join("");
   $(".side nav").innerHTML=["Overview","New request","Grievance","Certificates","Announcements","Forms and surveys","Calendar","Who to contact"].map(function(p,i){return '<a href="#"'+(i?"":' aria-current="page"')+">"+p+"</a>"}).join("");
