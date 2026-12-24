@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { talkSettings, saveSettings, saveCategory, findPeople, setModerator, checkHost, type Settings } from "@/lib/talk-live";
 import { Note, type Msg } from "@/components/talk/talk";
-import { AskButton } from "@/components/student/ask-button";
 
 // Settings → TALK (the institution's admins; at a university, its central admins).
 export function TalkSettingsCard() {
@@ -176,7 +175,7 @@ function Moderators({ s, onSaved }: { s: Settings; onSaved: () => Promise<void> 
               <li key={m.id} className="flex flex-wrap items-center gap-2 px-3 py-1.5">
                 <span className="font-medium">{m.name}</span>
                 <span className="text-ink-500">{m.kind === "staff" ? "Staff" : "Student"}{m.home ? `, ${m.home}` : ""}{s.space.university ? ` · moderates ${m.scope}` : ""}</span>
-                <AskButton size={28} kind="danger" icon="trash" label="Remove" name={`Remove ${m.name} as moderator`} ask={`Remove ${m.name} as moderator?`} disabled={busy} act={() => setModerator(m.kind, m.person_id, null, false)} after={() => { setMsg({ ok: true, text: "No longer a moderator." }); void onSaved(); }} />
+                <Button size="sm" variant="ghost" disabled={busy} onClick={() => change(m.kind, m.person_id, false, null)}>Remove</Button>
               </li>
             ))}
           </ul>

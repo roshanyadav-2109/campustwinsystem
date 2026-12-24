@@ -10,7 +10,6 @@ import type { StaffRole } from "@/lib/session";
 import {
   addAssignment, removeAssignment, setClassTeacher, removeClassTeacher, type ActionResult,
 } from "@/app/dashboard/settings/teachers/actions";
-import { AskButton } from "@/components/student/ask-button";
 
 export type AssignRow = { id: number; staffId: number; sectionId: number; subjectId: number | null; isClassTeacher: boolean };
 export type SectionOpt = { id: number; name: string; classId: number; className: string; classLevel: number };
@@ -18,6 +17,7 @@ export type SubjectOpt = { id: number; name: string; code: string };
 type StaffOpt = { id: number; fullName: string; role: StaffRole };
 
 type Focus = { kind: "add" | "ct"; sectionId: number } | null;
+type Confirm = { kind: "remove"; id: number } | { kind: "ct-remove"; sectionId: number } | null;
 type Note = { ok: boolean; text: string } | null;
 
 const label = (s: SectionOpt) => `${s.className}-${s.name}`;
@@ -45,6 +45,7 @@ export function Assignments({
   const [sec, setSec] = useState<number>(0);
   const [teacher, setTeacher] = useState<number>(0);
   const [focus, setFocus] = useState<Focus>(null);
+  const [confirm, setConfirm] = useState<Confirm>(null);
   const [note, setNote] = useState<Note>(null);
   const [pending, start] = useTransition();
 
@@ -60,11 +61,10 @@ export function Assignments({
       if (!res.ok) { setNote({ ok: false, text: res.error }); return; }
       setNote({ ok: true, text: okText });
       setFocus(null);
+      setConfirm(null);
       router.refresh();
     });
   }
-
-  const told = (text: string) => { setNote({ ok: true, text }); setFocus(null); };
 
   const sectionChoices = sections.filter((s) => !cls || s.classId === cls);
   const shown = sectionChoices.filter((s) => {
@@ -136,18 +136,28 @@ export function Assignments({
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
-                      <Button size="sm" variant="subtle" onClick={() => { setFocus(open === "ct" ? null : { kind: "ct", sectionId: s.id }); }}>
+                      <Button size="sm" variant="subtle" onClick={() => { setConfirm(null); setFocus(open === "ct" ? null : { kind: "ct", sectionId: s.id }); }}>
                         {ct ? "Change class teacher" : "Make class teacher"}
                       </Button>
                       {ct && (
-                        <AskButton size={28} kind="danger" icon="trash" label="Remove class teacher" ask={`Remove ${ctName} as class teacher of ${label(s)}?`} confirm="Remove" disabled={pending}
-                          act={() => removeClassTeacher(s.id)} after={() => told(`${label(s)} has no class teacher now.`)}>Their subject classes stay as they are.</AskButton>
+                        <Button size="sm" variant="ghost" onClick={() => { setFocus(null); setConfirm({ kind: "ct-remove", sectionId: s.id }); }}>
+                          Remove class teacher
+                        </Button>
                       )}
-                      <Button size="sm" variant="subtle" onClick={() => { setFocus(open === "add" ? null : { kind: "add", sectionId: s.id }); }}>
+                      <Button size="sm" variant="subtle" onClick={() => { setConfirm(null); setFocus(open === "add" ? null : { kind: "add", sectionId: s.id }); }}>
                         <PlusIcon size={14} />Add teacher
                       </Button>
                     </div>
                   </div>
+
+                  {confirm?.kind === "ct-remove" && confirm.sectionId === s.id && (
+                    <ConfirmLine
+                      text={`Remove ${ctName} as class teacher of ${label(s)}? Their subject classes stay as they are.`}
+                      pending={pending}
+                      onYes={() => run(() => removeClassTeacher(s.id), `${label(s)} has no class teacher now.`)}
+                      onNo={() => setConfirm(null)}
+                    />
+                  )}
 
                   {open === "ct" && (
                     <ClassTeacherForm
@@ -191,13 +201,25 @@ export function Assignments({
                         {subjectRows.map((r) => {
                           const subj = subjectById.get(r.subjectId!)?.name ?? "—";
                           const who = staffById.get(r.staffId)?.fullName ?? "—";
+                          const asking = confirm?.kind === "remove" && confirm.id === r.id;
                           return (
                             <tr key={r.id}>
                               <td className="py-1.5 text-ink-900">{subj}</td>
                               <td className="py-1.5 text-ink-900">{who}</td>
                               <td className="py-1.5 text-right">
-                                <AskButton size={28} kind="danger" icon="trash" label="Remove" name={`Remove ${who} from ${subj}`} ask={`Remove ${who} from ${subj} in ${label(s)}?`} disabled={pending}
-                                  act={() => removeAssignment(r.id)} after={() => told(`${who} no longer teaches ${subj} in ${label(s)}.`)} />
+                                {asking ? (
+                                  <span className="inline-flex gap-1">
+                                    <Button size="sm" variant="danger" disabled={pending}
+                                      onClick={() => run(() => removeAssignment(r.id), `${who} no longer teaches ${subj} in ${label(s)}.`)}>
+                                      {pending ? "Removing…" : "Yes, remove"}
+                                    </Button>
+                                    <Button size="sm" variant="ghost" onClick={() => setConfirm(null)}>No</Button>
+                                  </span>
+                                ) : (
+                                  <Button size="sm" variant="ghost" onClick={() => { setFocus(null); setConfirm({ kind: "remove", id: r.id }); }}>
+                                    Remove
+                                  </Button>
+                                )}
                               </td>
                             </tr>
                           );
@@ -212,6 +234,16 @@ export function Assignments({
         )}
       </CardBody>
     </Card>
+  );
+}
+
+function ConfirmLine({ text, pending, onYes, onNo }: { text: string; pending: boolean; onYes: () => void; onNo: () => void }) {
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2 border-l-2 border-down pl-3">
+      <p className="text-[13px] text-ink-900">{text}</p>
+      <Button size="sm" variant="danger" disabled={pending} onClick={onYes}>{pending ? "Removing…" : "Yes, remove"}</Button>
+      <Button size="sm" variant="ghost" onClick={onNo}>Cancel</Button>
+    </div>
   );
 }
 

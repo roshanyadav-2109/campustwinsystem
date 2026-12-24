@@ -10,8 +10,6 @@ import {
   giveAccess, removeAccess, findStudents, parentsOf,
   type Dashboard, type StudentHit, type ParentOption,
 } from "@/app/dashboard/settings/access/actions";
-import { AskButton } from "@/components/student/ask-button";
-import { Icon } from "@/ui/kit";
 
 export type AccessRow = { kind: "staff" | "guardian" | "student"; id: number; name: string; email: string; phone: string | null; dashboard: string; signedIn: boolean };
 export type StaffOption = { id: number; name: string; role: string };
@@ -47,6 +45,7 @@ export function AccessAdmin({ rows, staff, sections }: { rows: AccessRow[]; staf
   const [relation, setRelation] = useState("");
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [filter, setFilter] = useState("");
+  const [confirmKey, setConfirmKey] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const isStaff = STAFF.includes(dashboard);
@@ -74,6 +73,13 @@ export function AccessAdmin({ rows, staff, sections }: { rows: AccessRow[]; staf
     });
   }
 
+  function remove(r: AccessRow) {
+    start(async () => {
+      const res = await removeAccess(r.kind, r.id);
+      setConfirmKey(null);
+      setNote(res.ok ? { ok: true, text: `${r.name} no longer has access.` } : { ok: false, text: res.error });
+    });
+  }
 
   const shown = rows.filter((r) => {
     const f = filter.trim().toLowerCase();
@@ -203,8 +209,15 @@ export function AccessAdmin({ rows, staff, sections }: { rows: AccessRow[]; staf
                         <td className="py-2 text-ink-900">{r.dashboard}</td>
                         <td className="py-2 text-ink-900">{r.signedIn ? "Yes" : "Not yet"}</td>
                         <td className="py-2 text-right">
-                          <AskButton size={28} kind="danger" icon="trash" label="Remove access" name={`Remove access of ${r.name}`} ask={`Remove the access of ${r.name}?`} disabled={pending}
-                            act={() => removeAccess(r.kind, r.id)} after={() => setNote({ ok: true, text: `${r.name} no longer has access.` })} />
+                          {confirmKey === key ? (
+                            <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                              <span className="text-[13px] text-ink-700">Remove access?</span>
+                              <Button size="sm" variant="danger" disabled={pending} onClick={() => remove(r)}>Yes, remove</Button>
+                              <Button size="sm" variant="ghost" onClick={() => setConfirmKey(null)}>No</Button>
+                            </span>
+                          ) : (
+                            <Button size="sm" variant="subtle" onClick={() => setConfirmKey(key)}>Remove access</Button>
+                          )}
                         </td>
                       </tr>
                     );
@@ -245,7 +258,7 @@ function StudentPicker({ multiple, chosen, onChange, label }: {
           {chosen.map((c) => (
             <span key={c.id} className="inline-flex items-center gap-1.5 rounded-sm border border-[#2a5ee0] bg-[#f4f5f5] px-2.5 py-1 text-[13px] text-[#2a5ee0]">
               {c.name}{c.classSection ? ` ${c.classSection}` : ""}
-              <button type="button" aria-label={`Remove ${c.name}`} onClick={() => onChange(chosen.filter((x) => x.id !== c.id))} title="Remove"><Icon name="trash" size={14} /></button>
+              <button type="button" aria-label={`Remove ${c.name}`} onClick={() => onChange(chosen.filter((x) => x.id !== c.id))} className="font-semibold">×</button>
             </span>
           ))}
         </div>

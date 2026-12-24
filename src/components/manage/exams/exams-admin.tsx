@@ -8,8 +8,6 @@ import { EmptyState } from "@/components/ui/empty";
 import { PlusIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { createExam, updateExam, deleteExam } from "@/app/dashboard/settings/exams/actions";
-import { AskButton } from "@/components/student/ask-button";
-import { Btn } from "@/ui/parts";
 
 export type ExamGroup = {
   key: string;
@@ -47,12 +45,14 @@ export function ExamsAdmin({
   const [creating, setCreating] = useState(false);
   const [cls, setCls] = useState<number>(0);
   const [editing, setEditing] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const [note, setNote] = useState<Note>(null);
   const [pending, start] = useTransition();
 
   function done(text: string) {
     setNote({ ok: true, text });
     setEditing(null);
+    setDeleting(null);
     router.refresh();
   }
 
@@ -170,14 +170,38 @@ export function ExamsAdmin({
                         </td>
                         <td className="py-2">
                           <div className="flex flex-wrap justify-end gap-1.5">
-                            <Button size="sm" variant="subtle" onClick={() => { setEditing(e.key); setNote(null); }}>Edit</Button>
-                            {e.marks > 0
-                              ? <Btn size={28} kind="danger" icon="trash" aria-label={`Delete ${e.name}`} onClick={() => { setEditing(null); setNote({ ok: false, text: `${e.name} for Class ${e.className} cannot be deleted because marks have already been entered for it. You can still rename it or change its date.` }); }}>Delete</Btn>
-                              : <AskButton size={28} kind="danger" icon="trash" label="Delete" name={`Delete ${e.name}`} ask={`Delete ${e.name} for Class ${e.className}?`} disabled={pending}
-                                  act={() => deleteExam({ classId: e.classId, name: e.name })} after={() => done(`${e.name} for Class ${e.className} was deleted.`)}>
-                                  {`It will be removed from all ${e.sections.length} sections and ${e.subjects.length} subjects.`}
-                                </AskButton>}
+                            <Button size="sm" variant="subtle" onClick={() => { setEditing(e.key); setDeleting(null); setNote(null); }}>Edit</Button>
+                            <Button size="sm" variant="ghost" onClick={() => { setDeleting(deleting === e.key ? null : e.key); setEditing(null); setNote(null); }}>Delete</Button>
                           </div>
+                          {deleting === e.key && (
+                            <div className="mt-2 min-w-[220px] text-[13px]">
+                              {e.marks > 0 ? (
+                                <p className="text-ink-700">
+                                  This exam cannot be deleted because marks have already been entered for it. You can still rename it or change its date.
+                                </p>
+                              ) : (
+                                <>
+                                  <p className="text-ink-900">
+                                    Delete {e.name} for Class {e.className}? It will be removed from all {e.sections.length} sections and {e.subjects.length} subjects.
+                                  </p>
+                                  <div className="mt-2 flex gap-1.5">
+                                    <Button size="sm" variant="danger" disabled={pending}
+                                      onClick={() => {
+                                        setNote(null);
+                                        start(async () => {
+                                          const res = await deleteExam({ classId: e.classId, name: e.name });
+                                          if (!res.ok) setNote({ ok: false, text: res.error });
+                                          else done(`${e.name} for Class ${e.className} was deleted.`);
+                                        });
+                                      }}>
+                                      {pending ? "Deleting…" : "Yes, delete"}
+                                    </Button>
+                                    <Button size="sm" variant="ghost" onClick={() => setDeleting(null)}>Cancel</Button>
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          )}
                         </td>
                       </tr>
                     );

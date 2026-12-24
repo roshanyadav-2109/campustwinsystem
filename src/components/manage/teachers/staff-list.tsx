@@ -10,7 +10,6 @@ import { PlusIcon } from "@/components/icons";
 import type { StaffRole } from "@/lib/session";
 import { addStaff, updateStaff, signStaffPhotoUpload, saveStaffPhoto, removeStaffPhoto, setTransportHead, setMedicalOfficer, setErpCoordinator, type ActionResult, type StaffInput } from "@/app/dashboard/settings/teachers/actions";
 import { PhotoUpload } from "@/components/photo-upload";
-import { AskButton } from "@/components/student/ask-button";
 
 export type StaffRow = {
   id: number;
@@ -152,28 +151,28 @@ export function StaffList({ staff, canGrantManagement = true, transportTick = fa
                         {transportTick && s.role !== "transport" && (
                           <div className="mb-4 flex flex-wrap items-center gap-3 text-[13px]">
                             <span className="text-ink-700">{s.transportHead ? "Runs transport (buses, routes, riders) as the transport in-charge." : "Not the transport in-charge."}</span>
-                            {s.transportHead
-                              ? <AskButton size={28} kind="danger" icon="trash" label="Remove as transport in-charge" ask={`Remove ${s.fullName} as the transport in-charge?`} confirm="Remove" disabled={pending}
-                                  act={() => setTransportHead(s.id, false)} after={() => { setNote({ ok: true, text: "No longer the transport in-charge." }); setEditing(null); }} />
-                              : <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => setTransportHead(s.id, true), "Now the transport in-charge.")}>Make transport in-charge</Button>}
+                            <Button size="sm" variant="subtle" disabled={pending}
+                              onClick={() => run(() => setTransportHead(s.id, !s.transportHead), s.transportHead ? "No longer the transport in-charge." : "Now the transport in-charge.")}>
+                              {s.transportHead ? "Remove as transport in-charge" : "Make transport in-charge"}
+                            </Button>
                           </div>
                         )}
                         {transportTick && s.role !== "transport" && s.role !== "management" && (
                           <div className="mb-4 flex flex-wrap items-center gap-3 text-[13px]">
                             <span className="text-ink-700">{s.medicalOfficer ? "Keeps students' medical records as the school nurse." : "Not the school nurse."}</span>
-                            {s.medicalOfficer
-                              ? <AskButton size={28} kind="danger" icon="trash" label="Remove as school nurse" ask={`Remove ${s.fullName} as the school nurse?`} confirm="Remove" disabled={pending}
-                                  act={() => setMedicalOfficer(s.id, false)} after={() => { setNote({ ok: true, text: "No longer the school nurse." }); setEditing(null); }} />
-                              : <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => setMedicalOfficer(s.id, true), "Now the school nurse.")}>Make school nurse</Button>}
+                            <Button size="sm" variant="subtle" disabled={pending}
+                              onClick={() => run(() => setMedicalOfficer(s.id, !s.medicalOfficer), s.medicalOfficer ? "No longer the school nurse." : "Now the school nurse.")}>
+                              {s.medicalOfficer ? "Remove as school nurse" : "Make school nurse"}
+                            </Button>
                           </div>
                         )}
                         {coordinatorTick && s.role !== "management" && (
                           <div className="mb-4 flex flex-wrap items-center gap-3 text-[13px]">
                             <span className="text-ink-700">{s.erpCoordinator ? "Runs the institution's CampusTwin setup as the IT coordinator." : "Not the IT coordinator."}</span>
-                            {s.erpCoordinator
-                              ? <AskButton size={28} kind="danger" icon="trash" label="Remove as IT coordinator" ask={`Remove ${s.fullName} as the IT coordinator?`} confirm="Remove" disabled={pending}
-                                  act={() => setErpCoordinator(s.id, false)} after={() => { setNote({ ok: true, text: "No longer the IT coordinator." }); setEditing(null); }} />
-                              : <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => setErpCoordinator(s.id, true), "Now the IT coordinator.")}>Make IT coordinator</Button>}
+                            <Button size="sm" variant="subtle" disabled={pending}
+                              onClick={() => run(() => setErpCoordinator(s.id, !s.erpCoordinator), s.erpCoordinator ? "No longer the IT coordinator." : "Now the IT coordinator.")}>
+                              {s.erpCoordinator ? "Remove as IT coordinator" : "Make IT coordinator"}
+                            </Button>
                           </div>
                         )}
                         {signInHelp && <div className="mb-4"><SignInHelp kind="staff" id={s.id} name={s.fullName} /></div>}
