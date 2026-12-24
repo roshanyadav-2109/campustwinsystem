@@ -1,7 +1,7 @@
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { PageHeader } from "@/components/ui/page-header";
+import { SettingsHead } from "@/components/settings/kit";
 import { InstitutionForm } from "@/components/settings/institution-form";
 
 const COLS = "name, address, phone, email, website, affiliation_board, affiliation_no, board_school_code, udise_code, signatory_name, signatory_title";
@@ -16,7 +16,7 @@ export default async function InstitutionPage() {
   const v = (k: string) => r[k] ?? "";
   return (
     <div>
-      <PageHeader title="Institution profile" description="Printed on certificates and receipts." />
+      <SettingsHead title="Institution profile" />
       <InstitutionForm name={v("name")} higherEd={session.school.higherEd} initial={{
         address: v("address"), phone: v("phone"), email: v("email"), website: v("website"),
         affiliation_board: v("affiliation_board"), affiliation_no: v("affiliation_no"), board_school_code: v("board_school_code"),

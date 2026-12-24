@@ -4,15 +4,10 @@ import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { sendTo } from "@/lib/product-redirect";
 import { headers } from "next/headers";
-import { GatewayApplication, type PaymentProfile } from "@/components/settings/gateway-application";
-import { PageHeader } from "@/components/ui/page-header";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import type { PaymentProfile } from "@/components/settings/gateway-application";
 import { createClient } from "@/lib/supabase/server";
-import { PaymentGateways, ResolvePayment, type GatewayRow } from "@/components/settings/payment-gateways";
-
-type OrderRow = { id: number; created_at: string; amount: number; status: string; mode: string; provider: string; failure_reason: string | null;
-  refund_due: number; refunded_amount: number; method: string | null; student: { full_name: string } | null; fee_payment: { receipt_no: string } | null };
-const STATUS: Record<string, string> = { created: "Started", pending: "Bank processing", paid: "Paid", failed: "Failed", expired: "Abandoned", review: "Needs checking" };
+import type { GatewayRow } from "@/components/settings/payment-gateways";
+import { PaymentsPage, type OrderRow } from "@/components/settings/payments";
 
 // Settings → Online payment (office; principal sees the payments list).
 export default async function PaymentSettingsPage() {
@@ -45,53 +40,9 @@ export default async function PaymentSettingsPage() {
   const withStudent = (o: RawOrder) => ({ ...o, student: o.student_id != null && nameOf.has(o.student_id) ? { full_name: nameOf.get(o.student_id)! } : null }) as unknown as OrderRow;
   const orders = rawOrders.map(withStudent);
   const attention = rawAttention.map(withStudent);
-  const money = (v: number) => `Rs ${Number(v).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
-
+  const note = owner.payments ? null : owner.finance_here ? `Your finance head${owner.finance_names ? `, ${owner.finance_names},` : ""} looks after payment settings. See Who to contact.` : "The office looks after payment settings.";
   return (
-    <div className="space-y-5">
-      <PageHeader title="Online payment" description={`${session?.school.higherEd ? "Students" : "Parents"} pay fees online into your merchant account. Add your gateway and its keys.`} />
-      {owner.payments && <PaymentGateways gateways={gateways} webhookBase={site} />}
-      {!owner.payments && <p className="text-[13px] text-ink-500">{owner.finance_here ? `Your finance head${owner.finance_names ? `, ${owner.finance_names},` : ""} handles payment settings. See Who to contact.` : "The office handles payment settings."}</p>}
-      {owner.payments && <GatewayApplication profile={(prof ?? null) as unknown as PaymentProfile | null} site={site} school={{ name: session?.school.name ?? "", higherEd: !!session?.school.higherEd }} />}
-      {attention.length > 0 && (
-        <Card>
-          <CardHeader title="Needs your attention" action={<span className="text-[12px] text-down">{attention.length}</span>} />
-          <CardBody className="p-0">
-            <ul>{attention.map((o) => (
-              <li key={o.id} className="border-b border-hair px-4 py-2 text-[13px] last:border-b-0">
-                <span className="font-medium">{o.student?.full_name}</span>, {money(o.amount)}: {o.failure_reason ?? "check this payment"}
-                {Number(o.refund_due) > 0 && <span className="text-down"> refund due {money(o.refund_due)}</span>}
-                {isFinance(session) && <ResolvePayment orderId={o.id} />}
-              </li>))}
-            </ul>
-          </CardBody>
-        </Card>
-      )}
-      <Card>
-        <CardHeader title="Online payments" action={<span className="text-[12px] text-ink-500">Latest 100</span>} />
-        <CardBody className="p-0">
-          {orders.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No online payments yet.</p> : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-[13px]">
-                <thead className="bg-[#fafafa] text-left text-ink-500"><tr>
-                  <th className="px-4 py-2 font-medium">When</th><th className="px-4 py-2 font-medium">Student</th><th className="px-4 py-2 text-right font-medium">Amount</th>
-                  <th className="px-4 py-2 font-medium">Status</th><th className="px-4 py-2 font-medium">Receipt</th><th className="px-4 py-2 font-medium">Gateway</th>
-                </tr></thead>
-                <tbody>{orders.map((o) => (
-                  <tr key={o.id} className="border-t border-hair">
-                    <td className="whitespace-nowrap px-4 py-2">{new Date(o.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
-                    <td className="px-4 py-2">{o.student?.full_name}</td>
-                    <td className="px-4 py-2 text-right tabular">{money(o.amount)}</td>
-                    <td className="px-4 py-2"><span className={o.status === "paid" ? "text-up" : o.status === "review" || o.status === "failed" ? "text-down" : "text-ink-700"}>{STATUS[o.status] ?? o.status}</span></td>
-                    <td className="px-4 py-2">{o.fee_payment?.receipt_no ?? "-"}</td>
-                    <td className="px-4 py-2">{o.provider}{o.mode === "test" ? " (test)" : ""}{o.method ? `, ${o.method}` : ""}</td>
-                  </tr>))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardBody>
-      </Card>
-    </div>
+    <PaymentsPage gateways={owner.payments ? gateways : []} orders={orders} attention={attention} owner={!!owner.payments} note={note} canResolve={isFinance(session)}
+      profile={(prof ?? null) as unknown as PaymentProfile | null} site={site} school={{ name: session?.school.name ?? "", higherEd: !!session?.school.higherEd }} />
   );
 }

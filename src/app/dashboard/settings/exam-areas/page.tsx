@@ -1,7 +1,6 @@
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { isExamsDept } from "@/lib/roles";
-import { PageHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { ExamAreas } from "@/components/settings/exam-areas";
 
@@ -12,10 +11,5 @@ export default async function ExamAreasPage() {
   const session = await getSession();
   const supabase = await createClient();
   const { data } = await supabase.rpc("list_geo_zones" as never);
-  return (
-    <div className="space-y-4">
-      <PageHeader title="Exam areas" description="Places where students must be for an online test: a centre and a radius. Each campus sets its own." />
-      <ExamAreas zones={(data ?? []) as unknown as { id: number; name: string; lat: number; lng: number; radius_m: number }[]} canEdit={isExamsDept(session)} />
-    </div>
-  );
+  return <ExamAreas zones={(data ?? []) as unknown as { id: number; name: string; lat: number; lng: number; radius_m: number }[]} canEdit={isExamsDept(session)} />;
 }

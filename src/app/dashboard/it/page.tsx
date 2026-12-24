@@ -1,13 +1,15 @@
 import { guardTab } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { getItContext, ISSUE_FIX, PRODUCT_LABEL } from "@/lib/it";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty";
+import { Facts, Records } from "@/components/student/record-list";
+import { Line } from "@/components/student/records";
 import { IssueActions } from "@/components/it/issue-actions";
+import { ItHead } from "@/components/it/head";
 
 type Issue = { key: string; product: string; title: string; count: number; detail: string | null; action: "fix" | "send" | "raise"; owner: Record<string, unknown> | null };
+const NEXT: Record<Issue["action"], string> = { fix: "You can fix it", send: "Tell the person who can", raise: "Ask Eternity" };
 
-// Issues (0971): current problems across every product of the institution, worked out now from the records that
+// Problems (0971): what is wrong now across every product of the institution, worked out from the records that
 // already hold them. Counts only: no marks, no amounts, no grievance details.
 export default async function ItIssuesPage() {
   const denied = await guardTab("/dashboard/it");
@@ -16,25 +18,22 @@ export default async function ItIssuesPage() {
   if (!ctx) return null;
   const { data, error } = await (await createClient()).rpc("it_issues" as never, { p_org: ctx.org } as never);
   const d = (data ?? {}) as { rows?: Issue[]; error?: string };
-  if (error || d.error) return <p className="text-[14px] text-down">{d.error ?? "The list could not be loaded. Try again."}</p>;
   const rows = d.rows ?? [];
-  if (!rows.length) return <Card><EmptyState art="all-done" title="No problems right now" hint="Machines, messages, links, imports, sign-ins and results all look fine." /></Card>;
+  const product = (p: string) => PRODUCT_LABEL[p] ?? p;
+  const products = [...new Set(rows.map((r) => r.product))];
   return (
-    <Card>
-      <ul className="divide-y divide-hair">
-        {rows.map((r) => (
-          <li key={r.key} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
-            <div className="flex min-w-0 items-baseline gap-3">
-              <span className="w-10 shrink-0 text-right text-[18px] font-semibold tabular-nums text-ink-900">{r.count}</span>
-              <div className="min-w-0">
-                <p className="text-[14px] font-medium text-ink-900">{r.title}</p>
-                <p className="text-[12.5px] text-ink-500">{PRODUCT_LABEL[r.product] ?? r.product}{r.detail ? `. ${r.detail}` : ""}</p>
-              </div>
-            </div>
-            <IssueActions issue={r} fixHref={r.action === "fix" ? ISSUE_FIX[r.key] ?? null : null} />
-          </li>
-        ))}
-      </ul>
-    </Card>
+    <div>
+      <ItHead at="" />
+      {error || d.error ? <Line bad>{d.error ?? "The list could not be loaded. Try again."}</Line> : (
+        <Records label="Problems now" none="No problems right now."
+          filters={products.length > 1 ? [{ key: "product", label: "Product", options: [{ value: "", label: "All" }, ...products.map((p) => ({ value: p, label: product(p) }))] }] : []}
+          columns={[{ label: "Problem", width: "42%" }, { label: "How many", align: "right" }, { label: "Where" }, { label: "What to do" }]}
+          rows={rows.map((r) => {
+            const href = r.action === "fix" ? ISSUE_FIX[r.key] ?? null : null;
+            return { id: r.key, name: r.title, tags: { product: r.product }, cells: [r.title, r.count, product(r.product), r.action === "fix" && !href ? NEXT.raise : NEXT[r.action]],
+              body: <div className="space-y-6"><Facts facts={[["How many", r.count], ["Where", product(r.product)], ["More", r.detail]]} /><IssueActions issue={r} fixHref={href} /></div> };
+          })} />
+      )}
+    </div>
   );
 }

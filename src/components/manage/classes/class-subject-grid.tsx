@@ -1,126 +1,88 @@
 "use client";
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty";
-import { saveClassSubjects } from "@/app/dashboard/settings/classes/actions";
+// Every subject and the classes that study it, in one table: tick or clear a class, or a whole class at its heading. Ticks are kept
+// until Save. A subject opens in the side panel to change its name or code; "Add subject" opens the same panel empty.
+import { useState } from "react";
+import { Btn } from "@/ui/parts";
+import { Field, Input } from "@/components/ui/field";
+import { OpenButton, SidePanel } from "@/ui/kit";
+import { Notice, useAct } from "@/components/student/records";
+import { None, usePanelOpen } from "@/components/student/record-list";
+import { PanelForm, SaveBar } from "@/components/settings/kit";
+import { addSubject, saveClassSubjects, updateSubject } from "@/app/dashboard/settings/classes/actions";
 
-type Note = { ok: boolean; text: string } | null;
+export type SubjectRow = { id: number; name: string; code: string };
 const keyOf = (classId: number, subjectId: number) => `${classId}:${subjectId}`;
 
-// A tick grid: which subjects each class studies. Nothing is saved until
-// "Save changes" is pressed.
-export function ClassSubjectGrid({
-  classes, subjects, pairs,
-}: {
-  classes: { id: number; name: string }[];
-  subjects: { id: number; name: string }[];
-  pairs: string[];
-}) {
-  const router = useRouter();
+export function ClassSubjectGrid({ classes, subjects, pairs }: { classes: { id: number; name: string }[]; subjects: SubjectRow[]; pairs: string[] }) {
+  const ticksAct = useAct(), act = useAct();
   const [saved, setSaved] = useState(() => new Set(pairs));
   const [ticks, setTicks] = useState(() => new Set(pairs));
-  const [note, setNote] = useState<Note>(null);
-  const [pending, start] = useTransition();
+  const [open, setOpen] = usePanelOpen<number | "add">(null);
+  const show = (to: number | "add" | null) => { if (act.pending) return; act.setProblem(null); setOpen(to); };
+  const subject = typeof open === "number" ? subjects.find((s) => s.id === open) : undefined;
 
-  const add = [...ticks].filter((k) => !saved.has(k));
-  const remove = [...saved].filter((k) => !ticks.has(k));
+  const add = [...ticks].filter((k) => !saved.has(k)), remove = [...saved].filter((k) => !ticks.has(k));
   const changes = add.length + remove.length;
-
-  function toggle(k: string) {
-    setNote(null);
-    setTicks((prev) => {
-      const next = new Set(prev);
-      if (next.has(k)) next.delete(k); else next.add(k);
-      return next;
-    });
-  }
-
-  function toggleColumn(classId: number) {
-    setNote(null);
-    const keys = subjects.map((s) => keyOf(classId, s.id));
-    const allOn = keys.every((k) => ticks.has(k));
-    setTicks((prev) => {
-      const next = new Set(prev);
-      keys.forEach((k) => (allOn ? next.delete(k) : next.add(k)));
-      return next;
-    });
-  }
-
-  function save() {
-    const split = (k: string) => { const [c, s] = k.split(":").map(Number); return { classId: c, subjectId: s }; };
-    setNote(null);
-    start(async () => {
-      const res = await saveClassSubjects({ add: add.map(split), remove: remove.map(split) });
-      if (!res.ok) { setNote({ ok: false, text: res.error }); return; }
-      setSaved(new Set(ticks));
-      setNote({ ok: true, text: "Changes saved." });
-      router.refresh();
-    });
-  }
+  const flip = (keys: string[], on: boolean) => { ticksAct.setProblem(null); setTicks((was) => { const next = new Set(was); keys.forEach((k) => (on ? next.add(k) : next.delete(k))); return next; }); };
+  const split = (k: string) => { const [classId, subjectId] = k.split(":").map(Number); return { classId, subjectId }; };
+  const save = () => { const now = new Set(ticks); ticksAct.run(() => saveClassSubjects({ add: add.map(split), remove: remove.map(split) }), () => setSaved(now), "Saved"); };
 
   return (
-    <Card>
-      <CardHeader title="Subjects each class studies" />
-      <CardBody>
-        <p className="mb-3 text-[13px] text-ink-500">
-          Tick the subjects each class studies. These are the subjects offered when marks are entered and exams are made.
-          Click a class name to tick or clear its whole column.
-        </p>
-        {classes.length === 0 || subjects.length === 0 ? (
-          <EmptyState title="Add classes and subjects first" hint="The grid appears once there is at least one class and one subject." />
-        ) : (
-          <>
-            <div className="overflow-x-auto">
-              <table className="w-full text-[14px]">
-                <thead>
-                  <tr>
-                    <th className="py-2 text-left text-[12px] font-semibold text-muted">Subject</th>
-                    {classes.map((c) => (
-                      <th key={c.id} className="px-1 py-1 text-center text-[12px] font-semibold">
-                        <button type="button" onClick={() => toggleColumn(c.id)}
-                          className="rounded-sm px-1.5 py-1 text-ink-900 hover:bg-[#f4f5f5] hover:text-[#2a5ee0]"
-                          title={`Tick or clear all subjects for Class ${c.name}`}>
-                          {c.name}
-                        </button>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {subjects.map((s) => (
-                    <tr key={s.id}>
-                      <td className="whitespace-nowrap py-1.5 text-ink-900">{s.name}</td>
-                      {classes.map((c) => {
-                        const k = keyOf(c.id, s.id);
-                        const changed = ticks.has(k) !== saved.has(k);
-                        return (
-                          <td key={c.id} className={`py-1.5 text-center ${changed ? "bg-[#f4f5f5]" : ""}`}>
-                            <input type="checkbox" checked={ticks.has(k)} onChange={() => toggle(k)}
-                              aria-label={`Class ${c.name} studies ${s.name}`}
-                              className="h-4 w-4 cursor-pointer accent-[#2a5ee0]" />
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <Button onClick={save} disabled={!changes || pending}>{pending ? "Saving…" : "Save changes"}</Button>
-              <Button variant="ghost" disabled={!changes || pending} onClick={() => { setTicks(new Set(saved)); setNote(null); }}>
-                Undo changes
-              </Button>
-              {changes > 0 && !note && (
-                <span className="text-[13px] text-ink-700"><span className="tabular text-ink-900">{changes}</span> unsaved {changes === 1 ? "change" : "changes"}</span>
-              )}
-              {note && <span role="status" className={`text-[13px] font-medium ${note.ok ? "text-up" : "text-down"}`}>{note.text}</span>}
-            </div>
-          </>
+    <section aria-label="Subjects" className="mt-9">
+      <div className="mb-3 flex min-h-11 items-center gap-3"><h2 className="t-h2 mr-auto text-ink-900">Subjects, and who studies them</h2><Btn icon="plus" aria-expanded={open === "add"} onClick={() => show("add")}>Add subject</Btn></div>
+      {subjects.length === 0 ? <None>No subjects yet. Add the first one.</None> : (
+        <div className="overflow-x-auto">
+          <table className="kc-table w-full text-left [&_:is(th,td):not(:first-child)]:px-1.5!">
+            <thead>
+              <tr>
+                <th scope="col" className="min-w-36">Subject</th>
+                <th scope="col" className="w-16">Code</th>
+                {classes.map((c) => {
+                  const keys = subjects.map((s) => keyOf(c.id, s.id)), n = keys.filter((k) => ticks.has(k)).length;
+                  return (
+                    <th key={c.id} scope="col" className="text-center">
+                      <label className="inline-flex cursor-pointer items-center gap-1.5" title={`All subjects for class ${c.name}`}>
+                        <input type="checkbox" aria-label={`All subjects for class ${c.name}`} checked={n === keys.length} ref={(el) => { if (el) el.indeterminate = n > 0 && n < keys.length; }} onChange={() => flip(keys, n !== keys.length)} />{c.name}
+                      </label>
+                    </th>
+                  );
+                })}
+                <th className="kc-go"><span className="sr-only">Change</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {subjects.map((s) => (
+                <tr key={s.id}>
+                  <th scope="row">{s.name}</th>
+                  <td>{s.code}</td>
+                  {classes.map((c) => { const k = keyOf(c.id, s.id); return <td key={c.id} className="text-center"><input type="checkbox" aria-label={`Class ${c.name} studies ${s.name}`} checked={ticks.has(k)} onChange={(e) => flip([k], e.target.checked)} /></td>; })}
+                  <td className="kc-go"><OpenButton label={`Change ${s.name}`} open={open === s.id} onClick={() => show(s.id)} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <SaveBar changed={changes > 0} act={ticksAct} words={`${changes} ${changes === 1 ? "change" : "changes"} not saved`} onUndo={() => setTicks(new Set(saved))} onSave={save} />
+      <SidePanel open={open === "add" || !!subject} onClose={() => show(null)} title={subject ? subject.name : "Add subject"}>
+        {(open === "add" || subject) && (
+          <SubjectForm key={subject?.id ?? "add"} initial={subject} act={act}
+            onSave={(v) => act.run(() => (subject ? updateSubject(subject.id, v) : addSubject(v)), () => setOpen(null), subject ? "Saved" : `${v.name.trim()} added. Tick the classes that study it.`)} />
         )}
-      </CardBody>
-    </Card>
+      </SidePanel>
+      <Notice said={ticksAct.said ?? act.said} onClose={() => { ticksAct.hush(); act.hush(); }} />
+    </section>
+  );
+}
+
+function SubjectForm({ initial, act, onSave }: { initial?: SubjectRow; act: ReturnType<typeof useAct>; onSave: (v: { name: string; code: string }) => void }) {
+  const [name, setName] = useState(initial?.name ?? "");
+  const [code, setCode] = useState(initial?.code ?? "");
+  const same = !!initial && initial.name === name && initial.code === code;
+  return (
+    <PanelForm act={act} save={initial ? "Save" : "Add subject"} ready={!!name.trim() && !!code.trim() && !same} onSave={() => onSave({ name, code })}>
+      <Field label="Subject name" htmlFor="subject-name"><Input id="subject-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Mathematics" maxLength={60} required /></Field>
+      <Field label="Short code" htmlFor="subject-code" hint="Each subject has its own code."><Input id="subject-code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="MATH" maxLength={20} required /></Field>
+    </PanelForm>
   );
 }

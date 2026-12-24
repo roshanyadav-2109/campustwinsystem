@@ -1,5 +1,6 @@
 import { guardTab } from "@/lib/access";
-import { PageHeader } from "@/components/ui/page-header";
+import { SettingsHead } from "@/components/settings/kit";
+import { None } from "@/components/student/record-list";
 import { CNAME_TARGET } from "@/core/custom-hosts";
 import { getWebAddress } from "./actions";
 import { WebAddressCard } from "./web-address-card";
@@ -11,9 +12,9 @@ export default async function WebAddressPage() {
   if (denied) return denied;
   const v = await getWebAddress();
   return (
-    <div className="space-y-5">
-      <PageHeader title="Web address" description="Open CampusTwin on your own address." />
-      {v ? <WebAddressCard view={v} target={CNAME_TARGET} /> : <p className="text-[14px] text-ink-500">The web address is not available here.</p>}
+    <div>
+      <SettingsHead title="Web address" />
+      {v ? <WebAddressCard view={v} target={CNAME_TARGET} /> : <None>The web address is not available here.</None>}
     </div>
   );
 }

@@ -2,7 +2,10 @@ import { headers } from "next/headers";
 import { guardTab } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { getItContext } from "@/lib/it";
-import { PaymentGateways, type GatewayRow } from "@/components/settings/payment-gateways";
+import type { GatewayRow } from "@/components/settings/payment-gateways";
+import { Line } from "@/components/student/records";
+import { ItGateways } from "@/components/it/gateways";
+import { ItHead, ItTabs } from "@/components/it/head";
 
 type Gw = { id: number; provider: string; label: string | null; mode: "live" | "test"; active: boolean; keys_saved: boolean; config: Record<string, string> | null; updated_at: string };
 
@@ -12,14 +15,15 @@ type Gw = { id: number; provider: string; label: string | null; mode: "live" | "
 export default async function ItGatewaysPage() {
   const denied = await guardTab("/dashboard/it/gateways");
   if (denied) return denied;
-  if (!(await getItContext())) return null;
+  const ctx = await getItContext();
+  if (!ctx) return null;
   const { data } = await (await createClient()).rpc("it_gateways" as never);
   const d = (data ?? {}) as { rows?: Gw[]; error?: string };
-  if (d.error) return <p className="text-[14px] text-down">{d.error}</p>;
+  if (d.error) return <div><ItHead at="/gateways" /><Line bad>{d.error}</Line></div>;
   const gateways: GatewayRow[] = (d.rows ?? []).map((g) => ({
     id: g.id, provider: g.provider, label: g.label, mode: g.mode, active: g.active, hasKeys: g.keys_saved,
     merchantId: g.config?.merchant_id ?? "", keyId: g.config?.key_id ?? "", config: g.config ?? {}, updated_at: g.updated_at,
   }));
   const host = (await headers()).get("host") ?? "";
-  return <PaymentGateways gateways={gateways} webhookBase={`https://${host}`} keysOnly />;
+  return <ItGateways gateways={gateways} webhookBase={`https://${host}`} payer={ctx.session.school.higherEd ? "students" : "parents"} tabs={<ItTabs at="/gateways" />} />;
 }

@@ -3,9 +3,9 @@ import { redirect } from "next/navigation";
 import { guardTab } from "@/lib/access";
 import { talkRedirect } from "@/lib/talk-host";
 import { getSession } from "@/lib/session";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty";
-import { TalkSettingsCard } from "@/components/talk/settings";
+import { SettingsHead } from "@/components/settings/kit";
+import { None } from "@/components/student/record-list";
+import { TalkSettingsPage as TalkSettings } from "@/components/talk/settings";
 
 // Settings → TALK: the forum's name, who takes part, categories and moderators (colleges and universities only).
 export default async function TalkSettingsPage() {
@@ -13,13 +13,8 @@ export default async function TalkSettingsPage() {
   if (denied) return denied;
   const session = await getSession();
   if (!session) return null;
-  if (!session.school.higherEd) return <EmptyState art="nothing-yet" title="For colleges and universities" />;
+  if (!session.school.higherEd) return <><SettingsHead title="TALK" /><None>TALK is for colleges and universities.</None></>;
   const to = talkRedirect((await headers()).get("host"), session.school.talkHost, "/settings");
   if (to) redirect(to);
-  return (
-    <div className="space-y-5">
-      <PageHeader title={session.school.talkName ?? "TALK"} description="Name, members, categories and moderators." />
-      <TalkSettingsCard />
-    </div>
-  );
+  return <TalkSettings title={session.school.talkName ?? "TALK"} />;
 }

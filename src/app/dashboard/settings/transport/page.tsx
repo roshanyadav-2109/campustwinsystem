@@ -2,8 +2,8 @@ import { getSession, getCurrentYear } from "@/lib/session";
 import { hw } from "@/lib/words";
 import { createClient } from "@/lib/supabase/server";
 import { guardTab } from "@/lib/access";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty";
+import { SettingsHead } from "@/components/settings/kit";
+import { None } from "@/components/student/record-list";
 import { TransportSetup, type BusRow, type RouteRow, type RunRow, type StaffOpt } from "@/components/transport/transport-setup";
 
 const hhmm = (t: string | null) => (t ? t.slice(0, 5) : "");
@@ -13,7 +13,7 @@ export default async function TransportSetupPage() {
   if (denied) return denied;
   await getSession();
   const year = await getCurrentYear();
-  if (!year) return (<div><PageHeader title="Buses and Routes" /><EmptyState title={await hw("No school year is open yet")} hint="The office starts each new year on the Promotion page. CampusTwin support opens a new institution's first year." /></div>);
+  if (!year) return <><SettingsHead title="Buses and routes" /><None>{await hw("No school year is open yet")}. The office starts each new year on the Promotion page. CampusTwin support opens a new institution&apos;s first year.</None></>;
   const supabase = await createClient();
   const [{ data: buses }, { data: routes }, { data: stops }, { data: runs }, { data: staff }] = await Promise.all([
     supabase.schema("ops").from("bus").select("id, code, registration_no, capacity, is_active").order("code"),
@@ -33,10 +33,5 @@ export default async function TransportSetupPage() {
   const runRows: RunRow[] = (runs ?? []).map((r) => ({ id: r.id, busId: r.bus_id, routeId: r.route_id, driverId: r.driver_staff_id, conductorId: r.conductor_staff_id, active: r.is_active }));
   const staffOpts: StaffOpt[] = (staff ?? []).map((s) => ({ id: s.id, name: s.full_name, role: s.role }));
 
-  return (
-    <div>
-      <PageHeader title="Buses and Routes" description={year.name} />
-      <TransportSetup buses={busRows} routes={routeRows} runs={runRows} staff={staffOpts} />
-    </div>
-  );
+  return <TransportSetup year={year.name} buses={busRows} routes={routeRows} runs={runRows} staff={staffOpts} />;
 }

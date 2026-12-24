@@ -260,7 +260,8 @@
 :root:root:root .ct main .ct-status::before { display: none; }
 
 /* ---------------------------------------------------------------- empty, loading */
-:root:root:root .ct main .kc-empty { border-radius: 8px; background: var(--k-in); }
+/* no grey block behind a small message (owner, 24 Dec) */
+:root:root:root .ct main .kc-empty { background: none; }
 :root:root:root .ct main :is(.kc-card, .ct-card) .kc-empty { background: none; }
 :root:root:root .ct main .ct-skel { background-image: linear-gradient(90deg, #e6e6e6 30%, #f1f1f1 50%, #e6e6e6 70%); }
 

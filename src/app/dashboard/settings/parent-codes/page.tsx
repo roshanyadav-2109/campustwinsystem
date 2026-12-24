@@ -3,7 +3,8 @@ import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { getReference } from "@/lib/data/reference";
-import { PageHeader } from "@/components/ui/page-header";
+import { SettingsHead } from "@/components/settings/kit";
+import { None } from "@/components/student/record-list";
 import { ParentCodes, type CodeRow } from "./parent-codes";
 import { canSetUp } from "@/lib/roles";
 
@@ -20,13 +21,9 @@ export default async function ParentCodesPage() {
   ]);
   const host = (await headers()).get("host") ?? "campustwin.org";
   const site = `${/^localhost/.test(host) ? "http" : "https"}://${host}`;
+  if (!may) return <><SettingsHead title="Parent sign-up codes" /><None>Only the head, the office or the IT coordinator can make parent codes.</None></>;
   return (
-    <div className="space-y-5">
-      <PageHeader title="Parent sign-up codes" description="Give each family a slip with a one-time code and QR. The parent signs in and is linked to their child. Each code works once and expires." />
-      {may ? (
-        <ParentCodes site={site} school={s.school.name} sections={ref.sections.map((x) => ({ id: x.id, label: `${x.class?.name ?? ""}-${x.name}` }))}
-          codes={((list.data ?? []) as unknown as CodeRow[])} />
-      ) : <p className="text-[14px] text-ink-500">Only the head, the office or the IT coordinator can make parent codes.</p>}
-    </div>
+    <ParentCodes site={site} school={s.school.name} sections={ref.sections.map((x) => ({ id: x.id, label: `${x.class?.name ?? ""}-${x.name}` }))}
+      codes={((list.data ?? []) as unknown as CodeRow[])} />
   );
 }

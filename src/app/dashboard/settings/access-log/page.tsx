@@ -1,7 +1,7 @@
 import { guardTab } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty";
+import { SettingsHead } from "@/components/settings/kit";
+import { None } from "@/components/student/record-list";
 import { AccessLog, type AccessMe } from "@/components/settings/access-log";
 
 // Settings → Access log (0250): who signed in, changed, downloaded or opened what, with insights.
@@ -13,18 +13,6 @@ export default async function AccessLogPage() {
   const supabase = await createClient();
   const { data } = await supabase.rpc("access_log_me" as never);
   const me = data as unknown as AccessMe | null;
-  if (!me?.can_view) {
-    return (
-      <div>
-        <PageHeader title="Access log" />
-        <EmptyState art="no-access" title="The access log is for management and the principal" hint="The principal can let the office see it." />
-      </div>
-    );
-  }
-  return (
-    <div className="space-y-5">
-      <PageHeader title="Access log" description="Sign-ins, changes, downloads and views of sensitive records. Cannot be edited." />
-      <AccessLog me={me} />
-    </div>
-  );
+  if (!me?.can_view) return <><SettingsHead title="Access log" /><None>Only management and the principal see the access log. The principal can let the office see it too.</None></>;
+  return <AccessLog me={me} />;
 }

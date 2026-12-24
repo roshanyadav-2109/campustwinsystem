@@ -1,11 +1,12 @@
 "use client";
+// The ways a message can leave: email, SMS and WhatsApp, each with who sends it and its keys at the side. A saved key is never shown again.
+import { useState } from "react";
 import { useInst } from "@/i18n/provider";
-import { higherWords } from "@/i18n/translate";
-import { useId, useState, useTransition } from "react";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
-import { saveChannel, saveChannelKeys, sendTestMessage, type Channel, type Provider } from "@/app/dashboard/settings/messages/actions";
+import { Records } from "@/components/student/record-list";
+import { State, type useAct } from "@/components/student/records";
+import { PanelForm } from "./kit";
+import { saveChannel, saveChannelKeys, type Channel, type Provider } from "@/app/dashboard/settings/messages/actions";
 
 export type ChannelState = {
   channel: Channel; provider: Provider; hasKeys: boolean; dailyLimit: number | null;
@@ -13,26 +14,27 @@ export type ChannelState = {
     sender?: string; route?: string; pe_id?: string; account_sid?: string; phone_number_id?: string; language?: string; graph_version?: string };
 };
 
+type Act = ReturnType<typeof useAct>;
 const TITLE: Record<Channel, string> = { email: "Email", sms: "SMS", whatsapp: "WhatsApp" };
 const PROVIDERS: Record<Channel, { value: Provider; label: string }[]> = {
   email: [
     { value: "off", label: "Off" },
-    { value: "log", label: "Test mode (record only, nothing is sent)" },
+    { value: "log", label: "Trial, nothing is really sent" },
     { value: "ses", label: "Amazon SES" },
   ],
   sms: [
     { value: "off", label: "Off" },
-    { value: "log", label: "Test mode (record only, nothing is sent)" },
-    { value: "msg91", label: "MSG91 (India, DLT templates)" },
+    { value: "log", label: "Trial, nothing is really sent" },
+    { value: "msg91", label: "MSG91" },
     { value: "twilio", label: "Twilio" },
-    { value: "http", label: "Your SMS provider (any provider with a web address)" },
+    { value: "http", label: "Another SMS company" },
   ],
   whatsapp: [
     { value: "off", label: "Off" },
-    { value: "log", label: "Test mode (record only, nothing is sent)" },
+    { value: "log", label: "Trial, nothing is really sent" },
     { value: "meta_wa", label: "WhatsApp Cloud API (Meta)" },
     { value: "twilio", label: "Twilio WhatsApp" },
-    { value: "http", label: "Your WhatsApp provider (any provider with a web address)" },
+    { value: "http", label: "Another WhatsApp company" },
   ],
 };
 const KEY_HINT: Record<Channel, string> = {
@@ -47,160 +49,91 @@ const PROVIDER_KEY_HINT: Partial<Record<Provider, string>> = {
   meta_wa: '{"token": "..."}',
 };
 
-function Msg({ m }: { m: { ok: boolean; text: string } | null }) {
-  if (!m) return null;
-  return <p role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</p>;
-}
+const NEEDS_KEYS: Provider[] = ["ses", "http", "msg91", "twilio", "meta_wa"];
 
-function ChannelCard({ state }: { state: ChannelState }) {
-  const inst = useInst();
-  const uid = useId();
-  const c = state.channel;
-  const [provider, setProvider] = useState<Provider>(state.provider);
-  const [region, setRegion] = useState(state.config.region ?? "ap-south-1");
-  const [from, setFrom] = useState(state.config.from ?? "");
-  const [url, setUrl] = useState(state.config.url ?? "");
-  const [method, setMethod] = useState(state.config.method ?? "POST");
-  const [headers, setHeaders] = useState(state.config.headers && Object.keys(state.config.headers).length ? JSON.stringify(state.config.headers) : "");
-  const [body, setBody] = useState(state.config.body ?? '{"to": "{to}", "message": "{text}", "template_id": "{template_id}"}');
-  const [contentType, setContentType] = useState<"json" | "form">(state.config.content_type === "form" ? "form" : "json");
-  const [dailyLimit, setDailyLimit] = useState(state.dailyLimit == null ? "" : String(state.dailyLimit));
-  const [sender, setSender] = useState(state.config.sender ?? "");
-  const [route, setRoute] = useState(state.config.route ?? "4");
-  const [peId, setPeId] = useState(state.config.pe_id ?? "");
-  const [accountSid, setAccountSid] = useState(state.config.account_sid ?? "");
-  const [twilioFrom, setTwilioFrom] = useState(state.provider === "twilio" ? state.config.from ?? "" : "");
-  const [phoneNumberId, setPhoneNumberId] = useState(state.config.phone_number_id ?? "");
-  const [language, setLanguage] = useState(state.config.language ?? "en");
-  const [graphVersion, setGraphVersion] = useState(state.config.graph_version ?? "");
-  const [keys, setKeys] = useState("");
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [keyMsg, setKeyMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, start] = useTransition();
-  const needsKeys = provider === "ses" || provider === "http" || provider === "msg91" || provider === "twilio" || provider === "meta_wa";
-
+export function MessageChannels({ channels, act }: { channels: ChannelState[]; act: Act }) {
+  const by = (c: ChannelState) => PROVIDERS[c.channel].find((p) => p.value === c.provider)?.label ?? c.provider;
   return (
-    <Card>
-      <CardHeader title={TITLE[c]} action={<span className="text-[12px] text-ink-500">{state.provider === "off" ? "Off" : state.provider === "log" ? "Test mode" : "On"}</span>} />
-      <CardBody className="space-y-3">
-        <Field label="How messages go out" htmlFor={`${uid}-p`}>
-          <Select id={`${uid}-p`} aria-label={`${TITLE[c]} provider`} value={provider} onChange={(e) => setProvider(e.target.value as Provider)}>
-            {PROVIDERS[c].map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-          </Select>
-        </Field>
-        {provider === "ses" && (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="SES region" htmlFor={`${uid}-r`} hint="For example ap-south-1 (Mumbai).">
-              <Input id={`${uid}-r`} required value={region} onChange={(e) => setRegion(e.target.value)} />
-            </Field>
-            <Field label="Send from" htmlFor={`${uid}-f`} hint="An address verified in your SES account.">
-              <Input id={`${uid}-f`} required value={from} placeholder="office@yourschool.in" onChange={(e) => setFrom(e.target.value)} />
-            </Field>
-          </div>
-        )}
-        {provider === "http" && (
-          <div className="space-y-3">
-            <p className="text-[13px] text-ink-700">
-              Copy these from your provider&apos;s instructions. In the address, headers and body you can use{" "}
-              <code>{"{to}"}</code>, <code>{"{text}"}</code>, <code>{"{template_id}"}</code> and any name from your keys, such as <code>{"{api_key}"}</code>.
-            </p>
-            <div className="grid gap-3 sm:grid-cols-[1fr_120px]">
-              <Field label="Provider address" htmlFor={`${uid}-u`}>
-                <Input id={`${uid}-u`} required value={url} placeholder="https://api.provider.com/send" onChange={(e) => setUrl(e.target.value)} />
-              </Field>
-              <Field label="Method" htmlFor={`${uid}-m`}>
-                <Select id={`${uid}-m`} value={method} onChange={(e) => setMethod(e.target.value)}><option>POST</option><option>GET</option></Select>
-              </Field>
-            </div>
-            <Field label="Headers (optional)" htmlFor={`${uid}-h`} hint='For example {"Authorization": "Bearer {api_key}"}'>
-              <Input id={`${uid}-h`} value={headers} onChange={(e) => setHeaders(e.target.value)} />
-            </Field>
-            <div className="grid gap-3 sm:grid-cols-[1fr_160px]">
-              <Field label="Body" htmlFor={`${uid}-b`}>
-                <Textarea id={`${uid}-b`} rows={3} value={body} onChange={(e) => setBody(e.target.value)} />
-              </Field>
-              <Field label="Body format" htmlFor={`${uid}-t`}>
-                <Select id={`${uid}-t`} value={contentType} onChange={(e) => setContentType(e.target.value as "json" | "form")}>
-                  <option value="json">JSON</option><option value="form">Form fields</option>
-                </Select>
-              </Field>
-            </div>
-          </div>
-        )}
-        {provider === "msg91" && (
-          <div className="space-y-3">
-            <p className="text-[13px] text-ink-700">Each message needs its DLT template id: enter it with the wording below (Wording, template id). The text must match the DLT template.</p>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Field label="Sender id (DLT header)" htmlFor={`${uid}-sn`} hint={`6 letters, for example ${inst.toUpperCase()}.`}><Input id={`${uid}-sn`} required value={sender} onChange={(e) => setSender(e.target.value)} /></Field>
-              <Field label="Route" htmlFor={`${uid}-rt`} hint="4 is transactional."><Input id={`${uid}-rt`} inputMode="numeric" value={route} onChange={(e) => setRoute(e.target.value)} /></Field>
-              <Field label="DLT entity id (optional)" htmlFor={`${uid}-pe`} hint="Your principal entity id on DLT."><Input id={`${uid}-pe`} inputMode="numeric" value={peId} onChange={(e) => setPeId(e.target.value)} /></Field>
-            </div>
-          </div>
-        )}
-        {provider === "twilio" && (
-          <div className="space-y-3">
-            {c === "whatsapp" && <p className="text-[13px] text-ink-700">For messages people did not ask for, WhatsApp needs an approved template: create a Content template whose text has one variable {"{{1}}"} and enter its id (HX...) as the message&apos;s template id. Without one, a message reaches only people who wrote to you in the last 24 hours.</p>}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Account SID" htmlFor={`${uid}-as`} hint="Twilio console, Account info (AC...)."><Input id={`${uid}-as`} required value={accountSid} onChange={(e) => setAccountSid(e.target.value)} /></Field>
-              <Field label="Send from" htmlFor={`${uid}-tf`} hint="Your Twilio number with the country code (+1...), or a Messaging Service id (MG...)."><Input id={`${uid}-tf`} required value={twilioFrom} onChange={(e) => setTwilioFrom(e.target.value)} /></Field>
-            </div>
-          </div>
-        )}
-        {provider === "meta_wa" && (
-          <div className="space-y-3">
-            <p className="text-[13px] text-ink-700">For messages people did not ask for, WhatsApp needs an approved template: create a Utility template whose body has one variable {"{{1}}"} and enter its name as the message&apos;s template id. Without one, a message reaches only people who wrote to you in the last 24 hours.</p>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Field label="Phone number id" htmlFor={`${uid}-pn`} hint="WhatsApp Manager, API setup."><Input id={`${uid}-pn`} required inputMode="numeric" value={phoneNumberId} onChange={(e) => setPhoneNumberId(e.target.value)} /></Field>
-              <Field label="Template language" htmlFor={`${uid}-lg`} hint="For example en, en_US or hi."><Input id={`${uid}-lg`} value={language} onChange={(e) => setLanguage(e.target.value)} /></Field>
-              <Field label="Graph API version (optional)" htmlFor={`${uid}-gv`} hint="For example v27.0."><Input id={`${uid}-gv`} value={graphVersion} onChange={(e) => setGraphVersion(e.target.value)} /></Field>
-            </div>
-          </div>
-        )}
-        {provider !== "off" && (
-          <Field label="Daily limit (optional)" htmlFor={`${uid}-l`} hint="Most messages this channel may send in a day. Empty means no limit.">
-            <Input id={`${uid}-l`} inputMode="numeric" value={dailyLimit} onChange={(e) => setDailyLimit(e.target.value)} />
-          </Field>
-        )}
-        <Button disabled={pending} onClick={() => start(async () => {
-          const r = await saveChannel({ channel: c, provider, region, from, url, method, headers, body, contentType, dailyLimit, sender, route, peId, accountSid, twilioFrom, phoneNumberId, language, graphVersion });
-          setMsg(r.ok ? { ok: true, text: r.message ?? "Saved." } : { ok: false, text: r.error });
-        })}>{pending ? "Saving…" : `Save ${TITLE[c]}`}</Button>
-        <Msg m={msg} />
-
-        {needsKeys && (
-          <div className="space-y-2 border-t border-hair pt-3">
-            <Field label={state.hasKeys ? "Keys (saved; enter new ones to replace them)" : "Keys"} htmlFor={`${uid}-k`} hint={`Stored securely and never shown again. Format: ${PROVIDER_KEY_HINT[provider] ?? KEY_HINT[c]}`}>
-              <Textarea required id={`${uid}-k`} rows={2} value={keys} autoComplete="off" spellCheck={false} onChange={(e) => setKeys(e.target.value)} />
-            </Field>
-            <Button variant="subtle" disabled={pending || !keys.trim()} onClick={() => start(async () => {
-              const r = await saveChannelKeys(c, keys);
-              setKeyMsg(r.ok ? { ok: true, text: r.message ?? "Saved." } : { ok: false, text: r.error });
-              if (r.ok) setKeys("");
-            })}>Save keys</Button>
-            <Msg m={keyMsg} />
-          </div>
-        )}
-      </CardBody>
-    </Card>
+    <Records label="Ways to send" onOpen={() => act.setProblem(null)}
+      columns={[{ label: "Way", width: "24%" }, { label: "Sent by" }, { label: "Keys" }, { label: "Most in a day", align: "right" }, { label: "On", align: "center" }]}
+      rows={channels.map((c) => ({
+        id: c.channel, name: TITLE[c.channel],
+        cells: [TITLE[c.channel], c.provider === "off" ? "" : by(c), !NEEDS_KEYS.includes(c.provider) ? "" : c.hasKeys ? "Saved" : <State key="k" kind="act" word="Not saved yet" />, c.provider === "off" ? "" : c.dailyLimit ?? "No limit", c.provider === "off" ? "Off" : c.provider === "log" ? "Trial" : <State key="o" kind="ok" word="On" />],
+        body: <ChannelForm state={c} act={act} />,
+      }))} />
   );
 }
 
-export function MessageChannels({ channels, canEdit }: { channels: ChannelState[]; canEdit: boolean }) {
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, start] = useTransition();
-  if (!canEdit) return null;
+function ChannelForm({ state, act }: { state: ChannelState; act: Act }) {
+  const inst = useInst();
+  const c = state.channel, k = state.config;
+  const [f, setF] = useState({
+    provider: state.provider, region: k.region ?? "ap-south-1", from: k.from ?? "", url: k.url ?? "", method: k.method ?? "POST",
+    headers: k.headers && Object.keys(k.headers).length ? JSON.stringify(k.headers) : "", body: k.body ?? '{"to": "{to}", "message": "{text}", "template_id": "{template_id}"}',
+    contentType: (k.content_type === "form" ? "form" : "json") as "json" | "form", dailyLimit: state.dailyLimit == null ? "" : String(state.dailyLimit),
+    sender: k.sender ?? "", route: k.route ?? "4", peId: k.pe_id ?? "", accountSid: k.account_sid ?? "", twilioFrom: state.provider === "twilio" ? k.from ?? "" : "",
+    phoneNumberId: k.phone_number_id ?? "", language: k.language ?? "en", graphVersion: k.graph_version ?? "",
+  });
+  const p = f.provider;
+  type Text = Exclude<keyof typeof f, "provider" | "contentType">;
+  const text = (key: Text, label: string, hint?: string, more: { required?: boolean; number?: boolean; placeholder?: string } = {}) => (
+    <Field label={label} htmlFor={`ch-${key}`} hint={hint}><Input id={`ch-${key}`} required={more.required} inputMode={more.number ? "numeric" : undefined} placeholder={more.placeholder} value={f[key]} onChange={(e) => setF({ ...f, [key]: e.target.value })} /></Field>
+  );
+  const template = "WhatsApp lets you write first only with a text it has approved. Without one, a message reaches only people who wrote to you in the last 24 hours.";
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 xl:grid-cols-3">
-        {channels.map((s) => <ChannelCard key={s.channel} state={s} />)}
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="subtle" disabled={pending} onClick={() => start(async () => {
-          const r = await sendTestMessage();
-          setMsg(r.ok ? { ok: true, text: r.message ?? "Sent." } : { ok: false, text: r.error });
-        })}>Send a test message to me</Button>
-        <Msg m={msg} />
-      </div>
+    <div className="space-y-9">
+      <PanelForm act={act} save="Save" onSave={() => act.run(() => saveChannel({ channel: c, ...f }), undefined, `${TITLE[c]} saved`)}>
+        <Field label="Sent by" htmlFor="ch-provider"><Select id="ch-provider" value={p} onChange={(e) => setF({ ...f, provider: e.target.value as Provider })}>{PROVIDERS[c].map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</Select></Field>
+        {p === "ses" && <>{text("from", "Send from", "An address you have confirmed with Amazon SES.", { required: true, placeholder: "office@yourschool.in" })}{text("region", "SES region", "ap-south-1 is Mumbai.", { required: true })}</>}
+        {p === "msg91" && (
+          <>
+            {text("sender", "Sender name", `Your 6-letter DLT header, such as ${inst.toUpperCase().slice(0, 6)}.`, { required: true })}
+            <div className="grid grid-cols-2 items-start gap-3">{text("route", "Route", "4 is the usual one.", { number: true })}{text("peId", "DLT entity ID", undefined, { number: true })}</div>
+            <p>Each SMS also needs its DLT template ID. Enter it with the wording, under What goes where.</p>
+          </>
+        )}
+        {p === "twilio" && (
+          <>
+            {text("accountSid", "Account SID", "In the Twilio console, under Account info. It starts with AC.", { required: true })}
+            {text("twilioFrom", "Send from", "Your Twilio number with the country code, or a Messaging Service ID that starts with MG.", { required: true })}
+            {c === "whatsapp" && <p>{template} Make a Content template whose text has one variable {"{{1}}"}, and enter its ID (HX...) with the wording.</p>}
+          </>
+        )}
+        {p === "meta_wa" && (
+          <>
+            {text("phoneNumberId", "Phone number ID", "In WhatsApp Manager, under API setup.", { required: true, number: true })}
+            <div className="grid grid-cols-2 items-start gap-3">{text("language", "Language of the texts", "Such as en, en_US or hi.")}{text("graphVersion", "Graph API version", "Such as v27.0.")}</div>
+            <p>{template} Make a Utility template whose body has one variable {"{{1}}"}, and enter its name with the wording.</p>
+          </>
+        )}
+        {p === "http" && (
+          <>
+            <p>Copy these from the company&apos;s instructions. You can use {"{to}"}, {"{text}"}, {"{template_id}"} and any name from your keys, such as {"{api_key}"}.</p>
+            {text("url", "Web address", undefined, { required: true, placeholder: "https://api.provider.com/send" })}
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Method" htmlFor="ch-method"><Select id="ch-method" value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })}><option>POST</option><option>GET</option></Select></Field>
+              <Field label="Body format" htmlFor="ch-type"><Select id="ch-type" value={f.contentType} onChange={(e) => setF({ ...f, contentType: e.target.value as "json" | "form" })}><option value="json">JSON</option><option value="form">Form fields</option></Select></Field>
+            </div>
+            {text("headers", "Headers", 'Such as {"Authorization": "Bearer {api_key}"}')}
+            <Field label="Body" htmlFor="ch-body"><Textarea id="ch-body" rows={4} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></Field>
+          </>
+        )}
+        {p !== "off" && text("dailyLimit", "Most messages in a day", "Leave empty for no limit.", { number: true })}
+      </PanelForm>
+      {NEEDS_KEYS.includes(p) && <Keys channel={c} provider={p} saved={state.hasKeys} act={act} />}
     </div>
+  );
+}
+
+function Keys({ channel, provider, saved, act }: { channel: Channel; provider: Provider; saved: boolean; act: Act }) {
+  const [keys, setKeys] = useState("");
+  return (
+    <section>
+      <h3 className="t-h2 mb-2 text-ink-900">Keys</h3>
+      <PanelForm act={act} save="Save the keys" ready={!!keys.trim()} onSave={() => act.run(() => saveChannelKeys(channel, keys), () => setKeys(""), "Keys saved")}>
+        <p>{saved ? "Keys are saved. Enter new ones only to replace them. A saved key is never shown again." : "Keys are kept safely and are never shown again."}</p>
+        <Field label="Keys" htmlFor="ch-keys" hint={`Written as ${PROVIDER_KEY_HINT[provider] ?? KEY_HINT[channel]}`}><Textarea id="ch-keys" required rows={3} value={keys} autoComplete="off" spellCheck={false} onChange={(e) => setKeys(e.target.value)} /></Field>
+      </PanelForm>
+    </section>
   );
 }

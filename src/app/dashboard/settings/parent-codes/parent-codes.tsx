@@ -1,10 +1,15 @@
 "use client";
-import { useId, useMemo, useState, useTransition } from "react";
+// Parent sign-up codes: every code made, newest first, in one table. "Make codes" chooses a class and its students in the side panel;
+// the slips then take the page, to print once.
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import qrcode from "qrcode-generator";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Btn } from "@/ui/parts";
 import { Field, Select } from "@/components/ui/field";
+import { Checkbox, Choices, ConfirmDialog, Icon, StateButton } from "@/ui/kit";
+import { Facts, PanelButton, Records } from "@/components/student/record-list";
+import { Line, Notice, State, useAct, type StateKind } from "@/components/student/records";
+import { SettingsHead } from "@/components/settings/kit";
 import { issueCodes, revokeCode, studentsOfSection, type NewCode } from "./actions";
 
 export type CodeRow = { id: number; student_id: number; full_name: string; admission_no: string; hint: string; created_at: string; expires_at: string;
@@ -22,24 +27,20 @@ function Qr({ text, size = 116 }: { text: string; size?: number }) {
   return <svg width={size} height={size} viewBox={`-2 -2 ${n + 4} ${n + 4}`} role="img" aria-label="QR code to join"><rect x="-2" y="-2" width={n + 4} height={n + 4} fill="#fff" /><path d={d} fill="#000" /></svg>;
 }
 
-function statusOf(c: CodeRow): { text: string; tone: string } {
-  if (c.used_at) return { text: `Used ${day(c.used_at)}${c.guardian_name ? ` by ${c.guardian_name}` : ""}${c.used_how === "password" ? " (password)" : ""}`, tone: "text-up" };
-  if (c.revoked_at) return { text: `Revoked ${day(c.revoked_at)}`, tone: "text-ink-500" };
-  if (new Date(c.expires_at) <= new Date()) return { text: `Expired ${day(c.expires_at)}`, tone: "text-ink-500" };
-  return { text: `Open until ${day(c.expires_at)}`, tone: "text-ink-900" };
+function statusOf(c: CodeRow): { key: string; kind: StateKind; word: string; more?: string } {
+  if (c.used_at) return { key: "used", kind: "ok", word: "Used", more: `${day(c.used_at)}${c.guardian_name ? ` by ${c.guardian_name}` : ""}${c.used_how === "password" ? ", with a password" : ""}` };
+  if (c.revoked_at) return { key: "over", kind: "word", word: "Cancelled", more: day(c.revoked_at) };
+  if (new Date(c.expires_at) <= new Date()) return { key: "over", kind: "word", word: "Expired", more: day(c.expires_at) };
+  return { key: "open", kind: "word", word: "Not used yet", more: `Works until ${day(c.expires_at)}` };
 }
 
-export function ParentCodes({ site, school, sections, codes }: { site: string; school: string; sections: { id: number; label: string }[]; codes: CodeRow[] }) {
-  const router = useRouter();
-  const id = useId();
+function MakeCodes({ sections, onMade }: { sections: { id: number; label: string }[]; onMade: (codes: NewCode[]) => void }) {
   const [section, setSection] = useState<number>(0);
   const [students, setStudents] = useState<{ id: number; full_name: string; admission_no: string; roll_no: number | null }[] | null>(null);
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [days, setDays] = useState(14);
-  const [made, setMade] = useState<NewCode[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, start] = useTransition();
-
   function load(sec: number) {
     setSection(sec); setStudents(null); setPicked(new Set()); setProblem(null);
     if (!sec) return;
@@ -54,21 +55,48 @@ export function ParentCodes({ site, school, sections, codes }: { site: string; s
     start(async () => {
       const r = await issueCodes([...picked], days);
       if (!r.ok) { setProblem(r.error); return; }
-      setMade(r.codes);
-      router.refresh();
+      onMade(r.codes);
     });
   }
-  function revoke(cid: number) {
-    start(async () => { const r = await revokeCode(cid); if (!r.ok) setProblem(r.error); else router.refresh(); });
-  }
+  const all = !!students && picked.size === students.length;
+  return (
+    <div className="space-y-6">
+      <Field label="Class" htmlFor="codes-class">
+        <Select id="codes-class" required value={section || ""} onChange={(e) => load(Number(e.target.value))}><option value="">Choose a class</option>{sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select>
+      </Field>
+      <div><p className="kc-label mb-2 font-semibold">Each code works for</p><Choices label="Each code works for" value={String(days)} onChange={([d]) => setDays(Number(d))} options={[3, 7, 14, 30].map((d) => ({ value: String(d), label: `${d} days` }))} /></div>
+      {pending && !students && <p role="status">Reading the class</p>}
+      {students && students.length === 0 && <p>No students in this class yet.</p>}
+      {students && students.length > 0 && (
+        <div>
+          <Checkbox label={`All ${students.length} students`} checked={all} some={!all && picked.size > 0} onChange={() => setPicked(all ? new Set() : new Set(students.map((s) => s.id)))} />
+          <ul className="mt-1 max-h-72 overflow-y-auto rounded-[8px] bg-panel px-4 py-2">
+            {students.map((s) => (
+              <li key={s.id}><Checkbox className="w-full" checked={picked.has(s.id)} label={`${s.roll_no ? `${s.roll_no}. ` : ""}${s.full_name}`} help={s.admission_no}
+                onChange={(e) => { const n = new Set(picked); if (e.target.checked) n.add(s.id); else n.delete(s.id); setPicked(n); }} /></li>
+            ))}
+          </ul>
+          <p className="mt-3">One slip for each student. For the other parent, make codes once more.</p>
+        </div>
+      )}
+      {problem && <p role="alert" className="kc-warn"><Icon name="warning-circle" size={18} />{problem}</p>}
+      <StateButton state={pending && !!students ? "working" : "ready"} ready={`Make ${picked.size || ""} ${picked.size === 1 ? "code" : "codes"}`.replace("  ", " ")} working="Making" done="Made" disabled={!picked.size} onClick={make} />
+    </div>
+  );
+}
+
+export function ParentCodes({ site, school, sections, codes }: { site: string; school: string; sections: { id: number; label: string }[]; codes: CodeRow[] }) {
+  const router = useRouter();
+  const [made, setMade] = useState<NewCode[] | null>(null);
+  const [asking, setAsking] = useState<CodeRow | null>(null);
+  const act = useAct();
 
   if (made) {
     return (
       <div>
-        <div className="mb-4 flex flex-wrap items-center gap-3 print:hidden">
-          <Button onClick={() => window.print()}>Print {made.length} {made.length === 1 ? "slip" : "slips"}</Button>
-          <button type="button" className="text-[13px] font-medium text-gold-700" onClick={() => setMade(null)}>Done</button>
-          <p className="w-full text-[13px] text-down">Print now. Codes show only once. A lost slip can be revoked and replaced.</p>
+        <div className="print:hidden">
+          <SettingsHead title={`${made.length} ${made.length === 1 ? "slip" : "slips"} ready`} actions={<><Btn kind="quiet" onClick={() => setMade(null)}>Done</Btn><Btn kind="primary" icon="printer" onClick={() => window.print()}>Print</Btn></>} />
+          <Line bad>Print now. The codes are shown only this once. If a slip is lost, cancel its code and make a new one.</Line>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 print:grid-cols-2 print:gap-2">
           {made.map((c) => {
@@ -95,75 +123,20 @@ export function ParentCodes({ site, school, sections, codes }: { site: string; s
   }
 
   return (
-    <div className="space-y-5">
-      <Card>
-        <CardHeader title="Make codes for a class" />
-        <CardBody>
-          <div className="grid gap-4 sm:grid-cols-[1fr_180px]">
-            <Field label="Class" htmlFor={`${id}-s`}>
-              <Select id={`${id}-s`} value={section} onChange={(e) => load(Number(e.target.value))}>
-                <option value={0}>Choose a class</option>
-                {sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-              </Select>
-            </Field>
-            <Field label="Valid for" htmlFor={`${id}-d`}>
-              <Select id={`${id}-d`} value={days} onChange={(e) => setDays(Number(e.target.value))}>
-                {[3, 7, 14, 30].map((d) => <option key={d} value={d}>{d} days</option>)}
-              </Select>
-            </Field>
-          </div>
-          {students && (
-            <div className="mt-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[13px] text-ink-700">{picked.size} of {students.length} chosen. Each makes one slip; make a second one for the other parent if needed.</p>
-                <div className="flex gap-3 text-[13px]">
-                  <button type="button" className="font-medium text-gold-700" onClick={() => setPicked(new Set(students.map((s) => s.id)))}>All</button>
-                  <button type="button" className="font-medium text-gold-700" onClick={() => setPicked(new Set())}>None</button>
-                </div>
-              </div>
-              <ul className="mt-2 max-h-72 divide-y divide-hair overflow-y-auto rounded-sm border border-hair">
-                {students.map((s) => (
-                  <li key={s.id} className="flex items-center gap-3 px-3 py-1.5 text-[13px]">
-                    <input type="checkbox" id={`${id}-${s.id}`} checked={picked.has(s.id)} onChange={(e) => { const n = new Set(picked); if (e.target.checked) n.add(s.id); else n.delete(s.id); setPicked(n); }} />
-                    <label htmlFor={`${id}-${s.id}`} className="flex-1 text-ink-900">{s.roll_no ? `${s.roll_no}. ` : ""}{s.full_name}</label>
-                    <span className="tabular text-ink-500">{s.admission_no}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-3"><Button disabled={!picked.size || pending} onClick={make}>{pending ? "Making…" : `Make ${picked.size} ${picked.size === 1 ? "code" : "codes"}`}</Button></div>
-            </div>
-          )}
-          {problem && <p role="alert" className="mt-3 text-[13px] font-medium text-down">{problem}</p>}
-        </CardBody>
-      </Card>
-
-      <Card>
-        <CardHeader title="Codes made" />
-        <CardBody>
-          {codes.length ? (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-[13px]">
-                <thead><tr className="text-left text-ink-700"><th className="py-2 font-semibold">Student</th><th className="py-2 font-semibold">Code ends</th><th className="py-2 font-semibold">Made</th><th className="py-2 font-semibold">Status</th><th /></tr></thead>
-                <tbody>
-                  {codes.map((c) => {
-                    const st = statusOf(c);
-                    const open = !c.used_at && !c.revoked_at && new Date(c.expires_at) > new Date();
-                    return (
-                      <tr key={c.id} className="border-t border-hair">
-                        <td className="py-1.5 text-ink-900">{c.full_name} <span className="text-ink-500">({c.admission_no})</span></td>
-                        <td className="py-1.5 font-mono">…{c.hint}</td>
-                        <td className="py-1.5 tabular text-ink-700">{day(c.created_at)}</td>
-                        <td className={`py-1.5 ${st.tone}`}>{st.text}</td>
-                        <td className="py-1.5 text-right">{open && <button type="button" disabled={pending} className="font-medium text-down" onClick={() => revoke(c.id)}>Revoke</button>}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ) : <p className="text-[13px] text-ink-500">No codes yet.</p>}
-        </CardBody>
-      </Card>
+    <div>
+      <SettingsHead title="Parent sign-up codes" actions={<PanelButton label="Make codes" title="Make codes for a class" icon="plus"><MakeCodes sections={sections} onMade={(c) => { setMade(c); router.refresh(); }} /></PanelButton>} />
+      <Records label="Codes made" search="Student or admission number" none="No codes yet. Make them for a class, print the slips and give one to each family." onOpen={() => act.setProblem(null)}
+        filters={[{ key: "state", label: "Show", options: [{ value: "", label: "All" }, { value: "open", label: "Not used yet" }, { value: "used", label: "Used" }, { value: "over", label: "Cancelled or expired" }] }]}
+        columns={[{ label: "Student", width: "30%" }, { label: "Admission number" }, { label: "Code ends in", wide: true }, { label: "Made" }, { label: "Status" }]}
+        rows={codes.map((c) => {
+          const st = statusOf(c);
+          return { id: c.id, name: c.full_name, find: c.admission_no, tags: { state: st.key }, cells: [c.full_name, c.admission_no, c.hint, day(c.created_at), st.kind === "ok" ? <State key="s" kind="ok" word="Used" /> : st.word],
+            body: <Facts facts={[["Admission number", c.admission_no], ["Code ends in", c.hint], ["Made", day(c.created_at)], ["Status", <State key="s" kind={st.kind} word={st.word} full />], ["Details", st.more]]} />,
+            foot: st.key === "open" ? <Btn kind="danger" icon="trash" onClick={() => setAsking(c)}>Cancel this code</Btn> : undefined };
+        })} />
+      <ConfirmDialog open={!!asking} onClose={() => { act.setProblem(null); setAsking(null); }} title={`Cancel the code for ${asking?.full_name ?? ""}?`} confirm="Cancel the code" keep="Keep it" busy={act.pending} error={act.problem}
+        onConfirm={() => asking && act.run(() => revokeCode(asking.id), () => setAsking(null), "Code cancelled")}>The printed slip stops working.</ConfirmDialog>
+      <Notice said={act.said} onClose={act.hush} />
     </div>
   );
 }

@@ -1,45 +1,36 @@
 "use client";
-import { useState, useTransition } from "react";
-import Link from "@/components/ui/hover-link";
-import { Button } from "@/components/ui/button";
+import { Btn } from "@/ui/parts";
+import { State, useAct } from "@/components/student/records";
+import { Problem } from "@/components/settings/kit";
 import { sendToOwner } from "@/app/dashboard/it/actions";
 
-// Fix / Send to owner / Raise to Eternity, for one issue or one checker reason.
+// Fix, tell the person who can, or ask Eternity: for one problem or one reason of the checker.
 
-/** The "Raise to Eternity" address: the new-ticket form, prefilled, with the problem attached. */
+/** The "Ask Eternity" address: the new-ticket form, filled in, with the problem attached. */
 export function raiseHref(title: string, product: string, context: unknown): string {
   const q = new URLSearchParams({ title: title.slice(0, 150), product, ctx: JSON.stringify(context).slice(0, 6000) });
   return `/dashboard/it/tickets/new?${q.toString()}`;
 }
 
 export function SendButton({ owner, title, reason }: { owner: Record<string, unknown>; title: string; reason: string }) {
-  const [pending, start] = useTransition();
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const act = useAct();
+  const send = () => act.run(async () => { const r = await sendToOwner(owner, title, reason); return r.ok ? { ok: true, message: r.sent === 1 ? "Sent to 1 person" : `Sent to ${r.sent} people` } : r; });
   return (
-    <span className="inline-flex items-center gap-2">
-      <Button size="sm" variant="subtle" disabled={pending || !!msg?.ok}
-        onClick={() => start(async () => {
-          const r = await sendToOwner(owner, title, reason);
-          setMsg(r.ok ? { ok: true, text: r.sent === 1 ? "Sent to 1 person" : `Sent to ${r.sent} people` } : { ok: false, text: r.error });
-        })}>
-        {pending ? "Sending" : "Send to owner"}
-      </Button>
-      {msg && <span role={msg.ok ? "status" : "alert"} className={msg.ok ? "text-[12px] text-up" : "text-[12px] text-down"}>{msg.text}</span>}
-    </span>
+    <>
+      {act.said?.ok ? <span role="status"><State kind="ok" word={act.said.text} full /></span> : <Btn disabled={act.pending} onClick={send}>{act.pending ? "Sending" : "Tell the person who can"}</Btn>}
+      <Problem act={act} />
+    </>
   );
 }
 
 type Issue = { key: string; product: string; title: string; count: number; detail: string | null; action: "fix" | "send" | "raise"; owner: Record<string, unknown> | null };
 
 export function IssueActions({ issue, fixHref }: { issue: Issue; fixHref: string | null }) {
-  const product = issue.product === "other" ? "other" : issue.product;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {fixHref && (fixHref.startsWith("http")
-        ? <a href={fixHref} className="rounded-sm border border-hair px-3 py-1.5 text-[13px] font-medium text-ink-900 hover:bg-[#F5F9FE]">Fix</a>
-        : <Link href={fixHref} className="rounded-sm border border-hair px-3 py-1.5 text-[13px] font-medium text-ink-900 hover:bg-[#F5F9FE]">Fix</Link>)}
+      {fixHref && (fixHref.startsWith("http") ? <a href={fixHref} className="kc-btn kc-btn-primary kc-btn-md">Fix it</a> : <Btn kind="primary" href={fixHref}>Fix it</Btn>)}
       {issue.action === "send" && issue.owner && <SendButton owner={issue.owner} title={issue.title} reason={`${issue.count}. ${issue.detail ?? ""}`} />}
-      <Link href={raiseHref(`${issue.title} (${issue.count})`, product, { issue })} className="text-[13px] text-[#2a5ee0] hover:underline">Raise to Eternity</Link>
+      <Btn href={raiseHref(`${issue.title} (${issue.count})`, issue.product, { issue })}>Ask Eternity</Btn>
     </div>
   );
 }

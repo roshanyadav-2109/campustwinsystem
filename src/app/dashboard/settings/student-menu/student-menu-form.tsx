@@ -1,34 +1,24 @@
 "use client";
-import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
+// The two pages a school may also show to its students. Ticks with Save: the Twin's demonstration works this form (#sm-leave, student-menu-save).
+import { Checkbox } from "@/ui/kit";
+import { Notice, useAct } from "@/components/student/records";
+import { SaveBar, useDraft } from "@/components/settings/kit";
 import { saveStudentMenu } from "./actions";
 
 export function StudentMenuForm({ fees, leave, feesModule }: { fees: boolean; leave: boolean; feesModule: boolean }) {
-  const [f, setF] = useState(fees);
-  const [l, setL] = useState(leave);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, start] = useTransition();
-  const save = () => start(async () => {
-    const r = await saveStudentMenu(f, l);
-    setMsg(r.ok ? { ok: true, text: "Saved. Students see it on their next page." } : { ok: false, text: r.error });
-  });
+  const act = useAct();
+  const draft = useDraft({ fees, leave });
+  const v = draft.value;
   return (
-    <div className="max-w-xl rounded-md border border-hair bg-surface p-4">
-      <fieldset className="space-y-3">
-        <legend className="mb-1 text-[14px] font-semibold text-ink-900">Show these to students</legend>
-        <label htmlFor="sm-fees" className="flex items-start gap-2.5 text-[14px] text-ink-900">
-          <input id="sm-fees" type="checkbox" className="mt-1" checked={f} disabled={!feesModule} onChange={(e) => setF(e.target.checked)} />
-          <span>Fees<span className="block text-[13px] text-ink-700">{feesModule ? "Students can see their fee dues and receipts. Parents always can." : "Fees is not switched on for this school."}</span></span>
-        </label>
-        <label htmlFor="sm-leave" className="flex items-start gap-2.5 text-[14px] text-ink-900">
-          <input id="sm-leave" type="checkbox" className="mt-1" checked={l} onChange={(e) => setL(e.target.checked)} />
-          <span>Leave<span className="block text-[13px] text-ink-700">Students can apply for leave themselves. Parents always can.</span></span>
-        </label>
+    <div className="lg:max-w-[620px]">
+      <fieldset className="kc-sec rounded-[8px] bg-[#f4f4f4] px-5 py-3">
+        <legend className="sr-only">Students also see</legend>
+        <Checkbox id="sm-fees" className="flex w-full" label="Fees" help={feesModule ? "What is to be paid, and the receipts." : "Fees are not turned on for this school."} checked={v.fees} disabled={!feesModule} onChange={(e) => draft.set({ ...v, fees: e.target.checked })} />
+        <Checkbox id="sm-leave" className="flex w-full" label="Leave" help="Students can ask for leave themselves." checked={v.leave} onChange={(e) => draft.set({ ...v, leave: e.target.checked })} />
       </fieldset>
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <Button data-twin="student-menu-save" variant="primary" disabled={pending} onClick={save}>{pending ? "Saving…" : "Save"}</Button>
-        {msg && <span role="status" className={msg.ok ? "text-[13px] text-up" : "text-[13px] font-medium text-down"}>{msg.text}</span>}
-      </div>
+      <p className="mt-4">Parents always see both.</p>
+      <SaveBar changed={draft.changed} act={act} twin="student-menu-save" onUndo={draft.undo} onSave={() => act.run(() => saveStudentMenu(v.fees, v.leave), draft.keep, "Saved. Students see it on their next page.")} />
+      <Notice said={act.said} onClose={act.hush} />
     </div>
   );
 }
