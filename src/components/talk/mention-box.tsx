@@ -30,8 +30,8 @@ export function toTokens(text: string, picked: Picked): string {
   return out;
 }
 
-export function MentionBox({ value, onChange, picked, label, placeholder, className }: {
-  value: string; onChange: (v: string) => void; picked: React.MutableRefObject<Picked>; label: string; placeholder?: string; className?: string;
+export function MentionBox({ value, onChange, picked, label, placeholder, className, id, required }: {
+  value: string; onChange: (v: string) => void; picked: React.MutableRefObject<Picked>; label: string; placeholder?: string; className?: string; id?: string; required?: boolean;
 }) {
   const box = useRef<HTMLTextAreaElement>(null);
   const [query, setQuery] = useState<string | null>(null);
@@ -64,7 +64,7 @@ export function MentionBox({ value, onChange, picked, label, placeholder, classN
   };
   return (
     <div className="relative">
-      <Textarea ref={box} className={className} aria-label={label} placeholder={placeholder} value={value} maxLength={10000}
+      <Textarea ref={box} id={id} required={required} className={className} aria-label={label} placeholder={placeholder} value={value} maxLength={10000}
         onChange={(e) => { onChange(e.target.value); sense(e.target.value, e.target.selectionStart ?? e.target.value.length); }}
         onKeyDown={(e) => {
           if (!shown.length) return;

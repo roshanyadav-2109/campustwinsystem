@@ -1,6 +1,6 @@
 "use client";
 // The portfolio as the student keeps it, and as a parent reads it: one table, an item with its proof in the side panel, and
-// adding, changing and sharing in the same panel. Staff, the print view and a shared link keep portfolio-view.tsx.
+// adding, changing and sharing in the same panel. Staff read the same table and verify in the panel. The print view and a shared link keep portfolio-view.tsx.
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -9,6 +9,7 @@ import { Checkbox, Choices, ConfirmDialog, Sign, StateButton } from "@/ui/kit";
 import { FactBlocks, Facts, None, PanelButton, Records, useClosePanel } from "@/components/student/record-list";
 import { day } from "@/components/graduation/bits";
 import { SECTIONS, period } from "./portfolio-view";
+import { VerifyControl } from "./portfolio-controls";
 import { createShare, deletePortfolioItem, portfolioFileLink, revokeShare, savePortfolioItem, setVisibility, signPortfolioFile, type PortfolioItem } from "@/app/dashboard/portfolio/actions";
 import { setAlumniShare } from "@/app/dashboard/settings/linked/people-actions";
 
@@ -37,8 +38,8 @@ export function StudentPortfolio({ studentId, items, shares, shareBase, higherEd
   );
 }
 
-/** own: the student, who may change the items; otherwise the parent, who reads them. */
-export function Items({ items, higherEd, own, none }: { items: PortfolioItem[]; higherEd: boolean; own?: boolean; none: string }) {
+/** own: the student, who may change the items; verify: staff, who check them; otherwise the parent, who reads them. */
+export function Items({ items, higherEd, own, verify, none }: { items: PortfolioItem[]; higherEd: boolean; own?: boolean; verify?: boolean; none: string }) {
   const used = SECTIONS.filter(([k]) => items.some((i) => i.section === k));
   const sorted = used.flatMap(([k]) => items.filter((i) => i.section === k));
   const mark = (i: PortfolioItem) => i.verified_at && <span className="kc-word"><Sign kind="ok" size={18} />Verified</span>;
@@ -49,12 +50,12 @@ export function Items({ items, higherEd, own, none }: { items: PortfolioItem[]; 
       rows={sorted.map((i) => ({
         id: i.id, name: i.title, group: i.section, tags: { section: i.section }, find: i.organisation ?? "",
         cells: [SECTION[i.section] ?? i.section, i.title, i.organisation ?? "", period(i.started_on, i.ended_on), ...(own ? [see(i.visibility, higherEd)] : []), <span key="v">{mark(i)}</span>],
-        body: <OneItem i={i} higherEd={higherEd} own={own} />,
+        body: <OneItem i={i} higherEd={higherEd} own={own} verify={verify} />,
       }))} />
   );
 }
 
-function OneItem({ i, higherEd, own }: { i: PortfolioItem; higherEd: boolean; own?: boolean }) {
+function OneItem({ i, higherEd, own, verify }: { i: PortfolioItem; higherEd: boolean; own?: boolean; verify?: boolean }) {
   const router = useRouter();
   const close = useClosePanel();
   const [editing, setEditing] = useState(false);
@@ -86,6 +87,7 @@ function OneItem({ i, higherEd, own }: { i: PortfolioItem; higherEd: boolean; ow
             onConfirm={() => start(async () => { const r = await deletePortfolioItem(i.id); if (r.ok) { setAsking(false); router.refresh(); close(); } else setMsg({ ok: false, text: r.error }); })} />
         </>
       )}
+      {verify && i.visibility !== "private" && <VerifyControl itemId={i.id} verified={!!i.verified_at} />}
       {msg && !asking && <Note ok={msg.ok}>{msg.text}</Note>}
     </>
   );

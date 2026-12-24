@@ -36,7 +36,7 @@ async function Numbers() {
     <Figures items={[
       { title: t("common.students"), value: num(s.students), href: `${D}/students` },
       { title: t("nav.allotments"), value: num(s.allotments), href: `${D}/allotments` },
-      { title: t("marks.released"), value: num(s.released), word: `${num(s.draft)} ${t("marks.draft").toLowerCase()}` },
+      { title: t("marks.released"), value: num(s.released), word: s.draft > 0 ? `${num(s.draft)} ${t("marks.draft").toLowerCase()}` : undefined },
     ]} />
   );
 }

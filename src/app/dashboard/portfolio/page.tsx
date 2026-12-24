@@ -1,22 +1,17 @@
 import { headers } from "next/headers";
-import Link from "@/components/ui/hover-link";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { getMyChildren } from "@/lib/data/analytics";
 import { numParam } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Btn, Choice, PageHead } from "@/ui/parts";
+import { Btn, Choice, FilterBar, Input, PageHead } from "@/ui/parts";
+import { FactBlocks, None, Records } from "@/components/student/record-list";
 import { Items, NoChild, StudentPortfolio, type Share } from "@/components/portfolio/student-portfolio";
-import { PortfolioReadOnly } from "@/components/portfolio/portfolio-controls";
-import { SECTIONS, type ViewItem } from "@/components/portfolio/portfolio-view";
+import { SECTIONS } from "@/components/portfolio/portfolio-view";
 import { day } from "@/components/graduation/bits";
 import type { PortfolioItem } from "@/app/dashboard/portfolio/actions";
 
 const COLS = "id, student_id, section, title, organisation, started_on, ended_on, description, link_url, file_key, file_name, visibility, verified_at, verify_note";
-const toView = (rows: PortfolioItem[]): ViewItem[] => rows.map((i) => ({ ...i, has_file: !!i.file_key, verified: !!i.verified_at }));
 const sectionLabel = Object.fromEntries(SECTIONS) as Record<string, string>;
 
 // Student e-portfolio (0484): the student keeps it; school parents read it; staff read and verify what the student shows the institution.
@@ -66,14 +61,13 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
       supabase.from("student").select("id, full_name, admission_no").eq("id", studentId).maybeSingle(),
       supabase.schema("acad" as never).from("portfolio_item" as never).select(COLS).eq("student_id", studentId).order("section").order("ended_on", { ascending: false, nullsFirst: true }),
     ]);
-    if (!st) return <EmptyState art="no-results" title="Student not found" hint="Pick the student again from the list." />;
+    const back = { href: "/dashboard/portfolio", label: "Student portfolios" };
+    if (!st) return <div><PageHead title="Portfolio" back={back} /><None>Student not found. Pick the student again from the list.</None></div>;
     return (
       <div>
-        <PageHeader title={`Portfolio: ${st.full_name}`} description={`${st.admission_no}. Items the student keeps private are not shown.`}
-          actions={<><Link href="/dashboard/portfolio" className="text-[13px] text-[#0b57d0] hover:underline">Waiting to verify</Link>
-            <Link href={`/dashboard/portfolio/print?student=${st.id}`} className="text-[13px] text-[#0b57d0] hover:underline">Print view</Link></>} />
-        <PortfolioReadOnly items={toView((items ?? []) as unknown as PortfolioItem[])} canVerify
-          empty="Nothing to show. The student has added nothing or keeps it private." />
+        <PageHead title={st.full_name} back={back}><Btn icon="printer" href={`/dashboard/portfolio/print?student=${st.id}`}>Print view</Btn></PageHead>
+        <FactBlocks facts={[["Admission number", st.admission_no], ["Items kept private", "Not shown here"]]} />
+        <Items items={(items ?? []) as unknown as PortfolioItem[]} higherEd={session.school.higherEd} verify none="Nothing to show. The student has added nothing or keeps it private." />
       </div>
     );
   }
@@ -83,40 +77,26 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
     q ? supabase.from("student").select("id, full_name, admission_no").or(`full_name.ilike.%${q.replace(/[%,()]/g, " ")}%,admission_no.ilike.%${q.replace(/[%,()]/g, " ")}%`).eq("status", "active").order("full_name").limit(20) : Promise.resolve({ data: [] }),
   ]);
   const waiting = (queue ?? []) as unknown as { id: number; student_id: number; full_name: string; admission_no: string; section: string; title: string; organisation: string | null; updated_at: string }[];
+  const students = (found ?? []) as unknown as { id: number; full_name: string; admission_no: string }[];
   return (
-    <div className="space-y-4">
-      <PageHeader title="Student portfolios" description="Verify what students share with the institution." />
-      <Card>
-        <CardHeader title="Open a student's portfolio" />
-        <CardBody>
-          <form className="flex flex-wrap gap-2" action="/dashboard/portfolio">
-            <input name="q" defaultValue={q} placeholder="Name or admission number" className="h-9 w-72 rounded-sm border border-hair bg-surface px-3 text-[14px]" />
-            <button className="h-9 rounded-sm border border-hair bg-panel px-3 text-[13px]">Find</button>
-          </form>
-          {q && <ul className="mt-3 divide-y divide-hair text-[13.5px]">
-            {((found ?? []) as unknown as { id: number; full_name: string; admission_no: string }[]).map((s) => (
-              <li key={s.id} className="py-1.5"><Link href={`/dashboard/portfolio?student=${s.id}`} className="text-[#0b57d0] hover:underline">{s.full_name}</Link> <span className="text-ink-500">{s.admission_no}</span></li>
-            ))}
-            {!(found ?? []).length && <li className="py-1.5 text-ink-500">No student found that you can open.</li>}
-          </ul>}
-        </CardBody>
-      </Card>
-      <Card>
-        <CardHeader title="Waiting to be verified" action={<span className="text-[13px] text-ink-500">{waiting.length}</span>} />
-        <CardBody className="p-0">
-          {waiting.length ? (
-            <table className="w-full text-[13.5px]"><tbody>
-              {waiting.map((w) => (
-                <tr key={w.id} className="border-t border-hair first:border-t-0">
-                  <td className="px-4 py-2"><Link href={`/dashboard/portfolio?student=${w.student_id}`} className="text-[#0b57d0] hover:underline">{w.full_name}</Link><div className="text-[12px] text-muted">{w.admission_no}</div></td>
-                  <td className="px-4 py-2">{w.title}<div className="text-[12px] text-ink-500">{sectionLabel[w.section] ?? w.section}{w.organisation ? `, ${w.organisation}` : ""}</div></td>
-                  <td className="px-4 py-2 text-right text-ink-500">{day(w.updated_at)}</td>
-                </tr>
-              ))}
-            </tbody></table>
-          ) : <p className="px-4 py-6 text-center text-[13.5px] text-ink-500">Nothing waiting.</p>}
-        </CardBody>
-      </Card>
+    <div>
+      <PageHead title="Student portfolios" />
+      <FilterBar label="Find a student" clear={q ? "/dashboard/portfolio" : null}>
+        <form className="flex gap-2 max-sm:w-full" action="/dashboard/portfolio" role="search">
+          <Input key={q} type="search" name="q" defaultValue={q} maxLength={60} aria-label="Name or admission number" placeholder="Name or admission number" className="h-9 sm:w-72!" />
+          <Btn type="submit">Find</Btn>
+        </form>
+      </FilterBar>
+      {q && (
+        <div className="mb-9">
+          <Records label="Students found" title="Students found" none="No student found that you can open."
+            columns={[{ label: "Student", width: "50%" }, { label: "Admission number" }]}
+            rows={students.map((x) => ({ id: x.id, name: x.full_name, cells: [x.full_name, x.admission_no], href: `/dashboard/portfolio?student=${x.id}` }))} />
+        </div>
+      )}
+      <Records label="Waiting to be verified" title="Waiting to be verified" none="Nothing waiting"
+        columns={[{ label: "Student", width: "22%" }, { label: "Admission number", wide: true }, { label: "Item", width: "26%" }, { label: "Section" }, { label: "Organisation", wide: true }, { label: "Changed on" }]}
+        rows={waiting.map((w) => ({ id: w.id, name: `${w.full_name}, ${w.title}`, cells: [w.full_name, w.admission_no, w.title, sectionLabel[w.section] ?? w.section, w.organisation ?? "", day(w.updated_at)], href: `/dashboard/portfolio?student=${w.student_id}` }))} />
     </div>
   );
 }
