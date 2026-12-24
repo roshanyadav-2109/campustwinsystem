@@ -72,7 +72,7 @@ export function GoLiveCard({ data, session, title = "Still to set up" }: { data:
   const who = sets ? "CampusTwin support can help." : "The main admin or the IT coordinator does this.";
   const left = steps.filter((s) => !s.done), done = steps.filter((s) => s.done);
   const list = (of: Step[]) => (
-    <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+    <ol className={of.length < 3 ? "flex flex-wrap gap-2 [&>li]:min-w-[300px]" : "grid gap-2 sm:grid-cols-2 xl:grid-cols-3"}>
       {of.map((s) => {
         const inner = (
           <>
@@ -92,7 +92,7 @@ export function GoLiveCard({ data, session, title = "Still to set up" }: { data:
     </ol>
   );
   return (
-    <section aria-label={title} className="mb-9 rounded-[8px] bg-panel p-4 lg:px-6 lg:pb-6 lg:pt-5">
+    <section aria-label={title} className={`mb-9 rounded-[8px] bg-panel p-4 lg:px-6 lg:pb-6 lg:pt-5 ${left.length < 3 ? "w-fit max-w-full" : ""}`}>
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         <h2 className="t-h2 text-ink-900">{title}</h2>
         <Bar pct={(done.length / steps.length) * 100} label={`${done.length} of ${steps.length} done`} width={140} />

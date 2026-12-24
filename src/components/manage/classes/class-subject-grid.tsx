@@ -32,16 +32,16 @@ export function ClassSubjectGrid({ classes, subjects, pairs }: { classes: { id: 
       <div className="mb-3 flex min-h-11 items-center gap-3"><h2 className="t-h2 mr-auto text-ink-900">Subjects, and who studies them</h2><Btn icon="plus" aria-expanded={open === "add"} onClick={() => show("add")}>Add subject</Btn></div>
       {subjects.length === 0 ? <None>No subjects yet. Add the first one.</None> : (
         <div className="overflow-x-auto">
-          <table className="kc-table w-full text-left">
+          <table className="kc-table w-full text-left [&_:is(th,td):not(:first-child)]:px-1.5!">
             <thead>
               <tr>
-                <th scope="col" className="min-w-40">Subject</th>
-                <th scope="col" className="min-w-24">Code</th>
+                <th scope="col" className="min-w-36">Subject</th>
+                <th scope="col" className="w-16">Code</th>
                 {classes.map((c) => {
                   const keys = subjects.map((s) => keyOf(c.id, s.id)), n = keys.filter((k) => ticks.has(k)).length;
                   return (
                     <th key={c.id} scope="col" className="text-center">
-                      <label className="inline-flex cursor-pointer items-center gap-2" title={`All subjects for class ${c.name}`}>
+                      <label className="inline-flex cursor-pointer items-center gap-1.5" title={`All subjects for class ${c.name}`}>
                         <input type="checkbox" aria-label={`All subjects for class ${c.name}`} checked={n === keys.length} ref={(el) => { if (el) el.indeterminate = n > 0 && n < keys.length; }} onChange={() => flip(keys, n !== keys.length)} />{c.name}
                       </label>
                     </th>
