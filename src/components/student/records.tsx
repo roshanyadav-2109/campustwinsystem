@@ -1,0 +1,165 @@
+"use client";
+// The student's (and parent's) list page: filters, one table with headings, and the details of a row in the side panel.
+// On phones the same rows are a list of blocks and the panel fills the screen. The page gives plain content; nothing here loads
+// or changes data. PanelButton is the page's main button when its form opens in the same side panel.
+import { createContext, useCallback, useContext, useEffect, useId, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Btn, Filter, FilterBar, Input, type BtnKind } from "@/ui/parts";
+import { FactsTable, Icon, OpenButton, SidePanel, type IconName } from "@/ui/kit";
+
+const Close = createContext<() => void>(() => {});
+/** Closes the side panel this piece stands in. */
+export const useClosePanel = () => useContext(Close);
+
+// only one side panel is open at a time: the one that opens last closes the others
+function usePanelOpen<T>(first: T | null) {
+  const me = useId();
+  const [open, setOpen] = useState<T | null>(first);
+  useEffect(() => {
+    const other = (e: Event) => { if ((e as CustomEvent<string>).detail !== me) setOpen(null); };
+    window.addEventListener("ct-panel-open", other);
+    return () => window.removeEventListener("ct-panel-open", other);
+  }, [me]);
+  const show = useCallback((v: T | null) => {
+    if (v !== null) window.dispatchEvent(new CustomEvent("ct-panel-open", { detail: me }));
+    setOpen(v);
+  }, [me]);
+  return [open, show] as const;
+}
+
+/** A button that opens the side panel, for the page's main step or a side job. startOpen: a link led straight to it. */
+export function PanelButton({ label, title, icon, kind = "primary", size, startOpen, children }: {
+  label: string; title?: string; icon?: IconName; kind?: BtnKind; size?: 28 | 32; startOpen?: boolean; children: React.ReactNode;
+}) {
+  const [open, show] = usePanelOpen<true>(startOpen ? true : null);
+  const close = useCallback(() => show(null), [show]);
+  return (
+    <>
+      <Btn kind={kind} icon={icon} size={size} aria-expanded={!!open} onClick={() => show(open ? null : true)}>{label}</Btn>
+      <SidePanel open={!!open} onClose={close} title={title ?? label}><Close.Provider value={close}>{children}</Close.Provider></SidePanel>
+    </>
+  );
+}
+
+/** The facts in a side panel. Empty values drop out. */
+export function Facts({ facts }: { facts: [label: string, value: React.ReactNode][] }) {
+  return <FactsTable facts={facts} className="text-left max-lg:[&_td]:py-2 max-lg:[&_th]:py-2 max-lg:[&_th]:pr-3 max-lg:[&_th]:align-top max-lg:[&_th]:font-normal" />;
+}
+
+/** Nothing here: one plain thing, small. */
+export function None({ children }: { children: React.ReactNode }) {
+  return <p className="rounded-[8px] bg-panel px-5 py-4 text-[14px] text-ink-900 lg:text-[13.5px]">{children}</p>;
+}
+
+export type RecordColumn = { label: string; width?: string; align?: "center" | "right"; /** left out on phones */ wide?: boolean };
+export type RecordRow = {
+  id: string | number;
+  /** what the row is called: the panel's title and what a screen reader hears */
+  name: string;
+  /** one for each column; text and marks only */
+  cells: React.ReactNode[];
+  body?: React.ReactNode;
+  foot?: React.ReactNode;
+  /** opens this page instead of the panel */
+  href?: string;
+  /** the first cell is written once for rows that follow each other with the same group */
+  group?: string;
+  /** for the filters: filter key to value; more than one value as "a|b" */
+  tags?: Record<string, string>;
+  /** for the search box */
+  find?: string;
+};
+export type RecordFilter = { key: string; label: string; options: { value: string; label: string }[]; start?: string };
+
+const side = (a?: "center" | "right") => (a === "center" ? "text-center" : a === "right" ? "text-right tabular-nums" : "text-left");
+
+export function Records({ label, title, right, columns, rows, filters = [], search, none = "Nothing here yet.", size = 25, startOpen = null, onOpen }: {
+  /** names the table for a screen reader */ label: string;
+  /** a heading, only where a page has more than one list */ title?: string;
+  /** at the right end, in the filters' row */ right?: React.ReactNode;
+  columns: RecordColumn[]; rows: RecordRow[]; filters?: RecordFilter[];
+  /** the words in the search box; left out: no search */ search?: string;
+  none?: React.ReactNode; size?: number; startOpen?: string | number | null; onOpen?: (id: string | number) => void;
+}) {
+  const router = useRouter();
+  const [open, show] = usePanelOpen<string | number>(startOpen);
+  const close = useCallback(() => show(null), [show]);
+  const [picked, setPicked] = useState<Record<string, string>>({});
+  const [q, setQ] = useState("");
+  const [shown, setShown] = useState(size);
+  const chosen = (f: RecordFilter) => picked[f.key] ?? f.start ?? "";
+  const changed = !!q || filters.some((f) => chosen(f) !== (f.start ?? ""));
+  const needle = q.trim().toLowerCase();
+  const list = rows.filter((r) => filters.every((f) => !chosen(f) || (r.tags?.[f.key] ?? "").split("|").includes(chosen(f))) && (!needle || `${r.name} ${r.find ?? ""}`.toLowerCase().includes(needle)));
+  const page = list.slice(0, shown);
+  const now = open === null ? null : rows.find((r) => r.id === open) ?? null;
+  const go = (r: RecordRow) => {
+    if (r.href) { router.push(r.href); return; }
+    if (open === r.id) return;
+    show(r.id); onOpen?.(r.id);
+  };
+  const bar = rows.length > 0 && (filters.length > 0 || !!search);
+  return (
+    <section aria-label={label}>
+      {title && <h2 className="t-h2 mb-3 text-ink-900">{title}</h2>}
+      {bar ? (
+        <FilterBar clear={changed ? () => { setPicked({}); setQ(""); setShown(size); } : null} right={right}>
+          {search && <Input type="search" aria-label={search} placeholder={search} value={q} maxLength={80} className="h-9 max-sm:w-full sm:w-64!" onChange={(e) => { setQ(e.target.value); setShown(size); }} />}
+          {filters.map((f) => <Filter key={f.key} label={f.label} options={f.options} value={chosen(f)} changed={chosen(f) !== (f.start ?? "")} onChange={(v) => { setPicked((p) => ({ ...p, [f.key]: v })); setShown(size); }} />)}
+        </FilterBar>
+      ) : right && <div className="mb-4 flex justify-end gap-2">{right}</div>}
+      {rows.length === 0 ? <None>{none}</None> : (
+        <>
+          <div className="hidden overflow-x-auto lg:block">
+            <table className="w-full" aria-label={label}>
+              <thead>
+                <tr>
+                  {columns.map((c) => <th key={c.label} scope="col" className={side(c.align)} style={c.width ? { width: c.width } : undefined}>{c.label}</th>)}
+                  <th className="kc-go"><span className="sr-only">Open</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {page.length === 0 && <tr><td colSpan={columns.length + 1}>Nothing matches.</td></tr>}
+                {page.map((r, i) => {
+                  const same = !!r.group && page[i - 1]?.group === r.group;
+                  return (
+                    <tr key={r.id} data-row onClick={(e) => { if (!(e.target as HTMLElement).closest("a, button, input, label")) go(r); }}>
+                      {r.cells.map((c, n) => (n === 0
+                        ? <th key={n} scope="row" className={side(columns[n]?.align)}>{same ? <span className="sr-only">{c}</span> : c}</th>
+                        : <td key={n} className={side(columns[n]?.align)}>{c}</td>))}
+                      <td className="kc-go"><OpenButton label={`Details, ${r.name}`} href={r.href} open={now?.id === r.id} onClick={() => go(r)} /></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {/* phones: a block for each row */}
+          <ul className="space-y-2 lg:hidden">
+            {page.length === 0 && <li><None>Nothing matches.</None></li>}
+            {page.map((r) => (
+              <li key={r.id} className="relative flex items-center gap-3 rounded-[8px] bg-panel px-4 py-3">
+                <div className="min-w-0 flex-1 space-y-1 text-[14px] text-ink-900">
+                  {r.cells.map((c, n) => (columns[n]?.wide || c == null || c === "" ? null
+                    : n === 0 ? <div key={n} className="font-semibold">{c}</div>
+                    : <div key={n} className="flex gap-2 text-[13px]"><span className="w-24 shrink-0">{columns[n]?.label}</span><span className="min-w-0">{c}</span></div>))}
+                </div>
+                <Icon name="caret-right" size={14} />
+                <button type="button" className="absolute inset-0 rounded-[8px]" aria-label={`Details, ${r.name}`} onClick={() => go(r)} />
+              </li>
+            ))}
+          </ul>
+          {list.length > shown && (
+            <div className="mt-4 flex items-center gap-3">
+              <Btn size={28} onClick={() => setShown((n) => n + size)}>Show more</Btn>
+              <span className="text-[13px] tabular-nums text-ink-900">{page.length} of {list.length}</span>
+            </div>
+          )}
+        </>
+      )}
+      <SidePanel open={!!now} onClose={close} title={now?.name ?? ""} foot={now?.foot && <Close.Provider value={close}>{now.foot}</Close.Provider>}>
+        <Close.Provider value={close}><div key={now?.id} className="space-y-6">{now?.body}</div></Close.Provider>
+      </SidePanel>
+    </section>
+  );
+}
