@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Overview, CampusTwin</title>
 <link rel="icon" href="../assets/favicon-52fac9cd.ico">
-<link rel="preload" href="../assets/fonts/hanken-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="dashboard.css">
 <link rel="stylesheet" href="page-kit.css">
 <link rel="stylesheet" href="dashboard-menus.css">
@@ -31,13 +31,13 @@
   </header>
   <div class="grid">
     <section class="card g-today" aria-label="Classes"></section>
-    <section class="card g-cal" aria-label="Calendar"></section>
-    <section class="card g-not" aria-label="Notices"></section>
-    <section class="card g-fig" aria-label="Exams"></section>
+    <section class="card g-att" aria-label="Attendance"></section>
     <section class="card g-todo" aria-label="To do"></section>
+    <section class="card g-not" aria-label="Notices"></section>
+    <section class="card g-res" aria-label="SGPA"></section>
+    <section class="card g-cal" aria-label="Calendar"></section>
+    <section class="card g-fig" aria-label="Exams"></section>
     <nav class="card g-doc" aria-label="Documents"></nav>
-    <section class="card g-att" aria-label="Project attendance"></section>
-    <section class="card g-res" aria-label="Results"></section>
   </div>
 </div>
 <div id="view" hidden></div>
@@ -50,8 +50,8 @@
 <p class="sr" id="live" role="status"></p>
 <script src="overview-data.js"></script>
 <script>window.CTMENUS = true;</script>
-<script src="dashboard.js"></script>
 <script src="page-kit.js"></script>
+<script src="dashboard.js"></script>
 <script src="pages.js"></script>
 <script src="menu-switch.js"></script>
 <script src="dashboard-menus.js"></script>
