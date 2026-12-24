@@ -1,11 +1,13 @@
-import Link from "@/components/ui/hover-link";
 import { exam } from "@/lib/exam-db";
 import { guardTab } from "@/lib/access";
 import { getSession, getCurrentYear } from "@/lib/session";
-import { PageHeader } from "@/components/ui/page-header";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { FactBlocks, Facts, Records, type RecordRow } from "@/components/student/record-list";
+import { Figures } from "@/components/lead/figures";
+import { Btn, PageHead, Tabs } from "@/ui/parts";
 import { createClient } from "@/lib/supabase/server";
-import { TestBuilder, TakeTest, Review, TestSummary, ResultsCsv, TestMonitor, type Pair } from "@/components/tests/tests";
+import { TakeTest } from "@/components/tests/tests";
+import { TestBuilder, type Pair } from "@/components/tests/builder";
+import { Answers, Responses, ResultsCsv, TestMonitor, TestSummary, type ResultRow } from "@/components/tests/staff";
 import { SendToCampuses, UniversitySummary, CampusCopySettings, InvigilatorPicker } from "@/components/tests/university-tests";
 import type { CampusRow, UniSummaryRow } from "@/app/dashboard/tests/university-actions";
 import { StudentReview, StudentTests, type StudentTest } from "@/components/student/tests";
@@ -34,7 +36,7 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
     const [{ data, error: testsError }, { data: rulesData }] = await Promise.all([supabase.rpc("my_tests" as never), supabase.rpc("my_test_rules" as never)]);
     const rules = (rulesData ?? {}) as unknown as Record<string, Rules>;
     const rows = (data ?? []) as unknown as { id: number; title: string; subject: string; opens_at: string; closes_at: string; minutes: number; attempts: number; used: number; open_attempt: number | null; best: number | null; total: number; to_mark: number; can_review: boolean; has_code: boolean; pass_marks: number | null; questions: number; kind: string; location_mode: string }[];
-    if (take) { const r = rows.find((x) => x.id === take); return <div><PageHeader title={r?.title ?? "Test"} /><TakeTest testId={take} needsCode={!!r?.has_code && !r.open_attempt} location={(r?.location_mode ?? "off") as "off" | "record" | "inside"} rules={rules[String(take)] ?? null} resume={!!r?.open_attempt} survey={r?.kind === "survey"} /></div>; }
+    if (take) { const r = rows.find((x) => x.id === take); return <div><PageHead title={r?.title ?? "Test"} /><TakeTest testId={take} needsCode={!!r?.has_code && !r.open_attempt} location={(r?.location_mode ?? "off") as "off" | "record" | "inside"} rules={rules[String(take)] ?? null} resume={!!r?.open_attempt} survey={r?.kind === "survey"} /></div>; }
     const now = nowMs();
     const [{ data: lastAtt }, { data: retakeData }] = rows.length ? await Promise.all([supabase.rpc("my_test_attempts" as never),
       // a retake the invigilator allowed (0634): start_test lets this student start once more, even after the test closed
@@ -76,114 +78,117 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
     my_opens: string; my_closes: string; my_location: string; my_zones: number[]; published: boolean }[]).map((x) => [x.test_id, x]));
   const runsCampus = isExamsDept(session) || session.isAdminScope;
   const tests = (mine ?? []) as unknown as { id: number; title: string; subject: string; sections: string; opens_at: string; closes_at: string; published: boolean; attempts: number; to_mark: number; my_role: string; location_mode: string; kind: string; anonymous: boolean }[];
-  const back = <Link href="/dashboard/tests" className="text-[13px] text-[#2a5ee0] hover:underline">Back to tests</Link>;
+  const back = { href: "/dashboard/tests", label: "Tests" };
+  const stop = (line: string) => <div><PageHead title="Test" back={back} /><p>{line}</p></div>;
+  const about = (t: (typeof tests)[number]) => <FactBlocks facts={[["Subject", t.subject], ["For", t.sections], ["Opens", when(t.opens_at)], ["Closes", when(t.closes_at)]]} />;
+  const people = async () => (((await supabase.from("staff").select("id, full_name").order("full_name").limit(1000)).data ?? []) as { id: number; full_name: string }[]).map((x) => ({ id: x.id, name: x.full_name }));
   const send = Number(one(sp.send)) || 0, uni = Number(one(sp.uni)) || 0, campusCopy = Number(one(sp.campus)) || 0, invigilate = Number(one(sp.invigilate)) || 0;
   if (send || uni) {
     const id = send || uni;
     const t = tests.find((x) => x.id === id);
-    if (!t || !uniIds.has(id)) return (<div className="space-y-3"><PageHeader title="Test" />{back}<p className="text-[13px] text-ink-700">Only the university can send this test to campuses.</p></div>);
+    if (!t || !uniIds.has(id)) return stop("Only the university can send this test to campuses.");
     const [{ data: cs }, { data: sm }] = await Promise.all([supabase.rpc("test_campuses" as never, { p_test: id } as never), supabase.rpc("university_test_summary" as never, { p_test: id } as never)]);
-    return (<div className="space-y-3"><PageHeader title={t.title} description={`${t.subject} ${when(t.opens_at)} to ${when(t.closes_at)}`} />{back}
-      <div className="flex gap-1.5">{[["send", "Send to campuses"], ["uni", "All campuses"]].map(([k, l]) => (
-        <Link key={k} href={`?${k}=${id}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${(k === "send" ? send : uni) ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{l}</Link>))}</div>
-      {send ? <SendToCampuses testId={id} campuses={(cs ?? []) as unknown as CampusRow[]} /> : <UniversitySummary title={t.title} rows={(sm ?? []) as unknown as UniSummaryRow[]} />}</div>);
+    return (
+      <div>
+        <PageHead title={t.title} back={back} />
+        <Tabs label="This test" items={[{ href: `?send=${id}`, label: "Send to campuses", active: !!send }, { href: `?uni=${id}`, label: "Results of all campuses", active: !send }]} />
+        {send ? <SendToCampuses testId={id} campuses={(cs ?? []) as unknown as CampusRow[]} /> : <UniversitySummary title={t.title} rows={(sm ?? []) as unknown as UniSummaryRow[]} />}
+      </div>
+    );
   }
   if (campusCopy) {
     const t = tests.find((x) => x.id === campusCopy), o = origins.get(campusCopy);
-    if (!t || !o || !runsCampus) return (<div className="space-y-3"><PageHeader title="Test" />{back}<p className="text-[13px] text-ink-700">The campus&apos;s examinations department sets this test.</p></div>);
+    if (!t || !o || !runsCampus) return stop("The campus's examinations department sets this test.");
     const { data: z } = await supabase.rpc("list_geo_zones" as never);
-    return (<div className="space-y-3"><PageHeader title={t.title} description={`${t.subject} ${t.sections}`} />{back}
-      <CampusCopySettings testId={t.id} from={o.university ?? o.from_campus} opens={o.my_opens} closes={o.my_closes} uniOpens={o.opens_at} uniCloses={o.closes_at} location={o.my_location} uniLocation={o.location_mode}
-        zoneIds={o.my_zones ?? []} zones={((z ?? []) as unknown as { id: number; name: string; radius_m: number; active?: boolean }[]).filter((x) => x.active !== false)} published={o.published} /></div>);
+    return (
+      <div>
+        <PageHead title={t.title} back={back} />
+        <CampusCopySettings testId={t.id} from={o.university ?? o.from_campus} opens={o.my_opens} closes={o.my_closes} uniOpens={o.opens_at} uniCloses={o.closes_at} location={o.my_location} uniLocation={o.location_mode}
+          zoneIds={o.my_zones ?? []} zones={((z ?? []) as unknown as { id: number; name: string; radius_m: number; active?: boolean }[]).filter((x) => x.active !== false)} published={o.published} />
+      </div>
+    );
   }
   if (invigilate) {
     const t = tests.find((x) => x.id === invigilate);
-    if (!t || !(runsCampus || t.my_role === "setter")) return (<div className="space-y-3"><PageHeader title="Test" />{back}<p className="text-[13px] text-ink-700">Only the examinations department or the test&apos;s teacher can pick invigilators.</p></div>);
-    const [{ data: ids }, { data: st }] = await Promise.all([supabase.rpc("test_invigilator_ids" as never, { p_test: t.id } as never), supabase.from("staff").select("id, full_name").order("full_name").limit(1000)]);
-    return (<div className="space-y-3"><PageHeader title={t.title} description={`${t.subject} ${t.sections} ${when(t.opens_at)} to ${when(t.closes_at)}`} />{back}
-      <InvigilatorPicker testId={t.id} initial={((ids ?? []) as unknown as number[]).map(Number)} staff={((st ?? []) as { id: number; full_name: string }[]).map((x) => ({ id: x.id, name: x.full_name }))} /></div>);
+    if (!t || !(runsCampus || t.my_role === "setter")) return stop("Only the examinations department or the test's teacher can pick invigilators.");
+    const [{ data: ids }, staff] = await Promise.all([supabase.rpc("test_invigilator_ids" as never, { p_test: t.id } as never), people()]);
+    return <div><PageHead title={`Invigilators of ${t.title}`} back={back} />{about(t)}<div className="max-w-[560px]"><InvigilatorPicker testId={t.id} initial={((ids ?? []) as unknown as number[]).map(Number)} staff={staff} /></div></div>;
   }
-  if (one(sp.bank)) {
-    const subs = [...new Map(pairs.map((p) => [p.subject_id, p.subject])).entries()].map(([id, name]) => ({ id, name }));
-    return (<div className="space-y-3"><PageHeader title="Question bank" description="Each subject's questions, reused across tests." />{back}
-      <BankManager subjects={subs} /></div>);
-  }
+  if (one(sp.bank)) return <BankManager subjects={[...new Map(pairs.map((p) => [p.subject_id, p.subject])).entries()].map(([id, name]) => ({ id, name }))} />;
   const watch = Number(one(sp.monitor)) || 0;
   if (watch) {
     const t = tests.find((x) => x.id === watch);
-    if (!t) return (<div className="space-y-3"><PageHeader title="Test" /><p className="text-[13px] text-ink-700">You can&apos;t watch this test.</p></div>);
+    if (!t) return stop("You can't watch this test.");
     const live = t.my_role !== "exams";
     // every test (not surveys) has the live view: one device per attempt, second devices and where they are (0820)
     const proctored = !!flags[String(t.id)]?.proctor || !!flags[String(t.id)]?.exam || t.kind !== "survey";
     const view = one(sp.view) === "students" || !proctored ? "students" : "proctor";
-    return (<div className="space-y-3"><PageHeader title={t.title} description={`${t.subject} ${t.sections} ${when(t.opens_at)} to ${when(t.closes_at)}`} />
-      <Link href="/dashboard/tests" className="text-[13px] text-[#2a5ee0] hover:underline">Back to tests</Link>
-      {proctored && <div className="flex gap-1.5">{[["proctor", "Proctoring"], ["students", "Students and location"]].map(([k, l]) => (
-        <Link key={k} href={`?monitor=${t.id}&view=${k}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${view === k ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{l}</Link>))}</div>}
-      {view === "proctor" ? <ProctorPanel testId={t.id} /> : <TestMonitor testId={t.id} title={t.title} live={live} locationMode={t.location_mode} survey={t.kind === "survey"} />}</div>);
+    return (
+      <div>
+        <PageHead title={t.title} back={back} />
+        {proctored && <Tabs label="This test" items={[{ href: `?monitor=${t.id}&view=proctor`, label: "Proctoring", active: view === "proctor" }, { href: `?monitor=${t.id}&view=students`, label: "Students and location", active: view === "students" }]} />}
+        {about(t)}
+        {view === "proctor" ? <ProctorPanel testId={t.id} /> : <TestMonitor testId={t.id} title={t.title} live={live} locationMode={t.location_mode} survey={t.kind === "survey"} />}
+      </div>
+    );
   }
   if (one(sp.new) || edit) {
-    const [{ data: t }, { data: z }, { data: st }] = await Promise.all([
-      edit ? supabase.rpc("test_for_teacher" as never, { p_id: edit } as never) : Promise.resolve({ data: null }),
-      supabase.rpc("list_geo_zones" as never),
-      supabase.from("staff").select("id, full_name").order("full_name").limit(1000),
-    ]);
+    const [{ data: t }, { data: z }, staff] = await Promise.all([
+      edit ? supabase.rpc("test_for_teacher" as never, { p_id: edit } as never) : Promise.resolve({ data: null }), supabase.rpc("list_geo_zones" as never), people()]);
     const survey = one(sp.new) === "survey" || (t as unknown as { kind?: string } | null)?.kind === "survey";
-    return (<div className="space-y-3"><PageHeader title={edit ? (survey ? "Edit survey" : "Edit test") : survey ? "New survey" : "New test"} /><Link href="/dashboard/tests" className="text-[13px] text-[#2a5ee0] hover:underline">Back to tests</Link>
-      <TestBuilder key={edit || one(sp.new) || "new"} pairs={pairs} survey={survey} initial={(t ?? null) as never}
-        zones={((z ?? []) as unknown as { id: number; name: string; radius_m: number }[])} staff={((st ?? []) as { id: number; full_name: string }[]).map((x) => ({ id: x.id, name: x.full_name }))} /></div>);
+    return <TestBuilder key={edit || one(sp.new) || "new"} pairs={pairs} survey={survey} initial={(t ?? null) as never} zones={(z ?? []) as unknown as { id: number; name: string; radius_m: number }[]} staff={staff} />;
   }
-  if (attempt) return (<div className="mx-auto max-w-3xl space-y-3"><PageHeader title="Answers" /><Link href={`?results=${results}`} className="text-[13px] text-[#2a5ee0] hover:underline">Back to results</Link><Review attemptId={attempt} canMark /></div>);
+  if (attempt && !results) return <div><PageHead title="Answers" back={back} /><div className="max-w-[820px]"><Answers attemptId={attempt} /></div></div>;
   if (results) {
-    const { data } = await supabase.rpc("test_results" as never, { p_test: results } as never);
-    const rows = (data ?? []) as unknown as { attempt_id: number; student_name: string; section: string | null; attempt_no: number; submitted_at: string | null; score: number | null; to_mark: number; total: number; leaves: number; pass_marks: number | null }[];
-    const { data: meta } = await supabase.rpc("test_for_teacher" as never, { p_id: results } as never);
-    const title = (meta as unknown as { title?: string } | null)?.title ?? "Results";
-    const isSurvey = (meta as unknown as { kind?: string } | null)?.kind === "survey";
-    const tab = one(sp.tab) === "summary" ? "summary" : "responses";
-    const tabs = (
-      <div className="flex flex-wrap items-center gap-1.5">{[["responses", `Responses (${rows.length})`], ["summary", "Summary"]].map(([k, l]) => (
-        <Link key={k} href={`?results=${results}&tab=${k}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${tab === k ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{l}</Link>))}
-        <span className="ml-auto"><ResultsCsv title={title} rows={rows} /></span></div>);
-    const fl = flags[String(results)];
-    let actions: React.ReactNode = null;
-    if (fl?.runs && !isSurvey) {
-      const { data: ty } = fl.exam ? { data: [] } : await exam(supabase).from("assessment_type").select("id, name").order("id");
-      actions = <ResultsActions testId={results} exam={fl.exam} released={fl.released} manual={fl.results_mode === "manual"} marksSent={fl.marks_sent} types={((ty ?? []) as { id: number; name: string }[])} />;
-    }
-    if (tab === "summary") return (<div className="space-y-3"><PageHeader title={title} /><Link href="/dashboard/tests" className="text-[13px] text-[#2a5ee0] hover:underline">Back to tests</Link>{tabs}{actions}<TestSummary testId={results} survey={isSurvey} /></div>);
+    const [{ data }, { data: meta }] = await Promise.all([supabase.rpc("test_results" as never, { p_test: results } as never), supabase.rpc("test_for_teacher" as never, { p_id: results } as never)]);
+    const rows = (data ?? []) as unknown as ResultRow[];
+    const title = (meta as unknown as { title?: string } | null)?.title ?? "Results", isSurvey = (meta as unknown as { kind?: string } | null)?.kind === "survey";
+    const summary = one(sp.tab) === "summary", fl = flags[String(results)];
+    const { data: ty } = fl?.runs && !isSurvey && !fl.exam ? await exam(supabase).from("assessment_type").select("id, name").order("id") : { data: [] };
     return (
-      <div className="space-y-3"><PageHeader title={title} /><Link href="/dashboard/tests" className="text-[13px] text-[#2a5ee0] hover:underline">Back to tests</Link>{tabs}{actions}
-        <Card><CardBody className="p-0">{rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">Nobody has taken it yet.</p> : (
-          <table className="w-full text-[13px]"><tbody>{rows.map((r) => (
-            <tr key={r.attempt_id} className="border-t border-hair first:border-t-0">
-              <td className="px-4 py-1.5 font-medium">{r.student_name}</td><td className="px-2 py-1.5 text-ink-500">{r.section}{r.attempt_no > 1 ? ` attempt ${r.attempt_no}` : ""}</td>
-              <td className="px-2 py-1.5 tabular">{r.submitted_at ? `${Number(r.score ?? 0)} / ${Number(r.total)}` : "in progress"}{r.submitted_at && !r.to_mark && r.pass_marks != null ? <span className={Number(r.score) >= Number(r.pass_marks) ? " text-up" : " text-down"}> {Number(r.score) >= Number(r.pass_marks) ? "pass" : "not passed"}</span> : null}</td>
-              <td className="px-2 py-1.5 text-[12px] text-[#7A4A00]">{r.leaves ? `left the page ${r.leaves}×` : ""}</td>
-              <td className="px-4 py-1.5 text-right">{r.student_name.startsWith("Response ") && !r.section ? null : r.to_mark ? <Link href={`?results=${results}&attempt=${r.attempt_id}`} className="font-medium text-[#2a5ee0] hover:underline">Mark {r.to_mark} written</Link>
-                : r.submitted_at ? <Link href={`?results=${results}&attempt=${r.attempt_id}`} className="text-[#2a5ee0] hover:underline">Answers</Link> : null}</td>
-            </tr>))}</tbody></table>)}</CardBody></Card></div>);
+      <div>
+        <PageHead title={title} back={back}>
+          <ResultsCsv title={title} rows={rows} />
+          {fl?.runs && !isSurvey && <ResultsActions testId={results} exam={fl.exam} released={fl.released} manual={fl.results_mode === "manual"} marksSent={fl.marks_sent} types={(ty ?? []) as { id: number; name: string }[]} />}
+        </PageHead>
+        <Tabs label="Results" items={[{ href: `?results=${results}&tab=responses`, label: "Responses", active: !summary }, { href: `?results=${results}&tab=summary`, label: "Summary", active: summary }]} />
+        {summary ? <TestSummary testId={results} survey={isSurvey} /> : <Responses rows={rows} survey={isSurvey} startOpen={attempt || null} />}
+      </div>
+    );
   }
+
+  const now = nowMs();
+  const stage = (t: (typeof tests)[number]) => (!t.published ? "draft" : now < Date.parse(t.opens_at) ? "coming" : now <= Date.parse(t.closes_at) ? "open" : "over");
+  const word = { draft: "Draft", coming: "Coming", open: "Open now", over: "Over" };
+  const toMark = tests.reduce((n, t) => n + t.to_mark, 0), openNow = tests.filter((t) => stage(t) === "open").length, drafts = tests.filter((t) => stage(t) === "draft").length;
   return (
-    <div className="space-y-4">
-      <PageHeader title="Tests" description="Online tests and quizzes for your sections. Choice answers are marked at once; you mark the paragraphs." />
-      {pairs.length > 0 && <div className="flex gap-2"><Link href="?new=1" className="inline-block rounded-sm bg-ink-900 px-3 py-1.5 text-[13px] font-medium text-white">New test or quiz</Link>
-        <Link href="?new=survey" className="inline-block rounded-sm border border-hair bg-white px-3 py-1.5 text-[13px] font-medium text-ink-900">New survey</Link>
-        <Link href="?bank=1" className="inline-block rounded-sm border border-hair bg-white px-3 py-1.5 text-[13px] font-medium text-ink-900">Question bank</Link></div>}
-      {isExamsDept(session) && <p className="text-[13px]"><Link href="/dashboard/exam-cell/online" className="text-[#2a5ee0] hover:underline">Online exams from the exam timetable</Link></p>}
-      {isExamsDept(session) && <p className="text-[13px] text-ink-700">You see every test here. Each student&apos;s time, page leaves, location and device are under Summary.</p>}
-      <Card><CardHeader title="Your tests" /><CardBody className="p-0">{tests.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No tests yet.</p> : (
-        <table className="w-full text-[13px]"><tbody>{tests.map((t) => (
-          <tr key={t.id} className="border-t border-hair first:border-t-0">
-            <td className="px-4 py-2"><b>{t.title}</b>{t.kind === "survey" && <span className="ml-1.5 text-[12px] text-ink-500">survey{t.anonymous ? ", anonymous" : ""}</span>}{t.my_role === "invigilator" && <span className="ml-1.5 text-[12px] text-[#2a5ee0]">you invigilate</span>}{origins.get(t.id) && <span className="ml-1.5 text-[12px] text-[#2a5ee0]">from {origins.get(t.id)!.university ?? origins.get(t.id)!.from_campus}</span>}{uniIds.has(t.id) && <span className="ml-1.5 text-[12px] text-ink-500">university test</span>}{flags[String(t.id)]?.exam && <span className="ml-1.5 text-[12px] text-ink-500">online exam</span>}{flags[String(t.id)]?.proctor && <span className="ml-1.5 text-[12px] text-ink-500">proctored</span>}{flags[String(t.id)]?.results_mode === "manual" && !flags[String(t.id)]?.released && <span className="ml-1.5 text-[12px] text-ink-500">results held</span>}<span className="block text-[12px] text-ink-500">{t.subject} {t.sections} {when(t.opens_at)} to {when(t.closes_at)}</span></td>
-            <td className="px-2 py-2">{t.published ? <span className="text-up">published</span> : <span className="text-ink-500">draft</span>}</td>
-            <td className="px-2 py-2 tabular">{t.attempts} submitted{t.to_mark ? `, ${t.to_mark} to mark` : ""}</td>
-            <td className="px-4 py-2 text-right">{t.my_role === "setter" && <>{!origins.has(t.id) && <><Link href={`?edit=${t.id}`} className="text-[#2a5ee0] hover:underline">Edit</Link> </>}<Link href={`?results=${t.id}`} className="text-[#2a5ee0] hover:underline">Results</Link> </>}
-              {uniIds.has(t.id) && <><Link href={`?send=${t.id}`} className="text-[#2a5ee0] hover:underline">Send to campuses</Link> <Link href={`?uni=${t.id}`} className="text-[#2a5ee0] hover:underline">All campuses</Link> </>}
-              {origins.has(t.id) && runsCampus && <><Link href={`?campus=${t.id}`} className="text-[#2a5ee0] hover:underline">Set for this campus</Link> </>}
-              {(runsCampus || t.my_role === "setter") && <><Link href={`?invigilate=${t.id}`} className="text-[#2a5ee0] hover:underline">Invigilators</Link> </>}
-              <Link href={`?monitor=${t.id}`} className="text-[#2a5ee0] hover:underline">{t.my_role === "exams" ? "Summary" : "Watch"}</Link></td>
-          </tr>))}</tbody></table>)}</CardBody></Card>
+    <div>
+      <PageHead title="Tests">
+        {pairs.length > 0 && <><Btn href="?bank=1">Question bank</Btn><Btn href="?new=survey">New survey</Btn></>}
+        {isExamsDept(session) && <Btn href="/dashboard/exam-cell/online">Online exams from the timetable</Btn>}
+        {pairs.length > 0 && <Btn kind="primary" icon="new" href="?new=1">New test</Btn>}
+      </PageHead>
+      {tests.length > 0 && <Figures items={[{ title: "Open now", value: openNow }, { title: "Written answers to mark", value: toMark, bad: toMark > 0 }, { title: "Drafts", value: drafts }, { title: "Tests and surveys", value: tests.length }]} />}
+      <Records label="Tests" search="Find a test" none="No tests yet"
+        filters={[{ key: "stage", label: "Status", options: [{ value: "", label: "Any" }, ...Object.entries(word).map(([value, label]) => ({ value, label }))] }, { key: "kind", label: "Kind", options: [{ value: "", label: "Tests and surveys" }, { value: "test", label: "Tests" }, { value: "survey", label: "Surveys" }] }]}
+        columns={[{ label: "Title" }, { label: "Subject", width: "16%", wide: true }, { label: "For", width: "16%", wide: true }, { label: "Closes", width: "15%" }, { label: "Status", width: "10%" }, { label: "Submitted", width: "10%", align: "right" }, { label: "To mark", width: "9%", align: "right" }]}
+        rows={tests.map((t): RecordRow => {
+          const o = origins.get(t.id), fl = flags[String(t.id)], setter = t.my_role === "setter", st = stage(t);
+          return {
+            id: t.id, name: t.title, find: `${t.subject} ${t.sections}`, tags: { stage: st, kind: t.kind === "survey" ? "survey" : "test" },
+            cells: [t.title, t.subject, t.sections, when(t.closes_at), word[st], t.attempts || "", t.to_mark ? <span key="m" className="font-semibold text-down">{t.to_mark}</span> : ""],
+            body: <Facts facts={[["Kind", t.kind === "survey" ? (t.anonymous ? "Survey, anonymous" : "Survey") : fl?.exam ? "Online exam" : "Test"], ["Subject", t.subject], ["For", t.sections], ["Opens", when(t.opens_at)], ["Closes", when(t.closes_at)], ["Submitted", t.attempts], ["To mark", t.to_mark || null],
+              ["Proctored", fl?.proctor ? "Yes" : null], ["Results", fl?.results_mode === "manual" ? (fl.released ? "Released" : "Held") : null], ["From", o ? o.university ?? o.from_campus : null], ["Sent to campuses", uniIds.has(t.id) ? "A university test" : null], ["Your part", t.my_role === "invigilator" ? "Invigilator" : null]]} />,
+            foot: <div className="flex flex-wrap gap-2">
+              {setter && <Btn kind="primary" href={`?results=${t.id}`}>Results</Btn>}
+              <Btn kind={setter ? "secondary" : "primary"} href={`?monitor=${t.id}`}>{t.my_role === "exams" ? "Summary of students" : "Watch"}</Btn>
+              {setter && !o && <Btn href={`?edit=${t.id}`}>Edit</Btn>}
+              {(runsCampus || setter) && <Btn href={`?invigilate=${t.id}`}>Invigilators</Btn>}
+              {o && runsCampus && <Btn href={`?campus=${t.id}`}>Set for this campus</Btn>}
+              {uniIds.has(t.id) && <><Btn href={`?send=${t.id}`}>Send to campuses</Btn><Btn href={`?uni=${t.id}`}>All campuses</Btn></>}
+            </div>,
+          };
+        })} />
     </div>
   );
 }
