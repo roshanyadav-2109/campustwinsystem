@@ -1,21 +1,15 @@
 /* eslint-disable @next/next/no-img-element -- Cloudinary already serves sized, compressed images */
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Card } from "@/ui/parts";
-import { Icon } from "@/ui/icon";
+import { Icon, SidePanel } from "@/ui/kit";
 import { cldImage } from "@/lib/cloudinary-url";
 import { shortDay } from "@/components/dashboards/family-parts";
 import type { NoticeItem, NoticeFile } from "@/components/dashboards/family-data";
 
-// The latest notices; a row opens the whole notice (text and picture) over the page. Escape or the X closes it.
+// The latest notices; a row opens the whole notice (text and picture) at the side of the page.
 export function NoticesCard({ items }: { items: NoticeItem[] }) {
   const [sel, setSel] = useState<NoticeItem | null>(null);
-  useEffect(() => {
-    if (!sel) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setSel(null); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [sel]);
   return (
     <Card title={<span className="inline-flex items-center gap-2"><span className="ct-title-mark" aria-hidden><Icon name="announcements" size={16} /></span>Notices &amp; Announcements</span>} href="/dashboard/announcements" className="w-full">
       {items.length === 0 ? <div className="ct-meta">No notices yet</div> : (
@@ -45,26 +39,19 @@ export function NoticesCard({ items }: { items: NoticeItem[] }) {
           ))}
         </ul>
       )}
-      {sel && (
-        <div role="dialog" aria-modal="true" aria-label={sel.title} className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setSel(null)} />
-          <div className="relative z-10 flex max-h-[88vh] w-full flex-col rounded-t-[12px] border border-[#e3e5e4] bg-white p-5 sm:max-w-[640px] sm:rounded-[12px] sm:p-6">
-            <button type="button" aria-label="Close" title="Close" onClick={() => setSel(null)} className="ct-icon-btn absolute right-3 top-3" autoFocus>
-              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden><path d="M5 5L15 15M15 5L5 15" /></svg>
-            </button>
-            <div className="pr-10">
-              <span className="inline-flex rounded-full bg-[#eef0f2] px-2.5 py-0.5 text-[12px] font-medium text-[#4b5565]">{shortDay(sel.date)}</span>
-              <h2 className="mt-1 text-[16px] font-bold text-[var(--ct-text)]">{sel.title}</h2>
-              {sel.by && <div className="mt-1 text-[13px] text-[var(--ct-muted)]">By <span className="font-medium text-[var(--ct-text)]">{sel.by.name}</span>{sel.by.position ? `, ${sel.by.position}` : ""}</div>}
-            </div>
-            <div className="mt-4 flex-1 overflow-y-auto">
+      <SidePanel open={!!sel} onClose={() => setSel(null)} title={sel?.title ?? ""}>
+        {sel && (
+          <div>
+            <span className="inline-flex rounded-full bg-[#eef0f2] px-2.5 py-0.5 text-[12px] font-medium text-[#4b5565]">{shortDay(sel.date)}</span>
+            {sel.by && <div className="mt-1 text-[13px] text-[var(--ct-muted)]">By <span className="font-medium text-[var(--ct-text)]">{sel.by.name}</span>{sel.by.position ? `, ${sel.by.position}` : ""}</div>}
+            <div className="mt-4">
               {sel.imageUrl && <img src={cldImage(sel.imageUrl, "c_limit,w_1400,q_auto,f_auto")} alt="" className="mb-4 max-h-[50vh] w-full rounded-[8px] border border-[#e3e5e4] object-contain" />}
               <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-[var(--ct-text)]">{sel.body}</p>
               <NoticeFiles files={sel.files ?? []} />
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </SidePanel>
     </Card>
   );
 }

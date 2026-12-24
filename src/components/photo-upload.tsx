@@ -1,6 +1,8 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- R2/CDN already serves the image directly */
 import { useRef, useState } from "react";
+import { ConfirmDialog } from "@/ui/kit";
+import { Btn } from "@/ui/parts";
 
 type Ticket = { ok: true; uploadUrl: string; publicUrl: string } | { ok: false; error: string };
 type Res = { ok: true } | { ok: false; error: string };
@@ -21,6 +23,7 @@ export function PhotoUpload({
   const [current, setCurrent] = useState<string | null>(url);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
   async function onPick(f: File | null) {
@@ -50,7 +53,7 @@ export function PhotoUpload({
     try {
       const r = await remove();
       if (!r.ok) throw new Error(r.error);
-      setCurrent(null);
+      setCurrent(null); setAsking(false);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Could not remove the photo.");
     } finally {
@@ -74,12 +77,12 @@ export function PhotoUpload({
             {busy ? "Working…" : current ? "Change photo" : "Upload photo"}
           </button>
           {current && !busy && (
-            <button type="button" onClick={onRemove}
-              className="rounded-md border border-hair px-3 py-1.5 text-[13px] text-ink-700 hover:bg-panel">Remove</button>
+            <Btn kind="danger" icon="trash" onClick={() => { setErr(null); setAsking(true); }}>Remove</Btn>
           )}
         </div>
         <p className="text-[12px] text-muted">Square photo, up to 8 MB.</p>
-        {err && <p className="text-[12px] text-red-600">{err}</p>}
+        {err && !asking && <p className="text-[12px] text-red-600">{err}</p>}
+        <ConfirmDialog open={asking} onClose={() => setAsking(false)} onConfirm={onRemove} title="Remove this photo?" confirm="Remove" busy={busy} error={err} />
       </div>
     </div>
   );

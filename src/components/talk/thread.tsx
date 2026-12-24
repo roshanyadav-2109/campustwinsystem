@@ -10,6 +10,7 @@ import { talkHome, viewThread, postReply, acceptReply, vote, moderate, flag, fol
 import { MentionBox, fromTokens, toTokens, type Picked } from "@/components/talk/mention-box";
 import { useLive } from "@/lib/live";
 import { Banner, Body, Note, tagChip, when, type Msg } from "@/components/talk/talk";
+import { AskButton } from "@/components/student/ask-button";
 
 // One TALK thread: the post, replies (accepted answer first), upvotes, follow, report; moderators pin, lock, hide, move, retag.
 export function TalkThread({ id }: { id: number }) {
@@ -52,6 +53,7 @@ export function TalkThread({ id }: { id: number }) {
     if (r.ok) await reload();
     return r.ok;
   };
+  const gone = () => { setMsg({ ok: true, text: "Deleted." }); void reload(); };
   const back = <Link href={talkPath.home()} className="text-[13px] text-[#2a5ee0] hover:underline">Back to {home?.space.name ?? "TALK"}</Link>;
   if (err) return <div className="space-y-2">{back}<EmptyState art="nothing-yet" title="This thread cannot be opened" hint={err} /></div>;
   if (!t) return <p className="text-[13px] text-ink-500">Loading...</p>;
@@ -80,7 +82,7 @@ export function TalkThread({ id }: { id: number }) {
             <Button size="sm" variant="ghost" disabled={busy} onClick={() => act(() => follow(t.id, !t.following), t.following ? "You no longer follow this thread." : "Following: you are told of new replies.")}>{t.following ? "Following" : "Follow"}</Button>
             {!t.mine && <Button size="sm" variant="ghost" disabled={busy} onClick={() => { const r = window.prompt("What is wrong with this post?"); if (r) void act(() => flag(t.id, null, r), "Reported to the moderators."); }}>Report</Button>}
             {t.can_edit && editing !== "thread" && <Button size="sm" variant="ghost" disabled={busy} onClick={() => setEditing("thread")}>Edit</Button>}
-            {t.can_delete && <Button size="sm" variant="ghost" disabled={busy} onClick={() => { if (window.confirm("Delete your thread? Its replies stay.")) void act(() => deletePost(t.id, null), "Deleted."); }}>Delete</Button>}
+            {t.can_delete && <AskButton size={28} kind="danger" icon="trash" label="Delete" ask="Delete your thread?" disabled={busy} act={() => deletePost(t.id, null)} after={gone}>Its replies stay.</AskButton>}
             {t.has_history && <History thread={t.id} reply={null} />}
           </div>
           {t.mine && !t.can_edit && !t.deleted && !t.locked && <p className="text-[12px] text-ink-500">Posts can be edited for {t.edit_hours} hours after they are written.</p>}
@@ -106,7 +108,7 @@ export function TalkThread({ id }: { id: number }) {
                   : <Button size="sm" variant="ghost" disabled={busy} onClick={() => { const x = askReason(); if (x) void act(() => moderate(null, r.id, "hide", { reason: x }), "Hidden."); }}>Hide</Button>)}
                 {t.can_moderate && t.flags.some((f) => f.reply_id === r.id) && <Button size="sm" variant="ghost" disabled={busy} onClick={() => act(() => moderate(null, r.id, "dismiss"), "Report dismissed.")}>Dismiss report</Button>}
                 {r.can_edit && editing !== r.id && <Button size="sm" variant="ghost" disabled={busy} onClick={() => setEditing(r.id)}>Edit</Button>}
-                {r.can_delete && <Button size="sm" variant="ghost" disabled={busy} onClick={() => { if (window.confirm("Delete your reply?")) void act(() => deletePost(null, r.id), "Deleted."); }}>Delete</Button>}
+                {r.can_delete && <AskButton size={28} kind="danger" icon="trash" label="Delete" name="Delete your reply" ask="Delete your reply?" disabled={busy} act={() => deletePost(null, r.id)} after={gone} />}
                 {r.has_history && <History thread={t.id} reply={r.id} />}
               </div>}
             </div>

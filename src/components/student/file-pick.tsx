@@ -6,7 +6,7 @@ export function FilePick({ file, onPick, label, accept, required, disabled }: { 
   if (file) return (
     <div className="flex min-h-[46px] items-center gap-3 rounded-lg bg-panel pl-3.5 pr-1.5">
       <span className="min-w-0 flex-1"><FileName name={file.name} kind={file.type} /></span>
-      <button type="button" className="ct-icon-btn" aria-label={`Remove ${file.name}`} title="Remove" disabled={disabled} onClick={() => onPick(null)}><Icon name="x" size={14} /></button>
+      <button type="button" className="ct-icon-btn" aria-label={`Remove ${file.name}`} title="Remove" disabled={disabled} onClick={() => onPick(null)}><Icon name="trash" size={16} /></button>
     </div>
   );
   return (

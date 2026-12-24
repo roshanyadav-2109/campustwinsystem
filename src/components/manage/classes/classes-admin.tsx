@@ -11,6 +11,7 @@ import type { Database } from "@/lib/database.types";
 import {
   addClass, updateClass, setExitClass, addSection, renameSection, deleteSection, type ActionResult,
 } from "@/app/dashboard/settings/classes/actions";
+import { AskButton } from "@/components/student/ask-button";
 
 type Stage = Database["public"]["Enums"]["nep_stage"];
 export type ClassRow = {
@@ -43,7 +44,6 @@ type Note = { ok: boolean; text: string } | null;
 export function ClassesAdmin({ classes, yearName }: { classes: ClassRow[]; yearName: string | null }) {
   const router = useRouter();
   const [focus, setFocus] = useState<Focus>(null);
-  const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
   const [note, setNote] = useState<Note>(null);
   const [pending, start] = useTransition();
   // a class just added opens its "add sections" box by itself (found by its level once the list reloads)
@@ -56,7 +56,6 @@ export function ClassesAdmin({ classes, yearName }: { classes: ClassRow[]; yearN
       if (!res.ok) { setNote({ ok: false, text: res.error }); return; }
       setNote({ ok: true, text: okText });
       setFocus(null);
-      setConfirmDelete(null);
       router.refresh();
     });
   }
@@ -64,7 +63,6 @@ export function ClassesAdmin({ classes, yearName }: { classes: ClassRow[]; yearN
   function choose(next: Focus) {
     setNote(null);
     setOpenLevel(null);
-    setConfirmDelete(null);
     setFocus(next);
   }
 
@@ -200,21 +198,11 @@ export function ClassesAdmin({ classes, yearName }: { classes: ClassRow[]; yearN
                             This section cannot be deleted because <span className="tabular text-ink-900">{openSection.pupils}</span>{" "}
                             {openSection.pupils === 1 ? "student is" : "students are"} in it this year. Move them to another section first.
                           </p>
-                        ) : confirmDelete === openSection.id ? (
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-[13px] text-ink-900">
-                              Delete section {c.name}-{openSection.name}? Its teacher assignments and any empty exams will be removed too.
-                            </p>
-                            <Button size="sm" variant="danger" disabled={pending}
-                              onClick={() => run(() => deleteSection(openSection.id), `Section ${c.name}-${openSection.name} was deleted.`)}>
-                              {pending ? "Deleting…" : "Yes, delete"}
-                            </Button>
-                            <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(null)}>Cancel</Button>
-                          </div>
                         ) : (
-                          <Button size="sm" variant="ghost" className="text-down" onClick={() => setConfirmDelete(openSection.id)}>
-                            Delete section
-                          </Button>
+                          <AskButton size={28} kind="danger" icon="trash" label="Delete section" ask={`Delete section ${c.name}-${openSection.name}?`} confirm="Delete" disabled={pending}
+                            act={() => deleteSection(openSection.id)} after={() => { setNote({ ok: true, text: `Section ${c.name}-${openSection.name} was deleted.` }); setFocus(null); }}>
+                            Its teacher assignments and any empty exams will be removed too.
+                          </AskButton>
                         )}
                       </div>
                     </div>

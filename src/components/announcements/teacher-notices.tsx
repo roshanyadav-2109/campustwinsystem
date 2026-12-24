@@ -109,7 +109,7 @@ function Moderated({ id, extra, onChanged }: Part) {
       <ul className="space-y-2">{list.map((c) => (
         <li key={c.id} className="rounded-[8px] bg-panel px-4 py-3">
           <b className="font-semibold">{c.name}{c.hidden ? ", hidden from others" : ""}</b><p className="whitespace-pre-wrap">{c.body}</p>
-          <span className="mt-2 flex gap-2"><Btn size={28} disabled={pending} onClick={() => act(c, c.hidden ? "show" : "hide")}>{c.hidden ? "Show again" : "Hide"}</Btn><Btn size={28} kind="quiet" disabled={pending} onClick={() => setGone(c)}>Delete</Btn></span>
+          <span className="mt-2 flex gap-2"><Btn size={28} disabled={pending} onClick={() => act(c, c.hidden ? "show" : "hide")}>{c.hidden ? "Show again" : "Hide"}</Btn><Btn size={28} kind="danger" icon="trash" disabled={pending} onClick={() => setGone(c)}>Delete</Btn></span>
         </li>))}</ul>
       {extra.can && (
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await addNoticeComment(id, text); if (!r.ok) { setErr(r.error); return; } setErr(null); setText(""); await load(); onChanged({ comment_count: extra.comment_count + 1 }); }); }}>

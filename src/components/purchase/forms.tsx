@@ -7,6 +7,7 @@ import { PanelButton, useClosePanel } from "@/components/student/record-list";
 import { fmtMoney } from "@/components/fees/shared";
 import { purchaseCall } from "@/app/dashboard/purchase/actions";
 import type { Issue, Item, ReqLine, Request } from "@/lib/data/purchase";
+import { AskButton } from "@/components/student/ask-button";
 
 type Msg = { ok: boolean; text: string } | null;
 const money = (n: number) => fmtMoney(n);
@@ -75,7 +76,7 @@ export function RequestForm({ init, departments, items, onDone }: { init: Reques
       {f.lines.map((l, i) => (
         <fieldset key={i} className="kc-block flex flex-col gap-4 rounded-[8px] bg-[var(--k-in)] p-4">
           <legend className="sr-only">Item {i + 1}</legend>
-          <div className="flex items-center"><b className="mr-auto text-[14px] font-semibold">Item {i + 1}</b>{f.lines.length > 1 && <Btn size={28} kind="quiet" onClick={() => setF((x) => ({ ...x, lines: x.lines.filter((_, j) => j !== i) }))}>Remove</Btn>}</div>
+          <div className="flex items-center"><b className="mr-auto text-[14px] font-semibold">Item {i + 1}</b>{f.lines.length > 1 && <Btn size={28} kind="danger" icon="trash" onClick={() => setF((x) => ({ ...x, lines: x.lines.filter((_, j) => j !== i) }))}>Remove</Btn>}</div>
           {items.length > 0 && <Fld label="From the stock list" htmlFor={`${uid}-i${i}`}><Select id={`${uid}-i${i}`} value={l.itemId} onChange={(e) => pick(i, e.target.value)}><option value="">Not in the list</option>{items.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></Fld>}
           <Fld label="Item" htmlFor={`${uid}-n${i}`}><Input required id={`${uid}-n${i}`} value={l.description} maxLength={120} onChange={(e) => setLine(i, "description", e.target.value)} /></Fld>
           <div className="grid grid-cols-3 gap-3">
@@ -109,7 +110,7 @@ export function RequestActions({ r, lines, departments, items }: { r: Request; l
       <Say msg={msg} />
       {r.status === "draft" && (
         <>
-          <Btn kind="quiet" disabled={pending} onClick={() => run(() => call("pur_request_cancel", { p_id: r.id }), () => router.refresh())}>Discard</Btn>
+          <AskButton kind="danger" icon="trash" label="Discard" ask="Discard this draft?" disabled={pending} act={() => call("pur_request_cancel", { p_id: r.id })} />
           <PanelButton kind="secondary" icon="edit" label="Edit" title="Edit the request"><EditForm r={r} lines={lines} departments={departments} items={items} /></PanelButton>
           <Btn kind="primary" disabled={pending} onClick={() => run(() => call("pur_request_submit", { p_id: r.id }), () => router.refresh())}>Send for approval</Btn>
         </>

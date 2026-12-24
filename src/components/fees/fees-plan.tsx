@@ -8,8 +8,9 @@ import { Field, Input, Select } from "@/components/ui/field";
 import {
   grantConcession, previewLateRule, raiseInstalment, removeConcession, saveConcessionType, saveFeeHeadOptions, saveInstalments, saveLateRule,
 } from "@/app/dashboard/fees/actions";
-import { Card, Empty, Fld, Note } from "@/ui/parts";
+import { Card, Empty, Fld, IconBtn, Note } from "@/ui/parts";
 import { fmtDay, fmtMoney, type ConcessionType, type FeeHead, type Instalment, type LateRule, type StudentConcession } from "@/components/fees/shared";
+import { AskButton } from "@/components/student/ask-button";
 
 const ERR = "text-[13px] text-down";
 const OK = "text-[13px] font-medium text-up";
@@ -88,7 +89,7 @@ export function InstalmentPlanner({ instalments, yearStart, yearName }: { instal
                     )}</td>
                     <td className="py-1.5 text-right">{r.locked
                       ? <span className="text-[12px] text-ink-500">Raised</span>
-                      : <Button size="sm" variant="ghost" onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}>Remove</Button>}</td>
+                      : <IconBtn icon="trash" label={`Remove ${r.name || "this instalment"}`} onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))} />}</td>
                   </tr>
                 ))}
               </tbody>
@@ -322,7 +323,7 @@ export function StudentConcessions({ studentId, granted, types }: { studentId: n
               {(g.isAuto || g.note) && <div className="ct-meta">{g.isAuto ? "Younger sibling, given automatically" : g.note}</div>}
               {g.pending && <span className="ct-needs">Waiting for approval</span>}
             </div>
-            <button type="button" className={`ct-btn ct-btn-quiet h-7! px-2.5! text-[12.5px]! ${OFF}`} disabled={pending} onClick={() => run(() => removeConcession(g.id))}>Remove</button>
+            <AskButton size={28} kind="danger" icon="trash" label="Remove" name={`Remove ${g.name}`} ask={`Remove ${g.name}?`} disabled={pending} act={() => removeConcession(g.id)} after={() => { setError(null); setInfo("Saved"); }} />
           </li>
         ))}</ul>
       )}

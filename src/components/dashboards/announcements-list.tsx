@@ -1,14 +1,14 @@
 /* eslint-disable @next/next/no-img-element -- Cloudinary already serves sized, compressed images */
 "use client";
-import { AnnounceIcon, CloseIcon } from "@/components/icons";
+import { AnnounceIcon } from "@/components/icons";
 import { useState } from "react";
 import { EmptyState } from "@/components/ui/empty";
+import { SidePanel } from "@/ui/kit";
 import { cldImage } from "@/lib/cloudinary-url";
 
 export type AnnItem = { id: number; title: string; body: string; date: string; imageUrl?: string | null };
 
-// Clickable announcement rows; a row opens a rectangular modal (~60% of the
-// screen) with the full announcement text.
+// Clickable announcement rows; a row opens the full announcement at the side of the page.
 export function AnnouncementsList({ items, emptyLabel }: { items: AnnItem[]; emptyLabel: string }) {
   const [sel, setSel] = useState<AnnItem | null>(null);
   if (!items.length) return <EmptyState title={emptyLabel} />;
@@ -35,31 +35,18 @@ export function AnnouncementsList({ items, emptyLabel }: { items: AnnItem[]; emp
         ))}
       </ul>
 
-      {sel && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-ink-900/40 backdrop-blur-md" onClick={() => setSel(null)} />
-          <div className="relative z-10 flex h-[85vh] w-[92vw] flex-col rounded-sm bg-surface p-6 shadow-[var(--shadow-pop)] sm:h-[70vh] sm:w-[70vw]">
-            <button
-              aria-label="Close"
-              onClick={() => setSel(null)}
-              className="absolute right-3 top-3 rounded-sm p-1.5 text-ink-900 hover:bg-panel"
-            >
-              <CloseIcon size={20} />
-            </button>
-            <div className="pr-8">
-              <div className="text-[12px] font-medium text-ink-900">{sel.date}</div>
-              <h2 className="t-h2 mt-1 text-ink-900">{sel.title}</h2>
-            </div>
-            <div className="mt-4 flex-1 overflow-y-auto">
-              {sel.imageUrl && (
-                <img src={cldImage(sel.imageUrl, "c_limit,w_1400,q_auto,f_auto")} alt=""
-                  className="mb-4 max-h-[50vh] w-full rounded-sm border border-hair object-contain" />
-              )}
-              <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-ink-900">{sel.body}</p>
-            </div>
+      <SidePanel open={!!sel} onClose={() => setSel(null)} title={sel?.title ?? ""}>
+        {sel && (
+          <div className="space-y-4">
+            <div className="text-[13px] font-medium text-ink-900">{sel.date}</div>
+            {sel.imageUrl && (
+              <img src={cldImage(sel.imageUrl, "c_limit,w_1400,q_auto,f_auto")} alt=""
+                className="max-h-[50vh] w-full rounded-[8px] object-contain" />
+            )}
+            <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-ink-900">{sel.body}</p>
           </div>
-        </div>
-      )}
+        )}
+      </SidePanel>
     </>
   );
 }

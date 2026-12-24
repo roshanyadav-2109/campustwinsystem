@@ -145,7 +145,7 @@ function Work({ item, one, parent, higherEd, studentId, policy, status, act, onF
             <>
               <button type="button" className="min-w-0 flex-1 text-left" title={`Open ${f.name}`} onClick={() => onFile(f)}><FileName name={f.name} /></button>
               <a href={`/api/files/homework/${f.id}?download=1`} className="ct-icon-btn" aria-label={`Download ${f.name}`} title="Download"><Icon name="download-simple" size={16} /></a>
-              {f.can_remove && writing && <button type="button" className="ct-icon-btn" aria-label={`Remove ${f.name}`} title="Remove" disabled={act.pending} onClick={() => setOff(f)}><Icon name="x" size={14} /></button>}
+              {f.can_remove && writing && <button type="button" className="ct-icon-btn" aria-label={`Remove ${f.name}`} title="Remove" disabled={act.pending} onClick={() => setOff(f)}><Icon name="trash" size={16} /></button>}
             </>
           )}
         </li>

@@ -13,6 +13,7 @@ import {
   waiveLateFee, waivePart, withdrawFeeApproval, type PayBillsLine,
 } from "@/app/dashboard/fees/actions";
 import { FEE_MODES, MODE_LABEL, fmtMoney, fmtDay, round2, todayIST, type FeeApproval, type FeeHead, type FeeMode, type InvoiceView, type PaymentView, type ReceiptData, type StructureRow, type StudentBrief } from "@/components/fees/shared";
+import { AskButton } from "@/components/student/ask-button";
 
 type ClassOpt = { id: number; name: string };
 type SectionOpt = { id: number; name: string; class_id: number };
@@ -303,12 +304,6 @@ export function InvoiceActions({ invoice, loans = false, student = null }: { inv
     });
   };
 
-  const cancel = () => {
-    if (!window.confirm(`Cancel "${invoice.title}"? The student will no longer be asked to pay it.`)) return;
-    setError(null);
-    start(async () => { const res = await cancelInvoice(invoice.id); if (!res.ok) setError(res.error); });
-  };
-
   return (
     <div className="flex flex-col items-end gap-1.5">
       <div className="flex flex-wrap justify-end gap-1">
@@ -316,7 +311,7 @@ export function InvoiceActions({ invoice, loans = false, student = null }: { inv
         {invoice.paid > 0 && <button type="button" className="ct-btn ct-btn-quiet ct-btn-28" onClick={() => setOpen("refund")}>Refund</button>}
         {hasLateFee && invoice.balance > 0 && !waiving && <button type="button" className="ct-btn ct-btn-quiet ct-btn-28" onClick={() => setWaiving("late")}>Waive late fee</button>}
         {invoice.balance > 0 && !waiving && <button type="button" className="ct-btn ct-btn-quiet ct-btn-28" onClick={() => setWaiving("part")}>Waive part</button>}
-        {invoice.paid <= 0 && <button type="button" className="ct-btn ct-btn-quiet ct-btn-28" disabled={pending} onClick={cancel}>Cancel bill</button>}
+        {invoice.paid <= 0 && <AskButton size={28} kind="quiet" label="Cancel bill" name={`Cancel ${invoice.title}`} ask={`Cancel "${invoice.title}"?`} disabled={pending} act={() => cancelInvoice(invoice.id)}>The student will no longer be asked to pay it.</AskButton>}
       </div>
       {waiving && (
         <div className="flex flex-wrap items-center justify-end gap-1.5">

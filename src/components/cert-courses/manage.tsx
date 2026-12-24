@@ -11,6 +11,7 @@ import { certPdf } from "./cert-pdf";
 import { istToday } from "@/components/graduation/bits";
 import { Msg, useRun } from "./shared";
 import { MODE, dmy, hrs, type CcDetail, type CcHome } from "./types";
+import { AskButton } from "@/components/student/ask-button";
 
 type Tab = "students" | "sessions" | "result" | "settings";
 const TH = "py-1 pr-3 text-left font-medium";
@@ -52,7 +53,7 @@ export function ManageCourse({ d, opts, verifyBase }: { d: CcDetail; opts: CcHom
             {d.manage && opts ? <CourseForm course={c} opts={opts} /> : <p className="text-[13.5px] text-ink-500">You can read this course but not change it.</p>}
             {d.manage && (
               <div className="border-t border-hair pt-3">
-                <Button size="sm" variant="ghost" disabled={pending} onClick={() => { if (confirm("Remove this course? Only a course with no students can be removed.")) run(() => deleteCourse(c.id), (r) => { if (r.ok) router.push("/dashboard/certification-courses"); }); }}>Remove the course</Button>
+                <AskButton size={28} kind="danger" icon="trash" label="Remove the course" ask="Remove this course?" confirm="Remove" disabled={pending} act={() => deleteCourse(c.id)} after={() => router.push("/dashboard/certification-courses")}>Only a course with no students can be removed.</AskButton>
               </div>
             )}
           </CardBody>
@@ -149,7 +150,7 @@ function Sessions({ d, pending, run }: P) {
                 {d.manage && (
                   <span className="flex items-center gap-1.5">
                     <Button size="sm" variant="subtle" disabled={pending || roll.length === 0 || s.on_date > today} onClick={() => (open === s.id ? setOpen(null) : start(s.id))}>{open === s.id ? "Close" : "Mark attendance"}</Button>
-                    <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => deleteSession(s.id))}>Remove</Button>
+                    <AskButton size={28} kind="danger" icon="trash" label="Remove" name={`Remove the session of ${dmy(s.on_date)}`} ask={`Remove the session of ${dmy(s.on_date)}?`} disabled={pending} act={() => deleteSession(s.id)}>{s.taken ? "Attendance is marked for it." : undefined}</AskButton>
                   </span>
                 )}
               </div>
