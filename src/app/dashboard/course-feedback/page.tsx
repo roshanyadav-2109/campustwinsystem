@@ -5,6 +5,7 @@ import { numParam } from "@/lib/utils";
 import { Btn, Card, Chip, Empty, Metric, PageHead, Track } from "@/ui/parts";
 import { CFB_KIND, fmtWhen, getCourseFeedbackReport, getCourseFeedbackWindows, getMyCourseFeedback, pct } from "@/lib/data/course-feedback";
 import { None } from "@/components/student/record-list";
+import { TeacherResults, TeacherRounds } from "@/components/course-feedback/teacher";
 import { StudentCourseFeedback } from "@/components/course-feedback/student";
 import { Comments, WindowButtons, WindowForm } from "@/components/course-feedback/staff";
 
@@ -36,6 +37,9 @@ export default async function CourseFeedbackPage({ searchParams }: { searchParam
   const wid = numParam(sp.w);
   const current = data.windows.find((w) => w.id === wid) ?? null;
   const report = current ? await getCourseFeedbackReport(current.id) : null;
+
+  // a teacher reads only their own courses
+  if (!data.canRun && !data.canAll && !data.isHod) return current && report ? <TeacherResults w={current} report={report} /> : <TeacherRounds windows={data.windows} />;
 
   if (current && report) {
     const back = { href: BASE, label: "Course feedback" };
