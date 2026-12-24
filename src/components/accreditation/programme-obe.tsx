@@ -1,105 +1,96 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/field";
 import { savePo, deletePo } from "@/app/dashboard/accreditation/actions";
 import { programmeObe, setTarget, type PoRow, type ProgCo, type MatrixCell } from "@/app/dashboard/accreditation/obe-actions";
 import { saveCsv } from "@/components/accreditation/csv";
 import { AttainmentCharts } from "@/components/accreditation/obe-charts";
+import { TargetField } from "@/components/accreditation/course-outcomes";
 import { Surveys } from "@/components/accreditation/surveys";
 import { ActionPlans } from "@/components/accreditation/action-plans";
-import { type Msg, Met, Note, useRun, lv, th } from "@/components/accreditation/obe-ui";
+import { type Msg, Met, Said, useRun, lv } from "@/components/accreditation/obe-ui";
+import { Facts, PanelButton, usePanelOpen } from "@/components/student/record-list";
+import { Records } from "@/components/student/records";
+import { Btn, BtnRow, Empty, Filter, FilterBar, Fld, Input, Note, Textarea } from "@/ui/parts";
+import { Choices, ConfirmDialog, SidePanel } from "@/ui/kit";
 
 type Opt = { id: number; label: string };
-const SUB = [["po", "PO attainment"], ["sar", "NBA SAR data"], ["surveys", "Exit, alumni, employer surveys"], ["actions", "Action plans"]] as const;
-type Sub = (typeof SUB)[number][0];
+const VIEWS = [["po", "Programme outcomes"], ["matrix", "Courses and programme outcomes"], ["cos", "Outcomes of all courses"], ["surveys", "Exit, alumni, employer surveys"], ["actions", "Action plans"]] as const;
 
 // NBA tab (0270 + 0490/0491): POs and PSOs with direct, indirect and final attainment against targets, the
 // course-PO matrix and every course's CO attainment (the SAR tables), programme surveys and action plans.
 export function ProgrammeObe({ programmes, canEdit, weight }: { programmes: Opt[]; canEdit: boolean; weight: number }) {
   const [msg, setMsg] = useState<Msg>(null);
   const [prog, setProg] = useState(programmes[0]?.id ?? 0);
-  const [sub, setSub] = useState<Sub>("po");
+  const [view, setView] = useState<string>("po");
   const [d, setD] = useState<{ pos: PoRow[]; cos: ProgCo[]; matrix: MatrixCell[] } | null>(null);
-  const [kind, setKind] = useState<"po" | "pso">("po"); const [code, setCode] = useState(""); const [stmt, setStmt] = useState("");
-  const [targets, setTargets] = useState<Record<number, string>>({});
-  const load = async (id = prog) => { const r = await programmeObe(id); if (r.ok) setD(r.data); else { setD(null); setMsg({ ok: false, text: r.error }); } };
-  const { pending, start, run } = useRun(() => load(), setMsg);
-  useEffect(() => { if (prog) start(() => load(prog)); }, [prog]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!programmes.length) return <p className="text-[13px] text-ink-500">No programmes yet. Add them in Settings → Programmes.</p>;
+  const [open, setOpen] = usePanelOpen<string>(null);
+  const [f, setF] = useState({ kind: "po" as "po" | "pso", code: "", stmt: "" });
+  const [sure, setSure] = useState(false);
+  const load = async () => { const r = await programmeObe(prog); if (r.ok) setD(r.data); else { setD(null); setMsg({ ok: false, text: r.error }); } };
+  const { pending, start, run } = useRun(load, setMsg);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (prog) start(load); }, [prog]);
+  if (!programmes.length) return <Empty icon="classes" title="No programmes yet" line="Add them in Settings, Programmes." />;
   const label = programmes.find((p) => p.id === prog)?.label ?? "Programme";
-  const courses = d ? [...new Map(d.matrix.map((m) => [m.course_id, m])).values()] : [];
-  const poCodes = d ? d.pos.map((p) => p.code) : [];
+  const show = (id: string | null) => { setMsg(null); setF({ kind: "po", code: "", stmt: "" }); setOpen(id); };
+  const picker = (
+    <>
+      <Filter label="Programme" value={String(prog)} onChange={(v) => { show(null); setD(null); setProg(Number(v)); }} options={programmes.map((p) => ({ value: String(p.id), label: p.label }))} />
+      <Filter label="Show" value={view} onChange={(v) => { show(null); setView(v); }} options={VIEWS.map(([value, l]) => ({ value, label: l }))} />
+    </>
+  );
+  if (view === "surveys") return <Surveys key={prog} scope={{ programme: prog }} picker={picker} />;
+  if (!d) return <><FilterBar label="NBA">{picker}</FilterBar><Said msg={msg} onClose={() => setMsg(null)} />{pending && <p role="status">Opening the programme</p>}</>;
+  if (view === "actions") return <><FilterBar label="NBA">{picker}</FilterBar><ActionPlans key={prog} kind="po" title={`PO action plans - ${label}`} canPlan={canEdit} canDelete={canEdit} outcomes={d.pos.map((p) => ({ id: p.po_id, code: p.code, final: p.final, target: Number(p.target), met: p.met }))} /></>;
 
+  const courses = [...new Map(d.matrix.map((m) => [m.course_id, m])).values()], now = d.pos.find((p) => String(p.po_id) === open);
+  const strength = (course: number, po: number) => d.matrix.find((m) => m.course_id === course && m.po_id === po)?.strength;
+  const add = () => run((async () => { const r = await savePo(prog, f.kind, f.code, f.stmt); if (r.ok) setOpen(null); return r; })(), "Outcome added.");
+  const right = view === "po" ? (
+    <BtnRow>
+      <PanelButton kind="secondary" label="How it is worked out"><dl className="space-y-4"><div><dt className="font-semibold">Direct</dt><dd>The average of the course outcomes linked to each programme outcome, by the strength of the link.</dd></div><div><dt className="font-semibold">Indirect</dt><dd>Programme exit, alumni and employer surveys.</dd></div><div><dt className="font-semibold">Final</dt><dd>{weight}% direct and {100 - weight}% indirect; direct only until someone answers.</dd></div></dl></PanelButton>
+      {d.pos.length > 0 && <Btn icon="download" onClick={() => saveCsv(`PO attainment - ${label}.csv`, ["Type", "Code", "Statement", "COs mapped", "COs measured", "Direct (0-3)", "Indirect (0-3)", "Survey answers", `Final (${weight}/${100 - weight})`, "Target", "Met"],
+        d.pos.map((p) => [p.kind.toUpperCase(), p.code, p.statement, p.mapped_cos, p.measured_cos, p.direct ?? "", p.indirect ?? "", p.answers, p.final ?? "", p.target, p.met == null ? "" : p.met ? "yes" : "no"]))}>Download</Btn>}
+      {canEdit && <Btn kind="primary" icon="new" onClick={() => show("new")}>Add an outcome</Btn>}
+    </BtnRow>
+  ) : view === "matrix" ? courses.length > 0 && <Btn icon="download" onClick={() => saveCsv(`NBA SAR course-PO matrix - ${label}.csv`, ["Semester", "Course", ...d.pos.map((p) => p.code)], courses.map((c) => [c.semester_no ?? "", `${c.course_code} ${c.course_name}`, ...d.pos.map((p) => strength(c.course_id, p.po_id) ?? "")]))}>Download</Btn>
+    : d.cos.length > 0 && <Btn icon="download" onClick={() => saveCsv(`NBA SAR CO attainment - ${label}.csv`, ["Semester", "Course", "CO", "Statement", "Measured by", "Direct", "Indirect", "Final", "Target", "Met"],
+      d.cos.map((c) => [c.semester_no ?? "", `${c.course_code} ${c.course_name}`, c.co_code, c.statement, c.measures, c.direct ?? "", c.indirect ?? "", c.final ?? "", c.target, c.met == null ? "" : c.met ? "yes" : "no"]))}>Download</Btn>;
   return (
-    <div className="space-y-4">
-      <label className="block max-w-md text-[13px]">Programme<Select required className="mt-1" value={prog} onChange={(e) => { setMsg(null); setTargets({}); setProg(Number(e.target.value)); }}>
-        {programmes.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</Select></label>
-      <Note msg={msg} />
-      <div role="tablist" className="flex flex-wrap gap-1 border-b border-hair">
-        {SUB.map(([k, l]) => <button key={k} role="tab" type="button" aria-selected={sub === k} onClick={() => setSub(k)}
-          className={`-mb-px border-b-2 px-3 py-1.5 text-[13px] font-medium ${sub === k ? "border-ink-900 text-ink-900" : "border-transparent text-ink-500 hover:text-ink-900"}`}>{l}</button>)}
-      </div>
-
-      {sub === "po" && d && <Card>
-        <CardHeader title="Programme outcomes and attainment" action={d.pos.length > 0 && <Button size="sm" variant="subtle" onClick={() => saveCsv(`PO attainment - ${label}.csv`,
-          ["Type", "Code", "Statement", "COs mapped", "COs measured", "Direct (0-3)", "Indirect (0-3)", "Survey answers", `Final (${weight}/${100 - weight})`, "Target", "Met"],
-          d.pos.map((p) => [p.kind.toUpperCase(), p.code, p.statement, p.mapped_cos, p.measured_cos, p.direct ?? "", p.indirect ?? "", p.answers, p.final ?? "", p.target, p.met == null ? "" : p.met ? "yes" : "no"]))}>Download CSV</Button>} />
-        <CardBody className="space-y-3 text-[13px]">
-          <p className="text-ink-500">Direct: the mapping-weighted average of the direct levels of the COs mapped to each PO. Indirect: programme-exit, alumni and employer surveys. Final = {weight}% direct + {100 - weight}% indirect (direct only until someone answers).</p>
-          {d.pos.length === 0 ? <p className="text-ink-500">No programme outcomes yet. NBA programmes usually have 12 POs and 2 to 3 PSOs.</p> :
-            <div className="overflow-x-auto"><table className="w-full"><thead><tr className="text-ink-500"><th className={th}>Code</th><th className={th}>Statement</th><th className={`${th} text-right`}>COs</th>
-              <th className={`${th} text-right`}>Direct</th><th className={`${th} text-right`}>Indirect</th><th className={`${th} text-right`}>Final</th><th className={`${th} text-right`}>Target</th><th className={th}>Status</th><th /></tr></thead>
-              <tbody>{d.pos.map((p) => <tr key={p.po_id} className="border-t border-hair align-top"><td className="py-1 pr-2 font-medium">{p.code}<span className="ml-1 text-[11px] text-ink-500">{p.kind.toUpperCase()}</span></td>
-                <td className="py-1 pr-2">{p.statement}</td><td className="tabular py-1 pr-2 text-right">{p.measured_cos}/{p.mapped_cos}</td>
-                <td className="tabular py-1 pr-2 text-right">{lv(p.direct)}</td><td className="tabular py-1 pr-2 text-right" title={`${p.answers} answers`}>{lv(p.indirect)}</td>
-                <td className="tabular py-1 pr-2 text-right font-medium">{lv(p.final)}</td>
-                <td className="py-1 pr-2 text-right">{canEdit ? <input aria-label={`Target for ${p.code}`} inputMode="decimal" className="w-12 rounded-sm border border-hair bg-transparent px-1 py-0.5 text-right tabular"
-                  value={targets[p.po_id] ?? String(p.target)} onChange={(e) => setTargets({ ...targets, [p.po_id]: e.target.value })}
-                  onBlur={() => { const v = targets[p.po_id]; if (v != null && v !== String(p.target)) run(setTarget("po", p.po_id, v.trim() === "" ? null : Number(v)), "Target saved."); }} /> : lv(p.target)}</td>
-                <td className="py-1 pr-2"><Met met={p.met} />{p.open_actions > 0 && <span className="ml-1 text-ink-500">{p.open_actions} open</span>}</td>
-                <td className="py-1 text-right">{canEdit && <button type="button" className="text-[12px] text-down hover:underline" disabled={pending} onClick={() => run(deletePo(p.po_id))}>Remove</button>}</td></tr>)}</tbody></table></div>}
-          {d.pos.length > 0 && <AttainmentCharts data={d.pos.map((p) => ({ code: p.code, attained: p.final, target: Number(p.target) }))} />}
-          {canEdit && <div className="flex flex-wrap items-end gap-2">
-            <label>Type<Select required className="mt-1" value={kind} onChange={(e) => setKind(e.target.value as "po" | "pso")}><option value="po">PO</option><option value="pso">PSO</option></Select></label>
-            <label className="w-24">Code<Input required className="mt-1" value={code} maxLength={12} placeholder={kind === "po" ? "PO1" : "PSO1"} onChange={(e) => setCode(e.target.value)} /></label>
-            <label className="min-w-[16rem] flex-1">Statement<Input required className="mt-1" value={stmt} maxLength={600} onChange={(e) => setStmt(e.target.value)} /></label>
-            <Button size="sm" disabled={pending} onClick={() => { run(savePo(prog, kind, code, stmt)); setCode(""); setStmt(""); }}>Add</Button>
-          </div>}
-        </CardBody>
-      </Card>}
-
-      {sub === "sar" && d && <>
-        <Card>
-          <CardHeader title="Course-PO matrix (programme level)" action={courses.length > 0 && <Button size="sm" variant="subtle" onClick={() => saveCsv(`NBA SAR course-PO matrix - ${label}.csv`,
-            ["Semester", "Course", ...poCodes], courses.map((c) => [c.semester_no ?? "", `${c.course_code} ${c.course_name}`, ...d.pos.map((p) => d.matrix.find((m) => m.course_id === c.course_id && m.po_id === p.po_id)?.strength ?? "")]))}>Download CSV</Button>} />
-          <CardBody className="space-y-2 text-[13px]">
-            <p className="text-ink-500">Each cell is the average mapping strength (1 to 3) of the course&apos;s COs to the PO; blank is no mapping. For the SAR section on the correlation between courses and POs/PSOs (draft format, check against the current SAR template).</p>
-            {courses.length === 0 ? <p className="text-ink-500">No CO-PO mapping yet.</p> :
-              <div className="overflow-x-auto"><table className="text-[12.5px]"><thead><tr className="text-ink-500"><th className={th}>Sem</th><th className={th}>Course</th>{d.pos.map((p) => <th key={p.po_id} className="px-2 py-1 text-center font-medium" title={p.statement}>{p.code}</th>)}</tr></thead>
-                <tbody>{courses.map((c) => <tr key={c.course_id} className="border-t border-hair"><td className="py-1 pr-2 tabular">{c.semester_no ?? ""}</td><td className="py-1 pr-2">{c.course_code}</td>
-                  {d.pos.map((p) => <td key={p.po_id} className="tabular px-2 py-1 text-center">{lv(d.matrix.find((m) => m.course_id === c.course_id && m.po_id === p.po_id)?.strength ?? null).replace("-", "")}</td>)}</tr>)}</tbody></table></div>}
-          </CardBody>
-        </Card>
-        <Card>
-          <CardHeader title="CO attainment of all courses" action={d.cos.length > 0 && <Button size="sm" variant="subtle" onClick={() => saveCsv(`NBA SAR CO attainment - ${label}.csv`,
-            ["Semester", "Course", "CO", "Statement", "Measured by", "Direct", "Indirect", "Final", "Target", "Met"],
-            d.cos.map((c) => [c.semester_no ?? "", `${c.course_code} ${c.course_name}`, c.co_code, c.statement, c.measures, c.direct ?? "", c.indirect ?? "", c.final ?? "", c.target, c.met == null ? "" : c.met ? "yes" : "no"]))}>Download CSV</Button>} />
-          <CardBody className="space-y-2 text-[13px]">
-            <p className="text-ink-500">For the SAR section on attainment of course outcomes of all courses (draft format, check against the current SAR template). The CO-PO matrix of each course is on its Course outcomes page (Mapping and tags).</p>
-            {d.cos.length === 0 ? <p className="text-ink-500">No course outcomes in this programme yet.</p> :
-              <div className="overflow-x-auto"><table className="w-full text-[12.5px]"><thead><tr className="text-ink-500"><th className={th}>Sem</th><th className={th}>Course</th><th className={th}>CO</th><th className={`${th} text-right`}>Direct</th><th className={`${th} text-right`}>Indirect</th><th className={`${th} text-right`}>Final</th><th className={`${th} text-right`}>Target</th><th className={th}>Status</th></tr></thead>
-                <tbody>{d.cos.map((c) => <tr key={c.co_id} className="border-t border-hair"><td className="py-1 pr-2 tabular">{c.semester_no ?? ""}</td><td className="py-1 pr-2">{c.course_code}</td><td className="py-1 pr-2" title={c.statement}>{c.co_code}</td>
-                  <td className="tabular py-1 pr-2 text-right">{lv(c.direct)}</td><td className="tabular py-1 pr-2 text-right">{lv(c.indirect)}</td><td className="tabular py-1 pr-2 text-right">{lv(c.final)}</td>
-                  <td className="tabular py-1 pr-2 text-right">{lv(c.target)}</td><td className="py-1"><Met met={c.met} /></td></tr>)}</tbody></table></div>}
-          </CardBody>
-        </Card>
+    <>
+      <FilterBar label="NBA" right={right || undefined}>{picker}</FilterBar>
+      {!open && <Said msg={msg} onClose={() => setMsg(null)} />}
+      {view === "po" && <>
+        <AttainmentCharts data={d.pos.map((p) => ({ code: p.code, attained: p.final, target: Number(p.target) }))} />
+        <Records title="Programme outcomes" rows={d.pos} rowKey={(p) => String(p.po_id)} name={(p) => `${p.code} ${p.statement}`} none="No programme outcomes yet. NBA programmes usually have 12, and 2 to 3 of their own (PSO)" page={30} open={open} onOpen={show}
+          cols={[{ head: "Code", cell: (p) => p.code, width: "9%" }, { head: "Outcome", cell: (p) => p.statement, lead: true }, { head: "Course outcomes measured", cell: (p) => `${p.measured_cos} of ${p.mapped_cos}`, align: "r", width: "18%" }, { head: "Final", cell: (p) => lv(p.final), align: "r", width: "8%" }, { head: "Target", cell: (p) => lv(p.target), align: "r", width: "8%" }, { head: "State", cell: (p) => <Met met={p.met} />, align: "c", width: "14%" }]} />
       </>}
-
-      {sub === "surveys" && <Surveys scope={{ programme: prog }} />}
-      {sub === "actions" && d && <ActionPlans key={prog} kind="po" title={`PO action plans - ${label}`} canPlan={canEdit} canDelete={canEdit}
-        outcomes={d.pos.map((p) => ({ id: p.po_id, code: p.code, final: p.final, target: Number(p.target), met: p.met }))} />}
-    </div>
+      {view === "matrix" && <>
+        {courses.length > 0 && <p className="mb-4">1 to 3: how strongly the course supports the outcome, on average. Draft format: check it against the current SAR template.</p>}
+        <div className="overflow-x-auto"><Records title="Courses and programme outcomes" rows={courses} rowKey={(c) => String(c.course_id)} name={(c) => c.course_name} none="No course outcomes linked to programme outcomes yet" page={60} cols={[{ head: "Course", cell: (c) => `${c.course_code} ${c.course_name}`, lead: true }, { head: "Semester", cell: (c) => c.semester_no ?? "", align: "r" }, ...d.pos.map((p) => ({ head: p.code, cell: (c: MatrixCell) => lv(strength(c.course_id, p.po_id)), align: "c" as const }))]} /></div>
+      </>}
+      {view === "cos" && <>
+        {d.cos.length > 0 && <p className="mb-4">Draft format: check it against the current SAR template.</p>}
+        <Records title="Outcomes of all courses" rows={d.cos} rowKey={(c) => String(c.co_id)} name={(c) => `${c.course_code} ${c.co_code}`} none="No course outcomes in this programme yet" page={40}
+          filters={[{ key: "met", label: "State", all: "All", options: [{ value: "no", label: "Below target" }, { value: "yes", label: "Target met" }, { value: "none", label: "Not measured" }], test: (c, v) => (c.met == null ? v === "none" : c.met === (v === "yes")) }]}
+          cols={[{ head: "Course", cell: (c) => `${c.course_code} ${c.course_name}`, width: "24%" }, { head: "Outcome", cell: (c) => `${c.co_code} ${c.statement}`, lead: true }, { head: "Direct", cell: (c) => lv(c.direct), align: "r", width: "8%" }, { head: "Indirect", cell: (c) => lv(c.indirect), align: "r", width: "8%" }, { head: "Final", cell: (c) => lv(c.final), align: "r", width: "7%" }, { head: "Target", cell: (c) => lv(c.target), align: "r", width: "7%" }, { head: "State", cell: (c) => <Met met={c.met} />, align: "c", width: "12%" }]} />
+      </>}
+      <SidePanel open={open === "new" || !!now} onClose={() => setOpen(null)} title={now?.code ?? "Add a programme outcome"} foot={open === "new" && <Btn kind="primary" disabled={pending || !f.code.trim() || !f.stmt.trim()} onClick={add}>{pending ? "Saving" : "Add"}</Btn>}>
+        <div className="space-y-6">
+          {msg && !sure && <Note ok={msg.ok}>{msg.text}</Note>}
+          {open === "new" && <>
+            <Fld label="Kind"><Choices label="Kind" value={f.kind} onChange={([k]) => setF({ ...f, kind: k as "po" | "pso" })} options={[{ value: "po", label: "Programme outcome (PO)" }, { value: "pso", label: "Programme specific (PSO)" }]} /></Fld>
+            <Fld label="Code" htmlFor="po-c"><Input required id="po-c" maxLength={12} placeholder={f.kind === "po" ? "PO1" : "PSO1"} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} /></Fld>
+            <Fld label="Statement" htmlFor="po-s"><Textarea required id="po-s" rows={3} maxLength={600} value={f.stmt} onChange={(e) => setF({ ...f, stmt: e.target.value })} /></Fld>
+          </>}
+          {now && <>
+            <p>{now.statement}</p>
+            <Facts facts={[["Kind", now.kind.toUpperCase()], ["Course outcomes linked", now.mapped_cos], ["Measured", now.measured_cos], ["Direct", lv(now.direct)], ["Indirect", now.answers ? `${lv(now.indirect)} from ${now.answers} answer${now.answers === 1 ? "" : "s"}` : "No answers yet"], ["Final", lv(now.final)], ["Target", canEdit ? null : lv(now.target)], ["Open action plans", now.open_actions || null]]} />
+            {canEdit && <><TargetField key={`${now.po_id}-${now.target}`} target={now.target} busy={pending} onSave={(v) => run(setTarget("po", now.po_id, v), "Target saved.")} /><Btn kind="danger" disabled={pending} onClick={() => { setMsg(null); setSure(true); }}>Remove the outcome</Btn></>}
+          </>}
+        </div>
+      </SidePanel>
+      {now && <ConfirmDialog open={sure} onClose={() => setSure(false)} title={`Remove ${now.code}?`} confirm="Remove" busy={pending} error={msg && !msg.ok ? msg.text : null} onConfirm={() => run((async () => { const r = await deletePo(now.po_id); if (r.ok) { setSure(false); setOpen(null); } return r; })(), "Outcome removed.")} />}
+    </>
   );
 }

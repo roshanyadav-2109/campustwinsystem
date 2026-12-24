@@ -1,7 +1,6 @@
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty";
+import { Empty, PageHead } from "@/ui/parts";
 import { createClient } from "@/lib/supabase/server";
 import { CourseOutcomes } from "@/components/accreditation/course-outcomes";
 
@@ -12,7 +11,7 @@ export default async function OutcomesPage() {
   if (denied) return denied;
   const session = await getSession();
   if (!session) return null;
-  if (!session.school.higherEd) return <EmptyState art="no-results" title="Course outcomes are for colleges and universities" hint="Schools don't track CO attainment." />;
+  if (!session.school.higherEd) return <><PageHead title="Course outcomes" /><Empty icon="exams" title="Course outcomes are for colleges and universities" /></>;
   const supabase = await createClient();
   const { data: year } = await supabase.from("academic_year").select("id").eq("is_current", true).maybeSingle();
   const { data: allot } = year && session.staffId
@@ -24,8 +23,8 @@ export default async function OutcomesPage() {
   const byId = new Map(((crs ?? []) as unknown as { id: number; code: string; name: string }[]).map((c) => [c.id, c]));
   const courses = courseIds.map((id) => byId.get(id)).filter((c): c is { id: number; code: string; name: string } => !!c).map((c) => ({ id: c.id, label: `${c.code} ${c.name}` }));
   return (
-    <div className="space-y-4">
-      <PageHeader title="Course outcomes" description="Write each course's outcomes (CO), map them to programme outcomes, and tick the tests that measure them." />
+    <div>
+      <PageHead title="Course outcomes" />
       <CourseOutcomes courses={courses} />
     </div>
   );

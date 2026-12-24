@@ -1,11 +1,10 @@
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty";
 import { createClient } from "@/lib/supabase/server";
 import { AccreditationTabs, type Summary } from "@/components/accreditation/accreditation-tabs";
 import type { ObeSummary } from "@/components/accreditation/naac-export";
 import { getSetupRoles, erpHandles } from "@/lib/setup-roles";
+import { Empty, PageHead, Tabs } from "@/ui/parts";
 import { placementFigures, placementText } from "@/lib/linkd-placement";
 
 // Accreditation (0270): NAAC by criterion, NBA outcomes and attainment, the NIRF data sheet, and course outcomes.
@@ -15,7 +14,7 @@ export default async function AccreditationPage({ searchParams }: { searchParams
   if (denied) return denied;
   const session = await getSession();
   if (!session) return null;
-  if (!session.school.higherEd) return <EmptyState art="no-results" title="Accreditation is for colleges and universities" hint="Schools don't need NAAC, NBA or NIRF reports." />;
+  if (!session.school.higherEd) return <><PageHead title="Accreditation" /><Empty icon="chart-bar" title="Accreditation is for colleges and universities" line="Schools do not need NAAC, NBA or NIRF reports." /></>;
   const supabase = await createClient();
   const [{ data: summary }, { data: obe }, { data: progs }, { data: courses }, sp, roles, { data: examM }] = await Promise.all([
     supabase.rpc("accreditation_summary" as never),
@@ -29,11 +28,15 @@ export default async function AccreditationPage({ searchParams }: { searchParams
   const { data: pctx } = summary ? await supabase.rpc("accreditation_placement_ctx" as never) : { data: null };
   const pc = pctx as { on?: boolean; orgs?: string[]; year?: number } | null;
   const figures = pc?.on && pc.orgs?.length && pc.year ? await placementFigures(pc.orgs, pc.year) : null;
-  if (!summary) return <EmptyState art="no-results" title="You don't have access to this page" hint="Only the IQAC coordinator can open this. Ask the head to give you the IQAC title." />;
+  if (!summary) return <><PageHead title="Accreditation" /><Empty icon="chart-bar" title="You do not have access to this page" line="Only the IQAC coordinator can open this. Ask the head to give you the IQAC title." /></>;
+  const can = (summary as unknown as Summary).can_edit;
+  const tabs = [["naac", "NAAC"], ["nba", "NBA"], ["nirf", "NIRF"], ["outcomes", "Course outcomes"], ...(can ? [["settings", "Settings"]] : [])];
+  const tab = tabs.some(([k]) => k === sp.tab) ? sp.tab! : "naac";
   return (
-    <div className="space-y-4">
-      <PageHeader title="Accreditation" description="NAAC, NBA and NIRF data from what CampusTwin holds, what is missing, and outcome-based education." />
-      <AccreditationTabs summary={{ ...(summary as unknown as Summary), placement: figures ? placementText(figures) : null, exam: (examM ?? null) as unknown as Summary["exam"] }} obe={(obe ?? null) as unknown as ObeSummary} initial={sp.tab} canSwitch={roles.registrar_switch}
+    <div>
+      <PageHead title="Accreditation" />
+      <Tabs label="Accreditation" items={tabs.map(([k, label]) => ({ href: `?tab=${k}`, label, active: tab === k }))} />
+      <AccreditationTabs summary={{ ...(summary as unknown as Summary), placement: figures ? placementText(figures) : null, exam: (examM ?? null) as unknown as Summary["exam"] }} obe={(obe ?? null) as unknown as ObeSummary} tab={tab} canSwitch={roles.registrar_switch}
         switchNote={roles.registrar_switch ? null : roles.erp_here ? erpHandles(roles, "this switch (Settings, Roles and positions)") : "Only the head of the institution changes this."}
         programmes={((progs ?? []) as unknown as { id: number; code: string; name: string }[]).map((p) => ({ id: p.id, label: `${p.code} ${p.name}` }))}
         courses={((courses ?? []) as unknown as { id: number; code: string; name: string }[]).map((c) => ({ id: c.id, label: `${c.code} ${c.name}` }))} />
