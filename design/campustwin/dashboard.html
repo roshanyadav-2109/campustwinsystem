@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Overview, CampusTwin</title>
+<link rel="icon" href="../assets/favicon-52fac9cd.ico">
+<link rel="preload" href="../assets/fonts/hanken-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="rail" aria-label="Sections"></nav>
+<header class="top">
+  <span class="uni">Vidyanidhi University, Jaipur Campus</span>
+  <form class="find" role="search" autocomplete="off"><input id="q" type="text" aria-label="Search" placeholder="Search"><kbd>Ctrl K</kbd><div class="hits" hidden></div></form>
+  <a class="bell" href="student-announcements.html" aria-label="Notices, 1 urgent"></a>
+  <a class="me" href="student-details.html"><img src="../assets/art/dp-student-male.webp" alt="" width="32" height="32">Harsh</a>
+</header>
+<nav class="tabs" aria-label="Home pages"></nav>
+<main id="main">
+  <header class="head">
+    <h1>Good morning, Harsh</h1>
+    <button class="btn alt" type="button" data-leave aria-expanded="false"></button>
+    <button class="btn" type="button" data-work aria-expanded="false"></button>
+  </header>
+  <div class="grid">
+    <section class="card g-today" aria-label="Classes"></section>
+    <section class="card g-cal" aria-label="Calendar"></section>
+    <section class="card g-not" aria-label="Notices"></section>
+    <section class="card g-fig" aria-label="At a glance"></section>
+    <section class="card g-todo" aria-label="To do"></section>
+    <nav class="card g-doc" aria-label="Documents"></nav>
+    <section class="card g-att" aria-label="Project attendance"></section>
+    <section class="card g-res" aria-label="Results"></section>
+  </div>
+</main>
+<aside class="panel" aria-labelledby="pt" hidden><button class="x" type="button"></button><div class="pb"></div></aside>
+<dialog class="sure" aria-labelledby="st"></dialog>
+<div class="tip" aria-hidden="true" hidden></div>
+<div class="toast" role="status" hidden></div>
+<input type="file" id="file" hidden>
+<p class="sr" id="live" role="status"></p>
+<script src="overview-data.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>
