@@ -136,7 +136,7 @@
   $(".find").onsubmit = function (e) { e.preventDefault(); var f = $("a,button", hits); if (!hits.hidden && f) f.click(); };
 
   document.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); q.focus(); } if (e.key === "Escape" && !sure.open) { e.preventDefault(); if (!hits.hidden) hits.hidden = true; else if (!box.hidden) leave(); } });
-  document.addEventListener("click", function (e) { var g = function (s) { return e.target.closest(s); }, x; if (g(".sure")) return; if (!g(".panel")) pressed = g("button,a");
+  document.addEventListener("click", function (e) { var g = function (s) { return e.target.closest(s); }, x; if (g(".sure")) return; if (!g(".panel")) pressed = g("button,a,tr[data-row]");
     if (g(".hits button,.hits a")) { hits.hidden = true; q.value = ""; } else if (!g(".find")) hits.hidden = true; if (g(".toast")) { toastOff(); pressed = null; }
     /* the timetable and calendar keep working while the panel is open; empty space closes it */
     if (g(".panel .x") || !box.hidden && !pressed && !g(".panel,.find,.toast")) return leave();
@@ -150,7 +150,7 @@
     else if (x = g("[data-d]")) { var dk = x.dataset.d; go("d" + dk, function () { dayPanel(dk); }); } });
   box.addEventListener("input", function (e) { var v = V.leave; touched.leave = 1; if (e.target.id === "f-date") { v.date = e.target.value; v.classes = []; form("", true); $("#f-date").focus(); } else { v.reason = e.target.value; check(); } });
   addEventListener("beforeunload", function (e) { if (touched.leave || work.some(function (a) { return a.pick; })) e.preventDefault(); });
-  Object.assign(window.CT, { brief: BRIEF, work: work, state: state, status: status, openWork: function (i) { this.open("w" + i, function () { one(i); }); }, ph: ph, esc: esc, long: long, full: full, bank: BANK, tip: tip, tipAt: tipAt, busy: function () { return !box.hidden && !anim; }, leave: leave, shut: shut, panel: panel, mark: mark, facts: facts, work: work, state: state, ask: ask, toast: toast, toastOff: toastOff,
+  Object.assign(window.CT, { work: work, state: state, status: status, openWork: function (i) { this.open("w" + i, function () { one(i); }); }, ph: ph, esc: esc, long: long, full: full, bank: BANK, tip: tip, tipAt: tipAt, busy: function () { return !box.hidden && !anim; }, leave: leave, shut: shut, panel: panel, mark: mark, facts: facts, work: work, state: state, ask: ask, toast: toast, toastOff: toastOff,
     open: function (id, f) { if (view === id && !anim) return; if (box.hidden || anim) f(); else leave(f); }, openLeave: function (day) { this.open("leave", function () { form(day); }); }, due: function (n) { return work.some(function (a) { return a.subject === n && todo(a); }); }, leaveState: function () { return SENT.leave ? "Waiting for approval" : touched.leave ? "Draft saved" : "Not sent"; } });
   nowCard(); cards();
 })();
