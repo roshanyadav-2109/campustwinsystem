@@ -20,7 +20,6 @@ import { Change, SignMark } from "./signs";
 import s from "./home.module.css";
 
 const D = "/dashboard";
-const BLUE = "#0f62fe";
 const greeting = () => { const m = minutesIST(); return m < 720 ? "Good morning" : m < 1020 ? "Good afternoon" : "Good evening"; };
 // "Harsh Vardhan" is greeted as Harsh; "K. Ramesh" keeps the whole name
 const callName = (full: string) => { const first = full.trim().split(/\s+/)[0] ?? ""; return first.replace(/\./g, "").length > 2 ? first : full.trim(); };
@@ -151,7 +150,7 @@ async function Attendance({ c }: { c: Ctx }) {
       {a.weeks.length > 1 && (
         <div className={s.weeks} style={{ "--at": `${((a.minimum - min) / (100 - min)) * 100}%`, "--says": `"${a.minimum}% minimum"` } as React.CSSProperties}>
           {min > 0 && <small>Axis from {min}%</small>}
-          <AreaTrend label="Attendance by week" height={186} min={min} max={100} color={BLUE} format={(n) => `${Math.round(n)}%`}
+          <AreaTrend label="Attendance by week" height={186} min={min} max={100} format={(n) => `${Math.round(n)}%`}
             points={a.weeks.map((w) => ({ label: shortDate(w.start), value: w.pct, tip: `Week of ${shortDate(w.start)}: ${w.pct}%, ${w.ok} of ${w.n} ${unit}` }))} />
         </div>
       )}
@@ -193,7 +192,7 @@ async function Sgpa({ id }: { id: number }) {
   return (
     <>
       <p className={s.fig}><b>{last.sgpa.toFixed(1)}</b>{was && <Change by={Math.round((last.sgpa - was.sgpa) * 10) / 10} from={was.name.toLowerCase()} />}</p>
-      <Columns label="SGPA by semester" values height={200} color={BLUE} format={(n) => (Number.isInteger(n) ? String(n) : n.toFixed(1))}
+      <Columns label="SGPA by semester" values height={200} format={(n) => (Number.isInteger(n) ? String(n) : n.toFixed(1))}
         items={sems.map((x, i) => ({ key: String(i), label: x.name, value: x.sgpa, tip: `${x.name}: SGPA ${x.sgpa.toFixed(2)}` }))} />
     </>
   );
@@ -206,7 +205,7 @@ async function SchoolMarks({ id }: { id: number }) {
   return (
     <>
       <p className={s.fig}><b>{x.avg}%</b>{x.prevAvg != null && x.prevExam && <Change by={x.avg - x.prevAvg} from={x.prevExam} />}<span>{x.exam}</span></p>
-      <Columns label={`Marks in ${x.exam}`} values height={200} color={BLUE} format={(n) => `${Math.round(n)}%`}
+      <Columns label={`Marks in ${x.exam}`} values height={200} format={(n) => `${Math.round(n)}%`}
         items={x.marks.map((m) => ({ key: m.key, label: x.marks.length > 8 ? m.code : m.subject, value: m.pct, tip: `${m.subject}: ${m.pct}%` }))} />
     </>
   );
