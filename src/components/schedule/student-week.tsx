@@ -6,8 +6,8 @@ import { downloadPdf } from "@/lib/pdf";
 import { timetablePdf } from "@/components/schedule/print";
 import { DAYS, cellKey, fmtRange, fmtTime, type GridCells, type Period } from "@/components/schedule/shared";
 import { Btn } from "@/ui/parts";
-import { FactsRow, SidePanel } from "@/ui/kit";
-import { Facts, None } from "@/components/student/records";
+import { SidePanel } from "@/ui/kit";
+import { FactBlocks, Facts, None } from "@/components/student/records";
 
 /** Downloads the week as a PDF. */
 export function WeekDownload({ periods, cells, title }: { periods: Period[]; cells: GridCells; title: string }) {
@@ -22,7 +22,7 @@ export function WeekDownload({ periods, cells, title }: { periods: Period[]; cel
 export function StudentWeek({ periods, cells, today, section }: { periods: Period[]; cells: GridCells; /** 1 = Monday .. 7 = Sunday */ today: number; section: string }) {
   const [open, setOpen] = useState<string | null>(null);
   const [day, setDay] = useState(today >= 1 && today <= 6 ? today : 1);
-  if (!Object.keys(cells).length) return <><FactsRow facts={[["Class", section]]} /><None>No classes are in the timetable yet.</None></>;
+  if (!Object.keys(cells).length) return <><FactBlocks facts={[["Class", section]]} /><None>No classes are in the timetable yet.</None></>;
 
   const teaching = periods.filter((p) => !p.is_break);
   const days = DAYS.filter((d) => d.n <= 5 || teaching.some((p) => cells[cellKey(d.n, p.period_no)]));
@@ -35,7 +35,7 @@ export function StudentWeek({ periods, cells, today, section }: { periods: Perio
   const cell = open ? cells[open] : undefined, period = periods.find((p) => p.period_no === op);
   return (
     <div>
-      <FactsRow facts={[["Class", section], ["Today", now.length ? count(now.length) : "No classes"], ["Hours today", now.length ? fmtRange(now[0].start_time, now[now.length - 1].end_time) : null], ["This week", count(week)]]} />
+      <FactBlocks facts={[["Class", section], ["Today", now.length ? count(now.length) : "No classes"], ["Hours today", now.length ? fmtRange(now[0].start_time, now[now.length - 1].end_time) : null], ["This week", count(week)]]} />
 
       <div className="hidden overflow-x-auto lg:block">
         <table className="kc-dense w-full table-fixed" aria-label={`Timetable, ${section}`}>

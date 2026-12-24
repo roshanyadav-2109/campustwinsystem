@@ -5,7 +5,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Btn, Filter, FilterBar, Input, type BtnKind } from "@/ui/parts";
-import { FactsTable, Icon, OpenButton, SidePanel, type IconName } from "@/ui/kit";
+import { FactsRow, FactsTable, Icon, OpenButton, SidePanel, type IconName } from "@/ui/kit";
 
 const Close = createContext<() => void>(() => {});
 /** Closes the side panel this piece stands in. */
@@ -47,9 +47,16 @@ export function Facts({ facts }: { facts: [label: string, value: React.ReactNode
   return <FactsTable facts={facts} className="text-left max-lg:[&_td]:py-2 max-lg:[&_th]:py-2 max-lg:[&_th]:pr-3 max-lg:[&_th]:align-top max-lg:[&_th]:font-normal" />;
 }
 
+const WIDE = ["", "lg:max-w-[300px]", "lg:max-w-[620px]", "lg:max-w-[940px]"];
+/** The shared facts under a title, in blocks only as wide as so few need: two facts do not stretch over the whole page. */
+export function FactBlocks({ facts }: { facts: [label: string, value: React.ReactNode][] }) {
+  const shown = facts.filter(([, v]) => v != null && v !== "" && v !== false);
+  return <FactsRow facts={shown} className={WIDE[shown.length] ?? ""} />;
+}
+
 /** Nothing here: one plain thing, small. */
 export function None({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-[8px] bg-panel px-5 py-4 text-[14px] text-ink-900 lg:text-[13.5px]">{children}</p>;
+  return <p className="w-fit rounded-[8px] bg-panel px-5 py-4 text-[14px] text-ink-900">{children}</p>;
 }
 
 export type RecordColumn = { label: string; width?: string; align?: "center" | "right"; /** left out on phones */ wide?: boolean };

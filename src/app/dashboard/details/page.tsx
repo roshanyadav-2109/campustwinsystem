@@ -6,8 +6,8 @@ import { getMyStudentProfile, type MyProfile } from "@/lib/data/my-profile";
 import { chosenChildCookie } from "@/lib/chosen-child-server";
 import { higherWords } from "@/i18n/translate";
 import { Btn, Choice, PageHead } from "@/ui/parts";
-import { FactsRow, Icon } from "@/ui/kit";
-import { None, Records } from "@/components/student/records";
+import { Icon } from "@/ui/kit";
+import { FactBlocks, None, Records } from "@/components/student/records";
 import { detailRows, type Fix } from "@/components/details/detail-rows";
 import { loadMyDetails, type MyDetails } from "./actions";
 
@@ -60,7 +60,7 @@ function Details(props: { p: MyProfile | null; d: MyDetails | null; higherEd: bo
   const { rows, sections, missing, percent } = detailRows(props);
   return (
     <>
-      <FactsRow facts={[["Admission number", props.d?.admissionNo ?? props.p?.admission_no], [props.higherEd ? "Programme and section" : "Class and section", props.p?.class ?? props.d?.classSection],
+      <FactBlocks facts={[["Admission number", props.d?.admissionNo ?? props.p?.admission_no], [props.higherEd ? "Programme and section" : "Class and section", props.p?.class ?? props.d?.classSection],
         ["Filled in", percent !== null && `${percent}%`], ["To be added", missing.length > 0 && <span key="m" className="inline-flex items-center gap-2"><span className="text-down"><Icon name="warning-circle" size={18} /></span>{missing.length} {missing.length === 1 ? "detail" : "details"}</span>]]} />
       <Records label="My details" size={200} columns={[{ label: "Section", width: "24%", wide: true }, { label: "Detail", width: "28%" }, { label: "On record" }]} rows={rows} search="Search details"
         filters={[

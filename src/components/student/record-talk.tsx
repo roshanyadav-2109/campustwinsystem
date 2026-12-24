@@ -1,9 +1,9 @@
 // One record that is a conversation with an office: a request or a grievance. Its facts in one row, the conversation with the
 // reply box under it, and beside it what was answered in the form and the steps it goes through, where there are any.
 import { PageHead } from "@/ui/parts";
-import { FactsRow, Sign } from "@/ui/kit";
+import { Sign } from "@/ui/kit";
 import { showValue, when } from "@/components/linkd/request-views";
-import { Facts, None } from "./records";
+import { FactBlocks, Facts, None } from "./records";
 import { ReplyBox, type AskAction } from "./ask-form";
 import { Thread } from "./thread";
 
@@ -22,7 +22,7 @@ export function RecordTalk({ title, back, facts, first, messages, answers, steps
   return (
     <div>
       <PageHead title={title} back={back}>{actions}</PageHead>
-      <FactsRow facts={facts} />
+      <FactBlocks facts={facts} />
       <div className={aside ? "grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]" : "max-w-[760px]"}>
         <section className="space-y-5" aria-label="Conversation">
           {posts.length ? <Thread posts={posts} /> : <None>No messages yet.</None>}

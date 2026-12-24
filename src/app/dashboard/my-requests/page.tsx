@@ -7,8 +7,8 @@ import { MY_STATUS, day } from "@/components/linkd/request-views";
 import { NewRequestForm } from "@/components/linkd/request-forms";
 import { getSession } from "@/lib/session";
 import { Btn, PageHead } from "@/ui/parts";
-import { FactsRow, Icon } from "@/ui/kit";
-import { None, PanelButton, Records } from "@/components/student/records";
+import { Icon } from "@/ui/kit";
+import { FactBlocks, None, PanelButton, Records } from "@/components/student/records";
 import { AskPanel } from "@/components/student/ask-form";
 import { createMyRequest } from "./actions";
 
@@ -91,7 +91,7 @@ function StudentRequests({ d, typeId }: { d: MyList; typeId: number | null }) {
       {!d.can ? <None>Only students and staff can send requests.</None> : !d.on ? <None>Requests are not switched on yet.</None> : (
         <>
           {rows.length > 0 && (
-            <FactsRow facts={[["In progress", rows.filter((r) => !over(r.status)).length],
+            <FactBlocks facts={[["In progress", rows.filter((r) => !over(r.status)).length],
               ["Waiting on you", waiting > 0 && <span key="w" className="inline-flex items-center gap-2"><span className="text-down"><Icon name="warning-circle" size={18} /></span>{waiting}</span>],
               ["Done", rows.filter((r) => over(r.status)).length], ["New requests", d.form_open === false && "Closed for now"]]} />
           )}

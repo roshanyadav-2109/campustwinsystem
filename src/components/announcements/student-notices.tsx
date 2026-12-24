@@ -11,8 +11,8 @@ import {
   addNoticeComment, getNoticeComments, markNoticeRead, reactToNotice, voteInNotice, type NoticeComment,
 } from "@/app/dashboard/announcements/notice-actions";
 import { PageHead } from "@/ui/parts";
-import { Bar, Choices, FactsRow, Icon } from "@/ui/kit";
-import { Facts, PanelButton, Records, type RecordRow } from "@/components/student/records";
+import { Bar, Choices, Icon } from "@/ui/kit";
+import { FactBlocks, Facts, PanelButton, Records, type RecordRow } from "@/components/student/records";
 
 export type StudentNotice = { id: number; from: string; date: string; time: string; title: string; body: string; audience: string; imageUrl?: string | null; extra: NoticeExtra | null };
 type DueLine = Deadline & { day: string; left: string };
@@ -54,7 +54,7 @@ export function StudentNotices({ title, items, deadlines }: { title: string; ite
         {deadlines.length > 0 && <PanelButton kind="secondary" label="Deadlines" title="Due in the next 30 days"><ul className="space-y-2">{deadlines.map((d, i) => <li key={i}><Due d={d} /></li>)}</ul></PanelButton>}
       </PageHead>
       {(items.length > 0 || deadlines.length > 0) && (
-        <FactsRow facts={[
+        <FactBlocks facts={[
           ["New", fresh.length],
           ["Urgent", urgent.length > 0 && <span key="u" className="inline-flex items-center gap-2"><span className="text-down"><Icon name="warning-circle" size={18} /></span>{urgent.length}</span>],
           ["Polls to answer", polls.length || null],
