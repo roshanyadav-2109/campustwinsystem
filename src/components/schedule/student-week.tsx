@@ -1,0 +1,97 @@
+"use client";
+// A student's (or their parent's) week: one timetable, days across and times down; a class opens its details in the side panel.
+// Phones show one day at a time. The office's and teachers' timetable is week-grid.tsx.
+import { useState } from "react";
+import { downloadPdf } from "@/lib/pdf";
+import { timetablePdf } from "@/components/schedule/print";
+import { DAYS, cellKey, fmtRange, fmtTime, type GridCells, type Period } from "@/components/schedule/shared";
+import { Btn } from "@/ui/parts";
+import { FactsRow, SidePanel } from "@/ui/kit";
+import { Facts, None } from "@/components/student/records";
+
+/** Downloads the week as a PDF. */
+export function WeekDownload({ periods, cells, title }: { periods: Period[]; cells: GridCells; title: string }) {
+  const days = DAYS.map((d) => d.n).filter((d) => d <= 5 || periods.some((p) => cells[cellKey(d, p.period_no)]));
+  return (
+    <Btn icon="download-simple" onClick={() => void downloadPdf(timetablePdf(title, [], days,
+      periods.map((p) => ({ no: p.period_no, label: p.label, isBreak: p.is_break, start: p.start_time })),
+      (d, p) => { const c = cells[cellKey(d, p)]; return c ? [c.title, c.sub, c.room].filter(Boolean).join(" / ") : ""; }))}>Download</Btn>
+  );
+}
+
+export function StudentWeek({ periods, cells, today, section }: { periods: Period[]; cells: GridCells; /** 1 = Monday .. 7 = Sunday */ today: number; section: string }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const [day, setDay] = useState(today >= 1 && today <= 6 ? today : 1);
+  if (!Object.keys(cells).length) return <><FactsRow facts={[["Class", section]]} /><None>No classes are in the timetable yet.</None></>;
+
+  const teaching = periods.filter((p) => !p.is_break);
+  const days = DAYS.filter((d) => d.n <= 5 || teaching.some((p) => cells[cellKey(d.n, p.period_no)]));
+  const on = (d: number) => teaching.filter((p) => cells[cellKey(d, p.period_no)]);
+  const now = on(today);
+  const week = days.reduce((n, d) => n + on(d.n).length, 0);
+  const count = (n: number) => `${n} ${n === 1 ? "class" : "classes"}`;
+
+  const [od, op] = (open ?? "").split("-").map(Number);
+  const cell = open ? cells[open] : undefined, period = periods.find((p) => p.period_no === op);
+  return (
+    <div>
+      <FactsRow facts={[["Class", section], ["Today", now.length ? count(now.length) : "No classes"], ["Hours today", now.length ? fmtRange(now[0].start_time, now[now.length - 1].end_time) : null], ["This week", count(week)]]} />
+
+      <div className="hidden overflow-x-auto lg:block">
+        <table className="kc-dense w-full table-fixed" aria-label={`Timetable, ${section}`}>
+          <thead>
+            <tr>
+              <th scope="col" className="w-[132px] text-left">Time</th>
+              {days.map((d) => <th key={d.n} scope="col" aria-current={d.n === today ? "date" : undefined} className={`text-left ${d.n === today ? "bg-[#d9edff]!" : ""}`}>{d.long}{d.n === today && <span className="sr-only">, today</span>}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {periods.map((p) => (
+              <tr key={p.period_no}>
+                <th scope="row" className="align-middle"><span className="block">{fmtTime(p.start_time)}</span><span className="block text-[12px] font-normal">{p.label}</span></th>
+                {p.is_break ? <td colSpan={days.length} className="text-center">{p.label}</td> : days.map((d) => {
+                  const k = cellKey(d.n, p.period_no), c = cells[k];
+                  return (
+                    <td key={d.n} className="p-1! align-middle">
+                      {c && (
+                        <button type="button" aria-expanded={open === k} onClick={() => setOpen(k)} aria-label={`${c.title}, ${d.long}, ${fmtTime(p.start_time)}${c.room ? `, room ${c.room}` : ""}`}
+                          className="block min-h-[58px] w-full rounded-[5px] px-3 py-2 text-left hover:bg-[#eff7ff] aria-expanded:bg-[#d9edff]">
+                          <span className="line-clamp-2 font-semibold" title={c.title}>{c.title}</span>
+                          {(c.room || c.sub) && <span className="block truncate text-[12px]">{c.room ? `Room ${c.room}` : c.sub}</span>}
+                        </button>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="lg:hidden">
+        <div className="ct-seg mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Day">
+          {days.map((d) => <button key={d.n} type="button" aria-pressed={d.n === day} onClick={() => setDay(d.n)}>{d.short}</button>)}
+        </div>
+        <ul className="space-y-2">
+          {on(day).length === 0 && <li><None>No classes on {DAYS.find((d) => d.n === day)?.long}.</None></li>}
+          {on(day).map((p) => {
+            const k = cellKey(day, p.period_no), c = cells[k];
+            return (
+              <li key={k}>
+                <button type="button" onClick={() => setOpen(k)} className="flex w-full gap-3 rounded-[8px] bg-panel px-4 py-3 text-left text-[14px] text-ink-900">
+                  <span className="w-[76px] shrink-0 tabular-nums">{fmtTime(p.start_time)}</span>
+                  <span className="min-w-0"><span className="block font-semibold">{c.title}</span>{c.sub && <span className="block text-[13px]">{c.sub}</span>}{c.room && <span className="block text-[13px]">Room {c.room}</span>}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <SidePanel open={!!cell} onClose={() => setOpen(null)} title={cell?.title ?? ""}>
+        <Facts facts={[["Day", DAYS.find((d) => d.n === od)?.long], ["Time", period && fmtRange(period.start_time, period.end_time)], ["Period", period?.label], ["Teacher", cell?.sub], ["Room", cell?.room]]} />
+      </SidePanel>
+    </div>
+  );
+}
