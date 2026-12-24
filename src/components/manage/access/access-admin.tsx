@@ -11,6 +11,7 @@ import {
   type Dashboard, type StudentHit, type ParentOption,
 } from "@/app/dashboard/settings/access/actions";
 import { AskButton } from "@/components/student/ask-button";
+import { Icon } from "@/ui/kit";
 
 export type AccessRow = { kind: "staff" | "guardian" | "student"; id: number; name: string; email: string; phone: string | null; dashboard: string; signedIn: boolean };
 export type StaffOption = { id: number; name: string; role: string };
@@ -244,7 +245,7 @@ function StudentPicker({ multiple, chosen, onChange, label }: {
           {chosen.map((c) => (
             <span key={c.id} className="inline-flex items-center gap-1.5 rounded-sm border border-[#2a5ee0] bg-[#f4f5f5] px-2.5 py-1 text-[13px] text-[#2a5ee0]">
               {c.name}{c.classSection ? ` ${c.classSection}` : ""}
-              <button type="button" aria-label={`Remove ${c.name}`} onClick={() => onChange(chosen.filter((x) => x.id !== c.id))} className="font-semibold">×</button>
+              <button type="button" aria-label={`Remove ${c.name}`} onClick={() => onChange(chosen.filter((x) => x.id !== c.id))} title="Remove"><Icon name="trash" size={14} /></button>
             </span>
           ))}
         </div>
