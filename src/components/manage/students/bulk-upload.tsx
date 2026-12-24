@@ -1,12 +1,13 @@
 "use client";
 import { readSpreadsheet, SpreadsheetError } from "@/lib/xlsx-read";
 import { useId, useState, useTransition } from "react";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { ExcelIcon } from "@/components/icons";
-import { Select } from "@/components/ui/field";
+import { useRouter } from "next/navigation";
+import { FilePick } from "@/components/student/file-pick";
+import { Notice, type Said } from "@/components/student/records";
+import tb from "@/components/teacher/teacher.module.css";
+import { Btn, Card, Fld, Note, Select } from "@/ui/parts";
+import { Icon } from "@/ui/kit";
 import { downloadXlsx } from "@/lib/xlsx";
-import { cn } from "@/lib/utils";
 import { findExistingAdmissionNos, importStudents, studentsForEdit } from "@/app/dashboard/students/manage/actions";
 import { parseCsv, readImport, templateCsv, TEMPLATE_HEADERS, type ImportRow, type SectionRef } from "@/app/dashboard/students/manage/rules";
 
@@ -28,8 +29,10 @@ function downloadTemplate() {
 
 // Bulk upload: read a CSV in the browser, show every row with its problems,
 // then add or update the good rows by admission no.
-export function BulkUpload({ sections, onImported }: { sections: SectionRef[]; onImported: (message: string) => void }) {
-  const inputId = useId();
+export function BulkUpload({ sections }: { sections: SectionRef[] }) {
+  const inputId = useId(), router = useRouter();
+  const [file, setFile] = useState<File | null>(null);
+  const [said, setSaid] = useState<Said>(null);
   const [fileName, setFileName] = useState("");
   const [rows, setRows] = useState<ImportRow[] | null>(null);
   const [cells, setCells] = useState<string[][]>([]);
@@ -105,110 +108,57 @@ export function BulkUpload({ sections, onImported }: { sections: SectionRef[]; o
       const parts = [];
       if (res.added) parts.push(`${res.added} new ${res.added === 1 ? "student" : "students"} added`);
       if (res.updated) parts.push(`${res.updated} updated`);
-      onImported(`Upload finished: ${parts.join(", ")}.`);
+      setSaid({ ok: true, text: `Upload finished: ${parts.join(", ")}.` });
+      setRows(null); setFile(null); router.refresh();
     });
   }
 
   return (
-    <Card>
-      <CardHeader title="Upload a list of students" />
-      <CardBody>
-        <ol className="list-decimal space-y-1 pl-5 text-[14px] text-ink-900">
-          <li>
-            Download the template and fill in one student per row.{" "}
-            <button type="button" onClick={downloadTemplate} className="inline-flex items-center gap-1 font-medium text-[#2a5ee0] hover:underline">
-              <ExcelIcon size={15} />Download template
-            </button>
-          </li>
-          <li>Write the class like <span className="font-medium">VIII-A</span>. Dates can be like <span className="font-medium">15/08/2012</span>.</li>
-          <li>Save as Excel or CSV, then choose the file. Students with the same admission no are updated.</li>
-        </ol>
-
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-sm border border-hair bg-panel px-3 py-2">
-          <span className="text-[13px] text-ink-700">To change many at once, download them, edit in Excel and upload again:</span>
-          <Select aria-label="Which class to download" className="h-9 w-auto min-w-[140px]" value={editSection} onChange={(e) => setEditSection(e.target.value)}>
-            <option value="">All classes</option>
-            {sections.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
-          </Select>
-          <Button size="sm" variant="subtle" disabled={fetching} onClick={downloadForEdit}><ExcelIcon size={15} />{fetching ? "Preparing…" : "Download to edit"}</Button>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <label htmlFor={inputId}
-            className="inline-flex h-10 cursor-pointer items-center rounded-sm border border-hair bg-panel px-4 text-[14px] font-medium text-ink-900 hover:bg-gold-100">
-            Choose file
-          </label>
-          <input id={inputId} type="file" accept=".csv,text/csv,.xlsx,.xls" className="sr-only"
-            onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = ""; }} />
-          <span className="text-[13px] text-ink-500">{reading ? "Reading the file…" : fileName || "No file chosen"}</span>
-        </div>
-
-        {problem && <p role="alert" className="mt-3 text-[13px] font-medium text-down">{problem}</p>}
-
-        {rows && (
-          <div className="mt-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[14px] text-ink-900">
-                <span className="font-semibold tabular">{good.length}</span> ready
-                {updates > 0 && <> (<span className="tabular">{updates}</span> already enrolled, will be updated)</>}
-                {bad > 0 && <> <span className="font-semibold tabular text-down">{bad}</span> <span className="text-down">with problems, will be skipped</span></>}
-              </p>
-              <span className="flex flex-wrap items-center gap-2">
-              {bad > 0 && <Button variant="subtle" onClick={downloadProblems}><ExcelIcon size={15} />Download the {bad} to fix</Button>}
-              <Button disabled={!good.length || pending} onClick={runImport}>
-                {pending ? "Importing…" : `Import ${good.length} ${good.length === 1 ? "student" : "students"}`}
-              </Button>
-              </span>
+    <>
+      {problem && <div className="mb-5"><Note ok={false}>{problem}</Note></div>}
+      {!rows ? (
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <Card title="New students">
+            <div className="space-y-5">
+              <p>One student in a row. Write the class like VIII-A and dates like 15/08/2012. A student whose admission number is already here is updated.</p>
+              <Btn icon="download" onClick={downloadTemplate}>Download the template</Btn>
+              <FilePick label="Excel or CSV file" accept=".csv,text/csv,.xlsx,.xls" file={file} required disabled={reading} onPick={(f) => { setFile(f); void choose(f ?? undefined); }} />
+              {reading && <p role="status">Reading the file</p>}
             </div>
-
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full min-w-[960px] text-[13px]">
-                <thead>
-                  <tr className="text-left text-ink-700">
-                    <th className="py-2 font-semibold">Line</th>
-                    <th className="py-2 font-semibold">Full name</th>
-                    <th className="py-2 font-semibold">Admission no</th>
-                    <th className="py-2 font-semibold">Class</th>
-                    <th className="py-2 font-semibold">Date of birth</th>
-                    <th className="py-2 font-semibold">Gender</th>
-                    <th className="py-2 font-semibold">Roll no</th>
-                    <th className="py-2 font-semibold">Parent</th>
-                    <th className="py-2 font-semibold">Phone</th>
-                    <th className="py-2 font-semibold">Check</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shown.map((r) => (
-                    <tr key={r.line} className={cn(r.errors.length && "bg-down-soft")}>
-                      <td className="py-1.5 tabular text-ink-900">{r.line}</td>
-                      <td className="py-1.5 text-ink-900">{r.fullName || "—"}</td>
-                      <td className="py-1.5 tabular text-ink-900">{r.admissionNo || "—"}</td>
-                      <td className="py-1.5 text-ink-900">{r.sectionId ? labelOf.get(r.sectionId) : r.sectionLabel || "—"}</td>
-                      <td className="py-1.5 tabular text-ink-900">{r.dob ? r.dob.split("-").reverse().join("/") : "—"}</td>
-                      <td className="py-1.5 text-ink-900">{r.gender ? GENDER[r.gender] : "—"}</td>
-                      <td className="py-1.5 tabular text-ink-900">{r.rollNo ?? "—"}</td>
-                      <td className="py-1.5 text-ink-900">{r.parentName ? `${r.parentName}${r.relation ? ` (${r.relation})` : ""}` : "—"}</td>
-                      <td className="py-1.5 tabular text-ink-900">{r.phone || "—"}</td>
-                      <td className="py-1.5">
-                        {r.errors.length ? (
-                          <ul className="space-y-0.5 font-medium text-down">{r.errors.map((e) => <li key={e}>{e}</li>)}</ul>
-                        ) : existing.has(r.admissionNo.toUpperCase()) ? (
-                          <span className="text-ink-700">Will update</span>
-                        ) : (
-                          <span className="font-medium text-up">New</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          </Card>
+          <Card title="Change many at once">
+            <div className="space-y-5">
+              <p>Download the students, change them in Excel, then choose that file under New students.</p>
+              <Fld label="Students of" htmlFor={inputId}><Select id={inputId} value={editSection} onChange={(e) => setEditSection(e.target.value)}><option value="">Every class</option>{sections.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</Select></Fld>
+              <Btn icon="download" disabled={fetching} onClick={downloadForEdit}>{fetching ? "Preparing" : "Download to change"}</Btn>
             </div>
-            {rows.length > SHOW_MAX && (
-              <p className="mt-2 text-[13px] text-ink-500">First {SHOW_MAX} of {rows.length} rows shown. All good rows are imported.</p>
-            )}
+          </Card>
+        </div>
+      ) : (
+        <>
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <p className="mr-auto"><b className="font-semibold">{good.length - updates}</b> new, <b className="font-semibold">{updates}</b> to update{bad > 0 && <>, <b className="font-semibold text-[var(--k-alert)]">{bad}</b> with problems (left out)</>}</p>
+            <Btn disabled={pending} onClick={() => { setRows(null); setFile(null); }}>Another file</Btn>
+            {bad > 0 && <Btn icon="download" onClick={downloadProblems}>{`Download the ${bad} to correct`}</Btn>}
+            <Btn kind="primary" disabled={!good.length || pending} onClick={runImport}>{pending ? "Importing" : `Import ${good.length} ${good.length === 1 ? "student" : "students"}`}</Btn>
           </div>
-        )}
-      </CardBody>
-    </Card>
+          <div className="overflow-x-auto">
+            <table className={`w-full text-left ${tb.table}`}>
+              <thead><tr><th>Line</th><th>Name</th><th>Admission no</th><th>Class</th><th className="max-lg:hidden">Born</th><th className="max-lg:hidden">Gender</th><th className="max-lg:hidden">Roll</th><th className="max-lg:hidden">Parent</th><th className="max-lg:hidden">Phone</th><th>What happens</th></tr></thead>
+              <tbody>{shown.map((r) => (
+                <tr key={r.line}>
+                  <td className="tabular-nums">{r.line}</td><th scope="row" className="font-normal">{r.fullName}</th><td>{r.admissionNo}</td><td>{r.sectionId ? labelOf.get(r.sectionId) : r.sectionLabel}</td>
+                  <td className="tabular-nums max-lg:hidden">{r.dob ? r.dob.split("-").reverse().join("/") : ""}</td><td className="max-lg:hidden">{r.gender ? GENDER[r.gender] : ""}</td><td className="tabular-nums max-lg:hidden">{r.rollNo ?? ""}</td>
+                  <td className="max-lg:hidden">{r.parentName ? `${r.parentName}${r.relation ? ` (${r.relation})` : ""}` : ""}</td><td className="tabular-nums max-lg:hidden">{r.phone}</td>
+                  <td>{r.errors.length ? <span className="kc-warn"><Icon name="warning-circle" size={18} />{r.errors.join("; ")}</span> : existing.has(r.admissionNo.toUpperCase()) ? "Updated" : "Added"}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+          {rows.length > SHOW_MAX && <p className="mt-3">The first {SHOW_MAX} of {rows.length} rows are shown. Every good row is imported.</p>}
+        </>
+      )}
+      <Notice said={said} onClose={() => setSaid(null)} />
+    </>
   );
 }
