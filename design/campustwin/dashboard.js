@@ -113,7 +113,7 @@
   var KINDS = ["Leave", "Medical leave", "Event or sports"], LEAVES = [{ from: "2026-12-10", to: "2026-12-10", kind: "Medical leave", reason: "Fever", file: "Medical certificate", status: "Approved" }];
   function blank() { return { kind: "Leave", from: "", to: "", reason: "", file: "" }; }
   var V = { leave: blank() };
-  function chips(f, o, on) { return '<div class="set" role="group" aria-label="Kind">' + o.map(function (x) { return '<button type="button" class="chip" data-set="' + f + '" data-v="' + x + '" aria-pressed="' + (x === on) + '">' + x + "</button>"; }).join("") + "</div>"; }
+  function chips(f, o, on) { return '<div class="set one" role="group" aria-label="Kind">' + o.map(function (x) { return '<button type="button" class="chip" data-set="' + f + '" data-v="' + x + '" aria-pressed="' + (x === on) + '">' + x + "</button>"; }).join("") + "</div>"; }
   function fld(l, c, id) { return '<div class="fld">' + (id ? '<label for="' + id + '">' + l + "</label>" : '<span class="lb">' + l + "</span>") + c + "</div>"; }
   function filef(k, name) { return '<button class="field pickf" type="button" data-file="' + k + '"><span>' + (name || "No file chosen") + "</span><b>" + (name ? "Change" : "Choose file") + "</b></button>"; }
   function bad(t) { return '<p class="warn">' + ph("warning-circle", "fill") + t + "</p>"; }

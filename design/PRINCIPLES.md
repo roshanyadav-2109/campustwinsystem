@@ -10,13 +10,15 @@ The owner's current rules (25 December 2026). The System page, `campustwin/syste
 
 ## Colour
 - Text is black. Never grey.
-- Red is for main buttons, problems and the mark in the black bar. Green is for good. Both go on the figure, arrow or icon, never on a line of words. A problem without a figure: a red icon and black words.
-- Blue is for graphs, today, leave, quick links and what is chosen. Graphs are never green.
+- Red is for main buttons, problems and the mark in the black bar. Green is for good, and there is one green, the bright one of the ticks (#34C759); no dark green anywhere. As a figure it is bold, 16, with a solid arrow. On a green button the tick is white and the words are black. Both go on the figure, arrow or icon, never on a line of words. A problem without a figure: a red icon and black words.
+- Blue is for graphs, today, leave, quick links and the open page in the second menu. Graphs are never green.
 - Yellow means only "open details": the round button at the end of a row.
 - Main buttons share one deep red. Quiet choices are plain text.
 
 ## Chosen
-- One look everywhere: soft blue fade, short blue bar, bold words. No red underlines.
+- A flat, darker grey (the grey of the table heading) and a bold label. No fade, blue, line or underline.
+- One of several in a form also has a small round mark before the label.
+- The blue fade with its short bar is only for the open page in the second menu.
 - The black bar is plain: filled white icon, white label, a small solid red mark at the edge. No glow, no fade.
 - A changed filter turns bold and "Clear" appears.
 
