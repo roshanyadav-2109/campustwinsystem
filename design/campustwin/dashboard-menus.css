@@ -1,0 +1,38 @@
+/* One page, three menus. html[data-menu]: 1 tabs on top, 2 the earlier second menu, 3 the improved one. Only widths and the menus differ. */
+html{--left:84px;--strip:44px}body{padding-bottom:44px}
+html[data-menu="2"]{--left:348px}html[data-menu="3"]{--left:322px}
+.rail{bottom:var(--strip)}.panel{bottom:var(--strip)}.toast{bottom:64px}
+html:not([data-menu="1"]) main{margin-left:var(--left)}html:not([data-menu="1"]) .tabs{display:none}html[data-menu="1"] .side{display:none}
+html[data-menu="3"] body::before{left:var(--left)}
+#home,#view{max-width:1420px}.toast{left:calc(50% + var(--left)/2)}
+.g-today,.g-todo,.g-fig,.g-res,.vis{container-type:inline-size}
+
+/* 1. tabs: Academics has thirteen pages, so they take two labelled lines and none is hidden */
+.tabs.two{height:auto;padding-top:6px;padding-bottom:0;display:grid;gap:0}.tabs.two>div{display:flex;align-items:center;gap:2px}.tabs.two a{height:42px}.tabs.two b{font:var(--t-label);color:var(--mute);width:74px;flex:none;padding-left:13px}.tabs.two b+a~b{margin-left:26px;width:auto;padding-right:8px}
+.tabs.two a{padding:0 11px}.tabs.two a::after{left:11px;right:11px}
+
+/* 2. before: a wide pale column, small rows, groups that fold */
+[data-menu="2"] .side{position:fixed;z-index:16;left:84px;top:60px;bottom:var(--strip);width:264px;background:#fff;overflow-y:auto;padding:12px 8px;box-shadow:1px 0 0 rgba(17,18,21,.08)}
+[data-menu="2"] .side a{display:flex;align-items:center;min-height:28px;padding:4px 12px;border-radius:6px}[data-menu="2"] .side a:hover{background:var(--fill)}[data-menu="2"] .side [aria-current]{background:var(--fill2);font:var(--t-strong)}
+[data-menu="2"] .side details{margin-top:10px}[data-menu="2"] .side summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:32px;padding:4px 12px;border-radius:6px;cursor:pointer}[data-menu="2"] .side summary:hover{background:var(--fill)}[data-menu="2"] .side summary svg{width:12px;height:12px;transition:transform .15s}[data-menu="2"] .side details[open] summary svg{transform:rotate(180deg)}[data-menu="2"] .side details a{margin-left:16px}
+
+/* 3. improved: six daily pages that never move, today's figure beside each, the section's other pages below.
+   The open page's row is white and runs into the page, so the name and the page are one shape. */
+[data-menu="3"] .side{position:fixed;z-index:20;left:84px;top:60px;bottom:var(--strip);width:241px;background:linear-gradient(var(--black),var(--black)) no-repeat 0 0/238px 100%;color:#dfe1e6;overflow-y:auto;scrollbar-width:none;padding:34px 0 12px 8px}
+[data-menu="3"] .side a{position:relative;display:flex;align-items:center;gap:9px;height:40px;padding:0 15px 0 12px;white-space:nowrap;border-radius:8px 0 0 8px}[data-menu="3"] .side a:hover{background:var(--black2);color:#fff}[data-menu="3"] .side svg{width:18px;height:18px;color:var(--on2)}[data-menu="3"] .side em{margin-left:auto;color:var(--on2)}[data-menu="3"] .side .need{color:#ff9a5c}
+[data-menu="3"] .side h2{font:var(--t-label);color:var(--on2);height:32px;padding:12px 12px 0}[data-menu="3"] .side h2:first-of-type{margin-top:6px}
+[data-menu="3"] .side a[aria-current],[data-menu="3"] .side a[aria-current]:hover{background:#fff;color:var(--ink);font:var(--t-strong)}[data-menu="3"] .side a[aria-current] :is(svg,em){color:inherit}[data-menu="3"] .side a[aria-current] svg{color:var(--red)}[data-menu="3"] .side a[aria-current] .need{color:var(--orange)}
+
+[data-menu="3"] main{padding-left:40px;padding-right:40px}[data-menu="2"] main{padding-left:36px;padding-right:36px}
+@media (max-height:800px){[data-menu="3"] .side{padding-top:8px;padding-bottom:0}[data-menu="3"] .side a{height:38px}[data-menu="3"] .side h2{height:25px;padding-top:6px}[data-menu="3"] .side h2:first-of-type{margin-top:0}}
+
+/* the content fits the room each menu leaves */
+html:not([data-menu="1"]) main{--side:300px}html:not([data-menu="1"]) .beside main,html:not([data-menu="1"]) body.beside main{--side:416px}[data-menu="2"] body.beside main{--side:420px}
+@container (max-width:760px){.day{gap:30px}.cl :is(button,div){grid-template-columns:40px 4px minmax(0,1fr) 68px;column-gap:12px;padding:0}.cl em{display:none}.row{grid-template-columns:22px 130px minmax(0,1fr) 124px 96px 14px;gap:12px}}
+@container (max-width:640px){.row{grid-template-columns:22px 128px minmax(0,1fr) 92px 14px}.row time{display:none}.st{white-space:normal}}
+@container (max-width:510px){.day{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:22px}.cl :is(button,div){grid-template-columns:40px 4px minmax(0,1fr)}.cl small{display:none}.on h3{font-size:20px;line-height:28px}.row{grid-template-columns:22px minmax(0,1fr) 92px 14px}.row>span:not(.st){display:none}}
+html.slim .grid,html:not([data-menu="1"]) .beside .grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) var(--side);grid-template-areas:"today today cal" "not fig cal" "todo todo att" "res res doc"}
+@media (max-width:1340px){html:not([data-menu="1"]) main{--side:284px;padding-left:28px;padding-right:28px}html:not([data-menu="1"]) body.beside main{--side:392px}html[data-menu="2"]{--left:332px}[data-menu="2"] .side{width:248px}.tabs.two a{padding:0 9px}.tabs.two a::after{left:9px;right:9px}.tabs.two b{padding-left:8px;width:68px}}
+
+/* pages without a design */
+.ph2{padding:40px 30px;color:var(--mute)}.ph2 p{margin-bottom:18px}.ph2 .btn{align-self:flex-start}
