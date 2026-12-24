@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Btn, BtnRow, Card, Info, Note, Select } from "@/ui/parts";
-import { Icon } from "@/components/console/icons";
+import { Icon } from "@/ui/icon";
 import { downloadXlsx } from "@/lib/xlsx";
 import { readSpreadsheet, SpreadsheetError } from "@/lib/xlsx-read";
 import { parseCsv } from "@/app/dashboard/students/manage/rules";

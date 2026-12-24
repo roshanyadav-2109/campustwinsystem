@@ -2,7 +2,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Card } from "@/ui/parts";
-import { Icon } from "@/components/console/icons";
+import { Icon } from "@/ui/icon";
 import { cldImage } from "@/lib/cloudinary-url";
 import { shortDay } from "@/components/dashboards/family-parts";
 import type { NoticeItem, NoticeFile } from "@/components/dashboards/family-data";

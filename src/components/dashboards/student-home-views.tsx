@@ -3,7 +3,7 @@
 // owner can design both school and college homes without the live backend (owner, 5 Dec).
 import Link from "@/components/ui/hover-link";
 import { Card, EmptyArt, Face, Kv, Metric } from "@/ui/parts";
-import { Icon } from "@/components/console/icons";
+import { Icon } from "@/ui/icon";
 import { Qr } from "@/components/students/digital-id-card";
 import type { TwinItem } from "@/components/attendance/twin-insight";
 import type { FamilyExtras } from "@/components/dashboards/family-data";

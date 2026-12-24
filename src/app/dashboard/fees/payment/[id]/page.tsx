@@ -1,6 +1,6 @@
 import Link from "@/components/ui/hover-link";
 import { createClient } from "@/lib/supabase/server";
-import { Icon } from "@/components/console/icons";
+import { Icon } from "@/ui/icon";
 import { AutoRefresh } from "@/components/fees/auto-refresh";
 
 // A payment the gateway has not confirmed to us yet (the payer closed the gateway's page, or its notice is late)

@@ -1,5 +1,5 @@
 import { Card as CtCard, Face } from "@/ui/parts";
-import { Icon } from "@/components/console/icons";
+import { Icon } from "@/ui/icon";
 import { createClient } from "@/lib/supabase/server";
 
 // Mail opens in the app people at this institution actually use (owner, 4 Dec): the address's own domain first

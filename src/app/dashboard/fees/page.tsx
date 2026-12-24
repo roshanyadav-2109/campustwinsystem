@@ -3,7 +3,7 @@
 import { AccessBeacon } from "@/components/access-beacon";
 import { isFinance } from "@/lib/roles";
 import Link from "@/components/ui/hover-link";
-import { Icon } from "@/components/console/icons";
+import { Icon } from "@/ui/icon";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { higherWords } from "@/i18n/translate";
 import { guardTab } from "@/lib/access";

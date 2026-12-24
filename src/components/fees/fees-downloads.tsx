@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { downloadXlsx } from "@/lib/xlsx";
 import { downloadPdf, downloadPdfBook, type PdfDoc } from "@/lib/pdf";
-import { Icon } from "@/components/console/icons";
+import { Icon } from "@/ui/icon";
 import { getTuitionCertificate } from "@/app/dashboard/fees/actions";
 import { fmtDay, receiptPdf, round2, todayIST, type DueRow, type ReceiptData } from "@/components/fees/shared";
 

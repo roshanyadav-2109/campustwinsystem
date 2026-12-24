@@ -4,7 +4,7 @@ import { Card as OldCard, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import Link from "@/components/ui/hover-link";
-import { Icon } from "@/components/console/icons";
+import { Icon } from "@/ui/icon";
 import { ReceiptButton } from "@/components/fees/fees-downloads";
 import { FeeDialog } from "@/components/fees/fee-dialog";
 import { Card, Clear, Fld, Note } from "@/ui/parts";

@@ -1,6 +1,6 @@
 "use client";
 import { useId, useState, useTransition } from "react";
-import { Icon } from "@/components/console/icons";
+import { Icon } from "@/ui/icon";
 import { Card, Fld, Note } from "@/ui/parts";
 import { downloadPdf } from "@/lib/pdf";
 import { decideFeeLetter, previewFeeLetter, requestFeeLetter } from "@/app/dashboard/fees/actions";

@@ -27,7 +27,7 @@ import { shellMenu, type SectionId } from "@/lib/shell-menu";
 import type { Edition } from "@/core/edition";
 import { useT } from "@/i18n/provider";
 import { SCHOOL } from "@/lib/school";
-import { Icon as SetIcon, type IconName } from "@/components/console/icons";
+import { Icon as SetIcon, type IconName } from "@/ui/icon";
 import { Face } from "@/ui/parts";
 import { SignOutModal } from "@/components/dashboards/profile-menu";
 import { LocaleSwitcher } from "@/components/locale-switcher";

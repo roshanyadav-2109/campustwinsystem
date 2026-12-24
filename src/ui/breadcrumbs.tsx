@@ -7,7 +7,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import Link from "@/components/ui/hover-link";
 import { usePathname } from "next/navigation";
-import { Icon } from "@/components/console/icons";
+import { Icon } from "@/ui/icon";
 
 type Ctx = { tail: string[]; setTail: (t: string[]) => void };
 const CrumbCtx = createContext<Ctx>({ tail: [], setTail: () => {} });
