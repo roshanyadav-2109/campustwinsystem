@@ -1,5 +1,5 @@
 // The library as a student uses it, and a parent for a child: my books, the catalogue, one title and the e-library.
-// Staff who borrow, and the desk, keep views.tsx and opac.tsx.
+// Teachers who borrow use the same pages. The desk keeps views.tsx.
 import Link from "@/components/ui/hover-link";
 import { Choice, PageHead } from "@/ui/parts";
 import { Icon, Sign } from "@/ui/kit";
@@ -101,7 +101,7 @@ export function OneBook({ book, back, parent, student }: { book: OpacBook; back:
   const next = book.with_me ? (parent ? "This book is already issued to your child." : "This book is already issued to you.")
     : book.mine?.status === "ready" ? `A copy is kept for ${parent ? "your child" : "you"} at the library for 3 days.`
     : book.mine ? `Reserved. ${parent ? "Your child is" : "You are"} number ${book.mine.position} in the queue, and ${you} will be told when a copy is back.`
-    : !student ? "Reservations are for students and parents."
+    : !student ? (book.available > 0 ? "A copy is on the shelf. Collect it at the library desk." : "All copies are out. Reservations are for students and parents.")
     : book.available > 0 ? "A copy is on the shelf. Collect it at the library desk."
     : `All copies are out. Reserve it and ${you} will be told when one is back.`;
   const reserve = !!student && book.available <= 0 && !book.with_me && !book.mine;
