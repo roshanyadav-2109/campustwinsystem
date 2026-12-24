@@ -119,11 +119,11 @@ export type FeeOverview = {
 // Money is kept to two decimals; add and compare in paise to avoid float drift.
 export const round2 = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
 
-// "₹ 12,500" (paise shown only when there are any).
+// "₹12,500" (paise shown only when there are any).
 export function fmtMoney(n: number): string {
   const v = round2(n);
   const text = Math.abs(v).toLocaleString("en-IN", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 });
-  return `${v < 0 ? "-" : ""}₹ ${text}`;
+  return `${v < 0 ? "-" : ""}₹${text}`;
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

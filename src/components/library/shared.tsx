@@ -86,9 +86,9 @@ export function fmtDay(d: string | null | undefined): string {
   return `${day} ${MONTHS[m - 1]} ${y}`;
 }
 
-// 12500 -> "₹ 12,500"
+// 12500 -> "₹12,500"
 export function fmtMoney(n: number): string {
-  return `₹ ${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(Number.isFinite(n) ? n : 0)}`;
+  return `₹${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(Number.isFinite(n) ? n : 0)}`;
 }
 
 // Today's date at the school (India), as YYYY-MM-DD.

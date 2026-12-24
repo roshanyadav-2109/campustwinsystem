@@ -22,10 +22,10 @@ export function monthLabel(month: string): string {
   return `${MONTHS_LONG[m - 1] ?? ""} ${month.slice(0, 4)}`;
 }
 
-/** 12500 -> "₹ 12,500"; 12500.5 -> "₹ 12,500.50". */
+/** 12500 -> "₹12,500"; 12500.5 -> "₹12,500.50". */
 export function fmtMoney(n: number): string {
   const whole = Number.isInteger(n);
-  return `₹ ${n.toLocaleString("en-IN", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`;
+  return `₹${n.toLocaleString("en-IN", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`;
 }
 
 /** Plain figure for PDFs, whose built-in fonts have no rupee sign. */
