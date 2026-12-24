@@ -54,7 +54,7 @@ export function Lines({ items, none }: { items: Line[]; none: string }) {
   return (
     <ul className={s.list}>
       {shown.map((i) => {
-        const inside = <><span title={i.label}>{i.label}</span><em className={`text-[16px] font-bold tabular-nums ${i.bad ? "text-[var(--k-alert)]" : ""}`}>{typeof i.n === "number" ? num(i.n) : i.n}</em></>;
+        const inside = <><span title={i.label}>{i.label}</span><em className={`text-[16px] font-bold not-italic tabular-nums ${i.bad ? "text-[var(--k-alert)]" : ""}`}>{typeof i.n === "number" ? num(i.n) : i.n}</em></>;
         return <li key={i.key}>{i.href
           ? <Link prefetch={false} href={i.href} className={s.row}>{inside}<span className={s.rd} aria-hidden><Icon name="chevron-right" size={13} /></span></Link>
           : <div className="flex min-h-[52px] items-center justify-between gap-4 px-3 py-1.5">{inside}</div>}</li>;

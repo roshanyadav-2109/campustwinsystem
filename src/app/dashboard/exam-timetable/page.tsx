@@ -72,7 +72,9 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
     ? await exam(supabase).from("exam_paper" as never).select("id, session_id, class_id, subject_id, exam_date, starts_at, ends_at, max_marks, note, component, optional_group").eq("session_id", sessionId).order("exam_date").order("starts_at")
     : { data: [] };
   await attachRows(supabase, pData ?? [], "subject_id", "subject", "subject", "name");
-  const papers = (pData ?? []) as unknown as PaperView[];
+  // on one day the classes run in their own order: I, II, III
+  const level = new Map<number | null, number>([...scope.sections.map((s) => [s.class_id, s.class_level] as const), ...scope.sectionMeta.map((m) => [m.classId, m.classLevel] as const)]);
+  const papers = ((pData ?? []) as unknown as PaperView[]).sort((a, b) => `${a.exam_date} ${a.starts_at}`.localeCompare(`${b.exam_date} ${b.starts_at}`) || (level.get(a.class_id) ?? 99) - (level.get(b.class_id) ?? 99));
   const cur = sessions.find((s) => s.id === sessionId) ?? null;
   // attendance shortage rule (colleges): read on its own so the page still loads if the column is not there yet
   const { data: shortRow } = cur && cur.kind === "regular" && session.school.higherEd && isExams(session)

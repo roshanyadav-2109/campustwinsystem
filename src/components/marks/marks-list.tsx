@@ -1,6 +1,7 @@
 "use client";
 // The teacher's marks: every exam of their classes and subjects this year in one table. A row opens the sheet to type in.
 // The filters are kept in the address, so the list comes back as it was left.
+import { useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useI18n } from "@/i18n/provider";
 import { fmtDate } from "@/i18n/format";
@@ -59,6 +60,7 @@ export function MarksList({ rows, years, yearId, sections, sectionId, oneSection
   const ready = open.filter((r) => r.size > 0 && r.entered >= r.size && r.approval !== "submitted");
   const released = inScope.filter((r) => r.released);
   const returned = open.filter((r) => r.approval === "returned"), waiting = open.filter((r) => r.approval === "submitted");
+  const [upTo, setUpTo] = useState(25);
   const shown = inScope.filter((r) => !state || (state === "enter" ? !r.released && missing(r) > 0 : markState(r.released, school ? r.approval : null) === state))
     // what still needs marks comes first, then the newest exam
     .sort((a, b) => Number(!b.released && missing(b) > 0) - Number(!a.released && missing(a) > 0) || b.date.localeCompare(a.date));
@@ -110,7 +112,7 @@ export function MarksList({ rows, years, yearId, sections, sectionId, oneSection
             </tr>
           </thead>
           <tbody>
-            {shown.map((r) => (
+            {shown.slice(0, upTo).map((r) => (
               <GoRow key={r.id} href={hrefOf(r)}>
                 <th scope="row">{r.name}<span className="block text-[12px] font-normal lg:hidden">{fmtDate(locale, r.date, { day: "numeric", month: "short" })}</span></th>
                 <td>{r.subject}</td>
@@ -131,6 +133,7 @@ export function MarksList({ rows, years, yearId, sections, sectionId, oneSection
           </tbody>
         </table>
       )}
+      {shown.length > upTo && <p className="mt-3 flex items-center gap-3"><Btn size={28} onClick={() => setUpTo((n) => n + 50)}>Show more</Btn>{upTo} of {shown.length}</p>}
     </div>
   );
 }

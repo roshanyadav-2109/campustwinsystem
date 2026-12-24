@@ -70,7 +70,7 @@ async function Numbers() {
 
 async function ByClass({ school }: { school: boolean }) {
   const [ov, w] = await Promise.all([overview(), school ? watch() : null]);
-  const marks = (ov?.classes ?? []).filter((c) => c.avg != null), dues = w?.rows ?? [];
+  const marks = (ov?.classes ?? []).filter((c) => c.avg != null), order = (ov?.classes ?? []).map((c) => c.name), at = (n: string) => (order.indexOf(n) < 0 ? 99 : order.indexOf(n)), dues = [...(w?.rows ?? [])].sort((a, b) => at(a.name) - at(b.name));
   if (!marks.length && !dues.length) return null;
   const both = marks.length > 0 && dues.length > 0;
   return (

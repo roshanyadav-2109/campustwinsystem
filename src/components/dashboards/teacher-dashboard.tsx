@@ -1,6 +1,7 @@
 // The teacher's Home (class and subject teachers, schools and colleges), on the patterns of the student's Overview: today's
 // classes with Take attendance, and the work waiting, come first; then the class teacher's own class, the other classes, care
 // plans, leave, notices and events. The reads are the ones this page always had; every block fills in on its own.
+import { MoreRows } from "@/components/teacher/more-rows";
 import { Suspense, cache } from "react";
 import Link from "@/components/ui/hover-link";
 import { type Session } from "@/lib/session";
@@ -117,7 +118,7 @@ export async function TeacherDashboard({ session, lead }: { session: Session; le
       {!headLeads && lead}
       {isScopedLead(session) && !higherEd && <DepartmentPanel session={session} />}
 
-      {others.length > 0 && <OtherClasses title={higherEd ? "Sections you teach" : t("dashboard.otherSubjects")} sections={others} yr={scope.currentYearId ?? ""} higherEd={higherEd} />}
+      {others.length > 0 && <OtherClasses title={higherEd ? "Sections you teach" : "Other classes you teach"} sections={others} yr={scope.currentYearId ?? ""} higherEd={higherEd} />}
       {higherEd && <Suspense fallback={null}><Duties /></Suspense>}
       {myClass && !higherEd && <Suspense fallback={null}><CarePlans /></Suspense>}
 
@@ -163,7 +164,7 @@ async function Today({ sections, higherEd, canTake }: { sections: SectionMeta[];
         const word = now?.period === p.period ? "Now" : next?.period === p.period ? "Next" : null;
         return (
           <li key={p.key} className={`flex min-h-[52px] items-center gap-4 rounded-[5px] px-3 py-1.5 ${word === "Now" ? "bg-[var(--k-on)]" : ""}`}>
-            <span className="w-24 flex-none tabular-nums">{p.start ? `${p.start}${p.end ? ` to ${p.end}` : ""}` : p.label}</span>
+            <span className="w-28 flex-none whitespace-nowrap tabular-nums">{p.start ? `${p.start}${p.end ? ` to ${p.end}` : ""}` : p.label}</span>
             <span className="min-w-0 flex-1">
               <span className="font-semibold">{p.subject ?? "Free period"}</span>
               {(p.section || p.room) && <span className="block">{p.section}{p.room ? `, ${p.room}` : ""}</span>}
@@ -243,7 +244,7 @@ function OtherClasses({ title, sections, yr, higherEd }: { title: string; sectio
       <h2 className="ct-h2 mb-3">{title}</h2>
       <table className={`w-full text-left ${tb.table}`}>
         <thead><tr><th>{higherEd ? "Section" : "Class"}</th><th>{higherEd ? "Courses" : "Subjects"}</th><th className="lg:w-[260px]"><span className="sr-only">Open</span></th></tr></thead>
-        <tbody>{sections.map((m) => (
+        <MoreRows cols={3}>{sections.map((m) => (
           <tr key={m.id}>
             <th scope="row" className="whitespace-nowrap font-semibold">{m.label}</th>
             <td>{m.subjects.map((x) => x.name).join(", ") || "No subjects"}</td>
@@ -252,7 +253,7 @@ function OtherClasses({ title, sections, yr, higherEd }: { title: string; sectio
               <Btn size={28} href={`${D}/progress?section=${m.id}&year=${yr}${m.subjects[0] ? `&subject=${m.subjects[0].id}` : ""}`}>Progress</Btn>
             </span></td>
           </tr>
-        ))}</tbody>
+        ))}</MoreRows>
       </table>
     </section>
   );
