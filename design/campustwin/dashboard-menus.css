@@ -3,7 +3,6 @@ html{--left:84px;--strip:44px}body{padding-bottom:44px}
 html[data-menu="2"]{--left:348px}html[data-menu="3"]{--left:322px}
 .rail{bottom:var(--strip)}.panel{bottom:var(--strip)}.toast{bottom:64px}
 html:not([data-menu="1"]) main{margin-left:var(--left)}html:not([data-menu="1"]) .tabs{display:none}html[data-menu="1"] .side{display:none}
-html[data-menu="3"] body::before{left:var(--left)}
 #home,#view{max-width:1420px}.toast{left:calc(50% + var(--left)/2)}
 
 /* 1. tabs: always one row. Academics shows the everyday pages; the rest sit under "More pages", and the open one is named in the row */
@@ -17,14 +16,13 @@ html[data-menu="3"] body::before{left:var(--left)}
 
 /* 3. improved: six daily pages that never move, today's figure beside each, the section's other pages below.
    The open page's row is white and runs into the page, so the name and the page are one shape. */
-[data-menu="3"] .side{position:fixed;z-index:20;left:84px;top:60px;bottom:var(--strip);width:241px;background:linear-gradient(var(--black),var(--black)) no-repeat 0 0/238px 100%;color:#dfe1e6;overflow-y:auto;scrollbar-width:none;padding:34px 0 12px 8px}
-[data-menu="3"] .side a{position:relative;display:flex;align-items:center;gap:9px;height:40px;padding:0 15px 0 12px;white-space:nowrap;border-radius:8px 0 0 8px}[data-menu="3"] .side a:hover{background:var(--black2);color:#fff}[data-menu="3"] .side svg{width:18px;height:18px;color:var(--on2)}[data-menu="3"] .side em{margin-left:auto;color:var(--on2)}[data-menu="3"] .side .need{color:#ff9a5c}
-[data-menu="3"] .side h2{font:var(--t-label);letter-spacing:var(--ls-label);color:var(--on2);height:32px;padding:12px 12px 0}[data-menu="3"] .side h2:first-of-type{margin-top:6px}
-[data-menu="3"] .side a[aria-current],[data-menu="3"] .side a[aria-current]:hover{background:#fff;color:var(--ink);font:var(--t-strong);letter-spacing:var(--ls-strong)}[data-menu="3"] .side a[aria-current] :is(svg,em){color:inherit}[data-menu="3"] .side a[aria-current] svg{color:var(--red)}[data-menu="3"] .side a[aria-current] .need{color:var(--orange)}
-
-[data-menu="3"] main{padding-left:40px;padding-right:40px}[data-menu="2"] main{padding-left:36px;padding-right:36px}
+[data-menu="3"] .side{position:fixed;z-index:16;left:84px;top:60px;bottom:var(--strip);width:241px;background:linear-gradient(#eceef2,#eceef2) no-repeat 0 0/238px 100%;overflow-y:auto;scrollbar-width:none;padding:34px 0 12px 8px}
+[data-menu="3"] .side a{position:relative;display:flex;align-items:center;gap:9px;height:40px;padding:0 15px 0 12px;white-space:nowrap;border-radius:8px 0 0 8px}[data-menu="3"] .side a:hover{background:#dfe2e8}[data-menu="3"] .side svg{width:18px;height:18px;color:var(--mute)}[data-menu="3"] .side em{margin-left:auto;color:var(--mute)}[data-menu="3"] .side .need{color:var(--ink);font:var(--t-strong)}
+[data-menu="3"] .side h2{font:var(--t-label);letter-spacing:var(--ls-label);color:var(--mute);height:32px;padding:12px 12px 0}[data-menu="3"] .side h2:first-of-type{margin-top:6px}
+[data-menu="3"] .side a[aria-current],[data-menu="3"] .side a[aria-current]:hover{background:#fff;font:var(--t-strong);letter-spacing:var(--ls-strong)}[data-menu="3"] .side a[aria-current] em{color:var(--ink)}[data-menu="3"] .side a[aria-current] svg{color:var(--red)}
 @media (max-height:800px){[data-menu="3"] .side{padding-top:6px;padding-bottom:0}[data-menu="3"] .side a{height:35px}[data-menu="3"] .side h2,[data-menu="3"] .side h2:first-of-type{height:20px;margin:0;padding-top:3px}}
 
+[data-menu="3"] main{padding-left:40px;padding-right:40px}[data-menu="2"] main{padding-left:36px;padding-right:36px}
 /* the content fits the room each menu leaves */
 html:not([data-menu="1"]) main{--side:416px}[data-menu="2"] main{--side:420px}
 @container (max-width:270px){.row{column-gap:12px;position:relative}.row>.st{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.msgs button{grid-template-columns:32px minmax(0,1fr) auto;gap:12px}.msgs :is(img,.orb){width:32px;height:32px}}
