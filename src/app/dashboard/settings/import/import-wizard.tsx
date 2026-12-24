@@ -3,11 +3,12 @@ import { useId, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { readSpreadsheet, SpreadsheetError } from "@/lib/xlsx-read";
 import { downloadXlsx } from "@/lib/xlsx";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Btn } from "@/ui/parts";
 import { Field, Select } from "@/components/ui/field";
-import { ExcelIcon } from "@/components/icons";
-import { cn } from "@/lib/utils";
+import { FileName, Icon, Sign, StateButton } from "@/ui/kit";
+import { FactBlocks, Facts, None, PanelButton, Records } from "@/components/student/record-list";
+import { State } from "@/components/student/records";
+import { FormGroup, SettingsHead, Views, Whole } from "@/components/settings/kit";
 import { parseCsv, readImport, TEMPLATE_HEADERS, type SectionRef } from "@/app/dashboard/students/manage/rules";
 import { findExistingAdmissionNos, importStudents } from "@/app/dashboard/students/manage/actions";
 import { importStaff } from "@/app/dashboard/settings/teachers/actions";
@@ -19,7 +20,8 @@ import { ctImport, noteExistingImport } from "./actions";
 
 type Outcome = { line: number; action: "new" | "update" | "same" | "error"; errors: string[] };
 const SHOW = 400;
-const ACTION_TEXT = { new: "New", update: "Will update", same: "Already there", error: "Problem" } as const;
+const ACTION_TEXT = { new: "New", update: "Will be updated", same: "Already here", error: "Left out" } as const;
+export type RunRow = { id: number; when: string; what: string; file: string; total: number; added: number; updated: number; failed: number };
 
 function downloadCsv(name: string, headers: string[], example: string[]) {
   const q = (v: string) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
@@ -31,8 +33,30 @@ function downloadCsv(name: string, headers: string[], example: string[]) {
   URL.revokeObjectURL(url);
 }
 
-// Choose what to import and where the file comes from, check every row, then import the good ones.
-export function ImportWizard({ kinds, sections }: { kinds: Kind[]; sections: SectionRef[] }) {
+/** Bringing in a file, and the files brought in before. finance: where opening balances are brought in when Finance keeps the fees. */
+export function ImportPage({ kinds, sections, runs, finance, children }: { kinds: Kind[]; sections: SectionRef[]; runs: RunRow[]; finance: string | null; children?: React.ReactNode }) {
+  return (
+    <div>
+      <SettingsHead title="Data import" />
+      {children}
+      <Views label="Data import" items={[
+        { id: "file", label: "Bring in a file", body: <>
+          {kinds.length ? <ImportWizard kinds={kinds} sections={sections} /> : <None>There is nothing here that your role can bring in.</None>}
+          {finance && <p className="mt-6">What families still owe from before is brought in through <a href={finance} className="underline underline-offset-2">Eternity Finance</a>.</p>}
+        </> },
+        { id: "before", label: "Earlier files", body: (
+          <Records label="Earlier files" none="Nothing brought in yet."
+            columns={[{ label: "What", width: "26%" }, { label: "When" }, { label: "File", wide: true }, { label: "Rows", align: "right" }, { label: "Added", align: "right" }, { label: "Updated", align: "right" }, { label: "Left out", align: "right" }]}
+            rows={runs.map((r) => ({ id: r.id, name: r.what, cells: [r.what, r.when, r.file, r.total, r.added, r.updated, r.failed ? <State key="f" kind="act" word={String(r.failed)} /> : 0],
+              body: <Facts facts={[["When", r.when], ["File", r.file], ["Rows", r.total], ["Added", r.added], ["Updated", r.updated], ["Left out", r.failed]]} /> }))} />
+        ) },
+      ]} />
+    </div>
+  );
+}
+
+// Choose what the file has and where it comes from, check every row, then bring in the good ones. Nothing is saved before the last step.
+function ImportWizard({ kinds, sections }: { kinds: Kind[]; sections: SectionRef[] }) {
   const router = useRouter();
   const inputId = useId();
   const [kind, setKind] = useState<Kind>(kinds[0]);
@@ -127,21 +151,21 @@ export function ImportWizard({ kinds, sections }: { kinds: Kind[]; sections: Sec
         const res = await importStudents(good);
         if (!res.ok) { setProblem(res.error); return; }
         await noteExistingImport("students", source, fileName, mapped.rows.length, res.added, res.updated, counts.error);
-        setDone(`${res.added} added, ${res.updated} updated${counts.error ? `, ${counts.error} skipped (problems)` : ""}.`);
+        setDone(`${res.added} added, ${res.updated} updated${counts.error ? `, ${counts.error} left out` : ""}.`);
       } else if (kind === "staff") {
         const res = await importStaff(staffRows({ ...mapped, rows }).filter((r) => !r.errors.length).map((r) => r.row));
         if (!res.ok) { setProblem(res.error); return; }
         await noteExistingImport("staff", source, fileName, mapped.rows.length, res.added, res.updated, counts.error);
-        setDone(`${res.added} added, ${res.updated} updated${counts.error ? `, ${counts.error} skipped (problems)` : ""}.`);
+        setDone(`${res.added} added, ${res.updated} updated${counts.error ? `, ${counts.error} left out` : ""}.`);
       } else if (kind === "library") {
         const res = await importBooks(bookRows({ ...mapped, rows }).filter((r) => !r.errors.length).map((r) => r.book));
         if (!res.ok) { setProblem(res.error); return; }
         await noteExistingImport("library", source, fileName, mapped.rows.length, res.added, 0, counts.error);
-        setDone(`${res.added} added, ${res.skipped} already in the catalogue (left as they are)${counts.error ? `, ${counts.error} skipped (problems)` : ""}.`);
+        setDone(`${res.added} added, ${res.skipped} already in the catalogue (left as they are)${counts.error ? `, ${counts.error} left out` : ""}.`);
       } else {
         const res = await ctImport(kind, rows, true, source, fileName);
         if (!res.ok) { setProblem(res.error); return; }
-        setDone(`${res.added} added, ${res.updated} updated, ${res.unchanged} already there${res.failed || counts.error ? `, ${res.failed || counts.error} skipped (problems)` : ""}.`);
+        setDone(`${res.added} added, ${res.updated} updated, ${res.unchanged} already there${res.failed || counts.error ? `, ${res.failed || counts.error} left out` : ""}.`);
       }
       setOutcomes(null); setMapped(null);
       router.refresh();
@@ -153,89 +177,71 @@ export function ImportWizard({ kinds, sections }: { kinds: Kind[]; sections: Sec
   const shown = outcomes ? [...outcomes].sort((a, b) => Number(a.action !== "error") - Number(b.action !== "error") || a.line - b.line).slice(0, SHOW) : [];
   const t = templateRows(spec);
 
+  const rowsWord = (n: number) => `${n} ${n === 1 ? "row" : "rows"}`;
   return (
-    <Card>
-      <CardHeader title="Import a file" />
-      <CardBody>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="What are you importing?" htmlFor={`${inputId}-k`}>
-            <Select required data-twin="import-kind" id={`${inputId}-k`} value={kind} onChange={(e) => { setKind(e.target.value as Kind); reset(); }}>
-              {kinds.map((k) => <option key={k} value={k}>{SPECS.find((s) => s.kind === k)!.title}</option>)}
-            </Select>
-          </Field>
-          <Field label="Where is the file from?" htmlFor={`${inputId}-s`} hint={src.note}>
-            <Select required id={`${inputId}-s`} value={source} onChange={(e) => { setSource(e.target.value as Source); reset(); }}>
-              {SOURCES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-            </Select>
-          </Field>
-        </div>
-
-        <p className="mt-4 text-[14px] text-ink-900">{spec.what}</p>
-        <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13px] text-ink-700">
-          {spec.notes.map((n) => <li key={n}>{n}</li>)}
-          <li>Columns: {spec.columns.map((c, i) => <span key={c.key}>{i ? ", " : ""}<span className={c.required ? "font-medium text-ink-900" : ""}>{c.label}</span></span>)} (the darker ones are needed).</li>
-        </ul>
-        <div className="mt-3 flex flex-wrap items-center gap-4 text-[13px]">
-          <button type="button" onClick={() => downloadXlsx(`${kind}-template.xlsx`, t.headers, [t.example], "Template")} className="inline-flex items-center gap-1 font-medium text-[#2a5ee0] hover:underline"><ExcelIcon size={15} />Excel template</button>
-          <button type="button" onClick={() => downloadCsv(`${kind}-template.csv`, t.headers, t.example)} className="font-medium text-[#2a5ee0] hover:underline">CSV template</button>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <label htmlFor={inputId} className="inline-flex h-10 cursor-pointer items-center rounded-sm border border-hair bg-panel px-4 text-[14px] font-medium text-ink-900 hover:bg-gold-100">Choose file</label>
-          <input id={inputId} data-twin="import-file" type="file" accept=".csv,text/csv,.xlsx,.xls" className="sr-only" onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = ""; }} />
-          <span className="text-[13px] text-ink-500">{busy ? "Checking the file…" : fileName || "No file chosen"}</span>
-        </div>
-
-        {mapped && mapped.matched.length > 0 && (
-          <details className="mt-3 text-[13px]" open={!!mapped.problem}>
-            <summary className="cursor-pointer text-ink-700">How the file&apos;s columns were matched</summary>
-            <ul className="mt-1 grid gap-x-6 gap-y-0.5 pl-1 sm:grid-cols-2">
-              {mapped.matched.map((m) => <li key={m.key}><span className="text-ink-900">{m.label}</span>: <span className={m.header ? "text-ink-700" : "text-ink-500"}>{m.header ?? "not in the file"}</span></li>)}
-            </ul>
-            {mapped.ignored.length > 0 && <p className="mt-1 text-ink-500">Not used: {mapped.ignored.join(", ")}</p>}
-          </details>
-        )}
-
-        {problem && <p role="alert" className="mt-3 text-[13px] font-medium text-down">{problem}</p>}
-        {done && <p role="status" data-twin="import-done" className="mt-3 text-[13px] font-medium text-up">Import finished: {done}</p>}
-
-        {outcomes && (
-          <div className="mt-5" data-twin="import-preview">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[14px] text-ink-900">
-                <span className="font-semibold tabular">{counts.new}</span> new <span className="font-semibold tabular">{counts.update}</span> to update
-                {counts.same > 0 && <> <span className="tabular">{counts.same}</span> already there</>}
-                {counts.error > 0 && <> <span className="font-semibold tabular text-down">{counts.error}</span> <span className="text-down">with problems, will be skipped</span></>}
-              </p>
-              <Button data-twin="import-run" disabled={!toWrite || pending} onClick={run}>{pending ? "Importing…" : `Import ${toWrite} ${toWrite === 1 ? "row" : "rows"}`}</Button>
-            </div>
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full min-w-[720px] text-[13px]">
-                <thead>
-                  <tr className="text-left text-ink-700">
-                    <th className="py-2 font-semibold">Line</th>
-                    {display.map((c) => <th key={c.key} className="py-2 font-semibold">{c.label}</th>)}
-                    <th className="py-2 font-semibold">Check</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shown.map((o) => (
-                    <tr key={o.line} className={cn("border-t border-hair", o.action === "error" && "bg-down-soft")}>
-                      <td className="py-1.5 tabular text-ink-900">{o.line}</td>
-                      {display.map((c) => <td key={c.key} className="py-1.5 text-ink-900">{byLine.get(o.line)?.[c.key] || "—"}</td>)}
-                      <td className="py-1.5">
-                        {o.errors.length ? <ul className="space-y-0.5 font-medium text-down">{o.errors.map((e) => <li key={e}>{e}</li>)}</ul>
-                          : <span className={o.action === "new" ? "font-medium text-up" : "text-ink-700"}>{ACTION_TEXT[o.action]}</span>}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {outcomes.length > SHOW && <p className="mt-2 text-[13px] text-ink-500">First {SHOW} of {outcomes.length} rows shown, problems first. All good rows are imported.</p>}
+    <div>
+      <FormGroup title="1. What it is">
+        <Field label="What does the file have?" htmlFor={`${inputId}-k`}>
+          <Select required data-twin="import-kind" id={`${inputId}-k`} value={kind} disabled={pending} onChange={(e) => { setKind(e.target.value as Kind); reset(); }}>{kinds.map((k) => <option key={k} value={k}>{SPECS.find((s) => s.kind === k)!.title}</option>)}</Select>
+        </Field>
+        <Field label="Where is it from?" htmlFor={`${inputId}-s`} hint={src.id === "generic" ? undefined : src.note}>
+          <Select required id={`${inputId}-s`} value={source} disabled={pending} onChange={(e) => { setSource(e.target.value as Source); reset(); }}>{SOURCES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select>
+        </Field>
+      </FormGroup>
+      <FormGroup title="2. The sheet">
+        <Whole>
+          <p>{spec.what}</p>
+          {spec.notes.map((n) => <p key={n} className="mt-1">{n}</p>)}
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Btn icon="download-simple" onClick={() => downloadXlsx(`${kind}-template.xlsx`, t.headers, [t.example], "Template")}>Empty sheet, Excel</Btn>
+            <Btn icon="download-simple" onClick={() => downloadCsv(`${kind}-template.csv`, t.headers, t.example)}>Empty sheet, CSV</Btn>
+            <PanelButton key={kind} label="See the headings" title={`Headings for ${spec.title.toLowerCase()}`} kind="quiet">
+              <p className="mb-4">Your own sheet works too, if it has these headings. Common spellings are understood.</p>
+              <table className="kc-table w-full text-left"><thead><tr><th scope="col">Heading</th><th scope="col">Such as</th><th scope="col" className="text-center">Needed</th></tr></thead>
+                <tbody>{spec.columns.map((c, i) => <tr key={c.key}><th scope="row">{c.label}</th><td>{t.example[i]}</td><td className="text-center">{c.required && <Sign kind="ok" label="Needed" />}</td></tr>)}</tbody></table>
+            </PanelButton>
           </div>
-        )}
-      </CardBody>
-    </Card>
+        </Whole>
+      </FormGroup>
+      <FormGroup title="3. The file">
+        <Whole>
+          <label htmlFor={inputId} className="flex min-h-[46px] max-w-[440px] cursor-pointer items-center gap-2.5 rounded-lg bg-panel px-3.5 hover:bg-[var(--k-sec2)] has-[+input:focus-visible]:outline-2 has-[+input:focus-visible]:outline-ink-900">
+            {fileName ? <><span className="min-w-0 flex-1"><FileName name={fileName} /></span><span>Choose another</span></> : <><Icon name="upload-simple" size={18} />Choose an Excel or CSV file</>}
+          </label>
+          <input id={inputId} data-twin="import-file" type="file" accept=".csv,text/csv,.xlsx,.xls" className="sr-only" disabled={busy || pending} onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = ""; }} />
+          {busy && <p role="status" className="mt-3">Checking the file. Nothing is saved yet.</p>}
+          {problem && <p role="alert" className="kc-warn mt-3"><Icon name="warning-circle" size={18} />{problem}</p>}
+          {done && <p role="status" data-twin="import-done" className="kc-fine mt-3"><Sign kind="ok" size={18} />Finished. {done}</p>}
+          {mapped && mapped.matched.length > 0 && (
+            <div className="mt-3">
+              <PanelButton key={fileName} label="How the columns were read" kind="quiet" startOpen={!!mapped.problem}>
+                <table className="kc-table w-full text-left"><thead><tr><th scope="col">Heading</th><th scope="col">In your file</th></tr></thead>
+                  <tbody>{mapped.matched.map((m) => <tr key={m.key}><th scope="row">{m.label}</th><td>{m.header ?? "Not in the file"}</td></tr>)}</tbody></table>
+                {mapped.ignored.length > 0 && <p className="mt-4">Not used: {mapped.ignored.join(", ")}</p>}
+              </PanelButton>
+            </div>
+          )}
+        </Whole>
+      </FormGroup>
+      {outcomes && (
+        <section data-twin="import-preview" aria-label="Check and bring in" className="pt-3">
+          <div className="mb-4 flex flex-wrap items-center gap-4">
+            <h2 className="t-h2 mr-auto text-ink-900">4. Look it over</h2>
+            <StateButton data-twin="import-run" state={pending ? "working" : "ready"} ready={`Bring in ${rowsWord(toWrite)}`} working="Bringing in" done="Done" disabled={!toWrite} onClick={run} />
+          </div>
+          <FactBlocks facts={[["New", counts.new], ["Will be updated", counts.update], ["Already here", counts.same || null], ["Left out", counts.error ? <State key="e" kind="act" word={String(counts.error)} /> : null]]} />
+          <div className="mt-5 overflow-x-auto">
+            <table className="kc-table w-full min-w-[720px] text-left" aria-label="Rows of the file">
+              <thead><tr><th scope="col" style={{ width: 80 }}>Row</th>{display.map((c) => <th key={c.key} scope="col">{c.label}</th>)}<th scope="col" style={{ width: "34%" }}>What happens</th></tr></thead>
+              <tbody>{shown.map((o) => (
+                <tr key={o.line}><th scope="row" className="tabular">{o.line}</th>{display.map((c) => <td key={c.key}>{byLine.get(o.line)?.[c.key]}</td>)}
+                  <td>{o.errors.length ? <span className="kc-warn items-start"><Icon name="warning-circle" size={18} /><span>{o.errors.map((e) => <span key={e} className="block">{e}</span>)}</span></span> : ACTION_TEXT[o.action]}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+          {outcomes.length > SHOW && <p className="mt-3">The first {SHOW} of {outcomes.length} rows, problems first. Every good row is brought in.</p>}
+        </section>
+      )}
+    </div>
   );
 }

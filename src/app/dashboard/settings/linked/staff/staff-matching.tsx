@@ -1,95 +1,79 @@
 "use client";
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { staffAct } from "../people-actions";
+// Matching staff with their HR record: who came from HR and waits here, and who is linked already.
+import { useState } from "react";
+import { Btn } from "@/ui/parts";
+import { ConfirmDialog } from "@/ui/kit";
+import { Field, Select } from "@/components/ui/field";
+import { Facts, None, Records, useClosePanel } from "@/components/student/record-list";
+import { Notice, State, useAct } from "@/components/student/records";
+import { PanelForm, Problem, SettingsHead, Views } from "@/components/settings/kit";
+import { staffAct, syncPeople } from "../people-actions";
 
 type Linked = { id: number; staff_id: number; name: string; code: string; designation: string | null; department: string | null; status: string | null; by: string; exited: boolean };
 type Offer = { id: number; name: string; code: string | null; detail: string | null; rehire_staff_id?: number | null; rehire_staff_name?: string | null };
 type Free = { id: number; name: string; code: string | null };
 export type StaffPanel = { can_manage: boolean; on?: boolean; linked?: Linked[]; offers?: Offer[]; free?: Free[]; waiting_other?: number };
-type Res = { ok: true; message: string } | { ok: false; error: string };
+type Act = ReturnType<typeof useAct>;
 
-const BY: Record<string, string> = { code: "employee code", login: "same sign-in", office: "confirmed by the office" };
+const BACK = { href: "/dashboard/settings/linked", label: "Linked products" };
+const BY: Record<string, string> = { code: "Same employee code", login: "Same sign-in", office: "The office" };
 const ROLES: [string, string][] = [["subject_teacher", "Subject teacher"], ["class_teacher", "Class teacher"], ["office", "Office"], ["transport", "Transport"], ["support", "Support"]];
-const sel = "h-8 max-w-[220px] rounded-sm border border-hair bg-surface px-2 text-[13px] text-ink-900";
 
-function OfferRow({ o, free, busy, run }: { o: Offer; free: Free[]; busy: boolean; run: (p: Promise<Res>) => void }) {
-  const [staff, setStaff] = useState("");
-  const [role, setRole] = useState("subject_teacher");
+/** maySync: the head or IT coordinator, who may also send the departments to HR. */
+export function StaffMatching({ panel, maySync }: { panel: StaffPanel; maySync: boolean }) {
+  const act = useAct();
+  const top = useAct();
+  const [ending, setEnding] = useState<Linked | null>(null);
+  if (!panel.can_manage) return <><SettingsHead title="Match staff with HR" back={BACK} /><None>Only the office, the head or the IT coordinator can match staff.</None></>;
+  if (!panel.on) return <><SettingsHead title="Match staff with HR" back={BACK} /><None>The link that brings staff from HR is off. Turn it on under Linked products.</None></>;
+  const linked = panel.linked ?? [], offers = panel.offers ?? [], free = panel.free ?? [];
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-      <span className="min-w-0">
-        <span className="block text-[14px] font-medium text-ink-900">{o.name}{o.code ? <span className="ml-2 text-[12.5px] font-normal text-ink-500">{o.code}</span> : null}</span>
-        {o.detail && <span className="block text-[12.5px] text-ink-500">{o.detail}</span>}
-      </span>
-      <span className="flex flex-wrap items-center gap-2">
-        {o.rehire_staff_id ? (
-          <Button size="sm" disabled={busy} onClick={() => run(staffAct("pair", { offer: o.id, staff: o.rehire_staff_id! }))}>
-            Rehire: link to {o.rehire_staff_name ?? "earlier record"}
-          </Button>
-        ) : null}
-        <select required className={sel} value={staff} onChange={(e) => setStaff(e.target.value)} aria-label="Existing staff member">
-          <option value="">Link to existing staff…</option>
-          {free.map((f) => <option key={f.id} value={f.id}>{f.name}{f.code ? ` (${f.code})` : ""}</option>)}
-        </select>
-        <Button size="sm" variant="subtle" disabled={busy || !staff} onClick={() => run(staffAct("pair", { offer: o.id, staff: Number(staff) }))}>Link</Button>
-        <select className={sel} value={role} onChange={(e) => setRole(e.target.value)} aria-label="Role for a new staff record">
-          {ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </select>
-        <Button size="sm" disabled={busy} onClick={() => run(staffAct("add", { offer: o.id, role }))}>Add as staff</Button>
-        <Button size="sm" variant="ghost" disabled={busy} onClick={() => run(staffAct("ignore", { offer: o.id }))}>Ignore</Button>
-      </span>
-    </li>
+    <div>
+      <SettingsHead title="Match staff with HR" back={BACK} actions={<>
+        {maySync && <Btn kind="quiet" disabled={top.pending} onClick={() => top.run(() => syncPeople("campustwin_hr_staff"))}>Find matches and send departments</Btn>}
+        <Btn disabled={top.pending} onClick={() => top.run(() => staffAct("offer_all", {}))}>Show everyone in HR not linked</Btn>
+        <Btn kind="primary" disabled={top.pending} onClick={() => top.run(() => staffAct("match", {}))}>Find matches</Btn>
+      </>} />
+      {(panel.waiting_other ?? 0) > 0 && <p className="mb-5">{panel.waiting_other} staff added here are waiting for HR to add or link them.</p>}
+      <Problem act={top} className="mb-5" />
+      <Views label="Match staff with HR" items={[
+        { id: "waiting", label: offers.length ? `Waiting for you, ${offers.length}` : "Waiting for you", body: (
+          <Records label="Waiting for you" none="Nobody is waiting. New people in HR appear here." search="Name or code" onOpen={() => act.setProblem(null)}
+            columns={[{ label: "Name in HR", width: "32%" }, { label: "Employee code" }, { label: "Work" }, { label: "Was here before" }]}
+            rows={offers.map((o) => ({ id: o.id, name: o.name, find: o.code ?? "", cells: [o.name, o.code, o.detail, o.rehire_staff_id ? o.rehire_staff_name ?? "Yes" : ""], body: <OfferPanel o={o} free={free} act={act} /> }))} />
+        ) },
+        { id: "linked", label: "Linked", body: (
+          <Records label="Linked" none="Nobody is linked yet." search="Name or code" onOpen={() => act.setProblem(null)}
+            columns={[{ label: "Name", width: "28%" }, { label: "Employee code" }, { label: "Designation" }, { label: "Department", wide: true }, { label: "Matched by", wide: true }]}
+            rows={linked.map((l) => ({ id: l.id, name: l.name, find: l.code, cells: [<span key="n">{l.name}{l.exited && <small className="block font-normal">Left</small>}</span>, l.code, l.designation, l.department, BY[l.by] ?? l.by],
+              body: <Facts facts={[["Employee code", l.code], ["Designation", l.designation], ["Department", l.department], ["Matched by", BY[l.by] ?? l.by], ["Now", l.exited ? <State key="x" kind="word" word="Left" /> : null]]} />,
+              foot: <Btn kind="danger" onClick={() => { act.setProblem(null); setEnding(l); }}>Unlink</Btn> }))} />
+        ) },
+      ]} />
+      <ConfirmDialog open={!!ending} onClose={() => { act.setProblem(null); setEnding(null); }} title={`Unlink ${ending?.name ?? ""} from HR?`} confirm="Unlink" keep="Keep the link" busy={act.pending} error={act.problem}
+        onConfirm={() => ending && act.run(() => staffAct("unpair", { link: ending.id }), () => setEnding(null))}>Their name, phone, designation and department are then no longer taken from HR.</ConfirmDialog>
+      <Notice said={act.said ?? top.said} onClose={() => { act.hush(); top.hush(); }} />
+    </div>
   );
 }
 
-export function StaffMatching({ panel }: { panel: StaffPanel }) {
-  const router = useRouter();
-  const [busy, start] = useTransition();
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const run = (p: Promise<Res>) => start(async () => { const r = await p; setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); if (r.ok) router.refresh(); });
-  const linked = panel.linked ?? [];
-  const offers = panel.offers ?? [];
-  const free = panel.free ?? [];
-  if (!panel.on) return <p className="text-[14px] text-ink-500">The &ldquo;Staff from HR&rdquo; link is off. Switch it on in Settings &rsaquo; Linked products.</p>;
+function OfferPanel({ o, free, act }: { o: Offer; free: Free[]; act: Act }) {
+  const close = useClosePanel();
+  const [staff, setStaff] = useState("");
+  const [role, setRole] = useState("subject_teacher");
   return (
-    <div className="max-w-4xl space-y-4">
-      {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? "text-[13.5px] text-up" : "text-[13.5px] text-down"}>{msg.text}</p>}
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="subtle" disabled={busy} onClick={() => run(staffAct("match", {}))}>Find matches by code and sign-in</Button>
-        <Button size="sm" variant="subtle" disabled={busy} onClick={() => run(staffAct("offer_all", {}))}>Show every HR employee not linked yet</Button>
-      </div>
-
-      <Card>
-        <CardHeader title={`From HR, waiting for you (${offers.length})`} />
-        {offers.length === 0 ? (
-          <CardBody><p className="text-[13.5px] text-ink-500">Nothing waiting. New HR employees appear here for you to add or link.</p></CardBody>
-        ) : (
-          <ul className="divide-y divide-hair">{offers.map((o) => <OfferRow key={o.id} o={o} free={free} busy={busy} run={run} />)}</ul>
-        )}
-      </Card>
-
-      <Card>
-        <CardHeader title={`Linked at this campus (${linked.length})`} />
-        {linked.length === 0 ? (
-          <CardBody><p className="text-[13.5px] text-ink-500">No staff are linked yet.</p></CardBody>
-        ) : (
-          <ul className="divide-y divide-hair">
-            {linked.map((l) => (
-              <li key={l.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
-                <span className="min-w-0">
-                  <span className="block text-[14px] text-ink-900">{l.name} <span className="ml-1 rounded-sm border border-hair px-1.5 py-0.5 text-[11.5px] text-ink-500">from HR</span>{l.exited ? <span className="ml-2 text-[12.5px] text-down">left</span> : null}</span>
-                  <span className="block text-[12.5px] text-ink-500">{[l.code, l.designation, l.department].filter(Boolean).join(" ")} {BY[l.by] ?? l.by}</span>
-                </span>
-                <Button size="sm" variant="ghost" disabled={busy} onClick={() => run(staffAct("unpair", { link: l.id }))}>Unlink</Button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-      {(panel.waiting_other ?? 0) > 0 && <p className="text-[13px] text-ink-500">{panel.waiting_other} staff added here are waiting for HR to add or link them.</p>}
+    <div className="space-y-8">
+      <Facts facts={[["Employee code", o.code], ["Work", o.detail]]} />
+      {o.rehire_staff_id ? <Btn kind="primary" disabled={act.pending} onClick={() => act.run(() => staffAct("pair", { offer: o.id, staff: o.rehire_staff_id! }), close)}>Link to {o.rehire_staff_name ?? "the earlier record"}, back again</Btn> : null}
+      <section><h3 className="t-h2 mb-3">Already here</h3>
+        <PanelForm act={act} save="Link" ready={!!staff} onSave={() => act.run(() => staffAct("pair", { offer: o.id, staff: Number(staff) }), close)}>
+          <Field label="Staff member" htmlFor="sm-staff"><Select id="sm-staff" required value={staff} onChange={(e) => setStaff(e.target.value)}><option value="">Choose</option>{free.map((f) => <option key={f.id} value={f.id}>{f.name}{f.code ? ` (${f.code})` : ""}</option>)}</Select></Field>
+        </PanelForm>
+      </section>
+      <section><h3 className="t-h2 mb-3">New here</h3>
+        <Field label="Works as" htmlFor="sm-role"><Select id="sm-role" value={role} onChange={(e) => setRole(e.target.value)}>{ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
+        <div className="mt-4 flex flex-wrap gap-2"><Btn disabled={act.pending} onClick={() => act.run(() => staffAct("add", { offer: o.id, role }), close)}>Add to the staff</Btn><Btn kind="quiet" disabled={act.pending} onClick={() => act.run(() => staffAct("ignore", { offer: o.id }), close)}>Ignore</Btn></div>
+      </section>
     </div>
   );
 }

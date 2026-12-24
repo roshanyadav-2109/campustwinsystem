@@ -1,10 +1,8 @@
 import { guardTab } from "@/lib/access";
-import { PageHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentYear } from "@/lib/session";
 import { ClassesAdmin, type ClassRow } from "@/components/manage/classes/classes-admin";
-import { SubjectsAdmin, type SubjectRow } from "@/components/manage/classes/subjects-admin";
-import { ClassSubjectGrid } from "@/components/manage/classes/class-subject-grid";
+import { ClassSubjectGrid, type SubjectRow } from "@/components/manage/classes/class-subject-grid";
 
 // How many pupils sit in each section this year. The API returns at most 1000
 // rows per request, so read the year's enrolments page by page.
@@ -24,7 +22,6 @@ async function countPupils(supabase: Awaited<ReturnType<typeof createClient>>, y
   return counts;
 }
 
-// Manage School › Classes & Subjects.
 async function ManageClassesPageBody() {
   const supabase = await createClient();
   const year = await getCurrentYear();
@@ -51,9 +48,8 @@ async function ManageClassesPageBody() {
   const pairs = (csRes.data ?? []).map((p) => `${p.class_id}:${p.subject_id}`).sort();
 
   return (
-    <div className="space-y-6">
+    <div>
       <ClassesAdmin classes={classes} yearName={year?.name ?? null} />
-      <SubjectsAdmin subjects={subjects} />
       <ClassSubjectGrid
         classes={classes.map((c) => ({ id: c.id, name: c.name }))}
         subjects={subjects}
@@ -67,10 +63,5 @@ async function ManageClassesPageBody() {
 export default async function ManageClassesPage() {
   const denied = await guardTab("/dashboard/settings/classes");
   if (denied) return denied;
-  return (
-    <div>
-      <PageHeader title="Classes and subjects" description="Sections and subjects for each class." />
-      {await ManageClassesPageBody()}
-    </div>
-  );
+  return ManageClassesPageBody();
 }

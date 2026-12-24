@@ -1,8 +1,7 @@
-import { EmptyState } from "@/components/ui/empty";
-import { SignInDomains } from "@/components/manage/access/signin-domains";
 import { getSession } from "@/lib/session";
 import { guardTab } from "@/lib/access";
-import { PageHeader } from "@/components/ui/page-header";
+import { SettingsHead } from "@/components/settings/kit";
+import { None } from "@/components/student/record-list";
 import { createClient } from "@/lib/supabase/server";
 import { getStaffScope } from "@/lib/data/scope";
 import { AccessAdmin, type AccessRow, type StaffOption, type SectionOption } from "@/components/manage/access/access-admin";
@@ -54,23 +53,13 @@ async function ManageAccessPageBody() {
   const session = await getSession();
   const { data: sch } = await supabase.from("school").select("allowed_email_domains" as never).eq("id", session?.schoolId ?? 0).maybeSingle();
   const domains = ((sch as { allowed_email_domains: string[] | null } | null)?.allowed_email_domains) ?? [];
-  return (
-    <div className="space-y-5">
-      <AccessAdmin rows={rows} staff={staff} sections={sections} />
-      <SignInDomains domains={domains} higherEd={!!session?.school.higherEd} />
-    </div>
-  );
+  return <AccessAdmin rows={rows} staff={staff} sections={sections} domains={domains} higherEd={!!session?.school.higherEd} />;
 }
 
 // Guarded on its own address, so a shared link cannot open it for the wrong role.
 export default async function ManageAccessPage() {
   const denied = await guardTab("/dashboard/settings/access");
   if (denied) return denied;
-  if ((await getSession())?.deputyOnly) return <EmptyState art="no-results" title="You don't have access to this page" hint="Logins and access are managed by the office and the head." />;
-  return (
-    <div>
-      <PageHeader title="Logins and access" description="Who can sign in." />
-      {await ManageAccessPageBody()}
-    </div>
-  );
+  if ((await getSession())?.deputyOnly) return <><SettingsHead title="Logins and access" /><None>The office and the head manage logins and access.</None></>;
+  return ManageAccessPageBody();
 }

@@ -1,6 +1,6 @@
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
-import { PageHeader } from "@/components/ui/page-header";
+import { SettingsHead } from "@/components/settings/kit";
 import { StudentMenuForm } from "./student-menu-form";
 
 // Schools (0252): in a school, parents pay fees and apply for leave, so students
@@ -12,7 +12,7 @@ export default async function StudentMenuSettings() {
   const m = session.school.modules ?? {};
   return (
     <div>
-      <PageHeader title="Student menu" description="Parents pay fees and apply for leave. Choose whether students see these pages too." />
+      <SettingsHead title="Student menu" />
       <StudentMenuForm fees={!!m.student_fees} leave={!!m.student_leave} feesModule={!!m.fees} />
     </div>
   );

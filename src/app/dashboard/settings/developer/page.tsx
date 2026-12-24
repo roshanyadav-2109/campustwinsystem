@@ -1,9 +1,9 @@
 import { headers } from "next/headers";
-import Link from "@/components/ui/hover-link";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { PageHeader } from "@/components/ui/page-header";
+import { SettingsHead } from "@/components/settings/kit";
+import { None } from "@/components/student/record-list";
 import { Developer, type KeyRow, type HookRow, type DeliveryRow } from "./developer";
 
 // Settings, API and webhooks: keys for an ERP, BI or government-reporting tool to read CampusTwin, and signed webhooks that
@@ -15,7 +15,7 @@ export default async function DeveloperPage() {
   const may = s.isHead || s.erpCoordinator;
   const host = (await headers()).get("host") ?? "campustwin.org";
   const site = `${/^localhost/.test(host) ? "http" : "https"}://${host}`;
-  if (!may) return <p className="text-[14px] text-ink-500">Only the head of the institution or the IT coordinator can manage API keys and webhooks.</p>;
+  if (!may) return <><SettingsHead title="API and webhooks" /><None>Only the head of the institution or the IT coordinator can manage API keys and webhooks.</None></>;
   const supabase = await createClient();
   const [keys, use, hooks, dels] = await Promise.all([
     supabase.from("ct_api_key" as never).select("id, name, key_hint, scopes, ip_allow, expires_at, revoked_at, rate_limit, created_at").order("id", { ascending: false }).limit(50),
@@ -26,11 +26,5 @@ export default async function DeveloperPage() {
   const used = new Map(((use.data ?? []) as unknown as { key_id: number; last_used_at: string | null; total: number }[]).map((u) => [u.key_id, u]));
   const keyRows = ((keys.data ?? []) as unknown as Omit<KeyRow, "last_used_at" | "total">[]).map((k) => ({ ...k, last_used_at: used.get(k.id)?.last_used_at ?? null, total: used.get(k.id)?.total ?? 0 }));
   const sso = process.env.CT_SAML_SSO === "1" && s.school.higherEd;
-  return (
-    <div className="space-y-5">
-      <PageHeader title="API and webhooks" description="Let another system read CampusTwin, or be told when something happens. Read-only. Dates of birth, contacts, ID numbers, health, discipline and bank data are never sent."
-        actions={<span className="flex gap-4">{sso && <Link href="/dashboard/settings/developer/sso" className="text-[13px] font-medium text-gold-700">Single sign-on</Link>}<a href="/api/v1/openapi.json" className="text-[13px] font-medium text-gold-700">API description</a></span>} />
-      <Developer site={site} keys={keyRows} hooks={(hooks.data ?? []) as unknown as HookRow[]} deliveries={(dels.data ?? []) as unknown as DeliveryRow[]} />
-    </div>
-  );
+  return <Developer site={site} sso={sso} keys={keyRows} hooks={(hooks.data ?? []) as unknown as HookRow[]} deliveries={(dels.data ?? []) as unknown as DeliveryRow[]} />;
 }

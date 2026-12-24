@@ -1,10 +1,10 @@
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty";
+import { SettingsHead } from "@/components/settings/kit";
+import { None } from "@/components/student/record-list";
 import { SupportAccess, type SupportInfo } from "@/components/settings/support-access";
-import { YearSwitchUndo } from "@/components/promotion/year-switch-undo";
+import { YearSwitchUndo } from "@/components/settings/year-switch-undo";
 
 // Settings → Support access (0265): who your CampusTwin support officer is, and letting them in
 // for a while (read-only by default). Everything they open is in the Access log.
@@ -26,10 +26,10 @@ export default async function SupportAccessPage() {
       label = `${name(w.to_year_id)} was started today${w.switched_by_name ? ` by ${w.switched_by_name}` : ""}, after ${name(w.from_year_id)}.`;
     }
     return (
-      <div className="space-y-5">
-        <PageHeader title="Support access" />
+      <div>
+        <SettingsHead title="Support access" />
         {sameDay && w && <YearSwitchUndo switchId={w.id} label={label} />}
-        <EmptyState art="no-access" title="Only the institution manages support access" hint="The Head or IT coordinator manages it. Ask them." />
+        <None>Only the institution manages support access. Ask its head or IT coordinator.</None>
       </div>
     );
   }
@@ -38,15 +38,10 @@ export default async function SupportAccessPage() {
   if (error || !data) {
     return (
       <div>
-        <PageHeader title="Support access" />
-        <EmptyState art="no-access" title="Support access is for the head of the institution" hint="The principal or office see it when there is no head." />
+        <SettingsHead title="Support access" />
+        <None>Support access is for the head of the institution. The principal or the office see it when there is no head.</None>
       </div>
     );
   }
-  return (
-    <div className="space-y-5">
-      <PageHeader title="Support access" description="Support cannot see your data unless you allow it here. You choose how long, and whether they can change anything." />
-      <SupportAccess info={data as unknown as SupportInfo} />
-    </div>
-  );
+  return <SupportAccess info={data as unknown as SupportInfo} />;
 }

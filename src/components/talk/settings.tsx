@@ -1,14 +1,20 @@
 "use client";
+// Settings, TALK (the institution's admins; at a university, its central admins): the forum's name and address and who takes part,
+// its categories, and the people who look after it.
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/field";
+import { Btn } from "@/ui/parts";
+import { Field, Input, Select } from "@/components/ui/field";
+import { Checkbox } from "@/ui/kit";
+import { Facts, None, PanelButton, Records, useClosePanel } from "@/components/student/record-list";
+import { Line, Notice, State, useAct } from "@/components/student/records";
+import { FormGroup, LiveSwitch, PanelForm, Problem, SaveBar, SettingRow, SettingRows, SettingsHead, useDraft, Views, Whole } from "@/components/settings/kit";
 import { talkSettings, saveSettings, saveCategory, findPeople, setModerator, checkHost, type Settings } from "@/lib/talk-live";
-import { Note, type Msg } from "@/components/talk/talk";
 
-// Settings → TALK (the institution's admins; at a university, its central admins).
-export function TalkSettingsCard() {
+type Act = ReturnType<typeof useAct>;
+type Part = { s: Settings; act: Act; reload: () => Promise<void> };
+
+export function TalkSettingsPage({ title }: { title: string }) {
+  const act = useAct();
   const [s, setS] = useState<Settings | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const reload = useCallback(async () => {
@@ -16,192 +22,114 @@ export function TalkSettingsCard() {
     if (r.ok) { setS(r.data); setErr(null); } else setErr(r.error);
   }, []);
   useEffect(() => { let live = true; (async () => { if (live) await reload(); })(); return () => { live = false; }; }, [reload]);
-  if (err) return <p className="text-[14px] text-ink-500">{err}</p>;
-  if (!s) return <p className="text-[13px] text-ink-500">Loading...</p>;
   return (
-    <div className="space-y-5">
-      <General s={s} onSaved={reload} />
-      <Categories s={s} onSaved={reload} />
-      <Moderators s={s} onSaved={reload} />
+    <div>
+      <SettingsHead title={title} />
+      {err ? <Line bad>{err}</Line> : !s ? <p role="status">Loading</p> : (
+        <Views label={title} items={[
+          { id: "forum", label: "The forum", body: <General s={s} act={act} reload={reload} /> },
+          { id: "categories", label: "Categories", body: <Categories s={s} act={act} reload={reload} /> },
+          { id: "moderators", label: "Moderators", body: <Moderators s={s} act={act} reload={reload} /> },
+        ]} />
+      )}
+      <Notice said={act.said} onClose={act.hush} />
     </div>
   );
 }
 
-function General({ s, onSaved }: { s: Settings; onSaved: () => Promise<void> }) {
-  const router = useRouter();
-  const [name, setName] = useState(s.space.name);
-  const [description, setDescription] = useState(s.space.description);
-  const [color, setColor] = useState(s.space.color ?? "");
-  const [students, setStudents] = useState(s.space.students_on);
-  const [staff, setStaff] = useState(s.space.staff_on);
-  const [host, setHost] = useState(s.space.host ?? "");
+function General({ s, act, reload }: Part) {
+  const p = s.space;
+  const draft = useDraft({ name: p.name, description: p.description, color: p.color ?? "", host: p.host ?? "", hours: String(p.edit_hours ?? 24) });
   const [hostNote, setHostNote] = useState<string | null>(null);
-  const [hours, setHours] = useState(String(s.space.edit_hours ?? 24));
-  const [msg, setMsg] = useState<Msg>(null);
-  const [busy, setBusy] = useState(false);
-  const save = async () => {
-    setBusy(true); setMsg(null);
-    const r = await saveSettings({ name, description, color, students, staff, host: host.trim().toLowerCase(), editHours: Number(hours) || 0 });
-    setBusy(false);
-    const moved = r.ok && host.trim() && host.trim() !== s.space.host;
-    setMsg(r.ok ? { ok: true, text: moved ? `Saved. TALK's new address works within a minute: https://${host.trim()}.campustwin.org` : "Saved." } : { ok: false, text: r.error });
-    if (r.ok) { await onSaved(); router.refresh(); }
-  };
+  const v = draft.value;
+  const send = (d: typeof v, who: { students: boolean; staff: boolean }) => saveSettings({ name: d.name, description: d.description, color: d.color, ...who, host: d.host.trim().toLowerCase(), editHours: Number(d.hours) || 0 });
+  const now = { students: p.students_on, staff: p.staff_on };
+  const moved = v.host.trim() && v.host.trim() !== p.host;
+  const flip = (who: "students" | "staff") => async (on: boolean) => { const r = await send(draft.base, { ...now, [who]: on }); if (r.ok) await reload(); return r; };
   return (
-    <Card>
-      <CardHeader title="Name and who takes part" />
-      <CardBody className="space-y-3 pt-3 text-[14px]">
-        <label className="block"><span className="text-[13px] font-medium text-ink-700">Name</span>
-          <Input required className="mt-1 h-9 max-w-xs" aria-label="TALK name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
-          <span className="mt-1 block text-[12px] text-ink-500">Shown in the menu and at the top of the forum. Suggested: {s.space.default_name}</span>
-        </label>
-        <label className="block"><span className="text-[13px] font-medium text-ink-700">Address</span>
-          <span className="mt-1 flex items-center gap-1 text-[14px]">
-            <span className="text-ink-500">https://</span>
-            <Input className="h-9 w-56" aria-label="TALK address" value={host} maxLength={40}
-              onChange={(e) => { setHost(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "")); setHostNote(null); }}
-              onBlur={async () => { const h = host.trim(); if (!h || h === s.space.host) return; const r = await checkHost(h); setHostNote(r.ok ? (r.data ?? "Free to use.") : r.error); }} />
-            <span className="text-ink-500">.campustwin.org</span>
-          </span>
-          <span className="mt-1 block text-[12px] text-ink-500">{hostNote ?? "TALK's own address. Starting with \"talk\" keeps it easy to recognise, for example talksnu."}</span>
-        </label>
-        <label className="block"><span className="text-[13px] font-medium text-ink-700">Edit window</span>
-          <span className="mt-1 flex items-center gap-2 text-[14px]">
-            <Input className="h-9 w-24" type="number" min={0} max={720} aria-label="Edit window in hours" value={hours} onChange={(e) => setHours(e.target.value)} />
-            <span className="text-ink-500">hours after posting, writers can edit their posts (moderators always can)</span>
-          </span>
-        </label>
-        <label className="block"><span className="text-[13px] font-medium text-ink-700">Description (optional)</span>
-          <Input className="mt-1 h-9" value={description} maxLength={300} placeholder="What the forum is for, in one line" onChange={(e) => setDescription(e.target.value)} />
-        </label>
-        <label className="block"><span className="text-[13px] font-medium text-ink-700">Banner colour (optional)</span>
-          <span className="mt-1 flex items-center gap-2">
-            <input type="color" aria-label="Pick a colour" value={/^#[0-9A-Fa-f]{6}$/.test(color) ? color : "#2a5ee0"} onChange={(e) => setColor(e.target.value)} />
-            <Input className="h-9 w-32" value={color} placeholder="#2a5ee0" onChange={(e) => setColor(e.target.value)} />
-            {color && <button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" onClick={() => setColor("")}>Use the brand colour</button>}
-          </span>
-        </label>
-        <div className="space-y-1">
-          <span className="text-[13px] font-medium text-ink-700">Who takes part</span>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={students} onChange={(e) => setStudents(e.target.checked)} />Students</label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={staff} onChange={(e) => setStaff(e.target.checked)} />Staff</label>
-          <span className="block text-[12px] text-ink-500">Moderators can always take part. Parents are not part of the forum.{s.space.university ? " Every campus of the university shares this one forum." : ""}</span>
-        </div>
-        <div className="flex items-center gap-2"><Button size="sm" disabled={busy} onClick={save}>Save</Button><Note m={msg} /></div>
-      </CardBody>
-    </Card>
+    <>
+      <SettingRows label="Who takes part">
+        <SettingRow label="Students take part"><LiveSwitch checked={p.students_on} label="Students take part" save={flip("students")} askOff={{ title: "Close the forum to students?", text: "Students can no longer read or write there. Moderators still can.", confirm: "Turn off" }} /></SettingRow>
+        <SettingRow label="Staff take part"><LiveSwitch checked={p.staff_on} label="Staff take part" save={flip("staff")} askOff={{ title: "Close the forum to staff?", text: "Staff can no longer read or write there. Moderators still can.", confirm: "Turn off" }} /></SettingRow>
+        <p className="mt-2">Parents are never part of the forum.{p.university ? " Every campus of the university shares this one." : ""}</p>
+      </SettingRows>
+      <FormGroup title="Name and address">
+        <Field label="Name" htmlFor="tk-name" hint={`Shown in the menu. Suggested: ${p.default_name}`}><Input id="tk-name" required value={v.name} maxLength={40} onChange={(e) => draft.set({ ...v, name: e.target.value })} /></Field>
+        <Field label="Address" htmlFor="tk-host" hint={hostNote ?? `Opens at https://${v.host || "talksnu"}.campustwin.org`}>
+          <Input id="tk-host" value={v.host} maxLength={40} placeholder="talksnu" onChange={(e) => { draft.set({ ...v, host: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") }); setHostNote(null); }}
+            onBlur={async () => { const h = v.host.trim(); if (!h || h === p.host) return; const r = await checkHost(h); setHostNote(r.ok ? (r.data ?? "Free to use.") : r.error); }} />
+        </Field>
+        <Whole><Field label="What the forum is for" htmlFor="tk-desc" hint="One line."><Input id="tk-desc" value={v.description} maxLength={300} onChange={(e) => draft.set({ ...v, description: e.target.value })} /></Field></Whole>
+      </FormGroup>
+      <FormGroup title="Look and posts">
+        <Field label="Colour at the top" htmlFor="tk-color" hint="Empty: the colour of your institution.">
+          <span className="flex items-center gap-2"><input type="color" aria-label="Pick a colour" className="size-10 shrink-0" value={/^#[0-9A-Fa-f]{6}$/.test(v.color) ? v.color : "#2a5ee0"} onChange={(e) => draft.set({ ...v, color: e.target.value })} /><Input id="tk-color" value={v.color} placeholder="#2a5ee0" onChange={(e) => draft.set({ ...v, color: e.target.value })} /></span>
+        </Field>
+        <Field label="Hours in which a post can be edited" htmlFor="tk-hours" hint="By its writer. Moderators always can."><Input id="tk-hours" type="number" min={0} max={720} value={v.hours} onChange={(e) => draft.set({ ...v, hours: e.target.value })} /></Field>
+      </FormGroup>
+      <SaveBar changed={draft.changed} act={act} onUndo={draft.undo} onSave={() => act.run(() => send(v, now), () => { draft.keep(); void reload(); }, moved ? `Saved. The new address works within a minute: https://${v.host.trim()}.campustwin.org` : "Saved")} />
+    </>
   );
 }
 
-function Categories({ s, onSaved }: { s: Settings; onSaved: () => Promise<void> }) {
-  const [msg, setMsg] = useState<Msg>(null);
-  const [busy, setBusy] = useState(false);
-  const [newName, setNewName] = useState("");
-  const run = async (fn: () => Promise<{ ok: boolean; error?: string }>, done: string) => {
-    setBusy(true); setMsg(null);
-    const r = await fn();
-    setBusy(false);
-    setMsg(r.ok ? { ok: true, text: done } : { ok: false, text: r.error ?? "Failed." });
-    if (r.ok) await onSaved();
-    return r.ok;
-  };
+function Categories({ s, act, reload }: Part) {
   return (
-    <Card>
-      <CardHeader title="Categories" action={<Note m={msg} />} />
-      <CardBody className="p-0">
-        <table className="w-full text-[13px]">
-          <thead><tr className="text-left text-[12px] text-ink-500"><th className="px-4 py-2 font-medium">Name <span className="text-cx-bad">*</span></th><th className="px-2 py-2 font-medium">Order</th>
-            <th className="px-2 py-2 font-medium">Staff and moderators post only</th><th className="px-2 py-2 font-medium">Takes an accepted answer</th><th className="px-2 py-2 font-medium">Threads</th><th className="px-2 py-2" /></tr></thead>
-          <tbody>{s.categories.map((c) => <CategoryRow key={c.id} c={c} busy={busy} run={run} />)}</tbody>
-        </table>
-        <div className="flex items-center gap-2 border-t border-hair px-4 py-3">
-          <Input required className="h-9 w-64 text-[13px]" aria-label="New category" placeholder="New category *" value={newName} maxLength={40} onChange={(e) => setNewName(e.target.value)} />
-          <Button size="sm" disabled={busy || newName.trim().length < 2} onClick={async () => {
-            if (await run(() => saveCategory({ id: null, name: newName, sort: (s.categories.at(-1)?.sort ?? 100) + 10, staffOnly: false, answers: false, archived: false }), "Category added.")) setNewName("");
-          }}>Add</Button>
-        </div>
-      </CardBody>
-    </Card>
+    <Records label="Categories" none="No categories yet." onOpen={() => act.setProblem(null)}
+      right={<PanelButton label="Add a category" icon="plus"><CategoryForm act={act} reload={reload} next={(s.categories.at(-1)?.sort ?? 100) + 10} /></PanelButton>}
+      columns={[{ label: "Category", width: "36%" }, { label: "Who posts" }, { label: "Has an accepted answer", align: "center", wide: true }, { label: "Posts", align: "right" }, { label: "Status" }]}
+      rows={s.categories.map((c) => ({ id: c.id, name: c.name, cells: [c.name, c.staff_only ? "Staff and moderators" : "Everyone", c.answers ? <State key="a" kind="ok" word="Yes" /> : null, c.threads, c.archived ? "Closed" : "Open"], body: <CategoryForm c={c} act={act} reload={reload} next={c.sort} /> }))} />
+  );
+}
+function CategoryForm({ c, act, reload, next }: { c?: Settings["categories"][number]; act: Act; reload: () => Promise<void>; next: number }) {
+  const close = useClosePanel();
+  const [f, setF] = useState({ name: c?.name ?? "", sort: String(next), staffOnly: c?.staff_only ?? false, answers: c?.answers ?? false });
+  const save = (archived: boolean, words: string) => act.run(() => saveCategory({ id: c?.id ?? null, name: f.name, sort: Number(f.sort) || 100, staffOnly: f.staffOnly, answers: f.answers, archived }), () => { void reload(); close(); }, words);
+  return (
+    <PanelForm act={act} save={c ? "Save" : "Add"} ready={f.name.trim().length >= 2} onSave={() => save(c?.archived ?? false, c ? "Saved" : `${f.name.trim()} added`)}
+      more={c && <Btn kind={c.archived ? "secondary" : "danger"} disabled={act.pending} onClick={() => save(!c.archived, c.archived ? `${c.name} is open again` : `${c.name} is closed. Old posts stay.`)}>{c.archived ? "Open again" : "Close to new posts"}</Btn>}>
+      <Field label="Name" htmlFor="cat-name"><Input id="cat-name" required value={f.name} maxLength={40} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+      <Field label="Place in the list" htmlFor="cat-sort" hint="Smaller numbers come first."><Input id="cat-sort" inputMode="numeric" value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value.replace(/[^\d]/g, "").slice(0, 4) })} /></Field>
+      <Checkbox className="flex" label="Only staff and moderators post here" checked={f.staffOnly} onChange={(e) => setF({ ...f, staffOnly: e.target.checked })} />
+      <Checkbox className="flex" label="One reply can be marked as the answer" checked={f.answers} onChange={(e) => setF({ ...f, answers: e.target.checked })} />
+    </PanelForm>
   );
 }
 
-function CategoryRow({ c, busy, run }: { c: Settings["categories"][number]; busy: boolean; run: (fn: () => Promise<{ ok: boolean; error?: string }>, done: string) => Promise<boolean> }) {
-  const [name, setName] = useState(c.name);
-  const [sort, setSort] = useState(String(c.sort));
-  const [staffOnly, setStaffOnly] = useState(c.staff_only);
-  const [answers, setAnswers] = useState(c.answers);
-  const save = (archived: boolean, done: string) => run(() => saveCategory({ id: c.id, name, sort: Number(sort) || 100, staffOnly, answers, archived }), done);
+function Moderators({ s, act, reload }: Part) {
+  const uni = s.space.university;
+  const kind = (k: "staff" | "student") => (k === "staff" ? "Staff" : "Student");
   return (
-    <tr className={`border-t border-hair ${c.archived ? "text-ink-500" : ""}`}>
-      <td className="px-4 py-1.5"><Input className="h-8 w-56 text-[13px]" aria-label="Category name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />{c.archived && <span className="ml-2 text-[12px]">closed</span>}</td>
-      <td className="px-2 py-1.5"><Input className="h-8 w-16 text-[13px]" aria-label="Order" value={sort} onChange={(e) => setSort(e.target.value.replace(/[^\d]/g, "").slice(0, 4))} /></td>
-      <td className="px-2 py-1.5"><input type="checkbox" aria-label="Staff and moderators post only" checked={staffOnly} onChange={(e) => setStaffOnly(e.target.checked)} /></td>
-      <td className="px-2 py-1.5"><input type="checkbox" aria-label="Takes an accepted answer" checked={answers} onChange={(e) => setAnswers(e.target.checked)} /></td>
-      <td className="px-2 py-1.5 tabular">{c.threads}</td>
-      <td className="whitespace-nowrap px-2 py-1.5">
-        <Button size="sm" variant="subtle" disabled={busy} onClick={() => save(c.archived, "Saved.")}>Save</Button>
-        <Button size="sm" variant="ghost" disabled={busy} onClick={() => save(!c.archived, c.archived ? "Opened again." : "Closed: no new threads; old ones stay.")}>{c.archived ? "Open again" : "Close"}</Button>
-      </td>
-    </tr>
+    <>
+    <p className="mb-5">The principal, the office and heads look after {uni ? "their own campus already, and central admins every campus" : "the forum already"}. Name more people here.</p>
+    <Records label="Moderators" none="Nobody else named." onOpen={() => act.setProblem(null)}
+      right={<PanelButton label="Name a moderator" icon="plus"><FindModerator s={s} act={act} reload={reload} /></PanelButton>}
+      columns={[{ label: "Name", width: "34%" }, { label: "Who" }, { label: "From" }, ...(uni ? [{ label: "Looks after" }] : [])]}
+      rows={s.moderators.map((m) => ({
+        id: m.id, name: m.name, cells: [m.name, kind(m.kind), m.home, ...(uni ? [m.scope] : [])], body: <><Facts facts={[["Who", kind(m.kind)], ["From", m.home], ["Looks after", uni ? m.scope : null]]} /><Problem act={act} className="mt-4" /></>,
+        foot: <Btn kind="danger" disabled={act.pending} onClick={() => act.run(() => setModerator(m.kind, m.person_id, null, false), () => void reload(), `${m.name} is no longer a moderator`)}>Remove</Btn>,
+      }))} />
+    </>
   );
 }
-
-function Moderators({ s, onSaved }: { s: Settings; onSaved: () => Promise<void> }) {
+function FindModerator({ s, act, reload }: Part) {
+  const close = useClosePanel();
   const [q, setQ] = useState("");
-  const [found, setFound] = useState<{ kind: "staff" | "student"; id: number; name: string; home: string; detail: string | null }[]>([]);
-  const [campus, setCampus] = useState<string>("");
-  const [msg, setMsg] = useState<Msg>(null);
-  const [busy, setBusy] = useState(false);
-  const search = async () => {
-    setMsg(null);
-    const r = await findPeople(q);
-    if (r.ok) setFound(r.data ?? []); else setMsg({ ok: false, text: r.error });
-  };
-  const change = async (kind: "staff" | "student", id: number, on: boolean, scope: number | null) => {
-    setBusy(true); setMsg(null);
-    const r = await setModerator(kind, id, scope, on);
-    setBusy(false);
-    setMsg(r.ok ? { ok: true, text: on ? "Made a moderator." : "No longer a moderator." } : { ok: false, text: r.error });
-    if (r.ok) await onSaved();
-  };
+  const [campus, setCampus] = useState("");
+  const [found, setFound] = useState<{ kind: "staff" | "student"; id: number; name: string; home: string; detail: string | null }[] | null>(null);
   return (
-    <Card>
-      <CardHeader title="Moderators" action={<Note m={msg} />} />
-      <CardBody className="space-y-3 pt-3 text-[13px]">
-        <p className="text-[12.5px] text-ink-500">The principal, office and heads (Dean, HoD and the like) moderate {s.space.university ? "their own campus; university-wide positions and central admins moderate every campus" : "the forum"} already. Name more people here: staff or students.</p>
-        {s.moderators.length > 0 && (
-          <ul className="divide-y divide-hair rounded-sm border border-hair">
-            {s.moderators.map((m) => (
-              <li key={m.id} className="flex flex-wrap items-center gap-2 px-3 py-1.5">
-                <span className="font-medium">{m.name}</span>
-                <span className="text-ink-500">{m.kind === "staff" ? "Staff" : "Student"}{m.home ? `, ${m.home}` : ""}{s.space.university ? ` · moderates ${m.scope}` : ""}</span>
-                <Button size="sm" variant="ghost" disabled={busy} onClick={() => change(m.kind, m.person_id, false, null)}>Remove</Button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void search(); }}>
-          <Input className="h-9 w-64" aria-label="Find a person" placeholder="Name or admission number" value={q} onChange={(e) => setQ(e.target.value)} />
-          {s.space.university && (
-            <Select className="h-9 text-[13px]" aria-label="Moderates" value={campus} onChange={(e) => setCampus(e.target.value)}>
-              <option value="">Every campus</option>
-              {s.campuses.map((c) => <option key={c.id} value={c.id}>{c.name} only</option>)}
-            </Select>
-          )}
-          <Button size="sm" variant="subtle" type="submit" disabled={q.trim().length < 2}>Find</Button>
-        </form>
-        {found.length > 0 && (
-          <ul className="divide-y divide-hair rounded-sm border border-hair">
-            {found.map((p) => (
-              <li key={`${p.kind}-${p.id}`} className="flex flex-wrap items-center gap-2 px-3 py-1.5">
-                <span className="font-medium">{p.name}</span>
-                <span className="text-ink-500">{p.kind === "staff" ? "Staff" : "Student"}{p.detail ? ` (${p.detail})` : ""}, {p.home}</span>
-                <Button size="sm" variant="subtle" disabled={busy} onClick={() => change(p.kind, p.id, true, campus ? Number(campus) : null)}>Make moderator</Button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </CardBody>
-    </Card>
+    <div className="space-y-6">
+      <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); act.make(async () => { const r = await findPeople(q); if (!r.ok) return r.error; setFound(r.data ?? []); }); }}>
+        {s.space.university && <Field label="Looks after" htmlFor="mod-campus"><Select id="mod-campus" value={campus} onChange={(e) => setCampus(e.target.value)}><option value="">Every campus</option>{s.campuses.map((c) => <option key={c.id} value={c.id}>{c.name} only</option>)}</Select></Field>}
+        <Field label="Staff or student" htmlFor="mod-q"><Input id="mod-q" required placeholder="Name or admission number" value={q} onChange={(e) => setQ(e.target.value)} /></Field>
+        <Btn type="submit" icon="magnifying-glass" disabled={act.pending || q.trim().length < 2}>Find</Btn>
+      </form>
+      <Problem act={act} />
+      {found && (found.length === 0 ? <None>Nobody found.</None> : (
+        <ul className="grid gap-3">{found.map((p) => (
+          <li key={`${p.kind}-${p.id}`} className="flex items-center gap-3"><span className="min-w-0 flex-1"><b className="block font-semibold">{p.name}</b>{p.kind === "staff" ? "Staff" : "Student"}{p.detail ? ` (${p.detail})` : ""}, {p.home}</span>
+            <Btn size={28} disabled={act.pending} onClick={() => act.run(() => setModerator(p.kind, p.id, campus ? Number(campus) : null, true), () => { void reload(); close(); }, `${p.name} is now a moderator`)}>Choose</Btn></li>
+        ))}</ul>
+      ))}
+    </div>
   );
 }

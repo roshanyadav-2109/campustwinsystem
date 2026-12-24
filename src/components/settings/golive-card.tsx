@@ -1,5 +1,5 @@
 import Link from "@/components/ui/hover-link";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Bar, Icon, Sign } from "@/ui/kit";
 import { roleCanOpen } from "@/lib/access";
 import type { Session } from "@/lib/session";
 import { canSetUp } from "@/lib/roles";
@@ -34,8 +34,8 @@ export function goLiveSteps(g: GoLive): Step[] {
   const domains = g.domains ?? { done: true, count: 0 };
   return [
     { key: "domains", title: "Official email domains", done: domains.done, href: "/dashboard/settings/official-email", action: "Add domains",
-      note: domains.done ? `${n(domains.count, "domain")} set. Office logins (office@, examcell@ ...) use them.`
-        : "Add your institution's own email domain first (for example college.edu): office and exam-cell logins need it." },
+      note: domains.done ? `${n(domains.count, "domain")} set.`
+        : "For example college.edu. Office logins need it, so it comes first." },
     { key: "details", title: "Institution details and logo", done: g.details.done, href: "/dashboard/settings/institution", action: "Add details",
       note: g.details.done ? "All in." : `Missing: ${missing}.` },
     { key: "year", title: "Academic year open", done: g.year.done, href: "/dashboard/settings/support", action: "Ask CampusTwin support",
@@ -63,38 +63,49 @@ export function goLiveSteps(g: GoLive): Step[] {
   ];
 }
 
-export function GoLiveCard({ data, session }: { data: GoLive; session: Session }) {
+/** The set-up list: what is left, in order, each step opening the page that does it. Steps already done are one press away. */
+export function GoLiveCard({ data, session, title = "Still to set up" }: { data: GoLive; session: Session; title?: string }) {
   const steps = goLiveSteps(data);
-  const done = steps.filter((s) => s.done).length;
   const can = (href: string) => roleCanOpen(session.navRole, href, session.school.modules, session.school.edition, session.accessTypes);
   // who does a step this person cannot open: they set up themselves, else the people who can
   const sets = data.can_set_up === true || canSetUp(session);
-  const who = sets ? "CampusTwin support can help" : "The main admin or the IT coordinator does this";
+  const who = sets ? "CampusTwin support can help." : "The main admin or the IT coordinator does this.";
+  const left = steps.filter((s) => !s.done), done = steps.filter((s) => s.done);
+  const list = (of: Step[]) => (
+    <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+      {of.map((s) => {
+        const inner = (
+          <>
+            {s.done && <Sign kind="ok" label="Done" size={20} />}
+            <span className="min-w-0 flex-1 text-[14px] font-semibold leading-5">{s.title}<span className="mt-0.5 block text-[12.5px] font-normal leading-[17px]">{s.note}{!can(s.href) && !s.done && ` ${who}`}</span></span>
+          </>
+        );
+        const box = "flex h-full min-h-[64px] items-center gap-3 rounded-[8px] bg-white px-4 py-3 text-ink-900";
+        return (
+          <li key={s.key}>
+            {can(s.href)
+              ? <Link prefetch={false} href={s.href} title={s.done ? undefined : s.action} className={`${box} transition-colors hover:bg-[var(--k-over)]`}>{inner}<Icon name="caret-right" size={12} /></Link>
+              : <div className={box}>{inner}</div>}
+          </li>
+        );
+      })}
+    </ol>
+  );
   return (
-    <Card>
-      <CardHeader eyebrow="Get ready to go live" title={`${done} of ${steps.length} done`} action={<GoLiveDismiss />} />
-      <CardBody className="p-0">
-        <ol>
-          {steps.map((s, i) => (
-            <li key={s.key} className={`flex items-start gap-3 px-4 py-3 ${i ? "border-t border-hair" : ""}`}>
-              <span aria-hidden className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold ${s.done ? "bg-up-soft text-up" : "border border-hair text-ink-500"}`}>
-                {s.done ? "✓" : i + 1}
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="text-[14px] font-semibold text-ink-900">
-                  {s.title}<span className="sr-only">{s.done ? " (done)" : " (not done)"}</span>
-                </div>
-                <div className="text-[13px] text-ink-700">{s.note}</div>
-              </div>
-              {can(s.href) ? (
-                <Link prefetch={false} href={s.href} className="shrink-0 text-[13px] font-medium text-[#2a5ee0] hover:underline">{s.done ? "Open" : s.action}</Link>
-              ) : (
-                <span className="shrink-0 text-[12px] text-ink-500">{s.done ? "" : who}</span>
-              )}
-            </li>
-          ))}
-        </ol>
-      </CardBody>
-    </Card>
+    <section aria-label={title} className="mb-9 rounded-[8px] bg-panel p-4 lg:px-6 lg:pb-6 lg:pt-5">
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h2 className="t-h2 text-ink-900">{title}</h2>
+        <Bar pct={(done.length / steps.length) * 100} label={`${done.length} of ${steps.length} done`} width={140} />
+        <span className="text-[14px] tabular text-ink-900">{done.length} of {steps.length} done</span>
+        <span className="ml-auto"><GoLiveDismiss /></span>
+      </div>
+      {list(left)}
+      {done.length > 0 && (
+        <details className="mt-4">
+          <summary className="w-fit cursor-pointer text-[14px] font-semibold text-ink-900">Done already</summary>
+          <div className="mt-3">{list(done)}</div>
+        </details>
+      )}
+    </section>
   );
 }

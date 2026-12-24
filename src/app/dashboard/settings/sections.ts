@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { openableRoutes } from "@/core/routes";
 import { ROUTES } from "@/editions/registry";
 import type { Session } from "@/lib/session";
@@ -9,16 +10,24 @@ export function settingsSections(session: Session) {
     .filter((r) => r.group === "settings" && r.href.startsWith("/dashboard/settings/"));
 }
 
-// Plain headings for the Settings list, so 20-odd sections read as five groups.
-export const GROUP_ORDER = ["Institution", "Academics", "Money", "People and access", "Integrations"];
+// Plain headings for the Settings home, so 20-odd sections read as five groups.
+export const GROUP_ORDER = ["Institution", "Teaching and exams", "Fees", "People and sign-in", "Messages and links"];
 const GROUP_OF: Record<string, string> = {
-  institution: "Institution", programmes: "Institution", positions: "People and access", classes: "Academics", "report-cards": "Academics",
-  exams: "Academics", "exam-areas": "Academics", "attendance-rules": "Academics", evaluation: "Academics", "student-menu": "Academics",
-  teachers: "People and access", access: "People and access", "sign-in": "People and access", "access-log": "People and access",
-  admin: "People and access", support: "People and access", fees: "Money", payments: "Money", transport: "Institution",
-  messages: "Integrations", files: "Integrations", talk: "Integrations",
-  import: "Institution", "web-address": "Institution", "official-email": "People and access", "parent-codes": "People and access", "close-institution": "People and access", developer: "Integrations", linked: "Integrations",
+  institution: "Institution", import: "Institution", transport: "Institution", "web-address": "Institution", admin: "Institution", support: "Institution", "close-institution": "Institution",
+  classes: "Teaching and exams", programmes: "Teaching and exams", exams: "Teaching and exams", "exam-areas": "Teaching and exams", "report-cards": "Teaching and exams",
+  "attendance-rules": "Teaching and exams", evaluation: "Teaching and exams", "student-menu": "Teaching and exams",
+  fees: "Fees", payments: "Fees",
+  teachers: "People and sign-in", positions: "People and sign-in", access: "People and sign-in", "sign-in": "People and sign-in", "official-email": "People and sign-in", "parent-codes": "People and sign-in", "access-log": "People and sign-in",
+  messages: "Messages and links", files: "Messages and links", talk: "Messages and links", linked: "Messages and links", developer: "Messages and links",
 };
+// A few plain words, only where the name does not say what is inside.
+const HELP: Record<string, string> = {
+  import: "Upload students, staff and marks from Excel", "web-address": "The address people open", admin: "Your plan and what is used", support: "Let CampusTwin help you",
+  "exam-areas": "Where online tests can be taken", "attendance-rules": "When attendance can still be changed", evaluation: "Grades and how marks add up", "student-menu": "What students see",
+  positions: "Who holds which post", access: "Who can sign in and what they open", "sign-in": "Google, Microsoft or email", "official-email": "Your own email addresses", "access-log": "Who opened or changed what",
+  files: "Where files are kept, and for how long", linked: "Other Eternity products", developer: "For your software team", payments: "Take fees online",
+};
+export const settingsHelp = (href: string): string | undefined => HELP[href.replace("/dashboard/settings/", "")];
 export function settingsGroup(href: string): string {
   const key = href.replace("/dashboard/settings/", "").split("/")[0];
   return GROUP_OF[key] ?? "Institution";
@@ -26,7 +35,7 @@ export function settingsGroup(href: string): string {
 
 // The sections this person sees in the Settings list. The IT coordinator doesn't see Sign-in once
 // the institution has a Head (the Head owns sign-in methods then).
-export async function visibleSettingsSections(session: Session) {
+export const visibleSettingsSections = cache(async (session: Session) => {
   let all = settingsSections(session);
   // a school has its own web address only once the CampusTwin team switches it on (0901)
   if (session.school.edition === "school" && all.some((r) => r.href === "/dashboard/settings/web-address")) {
@@ -45,4 +54,4 @@ export async function visibleSettingsSections(session: Session) {
   const { getOwnerSettings } = await import("@/lib/data/management");
   const owner = await getOwnerSettings();
   return owner.management_here ? all.filter((r) => r.href !== "/dashboard/settings/sign-in") : all;
-}
+});

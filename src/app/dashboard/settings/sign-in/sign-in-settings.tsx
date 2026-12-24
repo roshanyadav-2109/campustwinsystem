@@ -1,47 +1,34 @@
 "use client";
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import { LiveSwitch, SettingRow, SettingRows } from "@/components/settings/kit";
 import { saveSignInSettings, type SignInSettings } from "./actions";
 
 const METHODS = [
-  { v: "google", label: "Google", hint: "Gmail and Google Workspace accounts" },
-  { v: "microsoft", label: "Microsoft", hint: "Outlook, Hotmail and Microsoft 365 work or school accounts" },
+  { v: "google", label: "Google", help: "Gmail and Google Workspace" },
+  { v: "microsoft", label: "Microsoft", help: "Outlook, Hotmail and Microsoft 365" },
 ];
 
-export function SignInSettingsCard({ settings }: { settings: SignInSettings }) {
-  const router = useRouter();
+/** Each way to sign in is a switch, saved at once. At least one stays on. who: "students, parents and staff". */
+export function SignInSettingsCard({ settings, who }: { settings: SignInSettings; who: string }) {
   const [methods, setMethods] = useState<string[]>(settings.methods.filter((m) => m !== "email"));
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, start] = useTransition();
-  const edit = settings.can_edit && !pending;
-  const toggle = (v: string, on: boolean) => setMethods((m) => (on ? [...new Set([...m, v])] : m.filter((x) => x !== v)));
-  const save = () => {
-    setMsg(null);
-    if (!methods.length) { setMsg({ ok: false, text: "Keep at least one way to sign in." }); return; }
-    start(async () => {
-      const r = await saveSignInSettings(methods);
-      setMsg(r.ok ? { ok: true, text: "Saved." } : { ok: false, text: r.error });
-      if (r.ok) router.refresh();
-    });
+  const save = (v: string) => async (on: boolean) => {
+    const next = on ? [...new Set([...methods, v])] : methods.filter((x) => x !== v);
+    if (!next.length) return { ok: false, error: "Keep at least one way to sign in." };
+    const r = await saveSignInSettings(next);
+    if (r.ok) setMethods(next);
+    return r;
   };
-
   return (
-    <div className="space-y-5">
-      <Card>
-        <CardHeader title="Ways to sign in" />
-        <CardBody className="space-y-2 pt-3">
-          {METHODS.map((m) => (
-            <label key={m.v} className="flex items-start gap-2 text-[14px] text-ink-900">
-              <input type="checkbox" className="mt-1" checked={methods.includes(m.v)} disabled={!edit} onChange={(e) => toggle(m.v, e.target.checked)} />
-              <span><span className="font-medium">{m.label}</span><span className="block text-[12.5px] text-ink-500">{m.hint}</span></span>
-            </label>
-          ))}
-          {msg && <p className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`} role="status">{msg.text}</p>}
-          {settings.can_edit && <Button onClick={save} disabled={pending}>{pending ? "Saving" : "Save"}</Button>}
-        </CardBody>
-      </Card>
-    </div>
+    <SettingRows title={`How ${who} sign in`}>
+      {METHODS.map((m) => {
+        const last = methods.length === 1 && methods[0] === m.v;
+        return (
+          <SettingRow key={m.v} label={m.label} help={m.help}>
+            <LiveSwitch checked={methods.includes(m.v)} label={`Sign in with ${m.label}`} disabled={!settings.can_edit} save={save(m.v)}
+              askOff={last ? undefined : { title: `Turn off ${m.label}?`, text: `Any ${who} who use ${m.label} can no longer sign in with it.`, confirm: `Turn off ${m.label}` }} />
+          </SettingRow>
+        );
+      })}
+    </SettingRows>
   );
 }

@@ -1,118 +1,118 @@
 "use client";
-import { useId, useState, useTransition } from "react";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Field, Input, Select, Textarea } from "@/components/ui/field";
-import { saveEventChannels, saveTemplate, type Channel } from "@/app/dashboard/settings/messages/actions";
+// Messages and alerts: which message goes where (ticks, kept until Save; a message opens to change its words), the ways to send, and the
+// last 50 that were sent. The app always gets every message.
+import { useState } from "react";
+import { Btn } from "@/ui/parts";
+import { Field, Input, Textarea } from "@/components/ui/field";
+import { Choices, OpenButton, SidePanel, Sign } from "@/ui/kit";
+import { Facts, None, Records, usePanelOpen } from "@/components/student/record-list";
+import { Line, Notice, State, useAct } from "@/components/student/records";
+import { saveEventChannels, saveTemplate, sendTestMessage, type Channel } from "@/app/dashboard/settings/messages/actions";
+import { setNotifyGuardians } from "@/app/dashboard/settings/messages/parents-action";
+import { LiveSwitch, PanelForm, SaveBar, SettingRow, SettingRows, SettingsHead, useDraft, Views } from "./kit";
+import { MessageChannels, type ChannelState } from "./message-channels";
 
 export type EventRow = { key: string; label: string; urgent: boolean; on: Record<Channel, boolean> };
 export type TemplateRow = { event: string; channel: Channel | "inbox"; subject: string | null; body: string; externalId: string | null };
+export type SentRow = { id: number; when: string; way: string; to: string; subject: string | null; status: string; word: string; error: string | null };
+type Act = ReturnType<typeof useAct>;
 
 const CH: { key: Channel; label: string }[] = [{ key: "sms", label: "SMS" }, { key: "whatsapp", label: "WhatsApp" }, { key: "email", label: "Email" }];
 
-function Msg({ m }: { m: { ok: boolean; text: string } | null }) {
-  if (!m) return null;
-  return <p role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</p>;
+export function MessagesPage({ channels, events, templates, sent, canEdit, parents }: {
+  channels: ChannelState[]; events: EventRow[]; templates: TemplateRow[]; sent: SentRow[]; canEdit: boolean; /** colleges and universities: whether parents are told as well; null: does not apply */ parents: boolean | null;
+}) {
+  const act = useAct();
+  const live = Object.fromEntries(channels.map((c) => [c.channel, c.provider !== "off"])) as Record<Channel, boolean>;
+  const list = { id: "sent", label: "Sent", body: <Sent rows={sent} /> };
+  return (
+    <div>
+      <SettingsHead title="Messages and alerts" actions={canEdit && <Btn icon="paper-plane-tilt" disabled={act.pending} onClick={() => act.run(() => sendTestMessage(), undefined, "Sent")}>Send me a test message</Btn>} />
+      {!canEdit && <Line>Only the office can change these settings.</Line>}
+      <Views label="Messages and alerts" items={canEdit ? [
+        { id: "where", label: "What goes where", body: <Where act={act} events={events} templates={templates} live={live} parents={parents} /> },
+        { id: "ways", label: "Ways to send", body: <MessageChannels channels={channels} act={act} /> }, list,
+      ] : [list]} />
+      <Notice said={act.said} onClose={act.hush} />
+    </div>
+  );
 }
 
-// Which messages go out on which channel. Everyone always gets them in the app.
-export function MessageEvents({ events, live }: { events: EventRow[]; live: Record<Channel, boolean> }) {
-  const [rows, setRows] = useState(events);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, start] = useTransition();
-  const toggle = (k: string, c: Channel) => setRows((r) => r.map((e) => e.key === k ? { ...e, on: { ...e.on, [c]: !e.on[c] } } : e));
+function Where({ act, events, templates, live, parents }: { act: Act; events: EventRow[]; templates: TemplateRow[]; live: Record<Channel, boolean>; parents: boolean | null }) {
+  const ticks = useAct();
+  const draft = useDraft(events);
+  const [open, setOpen] = usePanelOpen<string>(null);
+  const rows = draft.value, now = events.find((e) => e.key === open);
+  const flip = (key: string, c: Channel) => { ticks.setProblem(null); draft.set((r) => r.map((e) => (e.key === key ? { ...e, on: { ...e.on, [c]: !e.on[c] } } : e))); };
+  const n = rows.reduce((t, e, i) => t + CH.filter((c) => e.on[c.key] !== draft.base[i]?.on[c.key]).length, 0);
   return (
-    <Card>
-      <CardHeader title="Which messages go where" action={<span className="text-[12px] text-ink-500">The app always gets every message</span>} />
-      <CardBody className="space-y-3 p-0">
+    <>
+      {parents !== null && (
+        <SettingRows label="Students and parents">
+          <SettingRow label="Keep parents informed too" help="Notices, results and decisions always go to the students themselves.">
+            <LiveSwitch checked={parents} label="Keep parents informed too" save={async (on) => { const r = await setNotifyGuardians(on); return r.startsWith("Could not save") ? { ok: false, error: r } : { ok: true }; }}
+              askOff={{ title: "Stop telling parents?", text: "Parents no longer get notices, results and decisions. Students still do.", confirm: "Turn off" }} />
+          </SettingRow>
+        </SettingRows>
+      )}
+      {events.length === 0 ? <None>No messages yet.</None> : (
         <div className="overflow-x-auto">
-          <table className="w-full text-[13px]">
-            <thead className="bg-[#fafafa] text-left text-ink-500">
-              <tr>
-                <th className="px-4 py-2 font-medium">Message</th>
-                {CH.map((c) => <th key={c.key} className="px-4 py-2 text-center font-medium">{c.label}{!live[c.key] && <span className="block text-[11px] font-normal">(off)</span>}</th>)}
-              </tr>
-            </thead>
+          <table className="kc-table w-full text-left" aria-label="Which message goes where">
+            <thead><tr><th scope="col" style={{ width: "40%" }}>Message</th><th scope="col" className="text-center">In the app</th>{CH.map((c) => <th key={c.key} scope="col" className="text-center">{c.label}{!live[c.key] && <small className="block font-normal">off now</small>}</th>)}<th className="kc-go"><span className="sr-only">Change the words</span></th></tr></thead>
             <tbody>
               {rows.map((e) => (
-                <tr key={e.key} className="border-t border-hair">
-                  <td className="px-4 py-2">{e.label}{e.urgent && <span className="ml-2 text-[12px] text-ink-500">sent at any hour</span>}</td>
-                  {CH.map((c) => (
-                    <td key={c.key} className="px-4 py-2 text-center">
-                      <input type="checkbox" aria-label={`${e.label} by ${c.label}`} checked={e.on[c.key]} onChange={() => toggle(e.key, c.key)} className="h-4 w-4 accent-[#2a5ee0]" />
-                    </td>
-                  ))}
+                <tr key={e.key} data-row onClick={(x) => { if (!(x.target as HTMLElement).closest("button, input, label")) { act.setProblem(null); setOpen(e.key); } }}>
+                  <th scope="row">{e.label}{e.urgent && <small className="block font-normal">At any hour</small>}</th>
+                  <td className="text-center"><Sign kind="ok" label="Always" /></td>
+                  {CH.map((c) => <td key={c.key} className="text-center"><input type="checkbox" aria-label={`${e.label} by ${c.label}`} checked={e.on[c.key]} onChange={() => flip(e.key, c.key)} /></td>)}
+                  <td className="kc-go"><OpenButton label={`The words of ${e.label}`} open={open === e.key} onClick={() => { act.setProblem(null); setOpen(e.key); }} /></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <div className="flex flex-wrap items-center gap-3 px-4 pb-3">
-          <Button disabled={pending} onClick={() => start(async () => {
-            const r = await saveEventChannels(rows.flatMap((e) => CH.map((c) => ({ event: e.key, channel: c.key, enabled: e.on[c.key] }))));
-            setMsg(r.ok ? { ok: true, text: r.message ?? "Saved." } : { ok: false, text: r.error });
-          })}>{pending ? "Saving…" : "Save choices"}</Button>
-          <span className="text-[12px] text-ink-500">Non-urgent SMS and WhatsApp wait until 7 am if due between 9 pm and 7 am.</span>
-          <Msg m={msg} />
-        </div>
-      </CardBody>
-    </Card>
+      )}
+      <p className="mt-4">SMS and WhatsApp wait until 7 am if they fall between 9 pm and 7 am, except for messages sent at any hour.</p>
+      <SaveBar changed={draft.changed} act={ticks} words={`${n} ${n === 1 ? "change" : "changes"} not saved`} onUndo={draft.undo}
+        onSave={() => ticks.run(() => saveEventChannels(rows.flatMap((e) => CH.map((c) => ({ event: e.key, channel: c.key, enabled: e.on[c.key] })))), draft.keep, "Saved")} />
+      <SidePanel open={!!now} onClose={() => setOpen(null)} title={now?.label ?? ""}>{now && <Words key={now.key} event={now.key} templates={templates} act={act} />}</SidePanel>
+      <Notice said={ticks.said} onClose={ticks.hush} />
+    </>
   );
 }
 
-// The institution's own wording per message and channel. SMS in India must
-// match the template registered on DLT, with its template id.
-export function MessageWording({ events, templates }: { events: EventRow[]; templates: TemplateRow[] }) {
-  const uid = useId();
-  const [event, setEvent] = useState(events[0]?.key ?? "");
+// The institution's own wording per message and channel. SMS in India must match the template registered on DLT, with its template id.
+function Words({ event, templates, act }: { event: string; templates: TemplateRow[]; act: Act }) {
   const [channel, setChannel] = useState<Channel | "inbox">("sms");
-  const find = (e: string, c: string) => templates.find((t) => t.event === e && t.channel === c);
-  const cur = find(event, channel);
-  const [subject, setSubject] = useState(cur?.subject ?? "");
-  const [body, setBody] = useState(cur?.body ?? "");
-  const [ext, setExt] = useState(cur?.externalId ?? "");
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, start] = useTransition();
-  const pick = (e: string, c: Channel | "inbox") => {
-    const t = find(e, c);
-    setEvent(e); setChannel(c); setSubject(t?.subject ?? ""); setBody(t?.body ?? ""); setExt(t?.externalId ?? ""); setMsg(null);
-  };
   return (
-    <Card>
-      <CardHeader title="Wording" action={<span className="text-[12px] text-ink-500">Optional; empty uses the standard wording</span>} />
-      <CardBody className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Message" htmlFor={`${uid}-e`}>
-            <Select required id={`${uid}-e`} value={event} onChange={(e) => pick(e.target.value, channel)}>
-              {events.map((e) => <option key={e.key} value={e.key}>{e.label}</option>)}
-            </Select>
-          </Field>
-          <Field label="Where" htmlFor={`${uid}-c`}>
-            <Select required id={`${uid}-c`} value={channel} onChange={(e) => pick(event, e.target.value as Channel | "inbox")}>
-              <option value="sms">SMS</option><option value="whatsapp">WhatsApp</option><option value="email">Email</option><option value="inbox">In the app</option>
-            </Select>
-          </Field>
-        </div>
-        {(channel === "email" || channel === "inbox") && (
-          <Field label={channel === "email" ? "Email subject" : "Title"} htmlFor={`${uid}-s`}>
-            <Input id={`${uid}-s`} value={subject} onChange={(e) => setSubject(e.target.value)} />
-          </Field>
-        )}
-        <Field label="Text" htmlFor={`${uid}-b`} hint="You can use {student}, {school}, {date}, {amount} and the other names shown in each message.">
-          <Textarea id={`${uid}-b`} rows={3} value={body} onChange={(e) => setBody(e.target.value)} />
-        </Field>
-        {(channel === "sms" || channel === "whatsapp") && (
-          <Field label={channel === "sms" ? "DLT template id" : "WhatsApp template name"} htmlFor={`${uid}-x`}
-            hint={channel === "sms" ? "The id of this exact text as registered on DLT. Operators block SMS that do not match." : "The approved template this text matches."}>
-            <Input id={`${uid}-x`} value={ext} onChange={(e) => setExt(e.target.value)} />
-          </Field>
-        )}
-        <Button disabled={pending} onClick={() => start(async () => {
-          const r = await saveTemplate({ event, channel, subject, body, externalId: ext });
-          setMsg(r.ok ? { ok: true, text: r.message ?? "Saved." } : { ok: false, text: r.error });
-        })}>{pending ? "Saving…" : "Save wording"}</Button>
-        <Msg m={msg} />
-      </CardBody>
-    </Card>
+    <div className="space-y-5">
+      <p>Leave the words empty to use the usual ones.</p>
+      <Choices label="Where" value={channel} onChange={([v]) => { act.setProblem(null); setChannel(v as Channel | "inbox"); }} options={[...CH.map((c) => ({ value: c.key, label: c.label })), { value: "inbox", label: "In the app" }]} />
+      <WordsForm key={channel} event={event} channel={channel} saved={templates.find((t) => t.event === event && t.channel === channel)} act={act} />
+    </div>
+  );
+}
+function WordsForm({ event, channel, saved, act }: { event: string; channel: Channel | "inbox"; saved?: TemplateRow; act: Act }) {
+  const [f, setF] = useState({ subject: saved?.subject ?? "", body: saved?.body ?? "", externalId: saved?.externalId ?? "" });
+  return (
+    <PanelForm act={act} save="Save the words" onSave={() => act.run(() => saveTemplate({ event, channel, ...f }), undefined, "Saved")}>
+      {(channel === "email" || channel === "inbox") && <Field label={channel === "email" ? "Subject" : "Title"} htmlFor="w-subject"><Input id="w-subject" value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} /></Field>}
+      <Field label="Words" htmlFor="w-body" hint="{student}, {school}, {date} and {amount} are filled in for each person."><Textarea id="w-body" rows={5} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></Field>
+      {(channel === "sms" || channel === "whatsapp") && <Field label={channel === "sms" ? "DLT template ID" : "Name of the approved WhatsApp text"} htmlFor="w-ext" hint={channel === "sms" ? "The words must be exactly those registered on DLT. Phone companies stop an SMS that differs." : "The approved text that matches these words."}><Input id="w-ext" value={f.externalId} onChange={(e) => setF({ ...f, externalId: e.target.value })} /></Field>}
+    </PanelForm>
+  );
+}
+
+function Sent({ rows }: { rows: SentRow[] }) {
+  const state = (r: SentRow, full?: boolean) => <State kind={r.status === "sent" ? "ok" : r.status === "failed" ? "act" : "word"} word={r.word} full={full} />;
+  return (
+    <Records label="The last 50 messages" none="Nothing sent yet."
+      filters={[
+        { key: "way", label: "Way", options: [{ value: "", label: "All" }, ...CH.map((c) => ({ value: c.label, label: c.label }))] },
+        { key: "status", label: "Status", options: [{ value: "", label: "All" }, ...[...new Map(rows.map((r) => [r.status, r.word]))].map(([value, label]) => ({ value, label }))] },
+      ]}
+      columns={[{ label: "Message", width: "38%" }, { label: "When" }, { label: "Way" }, { label: "To", wide: true }, { label: "Status" }]}
+      rows={rows.map((r) => ({ id: r.id, name: r.subject ?? "Message", tags: { way: r.way.split(",")[0], status: r.status }, cells: [r.subject ?? "Message", r.when, r.way, r.to, state(r)],
+        body: <Facts facts={[["When", r.when], ["Way", r.way], ["To", r.to], ["Status", state(r, true)], ["What went wrong", r.error]]} /> }))} />
   );
 }
