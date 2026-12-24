@@ -5,11 +5,11 @@ import { getSession } from "@/lib/session";
 import { getMyChildren } from "@/lib/data/analytics";
 import { numParam } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
-import { AlumniShare } from "./alumni-share";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { PortfolioEditor, type Share } from "@/components/portfolio/portfolio-editor";
+import { Btn, Choice, PageHead } from "@/ui/parts";
+import { Items, NoChild, StudentPortfolio, type Share } from "@/components/portfolio/student-portfolio";
 import { PortfolioReadOnly } from "@/components/portfolio/portfolio-controls";
 import { SECTIONS, type ViewItem } from "@/components/portfolio/portfolio-view";
 import { day } from "@/components/graduation/bits";
@@ -39,32 +39,22 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
     ]);
     const alumni = share as unknown as { on?: boolean; share_email?: boolean; share_phone?: boolean } | null;
     return (
-      <div>
-        <PageHeader title="My portfolio" description="Projects, certificates, clubs, internships and skills, with proof."
-          actions={<Link href={`/dashboard/portfolio/print?student=${sid}`} className="text-[13px] text-[#0b57d0] hover:underline">Print view</Link>} />
-        <PortfolioEditor studentId={sid} items={(items ?? []) as unknown as PortfolioItem[]} shares={(shares ?? []) as unknown as Share[]}
-          shareBase={`${proto}://${host}/verify/portfolio/`} higherEd={session.school.higherEd} />
-        {alumni?.on && <div className="mt-5 max-w-xl"><AlumniShare email={!!alumni.share_email} phone={!!alumni.share_phone} /></div>}
-      </div>
+      <StudentPortfolio studentId={sid} items={(items ?? []) as unknown as PortfolioItem[]} shares={(shares ?? []) as unknown as Share[]} shareBase={`${proto}://${host}/verify/portfolio/`}
+        higherEd={session.school.higherEd} alumni={alumni?.on ? { email: !!alumni.share_email, phone: !!alumni.share_phone } : null} />
     );
   }
 
   if (session.role === "guardian") {
     const kids = await getMyChildren();
-    if (!kids.length) return <div><PageHeader title="Portfolio" /><EmptyState title="No child is linked to your account" /></div>;
+    if (!kids.length) return <div><PageHead title="Portfolio" /><NoChild /></div>;
     const wanted = numParam(sp.child);
     const child = kids.find((k) => k.id === wanted) ?? kids[0];
     const { data: items } = await supabase.schema("acad" as never).from("portfolio_item" as never).select(COLS).eq("student_id", child.id).order("section").order("ended_on", { ascending: false, nullsFirst: true });
     return (
       <div>
-        <PageHeader title="Portfolio" description="Added by your child. Only they can change it."
-          actions={<Link href={`/dashboard/portfolio/print?student=${child.id}`} className="text-[13px] text-[#0b57d0] hover:underline">Print view</Link>} />
-        {kids.length > 1 && (
-          <div className="mb-4 flex flex-wrap gap-1.5">{kids.map((k) => (
-            <Link key={k.id} href={`/dashboard/portfolio?child=${k.id}`} className={`rounded-sm border px-3 py-1.5 text-[13px] ${k.id === child.id ? "border-ink-900 bg-[#e2e2e5] font-semibold text-ink-900" : "border-hair bg-surface text-ink-700"}`}>{k.full_name}</Link>
-          ))}</div>
-        )}
-        <PortfolioReadOnly items={toView((items ?? []) as unknown as PortfolioItem[])} canVerify={false} empty={`${child.full_name} has not added anything yet.`} />
+        <PageHead title="Portfolio"><Btn icon="printer" href={`/dashboard/portfolio/print?student=${child.id}`}>Print view</Btn></PageHead>
+        {kids.length > 1 && <Choice label="Choose a child" items={kids.map((k) => ({ href: `/dashboard/portfolio?child=${k.id}`, label: k.full_name, active: k.id === child.id }))} />}
+        <Items items={(items ?? []) as unknown as PortfolioItem[]} higherEd={session.school.higherEd} none={`${child.full_name} has not added anything yet. Only your child can add to it.`} />
       </div>
     );
   }
