@@ -9,12 +9,14 @@ import { createClient } from "@/lib/supabase/server";
 import { getStaffScope } from "@/lib/data/scope";
 import { isExams } from "@/lib/roles";
 import { getMyChildren } from "@/lib/data/analytics";
-import { ExamsDesk, FamilyExams, type SessionView, type PaperView } from "@/components/exams/exams-desk";
-import { ExamRegistrationSettings, MyExamPeriod } from "@/components/exams/exam-registration";
+import { ExamsDesk, type SessionView, type PaperView } from "@/components/exams/exams-desk";
+import { ExamRegistrationSettings } from "@/components/exams/exam-registration";
 import { ExamShortage } from "@/components/exams/exam-shortage";
-import { MyExamAbsences, AbsenceQueue, AbsenceSettingsCard, LateRequestQueue } from "@/components/exams/exam-absence";
+import { AbsenceQueue, AbsenceSettingsCard, LateRequestQueue } from "@/components/exams/exam-absence";
 import type { Offer, ExamWindow, LateRequest } from "@/app/dashboard/exam-timetable/registration-actions";
 import type { MyAbsence, AbsenceRow, AbsenceSettings } from "@/app/dashboard/exam-cell/absence-actions";
+import { StudentExams } from "@/components/student/exams";
+import { istToday } from "@/lib/clock";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -35,38 +37,29 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
 
   // ---------- families ----------
   if (session.role === "guardian" || session.role === "student") {
-    const chosen = await chosenChildCookie(); const kids = (session.role === "guardian" ? await getMyChildren() : []).sort((a, b) => Number(b.id === chosen) - Number(a.id === chosen));
-    const ids = session.role === "guardian" ? kids.map((k) => k.id) : session.studentId ? [session.studentId] : [];
+    const family = session.role === "guardian" ? await getMyChildren() : [];
+    const wanted = Number(one(sp.child)) || (await chosenChildCookie());
+    const kidId = session.role === "guardian" ? (family.find((k) => k.id === wanted) ?? family[0])?.id : session.studentId;
     const { data: en } = await supabase.from("student_enrollment").select("student_id, section_id, section:section_id(class_id), student:student_id(full_name)")
-      .in("student_id", ids.length ? ids : [0]).eq("academic_year_id", year.id).eq("status", "active");
-    const children = ((en ?? []) as unknown as { student_id: number; section_id: number; section: { class_id: number }; student: { full_name: string } }[])
-      .map((e) => ({ id: e.student_id, name: e.student.full_name, sectionId: e.section_id, classId: e.section.class_id }));
-    const { data: pData } = await exam(supabase).from("exam_paper" as never).select("id, session_id, class_id, subject_id, exam_date, starts_at, ends_at, max_marks, note, component, optional_group")
-      .in("class_id", children.length ? children.map((c) => c.classId) : [0]).order("exam_date").order("starts_at");
+      .eq("student_id", kidId ?? 0).eq("academic_year_id", year.id).eq("status", "active").limit(1);
+    const e = ((en ?? []) as unknown as { student_id: number; section_id: number; section: { class_id: number }; student: { full_name: string } }[])[0];
+    const kid = e ? { id: e.student_id, name: e.student.full_name, sectionId: e.section_id, classId: e.section.class_id } : null;
+    type Extra = { id: number; session_id: number; subject_id: number; exam_date: string; starts_at: string; ends_at: string; max_marks: number; note: string | null; subject_name: string };
+    // the class's papers, then the student's own: supplementary, open exams, late windows (0960), absences on an exam day (0961),
+    // and papers of courses taken again (the junior class's paper)
+    const mine = (fn: string) => supabase.rpc(fn as never, { p_student: kid?.id ?? 0 } as never);
+    const none = Promise.resolve({ data: [] as unknown });
+    const [{ data: pData }, { data: supp }, { data: offers }, { data: windows }, { data: absences }, { data: again }] = await Promise.all([
+      exam(supabase).from("exam_paper" as never).select("id, session_id, class_id, subject_id, exam_date, starts_at, ends_at, max_marks, note, component, optional_group")
+        .in("class_id", [kid?.classId ?? 0]).order("exam_date").order("starts_at"),
+      kid ? mine("my_supp_papers") : none, kid ? mine("my_exam_offers") : none, kid ? mine("my_exam_windows") : none, kid ? mine("my_exam_absences") : none, kid ? mine("my_repeat_papers") : none,
+    ]);
     await attachRows(supabase, pData ?? [], "subject_id", "subject", "subject", "name");
-    const suppP = (await Promise.all(children.map(async (c) => ((await supabase.rpc("my_supp_papers" as never, { p_student: c.id } as never)).data ?? []) as unknown as
-      { id: number; session_id: number; subject_id: number; exam_date: string; starts_at: string; ends_at: string; max_marks: number; note: string | null; subject_name: string }[]))).flat();
-    const offers = await Promise.all(children.map(async (c) => ((await supabase.rpc("my_exam_offers" as never, { p_student: c.id } as never)).data ?? []) as unknown as Offer[]));
-    // late windows (0960) and absences on an exam day (0961)
-    const windows = await Promise.all(children.map(async (c) => ((await supabase.rpc("my_exam_windows" as never, { p_student: c.id } as never)).data ?? []) as unknown as ExamWindow[]));
-    const absences = await Promise.all(children.map(async (c) => ((await supabase.rpc("my_exam_absences" as never, { p_student: c.id } as never)).data ?? []) as unknown as MyAbsence[]));
-    // papers of courses a child is taking again: the junior class's paper, shown only for that child
-    const repeatP = (await Promise.all(children.map(async (c) => (((await supabase.rpc("my_repeat_papers" as never, { p_student: c.id } as never)).data ?? []) as unknown as
-      { id: number; session_id: number; subject_id: number; exam_date: string; starts_at: string; ends_at: string; max_marks: number; note: string | null; subject_name: string }[])
-      .map((x) => ({ ...x, class_id: null, subject: { name: `${x.subject_name} (taking again)` }, for_student: c.id }) as PaperView)))).flat();
-    const papers = [...((pData ?? []) as unknown as PaperView[]),
-      ...suppP.filter((x, i, a) => a.findIndex((y) => y.id === x.id) === i).map((x) => ({ ...x, class_id: null, subject: { name: x.subject_name } }) as PaperView), ...repeatP];
-    return (
-      <div className="space-y-4">
-        <PageHeader title="Exam timetable" description={session.school.higherEd ? "Timetables, exam registration and hall tickets." : "Date sheets and admit cards."} />
-        {children.map((c, i) => <MyExamPeriod key={c.id} studentId={c.id} name={children.length > 1 ? c.name : undefined} offers={offers[i]} windows={windows[i]} />)}
-        {children.map((c, i) => <MyExamAbsences key={`ab-${c.id}`} studentId={c.id} name={children.length > 1 ? c.name : undefined} rows={absences[i]}
-          canAsk={session.role === "student" || !session.school.higherEd} />)}
-        {sessions.length === 0 || children.length === 0
-          ? <EmptyState art="nothing-yet" title="No exam timetable yet" hint={session.school.higherEd ? "The timetable and your hall ticket show here once published." : "The date sheet shows here once published."} />
-          : <FamilyExams sessions={sessions} papers={papers} kids={children} school={session.school.name} verifyBase={verifyBase} higherEd={session.school.higherEd} />}
-      </div>
-    );
+    const own = (rows: unknown, word = "") => ((rows ?? []) as Extra[]).map((x) => ({ ...x, class_id: null, subject: { name: `${x.subject_name}${word}` } }) as PaperView);
+    const papers = [...((pData ?? []) as unknown as PaperView[]), ...own(supp), ...own(again, " (taking again)")].sort((a, b) => `${a.exam_date} ${a.starts_at}`.localeCompare(`${b.exam_date} ${b.starts_at}`));
+    return <StudentExams key={kidId ?? 0} higherEd={session.school.higherEd} parent={session.role === "guardian"} family={family.map((k) => ({ id: k.id, name: k.full_name }))} kid={kid} sessions={sessions} papers={papers}
+      offers={(offers ?? []) as unknown as Offer[]} windows={(windows ?? []) as unknown as ExamWindow[]} absences={(absences ?? []) as unknown as MyAbsence[]}
+      canAsk={session.role === "student" || !session.school.higherEd} school={session.school.name} verifyBase={verifyBase} today={istToday()} />;
   }
 
   // ---------- staff ----------

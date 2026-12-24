@@ -242,7 +242,7 @@ export function PaymentTable({ payments, showStudent, studentHref, empty, manage
 }
 
 // Only what the receipt needs crosses to the browser.
-function toReceipt(p: PaymentView, group?: PaymentView[]) {
+export function toReceipt(p: PaymentView, group?: PaymentView[]) {
   return {
     receiptNo: p.receiptNo, paidOn: p.paidOn, studentName: p.studentName, admissionNo: p.admissionNo, classLabel: p.classLabel,
     invoiceTitle: p.invoiceTitle, invoiceAmount: p.invoiceAmount, lines: p.lines, amount: p.amount, mode: p.mode,

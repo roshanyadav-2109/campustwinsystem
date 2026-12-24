@@ -1,7 +1,6 @@
 "use client";
 import { Fragment, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import Link from "@/components/ui/hover-link";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/field";
@@ -11,6 +10,8 @@ import { ProctorSettings, rulesFrom, rulesOut, type RulesDraft } from "@/compone
 import { ProctorNotice, ProctorGuard, FileAnswer, AnswerFileLink, enterFullscreen } from "@/components/proctor/proctor";
 import { proctorPing, isTakenOver, type ProctorInfo } from "@/components/proctor/live";
 import { BankPicker } from "@/components/tests/bank";
+import { TestStep } from "@/components/student/tests";
+import { Icon as AlertIcon } from "@/ui/kit";
 import { bankFromTest, type Rules, type BankQ } from "@/app/dashboard/tests/proctor-actions";
 import { saveTest, publishTest, startTest, submitTest, markShort, reviewAttempt, testAdvance, testSummary, copyTest, signTestImage,
   setInvigilators, setTestRoom, monitorTest, testEvents, type MonitorRow, type QuestionIn, type TestIn, type Kind, type Started, type TakeQ, type Summary, type Where, type QConfig } from "@/app/dashboard/tests/actions";
@@ -509,44 +510,30 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
     if (!t.one_per_page) document.getElementById(`q-${t.questions[i].id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
   });
 
+  const again = <Button disabled={pending} onClick={() => open(code || undefined)}>{pending ? "Checking" : "Try again"}</Button>;
   if (askCode && !t) return (
-    <Card><CardBody className="space-y-2 text-[14px]">
-      <p className="font-medium text-ink-900">This test needs the access code from your teacher.</p>
-      <div className="flex items-end gap-2"><div><label className="block text-[12px] text-ink-700">Access code</label><Input required className="w-48" aria-label="Access code" value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && code.trim()) open(code); }} /></div>
-        <Button disabled={pending || !code.trim()} onClick={() => open(code)}>Start the test</Button></div>
-      {err && <p role="alert" className="text-[13px] text-down">{err}</p>}
-      <Link href="/dashboard/tests" className="text-[13px] text-[#2a5ee0] underline">Back</Link>
-    </CardBody></Card>);
+    <TestStep title="Enter the access code" problem={err} foot={<Button disabled={pending || !code.trim()} onClick={() => open(code)}>{pending ? "Opening" : "Start the test"}</Button>}>
+      <label className="block"><span className="mb-1.5 block">Access code from your teacher</span><Input required className="w-60" value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && code.trim()) open(code); }} /></label>
+    </TestStep>);
   if (other && !t) return (
-    <Card><CardBody className="space-y-2 text-[14px]">
-      <p className="font-semibold text-ink-900">This test is already open on another device. Ask your teacher.</p>
-      <p className="text-[13px] text-ink-700">Your teacher can move the test to this device. Then press Try again.</p>
-      <div className="flex gap-2"><Button disabled={pending} onClick={() => open(code || undefined)}>{pending ? "Checking…" : "Try again"}</Button><Link href="/dashboard/tests" className="self-center text-[13px] text-[#2a5ee0] underline">Back</Link></div>
-    </CardBody></Card>);
+    <TestStep title="This test is already open on another device" foot={again}><p>Ask your teacher to move the test to this device, then try again.</p></TestStep>);
   if (needLoc && !t) return (
-    <Card><CardBody className="space-y-2 text-[14px]">
-      <p className="font-medium text-ink-900">Allow location to start this test.</p>
-      {err && <p role="alert" className="text-[13px] text-down">{err}</p>}
-      <p className="text-[13px] text-ink-700">Allow location for this site in your browser, turn on location on your phone, then try again.</p>
-      <div className="flex gap-2"><Button disabled={pending} onClick={() => open(code || undefined)}>{pending ? "Checking where you are…" : "Try again"}</Button><Link href="/dashboard/tests" className="self-center text-[13px] text-[#2a5ee0] underline">Back</Link></div>
-    </CardBody></Card>);
+    <TestStep title="Allow location to start this test" problem={err === "Allow location to start this test." ? null : err} foot={again}><p>Allow location for this site in your browser, turn on location on your phone, then try again.</p></TestStep>);
   if (lost) return (
-    <Card><CardBody className="space-y-2 text-[14px]"><p className="font-semibold text-ink-900">This exam is now open on another device</p>
-      <p className="text-ink-700">It closed here because you opened it on another device. Your invigilator is told. Continue on the last device.</p>
-      <Link href="/dashboard/tests" className="text-[#2a5ee0] underline">Back to tests</Link></CardBody></Card>);
+    <TestStep title="This exam is now open on another device"><p>It closed here because you opened it on another device. Your invigilator is told. Continue on the last device.</p></TestStep>);
   if (gate && !t && rules) return <ProctorNotice rules={rules} resume={resume} needsCode={needsCode && !resume} busy={pending} error={err}
     onAgree={(c) => { if (rules.fullscreen) void enterFullscreen(); open(c || undefined, true); }} />;
-  if (err && !t) return <p role="alert" className="text-[13px] text-down">{err} <Link href="/dashboard/tests" className="text-[#2a5ee0] underline">Back</Link></p>;
-  if (!t) return <p className="text-[13px] text-ink-500">Opening the test…</p>;
+  if (err && !t) return <TestStep title="The test did not open" problem={err} />;
+  if (!t) return <p role="status">Opening the test</p>;
   if (done) return (
-    <Card><CardBody className="space-y-2 text-[14px]"><p className="font-semibold text-ink-900">Submitted.</p>
-      {t.done_message && <p className="text-ink-700">{t.done_message}</p>}
-      {done.ended != null && <p className="text-down">Your invigilator ended this attempt{done.ended ? `: ${done.ended}` : ""}. Your answers up to then are kept.</p>}
-      {done.flags && <p className="text-down">The exam was submitted automatically because of activity during it. Your answers so far are kept.</p>}
+    <TestStep title="Submitted">
+      {t.done_message && <p>{t.done_message}</p>}
+      {done.ended != null && <p>Your invigilator ended this attempt{done.ended ? `: ${done.ended}` : ""}. Your answers up to then are kept.</p>}
+      {done.flags && <p>The exam was submitted automatically because of activity during it. Your answers so far are kept.</p>}
       {(t as { kind?: string }).kind !== "survey" && (done.score == null || done.held
         ? <p>Your answers are saved. The results are shown when your {rules?.exam ? "examinations department" : "teacher"} releases them.</p>
-        : <p>Score so far: {Number(done.score)} of {Number(t.total)}{done.to_mark ? ` (${done.to_mark} written answer${done.to_mark === 1 ? "" : "s"} still to be marked by the teacher)` : ""}.</p>)}
-      <Link href="/dashboard/tests" className="text-[#2a5ee0] underline">Back to tests</Link></CardBody></Card>);
+        : <p>Score so far: <b>{Number(done.score)} of {Number(t.total)}</b>.{done.to_mark ? ` ${done.to_mark} written answer${done.to_mark === 1 ? " is" : "s are"} still to be marked by the teacher.` : ""}</p>)}
+    </TestStep>);
 
   const qsAll = t.questions;
   const count = t.count ?? qsAll.length;
@@ -566,51 +553,59 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
     const text = unanswered ? `${unanswered} question${unanswered === 1 ? " is" : "s are"} not answered. Submit the test? You can't change answers afterwards.` : "Submit the test? You can't change answers afterwards.";
     if (confirm(text)) submit();
   };
+  const isSurvey = (t as { kind?: string }).kind === "survey";
+  const warn = (text: React.ReactNode) => <p role="alert" className="kc-warn"><AlertIcon name="warning-circle" size={18} /><span>{text}</span></p>;
+  // the time and the question numbers stay in view: beside the questions on a computer, above them on a phone
   const body = (
-    <div className="space-y-3 text-[14px]" onCopy={(e) => e.preventDefault()} onCut={(e) => e.preventDefault()} onContextMenu={(e) => e.preventDefault()}>
-      <div className="sticky top-0 z-10 space-y-2 rounded-sm border border-hair bg-white px-3 py-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <b>{t.title}</b>
-          <span className="flex items-center gap-3 text-[13px]"><span className="text-ink-500">{answered} of {count} answered (saved){saving ? ` saving ${saving}…` : ""}</span>
-            <span className={`tabular font-semibold ${left < 60 ? "text-down" : "text-ink-900"}`} aria-live="off">Time left {Math.floor(left / 3600) ? `${Math.floor(left / 3600)}:` : ""}{String(Math.floor((left % 3600) / 60)).padStart(Math.floor(left / 3600) ? 2 : 1, "0")}:{String(left % 60).padStart(2, "0")}</span></span>
+    <div className="grid items-start gap-4 text-[15px] lg:grid-cols-[minmax(0,820px)_280px] lg:gap-8" onCopy={(e) => e.preventDefault()} onCut={(e) => e.preventDefault()} onContextMenu={(e) => e.preventDefault()}>
+      <aside className="sticky top-0 z-10 rounded-lg bg-panel p-4 lg:order-2 lg:top-[calc(var(--ct-top,60px)+16px)] lg:p-5" aria-label="Time and questions">
+        <div className="flex items-baseline justify-between gap-3 lg:block">
+          <p><span className="lg:block">Time left </span><b className={`text-[20px] tabular lg:text-[30px] ${left < 60 ? "text-down" : ""}`} aria-live="off">{Math.floor(left / 3600) ? `${Math.floor(left / 3600)}:` : ""}{String(Math.floor((left % 3600) / 60)).padStart(Math.floor(left / 3600) ? 2 : 1, "0")}:{String(left % 60).padStart(2, "0")}</b></p>
+          <p className="lg:mt-2">{answered} of {count} saved{saving ? `, saving ${saving}` : ""}</p>
         </div>
-        <div className="flex flex-wrap gap-1" role="navigation" aria-label="Question palette">{Array.from({ length: count }, (_, i) => {
+        <div className="mt-3 flex max-h-28 flex-wrap gap-1.5 overflow-y-auto lg:mt-4 lg:max-h-[40vh]" role="navigation" aria-label="Question palette">{Array.from({ length: count }, (_, i) => {
           const q = qsAll[i]; const on = !!q && has(q.id) && saved.has(q.id); const rv = !!q && review.has(q.id);
           return (
-            <button key={i} type="button" disabled={pending || !q || t.no_back} onClick={() => go(i)} aria-label={`Question ${i + 1}${on ? ", answered" : ""}${rv ? ", marked for review" : ""}`}
-              className={`h-7 w-7 rounded-sm border text-[12px] tabular ${t.one_per_page && i === cur ? "ring-2 ring-ink-900" : ""} ${t.no_back && i < floor ? "opacity-50" : ""} ${rv ? "border-[#B86E00] bg-[#FFF4CE] text-[#7A4A00]" : on ? "border-[#2a5ee0] bg-[#c8102e] text-white" : "border-hair bg-white text-ink-700"}`}>{i + 1}</button>);
+            <button key={i} type="button" disabled={pending || !q || t.no_back} onClick={() => go(i)} aria-label={`Question ${i + 1}${on ? ", answered" : ""}${rv ? ", marked for review" : ""}`} aria-current={t.one_per_page && i === cur ? "step" : undefined}
+              className={`relative h-9 w-9 rounded-md text-[14px] tabular ${on ? "bg-[var(--k-on)] font-semibold" : "bg-white"} ${t.one_per_page && i === cur ? "outline-2 -outline-offset-2 outline-ink-900" : ""} ${t.no_back && i < floor ? "opacity-50" : ""}`}>
+              {i + 1}{rv && <span aria-hidden className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--k-alert)]" />}</button>);
         })}</div>
-        <p className="text-[11px] text-ink-500"><span className="mr-2 inline-block h-2 w-2 bg-[#c8102e]" />answered <span className="mx-2 inline-block h-2 w-2 border border-[#B86E00] bg-[#FFF4CE]" />marked for review{t.no_back ? " earlier questions cannot be reopened" : ""}</p>
-      </div>
-      {where && where.inside === false && <p role="alert" className="rounded-sm border border-down bg-[#FDE7E9] px-3 py-2 text-[13px] text-down">You seem to be outside the exam area{where.zone ? ` (${where.zone})` : ""}{where.dist ? `, about ${where.dist} m away` : ""}. Your teacher can see this.</p>}
-      {leaves > 0 && <p role="alert" className="rounded-sm border border-[#B86E00] bg-[#FFF4CE] px-3 py-2 text-[13px] text-[#7A4A00]">You left the test page {leaves} time{leaves === 1 ? "" : "s"}{t.max_leaves ? `; after ${t.max_leaves} the test is submitted` : ""}. Your teacher can see this.</p>}
-      {t.instructions && (cur === 0 || !t.one_per_page) && <p className="text-[13px] text-ink-700">{t.instructions}</p>}
-      {failedNos.length > 0 && <p role="alert" className="rounded-sm border border-down bg-[#FDE7E9] px-3 py-2 text-[13px] text-down">Not saved yet: question{failedNos.length === 1 ? "" : "s"} {failedNos.join(", ")}. Slow connection; we keep trying. Don&apos;t submit until this goes away. <button type="button" className="underline" onClick={retryNow}>Try again now</button></p>}
-      <Note m={msg} />
-      {shown.map((x) => { const i = qsAll.indexOf(x); return (
-        <div key={x.id} id={`q-${x.id}`} className="space-y-2">
-          {x.section_title && <div className="rounded-sm border-l-4 border-[#2a5ee0] bg-[#f4f5f5] px-3 py-2"><p className="font-semibold text-ink-900">{x.section_title}</p>{x.section_note && <p className="text-[13px] text-ink-700">{x.section_note}</p>}</div>}
-          <Card><CardBody className="space-y-2">
-            <div className="flex items-start justify-between gap-2">
-              <p className="select-none font-medium text-ink-900">{i + 1}. {x.prompt}{x.required && <span className="text-down" aria-label="required"> *</span>} {(t as { kind?: string }).kind !== "survey" && <span className="text-[12px] font-normal text-ink-500">({Number(x.marks)} mark{Number(x.marks) === 1 ? "" : "s"}{Number(x.negative) ? `, minus ${Number(x.negative)} if wrong` : ""})</span>}</p>
-              <button type="button" className={`shrink-0 text-[12px] ${review.has(x.id) ? "font-medium text-[#7A4A00]" : "text-ink-500"} hover:underline`} onClick={() => flag(x.id)}>{review.has(x.id) ? "Marked for review" : "Mark for review"}</button>
-            </div>
-            {x.hint && <p className="text-[12px] text-ink-500">{x.hint}</p>}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {x.image_url && <img src={x.image_url} alt={`Picture for question ${i + 1}`} className="max-h-72 rounded-sm border border-hair" draggable={false} />}
-            <Answer q={x} i={i} value={answers[x.id]} put={put} type={type} attempt={attempt} set={(id, v) => { setAnswers((a) => ({ ...a, [id]: v })); setSaved((s) => new Set(s).add(id)); }} />
-            {has(x.id) && !["short", "long", "file", "text", "number"].includes(x.kind) && <button type="button" className="text-[12px] text-ink-500 hover:underline" onClick={() => put(x.id, null)}>Clear my answer</button>}
-          </CardBody></Card>
-        </div>); })}
-      <div className="flex flex-wrap gap-2">
-        {t.one_per_page && cur > 0 && !t.no_back && <Button variant="ghost" disabled={pending} onClick={() => go(cur - 1)}>Previous</Button>}
-        {t.one_per_page && cur < count - 1 && <Button variant="subtle" disabled={pending} onClick={() => {
-          const q = qsAll[cur];
-          if (q?.required && !has(q.id)) { setMsg({ ok: false, text: "This question is required: answer it to move on." }); return; }
-          if (t.no_back && !confirm("Move on? You cannot come back to this question.")) return;
-          go(cur + 1);
-        }}>Next</Button>}
-        {(!t.one_per_page || cur === count - 1 || !t.no_back) && <Button disabled={pending} onClick={askSubmit}>Submit the test</Button>}
+        <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]"><span className="inline-flex items-center gap-1.5"><i aria-hidden className="h-3 w-3 rounded-sm bg-[var(--k-on)]" />Answered</span><span className="inline-flex items-center gap-1.5"><i aria-hidden className="h-2 w-2 rounded-full bg-[var(--k-alert)]" />To review</span>{t.no_back && <span>Earlier questions stay closed</span>}</p>
+      </aside>
+      <div className="min-w-0 space-y-4">
+        {where && where.inside === false && warn(<>You seem to be outside the exam area{where.zone ? `, ${where.zone}` : ""}{where.dist ? `, about ${where.dist} m away` : ""}. Your teacher can see this.</>)}
+        {leaves > 0 && warn(<>You left the test page {leaves} time{leaves === 1 ? "" : "s"}{t.max_leaves ? `; after ${t.max_leaves} the test is submitted` : ""}. Your teacher can see this.</>)}
+        {t.instructions && (cur === 0 || !t.one_per_page) && <p>{t.instructions}</p>}
+        {failedNos.length > 0 && warn(<>Not saved yet: question{failedNos.length === 1 ? "" : "s"} {failedNos.join(", ")}. Slow connection; we keep trying. Don&apos;t submit until this goes away. <button type="button" className="underline underline-offset-[3px]" onClick={retryNow}>Try again now</button></>)}
+        {msg && (msg.ok ? <p role="status">{msg.text}</p> : warn(msg.text))}
+        {shown.map((x) => { const i = qsAll.indexOf(x); return (
+          <div key={x.id} id={`q-${x.id}`} className="scroll-mt-40 space-y-3 lg:scroll-mt-24">
+            {x.section_title && <div className="pt-3"><h2 className="text-[18px] font-semibold">{x.section_title}</h2>{x.section_note && <p className="mt-1">{x.section_note}</p>}</div>}
+            <section className="space-y-4 rounded-lg bg-panel p-5" aria-label={`Question ${i + 1}`}>
+              <div className="flex items-start justify-between gap-4">
+                <p className="select-none text-[16px] font-semibold">{i + 1}. {x.prompt}{x.required && <span className="text-down" aria-label="required"> *</span>}</p>
+                {!isSurvey && <span className="shrink-0">{Number(x.marks)} mark{Number(x.marks) === 1 ? "" : "s"}{Number(x.negative) ? `, minus ${Number(x.negative)} if wrong` : ""}</span>}
+              </div>
+              {x.hint && <p>{x.hint}</p>}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {x.image_url && <img src={x.image_url} alt={`Picture for question ${i + 1}`} className="max-h-72 rounded-lg" draggable={false} />}
+              <Answer q={x} i={i} value={answers[x.id]} put={put} type={type} attempt={attempt} set={(id, v) => { setAnswers((a) => ({ ...a, [id]: v })); setSaved((s) => new Set(s).add(id)); }} />
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="kc-btn kc-btn-ghost kc-btn-sm" aria-pressed={review.has(x.id)} onClick={() => flag(x.id)}>{review.has(x.id) ? "Remove from review" : "Mark for review"}</button>
+                {has(x.id) && !["short", "long", "file", "text", "number"].includes(x.kind) && <button type="button" className="kc-btn kc-btn-ghost kc-btn-sm" onClick={() => put(x.id, null)}>Clear my answer</button>}
+              </div>
+            </section>
+          </div>); })}
+        <div className="flex flex-wrap gap-2">
+          {t.one_per_page && cur > 0 && !t.no_back && <Button variant="subtle" disabled={pending} onClick={() => go(cur - 1)}>Previous</Button>}
+          {t.one_per_page && cur < count - 1 && <Button variant="subtle" disabled={pending} onClick={() => {
+            const q = qsAll[cur];
+            if (q?.required && !has(q.id)) { setMsg({ ok: false, text: "This question is required: answer it to move on." }); return; }
+            if (t.no_back && !confirm("Move on? You cannot come back to this question.")) return;
+            go(cur + 1);
+          }}>Next</Button>}
+          {(!t.one_per_page || cur === count - 1 || !t.no_back) && <Button disabled={pending} onClick={askSubmit}>Submit the test</Button>}
+        </div>
       </div>
     </div>
   );
@@ -622,8 +617,8 @@ function Answer({ q, i, value, put, type, attempt, set }: { q: TakeQ; i: number;
   if (q.kind === "long") return <Textarea rows={12} maxLength={30000} aria-label={`Answer to question ${i + 1}`} placeholder="Your answer" defaultValue={(value as string) ?? ""} onChange={(e) => type(q.id, e.target.value)} />;
   if (q.kind === "file") return <FileAnswer attempt={attempt} question={q.id} value={value} onSaved={(v) => set(q.id, v)} />;
   const order = q.order ?? q.options.map((_, k) => k);
-  if (q.kind === "single") return <div className="space-y-1">{order.map((k) => <label key={k} className="flex items-center gap-2 rounded-sm px-1 py-0.5 hover:bg-panel"><input type="radio" name={`q${q.id}`} checked={value === k} onChange={() => put(q.id, k)} />{q.options[k]}</label>)}</div>;
-  if (q.kind === "multi") { const cur = (value as number[] | undefined) ?? []; return <div className="space-y-1">{order.map((k) => <label key={k} className="flex items-center gap-2 rounded-sm px-1 py-0.5 hover:bg-panel"><input type="checkbox" checked={cur.includes(k)} onChange={(e) => put(q.id, e.target.checked ? [...cur, k] : cur.filter((y) => y !== k))} />{q.options[k]}</label>)}</div>; }
+  if (q.kind === "single") return <div className="space-y-1">{order.map((k) => <label key={k} className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-3 py-1.5 hover:bg-[var(--k-sec2)] has-[:checked]:bg-[var(--k-on)]"><input type="radio" name={`q${q.id}`} checked={value === k} onChange={() => put(q.id, k)} />{q.options[k]}</label>)}</div>;
+  if (q.kind === "multi") { const cur = (value as number[] | undefined) ?? []; return <div className="space-y-1">{order.map((k) => <label key={k} className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-3 py-1.5 hover:bg-[var(--k-sec2)] has-[:checked]:bg-[var(--k-on)]"><input type="checkbox" checked={cur.includes(k)} onChange={(e) => put(q.id, e.target.checked ? [...cur, k] : cur.filter((y) => y !== k))} />{q.options[k]}</label>)}</div>; }
   if (q.kind === "dropdown") return <Select className="w-72" aria-label={`Answer to question ${i + 1}`} value={value == null ? "" : String(value)} onChange={(e) => put(q.id, e.target.value === "" ? null : Number(e.target.value))}><option value="">Choose</option>{order.map((k) => <option key={k} value={k}>{q.options[k]}</option>)}</Select>;
   if (q.kind === "scale") {
     const lo = q.config?.min ?? 1, hi = q.config?.max ?? 5;
@@ -639,13 +634,13 @@ function Answer({ q, i, value, put, type, attempt, set }: { q: TakeQ; i: number;
         <tr key={r} className="border-t border-hair"><td className="py-1 pr-3">{row}</td>{q.options.map((o, c) => (
           <td key={c} className="px-2 text-center"><input type="radio" name={`q${q.id}-${r}`} aria-label={`${row}: ${o}`} checked={cur[r] === c} onChange={() => { const n = [...cur]; n[r] = c; put(q.id, n); }} /></td>))}</tr>))}</tbody></table></div>);
   }
-  if (q.kind === "truefalse") return <div className="space-y-1">{["True", "False"].map((o) => <label key={o} className="flex items-center gap-2"><input type="radio" name={`q${q.id}`} checked={value === (o === "True")} onChange={() => put(q.id, o === "True")} />{o}</label>)}</div>;
+  if (q.kind === "truefalse") return <div className="space-y-1">{["True", "False"].map((o) => <label key={o} className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-3 py-1.5 hover:bg-[var(--k-sec2)] has-[:checked]:bg-[var(--k-on)]"><input type="radio" name={`q${q.id}`} checked={value === (o === "True")} onChange={() => put(q.id, o === "True")} />{o}</label>)}</div>;
   if (q.kind === "number") return <Input className="w-40" inputMode="decimal" aria-label={`Answer to question ${i + 1}`} defaultValue={value != null ? String(value) : ""} onChange={(e) => { const v = e.target.value.trim(); type(q.id, v === "" || !Number.isFinite(Number(v)) ? null : Number(v)); }} />;
   if (q.kind === "text") return <Input className="w-full max-w-md" maxLength={300} aria-label={`Answer to question ${i + 1}`} placeholder="Your answer" defaultValue={(value as string) ?? ""} onChange={(e) => type(q.id, e.target.value)} />;
   return <Textarea rows={5} aria-label={`Answer to question ${i + 1}`} placeholder="Your answer" defaultValue={(value as string) ?? ""} onChange={(e) => type(q.id, e.target.value)} />;
 }
 
-// Results for the teacher, with marking of written answers; also the student's own review.
+// One student's answers for the teacher, with marking of written answers. The student's own review is StudentReview.
 export function Review({ attemptId, canMark }: { attemptId: number; canMark: boolean }) {
   const [r, setR] = useState<Awaited<ReturnType<typeof reviewAttempt>>>(null);
   const [marks, setMarks] = useState<Record<number, string>>({});

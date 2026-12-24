@@ -16,69 +16,6 @@ const Note = ({ m }: { m: Msg }) => (m ? <p role={m.ok ? "status" : "alert"} cla
 const dmy = (d: string | null) => (d ? (d.length <= 10 ? new Date(`${d}T00:00:00+05:30`) : new Date(d)).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : "");
 export type MyReg = { status: "open" | "held" | "registered" | "approved"; holds: string[]; late: boolean; late_fine: number | null; fine_charged?: boolean; registered_at: string | null; approved_at: string | null; semester_no: number;
   opens: string | null; closes: string | null; late_until: string | null; fine: number | null; add_drop_until: string | null; blockers: string[] | null; approved_by: string | null };
-/** The student's electives, worked out from the course list the page already has. */
-export type ElectiveProgress = { groups: number; chosen: number; credits: number; rank: boolean; rejected: { course: string; reason: string | null }[] };
-
-function Step({ n, done, title, side, children }: { n: number; done: boolean; title: string; side?: React.ReactNode; children?: React.ReactNode }) {
-  return (
-    <li className="flex gap-3 px-4 py-3">
-      <span aria-hidden className={`mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px] tabular ${done ? "border-ink-900 bg-ink-900 text-white" : "border-hair text-ink-500"}`}>{done ? "✓" : n}</span>
-      <div className="min-w-0 flex-1 space-y-1.5">
-        <p className="flex flex-wrap items-baseline justify-between gap-x-3"><span className={`font-medium ${done ? "text-ink-700" : "text-ink-900"}`}>{title}<span className="sr-only">{done ? " (done)" : ""}</span></span>{side}</p>
-        {children}
-      </div>
-    </li>
-  );
-}
-
-// The student's (or a parent's) registration as a checklist: register, electives, approval; the slip once registered.
-export function MySemesterRegistration({ semesterId, studentId, reg, onSlip, name, electives }: { semesterId: number; studentId: number; reg: MyReg; onSlip?: boolean; name?: string; electives?: ElectiveProgress }) {
-  const [msg, setMsg] = useState<Msg>(null);
-  const [pending, start] = useTransition();
-  const router = useRouter();
-  const blockers = reg.blockers ?? [];
-  const [today] = useState(() => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10));
-  const late = reg.closes && today > reg.closes;
-  const registered = reg.status === "registered" || reg.status === "approved";
-  const fee = (n: number | null) => (n ? `Rs ${Number(n)}` : "");
-  return (
-    <Card>
-      <CardHeader title={`${name ? `${name}: ` : ""}Semester ${reg.semester_no}`}
-        action={<span className="flex items-center gap-3 text-[13px]">
-          {electives && <span className="tabular text-ink-900"><b>{electives.credits}</b> credits</span>}
-          {registered && !onSlip && !name && <a href="?slip=1" className="text-[#2a5ee0] hover:underline">Slip</a>}</span>} />
-      <ol className="divide-y divide-hair text-[13px]">
-        <Step n={1} done={registered} title={registered ? `Registered ${dmy(reg.registered_at)}` : reg.status === "held" ? "Register: on hold" : "Register for the semester"}
-          side={!registered && reg.closes ? <span className="text-ink-500">by {dmy(reg.closes)}</span> : undefined}>
-          {registered && reg.late && <p className="text-ink-700">Late{reg.late_fine ? `: fee ${fee(reg.late_fine)} ${reg.fine_charged ? "billed in Fees" : "applies"}` : ""}.</p>}
-          {!registered && <>
-            {(reg.opens && today < reg.opens) || reg.late_until ? <p className="text-ink-500">{reg.opens && today < reg.opens ? `Opens ${dmy(reg.opens)}. ` : ""}{reg.late_until ? `Late until ${dmy(reg.late_until)}${reg.fine ? `, fee ${fee(reg.fine)} billed in Fees` : ""}.` : ""}</p> : null}
-            {blockers.length > 0 && <ul className="space-y-0.5 text-[#7A4A00]">{blockers.map((b, i) => <li key={i}>{b}</li>)}</ul>}
-            <Button size="sm" disabled={pending || blockers.length > 0} onClick={() => start(async () => {
-              const r = await registerForSemester(studentId, semesterId);
-              setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); router.refresh();
-            })}>Register{late && reg.fine ? ` (late fee ${fee(reg.fine)})` : ""}</Button>
-          </>}
-        </Step>
-        {electives && electives.groups > 0 && (
-          <Step n={2} done={registered && electives.chosen >= electives.groups} title={electives.rank ? "Rank electives" : "Choose electives"}
-            side={<span className="tabular text-ink-500">{electives.chosen} of {electives.groups}{reg.add_drop_until ? `, by ${dmy(reg.add_drop_until)}` : ""}</span>}>
-            {!registered && <p className="text-ink-500">After you register.</p>}
-            {electives.rejected.map((r, i) => <p key={i} className="text-down">{r.course}: not approved{r.reason ? ` (${r.reason})` : ""}. Choose again.</p>)}
-          </Step>
-        )}
-        <Step n={electives && electives.groups > 0 ? 3 : 2} done={reg.status === "approved"} title={reg.status === "approved" ? `Approved ${dmy(reg.approved_at)}${reg.approved_by ? ` by ${reg.approved_by}` : ""}` : "Approval"}>
-          {reg.status === "approved" ? <p className="text-ink-500">To change a course, ask the office.</p>
-            : reg.status === "registered" ? <p className="text-ink-500">Waiting for the class teacher or Head of Department.</p> : null}
-        </Step>
-      </ol>
-      {electives && electives.groups === 0 && electives.rejected.length > 0 && <div className="border-t border-hair px-4 py-2 text-[13px] text-down">
-        {electives.rejected.map((r, i) => <p key={i}>{r.course}: not approved{r.reason ? ` (${r.reason})` : ""}. Choose again.</p>)}</div>}
-      {msg &&<div className="border-t border-hair px-4 py-2"><Note m={msg} /></div>}
-    </Card>
-  );
-}
-
 export type BoardRow = { student_id: number; student_name: string; admission_no: string; roll_no: number | null; section_id: number; section: string; status: string; holds: string[]; office_hold: string | null;
   late: boolean; credits: number; courses: number; groups_open: number; registered_at: string | null; approved_at: string | null; late_fine: number | null; min_credits?: number | null; prereq_missing?: string | null };
 export type SectionCount = { section_id: number; section: string; total: number; open: number; held: number; registered: number; approved: number };

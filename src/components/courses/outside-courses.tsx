@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
-import { saveOutsideRule, saveOutsideCourse, removeOutsideCourse, registerOutsideCourse, dropOutsideCourse, type OutsideRule, type OutsideCourseInput } from "@/app/dashboard/courses/outside-actions";
+import { saveOutsideRule, saveOutsideCourse, removeOutsideCourse, type OutsideRule, type OutsideCourseInput } from "@/app/dashboard/courses/outside-actions";
 
 // Outside courses (SWAYAM, NPTEL, MOOCs) at course registration (0870). Colleges and universities only.
 // Desk: the rule (institution, optional per programme) and the prescribed list; the students registered.
@@ -156,58 +156,3 @@ export type MyOutsideRow = { id: number; outside_course_id: number | null; semes
   link: string | null; credits: number | null; required: boolean; report: string | null };
 export type MyOutside = { rule: OutsideRule; open: boolean;
   list: { id: number; platform: string; course_name: string; provider: string | null; course_code: string | null; link: string | null; credits: number | null }[]; mine: MyOutsideRow[] };
-
-export function MyOutsideCourses({ semesterId, studentId, data }: { semesterId: number; studentId: number; data: MyOutside }) {
-  const { msg, pending, run } = useAct();
-  const taken = new Set(data.mine.map((m) => m.outside_course_id).filter((x): x is number => x != null));
-  const choices = data.list.filter((c) => !taken.has(c.id));
-  const [pick, setPick] = useState<number>(0);
-  const blank = { platform: "SWAYAM", courseName: "", provider: "", courseCode: "", link: "", credits: "" };
-  const [f, setF] = useState(blank);
-  const [open, setOpen] = useState(false);
-  if (data.rule === "report" && !data.mine.length) return null;
-  const canAdd = data.open && (data.rule === "list" ? choices.length > 0 : data.rule === "free");
-  const intro = data.rule === "list" ? "Choose outside courses from your institution's list." : data.rule === "all" ? "These outside courses are compulsory for your programme."
-    : data.rule === "free" ? "Register any SWAYAM, NPTEL or other online course you take this semester." : "";
-  return (
-    <Card>
-      <CardHeader title="Outside courses" action={<span className="flex items-center gap-3"><Note m={msg} />{canAdd && !open && <Button size="sm" variant="subtle" onClick={() => setOpen(true)}>Register a course</Button>}</span>} />
-      <CardBody className="space-y-3 text-[13px]">
-        {intro && <p className="text-ink-700">{intro} When you finish, report it under Outside credits with the certificate.</p>}
-        {data.mine.length > 0 ? <div className="overflow-x-auto"><table className="w-full min-w-[32rem]"><thead className="text-left text-ink-500"><tr>
-          <th className={TH}>Course</th><th className={TH}>Platform</th><th className={`${TH} text-right`}>Credits</th><th className={TH}>Report</th><th /></tr></thead>
-          <tbody>{data.mine.map((m) => (
-            <tr key={m.id} className="border-t border-hair">
-              <td className={TD}>{m.link ? <a href={m.link} target="_blank" rel="noopener noreferrer" className="text-[#2a5ee0] hover:underline">{m.course_name}</a> : m.course_name}
-                <span className="text-ink-500">{m.course_code ? ` ${m.course_code}` : ""}{m.required ? " (compulsory)" : ""}</span></td>
-              <td className={TD}>{m.platform}</td><td className={`${TD} text-right tabular`}>{num(m.credits)}</td>
-              <td className={`${TD} ${m.report === "approved" ? "text-up" : m.report === "rejected" ? "text-down" : ""}`}>
-                {m.report === "approved" ? "Done" : m.report === "pending" ? "Reported, with the office" : m.report === "rejected" ? "Not approved: report again" : "Report when finished"}</td>
-              <td className={`${TD} text-right`}>{!m.required && !m.report && data.open && m.semester_id === semesterId &&
-                <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => dropOutsideCourse(m.id))}>Drop</Button>}</td>
-            </tr>))}</tbody></table></div>
-          : <p className="text-ink-500">{data.rule === "all" ? "Your institution has not listed any compulsory outside courses yet." : "None registered."}</p>}
-        {open && data.rule === "list" && (
-          <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (pick) run(() => registerOutsideCourse(semesterId, studentId, pick, null), () => { setPick(0); setOpen(false); }); }}>
-            <label className="min-w-64 flex-1">Course<Select className="mt-1" required value={pick || ""} onChange={(e) => setPick(Number(e.target.value))}>
-              <option value="">Choose</option>{choices.map((c) => <option key={c.id} value={c.id}>{c.course_name} ({c.platform}{c.course_code ? `, ${c.course_code}` : ""}{c.credits != null ? `, ${Number(c.credits)} cr` : ""})</option>)}</Select></label>
-            <Button size="sm" type="submit" disabled={pending || !pick}>Register</Button>
-            <Button size="sm" type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-          </form>)}
-        {open && data.rule === "free" && (
-          <form className="grid gap-2 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); run(() => registerOutsideCourse(semesterId, studentId, null, f), () => { setF(blank); setOpen(false); }); }}>
-            <label>Platform<Select className="mt-1" required value={f.platform} onChange={(e) => setF({ ...f, platform: e.target.value })}>{PLATFORMS.map((p) => <option key={p}>{p}</option>)}</Select></label>
-            <label className="sm:col-span-2">Course name<Input className="mt-1" required minLength={2} maxLength={200} value={f.courseName} onChange={(e) => setF({ ...f, courseName: e.target.value })} /></label>
-            <label>Offered by<Input className="mt-1" maxLength={120} placeholder="For example IIT Madras" value={f.provider} onChange={(e) => setF({ ...f, provider: e.target.value })} /></label>
-            <label>Course code<Input className="mt-1" maxLength={40} value={f.courseCode} onChange={(e) => setF({ ...f, courseCode: e.target.value })} /></label>
-            <label>Credits<Input className="mt-1" inputMode="decimal" value={f.credits} onChange={(e) => setF({ ...f, credits: e.target.value })} /></label>
-            <label className="sm:col-span-3">Link<Input className="mt-1" type="url" maxLength={400} placeholder="https://" value={f.link} onChange={(e) => setF({ ...f, link: e.target.value })} /></label>
-            <div className="flex items-end gap-2 sm:col-span-3">
-              <Button size="sm" type="submit" disabled={pending}>Register</Button>
-              <Button size="sm" type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-            </div>
-          </form>)}
-      </CardBody>
-    </Card>
-  );
-}

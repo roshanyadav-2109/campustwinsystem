@@ -3,8 +3,8 @@ import { useId, useState, useTransition } from "react";
 import { Icon } from "@/ui/icon";
 import { Card, Fld, Note } from "@/ui/parts";
 import { downloadPdf } from "@/lib/pdf";
-import { decideFeeLetter, previewFeeLetter, requestFeeLetter } from "@/app/dashboard/fees/actions";
-import { PURPOSE_LABEL, feeLetterPdf, fmtDay, fmtMoney, type FeeLetterContent, type FeeLetterPurpose, type FeeLetterRequest } from "@/components/fees/shared";
+import { decideFeeLetter, previewFeeLetter } from "@/app/dashboard/fees/actions";
+import { PURPOSE_LABEL, feeLetterPdf, fmtDay, fmtMoney, type FeeLetterContent, type FeeLetterRequest } from "@/components/fees/shared";
 
 const day = (iso: string) => fmtDay(iso.slice(0, 10));
 
@@ -24,68 +24,6 @@ function LetterStatus({ l }: { l: FeeLetterRequest }) {
   if (l.status === "pending") return <span className="ct-status text-[12px]! text-[var(--ct-text-2)]">With the office</span>;
   if (l.status === "issued") return <span className="ct-status ct-ok text-[12px]!">Ready <span className="ct-code">{l.letterNo}</span></span>;
   return <span className="ct-status text-[12px]! text-[var(--ct-muted)]">Not issued</span>;
-}
-
-// ---------------------------------------------------------------------------
-// Parent or student: ask for a letter, see what the office did
-// ---------------------------------------------------------------------------
-export function FamilyFeeLetters({ studentId, letters }: { studentId: number; letters: FeeLetterRequest[] }) {
-  const uid = useId();
-  const open = letters.find((l) => l.status === "pending");
-  const [asking, setAsking] = useState(false);
-  const [purpose, setPurpose] = useState<FeeLetterPurpose>("education_loan");
-  const [to, setTo] = useState("");
-  const [note, setNote] = useState("");
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, start] = useTransition();
-  const send = () => {
-    setMsg(null);
-    start(async () => {
-      const res = await requestFeeLetter({ studentId, purpose, addressedTo: to, note });
-      if (res.ok) { setAsking(false); setTo(""); setNote(""); setMsg({ ok: true, text: "Sent. The office will share the letter here." }); }
-      else setMsg({ ok: false, text: res.error });
-    });
-  };
-  return (
-    <Card title="Fee letter" meta="For a loan, visa or employer"
-      right={!open && !asking && <button type="button" className="ct-btn" onClick={() => { setAsking(true); setMsg(null); }}>Ask for a fee letter</button>}>
-      {asking && (
-        <div className="mt-4 rounded-[8px] border border-[var(--ct-line)] p-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Fld label="What is it for" htmlFor={`${uid}-p`}>
-              <select required id={`${uid}-p`} className="ct-select w-full" value={purpose} onChange={(e) => setPurpose(e.target.value as FeeLetterPurpose)}>
-                {(Object.keys(PURPOSE_LABEL) as FeeLetterPurpose[]).map((k) => <option key={k} value={k}>{PURPOSE_LABEL[k]}</option>)}
-              </select>
-            </Fld>
-            <Fld label={purpose === "education_loan" ? "Bank or loan company" : "Addressed to (optional)"} htmlFor={`${uid}-t`}>
-              <input required={purpose === "education_loan"} id={`${uid}-t`} className="ct-input w-full" value={to} maxLength={120} placeholder={purpose === "education_loan" ? "State Bank of India, Baner branch" : ""} onChange={(e) => setTo(e.target.value)} />
-            </Fld>
-          </div>
-          <Fld label="Anything the office should know (optional)" htmlFor={`${uid}-n`} className="mt-3">
-            <textarea id={`${uid}-n`} className="ct-input h-auto! w-full py-2!" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
-          </Fld>
-          <div className="mt-3 flex gap-2">
-            <button type="button" className="ct-btn ct-btn-primary" disabled={pending || (purpose === "education_loan" && !to.trim())} onClick={send}>{pending ? "Sending" : "Send request"}</button>
-            <button type="button" className="ct-btn ct-btn-quiet" disabled={pending} onClick={() => setAsking(false)}>Cancel</button>
-          </div>
-        </div>
-      )}
-      {msg && <div className="mt-3"><Note ok={msg.ok}>{msg.text}</Note></div>}
-      {letters.length > 0 ? (
-        <ul className="mt-3">
-          {letters.map((l) => (
-            <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--ct-line)] py-2.5">
-              <div>
-                <div className="text-[14px]">{PURPOSE_LABEL[l.purpose]}{l.addressedTo ? `, ${l.addressedTo}` : ""}</div>
-                <div className="mt-0.5 flex flex-wrap items-center gap-x-2"><span className="ct-meta">Asked {day(l.createdAt)}</span><LetterStatus l={l} />{l.officeNote && <span className="ct-meta">{l.officeNote}</span>}</div>
-              </div>
-              <FeeLetterDownload letter={l} />
-            </li>
-          ))}
-        </ul>
-      ) : !asking && <p className="ct-meta mt-3">No letters asked for yet. The office checks each one first.</p>}
-    </Card>
-  );
 }
 
 // ---------------------------------------------------------------------------

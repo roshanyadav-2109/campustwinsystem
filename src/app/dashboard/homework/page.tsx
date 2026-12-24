@@ -14,7 +14,7 @@ import {
 import { HomeworkFilters } from "@/components/homework/homework-filters";
 import { HomeworkForm, HomeworkOwnerActions, type FormSection } from "@/components/homework/homework-form";
 import { SubmissionRoster, type RosterEntry } from "@/components/homework/submission-roster";
-import { StudentHomeworkCard, type StudentHomeworkItem } from "@/components/homework/student-homework";
+import { StudentHomework, type HomeworkItem } from "@/components/student/homework";
 import { OutLink, fmtDay, fmtMarks } from "@/components/homework/shared";
 import { numParam } from "@/lib/utils";
 import { getFilePolicy, listFilesMany, listHomeworkFiles, type HomeworkFile } from "@/lib/files/homework-files";
@@ -53,20 +53,11 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
       const asked = numParam(sp.child) ?? await chosenChildCookie();
       studentId = children.find((c) => c.id === asked)?.id ?? children[0]?.id ?? null;
     }
-    if (!studentId || !year) return (<div><PageHeader title={TITLE} /><EmptyState title="Nothing to show yet" /></div>);
-
-    const switcher = session.role === "guardian" && children.length > 1 && (
-      <div className="seg mb-5 flex flex-wrap gap-2">
-        {children.map((c) => (
-          <Link prefetch={false} key={c.id} href={`${BASE}?child=${c.id}`} className={`rounded-sm border px-3 py-1.5 text-[13px] font-medium ${c.id === studentId ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]"}`}>{c.full_name}</Link>
-        ))}
-      </div>
-    );
+    if (!studentId || !year) return (<div><PageHeader title={TITLE} /><p>{session.school.higherEd ? "No assignments yet." : "No homework yet."}</p></div>);
+    const view = { title: TITLE, higherEd: session.school.higherEd, parent: session.role === "guardian", studentId, family: children.map((c) => ({ id: c.id, name: c.full_name })) };
 
     const section = await getStudentSection(studentId, year.id);
-    if (!section) {
-      return (<div><PageHeader title={TITLE} />{switcher}<EmptyState title="No class this year" hint={session.school.higherEd ? "Shows once the student is in a class section." : "Shows once the student is in a class."} /></div>);
-    }
+    if (!section) return <StudentHomework key={studentId} {...view} noClass items={[]} policy={null} />;
 
     const list = await listHomework({ yearId: year.id, sectionIds: [section.id] });
     if (list.missing) return notSetUp;
@@ -77,7 +68,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
       getFilePolicy(),
     ]);
 
-    const items: StudentHomeworkItem[] = list.rows.map((h) => {
+    const items: HomeworkItem[] = list.rows.map((h) => {
       const s = subs.get(h.id) ?? null;
       return {
         id: h.id,
@@ -97,38 +88,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
         },
       };
     });
-    // To do: soonest due first (overdue therefore on top). Done: latest first.
-    const todo = items.filter((i) => !i.submission).sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id - b.id);
-    const done = items.filter((i) => i.submission).sort((a, b) => b.submission!.submitted_at.localeCompare(a.submission!.submitted_at));
-
-    return (
-      <div>
-        <PageHeader title={TITLE} description={section.label ? `${session.school.higherEd ? "Class section" : "Class"} ${section.label}` : undefined} />
-        {switcher}
-        {!items.length ? (
-          <EmptyState title={session.school.higherEd ? "No assignments yet" : "No homework yet"} hint={session.school.higherEd ? "Your faculty's assignments show here." : "Your teachers' homework shows here."} />
-        ) : (
-          <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-            <section aria-labelledby="hw-todo">
-              <h2 id="hw-todo" className="mb-3 text-[15px] font-semibold text-ink-900">To do <span className="font-normal tabular text-ink-500">{todo.length}</span></h2>
-              {todo.length ? (
-                <ul className="space-y-3">{todo.map((i) => (<StudentHomeworkCard key={i.id} item={i} studentId={studentId!} policy={policy} />))}</ul>
-              ) : (
-                <p className="rounded-md border border-hair bg-surface px-4 py-6 text-center text-[14px] text-ink-500">All homework is done.</p>
-              )}
-            </section>
-            <section aria-labelledby="hw-done">
-              <h2 id="hw-done" className="mb-3 text-[15px] font-semibold text-ink-900">Done <span className="font-normal tabular text-ink-500">{done.length}</span></h2>
-              {done.length ? (
-                <ul className="space-y-3">{done.map((i) => (<StudentHomeworkCard key={i.id} item={i} studentId={studentId!} policy={policy} />))}</ul>
-              ) : (
-                <p className="rounded-md border border-hair bg-surface px-4 py-6 text-center text-[14px] text-ink-500">Nothing marked as done yet.</p>
-              )}
-            </section>
-          </div>
-        )}
-      </div>
-    );
+    return <StudentHomework key={studentId} {...view} noClass={false} items={items} policy={policy} />;
   }
 
   // ---- Staff ----

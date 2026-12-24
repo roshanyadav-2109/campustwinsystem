@@ -7,7 +7,7 @@ import s from "./home.module.css";
 export type Todo = { id: number; title: string; subject: string; date: string };
 // How much is due and how much is late; pressing a count lists only those.
 export function TodoList({ due, late, sameDay, href }: { due: Todo[]; late: Todo[]; sameDay: string | null; href: string }) {
-  const [pick, setPick] = useState<"due" | "late">("due");
+  const [pick, setPick] = useState<"due" | "late">(due.length || !late.length ? "due" : "late");
   const list = pick === "due" ? due : late;
   const shown = list.length > 4 ? list.slice(0, 3) : list;
   return (

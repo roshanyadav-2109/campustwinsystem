@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { TestBuilder, TakeTest, Review, TestSummary, ResultsCsv, TestMonitor, type Pair } from "@/components/tests/tests";
 import { SendToCampuses, UniversitySummary, CampusCopySettings, InvigilatorPicker } from "@/components/tests/university-tests";
 import type { CampusRow, UniSummaryRow } from "@/app/dashboard/tests/university-actions";
+import { StudentReview, StudentTests, type StudentTest } from "@/components/student/tests";
 import { isExamsDept } from "@/lib/roles";
 import { ProctorPanel, ResultsActions } from "@/components/proctor/panel";
 import { BankManager } from "@/components/tests/bank";
@@ -29,11 +30,11 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
   // ---------- students ----------
   if (session.role === "student") {
     const take = Number(one(sp.take)) || 0, review = Number(one(sp.review)) || 0;
-    if (review) return <div className="mx-auto max-w-3xl space-y-3"><PageHeader title="Your answers" /><Link href="/dashboard/tests" className="text-[13px] text-[#2a5ee0] hover:underline">Back to tests</Link><Review attemptId={review} canMark={false} /></div>;
+    if (review) return <StudentReview attemptId={review} />;
     const [{ data, error: testsError }, { data: rulesData }] = await Promise.all([supabase.rpc("my_tests" as never), supabase.rpc("my_test_rules" as never)]);
     const rules = (rulesData ?? {}) as unknown as Record<string, Rules>;
     const rows = (data ?? []) as unknown as { id: number; title: string; subject: string; opens_at: string; closes_at: string; minutes: number; attempts: number; used: number; open_attempt: number | null; best: number | null; total: number; to_mark: number; can_review: boolean; has_code: boolean; pass_marks: number | null; questions: number; kind: string; location_mode: string }[];
-    if (take) { const r = rows.find((x) => x.id === take); return <div className="mx-auto max-w-3xl space-y-3"><PageHeader title="Test" /><TakeTest testId={take} needsCode={!!r?.has_code && !r.open_attempt} location={(r?.location_mode ?? "off") as "off" | "record" | "inside"} rules={rules[String(take)] ?? null} resume={!!r?.open_attempt} survey={r?.kind === "survey"} /></div>; }
+    if (take) { const r = rows.find((x) => x.id === take); return <div><PageHeader title={r?.title ?? "Test"} /><TakeTest testId={take} needsCode={!!r?.has_code && !r.open_attempt} location={(r?.location_mode ?? "off") as "off" | "record" | "inside"} rules={rules[String(take)] ?? null} resume={!!r?.open_attempt} survey={r?.kind === "survey"} /></div>; }
     const now = nowMs();
     const [{ data: lastAtt }, { data: retakeData }] = rows.length ? await Promise.all([supabase.rpc("my_test_attempts" as never),
       // a retake the invigilator allowed (0634): start_test lets this student start once more, even after the test closed
@@ -42,25 +43,22 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
     const retakes = new Set(retakeRows.filter((x) => !x.used_at).map((x) => x.test_id));
     const retakeAttempts = new Set(retakeRows.map((x) => x.attempt_id).filter((x): x is number => x != null));
     const lastOf = new Map(((lastAtt ?? []) as unknown as { test_id: number; attempt_id: number }[]).map((x) => [x.test_id, x.attempt_id]));
-    return (
-      <div className="space-y-4">
-        <PageHeader title="Tests" description={`Tests and quizzes from your ${session.school.higherEd ? "faculty" : "teachers"}. The time starts when you open a test; answers are saved as you choose them.`} />
-        <Card><CardBody className="p-0">{rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">{testsError ? "Couldn't load your tests. Refresh the page." : "No tests yet."}</p> : (
-          <table className="w-full text-[13px]"><tbody>{rows.map((t) => {
-            const open = now >= new Date(t.opens_at).getTime() && now <= new Date(t.closes_at).getTime();
-            const retake = retakes.has(t.id) && !t.open_attempt;
-            const canStart = (open && (t.open_attempt || t.used < t.attempts)) || retake || (!!t.open_attempt && retakeAttempts.has(t.open_attempt));
-            return (
-              <tr key={t.id} className="border-t border-hair first:border-t-0">
-                <td className="px-4 py-2"><b>{t.title}</b>{t.kind === "survey" && <span className="ml-1.5 text-[12px] text-ink-500">survey</span>}<span className="block text-[12px] text-ink-500">{t.subject} {t.questions} question{t.questions === 1 ? "" : "s"} {t.minutes} min {when(t.opens_at)} to {when(t.closes_at)}{t.has_code ? " access code needed" : ""}{t.location_mode === "inside" ? " inside the exam area only" : t.location_mode === "record" || t.kind !== "survey" ? " needs your location" : ""}{t.kind !== "survey" ? " one device" : ""}{rules[String(t.id)]?.proctor ? ` proctored${rules[String(t.id)].fullscreen ? " in full screen" : ""} (no camera)` : ""}{rules[String(t.id)]?.ip_rules ? " allowed network only" : ""}{rules[String(t.id)]?.late_minutes != null ? ` entry closes ${rules[String(t.id)].late_minutes} min after opening` : ""}</span></td>
-                <td className="px-2 py-2 tabular">{t.best == null && t.used > 0 && !t.open_attempt && rules[String(t.id)]?.held ? <span className="text-ink-500">results not released yet</span> : t.best != null ? `${Number(t.best)} / ${Number(t.total)}${t.to_mark ? " (marking)" : t.pass_marks != null ? (Number(t.best) >= Number(t.pass_marks) ? " passed" : " not passed") : ""}` : ""}</td>
-                <td className="px-4 py-2 text-right">{canStart ? <Link href={`?take=${t.id}`} className="font-medium text-[#2a5ee0] hover:underline">{t.open_attempt ? "Continue" : retake ? "Retake" : "Start"}</Link>
-                  : now < new Date(t.opens_at).getTime() ? <span className="text-ink-500">opens {when(t.opens_at)}</span>
-                  : lastOf.get(t.id) ? <Link href={`?review=${lastOf.get(t.id)}`} className="text-[#2a5ee0] hover:underline">{t.can_review ? "See answers" : "See score"}</Link> : <span className="text-ink-500">closed</span>}</td>
-              </tr>); })}</tbody></table>)}
-        </CardBody></Card>
-      </div>
-    );
+    const tests: StudentTest[] = rows.map((t) => {
+      const rule = rules[String(t.id)], opens = new Date(t.opens_at).getTime();
+      const open = now >= opens && now <= new Date(t.closes_at).getTime();
+      const retake = retakes.has(t.id) && !t.open_attempt;
+      const canStart = (open && (t.open_attempt || t.used < t.attempts)) || retake || (!!t.open_attempt && retakeAttempts.has(t.open_attempt));
+      const survey = t.kind === "survey", last = lastOf.get(t.id);
+      return {
+        id: t.id, title: t.title, subject: t.subject, survey, opens: t.opens_at, closes: t.closes_at, minutes: t.minutes, questions: t.questions,
+        stage: canStart ? "open" : now < opens ? "coming" : "over", go: !canStart ? null : t.open_attempt ? "Continue" : retake ? "Retake" : "Start",
+        review: !canStart && now >= opens && last ? { attempt: last, answers: t.can_review } : null,
+        best: t.best, total: t.total, toMark: t.to_mark, passMarks: t.pass_marks, held: t.best == null && t.used > 0 && !t.open_attempt && !!rule?.held,
+        code: t.has_code, location: t.location_mode === "inside" ? "inside" : t.location_mode === "record" || !survey ? "record" : null, oneDevice: !survey,
+        recorded: !!rule?.proctor, fullscreen: !!rule?.fullscreen, network: !!rule?.ip_rules, lateMinutes: rule?.late_minutes ?? null,
+      };
+    });
+    return <StudentTests tests={tests} failed={!!testsError} higherEd={session.school.higherEd} />;
   }
 
   // ---------- teachers ----------

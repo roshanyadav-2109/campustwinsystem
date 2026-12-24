@@ -1,7 +1,7 @@
 // The student's Overview on a computer (owner, 24 Dec: approved design). A greeting with the two main jobs, eight quick
 // links, then the cards. Every figure is the student's own record. The page and the card titles come first; each card
 // fills in on its own and keeps its height, so nothing moves. Phones keep their own home (student-dashboard.tsx).
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import Link from "@/components/ui/hover-link";
 import { Icon } from "./icon";
 import { AreaTrend, Btn, Card, Columns, inr } from "@/ui/parts";
@@ -46,23 +46,71 @@ export async function StudentHome({ session }: { session: Session }) {
       </header>
       <Suspense fallback={<div className={s.quick} aria-hidden><div className={s.quickWait} /></div>}><QuickLinks session={session} c={c} /></Suspense>
       {fees && fees.due > 0 && <FeesDue due={fees.due} by={fees.nextDue} />}
-      <div className={s.grid}>
-        <Tile title="Classes today" size="c7 row1"><Classes he={he} /></Tile>
-        <Tile title="Notices" href={`${D}/announcements`} size="c5 row1"><Notices c={c} /></Tile>
-        {work && <Tile title="To do" href={`${D}/homework`} size="c5 row2"><Todo c={c} /></Tile>}
-        <Tile title="Attendance" href={c.attendance} size={work ? "c7 row2" : "row2"}><Attendance c={c} /></Tile>
-        <Tile title="Recent activity" size="c7 row3"><Activity c={c} /></Tile>
-        <Tile title="Calendar" href={`${D}/calendar`} size="c5 row3"><Calendar c={c} /></Tile>
-        <Tile title={he ? "SGPA by semester" : "Results"} href={results} size="row4">{he ? <Sgpa id={c.id} /> : <SchoolMarks id={c.id} />}</Tile>
-      </div>
+      <Suspense fallback={<Cards c={c} work={work} results={results} full={null} />}><Filled c={c} work={work} results={results} /></Suspense>
     </div>
   );
+}
+
+// read once for "is there anything" and for the card itself
+const noticeRows = cache(() => readNotices());
+const sgpaRows = cache((id: number) => readSgpa(id));
+const activityRows = cache((c: Ctx) => readActivity(c.id, {
+    work: c.can(`${D}/homework`) ? `${D}/homework` : null, workName: c.he ? "assignments" : "homework tasks", leave: c.he && c.can(`${D}/leave`) ? `${D}/leave` : null,
+    attendance: c.attendance, fees: c.feesOn ? `${D}/fees` : null, results: c.he ? `${D}/results` : null,
+  }));
+
+// ---------------------------------------------------------------- which cards stand where
+type Full = { notices: boolean; todo: boolean; attendance: boolean; activity: boolean; results: boolean };
+const EMPTY: [keyof Full, string][] = [["notices", "No notices yet"], ["todo", "Nothing to hand in"], ["attendance", "No attendance marked yet"], ["activity", "Nothing yet"], ["results", "No results published yet"]];
+async function Filled({ c, work, results }: { c: Ctx; work: boolean; results: string }) {
+  const some = <T,>(p: Promise<T[] | null>) => p.then((l) => !l || l.length > 0, () => true); // a read that failed keeps its card, which says so
+  const [notices, todo, attendance, activity, marks] = await Promise.all([
+    Promise.all([some(noticeRows()), readAttendance(c.id, c.schoolId, c.he).then((a) => !!a && (a.short.length > 0 || (!c.he && a.pct != null && a.pct < a.minimum)), () => false)]).then(([n, a]) => n || a),
+    work ? some(readWork(c.id).then((l) => l && l.filter((w) => !w.submittedAt))) : false,
+    readAttendance(c.id, c.schoolId, c.he).then((a) => !a || a.pct != null, () => true),
+    some(activityRows(c)),
+    c.he ? some(sgpaRows(c.id)) : readSchoolYear(c.id).then((x) => x.marks.length > 0 && x.avg != null, () => true),
+  ]);
+  return <Cards c={c} work={work} results={results} full={{ notices, todo, attendance, activity, results: marks }} />;
+}
+// With something in every card this is the approved order, and the same places are held while the page loads (full: null). A card
+// with nothing in it becomes one short line, and the others close up, a wide one beside a narrow one as long as there are both.
+function Cards({ c, work, results, full }: { c: Ctx; work: boolean; results: string; full: Full | null }) {
+  const has = (k: keyof Full) => !full || full[k];
+  const draw = (node: React.ReactNode) => (full ? node : <span className="sr-only">Loading</span>);
+  const link: Record<keyof Full, [string, string?]> = { notices: ["Notices", `${D}/announcements`], todo: ["To do", `${D}/homework`], attendance: ["Attendance", c.attendance], activity: ["Recent activity"], results: [c.he ? "SGPA by semester" : "Results", results] };
+  type Block = { key: string; row: string; node: React.ReactNode };
+  const wide: Block[] = [{ key: "classes", row: "row1", node: <Classes he={c.he} /> }], narrow: Block[] = [];
+  if (has("notices")) narrow.push({ key: "notices", row: "row1", node: <Notices c={c} /> });
+  if (work && has("todo")) narrow.push({ key: "todo", row: "row2", node: <Todo c={c} /> });
+  narrow.push({ key: "calendar", row: "row3", node: <Calendar c={c} /> });
+  if (has("attendance")) wide.push({ key: "attendance", row: "row2", node: <Attendance c={c} /> });
+  if (has("activity")) wide.push({ key: "activity", row: "row3", node: <Activity c={c} /> });
+  if (has("results")) wide.push({ key: "results", row: "row4", node: c.he ? <Sgpa id={c.id} /> : <SchoolMarks id={c.id} /> });
+  const title = (k: string): [string, string?] => (k === "classes" ? ["Classes today"] : k === "calendar" ? ["Calendar", `${D}/calendar`] : link[k as keyof Full]);
+  const tile = (b: Block, size: string) => <Tile key={b.key} title={title(b.key)[0]} href={title(b.key)[1]} size={size}>{draw(b.node)}</Tile>;
+  const none = EMPTY.filter(([k]) => !has(k) && (k !== "todo" || work));
+  const lines = none.map(([k, words]) => {
+    const [name, href] = link[k];
+    return <p key={k} className={s.line}>{href ? <Link prefetch={false} href={href}>{name}</Link> : <b>{name}</b>}<span>{words}</span></p>;
+  });
+  const out: React.ReactNode[] = [];
+  let told = false;
+  for (let i = 0; i < Math.max(wide.length, narrow.length); i++) {
+    const w = wide[i], n = narrow[i];
+    // the second row stands the other way round, as approved
+    if (w && n) out.push(...(i === 1 ? [tile(n, `c5 ${n.row}`), tile(w, `c7 ${n.row}`)] : [tile(w, `c7 ${n.row}`), tile(n, `c5 ${n.row}`)]));
+    else if (w) out.push(tile(w, w.key === "activity" ? "" : w.row));
+    else { out.push(tile(n, `c5 ${n.row}`)); if (!told) { out.push(<div key="none" className={`${s.lines} ${s.c7}`}>{lines}</div>); told = true; } }
+  }
+  if (!told && lines.length) out.push(<div key="none" className={s.lines}>{lines}</div>);
+  return <div className={s.grid}>{out}</div>;
 }
 
 // A card with its title there from the start; the inside arrives when its read is done.
 function Tile({ title, href, size, children }: { title: string; href?: string; size: string; children: React.ReactNode }) {
   return (
-    <Card title={title} href={href} className={`${s.tile} ${size.split(" ").map((x) => s[x]).join(" ")}`}>
+    <Card title={title} href={href} className={`${s.tile} ${size.split(" ").filter(Boolean).map((x) => s[x]).join(" ")}`}>
       <Suspense fallback={<span className="sr-only">Loading</span>}>{children}</Suspense>
     </Card>
   );
@@ -135,7 +183,7 @@ async function Classes({ he }: { he: boolean }) {
 }
 
 async function Notices({ c }: { c: Ctx }) {
-  const [items, att] = await Promise.all([readNotices(), readAttendance(c.id, c.schoolId, c.he)]);
+  const [items, att] = await Promise.all([noticeRows(), readAttendance(c.id, c.schoolId, c.he)]);
   const short = att?.short ?? [];
   const alerts = short.length > 2 ? [{ text: `Attendance short in ${short.length} courses`, href: c.attendance }]
     : short.map((x) => ({ text: `Attendance short in ${x}`, href: c.attendance }));
@@ -178,10 +226,7 @@ async function Attendance({ c }: { c: Ctx }) {
 }
 
 async function Activity({ c }: { c: Ctx }) {
-  const list = await readActivity(c.id, {
-    work: c.can(`${D}/homework`) ? `${D}/homework` : null, workName: c.he ? "assignments" : "homework tasks", leave: c.he && c.can(`${D}/leave`) ? `${D}/leave` : null,
-    attendance: c.attendance, fees: c.feesOn ? `${D}/fees` : null, results: c.he ? `${D}/results` : null,
-  });
+  const list = await activityRows(c);
   if (!list.length) return <Plain>Nothing yet</Plain>;
   return (
     <ul className={`${s.msgs} ${s.acts}`}>
@@ -204,7 +249,7 @@ async function Calendar({ c }: { c: Ctx }) {
 }
 
 async function Sgpa({ id }: { id: number }) {
-  const sems = await readSgpa(id);
+  const sems = await sgpaRows(id);
   if (!sems) return <Failed />;
   if (!sems.length) return <Plain>No results published yet</Plain>;
   const last = sems[sems.length - 1], was = sems[sems.length - 2];

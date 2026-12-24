@@ -7,16 +7,19 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { createClient } from "@/lib/supabase/server";
 import { attach } from "@/lib/acad-db";
-import { ChoiceApprovals, CoreCourses, MyCourses, type PendingRow, type MyCourse } from "@/components/courses/courses";
-import { MySemesterRegistration, RegistrationDesk, RegistrationDates, ElectiveAllotment, type MyReg, type SectionCount, type ElectiveProgress } from "@/components/courses/semester-registration";
+import { ChoiceApprovals, CoreCourses, type PendingRow, type MyCourse } from "@/components/courses/courses";
+import { RegistrationDesk, RegistrationDates, ElectiveAllotment, type MyReg, type SectionCount } from "@/components/courses/semester-registration";
 import { getMyChildren } from "@/lib/data/analytics";
 import { RegistrationSlip } from "@/components/courses/registration-slip";
 import { RegistrationReports, type ReportRow, type CourseCount } from "@/components/courses/registration-reports";
-import { RepeatAndWithdraw, ChangeRulesCard, type CourseChanges, type ChangeRules } from "@/components/courses/repeat-withdraw";
-import { MyWaitlists, MyExternalCredits, WaitlistDesk, CbcsRules, ExternalCreditDesk, type MyWait, type MyExternal, type CreditSummary, type BoardWait,
+import { ChangeRulesCard, type CourseChanges, type ChangeRules } from "@/components/courses/repeat-withdraw";
+import { WaitlistDesk, CbcsRules, ExternalCreditDesk, type MyWait, type MyExternal, type CreditSummary, type BoardWait,
   type CbcsSettings, type WindowChange, type OpenRow, type DeskExternal } from "@/components/courses/cbcs";
 import { HowRegistrationWorks } from "@/components/courses/how-registration-works";
-import { MyOutsideCourses, OutsideCoursesSetup, OutsideRegistrationBoard, type MyOutside, type OutsideSetup, type OutsideBoardRow } from "@/components/courses/outside-courses";
+import { OutsideCoursesSetup, OutsideRegistrationBoard, type MyOutside, type OutsideSetup, type OutsideBoardRow } from "@/components/courses/outside-courses";
+import { StudentCourses } from "@/components/student/courses";
+import { readWork } from "@/components/dashboards/student/home-data";
+import { istToday } from "@/lib/clock";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -34,26 +37,23 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
   if (!s) return (<div><PageHeader title="Courses" /><EmptyState art="nothing-yet" title="No current semester" hint="Ask the office to set the semester." /></div>);
   const kindWord = s.kind === "odd" ? "Odd" : s.kind === "even" ? "Even" : "Summer";
 
-  // parents: each child's semester registration (they may register for them); electives are the student's
+  // parents: a child's semester registration (they may register for them); electives are the student's
   if (session?.role === "guardian") {
-    const chosen = await chosenChildCookie(); const kids = (await getMyChildren()).sort((a, b) => Number(b.id === chosen) - Number(a.id === chosen));
-    const regs = await Promise.all(kids.map(async (k) => {
-      const [{ data: r }, { data: ch }] = await Promise.all([
-        supabase.rpc("my_semester_registration" as never, { p_student: k.id, p_semester: s.id } as never),
-        supabase.rpc("course_changes" as never, { p_student: k.id, p_semester: s.id } as never),
-      ]);
-      return { k, r: r as unknown as MyReg | null, ch: ch as unknown as CourseChanges | null };
-    }));
-    const shown = regs.filter((x) => x.r);
-    return (<div className="space-y-4"><PageHeader title="Semester registration" description="Electives are chosen by the student." actions={<HowRegistrationWorks who="student" />} />
-      {shown.length === 0 ? <EmptyState art="nothing-yet" title="No semester registration open" hint="You'll be notified when the office opens it." /> : shown.map(({ k, r }) => <MySemesterRegistration key={k.id} semesterId={s.id} studentId={k.id} reg={r!} name={k.full_name} />)}
-      {regs.map(({ k, ch }) => ch ? <RepeatAndWithdraw key={`ch-${k.id}`} semesterId={s.id} studentId={k.id} data={ch} /> : null)}</div>);
+    const kids = await getMyChildren(), wanted = Number(one(sp.child)) || (await chosenChildCookie());
+    const kid = kids.find((k) => k.id === wanted) ?? kids[0];
+    const [{ data: r }, { data: ch }] = kid ? await Promise.all([
+      supabase.rpc("my_semester_registration" as never, { p_student: kid.id, p_semester: s.id } as never),
+      supabase.rpc("course_changes" as never, { p_student: kid.id, p_semester: s.id } as never),
+    ]) : [{ data: null }, { data: null }];
+    const reg = (r ?? null) as unknown as MyReg | null;
+    return <StudentCourses key={kid?.id ?? 0} title="Semester registration" parent semesterId={s.id} semesterNo={reg?.semester_no ?? null} studentId={kid?.id ?? 0} family={kids.map((k) => ({ id: k.id, name: k.full_name }))} today={istToday()}
+      reg={reg} courses={[]} mode="choose" prefs={{}} allotted={false} rejected={[]} changes={(ch ?? null) as unknown as CourseChanges | null} waits={[]} outside={null} external={[]} summary={null} attendance={[]} work={null} />;
   }
   if (session?.role === "student" && session.studentId) {
     const sid = session.studentId;
     const { data: mine } = await supabase.rpc("student_semester" as never, { p_student: sid, p_semester: s.id } as never);
     const st = ((mine ?? []) as unknown as { programme_id: number; semester_no: number }[])[0];
-    if (!st) return (<div><PageHeader title="My courses" /><EmptyState art="nothing-yet" title="Your programme is not set up yet" hint="Ask the office to add you to a programme." /></div>);
+    if (!st) return (<div><PageHeader title="Courses" /><p>Your programme is not set up yet. Ask the office to add you to one.</p></div>);
     const acad = () => supabase.schema("acad" as never);
     const [pcs, regs, { data: regData }] = await Promise.all([
       acad().from("programme_course" as never).select("id, elective_group, seat_limit, course:course_id(id, code, name, kind, credits, shared_seat_limit)").eq("programme_id", st.programme_id).eq("semester_no", st.semester_no),
@@ -109,27 +109,14 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
         clash: clashes.get(x.id) ?? null, waitPlace: waitPlace.get(x.id) ?? null, pay: pays.get(x.id) ?? null };
     });
     const mode = s.elective_mode ?? "choose";
-    const groups = [...new Set(courses.filter((c) => c.group).map((c) => c.group!))];
-    const progress: ElectiveProgress = {
-      groups: groups.length,
-      chosen: groups.filter((g) => courses.some((c) => c.group === g && c.status) || (mode === "preference" && (prefs[g]?.length ?? 0) > 0)).length,
-      credits: courses.filter((c) => c.status).reduce((n, c) => n + Number(c.credits), 0),
-      rank: mode === "preference" && !s.electives_allotted_at, rejected,
-    };
-    const needsReg = semReg && (semReg.status === "open" || semReg.status === "held");
-    return (
-      <div className="space-y-4">
-        <PageHeader title="My courses" description={`Semester ${st.semester_no}, ${kindWord.toLowerCase()} semester`} actions={<HowRegistrationWorks who="student" />} />
-        {semReg ? <MySemesterRegistration semesterId={s.id} studentId={sid} reg={semReg} electives={progress} />
-          : rejected.length > 0 && <div className="space-y-0.5 text-[13px] text-down">{rejected.map((r, i) => <p key={i}>{r.course}: not approved{r.reason ? ` (${r.reason})` : ""}. Choose again.</p>)}</div>}
-        {!needsReg && <MyCourses semesterId={s.id} studentId={sid} courses={courses} locked={semReg?.status === "approved"} mode={mode} prefs={prefs} allotted={!!s.electives_allotted_at} showCredits={!semReg} />}
-        {!needsReg && changes && <RepeatAndWithdraw semesterId={s.id} studentId={sid} data={changes} />}
-        <MyWaitlists waits={waits} />
-        {outside && <MyOutsideCourses semesterId={s.id} studentId={sid} data={outside} />}
-        <MyExternalCredits studentId={sid} rows={external} summary={creditSummary}
-          registered={(outside?.mine ?? []).filter((m) => !m.report || m.report === "rejected")} />
-      </div>
-    );
+    // attendance and work of these subjects, as on their own pages
+    const [{ data: attData }, set] = await Promise.all([supabase.rpc("course_attendance" as never, { p_section: null, p_student: sid } as never), readWork(sid).catch(() => null)]);
+    const today = istToday();
+    const due = (set ?? []).filter((w) => !w.submittedAt && w.due >= today).sort((a, b) => a.due.localeCompare(b.due));
+    return <StudentCourses title="Courses" parent={false} semesterId={s.id} semesterNo={st.semester_no} studentId={sid} family={[]} today={today} reg={semReg} courses={courses} mode={mode} prefs={prefs} allotted={!!s.electives_allotted_at} rejected={rejected}
+      changes={changes} waits={waits} outside={outside} external={external} summary={creditSummary}
+      attendance={((attData ?? []) as unknown as { subject: string; held: number; attended: number; percent: number; short: boolean; condoned: boolean }[]).filter((a) => a.held > 0).map((a) => ({ name: a.subject, pct: Number(a.percent), attended: a.attended, held: a.held, short: a.short && !a.condoned }))}
+      work={set && { due: due.length, next: due[0]?.title ?? null, day: due[0]?.due ?? null }} />;
   }
 
   const runs = isExamsDept(session);
@@ -154,7 +141,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
     </nav>);
   const frame = (children: React.ReactNode) => (
     <div className="space-y-4">
-      <PageHeader title="Course registration" description={`${kindWord} semester, ${s.starts_on.split("-").reverse().join("/")} to ${s.ends_on.split("-").reverse().join("/")}`} actions={<HowRegistrationWorks who="staff" />} />
+      <PageHeader title="Course registration" description={`${kindWord} semester, ${s.starts_on.split("-").reverse().join("/")} to ${s.ends_on.split("-").reverse().join("/")}`} actions={<HowRegistrationWorks />} />
       {tabs}
       {children}
     </div>);

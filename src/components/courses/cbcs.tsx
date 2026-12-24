@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { CsvButton } from "@/components/courses/csv-button";
 import {
-  leaveWaitlist, signCreditCertificate, submitExternalCredit, withdrawExternalCredit, creditCertificateLink, moveWaitlist, removeWaitlist, promoteWaitlist,
+  creditCertificateLink, moveWaitlist, removeWaitlist, promoteWaitlist,
   registerWithOverride, releaseUnpaid, recordExternalCreditFor, saveCbcsRules, saveAddDrop, saveCourseFee, offerOpenElective, savePrereqGrade, decideExternalCredit, abcExport, type AbcRow,
 } from "@/app/dashboard/courses/cbcs-actions";
 
@@ -34,83 +34,8 @@ export type MyWait = { id: number; programme_course_id: number; code: string; na
 export type MyExternal = { id: number; platform: string; course_name: string; provider: string | null; credits: number; grade: string | null; completed_on: string; status: string; note: string | null; has_file: boolean };
 export type CreditSummary = { earned: number; external: number; total: number; cgpa: number | null } | null;
 
-export function MyWaitlists({ waits }: { waits: MyWait[] }) {
-  const { msg, pending, run } = useAct();
-  if (!waits.length) return null;
-  const label: Record<string, string> = { promoted: "Got a seat", left: "You left", removed: "Removed by the office", lapsed: "Could not be given" };
-  return (
-    <Card>
-      <CardHeader title="My waiting lists" action={<Note m={msg} />} />
-      <ul>{waits.map((w) => (
-        <li key={w.id} className="flex flex-wrap items-center gap-3 border-b border-hair px-4 py-2 text-[13px] last:border-b-0">
-          <span className="w-20 font-medium">{w.code}</span><span className="flex-1">{w.name}</span>
-          {w.status === "waiting" ? <>
-            <span className="tabular text-ink-700">{w.place} of {w.waiting}</span>
-            <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => leaveWaitlist(w.id))}>Leave</Button></>
-            : <span className={w.status === "promoted" ? "text-up" : "text-ink-500"}>{label[w.status] ?? w.status}{w.note ? ` (${w.note})` : ""}</span>}
-        </li>))}</ul>
-    </Card>
-  );
-}
-
 // registered outside courses not yet reported (0870): a report can be linked to one
 export type ReportableOutside = { id: number; platform: string; course_name: string; provider: string | null; course_code: string | null; credits: number | null };
-export function MyExternalCredits({ studentId, rows, summary, registered = [] }: { studentId: number; rows: MyExternal[]; summary: CreditSummary; registered?: ReportableOutside[] }) {
-  const { msg, setMsg, pending, run, start } = useAct();
-  const router = useRouter();
-  const blank = { platform: "SWAYAM", courseName: "", provider: "", courseCode: "", credits: "", grade: "", completedOn: "" };
-  const [f, setF] = useState(blank);
-  const [file, setFile] = useState<File | null>(null);
-  const [open, setOpen] = useState(false);
-  const [regId, setRegId] = useState<number | null>(null);
-  const pickReg = (id: number | null) => {
-    setRegId(id); const g = registered.find((x) => x.id === id);
-    if (g) setF((x) => ({ ...x, platform: g.platform, courseName: g.course_name, provider: g.provider ?? "", courseCode: g.course_code ?? "", credits: g.credits == null ? x.credits : String(Number(g.credits)) }));
-  };
-  return (
-    <Card>
-      <CardHeader title="Outside credits" action={<span className="flex items-center gap-3"><Note m={msg} />{!open && <Button size="sm" variant="subtle" onClick={() => setOpen(true)}>Add a course</Button>}</span>} />
-      <CardBody className="space-y-3 text-[13px]">
-        {summary && <p className="text-ink-700">Credits: <b className="tabular">{Number(summary.earned)}</b> here + <b className="tabular">{Number(summary.external)}</b> outside = <b className="tabular">{Number(summary.total)}</b></p>}
-        {rows.length > 0 && <div className="overflow-x-auto"><table className="w-full min-w-[32rem]"><thead className="text-left text-ink-500"><tr><th className={TH}>Course</th><th className={TH}>Platform</th><th className={`${TH} text-right`}>Credits</th><th className={TH}>Completed</th><th className={TH}>Status</th><th /></tr></thead>
-          <tbody>{rows.map((r) => (
-            <tr key={r.id} className="border-t border-hair"><td className={TD}>{r.course_name}{r.provider ? <span className="text-ink-500"> {r.provider}</span> : null}</td><td className={TD}>{r.platform}</td>
-              <td className={`${TD} text-right tabular`}>{Number(r.credits)}</td><td className={TD}>{dmy(r.completed_on)}</td>
-              <td className={`${TD} ${r.status === "approved" ? "text-up" : r.status === "rejected" ? "text-down" : ""}`}>{r.status === "pending" ? "With the office" : r.status === "approved" ? "Approved" : `Not approved${r.note ? `: ${r.note}` : ""}`}</td>
-              <td className={`${TD} text-right`}>
-                {r.has_file && <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => { const x = await creditCertificateLink(r.id); if (x.ok) window.open(x.url, "_blank", "noopener"); else setMsg({ ok: false, text: x.error }); })}>Certificate</Button>}
-                {r.status === "pending" && <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => withdrawExternalCredit(r.id))}>Withdraw</Button>}</td></tr>))}</tbody></table></div>}
-        {!rows.length && !open && <p className="text-ink-500">SWAYAM, NPTEL or other online courses you have finished.</p>}
-        {open && (
-          <div className="grid gap-2 sm:grid-cols-3">
-            {registered.length > 0 && <label className="sm:col-span-3">Registered course<Select className="mt-1" value={regId ?? ""} onChange={(e) => pickReg(e.target.value ? Number(e.target.value) : null)}>
-              <option value="">Not one I registered</option>{registered.map((g) => <option key={g.id} value={g.id}>{g.course_name} ({g.platform})</option>)}</Select></label>}
-            <label>Platform<Select className="mt-1" required value={f.platform} onChange={(e) => setF({ ...f, platform: e.target.value })}>{PLATFORMS.map((p) => <option key={p}>{p}</option>)}</Select></label>
-            <label className="sm:col-span-2">Course name<Input className="mt-1" required value={f.courseName} onChange={(e) => setF({ ...f, courseName: e.target.value })} /></label>
-            <label>Offered by<Input className="mt-1" placeholder="For example IIT Madras" value={f.provider} onChange={(e) => setF({ ...f, provider: e.target.value })} /></label>
-            <label>Course code<Input className="mt-1" value={f.courseCode} onChange={(e) => setF({ ...f, courseCode: e.target.value })} /></label>
-            <label>Credits<Input className="mt-1" required inputMode="decimal" value={f.credits} onChange={(e) => setF({ ...f, credits: e.target.value })} /></label>
-            <label>Grade<Input className="mt-1" value={f.grade} onChange={(e) => setF({ ...f, grade: e.target.value })} /></label>
-            <label>Completed on<Input className="mt-1" required type="date" value={f.completedOn} onChange={(e) => setF({ ...f, completedOn: e.target.value })} /></label>
-            <label>Certificate (PDF, JPG or PNG)<input className="mt-1 block text-[12px]" required type="file" accept="application/pdf,image/jpeg,image/png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
-            <div className="flex items-end gap-2 sm:col-span-3">
-              <Button size="sm" disabled={pending || !file || !f.courseName.trim() || !f.credits || !f.completedOn} onClick={() => start(async () => {
-                const s = await signCreditCertificate(studentId, file!.type, file!.size);
-                if (!s.ok) { setMsg({ ok: false, text: s.error }); return; }
-                const put = await fetch(s.uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": file!.type } });
-                if (!put.ok) { setMsg({ ok: false, text: "The upload failed. Try again." }); return; }
-                const r = await submitExternalCredit(studentId, { ...f, fileKey: s.key, registrationId: regId });
-                setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error });
-                if (r.ok) { setF(blank); setFile(null); setRegId(null); setOpen(false); router.refresh(); }
-              })}>{pending ? "Sending…" : "Send for approval"}</Button>
-              <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-            </div>
-          </div>)}
-      </CardBody>
-    </Card>
-  );
-}
-
 // ---------- desk: waiting lists and overrides ----------
 export type BoardWait = { id: number; student_id: number; student_name: string; admission_no: string; programme: string; programme_course_id: number; code: string; name: string;
   place: number; seat_limit: number | null; used: number; shared_limit: number | null; joined_at: string };

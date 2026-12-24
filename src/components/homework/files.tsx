@@ -14,7 +14,7 @@ export type ClientFilePolicy = {
 };
 export type ShownFile = { id: number; name: string; kind: string; size: number; can_remove: boolean; removed?: string };
 
-const onKinds = (p: ClientFilePolicy) => KINDS.filter((k) => p.kinds[k]?.on);
+export const onKinds = (p: ClientFilePolicy) => KINDS.filter((k) => p.kinds[k]?.on);
 
 /** What this person may attach, in a short line ("PDF, Word up to 25 MB; video up to 200 MB"). */
 export function allowedLine(p: ClientFilePolicy): string {
@@ -100,7 +100,7 @@ export function FileList({ files, empty }: { files: ShownFile[]; empty?: string 
 
 // Formats a browser can show by itself; Word, Excel, PowerPoint and zip are downloaded instead.
 const SHOWABLE_IMAGE = /\.(jpe?g|png|webp|gif)$/i;
-function Preview({ file, onClose }: { file: ShownFile; onClose: () => void }) {
+export function Preview({ file, onClose }: { file: ShownFile; onClose: () => void }) {
   const src = `/api/files/homework/${file.id}`;
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -121,7 +121,7 @@ function Preview({ file, onClose }: { file: ShownFile; onClose: () => void }) {
     </div>
   );
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-black/70 p-4" role="dialog" aria-modal="true" aria-label={file.name} onClick={onClose}>
+    <div className="fixed inset-0 z-[70] flex flex-col bg-black/70 p-4" role="dialog" aria-modal="true" aria-label={file.name} onClick={onClose}>
       <div className="mx-auto flex h-full w-full max-w-5xl flex-col rounded-md bg-white p-3" onClick={(e) => e.stopPropagation()}>
         <div className="mb-2 flex items-center gap-3 text-[13px]">
           <span className="min-w-0 flex-1 truncate font-medium">{file.name}</span>

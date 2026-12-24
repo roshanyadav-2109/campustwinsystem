@@ -6,17 +6,15 @@ import { attachInvoices } from "@/lib/data/fee-invoice-link";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { examOutsider, isExams } from "@/lib/roles";
-import { istToday } from "@/lib/clock";
+import { istToday, nowMs } from "@/lib/clock";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { createClient } from "@/lib/supabase/server";
 import { getStaffScope } from "@/lib/data/scope";
 import { getMyChildren } from "@/lib/data/analytics";
-import { ResultsDesk, MyResults, RankList, type PreviewRow, type OpenExam, type RequestView } from "@/components/courses/results";
-import { MyBacklogs } from "@/components/courses/supplementary";
-import { MyTranscripts, type MyTranscript, type MyTRequest } from "@/components/courses/my-transcripts";
+import { ResultsDesk, RankList, type PreviewRow } from "@/components/courses/results";
+import { StudentResults, type Applied, type Backlog, type OpenSession, type Promotion, type RevalRequest, type Standing, type Transcript, type TranscriptRequest } from "@/components/student/results";
 import { loadCards } from "@/lib/data/results";
-import { MyPromotion, type MyPromotionRow } from "@/components/promotion/my-promotion";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -36,9 +34,11 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
   const signers = [((coe ?? []) as unknown as { title: string }[])[0]?.title ?? "Controller of Examinations", ((head ?? []) as unknown as { title: string }[])[0]?.title ?? "Principal"];
 
   if (session.role === "student" || session.role === "guardian") {
-    const ids = session.role === "student" ? (session.studentId ? [session.studentId] : []) : await (async () => { const chosen = await chosenChildCookie(); return (await getMyChildren()).sort((a, b) => Number(b.id === chosen) - Number(a.id === chosen)).map((k) => k.id); })();
-    const cards = await loadCards(supabase, null, ids, session.school.name);
-    const sid = ids[0] ?? 0; // one student at a time (a parent sees the first child; the child switcher covers the rest)
+    // one student at a time: a parent chooses the child on the page (?child=), else the one chosen elsewhere
+    const kids = session.role === "guardian" ? await getMyChildren() : [];
+    const wanted = Number(one(sp.child)) || (session.role === "guardian" ? await chosenChildCookie() : null);
+    const sid = session.role === "student" ? session.studentId ?? 0 : (kids.find((k) => k.id === wanted) ?? kids[0])?.id ?? 0;
+    const cards = await loadCards(supabase, null, sid ? [sid] : [], session.school.name);
     const [{ data: blData }, { data: openData }, { data: appliedData }, { data: standData }] = sid ? await Promise.all([
       supabase.rpc("student_backlogs" as never, { p_student: sid } as never), supabase.rpc("open_supplementary" as never, { p_student: sid } as never),
       supabase.rpc("my_supp_registrations" as never, { p_student: sid } as never), supabase.rpc("student_standing" as never, { p_student: sid } as never),
@@ -48,15 +48,15 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
       sid ? exam(supabase).from("reval_request" as never).select("id, result_id, kind, status, old_grade, new_grade, old_ese, new_ese, note, decided_at, invoice_id").eq("student_id", sid) : Promise.resolve({ data: [] }),
     ]);
     const rules = rulesData as unknown as { reval_window_days: number; reval_fee: number | null; retotal_fee: number | null; photocopy_fee: number | null } | null;
-    const backlogs = (blData ?? []) as unknown as { course_id: number; semester_id: number; course_code: string; course_name: string; semester_no: number | null; attempts: number; last_grade: string }[];
-    const { data: att } = ids.length ? await exam(supabase).from("course_result" as never).select("attempt, grade, passed, course_id").in("student_id", ids).gt("attempt", 1).order("attempt") : { data: [] };
+    const backlogs = (blData ?? []) as unknown as Backlog[];
+    const { data: att } = sid ? await exam(supabase).from("course_result" as never).select("attempt, grade, passed, course_id").eq("student_id", sid).gt("attempt", 1).order("attempt") : { data: [] };
     await attachRows(acad(supabase), att ?? [], "course_id", "course", "course", "code, name");
     const attempts = ((att ?? []) as unknown as { attempt: number; grade: string; passed: boolean; course: { code: string; name: string } }[]).map((a) => ({ code: a.course.code, name: a.course.name, attempt: a.attempt, grade: a.grade, passed: a.passed }));
     const [{ data: trIssued }, { data: trReq }, { data: trFee }] = sid ? await Promise.all([
       exam(supabase).from("transcript_issue" as never).select("id, serial, issued_at, revoked_at").eq("student_id", sid).order("issued_at", { ascending: false }),
       exam(supabase).from("transcript_request" as never).select("id, copies, status, created_at").eq("student_id", sid).order("created_at", { ascending: false }),
       supabase.from("school").select("transcript_fee" as "id").eq("id", session.schoolId).maybeSingle()]) : [{ data: [] }, { data: [] }, { data: null }];
-    const held = (await Promise.all(ids.map(async (id) => ((await supabase.rpc("my_result_holds" as never, { p_student: id } as never)).data ?? []) as unknown as { semester_no: number | null; reason: string }[]))).flat();
+    const held = sid ? ((await supabase.rpc("my_result_holds" as never, { p_student: sid } as never)).data ?? []) as unknown as { semester_no: number | null; reason: string }[] : [];
     // promotion outcome (0941) and who runs the exams (0942): where the university does, it prints the grade cards and transcripts
     const [{ data: promo }, { data: modeInfo }, { data: enr }] = sid ? await Promise.all([
       supabase.rpc("my_promotion_outcome" as never, { p_student: sid } as never), supabase.rpc("exam_mode_info" as never),
@@ -65,21 +65,14 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
     const mode = modeInfo as unknown as { mode: string; university_programmes: number[] } | null;
     const myProg = ((enr ?? []) as unknown as { section: { class: { programme_id: number | null } | null } | null }[])[0]?.section?.class?.programme_id ?? null;
     const byUniversity = !!mode && (mode.mode === "university" || (mode.mode === "mixed" && myProg != null && mode.university_programmes.includes(myProg)));
+    const requests = (await attachInvoices<RevalRequest & { invoice_id: number | null }, { status: string }>(supabase, (reqData ?? []) as unknown as (RevalRequest & { invoice_id: number | null })[], "status"))
+      .map((r) => ({ ...r, fee_pending: !!r.invoice && (r.invoice.status === "due" || r.invoice.status === "part") }));
     return (
-      <div className="space-y-4">
-        <PageHeader title="Results" description="SGPA, CGPA and grade cards." />
-        {((promo ?? []) as unknown as MyPromotionRow[])[0] ? <MyPromotion row={((promo ?? []) as unknown as MyPromotionRow[])[0]} /> : null}
-        {byUniversity && <p className="text-[13px] text-ink-700">Your university prints the grade cards and transcripts. The marks here are for your information.</p>}
-        {held.map((h, i) => <p key={i} role="status" className="rounded-sm border border-down bg-white px-3 py-2 text-[13px] text-down">Semester {h.semester_no ?? ""} result is held back: {h.reason}. Speak to the office.</p>)}
-        <MyBacklogs studentId={sid} backlogs={backlogs} attempts={attempts} open={(openData ?? []) as unknown as { session_id: number; session_name: string; for_semester_id: number; fee_per_course: number | null; registration_closes: string | null }[]}
-          applied={(appliedData ?? []) as unknown as { id: number; session_id: number; session_name: string; course_id: number; course_code: string; status: string; fee_due: number | null }[]}
-          standing={((standData ?? []) as unknown as { cgpa: number | null; credits_earned: number; backlogs: number }[])[0] ?? null} />
-        {cards.length === 0 ? (held.length ? null : <EmptyState art="no-marks" title="No results published yet" hint="Results show here once published. You'll be notified." />) : <MyResults cards={cards} verifyBase={verifyBase} signers={signers} gradeCard={!byUniversity}
-          studentId={sid} open={(openData ?? []) as unknown as OpenExam[]} windowDays={rules?.reval_window_days ?? 15} revalFee={rules?.reval_fee ?? null} retotalFee={rules?.retotal_fee ?? null} photocopyFee={rules?.photocopy_fee ?? null}
-          requested={(await attachInvoices<RequestView & { invoice_id: number | null }, { status: string }>(supabase, (reqData ?? []) as unknown as (RequestView & { invoice_id: number | null })[], "status")).map((r) => ({ ...r, fee_pending: !!r.invoice && (r.invoice.status === "due" || r.invoice.status === "part") }))} />}
-        {/* transcripts come after the results, and only once there is something to put on one (or one was already asked for) */}
-        {sid && !byUniversity && (cards.length > 0 || (trIssued ?? []).length > 0 || (trReq ?? []).length > 0) ? <MyTranscripts studentId={sid} issued={(trIssued ?? []) as unknown as MyTranscript[]} requests={(trReq ?? []) as unknown as MyTRequest[]} fee={(trFee as unknown as { transcript_fee: number | null } | null)?.transcript_fee ?? null} signers={signers} verifyBase={verifyBase} /> : null}
-      </div>
+      <StudentResults key={sid} cards={cards} studentId={sid} now={nowMs()} family={kids.map((k) => ({ id: k.id, name: k.full_name }))} held={held} byUniversity={byUniversity} promotion={((promo ?? []) as unknown as Promotion[])[0] ?? null}
+        standing={((standData ?? []) as unknown as Standing[])[0] ?? null} backlogs={backlogs} attempts={attempts} open={(openData ?? []) as unknown as OpenSession[]} applied={(appliedData ?? []) as unknown as Applied[]}
+        requests={requests} windowDays={rules?.reval_window_days ?? 15} fees={{ revaluation: rules?.reval_fee ?? null, retotalling: rules?.retotal_fee ?? null, photocopy: rules?.photocopy_fee ?? null }}
+        transcripts={(trIssued ?? []) as unknown as Transcript[]} transcriptRequests={(trReq ?? []) as unknown as TranscriptRequest[]} transcriptFee={(trFee as unknown as { transcript_fee: number | null } | null)?.transcript_fee ?? null}
+        signers={signers} verifyBase={verifyBase} />
     );
   }
 

@@ -4,9 +4,7 @@ import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
-import { rejectChoice, registerCore, chooseCourse, dropCourse, approveAll } from "@/app/dashboard/courses/actions";
-import { savePreferences } from "@/app/dashboard/courses/options-actions";
-import { joinWaitlist } from "@/app/dashboard/courses/cbcs-actions";
+import { rejectChoice, registerCore, approveAll } from "@/app/dashboard/courses/actions";
 
 export type ElectiveRow = { id: number; programme: string; semester: number; group: string; seats: number | null; code: string; name: string; used: number };
 export type PendingRow = { id: number; student: string; adm: string; course: string };
@@ -27,7 +25,6 @@ function Msg({ m }: { m: { ok: boolean; text: string } | null }) {
   if (!m) return null;
   return <span role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</span>;
 }
-const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 
 // Approvals: course choices waiting (office, or a lead for their programmes). Tick some, or approve all; reject with a reason.
 export function ChoiceApprovals({ semesterId, pending: waiting, canApprove, more = false }: { semesterId: number; pending: PendingRow[]; canApprove: boolean; more?: boolean }) {
@@ -96,81 +93,5 @@ export function ElectiveSeats({ electives }: { electives: ElectiveRow[] }) {
             <td className={`px-4 py-1.5 text-right tabular ${e.seats != null && e.used >= e.seats ? "text-down" : ""}`}>{e.used}{e.seats != null ? ` / ${e.seats}` : ""}</td></tr>))}
         </tbody></table>
     </div>
-  );
-}
-
-export function MyCourses({ semesterId, studentId, courses, locked = false, mode = "choose", prefs = {}, allotted = false, showCredits = true }: { semesterId: number; studentId: number; courses: MyCourse[]; locked?: boolean;
-  mode?: "choose" | "preference"; prefs?: Record<string, number[]>; allotted?: boolean; showCredits?: boolean }) {
-  const { msg, pending, run } = useAct();
-  const core = courses.filter((c) => !c.group);
-  const groups = [...new Set(courses.filter((c) => c.group).map((c) => c.group!))];
-  const credits = courses.filter((c) => c.status).reduce((n, c) => n + Number(c.credits), 0);
-  return (
-    <div className="space-y-4">
-      {(showCredits || msg) && <p className="text-[13px] text-ink-700">{showCredits ? <><b className="tabular">{credits}</b> credits registered. </> : null}<Msg m={msg} /></p>}
-      {core.length > 0 && <Card>
-        <CardHeader title="Core courses" action={core.some((c) => c.status) ? undefined : <span className="text-[13px] text-ink-500">Added when you register</span>} />
-        <table className="w-full text-[13px]"><tbody>{core.map((c) => (
-          <tr key={c.id} className="border-t border-hair first:border-t-0"><td className="w-24 px-4 py-1.5 font-medium">{c.code}</td><td className="px-2 py-1.5">{c.name}</td><td className="px-2 py-1.5 text-right tabular text-ink-500">{Number(c.credits)} cr</td>
-            <td className="w-24 px-4 py-1.5 text-right">{c.status === "approved" ? <span className="text-up">Approved</span> : c.status ? <span className="text-ink-700">Registered</span> : null}</td></tr>))}
-        </tbody></table>
-      </Card>}
-      {groups.map((g) => mode === "preference" && !courses.some((c) => c.group === g && c.status) ? (
-        <RankGroup key={g} group={g} courses={courses.filter((c) => c.group === g)} saved={prefs[g] ?? []} semesterId={semesterId} studentId={studentId} closed={locked || allotted} />
-      ) : (
-        <Card key={g}>
-          <CardHeader title={`Choose one: ${g}`} action={courses.some((c) => c.group === g && c.status) ? <span className="text-[13px] text-ink-500">Chosen</span> : undefined} />
-          <ul>{courses.filter((c) => c.group === g).map((c) => {
-            const full = c.seats != null && c.used >= c.seats && !c.status;
-            return (
-              <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-hair px-4 py-2 text-[13px] last:border-b-0">
-                <span className="w-20 font-medium">{c.code}</span>
-                <span className="min-w-0 flex-1">{c.name} <span className="tabular text-ink-500">{Number(c.credits)} cr</span>
-                  {c.needs ? <span className="block text-[12px] text-ink-500">Needs {c.needs}</span> : null}
-                  {c.clash ? <span className="block text-[12px] text-[#7A4A00]">Clashes with {c.clash}</span> : null}
-                  {c.status && c.pay?.state === "provisional" ? <span className="block text-[12px] text-[#7A4A00]">Pay Rs {Number(c.pay.amount ?? 0)}{c.pay.due ? ` by ${c.pay.due.split("-").reverse().join("/")}` : ""} in Fees to keep this seat</span> : null}
-                  {c.status && c.pay?.state === "confirmed" ? <span className="block text-[12px] text-ink-500">Fee paid</span> : null}</span>
-                {!c.status && c.seats != null && <span className="tabular text-ink-500">{Math.max(c.seats - c.used, 0)} left</span>}
-                {c.status ? <>
-                  <span className={c.status === "approved" ? "text-up" : "text-ink-900"}>{c.status === "approved" ? "Approved" : "Chosen"}</span>
-                  {c.status !== "approved" && !locked && mode === "choose" && <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => dropCourse(semesterId, studentId, c.id))}>Drop</Button>}</>
-                  : c.waitPlace ? <span className="text-ink-700">{ordinal(c.waitPlace)} on waiting list</span>
-                  : !locked && mode === "choose" && (full
-                    ? <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => joinWaitlist(semesterId, studentId, c.id))}>Full: join waiting list</Button>
-                    : <Button size="sm" disabled={pending} onClick={() => run(() => chooseCourse(semesterId, studentId, c.id))}>Choose</Button>)}
-              </li>
-            );
-          })}</ul>
-        </Card>
-      ))}
-    </div>
-  );
-}
-
-// Electives by preference: rank the courses of a choice group (best first); the office allots seats from the rankings.
-function RankGroup({ group, courses, saved, semesterId, studentId, closed }: { group: string; courses: MyCourse[]; saved: number[]; semesterId: number; studentId: number; closed: boolean }) {
-  const { msg, pending, run } = useAct();
-  const [order, setOrder] = useState<number[]>(() => [...saved.filter((id) => courses.some((c) => c.id === id)), ...courses.map((c) => c.id).filter((id) => !saved.includes(id))]);
-  const [picked, setPicked] = useState<Set<number>>(() => new Set(saved.length ? saved : courses.map((c) => c.id)));
-  const by = new Map(courses.map((c) => [c.id, c]));
-  const move = (i: number, d: number) => setOrder((o) => { const n = [...o]; const j = i + d; if (j < 0 || j >= n.length) return o; [n[i], n[j]] = [n[j], n[i]]; return n; });
-  const ranked = order.filter((id) => picked.has(id));
-  return (
-    <Card>
-      <CardHeader title={`Rank: ${group}`} action={<Msg m={msg} />} />
-      <CardBody className="space-y-2 p-0 pb-3 text-[13px]">
-        <p className="px-4 pt-3 text-ink-500">{closed ? "Seats are allotted. Ask the office to change yours." : saved.length ? "Saved. You can change it until seats are allotted." : "First choice on top. Untick courses you won't take."}</p>
-        <ol>{order.map((id, i) => { const c = by.get(id)!; const on = picked.has(id); return (
-          <li key={id} className={`flex flex-wrap items-center gap-2 border-t border-hair px-4 py-1.5 ${on ? "" : "text-ink-500"}`}>
-            <span className="w-6 tabular">{on ? ranked.indexOf(id) + 1 : "-"}</span>
-            {!closed && <input type="checkbox" aria-label={`Rank ${c.code}`} checked={on} onChange={(e) => setPicked((p) => { const n = new Set(p); if (e.target.checked) n.add(id); else n.delete(id); return n; })} />}
-            <span className="w-20 font-medium">{c.code}</span><span className="flex-1">{c.name} <span className="tabular text-ink-500">{Number(c.credits)} cr{c.seats != null ? ` ${c.seats} seats` : ""}</span>{c.needs ? <span className="block text-[12px] text-ink-500">Needs {c.needs}</span> : null}</span>
-            {!closed && <span className="inline-flex gap-1">
-              <Button size="sm" variant="ghost" aria-label={`Move ${c.code} up`} disabled={i === 0} onClick={() => move(i, -1)}>Up</Button>
-              <Button size="sm" variant="ghost" aria-label={`Move ${c.code} down`} disabled={i === order.length - 1} onClick={() => move(i, 1)}>Down</Button></span>}
-          </li>); })}</ol>
-        {!closed && <div className="px-4"><Button size="sm" disabled={pending || !ranked.length} onClick={() => run(() => savePreferences(semesterId, studentId, group, ranked))}>Save ranking</Button></div>}
-      </CardBody>
-    </Card>
   );
 }
