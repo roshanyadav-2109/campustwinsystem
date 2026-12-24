@@ -4,23 +4,23 @@
 // reason). The page passes its own actions; nothing here knows what is being decided.
 import { useState } from "react";
 import { Records, Notice, useAct, type Col, type RowFilter } from "@/components/student/records";
-import { Facts } from "@/components/student/record-list";
+import { Facts, usePanelOpen } from "@/components/student/record-list";
 import { Btn, Fld, Note, Textarea } from "@/ui/parts";
 import { SidePanel } from "@/ui/kit";
 
 type Said = { ok: boolean; message?: string; error?: string };
 export type Request = { id: number; name: string; waiting: boolean; facts: [string, React.ReactNode][]; body?: React.ReactNode };
 
-export function Decisions<T extends Request>({ title, named, rows, cols, filters, none, page = 25, yes, no, noteLabel = "Note", decide, many, extra }: {
+export function Decisions<T extends Request>({ title, named, rows, cols, filters, none, page = 25, yes, no, noteLabel = "Note", noteMax = 500, decide, many, extra }: {
   title: string; named?: boolean; rows: T[]; cols: Col<T>[]; filters?: RowFilter<T>[]; none: string; page?: number;
   /** done: what is said afterwards, "Approved". */ yes: { word: string; done: string };
   /** needsNote: a reason has to be written before saying no. */ no: { word: string; done: string; needsNote?: boolean };
-  noteLabel?: string;
+  noteLabel?: string; noteMax?: number;
   decide: (row: T, ok: boolean, note: string) => Promise<Said>;
   many?: (ids: number[]) => Promise<{ done: number; failed: { id: number; error: string }[] }>;
   /** more in the panel of a row, under its facts: opening a proof, another action. */ extra?: (row: T) => React.ReactNode;
 }) {
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = usePanelOpen<string>(null);
   const [on, setOn] = useState<Set<string>>(new Set());
   const [note, setNote] = useState("");
   const [failed, setFailed] = useState<Record<string, string>>({});
@@ -30,7 +30,7 @@ export function Decisions<T extends Request>({ title, named, rows, cols, filters
   const chosen = waiting.filter((r) => on.has(String(r.id)));
   const show = (id: string | null) => { setOpen(id); setNote(""); setProblem(null); };
   const say = (row: T, ok: boolean) => {
-    if (!ok && no.needsNote && !note.trim()) { setProblem(`Write the reason, then press ${no.word}.`); return; }
+    if (!ok && no.needsNote && note.trim().length < 2) { setProblem(`Write the reason, then press ${no.word}.`); return; }
     run(() => decide(row, ok, note.trim()), () => { show(null); setOn((s) => { const n = new Set(s); n.delete(String(row.id)); return n; }); }, `${ok ? yes.done : no.done}: ${row.name}.`);
   };
   const all = () => run(async () => {
@@ -60,7 +60,7 @@ export function Decisions<T extends Request>({ title, named, rows, cols, filters
             <Facts facts={now.facts} />
             {now.body}
             {extra?.(now)}
-            {now.waiting && <Fld label={no.needsNote ? `${noteLabel}, needed to ${no.word.toLowerCase()}` : noteLabel} htmlFor="decision-note" error={problem}><Textarea id="decision-note" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></Fld>}
+            {now.waiting && <Fld label={no.needsNote && noteLabel === "Note" ? `Note, needed to ${no.word.toLowerCase()}` : noteLabel} htmlFor="decision-note" error={problem}><Textarea id="decision-note" rows={3} maxLength={noteMax} value={note} onChange={(e) => setNote(e.target.value)} /></Fld>}
           </div>
         )}
       </SidePanel>

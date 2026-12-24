@@ -1,98 +1,38 @@
 "use client";
+// Who teaches what this year: every allotment as one row, by class, section or teacher.
 import { useMemo, useState } from "react";
-import { Select } from "@/components/ui/field";
-import { EmptyState } from "@/components/ui/empty";
-import { StatusPill } from "@/components/ui/status";
 import { useT } from "@/i18n/provider";
+import { Btn, Filter, FilterBar, PageHead } from "@/ui/parts";
+import { Records } from "@/components/student/records";
 
-export type AllotRow = {
-  id: number;
-  staffName: string;
-  className: string;
-  classLevel: number;
-  sectionLabel: string;
-  subject: string | null;
-  isCt: boolean;
-};
+export type AllotRow = { id: number; staffName: string; className: string; classLevel: number; sectionLabel: string; subject: string | null; isCt: boolean };
 
-export function AllotmentsTable({ rows, initialTeacher = "" }: { rows: AllotRow[]; initialTeacher?: string }) {
+export function AllotmentsTable({ rows, initialTeacher = "", editHref }: { rows: AllotRow[]; initialTeacher?: string; editHref?: string }) {
   const t = useT();
   const [cls, setCls] = useState("");
   const [section, setSection] = useState("");
   const [teacher, setTeacher] = useState(initialTeacher);
-
-  const classes = useMemo(() => {
-    const m = new Map<string, number>();
-    rows.forEach((r) => m.set(r.className, r.classLevel));
-    return [...m.entries()].sort((a, b) => a[1] - b[1]).map(([name]) => name);
-  }, [rows]);
-
-  const sections = useMemo(() => {
-    const s = new Set<string>();
-    rows.filter((r) => !cls || r.className === cls).forEach((r) => s.add(r.sectionLabel));
-    return [...s].sort();
-  }, [rows, cls]);
-
+  const classes = useMemo(() => { const m = new Map(rows.map((r) => [r.className, r.classLevel])); return [...m].sort((a, b) => a[1] - b[1]).map(([n]) => n); }, [rows]);
+  const sections = useMemo(() => [...new Set(rows.filter((r) => !cls || r.className === cls).map((r) => r.sectionLabel))].sort(), [rows, cls]);
   const teachers = useMemo(() => [...new Set(rows.map((r) => r.staffName))].sort(), [rows]);
-
-  const filtered = rows.filter((r) =>
-    (!cls || r.className === cls) &&
-    (!section || r.sectionLabel === section) &&
-    (!teacher || r.staffName === teacher),
-  );
-
+  const shown = rows.filter((r) => (!cls || r.className === cls) && (!section || r.sectionLabel === section) && (!teacher || r.staffName === teacher))
+    .sort((a, b) => a.classLevel - b.classLevel || a.sectionLabel.localeCompare(b.sectionLabel) || Number(b.isCt) - Number(a.isCt) || (a.subject ?? "").localeCompare(b.subject ?? ""));
+  const opts = (list: string[]) => [{ value: "", label: t("common.all") }, ...list.map((x) => ({ value: x, label: x }))];
   return (
-    <div>
-      <div className="mb-5 grid gap-3 rounded-md border border-hair bg-surface p-3 shadow-[var(--shadow-card)] sm:grid-cols-3">
-        <div>
-          <label className="t-label mb-1 block">{t("common.class")}</label>
-          <Select value={cls} onChange={(e) => { setCls(e.target.value); setSection(""); }}>
-            <option value="">{t("common.all")}</option>
-            {classes.map((c) => (<option key={c} value={c}>{c}</option>))}
-          </Select>
-        </div>
-        <div>
-          <label className="t-label mb-1 block">{t("common.section")}</label>
-          <Select value={section} onChange={(e) => setSection(e.target.value)}>
-            <option value="">{t("common.all")}</option>
-            {sections.map((s) => (<option key={s} value={s}>{s}</option>))}
-          </Select>
-        </div>
-        <div>
-          <label className="t-label mb-1 block">{t("roles.teacher")}</label>
-          <Select value={teacher} onChange={(e) => setTeacher(e.target.value)}>
-            <option value="">{t("common.all")}</option>
-            {teachers.map((tt) => (<option key={tt} value={tt}>{tt}</option>))}
-          </Select>
-        </div>
-      </div>
-
-      <div className="rounded-md border border-hair bg-surface p-4 shadow-[var(--shadow-card)]">
-        {filtered.length ? (
-          <table className="w-full text-[14px]">
-            <thead>
-              <tr className="text-left text-[12px] text-muted">
-                <th className="pb-2 font-semibold">{t("roles.staff")}</th>
-                <th className="pb-2 font-semibold">{t("common.section")}</th>
-                <th className="pb-2 font-semibold">{t("common.subject")}</th>
-                <th className="pb-2 font-semibold">{t("roles.class_teacher")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((r) => (
-                <tr key={r.id} className="border-t border-hair">
-                  <td className="py-2 text-ink-900">{r.staffName}</td>
-                  <td className="py-2 tabular text-ink-700">{r.sectionLabel}</td>
-                  <td className="py-2 text-ink-700">{r.subject ?? "—"}</td>
-                  <td className="py-2">{r.isCt && <StatusPill status="up">✓</StatusPill>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <EmptyState title={t("common.noData")} />
-        )}
-      </div>
-    </div>
+    <>
+      <PageHead title={t("nav.allotments")}>{editHref && <Btn kind="primary" href={editHref}>Change allotments</Btn>}</PageHead>
+      {rows.length > 0 && (
+        <FilterBar clear={cls || section || teacher ? () => { setCls(""); setSection(""); setTeacher(""); } : null}>
+          <Filter label={t("common.class")} value={cls} changed={!!cls} options={opts(classes)} onChange={(v) => { setCls(v); setSection(""); }} />
+          <Filter label={t("common.section")} value={section} changed={!!section} options={opts(sections)} onChange={setSection} />
+          <Filter label={t("roles.teacher")} value={teacher} changed={!!teacher} options={opts(teachers)} onChange={setTeacher} />
+        </FilterBar>
+      )}
+      <Records<AllotRow> key={`${cls}|${section}|${teacher}`} title={t("nav.allotments")} rows={shown} page={50} none={rows.length ? "Nothing matches these filters." : "No teachers are allotted this year yet."} rowKey={(r) => String(r.id)} name={(r) => r.staffName}
+        cols={[
+          { head: t("common.section"), width: "20%", cell: (r) => r.sectionLabel }, { head: t("common.subject"), cell: (r) => (r.isCt && !r.subject ? "" : r.subject ?? "") },
+          { head: t("roles.teacher"), lead: true, width: "30%", cell: (r) => r.staffName }, { head: t("roles.class_teacher"), width: "150px", cell: (r) => (r.isCt ? "Yes" : "") },
+        ]} />
+    </>
   );
 }

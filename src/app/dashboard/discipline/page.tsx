@@ -1,11 +1,7 @@
 import { getSession, getCurrentYear } from "@/lib/session";
 import { guardTab } from "@/lib/access";
 import { untyped } from "@/lib/data/schedule";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { StatusPill } from "@/components/ui/status";
-import { CATEGORY_LABEL, IncidentClose, IncidentForm } from "@/components/discipline/discipline-ui";
+import { DisciplineLog } from "@/components/discipline/discipline-ui";
 
 type Incident = { id: number; occurred_on: string; category: string; description: string; action_taken: string | null; status: "open" | "closed";
   recorded_by: number | null; student: { full_name: string } | null; recorder: { full_name: string } | null };
@@ -46,37 +42,10 @@ export default async function DisciplinePage() {
   const students = ((enr ?? []) as unknown as Enrolment[])
     .map((e) => ({ id: e.student_id, label: `${e.student?.full_name ?? "Student"} ${e.section?.class?.name ?? ""}${e.section ? "-" + e.section.name : ""}` }))
     .sort((a, b) => a.label.localeCompare(b.label));
-  const open = incidents.filter((i) => i.status === "open").length;
 
   return (
-    <div>
-      <PageHeader title="Discipline" description={isPrincipal || session.staffRole === "management" ? `${open} open` : "Your class."} />
-      <div className={canRecord ? "grid gap-5 lg:grid-cols-[1fr_380px]" : ""}>
-        <Card>
-          <CardHeader title="Incidents" />
-          <CardBody className="space-y-3 pt-1">
-            {incidents.length === 0 ? <EmptyState title="No incidents recorded" hint="Recorded by the principal or class teachers." /> : incidents.map((i) => (
-              <div key={i.id} className="rounded-md border border-hair bg-surface p-3">
-                <div className="flex flex-wrap items-center gap-2 text-[13px]">
-                  <span className="font-semibold text-ink-900">{i.student?.full_name ?? "Student"}</span>
-                  <span className="text-ink-500">{CATEGORY_LABEL[i.category] ?? i.category} {i.occurred_on}</span>
-                  <StatusPill status={i.status === "open" ? "watch" : "flat"}>{i.status === "open" ? "Open" : "Closed"}</StatusPill>
-                </div>
-                <p className="mt-1.5 whitespace-pre-wrap text-[14px] text-ink-900">{i.description}</p>
-                {i.action_taken && <p className="mt-1 text-[13px] text-ink-700"><span className="font-medium">Action:</span> {i.action_taken}</p>}
-                <p className="mt-1 text-[12px] text-ink-500">Recorded by {i.recorder?.full_name ?? "staff"}</p>
-                {(isPrincipal || (canRecord && i.recorded_by === session.staffId)) && <IncidentClose id={i.id} status={i.status} action={i.action_taken} />}
-              </div>
-            ))}
-          </CardBody>
-        </Card>
-        {canRecord && (
-          <Card>
-            <CardHeader title="Record an incident" />
-            <CardBody className="pt-1">{students.length ? <IncidentForm students={students} today={istToday()} /> : <p className="text-[13px] text-ink-500">No students this year.</p>}</CardBody>
-          </Card>
-        )}
-      </div>
-    </div>
+    <DisciplineLog canRecord={canRecord} students={students} today={istToday()}
+      rows={incidents.map((i) => ({ id: i.id, on: i.occurred_on, category: i.category, description: i.description, action: i.action_taken, status: i.status, student: i.student?.full_name ?? "Student", by: i.recorder?.full_name ?? "staff",
+        mine: isPrincipal || (canRecord && i.recorded_by === session.staffId) }))} />
   );
 }
