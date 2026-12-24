@@ -4,7 +4,7 @@
   function plot(el, draw, keep) { var ob = new ResizeObserver(function () { if (el.clientWidth) draw(el, el.clientWidth); }); ob.observe(el); if (!keep) live.push(ob); }
   K.plot = plot;
   K.reset = function () { live.forEach(function (o) { o.disconnect(); }); live = []; };
-  K.head = function (t, btn) { return '<div class="pg-h"><h1>' + t + "</h1>" + (btn || "") + "</div>"; };
+  K.head = function (t, btn, back) { return '<div class="pg-h">' + (back || "") + "<h1>" + t + "</h1>" + (btn || "") + "</div>"; };
 
 
   /* ---------- two charts with presence. Both start at zero, show faint gridlines, and give exact figures on hover or with the arrow keys.

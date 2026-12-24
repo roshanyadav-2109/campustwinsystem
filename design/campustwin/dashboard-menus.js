@@ -22,7 +22,7 @@
   var START = window.SYSTEM ? "s-new" : "home", now = START, menu = 3, folds = {};
   function a(id, inner, extra) { return '<a href="#' + id + '"' + (id === now ? ' aria-current="page"' : "") + (extra || "") + ">" + inner + "</a>"; }
 
-  function menus() { var sec = ALL[now].sec, g = S[sec].groups, side = $(".side"), tabs = $(".tabs"), keep = side.scrollTop;
+  function menus() { if (window.SYSFRAME && window.SYSFRAME(now)) return; var sec = ALL[now].sec, g = S[sec].groups, side = $(".side"), tabs = $(".tabs"), keep = side.scrollTop;
     if (!$(".rail a")) $(".rail").innerHTML = '<span class="vu" aria-hidden="true">VU</span>' + SECS.map(function (s) { return '<a href="#' + first(s) + '" data-s="' + s + '">' + ph(S[s].icon, "", "off") + ph(S[s].icon, "fill", "on") + s + "</a>"; }).join("") + '<a class="out1" href="' + TALK + '" target="_blank" rel="noopener">' + ph("chat-text") + "<span>TALK" + ph("arrow-square-out") + "</span>" + OUTSIDE + "</a>";
     document.querySelectorAll(".rail [data-s]").forEach(function (x) { if (x.dataset.s === sec) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current"); });
     var link = function (p) { return a(p[1], p[0]); }, flat = [].concat.apply([], g.map(function (x) { return x[1]; }));
@@ -35,7 +35,7 @@
 
   /* ---------- views */
   function blankPage(p) { return '<div class="pg-h"><h1>' + p.name + '</h1></div><section class="ph2"><p>' + (p.page ? "This page is not redrawn in the new design yet." : "This page has no design yet.") + "</p>" + (p.page ? '<a class="btn" data-out href="' + p.page + '">Open the earlier design</a>' : "") + "</section>"; }
-  function show(hash, still) { var id = hash.split("/")[0]; id = ALIAS[id] || id; if (!ALL[id]) id = START; if (hash.indexOf("/") > 0) history.replaceState(null, "", "#" + id); /* older links to #results/details and the like open the one page */ now = id; var home = id === "home", v = $("#view"); $("#home").hidden = !home; v.hidden = home; KIT.reset(); if (!home) { v.innerHTML = ""; if (Object.prototype.hasOwnProperty.call(window.PAGES, id) && ["log", "weeks", "sgpa", "cls"].indexOf(id) < 0) window.PAGES[id](v); else v.innerHTML = blankPage(ALL[id]); } if (ALL[id].page === "solo") root.dataset.solo = 1; else delete root.dataset.solo; document.title = ALL[id].name + ", CampusTwin"; menus(); CT.tip.hidden = true; if (!still) scrollTo({ top: 0, behavior: "instant" }); }
+  function show(hash, still) { var id = hash.split("/")[0]; id = ALIAS[id] || id; if (!ALL[id]) id = START; if (hash.indexOf("/") > 0) history.replaceState(null, "", "#" + id); /* older links to #results/details and the like open the one page */ now = id; var home = id === "home", v = $("#view"); $("#home").hidden = !home; v.hidden = home; KIT.reset(); if (!home) { v.innerHTML = ""; if (Object.prototype.hasOwnProperty.call(window.PAGES, id) && ["log", "weeks", "sgpa", "cls"].indexOf(id) < 0) window.PAGES[id](v); else v.innerHTML = blankPage(ALL[id]); } if (ALL[id].page === "solo") root.dataset.solo = 1; else delete root.dataset.solo; document.title = ALL[id].name + ", CampusTwin"; menus(); CT.tip.hidden = true; if (!still) scrollTo({ top: CT.back && Y[id] || 0, behavior: "instant" }); CT.back = false; }
 
   /* ---------- the switcher changes the menu only: page, open panel and place on the page stay */
   
@@ -45,8 +45,13 @@
   document.addEventListener("click", function (e) { var b = e.target.closest(".pop button"); if (b) more($(".pages").hidden); else if (!e.target.closest(".pages")) more(false); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && $(".pages") && !$(".pages").hidden) { e.stopPropagation(); more(false, true); } }, true);
   $(".side").addEventListener("toggle", function (e) { if (e.target.dataset.g) folds[e.target.dataset.g] = !e.target.open; }, true);
-  document.addEventListener("click", function (e) { var l = e.target.closest("a[href]"); if (!l || l.closest(".mswitch") || l.hasAttribute("data-out") || e.ctrlKey || e.metaKey) return; var h = l.getAttribute("href"), id = h[0] === "#" ? h.slice(1) : FROM[h]; if (h === "#") return e.preventDefault(); if (h === "#main" || !id) return; e.preventDefault(); if (window.SYSTEM && (ALL[id.split("/")[0]] || {}).sec !== "System") return location.href = "dashboard.html#" + id; if (id.split("/")[0] === now) return; var go = function () { location.hash = id; }; if (CT.busy()) CT.leave(go); else go(); });
-  addEventListener("hashchange", function () { show(location.hash.slice(1) || START); });
+  document.addEventListener("click", function (e) { var l = e.target.closest("a[href]"); if (!l || l.closest(".mswitch") || l.hasAttribute("data-out") || e.ctrlKey || e.metaKey) return; var h = l.getAttribute("href"), id = h[0] === "#" ? h.slice(1) : FROM[h]; if (h === "#") return e.preventDefault(); if (h === "#main" || !id) return; e.preventDefault(); if (window.SYSTEM && (ALL[id.split("/")[0]] || {}).sec !== "System") return location.href = "dashboard.html#" + id; if (id.split("/")[0] === now) return; var bk = l.hasAttribute("data-back"), go = function () { CT.go(id, bk); }, n = dirty(); if (n) return stay(n, go); if (CT.busy()) CT.leave(go); else go(); });
+  /* leaving a page keeps its place, so the arrow back returns to it; marks not saved are asked about first */
+  var Y = {}; CT.go = function (id, bk) { var s = $("#view [data-dirty]"); if (s) s.dataset.dirty = ""; Y[now] = scrollY; CT.back = !!bk; location.hash = id; };
+  function dirty() { var s = $("#view [data-dirty]"); return s ? +s.dataset.dirty : 0; }
+  function stay(n, go) { CT.ask("Leave without saving?", n === 1 ? "1 mark is not saved." : n + " marks are not saved.", "Keep entering", "Leave", function () {}, go); }
+  addEventListener("beforeunload", function (e) { if (dirty()) e.preventDefault(); });
+  addEventListener("hashchange", function () { var n = dirty(), id = location.hash.slice(1); if (n && id !== now) { history.pushState(null, "", "#" + now); return stay(n, function () { CT.go(id); }); } show(location.hash.slice(1) || START); });
   /* search finds every page by its everyday words */
   CT.bank.unshift(["Apply leave", "sick medical absent holiday form", "data-leave"], ["Hall ticket", "admit card exam", 'data-go="hall"'], ["Grade card", "marksheet marks result", 'data-go="gradecard"'], ["TALK", "talk forum students", "", TALK, "", 1]); Object.keys(ALL).reverse().forEach(function (k) { CT.bank.unshift([ALL[k].name, ALL[k].words, "", "#" + k, ALL[k].sec]); });
   var want = 3; if (REVIEW) { want = +new URLSearchParams(location.search).get("menu"); try { want = want || +localStorage.getItem("ct-menu2"); } catch (e) {} if ([1, 2, 3].indexOf(want) < 0) want = 3; }

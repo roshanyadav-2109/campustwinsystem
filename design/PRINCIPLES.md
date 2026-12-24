@@ -11,13 +11,13 @@ The owner's current rules (24 December 2026). Items marked (to approve) are prop
 ## Colour
 - Text is black. Never grey.
 - Red has three uses: main buttons, problems, and the star of a required field. The mark in the black bar is red too. Green is for good, and there is one green, the bright one of the ticks (#34C759); no dark green anywhere. As a figure it is bold, 16, with a solid arrow. Both go on the figure, arrow or icon, never on a line of words. A problem without a figure: a red icon and black words.
-- Blue is for graphs, today, leave, quick links, what is chosen, ticks and switches that are on, and the open page in the second menu. Graphs are never green.
+- Blue is for graphs, today, leave, quick links, what is chosen, ticked boxes and round marks, and the open page in the second menu. Graphs are never green.
 - Yellow is never an interface colour; it only appears inside drawn pictures.
 
 ## Chosen
 - One flat soft sky (#D9EDFF) and a bold black label, everywhere: blocks in To do, choices in forms, tabs, ticks, chosen table rows, page numbers. No fade, line, shine or shadow. It is softer than the quick links. A choice under the pointer is a much lighter sky.
-- One of several in a form also has a small round mark; any of several has a tick box: filled blue (#0F62FE) with a white tick, or a white dash when only some rows are chosen. Round marks and switches are the same blue when on. Empty ones have a thin grey edge.
-- The green tick is only a result (present, paid, submitted), never a choice.
+- One of several in a form also has a small round mark; any of several has a tick box: filled blue (#0F62FE) with a white tick, or a white dash when only some rows are chosen. Round marks are the same blue. Empty ones have a thin grey edge.
+- Blue means chosen. Green means on, or done: a switch that is on, and the round tick of a result (present, paid, submitted). A green tick is never a choice.
 - The darker grey belongs to table headings, and to the round arrow button of a row that is open.
 - The blue fade with its short bar is only for the open page in the second menu.
 - The black bar is plain: filled white icon, white label, a small solid red mark at the edge. No glow, no fade.
@@ -33,6 +33,8 @@ The owner's current rules (24 December 2026). Items marked (to approve) are prop
 - The black bar holds the sections. The white second menu is names only: no icons, figures, dots or badges. The six daily pages are the first group, then the section's pages in their groups. Every name and heading starts on one left edge, and the menu is as wide as its longest name needs. All in view, nothing folded.
 - CampusTwin is for students, parents, teachers, heads of department, heads of institution and the exam cell. Transport, hostel, mess, gate, store, accounts, HR and front desk staff work in the other Eternity products and never appear here, not even as an example.
 - A role with up to seven pages has them in the black bar and no second menu (to approve). A work screen such as marks entry hides the second menu.
+- No "back" line above a title. Where the second menu shows, it says where you are. Only where it is hidden (marks entry) or a record was opened from a list, one small round arrow button stands left of the title, without words; its name is "Back to Marks". The list comes back with its filters and its place on the page, and marks not saved are asked about first.
+- An example page shows the person who uses it, with that person's menus: a teacher's page has a teacher signed in.
 - TALK opens the institution's own TALK site in a new page.
 
 ## Tables and lists
@@ -56,7 +58,7 @@ The owner's current rules (24 December 2026). Items marked (to approve) are prop
 - Details open in the side panel. A dialog only asks to confirm. Nothing opens inside a card.
 - Grey fields, label above, a red star on every field that must be filled (only the star is red), nothing on the others. A problem is a red mark and black words under its field, saying what to do. Read-only has no field behind it.
 - Up to five choices are shown, up to fifteen are a list, more are a list that can be searched.
-- A switch always says On or Off. On a long form, Save stays in view.
+- A switch turns something on or off: bright green (#34C759) when on, mid grey when off, white knob, and the word On or Off beside it. Saving and disabled switches still show which side they are on. The slide is short and stops for reduced motion. Turning off something people use asks first and says who loses it; turning on never asks. If it could not be saved, the switch goes back and says so. On a long form, Save stays in view.
 - Ask only for what the product needs.
 
 ## Words
@@ -70,8 +72,10 @@ The owner's current rules (24 December 2026). Items marked (to approve) are prop
 - No Apple, Lucide or Phosphor icons.
 
 ## Files
-- A file shows the mark of its real type, 24 in lists and 32 where it is chosen or looked at, with its name beside it. A picture shows itself.
-- Company logos only as file or sign-in marks, unaltered, and only when the owner's own rules allow it. Never as decoration or to suggest a partnership. Today that is Google Drive for files kept there; the rest show our own page with the type on it. The reasons are on the System page under Files.
+- A file shows the icon of its real type, 24 in lists and 32 where it is chosen or looked at, with its name beside it. A picture shows itself.
+- One complete family per institution, chosen by how it signs in: Google's file icons, Microsoft's file icons, or our own coloured ones where there is neither. A link to Google Docs, Sheets, Slides or Forms has its own icon in every family; any other file kept in Google Drive shows the Drive logo. Zoho files use the icon for any other file until Zoho sends its own.
+- Company icons are unaltered files from the company's own address, kept on our side. Sources, terms and the permission: `assets/icons/files/SOURCES.md`. Never redrawn, never from an icon site, never as decoration or to suggest a partnership. Licence notes do not go on a page.
+- An email button is our ordinary mail icon, not a company logo.
 
 ## Truth
 - Every page, figure, column and action exists in the product or can be counted from its data. Decide for schools, colleges and universities separately.

@@ -9,10 +9,12 @@
   /* a sign when a picture is enough, otherwise the word alone; full: sign and word */
   function said(s, full) { return SIG[s] && !full && s !== "Failed" ? sig(s) : '<span class="st">' + (SIG[s] ? sig(s, 1) : "") + s + "</span>"; }
   function ph(n, w, c) { return '<svg class="ph ' + (c || "") + '" viewBox="0 0 24 24" aria-hidden="true"><use href="#' + (w || "bold") + "-" + n + '"/></svg>'; }
-  /* files: one mark by real type: our own page with the type on it. Google allows its Drive mark for a file kept in Drive; the other companies' logos wait for permission (System, Files) */
-  var EXT = { pdf: "PDF", xlsx: "XLSX", xls: "XLS", csv: "CSV", docx: "DOCX", doc: "DOC", pptx: "PPTX", ppt: "PPT" }, OWN = { mp4: "file-video", mov: "file-video", webm: "file-video", mp3: "file-audio", m4a: "file-audio", wav: "file-audio", zip: "file-zip", jpg: "image", jpeg: "image", png: "image", webp: "image" };
-  function ftype(name, big) { var c = "ft" + (big ? " big" : ""), e = (/\.([a-z0-9]+)$/i.exec(name) || ["", ""])[1].toLowerCase(), t = EXT[e]; if (/^(https:\/\/)?(drive|docs)\.google\.com\//i.test(name)) return '<img class="' + c + '" src="../assets/icons/files/google-drive.png" alt="File in Google Drive">';
-    return t ? '<svg class="' + c + '" viewBox="0 0 24 24" role="img" aria-label="' + t + '"><path d="M4 11.5V6.2C4 3.9 5.4 2.5 7.7 2.5h5.6L20 9.2v2.3M13.2 2.9V6c0 2.1 1.1 3.2 3.2 3.2h3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><text x="12" y="21.3" text-anchor="middle" textLength="' + (t.length > 3 ? 23 : 18) + '" lengthAdjust="spacingAndGlyphs">' + t + "</text></svg>" : ph(OWN[e] || "file-text", "", c); }
+  /* files: one icon by real type, from the family of the institution's sign-in. Google, Microsoft, or ours where there is neither (assets/icons/files/SOURCES.md) */
+  var EXT = { pdf: ["pdf", "PDF"], xlsx: ["xlsx", "Excel"], xls: ["xlsx", "Excel"], csv: ["csv", "CSV"], docx: ["docx", "Word"], doc: ["docx", "Word"], pptx: ["pptx", "PowerPoint"], ppt: ["pptx", "PowerPoint"], mp4: ["video", "Video"], mov: ["video", "Video"], webm: ["video", "Video"], mp3: ["audio", "Sound"], m4a: ["audio", "Sound"], wav: ["audio", "Sound"], zip: ["zip", "ZIP"], jpg: ["photo", "Picture"], jpeg: ["photo", "Picture"], png: ["photo", "Picture"], webp: ["photo", "Picture"], txt: ["txt", "Text"] }, FAM = "google";
+  function fsrc(k, big) { return "../assets/icons/files/" + (FAM === "microsoft" ? "microsoft/" + (big ? 32 : 24) : FAM) + "/" + k + (FAM === "google" ? ".png" : ".svg"); }
+  function ftype(name, big) { var c = "ft" + (big ? " big" : ""), e = (/\.([a-z0-9]+)$/i.exec(name) || ["", ""])[1].toLowerCase(), t = EXT[e] || ["genericfile", "File"], own = /^(?:https:\/\/)?docs\.google\.com\/(document|spreadsheets|presentation|forms)/i.exec(name); if (own) { own = { d: ["docs", "Docs"], s: ["sheets", "Sheets"], p: ["slides", "Slides"], f: ["forms", "Forms"] }[own[1][0].toLowerCase()]; return '<img class="' + c + '" src="../assets/icons/files/google/' + own[0] + '.png" alt="Google ' + own[1] + '">'; } if (/^(https:\/\/)?(drive|docs)\.google\.com\//i.test(name)) return '<img class="' + c + '" src="../assets/icons/files/google-drive.png" alt="File in Google Drive">';
+    return '<img class="' + c + '" data-ft="' + t[0] + '" src="' + fsrc(t[0], big) + '" alt="' + t[1] + '">'; }
+  function family(f) { if (f) { FAM = f; $$("img[data-ft]").forEach(function (i) { i.src = fsrc(i.dataset.ft, i.classList.contains("big")); }); } return FAM; }
   function filed(name, link) { return '<span class="fn">' + ftype(name) + "<span>" + name + "</span></span>"; }
   /* the icons are put into the page once, so they stay when the connection drops */
   ["bold", "fill"].forEach(function (w) { fetch("../assets/icons/huge/" + w + ".svg").then(function (r) { return r.text(); }).then(function (t) { var d = document.createElement("div"); d.hidden = true; d.innerHTML = t.replace(/id="/g, 'id="' + w + "-"); document.body.append(d); }); });
@@ -87,7 +89,7 @@
   /* the two charts are drawn by pages.js, which holds the class log */
   /* the focus ring is for the keyboard only */
   addEventListener("keydown", function (e) { if (e.key === "Tab" || /^Arrow/.test(e.key)) document.documentElement.dataset.kb = 1; }, true); addEventListener("pointerdown", function () { delete document.documentElement.dataset.kb; }, true);
-  window.CT = Object.assign(window.CT || {}, { title: title, said: said, sig: sig, tip: tip, tipAt: tipAt, ph: ph, ftype: ftype });
+  window.CT = Object.assign(window.CT || {}, { title: title, said: said, sig: sig, tip: tip, tipAt: tipAt, ph: ph, ftype: ftype, family: family });
   $(".g-att").innerHTML = title("Attendance", P.att) + KIT.fig({ fig: "88%", ok: "<em>" + D.attendance.present + " of " + D.attendance.total + " classes</em>" }) + '<div class="plot2"></div>';
   /* is SGPA rising or falling? */
   $(".g-res").innerHTML = title("SGPA by semester", P.res) + KIT.fig({ fig: "7.8", delta: .2, from: "from semester 5" }) + '<div class="plot2"></div>';

@@ -20,7 +20,7 @@
   --page:#fff;--sec:#f4f4f4;--sec2:#e9e9e9;--in:#fff;--in2:#e9e9e9; /* the page; a section or control on it, and under the pointer; a block inside a section, and under the pointer */
   --float:0 8px 28px rgb(0 0 0/.12),0 1px 4px rgb(0 0 0/.07);
   --th:#e2e2e2;--lab:var(--sec);--row:#ececec;--hl:1px solid rgba(0,0,0,.3); /* tables: heading row, label column, row under the pointer, line between columns */
-  --pick:#0f62fe;--ring:inset 0 0 0 1.5px #8b9099; /* a tick box, round mark or switch that is on; one that is empty */
+  --pick:#0f62fe;--ring:inset 0 0 0 1.5px #8b9099; /* a tick box or round mark that is chosen; one that is empty */
   --on:#d9edff;--onh:#eff7ff;--over:#eee; /* what is chosen: one flat sky, softer than the quick links; a choice under the pointer; a button or field under the pointer */
   /* the open page in the second menu, and nothing else */
   --selb:#2a5ee0;--self:linear-gradient(90deg,rgba(42,94,224,.2),rgba(42,94,224,.08) 55%,rgba(42,94,224,0) 90%);
@@ -34,7 +34,7 @@ h1,h2,h3,b,i,dt,dd,small,em{font:inherit;letter-spacing:inherit}h1{font:var(--t-
 button,input,select,textarea{font:inherit;letter-spacing:inherit;color:inherit}button{background:none;border:0;border-radius:var(--rb);cursor:pointer;padding:0;text-align:inherit}
 svg.ph{display:block;flex:none;width:18px;height:18px;--sw:1.85}
 /* Hugeicons, one line weight to the eye: small ones get a thicker line, the bar a thinner one */
-:is(.rd,.tl,.foot,.pickr,.sel,.more,.pgr,.bk,.so,.kid,.rail a>span,.btn.low,.btn.sm,.panel .x) svg.ph{--sw:2.15}
+:is(.rd,.tl,.foot,.pickr,.sel,.more,.pgr,.so,.kid,.rail a>span,.btn.low,.btn.sm,.panel .x) svg.ph{--sw:2.15}
 
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}html:not([data-kb]) :focus{outline:0!important}[hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.skip{position:fixed;left:8px;top:-60px;background:#fff;padding:10px 16px;z-index:99;opacity:0}.skip:focus{top:8px;opacity:1}
@@ -135,7 +135,7 @@ body::after{content:"";position:fixed;z-index:17;inset:60px 0 0 84px;border-top-
 [aria-expanded=true]:is(.row,.msgs *){background:var(--fill)}
 .k{color:var(--mute)}.bd{margin-top:24px}
 .two .fld{margin:0!important}/* the mark of a file: 24 in a list, 32 where it is chosen or looked at */
-.ft{flex:none;width:24px!important;height:24px!important;object-fit:contain}.ft.big{width:32px!important;height:32px!important}.ft.pic{object-fit:cover;border-radius:5px}.ft text{font:800 8.6px/1 var(--face);fill:currentColor}.fn{display:inline-flex;vertical-align:middle;align-items:center;gap:10px;max-width:100%}.fn>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ft{flex:none;width:24px!important;height:24px!important;object-fit:contain}.ft.big{width:32px!important;height:32px!important}.ft.pic{object-fit:cover;border-radius:5px}.fn{display:inline-flex;vertical-align:middle;align-items:center;gap:10px;max-width:100%}.fn>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .req{color:var(--alert);margin-left:3px}.fld+.fld,.facts~.fld{margin-top:26px}.fld>label,.fld>.lb{display:block;font:var(--t-strong);letter-spacing:var(--ls-strong);margin-bottom:9px}.field{border:0;border-radius:var(--rb);background:var(--sec);padding:0 14px;width:100%;height:46px;transition:background .15s}.field:hover{background:var(--sec2)}.field:is(:focus,:focus-visible){outline:2px solid var(--ink);outline-offset:0;background:var(--sec2)}textarea.field{height:auto;padding:12px 14px;resize:vertical;display:block}.set{display:flex;flex-wrap:wrap;gap:8px}.chip{padding:11px 15px;background:var(--sec)}.chip:hover{background:var(--onh)}.chip[aria-pressed=true]{font:var(--t-strong);letter-spacing:var(--ls-strong);background:var(--on)}
 /* one of several in a form: a radio mark before the label */
 .one .chip{display:inline-flex;align-items:center;gap:6px;padding-inline:10px}.one .chip::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:var(--ring)}.one .chip[aria-pressed=true]::before{box-shadow:inset 0 0 0 4.5px var(--pick)}

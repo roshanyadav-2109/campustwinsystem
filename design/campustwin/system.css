@@ -25,3 +25,9 @@
 .szs{display:flex;align-items:flex-end;gap:32px;margin-top:22px}.szs>div>div{display:flex;height:112px;border-radius:4px;overflow:hidden;background:var(--sec)}.szs i{background:var(--black)}.szs b{background:#fff;box-shadow:inset 0 0 0 1px var(--sec)}.szs u{flex:1;background:var(--th)}.szs small{margin-top:8px}
 @media (max-width:1340px){.sts{gap:14px}}
 .fmk{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}.fmk>div{padding:18px;border-radius:var(--rb);background:var(--sec)}.fmk p{display:flex;align-items:center;gap:18px;height:32px;margin-bottom:12px}
+.swb{padding:22px var(--px,28px)}.swg{display:grid;grid-template-columns:minmax(0,1fr) 110px 110px;gap:12px 16px;align-items:center}
+.ntsv{display:flex!important;align-items:center;gap:7px;margin-top:4px;color:var(--ink);font:var(--t-label);letter-spacing:var(--ls-label)}
+.sy-b>[data-fam]{margin-bottom:12px}.fmk{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* the way back to the System from an example page; not part of the product */
+.rail .sysx{position:absolute;left:0;right:0;bottom:4px}.side a[aria-disabled]{cursor:default}
+.ntsv svg.ph{color:#d90000}.dt .warn{vertical-align:middle}
