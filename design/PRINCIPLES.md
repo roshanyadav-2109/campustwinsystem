@@ -7,6 +7,8 @@ The owner's current rules (24 December 2026). Items marked (to approve) are prop
 - 16 between blocks. Corners 8, tables 2. Edges line up; everything fills the page width.
 - Only the bar on the left and the top bar are black.
 - An inner page is a title, one row of insights (four at most), filters, then the table.
+- No run-on line of details under a title, on a page or in the side panel. What the whole page shares (class, academic year, students, marks entered) stands in one row of compact light grey blocks between the title and the table: small label, stronger value, no icons. In the side panel it is in the list of facts. A line is dropped where the page already says it.
+- A hint for typing, such as AB and EX in marks, is not page text. It shows as a small note beside the box in use, never over that box or the next one, and is read aloud with it.
 
 ## Colour
 - Text is black. Never grey.
