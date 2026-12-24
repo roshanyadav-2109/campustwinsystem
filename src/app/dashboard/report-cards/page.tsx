@@ -1,15 +1,15 @@
 import { chosenChildCookie } from "@/lib/chosen-child-server";
-import Link from "@/components/ui/hover-link";
 import { exam } from "@/lib/exam-db";
 import { guardTab } from "@/lib/access";
 import { getCurrentYear, getSession } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { getStaffScope } from "@/lib/data/scope";
 import { getMyChildren } from "@/lib/data/analytics";
-import { ReportCardsDesk, FamilyCards, type DeskRow, type AreaOpt } from "@/components/report-cards/desk";
+import { FamilyCards } from "@/components/report-cards/desk";
+import { ReportCardsDesk, PlacePicker, type DeskRow, type AreaOpt } from "@/components/report-cards/staff-desk";
+import { Btn, Empty, PageHead } from "@/ui/parts";
 import { higherWords } from "@/i18n/translate";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -46,30 +46,15 @@ export default async function ReportCardsPage({ searchParams }: { searchParams: 
     ? scope.sections.map((s) => ({ id: s.id, label: `${s.class_name}-${s.name}`, level: s.class_level }))
     : scope.sectionMeta.filter((m) => m.isClassTeacher).map((m) => ({ id: m.id, label: m.label, level: m.classLevel }));
   sections.sort((a, b) => a.level - b.level || a.label.localeCompare(b.label));
-  if (!sections.length) return (<div><PageHeader title="Report cards" /><EmptyState art="no-sections" title="No sections to show" hint="Class teachers and the office prepare report cards." /></div>);
+  if (!sections.length) return (<div><PageHead title="Report cards" /><Empty icon="classes" title="No sections to show" line="Class teachers and the office prepare report cards." /></div>);
   const sectionId = Number(one(sp.section)) || sections[0].id;
   const section = sections.find((s) => s.id === sectionId) ?? sections[0];
 
   const { data: schemeId } = await supabase.rpc("report_scheme_for" as never, { p_section: section.id, p_year: year.id } as never);
-  const picker = (
-    <div className="flex flex-wrap gap-1.5" role="navigation" aria-label="Choose a section">
-      {sections.map((s) => (
-        <Link key={s.id} href={`${BASE_PATH}?section=${s.id}`}
-          className={`rounded-sm border px-2.5 py-1 text-[13px] ${s.id === section.id ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700 hover:bg-panel"}`}>{s.label}</Link>
-      ))}
-    </div>
-  );
+  const bare = (body: React.ReactNode) => <div><PageHead title="Report cards" /><PlacePicker sections={sections} sectionId={section.id} terms={[]} term={0} />{body}</div>;
   if (!schemeId) {
-    return (
-      <div className="space-y-4">
-        <PageHeader title="Report cards" />
-        {picker}
-        <EmptyState art="coming-soon" title={`No report card scheme for ${section.label} yet`}
-          hint={session.staffRole === "office" ? "Choose one in Settings, Report cards." : "Ask the office to choose a scheme for this class."}>
-          {session.staffRole === "office" && <Link className="text-[14px] font-medium text-[#2a5ee0] hover:underline" href="/dashboard/settings/report-cards">Open Settings, Report cards</Link>}
-        </EmptyState>
-      </div>
-    );
+    return bare(<Empty icon="exams" title={`No report card scheme for ${section.label} yet`} line={session.staffRole === "office" ? undefined : "Ask the office to choose a scheme for this class."}
+      action={session.staffRole === "office" ? <Btn kind="primary" href="/dashboard/settings/report-cards">Choose a scheme</Btn> : undefined} />);
   }
 
   const [termsRes, areasRes, lockRes] = await Promise.all([
@@ -92,7 +77,7 @@ export default async function ReportCardsPage({ searchParams }: { searchParams: 
     exam(supabase).from("report_remark" as never).select("student_id, remark, result_text, updated_at").eq("academic_year_id", year.id).eq("term", t).in("student_id", inIds),
     exam(supabase).from("report_attendance" as never).select("student_id, present, working").eq("academic_year_id", year.id).eq("term", t).in("student_id", inIds),
   ]);
-  if (reportRes.error) return (<div className="space-y-4"><PageHeader title="Report cards" />{picker}<EmptyState art="error" title="Could not prepare report cards" hint={reportRes.error.message} /></div>);
+  if (reportRes.error) return bare(<Empty art="error" title="Could not prepare report cards" line={reportRes.error.message} />);
   const published = new Map(((cardsRes.data ?? []) as unknown as { id: number; student_id: number; published_at: string }[]).map((c) => [c.student_id, c]));
   const grades = (gradesRes.data ?? []) as unknown as { student_id: number; area_id: number; grade: string; updated_at: string }[];
   const remarks = new Map(((remarksRes.data ?? []) as unknown as { student_id: number; remark: string; result_text: string | null; updated_at: string }[]).map((r) => [r.student_id, r]));
@@ -114,23 +99,7 @@ export default async function ReportCardsPage({ searchParams }: { searchParams: 
   const areas: AreaOpt[] = ((areasRes.data ?? []) as unknown as AreaOpt[]);
 
   return (
-    <div className="space-y-4">
-      <PageHeader title="Report cards" description={`${section.label}, ${year.name}. Check the results, add grades and remarks, lock the marks, then publish.`} />
-      {picker}
-      <div className="flex flex-wrap gap-1.5" role="navigation" aria-label="Choose a term">
-        {termTabs.map((x) => (
-          <Link key={x.term} href={`${BASE_PATH}?section=${section.id}&term=${x.term}`}
-            className={`rounded-sm border px-2.5 py-1 text-[13px] ${x.term === t ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0]" : "border-hair bg-white text-ink-700 hover:bg-panel"}`}>
-            {x.name}{x.term !== 0 && locked.has(x.term) ? " (locked)" : ""}</Link>
-        ))}
-      </div>
-      <Card>
-        <CardHeader title={termTabs.find((x) => x.term === t)?.name ?? ""} />
-        <CardBody className="p-0">
-          <ReportCardsDesk key={`${section.id}-${t}`} sectionId={section.id} term={t} termLocked={termLocked} canUnlock={session.staffRole === "office"}
-            rows={rows} areas={t === 0 ? [] : areas} isFinal={t === 0} verifyBase={`https://verify${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`} />
-        </CardBody>
-      </Card>
-    </div>
+    <ReportCardsDesk key={`${section.id}-${t}`} place={{ sections: sections.map((x) => ({ id: x.id, label: x.label })), sectionId: section.id, terms: termTabs.map((x) => ({ ...x, locked: locked.has(x.term) })), term: t }}
+      termLocked={termLocked} canUnlock={session.staffRole === "office"} rows={rows} areas={t === 0 ? [] : areas} isFinal={t === 0} verifyBase={`https://verify${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`} />
   );
 }
