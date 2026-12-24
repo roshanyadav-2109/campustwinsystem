@@ -12,7 +12,8 @@ const Close = createContext<() => void>(() => {});
 export const useClosePanel = () => useContext(Close);
 
 // only one side panel is open at a time: the one that opens last closes the others
-function usePanelOpen<T>(first: T | null) {
+/** For a page that keeps a panel of its own beside the table. */
+export function usePanelOpen<T>(first: T | null) {
   const me = useId();
   const [open, setOpen] = useState<T | null>(first);
   useEffect(() => {
