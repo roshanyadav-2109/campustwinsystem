@@ -18,6 +18,12 @@
 .quick img { width: 46px; height: 46px; object-fit: contain; }
 .quick span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* fees due: one grey block on the edges of the cards, there only while money is pending */
+.fees { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; min-height: 56px; margin-bottom: 16px; padding: 8px 28px; border-radius: 8px; background: #f4f4f4; transition: background .15s; }
+.fees:hover { background: #e9e9e9; }
+.fees b { font-size: 17px; font-weight: 640; line-height: 24px; letter-spacing: -.015em; }
+.fees .rd { margin-left: auto; }
+
 /* the cards: wide left, wide right, wide left, then full width. A row has its full height before anything is loaded */
 .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
 .grid > .tile { grid-column: 1 / -1; min-width: 0; }
@@ -62,7 +68,7 @@
 
 /* rows that open something: notices, activity, to do */
 .rd { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--in); transition: background .15s; }
-:is(.msg, .row):hover .rd { background: #d8d8d8; }
+:is(.msg, .row, .fees):hover .rd { background: #d8d8d8; }
 .msgs, .list { margin: 0 -12px; }
 .msg { display: grid; grid-template-columns: 34px minmax(0, 1fr) 24px; align-items: center; gap: 16px; width: 100%; min-height: 48px; text-align: left; cursor: pointer; padding: 5px 12px; border-radius: 5px; transition: background .15s; }
 .msg > :first-child { justify-self: center; }
