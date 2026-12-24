@@ -98,7 +98,7 @@ export default async function ExamCellPage() {
                   const live = isToday && !!p.starts_at && hm(p.starts_at) <= clock && (!p.ends_at || clock < hm(p.ends_at));
                   return (
                     <li key={p.id} className={`flex min-h-[52px] items-center gap-4 rounded-[5px] px-3 py-1.5 ${live ? "bg-[var(--k-on)]" : ""}`}>
-                      <span className="w-24 flex-none tabular-nums">{span(p.starts_at, p.ends_at)}</span>
+                      <span className="w-[116px] flex-none whitespace-nowrap tabular-nums">{span(p.starts_at, p.ends_at)}</span>
                       <span className="min-w-0 flex-1"><span className="font-semibold">{p.subject?.name ?? "Paper"}</span><span className="block">{[p.cls?.name, names.get(p.session_id)].filter(Boolean).join(", ")}</span></span>
                       {live && <span className="font-semibold">Now</span>}
                     </li>

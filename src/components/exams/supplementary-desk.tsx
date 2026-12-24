@@ -55,7 +55,7 @@ export function SupplementaryPage({ semesters, sessions, exam, courses, courseId
           {courses.length > 1 && <Filter label="Course" value={String(courseId)} changed={courseId !== courses[0].id} onChange={(v) => navigate(`?session=${exam.id}&course=${v}`)} options={courses.map((c) => ({ value: String(c.id), label: c.name ? `${c.code} ${c.name}` : c.code }))} />}
         </FilterBar>
         <FactsRow facts={[["Kind", supp ? null : "Improvement"], ["Course", courses.length === 1 ? `${course?.code} ${course?.name ?? ""}` : null], ["For", exam.semester || "Every semester"], ["Fee a course", exam.fee ? inr(exam.fee) : null], ["Applications close", exam.closes ? day(exam.closes) : null],
-          [exam.semester ? "Open backlogs" : `Open backlogs in ${count(papers, "course")}`, num(openBacklogs)], ["Registered", num(rows.length)]]} />
+          [exam.semester || !papers ? "Open backlogs" : `Open backlogs in ${count(papers, "course")}`, num(openBacklogs)], ["Registered", num(rows.length)]]} />
         {msg?.ok && <div className="mb-4">{note}</div>}
         {!rows.length ? <Empty icon="exams" title="Nobody registered yet" /> : (
           <table className={`kc-stick w-full text-left ${tb.table}`}>

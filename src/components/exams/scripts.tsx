@@ -52,9 +52,9 @@ export function ScriptsDesk({ rows, staff, filter, titled }: { rows: PaperProgre
             return (
               <tr key={r.paper_id} data-row="" onClick={(e) => { if (!onControl(e) && !window.getSelection()?.toString()) setOpenId(r.paper_id); }}>
                 <th scope="row">{r.subject}<span className="block text-[12px] font-normal lg:hidden">{r.class_name}, {day(r.exam_date)}</span></th>
-                <td className="max-lg:hidden">{r.class_name}</td><td className="whitespace-nowrap tabular-nums max-lg:hidden">{day(r.exam_date)}</td>
+                <td className="whitespace-nowrap max-lg:hidden">{r.class_name}</td><td className="whitespace-nowrap tabular-nums max-lg:hidden">{day(r.exam_date)}</td>
                 {[r.scripts, r.allotted, r.marked, r.decoded].map((n, i) => <td key={i} className="text-center tabular-nums max-lg:hidden">{num(n)}</td>)}
-                <td>{s === "done" ? <Chip tone="ok">Decoded</Chip> : <span className={s === "mark" ? "" : "font-semibold"}>{STEP[s]}</span>}</td>
+                <td className="lg:whitespace-nowrap">{s === "done" ? <Chip tone="ok">Decoded</Chip> : <span className={s === "mark" ? "" : "font-semibold"}>{STEP[s]}</span>}</td>
                 <td className="kc-go"><OpenButton label={`${r.subject}, ${r.class_name}`} open={openId === r.paper_id} onClick={() => setOpenId(r.paper_id)} /></td>
               </tr>);
           })}</tbody>
