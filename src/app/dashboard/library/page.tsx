@@ -18,8 +18,8 @@ import { fmtMoney, plural, type LibrarySettings, type Loan, type MemberRef } fro
 import Link from "@/components/ui/hover-link";
 import { sendToOps } from "@/lib/ops-redirect";
 import { LibTabs } from "@/components/library/opac";
+import { LibraryPageHead, MyLibrary } from "@/components/library/student-library";
 import { libraryChild } from "@/lib/library-child";
-import { Choice } from "@/ui/parts";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 type Params = Record<string, string | string[] | undefined>;
@@ -94,6 +94,16 @@ export default async function LibraryPage({ searchParams }: { searchParams: SP }
     return <EmptyState art="no-access" title="The library is not available for this account" />;
   }
 
+  if (member?.kind === "student" && !isOffice && !isPrincipal) {
+    const { current, history } = await getMemberLoans(member, settings.fine_per_day);
+    return (
+      <div>
+        <LibraryPageHead active="mine" family={family ?? { child: null, children: [] }} />
+        <MyLibrary current={current} history={history} limit={settings.max_books_student} />
+      </div>
+    );
+  }
+
   const views = isOffice ? OFFICE_VIEWS : isPrincipal ? PRINCIPAL_VIEWS : MEMBER_VIEWS;
   const asked = strParam(sp.view);
   const view = views.some((v) => v.key === asked) ? (asked as string) : views[0].key;
@@ -111,10 +121,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: SP }
   return (
     <div>
       <PageHeader title={TITLE} />
-      {memberView ? <LibTabs active="mine" child={family?.child ?? null} /> : <ViewTabs view={view} items={views} />}
-      {family && family.children.length > 1 && (
-        <Choice label="Choose a child" items={family.children.map((c) => ({ href: `/dashboard/library?child=${c.id}`, label: c.full_name, active: c.id === family.child }))} />
-      )}
+      {memberView ? <LibTabs active="mine" /> : <ViewTabs view={view} items={views} />}
       {body}
     </div>
   );

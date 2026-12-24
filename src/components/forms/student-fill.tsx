@@ -74,8 +74,8 @@ export function StudentFill({ form }: { form: OpenForm }) {
           </div>
         ))}
         {!readOnly && (
-          <div className="kc-save sticky bottom-0 flex flex-wrap items-center gap-3 bg-white py-3 lg:bottom-5">
-            <p className="mr-auto text-[14px] tabular-nums text-ink-900">{error ? <Note ok={false}>{error}</Note> : `${form.questions.filter((q) => !empty(q)).length} of ${form.questions.length} answered`}</p>
+          <div className="kc-save">
+            {error ? <Note ok={false}>{error}</Note> : <p className="text-[14px] tabular-nums text-ink-900">{form.questions.filter((q) => !empty(q)).length} of {form.questions.length} answered</p>}
             <StateButton type="button" onClick={send} state={pending ? "working" : "ready"} ready={form.mine ? "Send the changes" : "Send"} working="Sending" done="Sent" />
           </div>
         )}

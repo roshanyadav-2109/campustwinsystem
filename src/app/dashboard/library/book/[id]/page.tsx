@@ -4,6 +4,7 @@ import { getBook, OPAC_TYPE } from "@/lib/data/opac";
 import { libraryChild } from "@/lib/library-child";
 import { fmtDay } from "@/components/library/shared";
 import { Card, Chip, Empty, Kv, PageHead } from "@/ui/parts";
+import { NoBook, OneBook } from "@/components/library/student-library";
 import { Availability, LibTabs, where } from "@/components/library/opac";
 import { CancelReservation, ReserveButton } from "@/components/library/reserve";
 
@@ -21,6 +22,7 @@ export default async function LibraryBookPage({ params, searchParams }: { params
   const student = session.role === "student" ? session.studentId : child;
   const book = Number.isInteger(n) && n > 0 ? await getBook(n, student) : null;
   const back = `/dashboard/library/search${child ? `?child=${child}` : ""}`;
+  if (session.role === "student" || session.role === "guardian") return book ? <OneBook book={book} back={back} parent={session.role === "guardian"} student={student} /> : <NoBook back={back} />;
   if (!book) {
     return (
       <div className="mx-auto flex max-w-[1240px] flex-col gap-4">
