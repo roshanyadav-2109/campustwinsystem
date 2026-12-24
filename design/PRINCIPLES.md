@@ -1,19 +1,49 @@
-# CampusTwin design principles (owner rules — apply to every screen)
+# CampusTwin design principles
 
-## Never (generic "AI/Claude" design)
-- Plain tables with row separator lines for student-facing data.
-- "·" dot separators between bits of metadata.
-- Default segmented chip selectors (e.g. "Sem 1 Sem 2 … Sem 7"). Use one compact dropdown pill ("Semester 7 ▾").
-- Wireframes that are only stacked text blocks and tables; grids of identical boxes.
-- Lucide icons; sparkles, glows, "three-dash" emphasis marks; purple/violet.
-- Filler subtitles, captions and metrics that only take space; duplicate information.
+The owner's current rules (25 December 2026). The System page, `campustwin/system.html`, shows every piece live. Where an older page differs, this file wins.
 
-## Always
-- Show data as visuals wherever possible: rings, heatmaps, per-item block strips, pixel blocks, steppers, timelines.
-- Layout like the SchoolHub reference the owner chose: main area + right rail, cards of different sizes, aligned bottoms, generous 16–24px spacing.
-- Short enterprise labels (1–2 words). Playful copy only on empty/error state screens.
-- Approved system: rich graphite shell with glow-bar selected item; light grey #f8f9fb page and secondary sidebar; white cards; sky title tabs; one top-bar search; Original sky glossy buttons with black text; blue for data, green only for attendance/safe, vivid orange #FF7A1A for warnings/at-risk/pending, red #E5484D for short/failed; never muddy yellow/amber.
-- Owner's illustrations (design/assets/art): flat 2D, white/grey bodies, #1F2430 outlines, one accent; offices use gradient orbs; people use photos or the default male/female DP.
-- Motion: Apple-style springs, blur-rise entrances, count-ups; calm when idle; reduced-motion respected.
-- Bold only where it earns it: hero number per card, card titles, the selected item, one short warning phrase (max one bold per line). Everything else regular 400; buttons 500; secondary numbers 500 max.
-- Never promote skipping: no "can miss N classes" anywhere; show On track / Close to 75% / Attend the next N classes.
+## The page
+- White page, grey section, white block inside a section. Nothing deeper. No borders, no black outlines, no shadows, except a soft one on what floats (tooltip, dropdown, notice).
+- 16 between blocks. Corners 8, tables 2. Edges line up; everything fills the page width.
+- Only the bar on the left and the top bar are black.
+- An inner page is a title, one row of insights (four at most), filters, then the table.
+
+## Colour
+- Text is black. Never grey.
+- Red is for main buttons, problems and the mark in the black bar. Green is for good. Both go on the figure, arrow or icon, never on a line of words. A problem without a figure: a red icon and black words.
+- Blue is for graphs, today, leave, quick links and what is chosen. Graphs are never green.
+- Yellow means only "open details": the round button at the end of a row.
+- Main buttons share one deep red. Quiet choices are plain text.
+
+## Chosen
+- One look everywhere: soft blue fade, short blue bar, bold words. No red underlines.
+- The black bar is plain: filled white icon, white label, a small solid red mark at the edge. No glow, no fade.
+- A changed filter turns bold and "Clear" appears.
+
+## Menus
+- The black bar holds the sections. The white second menu holds six daily pages with today's figure, then the section's pages in their groups. All in view, nothing folded.
+- TALK opens the institution's own TALK site in a new page.
+
+## Tables and lists
+- Simple tables: grey heading row, lighter label column, white cells, fine vertical lines, no horizontal lines, 48 high rows. A date is written once per day.
+- Tables fill the width. Repeated tables on a page share their columns.
+- A row ends in a round yellow button and opens the side panel. The whole row can be pressed.
+- Things that are not a table (notices, to do, activity, classes today) stay lists.
+
+## Details and forms
+- Details open in the side panel. A dialog only asks to confirm. Nothing opens inside a card.
+- Grey fields, label above. Ask only for what the product needs.
+
+## Words
+- Plain, short words. No subtitles, no filler, no explaining lines. If a picture is enough, do not also write it.
+- Never suggest skipping classes. Say how many more are needed.
+- No dots or bars between bits of text. No Lucide icons, sparkles or invented symbols.
+
+## Truth
+- Every page, figure, column and action exists in the product or can be counted from its data. Decide for schools, colleges and universities separately.
+- Marks have no class average; attendance does. A course can have its own attendance minimum.
+- No real people's phone numbers, no real logos, nothing shown as signed.
+
+## Access
+- Works with the keyboard, with a clear focus ring for keyboard users only. Nothing depends on colour alone.
+- Motion is short and stops when the person asks for less motion.
