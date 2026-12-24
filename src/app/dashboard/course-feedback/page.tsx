@@ -4,6 +4,7 @@ import { getSession } from "@/lib/session";
 import { numParam } from "@/lib/utils";
 import { Btn, Card, Chip, Empty, Metric, PageHead, Track } from "@/ui/parts";
 import { CFB_KIND, fmtWhen, getCourseFeedbackReport, getCourseFeedbackWindows, getMyCourseFeedback, pct } from "@/lib/data/course-feedback";
+import { None } from "@/components/student/records";
 import { StudentCourseFeedback } from "@/components/course-feedback/student";
 import { Comments, WindowButtons, WindowForm } from "@/components/course-feedback/staff";
 
@@ -23,9 +24,9 @@ export default async function CourseFeedbackPage({ searchParams }: { searchParam
   if (session.role === "student") {
     const mine = await getMyCourseFeedback();
     return (
-      <div className="mx-auto flex max-w-[1240px] flex-col gap-4">
+      <div>
         <PageHead title="Course feedback" />
-        {"error" in mine ? <Card><Empty icon="overview" title="Not available" /></Card> : <StudentCourseFeedback mine={mine} />}
+        {"error" in mine ? <None>Course feedback is not available just now.</None> : <StudentCourseFeedback mine={mine} />}
       </div>
     );
   }
