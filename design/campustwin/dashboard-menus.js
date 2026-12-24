@@ -44,7 +44,7 @@
   document.addEventListener("click", function (e) { var l = e.target.closest("a[href]"); if (!l || l.closest(".mswitch") || l.hasAttribute("data-out") || e.ctrlKey || e.metaKey) return; var h = l.getAttribute("href"), id = h[0] === "#" ? h.slice(1) : FROM[h]; if (h === "#") return e.preventDefault(); if (h === "#main" || !id) return; e.preventDefault(); if (id.split("/")[0] === (location.hash.slice(1) || "home")) return; var go = function () { location.hash = id; }; if (CT.busy()) CT.leave(go); else go(); });
   addEventListener("hashchange", function () { show(location.hash.slice(1) || "home"); });
   /* search finds every page by its everyday words */
-  CT.bank.splice(0, CT.bank.length - D.notices.length); CT.bank.unshift(["Apply leave", "sick medical absent holiday form", "data-leave"]); Object.keys(ALL).reverse().forEach(function (k) { CT.bank.unshift([ALL[k].name, ALL[k].words, "", "#" + k, ALL[k].sec]); });
+  CT.bank.splice(0, CT.bank.length - D.notices.length); CT.bank.unshift(["Apply leave", "sick medical absent holiday form", "data-leave"], ["Hall ticket", "admit card exam", 'data-go="hall"']); Object.keys(ALL).reverse().forEach(function (k) { CT.bank.unshift([ALL[k].name, ALL[k].words, "", "#" + k, ALL[k].sec]); });
   var want = +new URLSearchParams(location.search).get("menu"), old = 0; try { old = +localStorage.getItem("ct-menu2"); } catch (e) {}
   var first0 = location.hash.slice(1) || "home"; now = ALL[first0.split("/")[0]] ? first0.split("/")[0] : "home"; setMenu([1, 2, 3].indexOf(want) > -1 ? want : [1, 2, 3].indexOf(old) > -1 ? old : 1, true); show(first0, true);
 })();
