@@ -17,8 +17,3 @@ export function useRun() {
     });
   return { pending, msg, run, setMsg };
 }
-
-export function Msg({ msg }: { msg: { ok: boolean; text: string } | null }) {
-  if (!msg) return null;
-  return <p role={msg.ok ? "status" : "alert"} className={`text-[13px] ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</p>;
-}
