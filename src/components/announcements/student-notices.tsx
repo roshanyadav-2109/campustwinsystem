@@ -11,7 +11,7 @@ import {
   addNoticeComment, getNoticeComments, markNoticeRead, reactToNotice, voteInNotice, type NoticeComment,
 } from "@/app/dashboard/announcements/notice-actions";
 import { PageHead } from "@/ui/parts";
-import { Bar, Choices, Icon, Insight, InsightRow } from "@/ui/kit";
+import { Bar, Choices, FactsRow, Icon } from "@/ui/kit";
 import { Facts, PanelButton, Records, type RecordRow } from "@/components/student/records";
 
 export type StudentNotice = { id: number; from: string; date: string; time: string; title: string; body: string; audience: string; imageUrl?: string | null; extra: NoticeExtra | null };
@@ -54,16 +54,12 @@ export function StudentNotices({ title, items, deadlines }: { title: string; ite
         {deadlines.length > 0 && <PanelButton kind="secondary" label="Deadlines" title="Due in the next 30 days"><ul className="space-y-2">{deadlines.map((d, i) => <li key={i}><Due d={d} /></li>)}</ul></PanelButton>}
       </PageHead>
       {(items.length > 0 || deadlines.length > 0) && (
-        <InsightRow>
-          <Insight title="New" figure={fresh.length} word={fresh.length === 1 ? "announcement" : "announcements"} />
-          {urgent.length > 0 && <Insight title="Urgent" figure={urgent.length} bad><p className="line-clamp-2">{urgent[0].title}</p></Insight>}
-          {polls.length > 0 && <Insight title="Polls to answer" figure={polls.length}><p className="line-clamp-2">{polls[0].title}</p></Insight>}
-          {deadlines[0] ? (
-            <Insight title="Next deadline" figure={deadlines[0].day} word={deadlines[0].left}>
-              <Link href={deadlines[0].link} className="line-clamp-2 underline underline-offset-3">{deadlines[0].title}</Link>
-            </Insight>
-          ) : <Insight title="Deadlines" figure={0} word="in the next 30 days" />}
-        </InsightRow>
+        <FactsRow facts={[
+          ["New", fresh.length],
+          ["Urgent", urgent.length > 0 && <span key="u" className="inline-flex items-center gap-2"><span className="text-down"><Icon name="warning-circle" size={18} /></span>{urgent.length}</span>],
+          ["Polls to answer", polls.length || null],
+          ["Next deadline", deadlines[0] ? <Link key="d" href={deadlines[0].link} className="underline underline-offset-3">{deadlines[0].title}, {deadlines[0].left}</Link> : "None in the next 30 days"],
+        ]} />
       )}
       <Records label={title} rows={rows} search="Search announcements" none="No announcements yet."
         columns={[{ label: "Date", width: "13%" }, { label: "Announcement" }, { label: "From", width: "17%" }, { label: "For", width: "18%", wide: true }, ...(marked ? [{ label: "Label", width: "12%" }] : []), { label: "Status", width: "9%" }]}
