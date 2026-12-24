@@ -78,8 +78,7 @@ export const SHARED_ROUTES: RouteDef[] = [
   // a college/university student or parent has one place for results: Results (Reports is the school report)
   { href: "/dashboard/reports", icon: ReportIcon, labelKey: "nav.monthlyReport", roles: ["student", "guardian"], group: "academics", editions: ["school"] },
   { href: "/dashboard/fees", icon: FeesIcon, labelKey: "nav.fees", roles: ["guardian", "office"], module: "fees", group: "fees", types: ["finance_head"] },
-  // a school principal sees fee defaulter counts on the dashboard only; a college head keeps Fees
-  { href: "/dashboard/fees", icon: FeesIcon, labelKey: "nav.fees", roles: ["principal"], module: "fees", group: "fees", editions: ["college", "university"] },
+  // a principal sees no money anywhere (owner, 25 Dec 2026; src/lib/money.ts): Fees is for the office, management and the finance head
   { href: "/dashboard/fees", icon: FeesIcon, labelKey: "nav.fees", roles: ["student"], module: "fees", group: "fees", editions: ["college", "university"] },
   // school students see Fees only when the school chooses (parents pay)
   { href: "/dashboard/fees", icon: FeesIcon, labelKey: "nav.fees", roles: ["student"], module: "student_fees", group: "fees", editions: ["school"] },

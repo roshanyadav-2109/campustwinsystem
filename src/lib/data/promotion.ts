@@ -95,7 +95,7 @@ export type YearSwitchCheck = {
     higher_ed: boolean;
     promotion: { students: number; pending: number; final_year_pending: number; classes: { class: string; pending: number }[] };
     results: { assessments: number; sessions: number; course_results: number };
-    fees: { structure_rows: number; structure_last_year: number; open_bills: number; open_amount: number };
+    fees: { structure_rows: number; structure_last_year: number; open_bills: number; open_amount: number | null };
     setup: { sections: number; enrolled: number; timetable_sections: number; allotments: number; allotments_last_year: number;
       transport: number; transport_last_year: number; concessions: number; concessions_last_year: number };
     semesters: { next_year: { id: number; kind: string; starts_on: string }[]; this_year: { id: number; kind: string; starts_on: string }[] } | null;

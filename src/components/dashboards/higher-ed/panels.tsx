@@ -20,27 +20,34 @@ const Flag = ({ on, children }: { on: boolean; children: React.ReactNode }) => (
 
 // ---------------------------------------------------------------- head of the institution
 // The head follows the exam cell's progress here and opens published results (1004: exam-cell work is the exam cell's own).
-export async function HeadAttention({ schoolId }: { schoolId: number }) {
+export async function HeadAttention({ schoolId, money }: { schoolId: number; money: boolean }) {
   const s = await getHeadSummary(schoolId);
   if (!s) return <Plain>This could not be loaded. Reload the page to try again.</Plain>;
   return (
     <Lines none="Nothing needs attention" items={[
       { key: "short", label: `Students below ${s.attendance_minimum}% attendance`, n: s.departments.reduce((a, d) => a + d.short, 0), bad: true, href: `${D}/lectures` },
       { key: "over", label: `Teachers with more than ${OVER} periods a week`, n: s.overloaded, bad: true, href: `${D}/workload` },
-      { key: "fees", label: "Fees overdue", n: (s.fees?.overdue ?? 0) > 0 ? rupees(s.fees?.overdue) : null, bad: true, href: `${D}/fees` },
+      { key: "fees", label: "Fees overdue", n: money && (s.fees?.overdue ?? 0) > 0 ? rupees(s.fees?.overdue) : null, bad: true, href: `${D}/fees` },
     ]} />
   );
 }
-export async function HeadPanel({ schoolId }: { schoolId: number }) {
+// all departments together, each counted by its students
+const headAttendance = (ds: { students: number; attendance: number | null }[]) => {
+  const on = ds.filter((d) => d.attendance != null && d.students > 0), all = on.reduce((a, d) => a + d.students, 0);
+  return all ? Math.round((10 * on.reduce((a, d) => a + d.students * Number(d.attendance), 0)) / all) / 10 : null;
+};
+export async function HeadPanel({ schoolId, money }: { schoolId: number; money: boolean }) {
   const s = await getHeadSummary(schoolId);
   if (!s) return null;
-  const fees = s.fees, paid = fees && fees.billed > 0 ? Math.round((100 * fees.collected) / fees.billed) : null;
+  const fees = money ? s.fees : null, paid = fees && fees.billed > 0 ? Math.round((100 * fees.collected) / fees.billed) : null;
   const x = s.exam;
   return (
     <>
       <Figures items={[
         { title: "Students this semester", value: num(s.departments.reduce((a, d) => a + d.students, 0)), href: `${D}/students` },
-        { title: "Fees collected this month", value: rupees(s.collected_month), href: `${D}/fees` },
+        !money && { title: "Attendance", value: pct(headAttendance(s.departments)) ?? "Not marked yet", href: `${D}/lectures` },
+        !money && { title: `Below ${s.attendance_minimum}% attendance`, value: num(s.departments.reduce((a, d) => a + d.short, 0)), href: `${D}/lectures` },
+        money && { title: "Fees collected this month", value: rupees(s.collected_month), href: `${D}/fees` },
         paid != null && { title: "Fees paid of what is billed", value: `${paid}%`, word: `${rupees(fees!.collected)} of ${rupees(fees!.billed)}`, href: `${D}/fees`, graph: <Bar pct={paid} label={`${paid}% paid`} /> },
       ]} />
       <Section title="Departments">

@@ -1,3 +1,4 @@
+import { seesMoney } from "@/lib/money";
 import { Suspense } from "react";
 import type { Session } from "@/lib/session";
 import { getDashT } from "@/i18n/server";
@@ -48,9 +49,9 @@ export async function HigherEdDashboard({ session }: { session: Session }) {
       <LeadHome name={session.fullName} actions={<Btn kind="primary" href="/dashboard/announcements#new-notice">{t("dashboard.ctaPostNotice")}</Btn>}>
         <Row>
           <Tile title={t("todo.title")} size="c7"><Waiting session={session} /></Tile>
-          <Tile title="Needs attention" size="c5"><HeadAttention schoolId={session.schoolId} /></Tile>
+          <Tile title="Needs attention" size="c5"><HeadAttention schoolId={session.schoolId} money={seesMoney(session)} /></Tile>
         </Row>
-        <Part><HeadPanel schoolId={session.schoolId} /></Part>
+        <Part><HeadPanel schoolId={session.schoolId} money={seesMoney(session)} /></Part>
         {has("registrar") && <Part><RegistrarPanel /></Part>}
         {extra}
         <News />

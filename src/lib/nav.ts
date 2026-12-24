@@ -18,6 +18,8 @@ const HE_EXAM_WORK = new Set(["/dashboard/exam-cell", "/dashboard/exam-cell/onli
   "/dashboard/marks", "/dashboard/settings/exam-areas", "/dashboard/settings/evaluation"]);
 const EXAM_POSITION_TYPES = ["exams_head", "exams_deputy", "exams_staff"];
 function heExamClosed(r: RouteDef, role: NavRole, edition: Edition, types: string[]): boolean {
+  // promotion is run by the office (the Registrar's office) or the exam cell and approved by the principal, as in other ERPs; management only reads
+  if (role === "management" && r.href === "/dashboard/promotion" && !types.some((t) => t === "exams_head" || t === "exams_deputy")) return true;
   return (edition === "college" || edition === "university") && HE_EXAM_WORK.has(r.href)
     && (role === "principal" || role === "office" || role === "management") && !types.some((t) => EXAM_POSITION_TYPES.includes(t));
 }

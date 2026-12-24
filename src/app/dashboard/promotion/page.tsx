@@ -13,6 +13,7 @@ import {
 import { StartYearLink, StartedLine, YearSwitchChecklist } from "@/components/promotion/start-year";
 import { numParam } from "@/lib/utils";
 import { guardTab } from "@/lib/access";
+import { seesMoney } from "@/lib/money";
 import { PromotionRun, PromotionRulesCard, type ProgOpt, type YearClass, type RunInfo } from "@/components/promotion/promotion-rules";
 import type { PromRule, TimeLimit } from "@/app/dashboard/promotion/actions";
 import { Figures } from "@/components/lead/figures";
@@ -41,6 +42,8 @@ export default async function PromotionPage({ searchParams }: { searchParams: SP
 
   const canStart = isOffice || staffRole === "principal";
   const home = "/dashboard/promotion", yearCheck = canStart ? await getYearSwitchCheck() : null;
+  // a principal sees how many bills are open, not the amount
+  if (yearCheck?.facts && session && !seesMoney(session)) yearCheck.facts.fees.open_amount = null;
   // "Start the new year" checklist screen (0802)
   if (sp.start === "1" && canStart) {
     const back = { href: home, label: "Promotion" };

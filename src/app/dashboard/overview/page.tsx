@@ -2,8 +2,9 @@ import { Suspense } from "react";
 import { getSession } from "@/lib/session";
 import { guardTab } from "@/lib/access";
 import { overviewSection, overviewSections, seesOverview } from "@/lib/data/institution-overview";
-import { SECTION_FROM, SECTION_TITLE, viewOf, type Figure, type OverviewSection } from "@/lib/overview-format";
+import { MONEY_FIGURE, SECTION_FROM, SECTION_TITLE, viewOf, type Figure, type OverviewSection } from "@/lib/overview-format";
 import type { Session } from "@/lib/session";
+import { seesMoney } from "@/lib/money";
 import { BarList, Card, PageHead } from "@/ui/parts";
 import { Insight, InsightRow } from "@/ui/kit";
 import { FactBlocks, None } from "@/components/student/record-list";
@@ -24,7 +25,7 @@ export default async function InstitutionOverviewPage() {
     return <><PageHead title="Institution overview" /><None>This page is for management and the head of the institution.</None></>;
   }
   const list = await overviewSections(session);
-  const sections = list?.sections ?? [];
+  const sections = (list?.sections ?? []).filter((s) => s !== "finance" || seesMoney(session));
   return (
     <div>
       <PageHead title="Institution overview" />
@@ -43,17 +44,19 @@ function rowsOf(all: Figure[]): Figure[][] {
 }
 
 async function Part({ session, section }: { session: Session; section: OverviewSection }) {
+  const money = seesMoney(session);
+  if (section === "finance" && !money) return null;
   const res = await overviewSection(session, section);
   if (!res) return <Section title={SECTION_TITLE[section]}><None>This could not be loaded. Try again in a minute.</None></Section>;
   if (!res.shown || !res.data) return null;
   const d = res.data as Record<string, unknown>;
-  const view = viewOf(section, d);
+  const full = viewOf(section, d), view = money ? full : { ...full, figures: full.figures.filter((f) => !MONEY_FIGURE.test(f.label)) };
   const failing = section === "links" && Number(d.finance_failing ?? 0) > 0;
   const finDrafts = section === "finance" && Number(d.drafts ?? 0) > 0;
   const own = SECTION_FROM[section];
   return (
     <Section title={own === "CampusTwin" || own === SECTION_TITLE[section] ? SECTION_TITLE[section] : `${SECTION_TITLE[section]}, from ${own}`}
-      right={(failing || finDrafts) && <a className="ct-btn ct-btn-28" href={`${FIN_HOST}/linked`}>{failing ? "Retry in Finance" : "Open Finance"}</a>}>
+      right={money && (failing || finDrafts) && <a className="ct-btn ct-btn-28" href={`${FIN_HOST}/linked`}>{failing ? "Retry in Finance" : "Open Finance"}</a>}>
       {rowsOf(view.figures).map((row, i) => (
         <InsightRow key={i} className="mb-4!">
           {row.map((f) => <Insight key={f.label} title={f.label} figure={f.value} bad={f.tone === "warn" || f.tone === "bad"} word={f.tone === "ok" ? undefined : f.status}>{f.sub}</Insight>)}

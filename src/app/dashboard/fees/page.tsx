@@ -2,6 +2,7 @@
 import { AccessBeacon } from "@/components/access-beacon";
 import { isFinance } from "@/lib/roles";
 import Link from "@/components/ui/hover-link";
+import { seesMoney } from "@/lib/money";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { higherWords } from "@/i18n/translate";
 import { guardTab } from "@/lib/access";
@@ -87,7 +88,8 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
 
   try {
     if (session.role === "student" || session.role === "guardian") return await ownerScreen(session, sp);
-    if (session.seesAll || isFinance(session)) return withBeacon(await adminScreen(session, sp));
+    // a principal sees no money here (src/lib/money.ts)
+    if ((session.seesAll || isFinance(session)) && seesMoney(session)) return withBeacon(await adminScreen(session, sp));
   } catch (e) {
     if (!(e instanceof FeesNotReady)) throw e;
     return <Plain title="Fees are being set up" next="Check again later." />;

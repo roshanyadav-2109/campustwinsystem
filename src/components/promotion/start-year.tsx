@@ -49,7 +49,7 @@ function rows(c: YearSwitchCheck): Row[] {
     detail: f.fees.structure_rows > 0 ? `${n(f.fees.structure_rows, "amount")} set.` : `None yet${f.fees.structure_last_year ? ` (${from} had ${f.fees.structure_last_year}); use Fill from last year` : ""}. Bills for ${to} can't be raised until they are.` });
   if (f.fees.open_bills > 0) {
     out.push({ key: "arrears", title: `Unpaid bills of ${from}`, state: "warn", href: "/dashboard/fees?view=dues", link: "Dues list",
-      detail: `${n(f.fees.open_bills, "bill")}, ${fmtMoney(f.fees.open_amount)} pending. They stay on the Dues list and can still be collected.` });
+      detail: `${n(f.fees.open_bills, "bill")}${f.fees.open_amount == null ? " " : ", "}${f.fees.open_amount == null ? "" : `${fmtMoney(f.fees.open_amount)} `}pending. They stay on the Dues list and can still be collected.` });
   }
   const s = f.setup;
   out.push({ key: "timetable", title: `Timetable for ${to}`, state: w.has("timetable") ? "warn" : "ok", href: "/dashboard/schedule/generate", link: "Open timetable",

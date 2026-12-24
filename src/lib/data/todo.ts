@@ -1,3 +1,4 @@
+import { seesMoney } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { exam } from "@/lib/exam-db";
 import { getCurrentYear, type Session } from "@/lib/session";
@@ -38,7 +39,7 @@ export async function getTodo(session: Session): Promise<TodoItem[]> {
     supabase.rpc("home_todo_counts" as never, {
       p_year: year.id, p_today: today,
       p_enquiries: false,
-      p_overdue: wants("overdue") && moduleOn("fees", mods),
+      p_overdue: wants("overdue") && seesMoney(session) && moduleOn("fees", mods),
       p_letters: wants("letters") && moduleOn("fees", mods) && !!session.school.higherEd && session.staffRole === "office",
       p_staff_leave: wants("staffLeave") && !!session.isAdminScope && moduleOn("hr", mods),
       p_desk: deskOn,

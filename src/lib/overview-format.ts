@@ -15,6 +15,9 @@ export const PRODUCT_NAME: Record<string, string> = {
   campustwin: "CampusTwin", hr: "HR", finance: "Finance", desk: "Desk", alumni: "Alumni", placement: "Placement", ops: "Operations",
 };
 
+/** Figures about the institution's money: left out for a principal (src/lib/money.ts). A graduate's pay is not one of them. */
+export const MONEY_FIGURE = /^(Fees|Fee dues|Fee postings|Payroll cost|Statutory dues|Mess bills|Donations)/;
+
 export type Tone = "ok" | "warn" | "bad";
 export type Figure = { label: string; value: string; sub?: string; tone?: Tone; status?: string };
 export type Meter = { label: string; value: number; text: string };
