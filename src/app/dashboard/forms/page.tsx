@@ -28,15 +28,18 @@ export default async function FormsPage({ searchParams }: { searchParams: SP }) 
   const family = session.role === "student" || session.role === "guardian";
   if (family) return fill ? <FamilyFill id={fill} child={child} /> : <FamilyForms />;
 
+  const staff = !!session.staffId;
+  const { data: secs } = staff ? await supabase.rpc("form_sections" as never) : { data: [] };
+  const sections = (secs ?? []) as unknown as { id: number; label: string }[];
+  const canMake = staff && (session.isAdminScope || sections.length > 0);
+  // staff who only fill forms (no class or department of their own) see the same table as everyone who fills
+  if (!canMake && !results) return fill ? <FamilyFill id={fill} child={child} /> : <FamilyForms />;
+
   if (fill) {
     const { data, error } = await supabase.rpc("open_form" as never, { p_id: fill, p_student: child } as never);
     if (error || !data) return <div className="space-y-3"><PageHeader title="Form" />{back}<p className="text-[13px] text-ink-700">This form is not for you or is gone.</p></div>;
     return <div className="mx-auto max-w-3xl space-y-3"><PageHeader title="Form" />{back}<FormFill key={child ?? 0} form={data as unknown as OpenForm} /></div>;
   }
-  const staff = !!session.staffId;
-  const { data: secs } = staff ? await supabase.rpc("form_sections" as never) : { data: [] };
-  const sections = (secs ?? []) as unknown as { id: number; label: string }[];
-  const canMake = staff && (session.isAdminScope || sections.length > 0);
   const { data: yrs } = canMake ? await supabase.from("academic_year").select("id, name, is_current").order("start_date", { ascending: false }).limit(10) : { data: [] };
   const years = (yrs ?? []) as { id: number; name: string; is_current: boolean }[];
   if (canMake && (one(sp.new) || edit)) {
