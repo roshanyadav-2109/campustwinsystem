@@ -119,18 +119,3 @@ export function AttendanceShortage({ rows, minimum, waiting }: { rows: AttRow[];
   );
 }
 
-export function MyAttendance({ rows, minimum, waiting = [] }: { rows: AttRow[]; minimum: number; waiting?: string[] }) {
-  if (!rows.length) return <p className="text-[13px] text-ink-500">No lectures marked yet.</p>;
-  return (
-    <Card>
-      <CardBody className="p-0">
-        <table className="w-full text-[13px]"><tbody>{rows.map((r) => (
-          <tr key={r.subject_id} className="border-t border-hair first:border-t-0">
-            <td className="px-4 py-2 font-medium">{r.subject}</td><td className="px-4 py-2 text-right tabular">{r.attended} of {r.held}</td>
-            <td className={`px-4 py-2 text-right tabular ${r.short && !r.condoned ? "text-down" : "text-up"}`}>{Number(r.percent)}%</td>
-            <td className="px-4 py-2 text-[12px] text-ink-500">{r.short ? (r.condoned ? "relaxed" : waiting.includes(`${r.student_id}-${r.subject_id}`) ? "relaxation under consideration" : `short: ${r.why ?? `${Number(r.percent)}%, needs ${Number(r.needs ?? minimum)}%`}. The hall ticket is held; speak to your class teacher.`) : ""}</td>
-          </tr>))}</tbody></table>
-      </CardBody>
-    </Card>
-  );
-}
