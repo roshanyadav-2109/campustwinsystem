@@ -21,7 +21,7 @@ Approved design, 24 Dec 2026. The look is in `kit.css` and applies only inside `
 | `Note` | `ok` | The answer after saving |
 | `RowBlock`, `RowGrid`, `Face`, `Kv` | | People where a table is too much |
 | `Metric`, `Delta`, `Track`, `MiniBar` | | One figure, its change, a share |
-| `AreaTrend`, `Columns`, `BarList`, `Donut`, `StackBar` | | Graphs. Leave `color` out. `Donut` draws a figure and one bar |
+| `AreaTrend`, `Columns`, `BarList`, `Donut`, `StackBar` | | Graphs. Leave `color` out. `AreaTrend limit={75}` draws the minimum across it (`says` for other words). `Donut` draws a figure and one bar |
 | `Empty` / `EmptyState`, `Clear` | `title`, `line`, `action`, `art` | Nothing here yet; all done |
 
 ## From `@/ui/kit`

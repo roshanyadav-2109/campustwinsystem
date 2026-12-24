@@ -59,12 +59,14 @@ const axisW = (labels: string[]) => ({ width: Math.max(24, Math.max(...labels.ma
 // A line over time with a soft area under it. Y ticks at bottom, middle and top as faint lines; dates under it at
 // start, middle and end; the last point carries a dot. Hover a day for its value.
 export type TrendPoint = { label: string; value: number; tip?: string };
-export function AreaTrend({ points, label, format = n0, min, max, cap, height = 180, color = C[0], empty = "No data yet" }: {
-  points: TrendPoint[]; label: string; format?: (n: number) => string; min?: number; max?: number; cap?: number;
+// limit: a minimum (or a target) drawn across it as a dashed line, with its words ("75% minimum" unless `says` is given).
+export function AreaTrend({ points, label, format = n0, min, max, cap, limit, says, height = 180, color = C[0], empty = "No data yet" }: {
+  points: TrendPoint[]; label: string; format?: (n: number) => string; min?: number; max?: number; cap?: number; limit?: number; says?: string;
   height?: number; color?: string; empty?: string;
 }) {
   if (!points.length) return <ChartEmpty text={empty} kind="trend" height={height} />;
-  const s = scale(points.map((p) => p.value), { min, max, cap });
+  const s = scale(limit == null ? points.map((p) => p.value) : [...points.map((p) => p.value), limit], { min, max, cap });
+  const limitText = limit == null ? "" : says ?? `${format(limit)} minimum`;
   const n = points.length;
   const x = (i: number) => ((i + 0.5) / n) * 100;
   const y = (v: number) => 100 - Math.max(0, Math.min(100, s.y(v)));
@@ -72,7 +74,7 @@ export function AreaTrend({ points, label, format = n0, min, max, cap, height = 
   const area = `${line} L${x(n - 1).toFixed(2)} 100 L${x(0).toFixed(2)} 100 Z`;
   const last = points[n - 1];
   const marks = n > 2 ? [0, Math.floor((n - 1) / 2), n - 1] : points.map((_, i) => i);
-  const aria = `${label}: ${n} points from ${points[0].label} to ${last.label}; latest ${format(last.value)}; lowest ${format(Math.min(...points.map((p) => p.value)))}, highest ${format(Math.max(...points.map((p) => p.value)))}`;
+  const aria = `${label}: ${n} points from ${points[0].label} to ${last.label}; latest ${format(last.value)}; lowest ${format(Math.min(...points.map((p) => p.value)))}, highest ${format(Math.max(...points.map((p) => p.value)))}${limitText ? `; ${limitText}` : ""}`;
   return (
     <figure className="ct-chart" role="img" aria-label={aria} style={{ ["--c" as string]: color } as React.CSSProperties}>
       <div className="ct-plotwrap">
@@ -83,6 +85,7 @@ export function AreaTrend({ points, label, format = n0, min, max, cap, height = 
             <path d={area} fill={color} fillOpacity={0.1} />{/* big areas light, the line deep */}
             <path d={line} fill="none" stroke={color} strokeWidth={2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
           </svg>
+          {limit != null && limit >= s.lo && limit <= s.hi && <i className="ct-limit" style={{ bottom: `${s.y(limit)}%` }} aria-hidden><b>{limitText}</b></i>}
           <span className="ct-trend-last" style={{ left: `${x(n - 1)}%`, bottom: `${100 - y(last.value)}%` }} aria-hidden />
           <div className="ct-hits" aria-hidden>
             {points.map((p, i) => (

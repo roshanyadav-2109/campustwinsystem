@@ -53,7 +53,7 @@
 /* ---------------------------------------------------------------- values */
 :root:root:root .ct main {
   --k-ink: #17181b; --k-off: #5c5e63; --k-red: #c90000; --k-alert: #d90000; --k-tick: #34c759; --k-cross: #e5121b;
-  --k-sec: #f4f4f4; --k-sec2: #e9e9e9; --k-over: #eee; --k-th: #e2e2e2; --k-row: #ececec;
+  --k-sec: #f4f4f4; --k-sec2: #e9e9e9; --k-over: #eee; --k-th: #e2e2e2; --k-row: #ececec; --k-lab: var(--k-sec);
   --k-on: #d9edff; --k-onh: #eff7ff; --k-pick: #0f62fe; --k-ring: inset 0 0 0 1.5px #8b9099;
   --k-g1: #0f62fe; --k-g2: #0a2f86; --k-g3: #5c9dff; --k-gs: #a6c8ff; --k-track: #cfdff8;
   --k-s1: #0a2f86; --k-s2: #0f62fe; --k-s3: #5c9dff; --k-s4: #a6c8ff; --k-s5: #3b82f6; --k-s6: #2b4c9b; --k-s7: #7fb0ff; --k-part0: #0a2f86; --k-part1: #0f62fe; --k-part2: #5c9dff; --k-part3: #a6c8ff;
@@ -84,6 +84,9 @@
 :root:root:root .ct main :is(.t-blue, .t-violet, .t-teal, .t-sky, .t-slate, .t-ok) { --tone: var(--k-g1); --tone-soft: var(--k-on); --tone-ink: var(--k-ink); }
 /* in a grey section what can be pressed or typed in is white */
 :root:root:root .ct main :is(.kc-card, .ct-card:not(.ct-card-bare), .kc-sec) { --k-in: #fff; --k-in2: var(--k-over); --k-rd: #fff; --color-panel: #fff; --ct-paper: #fff; --ct-paper-hover: var(--k-over); --ct-sunk: #fff; }
+/* the label column of a table is one step darker than what the table stands on: the page or a white block, or a grey section */
+:root:root:root .ct main :is(.kc-card, .ct-card:not(.ct-card-bare), .kc-sec, .border.border-hair) { --k-lab: var(--k-sec2); }
+:root:root:root .ct main :is(:is(.kc-card, .ct-card) :is(.kc-card, .ct-card:not(.ct-card-bare)), .kc-block, .kc-panel, .kc-dialog) { --k-lab: var(--k-sec); }
 /* a white block, a table cell and what floats are white again, so what stands in them is grey */
 :root:root:root .ct main :is(td, tbody th, .ct-fm-panel, .ct-menu, .kc-panel, .kc-dialog, .kc-block) { --k-in: var(--k-sec); --k-in2: var(--k-sec2); --k-rd: var(--k-row); --color-panel: var(--k-sec); --ct-paper: var(--k-sec); --ct-paper-hover: var(--k-sec2); --ct-sunk: var(--k-sec); }
 :root:root:root .ct main tbody > tr > :first-child { --k-in: #fff; --k-in2: var(--k-over); --k-rd: #fff; } /* the grey label column */
@@ -96,7 +99,7 @@
 :root:root:root .ct main .kc-head-end { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
 
 /* ---------------------------------------------------------------- buttons: Button (.kc-btn) and Btn (.ct-btn) */
-:root:root:root .ct main :is(.kc-btn, .ct-btn) { position: relative; isolation: isolate; border: 0; border-radius: 8px; background: var(--k-in); color: var(--k-ink); font-weight: 590; letter-spacing: -.005em; white-space: nowrap; transition: transform .35s var(--k-out), color .2s, background-color .15s; }
+:root:root:root .ct main :is(.kc-btn, .ct-btn) { position: relative; isolation: isolate; border: 0; border-radius: 8px; background: var(--k-in); justify-content: center; color: var(--k-ink); font-weight: 590; letter-spacing: -.005em; white-space: nowrap; cursor: pointer; user-select: none; transition: transform .35s var(--k-out), color .2s, background-color .15s; }
 :root:root:root .ct main :is(.kc-btn, .ct-btn):is(:hover, [aria-expanded="true"]) { background: var(--k-over); opacity: 1; }
 :root:root:root .ct main :is(.kc-btn, .ct-btn):active { transform: scale(.97); transition-duration: .12s, .2s, .15s; }
 /* the main step: the red lies on its own layer, so a change of state is one short fade */
@@ -117,8 +120,8 @@
 :root:root:root .ct main .ct-btnrow { gap: 8px; }
 :root:root:root .ct main :is(.ct-btn-xs, .ct-btn-sec) { background: var(--k-in); border: 0; color: var(--k-ink); }
 @media (min-width: 1024px) {
-  :root:root:root .ct main :is(.kc-btn-md, .ct-btn) { height: 44px; padding: 0 20px; gap: 9px; font-size: 13.5px; line-height: 20px; }
-  :root:root:root .ct main :is(.kc-btn-md, .ct-btn):has(> svg:first-child) { padding-left: 17px; }
+  :root:root:root .ct main :is(.kc-btn-md, .ct-btn:not(.ct-btn-28)) { height: 44px; padding: 0 20px; gap: 9px; font-size: 13.5px; line-height: 20px; }
+  :root:root:root .ct main :is(.kc-btn-md, .ct-btn:not(.ct-btn-28)):has(> svg:first-child) { padding-left: 17px; }
   :root:root:root .ct main :is(.kc-btn-sm, .ct-btn-28, .ct-btn-xs, .ct-btn-sec) { height: 34px; padding: 0 12px; gap: 7px; font-size: 13.5px; line-height: 20px; }
   :root:root:root .ct main .ct-icon-btn { width: 36px; height: 36px; }
 }
@@ -160,6 +163,8 @@
   :root:root:root .ct main :is(.kc-in, .ct-input, .ct-select) { height: 46px; padding-left: 14px; padding-right: 14px; font-size: 13.5px; }
   :root:root:root .ct main textarea:is(.kc-in, .ct-input) { height: auto; min-height: 92px; padding-top: 12px; padding-bottom: 12px; line-height: 20px; }
   :root:root:root .ct main :is(.kc-sel, .ct-select) { padding-right: 38px; }
+  /* a label with its control inside it: the words above, the control under them, in every form row */
+  :root:root:root .ct main label > :is(.kc-in, .ct-input, .ct-select, select, textarea, input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="hidden"])) { display: block; }
   /* tick boxes and round marks, every one on the dashboard. Hidden ones (a chip or a switch drawn around them) are left alone */
   :root:root:root .ct main input:is([type="checkbox"], [type="radio"]):not(.sr-only, .peer, .chk, .ct-tog *, .ct-seg *, [class*="opacity-0"]) { appearance: none; position: relative; flex: none; width: 18px; height: 18px; border-radius: 5px; background: #fff; box-shadow: var(--k-ring); cursor: pointer; vertical-align: -4px; transition: background-color .15s, box-shadow .15s; }
   :root:root:root .ct main input[type="radio"]:not(.sr-only, .peer, .chk, .ct-tog *, .ct-seg *, [class*="opacity-0"]) { border-radius: 50%; }
@@ -298,6 +303,7 @@
 :root:root:root .ct main .kc-mk-hint { position: absolute; z-index: 5; bottom: calc(100% + 8px); left: calc(50% + 22px); width: max-content; white-space: pre-line; text-align: left; padding: 4px 9px 5px; border-radius: 5px; background: #fff; box-shadow: var(--k-float); font-size: 12px; line-height: 15px; pointer-events: none; }
 
 /* ---------------------------------------------------------------- graphs */
+:root:root:root .ct main .ct-limit { border-top-color: var(--k-ink); }
 :root:root:root .ct main .ct-split { height: 22px; background: var(--k-track); border-radius: 3px; }
 :root:root:root .ct main .ct-stackbar { background: var(--k-track); border-radius: 3px; }
 :root:root:root .ct main .ct-track { background: var(--k-track); border-radius: 2px; } :root:root:root .ct main .ct-track > i { border-radius: 2px; background: var(--k-g1); }
@@ -336,6 +342,16 @@
 /* a control drawn by hand */
 :root:root:root .ct main :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea):is(.border-hair, [class*="border-[#"]) { background-color: var(--k-in); border-radius: 8px; }
 :root:root:root .ct main :is(input, select, textarea):is(.border-hair, [class*="border-[#"]):focus { outline: 2px solid var(--k-ink); outline-offset: 0; }
+/* a control a page made small (h-7, h-8, h-9) is the small control: 34 high, like the small button beside it */
+@media (min-width: 1024px) {
+  :root:root:root .ct main :is(.kc-in, .ct-input, .ct-select, input:not([type="checkbox"], [type="radio"], [type="color"]), select):is(.h-7, .h-8, .h-9):not(.kc-plain *) { height: 34px; padding-block: 0; font-size: 13.5px; }
+  :root:root:root .ct main :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="file"]), select).border-hair:is(.h-7, .h-8, .h-9) { padding-inline: 14px; }
+}
+/* chosen among several, drawn by hand as black: soft sky. A black block to press that is not a choice is the main step */
+:root:root:root .ct main :is(a, button).bg-ink-900.border-ink-900 { background-color: var(--k-on); border-color: transparent; border-radius: 8px; color: var(--k-ink); font-weight: 590; }
+:root:root:root .ct main :is(a, button).bg-ink-900:not(.border-ink-900) { background: linear-gradient(180deg, #da1b2d, #c60a1c 52%, #b20014); box-shadow: inset 0 1px 0 rgb(255 255 255 / .42); border-radius: 8px; color: #fff; }
+/* a step that is settled */
+:root:root:root .ct main span.rounded-full.bg-ink-900.border-ink-900 { background-color: var(--k-tick); border-color: transparent; color: #fff; }
 /* links are black and underlined; blue belongs to graphs and to what is chosen */
 :root:root:root .ct main :is(.text-gold-700, .text-\[\#2a5ee0\], .ct-name, .ct-more, .ct-detail-link):not(svg) { color: var(--k-ink); }
 :root:root:root .ct main :is(a, button):is(.text-gold-700, .text-\[\#2a5ee0\], .ct-name, .ct-more, .ct-detail-link) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
@@ -370,7 +386,7 @@
 :root:root:root .ct main .ct-filter:is(:hover, [aria-expanded="true"]) { background: var(--k-in2); } :root:root:root .ct main .ct-filter > svg { color: var(--k-ink); }
 :root:root:root .ct main .ct-filter.is-changed { font-weight: 590; } :root:root:root .ct main .ct-filter-k { color: var(--k-ink); font-weight: 400; }
 :root:root:root .ct main .kc-clear { height: 34px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 8px; text-decoration: underline; text-underline-offset: 3px; } :root:root:root .ct main .kc-clear:hover { background: var(--k-in); }
-:root:root:root .ct main :is(.ct-fm-panel, .ct-menu) { padding: 6px !important; border: 0; border-radius: 8px !important; animation: kc-rise .18s var(--k-out); background: #fff; box-shadow: var(--k-float); }
+:root:root:root .ct main :is(.ct-fm-panel, .ct-menu) { padding: 6px; border: 0; border-radius: 8px; animation: kc-rise .18s var(--k-out); background: #fff; box-shadow: var(--k-float); }
 :root:root:root .ct main :is(.ct-fm-opt, .ct-menu > a) { min-height: 40px; padding: 8px 12px; border-radius: 6px; color: var(--k-ink); font-size: 13.5px; font-weight: 400; }
 :root:root:root .ct main :is(.ct-fm-opt.is-hi, .ct-fm-opt:hover, .ct-menu > a:hover) { background: var(--k-sec); }
 :root:root:root .ct main :is(.ct-fm-opt.is-on, .ct-menu > a[aria-current="true"]) { background: var(--k-on); font-weight: 590; } :root:root:root .ct main .ct-fm-opt svg { color: var(--k-ink); }
@@ -395,7 +411,7 @@
 :root:root:root .ct main .ct-capsule { height: auto; padding: 0; background: none; color: var(--k-ink); font-weight: 400; }
 :root:root:root .ct main .ct-row.is-absent, :root:root:root .ct main .ct-row.is-absent:hover { background: none; }
 /* what is not saved yet: a white bar with a soft shadow that stays in view */
-:root:root:root .ct main .ct-floatbar { padding: 10px 10px 10px 20px; border: 0; border-radius: 8px; background: #fff; color: var(--k-ink); box-shadow: var(--k-float); }
+:root:root:root .ct main .ct-floatbar { left: auto; padding: 10px 10px 10px 20px; border: 0; border-radius: 8px; background: #fff; color: var(--k-ink); box-shadow: var(--k-float); }
 :root:root:root .ct main .ct-floatbar :is(.ct-meta, .ct-needs, .ct-status, .ct-undo) { color: var(--k-ink); } :root:root:root .ct main .ct-floatbar .ct-btn { border-radius: 8px; }
 :root:root:root .ct main .ct-floatbar .ct-btn-primary, :root:root:root .ct main .ct-floatbar .ct-btn-primary:hover:not(:disabled) { background: var(--k-sec); filter: none; } :root:root:root .ct main .ct-floatbar .ct-btn-primary:disabled { color: var(--k-off); }
 :root:root:root .ct main .ct-bigsearch { border: 0; border-radius: 8px; background: var(--k-in); } :root:root:root .ct main .ct-bigsearch:focus-within { box-shadow: 0 0 0 2px var(--k-ink); }
@@ -407,7 +423,7 @@
   :root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > * > tr > :is(th, td) { height: 48px; padding: 4px 16px; border: 0; font-size: 13.5px; line-height: 20px; color: var(--k-ink); }
   :root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > * > tr > :is(th, td) + :is(th, td) { border-left: 1px solid var(--k-hl); }
   :root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > thead > tr > :is(th, td) { height: 46px; background: var(--k-th); font-size: 14px; font-weight: 650; }
-  :root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > tfoot > tr > :is(th, td) { background: var(--k-sec); font-weight: 590; }
+  :root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > tfoot > tr > :is(th, td) { background: var(--k-lab); font-weight: 590; }
   /* dense grids (a week, a small matrix) keep their room */
   :root:root:root .ct main table:is(.table-fixed, .kc-dense, .text-\[12px\]):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > * > tr > :is(th, td) { height: auto; padding: 6px 8px; }
   /* a tick box, a mark to type, and the button that ends a row */
@@ -422,7 +438,7 @@
 
   /* a section that only holds a table: no grey around it, the table stands on the page, edge to edge with what is above */
   :root:root:root .ct main .kc-card:has(> table, > .overflow-x-auto > table, > .kc-cb.p-0 > table, > .kc-cb.p-0 > .overflow-x-auto > table, > .kc-cb.overflow-x-auto > table):not(.kc-card *, :has(> form)),
-  :root:root:root .ct main .ct-card:has(> .ct-card-body > table, > .ct-card-body > .overflow-x-auto > table):not(.ct-card *, :has(> form)) { background: none; border-radius: 0; }
+  :root:root:root .ct main .ct-card:has(> .ct-card-body > table, > .ct-card-body > .overflow-x-auto > table):not(.ct-card *, :has(> form)) { background: none; border-radius: 0; --k-lab: var(--k-sec); }
   :root:root:root .ct main .kc-card:has(> table, > .overflow-x-auto > table, > .kc-cb.p-0 > table, > .kc-cb.p-0 > .overflow-x-auto > table, > .kc-cb.overflow-x-auto > table):not(.kc-card *, :has(> form)) > .kc-ch,
   :root:root:root .ct main .ct-card:has(> .ct-card-body > table, > .ct-card-body > .overflow-x-auto > table):not(.ct-card *, :has(> form)) > .ct-card-head { padding: 0 0 12px; }
   :root:root:root .ct main .kc-card:has(> .kc-cb.overflow-x-auto > table):not(.kc-card *, :has(> form)) > .kc-cb,
@@ -435,10 +451,11 @@
 @media screen and (min-width: 1024px) {
 @layer components {
   :root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > tbody > tr { background: #fff; }
-  :root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > tbody > tr > :first-child:not([colspan]) { background: var(--k-sec); }
+  :root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > tbody > tr > :first-child:not([colspan]) { background: var(--k-lab); }
   :root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > tbody > tr > th { font-weight: 590; text-align: left; }
   :root:root:root .ct main table > tbody > tr:is([data-row], .cursor-pointer) { cursor: pointer; }
   :root:root:root .ct main table:not(.kc-plain, .print-area *) > tbody > tr:is([data-row], .cursor-pointer):is(:hover, :has(.kc-rd[aria-expanded="true"])) > * { background: var(--k-row); }
+  :root:root:root .ct main .kc-card:not(:has(> table, > .kc-cb.p-0 > table)) table:not(.kc-plain, .print-area *) > tbody > tr:is([data-row], .cursor-pointer):hover > :first-child { background: var(--k-th); }
   :root:root:root .ct main table:not(.kc-plain, .print-area *) > tbody > tr:has(> .kc-ckc input:checked) > * { background: var(--k-on); }
 }
 /* the open side panel takes its room from the page, where there is room to give */

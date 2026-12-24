@@ -10,7 +10,10 @@
    the owner's main reference), where blue sits a step above red and green.
 
    Only the CONTENT area changes: everything is scoped to .ct-frame-col / .ct-frame-main. The black top bar, the icon
-   rail and the side panel keep their own colours. Unlayered, so it wins over ct.css (layer "components"). */
+   rail and the side panel keep their own colours. In the same layer as ct.css and after it, so it wins over ct.css by its
+   selector and gives way to the approved design (kit.css). */
+
+@layer components {
 
 :is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main {
   /* cool neutral ramp (Google Admin console greys) */
@@ -87,3 +90,4 @@ html[data-ct-bg="cool"] .ct .ct-frame-main { --ct-card-border: #e3e5e8; }
 
 /* ---------- empty states: a little more room above and below, so a lone empty box doesn't look cramped on white ---------- */
 :is(html[data-ct-bg="white"], html[data-ct-bg="cool"]) .ct .ct-frame-main .ct-empty { padding-top: 16px; padding-bottom: 16px; }
+}
