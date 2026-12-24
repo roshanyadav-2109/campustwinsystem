@@ -4,44 +4,14 @@ import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
-import { askPass, passStep, markRoll, setWarden } from "@/app/dashboard/hostel/pass-actions";
+import { passStep, markRoll, setWarden } from "@/app/dashboard/hostel/pass-actions";
 import { nowMs } from "@/lib/clock";
 
 type Msg = { ok: boolean; text: string } | null;
 const Note = ({ m }: { m: Msg }) => (m ? <p role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</p> : null);
 const when = (s: string) => new Date(s).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-const fromLocal = (v: string) => new Date(`${v}:00+05:30`).toISOString();
 const STATUS: Record<string, string> = { pending: "Waiting", approved: "Approved", declined: "Declined", cancelled: "Cancelled", out: "Out now", back: "Back" };
 export type PassRow = { id: number; student_id: number; kind: string; reason: string; out_at: string; back_by: string; status: string; decision_note: string | null; left_at: string | null; returned_at: string | null; needs_parent?: boolean; parent_ok_at?: string | null; student?: { full_name: string } | null };
-
-// The family or the student: ask for a pass; see the passes.
-export function FamilyPasses({ kids, passes, isParent = false }: { kids: { id: number; name: string }[]; passes: PassRow[]; isParent?: boolean }) {
-  const [f, setF] = useState({ child: kids[0]?.id ?? 0, kind: "outing", reason: "", out: "", back: "" });
-  const [msg, setMsg] = useState<Msg>(null);
-  const [pending, start] = useTransition();
-  const router = useRouter();
-  return (
-    <div className="space-y-4 text-[13px]">
-      <Note m={msg} />
-      <Card><CardHeader title="Ask for a hostel pass" /><CardBody className="flex flex-wrap items-end gap-2">
-        {kids.length > 1 && <label>Student<Select required className="mt-1 h-8" aria-label="Student" value={f.child} onChange={(e) => setF({ ...f, child: Number(e.target.value) })}>{kids.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}</Select></label>}
-        <label>Kind<Select required className="mt-1 h-8" aria-label="Kind of pass" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="outing">Outing (same day)</option><option value="home">Going home</option></Select></label>
-        <label>Leaving<Input required type="datetime-local" className="mt-1 h-8" aria-label="Leaving at" value={f.out} onChange={(e) => setF({ ...f, out: e.target.value })} /></label>
-        <label>Back by<Input required type="datetime-local" className="mt-1 h-8" aria-label="Back by" value={f.back} onChange={(e) => setF({ ...f, back: e.target.value })} /></label>
-        <label className="flex-1">Reason<Input required className="mt-1 h-8" aria-label="Reason for the pass" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></label>
-        {f.kind === "outing" && f.out && f.back && f.out.slice(0, 10) !== f.back.slice(0, 10) && <p role="alert" className="w-full text-[12px] text-down">An outing returns the same day. For a night away, choose Going home.</p>}
-        <Button size="sm" disabled={pending || !f.out || !f.back || f.reason.trim().length < 3 || (f.kind === "outing" && f.out.slice(0, 10) !== f.back.slice(0, 10))} onClick={() => start(async () => { const r = await askPass(f.child, f.kind, f.reason, fromLocal(f.out), fromLocal(f.back)); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); if (r.ok) { setF({ ...f, reason: "", out: "", back: "" }); router.refresh(); } })}>Send to the warden</Button>
-      </CardBody></Card>
-      <Card><CardHeader title="Passes" /><CardBody className="p-0">{passes.length === 0 ? <p className="px-4 py-3 text-ink-500">No passes yet.</p> : (
-        <table className="w-full"><tbody>{passes.map((p) => (
-          <tr key={p.id} className="border-t border-hair first:border-t-0">
-            <td className="px-4 py-1.5">{p.kind === "home" ? "Home" : "Outing"}: {p.reason}<span className="block text-[12px] text-ink-500">{when(p.out_at)} to {when(p.back_by)}</span></td>
-            <td className="px-2 py-1.5">{p.status === "pending" && p.needs_parent && !p.parent_ok_at ? "Waiting for a parent's OK" : STATUS[p.status]}{p.decision_note ? ` (${p.decision_note})` : ""}</td>
-            <td className="px-4 py-1.5 text-right">{isParent && p.status === "pending" && p.needs_parent && !p.parent_ok_at && <Button size="sm" variant="subtle" className="mr-2" disabled={pending} onClick={() => start(async () => { const r = await passStep(p.id, "parent_ok"); setMsg(r.ok ? { ok: true, text: "Your OK is sent to the warden." } : { ok: false, text: r.error }); router.refresh(); })}>Give OK</Button>}{["pending", "approved"].includes(p.status) && <button type="button" className="text-[12px] text-ink-500 hover:text-down" onClick={() => start(async () => { const r = await passStep(p.id, "cancel"); setMsg(r.ok ? { ok: true, text: "Cancelled." } : { ok: false, text: r.error }); router.refresh(); })}>cancel</button>}</td>
-          </tr>))}</tbody></table>)}</CardBody></Card>
-    </div>
-  );
-}
 
 // The warden (or office): passes to approve, students to mark out and back.
 export function WardenPasses({ passes }: { passes: PassRow[] }) {

@@ -2,14 +2,17 @@ import Link from "@/components/ui/hover-link";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty";
 import { createClient } from "@/lib/supabase/server";
 import { getMyChildren } from "@/lib/data/analytics";
 import { HostelDesk, type HostelView } from "@/components/operations/operations";
-import { FamilyPasses, WardenPasses, RollCall, Wardens, LateReturns, type PassRow, type LateRow } from "@/components/hostel/passes";
+import { WardenPasses, RollCall, Wardens, LateReturns, type PassRow, type LateRow } from "@/components/hostel/passes";
 import { FamilyMess, type MyMess, type MenuRow, type SickRow } from "@/components/mess/family-mess";
-import { FamilyComplaints, type ComplaintRow } from "@/components/hostel/family-complaints";
-import { MessCoupons, MessJoin, type CouponView, type MessOptions } from "@/components/mess/coupons";
+import { FamilyComplaints, FamilyPasses, type ComplaintRow } from "@/components/hostel/family";
+import { StaffPasses, StaffRoll, StaffRooms, StaffWardens } from "@/components/hostel/hostel-staff";
+import { None } from "@/components/student/record-list";
+import { Choice, PageHead, Tabs } from "@/ui/parts";
+import type { CouponView } from "@/components/mess/coupons";
+import { MessJoin, type MessOptions } from "@/components/mess/join";
 import { HostelBooking, type BookingView } from "@/components/hostel/booking";
 import { sendToOps } from "@/lib/ops-redirect";
 import { attachPeople, type PersonLink } from "@/lib/data/attach-people";
@@ -42,10 +45,10 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
     const child = kids.find((k) => k.id === Number(one(sp.child))) ?? kids[0];
     const childQ = session.role === "guardian" && child ? `&child=${child.id}` : "";
     const nav = (
-      <div className="flex flex-wrap items-center gap-1.5">
-        {tabs.map(([k, l]) => <Link key={k} prefetch={false} href={`?tab=${k}${childQ}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${tab === k ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{l}</Link>)}
-        {tab !== "passes" && kids.length > 1 && <span className="ml-2 flex gap-1">{kids.map((k) => <Link key={k.id} prefetch={false} href={`?tab=${tab}&child=${k.id}`} className={`rounded-sm px-2 py-1 text-[12px] ${k.id === child?.id ? "bg-[#f4f5f5] text-[#2a5ee0]" : "text-ink-700"}`}>{k.name}</Link>)}</span>}
-      </div>);
+      <>
+        <Tabs label="Hostel" items={tabs.map(([k, l]) => ({ href: `?tab=${k}${childQ}`, label: l, active: tab === k }))} />
+        {tab !== "passes" && kids.length > 1 && <Choice label="Child" items={kids.map((k) => ({ href: `?tab=${tab}&child=${k.id}`, label: k.name, active: k.id === child?.id }))} />}
+      </>);
     let body: React.ReactNode;
     if (tab === "mess" && child) {
       const week = Math.min(3, Math.max(0, Math.trunc(Number(one(sp.week)) || 0)));
@@ -61,8 +64,7 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
       const { data: menu } = mess.plan ? await supabase.rpc("mess_week_menu" as never, { p_mess: mess.plan.mess_id, p_from: from } as never) : { data: [] };
       if (mess.plan) {
         const coupons = (cp ?? { mess: null }) as unknown as CouponView;
-        body = <div className="space-y-4">{coupons.mess && <MessCoupons key={`c-${child.id}`} v={coupons} />}
-          <FamilyMess key={`${child.id}-${week}`} studentId={child.id} today={t} from={from} week={week} mess={mess} menu={(menu ?? []) as unknown as MenuRow[]} sick={(sick ?? []) as unknown as SickRow[]} childQ={childQ} /></div>;
+        body = <FamilyMess key={child.id} studentId={child.id} today={t} from={from} week={week} mess={mess} menu={(menu ?? []) as unknown as MenuRow[]} sick={(sick ?? []) as unknown as SickRow[]} coupons={coupons.mess ? coupons : null} childQ={childQ} />;
       } else {
         const { data: opts } = await supabase.rpc("my_mess_options" as never, { p_student: child.id } as never);
         body = <MessJoin key={`j-${child.id}`} studentId={child.id} today={t} options={(opts ?? { messes: [], request: null }) as unknown as MessOptions} />;
@@ -78,9 +80,9 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
       const data = await attachPeople(supabase, (raw ?? []) as Record<string, unknown>[], STUDENT_NAME);
       body = <FamilyPasses kids={kids} isParent={session.role === "guardian"} passes={(data ?? []) as unknown as PassRow[]} />;
     } else {
-      body = <EmptyState art="nothing-yet" title="No student here" />;
+      body = <None>No student here.</None>;
     }
-    return (<div className="space-y-4"><PageHeader title="Hostel" description={bookingOn ? "Booking a room, passes, the mess, and messages to the warden." : "Passes, the mess, and messages to the warden."} />{nav}{body}</div>);
+    return <div><PageHead title="Hostel" />{nav}{body}</div>;
   }
 
   // Hostel staff (wardens, hostel heads, the office): the hostel desk is in Eternity Operations
@@ -93,7 +95,7 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
   const { data: hs } = await supabase.rpc("my_hostels" as never);
   const allHostels = (hs ?? []) as unknown as { id: number; name: string; kind: string; warden: string | null; warden_staff_id: number | null }[];
   const myHostels = allHostels;
-  if (!myHostels.length && !isOffice) return <div><PageHeader title="Hostel" /><EmptyState art="no-access" title="You are not a hostel warden" hint="The office names a warden for each hostel." /></div>;
+  if (!myHostels.length && !isOffice) return <div><PageHead title="Hostel" /><None>You are not a hostel warden. The office names a warden for each hostel.</None></div>;
   const view = !myHostels.length ? "rooms" : one(sp.view) ?? (isOffice ? "rooms" : "passes");
   const hostelId = Number(one(sp.hostel)) || myHostels[0]?.id || 0;
   const tabs = [...(isOffice ? [["rooms", "Rooms and beds"]] : []), ["passes", "Passes"], ["roll", "Roll call"], ...(managesWardens ? [["wardens", "Wardens"]] : [])];
@@ -102,22 +104,27 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
       <Link key={k} href={`?view=${k}&hostel=${hostelId}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${view === k ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{l}</Link>))}
       {(view === "roll" || view === "passes") && myHostels.length > 1 && <span className="ml-2 flex gap-1">{myHostels.map((h) => <Link key={h.id} href={`?view=${view}&hostel=${h.id}`} className={`rounded-sm px-2 py-1 text-[12px] ${h.id === hostelId ? "bg-[#f4f5f5] text-[#2a5ee0]" : "text-ink-700"}`}>{h.name}</Link>)}</span>}
     </div>);
+  // the office keeps its own desk (rooms are given out there); wardens, student affairs and the head read and decide here
+  const office = session.staffRole === "office";
   let body: React.ReactNode = null;
   if (view === "passes") {
     const [{ data }, { data: late }] = await Promise.all([
       supabase.rpc("hostel_open_passes" as never, { p_hostel: hostelId } as never),
       supabase.rpc("hostel_late_returns" as never, { p_hostel: hostelId } as never),
     ]);
-    body = <><LateReturns rows={(late ?? []) as unknown as LateRow[]} />
+    if (!office) body = <StaffPasses late={(late ?? []) as unknown as LateRow[]} passes={((data ?? []) as unknown as (PassRow & { student_name: string })[]).map((x) => ({ ...x, student: { full_name: x.student_name } }))} />;
+    else body = <><LateReturns rows={(late ?? []) as unknown as LateRow[]} />
       <WardenPasses passes={((data ?? []) as unknown as (PassRow & { student_name: string })[]).map((x) => ({ ...x, student: { full_name: x.student_name } }))} /></>;
   } else if (view === "roll") {
     const asked = one(sp.day) ?? "";
     const day = /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : today();
     const { data } = await supabase.rpc("hostel_roll_sheet" as never, { p_hostel: hostelId, p_day: day } as never);
-    body = <RollCall key={`${hostelId}-${day}`} hostelId={hostelId} day={day} rows={(data ?? []) as unknown as { student_id: number; student_name: string; room: string; status: string | null; on_pass: boolean }[]} />;
+    const Roll = office ? RollCall : StaffRoll;
+    body = <Roll key={`${hostelId}-${day}`} hostelId={hostelId} day={day} rows={(data ?? []) as unknown as { student_id: number; student_name: string; room: string; status: string | null; on_pass: boolean }[]} />;
   } else if (view === "wardens" && managesWardens) {
     const { data: st } = await supabase.from("staff").select("id, full_name").order("full_name").limit(1000);
-    body = <Wardens hostels={allHostels} staff={((st ?? []) as { id: number; full_name: string }[]).map((x) => ({ id: x.id, name: x.full_name }))} />;
+    const Named = office ? Wardens : StaffWardens;
+    body = <Named hostels={allHostels} staff={((st ?? []) as { id: number; full_name: string }[]).map((x) => ({ id: x.id, name: x.full_name }))} />;
   } else if (isOffice) {
     const [r, a] = await Promise.all([
       supabase.schema("ops").from("hostel_room" as never).select("id, hostel_id, name, beds").order("name").limit(2000),
@@ -130,7 +137,16 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
       id: x.id, name: x.name, kind: x.kind, warden: x.warden,
       rooms: rooms.filter((rm) => rm.hostel_id === x.id).map((rm) => ({ ...rm, beds_taken: allocs.filter((al) => al.room_id === rm.id).map((al) => ({ id: al.id, bed: al.bed_no, name: al.student?.full_name ?? "", adm: al.student?.admission_no ?? "" })) })),
     }));
-    body = <><p className="text-[13px] text-ink-700">{allocs.length} of {rooms.reduce((n, x) => n + x.beds, 0)} beds taken. A bed cannot be given twice; hostel fees are charged in Fees as a fee head.</p><HostelDesk hostels={hostels} canEdit={session.staffRole === "office"} /></>;
+    if (!office) body = <StaffRooms hostels={hostels} />;
+    else body = <><p className="text-[13px] text-ink-700">{allocs.length} of {rooms.reduce((n, x) => n + x.beds, 0)} beds taken. A bed cannot be given twice; hostel fees are charged in Fees as a fee head.</p><HostelDesk hostels={hostels} canEdit /></>;
   }
+  if (!office) return (
+    <div>
+      <PageHead title="Hostel" />
+      <Tabs label="Hostel" items={tabs.map(([k, l]) => ({ href: `?view=${k}&hostel=${hostelId}`, label: l, active: view === k }))} />
+      {(view === "roll" || view === "passes") && myHostels.length > 1 && <Choice label="Hostel" items={myHostels.map((h) => ({ href: `?view=${view}&hostel=${h.id}`, label: h.name, active: h.id === hostelId }))} />}
+      {body}
+    </div>
+  );
   return (<div className="space-y-4"><PageHeader title="Hostel" />{nav}{body}</div>);
 }
