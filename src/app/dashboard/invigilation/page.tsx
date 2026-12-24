@@ -1,7 +1,7 @@
 import { guardTab } from "@/lib/access";
 import { exam } from "@/lib/exam-db";
 import { getSession } from "@/lib/session";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHead } from "@/ui/parts";
 import { createClient } from "@/lib/supabase/server";
 import { InvigilationDesk, type Duty } from "@/components/exams/invigilation";
 import { istToday } from "@/lib/clock";
@@ -16,9 +16,9 @@ export default async function InvigilationPage() {
   const { data } = await exam(supabase).from("exam_duty" as never).select("session_id, exam_date, starts_at, room_id, room:room_id(name), session:session_id(name)")
     .eq("staff_id", session.staffId ?? 0).gte("exam_date", istToday(-1)).order("exam_date").order("starts_at").limit(100);
   return (
-    <div className="space-y-4">
-      <PageHeader title="My invigilation duties" description="Open a duty to mark attendance or report malpractice." />
-      <InvigilationDesk duties={(data ?? []) as unknown as Duty[]} />
+    <div>
+      <PageHead title="My invigilation duties" />
+      <InvigilationDesk duties={(data ?? []) as unknown as Duty[]} today={istToday()} />
     </div>
   );
 }
