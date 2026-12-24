@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty";
 import { day, StatusDot } from "@/components/graduation/bits";
+import { MyProjects } from "@/components/projects/student-project";
 import { ExportProjects, NewProject } from "@/components/projects/home";
 import type { ProjectHome } from "@/components/projects/types";
 
@@ -21,6 +22,7 @@ export default async function ProjectsPage() {
   const list = d.offerings ?? [];
   // a student with one project goes straight to it
   if (d.student && !d.staff && list.length === 1) redirect(`/dashboard/projects/${list[0].id}`);
+  if (d.student && !d.staff) return <MyProjects list={list} />;
   return (
     <div className="max-w-5xl space-y-4">
       <PageHeader title="Projects" description="Final-year and semester projects: groups, guides, reviews and marks." actions={d.export ? <ExportProjects /> : undefined} />

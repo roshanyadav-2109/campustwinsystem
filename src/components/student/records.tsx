@@ -84,7 +84,7 @@ const side = (a?: "center" | "right") => (a === "center" ? "text-center" : a ===
 export function Records({ label, title, right, columns, rows, filters = [], search, none = "Nothing here yet.", size = 25, startOpen = null, onOpen }: {
   /** names the table for a screen reader */ label: string;
   /** a heading, only where a page has more than one list */ title?: string;
-  /** at the right end, in the filters' row */ right?: React.ReactNode;
+  /** at the right end: in the filters' row, else beside the title */ right?: React.ReactNode;
   columns: RecordColumn[]; rows: RecordRow[]; filters?: RecordFilter[];
   /** the words in the search box; left out: no search */ search?: string;
   none?: React.ReactNode; size?: number; startOpen?: string | number | null; onOpen?: (id: string | number) => void;
@@ -109,13 +109,13 @@ export function Records({ label, title, right, columns, rows, filters = [], sear
   const bar = rows.length > 0 && (filters.length > 0 || !!search);
   return (
     <section aria-label={label}>
-      {title && <h2 className="t-h2 mb-3 text-ink-900">{title}</h2>}
+      {title && <div className="mb-3 flex min-h-9 flex-wrap items-center gap-2"><h2 className="t-h2 mr-auto text-ink-900">{title}</h2>{!bar && right}</div>}
       {bar ? (
         <FilterBar clear={changed ? () => { setPicked({}); setQ(""); setShown(size); } : null} right={right}>
           {search && <Input type="search" aria-label={search} placeholder={search} value={q} maxLength={80} className="h-9 max-sm:w-full sm:w-64!" onChange={(e) => { setQ(e.target.value); setShown(size); }} />}
           {filters.map((f) => <Filter key={f.key} label={f.label} options={f.options} value={chosen(f)} changed={chosen(f) !== (f.start ?? "")} onChange={(v) => { setPicked((p) => ({ ...p, [f.key]: v })); setShown(size); }} />)}
         </FilterBar>
-      ) : right && <div className="mb-4 flex justify-end gap-2">{right}</div>}
+      ) : right && !title && <div className="mb-4 flex justify-end gap-2">{right}</div>}
       {rows.length === 0 ? <None>{none}</None> : (
         <>
           <div className="hidden overflow-x-auto lg:block">
