@@ -5,7 +5,7 @@
 // warnings from the invigilator shown at once.
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "@/components/ui/hover-link";
-import { Card, CardBody } from "@/components/ui/card";
+import { Checkbox, Icon } from "@/ui/kit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { admitTest, signAnswerFile, saveAnswerFile, answerFileLink, type Rules } from "@/app/dashboard/tests/proctor-actions";
@@ -25,9 +25,9 @@ export function ProctorNotice({ rules, resume, needsCode, busy, error, onAgree }
   const fsOk = useSyncExternalStore(noSub, fullscreenOk, () => true);
   const blocked = rules.fullscreen && !fsOk;
   return (
-    <Card><CardBody className="space-y-3 text-[14px]">
-      <p className="text-[16px] font-semibold text-ink-900">{resume ? "Continue your exam" : "Before you start: what this exam records"}</p>
-      {!resume && <ul className="list-disc space-y-1 pl-5 text-ink-700">
+    <section className="max-w-[760px] space-y-4 rounded-lg bg-panel p-6">
+      <h2 className="text-[18px] font-semibold">{resume ? "Continue your exam" : "What this exam records"}</h2>
+      {!resume && <ul className="list-disc space-y-1.5 pl-5">
         {rules.fullscreen && <li>The exam runs in <b>full screen</b>. Leaving full screen is recorded, and the questions are hidden until you return.</li>}
         <li>Switching to another tab, window or app, and the exam window losing focus, are recorded with the time.</li>
         <li>Copy, paste and right-click are blocked on the exam page; trying them is recorded.</li>
@@ -38,16 +38,16 @@ export function ProctorNotice({ rules, resume, needsCode, busy, error, onAgree }
         {rules.late_minutes != null && <li>Entry closes {rules.late_minutes} minutes after the exam opens.</li>}
         <li>The timer is kept by the server: answers are saved as you go, and the exam is submitted when time is up, even if you lose connection.</li>
       </ul>}
-      {resume && <p className="text-ink-700">Your answers so far are saved and the timer has kept running.{rules.fullscreen ? " The exam goes back to full screen." : ""}</p>}
-      {blocked && <p role="alert" className="rounded-sm border border-down bg-[#FDE7E9] px-3 py-2 text-[13px] text-down">This exam needs full screen, which this browser does not offer (iPhone and iPad browsers do not). Use a laptop, a desktop or an Android phone.</p>}
-      {needsCode && <label className="flex items-center gap-2">Access code<Input required className="w-48" aria-label="Access code" value={code} onChange={(e) => setCode(e.target.value)} /></label>}
-      {!resume && <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={agree} onChange={(e) => setAgree(e.target.checked)} />I have read what is recorded and agree to take the exam on these terms.</label>}
-      {error && <p role="alert" className="text-[13px] text-down">{error}</p>}
-      <div className="flex gap-2">
-        <Button disabled={busy || !agree || blocked || (needsCode && !code.trim())} onClick={() => onAgree(code)}>{busy ? "Checking your network and device…" : resume ? "Continue" : "Start the exam"}</Button>
-        <Link href="/dashboard/tests" className="self-center text-[13px] text-[#2a5ee0] underline">Back</Link>
+      {resume && <p>Your answers so far are saved and the timer has kept running.{rules.fullscreen ? " The exam goes back to full screen." : ""}</p>}
+      {blocked && <p role="alert" className="kc-warn"><Icon name="warning-circle" size={18} />This exam needs full screen, which this browser does not offer (iPhone and iPad browsers do not). Use a laptop, a desktop or an Android phone.</p>}
+      {needsCode && <label className="block"><span className="mb-1.5 block">Access code from your teacher</span><Input required className="w-60" value={code} onChange={(e) => setCode(e.target.value)} /></label>}
+      {!resume && <Checkbox checked={agree} onChange={(e) => setAgree(e.target.checked)} label="I have read what is recorded and agree to take the exam on these terms." />}
+      {error && <p role="alert" className="kc-warn"><Icon name="warning-circle" size={18} />{error}</p>}
+      <div className="flex flex-wrap gap-2 pt-2">
+        <Button disabled={busy || !agree || blocked || (needsCode && !code.trim())} onClick={() => onAgree(code)}>{busy ? "Checking your network and device" : resume ? "Continue" : "Start the exam"}</Button>
+        <Link href="/dashboard/tests" className="kc-btn kc-btn-ghost kc-btn-md">Back to tests</Link>
       </div>
-    </CardBody></Card>);
+    </section>);
 }
 
 /** Runs while a proctored attempt is open: records what the page sees and re-checks the network every few minutes. */
@@ -86,16 +86,16 @@ export function ProctorGuard({ testId, attempt, info, fullscreen, questionNo, on
   const showWarn = !!info?.warn_text && !info.warn_seen;
   return (
     <>
-      {showWarn && <div role="alert" className="sticky top-0 z-20 rounded-sm border border-down bg-[#FDE7E9] px-3 py-2 text-[14px] text-down">
-        <b>Warning from your invigilator:</b> {info?.warn_text}
-        <button type="button" className="ml-3 text-[13px] font-medium underline" onClick={() => report("warn_seen")}>I have read this</button></div>}
-      {netMsg && <p role="alert" className="rounded-sm border border-[#B86E00] bg-[#FFF4CE] px-3 py-2 text-[13px] text-[#7A4A00]">{netMsg}</p>}
+      {showWarn && <div role="alert" className="sticky top-0 z-20 mb-4 flex flex-wrap items-center gap-3 rounded-lg bg-panel p-4">
+        <p className="kc-warn min-w-0 flex-1"><Icon name="warning-circle" size={20} /><span><b>Warning from your invigilator:</b> {info?.warn_text}</span></p>
+        <Button size="sm" variant="subtle" onClick={() => report("warn_seen")}>I have read this</Button></div>}
+      {netMsg && <p role="alert" className="kc-warn mb-4"><Icon name="warning-circle" size={18} />{netMsg}</p>}
       {fullscreen && !inFs ? (
-        <Card><CardBody className="space-y-2 text-[14px]">
-          <p className="font-semibold text-ink-900">You left full screen</p>
-          <p className="text-ink-700">This has been recorded. The questions stay hidden until you return to full screen; the timer keeps running.</p>
+        <section className="max-w-[540px] rounded-lg bg-panel p-6">
+          <h2 className="text-[18px] font-semibold">You left full screen</h2>
+          <p className="mb-6 mt-3">This has been recorded. The questions stay hidden until you return to full screen; the timer keeps running.</p>
           <Button onClick={() => void enterFullscreen()}>Return to full screen</Button>
-        </CardBody></Card>) : children}
+        </section>) : children}
     </>);
 }
 
@@ -119,7 +119,7 @@ export function FileAnswer({ attempt, question, value, onSaved, disabled }: { at
   return (
     <div className="space-y-1 text-[13px]">
       {v?.name && <p>Saved: <b>{v.name}</b>{v.size ? ` (${Math.max(1, Math.round(v.size / 1024))} KB)` : ""}</p>}
-      <label className={`inline-flex cursor-pointer items-center gap-1 rounded-sm border border-hair bg-white px-2.5 py-1 font-medium text-[#2a5ee0] ${disabled || busy ? "pointer-events-none opacity-60" : ""}`}>
+      <label className={`kc-btn kc-btn-subtle kc-btn-md cursor-pointer ${disabled || busy ? "pointer-events-none opacity-60" : ""}`}>
         {busy ? "Uploading…" : v?.name ? "Replace the file" : "Upload a file (PDF or picture, up to 10 MB)"}
         <input type="file" accept="application/pdf,image/png,image/jpeg,image/webp" className="hidden" aria-label="Answer file" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ""; }} /></label>
       {err && <p role="alert" className="text-down">{err}</p>}
