@@ -48,6 +48,8 @@ export function StudentCourses(p: StudentCoursesProps) {
   const [done, setDone] = useState(emptyDone);
   const [regId, setRegId] = useState<number | null>(null);
   const [file, setFile] = useState<File | null>(null);
+  // the question before a place or a subject is given up
+  const [ask, setAsk] = useState<{ title: string; yes: string; then: () => void } | null>(null);
   const show = (k: string | null) => { if (act.pending) return; act.setProblem(null); setWhy(""); setOpen(k); };
   const shut = () => setOpen(null);
 
@@ -79,7 +81,7 @@ export function StudentCourses(p: StudentCoursesProps) {
     return s.status === "approved" ? <State kind="ok" word="Approved" full={full} /> : s.status === "withdrawn" ? <State kind="word" word="Withdrawn" /> : s.status ? <State kind="word" word={reg ? "Waiting for approval" : "Registered"} /> : <State kind="word" word="Not registered" />;
   };
   const choose = (c: MyCourse) => {
-    if (c.status) return c.status !== "approved" && !locked ? <Button size="sm" variant="subtle" disabled={act.pending} onClick={() => act.run(() => dropCourse(semesterId, studentId, c.id))}>Drop</Button> : null;
+    if (c.status) return c.status !== "approved" && !locked ? <Button size="sm" variant="subtle" disabled={act.pending} onClick={() => setAsk({ title: `Drop ${c.name}?`, yes: "Drop", then: () => act.run(() => dropCourse(semesterId, studentId, c.id)) })}>Drop</Button> : null;
     if (c.waitPlace || locked) return null;
     return c.seats != null && c.used >= c.seats
       ? <Button size="sm" variant="subtle" disabled={act.pending} onClick={() => act.run(() => joinWaitlist(semesterId, studentId, c.id))}>Join waiting list</Button>
@@ -170,8 +172,8 @@ export function StudentCourses(p: StudentCoursesProps) {
         foot: drop || stopRetake || withdraw ? (
           <div className="flex flex-wrap gap-2">
             {withdraw && <StateButton state={state} ready="Withdraw" working="Withdrawing" done="Withdrawn" disabled={why.trim().length < 3} onClick={() => act.run(() => withdrawCourse(semesterId, studentId, s.pc, why), shut)} />}
-            {drop && <Button variant="subtle" disabled={act.pending} onClick={() => act.run(() => dropCourse(semesterId, studentId, s.pc), shut)}>Drop this subject</Button>}
-            {stopRetake && <Button variant="subtle" disabled={act.pending} onClick={() => act.run(() => cancelRepeat(semesterId, studentId, s.pc), shut)}>Cancel the retake</Button>}
+            {drop && <Button variant="subtle" disabled={act.pending} onClick={() => setAsk({ title: `Drop ${s.name}?`, yes: "Drop", then: () => act.run(() => dropCourse(semesterId, studentId, s.pc), shut) })}>Drop this subject</Button>}
+            {stopRetake && <Button variant="subtle" disabled={act.pending} onClick={() => setAsk({ title: `Cancel the retake of ${s.name}?`, yes: "Cancel the retake", then: () => act.run(() => cancelRepeat(semesterId, studentId, s.pc), shut) })}>Cancel the retake</Button>}
           </div>
         ) : undefined,
       };
@@ -185,7 +187,7 @@ export function StudentCourses(p: StudentCoursesProps) {
       return m ? {
         title: m.course_name,
         body: <><FactsTable facts={[["Platform", m.platform], ["Offered by", m.provider], ["Code", m.course_code], ["Credits", num(m.credits)], ["Compulsory", m.required && "Yes"], ["Report", reportState(m.report, true)], ["Link", m.link && <a href={m.link} target="_blank" rel="noopener noreferrer" className="underline underline-offset-[3px]">Open the course</a>]]} />{problem}</>,
-        foot: !m.required && !m.report && outside?.open && m.semester_id === semesterId ? <Button variant="subtle" disabled={act.pending} onClick={() => act.run(() => dropOutsideCourse(m.id), shut)}>Drop this course</Button> : undefined,
+        foot: !m.required && !m.report && outside?.open && m.semester_id === semesterId ? <Button variant="subtle" disabled={act.pending} onClick={() => setAsk({ title: `Drop ${m.course_name}?`, yes: "Drop", then: () => act.run(() => dropOutsideCourse(m.id), shut) })}>Drop this course</Button> : undefined,
       } : null;
     }
     const r = p.external.find((x) => `x${x.id}` === open);
@@ -195,7 +197,7 @@ export function StudentCourses(p: StudentCoursesProps) {
       foot: r.has_file || r.status === "pending" ? (
         <div className="flex flex-wrap gap-2">
           {r.has_file && <Button variant="subtle" disabled={act.pending} onClick={() => { const go = openLink(() => creditCertificateLink(r.id)); act.make(() => go); }}>Open certificate</Button>}
-          {r.status === "pending" && <Button variant="ghost" disabled={act.pending} onClick={() => act.run(() => withdrawExternalCredit(r.id), shut)}>Withdraw</Button>}
+          {r.status === "pending" && <Button variant="ghost" disabled={act.pending} onClick={() => setAsk({ title: `Withdraw ${r.course_name}?`, yes: "Withdraw", then: () => act.run(() => withdrawExternalCredit(r.id), shut) })}>Withdraw</Button>}
         </div>
       ) : undefined,
     } : null;
@@ -282,7 +284,7 @@ export function StudentCourses(p: StudentCoursesProps) {
             { head: "Your place", cell: (w) => w.status === "waiting" && `${w.place} of ${w.waiting}`, width: "15%" },
             { head: "Status", cell: (w) => w.status === "waiting" ? "Waiting" : w.status === "promoted" ? <State kind="ok" word={WAIT.promoted} full /> : `${WAIT[w.status] ?? w.status}${w.note ? `, ${w.note}` : ""}`, width: "26%" },
           ]}
-          act={p.waits.some((w) => w.status === "waiting") ? { head: "Change", width: "16%", cell: (w) => w.status === "waiting" && <Button size="sm" variant="subtle" disabled={act.pending} onClick={() => act.run(() => leaveWaitlist(w.id))}>Leave the list</Button> } : undefined} />
+          act={p.waits.some((w) => w.status === "waiting") ? { head: "Change", width: "16%", cell: (w) => w.status === "waiting" && <Button size="sm" variant="subtle" disabled={act.pending} onClick={() => setAsk({ title: `Leave the waiting list for ${w.name}?`, yes: "Leave the list", then: () => act.run(() => leaveWaitlist(w.id)) })}>Leave the list</Button> } : undefined} />
       )}
       {retakes.length > 0 && changes && (
         <Records title="Subjects not yet passed" named rows={retakes} rowKey={(o) => `t${o.pc}`} name={(o) => o.name} none=""
@@ -322,6 +324,7 @@ export function StudentCourses(p: StudentCoursesProps) {
       <ConfirmDialog open={!!retake} title={`Retake ${retake?.name ?? ""}?`} confirm="Retake" keep="Go back" onClose={() => setRetake(null)} onConfirm={() => { const o = retake!; setRetake(null); act.run(() => repeatCourse(semesterId, studentId, o.pc)); }}>
         <p>{changes?.repeat_fee ? `Fee ${money(changes.repeat_fee)}` : p.parent ? "The student joins a junior class for it." : "You join a junior class for it."}</p>
       </ConfirmDialog>
+      <ConfirmDialog open={!!ask} title={ask?.title ?? ""} confirm={ask?.yes ?? ""} keep="Keep it" onClose={() => setAsk(null)} onConfirm={() => { const yes = ask?.then; setAsk(null); yes?.(); }} />
       <Notice said={act.said} onClose={act.hush} />
     </div>
   );

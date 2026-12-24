@@ -31,6 +31,8 @@ export function State({ kind, word, full }: { kind: StateKind; word: string; ful
 export type Col<T> = { head: string; cell: (row: T) => React.ReactNode; align?: "c" | "r"; width?: string; /** the name of the row on a phone */ lead?: boolean };
 export type RowFilter<T> = { key: string; label: string; all: string; options: { value: string; label: string }[]; test: (row: T, value: string) => boolean; start?: string };
 
+/** a short word never breaks over two lines */
+const short = (c: React.ReactNode) => (typeof c === "string" && c.length <= 14 ? "whitespace-nowrap" : "");
 const side = { c: "text-center", r: "text-right" } as const;
 
 export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [], page = 12, none, open, onOpen, tick, bar, right, act }: {
@@ -74,7 +76,7 @@ export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [
             <table className="kc-table w-full text-left">
               <thead><tr>
                 {can.length > 0 && <th className="kc-ckc"><input type="checkbox" aria-label="Choose all" checked={allOn} onChange={() => tick!.set(allOn ? new Set() : new Set(can.map(rowKey)))} /></th>}
-                {cols.map((c) => <th key={c.head} scope="col" className={c.align && side[c.align]} style={{ width: c.width }}>{c.head}</th>)}
+                {cols.map((c) => <th key={c.head} scope="col" className={`${c.align ? side[c.align] : ""} ${short(c.head)}`} style={{ width: c.width }}>{c.head}</th>)}
                 {act && <th style={{ width: act.width }}>{act.head}</th>}
                 {onOpen && <th className="kc-go"><span className="sr-only">Details</span></th>}
               </tr></thead>
@@ -82,7 +84,7 @@ export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [
                 {shown.map((r) => (
                   <tr key={rowKey(r)} data-row={onOpen ? "" : undefined} onClick={press(r)}>
                     {can.length > 0 && <td className="kc-ckc">{tick!.can(r) && <input type="checkbox" aria-label={`Choose ${name(r)}`} checked={tick!.on.has(rowKey(r))} onChange={() => flip(r)} />}</td>}
-                    {cols.map((c) => <td key={c.head} className={`${c.align ? side[c.align] : ""} tabular`}>{c.cell(r)}</td>)}
+                    {cols.map((c) => { const v = c.cell(r); return <td key={c.head} className={`${c.align ? side[c.align] : ""} ${short(v)} tabular`}>{v}</td>; })}
                     {act && <td>{act.cell(r)}</td>}
                     {onOpen && <td className="kc-go"><OpenButton label={`Details, ${name(r)}`} open={open === rowKey(r)} onClick={() => onOpen(rowKey(r))} /></td>}
                   </tr>

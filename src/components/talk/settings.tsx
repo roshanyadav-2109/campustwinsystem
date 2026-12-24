@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Btn } from "@/ui/parts";
 import { Field, Input, Select } from "@/components/ui/field";
 import { Checkbox } from "@/ui/kit";
+import { AskButton } from "@/components/student/ask-button";
 import { Facts, None, PanelButton, Records, useClosePanel } from "@/components/student/record-list";
 import { Line, Notice, State, useAct } from "@/components/student/records";
 import { FormGroup, LiveSwitch, PanelForm, Problem, SaveBar, SettingRow, SettingRows, SettingsHead, useDraft, Views, Whole } from "@/components/settings/kit";
@@ -106,7 +107,8 @@ function Moderators({ s, act, reload }: Part) {
       columns={[{ label: "Name", width: "34%" }, { label: "Who" }, { label: "From" }, ...(uni ? [{ label: "Looks after" }] : [])]}
       rows={s.moderators.map((m) => ({
         id: m.id, name: m.name, cells: [m.name, kind(m.kind), m.home, ...(uni ? [m.scope] : [])], body: <><Facts facts={[["Who", kind(m.kind)], ["From", m.home], ["Looks after", uni ? m.scope : null]]} /><Problem act={act} className="mt-4" /></>,
-        foot: <Btn kind="danger" disabled={act.pending} onClick={() => act.run(() => setModerator(m.kind, m.person_id, null, false), () => void reload(), `${m.name} is no longer a moderator`)}>Remove</Btn>,
+        foot: <AskButton kind="danger" icon="trash" label="Remove" ask={`Remove ${m.name} as a moderator?`} confirm="Remove" disabled={act.pending} act={() => setModerator(m.kind, m.person_id, null, false)}
+          after={() => { act.setSaid({ ok: true, text: `${m.name} is no longer a moderator` }); void reload(); }} />,
       }))} />
     </>
   );

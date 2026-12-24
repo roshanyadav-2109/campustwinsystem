@@ -81,6 +81,9 @@ export type RecordFilter = { key: string; label: string; options: { value: strin
 
 const side = (a?: "center" | "right") => (a === "center" ? "text-center" : a === "right" ? "text-right tabular-nums" : "text-left");
 
+/** a short word ("Not yet", "Employee code") never breaks over two lines */
+const short = (c: React.ReactNode) => (typeof c === "string" && c.length <= 14 ? " whitespace-nowrap" : "");
+
 export function Records({ label, title, right, columns, rows, filters = [], search, none = "Nothing here yet.", size = 25, startOpen = null, onOpen }: {
   /** names the table for a screen reader */ label: string;
   /** a heading, only where a page has more than one list */ title?: string;
@@ -124,7 +127,7 @@ export function Records({ label, title, right, columns, rows, filters = [], sear
             <table className="w-full" aria-label={label}>
               <thead>
                 <tr>
-                  {columns.map((c) => <th key={c.label} scope="col" className={side(c.align)} style={c.width ? { width: c.width } : undefined}>{c.label}</th>)}
+                  {columns.map((c) => <th key={c.label} scope="col" className={side(c.align) + short(c.label)} style={c.width ? { width: c.width } : undefined}>{c.label}</th>)}
                   {opens && <th className="kc-go"><span className="sr-only">Open</span></th>}
                 </tr>
               </thead>
@@ -136,7 +139,7 @@ export function Records({ label, title, right, columns, rows, filters = [], sear
                     <tr key={r.id} data-row={opens ? "" : undefined} onClick={(e) => { if (opens && !(e.target as HTMLElement).closest("a, button, input, label")) go(r); }}>
                       {r.cells.map((c, n) => (n === 0
                         ? <th key={n} scope="row" className={side(columns[n]?.align)}>{same ? <span className="sr-only">{c}</span> : c}</th>
-                        : <td key={n} className={side(columns[n]?.align)}>{c}</td>))}
+                        : <td key={n} className={side(columns[n]?.align) + short(c)}>{c}</td>))}
                       {opens && <td className="kc-go"><OpenButton label={`Details, ${r.name}`} href={r.href} open={now?.id === r.id} onClick={() => go(r)} /></td>}
                     </tr>
                   );
