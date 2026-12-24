@@ -1,15 +1,17 @@
 import { createClient } from "@/lib/supabase/server";
-import { StatCard } from "@/components/dashboards/parts";
 import { transportOn } from "@/lib/transport-on";
+import { Figures, num } from "@/components/lead/parts";
+import { FactBlocks } from "@/components/student/record-list";
+import Link from "@/components/ui/hover-link";
 
-// The transport in-charge's home panel (0257): the fleet now and the setup gaps
-// to fix, from one database call. Shown only to the in-charge (and the office's
-// own dashboard keeps its fleet strip); the principal no longer runs transport.
+// The transport in-charge's home panel (0257): the fleet now and the setup gaps to fix, from one database call. Shown only to
+// the in-charge (the office's own home keeps its bus line); the principal no longer runs transport.
 type Summary = {
   buses: number; running: number; silent: number; late: number;
   trips_today: number; stops_reached_today: number; riders: number;
   routes_without_conductor: number; riders_without_stop: number; transport_fee_overdue: number;
 };
+const T = "/dashboard/transport", R = "/dashboard/transport/riders", S = "/dashboard/settings/transport";
 
 export async function TransportHeadPanel() {
   if (!(await transportOn())) return null;
@@ -19,18 +21,18 @@ export async function TransportHeadPanel() {
   const s = data as unknown as Summary;
   const n = (v: unknown) => Number(v ?? 0);
   return (
-    <section className="mb-6" aria-label="Transport">
-      <div className="mb-2.5 text-[13px] font-semibold text-ink-900">Transport today</div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <StatCard label="Buses running" value={n(s.running)} sub={`of ${n(s.buses)} in service`} tone={n(s.running) ? "up" : "ink"} href="/dashboard/transport" />
-        <StatCard label="Running late" value={n(s.late)} sub={n(s.silent) ? `${n(s.silent)} not sending location` : "over 10 min behind"} tone={n(s.late) || n(s.silent) ? "watch" : "ink"} href="/dashboard/transport" />
-        <StatCard label="Trips today" value={n(s.trips_today)} sub={`${n(s.stops_reached_today)} stops reached`} href="/dashboard/transport" />
-        <StatCard label="Riders" value={n(s.riders)} sub={n(s.riders_without_stop) ? `${n(s.riders_without_stop)} without a stop` : "all have stops"} tone={n(s.riders_without_stop) ? "watch" : "ink"} href="/dashboard/transport/riders" />
-        <StatCard label="Routes without a conductor" value={n(s.routes_without_conductor)} tone={n(s.routes_without_conductor) ? "watch" : "ink"} href="/dashboard/settings/transport" />
-      </div>
-      <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <StatCard label="Transport fees overdue" value={n(s.transport_fee_overdue)} sub="bills with a bus charge" tone={n(s.transport_fee_overdue) ? "watch" : "ink"} />
-      </div>
-    </section>
+    <>
+      <Figures title="Transport today" items={[
+        { title: "Buses running", value: num(s.running), word: `of ${num(s.buses)}`, href: T },
+        { title: "Running late", value: num(s.late), bad: n(s.late) > 0, href: T },
+        { title: "Riders without a stop", value: num(s.riders_without_stop), bad: n(s.riders_without_stop) > 0, word: `of ${num(s.riders)}`, href: R },
+        { title: "Routes without a conductor", value: num(s.routes_without_conductor), bad: n(s.routes_without_conductor) > 0, href: S },
+      ]} />
+      <FactBlocks facts={[
+        ["Trips today", <Link key="t" href={T} className="hover:underline">{num(s.trips_today)}</Link>], ["Stops reached", num(s.stops_reached_today)],
+        ["Buses not sending location", n(s.silent) ? <b key="s" className="text-down">{num(s.silent)}</b> : "None"],
+        ["Bus fee bills overdue", n(s.transport_fee_overdue) ? <b key="f" className="text-down">{num(s.transport_fee_overdue)}</b> : "None"],
+      ]} />
+    </>
   );
 }

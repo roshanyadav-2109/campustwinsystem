@@ -4,6 +4,7 @@ import { getDashT } from "@/i18n/server";
 import { OfficeDashboard } from "@/components/dashboards/office-dashboard";
 import { TeacherDashboard } from "@/components/dashboards/teacher-dashboard";
 import { TransportHeadPanel } from "@/components/dashboards/transport-head-panel";
+import { SetupHealthPanel } from "@/components/dashboards/setup-health-panel";
 import { DepartmentPanel } from "@/components/dashboards/department-panel";
 import { isScopedLead } from "@/lib/roles";
 import { AccreditationPanel } from "@/components/accreditation/accreditation-panel";
@@ -15,6 +16,8 @@ import {
 
 // Home for staff at a college or university: the parts each position needs,
 // on top of (or, for the head, in place of) the role's usual dashboard.
+// the roles whose holder may also be the IT coordinator (0263): what is still to set up shows on their home
+const SETUP = ["principal", "office", "subject_teacher", "class_teacher"];
 const EXAMS = ["exams_head", "exams_deputy", "exams_staff"];
 
 function Part({ children }: { children: React.ReactNode }) {
@@ -28,6 +31,7 @@ export async function HigherEdDashboard({ session }: { session: Session }) {
   // parts for positions a person may hold on top of their role
   const extra = (
     <>
+      {session.erpCoordinator && SETUP.includes(session.effectiveRole) && <Part><SetupHealthPanel /></Part>}
       {has("finance_head") && <Part><FinancePanel /></Part>}
       {exams && <Part><CoePanel /></Part>}
       {has("student_affairs") && <Part><AffairsPanel /></Part>}
@@ -68,7 +72,7 @@ export async function HigherEdDashboard({ session }: { session: Session }) {
 
   // the Finance Officer / Accounts Officer on the office role: money only, not the front office
   if (session.effectiveRole === "office" && has("finance_head") && !has("registrar", "office_staff")) {
-    return <LeadHome name={session.fullName}><Part><FinancePanel /></Part><News /></LeadHome>;
+    return <LeadHome name={session.fullName}><Part><FinancePanel /></Part>{session.erpCoordinator && <Part><SetupHealthPanel /></Part>}<News /></LeadHome>;
   }
 
   if (session.effectiveRole === "office") return <OfficeDashboard session={session} lead={<><Part><RegistrarPanel /></Part>{extra}</>} />;

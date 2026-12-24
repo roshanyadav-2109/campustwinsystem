@@ -1,5 +1,6 @@
 import Link from "@/components/ui/hover-link";
 import { createClient } from "@/lib/supabase/server";
+import { Icon, type IconName } from "@/ui/kit";
 import { Note } from "@/ui/parts";
 import { Records } from "@/components/student/record-list";
 
@@ -36,24 +37,20 @@ export async function SetupHealthPanel() {
   );
 }
 
-// Home for the IT coordinator: setup health, then the jobs they come here to do.
+// The pages an IT coordinator comes here for.
+const JOBS: [string, string, IconName][] = [
+  ["/dashboard/settings/access", "Logins and invites", "lock"], ["/dashboard/settings/teachers", "Staff and allotments", "users"],
+  ["/dashboard/students/manage", "Student records", "student"], ["/dashboard/settings/classes", "Classes and subjects", "books"],
+  ["/dashboard/calendar", "Calendar", "calendar-dots"], ["/dashboard/settings/access-log", "Access log", "clock"],
+];
 export function ErpLinks() {
-  const links: [string, string, string][] = [
-    ["/dashboard/settings/access", "Logins and invites", "Give and remove access for staff, students and parents"],
-    ["/dashboard/settings/teachers", "Staff and allotments", "Add or import staff, set roles, assign classes and class teachers"],
-    ["/dashboard/students/manage", "Student records", "Add students and parents, or import them from Excel"],
-    ["/dashboard/settings/classes", "Classes and subjects", "Classes, sections and the subjects each class studies"],
-    ["/dashboard/calendar", "Calendar", "The year's holidays and events"],
-    ["/dashboard/settings/access-log", "Access log", "Who signed in and what changed"],
-  ];
   return (
-    <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-      {links.map(([href, title, sub]) => (
-        <Link key={href} href={href} className="rounded-sm border border-hair bg-surface p-4 transition-colors hover:border-[#B4D6FA] hover:bg-[#F5F9FE]">
-          <div className="text-[14px] font-semibold text-ink-900">{title}</div>
-          <div className="mt-1 hidden text-[13px] text-ink-700 sm:block">{sub}</div>
+    <nav aria-label="Setup pages" className="mb-9 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      {JOBS.map(([href, title, icon]) => (
+        <Link key={href} href={href} className="flex min-h-[52px] items-center gap-3 rounded-[8px] bg-panel px-[18px] text-[14px] font-semibold text-ink-900 hover:bg-[var(--k-sec2)]">
+          <Icon name={icon} size={20} /><span className="min-w-0 flex-1">{title}</span><Icon name="caret-right" size={12} />
         </Link>
       ))}
-    </div>
+    </nav>
   );
 }
