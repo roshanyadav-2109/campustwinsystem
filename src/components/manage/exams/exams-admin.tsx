@@ -1,381 +1,115 @@
 "use client";
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+// The exams of this year, one row for each exam of a class. An exam covers every section of the class and the subjects ticked for it, so
+// a change or a deletion reaches all of them. "Create an exam" and each exam open in the side panel.
+import { useState } from "react";
+import { Btn } from "@/ui/parts";
 import { Field, Input, Select } from "@/components/ui/field";
-import { EmptyState } from "@/components/ui/empty";
-import { PlusIcon } from "@/components/icons";
-import { cn } from "@/lib/utils";
+import { Checkbox, Choices, ConfirmDialog } from "@/ui/kit";
+import { Facts, PanelButton, Records, useClosePanel } from "@/components/student/record-list";
+import { Notice, useAct } from "@/components/student/records";
+import { PanelForm, SettingsHead } from "@/components/settings/kit";
 import { createExam, updateExam, deleteExam } from "@/app/dashboard/settings/exams/actions";
 
 export type ExamGroup = {
-  key: string;
-  classId: number;
-  className: string;
-  classLevel: number;
-  name: string;
-  terms: number[];
-  dateFrom: string;
-  dateTo: string;
-  maxMarks: number[];
-  sections: string[];
-  sectionTotal: number;
-  subjects: string[];
-  papers: number;
-  marks: number;
-  papersWithMarks: number;
+  key: string; classId: number; className: string; classLevel: number; name: string; terms: number[]; dateFrom: string; dateTo: string; maxMarks: number[];
+  sections: string[]; sectionTotal: number; subjects: string[]; papers: number; marks: number; papersWithMarks: number;
 };
 export type ClassOpt = { id: number; name: string; sectionCount: number; subjects: { id: number; name: string }[] };
-type Note = { ok: boolean; text: string } | null;
+type Act = ReturnType<typeof useAct>;
 
 const dateFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const fmt = (d: string) => dateFmt.format(new Date(d));
 const today = () => new Date().toISOString().slice(0, 10);
+const when = (e: ExamGroup) => (e.dateFrom === e.dateTo ? fmt(e.dateFrom) : `${fmt(e.dateFrom)} to ${fmt(e.dateTo)}`);
+const sectionsOf = (e: ExamGroup) => `${e.sections.join(", ")}${e.sections.length < e.sectionTotal ? ` (${e.sections.length} of ${e.sectionTotal})` : ""}`;
 
-export function ExamsAdmin({
-  yearName, exams, classes, allSubjects,
-}: {
-  yearName: string;
-  exams: ExamGroup[];
-  classes: ClassOpt[];
-  allSubjects: { id: number; name: string }[];
-}) {
-  const router = useRouter();
-  const [creating, setCreating] = useState(false);
-  const [cls, setCls] = useState<number>(0);
-  const [editing, setEditing] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState<string | null>(null);
-  const [note, setNote] = useState<Note>(null);
-  const [pending, start] = useTransition();
-
-  function done(text: string) {
-    setNote({ ok: true, text });
-    setEditing(null);
-    setDeleting(null);
-    router.refresh();
-  }
-
-  const shown = cls ? exams.filter((e) => e.classId === cls) : exams;
-
+export function ExamsAdmin({ yearName, exams, classes, allSubjects }: { yearName: string; exams: ExamGroup[]; classes: ClassOpt[]; allSubjects: { id: number; name: string }[] }) {
+  const act = useAct();
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader
-          title="Create an exam"
-          action={!creating && (
-            <Button size="sm" onClick={() => { setCreating(true); setNote(null); }}>
-              <PlusIcon size={16} />Create exam
-            </Button>
-          )}
-        />
-        <CardBody>
-          {creating ? (
-            <CreateForm
-              classes={classes}
-              allSubjects={allSubjects}
-              initialClass={cls || classes[0]?.id || 0}
-              onCancel={() => setCreating(false)}
-              onCreated={(text, classId) => { setCreating(false); setCls(classId); done(text); }}
-            />
-          ) : (
-            <p className="text-[13px] text-ink-500">
-              An exam is made for a whole class at once: every section of the class gets it, for each subject you tick.
-              Teachers then enter marks in Marks.
-            </p>
-          )}
-        </CardBody>
-      </Card>
-
-      <Card>
-        <CardHeader title="Exams this year" action={<span className="text-[13px] text-ink-500">Academic year {yearName}</span>} />
-        <CardBody>
-          <div className="mb-4 max-w-xs">
-            <label className="t-label mb-1 block" htmlFor="ex-class">Class</label>
-            <Select id="ex-class" value={cls || ""} onChange={(e) => { setCls(Number(e.target.value) || 0); setEditing(null); setDeleting(null); }}>
-              <option value="">All classes</option>
-              {classes.map((c) => (<option key={c.id} value={c.id}>Class {c.name}</option>))}
-            </Select>
-          </div>
-
-          {note && (
-            <p role="status" className={`mb-3 text-[13px] font-medium ${note.ok ? "text-up" : "text-down"}`}>{note.text}</p>
-          )}
-
-          {shown.length === 0 ? (
-            <EmptyState art="no-marks" title={exams.length ? "No exams for this class yet" : "No exams this year yet"}
-              hint="Use “Create exam” above to make one." />
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-[14px]">
-                <thead>
-                  <tr className="text-left text-[12px] text-muted">
-                    <th className="py-2 font-semibold">Exam</th>
-                    <th className="py-2 font-semibold">Term</th>
-                    <th className="py-2 font-semibold">Date</th>
-                    <th className="py-2 font-semibold">Max marks</th>
-                    <th className="py-2 font-semibold">Sections</th>
-                    <th className="py-2 font-semibold">Subjects</th>
-                    <th className="py-2 font-semibold">Marks entered</th>
-                    <th className="py-2 font-semibold"><span className="sr-only">Change</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shown.map((e) => {
-                    if (editing === e.key) {
-                      return (
-                        <tr key={e.key}>
-                          <td colSpan={8} className="bg-panel py-3">
-                            <EditForm
-                              exam={e}
-                              pending={pending}
-                              onCancel={() => setEditing(null)}
-                              onSave={(v) => {
-                                setNote(null);
-                                start(async () => {
-                                  const res = await updateExam({ classId: e.classId, oldName: e.name, ...v });
-                                  if (!res.ok) setNote({ ok: false, text: res.error });
-                                  else done(`${v.name.trim()} for Class ${e.className} was updated in all its sections.`);
-                                });
-                              }}
-                            />
-                          </td>
-                        </tr>
-                      );
-                    }
-                    const subjectsText = e.subjects.length > 4
-                      ? `${e.subjects.slice(0, 3).join(", ")} and ${e.subjects.length - 3} more`
-                      : e.subjects.join(", ");
-                    return (
-                      <tr key={e.key} className="align-top">
-                        <td className="py-2">
-                          <div className="font-medium text-ink-900">{e.name}</div>
-                          <div className="text-[12px] text-ink-500">Class {e.className}</div>
-                        </td>
-                        <td className="py-2 tabular text-ink-900">{e.terms.length ? e.terms.join(", ") : "—"}</td>
-                        <td className="whitespace-nowrap py-2 tabular text-ink-900">
-                          {e.dateFrom === e.dateTo ? fmt(e.dateFrom) : `${fmt(e.dateFrom)} – ${fmt(e.dateTo)}`}
-                        </td>
-                        <td className="py-2 tabular text-ink-900">{e.maxMarks.join(" / ")}</td>
-                        <td className="py-2 text-ink-900">
-                          {e.sections.join(", ")}
-                          {e.sections.length < e.sectionTotal && (
-                            <div className="text-[12px] text-ink-500">{e.sections.length} of {e.sectionTotal} sections</div>
-                          )}
-                        </td>
-                        <td className="py-2 text-ink-900" title={e.subjects.join(", ")}>{subjectsText}</td>
-                        <td className="py-2">
-                          <div className="tabular text-ink-900">{e.marks}</div>
-                          <div className="text-[12px] text-ink-500">in {e.papersWithMarks} of {e.papers} papers</div>
-                        </td>
-                        <td className="py-2">
-                          <div className="flex flex-wrap justify-end gap-1.5">
-                            <Button size="sm" variant="subtle" onClick={() => { setEditing(e.key); setDeleting(null); setNote(null); }}>Edit</Button>
-                            <Button size="sm" variant="ghost" onClick={() => { setDeleting(deleting === e.key ? null : e.key); setEditing(null); setNote(null); }}>Delete</Button>
-                          </div>
-                          {deleting === e.key && (
-                            <div className="mt-2 min-w-[220px] text-[13px]">
-                              {e.marks > 0 ? (
-                                <p className="text-ink-700">
-                                  This exam cannot be deleted because marks have already been entered for it. You can still rename it or change its date.
-                                </p>
-                              ) : (
-                                <>
-                                  <p className="text-ink-900">
-                                    Delete {e.name} for Class {e.className}? It will be removed from all {e.sections.length} sections and {e.subjects.length} subjects.
-                                  </p>
-                                  <div className="mt-2 flex gap-1.5">
-                                    <Button size="sm" variant="danger" disabled={pending}
-                                      onClick={() => {
-                                        setNote(null);
-                                        start(async () => {
-                                          const res = await deleteExam({ classId: e.classId, name: e.name });
-                                          if (!res.ok) setNote({ ok: false, text: res.error });
-                                          else done(`${e.name} for Class ${e.className} was deleted.`);
-                                        });
-                                      }}>
-                                      {pending ? "Deleting…" : "Yes, delete"}
-                                    </Button>
-                                    <Button size="sm" variant="ghost" onClick={() => setDeleting(null)}>Cancel</Button>
-                                  </div>
-                                </>
-                              )}
-                            </div>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardBody>
-      </Card>
+    <div>
+      <SettingsHead title={`Exams, ${yearName}`} actions={<PanelButton label="Create an exam" icon="plus"><CreateForm act={act} classes={classes} allSubjects={allSubjects} /></PanelButton>} />
+      <Records label="Exams this year" search="Exam" none="No exams this year yet. Create the first one." onOpen={() => act.setProblem(null)}
+        filters={[{ key: "class", label: "Class", options: [{ value: "", label: "All" }, ...classes.map((c) => ({ value: String(c.id), label: c.name }))] }]}
+        columns={[{ label: "Exam", width: "24%" }, { label: "Class" }, { label: "Term", align: "center" }, { label: "Date" }, { label: "Out of", align: "right" }, { label: "Subjects", align: "right" }, { label: "Papers with marks", align: "right" }]}
+        rows={exams.map((e) => ({
+          id: e.key, name: e.name, find: e.className, tags: { class: String(e.classId) },
+          cells: [e.name, e.className, e.terms.join(", "), when(e), e.maxMarks.join(" / "), e.subjects.length, `${e.papersWithMarks} of ${e.papers}`],
+          body: <ExamPanel key={JSON.stringify([e.name, e.dateFrom, e.dateTo, e.maxMarks])} e={e} act={act} />,
+        }))} />
+      <Notice said={act.said} onClose={act.hush} />
     </div>
   );
 }
 
-function CreateForm({
-  classes, allSubjects, initialClass, onCancel, onCreated,
-}: {
-  classes: ClassOpt[];
-  allSubjects: { id: number; name: string }[];
-  initialClass: number;
-  onCancel: () => void;
-  onCreated: (text: string, classId: number) => void;
-}) {
-  const [classId, setClassId] = useState(initialClass);
+function ExamPanel({ e, act }: { e: ExamGroup; act: Act }) {
+  const oneDate = e.dateFrom === e.dateTo, oneMax = e.maxMarks.length === 1;
+  const close = useClosePanel();
+  const [name, setName] = useState(e.name);
+  const [date, setDate] = useState(oneDate ? e.dateFrom : "");
+  const [max, setMax] = useState(oneMax ? String(e.maxMarks[0]) : "");
+  const [asking, setAsking] = useState(false);
+  // An empty date or maximum keeps what each paper has now. A new name makes a new row, so the panel closes.
+  const save = () => act.run(() => updateExam({ classId: e.classId, oldName: e.name, name, date: date || null, max: max ? Number(max) : null }), close, `${name.trim()} saved for class ${e.className}, in every section`);
+  return (
+    <div className="space-y-7">
+      <Facts facts={[["Class", e.className], ["Sections", sectionsOf(e)], ["Subjects", e.subjects.join(", ")], ["Marks entered", `${e.marks}, in ${e.papersWithMarks} of ${e.papers} papers`]]} />
+      <PanelForm act={act} save="Save" ready={!!name.trim()} onSave={save}>
+        <Field label="Exam name" htmlFor="ex-name" hint="Changes reach every section and subject of this exam."><Input id="ex-name" required value={name} maxLength={60} onChange={(x) => setName(x.target.value)} /></Field>
+        <div className="grid items-start gap-3 sm:grid-cols-2">
+          <Field label="Date" htmlFor="ex-date" hint={oneDate ? undefined : "The subjects have different dates. Leave empty to keep them."}><Input id="ex-date" type="date" value={date} onChange={(x) => setDate(x.target.value)} /></Field>
+          <Field label="Out of" htmlFor="ex-max" hint={oneMax ? undefined : "The subjects differ. Leave empty to keep them."}><Input id="ex-max" type="number" min={1} max={100} value={max} onChange={(x) => setMax(x.target.value)} /></Field>
+        </div>
+      </PanelForm>
+      {e.marks > 0 ? <p>It cannot be deleted, because marks have been entered.</p> : <Btn kind="danger" icon="trash" onClick={() => { act.setProblem(null); setAsking(true); }}>Delete this exam</Btn>}
+      <ConfirmDialog open={asking} onClose={() => { act.setProblem(null); setAsking(false); }} title={`Delete ${e.name} for class ${e.className}?`} confirm="Delete" busy={act.pending} error={act.problem}
+        onConfirm={() => act.run(() => deleteExam({ classId: e.classId, name: e.name }), () => { setAsking(false); close(); }, `${e.name} deleted for class ${e.className}`)}>
+        It goes from all {e.sections.length} {e.sections.length === 1 ? "section" : "sections"} and {e.subjects.length} {e.subjects.length === 1 ? "subject" : "subjects"}.
+      </ConfirmDialog>
+    </div>
+  );
+}
+
+function CreateForm({ act, classes, allSubjects }: { act: Act; classes: ClassOpt[]; allSubjects: { id: number; name: string }[] }) {
+  const close = useClosePanel();
+  const [classId, setClassId] = useState(classes[0]?.id ?? 0);
   const [name, setName] = useState("");
   const [term, setTerm] = useState("1");
   const [max, setMax] = useState("20");
   const [date, setDate] = useState(today);
   const [picked, setPicked] = useState<Set<number>>(new Set());
-  const [err, setErr] = useState<string | null>(null);
-  const [pending, start] = useTransition();
-
   const cls = classes.find((c) => c.id === classId) ?? null;
   const usingAll = !!cls && cls.subjects.length === 0;
   const subjects = cls ? (usingAll ? allSubjects : cls.subjects) : [];
-
-  function chooseClass(id: number) {
-    setClassId(id);
-    setPicked(new Set()); // subjects differ from class to class
-    setErr(null);
-  }
-
-  function toggle(id: number) {
-    setPicked((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
-  }
-
-  function submit() {
-    setErr(null);
-    if (!cls) { setErr("Please choose a class."); return; }
-    if (!name.trim()) { setErr("Please type the exam name."); return; }
-    if (!picked.size) { setErr("Please tick at least one subject."); return; }
-    start(async () => {
-      const res = await createExam({ classId: cls.id, name: name.trim(), term: Number(term), max: Number(max), date, subjectIds: [...picked] });
-      if (!res.ok) { setErr(res.error); return; }
-      if (res.created === 0) { setErr(`Class ${cls.name} already has “${name.trim()}” for the subjects you ticked.`); return; }
-      const extra = res.skipped ? ` ${res.skipped} ${res.skipped === 1 ? "subject was" : "subjects were"} skipped because they already had it.` : "";
-      onCreated(`${name.trim()} was created for Class ${cls.name}: ${res.created} ${res.created === 1 ? "paper" : "papers"} across its sections.${extra}`, cls.id);
-    });
-  }
-
+  const all = subjects.length > 0 && picked.size === subjects.length;
+  const flip = (id: number) => setPicked((was) => { const next = new Set(was); if (!next.delete(id)) next.add(id); return next; });
+  const save = () => cls && act.run(async () => {
+    const r = await createExam({ classId: cls.id, name: name.trim(), term: Number(term), max: Number(max), date, subjectIds: [...picked] });
+    if (!r.ok) return r;
+    if (r.created === 0) return { ok: false, error: `Class ${cls.name} already has ${name.trim()} for the subjects you ticked.` };
+    const extra = r.skipped ? ` ${r.skipped} ${r.skipped === 1 ? "subject" : "subjects"} already had it.` : "";
+    return { ok: true, message: `${name.trim()} created for class ${cls.name}, ${r.created} ${r.created === 1 ? "paper" : "papers"} in its sections.${extra}` };
+  }, close);
   return (
-    <div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <Field label="Class">
-          <Select required value={classId || ""} onChange={(e) => chooseClass(Number(e.target.value) || 0)}>
-            <option value="">Choose a class</option>
-            {classes.map((c) => (<option key={c.id} value={c.id}>Class {c.name}</option>))}
-          </Select>
-        </Field>
-        <div className="lg:col-span-2">
-          <Field label="Exam name">
-            <Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Periodic Test 1" maxLength={60} />
-          </Field>
-        </div>
-        <Field label="Term">
-          <Select required value={term} onChange={(e) => setTerm(e.target.value)}>
-            <option value="1">Term 1</option>
-            <option value="2">Term 2</option>
-          </Select>
-        </Field>
-        <Field label="Max marks">
-          <Input required type="number" min={1} max={100} value={max} onChange={(e) => setMax(e.target.value)} />
-        </Field>
-        <Field label="Date">
-          <Input required type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        </Field>
+    <PanelForm act={act} save="Create the exam" working="Creating" ready={!!cls && cls.sectionCount > 0 && !!name.trim() && picked.size > 0} onSave={save}>
+      <Field label="Class" htmlFor="new-class" hint={!cls ? undefined : cls.sectionCount === 0 ? "This class has no sections yet. Add one under Classes and subjects first." : `All ${cls.sectionCount} ${cls.sectionCount === 1 ? "section" : "sections"} get the exam.`}>
+        <Select id="new-class" required value={classId || ""} onChange={(e) => { setClassId(Number(e.target.value) || 0); setPicked(new Set()); act.setProblem(null); }}>
+          <option value="">Choose a class</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </Select>
+      </Field>
+      <Field label="Exam name" htmlFor="new-name"><Input id="new-name" required value={name} maxLength={60} placeholder="Periodic Test 1" onChange={(e) => setName(e.target.value)} /></Field>
+      <div><p className="kc-label mb-2 font-semibold">Term</p><Choices label="Term" value={term} onChange={([v]) => setTerm(v)} options={[{ value: "1", label: "Term 1" }, { value: "2", label: "Term 2" }]} /></div>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Date" htmlFor="new-date"><Input id="new-date" required type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+        <Field label="Out of" htmlFor="new-max"><Input id="new-max" required type="number" min={1} max={100} value={max} onChange={(e) => setMax(e.target.value)} /></Field>
       </div>
-
       {cls && (
-        <div className="mt-4">
-          <div className="mb-1.5 flex flex-wrap items-center gap-3">
-            <span className="t-label">Subjects</span>
-            <button type="button" className="text-[13px] font-medium text-[#2a5ee0] hover:underline"
-              onClick={() => setPicked(new Set(subjects.map((s) => s.id)))}>Tick all</button>
-            <button type="button" className="text-[13px] font-medium text-[#2a5ee0] hover:underline"
-              onClick={() => setPicked(new Set())}>Clear</button>
-          </div>
-          {usingAll && (
-            <p className="mb-2 text-[12px] text-ink-500">
-              No subjects are ticked for Class {cls.name} in “Classes &amp; Subjects”, so all subjects are shown.
-            </p>
-          )}
-          <div className="flex flex-wrap gap-1.5">
-            {subjects.map((s) => {
-              const on = picked.has(s.id);
-              return (
-                <button key={s.id} type="button" aria-pressed={on} onClick={() => toggle(s.id)}
-                  className={cn("rounded-sm border px-3 py-1.5 text-[13px] transition-colors",
-                    on ? "border-[#2a5ee0] bg-[#f4f5f5] font-semibold text-[#2a5ee0]" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA]")}>
-                  {s.name}
-                </button>
-              );
-            })}
-          </div>
-          <p className="mt-3 text-[13px] text-ink-700">
-            {cls.sectionCount === 0
-              ? `Class ${cls.name} has no sections yet. Add a section in “Classes & Subjects” first.`
-              : `This exam will be made for all ${cls.sectionCount} ${cls.sectionCount === 1 ? "section" : "sections"} of Class ${cls.name}.`}
-          </p>
-        </div>
+        <fieldset>
+          <legend className="kc-label mb-1 font-semibold">Subjects</legend>
+          {usingAll && <p className="mb-1">No subjects are ticked for this class yet, so all are shown.</p>}
+          <Checkbox label="All subjects" checked={all} some={!all && picked.size > 0} onChange={() => setPicked(all ? new Set() : new Set(subjects.map((s) => s.id)))} />
+          <div className="mt-1 grid gap-x-4 rounded-[8px] bg-panel px-4 py-2 sm:grid-cols-2">{subjects.map((s) => <Checkbox key={s.id} label={s.name} checked={picked.has(s.id)} onChange={() => flip(s.id)} />)}</div>
+        </fieldset>
       )}
-
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <Button onClick={submit} disabled={pending || !cls || cls.sectionCount === 0}>{pending ? "Creating…" : "Create exam"}</Button>
-        <Button variant="ghost" onClick={onCancel} disabled={pending}>Cancel</Button>
-        {err && <span className="text-[13px] font-medium text-down">{err}</span>}
-      </div>
-    </div>
-  );
-}
-
-function EditForm({
-  exam, pending, onSave, onCancel,
-}: {
-  exam: ExamGroup;
-  pending: boolean;
-  onSave: (v: { name: string; date: string | null; max: number | null }) => void;
-  onCancel: () => void;
-}) {
-  const oneDate = exam.dateFrom === exam.dateTo;
-  const oneMax = exam.maxMarks.length === 1;
-  const [name, setName] = useState(exam.name);
-  const [date, setDate] = useState(oneDate ? exam.dateFrom : "");
-  const [max, setMax] = useState(oneMax ? String(exam.maxMarks[0]) : "");
-
-  function save() {
-    // A blank date / max means "keep what each paper has now".
-    onSave({ name, date: date || null, max: max ? Number(max) : null });
-  }
-
-  return (
-    <div>
-      <p className="mb-3 text-[13px] text-ink-700">
-        Changes apply to {exam.name} in every section and subject of Class {exam.className}.
-      </p>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Field label="Exam name">
-          <Input required value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
-        </Field>
-        <Field label="Date" hint={oneDate ? undefined : "Subjects have different dates. Leave empty to keep them."}>
-          <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        </Field>
-        <Field label="Max marks" hint={oneMax ? undefined : "Subjects have different maximums. Leave empty to keep them."}>
-          <Input type="number" min={1} max={100} value={max} onChange={(e) => setMax(e.target.value)} />
-        </Field>
-      </div>
-      <div className="mt-3 flex items-center gap-2">
-        <Button size="sm" onClick={save} disabled={pending || !name.trim()}>{pending ? "Saving…" : "Save changes"}</Button>
-        <Button size="sm" variant="ghost" onClick={onCancel} disabled={pending}>Cancel</Button>
-      </div>
-    </div>
+    </PanelForm>
   );
 }

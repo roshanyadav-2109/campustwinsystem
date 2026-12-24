@@ -1,10 +1,10 @@
 import { guardTab } from "@/lib/access";
 import { hw } from "@/lib/words";
 import { exam } from "@/lib/exam-db";
-import { PageHeader } from "@/components/ui/page-header";
+import { SettingsHead } from "@/components/settings/kit";
+import { None } from "@/components/student/record-list";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentYear } from "@/lib/session";
-import { EmptyState } from "@/components/ui/empty";
 import { ExamsAdmin, type ExamGroup, type ClassOpt } from "@/components/manage/exams/exams-admin";
 
 type AssessRow = {
@@ -41,7 +41,7 @@ async function loadAssessments(supabase: Awaited<ReturnType<typeof createClient>
 async function ManageExamsPageBody() {
   const supabase = await createClient();
   const year = await getCurrentYear();
-  if (!year) return <EmptyState art="error" title={await hw("No current school year is set")} hint="Ask the person who set up the portal to mark this year as current." />;
+  if (!year) return <><SettingsHead title="Exams" /><None>{await hw("No current school year is set")}. Ask the person who set up the portal to choose this year.</None></>;
 
   const [classRes, sectionRes, subjectRes, csRes, assessments] = await Promise.all([
     supabase.from("class").select("id, name, level").order("level"),
@@ -76,7 +76,7 @@ async function ManageExamsPageBody() {
     g.dates.push(a.assessed_on);
     g.maxes.add(Number(a.max_marks));
     g.sections.add(sec.name);
-    g.subjects.add(subjectById.get(a.subject_id)?.name ?? "—");
+    g.subjects.add(subjectById.get(a.subject_id)?.name ?? "");
     g.papers += 1;
     const n = a.mark?.[0]?.count ?? 0;
     g.marks += n;
@@ -89,7 +89,7 @@ async function ManageExamsPageBody() {
     return {
       key,
       classId: g.classId,
-      className: cls?.name ?? "—",
+      className: cls?.name ?? "",
       classLevel: cls?.level ?? 99,
       name: g.name,
       terms: [...g.terms].sort(),
@@ -123,10 +123,5 @@ async function ManageExamsPageBody() {
 export default async function ManageExamsPage() {
   const denied = await guardTab("/dashboard/settings/exams");
   if (denied) return denied;
-  return (
-    <div>
-      <PageHeader title="Exams" description="Exams of the year and how they are marked." />
-      {await ManageExamsPageBody()}
-    </div>
-  );
+  return ManageExamsPageBody();
 }

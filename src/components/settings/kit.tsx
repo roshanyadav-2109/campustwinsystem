@@ -55,8 +55,8 @@ export function FormGroup({ title, children }: { title: string; children: React.
 export const Whole = ({ children }: { children: React.ReactNode }) => <div className="min-w-0 sm:col-span-2">{children}</div>;
 
 /** Save and Undo at the foot of the window, there only while something is changed (or has just failed). */
-export function SaveBar({ changed, act, onSave, onUndo, words = "Changes not saved", save = "Save", disabled }: {
-  changed: boolean; act: Act; onSave: () => void; onUndo?: () => void; words?: React.ReactNode; save?: string; disabled?: boolean;
+export function SaveBar({ changed, act, onSave, onUndo, words = "Changes not saved", save = "Save", disabled, twin }: {
+  changed: boolean; act: Act; onSave: () => void; onUndo?: () => void; words?: React.ReactNode; save?: string; disabled?: boolean; /** the name the Twin finds the button by */ twin?: string;
 }) {
   useEffect(() => {
     if (!changed) return;
@@ -69,7 +69,7 @@ export function SaveBar({ changed, act, onSave, onUndo, words = "Changes not sav
     <div className="kc-save max-sm:bottom-24">
       {act.problem ? <p role="alert" className="kc-warn"><Icon name="warning-circle" size={18} />{act.problem}</p> : <p role="status">{words}</p>}
       {onUndo && <button type="button" className="kc-btn kc-btn-ghost kc-btn-md" disabled={act.pending} onClick={() => { act.setProblem(null); onUndo(); }}>Undo</button>}
-      <StateButton state={act.pending ? "working" : "ready"} ready={save} working="Saving" done="Saved" disabled={disabled} onClick={onSave} />
+      <StateButton state={act.pending ? "working" : "ready"} ready={save} working="Saving" done="Saved" disabled={disabled} onClick={onSave} data-twin={twin} />
     </div>
   );
 }

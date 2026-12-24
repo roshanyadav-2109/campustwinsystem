@@ -1,8 +1,8 @@
 import { guardTab } from "@/lib/access";
 import { hw } from "@/lib/words";
 import { exam } from "@/lib/exam-db";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty";
+import { None } from "@/components/student/record-list";
+import { SettingsHead } from "@/components/settings/kit";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentYear } from "@/lib/session";
 import { ReportSchemesAdmin, type SchemeView, type Option, type ClassOpt } from "@/components/settings/report-schemes";
@@ -15,7 +15,7 @@ export default async function ReportCardSettingsPage() {
   const denied = await guardTab("/dashboard/settings/report-cards");
   if (denied) return denied;
   const year = await getCurrentYear();
-  if (!year) return <EmptyState art="error" title={await hw("No current school year is set")} />;
+  if (!year) return <><SettingsHead title="Report cards" /><None>{await hw("No current school year is set")}.</None></>;
   const supabase = await createClient();
   const q = (t: string, cols: string) => exam(supabase).from(t as never).select(cols);
   const [schemes, terms, comps, bands, areas, subjs, assign, types, subjects, classes, sections] = await Promise.all([
@@ -57,10 +57,5 @@ export default async function ReportCardSettingsPage() {
     })),
   }));
 
-  return (
-    <div className="space-y-5">
-      <PageHeader title="Report cards" description={`One scheme per board or pattern, and which class uses which in ${year.name}.`} />
-      <ReportSchemesAdmin schemes={views} examTypes={examTypes} subjects={subjectOpts} classes={classOpts} />
-    </div>
-  );
+  return <ReportSchemesAdmin yearName={year.name} schemes={views} examTypes={examTypes} subjects={subjectOpts} classes={classOpts} />;
 }

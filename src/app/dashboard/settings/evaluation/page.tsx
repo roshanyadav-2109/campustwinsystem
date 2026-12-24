@@ -2,11 +2,8 @@ import { guardTab } from "@/lib/access";
 import { exam } from "@/lib/exam-db";
 import { getSession } from "@/lib/session";
 import { isExamsLead } from "@/lib/roles";
-import { PageHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/server";
-import { EvaluationAdmin, type SchemeRow } from "@/components/settings/evaluation";
-import { OwnTeacherEvaluation } from "@/components/settings/own-teacher-evaluation";
-import { ExamRunner } from "@/components/settings/exam-runner";
+import { EvaluationPage as Evaluation, type ExamRuleRow, type SchemeRow } from "@/components/settings/evaluation";
 
 // Settings → Evaluation and grading (colleges and universities).
 export default async function EvaluationPage() {
@@ -28,12 +25,7 @@ export default async function EvaluationPage() {
   const schemes: SchemeRow[] = ((s.data ?? []) as unknown as { id: number; name: string; pass_percent: number; ese_min_percent: number | null; grace_per_course: number | null; grace_total: number | null; supp_max_point: number | null }[])
     .map((x) => ({ ...x, components: comps.filter((k) => k.scheme_id === x.id), grades: grades.filter((k) => k.scheme_id === x.id) }));
   return (
-    <div className="space-y-4">
-      <PageHeader title="Evaluation and grading" description="CIA and ESE weights, pass marks and grade points for SGPA and CGPA." />
-      {mode && <ExamRunner mode={mode.mode} universityProgrammes={mode.university_programmes} canEdit={mode.can_edit}
-        programmes={((p.data ?? []) as unknown as { id: number; code: string; name: string }[]).map((x) => ({ id: x.id, label: `${x.code} ${x.name}` }))} />}
-      <OwnTeacherEvaluation on={!!(r.data as unknown as { allow_own_teacher_evaluation?: boolean } | null)?.allow_own_teacher_evaluation} canEdit={isExamsLead(session)} photocopyFee={(r.data as unknown as { photocopy_fee?: number | null } | null)?.photocopy_fee ?? null} />
-      <EvaluationAdmin schemes={schemes} programmes={(p.data ?? []) as unknown as { id: number; code: string; name: string; eval_scheme_id: number | null }[]} canEdit={isExamsLead(session)} rules={r.data as unknown as { reval_fee: number | null; retotal_fee: number | null; reval_window_days: number; cgpa_pct_multiplier: number | null; cgpa_pct_offset: number } | null} />
-    </div>
+    <Evaluation schemes={schemes} programmes={(p.data ?? []) as unknown as { id: number; code: string; name: string; eval_scheme_id: number | null }[]} canEdit={isExamsLead(session)}
+      rules={r.data as unknown as ExamRuleRow | null} exams={mode && { mode: mode.mode, university: mode.university_programmes ?? [], canEdit: mode.can_edit }} />
   );
 }
