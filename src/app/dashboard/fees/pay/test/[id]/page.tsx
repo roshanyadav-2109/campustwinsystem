@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { checkTestOrder } from "@/core/payments/gateways";
 import { finishTestPayment } from "@/app/dashboard/fees/pay/actions";
+import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@/ui/parts";
 
 // The built-in test gateway: what a real gateway's payment page would be.
 // No money moves; the school sees the receipt marked TEST.
@@ -13,20 +15,19 @@ export default async function TestGatewayPage({ params, searchParams }: { params
   const o = ((data ?? []) as unknown as { amount: number; status: string; provider: string; mode: string }[])[0] ?? null;
   if (!o || o.provider !== "test") redirect("/dashboard/fees");
   if (o.status !== "created") redirect(`/dashboard/fees/payment/${id}`);
-  const amount = Number(o.amount).toLocaleString("en-IN", { minimumFractionDigits: 2 });
+  const amount = Number(o.amount).toLocaleString("en-IN", { maximumFractionDigits: 2 });
   return (
-    <div className="mx-auto max-w-[480px]">
-      <section className="ct-card border-dashed! border-[var(--ct-warn)]! p-6">
-        <span className="ct-needs">Test gateway: no real money</span>
-        <h1 className="ct-h1 mt-3">Pay Rs {amount}</h1>
-        <p className="mt-1.5 text-[14px] text-[var(--ct-text-2)]">This page stands in for your payment gateway while it is being set up. Pay records a test receipt.</p>
-        <form action={finishTestPayment} className="mt-5 flex gap-2">
+    <div className="max-w-[540px]">
+      <PageHeader title="Test payment" />
+      <Card title={`Pay ₹${amount}`}>
+        <p>No real money moves. This page stands in for the payment company while it is being set up, and Pay records a test receipt.</p>
+        <form action={finishTestPayment} className="mt-6 flex flex-wrap gap-2">
           <input type="hidden" name="order" value={id} />
           <input type="hidden" name="s" value={s} />
-          <button name="outcome" value="pay" className="ct-btn ct-btn-primary h-10! px-5!">Pay Rs {amount} (test)</button>
-          <button name="outcome" value="cancel" className="ct-btn h-10!">Cancel</button>
+          <button name="outcome" value="pay" className="kc-btn kc-btn-primary kc-btn-md">Pay ₹{amount}, test</button>
+          <button name="outcome" value="cancel" className="kc-btn kc-btn-subtle kc-btn-md">Cancel</button>
         </form>
-      </section>
+      </Card>
     </div>
   );
 }

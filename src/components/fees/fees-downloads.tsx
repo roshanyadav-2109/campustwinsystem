@@ -82,33 +82,39 @@ export function DemandNoticesButton({ rows, label }: { rows: DueRow[]; label: st
 }
 
 // Financial years from April: the current one and the three before it.
-function fyOptions() {
+export function financialYears() {
   const t = todayIST(); const y = Number(t.slice(0, 4)); const start = Number(t.slice(5, 7)) >= 4 ? y : y - 1;
   return [0, 1, 2, 3].map((i) => start - i);
 }
 
+/** Makes and downloads the fee certificate of a financial year. Says what is wrong, or null when it worked. */
+export async function tuitionCertificate(studentId: number, fy: number): Promise<string | null> {
+  const r = await getTuitionCertificate({ studentId, fyStartYear: fy });
+  if (!r.ok) return r.error;
+  await downloadPdf({
+    filename: `Fee certificate ${r.name} ${r.fy}`, title: "Fee certificate", meta: [`Financial year ${r.fy} (1 April ${fy} to 31 March ${fy + 1})`, `Date: ${fmtDay(todayIST())}`],
+    blocks: [
+      { kind: "facts", items: [["Student", r.name], ["Admission no.", r.admissionNo], ...(r.parents.length ? [["Parent or guardian", r.parents.join(", ")] as [string, string]] : [])] },
+      { kind: "table", headers: ["", "Amount"], right: [1], rows: [["Total fees paid in the year", rs(r.paid)], ["of which tuition fees", rs(r.tuition)]] },
+      { kind: "text", lines: [
+        `This is to certify that the fees shown above were paid to the institution for ${r.name} during the financial year ${r.fy}.`,
+        "Tuition fees exclude transport, late fees and other charges. This certificate is issued for income tax purposes (section 80C).",
+        "This is a computer generated certificate.",
+      ] },
+    ],
+  });
+  return null;
+}
+
 export function TuitionCertificateButton({ studentId }: { studentId: number }) {
-  const years = fyOptions();
+  const years = financialYears();
   const [fy, setFy] = useState(years[0]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function make() {
     setBusy(true); setError(null);
     try {
-      const r = await getTuitionCertificate({ studentId, fyStartYear: fy });
-      if (!r.ok) { setError(r.error); return; }
-      await downloadPdf({
-        filename: `Fee certificate ${r.name} ${r.fy}`, title: "Fee certificate", meta: [`Financial year ${r.fy} (1 April ${fy} to 31 March ${fy + 1})`, `Date: ${fmtDay(todayIST())}`],
-        blocks: [
-          { kind: "facts", items: [["Student", r.name], ["Admission no.", r.admissionNo], ...(r.parents.length ? [["Parent or guardian", r.parents.join(", ")] as [string, string]] : [])] },
-          { kind: "table", headers: ["", "Amount"], right: [1], rows: [["Total fees paid in the year", rs(r.paid)], ["of which tuition fees", rs(r.tuition)]] },
-          { kind: "text", lines: [
-            `This is to certify that the fees shown above were paid to the institution for ${r.name} during the financial year ${r.fy}.`,
-            "Tuition fees exclude transport, late fees and other charges. This certificate is issued for income tax purposes (section 80C).",
-            "This is a computer generated certificate.",
-          ] },
-        ],
-      });
+      setError(await tuitionCertificate(studentId, fy));
     } catch (e) { console.error(e); setError("Could not make the PDF. Please try again."); }
     finally { setBusy(false); }
   }

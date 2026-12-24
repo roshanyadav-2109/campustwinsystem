@@ -22,11 +22,11 @@ import { InstalmentRaise, StudentConcessions } from "@/components/fees/fees-plan
 import { createClient } from "@/lib/supabase/server";
 import { sendTo } from "@/lib/product-redirect";
 import { CollectCard, FeeApprovals, InvoiceActions, RaiseFeesForm, StudentCredit } from "@/components/fees/fees-office";
-import { FamilyFeeLetters, OfficeFeeLetters } from "@/components/fees/fees-letters";
+import { OfficeFeeLetters } from "@/components/fees/fees-letters";
 import { CopyNumbersButton, DemandNoticesButton, DuesExcelButton, TuitionCertificateButton } from "@/components/fees/fees-downloads";
-import { FEE_HUE, InvoiceTable, ModeDonut, OverviewView, PaymentTable, ReceiptRows, shortMoney } from "@/components/fees/fees-views";
-import { PayOnline } from "@/components/fees/pay-online";
-import { Btn, Card, Chip, Choice, Clear, Empty, Filter, FilterBar, Metric, PageHead, PixelBars, RowBlock, Tabs, Track, Kv } from "@/ui/parts";
+import { FEE_HUE, InvoiceTable, ModeDonut, OverviewView, PaymentTable, ReceiptRows, shortMoney, toReceipt } from "@/components/fees/fees-views";
+import { StudentFees } from "@/components/student/fees";
+import { Btn, Card, Chip, Clear, Empty, Filter, FilterBar, Metric, PageHead, PixelBars, RowBlock, Tabs, Track, Kv } from "@/ui/parts";
 import { createClient as createSupabase } from "@/lib/supabase/server";
 import { fmtDay, fmtMoney, MODE_LABEL } from "@/components/fees/shared";
 import { schoolTodayISO } from "@/lib/data/homework";
@@ -133,7 +133,7 @@ async function ownerScreen(session: Session, sp: SP) {
     studentId = children.find((c) => c.id === asked)?.id ?? children[0]?.id ?? null;
   }
   const student = studentId && year ? await getStudentBrief(studentId, year.id) : null;
-  if (!student) return <Plain title="No fees yet" next="Bills appear here once the office raises them." />;
+  if (!student) return <div><PageHead title="Fees" /><p>No bills yet. They come here when the office raises them.</p></div>;
 
   // the family functions (0865) read CampusTwin's own fees, or Finance once the school is cut over
   const [ledger, letters] = await Promise.all([
@@ -142,9 +142,6 @@ async function ownerScreen(session: Session, sp: SP) {
   ]);
   const invoices = ledger.invoices.filter((i) => i.status !== "cancelled");
   const payments = ledger.payments;
-  const totalDue = invoices.reduce((n, i) => n + i.balance, 0);
-  const overdue = invoices.filter((i) => i.overdue);
-  const overdueAmt = overdue.reduce((n, i) => n + i.balance, 0);
   const sb = await createSupabase();
   const [{ data: gw }, frozenRes] = await Promise.all([
     sb.rpc("online_payment_available" as never),
@@ -153,46 +150,13 @@ async function ownerScreen(session: Session, sp: SP) {
   ]);
   const frozen = (frozenRes as { data: unknown }).data === true;
   const online = frozen ? null : ((gw ?? []) as unknown as { provider: string; mode: string }[])[0] ?? null;
-  const nextDue = invoices.filter((i) => i.balance > 0).map((i) => i.dueDate).sort()[0];
-  const totalPaid = invoices.reduce((n, i) => n + i.paid, 0);
-  const billed = invoices.reduce((n, i) => n + i.amount, 0);
+  const groups = new Map<number, PaymentView[]>(); // lines of one combined receipt (0801), so its download prints the whole payment
+  for (const p of payments) if (p.groupId && p.kind === "payment") groups.set(p.groupId, [...(groups.get(p.groupId) ?? []), p]);
 
-  return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-4">
-      <PageHead title="Fees" sub={[student.name, student.classLabel].filter(Boolean).join(" ")} />
-      {frozen && <Card><p className="text-[14px]">Fees are moving to a new system this morning. Payments open again in a few hours.</p></Card>}
-      {session.role === "guardian" && children.length > 1 && (
-        <Choice label="Choose a child" items={children.map((c) => ({ href: `${BASE}?child=${c.id}`, label: c.full_name, active: c.id === student.id }))} />
-      )}
-      <Card flush>
-        <div className="flex flex-col divide-y divide-[var(--ct-line)] md:flex-row md:divide-x md:divide-y-0">
-          <div className="min-w-0 flex-[1.3] p-5">
-            {totalDue > 0 ? (
-              <Metric label="Due now" value={fmtMoney(totalDue)} kind={overdueAmt > 0 ? "bad" : "due"} size={32}
-                note={overdueAmt > 0 ? <Chip tone="bad">{fmtMoney(overdueAmt)} late</Chip> : nextDue ? `by ${fmtDay(nextDue)}` : undefined} />
-            ) : <Clear title="Nothing due" />}
-            {totalDue > 0 && <div className="ct-meta mt-3">{online ? `Pay online below${online.mode === "test" ? " (test mode, no real money)" : ""}, or at the office` : "Pay at the office or by bank transfer"}</div>}
-          </div>
-          <div className="min-w-0 flex-1 p-5">
-            <Metric label="Paid this year" value={fmtMoney(totalPaid)} zero={!totalPaid} kind="in" note={billed > 0 ? `of ${fmtMoney(billed)}` : undefined} />
-            <Track done={totalPaid} total={billed} className="mt-3" />
-          </div>
-          <div className="flex min-w-0 flex-col justify-center gap-2 p-5">
-            <span className="ct-meta">Fee certificate (tax)</span>
-            <TuitionCertificateButton studentId={student.id} />
-          </div>
-        </div>
-      </Card>
-      <Card title="Bills">
-        <InvoiceTable invoices={invoices} empty={<Empty icon="fees" title="No bills yet" line="Bills appear once the office raises them." />}
-          action={online ? (inv) => (inv.balance > 0 ? <PayOnline invoiceId={inv.id} label={`Pay ${fmtMoney(inv.balance)}`} /> : null) : undefined} />
-      </Card>
-      <Card title="Payments">
-        <PaymentTable payments={payments} empty="No payments yet" />
-      </Card>
-      {session.school.higherEd && <FamilyFeeLetters studentId={student.id} letters={letters} />}
-    </div>
-  );
+  return <StudentFees key={student.id} parent={session.role === "guardian"} student={{ id: student.id, name: student.name }} family={children.map((c) => ({ id: c.id, name: c.full_name }))} bills={invoices} frozen={frozen}
+    payments={payments.map((p) => ({ id: p.id, invoiceId: p.invoiceId, invoiceTitle: p.invoiceTitle, receiptNo: p.receiptNo, groupNo: p.groupNo, paidOn: p.paidOn, amount: p.amount, mode: p.mode, reference: p.reference, note: p.note, isRefund: p.isRefund, kind: p.kind, status: p.status, chequeStatus: p.chequeStatus,
+      receipt: toReceipt(p, p.groupId ? groups.get(p.groupId) : undefined) }))}
+    letters={session.school.higherEd ? letters : null} online={online && { test: online.mode === "test" }} />;
 }
 
 // ---------------------------------------------------------------------------
