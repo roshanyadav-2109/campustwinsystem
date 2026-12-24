@@ -12,12 +12,12 @@ import { istLong, istShort } from "@/lib/ist";
 import { acceptReply, flag, listThreads, myBoards, postReply, postThread, similar, viewThread, vote, type Board, type ThreadRow, type ThreadView } from "@/lib/board-live";
 
 type Said = { ok: boolean; text: string } | null;
-const KIND: Record<string, string> = { doubt: "Doubt", discussion: "Discussion", resource: "Resource", announcement: "Announcement" };
+export const KIND: Record<string, string> = { doubt: "Doubt", discussion: "Discussion", resource: "Resource", announcement: "Announcement" };
 const START = "What I am stuck on:\n\nWhat I tried:\n";
 const PAGE = 30;
 const boardKey = (b: { semester_id: number; course_id: number }) => `${b.semester_id}-${b.course_id}`;
 const BASE = "/dashboard/discuss";
-const Wait = ({ children }: { children: string }) => <p role="status" className="text-[14px] text-ink-900">{children}</p>;
+export const Wait = ({ children }: { children: string }) => <p role="status" className="text-[14px] text-ink-900">{children}</p>;
 const say = (msg: Said) => msg && <Note ok={msg.ok}>{msg.text}</Note>;
 
 export function StudentBoards({ start }: { start: string }) {
@@ -190,7 +190,7 @@ export function StudentThread({ id }: { id: number }) {
   );
 }
 
-function Report({ busy, send, cancel }: { busy: boolean; send: (reason: string) => void; cancel: () => void }) {
+export function Report({ busy, send, cancel }: { busy: boolean; send: (reason: string) => void; cancel: () => void }) {
   const [why, setWhy] = useState("");
   return (
     <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); send(why.trim()); }}>
