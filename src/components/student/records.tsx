@@ -33,11 +33,13 @@ export type RowFilter<T> = { key: string; label: string; all: string; options: {
 
 const side = { c: "text-center", r: "text-right" } as const;
 
-export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [], page = 12, none, open, onOpen, tick, bar }: {
+export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [], page = 12, none, open, onOpen, tick, bar, right }: {
   /** The name of the table. Shown above it only when `named`: the page's first table is named by the page. */
   title: string; named?: boolean; rows: T[]; rowKey: (row: T) => string; name: (row: T) => string; cols: Col<T>[]; filters?: RowFilter<T>[]; page?: number;
   /** One plain line when there is nothing at all. */
   none: string;
+  /** What can be done with this table as a whole, at the right end of its title. */
+  right?: React.ReactNode;
   open?: string | null; onOpen?: (key: string) => void;
   /** Rows that can be ticked. `bar` then takes the place of the filters while some are. */
   tick?: { can: (row: T) => boolean; on: Set<string>; set: (next: Set<string>) => void }; bar?: React.ReactNode;
@@ -55,7 +57,7 @@ export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [
   const lead = cols.find((c) => c.lead) ?? cols[0], last = cols[cols.length - 1];
   return (
     <section aria-label={title} className={named ? "mt-9" : undefined}>
-      {named && <h2 className="t-h2 mb-3">{title}</h2>}
+      {(named || right) && <div className="mb-3 flex flex-wrap items-center gap-3">{named && <h2 className="t-h2">{title}</h2>}{right && <div className="ml-auto flex flex-wrap gap-2">{right}</div>}</div>}
       {bar || (filters.length > 0 && rows.length > 0 && (
         <FilterBar clear={changed ? () => { setPick(start()); setMore(1); } : null}>
           {filters.map((f) => (
@@ -140,6 +142,16 @@ export function useAct() {
   });
   const hush = useCallback(() => setSaid(null), []);
   return { pending, run, make, problem, setProblem, said, setSaid, hush };
+}
+
+/** Opens a file whose link has to be asked for first. The tab opens with the press, so the browser does not stop it. */
+export function openLink(link: () => Promise<{ ok: true; url: string } | { ok: false; error: string }>): Promise<string | void> {
+  const w = window.open("about:blank", "_blank");
+  return link().then((r) => {
+    if (r.ok && w) { w.opener = null; w.location.href = r.url; return; }
+    w?.close();
+    return r.ok ? "Allow pop-ups for this page, then open it again." : r.error;
+  }, () => { w?.close(); return "It could not be opened. Try again."; });
 }
 
 /** The notice at the bottom: what was done. It goes by itself after twelve seconds. */

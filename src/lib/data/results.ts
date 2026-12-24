@@ -6,7 +6,7 @@ import { acad } from "@/lib/acad-db";
 export type GradeCard = {
   student: string; admission_no: string; programme: string | null; semester_no: number | null; school: string; token: string;
   sgpa: number | null; cgpa: number | null; credits_registered: number; credits_earned: number; backlogs: number; published_at: string;
-  semester_id: number;
+  semester_id: number; student_id: number;
   courses: { result_id: number; course_id: number; grace: number | null; code: string; name: string; credits: number; cia: number | null; cia_max: number | null; ese: number | null; ese_max: number | null; grade: string; point: number; passed: boolean }[];
 };
 
@@ -26,7 +26,7 @@ export async function loadCards(supabase: Awaited<ReturnType<typeof createClient
   const { data: prog } = await supabase.from("student_enrollment").select("student_id, section:section_id(class:class_id(programme:programme_id(name)))" as "student_id").in("student_id", rows.map((r) => r.student_id)).limit(1000);
   const progName = new Map(((prog ?? []) as unknown as { student_id: number; section: { class: { programme: { name: string } | null } } }[]).map((p) => [p.student_id, p.section?.class?.programme?.name ?? null]));
   return rows.map((r) => ({
-    semester_id: r.semester_id, student: r.student.full_name, admission_no: r.student.admission_no, programme: progName.get(r.student_id) ?? null, semester_no: r.semester_no, school, token: r.verify_token,
+    semester_id: r.semester_id, student_id: r.student_id, student: r.student.full_name, admission_no: r.student.admission_no, programme: progName.get(r.student_id) ?? null, semester_no: r.semester_no, school, token: r.verify_token,
     sgpa: r.sgpa, cgpa: r.cgpa, credits_registered: Number(r.credits_registered), credits_earned: Number(r.credits_earned), backlogs: r.backlogs, published_at: r.published_at,
     courses: courses.filter((c) => c.student_id === r.student_id && c.semester_id === r.semester_id).map((c) => ({ result_id: c.id, course_id: c.course_id, grace: c.grace == null ? null : Number(c.grace), code: c.course.code, name: c.course.name, credits: Number(c.credits), cia: c.cia, cia_max: c.cia_max, ese: c.ese, ese_max: c.ese_max, grade: c.grade, point: Number(c.point), passed: c.passed })),
   }));
