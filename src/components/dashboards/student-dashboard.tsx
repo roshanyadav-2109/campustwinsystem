@@ -14,6 +14,7 @@ import { FamilySummary, DaysCard, MarksCard } from "@/components/dashboards/fami
 import { NoticesCard } from "@/components/dashboards/family-notices";
 import { getFamilyExtras, getFamilyEvents, getFamilyNotices, busLabels } from "@/components/dashboards/family-data";
 import type { ReceiptData } from "@/components/fees/shared";
+import { StudentHome } from "@/components/dashboards/student/student-home";
 
 // The student's home: the same picture a parent sees, for themselves. Row security keeps every read to their own
 // record. The figures stream in on their own, so the title and buttons never wait for them.
@@ -22,7 +23,14 @@ type StudentToday = { periods: Period[]; homework: { id: number; title: string; 
 const todayIST = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 const nowHM = () => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
 
+// On a computer the student gets the approved Overview (student/student-home.tsx, 24 Dec); phones keep the home below until
+// their own design is made. Chosen here, not with CSS, so only one of the two is read from the database and sent.
 export async function StudentDashboard({ session }: { session: Session }) {
+  const phone = /Mobi/i.test((await headers()).get("user-agent") ?? "");
+  return phone ? <PhoneHome session={session} /> : <StudentHome session={session} />;
+}
+
+async function PhoneHome({ session }: { session: Session }) {
   const studentId = session.studentId!;
   const he = !!session.school.higherEd; // the dev-only School / College switcher sets this through the session
   const m = session.school.modules ?? {};
