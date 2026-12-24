@@ -2,6 +2,7 @@
 // Donut and Speedometer kept their names and draw a figure with a bar. Dependency-free, server and client safe, drawn in
 // code. Each names its data for screen readers and shows values on hover with CSS only. Styles: ct.css "charts", kit.css.
 // Colour is blue: one series in the middle blue, two or more in dark, middle and light; red only for what is under a minimum.
+import { useId } from "react";
 import Link from "@/components/ui/hover-link";
 import { Bar } from "./marks";
 
@@ -12,6 +13,9 @@ export const shade = (color: string, k: number) => {
   return color === C[0] ? `var(--k-part${i}, ${mix})` : mix;
 };
 const C = ["var(--ct-c1)", "var(--ct-c2)", "var(--ct-c3)", "var(--ct-c4)", "var(--ct-c5)", "var(--ct-c6)", "var(--ct-c7)", "var(--ct-c8)", "var(--ct-c9)", "var(--ct-c10)"] as const;
+/** The approved fade: the full colour where the value is, softening towards the base. to: "top" a column, "right" a bar.
+ *  `soft` is for the parts of one bar, which must stay apart from each other. */
+export const fade = (color: string, to: "top" | "right" = "right", soft = false) => `linear-gradient(to ${to}, color-mix(in srgb, ${color} ${soft ? 80 : 58}%, white), ${color})`;
 const n0 = (n: number) => Number(n).toLocaleString("en-IN");
 const pctText = (n: number) => `${Math.round(n)}%`;
 
@@ -58,19 +62,31 @@ const axisW = (labels: string[]) => ({ width: Math.max(24, Math.max(...labels.ma
 // ------------------------------------------------------------------ AreaTrend
 // A line over time with a soft area under it. Y ticks at bottom, middle and top as faint lines; dates under it at
 // start, middle and end; the last point carries a dot. Hover a day for its value.
+// a smooth line that never rises above or dips below the real points (monotone)
+function curve(p: [number, number][]): string {
+  const n = p.length, r = (v: number) => Math.round(v * 100) / 100;
+  if (n < 3) return p.map((q, i) => `${i ? "L" : "M"}${r(q[0])} ${r(q[1])}`).join(" ");
+  const d = p.slice(1).map((q, i) => (q[1] - p[i][1]) / (q[0] - p[i][0]));
+  const m = p.map((_, i) => (i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i])));
+  return `M${r(p[0][0])} ${r(p[0][1])}` + p.slice(1).map((q, i) => {
+    const h = (q[0] - p[i][0]) / 3;
+    return `C${r(p[i][0] + h)} ${r(p[i][1] + m[i] * h)} ${r(q[0] - h)} ${r(q[1] - m[i + 1] * h)} ${r(q[0])} ${r(q[1])}`;
+  }).join("");
+}
 export type TrendPoint = { label: string; value: number; tip?: string };
 // limit: a minimum (or a target) drawn across it as a dashed line, with its words ("75% minimum" unless `says` is given).
 export function AreaTrend({ points, label, format = n0, min, max, cap, limit, says, height = 180, color = C[0], empty = "No data yet" }: {
   points: TrendPoint[]; label: string; format?: (n: number) => string; min?: number; max?: number; cap?: number; limit?: number; says?: string;
   height?: number; color?: string; empty?: string;
 }) {
+  const id = `at${useId().replace(/[^\w-]/g, "")}`;
   if (!points.length) return <ChartEmpty text={empty} kind="trend" height={height} />;
   const s = scale(limit == null ? points.map((p) => p.value) : [...points.map((p) => p.value), limit], { min, max, cap });
   const limitText = limit == null ? "" : says ?? `${format(limit)} minimum`;
   const n = points.length;
   const x = (i: number) => ((i + 0.5) / n) * 100;
   const y = (v: number) => 100 - Math.max(0, Math.min(100, s.y(v)));
-  const line = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(2)} ${y(p.value).toFixed(2)}`).join(" ");
+  const line = curve(points.map((p, i) => [x(i), y(p.value)]));
   const area = `${line} L${x(n - 1).toFixed(2)} 100 L${x(0).toFixed(2)} 100 Z`;
   const last = points[n - 1];
   const marks = n > 2 ? [0, Math.floor((n - 1) / 2), n - 1] : points.map((_, i) => i);
@@ -82,7 +98,10 @@ export function AreaTrend({ points, label, format = n0, min, max, cap, limit, sa
         <div className="ct-plot" style={{ height }}>
           {s.ticks.map((t, i) => <i key={i} className="ct-grid" style={{ bottom: `${s.y(t)}%` }} aria-hidden />)}
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-            <path d={area} fill={color} fillOpacity={0.1} />{/* big areas light, the line deep */}
+            <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor={color} stopOpacity={0.34} /><stop offset=".35" stopColor={color} stopOpacity={0.14} /><stop offset=".85" stopColor={color} stopOpacity={0} />
+            </linearGradient></defs>
+            <path d={area} fill={`url(#${id})`} />
             <path d={line} fill="none" stroke={color} strokeWidth={2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
           </svg>
           {limit != null && limit >= s.lo && limit <= s.hi && <i className="ct-limit" style={{ bottom: `${s.y(limit)}%` }} aria-hidden><b>{limitText}</b></i>}
@@ -135,7 +154,7 @@ export function Columns({ items, label, series, groups, highlight, values = fals
                   {...(onBar ? { role: "button", tabIndex: 0, "aria-label": `${c.label}: open sections`, onClick: () => onBar(c.key), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onBar(c.key); } } } : {})}>
                   <span className="ct-bar-stack" style={{ height: `${Math.max(c.value > 0 ? 1.5 : 0, h)}%` }}>
                     {parts.map((p, k) => (
-                      <i key={k} style={(() => { const deep = series ? series[k]?.color ?? shade(C[0], k) : color ?? C[0]; return { display: p > 0 ? undefined : "none", flexGrow: p / sum, background: solid ? deep : `color-mix(in srgb, ${deep} 35%, white)` }; })()}></i>
+                      <i key={k} style={(() => { const deep = series ? series[k]?.color ?? shade(C[0], k) : color ?? C[0]; return { display: p > 0 ? undefined : "none", flexGrow: p / sum, background: fade(solid ? deep : `color-mix(in srgb, ${deep} 35%, white)`, "top", !!series) }; })()}></i>
                     ))}
                     {values && <em data-s="all">{format(c.value)}</em>}
                     {values && series && c.parts && series.length === 2 && <><em data-s="0">{format(c.parts[0] ?? 0)}</em><em data-s="1">{format(c.parts[1] ?? 0)}</em></>}
@@ -192,7 +211,7 @@ export function BarList({ items, label, max, format = n0, color, empty = "No dat
         const inner = (
           <>
             <span className="ct-bl-label" title={b.note ?? b.label}>{b.label}</span>
-            <span className="ct-bl-track" aria-hidden><i style={{ width: `${Math.max(b.value > 0 ? 1 : 0, Math.min(100, (b.value / top) * 100))}%`, background: b.color ?? color ?? C[0], ["--i" as string]: i } as React.CSSProperties} /></span>
+            <span className="ct-bl-track" aria-hidden><i style={{ width: `${Math.max(b.value > 0 ? 1 : 0, Math.min(100, (b.value / top) * 100))}%`, background: fade(b.color ?? color ?? C[0]), ["--i" as string]: i } as React.CSSProperties} /></span>
             <span className="ct-bl-value">{b.text ?? format(b.value)}</span>
           </>
         );
@@ -217,7 +236,7 @@ export function Donut({ parts, label, center, format = n0, empty = "No data yet"
     <figure className="ct-chart kc-whole" role="img" aria-label={aria}>
       {center && <b aria-hidden>{center.value}{center.label && <small>{center.label}</small>}</b>}
       <div className="ct-stackbar" style={{ height: 22 }} aria-hidden>
-        {parts.map((p, i) => p.value > 0 && <i key={p.key} style={{ width: `${(p.value / total) * 100}%`, background: color(p, i) }} title={`${p.label} ${p.text ?? format(p.value)}`} />)}
+        {parts.map((p, i) => p.value > 0 && <i key={p.key} style={{ width: `${(p.value / total) * 100}%`, background: fade(color(p, i), "right", true) }} title={`${p.label} ${p.text ?? format(p.value)}`} />)}
       </div>
       <Legend rows items={parts.map((p, i) => ({ label: p.label, color: color(p, i), text: p.text ?? format(p.value), pct: pctText((p.value / total) * 100) }))} />
     </figure>
@@ -236,7 +255,7 @@ export function StackBar({ parts, label, format = n0, height = 12, empty = "No d
     <figure className="ct-chart" role="img" aria-label={aria}>
       <div className="ct-stackbar" style={{ height }} aria-hidden>
         {parts.map((p, i) => p.value > 0 && (
-          <i key={p.key} style={{ width: `${(p.value / total) * 100}%`, background: p.color ?? shade(C[0], i) }} title={`${p.label} ${p.text ?? format(p.value)}`} />
+          <i key={p.key} style={{ width: `${(p.value / total) * 100}%`, background: fade(p.color ?? shade(C[0], i), "right", true) }} title={`${p.label} ${p.text ?? format(p.value)}`} />
         ))}
       </div>
       <Legend items={parts.map((p, i) => ({ label: p.label, color: p.color ?? shade(C[0], i), text: p.text ?? format(p.value), pct: pctText((p.value / total) * 100) }))} />

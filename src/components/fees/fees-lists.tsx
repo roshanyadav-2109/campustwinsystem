@@ -96,7 +96,7 @@ export function ReceiptsList({ payments, title, right, none, showStudent, openSt
         const off = p.status !== "valid";
         return {
           id: p.id, name: showStudent ? p.studentName : `Receipt ${p.receiptNo}`, tags: { mode: p.mode }, find: `${p.receiptNo} ${p.groupNo ?? ""} ${p.admissionNo} ${p.invoiceTitle}`,
-          cells: [...(showStudent ? [p.studentName] : []), p.receiptNo, p.invoiceTitle, ...(showStudent ? [p.classLabel] : []), MODE_LABEL[p.mode] ?? p.mode, fmtDay(p.paidOn),
+          cells: [...(showStudent ? [p.studentName] : []), <span key="r" className="whitespace-nowrap">{p.receiptNo}</span>, p.invoiceTitle, ...(showStudent ? [p.classLabel] : []), MODE_LABEL[p.mode] ?? p.mode, fmtDay(p.paidOn),
             ...(states ? [<span key="s">{payState(p)}</span>] : []), <span key="a" className={off ? "line-through" : "font-semibold"}>{signed(p)}</span>],
           body: (
             <>

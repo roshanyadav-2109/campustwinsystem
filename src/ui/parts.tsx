@@ -4,6 +4,7 @@ import Link from "@/components/ui/hover-link";
 import { Illustration, type ArtName } from "@/components/ui/empty";
 import { Icon, type IconName } from "./icon";
 import { BackButton, Bar, Sign } from "./marks";
+import { fade } from "./charts";
 import { FilterSelect, FilterDay } from "./filter-menu";
 import { FaceZoom } from "./face-zoom";
 // Report charts (AreaTrend, Columns, BarList, Donut, StackBar) live in their own file; import them from here.
@@ -176,7 +177,7 @@ export function Split({ parts, label, legend = true }: { parts: { key: string; l
     <div>
       <div className="ct-split" role="img" aria-label={`${label}: ${parts.map((p) => `${p.label} ${p.text}`).join(", ")}`}>
         {total > 0 && parts.map((p, i) => p.value > 0 && (
-          <i key={p.key} style={{ width: `${(p.value / total) * 100}%`, background: p.color, animationDelay: `${i * 60}ms` }} />
+          <i key={p.key} style={{ width: `${(p.value / total) * 100}%`, background: fade(p.color, "right", true), animationDelay: `${i * 60}ms` }} />
         ))}
       </div>
       {legend && (

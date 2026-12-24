@@ -52,7 +52,7 @@
 .run > b { margin-right: 3px; font-size: 36px; font-weight: 640; line-height: 40px; letter-spacing: -.03em; }
 .run p { display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; }
 .bar { height: 4px; margin: 14px 0 8px; background: var(--track); }
-.bar i { display: block; height: 100%; background: var(--blue); }
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, #73a4ff, var(--blue)); }
 .cl { display: grid; grid-template-columns: 40px 4px minmax(0, 1fr) auto; align-items: center; column-gap: 16px; height: 44px; }
 .cl time { text-align: right; }
 .cl i { align-self: stretch; margin: 2px 0; background: var(--track); }

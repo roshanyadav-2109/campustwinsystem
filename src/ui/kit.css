@@ -55,6 +55,8 @@
   --k-ink: #17181b; --k-off: #5c5e63; --k-red: #c90000; --k-alert: #d90000; --k-tick: #34c759; --k-cross: #e5121b;
   --k-sec: #f4f4f4; --k-sec2: #e9e9e9; --k-over: #eee; --k-th: #e2e2e2; --k-row: #ececec; --k-lab: var(--k-sec);
   --k-on: #d9edff; --k-onh: #eff7ff; --k-pick: #0f62fe; --k-ring: inset 0 0 0 1.5px #8b9099;
+  /* graphs are never one flat colour: full at the value, softer towards the base (charts.tsx, fade) */
+  --k-fade: linear-gradient(90deg, #73a4ff, #0f62fe); --k-fade-bad: linear-gradient(90deg, #ef7a7a, #d90000);
   --k-g1: #0f62fe; --k-g2: #0a2f86; --k-g3: #5c9dff; --k-gs: #a6c8ff; --k-track: #cfdff8;
   --k-s1: #0a2f86; --k-s2: #0f62fe; --k-s3: #5c9dff; --k-s4: #a6c8ff; --k-s5: #3b82f6; --k-s6: #2b4c9b; --k-s7: #7fb0ff; --k-part0: #0a2f86; --k-part1: #0f62fe; --k-part2: #5c9dff; --k-part3: #a6c8ff;
   --k-hl: rgb(0 0 0 / .3); --k-float: 0 8px 28px rgb(0 0 0 / .12), 0 1px 4px rgb(0 0 0 / .07); --k-out: cubic-bezier(.16, 1, .3, 1);
@@ -307,7 +309,7 @@
 :root:root:root .ct main .ct-limit { border-top-color: var(--k-ink); }
 :root:root:root .ct main .ct-split { height: 22px; background: var(--k-track); border-radius: 3px; }
 :root:root:root .ct main .ct-stackbar { background: var(--k-track); border-radius: 3px; }
-:root:root:root .ct main .ct-track { background: var(--k-track); border-radius: 2px; } :root:root:root .ct main .ct-track > i { border-radius: 2px; background: var(--k-g1); }
+:root:root:root .ct main .ct-track { background: var(--k-track); border-radius: 2px; } :root:root:root .ct main .ct-track > i { border-radius: 2px; background: var(--k-fade); }
 :root:root:root .ct main .ct-grid { border-top-color: var(--k-track); } :root:root:root .ct main .ct-grid:first-child { border-top-color: var(--k-ink); }
 :root:root:root .ct main .ct-dot { width: 12px; height: 12px; border-radius: 2px; }
 :root:root:root .ct main .ct-bl-track { height: 14px; border-radius: 2px; background: none; } :root:root:root .ct main .ct-bl-track > i { border-radius: 2px; }
@@ -319,7 +321,7 @@
 :root:root:root .ct main .kc-whole small { margin-left: 8px; font-size: 13.5px; font-weight: 400; letter-spacing: 0; }
 :root:root:root .ct main .kc-bar { position: relative; display: inline-block; flex: none; height: 8px; border-radius: 2px; background: var(--k-track); vertical-align: middle; }
 :root:root:root .ct main .kc-tip { border-radius: 5px; background: #fff; box-shadow: var(--k-float); }
-:root:root:root .ct main .kc-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--k-g1); } :root:root:root .ct main .kc-bar.is-bad > i { background: var(--k-alert); }
+:root:root:root .ct main .kc-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--k-fade); } :root:root:root .ct main .kc-bar.is-bad > i { background: var(--k-fade-bad); }
 :root:root:root .ct main .kc-bar > u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--k-ink); }
 }
 
@@ -400,7 +402,7 @@
 :root:root:root .ct main .ct-na { color: var(--k-ink); font-weight: 400; letter-spacing: 0; }
 :root:root:root .ct main .ct-delta { gap: 3px; font-size: 16px; font-weight: 700; line-height: 20px; letter-spacing: -.01em; }
 :root:root:root .ct main .ct-delta.good { color: var(--k-tick); } :root:root:root .ct main .ct-delta.bad { color: var(--k-alert); } :root:root:root .ct main .ct-delta.flat { color: var(--k-ink); }
-:root:root:root .ct main .ct-minibar { height: 8px; border-radius: 2px; background: var(--k-track); } :root:root:root .ct main .ct-minibar > i { background: var(--k-g1); }
+:root:root:root .ct main .ct-minibar { height: 8px; border-radius: 2px; background: var(--k-track); } :root:root:root .ct main .ct-minibar > i { background: var(--k-fade); }
 :root:root:root .ct main .ct-metrics > * { border-left: 0; }
 :root:root:root .ct main .ct-needs { color: var(--k-ink); } :root:root:root .ct main .ct-needs::before { background: var(--k-alert); }
 

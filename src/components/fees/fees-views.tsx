@@ -83,7 +83,7 @@ export function OverviewView({ data, yearName, edition, days, office }: { data: 
                 {data.byClass.map((c) => (
                   <tr key={c.classId ?? "other"}>
                     <th scope="row">{c.name}</th>
-                    <td><span className="flex items-center gap-3"><Bar pct={part(c.collected, c.billed)} label={`${part(c.collected, c.billed)}% collected`} /><span className="w-10 shrink-0 text-right tabular-nums">{part(c.collected, c.billed)}%</span></span></td>
+                    <td><span className="flex items-center gap-3"><span className="flex min-w-0 flex-1"><Bar pct={part(c.collected, c.billed)} label={`${part(c.collected, c.billed)}% collected`} /></span><span className="w-10 shrink-0 text-right tabular-nums">{part(c.collected, c.billed)}%</span></span></td>
                     <td className={R}>{fmtMoney(c.billed)}</td><td className={R}>{fmtMoney(c.collected)}</td><td className={R}>{fmtMoney(c.pending)}</td>
                   </tr>
                 ))}
