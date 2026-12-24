@@ -25,17 +25,16 @@ export default async function ReportCardsPage({ searchParams }: { searchParams: 
 
   // ---------- parents and students: published cards ----------
   if (session.role === "guardian" || session.role === "student") {
-    const chosen = await chosenChildCookie(); const kids = (session.role === "guardian" ? await getMyChildren() : []).sort((a, b) => Number(b.id === chosen) - Number(a.id === chosen));
+    const [chosen, kids] = session.role === "guardian" ? await Promise.all([chosenChildCookie(), getMyChildren()]) : [null, []];
     const ids = session.role === "guardian" ? kids.map((k) => k.id) : session.studentId ? [session.studentId] : [];
     const { data } = await exam(supabase).from("report_card" as never).select("id, student_id, term, snapshot, verify_token, published_at")
       .in("student_id", ids.length ? ids : [0]).eq("status", "published").order("published_at", { ascending: false }).limit(100);
     const cards = ((data ?? []) as unknown as { id: number; student_id: number; term: number; snapshot: Record<string, unknown>; verify_token: string; published_at: string }[]);
     return (
-      <div className="space-y-4">
-        <PageHeader title="Report cards" description="Download a copy." />
-        {cards.length === 0
-          ? <EmptyState art="no-marks" title="No report cards yet" hint={higherWords("Report cards show here once the school publishes them. You'll be notified.", session.school.edition)} />
-          : <FamilyCards cards={cards.map((c) => ({ id: c.id, studentId: c.student_id, snapshot: c.snapshot, token: c.verify_token, publishedAt: c.published_at.slice(0, 10).split("-").reverse().join("/") }))} />}
+      <div>
+        <PageHeader title="Report cards" />
+        <FamilyCards chosen={chosen} none={higherWords("No report cards yet. You will be told when the school publishes one.", session.school.edition)}
+          cards={cards.map((c) => ({ id: c.id, studentId: c.student_id, snapshot: c.snapshot, token: c.verify_token, publishedAt: c.published_at }))} />
       </div>
     );
   }
