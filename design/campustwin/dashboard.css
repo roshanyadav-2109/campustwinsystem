@@ -52,7 +52,7 @@ body::before{content:"";position:fixed;z-index:19;left:84px;top:60px;width:12px;
 /* page */
 main{--side:408px;margin-left:84px;padding:28px 48px 72px;max-width:1560px}.head{display:flex;align-items:center;gap:12px;margin-bottom:18px}.head h1{margin-right:auto}
 /* order: where am I now, what is wrong, something fast, what do I owe, how am I doing, what is coming */
-.grid{--gap:24px;display:grid;gap:var(--gap);grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"today today need" "quick quick quick" "todo att res" "fig fig not" "cal cal cal"}.beside .grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) var(--side);grid-template-areas:"today today need" "quick quick ." "todo att res" "fig fig not" "cal cal ."}
+.grid{--gap:24px;display:grid;gap:var(--gap);grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"today today need" "quick quick quick" "att att todo" "res res not" "fig fig fig" "cal cal cal"}.beside .grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) var(--side);grid-template-areas:"today today need" "quick quick ." "att att todo" "res res not" "fig fig ." "cal cal ."}
 .g-today{grid-area:today}.g-need{grid-area:need}.g-quick{grid-area:quick}.g-cal{grid-area:cal}.g-not{grid-area:not}.g-fig{grid-area:fig}.g-todo{grid-area:todo}.g-att{grid-area:att}.g-res{grid-area:res}
 .card{background:#fff;border-radius:var(--r);box-shadow:var(--lift);--px:28px;--pt:22px;padding:var(--pt) var(--px) 24px;min-width:0;display:flex;flex-direction:column}
 /* cards: clean by default, space and the title band do the separating; html[data-cd=line] tries one crisp black outline */
@@ -119,4 +119,4 @@ html{--tt:#6920c4;--b1:rgb(230,212,255);--b2:rgba(230,212,255,.75);--b3:rgba(230
   .panel{top:0;z-index:26}.pb header{padding:26px 120px 0 20px}.pb .in{padding:24px 20px}.pb footer{padding:14px 20px 20px}.panel .x{right:10px;top:22px}.toast{left:50%;bottom:76px;width:calc(100vw - 24px)}.toast span{flex:1}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
-.g-res .fig{margin-bottom:10px}
+.g-todo .row{min-height:52px}.g-todo .sum{margin-bottom:16px}.g-not .msgs{margin-block:auto}.g-not .msgs button{min-height:80px}
