@@ -1,10 +1,12 @@
 "use client";
-import { useId, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+// The institution's details for its public policy pages (about, contact, privacy, terms, refund), and the lines a payment gateway asks
+// for in its form. Bank details and PAN are NOT asked or kept: the gateway collects them in its own sign-up.
+import { useState } from "react";
+import { Btn } from "@/ui/parts";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { useAct } from "@/components/student/records";
 import { savePaymentProfile } from "@/app/dashboard/settings/payments/actions";
+import { FormGroup, SaveBar, useDraft, Whole } from "./kit";
 
 export type PaymentProfile = {
   legal_name: string | null; entity_type: string | null; registration_no: string | null; gstin: string | null; pan_last4: string | null;
@@ -14,89 +16,66 @@ export type PaymentProfile = {
 };
 const ENTITY: [string, string][] = [["trust", "Trust"], ["society", "Society"], ["section8", "Section 8 company"], ["company", "Private / public company"], ["government", "Government / aided"], ["partnership", "Partnership"], ["proprietor", "Proprietorship"], ["other", "Other"]];
 
-function Copy({ label, value }: { label: string; value: string }) {
-  const [done, setDone] = useState(false);
+export function PolicyDetails({ profile: p, school, act }: { profile: PaymentProfile | null; school: string; act: ReturnType<typeof useAct> }) {
+  const draft = useDraft({
+    legal_name: p?.legal_name ?? "", entity_type: p?.entity_type ?? "", registration_no: p?.registration_no ?? "", gstin: p?.gstin ?? "",
+    contact_name: p?.contact_name ?? "", contact_phone: p?.contact_phone ?? "", contact_email: p?.contact_email ?? "", address: p?.address ?? "",
+    admission_refundable: p?.admission_refundable ?? false, refund_days: String(p?.refund_days ?? 15),
+    hostel_rule: p?.hostel_rule ?? "", transport_rule: p?.transport_rule ?? "", extra_terms: p?.extra_terms ?? "", grievance_name: p?.grievance_name ?? "",
+  });
+  const f = draft.value;
+  type Text = Exclude<keyof typeof f, "admission_refundable">;
+  const text = (k: Text, label: string, more: { hint?: string; placeholder?: string; type?: string; numeric?: boolean; long?: boolean } = {}) => {
+    const common = { id: `pp-${k}`, value: f[k], placeholder: more.placeholder, onChange: (e: { target: { value: string } }) => draft.set({ ...f, [k]: e.target.value }) };
+    return <Field label={label} htmlFor={`pp-${k}`} hint={more.hint}>{more.long ? <Textarea rows={3} {...common} /> : <Input type={more.type} inputMode={more.numeric ? "numeric" : undefined} {...common} />}</Field>;
+  };
   return (
-    <div className="flex flex-wrap items-center gap-2 border-t border-hair py-1.5 text-[13px] first:border-0">
-      <span className="w-48 shrink-0 text-ink-500">{label}</span>
-      <span className="min-w-0 flex-1 break-all text-ink-900">{value || <span className="text-ink-500">Not filled yet</span>}</span>
-      {value && <button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" onClick={() => { void navigator.clipboard.writeText(value); setDone(true); setTimeout(() => setDone(false), 1500); }}>{done ? "Copied" : "Copy"}</button>}
-    </div>
+    <>
+      <p className="mb-7 max-w-[720px] text-[14px]">These go on your public pages: about, contact, privacy, terms and refund. A gateway asks to see them. Give your bank account and PAN only to the gateway itself.</p>
+      <FormGroup title="The institution">
+        {text("legal_name", "Registered name", { hint: `Such as the trust or society that runs ${school || "the institution"}.` })}
+        <Field label="Kind of organisation" htmlFor="pp-et"><Select id="pp-et" value={f.entity_type} onChange={(e) => draft.set({ ...f, entity_type: e.target.value })}><option value="">Choose</option>{ENTITY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
+        {text("registration_no", "Registration number")}
+        {text("gstin", "GSTIN", { hint: "Only if you are registered for GST." })}
+      </FormGroup>
+      <FormGroup title="Contact">
+        {text("contact_name", "Contact person")}
+        {text("contact_phone", "Phone", { type: "tel" })}
+        {text("contact_email", "Email", { type: "email" })}
+        {text("grievance_name", "Person for complaints", { hint: "Complaints about payments go to them." })}
+        <Whole>{text("address", "Registered address", { long: true })}</Whole>
+      </FormGroup>
+      <FormGroup title="Refunds">
+        <Field label="Admission or registration fee" htmlFor="pp-ar"><Select id="pp-ar" value={f.admission_refundable ? "yes" : "no"} onChange={(e) => draft.set({ ...f, admission_refundable: e.target.value === "yes" })}><option value="no">Not given back</option><option value="yes">Given back</option></Select></Field>
+        {text("refund_days", "Days until a refund arrives", { numeric: true })}
+        {text("hostel_rule", "Hostel fees", { placeholder: "Refunded for the months not stayed" })}
+        {text("transport_rule", "Transport fees", { placeholder: "Refunded for the months not used" })}
+        <Whole>{text("extra_terms", "Anything else for the terms", { long: true })}</Whole>
+      </FormGroup>
+      <SaveBar changed={draft.changed} act={act} onUndo={draft.undo} onSave={() => act.run(() => savePaymentProfile(f), draft.keep, "Saved")} />
+    </>
   );
 }
 
-// The institution's details for its public policy pages (about, contact, privacy, terms, refund), plus the links a
-// payment gateway asks for. Bank details and PAN are NOT asked or kept: the gateway collects them in its own sign-up.
-export function GatewayApplication({ profile, site, school }: { profile: PaymentProfile | null; site: string; school: { name: string; higherEd: boolean } }) {
-  const uid = useId();
-  const p = profile;
-  const [f, setF] = useState({
-    legal_name: p?.legal_name ?? "", entity_type: p?.entity_type ?? "", registration_no: p?.registration_no ?? "", gstin: p?.gstin ?? "",
-    contact_name: p?.contact_name ?? "", contact_phone: p?.contact_phone ?? "", contact_email: p?.contact_email ?? "", address: p?.address ?? "",
-        admission_refundable: p?.admission_refundable ?? false, refund_days: String(p?.refund_days ?? 15),
-    hostel_rule: p?.hostel_rule ?? "", transport_rule: p?.transport_rule ?? "", extra_terms: p?.extra_terms ?? "", grievance_name: p?.grievance_name ?? "",
-  });
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, start] = useTransition();
-  const router = useRouter();
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
-  const links = { privacy: `${site}/policies/privacy`, terms: `${site}/policies/terms`, refund: `${site}/policies/refund`, contact: `${site}/policies/contact`, about: `${site}/policies/about`, delivery: `${site}/policies/delivery` };
+/** What a gateway's own form asks for, each line with Copy. */
+export function ForTheGateway({ legalName, site, school }: { legalName: string; site: string; school: { name: string; higherEd: boolean } }) {
+  const [copied, setCopied] = useState<string | null>(null);
+  const page = (p: string) => `${site}/policies/${p}`;
+  const lines: [string, string][] = [
+    ["Business name", legalName], ["Brand name", school.name], ["Business category", school.higherEd ? "Education: colleges and universities" : "Education: schools"], ["Website", site],
+    ["About us", page("about")], ["Contact us", page("contact")], ["Privacy policy", page("privacy")], ["Terms and conditions", page("terms")], ["Refund and cancellation policy", page("refund")], ["Shipping or delivery policy", page("delivery")],
+    ["Webhook address, for Razorpay", `${site}/api/payments/webhook/razorpay`],
+  ];
   return (
-    <Card>
-      <CardHeader title="Policy pages details" action={<span className="text-[12px] text-ink-500">Shown on your public policy pages</span>} />
-      <CardBody className="space-y-5">
-        <p className="text-[13px] text-ink-700">Fill this once. It makes your public pages (about, contact, privacy, terms, refund), and the panel below has the links the gateway asks for. Give your bank account and PAN to the gateway directly; CampusTwin doesn&apos;t need them.</p>
-        <section className="space-y-3">
-          <h3 className="text-[13px] font-semibold text-ink-900">The institution</h3>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Legal name (as registered)" htmlFor={`${uid}-ln`} hint={`For example the trust or society that runs ${school.name || "the institution"}.`}><Input id={`${uid}-ln`} value={f.legal_name} onChange={set("legal_name")} /></Field>
-            <Field label="Type of organisation" htmlFor={`${uid}-et`}><Select id={`${uid}-et`} value={f.entity_type} onChange={set("entity_type")}><option value="">Choose</option>{ENTITY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
-            <Field label="Registration number" htmlFor={`${uid}-rn`}><Input id={`${uid}-rn`} value={f.registration_no} onChange={set("registration_no")} /></Field>
-            <Field label="GSTIN (if registered)" htmlFor={`${uid}-gst`}><Input id={`${uid}-gst`} value={f.gstin} onChange={set("gstin")} /></Field>
-          </div>
-        </section>
-        <section className="space-y-3">
-          <h3 className="text-[13px] font-semibold text-ink-900">Contact (shown on your Contact page)</h3>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Field label="Contact person" htmlFor={`${uid}-cn`}><Input id={`${uid}-cn`} value={f.contact_name} onChange={set("contact_name")} /></Field>
-            <Field label="Phone" htmlFor={`${uid}-cp`}><Input id={`${uid}-cp`} value={f.contact_phone} onChange={set("contact_phone")} /></Field>
-            <Field label="Email" htmlFor={`${uid}-ce`}><Input id={`${uid}-ce`} type="email" value={f.contact_email} onChange={set("contact_email")} /></Field>
-          </div>
-          <Field label="Registered address" htmlFor={`${uid}-ad`}><Textarea id={`${uid}-ad`} rows={2} value={f.address} onChange={set("address")} /></Field>
-          <Field label="Grievance officer (name)" htmlFor={`${uid}-gn`} hint="Shown on the privacy and refund pages; payment complaints go to them."><Input id={`${uid}-gn`} value={f.grievance_name} onChange={set("grievance_name")} /></Field>
-        </section>
-        <section className="space-y-3">
-          <h3 className="text-[13px] font-semibold text-ink-900">Refunds (shown on your Refund and Cancellation page)</h3>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Admission / registration fee" htmlFor={`${uid}-ar`}><Select id={`${uid}-ar`} value={f.admission_refundable ? "yes" : "no"} onChange={(e) => setF({ ...f, admission_refundable: e.target.value === "yes" })}><option value="no">Not refundable</option><option value="yes">Refundable</option></Select></Field>
-            <Field label="Refunds reach the payer within (days)" htmlFor={`${uid}-rd`}><Input id={`${uid}-rd`} inputMode="numeric" value={f.refund_days} onChange={set("refund_days")} /></Field>
-            <Field label="Hostel fees (optional)" htmlFor={`${uid}-hr`}><Input id={`${uid}-hr`} placeholder="For example: refunded for the months not stayed, after one month's notice" value={f.hostel_rule} onChange={set("hostel_rule")} /></Field>
-            <Field label="Transport fees (optional)" htmlFor={`${uid}-tr`}><Input id={`${uid}-tr`} placeholder="For example: refunded for the months not used" value={f.transport_rule} onChange={set("transport_rule")} /></Field>
-          </div>
-          <Field label="Anything else to add to the terms (optional)" htmlFor={`${uid}-xt`}><Textarea id={`${uid}-xt`} rows={2} value={f.extra_terms} onChange={set("extra_terms")} /></Field>
-        </section>
-        <div className="flex items-center gap-3">
-          <Button disabled={pending} onClick={() => start(async () => { const r = await savePaymentProfile(f); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); if (r.ok) router.refresh(); })}>Save</Button>
-          {msg && <p role={msg.ok ? "status" : "alert"} className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</p>}
-        </div>
-        <section className="rounded-md border border-hair p-3">
-          <h3 className="text-[13px] font-semibold text-ink-900">Ready to copy into the gateway&apos;s application</h3>
-          <div className="mt-2">
-            <Copy label="Business name" value={f.legal_name} />
-            <Copy label="Brand name" value={school.name} />
-            <Copy label="Business category" value={school.higherEd ? "Education: colleges and universities" : "Education: schools"} />
-            <Copy label="Website" value={site} />
-            <Copy label="About us" value={links.about} />
-            <Copy label="Contact us" value={links.contact} />
-            <Copy label="Privacy policy" value={links.privacy} />
-            <Copy label="Terms and conditions" value={links.terms} />
-            <Copy label="Refund and cancellation policy" value={links.refund} />
-            <Copy label="Shipping / delivery policy" value={links.delivery} />
-            <Copy label="Webhook URL (Razorpay)" value={`${site}/api/payments/webhook/razorpay`} />
-          </div>
-          <p className="mt-2 text-[12px] text-ink-500">The gateway also asks for documents (PAN card, registration certificate, cancelled cheque or bank statement, signatory ID). Upload them on the gateway&apos;s site; CampusTwin keeps none.</p>
-        </section>
-      </CardBody>
-    </Card>
+    <div className="lg:max-w-[900px]">
+      <table className="kc-table w-full text-left" aria-label="What the gateway's form asks for">
+        <thead><tr><th scope="col" style={{ width: "32%" }}>The form asks for</th><th scope="col">Write this</th><th className="w-28"><span className="sr-only">Copy</span></th></tr></thead>
+        <tbody>{lines.map(([label, value]) => (
+          <tr key={label}><th scope="row">{label}</th><td className="[overflow-wrap:anywhere]">{value || "Fill in the registered name under Policy pages"}</td>
+            <td>{value && <Btn kind="quiet" size={28} onClick={() => { navigator.clipboard?.writeText(value).then(() => setCopied(label)).catch(() => {}); }}>{copied === label ? "Copied" : "Copy"}</Btn>}</td></tr>
+        ))}</tbody>
+      </table>
+      <p className="mt-5 max-w-[720px]">The gateway also asks for papers: PAN card, registration certificate, cancelled cheque or bank statement, and the ID of the person who signs. Upload them on the gateway&apos;s own site. CampusTwin keeps none.</p>
+    </div>
   );
 }
