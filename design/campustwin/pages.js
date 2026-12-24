@@ -39,7 +39,7 @@
       list = list.map(function (s, i) { return [s, i < off.length ? "miss" : i < must.length ? "leave" : "ok"]; }).sort(function (a, b) { return (a[0].charCodeAt(1) * 7 + n * 5) % 11 - (b[0].charCodeAt(1) * 7 + n * 5) % 11; });
       list.forEach(function (x, i) { LOG.push({ day: day, k: k, at: AT[i], s: x[0], name: CT.full(x[0]), by: TEACH[x[0]], topic: TOPIC[x[0]][Math.floor(seen[x[0]]++ / 3) % TOPIC[x[0]].length], r: x[1] }); }); });
     LOG.reverse(); })();
-  P.log = LOG; P.weeks = function (el) { weeks(el, 204, true); }; P.sgpa = function (el) { sgpa(el, 230, true); };
+  P.log = LOG; P.weeks = function (el) { weeks(el, 226, true); }; P.sgpa = function (el) { sgpa(el, 230, true); };
   function pm(at) { var h = parseInt(at, 10); return at + (h >= 9 && h < 12 ? " am" : " pm"); }
   function dm(d) { return d.getDate() + " " + ["Nov", "Dec"][d.getMonth() - 10]; }
   function mark(r) { return st(r.r === "ok" ? { s: "Attended", k: "done", i: "check-circle" } : r.r === "miss" ? { s: "Missed", k: "you", i: "x-circle" } : { s: "On leave", k: "idle", i: "circle" }); }
