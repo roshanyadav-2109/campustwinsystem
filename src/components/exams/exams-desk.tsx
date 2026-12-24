@@ -1,10 +1,10 @@
 "use client";
-import { useEffect, useId, useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
-import { downloadPdf, downloadPdfBook } from "@/lib/pdf";
+import { downloadPdfBook } from "@/lib/pdf";
 import { admitCardPdf } from "@/components/exams/admit-pdf";
 import { useInst } from "@/i18n/provider";
 import { saveSession, publishSession, deleteSession, savePaper, deletePaper, admitCards, suppAdmitCards } from "@/app/dashboard/exam-timetable/actions";
@@ -281,79 +281,6 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
           </CardBody>
         </Card>
       )}
-    </div>
-  );
-}
-
-type FamilyChild = { id: number; name: string; sectionId: number; classId: number };
-
-// One student's exam: the date sheet, the hall ticket, and (colleges) which papers are barred for shortage and why.
-function FamilyCard({ s, k, mine, school, verifyBase, higherEd, setMsg }: {
-  s: SessionView; k: FamilyChild; mine: PaperView[]; school: string; verifyBase: string; higherEd: boolean; setMsg: (m: { ok: boolean; text: string } | null) => void;
-}) {
-  const HE = higherEd;
-  const [pending, start] = useTransition();
-  const [info, setInfo] = useState<{ held: string | null; barred: { subject_id: number; subject: string; reason: string }[] } | null>(null);
-  useEffect(() => {
-    if (!higherEd || s.kind !== "regular") return;
-    let live = true;
-    admitCards(s.id, k.sectionId, k.id).then((r) => {
-      if (!live || !r.ok || !r.rows[0]) return;
-      const row = r.rows[0];
-      setInfo({ held: row.withheld ? row.reason : null, barred: row.barred ?? [] });
-    });
-    return () => { live = false; };
-  }, [higherEd, s.id, s.kind, k.id, k.sectionId]);
-  const barredIds = (info?.barred ?? []).map((b) => b.subject_id);
-  return (
-    <Card>
-      <CardHeader title={`${s.name}: ${k.name}`} action={
-        <Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => {
-          setMsg(null);
-          const r = await admitCards(s.id, k.sectionId, k.id);
-          if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
-          const row = r.rows[0];
-          if (!row) { setMsg({ ok: false, text: `No ${HE ? "hall ticket" : "admit card"} is available yet.` }); return; }
-          if (row.withheld) { setMsg({ ok: false, text: `The ${HE ? "hall ticket" : "admit card"} is held back: ${row.reason}. Please contact the office.` }); return; }
-          const pic = (await studentPhotos([k.id]))[k.id] ?? null;
-          const bar = (row.barred ?? []).map((b) => b.subject_id);
-          await downloadPdf(admitCardPdf({ exam: s.name, school, student: row.student_name, admissionNo: row.admission_no, roll: row.roll_no, classLabel: row.class_label, instructions: s.instructions, photo: pic,
-            papers: mine.filter((p) => !row.subject_ids || row.subject_ids.includes(p.subject_id)).map((p) => ({ date: p.exam_date, start: p.starts_at, end: p.ends_at, subject: p.subject?.name ?? "", note: bar.includes(p.subject_id) ? "Debarred" : p.note })), higherEd: HE, verifyUrl: verifyBase + row.verify_token }));
-        })}>{HE ? "Download hall ticket" : "Download admit card"}</Button>} />
-      <CardBody className="p-0">
-        {info?.held && <p role="alert" className="border-b border-hair px-4 py-2 text-[13px] font-medium text-down">Hall ticket held back: {info.held}. Please contact the office.</p>}
-        {info && info.barred.length > 0 && (
-          <div role="alert" className="border-b border-hair px-4 py-2 text-[13px]">
-            <p className="font-medium text-down">Debarred from {info.barred.length === 1 ? "one paper" : `${info.barred.length} papers`}. Your hall ticket shows {info.barred.length === 1 ? "it" : "them"} as Debarred. You may sit the other papers.</p>
-            <ul className="mt-0.5 text-ink-900">{info.barred.map((b) => <li key={b.subject_id}>{b.reason}</li>)}</ul>
-            <p className="mt-0.5 text-ink-500">Think this is wrong? Ask your department or the exam department.</p>
-          </div>
-        )}
-        <table className="w-full text-[13px]">
-          <tbody>{mine.map((p) => (
-            <tr key={p.id} className="border-t border-hair first:border-t-0">
-              <td className="px-4 py-2 tabular">{dmy(p.exam_date)}</td><td className="px-4 py-2 tabular">{hm(p.starts_at)} to {hm(p.ends_at)}</td>
-              <td className="px-4 py-2">{p.subject?.name}{barredIds.includes(p.subject_id) && <span className="ml-2 font-medium text-down">Debarred</span>}</td>
-            </tr>))}
-          </tbody>
-        </table>
-      </CardBody>
-    </Card>
-  );
-}
-
-export function FamilyExams({ sessions, papers, kids, school, verifyBase, higherEd }: {
-  sessions: SessionView[]; papers: PaperView[]; kids: FamilyChild[]; school: string; verifyBase: string; higherEd?: boolean;
-}) {
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  return (
-    <div className="space-y-4">
-      {kids.map((k) => sessions.map((s) => {
-        const mine = papers.filter((p) => p.session_id === s.id && (p.for_student == null ? p.class_id === k.classId || p.class_id == null : p.for_student === k.id));
-        if (!mine.length) return null;
-        return <FamilyCard key={`${k.id}-${s.id}`} s={s} k={k} mine={mine} school={school} verifyBase={verifyBase} higherEd={!!higherEd} setMsg={setMsg} />;
-      }))}
-      <Msg m={msg} />
     </div>
   );
 }

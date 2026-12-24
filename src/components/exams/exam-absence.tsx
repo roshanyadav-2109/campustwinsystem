@@ -3,7 +3,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input, Select, Textarea } from "@/components/ui/field";
+import { Input } from "@/components/ui/field";
 import { signAbsenceProof, askExamAbsence, absenceProofLink, decideExamAbsence, saveAbsenceSettings,
   type MyAbsence, type AbsenceRow, type AbsenceSettings } from "@/app/dashboard/exam-cell/absence-actions";
 import { decideLateRequest, type LateRequest } from "@/app/dashboard/exam-timetable/registration-actions";
@@ -40,65 +40,6 @@ function ProofLink({ id }: { id: number }) {
     {err && <span className="ml-2 text-[12px] text-down">{err}</span>}</>);
 }
 
-// ---- the family ----
-function AskForm({ studentId, row, onDone }: { studentId: number; row: MyAbsence; onDone: () => void }) {
-  const [kind, setKind] = useState<"medical" | "duty">("medical");
-  const [reason, setReason] = useState("");
-  const [file, setFile] = useState<File | null>(null);
-  const { msg, setMsg, pending, run } = useAct();
-  return (
-    <div className="mt-1.5 space-y-2 rounded-sm border border-hair p-2.5">
-      <div className="grid gap-2 sm:grid-cols-2">
-        <label className="text-[12px] text-ink-700">Why absent<Select required className="mt-0.5 h-9 text-[13px]" value={kind} onChange={(e) => setKind(e.target.value as "medical" | "duty")}>
-          <option value="medical">Medical (with a certificate)</option><option value="duty">Duty for the institution: sports, NCC, an event (with the letter)</option></Select></label>
-        <label className="text-[12px] text-ink-700">{kind === "medical" ? "Medical certificate (PDF, JPG or PNG)" : "Letter for the duty (PDF, JPG or PNG)"}
-          <input required type="file" className="mt-1 block text-[13px]" accept="application/pdf,image/jpeg,image/png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
-      </div>
-      <label className="block text-[12px] text-ink-700">What happened<Textarea required rows={2} maxLength={500} className="mt-0.5 text-[13px]" value={reason} onChange={(e) => setReason(e.target.value)} /></label>
-      <div className="flex items-center gap-3">
-        <Button size="sm" disabled={pending || !file || reason.trim().length < 2} onClick={() => run(async () => {
-          if (!file) return { ok: false, error: "Attach the proof." };
-          const s = await signAbsenceProof(studentId, file.type, file.size);
-          if (!s.ok) return s;
-          const put = await fetch(s.uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": file.type } });
-          if (!put.ok) { setMsg({ ok: false, text: "The upload failed. Try again." }); return { ok: false, error: "The upload failed. Try again." }; }
-          return askExamAbsence({ studentId, sessionId: row.session_id, examDate: row.exam_date, startsAt: row.starts_at, kind, reason, fileKey: s.key });
-        }, onDone)}>{pending ? "Sending…" : "Send"}</Button>
-        <Msg m={msg} />
-      </div>
-    </div>
-  );
-}
-
-export function MyExamAbsences({ studentId, name, rows, canAsk }: { studentId: number; name?: string; rows: MyAbsence[]; canAsk: boolean }) {
-  const [open, setOpen] = useState<string | null>(null);
-  if (!rows.length) return null;
-  return (
-    <Card>
-      <CardHeader title={`Absent in an exam${name ? `: ${name}` : ""}`} />
-      <CardBody className="space-y-2 text-[13px]">
-        {rows.map((r) => {
-          const k = `${r.session_id}-${r.exam_date}-${r.starts_at}`;
-          return (
-            <div key={k} className="border-t border-hair pt-2 first:border-t-0 first:pt-0">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="tabular">{dmy(r.exam_date)} {hm(r.starts_at)}</span>
-                <b>{r.papers ?? "Paper"}</b>
-                <span className="text-ink-500">{r.session_name}</span>
-                {r.request_id ? <span className={r.status === "rejected" ? "text-down" : r.status === "approved" ? "text-up" : "text-ink-700"}>{outcomeText(r)}</span>
-                  : r.can_ask && canAsk ? <Button size="sm" variant="subtle" onClick={() => setOpen(open === k ? null : k)}>Send proof (till {dmy(r.last_day)})</Button>
-                  : r.can_ask ? <span className="text-ink-500">The student sends the proof till {dmy(r.last_day)}</span> : null}
-              </div>
-              {open === k && !r.request_id && <AskForm studentId={studentId} row={r} onDone={() => setOpen(null)} />}
-            </div>
-          );
-        })}
-      </CardBody>
-    </Card>
-  );
-}
-
-// ---- the exam cell ----
 function AbsenceDecision({ row }: { row: AbsenceRow }) {
   const [mode, setMode] = useState<"" | "re_exam" | "reject">("");
   const [note, setNote] = useState(""); const [on, setOn] = useState(""); const [at, setAt] = useState(""); const [place, setPlace] = useState("");
