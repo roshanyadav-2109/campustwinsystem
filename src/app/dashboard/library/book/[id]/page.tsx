@@ -71,18 +71,18 @@ export default async function LibraryBookPage({ params, searchParams }: { params
       </div>
       <Card title="Reserve">
         {book.with_me ? (
-          <p className="text-[14px]">{session.role === "guardian" ? "This book is already issued to your child." : "This book is already issued to you."}</p>
+          <p className="text-[14px]">This book is already issued to you.</p>
         ) : book.mine ? (
           <div className="flex flex-col gap-2">
             {book.mine.status === "ready"
-              ? <p className="text-[14px]"><Chip tone="ok">Ready</Chip> A copy is kept for {session.role === "guardian" ? "your child" : "you"} at the library for 3 days.</p>
-              : <p className="text-[14px]">Reserved. {session.role === "guardian" ? "Your child is" : "You are"} number {book.mine.position} in the queue, and {session.role === "guardian" ? "the family" : "you"} will be told when a copy is back.</p>}
+              ? <p className="text-[14px]"><Chip tone="ok">Ready</Chip> A copy is kept for you at the library for 3 days.</p>
+              : <p className="text-[14px]">Reserved. You are number {book.mine.position} in the queue, and you will be told when a copy is back.</p>}
             <CancelReservation holdId={book.mine.id} />
           </div>
         ) : canReserve ? (
           <div className="flex flex-col gap-2">
-            <p className="text-[14px]">All copies are out. Reserve it and {session.role === "guardian" ? "the family" : "you"} will be told when one is back.</p>
-            <ReserveButton bookId={book.id} studentId={session.role === "guardian" ? child : null} />
+            <p className="text-[14px]">All copies are out. Reserve it and you will be told when one is back.</p>
+            <ReserveButton bookId={book.id} studentId={null} />
           </div>
         ) : student ? (
           <p className="text-[14px]">A copy is on the shelf. Collect it at the library desk.</p>

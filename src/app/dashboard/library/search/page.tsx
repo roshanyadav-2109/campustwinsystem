@@ -3,7 +3,7 @@ import { getSession } from "@/lib/session";
 import { getFacets, getNewArrivals, OPAC_PAGE, OPAC_TYPE, readQuery, searchCatalogue } from "@/lib/data/opac";
 import { libraryChild } from "@/lib/library-child";
 import { fmtDay } from "@/components/library/shared";
-import { Card, Choice, Empty, PageHead } from "@/ui/parts";
+import { Card, Empty, PageHead } from "@/ui/parts";
 import Link from "@/components/ui/hover-link";
 import { Catalogue } from "@/components/library/student-library";
 import { LibTabs, Pager, ResultsTable, SearchForm } from "@/components/library/opac";
@@ -32,9 +32,6 @@ export default async function LibrarySearchPage({ searchParams }: { searchParams
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4">
       <PageHead title="Library" />
       <LibTabs active="search" child={child} />
-      {session.role === "guardian" && children.length > 1 && (
-        <Choice label="Choose a child" items={children.map((c) => ({ href: `${BASE}?child=${c.id}`, label: c.full_name, active: c.id === child }))} />
-      )}
       <Card>
         <SearchForm action={BASE} f={f} facets={facets} child={child} />
       </Card>
