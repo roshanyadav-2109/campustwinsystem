@@ -16,7 +16,8 @@ const short = (n: number) => {
 export const shortInr = (n: number) => `₹${short(n)}`;
 
 /** Paired bars per month: money in (green) and money out (grey), with a light grid and short amounts on the axis. */
-export function PairBars({ rows, label, height = 240 }: { rows: { key: string; label: string; a: number; b: number }[]; label: string; height?: number }) {
+export function PairBars({ rows, label, height = 240, fmt }: { rows: { key: string; label: string; a: number; b: number }[]; label: string; height?: number; fmt?: (n: number) => string }) {
+  const f = fmt ?? shortInr;
   const W = 760, H = height, L = 52, B = 26, T = 10;
   const max = Math.max(1, ...rows.flatMap((r) => [r.a, r.b]));
   const top = niceTop(max);
@@ -25,20 +26,20 @@ export function PairBars({ rows, label, height = 240 }: { rows: { key: string; l
   const y = (v: number) => T + (H - T - B) * (1 - v / top);
   const ticks = [0, top / 2, top];
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={`${label}: ${rows.map((r) => `${r.label} in ${shortInr(r.a)}, out ${shortInr(r.b)}`).join("; ")}`}>
+    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={`${label}: ${rows.map((r) => `${r.label} in ${f(r.a)}, out ${f(r.b)}`).join("; ")}`}>
       <defs><linearGradient id="pb-grey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#c9ced6" /><stop offset="1" stopColor="#e6e9ed" /></linearGradient><linearGradient id="pb-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#10b858" /><stop offset="1" stopColor="#7ee6aa" /></linearGradient></defs>
       {ticks.map((t) => (
         <g key={t}>
           <line x1={L} x2={W} y1={y(t)} y2={y(t)} stroke="#dfe2e6" strokeDasharray={t ? "3 5" : undefined} />
-          <text x={L - 10} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#7a808a">{shortInr(t)}</text>
+          <text x={L - 10} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#7a808a">{f(t)}</text>
         </g>
       ))}
       {rows.map((r, i) => {
         const cx = L + step * i + step / 2;
         return (
           <g key={r.key}>
-            <path d={topRound(cx - bw - 2, y(r.a), bw, y(0) - y(r.a))} fill="url(#pb-fade)"><title>{`${r.label}: money in ${shortInr(r.a)}`}</title></path>
-            <path d={topRound(cx + 2, y(r.b), bw, y(0) - y(r.b))} fill="url(#pb-grey)"><title>{`${r.label}: money out ${shortInr(r.b)}`}</title></path>
+            <path d={topRound(cx - bw - 2, y(r.a), bw, y(0) - y(r.a))} fill="url(#pb-fade)"><title>{`${r.label}: money in ${f(r.a)}`}</title></path>
+            <path d={topRound(cx + 2, y(r.b), bw, y(0) - y(r.b))} fill="url(#pb-grey)"><title>{`${r.label}: money out ${f(r.b)}`}</title></path>
             <text x={cx} y={H - 7} textAnchor="middle" fontSize="11" fill="#7a808a">{r.label}</text>
           </g>
         );
@@ -82,19 +83,20 @@ export function Spark({ values, color = GREEN }: { values: number[]; color?: str
 }
 
 /** Parts of a whole as one rounded bar, with the parts listed under it. */
-export function ShareBar({ parts, label }: { parts: { label: string; v: number; color: string; href?: string }[]; label: string }) {
+export function ShareBar({ parts, label, fmt }: { parts: { label: string; v: number; color: string; href?: string }[]; label: string; fmt?: (n: number) => string }) {
+  const f = fmt ?? shortInr;
   const total = parts.reduce((s, p) => s + Math.max(0, p.v), 0);
   return (
     <div>
-      <div className="flex h-3 w-full overflow-hidden rounded-full bg-white" role="img" aria-label={`${label}: ${parts.map((p) => `${p.label} ${shortInr(p.v)}`).join(", ")}`}>
-        {total > 0 && parts.filter((p) => p.v > 0).map((p) => <span key={p.label} style={{ width: `${(p.v / total) * 100}%`, background: `linear-gradient(90deg, ${p.color}, ${p.color}b3)` }} title={`${p.label}: ${shortInr(p.v)}`} />)}
+      <div className="flex h-3 w-full overflow-hidden rounded-full bg-white" role="img" aria-label={`${label}: ${parts.map((p) => `${p.label} ${f(p.v)}`).join(", ")}`}>
+        {total > 0 && parts.filter((p) => p.v > 0).map((p) => <span key={p.label} style={{ width: `${(p.v / total) * 100}%`, background: `linear-gradient(90deg, ${p.color}, ${p.color}b3)` }} title={`${p.label}: ${f(p.v)}`} />)}
       </div>
       <ul className="mt-4 space-y-3">
         {parts.map((p) => (
           <li key={p.label} className="flex items-center gap-3 text-[14px]">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: p.color }} aria-hidden />
             <span className="min-w-0 flex-1 truncate">{p.href ? <a href={p.href} className="hover:underline">{p.label}</a> : p.label}</span>
-            <span className="tabular-nums font-medium">{shortInr(p.v)}</span>
+            <span className="tabular-nums font-medium">{f(p.v)}</span>
           </li>
         ))}
       </ul>
