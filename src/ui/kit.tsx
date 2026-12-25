@@ -47,7 +47,7 @@ export function Insight({ title, href, figure, bad, change, word, children }: {
         <p className={`kc-ins-f${bad ? " is-bad" : ""}`}>
           {figure != null && <b>{figure}</b>}
           {change && <Change {...change} />}
-          {word && <span className={typeof word === "string" && word.startsWith("/") ? "-ml-2" : undefined}>{word}</span>}
+          {word && <span className={typeof word === "string" && word.startsWith("/") ? "-ml-[3px]" : undefined}>{word}</span>}
         </p>
       )}
       {children && <div className="kc-ins-b">{children}</div>}
