@@ -1,11 +1,11 @@
 "use client";
 // Announcements as a student or a parent reads them: what is new, urgent or due, then one table. A notice opens in the side
 // panel with its picture, reactions, poll and comments. The staff's board (posting, readers, moderation) is notice-board.tsx.
+import { Attachments, TitleWithClip, attachmentsOf } from "./attachments";
 import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/field";
 import Link from "@/components/ui/hover-link";
-import { cldImage } from "@/lib/cloudinary-url";
 import type { Deadline, NoticeExtra } from "@/lib/notice-types";
 import {
   addNoticeComment, getNoticeComments, markNoticeRead, reactToNotice, voteInNotice, type NoticeComment,
@@ -33,14 +33,13 @@ export function StudentNotices({ title, items, deadlines }: { title: string; ite
     return {
       id: a.id, name: a.title, group: a.date, find: `${a.body} ${a.from} ${a.audience}`,
       tags: { show: [isNew && "new", e?.label, e?.poll && "polls"].filter(Boolean).join("|") },
-      cells: [a.date, <span key="t" className={isNew ? "font-semibold" : undefined}>{a.title}</span>, a.from, a.audience,
+      cells: [a.date, <TitleWithClip key="t" title={a.title} n={attachmentsOf(a).length} bold={isNew} />, a.from, a.audience,
         ...(marked ? [e?.label === "urgent" ? <span key="l" className="kc-word"><Icon name="warning-circle" size={18} />Urgent</span> : e?.label ? LABEL[e.label] : e?.poll ? "Poll" : ""] : []),
         isNew ? <b key="n" className="font-semibold">New</b> : e ? "Read" : ""],
       body: (
         <>
-          {/* eslint-disable-next-line @next/next/no-img-element -- Cloudinary already serves a sized image */}
-          {a.imageUrl && <img src={cldImage(a.imageUrl, "c_limit,w_1000,q_auto,f_auto")} alt="" className="w-full rounded-[8px] object-contain" />}
           <p className="whitespace-pre-wrap text-[14px] leading-[22px] text-ink-900">{a.body}</p>
+          <Attachments items={attachmentsOf(a)} />
           <Facts facts={[["From", a.from], ["For", a.audience], ["Sent", `${a.date}, ${a.time}`], ["Label", e?.label && LABEL[e.label]]]} />
           {e && <Answer id={a.id} extra={e} onChanged={(patch) => setLive((cur) => ({ ...cur, [a.id]: { ...cur[a.id], ...patch } }))} />}
         </>

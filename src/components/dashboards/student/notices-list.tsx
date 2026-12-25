@@ -1,11 +1,11 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Cloudinary already serves sized, compressed images */
+import { Attachments, attachmentsOf } from "@/components/announcements/attachments";
 import { useRef, useState } from "react";
 import Link from "@/components/ui/hover-link";
 import { Btn, Face } from "@/ui/parts";
 import { Icon } from "./icon";
 import { markNoticeRead } from "@/app/dashboard/announcements/notice-actions";
-import { cldImage } from "@/lib/cloudinary-url";
 import type { HomeNotice } from "./home-data";
 import { UrgentMark } from "./signs";
 import s from "./home.module.css";
@@ -50,8 +50,8 @@ export function NoticesList({ items, alerts, href }: { items: HomeNotice[]; aler
             </header>
             <div className={s.read}>
               <dl className={s.facts}>{sel.by && <div><dt>From</dt><dd>{sel.by.name}</dd></div>}<div><dt>Sent</dt><dd>{day(sel.date)}</dd></div></dl>
-              {sel.imageUrl && <img src={cldImage(sel.imageUrl, "c_limit,w_900,q_auto,f_auto")} alt="" />}
               <p>{sel.body}</p>
+              <Attachments items={attachmentsOf(sel)} />
             </div>
             <footer><Btn href={href} className="w-full justify-center">All notices</Btn></footer>
           </div>

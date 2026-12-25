@@ -18,7 +18,7 @@ export async function ReportCard({ report, periodLabel }: { report: StudentRepor
   const avg = r.marks.length ? r.marks.reduce((a, m) => a + Number(m.percent), 0) / r.marks.length : null;
   const day = (iso: string) => fmtDate(locale, iso, { day: "numeric", month: "short" });
   return (
-    <div className="print-area">
+    <div>
       <div className="mb-5 hidden items-center gap-3 print:flex">
         <SchoolEmblem size={44} />
         <div className="flex-1"><b className="block text-[16px]">{SCHOOL.fullName}</b>Report, {periodLabel}</div>

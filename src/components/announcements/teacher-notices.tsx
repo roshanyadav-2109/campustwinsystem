@@ -2,10 +2,10 @@
 "use client";
 // Announcements as a teacher uses them: one table, a notice opens at the side (with who has read it, when the teacher sent it),
 // and posting to the teacher's classes, batch or course at the side. The head and the office keep announcements-grid.tsx.
+import { Attachments, TitleWithClip, attachmentsOf } from "./attachments";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/i18n/provider";
-import { cldImage } from "@/lib/cloudinary-url";
 import type { SectionOpt } from "@/lib/data/scope";
 import { emptyChoices, type NoticeChoices, type NoticeExtra } from "@/lib/notice-types";
 import { createAnnouncement, signAnnouncementUpload } from "@/app/dashboard/announcements/actions";
@@ -33,13 +33,13 @@ export function TeacherNotices({ title, items, sections, courses, parents, colle
     return {
       id: a.id, name: a.title, group: a.date, find: `${a.body} ${a.from} ${a.audience}`,
       tags: { show: [isNew && "new", e?.sender && "mine", e?.label, e?.poll && "polls"].filter(Boolean).join("|") },
-      cells: [a.date, <span key="t" className={isNew ? "font-semibold" : undefined}>{a.title}</span>, a.from, a.audience,
+      cells: [a.date, <TitleWithClip key="t" title={a.title} n={attachmentsOf(a).length} bold={isNew} />, a.from, a.audience,
         ...(marked ? [e?.label === "urgent" ? <span key="l" className="kc-word"><Icon name="warning-circle" size={18} />Urgent</span> : e?.label ? LABEL[e.label] : e?.poll ? "Poll" : ""] : []),
         e?.sender ? "Sent by me" : isNew ? <b key="n" className="font-semibold">New</b> : e ? "Read" : ""],
       body: (
         <>
-          {a.imageUrl && <img src={cldImage(a.imageUrl, "c_limit,w_1000,q_auto,f_auto")} alt="" className="w-full rounded-[8px] object-contain" />}
           <p className="whitespace-pre-wrap">{a.body}</p>
+          <Attachments items={attachmentsOf(a)} />
           <Facts facts={[["From", a.from], ["For", a.audience], ["Sent", `${a.date}, ${a.time}`], ["Label", e?.label && LABEL[e.label]]]} />
           {e && <Opened id={a.id} extra={e} onChanged={(patch) => setLive((cur) => ({ ...cur, [a.id]: { ...cur[a.id], ...patch } }))} />}
         </>
