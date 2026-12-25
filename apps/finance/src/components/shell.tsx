@@ -65,15 +65,30 @@ export async function Shell({ ctx, children }: { ctx: Ctx; children: React.React
               <img src="/eternity-wordmark.webp" alt="" width={77} height={19} className="block h-[19px] w-auto" />
               <span className="text-[15px] font-semibold tracking-[-0.01em] text-[#0b9a4a]">Finance</span>
             </span>
-            <span className="mt-1 block max-w-[200px] truncate text-[12px] text-cx-muted" title={ctx.org.name}>{ctx.org.name}</span>
           </span>
         </Link>
         <aside className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-3 pb-6">
           <nav>{nav}</nav>
           {!ctx.itOnly && <NavGroup label="Currency and format" icon="fees" hrefs={[]}><ViewPanel view={view} rates={rates} stacked /></NavGroup>}
-          {/* investor demo only (server-checked): Twin AI and Twin Agent */}
-          <Suspense fallback={null}><TwinDemoGate ctx={{ product: "finance", role: ctx.role, who: ctx.email ?? "Finance", place: ctx.org.name }} /></Suspense>
         </aside>
+        <div className="shrink-0 px-3 py-2">
+        <details className="relative">
+          <summary className="flex cursor-pointer list-none items-center gap-2.5 rounded-[10px] p-2 hover:bg-[#f3f4f6] [&::-webkit-details-marker]:hidden" title={ctx.email ?? "Account"}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={/^(office|accounts|admin|hr|finance|cashier|principal|exam)[@.]/i.test(ctx.email ?? "") ? "/avatars/official.svg" : "/avatars/person.svg"} alt="" width={36} height={36} className="h-9 w-9 shrink-0 rounded-[10px]" />
+            <span className="min-w-0 flex-1 truncate text-[13px]">{ctx.email ?? "Account"}</span>
+            <Icon name="chevron-down" size={14} />
+          </summary>
+          <div className="absolute bottom-full left-0 z-40 mb-1 w-60 overflow-hidden rounded-[10px] border border-cx-line bg-white py-1 shadow-[0_12px_32px_rgba(0,0,0,0.12)]">
+            <p className="px-3 py-2 text-[12px] text-cx-muted">Your role: {roleLabel(ctx)}</p>
+            <form action="/auth/signout" method="post">
+              <button className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised">
+                <Icon name="sign-out" size={16} /> Sign out
+              </button>
+            </form>
+          </div>
+        </details>
+        </div>
       </div>
 
       <div className="lg:pl-[248px]">
@@ -94,22 +109,10 @@ export async function Shell({ ctx, children }: { ctx: Ctx; children: React.React
                 <button className="h-9 rounded-[9px] border border-cx-line px-3 text-[13px] hover:bg-cx-raised">Open</button>
               </ActionForm>
             )}
+            {/* Twin AI and Twin Agent at the top right (owner, 25 Dec 2026) */}
+            <Suspense fallback={null}><TwinDemoGate ctx={{ product: "finance", role: ctx.role, who: ctx.email ?? "Finance", place: ctx.org.name }} variant="bar" /></Suspense>
             <ProductSwitcher current="finance" currentOrg={ctx.org.id} />
-            <details className="relative">
-              <summary className="flex cursor-pointer list-none items-center gap-2 rounded-[10px] py-1 pl-1 pr-2 hover:bg-cx-raised" title={ctx.email ?? "Account"}>
-                <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-[#e7f9ee] text-[13px] font-semibold text-[#0f7a3d]" aria-hidden>{(ctx.email ?? "A")[0].toUpperCase()}</span>
-                <span className="hidden max-w-[160px] truncate text-[13px] sm:inline">{ctx.email ?? "Account"}</span>
-                <Icon name="chevron-down" size={14} />
-              </summary>
-              <div className="absolute right-0 z-40 mt-1 w-56 overflow-hidden rounded-[10px] border border-cx-line bg-white py-1 shadow-[0_12px_32px_rgba(0,0,0,0.12)]">
-                <p className="px-3 py-2 text-[12px] text-cx-muted">Your role: {roleLabel(ctx)}</p>
-                <form action="/auth/signout" method="post">
-                  <button className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised">
-                    <Icon name="sign-out" size={16} /> Sign out
-                  </button>
-                </form>
-              </div>
-            </details>
+            <form action="/auth/signout" method="post" className="lg:hidden"><button className="rounded-[9px] px-2 py-1.5 text-[13px] hover:bg-cx-raised" title="Sign out"><Icon name="sign-out" size={18} /><span className="sr-only">Sign out</span></button></form>
           </div>
         </header>
         <nav className="sticky top-16 z-20 flex gap-1 overflow-x-auto border-b border-cx-line bg-white px-2 py-1.5 lg:hidden">{nav}</nav>

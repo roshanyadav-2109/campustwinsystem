@@ -9,6 +9,7 @@ import { agentScenario, agentUnavailable, type TwinCtx } from "./scenarios";
 import * as agent from "./agent";
 import { ChatPanel } from "./chat";
 import { Cell } from "./cell";
+import { Jelly } from "./jelly";
 
 export type { TwinCtx };
 
@@ -17,7 +18,7 @@ const CURSOR = <svg width="11" height="14" viewBox="0 0 26 36" aria-hidden><path
 const idle = agent.snapshot();
 const noop = () => () => {};
 
-export function TwinDemo({ ctx, variant = "list" }: { ctx: TwinCtx; variant?: "list" | "rail" }) {
+export function TwinDemo({ ctx, variant = "list" }: { ctx: TwinCtx; variant?: "list" | "rail" | "bar" }) {
   const mounted = useSyncExternalStore(noop, agent.demoAllowed, () => false);
   const [open, setOpen] = useState<"chat" | "agent" | null>(null);
   const st = useSyncExternalStore(agent.subscribe, agent.snapshot, () => idle);
@@ -34,7 +35,7 @@ export function TwinDemo({ ctx, variant = "list" }: { ctx: TwinCtx; variant?: "l
           <Cell size={variant === "rail" ? 22 : 18} />Twin AI
         </button>
         <button type="button" className="twd-btn" onClick={() => { if (!busy) { agent.close(); setOpen(open === "agent" ? null : "agent"); } }} aria-pressed={showAgent}>
-          <span className="twd-badge"><Cell size={variant === "rail" ? 22 : 18} />{CURSOR}</span>Twin Agent
+          <span className="twd-badge"><Jelly size={variant === "rail" ? 24 : 20} />{CURSOR}</span>Twin Agent
         </button>
       </div>
       {createPortal(

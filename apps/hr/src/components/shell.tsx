@@ -57,15 +57,31 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
               <img src="/eternity-wordmark.webp" alt="" width={77} height={19} className="block h-[19px] w-auto" />
               <span className="text-[15px] font-semibold tracking-[-0.01em] text-[#2459e0]">HR</span>
             </span>
-            <span className="mt-1 block max-w-[200px] truncate text-[12px] text-cx-muted" title={ctx.brand.name}>{ctx.brand.name}</span>
           </span>
           {PREVIEW && <span className="rounded border border-cx-line px-1.5 text-[11px] text-cx-muted">Preview</span>}
         </Link>
         <aside className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-3 pb-6 pt-2">
           <nav className="space-y-0.5">{nav}</nav>
-          {/* investor demo only (server-checked): Twin AI and Twin Agent */}
-          <Suspense fallback={null}><TwinDemoGate ctx={{ product: "hr", role: ctx.isAdmin || ctx.isHrHead ? "admin" : ctx.isOwner ? "owner" : "employee", who: ctx.email ?? "HR", place: ctx.brand.name }} /></Suspense>
         </aside>
+        <div className="shrink-0 px-3 py-2">
+        <details className="relative">
+          <summary className="flex cursor-pointer list-none items-center gap-2.5 rounded-[10px] p-2 hover:bg-[#f3f4f6] [&::-webkit-details-marker]:hidden" title={ctx.email ?? "Account"}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={/^(office|accounts|admin|hr|finance|cashier|principal|exam)[@.]/i.test(ctx.email ?? "") ? "/avatars/official.svg" : "/avatars/person.svg"} alt="" width={36} height={36} className="h-9 w-9 shrink-0 rounded-[10px]" />
+            <span className="min-w-0 flex-1 truncate text-[13px]">{ctx.email ?? "Account"}</span>
+                            <Icon name="chevron-down" size={14} />
+          </summary>
+          <div className="absolute bottom-full left-0 z-40 mb-1 w-60 overflow-hidden rounded-[10px] border border-cx-line bg-white py-1 shadow-[0_12px_32px_rgba(0,0,0,0.12)]">
+            <p className="truncate border-b border-cx-line px-3 pb-2 pt-1 text-[12.5px] text-cx-muted">{ctx.email ?? "Account"}</p>
+            <Link href="/devices" className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised">My devices</Link>
+            <form action="/auth/signout" method="post">
+              <button className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised">
+                <Icon name="sign-out" size={16} /> Sign out
+              </button>
+            </form>
+          </div>
+        </details>
+        </div>
       </div>
 
       <div className="flex min-h-dvh min-w-0 flex-col lg:pl-[248px]">
@@ -83,24 +99,10 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
             )}
             <Bell ctx={ctx} />
             <HelpLink />
+            {/* Twin AI and Twin Agent at the top right (owner, 25 Dec 2026) */}
+            <Suspense fallback={null}><TwinDemoGate ctx={{ product: "hr", role: ctx.isAdmin || ctx.isHrHead ? "admin" : ctx.isOwner ? "owner" : "employee", who: ctx.email ?? "HR", place: ctx.brand.name }} variant="bar" /></Suspense>
             <ProductSwitcher current="hr" currentOrg={ctx.org.id} />
-            <details className="relative">
-              <summary className="flex cursor-pointer list-none items-center gap-2 rounded-[10px] py-1 pl-1 pr-2 hover:bg-cx-raised" title={ctx.email ?? "Account"}>
-                <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-[#e8f0ff] text-[13px] font-semibold text-[#1f56d6]" aria-hidden>{(ctx.email ?? "A")[0].toUpperCase()}</span>
-                <span className="hidden max-w-[160px] truncate text-[13px] sm:inline">{ctx.email ?? "Account"}</span>
-                <span className="sr-only sm:hidden">Account</span>
-                <Icon name="chevron-down" size={14} />
-              </summary>
-              <div className="absolute right-0 z-40 mt-1 w-56 overflow-hidden rounded-[10px] border border-cx-line bg-white py-1 shadow-[0_12px_32px_rgba(0,0,0,0.12)]">
-                <p className="truncate border-b border-cx-line px-3 pb-2 pt-1 text-[12.5px] text-cx-muted sm:hidden">{ctx.email ?? "Account"}</p>
-                <Link href="/devices" className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised">My devices</Link>
-                <form action="/auth/signout" method="post">
-                  <button className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised">
-                    <Icon name="sign-out" size={16} /> Sign out
-                  </button>
-                </form>
-              </div>
-            </details>
+            <form action="/auth/signout" method="post" className="lg:hidden"><button className="rounded-[9px] px-2 py-1.5 text-[13px] hover:bg-cx-raised" title="Sign out"><Icon name="sign-out" size={18} /><span className="sr-only">Sign out</span></button></form>
           </div>
         </header>
         <MobileNav entries={NAV.filter((n) => n.show(ctx)).map(({ href, icon, label, exact }) => ({ href, icon, label, exact }))} />
