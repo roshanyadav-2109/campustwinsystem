@@ -74,10 +74,10 @@ export function Spark({ values, color = GREEN }: { values: number[]; color?: str
   const x = (i: number) => (W * i) / (values.length - 1);
   const y = (v: number) => 3 + (H - 6) * (1 - (v - min) / (max - min || 1));
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} aria-hidden className="block">
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={44} preserveAspectRatio="none" aria-hidden className="block">
       <defs><linearGradient id={`sp${color.slice(1)}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={color} stopOpacity=".3" /><stop offset="1" stopColor={color} stopOpacity="0" /></linearGradient></defs>
       <path d={`${smooth(values.map((v, i) => [x(i), y(v)] as [number, number]))} L${W},${H} L0,${H} Z`} fill={`url(#sp${color.slice(1)})`} />
-      <path d={smooth(values.map((v, i) => [x(i), y(v)] as [number, number]))} fill="none" stroke={color} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
+      <path d={smooth(values.map((v, i) => [x(i), y(v)] as [number, number]))} fill="none" stroke={color} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }

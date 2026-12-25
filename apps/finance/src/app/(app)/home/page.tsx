@@ -135,11 +135,10 @@ export default async function Home() {
     const body = (
       <section className="h-full rounded-[14px] bg-[#f4f5f7] p-5 transition-colors hover:bg-[#eceef1]">
         <p className="text-[13px] text-cx-muted">{label}</p>
-        <div className="mt-2 flex items-end justify-between gap-3">
-          <p className="text-[26px] font-semibold leading-8 tracking-[-0.02em] tabular-nums">{value}</p>
-          {spark && <Spark values={spark} />}
-        </div>
-        {foot && <p className="mt-2 text-[12.5px]">{foot}</p>}
+        <p className="mt-2 text-[26px] font-semibold leading-8 tracking-[-0.02em] tabular-nums">{value}</p>
+        {foot && <p className="mt-1.5 text-[12.5px]">{foot}</p>}
+        {/* the small graph under the figure, across the card (owner, 25 Dec 2026) */}
+        {spark && <div className="mt-3"><Spark values={spark} /></div>}
       </section>
     );
     return href ? <Link href={href} className="block">{body}</Link> : body;
