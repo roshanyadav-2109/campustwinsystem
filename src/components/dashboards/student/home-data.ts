@@ -10,7 +10,7 @@ import { getAnnouncements } from "@/lib/data/announcements";
 import { getFamilySummary } from "@/lib/data/fees-family";
 import { getCurrentYear } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { getFamilyExtras } from "@/components/dashboards/family-data";
+import { getFamilyExtras, noticeFiles } from "@/components/dashboards/family-data";
 import type { NoticeItem } from "@/components/dashboards/family-data";
 import type { NoticeExtra } from "@/lib/notice-types";
 import type { Period } from "@/components/dashboards/student-home-views";
@@ -147,7 +147,7 @@ export async function readNotices(): Promise<HomeNotice[]> {
   const extra = (data ?? {}) as Record<string, NoticeExtra>;
   const recent = plus(todayIST(), -14);
   return rows.map((a) => ({
-    id: a.id, title: a.title, body: a.body, date: dayOf(a.published_at), imageUrl: a.image_url ?? null,
+    id: a.id, title: a.title, body: a.body, date: dayOf(a.published_at), imageUrl: a.image_url ?? null, files: noticeFiles(a.files),
     by: a.staff ? { name: a.staff.full_name } : null,
     urgent: extra[String(a.id)]?.label === "urgent" && dayOf(a.published_at) >= recent,
     unread: extra[String(a.id)]?.read === false,

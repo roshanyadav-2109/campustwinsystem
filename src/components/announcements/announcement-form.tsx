@@ -1,17 +1,14 @@
-/* eslint-disable @next/next/no-img-element -- local preview of a picked file (blob URL) */
 "use client";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { FilePick } from "@/components/student/file-pick";
+import { AttachmentField, uploadAttachments } from "./attachment-field";
 import { Btn, Fld, Input, Note, Textarea } from "@/ui/parts";
 import { Checkbox, Choices } from "@/ui/kit";
 import { useT } from "@/i18n/provider";
 import type { SectionOpt } from "@/lib/data/scope";
-import { createAnnouncement, signAnnouncementUpload } from "@/app/dashboard/announcements/actions";
+import { createAnnouncement } from "@/app/dashboard/announcements/actions";
 import { emptyChoices, type NoticeChoices } from "@/lib/notice-types";
 import { NoticeOptions } from "./notice-options";
-
-const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
 // sectionsLabel: at colleges and universities an in-charge sees "My batch"; the office sees "Choose batches".
 export function AnnouncementForm({ sections, allowSchool, sectionsLabel, colleges }: { sections: SectionOpt[]; allowSchool: boolean; sectionsLabel?: string; colleges?: boolean }) {
@@ -23,9 +20,8 @@ export function AnnouncementForm({ sections, allowSchool, sectionsLabel, college
   // A teacher with a single section has nothing to choose; start with it ticked.
   const [chosen, setChosen] = useState<Set<number>>(() => new Set(sections.length === 1 ? [sections[0].id] : []));
   const [choices, setChoices] = useState<NoticeChoices>(emptyChoices);
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
-  const [stage, setStage] = useState<"idle" | "uploading" | "saving">("idle");
+  const [files, setFiles] = useState<File[]>([]);
+  const [stage, setStage] = useState(""); // what the button says while posting
   const [pending, start] = useTransition();
   const [done, setDone] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -41,34 +37,8 @@ export function AnnouncementForm({ sections, allowSchool, sectionsLabel, college
     return [...m.values()].sort((a, b) => a.level - b.level);
   }, [sections]);
 
-  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
-
   function toggleClass(ids: number[], on: boolean) {
     setChosen((cur) => { const n = new Set(cur); for (const id of ids) { if (on) n.add(id); else n.delete(id); } return n; });
-  }
-
-  function pickFile(f: File | null) {
-    setErr(null);
-    if (!f) return;
-    if (!f.type.startsWith("image/")) { setErr(t("announce.imageWrongType")); return; }
-    if (f.size > MAX_IMAGE_BYTES) { setErr(t("announce.imageTooBig")); return; }
-    if (preview) URL.revokeObjectURL(preview);
-    setFile(f);
-    setPreview(URL.createObjectURL(f));
-  }
-  function removeFile() {
-    if (preview) URL.revokeObjectURL(preview);
-    setFile(null); setPreview(null);
-  }
-
-  // Straight from this browser to Cloudinary with a one-time server signature.
-  async function uploadImage(f: File): Promise<string> {
-    const ticket = await signAnnouncementUpload(f.type);
-    if (!ticket.ok) throw new Error(ticket.error);
-    // Direct browser -> R2 upload via the short-lived presigned URL.
-    const res = await fetch(ticket.uploadUrl, { method: "PUT", body: f, headers: { "content-type": f.type } });
-    if (!res.ok) throw new Error(t("announce.imageUploadFailed"));
-    return ticket.publicUrl;
   }
 
   function submit() {
@@ -76,23 +46,22 @@ export function AnnouncementForm({ sections, allowSchool, sectionsLabel, college
     if (audience === "sections" && chosen.size === 0) { setErr(t("announce.needSection")); return; }
     start(async () => {
       try {
-        let imageUrl: string | null = null;
-        if (file) { setStage("uploading"); imageUrl = await uploadImage(file); }
-        setStage("saving");
+        const sent = await uploadAttachments(files, setStage);
+        setStage("");
         const res = await createAnnouncement({
           title, body, audience,
           sectionIds: audience === "sections" ? [...chosen] : undefined,
-          imageUrl,
+          files: sent,
           choices,
         });
         if (!res.ok) { setErr(res.error ?? t("common.error")); return; }
-        setTitle(""); setBody(""); setChoices(emptyChoices); removeFile();
+        setTitle(""); setBody(""); setChoices(emptyChoices); setFiles([]);
         if (sections.length !== 1) setChosen(new Set());
         setDone(true); router.refresh();
       } catch (e) {
         setErr(e instanceof Error ? e.message : t("common.error"));
       } finally {
-        setStage("idle");
+        setStage("");
       }
     });
   }
@@ -119,13 +88,10 @@ export function AnnouncementForm({ sections, allowSchool, sectionsLabel, college
           </div>
         ))}
       </Fld>
-      <Fld label="Picture">
-        <FilePick file={file} label={t("announce.addImage")} accept="image/*" disabled={pending} onPick={(f) => (f ? pickFile(f) : removeFile())} />
-        {preview && <img src={preview} alt="" className="mt-3 max-h-48 rounded-[8px] object-contain" />}
-      </Fld>
+      <AttachmentField files={files} onChange={setFiles} disabled={pending} />
       <NoticeOptions value={choices} onChange={setChoices} colleges={colleges} />
       {err ? <Note ok={false}>{err}</Note> : done && <Note ok>Posted.</Note>}
-      <Btn type="submit" kind="primary" disabled={pending || !title || !body}>{pending ? (stage === "uploading" ? t("announce.uploading") : t("common.saving")) : "Post"}</Btn>
+      <Btn type="submit" kind="primary" disabled={pending || !title || !body}>{pending ? (stage || t("common.saving")) : "Post"}</Btn>
     </form>
   );
 }

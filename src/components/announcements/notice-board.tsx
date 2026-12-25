@@ -2,6 +2,7 @@
 // The staff's notices: one table, the newest first, urgent ones on top. A notice opens at the side with its picture, and for the
 // sender who has read it, the poll and the comments. Posting opens at the side too.
 import { Attachments, TitleWithClip, attachmentsOf } from "./attachments";
+import type { NoticeUpload } from "@/lib/notice-files";
 import { useEffect, useState } from "react";
 import type { NoticeExtra } from "@/lib/notice-types";
 import { Facts, Records, usePanelOpen, type RecordRow } from "@/components/student/record-list";
@@ -11,7 +12,7 @@ import { AnnouncementForm } from "./announcement-form";
 import { CourseAnnouncement } from "./course-announcement";
 import { NoticeInteract } from "./notice-interact";
 
-export type Notice = { id: number; from: string; date: string; time: string; title: string; body: string; audience: string; imageUrl?: string | null; extra: NoticeExtra | null };
+export type Notice = { id: number; from: string; date: string; time: string; title: string; body: string; audience: string; imageUrl?: string | null; files?: NoticeUpload[]; extra: NoticeExtra | null };
 const LABEL = { urgent: "Urgent", important: "Important" } as const;
 
 /** The buttons of the page. "Post a notice" on Home comes here with #new-notice and finds the form open. */

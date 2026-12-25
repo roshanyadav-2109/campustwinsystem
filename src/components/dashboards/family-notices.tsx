@@ -112,7 +112,7 @@ function NoticeFiles({ files }: { files: NoticeFile[] }) {
         <ul className="flex flex-col gap-1">
           {docs.map((f) => (
             <li key={f.url}>
-              <a href={f.url} download className="ct-row-link -mx-2 flex items-center gap-3 px-2 py-2">
+              <a href={f.url} target="_blank" rel="noopener" download className="ct-row-link -mx-2 flex items-center gap-3 px-2 py-2">
                 <FileIcon kind={f.kind} size={24} />
                 <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-[var(--ct-text)]" title={f.name}>{f.name}</span>
                 {f.size && <span className="text-[12px] tabular-nums text-[var(--ct-muted)]">{f.size}</span>}

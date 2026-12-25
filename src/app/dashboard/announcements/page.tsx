@@ -52,7 +52,7 @@ export default async function AnnouncementsPage() {
   // urgent notices stay on top; otherwise newest first
   const ordered = [...items].sort((a, b) => Number(extras[b.id]?.label === "urgent") - Number(extras[a.id]?.label === "urgent"));
   const notices = ordered.map((a) => ({ id: a.id, from: t(posterKey[a.staff?.role ?? "subject_teacher"] ?? "announce.byOffice"), date: istDate(a.published_at), time: istTime(a.published_at),
-    title: a.title, body: a.body, audience: audience(a), imageUrl: a.image_url, extra: extras[a.id] ?? null }));
+    title: a.title, body: a.body, audience: audience(a), imageUrl: a.image_url, files: a.files, extra: extras[a.id] ?? null }));
   if (!isStaff || !scope) {
     // students and parents: what is new, urgent and due, then one table
     const today = istDay(new Date());
@@ -88,7 +88,7 @@ export default async function AnnouncementsPage() {
     return (
       <TeacherNotices title={t("announce.title")} colleges={session.school.higherEd} sections={batchSections} courses={courses} parents={parents}
         items={ordered.map((a) => ({ id: a.id, from: t(posterKey[a.staff?.role ?? "subject_teacher"] ?? "announce.byOffice"), date: istDate(a.published_at), time: istTime(a.published_at),
-          title: a.title, body: a.body, audience: audience(a), imageUrl: a.image_url, extra: extras[a.id] ?? null }))} />
+          title: a.title, body: a.body, audience: audience(a), imageUrl: a.image_url, files: a.files, extra: extras[a.id] ?? null }))} />
     );
   }
   const canPost = !session.school.higherEd || session.isAdminScope || batchSections.length > 0;

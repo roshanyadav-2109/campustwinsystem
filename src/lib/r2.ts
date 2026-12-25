@@ -61,8 +61,9 @@ export function extFromType(contentType: string): string {
 //   documents     -> docs/<uuid>.<ext>
 // Student/staff keys use the person's STABLE id, so class promotion (a DB
 // enrolment change) never moves or orphans their files.
-export function announcementKey(prefix: string, contentType: string): string {
-  return `${prefix}/announcements/${crypto.randomUUID()}.${extFromType(contentType)}`;
+// ext: given for Office files, whose content type does not end in their extension
+export function announcementKey(prefix: string, contentType: string, ext = extFromType(contentType)): string {
+  return `${prefix}/announcements/${crypto.randomUUID()}.${ext}`;
 }
 export function studentPhotoKey(prefix: string, studentId: number, contentType: string): string {
   return `${prefix}/students/${studentId}/photo.${extFromType(contentType)}`;
@@ -114,8 +115,8 @@ export async function deleteObject(keyOrUrl: string | null | undefined): Promise
 }
 
 // Where the browser PUTs a public file (a photo or an image): the media address, or the institution's own address.
-export async function presignPut(key: string, expiresSec = 300): Promise<string> {
-  return uploadLink({ store: "media", key, maxBytes: MEDIA_MAX, ttl: expiresSec });
+export async function presignPut(key: string, expiresSec = 300, type?: string): Promise<string> {
+  return uploadLink({ store: "media", key, maxBytes: MEDIA_MAX, type, ttl: expiresSec });
 }
 
 // Personal documents (certificates, hand-ins, medical notes ...) are in the private store, which has no public address:

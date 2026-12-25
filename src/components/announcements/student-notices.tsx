@@ -2,6 +2,7 @@
 // Announcements as a student or a parent reads them: what is new, urgent or due, then one table. A notice opens in the side
 // panel with its picture, reactions, poll and comments. The staff's board (posting, readers, moderation) is notice-board.tsx.
 import { Attachments, TitleWithClip, attachmentsOf } from "./attachments";
+import type { NoticeUpload } from "@/lib/notice-files";
 import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/field";
@@ -14,7 +15,7 @@ import { PageHead } from "@/ui/parts";
 import { Bar, Choices, Icon } from "@/ui/kit";
 import { FactBlocks, Facts, PanelButton, Records, type RecordRow } from "@/components/student/record-list";
 
-export type StudentNotice = { id: number; from: string; date: string; time: string; title: string; body: string; audience: string; imageUrl?: string | null; extra: NoticeExtra | null };
+export type StudentNotice = { id: number; from: string; date: string; time: string; title: string; body: string; audience: string; imageUrl?: string | null; files?: NoticeUpload[]; extra: NoticeExtra | null };
 type DueLine = Deadline & { day: string; left: string };
 const KIND: Record<Deadline["kind"], string> = { fee: "Fee", homework: "Homework", exam: "Exam form", window: "Window" };
 const LABEL = { urgent: "Urgent", important: "Important" } as const;

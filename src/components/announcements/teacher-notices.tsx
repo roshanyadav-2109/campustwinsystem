@@ -1,14 +1,14 @@
-/* eslint-disable @next/next/no-img-element -- Cloudinary already serves sized images; the other is a preview of a picked file */
 "use client";
 // Announcements as a teacher uses them: one table, a notice opens at the side (with who has read it, when the teacher sent it),
 // and posting to the teacher's classes, batch or course at the side. The head and the office keep announcements-grid.tsx.
 import { Attachments, TitleWithClip, attachmentsOf } from "./attachments";
+import { AttachmentField, uploadAttachments } from "./attachment-field";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/i18n/provider";
 import type { SectionOpt } from "@/lib/data/scope";
 import { emptyChoices, type NoticeChoices, type NoticeExtra } from "@/lib/notice-types";
-import { createAnnouncement, signAnnouncementUpload } from "@/app/dashboard/announcements/actions";
+import { createAnnouncement } from "@/app/dashboard/announcements/actions";
 import { postCourseAnnouncement } from "@/app/dashboard/announcements/course-actions";
 import { addNoticeComment, closeNoticePoll, getNoticeComments, getNoticeReaders, moderateNoticeComment, type NoticeComment, type NoticeReaders } from "@/app/dashboard/announcements/notice-actions";
 import { Answer, type StudentNotice } from "@/components/announcements/student-notices";
@@ -124,8 +124,6 @@ function Moderated({ id, extra, onChanged }: Part) {
 }
 
 // ---------------------------------------------------------------- writing one
-const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
-
 function Write({ sections, courses, parents, colleges }: { sections: SectionOpt[]; courses: AnnounceCourse[]; parents: boolean; colleges: boolean }) {
   const t = useT();
   const router = useRouter();
@@ -137,30 +135,13 @@ function Write({ sections, courses, parents, colleges }: { sections: SectionOpt[
   const [chosen, setChosen] = useState<number[]>(sections.length === 1 ? [sections[0].id] : []);
   const [course, setCourse] = useState(courses[0]?.course_id ?? 0);
   const [batches, setBatches] = useState<number[]>([]); // none = the whole course
-  const [file, setFile] = useState<File | null>(null);
-  const [picks, setPicks] = useState(0);
-  const [stage, setStage] = useState<"" | "uploading" | "saving">("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [stage, setStage] = useState(""); // what the button says while posting
   const [msg, setMsg] = useState<Msg>(null);
   const [pending, start] = useTransition();
-  const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
-  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   const cur = courses.find((c) => c.course_id === course);
-  const clear = () => { setTitle(""); setBody(""); setChoices(emptyChoices); setFile(null); setPicks((n) => n + 1); };
+  const clear = () => { setTitle(""); setBody(""); setChoices(emptyChoices); setFiles([]); };
 
-  function pick(f: File | null) {
-    setMsg(null);
-    if (!f) return setFile(null);
-    const bad = !f.type.startsWith("image/") ? t("announce.imageWrongType") : f.size > MAX_IMAGE_BYTES ? t("announce.imageTooBig") : null;
-    if (bad) { setMsg({ ok: false, text: bad }); setPicks((n) => n + 1); return; }
-    setFile(f);
-  }
-  async function upload(f: File) {
-    const ticket = await signAnnouncementUpload(f.type);
-    if (!ticket.ok) throw new Error(ticket.error);
-    const res = await fetch(ticket.uploadUrl, { method: "PUT", body: f, headers: { "content-type": f.type } });
-    if (!res.ok) throw new Error(t("announce.imageUploadFailed"));
-    return ticket.publicUrl;
-  }
   const send = () => {
     setMsg(null);
     if (to === "classes" && !chosen.length) { setMsg({ ok: false, text: t("announce.needSection") }); return; }
@@ -173,10 +154,9 @@ function Write({ sections, courses, parents, colleges }: { sections: SectionOpt[
         return;
       }
       try {
-        let imageUrl: string | null = null;
-        if (file) { setStage("uploading"); imageUrl = await upload(file); }
-        setStage("saving");
-        const r = await createAnnouncement({ title, body, audience: "sections", sectionIds: chosen, imageUrl, choices });
+        const sent = await uploadAttachments(files, setStage);
+        setStage("");
+        const r = await createAnnouncement({ title, body, audience: "sections", sectionIds: chosen, files: sent, choices });
         if (!r.ok) { setMsg({ ok: false, text: r.error ?? t("common.error") }); return; }
         clear(); if (sections.length !== 1) setChosen([]);
         setMsg({ ok: true, text: "Your announcement is posted" }); router.refresh();
@@ -195,14 +175,9 @@ function Write({ sections, courses, parents, colleges }: { sections: SectionOpt[
       )}
       <Fld label="Title" htmlFor="tn-title"><Input id="tn-title" required value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("x.announceTitle")} /></Fld>
       <Fld label={t("feedback.message")} htmlFor="tn-body"><Textarea id="tn-body" required rows={5} value={body} onChange={(e) => setBody(e.target.value)} /></Fld>
-      {to === "classes" && (
-        <Fld label="Picture" htmlFor="tn-file">
-          {preview && <span className="mb-2 block space-y-2"><img src={preview} alt="" className="max-h-48 w-full rounded-[8px] object-cover" /><Btn size={28} onClick={() => { setFile(null); setPicks((n) => n + 1); }}>{t("announce.removeImage")}</Btn></span>}
-          <input key={picks} id="tn-file" type="file" accept="image/*" className={file ? "sr-only" : "block min-h-10 w-full text-[14px]"} onChange={(e) => pick(e.target.files?.[0] ?? null)} />
-        </Fld>
-      )}
+      {to === "classes" && <AttachmentField files={files} onChange={setFiles} disabled={pending} />}
       <Extras value={choices} onChange={setChoices} colleges={colleges} />
-      <StateButton type="submit" state={pending ? "working" : "ready"} ready="Post" working={stage === "uploading" ? t("announce.uploading") : "Posting"} done="Posted" disabled={!title || !body} />
+      <StateButton type="submit" state={pending ? "working" : "ready"} ready="Post" working={stage || "Posting"} done="Posted" disabled={!title || !body} />
       {msg && <Note ok={msg.ok}>{msg.text}</Note>}
     </form>
   );

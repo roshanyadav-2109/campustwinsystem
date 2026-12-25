@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { untyped } from "@/lib/comms-db";
+import type { NoticeUpload } from "@/lib/notice-files";
 
 export type AnnouncementRow = {
   id: number;
@@ -11,21 +12,31 @@ export type AnnouncementRow = {
   section_id: number | null;
   section_ids: number[] | null;
   image_url: string | null;
+  files: NoticeUpload[];
   staff: { full_name: string; role: string } | null;
   course?: { code: string; name: string } | null;
 };
 
-type RawAnnouncement = Omit<AnnouncementRow, "staff" | "course"> & { created_by: number | null; course_id: number | null };
+type RawAnnouncement = Omit<AnnouncementRow, "staff" | "course" | "files"> & { files?: NoticeUpload[] | null; created_by: number | null; course_id: number | null };
+
+// The live and demo databases may not have announcement.files (1061) yet: a read naming it then fails with 42703
+// (no such column), so it is asked once more without it.
+type Read = { data: unknown; error: { code?: string } | null };
+async function withFiles(read: (files: string) => PromiseLike<Read>): Promise<Read> {
+  const first = await read(", files");
+  return first.error?.code === "42703" ? read("") : first;
+}
 
 // Announcements visible to the signed-in person (RLS), newest first. Announcements live in the comms schema and
 // courses in acad, so the author (public.staff) and course are read separately and joined here.
 export async function getAnnouncements(limit?: number): Promise<AnnouncementRow[]> {
   const supabase = await createClient();
-  let q = untyped(supabase).schema("comms").from("announcement")
-    .select("id, title, body, scope, published_at, class_id, section_id, image_url, section_ids, created_by, course_id")
-    .order("published_at", { ascending: false });
-  if (limit) q = q.limit(limit);
-  const rows = ((await q).data ?? []) as RawAnnouncement[];
+  const rows = ((await withFiles((files) => {
+    const q = untyped(supabase).schema("comms").from("announcement")
+      .select(`id, title, body, scope, published_at, class_id, section_id, image_url, section_ids, created_by, course_id${files}`)
+      .order("published_at", { ascending: false });
+    return limit ? q.limit(limit) : q;
+  })).data ?? []) as RawAnnouncement[];
   const staffIds = [...new Set(rows.map((r) => r.created_by).filter((x): x is number => x != null))];
   const courseIds = [...new Set(rows.map((r) => r.course_id).filter((x): x is number => x != null))];
   const [staffRes, courseRes] = await Promise.all([
@@ -36,6 +47,7 @@ export async function getAnnouncements(limit?: number): Promise<AnnouncementRow[
   const course = new Map(((courseRes.data ?? []) as { id: number; code: string; name: string }[]).map((c) => [c.id, { code: c.code, name: c.name }]));
   return rows.map(({ created_by, course_id, ...r }) => ({
     ...r,
+    files: r.files ?? [],
     staff: (created_by != null ? staff.get(created_by) : undefined) ?? null,
     course: (course_id != null ? course.get(course_id) : undefined) ?? null,
   }));
