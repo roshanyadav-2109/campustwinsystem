@@ -28,7 +28,7 @@ export function PairBars({ rows, label, height = 240 }: { rows: { key: string; l
     <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={`${label}: ${rows.map((r) => `${r.label} in ${shortInr(r.a)}, out ${shortInr(r.b)}`).join("; ")}`}>
       {ticks.map((t) => (
         <g key={t}>
-          <line x1={L} x2={W} y1={y(t)} y2={y(t)} stroke="#eceef1" />
+          <line x1={L} x2={W} y1={y(t)} y2={y(t)} stroke="#e3e6ea" />
           <text x={L - 10} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#7a808a">{shortInr(t)}</text>
         </g>
       ))}
@@ -81,7 +81,7 @@ export function ShareBar({ parts, label }: { parts: { label: string; v: number; 
   const total = parts.reduce((s, p) => s + Math.max(0, p.v), 0);
   return (
     <div>
-      <div className="flex h-3 w-full overflow-hidden rounded-full bg-[#eef0f3]" role="img" aria-label={`${label}: ${parts.map((p) => `${p.label} ${shortInr(p.v)}`).join(", ")}`}>
+      <div className="flex h-3 w-full overflow-hidden rounded-full bg-white" role="img" aria-label={`${label}: ${parts.map((p) => `${p.label} ${shortInr(p.v)}`).join(", ")}`}>
         {total > 0 && parts.filter((p) => p.v > 0).map((p) => <span key={p.label} style={{ width: `${(p.v / total) * 100}%`, background: p.color }} title={`${p.label}: ${shortInr(p.v)}`} />)}
       </div>
       <ul className="mt-4 space-y-3">
@@ -103,7 +103,7 @@ export function Ring({ pct, size = 112, color = GREEN, children }: { pct: number
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden className="-rotate-90">
-        <circle cx="50" cy="50" r={r} fill="none" stroke="#eef0f3" strokeWidth="11" />
+        <circle cx="50" cy="50" r={r} fill="none" stroke="#ffffff" strokeWidth="11" />
         {p > 0 && <circle cx="50" cy="50" r={r} fill="none" stroke={color} strokeWidth="11" strokeLinecap="round" strokeDasharray={`${(c * p) / 100} ${c}`} />}
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center">{children}</div>

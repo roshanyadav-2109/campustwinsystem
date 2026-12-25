@@ -47,7 +47,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
 
   // One white sidebar and a white top bar, as Cashfree's dashboard: no black bar, no second menu (owner, 25 Dec 2026).
   return (
-    <div className="min-h-dvh bg-[#f5f6f8]">
+    <div className="min-h-dvh bg-white">
       <div className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-[#e8eaee] bg-white lg:flex">
         <Link href={ctx.itOnly ? "/it" : "/home"} className="flex h-16 shrink-0 items-center gap-2.5 px-5">
           <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-[#14161a] text-[15px] font-bold text-[#2fd06f]" aria-hidden>₹</span>

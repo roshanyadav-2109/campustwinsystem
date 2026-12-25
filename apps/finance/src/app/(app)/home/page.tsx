@@ -110,14 +110,14 @@ export default async function Home() {
   const spent = income > 0 ? Math.round((expense / income) * 100) : 0;
 
   const Card = ({ title, right, className = "", children }: { title?: string; right?: React.ReactNode; className?: string; children: React.ReactNode }) => (
-    <section className={`rounded-[14px] border border-[#e8eaee] bg-white p-5 ${className}`}>
+    <section className={`rounded-[14px] bg-[#f4f5f7] p-5 ${className}`}>
       {(title || right) && <div className="mb-4 flex items-center gap-3"><h2 className="text-[15px] font-semibold">{title}</h2>{right && <div className="ml-auto text-[13px]">{right}</div>}</div>}
       {children}
     </section>
   );
   const Fig = ({ label, value, foot, spark, href }: { label: string; value: string; foot?: React.ReactNode; spark?: number[]; href?: string }) => {
     const body = (
-      <section className="h-full rounded-[14px] border border-[#e8eaee] bg-white p-5 transition-colors hover:border-[#cfd3da]">
+      <section className="h-full rounded-[14px] bg-[#f4f5f7] p-5 transition-colors hover:bg-[#eceef1]">
         <p className="text-[13px] text-cx-muted">{label}</p>
         <div className="mt-2 flex items-end justify-between gap-3">
           <p className="text-[26px] font-semibold leading-8 tracking-[-0.02em] tabular-nums">{value}</p>
@@ -181,7 +181,7 @@ export default async function Home() {
             {["Not due", "1–30 days late", "31–60 days late", "Over 60 days late"].map((l, i) => (
               <li key={l}>
                 <div className="mb-1.5 flex justify-between text-[13px]"><span>{l}</span><span className="font-medium tabular-nums">{shortInr(ages[i])}</span></div>
-                <div className="h-2 rounded-full bg-[#eef0f3]"><div className="h-2 rounded-full" style={{ width: `${(ages[i] / ageMax) * 100}%`, background: i === 0 ? GREEN : i === 1 ? "#f5b544" : "#ef5b4c" }} /></div>
+                <div className="h-2 rounded-full bg-white"><div className="h-2 rounded-full" style={{ width: `${(ages[i] / ageMax) * 100}%`, background: i === 0 ? GREEN : i === 1 ? "#f5b544" : "#ef5b4c" }} /></div>
               </li>
             ))}
           </ul>

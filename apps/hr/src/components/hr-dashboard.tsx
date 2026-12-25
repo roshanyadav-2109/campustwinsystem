@@ -49,14 +49,14 @@ export async function HrDashboard({ checkedIn }: { checkedIn?: number }) {
   const depMax = Math.max(1, ...top.map((x) => x[1]));
 
   const Card = ({ title, right, className = "", children }: { title?: string; right?: React.ReactNode; className?: string; children: React.ReactNode }) => (
-    <section className={`rounded-[14px] border border-[#e8eaee] bg-white p-5 ${className}`}>
+    <section className={`rounded-[14px] bg-[#f4f5f7] p-5 ${className}`}>
       {(title || right) && <div className="mb-4 flex items-center gap-3"><h2 className="text-[15px] font-semibold">{title}</h2>{right && <div className="ml-auto text-[13px]">{right}</div>}</div>}
       {children}
     </section>
   );
   const Fig = ({ label, value, foot, href }: { label: string; value: React.ReactNode; foot?: React.ReactNode; href?: string }) => {
     const body = (
-      <section className="h-full rounded-[14px] border border-[#e8eaee] bg-white p-5 transition-colors hover:border-[#cfd3da]">
+      <section className="h-full rounded-[14px] bg-[#f4f5f7] p-5 transition-colors hover:bg-[#eceef1]">
         <p className="text-[13px] text-cx-muted">{label}</p>
         <p className="mt-2 text-[26px] font-semibold leading-8 tracking-[-0.02em] tabular-nums">{value}</p>
         {foot && <p className="mt-2 text-[12.5px] text-cx-muted">{foot}</p>}
@@ -101,7 +101,7 @@ export async function HrDashboard({ checkedIn }: { checkedIn?: number }) {
               {top.map(([n, c], i) => (
                 <li key={n}>
                   <div className="mb-1.5 flex justify-between gap-3 text-[13px]"><span className="truncate">{n}</span><span className="font-medium tabular-nums">{c}</span></div>
-                  <div className="h-2 rounded-full bg-[#eef0f3]"><div className="h-2 rounded-full" style={{ width: `${(c / depMax) * 100}%`, background: SHADES[Math.min(i, SHADES.length - 1)] }} /></div>
+                  <div className="h-2 rounded-full bg-white"><div className="h-2 rounded-full" style={{ width: `${(c / depMax) * 100}%`, background: SHADES[Math.min(i, SHADES.length - 1)] }} /></div>
                 </li>
               ))}
             </ul>
