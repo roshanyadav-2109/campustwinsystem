@@ -1,87 +1,68 @@
 import { getDashT } from "@/i18n/server";
 import { fmtDate } from "@/i18n/format";
-import { Card, CardBody } from "@/components/ui/card";
-import { BandChip, DeltaBadge, TrendArrow } from "@/components/ui/status";
+import { Change, Insight, InsightRow } from "@/ui/kit";
+import { Bar } from "@/ui/marks";
 import { SchoolEmblem } from "@/components/brand";
 import { SCHOOL } from "@/lib/school";
 import type { StudentReport } from "@/lib/data/report";
 
-// The printable per-student report card. Shared by the owner view and the staff
-// "student detail" report — monthly, yearly, or a single exam (periodLabel says
-// which). Attendance is shown only when the report carries it (not for exams).
+// A student's report for a month, a year or one exam (periodLabel says which), in the approved layout (owner, 25 Dec 2026):
+// first the figures that answer "how did it go", then the marks and the notices in plain tables. The school's heading
+// prints on paper only. Attendance shows only when the report carries it (not for exams).
+const NEED = 75;
+const one = (n: number) => `${Math.round(n * 10) / 10}%`;
+
 export async function ReportCard({ report, periodLabel }: { report: StudentReport; periodLabel: string }) {
-  const { t, locale } = await getDashT();
-  const r = report;
-  const att = r.attendance;
+  const { locale } = await getDashT();
+  const r = report, att = r.attendance;
+  const avg = r.marks.length ? r.marks.reduce((a, m) => a + Number(m.percent), 0) / r.marks.length : null;
+  const day = (iso: string) => fmtDate(locale, iso, { day: "numeric", month: "short" });
   return (
-    <Card className="print-area">
-      <CardBody>
-        <div className="mb-4 flex items-center gap-3 border-b border-hair pb-4">
-          <SchoolEmblem size={44} />
-          <div className="flex-1">
-            <div className="t-h3 text-ink-900">{SCHOOL.fullName}</div>
-            <div className="text-[13px] text-ink-900">{t("report.title")} {periodLabel}</div>
-          </div>
-          <div className="text-right">
-            <div className="text-[14px] font-semibold text-ink-900">{r.student?.full_name}</div>
-            <div className="text-[12px] text-ink-900 tabular">{r.student?.admission_no}</div>
-          </div>
-        </div>
+    <div className="print-area">
+      <div className="mb-5 hidden items-center gap-3 print:flex">
+        <SchoolEmblem size={44} />
+        <div className="flex-1"><b className="block text-[16px]">{SCHOOL.fullName}</b>Report, {periodLabel}</div>
+        <div className="text-right"><b className="block">{r.student?.full_name}</b><span className="tabular-nums">{r.student?.admission_no}</span></div>
+      </div>
 
-        <div className={att ? "grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-[200px_minmax(0,1fr)]" : ""}>
-          {att && (
-            <div className="rounded-md bg-panel/50 p-4">
-              <div className="t-label">{t("report.attendance")}</div>
-              <div className="mt-1 flex items-center gap-1.5 text-[30px] font-normal tabular text-ink-900">
-                {att.pct != null ? `${att.pct}%` : "—"}
-                {att.pct != null && <TrendArrow tone={att.pct < 75 ? "down" : "up"} size={18} />}
-              </div>
-              <div className="text-[12px] text-ink-900">{att.present}/{att.total} {t("attendance.present").toLowerCase()}</div>
-            </div>
-          )}
-
-          <div>
-            <div className="t-label mb-2">{t("report.marks")}</div>
-            {r.marks.length ? (
-              <div className="overflow-x-auto"><table className="w-full min-w-[420px] text-[14px]">
-                <thead>
-                  <tr className="text-left text-[12px] text-ink-900">
-                    <th className="pb-1 font-semibold">{t("common.subject")}</th>
-                    <th className="pb-1 font-semibold">{t("marks.assessment")}</th>
-                    <th className="pb-1 text-right font-semibold">%</th>
-                    <th className="pb-1 text-center font-semibold">{t("progress.band")}</th>
-                    <th className="pb-1 text-right font-semibold">{t("progress.delta")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {r.marks.map((m, i) => (
-                    <tr key={i} className="border-t border-hair">
-                      <td className="py-1.5 text-ink-900">{m.subject_name}</td>
-                      <td className="py-1.5 text-ink-900">{m.assessment_name}</td>
-                      <td className="py-1.5 text-right font-semibold tabular text-ink-900">{m.percent}</td>
-                      <td className="py-1.5 text-center"><BandChip band={m.band} /></td>
-                      <td className="py-1.5 text-right"><DeltaBadge value={m.delta} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table></div>
-            ) : (
-              <p className="text-[14px] text-ink-900">{t("common.noData")}</p>
-            )}
-          </div>
-        </div>
-
-        {r.notices.length > 0 && (
-          <div className="mt-5 border-t border-hair pt-4">
-            <div className="t-label mb-2">{t("report.noticesSent")}</div>
-            <ul className="space-y-1 text-[13px] text-ink-900">
-              {r.notices.map((n, i) => (
-                <li key={i} className="flex gap-2"><span className="text-ink-900 tabular">{fmtDate(locale, n.published_at, { day: "numeric", month: "short" })}</span>{n.title}</li>
-              ))}
-            </ul>
-          </div>
+      <InsightRow>
+        {att && (
+          <Insight title="Attendance" figure={att.pct != null ? one(att.pct) : "Not marked"} bad={att.pct != null && att.pct < NEED} word={att.total ? `${att.present} of ${att.total} days` : undefined}>
+            {att.pct != null && <Bar pct={att.pct} mark={NEED} bad={att.pct < NEED} label={`${one(att.pct)} attended, ${NEED}% needed`} />}
+          </Insight>
         )}
-      </CardBody>
-    </Card>
+        <Insight title="Average marks" figure={avg != null ? one(avg) : "No marks yet"} word={r.marks.length ? `${r.marks.length} ${r.marks.length === 1 ? "mark" : "marks"} in ${periodLabel}` : undefined}>
+          {avg != null && <Bar pct={avg} label={`Average marks ${one(avg)}`} />}
+        </Insight>
+        <Insight title="Notices sent" figure={String(r.notices.length)} word={`in ${periodLabel}`} />
+      </InsightRow>
+
+      {r.marks.length > 0 && (
+        <section className="mb-9">
+          <h2 className="ct-h2 mb-3">Marks</h2>
+          <div className="overflow-x-auto"><table className="w-full text-left">
+            <thead><tr><th>Subject</th><th>Exam</th><th className="text-right">Marks</th><th>Grade</th><th className="text-right">Since the exam before</th></tr></thead>
+            <tbody>{r.marks.map((m, i) => (
+              <tr key={i}>
+                <th scope="row" className="font-normal">{m.subject_name}</th><td>{m.assessment_name}</td>
+                <td className="text-right font-semibold tabular-nums">{one(Number(m.percent))}</td><td>{m.band ?? ""}</td>
+                <td className="text-right">{m.delta ? <Change by={`${Math.abs(Math.round(m.delta * 10) / 10)} points`} up={m.delta > 0} /> : m.delta === 0 ? "Same" : ""}</td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+        </section>
+      )}
+
+      {r.notices.length > 0 && (
+        <section>
+          <h2 className="ct-h2 mb-3">Notices sent</h2>
+          <div className="overflow-x-auto"><table className="w-full text-left">
+            <colgroup><col style={{ width: 140 }} /><col /></colgroup>
+            <thead><tr><th>Date</th><th>Notice</th></tr></thead>
+            <tbody>{r.notices.map((n, i) => <tr key={i}><th scope="row" className="font-normal tabular-nums">{day(n.published_at)}</th><td>{n.title}</td></tr>)}</tbody>
+          </table></div>
+        </section>
+      )}
+    </div>
   );
 }

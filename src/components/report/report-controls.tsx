@@ -6,8 +6,20 @@ import { downloadPdf, type PdfDoc } from "@/lib/pdf";
 import { useNavigate } from "@/components/nav-progress";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
-import { Filter, FilterBar, FilterDate } from "@/ui/parts";
+import { Filter, FilterBar } from "@/ui/parts";
 import { Icon } from "@/ui/kit";
+
+// the last twelve months, newest first (and the one asked for, if it is older): a plain list, not the browser's month box
+const NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+function months(asked: string) {
+  const now = new Date(), out: { value: string; label: string }[] = [];
+  for (let i = 0; i < 12; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1), v = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    out.push({ value: v, label: `${NAMES[d.getMonth()]} ${d.getFullYear()}` });
+  }
+  if (/^\d{4}-\d{2}$/.test(asked) && !out.some((o) => o.value === asked)) out.push({ value: asked, label: `${NAMES[Number(asked.slice(5)) - 1]} ${asked.slice(0, 4)}` });
+  return out;
+}
 
 // The head of the monthly report for a student or a parent: the PDF, printing, and which child and month. None of it prints.
 export function ReportControls({ title, month, pdf, family = [], studentId }: { title: string; month: string; pdf: PdfDoc; family?: { id: number; name: string }[]; studentId: number }) {
@@ -39,7 +51,7 @@ export function ReportControls({ title, month, pdf, family = [], studentId }: { 
       </>} />
       <FilterBar>
         {family.length > 1 && <Filter label="Student" items={family.map((k) => ({ href: `/dashboard/reports?child=${k.id}&month=${month}`, label: k.name, active: k.id === studentId }))} />}
-        <FilterDate type="month" label={t("report.month")} value={month} onChange={setMonth} />
+        <Filter label={t("report.month")} value={month} onChange={setMonth} options={months(month)} />
       </FilterBar>
       {failed && <p role="alert" className="kc-warn mb-4"><Icon name="warning-circle" size={18} />The PDF could not be made. Try again, or use Print.</p>}
     </div>
