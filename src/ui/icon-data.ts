@@ -1,5 +1,6 @@
 /* Hugeicons, the free rounded line set (stroke rounded). Only the glyphs in use, coordinates rounded to two places.
- * sign-ok, sign-no, sign-leave, solid-arrow-up and solid-arrow-down are CampusTwin's own drawings.
+ * sign-ok, sign-no, sign-leave, solid-arrow-up and solid-arrow-down are CampusTwin's own drawings (the two arrows are triangles
+ * without a tail: owner, 25 Dec 2026).
  *
  * MIT License
  *
@@ -99,8 +100,8 @@ export const GLYPHS = {
   "caret-up": '<g transform="translate(-4 -4) scale(1.3333)"><path d="M18 15C18 15 13.58 9 12 9C10.42 9 6 15 6 15"/></g>',
   "caret-down": '<g transform="translate(-4 -4) scale(1.3333)"><path d="M18 9C18 9 13.58 15 12 15C10.42 15 6 9 6 9"/></g>',
   "caret-up-down": '<g transform="translate(-4 -4) scale(1.3333)"><path d="M18 14C18 14 13.58 19 12 19C10.42 19 6 14 6 14"/><path d="M18 10C18 10 13.58 5 12 5C10.42 5 6 10 6 10"/></g>',
-  "solid-arrow-up": '<path d="M12 3.6L18.8 11h-3.9v9H9.1v-9H5.2z" fill="currentColor" stroke-width="1.8"/>',
-  "solid-arrow-down": '<path d="M12 20.4L5.2 13h3.9V4h5.8v9h3.9z" fill="currentColor" stroke-width="1.8"/>',
+  "solid-arrow-up": '<path d="M12 6.5L19 17.5H5z" fill="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+  "solid-arrow-down": '<path d="M12 17.5L5 6.5h14z" fill="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
 } as const;
 
 export type GlyphName = keyof typeof GLYPHS;

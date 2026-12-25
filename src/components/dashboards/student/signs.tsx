@@ -29,14 +29,14 @@ export function UrgentMark({ label }: { label: string }) {
   );
 }
 
-/** "↑ 0.2 from semester 5": green up, red down; nothing when there is no change. */
+/** "▲ 0.2 from semester 5": green up, red down; nothing when there is no change. */
 export function Change({ by, from }: { by: number; from: string }) {
   if (!by) return null;
   const up = by > 0;
   return (
     <>
       <span className={up ? s.up : s.dn}>
-        <svg viewBox="0 0 24 24" aria-hidden><path d={up ? "M12 3.6L18.8 11h-3.9v9H9.1v-9H5.2z" : "M12 20.4L5.2 13h3.9V4h5.8v9h3.9z"} fill="currentColor" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
+        <svg viewBox="0 0 24 24" aria-hidden><path d={up ? "M12 6.5L19 17.5H5z" : "M12 17.5L5 6.5h14z"} fill="currentColor" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
         <span className="sr-only">{up ? "Up" : "Down"} </span>{Math.abs(by)}
       </span>
       <span>from {from}</span>
