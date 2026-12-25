@@ -52,7 +52,7 @@ export function ProductSwitcher({ current, currentOrg, endpoint = "/api/eternity
 .eps-panel{transform-origin:top right;animation:eps-panel .28s cubic-bezier(.16,1,.3,1)}
 .eps-app{animation:eps-pop .55s cubic-bezier(.34,1.56,.64,1) both}
 @media (prefers-reduced-motion:reduce){.eps-panel,.eps-app{animation:none}}`}</style>
-      <div className="eps-panel absolute right-0 z-40 mt-2 w-[320px] overflow-hidden rounded-[16px] border border-cx-line bg-white p-4 text-cx-text shadow-[0_18px_48px_rgba(0,0,0,0.16)]">
+      <div className="eps-panel absolute right-0 z-40 mt-2 w-[320px] overflow-hidden rounded-[8px] border border-cx-line bg-white p-4 text-cx-text shadow-[0_18px_48px_rgba(0,0,0,0.16)]">
         <p className="mb-3 text-[13px] font-semibold">Eternity products</p>
         {items === null ? (
           <div className="grid grid-cols-3 gap-3" aria-label="Loading">{[0, 1, 2].map((k) => <span key={k} className="mx-auto h-[52px] w-[52px] animate-pulse rounded-[14px] bg-[#eef0f3]" />)}</div>
