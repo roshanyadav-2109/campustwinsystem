@@ -47,7 +47,7 @@ export function Section({ title, desc, right, children, flush }: { title?: strin
         <div className="mb-3 flex items-end justify-between gap-4">
           <div className="min-w-0">
             <h2 className="text-[16px] font-semibold leading-6 text-cx-text">{title}</h2>
-            {desc && <p className={`mt-0.5 text-[13px] text-cx-muted${phoneHide ? " max-sm:hidden" : ""}`}>{desc}</p>}
+            {desc && <p className="mt-0.5 text-[13px] text-cx-muted">{desc}</p>}
           </div>
           {right && <div className="flex shrink-0 items-center gap-2">{right}</div>}
         </div>
