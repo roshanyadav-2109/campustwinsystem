@@ -52,3 +52,15 @@ export const ENTITY_TYPES: [string, string][] = [
   ["trust", "Trust"], ["society", "Society"], ["company", "Company"], ["section8", "Section 8 company"], ["government", "Government"],
   ["proprietor", "Proprietor"], ["partnership", "Partnership"], ["other", "Other"],
 ];
+
+// Past payments (1073): which gateways can list payments of a date range through their API, and what to know about each. The
+// others are imported from the report downloaded from the gateway (CSV).
+export const PAST_API: Record<string, { note: string }> = {
+  razorpay: { note: "Captured payments, with settlement, refunds and disputes." },
+  cashfree: { note: "Cashfree lists payments once they are settled, so the last few days may be missing." },
+  payu: { note: "PayU sometimes refuses requests from servers. If it does, upload its report as CSV." },
+  easebuzz: { note: "Needs the email of the Easebuzz account." },
+  ccavenue: { note: "CCAvenue answers only from a server address it has registered. If it refuses, upload its report as CSV." },
+  test: { note: "Five made-up past payments to try the steps with. No money moved." },
+};
+export const PAST_MAX_DAYS = 92;

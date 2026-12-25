@@ -2,6 +2,7 @@ import Link from "next/link";
 import { feeCtx, MODES, MODE_LABEL } from "@/lib/fees";
 import { loose } from "@/lib/loose";
 import { amt, fmtDate, todayIST } from "@/lib/format";
+import { GatewayDetailButton, type GwPayment } from "@/components/gateway-payment";
 import { PageHeader, Section, Table, td, Empty, inputBase, btnGhost, linkCls } from "@/components/ui";
 
 export const metadata = { title: "Fee receipts" };
@@ -21,6 +22,10 @@ export default async function Receipts({ searchParams }: { searchParams: Promise
   if (mode) q = q.eq("mode", mode);
   const { data, count } = await q;
   const rows = (data ?? []) as { id: number; number: string; receipt_date: string; amount: number; mode: string; status: string; reference: string | null; payer: { name: string; admission_no: string } }[];
+  // 1073: receipts made by importing past gateway payments keep everything the gateway told (row security: fee staff)
+  const { data: gw } = rows.length ? await loose(db).from("gateway_payment")
+    .select("receipt_id, payment_id, order_id, amount, paid_at, method, payer_name, payer_email, payer_phone, fee, detail, raw").eq("org_id", org.id).in("receipt_id", rows.map((r) => r.id)) : { data: [] };
+  const paid = new Map(((gw ?? []) as (GwPayment & { receipt_id: number })[]).map((p) => [p.receipt_id, { ...p, currency: "INR" }]));
   const total = rows.filter((r) => r.status === "posted").reduce((s, r) => s + Number(r.amount), 0);
   const pages = Math.max(1, Math.ceil((count ?? 0) / PAGE));
   const link = (p: number) => `/fees/receipts?${new URLSearchParams({ from, to, ...(mode ? { mode } : {}), page: String(p) })}`;
@@ -39,7 +44,7 @@ export default async function Receipts({ searchParams }: { searchParams: Promise
           <Table head={[{ label: "Receipt" }, { label: "Date" }, { label: "Payer" }, { label: "Mode" }, { label: "Amount", right: true }]}>
             {rows.map((r) => (
               <tr key={r.id}><td className={td}><Link href={`/print/receipt/${r.id}`} className={linkCls}>{r.number}</Link>{r.status !== "posted" ? ` (${r.status})` : ""}</td><td className={td}>{fmtDate(r.receipt_date)}</td>
-                <td className={td}>{r.payer.name} <span className="text-cx-faint">{r.payer.admission_no}</span></td><td className={td}>{MODE_LABEL[r.mode]}{r.reference ? `, ${r.reference}` : ""}</td>
+                <td className={td}>{r.payer.name} <span className="text-cx-faint">{r.payer.admission_no}</span></td><td className={td}>{MODE_LABEL[r.mode]}{r.reference ? `, ${r.reference}` : ""}{paid.has(r.id) && <span className="block text-[12.5px]"><GatewayDetailButton p={paid.get(r.id)!} /></span>}</td>
                 <td className={`${td} text-right tabular-nums`}>{amt(r.amount)}</td></tr>
             ))}
           </Table>

@@ -8,6 +8,7 @@
     "start": "next start -p 3500",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
+    "test": "node --test scripts/test-gateway-parsers.mjs",
     "deploy": "opennextjs-cloudflare build && wrangler deploy"
   },
   "dependencies": {

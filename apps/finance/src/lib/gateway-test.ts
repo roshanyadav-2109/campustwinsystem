@@ -76,10 +76,10 @@ async function easebuzz(k: GatewayKeys, mode: string): Promise<TestResult> {
 }
 
 // CCAvenue: AES-128-CBC with the MD5 of the working key and the fixed IV 00..0f, sent and answered as hex
-const IV = new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
-const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
-const unhex = (s: string) => { const o = new Uint8Array(s.length / 2); for (let i = 0; i < o.length; i++) o[i] = parseInt(s.slice(2 * i, 2 * i + 2), 16); return o; };
-async function aesKey(workingKey: string) {
+export const IV = new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+export const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+export const unhex = (s: string) => { const o = new Uint8Array(s.length / 2); for (let i = 0; i < o.length; i++) o[i] = parseInt(s.slice(2 * i, 2 * i + 2), 16); return o; };
+export async function aesKey(workingKey: string) {
   return crypto.subtle.importKey("raw", new Uint8Array(createHash("md5").update(workingKey).digest()), { name: "AES-CBC" }, false, ["encrypt", "decrypt"]);
 }
 async function ccavenue(k: GatewayKeys, mode: string): Promise<TestResult> {

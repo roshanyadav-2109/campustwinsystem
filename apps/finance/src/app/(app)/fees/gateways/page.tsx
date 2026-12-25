@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { headers } from "next/headers";
 import { feeCtx } from "@/lib/fees";
 import { loose } from "@/lib/loose";
@@ -74,6 +75,7 @@ export default async function Gateways() {
               {g.provider === "test" && <p className="text-[13.5px] text-cx-text-2">Families see a page with Pay and Cancel; no money moves. For demo institutions only.</p>}
               {!keys && fields.length > 0 && <p className="text-[13.5px] text-cx-text-2">{g.ready ? "Keys saved." : "Keys not saved yet."} The account owner or a Finance Head changes them.</p>}
               <div className="mt-4 flex flex-wrap items-center gap-2">
+                {keys && <Link href={`/fees/gateways/import?gateway=${g.id}`} className={btnGhost}>Import past payments</Link>}
                 {keys && g.ready && g.provider !== "test" && <ActionForm action={testGateway}><input type="hidden" name="id" value={g.id} /><Submit className={btnGhost} pending="Testing">Test connection</Submit></ActionForm>}
                 {keys && g.ready && !g.active && <ActionForm action={activateGateway}><input type="hidden" name="id" value={g.id} /><Submit className={btnPrimary} pending="Switching on">Take payments through this</Submit></ActionForm>}
                 {keys && !g.active && g.orders === 0 && <ActionForm action={removeGateway}><input type="hidden" name="id" value={g.id} /><Submit className={btnQuiet} pending="Removing">Remove</Submit></ActionForm>}
