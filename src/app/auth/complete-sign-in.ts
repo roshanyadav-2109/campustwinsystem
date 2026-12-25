@@ -210,10 +210,19 @@ export async function completeSignIn(o: Opts): Promise<NextResponse> {
       let host = "";
       try { host = new URL(back).hostname; } catch { host = ""; }
       if (/^(finance|hrms|desk|alumni|placement)(-sbx)?\./.test(host)) {
-        await logSignInAttempt(request, { ok: false, email: o.email, reason: `${o.code}_new_to_signup`, provider: o.code, origin: saved.origin });
-        const res = NextResponse.redirect(new URL(`/signup?new=1&email=${encodeURIComponent(o.email)}`, back));
-        res.cookies.delete(o.cookie);
-        return res;
+        // The provider has just proven the email: make the login and open the session now, so the person only fills in the
+        // organisation's details once, with no second Google/Microsoft step (owner, 25 Dec 2026). Self-signup is off on the
+        // project, so the login is made with the admin client first ("already exists" is fine).
+        await admin.auth.admin.createUser({ email: o.email, email_confirm: true, user_metadata: { full_name: o.name || o.email.split("@")[0] } }).catch(() => undefined);
+        const { supabase, data, error } = await signIn();
+        if (error || !data.user) {
+          await supabase.auth.signOut().catch(() => undefined);
+          const res = NextResponse.redirect(new URL(`/signup?new=1&email=${encodeURIComponent(o.email)}`, back));
+          res.cookies.delete(o.cookie);
+          return res;
+        }
+        await logSignInAttempt(request, { ok: true, email: o.email, reason: `${o.code}_new_to_signup`, provider: o.code, origin: saved.origin });
+        return done("/signup?new=1");
       }
       return fail("not_registered");
     }
