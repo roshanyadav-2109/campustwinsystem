@@ -61,6 +61,10 @@ function rowsFor(p: Product, scopes: string[]) {
   });
 }
 const summaryOf = (p: Product, scopes: string[]) => rowsFor(p, scopes).map((r) => ({ feature: r.feature, level: LEVEL[r.level], scopes: scopesOf(p.features.find((f) => f.label === r.feature)!, r.level) }));
+const scopeLabel = (p: Product, scope: string) => {
+  const f = p.features.find((x) => x.read === scope || x.write === scope);
+  return f ? `${f.label}: ${f.write === scope ? "Write" : "Read"}` : scope;
+};
 const endpointsOf = (p: Product, scope: string) => p.endpoints.filter((e) => e.scope === scope).map((e) => `${e.method} /api/v1${e.path}`);
 function statusOf(k: Token, now: number): { word: string; dot: string } {
   if (k.revoked_at) return { word: "Revoked", dot: "#9aa0aa" };
@@ -148,9 +152,9 @@ function CreateToken({ product, now, run, onDone, onCancel }: { product: Product
   if (step === "summary") return (
     <div className="space-y-4">
       <h2 className={h2}>{name} token summary</h2>
-      <Grid head={["Permission", "Access", "Scopes"]}>
+      <Grid head={["Permission", "Access"]}>
         {summaryOf(product, scopes).map((s) => (
-          <tr key={s.feature}><td className={td}>{product.name}: {s.feature}</td><td className={td}>{s.level}</td><td className={`${td} ${mono}`}>{s.scopes.map((x) => <div key={x}>{x}</div>)}</td></tr>
+          <tr key={s.feature}><td className={td}>{product.name}: {s.feature}</td><td className={td}>{s.level}</td></tr>
         ))}
       </Grid>
       <Grid head={["Setting", "Value"]}>
@@ -199,7 +203,6 @@ function CreateToken({ product, now, run, onDone, onCancel }: { product: Product
                   <select aria-label="Access" className={`${input} !w-[220px] shrink-0`} value={r.level} disabled={!f} onChange={(e) => set(i, { level: e.target.value as Level })}>
                     {(f ? levelsOf(f) : (["read"] as Level[])).map((l) => <option key={l} value={l}>{LEVEL[l]}</option>)}
                   </select>
-                  {f && <span className={`${mono} ${muted}`}>{scopesOf(f, r.level).join("  ")}</span>}
                   {rows.length > 1 && <button type="button" className={`${link} !text-[#6b7280]`} onClick={() => setRows(rows.filter((_, j) => j !== i))}>Remove</button>}
                 </div>
               </div>
@@ -286,20 +289,20 @@ function TokenPanel({ product, token, requests, now, run, onClose, onRoll, onRev
         </div>
         <div>
           <h3 className={`${h2} mb-2`}>Permissions</h3>
-          <Grid head={["Scope", "Endpoints"]}>
+          <Grid head={["Permission", "Endpoints"]}>
             {token.scopes.map((s) => (
-              <tr key={s}><td className={`${td} ${mono} text-[#14161a]`}>{s}</td><td className={`${td} ${mono}`}>{endpointsOf(product, s).map((e) => <div key={e} className="break-all">{e}</div>)}{!endpointsOf(product, s).length && <span className="font-sans">Adds fields to other responses</span>}</td></tr>
+              <tr key={s}><td className={`${td} text-[#14161a]`}>{scopeLabel(product, s)}</td><td className={`${td} ${mono}`}>{endpointsOf(product, s).map((e) => <div key={e} className="break-all">{e}</div>)}{!endpointsOf(product, s).length && <span className="font-sans">Adds fields to other responses</span>}</td></tr>
             ))}
           </Grid>
         </div>
         <div className={card}>
-          <h3 className="text-[14px] font-semibold text-[#14161a]">Unused scopes (30 days)</h3>
+          <h3 className="text-[14px] font-semibold text-[#14161a]">Unused permissions (30 days)</h3>
           {!token.used.length ? <p className={`mt-1 text-[13px] ${muted}`}>No successful requests recorded in the last 30 days.</p>
-            : !unused.length ? <p className={`mt-1 text-[13px] ${muted}`}>Every scope was used.</p>
+            : !unused.length ? <p className={`mt-1 text-[13px] ${muted}`}>Every permission was used.</p>
               : (
                 <>
-                  <p className={`${mono} mt-1 break-words text-[#14161a]`}>{unused.join("  ")}</p>
-                  {live && keep.length > 0 && <button type="button" className={`${ghost} mt-3`} disabled={run.pending} onClick={() => run.run(() => api.narrowToken(token.id, keep))}>Remove unused scopes</button>}
+                  <p className="mt-1 break-words text-[13.5px] text-[#14161a]">{unused.map((u) => scopeLabel(product, u)).join(", ")}</p>
+                  {live && keep.length > 0 && <button type="button" className={`${ghost} mt-3`} disabled={run.pending} onClick={() => run.run(() => api.narrowToken(token.id, keep))}>Remove unused permissions</button>}
                 </>
               )}
           {run.error && <p role="alert" className="mt-2 text-[13px] text-[#b91c1c]">{run.error}</p>}
