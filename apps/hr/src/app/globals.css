@@ -23,7 +23,7 @@
   --color-cx-warn: #d97706;
   --color-cx-bad: #dc2626;
 
-  --font-sans: var(--font-body), "Segoe UI", system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", var(--font-body), system-ui, sans-serif; /* iOS font on Apple devices, Inter elsewhere (owner, 25 Dec 2026) */
 }
 
 html, body { background: var(--color-cx-bg); color: var(--color-cx-text); }

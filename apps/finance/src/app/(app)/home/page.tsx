@@ -181,7 +181,7 @@ export default async function Home() {
             {["Not due", "1–30 days late", "31–60 days late", "Over 60 days late"].map((l, i) => (
               <li key={l}>
                 <div className="mb-1.5 flex justify-between text-[13px]"><span>{l}</span><span className="font-medium tabular-nums">{shortInr(ages[i])}</span></div>
-                <div className="h-2 rounded-full bg-white"><div className="h-2 rounded-full" style={{ width: `${(ages[i] / ageMax) * 100}%`, background: i === 0 ? GREEN : i === 1 ? "#f5b544" : "#ef5b4c" }} /></div>
+                <div className="h-2 rounded-full bg-white"><div className="h-2 rounded-full" style={{ width: `${(ages[i] / ageMax) * 100}%`, background: i === 0 ? "linear-gradient(90deg, #3ee07f, #a8f0c6)" : i === 1 ? "linear-gradient(90deg, #f5b544, #f9d48f)" : "linear-gradient(90deg, #ef5b4c, #f59a90)" }} /></div>
               </li>
             ))}
           </ul>

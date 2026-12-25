@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Reddit_Sans } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { Suspense } from "react";
 import { DemoSwitcher } from "@/components/demo-switcher";
 
-const body = Reddit_Sans({ subsets: ["latin"], variable: "--font-body", weight: ["400", "500", "600", "700"], display: "swap" });
+const body = Inter({ subsets: ["latin"], variable: "--font-body", display: "swap" }); // the iOS look: Apple devices use their own San Francisco (globals.css), others Inter, its closest free match
 
 export const metadata: Metadata = {
   title: { default: "Eternity Finance", template: "%s · Eternity Finance" },

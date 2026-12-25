@@ -1,7 +1,7 @@
 // Small drawn graphs for the HR dashboard (the same as Finance's, in HR's blue): no chart library, no client JavaScript.
 // Each graph carries its own figures for screen readers (aria-label) and a hover title per mark.
 
-export const GREEN = "#3d7bfa";      // HR's one colour (the name is shared with Finance's copy)
+export const GREEN = "#2f6df5";      // HR's one colour (the name is shared with Finance's copy)
 export const GREEN_SOFT = "#d6e4ff"; // the same, light
 export const GREY = "#d9dde3";       // money out, the quiet partner
 export const INK = "#14161a";
@@ -21,14 +21,15 @@ export function PairBars({ rows, label, height = 240 }: { rows: { key: string; l
   const max = Math.max(1, ...rows.flatMap((r) => [r.a, r.b]));
   const top = niceTop(max);
   const step = (W - L) / Math.max(1, rows.length);
-  const bw = Math.min(18, step * 0.3);
+  const bw = Math.min(22, step * 0.32);
   const y = (v: number) => T + (H - T - B) * (1 - v / top);
   const ticks = [0, top / 2, top];
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={`${label}: ${rows.map((r) => `${r.label} in ${shortInr(r.a)}, out ${shortInr(r.b)}`).join("; ")}`}>
+      <defs><linearGradient id="pb-grey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#c9ced6" /><stop offset="1" stopColor="#e6e9ed" /></linearGradient><linearGradient id="pb-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2f6df5" /><stop offset="1" stopColor="#9dbcfd" /></linearGradient></defs>
       {ticks.map((t) => (
         <g key={t}>
-          <line x1={L} x2={W} y1={y(t)} y2={y(t)} stroke="#e3e6ea" />
+          <line x1={L} x2={W} y1={y(t)} y2={y(t)} stroke="#dfe2e6" strokeDasharray={t ? "3 5" : undefined} />
           <text x={L - 10} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#7a808a">{shortInr(t)}</text>
         </g>
       ))}
@@ -36,8 +37,8 @@ export function PairBars({ rows, label, height = 240 }: { rows: { key: string; l
         const cx = L + step * i + step / 2;
         return (
           <g key={r.key}>
-            <rect x={cx - bw - 2} y={y(r.a)} width={bw} height={Math.max(0, y(0) - y(r.a))} rx="4" fill={GREEN}><title>{`${r.label}: money in ${shortInr(r.a)}`}</title></rect>
-            <rect x={cx + 2} y={y(r.b)} width={bw} height={Math.max(0, y(0) - y(r.b))} rx="4" fill={GREY}><title>{`${r.label}: money out ${shortInr(r.b)}`}</title></rect>
+            <path d={topRound(cx - bw - 2, y(r.a), bw, y(0) - y(r.a))} fill="url(#pb-fade)"><title>{`${r.label}: money in ${shortInr(r.a)}`}</title></path>
+            <path d={topRound(cx + 2, y(r.b), bw, y(0) - y(r.b))} fill="url(#pb-grey)"><title>{`${r.label}: money out ${shortInr(r.b)}`}</title></path>
             <text x={cx} y={H - 7} textAnchor="middle" fontSize="11" fill="#7a808a">{r.label}</text>
           </g>
         );
@@ -52,13 +53,15 @@ export function Area({ points, label, height = 150, color = GREEN }: { points: {
   const max = Math.max(1, ...points.map((p) => p.v));
   const x = (i: number) => P + ((W - 2 * P) * i) / Math.max(1, points.length - 1);
   const y = (v: number) => P + (H - 2 * P) * (1 - v / max);
-  const line = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ");
+  const line = smooth(points.map((p, i) => [x(i), y(p.v)] as [number, number]));
+  const last = points.length ? [x(points.length - 1), y(points[points.length - 1].v)] : null;
   const id = `ar${label.replace(/\W/g, "")}`;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={label} preserveAspectRatio="none">
-      <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={color} stopOpacity=".35" /><stop offset="1" stopColor={color} stopOpacity="0" /></linearGradient></defs>
+    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={label} >
+      <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={color} stopOpacity=".42" /><stop offset=".6" stopColor={color} stopOpacity=".12" /><stop offset="1" stopColor={color} stopOpacity="0" /></linearGradient></defs>
       {points.length > 1 && <path d={`${line} L${x(points.length - 1)},${H} L${x(0)},${H} Z`} fill={`url(#${id})`} />}
-      {points.length > 1 && <path d={line} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
+      {points.length > 1 && <path d={line} fill="none" stroke={color} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
+      {last && <><circle cx={last[0]} cy={last[1]} r="9" fill={color} fillOpacity=".18" /><circle cx={last[0]} cy={last[1]} r="4.5" fill="#fff" stroke={color} strokeWidth="2.5" /></>}
     </svg>
   );
 }
@@ -71,7 +74,9 @@ export function Spark({ values, color = GREEN }: { values: number[]; color?: str
   const y = (v: number) => 3 + (H - 6) * (1 - (v - min) / (max - min || 1));
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} aria-hidden className="block">
-      <path d={values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      <defs><linearGradient id={`sp${color.slice(1)}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={color} stopOpacity=".3" /><stop offset="1" stopColor={color} stopOpacity="0" /></linearGradient></defs>
+      <path d={`${smooth(values.map((v, i) => [x(i), y(v)] as [number, number]))} L${W},${H} L0,${H} Z`} fill={`url(#sp${color.slice(1)})`} />
+      <path d={smooth(values.map((v, i) => [x(i), y(v)] as [number, number]))} fill="none" stroke={color} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   );
 }
@@ -82,7 +87,7 @@ export function ShareBar({ parts, label }: { parts: { label: string; v: number; 
   return (
     <div>
       <div className="flex h-3 w-full overflow-hidden rounded-full bg-white" role="img" aria-label={`${label}: ${parts.map((p) => `${p.label} ${shortInr(p.v)}`).join(", ")}`}>
-        {total > 0 && parts.filter((p) => p.v > 0).map((p) => <span key={p.label} style={{ width: `${(p.v / total) * 100}%`, background: p.color }} title={`${p.label}: ${shortInr(p.v)}`} />)}
+        {total > 0 && parts.filter((p) => p.v > 0).map((p) => <span key={p.label} style={{ width: `${(p.v / total) * 100}%`, background: `linear-gradient(90deg, ${p.color}, ${p.color}b3)` }} title={`${p.label}: ${shortInr(p.v)}`} />)}
       </div>
       <ul className="mt-4 space-y-3">
         {parts.map((p) => (
@@ -103,12 +108,31 @@ export function Ring({ pct, size = 112, color = GREEN, children }: { pct: number
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden className="-rotate-90">
+        <defs><linearGradient id="rg-fade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#2f6df5" /><stop offset="1" stopColor="#9dbcfd" /></linearGradient></defs>
         <circle cx="50" cy="50" r={r} fill="none" stroke="#ffffff" strokeWidth="11" />
-        {p > 0 && <circle cx="50" cy="50" r={r} fill="none" stroke={color} strokeWidth="11" strokeLinecap="round" strokeDasharray={`${(c * p) / 100} ${c}`} />}
+        {p > 0 && <circle cx="50" cy="50" r={r} fill="none" stroke={color === GREEN ? "url(#rg-fade)" : color} strokeWidth="11" strokeLinecap="round" strokeDasharray={`${(c * p) / 100} ${c}`} />}
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center">{children}</div>
     </div>
   );
+}
+
+// A bar with only its top corners rounded.
+function topRound(x: number, y: number, w: number, h: number) {
+  if (h <= 0) return "";
+  const r = Math.min(6, w / 2, h);
+  return `M${x},${y + h} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${y + h} Z`;
+}
+
+// A smooth line through the points (Catmull-Rom as cubic curves), so trends read as curves, not zig-zags.
+function smooth(pts: [number, number][]) {
+  if (pts.length < 2) return "";
+  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[Math.max(0, i - 1)], [x1, y1] = pts[i], [x2, y2] = pts[i + 1], [x3, y3] = pts[Math.min(pts.length - 1, i + 2)];
+    d += ` C${(x1 + (x2 - x0) / 6).toFixed(1)},${(y1 + (y2 - y0) / 6).toFixed(1)} ${(x2 - (x3 - x1) / 6).toFixed(1)},${(y2 - (y3 - y1) / 6).toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`;
+  }
+  return d;
 }
 
 function niceTop(max: number) {
