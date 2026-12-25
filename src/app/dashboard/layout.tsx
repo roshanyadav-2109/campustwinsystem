@@ -17,6 +17,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // a password sign-in that has not passed its second step goes there first (also enforced in the proxy and the database)
   const { owesSecondStep } = await import("@/lib/supabase/server");
   if (await owesSecondStep()) redirect("/verify-2step");
+  // asked to set a PIN from the sign-in page ("First time here?" / "Forgot your PIN?"): no way in until it is saved
+  if ((await (await import("next/headers")).cookies()).get((await import("@/lib/auth/pin")).PIN_DUE_COOKIE)) redirect("/pin/set");
   const session = await getSession();
   // Signed in but with no school record behind the login (or a Google email
   // the office has since changed): sign them out properly, with a reason.

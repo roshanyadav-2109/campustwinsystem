@@ -1,3 +1,4 @@
+import { PIN_DUE_COOKIE } from "@/lib/auth/pin";
 import { NextResponse, type NextRequest } from "next/server";
 import { safeNext } from "@/lib/safe-next";
 import { currentPerson } from "@/lib/auth/second-step";
@@ -22,5 +23,12 @@ export async function GET(request: NextRequest) {
   if (reg.isNew && !plain) await noticeNewDevice(p.id, reg.deviceId, parseUa(request.headers.get("user-agent")));
   if (!reg.name && await needsDeviceName(p.id)) return go(`/device/name?next=${encodeURIComponent(next)}`);
   await markDeviceOk(p.sessionId);
+  // came from "First time here?" / "Forgot your PIN?": the PIN must be set before anything else (owner, 25 Dec 2026);
+  // the dashboard sends them back to it until it is saved (src/app/dashboard/layout.tsx, src/app/pin/actions.ts)
+  if (next.startsWith("/pin/set")) {
+    const res = go(next);
+    res.cookies.set(PIN_DUE_COOKIE, "1", { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 86400 });
+    return res;
+  }
   return go(next);
 }

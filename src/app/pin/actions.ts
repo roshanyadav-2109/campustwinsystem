@@ -1,10 +1,10 @@
 "use server";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { safeNext } from "@/lib/safe-next";
 import { createAuthClient } from "@/lib/supabase/server";
 import { coreClient } from "@/lib/auth/core-client";
 import { currentDeviceHash } from "@/lib/auth/device";
-import { pinProblem, pinSetter, trustPinDevice } from "@/lib/auth/pin";
+import { PIN_DUE_COOKIE, pinProblem, pinSetter, trustPinDevice } from "@/lib/auth/pin";
 import { logSignInAttempt } from "@/lib/access-log";
 
 type Fail = { ok: false; error: string };
@@ -20,6 +20,8 @@ export async function setMyPin(pin: string, again: string, next: string): Promis
   if (error) return { ok: false, error: /6 digits|too easy/.test(error.message) ? error.message : "The PIN couldn't be saved. Try again." };
   const h = await headers();
   await logSignInAttempt({ headers: h }, { ok: true, email: who.p.email, userId: who.p.id, provider: "pin", reason: "pin_set" });
+  (await cookies()).delete(PIN_DUE_COOKIE);   // the PIN that was asked for is saved
+
   if (!who.signedIn) {
     // a password alone never confirms a device: sign in again with the PIN (a new browser is confirmed with Google / Microsoft)
     await (await createAuthClient()).auth.signOut();

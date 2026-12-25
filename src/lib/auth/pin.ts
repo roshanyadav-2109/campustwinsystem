@@ -22,6 +22,8 @@ import { currentPerson, usableMethods, type Person } from "@/lib/auth/second-ste
 // Eternity console logins keep password + second step; office position logins use the PIN too but never a fingerprint.
 
 /** The pending device confirmation (sealed, 10 minutes): who typed a right PIN, on which browser, for which email. */
+/** Set after "First time here?" / "Forgot your PIN?": the person must choose a PIN before using CampusTwin. */
+export const PIN_DUE_COOKIE = "ct_pin_due";
 export const PIN_PENDING_COOKIE = "ct_pc";
 export type PinPending = { u: string; e: string; k: string; x: "pin" };
 export const DEVICE_UNCONFIRMED_TEXT = "We couldn't confirm this device. Ask your office for help.";
