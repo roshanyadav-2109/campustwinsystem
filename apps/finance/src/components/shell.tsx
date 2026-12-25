@@ -11,6 +11,11 @@ import { Toaster, ActionForm } from "@/components/action-form";
 import { NAV, GROUP_ORDER } from "@/lib/nav";
 import { SelectSearch } from "@/components/select-search";
 import { GatewayAlertBanner } from "@/components/gateway-alerts";
+import { cookies } from "next/headers";
+import { loose } from "@/lib/loose";
+import { fmtDate } from "@/lib/format";
+import { VIEW_COOKIE, readView } from "@/lib/money-view";
+import { ViewPanel, type Rate } from "@/components/view-panel";
 
 const GROUP_ICON: Record<string, IconName> = { "Money in": "admissions", "Money out": "sign-out", Books: "library", Fees: "fees", Banking: "institution", Tax: "classes", "Assets and budgets": "briefcase", Reports: "overview", Organisation: "settings", IT: "pulse" };
 
@@ -22,7 +27,16 @@ function roleLabel(ctx: Ctx) {
 }
 
 // The sidebar, the top bar and the work area.
-export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }) {
+export async function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }) {
+  // "Currency and format" in the sidebar (owner, 25 Dec 2026): the institution's exchange rates and this browser's choice
+  const [rateQ, jar] = await Promise.all([
+    ctx.itOnly ? Promise.resolve({ data: [] }) : loose(ctx.db).from("fx_rate").select("currency, on_date, rate").eq("org_id", ctx.org.id).order("on_date", { ascending: false }).limit(300),
+    cookies(),
+  ]);
+  const rates: Rate[] = [];
+  for (const r of ((rateQ as { data: { currency: string; on_date: string; rate: number }[] | null }).data ?? [])) if (!rates.some((x) => x.currency === r.currency)) rates.push({ currency: r.currency, rate: Number(r.rate), on: fmtDate(r.on_date) });
+  const want = readView(jar.get(VIEW_COOKIE)?.value);
+  const view = want.cur === "INR" || rates.some((r) => r.currency === want.cur) ? want : { ...want, cur: "INR" };
   const visible = NAV.filter((e) => e.show(ctx));
   const nav = (
     <>
@@ -56,6 +70,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
         </Link>
         <aside className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-3 pb-6">
           <nav>{nav}</nav>
+          {!ctx.itOnly && <NavGroup label="Currency and format" icon="fees" hrefs={[]}><ViewPanel view={view} rates={rates} stacked /></NavGroup>}
           {/* investor demo only (server-checked): Twin AI and Twin Agent */}
           <Suspense fallback={null}><TwinDemoGate ctx={{ product: "finance", role: ctx.role, who: ctx.email ?? "Finance", place: ctx.org.name }} /></Suspense>
         </aside>

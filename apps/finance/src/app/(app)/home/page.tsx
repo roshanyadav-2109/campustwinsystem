@@ -9,7 +9,7 @@ import { PageHeader, Section, Table, td, btnPrimary, btnGhost, linkCls, Status }
 import { PairBars, Area, Spark, Ring, Radar, GREEN, GREY } from "@/components/charts";
 import { cookies } from "next/headers";
 import { VIEW_COOKIE, readView, makeMoney } from "@/lib/money-view";
-import { ViewPanel, type Rate } from "@/components/view-panel";
+import type { Rate } from "@/components/view-panel";
 
 export const metadata = { title: "Home" };
 
@@ -149,7 +149,6 @@ export default async function Home() {
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <h1 className="sr-only">Overview</h1>
         <div className="ml-auto flex flex-wrap gap-2">
-          <ViewPanel view={view} rates={rates} />
           {canWrite && <Link href="/receipts/new" className={btnGhost}>Record a receipt</Link>}
           {canWrite && <Link href="/invoices/new" className={btnPrimary}>New invoice</Link>}
         </div>

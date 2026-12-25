@@ -37,7 +37,7 @@ export function NavGroup({ label, icon, hrefs, children }: { label: string; icon
         <span className="min-w-0 flex-1 truncate">{label}</span>
         <Icon name="chevron-down" size={14} className={`shrink-0 transition-transform duration-200 ${shown ? "rotate-180" : ""}`} />
       </button>
-      <div className={`flex gap-1 lg:mt-0.5 lg:block lg:space-y-0.5 lg:pl-[30px] lg:[&_a>svg]:hidden ${shown ? "" : "lg:hidden"}`}>{children}</div>
+      <div className={`flex gap-1 lg:mt-0.5 lg:block lg:space-y-0.5 lg:pl-[18px] lg:[&_a>svg]:hidden ${shown ? "" : "lg:hidden"}`}>{children}</div>
     </div>
   );
 }

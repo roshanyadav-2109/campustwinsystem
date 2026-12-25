@@ -12,7 +12,7 @@ const NAME: Record<string, string> = { INR: "Rupees", USD: "US dollar", EUR: "Eu
 const sel = "h-10 cursor-pointer appearance-none rounded-[10px] border border-cx-line bg-white bg-[length:14px] bg-[right_10px_center] bg-no-repeat pl-3 pr-8 text-[13.5px] hover:bg-cx-raised focus:border-cx-line-strong focus:outline-none";
 const caret = { backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 8L10 12.5L14.5 8' fill='none' stroke='%2352525b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")" };
 
-export function ViewPanel({ view, rates }: { view: MoneyView; rates: Rate[] }) {
+export function ViewPanel({ view, rates, stacked }: { view: MoneyView; rates: Rate[]; stacked?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [v, setV] = useState(view);
@@ -28,24 +28,26 @@ export function ViewPanel({ view, rates }: { view: MoneyView; rates: Rate[] }) {
     document.cookie = `${VIEW_COOKIE}=${encodeURIComponent(JSON.stringify(next))}; path=/; max-age=31536000; samesite=lax`;
     start(() => router.refresh());
   };
+  // in the sidebar: plain rows like the menu's own items, no boxes (owner, 25 Dec 2026)
+  const row = "h-9 w-full cursor-pointer appearance-none rounded-[9px] border-0 bg-transparent bg-[length:14px] bg-[right_8px_center] bg-no-repeat pl-3 pr-8 text-left text-[13.5px] text-[#3f444d] hover:bg-[#f3f4f6] hover:text-cx-text focus:bg-[#f3f4f6] focus:outline-none";
   return (
-    <>
+    <div className={stacked ? "space-y-0.5" : "contents"}>
       <label className="sr-only" htmlFor="view-cur">Show amounts in</label>
-      <select id="view-cur" value={v.cur} onChange={(e) => save({ ...v, cur: e.target.value })} className={sel} style={caret} title="Show amounts in">
+      <select id="view-cur" value={v.cur} onChange={(e) => save({ ...v, cur: e.target.value })} className={stacked ? row : sel} style={caret} title="Show amounts in">
         <option value="INR">₹ Rupees</option>
         {rates.map((r) => <option key={r.currency} value={r.currency}>{NAME[r.currency] ?? r.currency} ({r.currency})</option>)}
       </select>
       <label className="sr-only" htmlFor="view-full">Numbers</label>
-      <select id="view-full" value={v.full ? "full" : "short"} onChange={(e) => save({ ...v, full: e.target.value === "full" })} className={sel} style={caret} title="Numbers">
+      <select id="view-full" value={v.full ? "full" : "short"} onChange={(e) => save({ ...v, full: e.target.value === "full" })} className={stacked ? row : sel} style={caret} title="Numbers">
         <option value="full">Full numbers</option>
         <option value="short">Short ({v.intl ? "K, M, B" : "K, L, Cr"})</option>
       </select>
       <label className="sr-only" htmlFor="view-intl">Style</label>
-      <select id="view-intl" value={v.intl ? "intl" : "in"} onChange={(e) => save({ ...v, intl: e.target.value === "intl" })} className={sel} style={caret} title="Style">
+      <select id="view-intl" value={v.intl ? "intl" : "in"} onChange={(e) => save({ ...v, intl: e.target.value === "intl" })} className={stacked ? row : sel} style={caret} title="Style">
         <option value="in">Indian (12,34,567)</option>
         <option value="intl">International (1,234,567)</option>
       </select>
-      <button type="button" onClick={() => setOpen(true)} className="h-10 rounded-[10px] border border-cx-line bg-white px-3.5 text-[13.5px] hover:bg-cx-raised" aria-haspopup="dialog">Rates</button>
+      <button type="button" onClick={() => setOpen(true)} className={stacked ? "h-9 w-full rounded-[9px] px-3 text-left text-[13.5px] text-[#3f444d] hover:bg-[#f3f4f6] hover:text-cx-text" : "h-10 rounded-[10px] border border-cx-line bg-white px-3.5 text-[13.5px] hover:bg-cx-raised"} aria-haspopup="dialog">Exchange rates</button>
       {open && (
         <div className="fixed inset-0 z-50" role="dialog" aria-label="Exchange rates">
           <div className="absolute inset-0 bg-black/20" onClick={() => setOpen(false)} />
@@ -68,6 +70,6 @@ export function ViewPanel({ view, rates }: { view: MoneyView; rates: Rate[] }) {
           </aside>
         </div>
       )}
-    </>
+    </div>
   );
 }
