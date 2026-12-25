@@ -15,7 +15,9 @@ const CORE: NavEntry[] = [
   { href: "/units", icon: "campuses", label: "Units", group: "Administration", order: 10, show: (c) => c.admin || c.writeAreas.length > 0 || c.roles.includes("management") || (!c.readOnly && c.units.some((u) => u.myRole === "head")) },
   { href: "/people", icon: "admins", label: "Heads and staff", group: "Administration", order: 20, show: (c) => c.admin || c.roles.includes("management") },
   // 0424: areas on / off for the institution
-  { href: "/settings", icon: "settings", label: "Settings", group: "Administration", order: 40, show: (c) => c.admin },
+  { href: "/settings", icon: "settings", label: "Settings", group: "Administration", order: 40, exact: true, show: (c) => c.admin },
+  // 1075: API tokens, request log and webhooks (the IT coordinator counts as an admin)
+  { href: "/settings/developer", icon: "external", label: "Developer", group: "Administration", order: 45, show: (c) => c.admin },
   // registered tablets and who may use them (0986)
   { href: "/tablets", icon: "attendance", label: "Tablets", group: "Administration", order: 35, show: (c) => c.admin || c.writeAreas.length > 0 },
   { href: "/audit", icon: "access", label: "Activity", group: "Administration", order: 30, show: (c) => (c.admin && !c.itOnly) || c.readAreas.length > 0 },

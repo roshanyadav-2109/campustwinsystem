@@ -6,9 +6,9 @@ import { DEVICE_COOKIE, DEVICE_OK_COOKIE, KEY_RE, NAME_PATH, newDeviceKey, devic
 // Next 16 `proxy` (formerly middleware): refreshes the session cookie on every
 // request and sends signed-out visitors to the sign-in page.
 // Public paths carry their own checks: /enquire/<code> (the public enquiry form: the institution's public code, consent required, behind
-// the edge form limit), /apply/<code> (the applicant portal: one-time email code, then a hashed session token), /api/leads (lead
+// the edge form limit), /apply/<code> (the applicant portal: one-time email code, then a hashed session token), /api/v1 (the open API: an API token), /api/leads (lead
 // feeds: a source's secret key). Add a path here only with its own check.
-const PUBLIC = ["/login", "/auth", "/set-password", "/enquire", "/apply", "/api/leads", "/api/feeds", "/api/calls", "/api/connectors", "/event", "/partner"];
+const PUBLIC = ["/login", "/auth", "/set-password", "/enquire", "/apply", "/api/leads", "/api/feeds", "/api/calls", "/api/connectors", "/event", "/partner", "/api/v1"];
 // Signed in with a password but the second step is still owed: only these pages open.
 const SECOND_STEP = ["/verify-2step", "/setup-2step"];
 // Every office page: the computer is named once before these open (shared position logins: the trail must say which computer).

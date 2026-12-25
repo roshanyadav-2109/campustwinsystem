@@ -42,6 +42,7 @@ export const NAV: NavEntry[] = [
   { href: "/setup/form", icon: "announcements", label: "Enquiry form", group: "Set-up", show: (c) => c.isHead },
   { href: "/setup/forms", icon: "admissions", label: "Application forms", group: "Set-up", show: (c) => c.isHead },
   { href: "/setup/documents", icon: "exams", label: "Document checklist", group: "Set-up", show: (c) => c.isHead },
-  { href: "/settings/institution", icon: "settings", label: "Settings", group: "Organisation", show: (c) => c.isHead },
+  { href: "/settings/institution", icon: "settings", label: "Settings", group: "Organisation", exact: true, show: (c) => c.isHead },
+  { href: "/settings/developer", icon: "external", label: "Developer", group: "Organisation", show: (c) => c.isHead },
   { href: "/devices", icon: "pulse", label: "My devices", group: "Organisation", show: () => true },
 ];

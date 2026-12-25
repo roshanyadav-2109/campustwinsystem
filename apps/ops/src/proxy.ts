@@ -7,11 +7,11 @@ import { DEVICE_COOKIE, DEVICE_OK_COOKIE, KEY_RE, NAME_PATH, newDeviceKey, devic
 
 // Next 16 `proxy` (formerly middleware): refreshes the session cookie on every
 // request and sends signed-out visitors to the sign-in page.
-// /api/gps: bus GPS devices (package C) authenticate with their own hashed token, never a session.
-const PUBLIC = ["/login", "/auth", "/api/gps", "/device"];
+// /api/gps: bus GPS devices (package C) authenticate with their own hashed token, never a session. /api/v1: the open API (an API token).
+const PUBLIC = ["/login", "/auth", "/api/gps", "/device", "/api/v1"];
 // Signed-in people who have not finished the second step may only open these (the steps themselves, and sign-out under /auth).
 // "/" only redirects on GET; anything that changes something needs the second step done.
-const BEFORE_SECOND_STEP = ["/login", "/auth", "/verify-2step", "/setup-2step", "/api/gps", "/device"];
+const BEFORE_SECOND_STEP = ["/login", "/auth", "/verify-2step", "/setup-2step", "/api/gps", "/device", "/api/v1"];
 // Exact paths that are public too: "/" (sends people to sign-in or home), and robots.txt for crawlers.
 const PUBLIC_EXACT = ["/", "/robots.txt"];
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";

@@ -1,0 +1,88 @@
+-- Self-test for 1075 (Eternity Operations open API and developer console). Rolled back by the runner; raises on failure.
+do $$
+declare
+  sc bigint; u uuid := gen_random_uuid(); x uuid := gen_random_uuid(); s bigint; lib bigint; g bigint; bk bigint;
+  j jsonb; r jsonb; k text; k2 text; w text; tid bigint; vid bigint; iss bigint;
+begin
+  insert into auth.users (id, email, aud, role) values (u, 'qa-1075-' || u || '@example.com', 'authenticated', 'authenticated'), (x, 'qa-1075-' || x || '@example.com', 'authenticated', 'authenticated');
+  insert into public.school (name, slug, is_sample, modules) values ('QA 1075 School', 'qa-1075-' || substr(md5(random()::text), 1, 8), true, '{"library":true,"transport":true,"hostel":true}') returning id into sc;
+  update public.school set modules = coalesce(modules, '{}'::jsonb) || '{"library":true,"transport":true,"hostel":true}' where id = sc;
+  insert into public.staff (school_id, full_name, role) values (sc, 'QA 1075 Operations', 'principal') returning id into s;
+  assert (app.ops_modules(sc) ->> 'hostel')::boolean, 'modules ' || (select modules::text from public.school where id = sc);
+  insert into public.profile (id, role, full_name, school_id, staff_id) values (u, 'staff', 'QA 1075 Operations', sc, s);
+  insert into ops.ops_role_grant (school_id, staff_id, role) values (sc, s, 'ops_head');
+  insert into public.student (school_id, admission_no, full_name) values (sc, 'QA1075-1', 'Meera Test');
+  insert into ops.ops_unit (school_id, kind, name) values (sc, 'library', 'QA 1075 Library') returning id into lib;
+  insert into ops.ops_unit (school_id, kind, name) values (sc, 'gate', 'QA 1075 Gate') returning id into g;
+  insert into ops.library_book (school_id, accession_no, title, author, category, copies_total, library_branch_id) values (sc, 'QA1075-B1', 'Test book', 'A', 'Fiction', 1, lib) returning id into bk;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  j := public.ops_api_token_create('gate tablet', array['visitors:write'], null, null, now() + interval '90 days', 300);
+  w := j ->> 'key';
+  assert w ~ '^ops_[0-9a-f]{48}$', 'token shape';
+  j := public.ops_api_token_create('console test', array['hostels:read', 'mess:read', 'transport:read', 'library:read', 'library:write', 'visitors:read', 'stores:read', 'facilities:read'], null, null, now() + interval '90 days', 300);
+  k := j ->> 'key'; tid := (j ->> 'id')::bigint;
+  perform public.ops_webhook_add('https://example.com/hook', array['visitor.checked_in', 'book.issued'], 'test');
+
+  perform set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
+  r := public.ops_api_call_logged(w, '198.51.100.7', 'POST', array['gate', 'visitors'], '{}', '{"name":"Ravi Visitor","purpose":"Admission"}', 'v-1');
+  assert r ->> 'status' = '201', 'visitor in ' || r::text;
+  vid := (r -> 'body' -> 'data' ->> 'id')::bigint;
+  assert (public.ops_api_call_logged(w, '198.51.100.7', 'POST', array['gate', 'visitors'], '{}', '{"name":"Ravi Visitor","purpose":"Admission"}', 'v-1') ->> 'replay')::boolean, 'idempotency';
+  assert public.ops_api_call_logged(w, '198.51.100.7', 'PATCH', array['gate', 'visitors', vid::text], '{}', '{"out":true}', null) ->> 'status' = '200', 'visitor out';
+  r := public.ops_api_call_logged(w, '198.51.100.7', 'GET', array['gate', 'visitors'], '{}', null, null);
+  assert r ->> 'status' = '403', 'write-only token read ' || r::text;
+  r := public.ops_api_call_logged(k, '198.51.100.7', 'GET', array['gate', 'visitors'], '{}', null, null);
+  assert r ->> 'status' = '200' and jsonb_array_length(r -> 'body' -> 'data') = 1 and not (r -> 'body' -> 'data' -> 0) ? 'phone', 'visitors ' || r::text;
+  r := public.ops_api_call_logged(k, '198.51.100.7', 'GET', array['hostels', 'rooms'], '{}', null, null);
+  assert r ->> 'status' = '200', 'rooms ' || r::text;
+  r := public.ops_api_call_logged(k, '198.51.100.7', 'GET', array['hostels', 'allotments'], '{}', null, null);
+  assert r ->> 'status' = '200', 'allotments ' || r::text;
+  r := public.ops_api_call_logged(k, '198.51.100.7', 'GET', array['mess', 'menus'], '{}', null, null);
+  assert r ->> 'status' = '200' or r -> 'body' -> 'error' ->> 'code' = 'area_off', 'menus ' || r::text;
+  r := public.ops_api_call_logged(k, '198.51.100.7', 'GET', array['mess', 'attendance'], '{}', null, null);
+  assert r ->> 'status' = '200' or r -> 'body' -> 'error' ->> 'code' = 'area_off', 'meals ' || r::text;
+  r := public.ops_api_call_logged(k, '198.51.100.7', 'GET', array['transport', 'routes'], '{}', null, null);
+  assert r ->> 'status' = '200', 'routes ' || r::text;
+  r := public.ops_api_call_logged(k, '198.51.100.7', 'GET', array['transport', 'vehicles'], '{}', null, null);
+  assert r ->> 'status' = '200', 'vehicles ' || r::text;
+  r := public.ops_api_call_logged(k, '198.51.100.7', 'GET', array['transport', 'riders'], '{}', null, null);
+  assert r ->> 'status' = '200', 'riders ' || r::text;
+  r := public.ops_api_call_logged(k, '198.51.100.7', 'GET', array['gate', 'log'], '{}', null, null);
+  assert r ->> 'status' = '200', 'gate log ' || r::text;
+  r := public.ops_api_call_logged(k, '198.51.100.7', 'GET', array['stores', 'items'], '{}', null, null);
+  assert r ->> 'status' = '200', 'stores ' || r::text;
+  r := public.ops_api_call_logged(k, '198.51.100.7', 'GET', array['facilities', 'requests'], '{}', null, null);
+  assert r ->> 'status' = '200', 'facilities ' || r::text;
+  r := public.ops_api_call_logged(k, '198.51.100.7', 'GET', array['library', 'books'], '{}', null, null);
+  assert r ->> 'status' = '200' and jsonb_array_length(r -> 'body' -> 'data') = 1, 'books ' || r::text;
+  r := public.ops_api_call_logged(k, '198.51.100.7', 'POST', array['library', 'issues'], '{}', '{"admission_no":"QA1075-1","code":"QA1075-B1"}', null);
+  assert r ->> 'status' = '201', 'issue ' || r::text;
+  iss := (r -> 'body' -> 'data' ->> 'issue_id')::bigint;
+  r := public.ops_api_call_logged(k, '198.51.100.7', 'POST', array['library', 'issues'], '{}', '{"admission_no":"QA1075-1","code":"QA1075-B1"}', null);
+  assert r ->> 'status' = '422', 'second copy lent ' || r::text;
+  assert coalesce(current_setting('request.jwt.claims', true), '') like '%service_role%', 'settings not put back';
+  r := public.ops_api_call_logged(k, '198.51.100.7', 'GET', array['library', 'issues'], '{}', null, null);
+  assert jsonb_array_length(r -> 'body' -> 'data') = 1, 'open loans ' || r::text;
+  r := public.ops_api_call_logged(k, '198.51.100.7', 'POST', array['library', 'returns'], '{}', jsonb_build_object('issue_id', iss), null);
+  assert r ->> 'status' = '200', 'return ' || r::text;
+  assert (select count(*) from ops.webhook_delivery d where d.school_id = sc) >= 2, 'no webhooks queued';
+  assert (select count(*) from app.ops_api_key_log l where l.key_id = tid) >= 10, 'requests not logged';
+
+  perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  j := public.ops_api_console();
+  assert jsonb_array_length(j -> 'keys') = 2 and jsonb_array_length(j -> 'requests') > 10, 'console ' || (j -> 'keys')::text;
+  perform public.ops_api_key_narrow(tid, array['stores:read']);
+  begin perform public.ops_api_key_narrow(tid, array['stores:read', 'mess:read']); raise exception 'FAIL widened';
+  exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if; end;
+  k2 := public.ops_api_key_roll(tid) ->> 'key';
+  assert k2 ~ '^ops_[0-9a-f]{48}$' and k2 <> k, 'rolled key';
+  perform set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
+  assert public.ops_api_call_logged(k, '1.2.3.4', 'GET', array['stores', 'items'], '{}', null, null) ->> 'status' = '401', 'old secret still works';
+  assert public.ops_api_call_logged(k2, '1.2.3.4', 'GET', array['stores', 'items'], '{}', null, null) ->> 'status' = '200', 'new secret fails';
+  perform set_config('request.jwt.claims', json_build_object('sub', x, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  begin perform public.ops_api_console(); raise exception 'FAIL stranger read the console';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  assert not has_function_privilege('authenticated', 'public.ops_api_call_logged(text, text, text, text[], jsonb, jsonb, text)', 'execute'), 'log call open to people';
+  assert not has_table_privilege('authenticated', 'ops.api_key', 'select'), 'keys open to people';
+end $$;

@@ -21,6 +21,7 @@ export default async function Settings() {
         <Link href="/settings/campuses" className={btnGhost}>Campus links</Link>
         <Link href="/settings/admins" className={btnGhost}>Main admin</Link>
         <Link href="/settings/group" className={btnGhost}>Group</Link>
+        <Link href="/settings/developer" className={btnGhost}>Developer</Link>
       </PageHeader>
       <Section flush title="Areas" phone desc="Switching hostel, transport or library off here also hides it in CampusTwin. To add one, ask Eternity.">
         <ul className="divide-y divide-cx-line">

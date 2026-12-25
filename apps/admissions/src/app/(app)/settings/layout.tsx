@@ -15,6 +15,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
         { href: "/settings/channels", label: "Messages and links" },
         { href: "/settings/connectors", label: "Connect your accounts" },
         { href: "/settings/team", label: "Team and roles" },
+        { href: "/settings/developer", label: "Developer" },
         { href: "/settings/access-log", label: "Access log" },
         { href: "/settings/audit", label: "Audit trail" },
       ]} />
