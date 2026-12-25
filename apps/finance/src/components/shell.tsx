@@ -3,7 +3,8 @@ import { TwinDemoGate } from "@/components/twin-demo/gate";
 import { Suspense } from "react";
 import { ProductSwitcher } from "@/components/product-switcher";
 import type { Ctx } from "@/lib/context";
-import { NavLink } from "@/components/nav-link";
+import { NavLink, NavGroup } from "@/components/nav-link";
+import type { IconName } from "@/components/icons";
 import { Icon } from "@/components/icons";
 import { switchOrg } from "@/app/(app)/actions";
 import { Toaster, ActionForm } from "@/components/action-form";
@@ -11,14 +12,7 @@ import { NAV, GROUP_ORDER } from "@/lib/nav";
 import { SelectSearch } from "@/components/select-search";
 import { GatewayAlertBanner } from "@/components/gateway-alerts";
 
-function Group({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="lg:pt-5">
-      <p className="hidden px-3 pb-1.5 text-[12px] font-medium text-cx-faint lg:block">{label}</p>
-      <div className="flex gap-1 lg:block lg:space-y-0.5">{children}</div>
-    </div>
-  );
-}
+const GROUP_ICON: Record<string, IconName> = { "Money in": "admissions", "Money out": "sign-out", Books: "library", Fees: "fees", Banking: "institution", Tax: "classes", "Assets and budgets": "briefcase", Reports: "overview", Organisation: "settings", IT: "pulse" };
 
 const ROLE_NAME: Record<string, string> = { owner: "Account owner", finance_head: "Finance Head", accountant: "Accountant", cashier: "Cashier", approver: "Approver", auditor: "Auditor", viewer: "Viewer" };
 function roleLabel(ctx: Ctx) {
@@ -37,9 +31,9 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
         const items = visible.filter((e) => e.group === g);
         if (!items.length) return null;
         return (
-          <Group key={g} label={g}>
+          <NavGroup key={g} label={g} icon={GROUP_ICON[g] ?? "overview"} hrefs={items.map((e) => e.href)}>
             {items.map((e) => <NavLink key={e.href} href={e.href} icon={e.icon} label={e.label} exact={e.exact} />)}
-          </Group>
+          </NavGroup>
         );
       })}
     </>
@@ -49,9 +43,16 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
   return (
     <div className="min-h-dvh bg-white">
       <div className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col bg-white lg:flex">
-        <Link href={ctx.itOnly ? "/it" : "/home"} className="flex h-16 shrink-0 items-center gap-2.5 px-5">
-          <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-[#14161a] text-[15px] font-bold text-[#2fd06f]" aria-hidden>₹</span>
-          <span className="leading-tight"><span className="block text-[15px] font-semibold tracking-[-0.01em]">Eternity Finance</span><span className="block max-w-[160px] truncate text-[12px] text-cx-muted" title={ctx.org.name}>{ctx.org.name}</span></span>
+        <Link href={ctx.itOnly ? "/it" : "/home"} className="flex h-16 shrink-0 items-center gap-2.5 px-6">
+          {/* the Eternity wordmark with the product's name (owner, 25 Dec 2026) */}
+          <span className="min-w-0 leading-tight">
+            <span className="flex items-center gap-2" aria-label="Eternity Finance">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/eternity-wordmark.png" alt="" width={77} height={19} className="block h-[19px] w-auto" />
+              <span className="text-[15px] font-semibold tracking-[-0.01em] text-[#0b9a4a]">Finance</span>
+            </span>
+            <span className="mt-1 block max-w-[200px] truncate text-[12px] text-cx-muted" title={ctx.org.name}>{ctx.org.name}</span>
+          </span>
         </Link>
         <aside className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-3 pb-6">
           <nav>{nav}</nav>

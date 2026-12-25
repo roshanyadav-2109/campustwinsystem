@@ -3,7 +3,8 @@ import { TwinDemoGate } from "@/components/twin-demo/gate";
 import { Suspense } from "react";
 import { ProductSwitcher } from "@/components/product-switcher";
 import type { Ctx } from "@/lib/context";
-import { NavLink } from "@/components/nav-link";
+import { NavLink, NavGroup } from "@/components/nav-link";
+import type { IconName } from "@/components/icons";
 import { MobileNav } from "@/components/mobile-nav";
 import { Icon } from "@/components/icons";
 import { switchOrg } from "@/app/(app)/actions";
@@ -15,11 +16,32 @@ import { HelpLink } from "@/components/help-link";
 
 const PREVIEW = process.env.NEXT_PUBLIC_HR_PREVIEW === "1";
 
+const HR_GROUPS: { label: string; icon: IconName; hrefs: string[] }[] = [
+  { label: "Me", icon: "staff", hrefs: ["/attendance", "/leave", "/profile", "/payslips", "/my-requests", "/interviews", "/declaration", "/archive"] },
+  { label: "People", icon: "team", hrefs: ["/employees", "/organisation", "/onboarding", "/exits", "/letters", "/documents/expiring", "/promotion", "/group"] },
+  { label: "Time and leave", icon: "attendance", hrefs: ["/register", "/leave/team", "/leave/policy", "/leave/calendar", "/attendance/shifts"] },
+  { label: "Pay", icon: "fees", hrefs: ["/payroll", "/payroll/exam-pay", "/exam-pay", "/payroll/accounting", "/statutory", "/statutory/options", "/statutory/challans", "/claims", "/loans", "/opening"] },
+  { label: "Hiring and growth", icon: "admissions", hrefs: ["/recruitment", "/jobs", "/appraisal", "/training"] },
+  { label: "Administration", icon: "settings", hrefs: ["/reports", "/requests", "/settings", "/settings/roles", "/settings/developer", "/settings/campuses", "/help", "/console"] },
+  { label: "IT", icon: "pulse", hrefs: ["/it", "/it/sign-in-help", "/it/machines", "/it/issues", "/it/tickets"] },
+];
+
 // The sidebar, the top bar and the work area.
 export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }) {
+  // Parent items with a down arrow (owner, 25 Dec 2026): pages grouped by the job they belong to.
+  const shownNav = NAV.filter((n) => n.show(ctx));
+  const link = (n: (typeof NAV)[number]) => n.href === "/chat" ? <ChatNavLink key={n.href} href={n.href} icon={n.icon} label={n.label} /> : <NavLink key={n.href} href={n.href} icon={n.icon} label={n.label} exact={n.exact} />;
+  const groupOf = (h: string) => HR_GROUPS.find((g) => g.hrefs.includes(h))?.label ?? null;
+  const loose = shownNav.filter((n) => !groupOf(n.href));
   const nav = (
     <>
-      {NAV.filter((n) => n.show(ctx)).map((n) => n.href === "/chat" ? <ChatNavLink key={n.href} href={n.href} icon={n.icon} label={n.label} /> : <NavLink key={n.href} href={n.href} icon={n.icon} label={n.label} exact={n.exact} />)}
+      {loose.map(link)}
+      {HR_GROUPS.map((g) => {
+        const items = shownNav.filter((n) => groupOf(n.href) === g.label);
+        if (!items.length) return null;
+        if (items.length === 1) return link(items[0]);
+        return <NavGroup key={g.label} label={g.label} icon={g.icon} hrefs={items.map((n) => n.href)}>{items.map(link)}</NavGroup>;
+      })}
     </>
   );
 
@@ -27,12 +49,16 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
   return (
     <div className="min-h-dvh bg-white">
       <div className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col bg-white lg:flex">
-        <Link href={ctx.itOnly ? "/it" : "/home"} className="flex h-16 shrink-0 items-center gap-2.5 px-5">
-          {ctx.brand.hasLogo && ctx.brand.sub ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={`/brand/logo/${ctx.brand.sub}?v=${ctx.brand.logoVersion}`} alt="" className="h-8 w-8 rounded-[9px] object-contain" />
-          ) : <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-[#14161a] text-[13px] font-bold text-[#7fa8ff]" aria-hidden>HR</span>}
-          <span className="min-w-0 leading-tight"><span className="block text-[15px] font-semibold tracking-[-0.01em]">Eternity HR</span><span className="block max-w-[160px] truncate text-[12px] text-cx-muted" title={ctx.brand.name}>{ctx.brand.name}</span></span>
+        <Link href={ctx.itOnly ? "/it" : "/home"} className="flex h-16 shrink-0 items-center gap-2.5 px-6">
+          {/* the Eternity wordmark with the product's name; the institution under it (owner, 25 Dec 2026) */}
+          <span className="min-w-0 leading-tight">
+            <span className="flex items-center gap-2" aria-label="Eternity HR">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/eternity-wordmark.png" alt="" width={77} height={19} className="block h-[19px] w-auto" />
+              <span className="text-[15px] font-semibold tracking-[-0.01em] text-[#2459e0]">HR</span>
+            </span>
+            <span className="mt-1 block max-w-[200px] truncate text-[12px] text-cx-muted" title={ctx.brand.name}>{ctx.brand.name}</span>
+          </span>
           {PREVIEW && <span className="rounded border border-cx-line px-1.5 text-[11px] text-cx-muted">Preview</span>}
         </Link>
         <aside className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-3 pb-6 pt-2">
