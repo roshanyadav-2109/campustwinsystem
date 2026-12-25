@@ -1,4 +1,5 @@
 import "server-only";
+import { gwFetch } from "@/core/payments/relay";
 import { GATEWAY_FIELDS } from "@/core/payments/choices";
 import type { HostedGateway, Keys, Verified } from "@/core/payments/hosted";
 import type { GatewayOrder } from "@/core/payments/gateways";
@@ -16,7 +17,7 @@ const clean = (s: string, n: number) => s.replace(/[^A-Za-z0-9 ().\-_]/g, "").tr
 
 async function call<T>(mode: string, keys: Keys, path: string, customer: string, body?: unknown): Promise<{ ok: true; data: T } | { ok: false; status: number; error: string }> {
   try {
-    const r = await fetch(`${base(mode)}${path}`, {
+    const r = await gwFetch(`${base(mode)}${path}`, {
       method: body ? "POST" : "GET",
       headers: { Authorization: `Basic ${btoa(`${keys.secret.api_key}:`)}`, "x-merchantid": keys.config.merchant_id, "x-customerid": customer,
         "x-resellerid": keys.config.reseller_id, "Content-Type": "application/json", Accept: "application/json" },

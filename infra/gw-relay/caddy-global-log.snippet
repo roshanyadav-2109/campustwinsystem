@@ -1,0 +1,12 @@
+	# Goes inside the Caddyfile's global block. Caddy's error log carries request headers (only Authorization and Cookie are
+	# redacted by itself), so a gateway secret header must be removed for the times the relay is down.
+	log default {
+		format filter {
+			wrap json
+			fields {
+				request>headers>X-Client-Secret delete
+				request>headers>X-Client-Id delete
+				request>headers>X-Relay-Sign delete
+			}
+		}
+	}

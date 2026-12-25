@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { gwFetch } from "@/core/payments/relay";
 import type { GatewayConnector, GatewayOrder, WebhookOutcome } from "@/core/payments/gateways";
 
 // Razorpay, on the institution's own merchant account.
@@ -24,7 +25,7 @@ export function razorpayKeys(o: Pick<GatewayOrder, "config" | "secret">): Keys |
 export async function razorpayApi<T>(keys: Pick<Keys, "key_id" | "key_secret">, path: string, init?: { method?: string; body?: unknown }): Promise<{ ok: true; data: T } | { ok: false; status: number; error: string }> {
   let res: Response;
   try {
-    res = await fetch(`${API}${path}`, {
+    res = await gwFetch(`${API}${path}`, {
       method: init?.method ?? "GET",
       headers: { Authorization: `Basic ${Buffer.from(`${keys.key_id}:${keys.key_secret}`).toString("base64")}`, ...(init?.body ? { "Content-Type": "application/json" } : {}) },
       body: init?.body ? JSON.stringify(init.body) : undefined,

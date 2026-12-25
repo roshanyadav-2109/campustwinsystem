@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { GatewayConnector, GatewayOrder, WebhookOutcome } from "@/core/payments/gateways";
+import { gwFetch } from "@/core/payments/relay";
 
 // Gateways where the payer goes to the gateway's own page (PayU, Easebuzz, CCAvenue, Cashfree).
 // Each one only says: which keys it needs, how to send the payer, and how to ask the gateway what happened.
@@ -105,7 +106,7 @@ export async function recordVerified(admin: { rpc: (fn: never, args: never) => P
 
 export async function postForm(url: string, body: Record<string, string>): Promise<{ ok: boolean; status: number; text: string }> {
   try {
-    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; CampusTwin/1.0; +https://campustwin.org)" }, body: new URLSearchParams(body).toString() });
+    const r = await gwFetch(url, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; CampusTwin/1.0; +https://campustwin.org)" }, body: new URLSearchParams(body).toString() });
     return { ok: r.ok, status: r.status, text: await r.text() };
   } catch { return { ok: false, status: 0, text: "" }; }
 }

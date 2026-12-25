@@ -1,4 +1,5 @@
 import "server-only";
+import { gwFetch } from "@/core/payments/relay";
 import { GATEWAY_FIELDS } from "@/core/payments/choices";
 import type { HostedGateway, Keys, Verified } from "@/core/payments/hosted";
 import type { GatewayOrder } from "@/core/payments/gateways";
@@ -12,7 +13,7 @@ const base = (mode: string) => (mode === "test" ? "https://sandbox.cashfree.com/
 
 async function cf<T>(mode: string, keys: Keys, path: string, init?: { method?: string; body?: unknown; idem?: string }): Promise<{ ok: true; data: T } | { ok: false; status: number; error: string }> {
   try {
-    const r = await fetch(`${base(mode)}${path}`, {
+    const r = await gwFetch(`${base(mode)}${path}`, {
       method: init?.method ?? "GET",
       headers: { "x-client-id": keys.config.app_id, "x-client-secret": keys.secret.secret_key, "x-api-version": VERSION, Accept: "application/json",
         ...(init?.body ? { "Content-Type": "application/json" } : {}), ...(init?.idem ? { "x-idempotency-key": init.idem } : {}) },

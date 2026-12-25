@@ -1,0 +1,17 @@
+# Its own compose project: nothing here touches the Eternity database stack. .env (root only, 600) holds GW_RELAY_SECRET.
+name: gw-relay
+services:
+  gw-relay:
+    build: .
+    image: eternity-gw-relay:1
+    container_name: eternity-gw-relay
+    restart: unless-stopped
+    env_file: .env
+    ports: ["127.0.0.1:3290:8080"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 192m
+    cpus: 0.5
+    pids_limit: 64
+    logging: { driver: json-file, options: { max-size: 5m, max-file: "3" } }

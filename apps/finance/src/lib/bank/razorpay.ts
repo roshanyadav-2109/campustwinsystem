@@ -1,4 +1,5 @@
 import "server-only";
+import { gwFetch } from "@/lib/gateway-relay";
 
 // Razorpay Payment Links through the CUSTOMER'S OWN keys. Links only: no order, no settlement, no money passes through Eternity.
 // Endpoints (Razorpay docs, Payment Links): POST /v1/payment_links, GET /v1/payment_links/:id, POST /v1/payment_links/:id/cancel.
@@ -9,7 +10,7 @@ const auth = (c: Creds) => "Basic " + btoa(`${c.key_id}:${c.secrets.key_secret ?
 type Answer = { ok: true; body: Record<string, any> } | { ok: false; error: string }; // eslint-disable-line @typescript-eslint/no-explicit-any
 async function call(c: Creds, method: "GET" | "POST", path: string, body?: unknown): Promise<Answer> {
   try {
-    const res = await fetch(BASE + path, { method, headers: { Authorization: auth(c), "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+    const res = await gwFetch(BASE + path, { method, headers: { Authorization: auth(c), "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
     const j = (await res.json().catch(() => ({}))) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
     if (!res.ok) return { ok: false, error: String(j?.error?.description ?? "Razorpay did not accept the request.").slice(0, 280) };
     return { ok: true, body: j };

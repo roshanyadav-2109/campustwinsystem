@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { gwFetch } from "@/lib/gateway-relay";
 import { aesKey, hex, unhex, IV, type GatewayKeys } from "@/lib/gateway-test";
 import {
   parseRazorpayPayments, parseRazorpayRecon, parseRazorpayRefunds, parseRazorpayDisputes, parseCashfreeRecon, parseCashfreePayments,
@@ -28,10 +29,10 @@ const inRange = (r: GwRecord, from: string, to: string) => r.amount === null || 
 
 export class GatewayError extends Error {}
 
-async function call(label: string, url: string, init: RequestInit): Promise<{ status: number; text: string }> {
+async function call(label: string, url: string, init: RequestInit & { body?: string }): Promise<{ status: number; text: string }> {
   for (let attempt = 0; ; attempt++) {
     let r: Response;
-    try { r = await fetch(url, { ...init, signal: AbortSignal.timeout(20000) }); }
+    try { r = await gwFetch(url, { ...init, signal: AbortSignal.timeout(20000) }); }
     catch { throw new GatewayError(`${label} could not be reached. Try again shortly.`); }
     if (r.status === 429) {                                   // too fast: wait as asked, once or twice
       if (attempt >= 2) throw new GatewayError(`${label} is limiting requests. Wait a minute and press Continue.`);

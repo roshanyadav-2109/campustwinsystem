@@ -1,6 +1,8 @@
 import { headers } from "next/headers";
 import { requireIt } from "@/lib/context";
 import { loose } from "@/lib/loose";
+import { relayConfigured, RELAY_ADDRESS } from "@/lib/gateway-relay";
+import { RelayAddress } from "@/components/relay-address";
 import { fmtDate } from "@/lib/format";
 import { FIELDS, PROVIDERS, PROVIDER_LABEL } from "@/lib/gateways";
 import { PageHeader, Section, Empty, Status, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
@@ -26,6 +28,8 @@ export default async function ItGateways() {
   return (
     <div>
       <PageHeader title="Payment gateway setup" sub="Keys, test or live mode, the webhook secret and a connection test. Switching online payment on and where the money settles stay with the account owner and the Finance Head." />
+      {relayConfigured() && <RelayAddress address={RELAY_ADDRESS} />}
+
       <div className="grid items-start gap-4 xl:grid-cols-2">
         {gws.map((g) => {
           const fields = FIELDS[g.provider] ?? [];

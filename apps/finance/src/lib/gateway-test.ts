@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { gwFetch } from "@/lib/gateway-relay";
 
 // 0864 (fee merge P2c): "Test connection" for each payment gateway the office connects in Finance. Each check only asks the
 // gateway something harmless with the institution's own keys (an order that does not exist, a status lookup); nothing is paid
@@ -12,7 +13,7 @@ const sha512 = (s: string) => createHash("sha512").update(s).digest("hex");
 
 async function postForm(url: string, body: Record<string, string>): Promise<{ ok: boolean; status: number; text: string }> {
   try {
-    const r = await fetch(url, {
+    const r = await gwFetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
       body: new URLSearchParams(body).toString(),
@@ -26,7 +27,7 @@ async function postForm(url: string, body: Record<string, string>): Promise<{ ok
 
 async function razorpay(k: GatewayKeys): Promise<TestResult> {
   try {
-    const r = await fetch("https://api.razorpay.com/v1/orders?count=1", {
+    const r = await gwFetch("https://api.razorpay.com/v1/orders?count=1", {
       headers: { Authorization: `Basic ${btoa(`${k.config.key_id}:${k.secret.key_secret}`)}` }, signal: AbortSignal.timeout(15000),
     });
     if (r.ok) return { ok: true };
@@ -51,7 +52,7 @@ async function cashfree(k: GatewayKeys, mode: string): Promise<TestResult> {
   const base = mode === "test" ? "https://sandbox.cashfree.com/pg" : "https://api.cashfree.com/pg";
   try {
     // an order that does not exist: 404 means the keys were accepted, 401 that they were not
-    const r = await fetch(`${base}/orders/campustwin_connection_check`, {
+    const r = await gwFetch(`${base}/orders/campustwin_connection_check`, {
       headers: { "x-client-id": k.config.app_id, "x-client-secret": k.secret.secret_key, "x-api-version": "2026-01-01", Accept: "application/json" },
       signal: AbortSignal.timeout(15000),
     });
@@ -106,7 +107,7 @@ async function ccavenue(k: GatewayKeys, mode: string): Promise<TestResult> {
 async function hdfc(k: GatewayKeys, mode: string): Promise<TestResult> {
   const base = mode === "test" ? "https://smartgateway.hdfcuat.bank.in" : "https://smartgateway.hdfc.bank.in";
   try {
-    const r = await fetch(`${base}/orders/campustwincheck01`, {
+    const r = await gwFetch(`${base}/orders/campustwincheck01`, {
       headers: { Authorization: `Basic ${btoa(`${k.secret.api_key}:`)}`, "x-merchantid": k.config.merchant_id, "x-customerid": "campustwincheck",
         "x-resellerid": k.config.reseller_id, Accept: "application/json" },
       signal: AbortSignal.timeout(15000),

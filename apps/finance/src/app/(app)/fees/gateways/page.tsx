@@ -2,6 +2,8 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { feeCtx } from "@/lib/fees";
 import { loose } from "@/lib/loose";
+import { relayConfigured, RELAY_ADDRESS } from "@/lib/gateway-relay";
+import { RelayAddress } from "@/components/relay-address";
 import { fmtDate } from "@/lib/format";
 import { FIELDS, PROVIDERS, PROVIDER_LABEL, ENTITY_TYPES } from "@/lib/gateways";
 import { PageHeader, Section, Empty, Status, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
@@ -40,6 +42,8 @@ export default async function Gateways() {
       <PageHeader title="Payment gateways" sub={active ? `Online payment is on through ${PROVIDER_LABEL[active.provider] ?? active.provider}${active.mode === "test" ? " (test mode)" : ""}.` : "Online payment is off. Families pay at the counter."}>
         {keys && active && <ActionForm action={activateGateway}><input type="hidden" name="id" value="" /><Submit className={btnGhost} pending="Switching off">Switch online payment off</Submit></ActionForm>}
       </PageHeader>
+
+      {relayConfigured() && <RelayAddress address={RELAY_ADDRESS} />}
 
       <div className="grid items-start gap-4 xl:grid-cols-2">
         {gws.map((g) => {

@@ -1,0 +1,7 @@
+# Eternity gateway relay (infra/gw-relay in the repo). DNS-only at Cloudflare, so TLS ends here.
+gw-relay.campustwin.org {
+	request_body {
+		max_size 2MB
+	}
+	reverse_proxy 127.0.0.1:3290
+}
