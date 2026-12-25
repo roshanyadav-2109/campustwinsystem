@@ -381,6 +381,8 @@ export function AppShell({
               <div><a href={opsHref} title="Hostel, mess, transport, library, front desk, gate and stores: opens Eternity Operations">Operations</a></div>
             )}
           </nav>
+          {/* the product's name at the foot of the second menu (owner, 25 Dec 2026) */}
+          <div className="sh-brand"><img src="/brand/campustwin-wordmark.webp" alt="CampusTwin" width={112} height={20} /><small>A product of Eternity</small></div>
         </aside>
       )}
 
