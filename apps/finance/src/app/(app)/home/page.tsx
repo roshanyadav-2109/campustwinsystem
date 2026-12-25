@@ -126,6 +126,14 @@ export default async function Home() {
   const held = tb.filter((r) => r.root_type === "asset" && r.account_type !== "fixed_asset" && r.closing > 0).sort((x, y) => y.closing - x.closing);
   const spokes = held.slice(0, 8).map((r) => ({ label: r.name, v: r.closing }));
   if (!held.some((r) => r.account_type === "receivable") && owedToUs > 0 && spokes.length < 8) spokes.push({ label: "Owed to you", v: owedToUs });
+  // the spider always draws (owner, 25 Dec 2026): with fewer than three places holding money, the other usual places join at ₹0
+  for (const pad of [
+    ...tb.filter((r) => (r.account_type === "bank" || r.account_type === "cash") && r.closing <= 0).map((r) => r.name),
+    "Owed to you", "Deposits and advances", "Cash in hand",
+  ]) {
+    if (spokes.length >= 3) break;
+    if (!spokes.some((x) => x.label === pad)) spokes.push({ label: pad, v: 0 });
+  }
 
   const Card = ({ title, href, className = "", children }: { title?: string; href?: string; className?: string; children: React.ReactNode }) => (
     <section className={`rounded-[14px] bg-[#f4f5f7] p-5 ${className}`}>
