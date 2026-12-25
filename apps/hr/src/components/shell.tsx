@@ -87,16 +87,25 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
       <div className="flex min-h-dvh min-w-0 flex-col lg:pl-[248px]">
         <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-[#e8eaee] bg-white px-4 sm:px-6">
           <Link href={ctx.itOnly ? "/it" : "/home"} className="truncate text-[15px] font-semibold lg:hidden">Eternity HR</Link>
+          {/* the institution as plain text with a down arrow, as Cloudflare's account switcher (owner, 25 Dec 2026) */}
+          {ctx.orgs.length > 1 ? (
+            <details className="relative hidden min-w-0 lg:block">
+              <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-[9px] px-2 py-1.5 text-[14px] font-medium hover:bg-cx-raised [&::-webkit-details-marker]:hidden">
+                <span className="max-w-[260px] truncate">{ctx.org.name}</span><Icon name="chevron-down" size={14} />
+              </summary>
+              <div className="absolute left-0 z-40 mt-1 max-h-[60vh] w-72 overflow-y-auto rounded-[10px] border border-cx-line bg-white py-1 shadow-[0_12px_32px_rgba(0,0,0,0.12)]">
+                {ctx.orgs.map((o) => (
+                  <ActionForm key={o.id} action={switchOrg}>
+                    <input type="hidden" name="org" value={o.id} />
+                    <button className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13.5px] hover:bg-cx-raised" aria-current={o.id === ctx.org.id ? "true" : undefined}>
+                      <span className="min-w-0 flex-1 truncate">{o.name}</span>{o.id === ctx.org.id && <span className="text-[#0b9a4a]" aria-hidden>✓</span>}
+                    </button>
+                  </ActionForm>
+                ))}
+              </div>
+            </details>
+          ) : <span className="hidden max-w-[260px] truncate px-2 text-[14px] font-medium lg:block">{ctx.org.name}</span>}
           <div className="ml-auto flex min-w-0 items-center gap-2">
-            {ctx.orgs.length > 1 && (
-              <ActionForm action={switchOrg} className="flex items-center gap-2">
-                <label htmlFor="org" className="sr-only">Organisation</label>
-                <select id="org" name="org" defaultValue={ctx.org.id} className="h-9 max-w-[220px] truncate rounded-[9px] border border-cx-line bg-white px-2 text-[13px]">
-                  {ctx.orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-                </select>
-                <button className="h-9 rounded-[9px] border border-cx-line px-3 text-[13px] hover:bg-cx-raised">Open</button>
-              </ActionForm>
-            )}
             <Bell ctx={ctx} />
             <HelpLink />
             {/* Twin AI and Twin Agent at the top right (owner, 25 Dec 2026) */}
