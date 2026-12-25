@@ -6,12 +6,13 @@ export const inputBase =
 // Full-width field for forms; inline filters use inputBase with their own width.
 export const inputCls = "w-full " + inputBase;
 export const labelCls = "mb-1 block text-[12.5px] font-medium text-cx-text-2";
+// The main button (owner, 25 Dec 2026): premium black, not flat: charcoal with a soft white sheen from the top, as YouTube's.
 export const btnPrimary =
-  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md bg-cx-text px-3 text-[13px] font-medium text-white transition-colors hover:bg-black disabled:opacity-50";
+  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[10px] bg-[linear-gradient(180deg,#4a4d54_0%,#25272c_48%,#141518_100%)] px-3.5 text-[13px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),inset_0_-1px_0_rgba(0,0,0,0.4),0_1px_2px_rgba(0,0,0,0.25)] transition-[filter,transform] hover:brightness-125 active:scale-[0.98] disabled:opacity-50";
 export const btnGhost =
-  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md border border-cx-line-strong bg-cx-card px-3 text-[13px] font-medium text-cx-text transition-colors hover:bg-cx-raised disabled:opacity-50";
+  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[10px] border border-cx-line-strong bg-cx-card px-3.5 text-[13px] font-medium text-cx-text transition-colors hover:bg-cx-raised disabled:opacity-50";
 export const btnDanger =
-  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md border border-cx-line-strong bg-cx-card px-3 text-[13px] font-medium text-cx-bad transition-colors hover:bg-cx-raised disabled:opacity-50";
+  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[10px] border border-cx-line-strong bg-cx-card px-3.5 text-[13px] font-medium text-cx-bad transition-colors hover:bg-cx-raised disabled:opacity-50";
 export const linkCls = "font-medium text-cx-link hover:underline";
 // Destructive action in a list: quiet until hovered, so rows are not a wall of red.
 export const btnQuiet = "text-[13px] text-cx-muted underline-offset-2 transition-colors hover:text-cx-bad hover:underline disabled:opacity-50";
