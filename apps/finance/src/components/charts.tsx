@@ -154,7 +154,7 @@ export function Radar({ axes, label, fmt }: { axes: { label: string; v: number }
   const ring = (k: number) => axes.map((_, i) => at(i, R * k).join(",")).join(" ");
   const pts = axes.map((a, i) => at(i, R * Math.max(0.04, Math.sqrt(Math.max(0, a.v) / max))));
   return (
-    <svg viewBox={`0 0 ${S} ${S}`} className="mx-auto block h-auto w-full max-w-[340px]" role="img" aria-label={`${label}: ${axes.map((a) => `${a.label} ${f(a.v)}`).join(", ")}`}>
+    <svg viewBox={`-80 -6 ${S + 160} ${S + 12}`} className="mx-auto block h-auto w-full max-w-[440px] overflow-visible" role="img" aria-label={`${label}: ${axes.map((a) => `${a.label} ${f(a.v)}`).join(", ")}`}>
       <defs><radialGradient id="rd-fade" cx="50%" cy="50%" r="60%"><stop offset="0" stopColor={GREEN} stopOpacity=".55" /><stop offset="1" stopColor={GREEN} stopOpacity=".18" /></radialGradient></defs>
       {[0.25, 0.5, 0.75, 1].map((k) => <polygon key={k} points={ring(k)} fill={k === 1 ? "#ffffff" : "none"} stroke="#dfe2e6" strokeDasharray={k === 1 ? undefined : "3 4"} />)}
       {axes.map((_, i) => { const [x, y] = at(i, R); return <line key={i} x1={C} y1={C} x2={x} y2={y} stroke="#dfe2e6" />; })}
@@ -164,8 +164,8 @@ export function Radar({ axes, label, fmt }: { axes: { label: string; v: number }
         const [x, y] = at(i, R + 22);
         const anchor = Math.abs(x - C) < 8 ? "middle" : x > C ? "start" : "end";
         return (
-          <text key={i} x={x} y={y} textAnchor={anchor} fontSize="11.5" fill="#14161a">
-            <tspan x={x} dy="-2">{a.label.length > 18 ? `${a.label.slice(0, 17)}…` : a.label}</tspan>
+          <text key={i} x={x} y={y} textAnchor={anchor} fontSize="12.5" fill="#14161a">
+            <tspan x={x} dy="-2">{a.label.length > 22 ? `${a.label.slice(0, 21)}…` : a.label}</tspan>
             <tspan x={x} dy="14" fontWeight="600">{f(a.v)}</tspan>
           </text>
         );
