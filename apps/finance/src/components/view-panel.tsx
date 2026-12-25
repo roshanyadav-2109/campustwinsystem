@@ -74,7 +74,7 @@ export function ViewPanel({ view, rates }: { view: MoneyView; rates: Rate[] }) {
 
               <h3 className="mb-2 text-[13px] font-semibold">Rates</h3>
               {rates.length ? (
-                <table className="w-full border-collapse overflow-hidden rounded-[10px] text-[13.5px] outline outline-1 outline-cx-line">
+                <table className="w-full border-collapse overflow-hidden rounded-[4px] text-[13.5px] outline outline-1 outline-cx-line">
                   <thead><tr className="bg-[#f4f5f7] text-left"><th className="px-3 py-2 font-semibold">Currency</th><th className="px-3 py-2 text-right font-semibold">₹ for 1</th><th className="px-3 py-2 text-right font-semibold">Date</th></tr></thead>
                   <tbody>{rates.map((r) => (
                     <tr key={r.currency} className="border-t border-cx-line"><td className="px-3 py-2">{r.currency}</td><td className="px-3 py-2 text-right tabular-nums">{r.rate.toLocaleString("en-IN", { maximumFractionDigits: 4 })}</td><td className="px-3 py-2 text-right text-cx-muted">{r.on}</td></tr>

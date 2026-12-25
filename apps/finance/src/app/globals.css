@@ -46,3 +46,13 @@ label:not(:has([data-req], .text-cx-bad, .text-red-600, .text-down, span[aria-hi
   content: " *";
   color: var(--color-cx-bad);
 }
+
+/* Tables in the proper tabular way (owner, 25 Dec 2026): column and row lines, a light header row, an outer border.
+   Inside a bordered box the box's own edge is the outer line, so it is never drawn twice. */
+main table { border-collapse: collapse; }
+main table :is(th, td) { border: 1px solid var(--color-cx-line); }
+main table thead :is(th, td) { background: #f6f7f9; color: var(--color-cx-text); }
+main section.border table tr > :first-child { border-left: 0; }
+main section.border table tr > :last-child { border-right: 0; }
+main section.border table > :first-child > tr:first-child > * { border-top: 0; }
+main section.border table > :last-child > tr:last-child > * { border-bottom: 0; }

@@ -39,7 +39,7 @@ export function PageHeader({ title, sub, children }: { title: string; sub?: Reac
 
 export function Section({ title, desc, right, children, flush }: { title?: string; desc?: string; right?: React.ReactNode; children: React.ReactNode; flush?: boolean }) {
   return (
-    <section className="overflow-hidden rounded-[10px] border border-cx-line bg-cx-card">
+    <section className="overflow-hidden rounded-[4px] border border-cx-line bg-cx-card">
       {title && (
         <div className="flex items-center justify-between gap-4 border-b border-cx-line px-5 py-3.5">
           <div className="min-w-0">
