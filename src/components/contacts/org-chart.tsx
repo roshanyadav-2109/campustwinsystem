@@ -1,94 +1,180 @@
-// "Who to contact" > Hierarchy (owner, 25 Dec 2026): the institution as a chart. Management, then the head of the
-// institution, then one column per office, department and the classes, each with its head first and the people under it.
-// The columns wrap onto more rows; the page never scrolls sideways.
-import type { ChartNode } from "@/lib/data/contacts";
-import { Face } from "@/ui/parts";
+"use client";
 
-type Person = { key: string; name: string; role: string; photo: string | null; gender?: string | null; phone: string | null; email: string | null; where?: string | null };
+// "Who to contact" > Hierarchy (owner, 25 Dec 2026): a top-down organisation chart. Cards are joined by lines from
+// the one above to those under it. A level that fits stands side by side; a wider one wraps into rows inside one
+// outlined box under its parent, and a long branch of teams becomes an indented list. Nothing scrolls sideways.
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { OrgCard, OrgNode } from "@/lib/org-tree";
+import { Btn, Face, Input } from "@/ui/parts";
 
-const person = (n: ChartNode, where?: string | null): Person => ({
-  key: `${n.staff_id}-${n.role}-${n.dept_id ?? ""}-${n.section_id ?? ""}`, name: n.person, role: n.role, photo: n.photo, gender: n.gender,
-  phone: n.work_phone, email: n.work_email, where,
-});
+const MIN = 250;   // the narrowest a column may be
+const GAP = 12;
+const LINE = "bg-[#c4c8ce]";
+const Down = ({ h = 18 }: { h?: number }) => <div className={`mx-auto w-px ${LINE}`} style={{ height: h }} aria-hidden />;
 
-function uniq(list: Person[]) {
-  const seen = new Set<string>();
-  return list.filter((p) => (seen.has(p.key) ? false : (seen.add(p.key), true)));
-}
+type Info = { ids: Set<number>; text: string };
+type View = { open: Set<string>; toggle: (k: string) => void; hits: Set<string>; info: Map<string, Info> };
 
-function Card({ p, lead }: { p: Person; lead?: boolean }) {
+function Card({ c }: { c: OrgCard }) {
   return (
-    <div className={`flex min-w-0 items-center gap-3 rounded-[10px] border bg-white px-3 py-2.5 ${lead ? "border-[#17181b]" : "border-[#e3e5e8]"}`}>
-      <Face name={p.name} photo={p.photo} gender={p.gender} size={32} />
+    <div className="flex min-w-0 items-start gap-3 px-3 py-2.5 text-left">
+      <Face name={c.name} photo={c.photo} gender={c.gender} size={32} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13.5px] font-semibold leading-5">{p.name}</p>
-        <p className="truncate text-[12.5px] leading-[18px] text-[var(--ct-muted,#6b7078)]">{p.role}{p.where ? `, ${p.where}` : ""}</p>
+        <p className="text-[13.5px] font-semibold leading-5 [overflow-wrap:anywhere]">{c.name}</p>
+        <p className="text-[12.5px] leading-[18px] text-[var(--ct-muted,#6b7078)]">{c.role}</p>
+        {c.sub && !c.role.includes(c.sub) && <p className="text-[12.5px] leading-[18px] text-[var(--ct-muted,#6b7078)]">{c.sub}</p>}
+        {c.also && <p className="text-[12px] leading-[17px] text-[var(--ct-muted,#6b7078)]">Also: {c.also}</p>}
       </div>
-      {p.phone && <a href={`tel:${p.phone.replace(/[^0-9+]/g, "")}`} className="shrink-0 text-[12.5px] underline underline-offset-2" aria-label={`Call ${p.name}`}>Call</a>}
+      {c.phone && <a href={`tel:${c.phone.replace(/[^0-9+]/g, "")}`} className="shrink-0 text-[12.5px] underline underline-offset-2" aria-label={`Call ${c.name}`}>Call</a>}
     </div>
   );
 }
 
-function Tier({ people }: { people: Person[] }) {
+// the node itself: its people (or its heading), and the button that opens what is under it
+function Box({ n, view }: { n: OrgNode; view: View }) {
+  const open = view.open.has(n.key);
+  const count = view.info.get(n.key)!.ids.size;
+  const hit = view.hits.has(n.key);
   return (
-    <div className="flex flex-wrap justify-center gap-3">
-      {people.map((p) => <div key={p.key} className="w-[280px] max-w-full"><Card p={p} lead /></div>)}
-    </div>
-  );
-}
-
-const Down = () => <div className="mx-auto h-6 w-px bg-[#c9ccd1]" aria-hidden />;
-
-export function OrgChart({ nodes }: { nodes: ChartNode[] }) {
-  const local = nodes.filter((n) => n.tier !== "campus");
-  const top = uniq(local.filter((n) => n.tier === "top" || n.university_level).map((n) => person(n)));
-  const head = uniq(local.filter((n) => n.tier === "head" && !n.university_level).map((n) => person(n)));
-
-  // the branches under the head: each office, each department, general academic posts, and the classes
-  const branches = new Map<string, { title: string; people: Person[] }>();
-  const add = (k: string, title: string, p: Person) => { const b = branches.get(k) ?? { title, people: [] }; b.people.push(p); branches.set(k, b); };
-  const sorted = local.slice().sort((a, b) => a.sort - b.sort || a.person.localeCompare(b.person));
-  for (const n of sorted) {
-    if (n.tier === "top" || n.tier === "head" || n.university_level) continue;
-    if (n.tier === "office") add(`o:${n.grp || n.role}`, n.grp || n.role, person(n));
-    else if (n.tier === "class") add("classes", "Classes", person(n, n.section));
-    else if (n.dept_id != null) add(`d:${n.dept_id}`, n.dept ?? "Department", person(n));
-    else add("academic", "Academic", person(n));
-  }
-  const cols = [...branches.entries()]
-    .sort(([a], [b]) => (a[0] === b[0] ? 0 : a.startsWith("o:") ? -1 : b.startsWith("o:") ? 1 : a === "classes" ? 1 : b === "classes" ? -1 : 0))
-    .map(([k, b]) => ({ k, title: b.title, people: uniq(b.people) }));
-  const campuses = uniq(nodes.filter((n) => n.tier === "campus").map((n) => person(n, n.campus)));
-
-  if (!top.length && !head.length && !cols.length) return <p className="text-[14px] text-[var(--ct-muted,#6b7078)]">No one is listed yet</p>;
-
-  return (
-    <div className="pb-4" aria-label="Hierarchy of the institution">
-      {top.length > 0 && <><Tier people={top} />{(head.length > 0 || cols.length > 0) && <Down />}</>}
-      {head.length > 0 && <><Tier people={head} />{cols.length > 0 && <Down />}</>}
-      {cols.length > 0 && (
-        <div className="grid gap-x-4 gap-y-6 border-t border-[#c9ccd1] pt-6 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]">
-          {cols.map((c) => (
-            <section key={c.k} className="min-w-0" aria-label={c.title}>
-              <h3 className="mb-2.5 flex items-baseline gap-2 text-[14px] font-semibold">{c.title}<span className="text-[12.5px] font-normal text-[var(--ct-muted,#6b7078)]">{c.people.length}</span></h3>
-              <div className="space-y-2">
-                {c.people[0] && <Card p={c.people[0]} lead={c.k !== "classes"} />}
-                {c.people.length > 1 && (
-                  <ul className="ml-4 space-y-2 border-l border-[#c9ccd1] pl-4">
-                    {c.people.slice(1).map((p) => <li key={p.key} className="relative before:absolute before:-left-4 before:top-1/2 before:h-px before:w-4 before:bg-[#c9ccd1]"><Card p={p} /></li>)}
-                  </ul>
-                )}
-              </div>
-            </section>
-          ))}
+    <div data-hit={hit || undefined} className={`mx-auto w-full rounded-[10px] border bg-white ${hit ? "border-[#17181b] ring-2 ring-[#17181b]" : "border-[#e3e5e8]"} ${n.cards.length > 1 ? "max-w-[560px]" : "max-w-[300px]"}`}>
+      {n.title && <p className={`px-3 text-[13.5px] font-semibold ${n.cards.length ? "pt-2.5" : "py-2.5 text-center"}`}>{n.title}</p>}
+      {n.cards.length > 0 && (
+        <div className={n.cards.length > 1 ? "grid [grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr))]" : ""}>
+          {n.cards.map((c) => <Card key={c.id} c={c} />)}
         </div>
       )}
-      {campuses.length > 0 && (
-        <section className="mt-8" aria-label="Other campuses">
-          <h3 className="mb-2.5 text-[14px] font-semibold">Other campuses</h3>
-          <div className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]">{campuses.map((p) => <Card key={p.key} p={p} />)}</div>
-        </section>
+      {n.kids.length > 0 && (
+        <button type="button" onClick={() => view.toggle(n.key)} aria-expanded={open}
+          className="flex w-full cursor-pointer items-center justify-center gap-1.5 border-t border-[#e3e5e8] px-3 py-1.5 text-[12.5px] font-medium hover:bg-[#f6f7f8]">
+          {count} {count === 1 ? "person" : "people"}
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden className={open ? "rotate-180" : ""}><path d="M3 4.5 6 7.5 9 4.5" /></svg>
+        </button>
       )}
     </div>
+  );
+}
+
+function Branch({ n, width, view }: { n: OrgNode; width: number; view: View }) {
+  return (
+    <div className="min-w-0">
+      <Box n={n} view={view} />
+      {n.kids.length > 0 && view.open.has(n.key) && <Kids nodes={n.kids} width={width} view={view} />}
+    </div>
+  );
+}
+
+function Kids({ nodes, width, view }: { nodes: OrgNode[]; width: number; view: View }) {
+  const n = nodes.length;
+  const fits = Math.max(1, Math.floor((width + GAP) / (MIN + GAP)));
+  // one row, each joined to a bar under the parent
+  if (n === 1 || n <= Math.min(fits, 6)) {
+    const each = (width - GAP * (n - 1)) / n;
+    return (
+      <>
+        <Down />
+        <ul className="grid items-start" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, columnGap: GAP }}>
+          {nodes.map((k, i) => (
+            <li key={k.key} className="relative min-w-0 pt-4">
+              {n > 1 && <span aria-hidden className={`absolute top-0 h-px ${LINE}`} style={{ left: i === 0 ? "50%" : -GAP / 2, right: i === n - 1 ? "50%" : -GAP / 2 }} />}
+              <span aria-hidden className={`absolute left-1/2 top-0 h-4 w-px ${LINE}`} />
+              <Branch n={k} width={each} view={view} />
+            </li>
+          ))}
+        </ul>
+      </>
+    );
+  }
+  const leaves = nodes.every((k) => !k.kids.length);
+  // too many for one row: rows inside one box that hangs from the parent
+  if (fits > 1 && (leaves || n <= 8)) {
+    const cols = Math.min(fits, n, 5);
+    const each = (width - 26 - GAP * (cols - 1)) / cols;
+    return (
+      <>
+        <Down />
+        <ul className="grid items-start rounded-[12px] border border-[#c4c8ce] p-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: GAP }}>
+          {nodes.map((k) => <li key={k.key} className="min-w-0"><Branch n={k} width={each} view={view} /></li>)}
+        </ul>
+      </>
+    );
+  }
+  // an indented list with a line down the side
+  return (
+    <ul className="pt-3" style={{ marginLeft: 10 }}>
+      {nodes.map((k, i) => (
+        <li key={k.key} className="relative pb-3 pl-5 last:pb-0">
+          <span aria-hidden className={`absolute left-0 w-px ${LINE}`} style={{ top: -12, bottom: i === n - 1 ? "auto" : 0, height: i === n - 1 ? 40 : undefined }} />
+          <span aria-hidden className={`absolute left-0 top-7 h-px w-5 ${LINE}`} />
+          <Branch n={k} width={width - 30} view={view} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// who is under each node (for the count), and what the node can be found by
+function index(roots: OrgNode[]) {
+  const info = new Map<string, Info>(), parent = new Map<string, string>(), branches: string[] = [], top: string[] = [];
+  const walk = (n: OrgNode, depth: number): Set<number> => {
+    const under = new Set<number>();
+    for (const k of n.kids) {
+      parent.set(k.key, n.key);
+      for (const c of k.cards) under.add(c.id);
+      for (const id of walk(k, depth + 1)) under.add(id);
+    }
+    if (n.kids.length) { branches.push(n.key); if (depth < 2) top.push(n.key); }
+    info.set(n.key, { ids: under, text: [n.title, ...n.cards.flatMap((c) => [c.name, c.role, c.sub])].filter(Boolean).join(" ").toLowerCase() });
+    return under;
+  };
+  roots.forEach((r) => walk(r, 0));
+  return { info, parent, branches, top };
+}
+
+export function OrgChart({ roots, label = "Hierarchy of the institution", openAll = false }: { roots: OrgNode[]; label?: string; openAll?: boolean }) {
+  const { info, parent, branches, top } = useMemo(() => index(roots), [roots]);
+  const [open, setOpen] = useState(() => new Set(openAll ? branches : top));
+  const [q, setQ] = useState("");
+  const [width, setWidth] = useState(1100);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const seen = new ResizeObserver(([e]) => setWidth(Math.floor(e.contentRect.width)));
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, []);
+
+  const find = q.trim().toLowerCase();
+  const hits = useMemo(() => new Set(find.length < 2 ? [] : [...info].filter(([, i]) => find.split(/\s+/).every((w) => i.text.includes(w))).map(([k]) => k)), [info, find]);
+  const search = (value: string) => {
+    setQ(value);
+    const f = value.trim().toLowerCase();
+    if (f.length < 2) return;
+    const next = new Set(open);
+    for (const [k, i] of info) if (f.split(/\s+/).every((w) => i.text.includes(w))) for (let p = parent.get(k); p; p = parent.get(p)) next.add(p);
+    setOpen(next);
+  };
+  useEffect(() => {
+    if (hits.size) box.current?.querySelector("[data-hit]")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [hits]);
+
+  const toggle = (k: string) => setOpen((s) => { const next = new Set(s); if (!next.delete(k)) next.add(k); return next; });
+  const view: View = { open, toggle, hits, info };
+
+  if (!roots.length) return <p className="text-[14px] text-[var(--ct-muted,#6b7078)]">No one is listed yet</p>;
+  return (
+    <section className="pb-6" aria-label={label}>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <Input type="search" aria-label="Find a person or role" placeholder="Find a person or role" value={q} onChange={(e) => search(e.target.value)} className="w-72! max-sm:w-full!" />
+        {find.length >= 2 && <span className="text-[13px] text-[var(--ct-muted,#6b7078)]" role="status">{hits.size ? `${hits.size} found` : "No match"}</span>}
+        <div className="ml-auto flex gap-2">
+          <Btn onClick={() => setOpen(new Set(branches))}>Expand all</Btn>
+          <Btn onClick={() => setOpen(new Set())}>Collapse all</Btn>
+        </div>
+      </div>
+      <div ref={box} className="min-w-0 space-y-6">
+        {roots.map((r) => <Branch key={r.key} n={r} width={width} view={view} />)}
+      </div>
+    </section>
   );
 }

@@ -1,11 +1,12 @@
 import { getSession } from "@/lib/session";
-import { getChart, getContacts, getFacultyDirectory, getFacultyDirectoryEnabled, getInstitutionOffice, getMyCard } from "@/lib/data/contacts";
+import { getChart, getContacts, getFacultyDirectory, getFacultyDirectoryEnabled, getInstitutionOffice, getMyCard, getTree } from "@/lib/data/contacts";
 import { MyCardEditor } from "@/components/contacts/my-card-editor";
 import { DirectorySwitch } from "@/components/contacts/staff-contacts";
 import { FactBlocks, PanelButton } from "@/components/student/record-list";
 import { Everyone, Faculty, ForYou } from "@/components/contacts/family-contacts";
 import { PageHead, Tabs } from "@/ui/parts";
 import { OrgChart } from "@/components/contacts/org-chart";
+import { buildChain, buildOrgTree } from "@/lib/org-tree";
 
 // "Who to contact": who handles what at the institution and how to reach them (0266). Everyone signed in can open it;
 // the database decides what each person sees (a student or parent sees only their own chain).
@@ -15,16 +16,17 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
   const he = !!session.school.higherEd;
   const faculty = he && view === "faculty";
   const tree = view === "tree";
-  const chart = view === "chart" || tree;
-  const [contacts, nodes, office, card, facultyRows, dirOn] = await Promise.all([
-    chart || faculty ? Promise.resolve([]) : getContacts(session).catch(() => []),
+  const chart = view === "chart";
+  const staff = session.role !== "student" && session.role !== "guardian";
+  const [contacts, nodes, office, card, facultyRows, dirOn, treeData] = await Promise.all([
+    chart || faculty || (tree && staff) ? Promise.resolve([]) : getContacts(session).catch(() => []),
     chart ? getChart(session).catch(() => []) : Promise.resolve([]),
     getInstitutionOffice().catch(() => null),
     session.staffId ? getMyCard().catch(() => null) : Promise.resolve(null),
     faculty ? getFacultyDirectory().catch(() => []) : Promise.resolve([]),
     he ? getFacultyDirectoryEnabled().catch(() => false) : Promise.resolve(false),
+    tree ? getTree(session).catch(() => null) : Promise.resolve(null),
   ]);
-  const staff = session.role !== "student" && session.role !== "guardian";
   const line = office?.phone ?? null;
   const views = [["", "For you"], ...(he && (dirOn || (staff && session.staffId)) ? [["faculty", "Faculty directory"]] : []), ["tree", "Hierarchy"], ["chart", "The whole institution"]];
   const canSwitch = staff && !!session.staffId && (session.isAdminScope || session.seesAll || session.navRole === "office");
@@ -37,7 +39,14 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
       )}
       <Tabs label="Who to contact" items={views.map(([v, label]) => ({ href: v ? `/dashboard/contacts?view=${v}` : "/dashboard/contacts", label, active: v === (tree ? "tree" : chart ? "chart" : faculty ? "faculty" : "") }))} />
       {faculty && canSwitch && <DirectorySwitch enabled={dirOn} />}
-      {tree ? <OrgChart nodes={nodes} /> : chart ? <Everyone nodes={nodes} office={line} /> : faculty ? <Faculty rows={facultyRows} enabled={dirOn || (staff && !!session.staffId)} office={line} /> : <ForYou contacts={contacts} office={line} />}
+      {tree ? (staff
+        ? <OrgChart roots={treeData && !treeData.mine ? buildOrgTree(treeData) : []} />
+        : buildChain(contacts, treeData).map((c) => (
+          <div key={c.child ?? ""}>
+            {c.child && session.role === "guardian" && <h2 className="ct-h2 mb-3">{c.child}</h2>}
+            <OrgChart roots={c.roots} label={`Hierarchy for ${c.child ?? "you"}`} openAll />
+          </div>
+        ))) : chart ? <Everyone nodes={nodes} office={line} /> : faculty ? <Faculty rows={facultyRows} enabled={dirOn || (staff && !!session.staffId)} office={line} /> : <ForYou contacts={contacts} office={line} />}
     </div>
   );
 }

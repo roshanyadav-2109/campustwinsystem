@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { isolateCache } from "@/lib/isolate-cache";
 import type { Session } from "@/lib/session";
+import type { TreeData } from "@/lib/org-tree";
 
 // "Who to contact" (0266): one database call returns the right chain for the caller.
 export type Contact = {
@@ -90,6 +91,19 @@ async function loadChart(): Promise<ChartNode[]> {
 const chartCache = isolateCache<number, ChartNode[]>(60_000, () => loadChart());
 export async function getChart(session: Session): Promise<ChartNode[]> {
   return chartCache(session.schoolId);
+}
+
+// ---- the organisation chart (1079): everything it is derived from, in one value; src/lib/org-tree.ts builds the tree ----
+async function loadTree(): Promise<TreeData | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("contact_tree" as never);
+  if (error) throw new Error(error.message);
+  return (data ?? null) as TreeData | null;
+}
+// staff of an institution all see the same: kept a minute. A student or parent gets only their own chain, never cached.
+const staffTree = isolateCache<number, TreeData | null>(60_000, () => loadTree());
+export async function getTree(session: Session): Promise<TreeData | null> {
+  return session.staffId ? staffTree(session.schoolId) : loadTree();
 }
 
 // ---- faculty directory (0699, colleges and universities): teaching staff, courses from the teaching allocation ----
