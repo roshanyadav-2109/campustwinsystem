@@ -269,7 +269,7 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
 
   const nameBlock = (big: boolean) => (
     <span className="inline-flex items-center gap-3.5">
-      <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-white ${big ? "h-14 w-14" : "h-11 w-11"}`}>
+      <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-[10px] border-[1.5px] border-[#17181b] bg-white ${big ? "h-14 w-14" : "h-11 w-11"}`}>
         <SchoolEmblem size={big ? 46 : 36} logo={brand.logo || undefined} monogram={brand.monogram} name={brand.name} />
       </span>
       <span className="leading-tight">
@@ -306,17 +306,14 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
         {brand.loginImage
           ? <img src={brand.loginImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
           : null}
-        {brand.loginImage
-          ? <div className="absolute bottom-0 left-0 m-6 rounded-[10px] px-5 py-4 sm:m-10" style={{ background: color, color: ink }}>{nameBlock(true)}</div>
-          : <div className="absolute inset-0 flex items-center justify-center p-10">{nameBlock(true)}</div>}
       </aside>
-      <main className="flex flex-col items-center justify-center px-6 py-12 sm:px-12">{form}<p className="mt-10 w-full max-w-[360px] text-[12px]">Powered by CampusTwin</p></main>
+      <main className="flex flex-col items-center justify-center px-6 py-12 sm:px-12"><div className="mb-7 w-full max-w-[360px]">{nameBlock(false)}</div>{form}<p className="mt-10 w-full max-w-[360px] text-[12px]">Powered by CampusTwin</p></main>
     </div>
   );
   const campusPage = (
     <div className="grid min-h-dvh bg-white text-[#17181b] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <aside className="relative flex min-h-[200px] items-center justify-center p-10 lg:min-h-dvh" style={{ background: color, color: ink }}>{nameBlock(true)}</aside>
-      <main className="flex flex-col items-center justify-center px-6 py-14 sm:px-12">{form}<p className="mt-10 w-full max-w-[360px] text-[12px]">Powered by CampusTwin</p></main>
+      <aside aria-hidden className="min-h-[140px] lg:min-h-dvh" style={{ background: color }} />
+      <main className="flex flex-col items-center justify-center px-6 py-14 sm:px-12"><div className="mb-7 w-full max-w-[360px]">{nameBlock(false)}</div>{form}<p className="mt-10 w-full max-w-[360px] text-[12px]">Powered by CampusTwin</p></main>
     </div>
   );
 
