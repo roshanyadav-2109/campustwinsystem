@@ -159,8 +159,9 @@
 .sheet h2 { flex: 1; min-width: 0; font-size: 25px; font-weight: 640; line-height: 32px; letter-spacing: -.022em; overflow-wrap: anywhere; }
 .close { cursor: pointer; display: flex; align-items: center; gap: 7px; height: 40px; margin-top: -4px; padding: 0 12px; border-radius: 8px; }
 .close:hover { background: #f4f4f4; }
-.read { flex: 1; overflow-y: auto; padding: 26px 40px; }
-.read img { width: 100%; max-height: 50vh; margin-top: 24px; border-radius: 8px; object-fit: contain; }
+.read { flex: 1; min-width: 0; overflow-y: auto; overflow-x: hidden; padding: 26px 40px; } /* side panels scroll down, never sideways (owner, 25 Dec 2026) */
+.read > img { width: 100%; max-height: 50vh; margin-top: 24px; border-radius: 8px; object-fit: contain; }
+.read section { min-width: 0; margin-top: 20px; }
 .read p { margin-top: 24px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .facts { overflow: hidden; border-radius: 2px; background: #f4f4f4; }
 .facts > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; min-height: 48px; }

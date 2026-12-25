@@ -273,7 +273,7 @@
 
 /* ---------------------------------------------------------------- the side panel and the question */
 :root:root:root .ct main .kc-panel { position: fixed; z-index: 60; inset: 0; display: flex; flex-direction: column; background: #fff; color: var(--k-ink); animation: kc-in .28s var(--k-out); }
-:root:root:root .ct main .kc-panel > header { padding: 26px 120px 0 20px; } :root:root:root .ct main .kc-panel > div { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 20px; } :root:root:root .ct main .kc-panel > footer { padding: 14px 20px 20px; }
+:root:root:root .ct main .kc-panel > header { padding: 26px 120px 0 20px; } :root:root:root .ct main .kc-panel > div { flex: 1; min-height: 0; min-width: 0; overflow-y: auto; overflow-x: hidden; padding: 24px 20px; } :root:root:root .ct main .kc-panel > footer { padding: 14px 20px 20px; }
 :root:root:root .ct main .kc-panel > footer > :is(.kc-btn, .ct-btn):only-child { width: 100%; }
 :root:root:root .ct main :is(.kc-panel, .kc-dialog) h2 { font-size: 25px; font-weight: 640; line-height: 32px; letter-spacing: -.022em; }
 :root:root:root .ct main .kc-panel-x { position: absolute; z-index: 1; right: 10px; top: 22px; display: flex; align-items: center; gap: 7px; height: 40px; padding: 0 12px; border-radius: 8px; background: #fff; }

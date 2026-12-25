@@ -33,7 +33,7 @@ export function Attachments({ items }: { items: Attachment[] }) {
   if (!items.length) return null;
   const pics = items.filter((f) => f.kind === "image"), docs = items.filter((f) => f.kind !== "image");
   return (
-    <section aria-label="Attachments" className="mt-1">
+    <section aria-label="Attachments" className="mt-1 min-w-0 max-w-full">
       <h3 className="mb-2 flex items-center gap-1.5 text-[14px] font-semibold"><Icon name="paperclip" size={15} />Attachments<span className="font-normal">{items.length}</span></h3>
       {pics.length > 0 && <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
         {pics.map((f) => (
