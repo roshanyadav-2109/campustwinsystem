@@ -219,7 +219,8 @@ export default async function Home() {
       </div>
 
       <div className="mt-4">
-        <Card title="Recent entries" href="/reports">
+        <section className="min-w-0">
+          <h2 className="mb-3 text-[15px] font-semibold"><Link href="/reports" className="hover:underline">Recent entries</Link></h2>
           {recent.data?.length ? (
             <Table head={[{ label: "Number" }, { label: "Type" }, { label: "With" }, { label: "Date" }, { label: "Amount", right: true }]}>
               {recent.data.map((v) => (
@@ -234,7 +235,7 @@ export default async function Home() {
             </Table>
           ) : <p className="text-[14px] text-cx-muted">Nothing posted yet</p>}
           {draftCount > 0 && <p className="mt-3 text-[13px]"><Link href={`${draftPath}?status=draft`} className={linkCls}>{draftCount} draft{draftCount === 1 ? "" : "s"} not posted yet</Link></p>}
-        </Card>
+        </section>
       </div>
     </div>
   );

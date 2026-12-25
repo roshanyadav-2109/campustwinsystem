@@ -39,6 +39,22 @@ export function PageHeader({ title, sub, children, phoneHide }: { title: string;
 }
 
 export function Section({ title, desc, right, children, flush, phoneHide }: { title?: string; desc?: string; right?: React.ReactNode; children: React.ReactNode; flush?: boolean; phoneHide?: boolean }) {
+  // a table is never boxed (owner, 25 Dec 2026): a flush section (the one that holds a table or list) is its title and the
+  // table on the page, the table drawing its own outer border
+  if (flush) return (
+    <section className="min-w-0">
+      {title && (
+        <div className="mb-3 flex items-end justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="text-[16px] font-semibold leading-6 text-cx-text">{title}</h2>
+            {desc && <p className={`mt-0.5 text-[13px] text-cx-muted${phoneHide ? " max-sm:hidden" : ""}`}>{desc}</p>}
+          </div>
+          {right && <div className="flex shrink-0 items-center gap-2">{right}</div>}
+        </div>
+      )}
+      {children}
+    </section>
+  );
   return (
     <section className="overflow-hidden rounded-[4px] border border-cx-line bg-cx-card">
       {title && (
