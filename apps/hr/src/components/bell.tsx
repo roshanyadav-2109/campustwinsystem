@@ -16,7 +16,7 @@ export async function Bell({ ctx }: { ctx: Ctx }) {
   const items = (data?.items ?? []) as Item[];
   return (
     <details className="relative">
-      <summary className="relative flex cursor-pointer list-none items-center rounded-md p-1.5 text-white/85 hover:bg-white/10" aria-label={unread ? `Notifications, ${unread >= 100 ? "99+" : unread} unread` : "Notifications"}>
+      <summary className="relative flex cursor-pointer list-none items-center rounded-md p-1.5 text-cx-text-2 hover:bg-cx-hover hover:text-cx-text" aria-label={unread ? `Notifications, ${unread >= 100 ? "99+" : unread} unread` : "Notifications"}>
         <Icon name="announcements" size={18} />
         {unread > 0 && (
           <span aria-hidden className="absolute -right-0.5 -top-0.5 min-w-[16px] rounded-full bg-white px-1 text-center text-[10.5px] font-semibold leading-4 text-cx-bar">{unread >= 100 ? "99+" : unread}</span>

@@ -13,8 +13,8 @@ import { GatewayAlertBanner } from "@/components/gateway-alerts";
 
 function Group({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="lg:pt-4">
-      <p className="hidden px-3 pb-1 text-[12px] text-cx-muted lg:block">{label}</p>
+    <div className="lg:pt-5">
+      <p className="hidden px-3 pb-1.5 text-[12px] font-medium text-cx-faint lg:block">{label}</p>
       <div className="flex gap-1 lg:block lg:space-y-0.5">{children}</div>
     </div>
   );
@@ -27,7 +27,7 @@ function roleLabel(ctx: Ctx) {
   return names.length ? names.join(", ") + (ctx.it ? ", IT coordinator" : "") : ctx.role === "admin" ? "Finance admin" : ctx.role === "accountant" ? "Accountant" : "Viewer";
 }
 
-// Black product bar, this product's own short sidebar, and the work area.
+// The sidebar, the top bar and the work area.
 export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }) {
   const visible = NAV.filter((e) => e.show(ctx));
   const nav = (
@@ -45,59 +45,59 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
     </>
   );
 
+  // One white sidebar and a white top bar, as Cashfree's dashboard: no black bar, no second menu (owner, 25 Dec 2026).
   return (
-    <div className="min-h-dvh">
-      <header className="sticky top-0 z-30 flex h-12 items-center gap-3 bg-cx-bar px-4 text-white">
-        <Link href={ctx.itOnly ? "/it" : "/home"} className="flex items-baseline gap-2">
-          <span className="text-[15px] font-semibold tracking-[-0.01em]">Eternity</span>
-          <span className="hidden text-[15px] text-white/70 sm:inline">Finance</span>
+    <div className="min-h-dvh bg-[#f5f6f8]">
+      <div className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-[#e8eaee] bg-white lg:flex">
+        <Link href={ctx.itOnly ? "/it" : "/home"} className="flex h-16 shrink-0 items-center gap-2.5 px-5">
+          <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-[#14161a] text-[15px] font-bold text-[#2fd06f]" aria-hidden>₹</span>
+          <span className="leading-tight"><span className="block text-[15px] font-semibold tracking-[-0.01em]">Eternity Finance</span><span className="block max-w-[160px] truncate text-[12px] text-cx-muted" title={ctx.org.name}>{ctx.org.name}</span></span>
         </Link>
-        {ctx.itOnly ? <div className="flex-1" /> : <form action="/search" role="search" className="ml-2 min-w-0 flex-1 sm:max-w-[320px]">
-          <label htmlFor="top-search" className="sr-only">Search by number, party or payer</label>
-          <input id="top-search" name="q" type="search" placeholder="Search number, party or payer" maxLength={60}
-            className="h-8 w-full rounded-md border border-white/20 bg-white/10 px-2.5 text-[13px] text-white outline-none placeholder:text-white/55 focus:border-white/60" />
-        </form>}
-        <div className="ml-auto flex min-w-0 items-center gap-3">
-          {ctx.orgs.length > 1 ? (
-            <ActionForm action={switchOrg} className="flex items-center gap-2">
-              <label htmlFor="org" className="sr-only">Organisation</label>
-              <select id="org" name="org" defaultValue={ctx.org.id} className="max-w-[220px] truncate rounded-md border border-white/20 bg-white/10 px-2 py-1 text-[13px] text-white">
-                {ctx.orgs.map((o) => <option key={o.id} value={o.id} className="text-cx-text">{o.name}</option>)}
-              </select>
-              <button className="rounded-md border border-white/20 px-2 py-1 text-[12.5px] text-white/85 hover:bg-white/10">Open</button>
-            </ActionForm>
-          ) : (
-            <span className="hidden truncate text-[13px] text-white/80 md:inline">{ctx.org.name}</span>
-          )}
-          <ProductSwitcher current="finance" currentOrg={ctx.org.id} />
-          <details className="relative">
-            <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-2 py-1 text-[13px] text-white/85 hover:bg-white/10">
-              <span className="hidden max-w-[180px] truncate sm:inline">{ctx.email ?? "Account"}</span><span className="sm:hidden" aria-hidden>Account</span>
-              <Icon name="chevron-down" size={14} />
-            </summary>
-            <div className="absolute right-0 mt-1 w-52 overflow-hidden rounded-md border border-cx-line bg-cx-card py-1 text-cx-text shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
-              <p className="px-3 py-2 text-[12px] text-cx-muted">Your role: {roleLabel(ctx)}</p>
-              <form action="/auth/signout" method="post">
-                <button className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised">
-                  <Icon name="sign-out" size={16} /> Sign out
-                </button>
-              </form>
-            </div>
-          </details>
-        </div>
-      </header>
+        <aside className="min-h-0 flex-1 overflow-y-auto px-3 pb-6">
+          <nav>{nav}</nav>
+          {/* investor demo only (server-checked): Twin AI and Twin Agent */}
+          <Suspense fallback={null}><TwinDemoGate ctx={{ product: "finance", role: ctx.role, who: ctx.email ?? "Finance", place: ctx.org.name }} /></Suspense>
+        </aside>
+      </div>
 
-      <div className="lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
-        <div className="hidden border-r border-cx-line bg-cx-side lg:block">
-          <aside className="sticky top-12 h-[calc(100dvh-3rem)] overflow-y-auto px-2 pb-6 pt-3">
-            <p className="mb-1 truncate px-3 text-[13px] font-semibold text-cx-text" title={ctx.org.name}>{ctx.org.name}</p>
-            <nav>{nav}</nav>
-            {/* investor demo only (server-checked): Twin AI and Twin Agent */}
-            <Suspense fallback={null}><TwinDemoGate ctx={{ product: "finance", role: ctx.role, who: ctx.email ?? "Finance", place: ctx.org.name }} /></Suspense>
-          </aside>
-        </div>
-        <nav className="sticky top-12 z-20 flex gap-1 overflow-x-auto border-b border-cx-line bg-cx-side px-2 py-1.5 lg:hidden">{nav}</nav>
-        <main className="mx-auto w-full max-w-[1280px] min-w-0 px-4 pb-12 pt-5 sm:px-6">
+      <div className="lg:pl-[248px]">
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-[#e8eaee] bg-white px-4 sm:px-6">
+          <Link href={ctx.itOnly ? "/it" : "/home"} className="text-[15px] font-semibold lg:hidden">Eternity Finance</Link>
+          {ctx.itOnly ? <div className="flex-1" /> : <form action="/search" role="search" className="min-w-0 flex-1 sm:max-w-[420px]">
+            <label htmlFor="top-search" className="sr-only">Search by number, party or payer</label>
+            <input id="top-search" name="q" type="search" placeholder="Search number, party or payer" maxLength={60}
+              className="h-10 w-full rounded-[10px] border border-transparent bg-[#f1f2f5] px-3.5 text-[13.5px] text-cx-text outline-none placeholder:text-cx-muted focus:border-cx-line-strong focus:bg-white" />
+          </form>}
+          <div className="ml-auto flex min-w-0 items-center gap-2">
+            {ctx.orgs.length > 1 && (
+              <ActionForm action={switchOrg} className="flex items-center gap-2">
+                <label htmlFor="org" className="sr-only">Organisation</label>
+                <select id="org" name="org" defaultValue={ctx.org.id} className="h-9 max-w-[220px] truncate rounded-[9px] border border-cx-line bg-white px-2 text-[13px]">
+                  {ctx.orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                </select>
+                <button className="h-9 rounded-[9px] border border-cx-line px-3 text-[13px] hover:bg-cx-raised">Open</button>
+              </ActionForm>
+            )}
+            <ProductSwitcher current="finance" currentOrg={ctx.org.id} />
+            <details className="relative">
+              <summary className="flex cursor-pointer list-none items-center gap-2 rounded-[10px] py-1 pl-1 pr-2 hover:bg-cx-raised" title={ctx.email ?? "Account"}>
+                <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-[#e7f9ee] text-[13px] font-semibold text-[#0f7a3d]" aria-hidden>{(ctx.email ?? "A")[0].toUpperCase()}</span>
+                <span className="hidden max-w-[160px] truncate text-[13px] sm:inline">{ctx.email ?? "Account"}</span>
+                <Icon name="chevron-down" size={14} />
+              </summary>
+              <div className="absolute right-0 z-40 mt-1 w-56 overflow-hidden rounded-[10px] border border-cx-line bg-white py-1 shadow-[0_12px_32px_rgba(0,0,0,0.12)]">
+                <p className="px-3 py-2 text-[12px] text-cx-muted">Your role: {roleLabel(ctx)}</p>
+                <form action="/auth/signout" method="post">
+                  <button className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised">
+                    <Icon name="sign-out" size={16} /> Sign out
+                  </button>
+                </form>
+              </div>
+            </details>
+          </div>
+        </header>
+        <nav className="sticky top-16 z-20 flex gap-1 overflow-x-auto border-b border-cx-line bg-white px-2 py-1.5 lg:hidden">{nav}</nav>
+        <main className="w-full min-w-0 px-4 pb-12 pt-6 sm:px-8">
           {ctx.readOnly && (
             <p role="status" className="mb-4 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text-2">
               <b className="font-semibold text-cx-text">These books are read-only.</b> The trial or plan has ended. Everything can be read and nothing has been deleted.{" "}

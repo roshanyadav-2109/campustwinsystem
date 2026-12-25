@@ -10,7 +10,7 @@ export function HelpLink() {
   const t = topicFor(path);
   return (
     <Link href={t ? `/help/${t.id}` : "/help"} title={t ? `Help: ${t.title}` : "Help"} aria-label={t ? `Help: ${t.title}` : "Help"}
-      className="flex items-center rounded-md p-1.5 text-white/85 hover:bg-white/10">
+      className="flex items-center rounded-md p-1.5 text-cx-text-2 hover:bg-cx-hover hover:text-cx-text">
       <Icon name="info" size={18} />
     </Link>
   );

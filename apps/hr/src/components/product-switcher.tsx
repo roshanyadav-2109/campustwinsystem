@@ -34,7 +34,7 @@ export function ProductSwitcher({ current, currentOrg, endpoint = "/api/eternity
   const others = (items ?? []).filter((i) => !(i.product === current && (!currentOrg || i.org === currentOrg)));
   return (
     <details className="relative" onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) void load(); }}>
-      <summary aria-label="Eternity products" title="Eternity products" className="flex cursor-pointer list-none items-center rounded-md p-1.5 text-white/85 hover:bg-white/10">
+      <summary aria-label="Eternity products" title="Eternity products" className="flex cursor-pointer list-none items-center rounded-md p-1.5 text-cx-text-2 hover:bg-cx-hover hover:text-cx-text">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
           <rect x="1.5" y="1.5" width="5" height="5" rx="1.2" /><rect x="9.5" y="1.5" width="5" height="5" rx="1.2" />
           <rect x="1.5" y="9.5" width="5" height="5" rx="1.2" /><rect x="9.5" y="9.5" width="5" height="5" rx="1.2" />

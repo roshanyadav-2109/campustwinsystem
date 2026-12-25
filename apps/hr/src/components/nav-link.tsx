@@ -11,8 +11,8 @@ export function NavLink({ href, icon, label, exact }: { href: string; icon: Icon
     <Link
       href={href}
       aria-current={on ? "page" : undefined}
-      className={`flex shrink-0 items-center gap-2.5 rounded-md px-3 py-1.5 text-[13.5px] transition-colors ${
-        on ? "bg-cx-sel font-medium text-cx-text" : "text-cx-text-2 hover:bg-cx-hover hover:text-cx-text"
+      className={`flex shrink-0 items-center gap-3 rounded-[9px] px-3 py-2 text-[13.5px] transition-colors ${
+        on ? "bg-[#e8f0ff] font-semibold text-[#1f56d6]" : "text-[#3f444d] hover:bg-[#f3f4f6] hover:text-cx-text"
       }`}
     >
       <Icon name={icon} size={18} className="shrink-0" />
