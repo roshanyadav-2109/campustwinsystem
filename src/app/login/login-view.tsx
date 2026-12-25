@@ -50,7 +50,6 @@ function Spinner() {
 
 
 export type LoginKind = "company" | "campus" | "own";
-const PRODUCTS: [string, string][] = [["console", "Console"], ["finance", "Finance"], ["hrms", "HR"], ["desk", "Desk"], ["ops", "Operations"], ["alumni", "Alumni"], ["placement", "Placement"]];
 
 
 
@@ -67,13 +66,10 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
   const [error, setError] = useState(false);
   // The message is read once; the address is then cleaned (keeping ?next=), so a reload or a new try starts fresh.
   const [errorCode, setErrorCode] = useState<string | null>(() => params.get("error"));
-  const [host, setHost] = useState("");
   const pinSet = params.get("pin") === "set";
   useEffect(() => {
     const u = new URL(window.location.href);
     if (u.searchParams.has("error")) { u.searchParams.delete("error"); window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash); }
-    // the address of the other products' sign-in pages is known only in the browser (the server render has no window)
-    setHost(window.location.host);
     // Back from Google or Microsoft restores this page from the browser's cache: don't leave a button spinning
     const shown = (e: PageTransitionEvent) => { if (e.persisted) setBusy(null); };
     window.addEventListener("pageshow", shown);
@@ -117,11 +113,6 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
   const retry = errorCode && /_(not_registered|other_login)$/.test(errorCode) ? (errorCode.startsWith("microsoft") ? "microsoft" : "google") : null;
 
   const color = brand.primaryColor || "#17181b";
-  const productHref = (key: string) => {
-    if (!host) return "#";
-    const suffix = /-sbx\./.test(host) ? "-sbx" : "", base = host.replace(/^[^.]+\./, "").replace(/^[^.]*-sbx\./, "");
-    return `${window.location.protocol}//${key}${suffix}.${base || "campustwin.org"}/login`;
-  };
 
   const which = withGoogle && withMicrosoft ? "Google or Microsoft" : withMicrosoft ? "Microsoft" : "Google";
   const H1 = "text-[26px] font-[680] leading-8 tracking-[-0.02em] text-[#17181b]";
@@ -252,15 +243,6 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
         <img src="/brand/eternity-wordmark-white.png" alt="Eternity" className="relative block self-start drop-shadow-[0_2px_12px_rgba(0,0,0,.45)]" style={{ height: 40, width: "auto", maxWidth: 200, objectFit: "contain" }} />
       </aside>
       <main className="relative flex flex-col items-center justify-center px-6 py-14 sm:px-12">
-        <details className="absolute right-6 top-6">
-          <summary className="flex h-10 cursor-pointer list-none items-center gap-2 rounded-[8px] border-[1.5px] border-[#17181b] px-3.5 text-[14px] font-semibold">
-            Signing in to <span className="rounded-[5px] bg-[#17181b] px-2 py-0.5 text-white">Console</span>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden><path d="m6 9 6 6 6-6" /></svg>
-          </summary>
-          <div className="absolute right-0 z-10 mt-2 grid w-56 gap-0.5 rounded-[8px] bg-white p-1.5 shadow-[0_8px_28px_rgb(0_0_0/.14)]">
-            {PRODUCTS.map(([k, l]) => <a key={k} href={k === "console" ? "#" : productHref(k)} className="rounded-[6px] px-3 py-2 text-[14px] font-medium hover:bg-[#f1f1f1]" aria-current={k === "console" ? "page" : undefined}>{l}</a>)}
-          </div>
-        </details>
         {form}
       </main>
     </div>
