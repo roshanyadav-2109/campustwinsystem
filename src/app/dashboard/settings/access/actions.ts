@@ -84,7 +84,7 @@ export async function giveAccess(input: GiveAccessInput): Promise<Result> {
     } else {
       if (!name) return { ok: false, error: "Please type the person's full name." };
       if (!isGender(input.gender)) return { ok: false, error: "Please choose the person's gender." };
-      const { data, error } = await supabase.from("staff").insert({ full_name: name, gender: input.gender, email, role: role as never, ...withPhone }).select("id").single();
+      const { data, error } = await supabase.from("staff").insert({ full_name: name, gender: input.gender, email, role: role as never, ...withPhone } as never).select("id").single();
       if (error || !data) return { ok: false, error: "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
       staffId = data.id;
     }

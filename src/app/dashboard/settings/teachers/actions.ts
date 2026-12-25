@@ -356,11 +356,11 @@ export async function importStaff(rows: StaffImportRow[]): Promise<StaffImportRe
       if (c.employee_code) patch.employee_code = c.employee_code;
       if (c.email) patch.email = c.email;
       if (c.phone) patch.phone = c.phone;
-      const { error } = await supabase.from("staff").update(patch).eq("id", id);
+      const { error } = await supabase.from("staff").update(patch as never).eq("id", id);
       if (error) return { ok: false, error: `${c.full_name}: ${plainError(error, "another staff member already has this employee code.")} ${added + updated} were saved before this.` };
       updated++;
     } else {
-      const { error } = await supabase.from("staff").insert(c);
+      const { error } = await supabase.from("staff").insert(c as never);
       if (error) return { ok: false, error: `${c.full_name}: ${plainError(error, "another staff member already has this employee code.")} ${added + updated} were saved before this.` };
       added++;
     }
