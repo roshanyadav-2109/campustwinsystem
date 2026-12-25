@@ -43,11 +43,14 @@ async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] 
 
   let out: { status: number; body: unknown; limit?: number; remaining?: number; retry_after?: number; replay?: boolean };
   try {
-    const r = await fetch(`${url}/rest/v1/rpc/api_call`, {
+    const call = (fn: string) => fetch(`${url}/rest/v1/rpc/${fn}`, {
       method: "POST",
       headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Content-Profile": "desk" },
       body: JSON.stringify({ p_token: token, p_ip: ip || null, p_method: method, p_path: path, p_q: q, p_body: body, p_idem: req.headers.get("idempotency-key") }),
     });
+    // api_call_logged also writes the request log; a database that does not have it yet answers 404
+    let r = await call("api_call_logged");
+    if (r.status === 404) r = await call("api_call");
     if (!r.ok) return fail(503, "unavailable", "Try again later", { "Retry-After": "30" });
     out = await r.json();
   } catch {

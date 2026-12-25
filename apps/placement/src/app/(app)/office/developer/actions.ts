@@ -1,57 +1,44 @@
 "use server";
+// Everything the developer console changes. The database functions check who may do it.
 import { revalidatePath } from "next/cache";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { friendly } from "@/lib/format";
-import { str } from "@/lib/drive";
-import type { ActionResult } from "@/components/action-form";
+import type { Result } from "./console";
 
-type Prev = ActionResult;
-const num = (f: FormData, k: string) => { const n = Number(f.get(k)); return Number.isInteger(n) && n > 0 ? n : null; };
-
-// New keys and secrets come back in the address fragment (#key= / #secret=), shown once by <OnceSecret/>.
-export async function createApiKey(_: Prev, f: FormData): Promise<ActionResult> {
-  const { db, org } = await getCtx();
-  const exp = str(f, "expires");
-  const { data, error } = await loose(db).rpc("api_key_create", {
-    p_org: org.id, p_name: str(f, "name"), p_scopes: f.getAll("scope").map(String), p_ip_allow: str(f, "ip").split(/[\s,]+/).filter(Boolean),
-    p_expires: exp ? new Date(exp + "T23:59:59+05:30").toISOString() : null, p_rate: num(f, "rate") ?? 300,
-  });
+async function call(fn: string, args: Record<string, unknown>): Promise<{ error?: string; data?: unknown }> {
+  const ctx = await getCtx();
+  const { data, error } = await loose(ctx.db).rpc(fn, { p_org: ctx.org.id, ...args });
   if (error) return { error: friendly(error.message) };
   revalidatePath("/office/developer");
-  return { ok: "Key created. Copy it now; it is shown once.", go: `/office/developer?r=${Date.now()}#key=${encodeURIComponent((data as { key: string }).key)}` };
+  return { data };
 }
+const said = async (fn: string, args: Record<string, unknown>, ok: string): Promise<Result> => {
+  const r = await call(fn, args);
+  return r.error ? { error: r.error } : { ok };
+};
+const secretOf = async (fn: string, args: Record<string, unknown>, field: "key" | "secret" | null): Promise<Result> => {
+  const r = await call(fn, args);
+  return r.error ? { error: r.error } : { secret: String(field ? (r.data as Record<string, unknown>)[field] : r.data) };
+};
+// the dates come from the form as India days; a start of today or earlier means "from now"
+const at = (day: string, time: string) => (/^\d{4}-\d\d-\d\d$/.test(day) ? new Date(`${day}T${time}+05:30`) : null);
 
-export async function revokeApiKey(_: Prev, f: FormData): Promise<ActionResult> {
-  const { db, org } = await getCtx();
-  const { error } = await loose(db).rpc("api_key_revoke", { p_org: org.id, p_id: num(f, "id") });
-  if (error) return { error: friendly(error.message) };
-  revalidatePath("/office/developer");
-  return { ok: "Key revoked." };
+export async function createToken(i: { name: string; scopes: string[]; ips: string; start: string; end: string; rate: number }): Promise<Result> {
+  const start = at(i.start, "00:00:00"), end = at(i.end, "23:59:59");
+  if (!end || Number.isNaN(end.getTime())) return { error: "Choose an end date." };
+  return secretOf("api_token_create", {
+    p_name: String(i.name ?? "").slice(0, 80), p_scopes: i.scopes, p_ip_allow: String(i.ips ?? "").split(/[\s,]+/).filter(Boolean).slice(0, 20),
+    p_starts: start && start.getTime() > Date.now() ? start.toISOString() : null, p_expires: end.toISOString(), p_rate: Math.round(Number(i.rate)) || 300,
+  }, "key");
 }
-
-export async function addWebhook(_: Prev, f: FormData): Promise<ActionResult> {
-  const { db, org } = await getCtx();
-  const { data, error } = await loose(db).rpc("webhook_endpoint_add", { p_org: org.id, p_url: str(f, "url"), p_events: f.getAll("event").map(String), p_desc: str(f, "description") });
-  if (error) return { error: friendly(error.message) };
-  revalidatePath("/office/developer");
-  return { ok: "Address added. Copy the signing secret now; it is shown once.", go: `/office/developer?r=${Date.now()}#secret=${encodeURIComponent((data as { secret: string }).secret)}` };
-}
-
-export async function webhookAction(_: Prev, f: FormData): Promise<ActionResult> {
-  const { db, org } = await getCtx();
-  const id = num(f, "id"), what = str(f, "do");
-  const l = loose(db);
-  let r: { data: unknown; error: { message: string } | null };
-  if (what === "test") r = await l.rpc("webhook_test", { p_org: org.id, p_id: id });
-  else if (what === "remove") r = await l.rpc("webhook_endpoint_remove", { p_org: org.id, p_id: id });
-  else if (what === "on" || what === "off") r = await l.rpc("webhook_endpoint_update", { p_org: org.id, p_id: id, p_events: null, p_active: what === "on" });
-  else if (what === "redeliver") r = await l.rpc("webhook_redeliver", { p_org: org.id, p_delivery: id });
-  else if (what === "rotate") {
-    r = await l.rpc("webhook_endpoint_rotate", { p_org: org.id, p_id: id });
-    if (!r.error) { revalidatePath("/office/developer"); return { ok: "New secret made. Copy it now.", go: `/office/developer?r=${Date.now()}#secret=${encodeURIComponent(String(r.data))}` }; }
-  } else r = await l.rpc("webhook_sweep", { p_org: org.id });
-  if (r.error) return { error: friendly(r.error.message) };
-  revalidatePath("/office/developer");
-  return { ok: "Done." };
-}
+export async function rollToken(id: number) { return secretOf("api_key_roll", { p_id: id }, "key"); }
+export async function revokeToken(id: number) { return said("api_key_revoke", { p_id: id }, "Token revoked"); }
+export async function narrowToken(id: number, scopes: string[]) { return said("api_key_narrow", { p_id: id, p_scopes: scopes }, "Unused scopes removed"); }
+export async function addEndpoint(i: { url: string; desc: string; events: string[] }) { return secretOf("webhook_endpoint_add", { p_url: i.url.trim(), p_events: i.events, p_desc: i.desc }, "secret"); }
+export async function setEndpoint(id: number, on: boolean) { return said("webhook_endpoint_update", { p_id: id, p_events: null, p_active: on }, on ? "Endpoint enabled" : "Endpoint disabled"); }
+export async function rotateSecret(id: number) { return secretOf("webhook_endpoint_rotate", { p_id: id }, null); }
+export async function removeEndpoint(id: number) { return said("webhook_endpoint_remove", { p_id: id }, "Endpoint removed"); }
+export async function testEndpoint(id: number) { return said("webhook_test", { p_id: id }, "Test event sent. See Activity."); }
+export async function redeliver(id: number) { return said("webhook_redeliver", { p_delivery: id }, "Sent again"); }
+export async function sweep() { return said("webhook_sweep", {}, "Due deliveries sent"); }
