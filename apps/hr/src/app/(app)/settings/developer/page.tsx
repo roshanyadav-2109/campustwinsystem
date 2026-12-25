@@ -1,151 +1,44 @@
+import { headers } from "next/headers";
 import { requireItOrHead } from "@/lib/context";
 import { loose } from "@/lib/loose";
-import { SCOPES, EVENTS } from "@/lib/api-spec";
-import { Section, Table, td, Empty, Status, btnGhost, btnPrimary, btnQuiet, inputCls, labelCls, linkCls } from "@/components/ui";
-import { ActionForm, Submit } from "@/components/action-form";
-import { RevealForm } from "./dev-forms";
-import { createKey, revokeKey, addWebhook, rotateSecret, switchWebhook, removeWebhook, testWebhook, redeliver, sweepNow } from "./actions";
+import { EVENTS, ENDPOINTS } from "@/lib/api-spec";
+import { DeveloperConsole, type ConsoleData, type Product } from "./console";
 
 export const metadata = { title: "Developer" };
+export const dynamic = "force-dynamic";
 
-type Key = { id: number; name: string; key_hint: string; scopes: string[]; ip_allow: string[] | null; expires_at: string | null; revoked_at: string | null; created_at: string };
-type Use = { key_id: number; last_used_at: string | null; last_ip: string | null; total: number };
-type Hook = { id: number; url: string; description: string | null; events: string[]; secret_hint: string; active: boolean; fail_streak: number; disabled_reason: string | null };
-type Del = { id: number; endpoint_id: number; event: string; status: string; attempts: number; http_status: number | null; last_error: string | null; created_at: string; delivered_at: string | null; next_attempt_at: string };
+const FEATURES: Product["features"] = [
+  {label: "Employees", read: "employees:read", write: "employees:write"},
+  {label: "Attendance", read: "attendance:read", write: "attendance:write"},
+  {label: "Leave", read: "leave:read", write: "leave:write"},
+  {label: "Payroll", read: "payroll:read"},
+  {label: "Departments", read: "departments:read"},
+  {label: "Holidays", read: "holidays:read"},
+];
+const TEMPLATES: Product["templates"] = [
+  {name: "Read all", about: "Read on every feature", scopes: ["employees:read","attendance:read","leave:read","payroll:read","departments:read","holidays:read"]},
+  {name: "Attendance device", about: "Send punches only", scopes: ["attendance:write"]},
+  {name: "Payroll export", about: "Payroll and employees read", scopes: ["payroll:read","employees:read"]},
+];
 
-const when = (ts: string | null) => (ts ? new Date(ts).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }) : "Never");
+async function origin() {
+  const host = (await headers()).get("host") ?? "hr.campustwin.org";
+  return `${/^localhost/.test(host) ? "http" : "https"}://${host}`;
+}
 
-// Keys and webhooks for the organisation's own software and IT team. Owner, HR Head and the IT coordinator (0974), whose lists come
-// from hr.it_developer (no payloads), since the tables' own rules show them to the owner and HR Heads only.
+// API tokens, request log and webhooks for the institution's own software. The database says who may read it.
 export default async function Developer() {
   const ctx = await requireItOrHead();
-  const { data: lists } = await loose(ctx.db).rpc("it_developer", { p_org: ctx.org.id });
-  const l = (lists ?? {}) as { keys?: Key[]; uses?: Use[]; hooks?: Hook[]; deliveries?: Del[] };
-  const keys = l.keys ?? [], uses = l.uses ?? [], hooks = l.hooks ?? [], dels = l.deliveries ?? [];
-  const use = new Map(((uses ?? []) as Use[]).map((u) => [u.key_id, u]));
-  const hookUrl = new Map(((hooks ?? []) as Hook[]).map((h) => [h.id, h.url]));
-  const payOk = ctx.canSeePay;
-
-  return (
-    <div>
-      <p className="mb-4 text-[13px] text-cx-text-2">
-        Let your IT team or other software use your own HR data safely. Every call is written to the access log with the key name.{" "}
-        <a className={linkCls} href="/settings/developer/docs">Read the API guide</a> · <a className={linkCls} href="/api/v1/openapi.json">OpenAPI file</a>
-      </p>
-
-      <Section title="API keys" desc="A key works like a password for one purpose. It is shown once when made and stored only as a fingerprint here. Revoke it any time.">
-        {(keys ?? []).length === 0 ? <Empty>No keys yet.</Empty> : (
-          <Table head={[{ label: "Name" }, { label: "Access" }, { label: "Limits" }, { label: "Last used" }, { label: "" }]}>
-            {((keys ?? []) as Key[]).map((k) => {
-              const u = use.get(k.id);
-              const dead = !!k.revoked_at || (k.expires_at && new Date(k.expires_at) < new Date());
-              return (
-                <tr key={k.id}>
-                  <td className={td}>{k.name}<div className="font-mono text-[12px] text-cx-muted">{k.key_hint}</div></td>
-                  <td className={td}><span className="text-[12.5px]">{k.scopes.join(", ")}</span></td>
-                  <td className={td}>
-                    <div className="text-[12.5px]">{k.ip_allow?.length ? `From ${k.ip_allow.join(", ")}` : "Any address"}</div>
-                    <div className="text-[12.5px] text-cx-muted">{k.expires_at ? `Expires ${when(k.expires_at)}` : "No expiry"}</div>
-                  </td>
-                  <td className={td}>{when(u?.last_used_at ?? null)}<div className="text-[12px] text-cx-muted">{u?.total ?? 0} calls{u?.last_ip ? ` · ${u.last_ip}` : ""}</div></td>
-                  <td className={td + " text-right"}>
-                    {k.revoked_at ? <Status tone="off">Revoked</Status> : dead ? <Status tone="bad">Expired</Status> : (
-                      <ActionForm action={revokeKey}><input type="hidden" name="id" value={k.id} /><Submit className={btnQuiet} pending="Revoking">Revoke</Submit></ActionForm>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </Table>
-        )}
-        <RevealForm action={createKey} button="Create key" buttonClass={btnPrimary} pending="Creating" className="mt-4 space-y-3 border-t border-cx-line pt-4">
-          <p className="text-[13px] font-medium text-cx-text">New key</p>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div><label htmlFor="k-name" className={labelCls}>Name</label><input id="k-name" name="name" required maxLength={80} placeholder="Payroll sync" className={inputCls} /></div>
-            <div>
-              <label htmlFor="k-days" className={labelCls}>Expires</label>
-              <select id="k-days" name="days" className={inputCls} defaultValue="365"><option value="30">In 30 days</option><option value="90">In 90 days</option><option value="365">In 1 year</option><option value="730">In 2 years</option><option value="0">Never</option></select>
-            </div>
-            <div><label htmlFor="k-ips" className={labelCls}>Allowed addresses (optional)</label><input id="k-ips" name="ips" placeholder="203.0.113.5, 198.51.100.0/24" className={inputCls} /></div>
-          </div>
-          <fieldset>
-            <legend className={labelCls}>Access</legend>
-            <div className="grid gap-1 sm:grid-cols-2">
-              {SCOPES.map((s) => {
-                const closed = s.code === "payroll:read" && !payOk;
-                return (
-                  <label key={s.code} className={`flex items-start gap-2 text-[13px] ${closed ? "text-cx-faint" : "text-cx-text-2"}`}>
-                    <input type="checkbox" name="scope" value={s.code} disabled={closed} className="mt-0.5" />
-                    <span>{s.label} <span className="font-mono text-[11.5px] text-cx-muted">{s.code}</span>{s.note && <span className="block text-[12px] text-cx-muted">{closed ? "Only HR Head, Payroll or Accounts can give this." : s.note}</span>}</span>
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
-        </RevealForm>
-      </Section>
-
-      <Section title="Webhooks" desc="Eternity HR sends a signed message to your address when something happens. Failed messages are retried for about a day; an address that keeps failing is switched off.">
-        {(hooks ?? []).length === 0 ? <Empty>No addresses yet.</Empty> : (
-          <Table head={[{ label: "Address" }, { label: "Events" }, { label: "State" }, { label: "" }]}>
-            {((hooks ?? []) as Hook[]).map((h) => (
-              <tr key={h.id}>
-                <td className={td}><span className="break-all">{h.url}</span>{h.description && <div className="text-[12px] text-cx-muted">{h.description}</div>}<div className="text-[12px] text-cx-muted">Secret ends {h.secret_hint}</div></td>
-                <td className={td}><span className="text-[12.5px]">{h.events.join(", ")}</span></td>
-                <td className={td}>
-                  {h.active ? <Status tone={h.fail_streak > 0 ? "warn" : "ok"}>{h.fail_streak > 0 ? `On, ${h.fail_streak} failed` : "On"}</Status> : <Status tone="bad">Off</Status>}
-                  {h.disabled_reason && <div className="text-[12px] text-cx-muted">{h.disabled_reason}</div>}
-                </td>
-                <td className={td}>
-                  <div className="flex flex-wrap items-center justify-end gap-3">
-                    <ActionForm action={testWebhook}><input type="hidden" name="id" value={h.id} /><Submit className={btnGhost} pending="Sending">Send test event</Submit></ActionForm>
-                    <ActionForm action={switchWebhook}><input type="hidden" name="id" value={h.id} /><input type="hidden" name="on" value={h.active ? "0" : "1"} /><Submit className={btnQuiet} pending="Saving">{h.active ? "Switch off" : "Switch on"}</Submit></ActionForm>
-                    <RevealForm action={rotateSecret} button="New secret" buttonClass={btnQuiet} pending="Renewing"><input type="hidden" name="id" value={h.id} /></RevealForm>
-                    <ActionForm action={removeWebhook}><input type="hidden" name="id" value={h.id} /><Submit className={btnQuiet} pending="Removing">Remove</Submit></ActionForm>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </Table>
-        )}
-        <RevealForm action={addWebhook} button="Add address" buttonClass={btnPrimary} pending="Adding" className="mt-4 space-y-3 border-t border-cx-line pt-4">
-          <p className="text-[13px] font-medium text-cx-text">New address</p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div><label htmlFor="w-url" className={labelCls}>HTTPS address</label><input id="w-url" name="url" type="url" required maxLength={500} placeholder="https://erp.yourcompany.in/hooks/eternity" className={inputCls} /></div>
-            <div><label htmlFor="w-desc" className={labelCls}>Note (optional)</label><input id="w-desc" name="desc" maxLength={120} placeholder="Accounting system" className={inputCls} /></div>
-          </div>
-          <fieldset>
-            <legend className={labelCls}>Events</legend>
-            <div className="grid gap-1 sm:grid-cols-2">
-              {EVENTS.map((e) => (
-                <label key={e.code} className="flex items-start gap-2 text-[13px] text-cx-text-2">
-                  <input type="checkbox" name="event" value={e.code} className="mt-0.5" />
-                  <span><span className="font-mono text-[12px]">{e.code}</span><span className="block text-[12px] text-cx-muted">{e.note}</span></span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        </RevealForm>
-      </Section>
-
-      <Section title="Recent deliveries" right={<ActionForm action={sweepNow}><Submit className={btnGhost} pending="Running">Run delivery sweep now</Submit></ActionForm>} desc="Newest first. Deliveries also run by themselves every minute.">
-        {(dels ?? []).length === 0 ? <Empty>Nothing sent yet.</Empty> : (
-          <Table head={[{ label: "When" }, { label: "Event" }, { label: "Address" }, { label: "Result" }, { label: "" }]}>
-            {((dels ?? []) as Del[]).map((d) => (
-              <tr key={d.id}>
-                <td className={td}>{when(d.created_at)}</td>
-                <td className={td}><span className="font-mono text-[12px]">{d.event}</span></td>
-                <td className={td}><span className="break-all text-[12.5px]">{hookUrl.get(d.endpoint_id) ?? "Removed"}</span></td>
-                <td className={td}>
-                  <Status tone={d.status === "delivered" ? "ok" : d.status === "dead" ? "bad" : "warn"}>{d.status === "delivered" ? "Delivered" : d.status === "dead" ? "Failed" : d.status === "sending" ? "Sending" : `Retry ${when(d.next_attempt_at)}`}</Status>
-                  <div className="text-[12px] text-cx-muted">{d.attempts} {d.attempts === 1 ? "try" : "tries"}{d.http_status ? ` · HTTP ${d.http_status}` : ""}{d.last_error && d.status !== "delivered" ? ` · ${d.last_error}` : ""}</div>
-                </td>
-                <td className={td + " text-right"}>{d.status === "dead" && <ActionForm action={redeliver}><input type="hidden" name="id" value={d.id} /><Submit className={btnQuiet} pending="Sending">Send again</Submit></ActionForm>}</td>
-              </tr>
-            ))}
-          </Table>
-        )}
-      </Section>
-    </div>
-  );
+  const { data: lists, error } = await loose(ctx.db).rpc("api_console", { p_org: ctx.org.id });
+  const data = { keys: [], requests: [], hooks: [], deliveries: [], ...((lists ?? {}) as Partial<ConsoleData>) };
+  // eslint-disable-next-line react-hooks/purity -- whether a token has run out is read as the page is drawn
+  const now = Date.now();
+  const product: Product = {
+    name: "HR", features: FEATURES, templates: TEMPLATES, events: EVENTS, endpoints: ENDPOINTS,
+    origin: await origin(), rate: { editable: false, default: 300 }, sweep: true,
+    links: [{"href":"/settings/developer/docs","label":"API guide"}],
+    locked: ctx.canSeePay ? {} : { "payroll:read": "Only an HR Head, Payroll or Accounts can give payroll access." },
+  };
+  if (error) return <p role="alert" className="text-[13.5px] text-cx-bad">You cannot manage API tokens here, or they could not be loaded.</p>;
+  return <DeveloperConsole product={product} data={data} now={now} />;
 }

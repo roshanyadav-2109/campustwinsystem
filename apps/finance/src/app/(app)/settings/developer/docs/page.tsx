@@ -30,7 +30,7 @@ export default async function ApiGuide() {
   await requireItOrHead();
   return (
     <div className="space-y-6">
-      <p className="text-[13px] text-cx-text-2"><a className={linkCls} href="/settings/developer">Back to keys and webhooks</a> · <a className={linkCls} href="/api/v1/openapi.json">OpenAPI file</a> · <a className={linkCls} href="#tally">TallyPrime helper</a></p>
+      <p className="text-[13px] text-cx-text-2"><a className={linkCls} href="/settings/developer">Back to API tokens</a> · <a className={linkCls} href="/api/v1/openapi.json">OpenAPI file</a> · <a className={linkCls} href="#tally">TallyPrime helper</a></p>
       <Section title="Basics">
         <div className="space-y-2 text-[13.5px] text-cx-text-2">
           <p>Base address: your Eternity Finance address followed by <span className="font-mono">/api/v1</span>. Send the key as <span className="font-mono">Authorization: Bearer efn_...</span>. Everything is JSON.</p>
