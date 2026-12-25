@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { randomBytes, createHash } from "node:crypto";
 import { safeNext } from "@/lib/safe-next";
 import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
-import { signInOptions, ownAddressHop, backFromOwnAddress, notReady } from "@/app/auth/complete-sign-in";
+import { signInOptions, ownAddressHop, backFromOwnAddress, notReady, pendingFromStart } from "@/app/auth/complete-sign-in";
 import { cleanParentCode } from "@/lib/auth/parent-code";
 import { MS_AUTHORITY } from "../ms";
 
@@ -27,6 +27,9 @@ export async function GET(request: NextRequest) {
   if (hop) return hop;
   const back = await backFromOwnAddress(request);
   if (back === false) return notReady();
+  // "Confirm with Microsoft" for a new browser after a right PIN (1062): the sealed proof rides in the start cookie
+  const pin = await pendingFromStart(request, back);
+  if (pin === null) return NextResponse.redirect(new URL("/login?error=microsoft_device_unconfirmed", request.url));
   const opts = await signInOptions(back ?? host);
   if (opts && !opts.methods.includes("microsoft")) return NextResponse.redirect(new URL("/login?error=microsoft_off", request.url));
 
@@ -49,7 +52,7 @@ export async function GET(request: NextRequest) {
   const res = NextResponse.redirect(ms);
   // a parent sign-up code (0511) rides along and is used in the callback once the provider has proven the email
   const parent = cleanParentCode(request.nextUrl.searchParams.get("parent"));
-  res.cookies.set("ms_oauth", JSON.stringify({ state, nonce, next, origin: back ? `https://${back}` : request.nextUrl.origin, ...(parent ? { parent } : {}) }), {
+  res.cookies.set("ms_oauth", JSON.stringify({ state, nonce, next, origin: back ? `https://${back}` : request.nextUrl.origin, ...(parent ? { parent } : {}), ...(pin ? { pin } : {}) }), {
     httpOnly: true,
     secure: request.nextUrl.protocol === "https:",
     sameSite: "lax",

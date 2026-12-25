@@ -1,5 +1,5 @@
 "use client";
-// Help with one person's sign-in, inside a side panel: a one-time link to set a password, the devices they are signed in on, and
+// Help with one person's sign-in, inside a side panel: a one-time link to set a PIN, the devices they are signed in on, and
 // taking away a lost fingerprint or authenticator. The same actions as src/components/sign-in-help.tsx; both write to the access log.
 import { useState } from "react";
 import { Btn } from "@/ui/parts";
@@ -30,11 +30,11 @@ export function SignInTools({ kind, id, name, via = "school" }: { kind: Kind; id
     <section>
       <h3 className="t-h2 mb-3">Help with sign-in</h3>
       <div className="flex flex-wrap gap-2">
-        <Btn size={28} disabled={busy} onClick={() => run(async () => { setLink(null); const r = await makePasswordLink(kind, id, via); if (!r.ok) return { ok: false, text: r.error }; setLink(r.url); return null; })}>Make a password link</Btn>
+        <Btn size={28} disabled={busy} onClick={() => run(async () => { setLink(null); const r = await makePasswordLink(kind, id, via); if (!r.ok) return { ok: false, text: r.error }; setLink(r.url); return null; })}>Make a PIN link</Btn>
         <Btn size={28} disabled={busy} onClick={() => run(async () => { setLink(null); return readDevices(); })}>Devices</Btn>
         <Btn size={28} disabled={busy} onClick={() => setAsking(true)}>Lost phone or fingerprint</Btn>
       </div>
-      {link && <div className="mt-4 space-y-2"><CopyLine value={link} label={`Password link for ${name}`} /><p className="text-[12.5px]">Give it to {name} yourself; nothing is emailed. It works once, for 24 hours. They set a password, then a fingerprint.</p></div>}
+      {link && <div className="mt-4 space-y-2"><CopyLine value={link} label={`PIN link for ${name}`} /><p className="text-[12.5px]">Give it to {name} yourself; nothing is emailed. It works once, for 24 hours. They choose a 6-digit PIN with it (it also resets a forgotten PIN).</p></div>}
       {devices && (devices.length === 0 ? <p className="mt-4">No device has signed in yet.</p> : (
         <ul className="mt-4 grid gap-2">
           {devices.map((d) => (
@@ -51,9 +51,9 @@ export function SignInTools({ kind, id, name, via = "school" }: { kind: Kind; id
           setLink(null);
           const r = await resetSecondStep(kind, id, via);
           setAsking(false);
-          return r.ok ? { ok: true, text: r.removed ? `Done. ${r.name} sets up a new one at the next sign-in with a password.` : `${r.name} had no fingerprint or authenticator.` } : { ok: false, text: r.error };
+          return r.ok ? { ok: true, text: r.removed ? `Done. ${r.name} confirms each computer or phone again with Google or Microsoft.` : `${r.name} had no fingerprint or authenticator. Their remembered devices are forgotten.` } : { ok: false, text: r.error };
         })}>
-        They set up a new one the next time they sign in with their password.
+        Their remembered devices are forgotten too: they confirm each computer or phone again with Google or Microsoft.
       </ConfirmDialog>
     </section>
   );

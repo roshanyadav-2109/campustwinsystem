@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { devicesOfPerson, makePasswordLink, resetSecondStep, signOutPersonDevice, type Kind, type PersonDevice } from "@/app/dashboard/sign-in-help-actions";
 
-// "Sign-in help" on a person's record: a one-time set-your-password link for a new person (shown on screen, no
+// "Sign-in help" on a person's record: a one-time set-your-PIN link for a new person (shown on screen, no
 // email), and a 2-step reset for someone who lost their device. Both are written to the access log.
 export function SignInHelp({ kind, id, name, via = "school", compact = false }: { kind: Kind; id: number; name: string; via?: "school" | "console"; compact?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -38,7 +38,7 @@ export function SignInHelp({ kind, id, name, via = "school", compact = false }: 
     setBusy(true); setMsg(null); setLink(null); setConfirm(false);
     const r = await resetSecondStep(kind, id, via);
     setBusy(false);
-    setMsg(r.ok ? { ok: true, text: r.removed ? `Done. ${r.name} will set up a new fingerprint or authenticator at the next sign-in with a password.` : `${r.name} had no fingerprint or authenticator. Nothing to remove.` } : { ok: false, text: r.error });
+    setMsg(r.ok ? { ok: true, text: r.removed ? `Done. ${r.name} confirms each computer or phone again with Google or Microsoft.` : `${r.name} had no fingerprint or authenticator. Their remembered devices are forgotten.` } : { ok: false, text: r.error });
   }
   const btn = "rounded-sm border border-hair bg-white px-2.5 py-1 text-[12.5px] text-ink-900 hover:bg-panel disabled:opacity-60";
   return (
@@ -48,7 +48,7 @@ export function SignInHelp({ kind, id, name, via = "school", compact = false }: 
         <div className="mt-2 max-w-[520px] space-y-2 rounded-sm border border-hair bg-panel p-3 text-[13px] text-ink-900">
           <p className="text-ink-700">For {name}. Nothing is emailed; you give the person the link yourself.</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={btn} disabled={busy} onClick={makeLink}>Make a set-your-password link</button>
+            <button type="button" className={btn} disabled={busy} onClick={makeLink}>Make a set-your-PIN link</button>
             <button type="button" className={btn} disabled={busy} onClick={showDevices}>Devices</button>
             {!confirm
               ? <button type="button" className={btn} disabled={busy} onClick={() => setConfirm(true)}>Reset 2-step</button>
@@ -56,7 +56,7 @@ export function SignInHelp({ kind, id, name, via = "school", compact = false }: 
           </div>
           {link && (
             <div>
-              <p className="text-ink-700">Valid for 24 hours, works once. The person sets a password, then sets up a fingerprint.</p>
+              <p className="text-ink-700">Valid for 24 hours, works once. The person chooses a 6-digit PIN with it (it also resets a forgotten PIN).</p>
               <div className="mt-1 flex gap-2">
                 <input readOnly value={link} onFocus={(e) => e.currentTarget.select()} className="h-8 min-w-0 flex-1 rounded-sm border border-hair bg-white px-2 text-[12px]" />
                 <button type="button" className={btn} onClick={() => navigator.clipboard?.writeText(link).catch(() => {})}>Copy</button>

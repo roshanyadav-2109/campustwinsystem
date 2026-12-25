@@ -7,7 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 // with Google, Microsoft, or email + password + authenticator code (+ backup codes). Owner / support / HR / alumni
 // logins are not school people and never use a fingerprint.
 
-export const OFFICE_LOGIN_TEXT = "This is an office login. Use Google, Microsoft, or your password and the code from your authenticator app.";
+export const OFFICE_LOGIN_TEXT = "This is an office login, so it can't use a fingerprint. Use Google, Microsoft, or your email and PIN.";
 const TEACHER = new Set(["subject_teacher", "class_teacher"]);
 
 export async function plainPerson(userId: string): Promise<boolean> {

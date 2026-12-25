@@ -10,7 +10,7 @@ export type LimitEnv = { RL_SIGNIN?: Limiter; RL_FORMS?: Limiter; RL_API?: Limit
 export type Rule = { binding: keyof LimitEnv; key: string };
 
 // The pages whose form signs someone in or proves who they are (server actions POST to the page's own address).
-const SIGNIN = /^\/(login|signup|set-password|two-step|fingerprint|verify-2step|setup-2step|forgot-password|reset-password)(\/|$)/;
+const SIGNIN = /^\/(login|signup|set-password|pin|two-step|fingerprint|verify-2step|setup-2step|forgot-password|reset-password)(\/|$)/;
 // The session cookie of the sign-in service (sb-<ref>-auth-token, possibly split into .0, .1).
 const SESSION = /(^|;\s*)sb-[a-z0-9]+-auth-token(\.\d+)?=/;
 

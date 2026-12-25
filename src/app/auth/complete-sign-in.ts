@@ -13,6 +13,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase/config";
 import { coreClient } from "@/lib/auth/core-client";
 import { customHost, liveCustomHost } from "@/lib/web-address";
 import { sealHandoff, type Product } from "@/core/custom-hosts";
+import { PIN_PENDING_COOKIE, readPending, trustPinDevice } from "@/lib/auth/pin";
 
 // The last part of "Continue with Google" and "Continue with Microsoft", shared so
 // both match a person to their CampusTwin records in exactly the same way:
@@ -24,7 +25,8 @@ import { sealHandoff, type Product } from "@/core/custom-hosts";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 
-export type SavedSignIn = { state: string; nonce: string; next: string; origin?: string; parent?: string };
+// pin: a sealed pending device confirmation (src/lib/auth/pin.ts) when this round trip confirms a browser for PIN sign-in
+export type SavedSignIn = { state: string; nonce: string; next: string; origin?: string; parent?: string; pin?: string };
 
 // ------------------------------------------------------------------ an institution's own address (0901)
 // Google and Microsoft only know our fixed address. On an institution's own address (erp.youruni.ac.in) "Continue with
@@ -36,7 +38,10 @@ export type SavedSignIn = { state: string; nonce: string; next: string; origin?:
 export async function ownAddressHop(request: NextRequest, host: string, provider: "google" | "microsoft"): Promise<NextResponse | null> {
   if (!(await customHost(host))) return null;
   const u = new URL(`https://${BASE}/auth/${provider}/start`);
-  for (const k of ["next", "parent"]) { const v = request.nextUrl.searchParams.get(k); if (v) u.searchParams.set(k, v); }
+  for (const k of ["next", "parent", "confirm"]) { const v = request.nextUrl.searchParams.get(k); if (v) u.searchParams.set(k, v); }
+  // a device confirmation for PIN sign-in: the pending proof is a cookie of the institution's address, so it rides along (sealed)
+  const pc = request.nextUrl.searchParams.get("confirm") === "1" ? request.cookies.get(PIN_PENDING_COOKIE)?.value : null;
+  if (pc) u.searchParams.set("pc", pc);
   u.searchParams.set("back", host);
   return NextResponse.redirect(u);
 }
@@ -53,6 +58,15 @@ export function notReady(): NextResponse {
   return new NextResponse("Sign-in isn't ready on this address yet. Use your institution's campustwin.org address for now.", {
     status: 400, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
   });
+}
+
+/** For "Confirm with Google / Microsoft" (?confirm=1): the sealed pending PIN confirmation to carry in the start cookie, from
+ *  this address's cookie, or (on our fixed address, hopped from an institution's own address) from the pc parameter.
+ *  undefined = not a confirmation; null = a confirmation whose proof is missing or out of date. */
+export async function pendingFromStart(request: NextRequest, back: string | null): Promise<string | null | undefined> {
+  if (request.nextUrl.searchParams.get("confirm") !== "1") return undefined;
+  const v = (back ? request.nextUrl.searchParams.get("pc") : null) ?? request.cookies.get(PIN_PENDING_COOKIE)?.value ?? null;
+  return v && (await readPending(v)) ? v : null;
 }
 
 /** The live own address (CampusTwin or Placement) the sign-in started from, if it did. */
@@ -146,9 +160,14 @@ export async function completeSignIn(o: Opts): Promise<NextResponse> {
     return { supabase, ...r };
   };
 
+  // Confirming a browser for PIN sign-in (1062): only with the very email whose PIN was typed, and only for that login.
+  const pin = saved.pin ? await readPending(saved.pin) : null;
+  if (saved.pin && (!pin || pin.e !== o.email)) return fail("device_unconfirmed", pin ? "another email" : "pending proof out of date");
+
   // A member of our console team, or someone invited to it (1001): no school record required.
   const isOwner = await isOwnerEmail(o.email);
   if (isOwner || (await isConsoleEmail(o.email))) {
+    if (pin) return fail("device_unconfirmed", "console login");
     const admin = createAdminClient();
     // Self-signup is disabled on this project, so signInWithIdToken would 422 for
     // a brand-new owner. Provision the auth user via admin first (ignore "already
@@ -183,6 +202,7 @@ export async function completeSignIn(o: Opts): Promise<NextResponse> {
   if (!resolved) {
     // Not on any school's records: an employee in Eternity HR, an Eternity team
     // member, or a verified alumnus may still sign in.
+    if (pin) return fail("device_unconfirmed", "not on an institution's records");
     const other = (await hrEmployeeLogin(o.email, o.name)) ?? (await eternityLogin(o.email)) ?? (await alumniLogin(o.email, o.name));
     if (!other) return fail("not_registered");
     const { supabase, data, error } = await signIn();
@@ -201,7 +221,12 @@ export async function completeSignIn(o: Opts): Promise<NextResponse> {
     await supabase.auth.signOut();
     return fail("failed", `signin ${error?.status ?? ""} ${(error?.message ?? "").slice(0, 80)}`);
   }
-  await logSignInAttempt(request, { ok: true, email: o.email, userId: resolved.userId, provider: o.code, origin: saved.origin });
+  if (pin) {
+    // the provider's verified email is the login's own: this browser is remembered for PIN sign-in on that login
+    if (pin.u !== resolved.userId) { await supabase.auth.signOut(); return fail("device_unconfirmed", "another login"); }
+    if (!(await trustPinDevice(pin.u, pin.k, o.code, request.headers.get("user-agent")))) console.error(`[${o.code}-cb] device not remembered`);
+  }
+  await logSignInAttempt(request, { ok: true, email: o.email, userId: resolved.userId, provider: o.code, origin: saved.origin, reason: pin ? "device_confirmed" : null });
   if (o.after) {
     try { await o.after({ userId: resolved.userId, kind: resolved.primary.kind, schoolId: resolved.primary.schoolId }); }
     catch (e) { console.error(`[${o.code}-cb] after sign-in`, String(e).slice(0, 160)); }

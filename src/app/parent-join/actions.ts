@@ -63,7 +63,7 @@ export async function joinWithPassword(input: { code: string; name: string; rela
     await admin.auth.admin.deleteUser(userId);
     return { ok: false, error: reasonText(r.reason) };
   }
-  const { data: token, error: tErr } = await coreClient().rpc("password_set_issue", { p_user: userId, p_by: null, p_school: r.school_id });
-  if (tErr || !token) return { ok: false, error: "You are linked to your child, but the password step failed. Ask the office for a set-password link." };
+  const { data: token, error: tErr } = await coreClient().rpc("pin_link_issue" as never, { p_user: userId, p_by: null, p_school: r.school_id } as never);
+  if (tErr || !token) return { ok: false, error: "You are linked to your child, but the PIN step failed. Ask the office for a set-your-PIN link." };
   return { ok: true, to: `/set-password/${token as string}` };
 }

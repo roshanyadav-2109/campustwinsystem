@@ -113,16 +113,17 @@ export async function makePasswordLink(kind: Kind, id: number, via: Via = "schoo
   const { data: school } = await admin.from("school").select("slug").eq("id", t.schoolId).maybeSingle();
   const login = await resolveLogin(admin, t.email, (school as { slug: string } | null)?.slug ?? null);
   if (!login) return { ok: false, error: "No login could be made for this email." };
-  const { data, error } = await coreClient().rpc("password_set_issue", { p_user: login.userId, p_by: who.actor, p_school: t.schoolId });
-  if (error || !data) return { ok: false, error: /already has a password/.test(error?.message ?? "") ? "This person already has a password. If they lost their device, reset their 2-step instead." : "The link couldn't be made. Try again." };
+  // a set-your-PIN link (1062): also resets a forgotten PIN; a new browser still has to be confirmed with Google / Microsoft
+  const { data, error } = await coreClient().rpc("pin_link_issue" as never, { p_user: login.userId, p_by: who.actor, p_school: t.schoolId } as never);
+  if (error || !data) return { ok: false, error: "The link couldn't be made. Try again." };
   const h = await headers();
   let host = h.get("host") ?? "campustwin.org";
   // made on an institution's own address (0901): the link still goes through our fixed address, which sends the person
-  // back to the institution's main address once the password is set
+  // back to the institution's main address once the PIN is set
   const slug = (school as { slug: string } | null)?.slug;
   if (slug && (await customHost(host))) host = `${slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}`;
   const url = `${/^localhost/.test(host) ? "http" : "https"}://${host}/set-password/${data as string}`;
-  await note(t, who.actor, "password link made", `Set-your-password link made for ${t.name} (valid 24 hours)`);
+  await note(t, who.actor, "PIN link made", `Set-your-PIN link made for ${t.name} (valid 24 hours)`);
   return { ok: true, url, name: t.name };
 }
 
@@ -138,7 +139,7 @@ export async function resetSecondStep(kind: Kind, id: number, via: Via = "school
   if (!uid) return { ok: false, error: "This person has not signed in yet, so there is nothing to reset." };
   const { data, error } = await coreClient().rpc("mfa_reset", { p_user: uid as unknown as string });
   if (error) return { ok: false, error: "The reset didn't go through. Try again." };
-  await note(t, who.actor, "2-step reset", `2-step reset for ${t.name}: fingerprints, authenticator and backup codes removed`);
+  await note(t, who.actor, "2-step reset", `2-step reset for ${t.name}: fingerprints, authenticator, backup codes and remembered devices removed`);
   return { ok: true, removed: Number(data ?? 0), name: t.name };
 }
 

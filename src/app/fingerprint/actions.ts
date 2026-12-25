@@ -10,7 +10,7 @@ import { clearTries, failedTry, lockedFor, waitText } from "@/lib/auth/core-clie
 import { markDone, methodsOf, registrationOptions, signInOptions, verifyRegistration, verifySignIn } from "@/lib/auth/passkey";
 import { currentPerson } from "@/lib/auth/second-step";
 import { OFFICE_LOGIN_TEXT, plainPerson } from "@/lib/auth/fingerprint-scope";
-import { decodeClaims } from "@/lib/auth/two-step";
+import { openOtpSession } from "@/lib/auth/pin";
 import { entitledLogin } from "@/app/auth/complete-sign-in";
 
 // "Sign in with fingerprint": a usernameless WebAuthn sign-in (the browser offers the person's own fingerprint or face
@@ -78,19 +78,9 @@ export async function fingerprintSignInVerify(response: AuthenticationResponseJS
 
   // the session: a one-time token made and used right here
   if (who.userId) await admin.rpc("release_login_email" as never, { p_email: email, p_keep: v.userId } as never);
-  const { data: link, error: linkErr } = await admin.auth.admin.generateLink({ type: "magiclink", email });
-  const tokenHash = link?.properties?.hashed_token;
-  if (linkErr || !tokenHash) { console.error("[fingerprint] link", linkErr?.status, String(linkErr?.message ?? "").slice(0, 80)); return refused("failed", "Sign-in didn't go through. Try again.", email, v.userId); }
-  const supabase = await createAuthClient();
-  const { data: s, error: otpErr } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" });
-  if (otpErr || s.user?.id !== v.userId || !s.session) {
-    await supabase.auth.signOut();
-    console.error("[fingerprint] session", otpErr?.status, String(otpErr?.message ?? "").slice(0, 80));
-    return refused("failed", "Sign-in didn't go through. Try again.", email, v.userId);
-  }
-  const sessionId = decodeClaims(s.session.access_token)?.session_id;
-  if (!sessionId || !(await markDone({ id: v.userId, sessionId }, "fingerprint"))) {
-    await supabase.auth.signOut();
+  const opened = await openOtpSession(v.userId, email, "fingerprint");
+  if (!opened || !(await markDone({ id: v.userId, sessionId: opened.sessionId }, "fingerprint"))) {
+    if (opened) await (await createAuthClient()).auth.signOut();
     return refused("failed", "Sign-in didn't go through. Try again.", email, v.userId);
   }
   await clearTries(userKey);

@@ -78,7 +78,7 @@ export function ParentJoin({ initial, signedIn, signedInEmail }: { initial: stri
           )}
           <button type="button" className={plainCls} disabled={busy} onClick={() => provider("google")}>Continue with Google</button>
           <button type="button" className={plainCls} disabled={busy} onClick={() => provider("microsoft")}>Continue with Microsoft</button>
-          <button type="button" className={plainCls} disabled={busy} onClick={() => setMode("password")}>Use a password</button>
+          <button type="button" className={plainCls} disabled={busy} onClick={() => setMode("password")}>Use a PIN</button>
           <p className="pt-1 text-[12.5px] leading-5 text-cx-muted">Google or Microsoft is quickest.</p>
         </div>
       ) : (
@@ -87,7 +87,7 @@ export function ParentJoin({ initial, signedIn, signedInEmail }: { initial: stri
           <input value={f.relation} onChange={(e) => setF({ ...f, relation: e.target.value })} placeholder="Relation (Mother, Father, Guardian)" className={inputCls} />
           <input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="Mobile number (optional)" autoComplete="tel" className={inputCls} />
           <input required type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="Your email (you sign in with it)" autoComplete="email" className={inputCls} />
-          <p className="text-[12.5px] leading-5 text-cx-muted">Next you choose a password.</p>
+          <p className="text-[12.5px] leading-5 text-cx-muted">Next you choose a 6-digit PIN.</p>
           {error && <p role="alert" className="text-[13px] text-cx-bad">{error}</p>}
           <button type="submit" className={primaryCls} disabled={busy}>{busy ? "Working…" : "Continue"}</button>
           <button type="button" className="w-full text-[13px] text-cx-muted underline" onClick={() => { setMode("choose"); setError(null); }}>Back</button>

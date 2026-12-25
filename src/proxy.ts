@@ -21,8 +21,8 @@ const PUBLIC_PATHS = ["/login", "/auth", "/verify", "/set-password", "/api/notif
 // The investor demo's own address (demo builds only): every page of demo.<base> signs the visitor in (src/app/demo-switch).
 const DEMO_HOST = process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" ? `demo.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}` : null;
 
-// The pages where a password session passes (or sets up) its second step, and signing out.
-const STEP_PATHS = ["/setup-2step", "/verify-2step", "/two-step", "/auth/signout"];
+// The pages where a password session passes (or sets up) its second step, chooses its PIN instead (1062), and signing out.
+const STEP_PATHS = ["/setup-2step", "/verify-2step", "/two-step", "/auth/signout", "/pin"];
 
 // The session cookie as @supabase/ssr writes it (one cookie or numbered chunks, "base64-" + base64url JSON),
 // read without building a client. Any surprise returns null and the full path below runs instead.

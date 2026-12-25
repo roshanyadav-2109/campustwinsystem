@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useT } from "@/i18n/provider";
 import { SchoolEmblem } from "@/components/brand";
 import type { Brand } from "@/lib/brand-server";
-import { passwordSignIn } from "@/app/two-step/actions";
+import { passwordSignIn, pinSignIn } from "@/app/two-step/actions";
 import { fingerprintSignIn, FingerprintMark } from "@/components/auth/fingerprint-sign-in";
 
 function GoogleMark({ size = 18 }: { size?: number }) {
@@ -36,6 +36,8 @@ function errorText(code: string, office: string, owner: boolean): string | null 
   // the hand-back from our sign-in address to the institution's own address (0901) failed or came too late
   if (code === "handoff") return "That sign-in took too long or was opened in another browser. Try again.";
   if (code === "own_address") return "Sign-in isn't ready on this address yet. Use your institution's campustwin.org address for now.";
+  // a new browser after a right PIN could not be confirmed with Google / Microsoft (1062)
+  if (/_device_unconfirmed$/.test(code)) return "We couldn't confirm this device. Ask your office for help.";
   const [p, ...rest] = code.split("_");
   const kind = rest.join("_");
   const who = p === "google" ? "Google" : p === "microsoft" ? "Microsoft" : null;
@@ -100,9 +102,13 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
   const [error, setError] = useState(false);
   // The message is read once; the address is then cleaned (keeping ?next=), so a reload or a new try starts fresh.
   const [errorCode, setErrorCode] = useState<string | null>(() => params.get("error"));
+  const [host, setHost] = useState("");
+  const pinSet = params.get("pin") === "set";
   useEffect(() => {
     const u = new URL(window.location.href);
     if (u.searchParams.has("error")) { u.searchParams.delete("error"); window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash); }
+    // the address of the other products' sign-in pages is known only in the browser (the server render has no window)
+    setHost(window.location.host);
     // Back from Google or Microsoft restores this page from the browser's cache: don't leave a button spinning
     const shown = (e: PageTransitionEvent) => { if (e.persisted) setBusy(null); };
     window.addEventListener("pageshow", shown);
@@ -112,11 +118,15 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [pwError, setPwError] = useState<string | null>(null);
+  // Institution people sign in with email + 6-digit PIN (1062); our console keeps the password. Someone who still has an old
+  // password may use it one last time (they then choose a PIN).
+  const [oldPassword, setOldPassword] = useState(false);
+  const withPin = !owner && !oldPassword;
   async function submitPassword(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
     setBusy("password"); setPwError(null); setError(false); setErrorCode(null);
-    const r = await passwordSignIn(email, password, params.get("next"));
+    const r = withPin ? await pinSignIn(email, password, params.get("next")) : await passwordSignIn(email, password, params.get("next"));
     if (!r.ok) { setPwError(r.error); setBusy(null); return; }
     window.location.assign(r.to); // eslint-disable-line @next/next/no-location-assign-relative-destination
   }
@@ -139,8 +149,8 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
   const retry = errorCode && /_(not_registered|other_login)$/.test(errorCode) ? (errorCode.startsWith("microsoft") ? "microsoft" : "google") : null;
 
   const color = brand.primaryColor || "#17181b", ink = inkOn(color);
-  const host = typeof window === "undefined" ? "" : window.location.host;
   const productHref = (key: string) => {
+    if (!host) return "#";
     const suffix = /-sbx\./.test(host) ? "-sbx" : "", base = host.replace(/^[^.]+\./, "").replace(/^[^.]*-sbx\./, "");
     return `${window.location.protocol}//${key}${suffix}.${base || "campustwin.org"}/login`;
   };
@@ -150,6 +160,7 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
       <h1 className="text-[30px] font-[680] leading-9 tracking-[-0.02em] text-[#17181b]">Sign in</h1>
       {owner && <p className="mt-1.5 text-[15px] text-[#17181b]">For Eternity staff. Use the account your access was given to.</p>}
 
+      {pinSet && !message && <p role="status" className="mt-5 rounded-[8px] bg-[#f1f1f1] px-4 py-3 text-[14px] font-medium text-[#17181b]">Your PIN is set. Sign in with your email and PIN.</p>}
       {message && (
         <div role="alert" className="mt-5 rounded-[8px] bg-[#ffe8e8] px-4 py-3 text-[14px] font-medium text-[#b00012]">
           <p>{message}</p>
@@ -191,9 +202,16 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
         <label className="grid gap-1.5 text-[14px] font-semibold text-[#17181b]"><span>Email<span data-req aria-hidden="true" className="ml-0.5 text-[#d90000]">*</span></span>
           <input type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={FIELD} placeholder="you@example.com" />
         </label>
-        <label className="grid gap-1.5 text-[14px] font-semibold text-[#17181b]"><span>Password<span data-req aria-hidden="true" className="ml-0.5 text-[#d90000]">*</span></span>
-          <input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={FIELD} />
-        </label>
+        {withPin ? (
+          <label className="grid gap-1.5 text-[14px] font-semibold text-[#17181b]"><span>PIN<span data-req aria-hidden="true" className="ml-0.5 text-[#d90000]">*</span></span>
+            <input type="password" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="current-password" title="6 digits" value={password}
+              onChange={(e) => setPassword(e.target.value.replace(/\D/g, "").slice(0, 6))} className={`${FIELD} tracking-[0.3em]`} />
+          </label>
+        ) : (
+          <label className="grid gap-1.5 text-[14px] font-semibold text-[#17181b]"><span>Password<span data-req aria-hidden="true" className="ml-0.5 text-[#d90000]">*</span></span>
+            <input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={FIELD} />
+          </label>
+        )}
         {pwError && <p role="alert" className="text-[14px] font-medium text-[#b00012]">{pwError}</p>}
         <button type="submit" disabled={busy !== null} className="relative mt-1 flex h-12 w-full items-center justify-center rounded-[8px] text-[15px] font-semibold text-white transition-[filter] hover:brightness-95"
           style={{ background: "linear-gradient(180deg, #da1b2d, #c60a1c 52%, #b20014)", boxShadow: "inset 0 1px 0 rgb(255 255 255 / .42)" }}>
@@ -201,14 +219,20 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
           {busy === "password" && <span className="absolute right-4"><Spinner /></span>}
         </button>
       </form>
+      {!owner && (
+        <button type="button" className="mt-3 text-[14px] font-semibold text-[#17181b] underline" disabled={busy !== null}
+          onClick={() => { setOldPassword((o) => !o); setPassword(""); setPwError(null); }}>
+          {oldPassword ? "Sign in with your PIN" : "Still have an old password? Use it one last time"}
+        </button>
+      )}
 
       {owner ? (
         <p className="mt-6 text-[14px] text-[#17181b]">No access yet? Ask your manager at Eternity.</p>
       ) : (
         <ul className="mt-7 grid gap-2 sm:grid-cols-3">
           {[
-            ["First time here?", `Ask your ${office} for a link to set your password.`, null],
-            ["Forgot your password?", `Ask your ${office} for a new link.`, null],
+            ["First time here?", `Ask your ${office} for a link to set your PIN.`, null],
+            ["Forgot your PIN?", `Ask your ${office} for a new link.`, null],
             ["Parent with a code?", "Join with the code the office gave you.", "/parent-join"],
           ].map(([h, w, href]) => {
             const inner = <><b className="block text-[14px] font-semibold">{h}</b><span className="mt-1 block text-[13px] leading-[18px]">{w}</span></>;

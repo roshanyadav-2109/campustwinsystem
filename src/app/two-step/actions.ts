@@ -8,6 +8,11 @@ import { clearTries, failedTry, lockedFor, waitText } from "@/lib/auth/core-clie
 import { authenticationOptions, clearProof, markDone, methodsOf, registrationOptions, verifyAuthentication, verifyRegistration } from "@/lib/auth/passkey";
 import { currentPerson, secondStepPage, usableMethods, type Person } from "@/lib/auth/second-step";
 import { OFFICE_LOGIN_TEXT } from "@/lib/auth/fingerprint-scope";
+import { coreClient } from "@/lib/auth/core-client";
+import { deviceKey } from "@/lib/auth/device";
+import { deviceHash } from "@/lib/auth/two-step";
+import { isEternityStaff, isSchoolLogin, markPinSession, onConsoleHost, openOtpSession, pinDeviceTrusted, setPendingConfirm } from "@/lib/auth/pin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 // Everything the password sign-in, /setup-2step and /verify-2step screens do. Each action finds the person from the
 // signed session itself (never from what the browser says) and checks where they stand.
@@ -37,7 +42,55 @@ export async function passwordSignIn(emailIn: string, password: string, next?: s
   if (!p) return fail("Sign-in didn't go through. Try again.");
   const to = safeNext(next);
   if (p.done) { await logOk(p, "password"); return { ok: true, to }; }
-  return { ok: true, to: `${await secondStepPage(p.id)}?next=${encodeURIComponent(to)}` };
+  const page = await secondStepPage(p.id);
+  // institution people now use a PIN (1062): an old password with no second step set up goes straight to choosing a PIN (and
+  // signs in again with it); one with a second step proves it first and is then asked for a PIN (src/app/device/check)
+  if (page === "/setup-2step" && !(await onConsoleHost()) && !(await isEternityStaff(email)) && (await isSchoolLogin(p.id))) {
+    return { ok: true, to: `/pin/set?next=${encodeURIComponent(to)}` };
+  }
+  return { ok: true, to: `${page}?next=${encodeURIComponent(to)}` };
+}
+
+// ---------------------------------------------------------------- email + PIN (1062, src/lib/auth/pin.ts)
+const PIN_WRONG = "That email and PIN don't match.";
+export async function pinSignIn(emailIn: string, pinIn: string, next?: string | null): Promise<{ ok: true; to: string } | Fail> {
+  const h = await headers();
+  const email = String(emailIn ?? "").trim().toLowerCase().slice(0, 200);
+  const pin = String(pinIn ?? "").trim();
+  if (!email || !/^[0-9]{6}$/.test(pin)) return fail("Enter your email and your 6-digit PIN.");
+  // the console keeps password + second step; our own team never signs in with a PIN
+  if (await onConsoleHost()) return fail("Sign in with your password here.");
+  if (await isEternityStaff(email)) return fail(PIN_WRONG);
+  const log = (ok: boolean, reason: string, userId?: string) => logSignInAttempt({ headers: h }, { ok, email, userId, provider: "pin", reason });
+  const { data, error } = await coreClient().rpc("pin_check" as never, { p_email: email, p_pin: pin } as never);
+  const r = data as { ok?: boolean; user?: string | null; wait?: number } | null;
+  if (error || !r) return fail("Sign-in didn't go through. Try again.");
+  if (!r.ok || !r.user) {
+    await log(false, Number(r.wait) > 0 ? "pin_locked" : "pin_wrong");
+    return fail(Number(r.wait) > 0 ? `Too many wrong PINs. Try again in ${waitText(Number(r.wait))}.` : PIN_WRONG);
+  }
+  const userId = r.user;
+  // still someone at an institution, and not shut out by the office
+  const { data: got } = await createAdminClient().auth.admin.getUserById(userId);
+  const bannedUntil = (got.user as { banned_until?: string | null } | null)?.banned_until;
+  if (!got.user || (bannedUntil && new Date(bannedUntil) > new Date()) || !(await isSchoolLogin(userId))) {
+    await log(false, "pin_no_account", userId);
+    return fail("This account can't sign in here. Ask your office.");
+  }
+  const key = await deviceKey(true);
+  if (!key) return fail("Sign-in didn't go through. Try again.");
+  const keyHash = await deviceHash(key);
+  const to = safeNext(next);
+  // a browser this login hasn't used with its PIN before: confirm it once with Google or Microsoft (/login/device)
+  if (!(await pinDeviceTrusted(userId, keyHash))) {
+    await setPendingConfirm({ u: userId, e: email, k: keyHash });
+    await log(false, "pin_new_device", userId);
+    return { ok: true, to: `/login/device?next=${encodeURIComponent(to)}` };
+  }
+  const opened = await openOtpSession(userId, email, "pin");
+  if (!opened || !(await markPinSession(userId, opened.sessionId))) return fail("Sign-in didn't go through. Try again.");
+  await log(true, "pin", userId);
+  return { ok: true, to };
 }
 
 // A person may add a second step when they have none yet, or when they have already passed one.

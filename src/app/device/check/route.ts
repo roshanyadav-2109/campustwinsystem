@@ -3,6 +3,7 @@ import { safeNext } from "@/lib/safe-next";
 import { currentPerson } from "@/lib/auth/second-step";
 import { plainPerson, needsDeviceName } from "@/lib/auth/fingerprint-scope";
 import { markDeviceOk, noticeNewDevice, parseUa, registerDevice, sessionAlive } from "@/lib/auth/device";
+import { pinSetter, pinState } from "@/lib/auth/pin";
 
 // Every signed-in page load first passes here once per session (the proxy sends it): this browser is registered as a
 // device (IP, browser, OS, city). A device with no name yet is sent to /device/name: required for office / position
@@ -15,6 +16,8 @@ export async function GET(request: NextRequest) {
   if (!p.done) return go(`/verify-2step?next=${encodeURIComponent(next)}`);
   // signed out from "My devices" or by the head: the session is gone, the token only lingers
   if (!(await sessionAlive(p.sessionId))) return go("/auth/signout");
+  // an institution person who still has an old password chooses a PIN now, once (1062); after that the password stops working
+  if ((await pinState(p.id)).hasPassword && (await pinSetter())) return go(`/pin/set?next=${encodeURIComponent(next)}`);
   const reg = await registerDevice(p.id, p.sessionId);
   if (!reg) { await markDeviceOk(p.sessionId); return go(next); }   // never lock anyone out because of this
   const plain = await plainPerson(p.id);
