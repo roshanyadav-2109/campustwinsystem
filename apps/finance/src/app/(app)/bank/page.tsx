@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { bankCtx } from "@/lib/bank/ctx";
-import { BANKS } from "@/lib/bank/maps";
 import { loose } from "@/lib/loose";
 import { amt, fmtDate, todayIST } from "@/lib/format";
 import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { addBankAccount, setOpening } from "./actions";
+import { setOpening } from "./actions";
+import { BankAccountForm, NameBankPrompt } from "@/components/bank-account-form";
+import { GENERIC_BANK } from "@/lib/bank/names";
 
 export const metadata = { title: "Bank accounts" };
 
@@ -17,26 +18,35 @@ export default async function Page() {
   const l = loose(ctx.db);
   const [{ data: accts }, { data: ledger }] = await Promise.all([
     l.from("bank_account").select("id, account_id, label, bank_name, bank_account_no, ifsc, statement_format, pay_format, opening_balance, opening_date").eq("org_id", ctx.org.id).order("label"),
-    l.from("account").select("id, code, name").eq("org_id", ctx.org.id).eq("account_type", "bank").eq("active", true).order("code"),
+    l.from("account").select("id, name, bank_last4").eq("org_id", ctx.org.id).eq("account_type", "bank").eq("is_group", false).eq("active", true).order("code"),
   ]);
   const rows = (accts ?? []) as Acct[];
   const open = await Promise.all(rows.map((r) => l.from("bank_statement_line").select("id", { count: "exact", head: true }).eq("bank_account_id", r.id).eq("status", "open")));
   const lastLine = await Promise.all(rows.map((r) => l.from("bank_statement_line").select("txn_date").eq("bank_account_id", r.id).order("txn_date", { ascending: false }).limit(1)));
+  const books = (ledger ?? []) as { id: number; name: string; bank_last4: string | null }[];
   const used = new Set(rows.map((r) => r.account_id));
-  const free = ((ledger ?? []) as { id: number; code: string; name: string }[]).filter((a) => !used.has(a.id));
-  const nameOf = (id: number) => { const a = ((ledger ?? []) as { id: number; code: string; name: string }[]).find((x) => x.id === id); return a ? `${a.code} ${a.name}` : ""; };
+  const free = books.filter((a) => !used.has(a.id) && a.name !== GENERIC_BANK);
+  const generic = books.find((a) => a.name === GENERIC_BANK);
+  const bookOf = (id: number) => books.find((x) => x.id === id);
   return (
     <div>
       <PageHeader title="Bank accounts" />
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+      {ctx.manage && generic && <NameBankPrompt account={generic.id} />}
+      {ctx.manage && (
+        <details className="mb-4">
+          <summary className={`${btnPrimary} cursor-pointer list-none`}>Add bank account</summary>
+          <div className="mt-3 max-w-[560px]"><BankAccountForm id="add-bank" /></div>
+        </details>
+      )}
+      <div className="space-y-4">
         <Section flush>
           {rows.length ? (
-            <Table head={[{ label: "Account" }, { label: "Ledger" }, { label: "Bank account no." }, { label: "Statement up to" }, { label: "To match", right: true }, { label: "" }]}>
+            <Table head={[{ label: "Account" }, { label: "Account no." }, { label: "IFSC" }, { label: "Statement up to" }, { label: "To match", right: true }, { label: "" }]}>
               {rows.map((r, i) => (
                 <tr key={r.id}>
-                  <td className={td}><span className="font-medium text-cx-text">{r.label}</span>{r.bank_name ? <span className="text-cx-muted"> {r.bank_name}</span> : null}</td>
-                  <td className={td}>{nameOf(r.account_id)}</td>
-                  <td className={td}>{mask(r.bank_account_no)}{r.ifsc ? ` ${r.ifsc}` : ""}</td>
+                  <td className={td}><span className="font-medium text-cx-text">{bookOf(r.account_id)?.name ?? r.label}</span></td>
+                  <td className={`${td} tabular-nums`}>{bookOf(r.account_id)?.bank_last4 ? `••${bookOf(r.account_id)!.bank_last4}` : mask(r.bank_account_no)}</td>
+                  <td className={td}>{r.ifsc ?? ""}</td>
                   <td className={td}>{lastLine[i].data?.[0]?.txn_date ? fmtDate(lastLine[i].data[0].txn_date) : "No statement yet"}</td>
                   <td className={`${td} text-right tabular-nums`}>{open[i].count ?? 0}</td>
                   <td className={`${td} whitespace-nowrap text-right`}>
@@ -46,40 +56,20 @@ export default async function Page() {
                 </tr>
               ))}
             </Table>
-          ) : <Empty>No bank account yet.{ctx.manage ? " Add one on the right." : ""}</Empty>}
+          ) : <Empty>No bank account yet.</Empty>}
         </Section>
-        {ctx.manage && (
-          <div className="space-y-4">
-            <Section title="Add a bank account" desc={free.length ? undefined : "Every bank ledger account has one. Add a bank account in the chart of accounts first."}>
-              {free.length > 0 && (
-                <ActionForm action={addBankAccount} reset className="grid gap-3">
-                  <div><label className={labelCls} htmlFor="b-acct">Ledger account</label>
-                    <select id="b-acct" name="account_id" className={inputCls} required>{free.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></div>
-                  <div><label className={labelCls} htmlFor="b-label">Name</label><input id="b-label" name="label" className={inputCls} placeholder="Main current account" required /></div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div><label className={labelCls} htmlFor="b-bank">Bank</label><input id="b-bank" name="bank_name" className={inputCls} /></div>
-                    <div><label className={labelCls} htmlFor="b-br">Branch</label><input id="b-br" name="branch" className={inputCls} /></div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div><label className={labelCls} htmlFor="b-no">Account number</label><input id="b-no" name="bank_account_no" className={inputCls} /></div>
-                    <div><label className={labelCls} htmlFor="b-ifsc">IFSC</label><input id="b-ifsc" name="ifsc" className={inputCls} /></div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div><label className={labelCls} htmlFor="b-sf">Statement format</label>
-                      <select required id="b-sf" name="statement_format" className={inputCls}>{BANKS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}</select></div>
-                    <div><label className={labelCls} htmlFor="b-pf">Payment file for</label>
-                      <select required id="b-pf" name="pay_format" className={inputCls}>{[["generic", "Generic CSV"], ["hdfc", "HDFC"], ["icici", "ICICI"], ["sbi", "SBI"], ["axis", "Axis"], ["kotak", "Kotak"]].map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div><label className={labelCls} htmlFor="b-ob">Bank balance (opening)</label><input id="b-ob" name="opening_balance" inputMode="decimal" className={inputCls} placeholder="as on the date below" /></div>
-                    <div><label className={labelCls} htmlFor="b-od">As on</label><input id="b-od" name="opening_date" type="date" max={todayIST()} className={inputCls} /></div>
-                  </div>
-                  <p className="text-[12.5px] text-cx-muted">Opening balance: what the bank showed before the first statement line. Leave empty if the statement has a balance column.</p>
-                  <div><Submit className={btnPrimary} pending="Adding">Add bank account</Submit></div>
-                </ActionForm>
-              )}
-            </Section>
-            {rows.some((r) => r.opening_balance == null) && (
+        {ctx.manage && free.length > 0 && (
+          <Section title="Not set up for statements" flush>
+            {free.map((a) => (
+              <details key={a.id} className="mb-2">
+                <summary className={`${linkCls} cursor-pointer text-[13.5px]`}>{a.name}</summary>
+                <div className="mt-3 max-w-[560px]"><BankAccountForm id={`free-${a.id}`} account={a.id} submit="Save" /></div>
+              </details>
+            ))}
+          </Section>
+        )}
+        {ctx.manage && rows.some((r) => r.opening_balance == null) && (
+          <div className="max-w-[560px]">
               <Section title="Set an opening balance">
                 <ActionForm action={setOpening} className="grid gap-3">
                   <div><label className={labelCls} htmlFor="o-id">Bank account</label>
@@ -91,7 +81,6 @@ export default async function Page() {
                   <div><Submit className={btnPrimary}>Save</Submit></div>
                 </ActionForm>
               </Section>
-            )}
           </div>
         )}
       </div>

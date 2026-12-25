@@ -42,28 +42,6 @@ export async function saveBankLedger(_: ActionResult, f: FormData): Promise<Acti
   return done(`${r.name} saved.`);
 }
 
-export async function addBankAccount(_: ActionResult, f: FormData): Promise<ActionResult> {
-  const ctx = await bankCtx("manage");
-  if (ctx.readOnly) return { error: READ_ONLY };
-  const acct = idOf(str(f, "account_id"));
-  const ifsc = str(f, "ifsc").toUpperCase().replace(/\s/g, "");
-  const no = str(f, "bank_account_no").replace(/[\s-]/g, "");
-  const ob = str(f, "opening_balance"), od = str(f, "opening_date");
-  if (!acct) return { error: "Choose the bank account in your chart of accounts." };
-  if (!str(f, "label")) return { error: "Give it a name." };
-  if (ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) return { error: "IFSC is 11 characters: 4 letters, 0, then 6 letters or digits." };
-  if (no && !/^[A-Za-z0-9]{6,24}$/.test(no)) return { error: "The account number looks wrong." };
-  if ((ob && !od) || (!ob && od)) return { error: "Enter both the opening balance and its date, or neither." };
-  if (ob && (Number.isNaN(num(ob)) || !isDay(od))) return { error: "The opening balance or its date is not valid." };
-  const { error } = await loose(ctx.db).from("bank_account").insert({
-    org_id: ctx.org.id, account_id: acct, label: str(f, "label"), bank_name: str(f, "bank_name") || null, bank_account_no: no || null, ifsc: ifsc || null,
-    branch: str(f, "branch") || null, statement_format: str(f, "statement_format") || "generic", pay_format: str(f, "pay_format") || "generic",
-    opening_balance: ob ? num(ob) : null, opening_date: ob ? od : null,
-  });
-  if (error) return { error: /bank_account_org_id_account_id_key/.test(error.message) ? "That ledger account already has a bank account set up." : friendly(error.message) };
-  return done("Bank account added.", "/bank");
-}
-
 export async function setOpening(_: ActionResult, f: FormData): Promise<ActionResult> {
   const ctx = await bankCtx("manage");
   if (ctx.readOnly) return { error: READ_ONLY };

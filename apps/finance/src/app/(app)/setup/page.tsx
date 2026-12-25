@@ -4,6 +4,7 @@ import { STATES } from "@/lib/format";
 import { PageHeader, Section, inputCls, labelCls, btnPrimary } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { setupBooks } from "../actions";
+import { BankFields } from "@/components/bank-account-form";
 
 export const metadata = { title: "Set up the books" };
 
@@ -34,6 +35,12 @@ export default async function Setup() {
                 <input id="gstin" name="gstin" maxLength={15} className={`${inputCls} uppercase`} />
               </div>
             </div>
+            <fieldset className="border-t border-cx-line pt-4">
+              <legend className="sr-only">Your main bank account</legend>
+              <h2 className="text-[14px] font-semibold text-cx-text">Your main bank account (optional)</h2>
+              <p className="mb-3 mt-0.5 text-[12.5px] leading-5 text-cx-muted">Fill it in and the books name the account after it. Skip it and you can name it later.</p>
+              <BankFields id="setup" optional />
+            </fieldset>
             <p className="text-[13px] leading-5 text-cx-muted">Your state decides whether GST is split into CGST and SGST (same state) or charged as IGST (another state). A standard chart of accounts is created: cash and bank, receivables, GST input and output, fee and other income, salaries and other expenses.</p>
             <Submit className={btnPrimary} pending="Setting up">Set up the books</Submit>
           </ActionForm>

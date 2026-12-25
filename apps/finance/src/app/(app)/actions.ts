@@ -1,5 +1,6 @@
 "use server";
 import { cookies } from "next/headers";
+import { bankArgs } from "@/lib/bank/names";
 import { revalidatePath } from "next/cache";
 import { getItCtx, getCtx, ORG_COOKIE } from "@/lib/context";
 import { friendly } from "@/lib/format";
@@ -42,8 +43,13 @@ export async function setupBooks(_: ActionResult, f: FormData): Promise<ActionRe
   if (!/^\d{2}$/.test(state)) return { error: "Choose your state." };
   if (gstin && !/^[0-9]{2}[A-Z0-9]{13}$/.test(gstin)) return { error: "A GSTIN has 15 characters, starting with the state code." };
   if (gstin && gstin.slice(0, 2) !== state) return { error: "The GSTIN does not match the state chosen." };
+  // the main bank account is optional, but half-filled details are pointed out before anything is created
+  const bank = ["bank", "last4", "ifsc"].some((k) => str(f, k)) ? bankArgs(f) : null;
+  if (bank && "error" in bank) return { error: `Main bank account: ${bank.error}` };
   const { error } = await db.rpc("setup", { p_org: org.id, p_state: state, p_gstin: gstin || undefined });
   if (error) return { error: friendly(error.message) };
+  // if this fails the books still stand with "Main bank account", which Home and Banking ask to have named
+  if (bank) await loose(db).rpc("bank_ledger_save", { p_org: org.id, ...bank });
   const legal = str(f, "legal_name");
   if (legal) await db.from("settings").update({ legal_name: legal }).eq("org_id", org.id);
   return done("Books are ready.", "/home");

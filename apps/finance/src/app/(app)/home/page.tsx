@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { isCashierOnly } from "@/lib/roles";
 import { loose } from "@/lib/loose";
 import { getCtx } from "@/lib/context";
+import { NameBankPrompt } from "@/components/bank-account-form";
+import { GENERIC_BANK } from "@/lib/bank/names";
 import { balances, openDocs } from "@/lib/data";
 import { todayIST, fyOf, inr, amt, fmtDate, KIND_LABEL, KIND_PATH } from "@/lib/format";
 import { PageHeader, Section, Table, td, btnPrimary, btnGhost, linkCls, Status } from "@/components/ui";
@@ -79,6 +81,7 @@ export default async function Home() {
   const waitingCount = (waitingQ as { count: number | null }).count ?? 0;
   const cash = tb.filter((r) => r.account_type === "bank" || r.account_type === "cash");
   const cashTotal = cash.reduce((s, r) => s + r.closing, 0);
+  const generic = cash.find((r) => r.account_type === "bank" && r.name === GENERIC_BANK);
   const income = -tb.filter((r) => r.root_type === "income").reduce((s, r) => s + r.closing, 0);
   const expense = tb.filter((r) => r.root_type === "expense").reduce((s, r) => s + r.closing, 0);
   const owedToUs = receivable.reduce((s, d) => s + d.due, 0);
@@ -153,6 +156,8 @@ export default async function Home() {
           {canWrite && <Link href="/invoices/new" className={btnPrimary}>New invoice</Link>}
         </div>
       </div>
+
+      {canWrite && ctx.hasAny(["owner", "finance_head", "accountant"]) && generic && <NameBankPrompt account={generic.account_id} />}
 
       {waitingCount > 0 && (
         <p role="status" className="mb-3 flex flex-wrap items-center gap-3 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text">
