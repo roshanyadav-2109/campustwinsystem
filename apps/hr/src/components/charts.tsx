@@ -104,7 +104,7 @@ export function Ring({ pct, size = 112, color = GREEN, children }: { pct: number
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden className="-rotate-90">
         <circle cx="50" cy="50" r={r} fill="none" stroke="#eef0f3" strokeWidth="11" />
-        <circle cx="50" cy="50" r={r} fill="none" stroke={color} strokeWidth="11" strokeLinecap="round" strokeDasharray={`${(c * p) / 100} ${c}`} />
+        {p > 0 && <circle cx="50" cy="50" r={r} fill="none" stroke={color} strokeWidth="11" strokeLinecap="round" strokeDasharray={`${(c * p) / 100} ${c}`} />}
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center">{children}</div>
     </div>

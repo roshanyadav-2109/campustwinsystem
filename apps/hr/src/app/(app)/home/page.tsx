@@ -42,7 +42,7 @@ export default async function Home() {
 
   return (
     <div>
-      <PageHeader title={name ? `Hello, ${name}` : "Home"} sub={fmtShort(today)} />
+      {name ? <PageHeader title={`Hello, ${name}`} sub={fmtShort(today)} /> : <h1 className="sr-only">Home</h1>}
 
       <HrDashboard checkedIn={approver && hrRole ? presentToday.count ?? 0 : undefined} />
 
