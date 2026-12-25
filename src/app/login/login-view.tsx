@@ -87,7 +87,7 @@ function EternityMark({ size = 30 }: { size?: number }) {
   );
 }
 
-const OUTLINE = "relative flex h-12 w-full items-center justify-center rounded-[8px] border border-[#17181b] bg-white text-[15px] font-semibold text-[#17181b] transition-colors hover:bg-[#f4f4f4] disabled:opacity-60";
+const OUTLINE = "relative flex h-12 w-full items-center justify-center rounded-[8px] border border-[#17181b] bg-white text-[15px] font-semibold text-[#17181b] transition-colors hover:bg-[#f4f4f4] disabled:cursor-wait";
 const FIELD = "h-12 w-full rounded-[8px] bg-[#f1f1f1] px-4 text-[15px] text-[#17181b] placeholder:text-[#5c5e63] outline-none transition-colors hover:bg-[#e9e9e9] focus:bg-white focus:outline-2 focus:outline-[#17181b]";
 
 export function LoginView({ brand, kind = "campus", methods = ["google", "microsoft"], office = "school office" }: {
@@ -188,14 +188,14 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
 
       <p className="my-6 text-center text-[14px] font-semibold text-[#17181b]">or with your email</p>
       <form onSubmit={submitPassword} className="grid gap-3">
-        <label className="grid gap-1.5 text-[14px] font-semibold text-[#17181b]">Email
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#17181b]"><span>Email<span data-req aria-hidden="true" className="ml-0.5 text-[#d90000]">*</span></span>
           <input type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={FIELD} placeholder="you@example.com" />
         </label>
-        <label className="grid gap-1.5 text-[14px] font-semibold text-[#17181b]">Password
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#17181b]"><span>Password<span data-req aria-hidden="true" className="ml-0.5 text-[#d90000]">*</span></span>
           <input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={FIELD} />
         </label>
         {pwError && <p role="alert" className="text-[14px] font-medium text-[#b00012]">{pwError}</p>}
-        <button type="submit" disabled={busy !== null || !email || !password} className="kc-btn kc-btn-primary relative mt-1 flex h-12 w-full items-center justify-center rounded-[8px] text-[15px] font-semibold text-white disabled:opacity-60"
+        <button type="submit" disabled={busy !== null} className="relative mt-1 flex h-12 w-full items-center justify-center rounded-[8px] text-[15px] font-semibold text-white transition-[filter] hover:brightness-95"
           style={{ background: "linear-gradient(180deg, #da1b2d, #c60a1c 52%, #b20014)", boxShadow: "inset 0 1px 0 rgb(255 255 255 / .42)" }}>
           Sign in
           {busy === "password" && <span className="absolute right-4"><Spinner /></span>}
@@ -254,8 +254,10 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
       <aside className="relative min-h-[220px] overflow-hidden lg:min-h-dvh" style={{ background: color, color: ink }}>
         {brand.loginImage
           ? <img src={brand.loginImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
-          : <span aria-hidden className="absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full opacity-[.14]" style={{ background: ink }} />}
-        <div className="absolute bottom-0 left-0 m-6 rounded-[10px] px-5 py-4 sm:m-10" style={{ background: color, color: ink }}>{nameBlock(true)}</div>
+          : null}
+        {brand.loginImage
+          ? <div className="absolute bottom-0 left-0 m-6 rounded-[10px] px-5 py-4 sm:m-10" style={{ background: color, color: ink }}>{nameBlock(true)}</div>
+          : <div className="absolute inset-0 flex items-center justify-center p-10">{nameBlock(true)}</div>}
       </aside>
       <main className="flex flex-col items-center justify-center px-6 py-12 sm:px-12">{form}<p className="mt-10 w-full max-w-[420px] text-[12px]">Powered by CampusTwin</p></main>
     </div>
