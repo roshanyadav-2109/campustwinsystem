@@ -48,12 +48,12 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
   // One white sidebar and a white top bar, as Cashfree's dashboard: no black bar, no second menu (owner, 25 Dec 2026).
   return (
     <div className="min-h-dvh bg-white">
-      <div className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-[#e8eaee] bg-white lg:flex">
+      <div className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col bg-white lg:flex">
         <Link href={ctx.itOnly ? "/it" : "/home"} className="flex h-16 shrink-0 items-center gap-2.5 px-5">
           <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-[#14161a] text-[15px] font-bold text-[#2fd06f]" aria-hidden>₹</span>
           <span className="leading-tight"><span className="block text-[15px] font-semibold tracking-[-0.01em]">Eternity Finance</span><span className="block max-w-[160px] truncate text-[12px] text-cx-muted" title={ctx.org.name}>{ctx.org.name}</span></span>
         </Link>
-        <aside className="min-h-0 flex-1 overflow-y-auto px-3 pb-6">
+        <aside className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-3 pb-6">
           <nav>{nav}</nav>
           {/* investor demo only (server-checked): Twin AI and Twin Agent */}
           <Suspense fallback={null}><TwinDemoGate ctx={{ product: "finance", role: ctx.role, who: ctx.email ?? "Finance", place: ctx.org.name }} /></Suspense>

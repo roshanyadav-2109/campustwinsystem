@@ -26,7 +26,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
   // One white sidebar and a white top bar, as Cashfree's dashboard: no black bar, no second menu (owner, 25 Dec 2026).
   return (
     <div className="min-h-dvh bg-white">
-      <div className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-[#e8eaee] bg-white lg:flex">
+      <div className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col bg-white lg:flex">
         <Link href={ctx.itOnly ? "/it" : "/home"} className="flex h-16 shrink-0 items-center gap-2.5 px-5">
           {ctx.brand.hasLogo && ctx.brand.sub ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -35,7 +35,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
           <span className="min-w-0 leading-tight"><span className="block text-[15px] font-semibold tracking-[-0.01em]">Eternity HR</span><span className="block max-w-[160px] truncate text-[12px] text-cx-muted" title={ctx.brand.name}>{ctx.brand.name}</span></span>
           {PREVIEW && <span className="rounded border border-cx-line px-1.5 text-[11px] text-cx-muted">Preview</span>}
         </Link>
-        <aside className="min-h-0 flex-1 overflow-y-auto px-3 pb-6 pt-2">
+        <aside className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-3 pb-6 pt-2">
           <nav className="space-y-0.5">{nav}</nav>
           {/* investor demo only (server-checked): Twin AI and Twin Agent */}
           <Suspense fallback={null}><TwinDemoGate ctx={{ product: "hr", role: ctx.isAdmin || ctx.isHrHead ? "admin" : ctx.isOwner ? "owner" : "employee", who: ctx.email ?? "HR", place: ctx.brand.name }} /></Suspense>
