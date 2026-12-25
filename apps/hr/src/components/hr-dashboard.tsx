@@ -48,9 +48,10 @@ export async function HrDashboard({ checkedIn }: { checkedIn?: number }) {
   if (deps.length > 5) top.push(["Others", deps.slice(5).reduce((s, x) => s + x[1], 0)]);
   const depMax = Math.max(1, ...top.map((x) => x[1]));
 
-  const Card = ({ title, right, className = "", children }: { title?: string; right?: React.ReactNode; className?: string; children: React.ReactNode }) => (
+  const Card = ({ title, href, className = "", children }: { title?: string; href?: string; className?: string; children: React.ReactNode }) => (
     <section className={`rounded-[14px] bg-[#f4f5f7] p-5 ${className}`}>
-      {(title || right) && <div className="mb-4 flex items-center gap-3"><h2 className="text-[15px] font-semibold">{title}</h2>{right && <div className="ml-auto text-[13px]">{right}</div>}</div>}
+      {/* only the title on its row (owner, 25 Dec 2026); where it leads, the title is the link */}
+      {title && <h2 className="mb-4 text-[15px] font-semibold">{href ? <Link href={href} className="hover:underline">{title}</Link> : title}</h2>}
       {children}
     </section>
   );
@@ -64,7 +65,6 @@ export async function HrDashboard({ checkedIn }: { checkedIn?: number }) {
     );
     return href ? <Link href={href} className="block">{body}</Link> : body;
   };
-  const link = "font-medium text-cx-link hover:underline";
 
   return (
     <section aria-label="People at a glance" className="mb-4 space-y-4">
@@ -79,7 +79,7 @@ export async function HrDashboard({ checkedIn }: { checkedIn?: number }) {
       </div>
 
       <div className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)]">
-        <Card title="In today" right={<Link href="/register" className={link}>Register</Link>}>
+        <Card title="In today" href="/register">
           <div className="flex items-center gap-5">
             <Ring pct={presentPct}><span><b className="block text-[22px] font-semibold tabular-nums">{presentPct}%</b><span className="text-[11.5px] text-cx-muted">{present}/{d.headcount}</span></span></Ring>
             <dl className="space-y-2.5 text-[13px]">
@@ -89,13 +89,13 @@ export async function HrDashboard({ checkedIn }: { checkedIn?: number }) {
             </dl>
           </div>
         </Card>
-        <Card title="Attendance, last 14 days" right={<Link href="/reports" className={link}>Reports</Link>}>
+        <Card title="Attendance, last 14 days" href="/reports">
           {days.some((x) => x.v) ? <>
             <Area points={days} color={GREEN} label={`People checked in each day over the last 14 days, today ${present}`} />
             <div className="mt-2 flex justify-between text-[11.5px] text-cx-muted"><span>{days[0].label.slice(8)}/{days[0].label.slice(5, 7)}</span><span>Today</span></div>
           </> : <p className="py-10 text-center text-[14px] text-cx-muted">No attendance in the last 14 days</p>}
         </Card>
-        <Card title="By department" right={staffList ? <Link href="/organisation" className={link}>Departments</Link> : undefined}>
+        <Card title="By department" href={staffList ? "/organisation" : undefined}>
           {top.length ? (
             <ul className="space-y-3">
               {top.map(([n, c], i) => (

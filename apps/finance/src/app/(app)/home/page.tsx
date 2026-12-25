@@ -109,9 +109,10 @@ export default async function Home() {
   const SHADES = ["#2fd06f", "#7be3a3", "#b4efcb", "#dff8e9", "#9aa3ae"];
   const spent = income > 0 ? Math.round((expense / income) * 100) : 0;
 
-  const Card = ({ title, right, className = "", children }: { title?: string; right?: React.ReactNode; className?: string; children: React.ReactNode }) => (
+  const Card = ({ title, href, className = "", children }: { title?: string; href?: string; className?: string; children: React.ReactNode }) => (
     <section className={`rounded-[14px] bg-[#f4f5f7] p-5 ${className}`}>
-      {(title || right) && <div className="mb-4 flex items-center gap-3"><h2 className="text-[15px] font-semibold">{title}</h2>{right && <div className="ml-auto text-[13px]">{right}</div>}</div>}
+      {/* only the title on its row (owner, 25 Dec 2026); where it leads, the title is the link */}
+      {title && <h2 className="mb-4 text-[15px] font-semibold">{href ? <Link href={href} className="hover:underline">{title}</Link> : title}</h2>}
       {children}
     </section>
   );
@@ -162,21 +163,22 @@ export default async function Home() {
       </div>
 
       <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Card title="Money in and out" right={<span className="flex items-center gap-4 text-cx-muted"><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full" style={{ background: GREEN }} />In</span><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full" style={{ background: GREY }} />Out</span><span>{fy.label}</span></span>}>
-          {months.some((m) => m.a || m.b) ? <PairBars rows={months} label={`Money in and out, ${fy.label}`} /> : <p className="py-10 text-center text-[14px] text-cx-muted">No money in or out this year yet</p>}
+        <Card title={`Money in and out, ${fy.label}`} href="/reports">
+          {months.some((m) => m.a || m.b) ? <><PairBars rows={months} label={`Money in and out, ${fy.label}`} /><p className="mt-3 flex items-center gap-4 text-[12.5px] text-cx-muted"><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full" style={{ background: GREEN }} />Money in</span><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full" style={{ background: GREY }} />Money out</span></p></> : <p className="py-10 text-center text-[14px] text-cx-muted">No money in or out this year yet</p>}
         </Card>
-        <Card title="Where the money is" right={<Link href="/bank" className={linkCls}>Banks</Link>}>
+        <Card title="Where the money is" href="/bank">
           <p className="mb-4 text-[26px] font-semibold tracking-[-0.02em] tabular-nums">{inr(cashTotal)}</p>
           {cash.length ? <ShareBar label="Cash and bank" parts={cash.slice().sort((x, y) => y.closing - x.closing).map((r, i) => ({ label: r.name, v: r.closing, color: SHADES[Math.min(i, SHADES.length - 1)], href: `/reports?r=ledger&account=${r.account_id}` }))} /> : <p className="text-[14px] text-cx-muted">No bank or cash accounts</p>}
         </Card>
       </div>
 
       <div className="mt-4 grid items-stretch gap-4 lg:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
-        <Card title="Money in, last 30 days" right={<span className="font-semibold tabular-nums">{shortInr(in30)}</span>}>
+        <Card title="Money in, last 30 days" href="/receipts">
+          <p className="-mt-1 mb-3 text-[26px] font-semibold tracking-[-0.02em] tabular-nums">{shortInr(in30)}</p>
           <Area points={last30} label={`Money in over the last 30 days: ${shortInr(in30)}`} />
           <div className="mt-2 flex justify-between text-[11.5px] text-cx-muted"><span>{last30[0].label}</span><span>Today</span></div>
         </Card>
-        <Card title="Owed to you by age" right={<Link href="/invoices?show=overdue" className={linkCls}>Invoices</Link>}>
+        <Card title="Owed to you by age" href="/invoices?show=overdue">
           <ul className="space-y-3.5">
             {["Not due", "1–30 days late", "31–60 days late", "Over 60 days late"].map((l, i) => (
               <li key={l}>
@@ -199,7 +201,7 @@ export default async function Home() {
       </div>
 
       <div className="mt-4">
-        <Card title="Recent entries" right={<span className="flex gap-4">{draftCount > 0 && <Link href={`${draftPath}?status=draft`} className={linkCls}>{draftCount} draft{draftCount === 1 ? "" : "s"}</Link>}<Link href="/reports" className={linkCls}>Reports</Link></span>}>
+        <Card title="Recent entries" href="/reports">
           {recent.data?.length ? (
             <Table head={[{ label: "Number" }, { label: "Type" }, { label: "With" }, { label: "Date" }, { label: "Amount", right: true }]}>
               {recent.data.map((v) => (
@@ -213,6 +215,7 @@ export default async function Home() {
               ))}
             </Table>
           ) : <p className="text-[14px] text-cx-muted">Nothing posted yet</p>}
+          {draftCount > 0 && <p className="mt-3 text-[13px]"><Link href={`${draftPath}?status=draft`} className={linkCls}>{draftCount} draft{draftCount === 1 ? "" : "s"} not posted yet</Link></p>}
         </Card>
       </div>
     </div>
