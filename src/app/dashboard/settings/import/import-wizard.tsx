@@ -12,6 +12,7 @@ import { FormGroup, SettingsHead, Views, Whole } from "@/components/settings/kit
 import { parseCsv, readImport, TEMPLATE_HEADERS, type SectionRef } from "@/app/dashboard/students/manage/rules";
 import { findExistingAdmissionNos, importStudents } from "@/app/dashboard/students/manage/actions";
 import { importStaff } from "@/app/dashboard/settings/teachers/actions";
+import { GENDER_WORDS, parseGender } from "@/lib/gender";
 import { roleOf } from "@/components/manage/teachers/staff-import";
 import { importBooks } from "@/app/dashboard/library/actions";
 import { cleanBook } from "@/components/library/shared";
@@ -86,11 +87,14 @@ function ImportWizard({ kinds, sections }: { kinds: Kind[]; sections: SectionRef
       if (!r.fullName) errors.push("Name is missing");
       const role = roleOf(r.role ?? "");
       if (!role) errors.push(`Role "${r.role}" is not one of Teacher, Class teacher, Principal, Office, Transport`);
+      const gender = parseGender(r.gender ?? "");
+      if (gender === "bad") errors.push(`Gender "${r.gender}" should be ${GENDER_WORDS}`);
+      else if (!gender) errors.push(`Gender is missing. Write ${GENDER_WORDS}`);
       const email = (r.email ?? "").toLowerCase();
       if (email && !/^\S+@\S+\.\S+$/.test(email)) errors.push("Email does not look right");
       const key = r.employeeCode ? `c:${r.employeeCode.toUpperCase()}` : email ? `e:${email}` : "";
       if (key) { if (seen.has(key)) errors.push("Appears twice in the file"); seen.add(key); }
-      return { line: r.line, errors, row: { fullName: r.fullName, role: role ?? "subject_teacher" as const, employeeCode: r.employeeCode ?? "", email, phone: r.phone ?? "" } };
+      return { line: r.line, errors, row: { fullName: r.fullName, gender: gender && gender !== "bad" ? gender : "", role: role ?? "subject_teacher" as const, employeeCode: r.employeeCode ?? "", email, phone: r.phone ?? "" } };
     });
   }
   function bookRows(m: Mapped) {

@@ -138,7 +138,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
     const entries: RosterEntry[] = roster.map((r) => {
       const s = subByStudent.get(r.id) ?? null;
       return {
-        studentId: r.id, name: r.name, roll: r.roll,
+        studentId: r.id, name: r.name, photo: r.photo, gender: r.gender, roll: r.roll,
         files: files.filter((f) => f.student_id === r.id).map(shown),
         submission: s && {
           id: s.id, note: s.note, link_url: s.link_url, submitted_at: s.submitted_at, is_late: s.is_late,

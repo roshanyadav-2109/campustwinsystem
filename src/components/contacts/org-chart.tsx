@@ -4,10 +4,10 @@
 import type { ChartNode } from "@/lib/data/contacts";
 import { Face } from "@/ui/parts";
 
-type Person = { key: string; name: string; role: string; photo: string | null; phone: string | null; email: string | null; where?: string | null };
+type Person = { key: string; name: string; role: string; photo: string | null; gender?: string | null; phone: string | null; email: string | null; where?: string | null };
 
 const person = (n: ChartNode, where?: string | null): Person => ({
-  key: `${n.staff_id}-${n.role}-${n.dept_id ?? ""}-${n.section_id ?? ""}`, name: n.person, role: n.role, photo: n.photo,
+  key: `${n.staff_id}-${n.role}-${n.dept_id ?? ""}-${n.section_id ?? ""}`, name: n.person, role: n.role, photo: n.photo, gender: n.gender,
   phone: n.work_phone, email: n.work_email, where,
 });
 
@@ -19,7 +19,7 @@ function uniq(list: Person[]) {
 function Card({ p, lead }: { p: Person; lead?: boolean }) {
   return (
     <div className={`flex min-w-0 items-center gap-3 rounded-[10px] border bg-white px-3 py-2.5 ${lead ? "border-[#17181b]" : "border-[#e3e5e8]"}`}>
-      <Face name={p.name} photo={p.photo} size={32} />
+      <Face name={p.name} photo={p.photo} gender={p.gender} size={32} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13.5px] font-semibold leading-5">{p.name}</p>
         <p className="truncate text-[12.5px] leading-[18px] text-[var(--ct-muted,#6b7078)]">{p.role}{p.where ? `, ${p.where}` : ""}</p>

@@ -10,6 +10,8 @@ import { LiveSwitch, PanelForm, SettingRow } from "@/components/settings/kit";
 import { SignInTools } from "@/components/settings/sign-in-tools";
 import { day, type useAct } from "@/components/student/records";
 import type { StaffRole } from "@/lib/session";
+import { GENDER_OPTIONS } from "@/lib/gender";
+import { Face } from "@/ui/parts";
 import { updateStaff, signStaffPhotoUpload, saveStaffPhoto, removeStaffPhoto, setTransportHead, setMedicalOfficer, setErpCoordinator, type StaffInput } from "@/app/dashboard/settings/teachers/actions";
 import { PhotoUpload } from "@/components/photo-upload";
 
@@ -45,10 +47,10 @@ export function StaffList({ staff, act, teaches, canGrantManagement = true, tran
       columns={[{ label: "Name", width: "22%" }, { label: "Role" }, { label: "Post" }, { label: "Employee code", wide: true }, { label: "Phone" }, { label: "Login", align: "center" }]}
       rows={staff.map((s) => ({
         id: s.id, name: s.fullName, find: `${s.employeeCode} ${s.email} ${s.phone}`, tags: { role: s.role, login: s.hasLogin ? "yes" : "no" },
-        cells: [s.fullName, roleWord(s.role), [duties(s), s.leftOn && `Left ${day(s.leftOn)}`].filter(Boolean).join("; "), s.employeeCode, s.phone, s.hasLogin ? <Sign key="l" kind="ok" label="Has a login" /> : "Not yet"],
+        cells: [<span key="n" className="flex items-center gap-3"><Face name={s.fullName} photo={s.photoUrl} gender={s.gender} size={28} />{s.fullName}</span>, roleWord(s.role), [duties(s), s.leftOn && `Left ${day(s.leftOn)}`].filter(Boolean).join("; "), s.employeeCode, s.phone, s.hasLogin ? <Sign key="l" kind="ok" label="Has a login" /> : "Not yet"],
         body: (
           <>
-            <PhotoUpload url={s.photoUrl} name={s.fullName} sign={(ct) => signStaffPhotoUpload(s.id, ct)} save={(url) => saveStaffPhoto(s.id, url)} remove={() => removeStaffPhoto(s.id)} />
+            <PhotoUpload url={s.photoUrl} name={s.fullName} gender={s.gender} sign={(ct) => signStaffPhotoUpload(s.id, ct)} save={(url) => saveStaffPhoto(s.id, url)} remove={() => removeStaffPhoto(s.id)} />
             <Facts facts={[["Post", duties(s)], ["Teaches", teaches.get(s.id)], ["Login", s.hasLogin ? "Yes" : "Not yet"]]} />
             {s.fromHr && <p className="flex gap-2"><Icon name="info" size={18} />Name, phone and leaving date come from Eternity HR. Change them there.</p>}
             <Duties s={s} transportTick={transportTick} coordinatorTick={coordinatorTick} />
@@ -92,11 +94,11 @@ export function StaffForm({ initial, act, save, onSave, canGrantManagement = tru
   const text = (k: keyof StaffInput, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <Field label={label} htmlFor={id(k)}><Input id={id(k)} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...props} /></Field>
   );
-  const pick = (k: "gender" | "qualification" | "appointment", label: string, options: string[][]) => (
-    <Field label={label} htmlFor={id(k)}><Select id={id(k)} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })}><option value="">Not given</option>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
+  const pick = (k: "gender" | "qualification" | "appointment", label: string, options: string[][], required = false) => (
+    <Field label={label} htmlFor={id(k)}><Select id={id(k)} required={required} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })}><option value="">{required ? "Choose" : "Not given"}</option>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
   );
   return (
-    <PanelForm act={act} save={save} ready={!!f.fullName.trim()} onSave={() => onSave(f)}>
+    <PanelForm act={act} save={save} ready={!!f.fullName.trim() && !!f.gender} onSave={() => onSave(f)}>
       {text("fullName", "Full name", { maxLength: 120, required: true, readOnly: hr })}
       <Field label="Role" htmlFor={id("role")}>
         <Select id={id("role")} required value={f.role} disabled={!canGrantManagement && initial?.role === "management"} onChange={(e) => setF({ ...f, role: e.target.value as StaffRole })}>
@@ -107,7 +109,7 @@ export function StaffForm({ initial, act, save, onSave, canGrantManagement = tru
       <div className="grid grid-cols-2 gap-x-3 gap-y-5">
         {text("phone", "Phone", { type: "tel", maxLength: 20, readOnly: hr })}
         {text("employeeCode", "Employee code", { maxLength: 40 })}
-        {pick("gender", "Gender", [["female", "Female"], ["male", "Male"], ["other", "Other"]])}
+        {pick("gender", "Gender", GENDER_OPTIONS, true)}
         {pick("qualification", "Highest qualification", QUALIFICATIONS)}
         {pick("appointment", "Appointment", APPOINTMENTS)}
         {text("joinedOn", "Joined on", { type: "date" })}

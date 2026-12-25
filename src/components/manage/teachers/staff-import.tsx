@@ -8,8 +8,9 @@ import { Btn } from "@/ui/parts";
 import { Icon, Sign, StateButton } from "@/ui/kit";
 import { FilePick } from "@/components/student/file-pick";
 import type { StaffRole } from "@/lib/session";
+import { GENDER_WORDS, parseGender } from "@/lib/gender";
 
-const HEADERS = ["Full name", "Role", "Employee code", "Email", "Phone"];
+const HEADERS = ["Full name", "Gender", "Role", "Employee code", "Email", "Phone"];
 type Checked = { line: number; row: StaffImportRow; errors: string[] };
 
 // The words people actually write in a sheet, turned into a role.
@@ -25,6 +26,7 @@ export function roleOf(raw: string): StaffRole | null {
 const norm = (h: string) => h.toLowerCase().replace(/[^a-z]/g, "");
 const COL: Record<string, keyof StaffImportRow> = {
   fullname: "fullName", name: "fullName", staffname: "fullName", teachername: "fullName",
+  gender: "gender", sex: "gender",
   role: "role", designation: "role", post: "role",
   employeecode: "employeeCode", empcode: "employeeCode", code: "employeeCode", employeeid: "employeeCode", staffid: "employeeCode",
   email: "email", emailaddress: "email", mail: "email",
@@ -35,6 +37,7 @@ function check(cells: string[][]): { rows: Checked[]; problem: string | null } {
   if (!cells.length) return { rows: [], problem: "The file is empty." };
   const head = cells[0].map((h) => COL[norm(h ?? "")]);
   if (!head.includes("fullName")) return { rows: [], problem: "The first row should be the headings, including Full name. Download the template to see them." };
+  if (!head.includes("gender")) return { rows: [], problem: `The file needs a "Gender" column. Write ${GENDER_WORDS} for every person.` };
   const seen = new Set<string>();
   const rows = cells.slice(1).map((c, i): Checked => {
     const get = (k: keyof StaffImportRow) => { const idx = head.indexOf(k); return idx >= 0 ? String(c[idx] ?? "").trim() : ""; };
@@ -44,18 +47,21 @@ function check(cells: string[][]): { rows: Checked[]; problem: string | null } {
     const roleText = get("role");
     const role = roleOf(roleText);
     if (!role) errors.push(`Role "${roleText}" is not one of Teacher, Class teacher, Principal, Office, Transport`);
+    const genderText = get("gender"), gender = parseGender(genderText);
+    if (gender === "bad") errors.push(`Gender "${genderText}" should be ${GENDER_WORDS}`);
+    else if (!gender) errors.push(`Gender is missing. Write ${GENDER_WORDS}`);
     const email = get("email").toLowerCase();
     if (email && !/^\S+@\S+\.\S+$/.test(email)) errors.push("Email does not look right");
     const code = get("employeeCode");
     const key = code ? `c:${code.toUpperCase()}` : email ? `e:${email}` : "";
     if (key) { if (seen.has(key)) errors.push("Appears twice in the file"); seen.add(key); }
-    return { line: i + 2, row: { fullName, role: role ?? "subject_teacher", employeeCode: code, email, phone: get("phone") }, errors };
+    return { line: i + 2, row: { fullName, gender: gender && gender !== "bad" ? gender : "", role: role ?? "subject_teacher", employeeCode: code, email, phone: get("phone") }, errors };
   });
   return { rows, problem: rows.length ? null : "No staff rows were found under the headings." };
 }
 
 function downloadTemplate() {
-  const blob = new Blob(["﻿" + HEADERS.join(",") + "\r\nAnita Sharma,Teacher,T-014,anita@gmail.com,9876543210\r\n"], { type: "text/csv;charset=utf-8" });
+  const blob = new Blob(["﻿" + HEADERS.join(",") + "\r\nAnita Sharma,Female,Teacher,T-014,anita@gmail.com,9876543210\r\n"], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url; a.download = "staff-template.csv";
@@ -101,7 +107,7 @@ export function StaffImport() {
       <div>
         <p className="kc-label mb-2 font-semibold">1. Fill in the template</p>
         <Btn icon="download-simple" onClick={downloadTemplate}>Download template</Btn>
-        <p className="mt-3">Or use your own sheet with these headings: {HEADERS.join(", ")}. For the role write Teacher, Class teacher, Principal, Office, Driver or Conductor.</p>
+        <p className="mt-3">Or use your own sheet with these headings: {HEADERS.join(", ")}. For the role write Teacher, Class teacher, Principal, Office, Driver or Conductor. For gender write {GENDER_WORDS} (M and F work too).</p>
       </div>
       <div>
         <p className="kc-label mb-2 font-semibold">2. Choose the file</p>

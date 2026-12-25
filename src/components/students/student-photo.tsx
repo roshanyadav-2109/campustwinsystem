@@ -5,8 +5,8 @@ import { Checkbox, Icon } from "@/ui/kit";
 import { signStudentPhoto, saveStudentPhoto, removeStudentPhoto, studentsByAdmission } from "@/app/dashboard/students/[id]/photo-actions";
 
 // The office or class teacher sets a student's photo (printed on ID cards, report cards and admit cards).
-export function StudentPhoto({ studentId, url, name }: { studentId: number; url: string | null; name: string }) {
-  return <PhotoUpload url={url} name={name} sign={(ct) => signStudentPhoto(studentId, ct)} save={(u) => saveStudentPhoto(studentId, u)} remove={() => removeStudentPhoto(studentId)} />;
+export function StudentPhoto({ studentId, url, name, gender }: { studentId: number; url: string | null; name: string; gender?: string | null }) {
+  return <PhotoUpload url={url} name={name} gender={gender} sign={(ct) => signStudentPhoto(studentId, ct)} save={(u) => saveStudentPhoto(studentId, u)} remove={() => removeStudentPhoto(studentId)} />;
 }
 
 // Many photos at once, each file named by the admission number (e.g. GFP260012.jpg).

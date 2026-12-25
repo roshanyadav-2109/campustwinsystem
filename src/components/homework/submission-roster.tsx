@@ -9,11 +9,11 @@ import { Facts, usePanelOpen } from "@/components/student/record-list";
 import { State, useAct } from "@/components/student/records";
 import { onControl } from "@/components/teacher/go-row";
 import tb from "@/components/teacher/teacher.module.css";
-import { Btn, Filter, FilterBar, Input, Note } from "@/ui/parts";
+import { Btn, Face, Filter, FilterBar, Input, Note } from "@/ui/parts";
 import { OpenButton, SidePanel } from "@/ui/kit";
 
 export type RosterEntry = {
-  studentId: number; name: string; roll: number | null; files: ShownFile[];
+  studentId: number; name: string; photo?: string | null; gender?: string | null; roll: number | null; files: ShownFile[];
   submission: { id: number; note: string | null; link_url: string | null; submitted_at: string; is_late: boolean; marks: number | null; remark: string | null; checked_at: string | null } | null;
 };
 const safe = (href: string | null | undefined) => (href?.startsWith("https://") ? href : null);
@@ -74,7 +74,7 @@ function Row({ e, maxMarks, canCheck, open, onOpen }: { e: RosterEntry; maxMarks
   const edit = canCheck && !!sub;
   return (
     <tr data-row="" onClick={(ev) => { if (!onControl(ev)) onOpen(); }}>
-      <td className="tabular-nums">{e.roll ?? ""}</td><th scope="row" className="font-normal">{e.name}{problem && <Note ok={false}>{problem}</Note>}</th>
+      <td className="tabular-nums">{e.roll ?? ""}</td><th scope="row" className="font-normal"><span className="flex min-w-0 items-center gap-3"><Face name={e.name} photo={e.photo} gender={e.gender} official={false} size={28} /><span className="min-w-0">{e.name}</span></span>{problem && <Note ok={false}>{problem}</Note>}</th>
       <td className="whitespace-nowrap max-lg:hidden">{sub ? fmtStamp(sub.submitted_at) : ""}</td><td className="text-center"><Sent e={e} /></td>
       {maxMarks !== null && <td className="tabular-nums">{edit ? <Input aria-label={`Marks for ${e.name}`} type="number" inputMode="decimal" min={0} max={maxMarks} step="any" className="w-24!" enterKeyHint="next" data-hw-check value={marks}
         onChange={(ev) => { setTouched(true); setMarks(ev.target.value); }} onKeyDown={enter} /> : sub?.marks != null ? fmtMarks(sub.marks) : ""}</td>}

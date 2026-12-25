@@ -7,6 +7,7 @@ import type { StaffRole } from "@/lib/session";
 import { getSetupRoles, erpHandles } from "@/lib/setup-roles";
 import { tenantPrefixForSchool, staffPhotoKey, presignPut, publicUrl, urlUnderPrefix, deleteObject } from "@/lib/r2";
 import { canSetUp } from "@/lib/roles";
+import { isGender } from "@/lib/gender";
 
 // Office-only changes to the staff list and to who teaches what. The database's
 // own rules (RLS) also refuse these from anyone but office/principal.
@@ -53,13 +54,13 @@ export type StaffInput = {
   employeeCode: string;
   email: string;
   phone: string;
-  gender?: string;
+  gender: string;
   qualification?: string;
   appointment?: string;
   joinedOn?: string;
   leftOn?: string;
 };
-const GENDERS = ["male", "female", "other"], QUALS = ["phd", "mphil", "net", "set", "pg", "ug", "diploma", "other"], APPTS = ["permanent", "contract", "guest", "visiting", "adhoc"];
+const QUALS = ["phd", "mphil", "net", "set", "pg", "ug", "diploma", "other"], APPTS = ["permanent", "contract", "guest", "visiting", "adhoc"];
 
 function cleanStaff(input: StaffInput) {
   const fullName = input.fullName.trim();
@@ -67,14 +68,15 @@ function cleanStaff(input: StaffInput) {
   if (!ROLES.includes(input.role)) return { error: "Please choose a role." } as const;
   const email = input.email.trim();
   if (email && !/^\S+@\S+\.\S+$/.test(email)) return { error: "That email address does not look right." } as const;
+  if (!isGender(input.gender)) return { error: "Please choose the person's gender." } as const;
   return {
     row: {
       full_name: fullName,
+      gender: input.gender,
       role: input.role,
       employee_code: input.employeeCode.trim() || null,
       email: email || null,
       phone: input.phone.trim() || null,
-      ...(input.gender !== undefined ? { gender: GENDERS.includes(input.gender) ? input.gender : null } : {}),
       ...(input.qualification !== undefined ? { qualification: QUALS.includes(input.qualification) ? input.qualification : null } : {}),
       ...(input.appointment !== undefined ? { appointment: APPTS.includes(input.appointment) ? input.appointment : null } : {}),
       ...(input.joinedOn !== undefined ? { joined_on: /^\d{4}-\d{2}-\d{2}$/.test(input.joinedOn) ? input.joinedOn : null } : {}),
@@ -315,7 +317,7 @@ export async function setMedicalOfficer(staffId: number, on: boolean): Promise<A
 // ---------------------------------------------------------------------------
 // Bulk import of staff from Excel or CSV
 // ---------------------------------------------------------------------------
-export type StaffImportRow = { fullName: string; role: StaffRole; employeeCode: string; email: string; phone: string };
+export type StaffImportRow = { fullName: string; role: StaffRole; employeeCode: string; email: string; phone: string; gender: string };
 export type StaffImportResult = { ok: true; added: number; updated: number } | { ok: false; error: string };
 
 // Adds new staff and updates ones already on file (same employee code, or the
@@ -326,7 +328,7 @@ export async function importStaff(rows: StaffImportRow[]): Promise<StaffImportRe
   if (denied) return { ok: false, error: denied };
   if (!Array.isArray(rows) || !rows.length) return { ok: false, error: "There is nothing to import." };
   if (rows.length > 1000) return { ok: false, error: "Please import at most 1000 staff at a time." };
-  const clean: { full_name: string; role: StaffRole; employee_code: string | null; email: string | null; phone: string | null }[] = [];
+  const clean: { full_name: string; gender: string; role: StaffRole; employee_code: string | null; email: string | null; phone: string | null }[] = [];
   for (const [i, r] of rows.entries()) {
     const c = cleanStaff({ ...r, email: (r.email ?? "").toLowerCase() });
     if ("error" in c) return { ok: false, error: `Row ${i + 2}: ${c.error}` };
@@ -350,7 +352,7 @@ export async function importStaff(rows: StaffImportRow[]): Promise<StaffImportRe
     const id = (c.employee_code && byCode.get(c.employee_code.toUpperCase())) || (c.email && byEmail.get(c.email)) || null;
     if (id) {
       // A blank cell never wipes what is already on file.
-      const patch: Partial<typeof c> = { full_name: c.full_name, role: c.role };
+      const patch: Partial<typeof c> = { full_name: c.full_name, role: c.role, gender: c.gender };
       if (c.employee_code) patch.employee_code = c.employee_code;
       if (c.email) patch.email = c.email;
       if (c.phone) patch.phone = c.phone;

@@ -26,7 +26,7 @@ export function NoticesList({ items, alerts, href }: { items: HomeNotice[]; aler
   const line = (n: HomeNotice) => (
     <li key={n.id}>
       <button type="button" className={s.msg} onClick={() => open(n)} aria-haspopup="dialog">
-        {n.urgent ? <UrgentMark label="Urgent" /> : n.by ? <span aria-hidden><Face name={n.by.name} size={32} /></span> : <span className={s.orb} aria-hidden />}
+        {n.urgent ? <UrgentMark label="Urgent" /> : n.by ? <span aria-hidden><Face name={n.by.name} gender={n.by.gender} size={32} /></span> : <span className={s.orb} aria-hidden />}
         <span className={n.urgent || fresh(n) ? s.hot : undefined} title={n.title}><TitleWithClip title={n.title} n={attachmentsOf(n).length} />{fresh(n) && <span className="sr-only">, not read yet</span>}</span>{go}
       </button>
     </li>

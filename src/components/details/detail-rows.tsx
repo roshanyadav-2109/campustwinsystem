@@ -3,6 +3,7 @@
 import { Icon } from "@/ui/kit";
 import { Btn, Face } from "@/ui/parts";
 import { PhotoUpload } from "@/components/photo-upload";
+import { genderLabel } from "@/lib/gender";
 import { Facts, type RecordRow } from "@/components/student/record-list";
 import { completeness, type MyProfile } from "@/lib/data/my-profile";
 import { signMyPhotoUpload, saveMyPhoto, removeMyPhoto, type MyDetails } from "@/app/dashboard/details/actions";
@@ -38,7 +39,7 @@ export function detailRows({ p, d, higherEd, fix, yearWord }: { p: MyProfile | n
   const lines: Line[] = [
     { section: P, label: "Name", value: d?.name ?? p?.name },
     { section: P, label: "Date of birth", value: day(d?.dob ?? p?.dob), need: "date of birth" },
-    { section: P, label: "Gender", value: cap(d?.gender ?? p?.gender), need: "gender" },
+    { section: P, label: "Gender", value: genderLabel(d?.gender ?? p?.gender) || null, need: "gender" },
   ];
   if (p) lines.push(
     { section: P, label: "Blood group", value: pr?.blood_group, need: "blood group" },
@@ -127,8 +128,8 @@ export function detailRows({ p, d, higherEd, fix, yearWord }: { p: MyProfile | n
   });
   if (d) rows.unshift({
     id: "photo", name: "Photo", group: P, tags: { section: P, show: "own" },
-    cells: [P, "Photo", d.photoUrl ? <Face key="f" name={d.name} photo={d.photoUrl} size={32} /> : "Not recorded"],
-    body: <PhotoUpload url={d.photoUrl} name={d.name} sign={signMyPhotoUpload} save={saveMyPhoto} remove={removeMyPhoto} />,
+    cells: [P, "Photo", d.photoUrl ? <Face key="f" name={d.name} photo={d.photoUrl} gender={d.gender} official={false} size={32} /> : "Not recorded"],
+    body: <PhotoUpload url={d.photoUrl} name={d.name} gender={d.gender} sign={signMyPhotoUpload} save={saveMyPhoto} remove={removeMyPhoto} />,
   });
   return { rows, sections: [...new Set(lines.map((l) => l.section))], missing: done?.missing ?? [], percent: done?.percent ?? null };
 }

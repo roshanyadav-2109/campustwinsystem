@@ -37,6 +37,8 @@ export async function ParentHome({ session }: { session: Session }) {
   if (!child) return <div className={s.home}><header className={s.head}><h1>{hello}</h1></header><p>No child is linked to this account yet. Ask the {he ? "institution's" : "school"} office to link them.</p></div>;
 
   const can = (href: string) => roleCanOpen(session.navRole, href, session.school.modules, session.school.edition, session.accessTypes);
+  // for the default pictures on the child buttons (guardian_home does not return gender)
+  const genders = new Map(kids.length > 1 ? ((await supabase.from("student").select("id, gender").in("id", kids.map((k) => k.id))).data ?? []).map((r) => [r.id, r.gender] as const) : []);
   const feesOn = !!session.school.modules?.fees && can(`${D}/fees`);
   const to = (path: string) => `${D}/${path}?child=${child.id}`;
   const c: Ctx = { id: child.id, schoolId: session.schoolId, he, can, feesOn, attendance: to("attendance") };
@@ -59,7 +61,7 @@ export async function ParentHome({ session }: { session: Session }) {
         {!he && can(`${D}/leave`) && <Btn kind="primary" icon="calendar-minus" href={`${D}/leave`}>Apply leave</Btn>}
         {due > 0 && online && <Btn kind="primary" icon="receipt" href={to("fees")}>Pay fees</Btn>}
       </header>
-      <ChildSwitch kids={kids.map((k) => ({ id: k.id, name: k.name, section: k.section }))} shown={child.id} />
+      <ChildSwitch kids={kids.map((k) => ({ id: k.id, name: k.name, gender: genders.get(k.id), section: k.section }))} shown={child.id} />
       <Suspense key={`f${child.id}`} fallback={<div className="h-[62px]" />}><Who child={child} alone={kids.length === 1} he={he} /></Suspense>
       <QuickNav links={links.filter(([, , p]) => can(`${D}/${p}`)).map(([label, art, p]) => [label, art, to(p)])} />
       <Suspense key={`c${child.id}`} fallback={<div className="min-h-[640px]"><span className="sr-only">Loading</span></div>}><Cards c={c} child={child} due={due} by={by} /></Suspense>

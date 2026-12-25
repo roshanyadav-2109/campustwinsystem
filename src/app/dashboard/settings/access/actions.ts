@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentYear, getSession } from "@/lib/session";
 import { setClassTeacher } from "@/app/dashboard/settings/teachers/actions";
 import { canSetUp } from "@/lib/roles";
+import { isGender } from "@/lib/gender";
 
 // Manage School → Give access. The office puts a name and an email against a
 // dashboard; that person then signs in with Google using the email. Access is
@@ -21,6 +22,7 @@ export type GiveAccessInput = {
   email: string;
   phone: string;              // optional
   fullName: string;           // new staff member / new parent
+  gender?: string;            // new staff member: required
   staffId: number | null;     // an existing staff member instead of a new one
   sectionId: number | null;   // class teacher of
   studentIds: number[];       // parent: their children; student: the one student
@@ -81,7 +83,8 @@ export async function giveAccess(input: GiveAccessInput): Promise<Result> {
       if (error) return { ok: false, error: "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
     } else {
       if (!name) return { ok: false, error: "Please type the person's full name." };
-      const { data, error } = await supabase.from("staff").insert({ full_name: name, email, role: role as never, ...withPhone }).select("id").single();
+      if (!isGender(input.gender)) return { ok: false, error: "Please choose the person's gender." };
+      const { data, error } = await supabase.from("staff").insert({ full_name: name, gender: input.gender, email, role: role as never, ...withPhone }).select("id").single();
       if (error || !data) return { ok: false, error: "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
       staffId = data.id;
     }

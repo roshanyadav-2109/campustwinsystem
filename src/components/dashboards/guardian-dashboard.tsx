@@ -38,7 +38,7 @@ async function PhoneHome({ session }: { session: Session }) {
   const ids = kids.map((k) => k.id);
   const feesOn = !!session.school.modules?.fees;
   const year = await getCurrentYear();
-  const [idn, extrasList, gw, receipts, events, notices] = await Promise.all([
+  const [idn, extrasList, gw, receipts, events, notices, genderRows] = await Promise.all([
     // APAAR IDs: only the office reads identity records, so read them here for this parent's own children (guardian_home is theirs only)
     createAdminClient().from("student_identity" as never).select("student_id, apaar_id").in("student_id", ids).then((r) => r.data),
     Promise.all(ids.map((id) => getFamilyExtras(id, year?.id ?? null).catch(() => null))),
@@ -46,7 +46,9 @@ async function PhoneHome({ session }: { session: Session }) {
     feesOn ? getLatestReceipts(ids).catch(() => ({})) : Promise.resolve({}),
     getFamilyEvents(),
     getFamilyNotices(),
+    supabase.from("student").select("id, gender").in("id", ids).then((r) => r.data ?? []),
   ]);
+  const genders = new Map(genderRows.map((r) => [r.id, r.gender] as const));
   const apaar = Object.fromEntries(((idn ?? []) as { student_id: number; apaar_id: string | null }[]).map((r) => [r.student_id, r.apaar_id]));
   const extras: Record<number, FamilyExtras> = {};
   ids.forEach((id, i) => { const x = extrasList[i]; if (x) extras[id] = x; });
@@ -55,7 +57,7 @@ async function PhoneHome({ session }: { session: Session }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <GuardianHome kids={kids} extras={extras} today={today} feesOn={feesOn} online={online} healthOn={!session.school.higherEd}
+      <GuardianHome kids={kids.map((k) => ({ ...k, gender: genders.get(k.id) }))} extras={extras} today={today} feesOn={feesOn} online={online} healthOn={!session.school.higherEd}
         higherEd={!!session.school.higherEd} apaar={apaar} apaarLabel={session.school.higherEd ? "APAAR / ABC ID" : "APAAR ID"}
         receipts={receipts} events={<EventsCard events={events} />} />
       <div className="grid gap-5 lg:grid-cols-12">

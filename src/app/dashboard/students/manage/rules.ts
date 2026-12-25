@@ -2,7 +2,10 @@
 // reading a CSV, matching "VIII-A" to a section, checking dates. No database
 // access here, so the browser preview and the server agree on every check.
 
-export type Gender = "male" | "female" | "other";
+import { GENDER_WORDS, isGender, parseGender, type Gender } from "@/lib/gender";
+
+export { parseGender };
+export type { Gender };
 
 // Why a student leaves (public.student_leave, 0620). Expelled and rusticated: the head only.
 export const LEAVE_REASONS = ["transfer", "migration", "dropout", "long_absence", "cancelled", "rusticated", "expelled", "deceased", "other"] as const;
@@ -130,15 +133,6 @@ export function parseDate(raw: string): string | null | "bad" {
   return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
 
-export function parseGender(raw: string): Gender | null | "bad" {
-  const s = squash(raw);
-  if (!s) return null;
-  if (["m", "male", "boy", "b"].includes(s)) return "male";
-  if (["f", "female", "girl", "g"].includes(s)) return "female";
-  if (["o", "other", "others"].includes(s)) return "other";
-  return "bad";
-}
-
 export function parseRoll(raw: string): number | null | "bad" {
   const s = raw.trim();
   if (!s) return null;
@@ -161,7 +155,7 @@ export function checkStudentInput(v: StudentInput, limited = false): string | nu
     if (!v.sectionId) return "Choose the class and section.";
   }
   if (v.dob && parseDate(v.dob) === "bad") return "The date of birth does not look right.";
-  if (v.gender && !["male", "female", "other"].includes(v.gender)) return "Choose a gender from the list.";
+  if (!isGender(v.gender)) return "Choose the student's gender.";
   if (v.rollNo && parseRoll(v.rollNo) === "bad") return "Roll no should be a whole number, like 12.";
   if (tidy(v.studentEmail) && !EMAIL_OK.test(tidy(v.studentEmail))) return "The student's email does not look right.";
   if (tidy(v.studentPhone) && !PHONE_OK.test(tidy(v.studentPhone))) return "The student's phone number does not look right.";
@@ -224,10 +218,13 @@ export function readImport(cells: string[][], sections: SectionRef[]): ReadResul
     const idx = header.findIndex((h) => HEADER_ALIASES[col].includes(h));
     if (idx >= 0) at[col] = idx;
   });
+  if (at.gender === undefined && at.fullName !== undefined) {
+    return { rows: [], problem: `The file needs a "Gender" column. Write ${GENDER_WORDS} for every student.` };
+  }
   if (at.fullName === undefined || at.admissionNo === undefined || at.section === undefined) {
     return {
       rows: [],
-      problem: "The first row must have the column names from the template. We need at least \"Full name\", \"Admission no\" and \"Class-section\".",
+      problem: "The first row must have the column names from the template. We need at least \"Full name\", \"Admission no\", \"Gender\" and \"Class-section\".",
     };
   }
   const lookup = buildSectionLookup(sections);
@@ -258,7 +255,8 @@ export function readImport(cells: string[][], sections: SectionRef[]): ReadResul
     const dob = parseDate(get("dob"));
     if (dob === "bad") errors.push(`Date of birth "${get("dob")}" is not a real date`);
     const gender = parseGender(get("gender"));
-    if (gender === "bad") errors.push(`Gender "${get("gender")}" should be Male, Female or Other`);
+    if (gender === "bad") errors.push(`Gender "${get("gender")}" should be ${GENDER_WORDS}`);
+    else if (!gender) errors.push(`Gender is missing. Write ${GENDER_WORDS}`);
     const rollNo = parseRoll(get("rollNo"));
     if (rollNo === "bad") errors.push(`Roll no "${get("rollNo")}" should be a whole number`);
     const parentName = get("parentName");

@@ -58,14 +58,14 @@ function QuickLinks({ he }: { he: boolean }) {
 }
 
 // ---------------------------------------------------------------- ID card
-export function MeView({ name, he, photo, classSection, roll, admissionNo, phone, address, verify }: {
-  name: string; he: boolean; photo?: string | null; classSection: string | null; roll: number | string | null; admissionNo: string | null;
+export function MeView({ name, he, photo, gender, classSection, roll, admissionNo, phone, address, verify }: {
+  name: string; he: boolean; photo?: string | null; gender?: string | null; classSection: string | null; roll: number | string | null; admissionNo: string | null;
   phone: string | null; address: string | null; verify: string | null;
 }) {
   return (
     <div className="h-full w-full px-6 py-5">
       <div className="flex items-start gap-4">
-        <Face name={name} photo={photo} size={72} />
+        <Face name={name} photo={photo} gender={gender} official={false} size={72} />
         <div className="min-w-0 flex-1">
           {/* the QR floats at the top right so the lines flow around it instead of breaking early */}
           {verify && (

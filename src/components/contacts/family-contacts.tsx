@@ -64,7 +64,7 @@ export function Faculty({ rows, enabled, office }: { rows: FacultyRow[]; enabled
       filters={pick("Department", "dept", [...new Set(rows.map((r) => r.dept))])}
       rows={rows.map((r) => ({
         id: r.staff_id, name: r.full_name, tags: { dept: r.dept }, find: `${r.dept} ${r.designation} ${r.courses.map((c) => `${c.code} ${c.name}`).join(" ")}`,
-        cells: [<span key="n" className="flex items-center gap-3"><Face name={r.full_name} photo={r.photo} size={28} />{r.full_name}</span>, r.dept, r.courses.map((c) => c.name).join(", "), r.office_room ?? "", r.hours ?? ""],
+        cells: [<span key="n" className="flex items-center gap-3"><Face name={r.full_name} photo={r.photo} gender={r.gender} size={28} />{r.full_name}</span>, r.dept, r.courses.map((c) => c.name).join(", "), r.office_room ?? "", r.hours ?? ""],
         body: (
           <>
             <Facts facts={[["Role", r.designation], ["Department", r.dept], ...reachFacts(r, office)]} />
@@ -102,7 +102,7 @@ export function Everyone({ nodes, office }: { nodes: ChartNode[]; office: string
       filters={pick("Level", "level", levels)}
       rows={list.map(({ n, l, where }, i) => ({
         id: `${n.staff_id}-${i}`, name: n.person, group: l, tags: { level: l }, find: `${n.role} ${n.handles} ${where} ${n.faculty_unit ?? ""}`,
-        cells: [l, <span key="n" className="flex items-center gap-3"><Face name={n.person} photo={n.photo} size={28} />{n.person}</span>, n.role, where, phone(n)],
+        cells: [l, <span key="n" className="flex items-center gap-3"><Face name={n.person} photo={n.photo} gender={n.gender} size={28} />{n.person}</span>, n.role, where, phone(n)],
         body: <Facts facts={[["Contact for", n.handles], ["Role", n.role], ["Faculty", n.faculty_unit], ["Department", n.dept], ["Class", n.section], ["Campus", n.campus], ...reachFacts(n, office)]} />,
         foot: reachFoot(n),
       }))} />

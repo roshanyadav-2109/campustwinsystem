@@ -1,8 +1,8 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- R2/CDN already serves the image directly */
 import { useRef, useState } from "react";
-import { ConfirmDialog, Icon } from "@/ui/kit";
-import { Btn, Note } from "@/ui/parts";
+import { ConfirmDialog } from "@/ui/kit";
+import { Btn, Note, faceKind } from "@/ui/parts";
 
 type Ticket = { ok: true; uploadUrl: string; publicUrl: string } | { ok: false; error: string };
 type Res = { ok: true } | { ok: false; error: string };
@@ -12,10 +12,11 @@ const MAX = 8 * 1024 * 1024;
 // R2 via a presigned URL, then records it; replacing or removing deletes the old
 // object from storage server-side.
 export function PhotoUpload({
-  url, name, sign, save, remove,
+  url, name, gender, sign, save, remove,
 }: {
   url: string | null;
   name?: string;
+  gender?: string | null;
   sign: (contentType: string) => Promise<Ticket>;
   save: (publicUrl: string) => Promise<Res>;
   remove: () => Promise<Res>;
@@ -61,13 +62,11 @@ export function PhotoUpload({
     }
   }
 
-  const initials = (name ?? "").split(" ").map((w) => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
-
   return (
     <div className="flex items-center gap-4">
       {/* Square frame, gently rounded corners. */}
       <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-panel text-[22px] font-semibold text-ink-900">
-        {current ? <img src={current} alt="" className="h-full w-full object-cover" /> : (initials || <Icon name="user" size={32} />)}
+        <img src={current ?? `/brand/avatars/${faceKind(gender)}.svg`} alt={current || !name ? "" : `${name}, no photo yet`} className="h-full w-full object-cover" />
       </div>
       <div className="flex flex-col gap-2">
         <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => onPick(e.target.files?.[0] ?? null)} />

@@ -9,7 +9,8 @@ import { Notice, Records, day, type Said } from "@/components/student/records";
 import { StudentForm, type FormStudent } from "@/components/students/student-form";
 import { saveStudent, setStudentLeft, suggestAdmissionNo } from "@/app/dashboard/students/manage/actions";
 import { LEAVE_LABEL, LEAVE_REASONS, type LeaveReason, type SectionRef } from "@/app/dashboard/students/manage/rules";
-import { Btn, Filter, FilterBar, Fld, Input, Note, Select } from "@/ui/parts";
+import { Btn, Face, Filter, FilterBar, Fld, Input, Note, Select } from "@/ui/parts";
+import { genderLabel } from "@/lib/gender";
 import { Checkbox, SidePanel } from "@/ui/kit";
 
 export type AdminRow = FormStudent & { left: boolean };
@@ -68,7 +69,7 @@ export function StudentRecords({ rows, total, page, pageSize, sections, edition 
           <Filter label="Show" value={left ? "left" : ""} changed={left} onChange={(v) => go({ show: v })} options={[{ value: "", label: "Current students" }, { value: "left", label: `Left the ${edition}` }]} />
         </FilterBar>}
         cols={[
-          { head: "Student", lead: true, width: "25%", cell: (r) => r.fullName }, { head: "Admission no", width: "15%", cell: (r) => r.admissionNo }, { head: "Class", width: "11%", cell: (r) => r.classSection ?? "" },
+          { head: "Student", lead: true, width: "25%", cell: (r) => <span className="flex min-w-0 items-center gap-3"><Face name={r.fullName} photo={r.photo} gender={r.gender} official={false} size={28} />{r.fullName}</span> }, { head: "Admission no", width: "15%", cell: (r) => r.admissionNo }, { head: "Class", width: "11%", cell: (r) => r.classSection ?? "" },
           { head: "Roll", width: "8%", cell: (r) => r.rollNo ?? "" }, { head: "Parent", cell: (r) => r.guardian?.fullName ?? "" }, { head: "Phone", width: "15%", cell: (r) => r.guardian?.phone ?? "" },
         ]} />
       {total > 0 && <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -82,7 +83,7 @@ export function StudentRecords({ rows, total, page, pageSize, sections, edition 
           {now.left ? <Btn disabled={pending} onClick={() => back(now)}>Bring back</Btn> : <Btn onClick={() => setMode("left")}>{`Left the ${edition}`}</Btn>}
         </> : undefined}>
         {now && mode === "see" && <>
-          <Facts facts={[["Admission no", now.admissionNo], ["Class", now.classSection], ["Roll", now.rollNo], ["Date of birth", now.dob ? day(now.dob) : null], ["Gender", now.gender ? now.gender[0].toUpperCase() + now.gender.slice(1) : null],
+          <Facts facts={[["Admission no", now.admissionNo], ["Class", now.classSection], ["Roll", now.rollNo], ["Date of birth", now.dob ? day(now.dob) : null], ["Gender", genderLabel(now.gender) || null],
             ["Student phone", now.phone], ["Student email", now.email], ["Parent", g ? `${g.fullName}${g.relation && !g.fullName.toLowerCase().includes(g.relation.toLowerCase()) ? ` (${g.relation})` : ""}` : null], ["Parent phone", g?.phone], ["Parent email", g?.email]]} />
           {problem && <div className="mt-5"><Note ok={false}>{problem}</Note></div>}
         </>}

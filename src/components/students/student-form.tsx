@@ -5,6 +5,7 @@ import { Field, Input, Label, Select } from "@/components/ui/field";
 import { SidePanel, StateButton } from "@/ui/kit";
 import { checkStudentInput, type Gender, type SectionRef, type StudentInput } from "@/app/dashboard/students/manage/rules";
 import type { Result } from "@/app/dashboard/students/manage/actions";
+import { GENDER_OPTIONS } from "@/lib/gender";
 import { INCOME_BANDS, OCCUPATIONS } from "@/lib/data/profile-options";
 
 // The student's details as the form needs them (from StudentRecord).
@@ -14,6 +15,7 @@ export type FormStudent = {
   admissionNo: string;
   dob: string | null;
   gender: Gender | null;
+  photo?: string | null;
   email: string | null;
   phone: string | null;
   sectionId: number | null;
@@ -132,11 +134,9 @@ export function StudentForm({
           <Input id={`${id}-dob`} type="date" value={v.dob} max={today} onChange={(e) => set("dob", e.target.value)} />
         </Field>
         <Field label="Gender" htmlFor={`${id}-gender`}>
-          <Select id={`${id}-gender`} value={v.gender} onChange={(e) => set("gender", e.target.value as Gender | "")}>
-            <option value="">Not given</option>
-            <option value="male">Male</option>
-            <option value="female">Female</option>
-            <option value="other">Other</option>
+          <Select required id={`${id}-gender`} value={v.gender} onChange={(e) => set("gender", e.target.value as Gender | "")}>
+            <option value="">Choose</option>
+            {GENDER_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </Select>
         </Field>
         <Field label="Roll no" htmlFor={`${id}-roll`}>

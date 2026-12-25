@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { slugFromHost } from "@/lib/host-slug";
 import { cache } from "react";
 import { editionOf, isHigherEd, type Edition } from "@/core/edition";
+import { relationGender } from "@/lib/gender";
 import { createClient, getVerifiedClaims } from "@/lib/supabase/server";
 import type { Database } from "@/lib/database.types";
 import { getReference } from "@/lib/data/reference";
@@ -15,6 +16,8 @@ export type Session = {
   userId: string;
   role: ProfileRole;
   fullName: string;
+  /** Picks the default picture: the staff or student record's gender, or a parent's relation. */
+  gender?: string | null;
   locale: string;
   schoolId: number;
   staffId: number | null;
@@ -122,7 +125,7 @@ export type SchoolBrand = {
 // The school, staff, parent and student details read with a login or membership.
 // "none" means the institution chose to show no logo (the monogram is shown instead).
 const realLogo = (u: string | null | undefined): string | null => (u && u.trim() && u.trim() !== "none" ? u.trim() : null);
-const PROFILE_JOINS = "school:school_id(slug, name, short_name, place, monogram, logo_url, login_image_url, login_video_id, primary_color, modules, status, institution_type, university_id, talk_name, talk_host), staff:staff_id(role, email, transport_head, medical_officer, erp_coordinator, left_on, teacher_allotment(academic_year_id, is_class_teacher), staff_position(school_id, starts_on, ends_on, title:title_id(access_type, scope_level), school:school_id(university_id))), guardian:guardian_id(email), student:student_id(email)";
+const PROFILE_JOINS = "school:school_id(slug, name, short_name, place, monogram, logo_url, login_image_url, login_video_id, primary_color, modules, status, institution_type, university_id, talk_name, talk_host), staff:staff_id(role, email, gender, transport_head, medical_officer, erp_coordinator, left_on, teacher_allotment(academic_year_id, is_class_teacher), staff_position(school_id, starts_on, ends_on, title:title_id(access_type, scope_level), school:school_id(university_id))), guardian:guardian_id(email, relation), student:student_id(email, gender)";
 
 export const getSession = cache(async (): Promise<Session | null> => designKind(await readSession()));
 
@@ -337,6 +340,9 @@ const readSession = async (): Promise<Session | null> => {
     userId: data.id,
     role: data.role,
     fullName: data.full_name,
+    gender: data.role === "staff" ? (data.staff as { gender?: string | null } | null)?.gender ?? null
+      : data.role === "student" ? (data.student as { gender?: string | null } | null)?.gender ?? null
+      : relationGender((data.guardian as { relation?: string | null } | null)?.relation),
     locale: data.locale,
     schoolId: activeCampusId ?? data.school_id,
     staffId: data.staff_id,

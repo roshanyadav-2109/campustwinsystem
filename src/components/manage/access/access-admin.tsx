@@ -9,6 +9,7 @@ import { Facts, PanelButton, Records, useClosePanel } from "@/components/student
 import { Notice, useAct } from "@/components/student/records";
 import { PanelForm, SettingsHead, Views } from "@/components/settings/kit";
 import { giveAccess, removeAccess, findStudents, parentsOf, saveSignInDomains, type Dashboard, type StudentHit, type ParentOption } from "@/app/dashboard/settings/access/actions";
+import { GENDER_OPTIONS } from "@/lib/gender";
 
 export type AccessRow = { kind: "staff" | "guardian" | "student"; id: number; name: string; email: string; phone: string | null; dashboard: string; signedIn: boolean };
 export type StaffOption = { id: number; name: string; role: string };
@@ -73,12 +74,14 @@ function GiveAccess({ act, staff, sections }: { act: Act; staff: StaffOption[]; 
   const [students, setStudents] = useState<StudentHit[]>([]);
   const [guardianId, setGuardianId] = useState<number | null>(null);
   const [relation, setRelation] = useState("");
+  const [gender, setGender] = useState("");
   const isStaff = STAFF.includes(dashboard), parent = dashboard === "guardian", student = dashboard === "student";
   const pick = (d: Dashboard) => { setDashboard(d); setWho("new"); setStaffId(null); setGuardianId(null); setStudents([]); act.setProblem(null); };
   const ready = !!email.trim() && (dashboard !== "class_teacher" || !!sectionId) && (!(parent || student) || students.length > 0)
+    && (!(isStaff && who === "new") || !!gender)
     && (student || (who === "new" ? !!fullName.trim() : isStaff ? !!staffId : !!guardianId));
   const send = () => act.run(() => giveAccess({
-    dashboard, email, phone, fullName,
+    dashboard, email, phone, fullName, gender,
     staffId: isStaff && who === "existing" ? staffId : null,
     sectionId: dashboard === "class_teacher" ? sectionId : null,
     studentIds: students.map((s) => s.id),
@@ -99,6 +102,7 @@ function GiveAccess({ act, staff, sections }: { act: Act; staff: StaffOption[]; 
         </Field>
       ) : parent && who === "existing" ? <ParentPicker studentIds={students.map((s) => s.id)} value={guardianId} onChange={setGuardianId} />
         : !student ? <Field label="Full name" htmlFor="acc-name"><Input id="acc-name" required value={fullName} maxLength={120} onChange={(e) => setFullName(e.target.value)} /></Field> : null}
+      {isStaff && who === "new" && <Field label="Gender" htmlFor="acc-gender"><Select id="acc-gender" required value={gender} onChange={(e) => setGender(e.target.value)}><option value="">Choose</option>{GENDER_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>}
       {dashboard === "class_teacher" && (
         <Field label="Class teacher of" htmlFor="acc-sec"><Select id="acc-sec" required value={sectionId ?? ""} onChange={(e) => setSectionId(Number(e.target.value) || null)}><option value="">Choose a section</option>{sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select></Field>
       )}

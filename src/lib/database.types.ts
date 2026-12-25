@@ -4308,7 +4308,7 @@ export type Database = {
       attendance_status: "present" | "absent" | "late" | "leave" | "holiday"
       event_type: "holiday" | "exam" | "ptm" | "activity" | "other"
       feedback_status: "new" | "read" | "responded"
-      gender_type: "male" | "female" | "other"
+      gender_type: "male" | "female" | "other" | "undisclosed"
       hpc_source: "self" | "peer" | "parent" | "teacher"
       leave_status: "pending" | "approved" | "rejected" | "cancelled"
       nep_stage: "foundational" | "preparatory" | "middle" | "senior"
@@ -4467,7 +4467,7 @@ export const Constants = {
       attendance_status: ["present", "absent", "late", "leave", "holiday"],
       event_type: ["holiday", "exam", "ptm", "activity", "other"],
       feedback_status: ["new", "read", "responded"],
-      gender_type: ["male", "female", "other"],
+      gender_type: ["male", "female", "other", "undisclosed"],
       hpc_source: ["self", "peer", "parent", "teacher"],
       leave_status: ["pending", "approved", "rejected", "cancelled"],
       nep_stage: ["foundational", "preparatory", "middle", "senior"],

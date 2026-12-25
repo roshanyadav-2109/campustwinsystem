@@ -5,8 +5,9 @@ import { getSession, getCurrentYear } from "@/lib/session";
 import { getStaffScope } from "@/lib/data/scope";
 import {
   checkStudentInput, nextAdmissionNo, parseDate, parseRoll, tidy, LEAVE_REASONS, type LeaveReason,
-  type ImportRow, type StudentInput,
+  type Gender, type ImportRow, type StudentInput,
 } from "./rules";
+import { genderLabel, isGender } from "@/lib/gender";
 import { listStudentsForEdit } from "./data";
 import { canSetUp } from "@/lib/roles";
 
@@ -87,7 +88,7 @@ export async function saveStudent(input: StudentInput): Promise<Result> {
     full_name: tidy(input.fullName),
     admission_no: tidy(input.admissionNo),
     dob,
-    gender: input.gender || null,
+    gender: input.gender as Gender, // checkStudentInput has made sure one is chosen
     email: nullIfBlank(input.studentEmail)?.toLowerCase() ?? null,
     phone: nullIfBlank(input.studentPhone),
   };
@@ -155,13 +156,12 @@ export async function studentsForEdit(sectionId: number | null): Promise<{ ok: t
   try {
     const list = await listStudentsForEdit(ctx.yearId, sectionId);
     const dmy = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "");
-    const G = { male: "Male", female: "Female", other: "Other" } as const;
     list.sort((a, b) => (a.classSection ?? "").localeCompare(b.classSection ?? "", undefined, { numeric: true })
       || (a.rollNo ?? 9999) - (b.rollNo ?? 9999) || a.fullName.localeCompare(b.fullName));
     return {
       ok: true,
       rows: list.map((s) => [
-        s.fullName, s.admissionNo, dmy(s.dob), s.gender ? G[s.gender] : "", s.classSection ?? "", s.rollNo == null ? "" : String(s.rollNo),
+        s.fullName, s.admissionNo, dmy(s.dob), genderLabel(s.gender), s.classSection ?? "", s.rollNo == null ? "" : String(s.rollNo),
         s.guardian?.fullName ?? "", s.guardian?.relation ?? "", s.guardian?.phone ?? "", s.guardian?.email ?? "", s.email ?? "", s.phone ?? "",
       ]),
     };
@@ -244,7 +244,7 @@ export async function importStudents(rows: ImportRow[]): Promise<ImportResult> {
       !tidy(r.fullName) || !adm || seen.has(adm.toUpperCase()) ||
       !r.sectionId || !validSections.has(r.sectionId) ||
       (r.dob !== null && parseDate(r.dob) === "bad") ||
-      (r.gender !== null && !["male", "female", "other"].includes(r.gender)) ||
+      !isGender(r.gender) ||
       (r.rollNo !== null && (!Number.isInteger(r.rollNo) || r.rollNo < 1 || r.rollNo > 9999)) ||
       (!!tidy(r.studentEmail) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(tidy(r.studentEmail)));
     if (bad) return { ok: false, error: `Line ${r.line} has a problem. Fix the file and upload it again.` };
@@ -367,7 +367,7 @@ export async function updateStudentDetails(input: StudentInput): Promise<Result>
     .update({
       full_name: tidy(input.fullName),
       dob: input.dob ? (parseDate(input.dob) as string) : null,
-      gender: input.gender || null,
+      gender: input.gender as Gender,
       email: nullIfBlank(input.studentEmail)?.toLowerCase() ?? null,
       phone: nullIfBlank(input.studentPhone),
     })

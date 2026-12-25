@@ -35,7 +35,7 @@ export function TeachersPage({ yearName, staff, sections, subjects, classSubject
       </>} />
       <Views label="Teachers and assignments" items={[
         { id: "staff", label: "Staff", body: <StaffList staff={staff} act={act} teaches={teaches} signInHelp={signInHelp} transportTick={transportTick} coordinatorTick={coordinatorTick} canGrantManagement={canGrantManagement} /> },
-        { id: "assignments", label: `Who teaches what, ${yearName}`, body: <Assignments act={act} staff={staff.map((s) => ({ id: s.id, fullName: s.fullName, role: s.role }))} sections={sections} subjects={subjects} classSubjects={classSubjects} rows={rows} /> },
+        { id: "assignments", label: `Who teaches what, ${yearName}`, body: <Assignments act={act} staff={staff.map((s) => ({ id: s.id, fullName: s.fullName, role: s.role, photoUrl: s.photoUrl, gender: s.gender }))} sections={sections} subjects={subjects} classSubjects={classSubjects} rows={rows} /> },
       ]} />
       <Notice said={act.said} onClose={act.hush} />
     </>

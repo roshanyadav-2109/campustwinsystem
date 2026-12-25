@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Card, Face } from "@/ui/parts";
 import { TwinOrb } from "@/ui/twin-orb";
 
-type Row = { id: number; name: string; photo?: string | null };
+type Row = { id: number; name: string; photo?: string | null; gender?: string | null };
 type Insight = { key: string; text: string; label?: string; people?: Row[]; spark?: number[] };
 
 const WEEKDAYS = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
@@ -195,7 +195,7 @@ function TwinWrite({ item }: { item: Insight }) {
       {phase === "done" && item.people && item.people.length > 0 && (
         <div className="ct-twin-after mt-3 flex items-center">
           {item.people.map((p, k) => (
-            <span key={p.id} className="ct-twin-face" style={{ zIndex: 10 - k }} title={p.name}><Face name={p.name} photo={p.photo} size={28} /></span>
+            <span key={p.id} className="ct-twin-face" style={{ zIndex: 10 - k }} title={p.name}><Face name={p.name} photo={p.photo} gender={p.gender} official={false} size={28} /></span>
           ))}
         </div>
       )}

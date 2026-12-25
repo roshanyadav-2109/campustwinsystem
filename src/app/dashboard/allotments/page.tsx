@@ -20,7 +20,7 @@ export default async function AllotmentsPage({ searchParams }: { searchParams: S
 
   const { data } = await supabase
     .from("teacher_allotment")
-    .select("id, is_class_teacher, staff:staff_id(full_name), section:section_id(name, class:class_id(name, level)), subject:subject_id(name)")
+    .select("id, is_class_teacher, staff:staff_id(full_name, photo_path, gender), section:section_id(name, class:class_id(name, level)), subject:subject_id(name)")
     .eq("academic_year_id", year?.id ?? -1);
 
   const rows: AllotRow[] = (data ?? []).map((a) => {
@@ -28,6 +28,8 @@ export default async function AllotmentsPage({ searchParams }: { searchParams: S
     return {
       id: a.id,
       staffName: (a.staff as unknown as { full_name: string } | null)?.full_name ?? "",
+      staffPhoto: (a.staff as unknown as { photo_path: string | null } | null)?.photo_path ?? null,
+      staffGender: (a.staff as unknown as { gender: string | null } | null)?.gender ?? null,
       className: sec?.class.name ?? "",
       classLevel: sec?.class.level ?? 99,
       sectionLabel: sec ? `${sec.class.name}-${sec.name}` : "—",

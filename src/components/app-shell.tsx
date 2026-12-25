@@ -118,6 +118,7 @@ const institutionHref = (slug: string) => `https://${slug}.${process.env.NEXT_PU
 
 export function AppShell({
   name,
+  gender = null,
   role,
   types = [],
   trim,
@@ -136,6 +137,8 @@ export function AppShell({
   children,
 }: {
   name: string;
+  /** For the default picture when there is no photo. */
+  gender?: string | null;
   role: NavRole;
   types?: string[];
   /** Pages left out of the menu here, and the "My responsibilities" heading (src/lib/menu-trim.ts). */
@@ -308,7 +311,7 @@ export function AppShell({
       )}
       <button onClick={() => { setOpen(false); setMenuOpen(true); }} aria-haspopup="dialog"
         className="flex w-full items-center gap-2.5 rounded-[var(--ct-r)] px-2 py-1.5 text-left hover:bg-[var(--ct-paper-hover)]">
-        <Face name={name} size={32} />
+        <Face name={name} gender={gender} size={32} />
         <span className="min-w-0 flex-1 leading-tight">
           <span className="block truncate text-[13px] font-semibold">{name}</span>
           <span className="block truncate text-[12px] text-[var(--ct-muted)]">{roleLabel}</span>
@@ -354,9 +357,9 @@ export function AppShell({
         {/* the person at the foot of the black bar, a square picture (owner, 25 Dec 2026) */}
           {/* the person: details, the other view, language, sign out */}
           <details ref={meDrop} className="sh-me sh-me-rail">
-            <summary aria-label={`${name}, ${roleLabel}`} title={name}><Face name={name} size={40} /></summary>
+            <summary aria-label={`${name}, ${roleLabel}`} title={name}><Face name={name} gender={gender} size={40} /></summary>
             <div className="sh-drop">
-              <div className="sh-who"><Face name={name} size={32} /><span className="min-w-0"><b>{name}</b><small>{roleLabel}</small></span></div>
+              <div className="sh-who"><Face name={name} gender={gender} size={32} /><span className="min-w-0"><b>{name}</b><small>{roleLabel}</small></span></div>
               {canDetails && <Link href={hrefFor("/dashboard/details")} className="sh-row"><ShellIcon name="user" size={18} />{label("nav.details")}</Link>}
               {switchView && (
                 <form action={switchViewAction.bind(null, switchView)}>

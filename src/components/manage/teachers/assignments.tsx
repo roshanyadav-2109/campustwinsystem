@@ -2,7 +2,7 @@
 // Who teaches what this year: one row for each section, opened in the side panel. There the class teacher is chosen (a new one takes
 // the place of the old one) and each subject gets its teacher. Teachers can be chosen from everyone except office and transport staff.
 import { useMemo, useState } from "react";
-import { Btn, IconBtn } from "@/ui/parts";
+import { Btn, Face, IconBtn } from "@/ui/parts";
 import { Field, Select } from "@/components/ui/field";
 import { ConfirmDialog, StateButton } from "@/ui/kit";
 import { Records } from "@/components/student/record-list";
@@ -14,8 +14,10 @@ import { addAssignment, removeAssignment, setClassTeacher, removeClassTeacher } 
 export type AssignRow = { id: number; staffId: number; sectionId: number; subjectId: number | null; isClassTeacher: boolean };
 export type SectionOpt = { id: number; name: string; classId: number; className: string; classLevel: number };
 export type SubjectOpt = { id: number; name: string; code: string };
-type StaffOpt = { id: number; fullName: string; role: StaffRole };
+type StaffOpt = { id: number; fullName: string; role: StaffRole; photoUrl?: string | null; gender?: string | null };
 type Act = ReturnType<typeof useAct>;
+
+const Person = ({ p }: { p?: StaffOpt }) => p ? <span className="flex min-w-0 items-center gap-3"><Face name={p.fullName} photo={p.photoUrl} gender={p.gender} size={28} />{p.fullName}</span> : <>The teacher</>;
 
 export const sectionName = (s: SectionOpt) => `${s.className}-${s.name}`;
 
@@ -41,7 +43,7 @@ export function Assignments({ act, staff, sections, subjects, classSubjects, row
         const taughtCount = new Set(mine.filter((r) => r.subjectId !== null).map((r) => r.subjectId)).size;
         return {
           id: s.id, name: sectionName(s), tags: { class: String(s.classId), teacher: mine.map((r) => r.staffId).join("|") },
-          cells: [sectionName(s), ct ? staffById.get(ct.staffId)?.fullName ?? "" : <State key="c" kind="act" word="Not chosen" />,
+          cells: [sectionName(s), ct ? <Person key="t" p={staffById.get(ct.staffId)} /> : <State key="c" kind="act" word="Not chosen" />,
             set.length ? (have < set.length ? <State key="s" kind="act" word={`${have}/${set.length}`} /> : `${have}/${set.length}`) : taughtCount || "None yet"],
           body: <SectionPanel section={s} act={act} mine={mine} ct={ct} teachers={teachers} subjects={set.length ? set : subjects} listed={set.length > 0} all={subjects} staffById={staffById} />,
         };
@@ -68,7 +70,7 @@ function SectionPanel({ section, act, mine, ct, teachers, subjects, listed, all,
         <h3 className="t-h2">Class teacher</h3>
         {ct && (
           <div className="flex min-h-[52px] items-center gap-3 rounded-[8px] bg-[#f4f4f4] py-1.5 pl-4 pr-2">
-            <b className="min-w-0 flex-1 text-[14px] font-semibold">{nameOf(ct.staffId)}</b>
+            <b className="min-w-0 flex-1 text-[14px] font-semibold"><Person p={staffById.get(ct.staffId)} /></b>
             <IconBtn icon="trash" label={`Remove ${nameOf(ct.staffId)} as class teacher`} disabled={act.pending} onClick={() => { act.setProblem(null); setAsking({ kind: "ct" }); }} />
           </div>
         )}
@@ -88,7 +90,7 @@ function SectionPanel({ section, act, mine, ct, teachers, subjects, listed, all,
             <thead><tr><th scope="col">Subject</th><th scope="col">Teacher</th><th className="kc-go"><span className="sr-only">Remove</span></th></tr></thead>
             <tbody>
               {taught.map((r) => (
-                <tr key={r.id}><th scope="row">{subjectOf(r.subjectId)}</th><td>{nameOf(r.staffId)}</td>
+                <tr key={r.id}><th scope="row">{subjectOf(r.subjectId)}</th><td><Person p={staffById.get(r.staffId)} /></td>
                   <td className="kc-go"><IconBtn icon="trash" label={`Remove ${nameOf(r.staffId)} from ${subjectOf(r.subjectId)}`} disabled={act.pending} onClick={() => { act.setProblem(null); setAsking({ kind: "row", row: r }); }} /></td></tr>
               ))}
               {missing.map((x) => <tr key={`m${x.id}`}><th scope="row">{x.name}</th><td>No teacher yet</td><td className="kc-go" /></tr>)}

@@ -4,7 +4,7 @@ import { getStudentRecords } from "@/app/dashboard/students/manage/data";
 import { getDashT } from "@/i18n/server";
 import { getStaffScope, getSectionStudents, type YearOpt, type SectionOpt } from "@/lib/data/scope";
 import { createClient } from "@/lib/supabase/server";
-import { PageHead, Empty, Btn, BtnRow, FilterBar, Filter, Input } from "@/ui/parts";
+import { PageHead, Empty, Btn, BtnRow, FilterBar, Filter, Input, Face } from "@/ui/parts";
 import { OpenButton } from "@/ui/kit";
 import { StudentRoster } from "@/components/teacher/student-roster";
 import { GoRow } from "@/components/teacher/go-row";
@@ -79,7 +79,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
               const href = `/dashboard/progress?studentId=${r.id}${r.sectionId ? `&section=${r.sectionId}&year=${yr}` : ""}`;
               return (
                 <GoRow key={r.id} href={href}>
-                  <th scope="row" className="font-normal">{r.name}</th><td>{r.classSection ?? "No class"}</td>
+                  <th scope="row" className="font-normal"><span className="flex min-w-0 items-center gap-3"><Face name={r.name} photo={r.photo} gender={r.gender} official={false} size={28} />{r.name}</span></th><td>{r.classSection ?? "No class"}</td>
                   <td className="tabular-nums max-lg:hidden">{r.roll ?? ""}</td><td className="max-lg:hidden">{r.admissionNo}</td>
                   <td className="kc-go"><OpenButton label={`Open ${r.name}`} href={href} /></td>
                 </GoRow>
@@ -126,7 +126,7 @@ async function searchStudents(q: string, yearId: number) {
   if (!term) return [];
   const { data: students } = await supabase
     .from("student")
-    .select("id, full_name, admission_no")
+    .select("id, full_name, admission_no, photo_path, gender")
     .or(`full_name.ilike.%${term}%,admission_no.ilike.%${term}%`)
     .order("full_name")
     .limit(50);
@@ -144,6 +144,8 @@ async function searchStudents(q: string, yearId: number) {
     return {
       id: s.id,
       name: s.full_name,
+      photo: s.photo_path as string | null,
+      gender: s.gender as string | null,
       admissionNo: s.admission_no,
       roll: e?.roll_no ?? null,
       sectionId: e?.section_id ?? null,

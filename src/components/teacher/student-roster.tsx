@@ -8,10 +8,11 @@ import { FactsRow, FactsTable, OpenButton, SidePanel } from "@/ui/kit";
 import { Dialog, StudentForm, type FormStudent } from "@/components/students/student-form";
 import { saveStudent, updateStudentDetails } from "@/app/dashboard/students/manage/actions";
 import type { SectionRef } from "@/app/dashboard/students/manage/rules";
+import { genderLabel } from "@/lib/gender";
 import { onControl } from "./go-row";
 import tb from "./teacher.module.css";
 
-type Item = { id: number; name: string; admissionNo: string; roll: number | null; photo?: string | null };
+type Item = { id: number; name: string; admissionNo: string; roll: number | null; photo?: string | null; gender?: string | null };
 const age = (dob: string) => { const d = new Date(dob), n = new Date(); return n.getFullYear() - d.getFullYear() - (n < new Date(n.getFullYear(), d.getMonth(), d.getDate()) ? 1 : 0); };
 const longDay = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
@@ -24,7 +25,7 @@ export function StudentRoster({ roster, records, sectionId, yearId, canEdit, off
   const [saved, setSaved] = useState(false);
   const byId = new Map(records.map((r) => [r.id, r]));
   const phoneOf = (r?: FormStudent) => r?.guardian?.phone || r?.phone || null;
-  const sex = (g: string | null | undefined) => (g === "female" ? (higherEd ? "Female" : "Girl") : g === "male" ? (higherEd ? "Male" : "Boy") : g === "other" ? "Other" : "");
+  const sex = (g: string | null | undefined) => (g === "female" ? (higherEd ? "Female" : "Girl") : g === "male" ? (higherEd ? "Male" : "Boy") : genderLabel(g));
   const count = (g: string) => records.filter((r) => r.gender === g).length;
   const photos = roster.filter((r) => r.photo).length, noPhone = records.filter((r) => !phoneOf(r)).length;
   // a gap every student shares is said once above the table, not on every row
@@ -55,7 +56,7 @@ export function StudentRoster({ roster, records, sectionId, yearId, canEdit, off
             return (
               <tr key={r.id} data-row="" onClick={(e) => { if (!onControl(e) && !window.getSelection()?.toString()) { setSaved(false); setOpenId(r.id); } }}>
                 <td className="whitespace-nowrap tabular-nums">{r.roll ?? ""}</td>
-                <th scope="row" className="font-normal"><span className="flex min-w-0 items-center gap-3"><Face name={r.name} photo={r.photo} size={30} /><span className="min-w-0">{r.name}</span></span></th>
+                <th scope="row" className="font-normal"><span className="flex min-w-0 items-center gap-3"><Face name={r.name} photo={r.photo} gender={r.gender} official={false} size={30} /><span className="min-w-0">{r.name}</span></span></th>
                 <td className="whitespace-nowrap max-lg:hidden">{r.admissionNo}</td>
                 {records.length > 0 && <>
                   <td className="whitespace-nowrap max-lg:hidden">{[sex(x?.gender), x?.dob ? `${age(x.dob)} years` : ""].filter(Boolean).join(", ")}</td>
@@ -75,7 +76,7 @@ export function StudentRoster({ roster, records, sectionId, yearId, canEdit, off
         {canEdit && rec && <Btn icon="edit" onClick={() => { setOpenId(null); setEditing(rec); }}>Edit</Btn>}
       </>}>
         {s && <>
-          <div className="mb-5"><Face name={s.name} photo={s.photo} size={72} /></div>
+          <div className="mb-5"><Face name={s.name} photo={s.photo} gender={s.gender} official={false} size={72} /></div>
           <FactsTable facts={[
             ["Roll", s.roll], ["Admission no", s.admissionNo],
             ["Parent", g ? `${g.fullName}${g.relation ? ` (${g.relation})` : ""}` : null],

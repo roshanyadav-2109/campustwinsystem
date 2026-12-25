@@ -10,7 +10,7 @@ import tb from "@/components/teacher/teacher.module.css";
 import { useT } from "@/i18n/provider";
 import { saveMarks, releaseAssessment, submitMarks } from "@/app/dashboard/marks/actions";
 
-type Row = { id: number; name: string; roll: number | null; photo?: string | null };
+type Row = { id: number; name: string; roll: number | null; photo?: string | null; gender?: string | null };
 type Entry = { marks: number | null; absent: boolean; exempt?: boolean };
 // AB for absent, EX for exempt, as in the Excel marks sheet
 const ABSENT = /^(a|ab|abs|absent)$/i;
@@ -195,7 +195,7 @@ export function MarksEntry({
                   <td className="whitespace-nowrap text-center tabular-nums max-lg:hidden">{r.roll ?? ""}</td>
                   <th scope="row" className="font-normal">
                     <span className="flex min-w-0 items-center gap-3">
-                      <span className="max-lg:hidden"><Face name={r.name} photo={r.photo} size={28} /></span>
+                      <span className="max-lg:hidden"><Face name={r.name} photo={r.photo} gender={r.gender} official={false} size={28} /></span>
                       <span className="min-w-0">{r.name}<span className="block text-[12px] tabular-nums lg:hidden">{[r.roll && `Roll ${r.roll}`, b && `Grade ${b}`].filter(Boolean).join(", ")}</span></span>
                     </span>
                   </th>

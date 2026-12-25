@@ -4,6 +4,7 @@ import { Facts } from "@/components/student/record-list";
 import { Btn, Fld, Note, Select } from "@/ui/parts";
 import { downloadWorkbook } from "@/lib/xlsx";
 import { udiseRows, logUdiseExport, type UdiseRow } from "@/app/dashboard/students/manage/udise-actions";
+import { genderLabel } from "@/lib/gender";
 
 const yn = (v: boolean | null) => (v == null ? "" : v ? "Yes" : "No");
 const dmy = (v: string | null) => (v ? v.split("-").reverse().join("/") : "");
@@ -27,7 +28,7 @@ export function UdiseExport({ sections }: { sections: { id: number; label: strin
       "Minority Group", "AAY", "EWS / Disadvantaged", "CWSN Type of Impairment", "UDID", "Admitted under RTE", "Height (cm)", "Weight (kg)", "Medium of Instruction", "Stream",
       "Previous Year Result", "Previous Year %", "Days Attended Last Year", "Facilities Received"];
     const cap = (v: string | null) => (v ? v.charAt(0).toUpperCase() + v.slice(1).replace(/_/g, " ") : "");
-    const data = r.rows.map((x: UdiseRow) => [x.admission_no, x.student_name, x.aadhaar_name ?? "", x.gender ?? "", dmy(x.dob), x.class_name, x.section_name, x.roll_no ?? "", dmy(x.admission_date),
+    const data = r.rows.map((x: UdiseRow) => [x.admission_no, x.student_name, x.aadhaar_name ?? "", genderLabel(x.gender), dmy(x.dob), x.class_name, x.section_name, x.roll_no ?? "", dmy(x.admission_date),
       x.mother_name ?? "", x.father_name ?? "", x.guardian_name ?? "", x.mobile ?? "", x.email ?? "", x.address ?? "", x.pincode ?? "", x.mother_tongue ?? "",
       x.social_category ?? "", x.religion ?? "", yn(x.bpl), yn(x.cwsn), x.cwsn_note ?? "", x.apaar_id ?? "", x.pen ?? "", x.aadhaar_last4 ?? "", x.blood_group ?? "",
       x.previous_school ?? "", x.nationality ?? "", cap(x.minority), yn(x.aay), yn(x.disadvantaged), x.disability_type ?? "", x.udid_no ?? "", yn(x.rte_admission),

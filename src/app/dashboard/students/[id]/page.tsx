@@ -10,7 +10,8 @@ import { IdCardButton, RollsButton, TransferButton } from "@/components/lead/stu
 import { untyped } from "@/lib/data/schedule";
 import { StudentPhoto } from "@/components/students/student-photo";
 import { SignInHelp } from "@/components/sign-in-help";
-import { Btn, Chip, PageHead } from "@/ui/parts";
+import { Btn, Chip, Face, PageHead } from "@/ui/parts";
+import { genderLabel, relationGender } from "@/lib/gender";
 import { FactsRow, FactsTable } from "@/ui/kit";
 import tb from "@/components/teacher/teacher.module.css";
 
@@ -57,7 +58,6 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
   // contact and health first, only what is on record. The office and the head also see identity and category, and their own actions.
   const act = admin && session?.staffRole !== "management";
   const idn = admin ? s.identity ?? EMPTY_IDENTITY : null;
-  const cap = (x: string | null) => (x ? x[0].toUpperCase() + x.slice(1) : null);
   const status = LEFT_LABEL[s.status] ? `${LEFT_LABEL[s.status]}${s.leftOn ? ` on ${fmtDay(s.leftOn)}` : ""}${s.exitRemark ? `: ${s.exitRemark}` : ""}`
     : s.status === "suspended" ? `Suspended${susp?.suspended_until ? ` until ${fmtDay(susp.suspended_until)}` : ""}` : s.status === "completed_pending" ? "Studies over, result pending" : null;
   const blocks: [string, [string, React.ReactNode][]][] = [
@@ -85,15 +85,15 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
         )}
         {canEdit && <EditProfileButton studentId={s.id} profile={p} higherEd={!!session?.school.higherEd} />}
       </PageHead>
-      <FactsRow facts={[["Class", s.classLabel], ["Roll", s.rollNo], ["Admission no", s.admissionNo], ["Date of birth", s.dob ? fmtDay(s.dob) : null], ["Gender", cap(s.gender)], ["Provisional until", susp?.provisional_until ? fmtDay(susp.provisional_until) : null]]} />
-      {canEdit && <div className="mb-6"><StudentPhoto studentId={s.id} url={s.photoUrl} name={s.fullName} /></div>}
+      <FactsRow facts={[["Class", s.classLabel], ["Roll", s.rollNo], ["Admission no", s.admissionNo], ["Date of birth", s.dob ? fmtDay(s.dob) : null], ["Gender", genderLabel(s.gender) || null], ["Provisional until", susp?.provisional_until ? fmtDay(susp.provisional_until) : null]]} />
+      <div className="mb-6">{canEdit ? <StudentPhoto studentId={s.id} url={s.photoUrl} name={s.fullName} gender={s.gender} /> : <Face name={s.fullName} photo={s.photoUrl} gender={s.gender} official={false} size={72} />}</div>
       <section className="mb-8">
         <h2 className="ct-h2 mb-3">Family</h2>
         {s.guardians.length ? (
           <table className={`w-full text-left ${tb.table}`}>
             <thead><tr><th>Name</th><th>Relation</th><th>Phone</th><th className="max-lg:hidden">Email</th></tr></thead>
             <tbody>{s.guardians.map((g) => (
-              <tr key={g.id}><th scope="row" className="font-normal">{g.name}{canHelp && g.email && <span className="mt-1 block"><SignInHelp kind="guardian" id={g.id} name={g.name} compact /></span>}</th>
+              <tr key={g.id}><th scope="row" className="font-normal"><span className="flex items-center gap-3"><Face name={g.name} gender={relationGender(g.relation)} official={false} size={28} />{g.name}</span>{canHelp && g.email && <span className="mt-1 block"><SignInHelp kind="guardian" id={g.id} name={g.name} compact /></span>}</th>
                 <td>{g.relation ?? ""}</td><td className="whitespace-nowrap tabular-nums">{g.phone ? <a href={`tel:${g.phone}`}>{g.phone}</a> : "No phone"}</td><td className="max-lg:hidden">{g.email ?? ""}</td></tr>
             ))}</tbody>
           </table>

@@ -4,6 +4,7 @@ import { Btn, PageHead } from "@/ui/parts";
 import { Facts, None } from "@/components/student/record-list";
 import { createClient } from "@/lib/supabase/server";
 import { DigitalIdCard, type FamilyCard } from "@/components/students/digital-id-card";
+import { genderLabel } from "@/lib/gender";
 
 const dmy = (iso: string | null | undefined) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : null);
 
@@ -28,7 +29,7 @@ export default async function IdCardPage() {
             <div className="grid items-start gap-8 lg:grid-cols-[420px_minmax(0,560px)]">
               <DigitalIdCard c={card} verifyBase={verifyBase} />
               <Facts facts={[
-                ["Admission number", card.admission_no], ["Class", card.class], ["Date of birth", dmy(card.dob)], ["Gender", card.gender], ["Admitted on", dmy(card.profile?.admission_date)], ["Blood group", card.profile?.blood_group ?? "Not added"],
+                ["Admission number", card.admission_no], ["Class", card.class], ["Date of birth", dmy(card.dob)], ["Gender", genderLabel(card.gender) || null], ["Admitted on", dmy(card.profile?.admission_date)], ["Blood group", card.profile?.blood_group ?? "Not added"],
                 ["House", card.profile?.house], ["Address", card.profile?.address || "Not added"], ["Emergency contact", [card.profile?.emergency_name, card.profile?.emergency_phone].filter(Boolean).join(", ") || "Not added"], ["Allergies", card.profile?.allergies],
                 ["APAAR ID", card.identity?.apaar_id ?? "Not added"], ["PEN", card.identity?.pen], ["Aadhaar", card.identity?.aadhaar_last4 && `Ending ${card.identity.aadhaar_last4}`],
                 ["Parents", card.guardians.length > 0 && card.guardians.map((g) => <span key={g.name} className="block">{[`${g.name}${g.relation ? ` (${g.relation})` : ""}`, g.phone, g.email].filter(Boolean).join(", ")}</span>)],

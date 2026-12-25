@@ -8,11 +8,11 @@ import tb from "@/components/teacher/teacher.module.css";
 import { Btn, Card, Fld, Note, Select } from "@/ui/parts";
 import { Icon } from "@/ui/kit";
 import { downloadXlsx } from "@/lib/xlsx";
+import { genderLabel } from "@/lib/gender";
 import { findExistingAdmissionNos, importStudents, studentsForEdit } from "@/app/dashboard/students/manage/actions";
 import { parseCsv, readImport, templateCsv, TEMPLATE_HEADERS, type ImportRow, type SectionRef } from "@/app/dashboard/students/manage/rules";
 
 const SHOW_MAX = 500;
-const GENDER: Record<string, string> = { male: "Male", female: "Female", other: "Other" };
 
 function downloadTemplate() {
   // The BOM makes Excel open the file as UTF-8, so Hindi names survive.
@@ -120,7 +120,7 @@ export function BulkUpload({ sections }: { sections: SectionRef[] }) {
         <div className="grid items-start gap-4 lg:grid-cols-2">
           <Card title="New students">
             <div className="space-y-5">
-              <p>One student in a row. Write the class like VIII-A and dates like 15/08/2012. A student whose admission number is already here is updated.</p>
+              <p>One student in a row. Write the class like VIII-A and dates like 15/08/2012. Every student needs a gender: Male, Female, Other or Prefer not to say. A student whose admission number is already here is updated.</p>
               <Btn icon="download" onClick={downloadTemplate}>Download the template</Btn>
               <FilePick label="Excel or CSV file" accept=".csv,text/csv,.xlsx,.xls" file={file} required disabled={reading} onPick={(f) => { setFile(f); void choose(f ?? undefined); }} />
               {reading && <p role="status">Reading the file</p>}
@@ -148,7 +148,7 @@ export function BulkUpload({ sections }: { sections: SectionRef[] }) {
               <tbody>{shown.map((r) => (
                 <tr key={r.line}>
                   <td className="tabular-nums">{r.line}</td><th scope="row" className="font-normal">{r.fullName}</th><td>{r.admissionNo}</td><td>{r.sectionId ? labelOf.get(r.sectionId) : r.sectionLabel}</td>
-                  <td className="tabular-nums max-lg:hidden">{r.dob ? r.dob.split("-").reverse().join("/") : ""}</td><td className="max-lg:hidden">{r.gender ? GENDER[r.gender] : ""}</td><td className="tabular-nums max-lg:hidden">{r.rollNo ?? ""}</td>
+                  <td className="tabular-nums max-lg:hidden">{r.dob ? r.dob.split("-").reverse().join("/") : ""}</td><td className="max-lg:hidden">{genderLabel(r.gender)}</td><td className="tabular-nums max-lg:hidden">{r.rollNo ?? ""}</td>
                   <td className="max-lg:hidden">{r.parentName ? `${r.parentName}${r.relation ? ` (${r.relation})` : ""}` : ""}</td><td className="tabular-nums max-lg:hidden">{r.phone}</td>
                   <td>{r.errors.length ? <span className="kc-warn"><Icon name="warning-circle" size={18} />{r.errors.join("; ")}</span> : existing.has(r.admissionNo.toUpperCase()) ? "Updated" : "Added"}</td>
                 </tr>

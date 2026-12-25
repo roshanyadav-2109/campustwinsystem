@@ -28,12 +28,12 @@ const c = (key: string, label: string, aliases: string[], example: string, requi
 export const SPECS: KindSpec[] = [
   { kind: "students", title: "Students with parents", existing: true, maxRows: 2000,
     what: "One row per student, with the main parent. Students already on file (same admission no) are updated.",
-    notes: ["Class-section like VIII-A. If your file has Class and Section in two columns, they are joined for you.", "Blank cells never wipe what is already saved."],
+    notes: ["Gender is needed for every row: Male, Female, Other or Prefer not to say (M and F work too).", "Class-section like VIII-A. If your file has Class and Section in two columns, they are joined for you.", "Blank cells never wipe what is already saved."],
     columns: [
       c("fullName", "Full name", ["fullname", "name", "studentname", "nameofstudent", "student"], "Aarav Sharma", true),
       c("admissionNo", "Admission no", ["admissionno", "admissionnumber", "admno", "admissionnum", "admission", "srno", "scholarno", "enrollmentno", "enrolmentno"], "KV250201", true),
       c("dob", "Date of birth", ["dateofbirth", "dob", "birthdate", "birthday"], "15/08/2015"),
-      c("gender", "Gender", ["gender", "sex"], "Male"),
+      c("gender", "Gender", ["gender", "sex"], "Male", true),
       c("section", "Class-section", ["classsection", "classandsection", "classsec"], "VIII-A", true),
       c("rollNo", "Roll no", ["rollno", "roll", "rollnumber"], "12"),
       c("parentName", "Parent name", ["parentname", "guardianname", "fathername", "fathersname", "mothername", "mothersname", "parent", "guardian"], "Rakesh Sharma"),
@@ -45,9 +45,10 @@ export const SPECS: KindSpec[] = [
     ] },
   { kind: "staff", title: "Staff", existing: true, maxRows: 1000,
     what: "One row per staff member. Staff already on file (same employee code or email) are updated.",
-    notes: ["Role in plain words: Teacher, Class teacher, Principal, Office, Driver or Conductor."],
+    notes: ["Role in plain words: Teacher, Class teacher, Principal, Office, Driver or Conductor.", "Gender is needed for every row: Male, Female, Other or Prefer not to say (M and F work too)."],
     columns: [
       c("fullName", "Full name", ["fullname", "name", "staffname", "teachername", "employeename"], "Anita Sharma", true),
+      c("gender", "Gender", ["gender", "sex"], "Female", true),
       c("role", "Role", ["role", "designation", "post", "stafftype"], "Teacher", true),
       c("employeeCode", "Employee code", ["employeecode", "empcode", "code", "employeeid", "staffid", "empno", "employeeno"], "T-014"),
       c("email", "Email", ["email", "emailaddress", "mail", "emailid"], "anita@example.com"),

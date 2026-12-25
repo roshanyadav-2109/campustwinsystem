@@ -71,7 +71,7 @@ export async function WhoToContactCard({ session }: { session: Session }) {
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {top.map((c, i) => (
               <li key={`${c.role}-${c.staff_id}-${i}`} className="ct-person" title={c.handles ?? undefined}>
-                <Face name={c.person} size={44} />
+                <Face name={c.person} gender={c.gender} size={44} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[14px] font-semibold text-[var(--ct-text)]">{c.person}</span>
                   <span className="block truncate text-[13px] text-[var(--ct-muted)]">{c.role}</span>

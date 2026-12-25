@@ -148,7 +148,7 @@ export async function readNotices(): Promise<HomeNotice[]> {
   const recent = plus(todayIST(), -14);
   return rows.map((a) => ({
     id: a.id, title: a.title, body: a.body, date: dayOf(a.published_at), imageUrl: a.image_url ?? null, files: noticeFiles(a.files),
-    by: a.staff ? { name: a.staff.full_name } : null,
+    by: a.staff ? { name: a.staff.full_name, gender: a.staff.gender } : null,
     urgent: extra[String(a.id)]?.label === "urgent" && dayOf(a.published_at) >= recent,
     unread: extra[String(a.id)]?.read === false,
   })).sort((a, b) => Number(b.urgent) - Number(a.urgent)); // stable: newest first within each

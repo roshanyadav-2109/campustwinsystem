@@ -10,6 +10,7 @@ export type StudentRecord = {
   admissionNo: string;
   dob: string | null;
   gender: Gender | null;
+  photo: string | null;
   email: string | null;
   phone: string | null;
   sectionId: number | null;
@@ -25,14 +26,14 @@ export const PAGE_SIZE = 50;
 
 type GuardianRow = { id: number; full_name: string; relation: string | null; phone: string | null; email: string | null; occupation: string | null; organisation: string | null; income_band: string | null };
 type Raw = {
-  id: number; full_name: string; admission_no: string; dob: string | null; gender: Gender | null; email: string | null; phone: string | null;
+  id: number; full_name: string; admission_no: string; dob: string | null; gender: Gender | null; photo_path: string | null; email: string | null; phone: string | null;
   student_enrollment: { section_id: number; roll_no: number | null; status: string; academic_year_id: number;
     section: { name: string; class: { name: string } | null } | null }[];
   guardian_student: { is_primary: boolean; guardian: GuardianRow | null }[];
 };
 
 const SELECT =
-  "id, full_name, admission_no, dob, gender, email, phone, " +
+  "id, full_name, admission_no, dob, gender, photo_path, email, phone, " +
   "student_enrollment!inner(section_id, roll_no, status, academic_year_id, section:section_id(name, class:class_id(name))), " +
   "guardian_student(is_primary, guardian:guardian_id(id, full_name, relation, phone, email, occupation, organisation, income_band))";
 
@@ -47,6 +48,7 @@ function toRecord(r: Raw): StudentRecord {
     admissionNo: r.admission_no,
     dob: r.dob,
     gender: r.gender,
+    photo: r.photo_path,
     email: r.email,
     phone: r.phone,
     sectionId: e?.section_id ?? null,

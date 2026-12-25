@@ -14,7 +14,7 @@ import { Btn, Chip, Empty, Face, Filter, Input, PageHead, fmtPct } from "@/ui/pa
 import { AttendanceMark, Bar, Checkbox, FactsRow, Icon, SidePanel, StateButton } from "@/ui/kit";
 import tb from "@/components/teacher/teacher.module.css";
 
-type Row = { id: number; name: string; roll: number | string | null; photo?: string | null };
+type Row = { id: number; name: string; roll: number | string | null; photo?: string | null; gender?: string | null };
 type Snap = { marks: Record<number, AttStatus>; holiday: boolean };
 
 export function AttendanceBoard({
@@ -194,7 +194,7 @@ export function AttendanceBoard({
                   <td className="whitespace-nowrap tabular-nums max-lg:hidden">{r.roll ?? ""}</td>
                   <th scope="row" className="font-normal">
                     <span className="flex min-w-0 items-center gap-3">
-                      <Face name={r.name} photo={r.photo} size={30} />
+                      <Face name={r.name} photo={r.photo} gender={r.gender} official={false} size={30} />
                       <span className="min-w-0">{r.name}{r.roll != null && r.roll !== "" && <span className="block text-[12px] tabular-nums lg:hidden">Roll {r.roll}</span>}</span>
                     </span>
                   </th>

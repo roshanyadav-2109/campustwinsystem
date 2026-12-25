@@ -21,7 +21,7 @@ export type EventItem = { id: number; title: string; type: string | null; date: 
 // A notice can carry files and links (owner, 5 Dec): documents, more pictures, web links and videos. Files are stored
 // (1061); links and videos are not yet.
 export type NoticeFile = { kind: "pdf" | "word" | "excel" | "powerpoint" | "gdoc" | "gsheet" | "gslide" | "image" | "link" | "video"; name: string; url: string; size?: string; site?: string };
-export type NoticeItem = { id: number; title: string; body: string; date: string; imageUrl: string | null; files?: NoticeFile[]; by?: { name: string; position?: string | null } | null };
+export type NoticeItem = { id: number; title: string; body: string; date: string; imageUrl: string | null; files?: NoticeFile[]; by?: { name: string; position?: string | null; gender?: string | null } | null };
 
 // CBSE-style band for an average percent (the bands the marks views use).
 function bandFor(pct: number): string {
@@ -94,7 +94,7 @@ export async function getFamilyNotices(): Promise<NoticeItem[]> {
   // who sent it: their name and position (owner, 5 Dec: "By name, position")
   const POSITION: Record<string, string> = { principal: "Principal", office: "Office", class_teacher: "Class teacher", subject_teacher: "Teacher", management: "Management", transport: "Transport", support: "Support" };
   return rows.map((a) => ({ id: a.id, title: a.title, body: a.body, date: a.published_at, imageUrl: a.image_url ?? null, files: noticeFiles(a.files),
-    by: a.staff ? { name: a.staff.full_name, position: POSITION[a.staff.role] ?? null } : null }));
+    by: a.staff ? { name: a.staff.full_name, position: POSITION[a.staff.role] ?? null, gender: a.staff.gender } : null }));
 }
 
 /** The bus card's words. */
