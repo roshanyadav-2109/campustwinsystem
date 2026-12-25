@@ -9,7 +9,7 @@ import { FIELDS, PROVIDERS, PROVIDER_LABEL, ENTITY_TYPES } from "@/lib/gateways"
 import { PageHeader, Section, Empty, Status, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { addGateway, saveGatewayKeys, testGateway, activateGateway, removeGateway, saveGatewayProfile } from "../online-actions";
-import { WebhookSecret } from "./webhook-secret";
+import { InstantRecording, type Hook } from "./instant";
 import { BankAccountForm } from "@/components/bank-account-form";
 import { GENERIC_BANK } from "@/lib/bank/names";
 
@@ -27,11 +27,13 @@ export default async function Gateways() {
   const ctx = await feeCtx("setup");
   const l = loose(ctx.db);
   const keys = ctx.hasAny(["owner", "finance_head"]) && !ctx.readOnly;
-  const [{ data: list }, { data: prof }, { data: accts }] = await Promise.all([
+  const [{ data: list }, { data: prof }, { data: accts }, { data: hooks }, { data: waiting }] = await Promise.all([
     l.rpc("fee_gw_list", { p_org: ctx.org.id }),
     l.from("gateway_profile").select("*").eq("org_id", ctx.org.id).maybeSingle(),
     ctx.books ? l.from("account").select("id, name").eq("org_id", ctx.org.id).eq("account_type", "bank").eq("is_group", false).eq("active", true).order("code")
       : Promise.resolve({ data: [] }),
+    l.rpc("gateway_hooks", { p_org: ctx.org.id }),        // 1077: instant recording
+    l.rpc("gateway_review_count", { p_org: ctx.org.id }),
   ]);
   const gws = (list ?? []) as Gw[];
   const p = (prof ?? null) as Profile;
@@ -45,10 +47,10 @@ export default async function Gateways() {
   const settlesInto = (saved: number | null) => [saved, ctx.fs?.default_bank_account].find((id) => id != null && accounts.some((a) => a.id === id)) ?? accounts[0]?.id;
   const active = gws.find((g) => g.active);
   const host = (await headers()).get("host") ?? "finance.campustwin.org";
-  const campus = host.replace(/^finance\./, "");
   return (
     <div>
       <PageHeader title="Payment gateways" sub={active ? `Online payment is on through ${PROVIDER_LABEL[active.provider] ?? active.provider}${active.mode === "test" ? " (test mode)" : ""}.` : "Online payment is off. Families pay at the counter."}>
+        {Number(waiting) > 0 && <Link href="/fees/gateways/review" className={btnGhost}>To review ({Number(waiting)})</Link>}
         {keys && active && <ActionForm action={activateGateway}><input type="hidden" name="id" value="" /><Submit className={btnGhost} pending="Switching off">Switch online payment off</Submit></ActionForm>}
       </PageHeader>
 
@@ -103,12 +105,7 @@ export default async function Gateways() {
                 {keys && !g.active && g.orders === 0 && <ActionForm action={removeGateway}><input type="hidden" name="id" value={g.id} /><Submit className={btnQuiet} pending="Removing">Remove</Submit></ActionForm>}
                 {g.tested_at && <span className="text-[12.5px] text-cx-muted">Tested {fmtDate(g.tested_at.slice(0, 10))}: {g.tested_ok ? "passed" : "failed"}</span>}
               </div>
-              {g.provider === "razorpay" && keys && (
-                <>
-                  <p className="mt-3 text-[12.5px] text-cx-muted">Razorpay webhook (Settings, Webhooks): <span className="break-all text-cx-text-2">https://{campus}/api/payments/webhook/razorpay</span>, events payment.captured, order.paid and refund.processed, with the webhook secret made here.</p>
-                  <WebhookSecret id={g.id} saved={!!g.hints.webhook_secret} hint={g.hints.webhook_secret} />
-                </>
-              )}
+              <InstantRecording gateway={g} hook={((hooks ?? []) as Hook[]).find((h) => h.gateway_id === g.id)} host={host} keys={keys} ready={g.ready} />
             </Section>
           );
         })}

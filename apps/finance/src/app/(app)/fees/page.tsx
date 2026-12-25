@@ -5,6 +5,7 @@ import { todayIST, amt, inr } from "@/lib/format";
 import { PageHeader, Section, Kpi, kpiStrip, Table, td, btnPrimary, linkCls, Empty } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { setupFees } from "./actions";
+import { ReviewNotice } from "@/components/review-notice";
 
 export const metadata = { title: "Fees" };
 
@@ -40,6 +41,7 @@ export default async function FeesHome() {
       <PageHeader title="Fees">
         {caps.collect && <Link href="/fees/collect" className={btnPrimary}>Collect a fee</Link>}
       </PageHeader>
+      <ReviewNotice db={db} org={org.id} />
       <div className={kpiStrip}>
         <Kpi label="Collected today" value={inr(todayTotal)} sub={`${modes.reduce((s, m) => s + Number(m.receipts), 0)} receipts`} />
         {c && <Kpi label="Yet to collect" value={inr(c.demand_balance)} sub={`${inr(due - notDue)} overdue`} />}

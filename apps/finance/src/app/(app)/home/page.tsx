@@ -4,6 +4,7 @@ import { isCashierOnly } from "@/lib/roles";
 import { loose } from "@/lib/loose";
 import { getCtx } from "@/lib/context";
 import { NameBankPrompt } from "@/components/bank-account-form";
+import { ReviewNotice } from "@/components/review-notice";
 import { GENERIC_BANK } from "@/lib/bank/names";
 import { balances, openDocs } from "@/lib/data";
 import { todayIST, fyOf, inr, amt, fmtDate, KIND_LABEL, KIND_PATH } from "@/lib/format";
@@ -164,6 +165,8 @@ export default async function Home() {
           {canWrite && <Link href="/invoices/new" className={btnPrimary}>New invoice</Link>}
         </div>
       </div>
+
+      <ReviewNotice db={db} org={org.id} />
 
       {canWrite && ctx.hasAny(["owner", "finance_head", "accountant"]) && generic && <NameBankPrompt account={generic.account_id} />}
 

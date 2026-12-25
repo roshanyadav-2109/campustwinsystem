@@ -19,7 +19,7 @@ export default async function ImportPast({ searchParams }: { searchParams: Promi
   const l = loose(ctx.db);
   const [{ data: list }, { data: batches }] = await Promise.all([
     l.rpc("fee_gw_list", { p_org: ctx.org.id }),
-    l.from("gateway_import").select("id, provider, mode, source, file_name, from_date, to_date, status, created_at, counts").eq("org_id", ctx.org.id).order("id", { ascending: false }).limit(25),
+    l.from("gateway_import").select("id, provider, mode, source, file_name, from_date, to_date, status, created_at, counts").eq("org_id", ctx.org.id).neq("source", "notice").order("id", { ascending: false }).limit(25),
   ]);
   const gateways: Gateway[] = ((list ?? []) as Gw[]).map((g) => ({
     id: g.id, provider: g.provider, label: `${g.label ?? PROVIDER_LABEL[g.provider] ?? g.provider}${g.mode === "test" && g.provider !== "test" ? " (test mode)" : ""}`,
