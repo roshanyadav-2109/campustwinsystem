@@ -216,16 +216,16 @@
 /* ---------------------------------------------------------------- facts and insights */
 :root:root:root .ct main .kc-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 20px; }
 :root:root:root .ct main .kc-facts > div { min-width: 0; padding: 10px 16px 11px; border-radius: 8px; background: var(--k-in); }
-:root:root:root .ct main .kc-facts dt { font-size: 12px; font-weight: 430; line-height: 16px; letter-spacing: .008em; }
+:root:root:root .ct main .kc-facts dt { font-size: 13.5px; font-weight: 450; line-height: 18px; }
 :root:root:root .ct main .kc-facts dd { margin: 1px 0 0; font-size: 15.5px; font-weight: 600; line-height: 22px; letter-spacing: -.011em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 :root:root:root .ct main .kc-ins { display: grid; gap: 12px; margin-bottom: 24px; }
-:root:root:root .ct main .kc-ins > * { display: flex; flex-direction: column; min-width: 0; padding: 13px 16px; border-radius: 8px; background: var(--k-in); }
+:root:root:root .ct main .kc-ins > * { display: flex; flex-direction: column; min-width: 0; padding: 16px 18px; border-radius: 8px; background: var(--k-in); }
 :root:root:root .ct main .kc-ins a > h2:hover { text-decoration: underline; text-underline-offset: 3px; }
-:root:root:root .ct main .kc-ins h2 { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 590; line-height: 20px; }
-:root:root:root .ct main .kc-ins-f { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-top: 4px; }
-:root:root:root .ct main .kc-ins-f > b { font-size: 30px; font-weight: 640; line-height: 36px; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+:root:root:root .ct main .kc-ins h2 { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 560; line-height: 22px; letter-spacing: -.006em; } /* owner 25 Dec: title and figure balanced, not tiny over huge */
+:root:root:root .ct main .kc-ins-f { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-top: 8px; }
+:root:root:root .ct main .kc-ins-f > b { font-size: 24px; font-weight: 620; line-height: 30px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 :root:root:root .ct main .kc-ins-f.is-bad > b { color: var(--k-alert); }
-:root:root:root .ct main .kc-ins-b { margin-top: auto; padding-top: 10px; }
+:root:root:root .ct main .kc-ins-b { margin-top: auto; padding-top: 12px; }
 @media (min-width: 1024px) {
   :root:root:root .ct main .kc-facts { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 28px; }
   :root:root:root .ct main .kc-ins { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 16px; margin-bottom: 36px; }
@@ -317,7 +317,7 @@
 :root:root:root .ct main :is(.ct-hit, .ct-bar) > b { background: #fff; color: var(--k-ink); border-radius: 5px; box-shadow: var(--k-float); padding: 8px 12px; font-weight: 430; }
 :root:root:root .ct main .ct-chart-empty > span { background: none; color: var(--k-ink); }
 :root:root:root .ct main .ct-legend.is-rows > span { grid-template-columns: 12px minmax(0, 1fr) auto 44px; gap: 10px; }
-:root:root:root .ct main .kc-whole { display: grid; gap: 14px; width: 100%; } :root:root:root .ct main .kc-whole > b { font-size: 30px; font-weight: 640; line-height: 36px; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+:root:root:root .ct main .kc-whole { display: grid; gap: 14px; width: 100%; } :root:root:root .ct main .kc-whole > b { font-size: 24px; font-weight: 620; line-height: 30px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 :root:root:root .ct main .kc-whole small { margin-left: 8px; font-size: 13.5px; font-weight: 400; letter-spacing: 0; }
 :root:root:root .ct main .kc-bar { position: relative; display: inline-block; flex: none; height: 8px; border-radius: 2px; background: var(--k-track); vertical-align: middle; }
 :root:root:root .ct main .kc-tip { border-radius: 5px; background: #fff; box-shadow: var(--k-float); }

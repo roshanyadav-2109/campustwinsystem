@@ -36,8 +36,8 @@ for (const edition of ["school", "college", "university"]) for (const role of ["
     const before = navFor(role, modules, edition, types, await menuTrim(session, { rpc }));
     const m = shellMenu(before, { role, edition, types, talkOutside: talk, ops: false });
     const who = `${edition} ${role} [${types}] ${modules === ALL ? "all modules" : "no modules"}`;
-    // reachable: few pages all stand in the bar; otherwise every section can be opened and shows the daily pages and its own
-    const after = m.few ? [...m.pages] : [...m.daily, ...m.sections.flatMap((s) => s.groups.flatMap((g) => g.items))];
+    // reachable: few pages all stand in the bar; otherwise every section can be opened and shows only its own pages
+    const after = m.few ? [...m.pages] : [...m.sections.flatMap((s) => s.groups.flatMap((g) => g.items))];
     if (m.talk) after.push(m.talk);
     assert.deepEqual(after.map((i) => i.href).sort(), before.map((i) => i.href).sort(), who); // the same pages, none twice
     assert.equal(m.few, before.length - (m.talk ? 1 : 0) <= FEW, who);

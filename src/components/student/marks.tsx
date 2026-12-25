@@ -88,7 +88,7 @@ export function StudentMarks({ title, data, standing, year, years, family, stude
         {drawn ? (
           <div className="@container mb-9"><div className={`grid gap-4 ${beside ? "@[780px]:grid-cols-[minmax(0,380px)_minmax(0,1fr)]" : ""}`}>
             <Card title={t("progress.average")}>
-              <p className="text-[36px] font-[640] leading-10 tracking-[-0.03em] tabular">{pct(data.currentAvg)}</p>
+              <p className="text-[28px] font-[620] leading-[34px] tracking-[-0.02em] tabular">{pct(data.currentAvg)}</p>
               {beside && <div className="mt-4"><FactsTable facts={[...facts, ...byYear]} /></div>}
             </Card>
             <Card title="Exam by exam" right={data.seriesSubjects.length > 1 && <Filter label={t("common.subject")} value={subject} changed={!!subject} onChange={setSubject} options={[{ value: "", label: "All together" }, ...data.seriesSubjects.map((s) => ({ value: s.code, label: s.name }))]} />}>

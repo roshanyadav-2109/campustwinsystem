@@ -104,7 +104,7 @@ async function FrontOffice() {
 }
 
 const Fig = ({ value, words, children }: { value: string; words: string; children?: React.ReactNode }) => (
-  <p className="flex flex-wrap items-baseline gap-x-2"><b className="text-[30px] font-semibold leading-9 tabular-nums">{value}</b>{children}<span>{words}</span></p>
+  <p className="flex flex-wrap items-baseline gap-x-2"><b className="text-[24px] font-[620] leading-[30px] tracking-[-0.02em] tabular-nums">{value}</b>{children}<span>{words}</span></p>
 );
 
 // ---------------------------------------------------------------- fees: this month against the same days last month, then 30 days

@@ -1,7 +1,7 @@
 "use client";
 // The CampusTwin shell (design approved 24 Dec 2026). Styles: src/ui/shell.css, every class sh-.
 // Computers: a black top bar, a black icon bar with the sections, and a white second menu with names only: the pages
-// opened every day, then the section's other pages in their groups (src/lib/shell-menu.ts arranges them; what is in the
+// of the section chosen in the black bar, in their groups (src/lib/shell-menu.ts arranges them; what is in the
 // menu is decided by the registry and menu-trim, never here). Up to seven pages stand in the black bar, no second menu.
 // Phones: drawer and bottom bar.
 //
@@ -358,7 +358,6 @@ export function AppShell({
       {!menu.few && shown && (
         <aside className="sh-menu hidden">
           <nav aria-label="Pages">
-            {menu.daily.length > 0 && <div>{menu.daily.map((i) => pageLink(i))}</div>}
             {shown.groups.map((g) => <div key={g.name}><h2>{g.name}</h2>{g.items.map((i) => pageLink(i))}</div>)}
             {shown.id === "campus" && opsHref && (
               <div><a href={opsHref} title="Hostel, mess, transport, library, front desk, gate and stores: opens Eternity Operations">Operations</a></div>

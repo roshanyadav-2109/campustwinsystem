@@ -15,8 +15,8 @@ export const FEW = 7;
 
 type Item = { href: string; labelKey: string; group: NavGroup };
 export type MenuGroup<T> = { name: string; items: T[] };
-export type MenuSection<T> = { id: SectionId; label: string; /** where the black bar's link goes */ first: T | null; items: T[]; /** shown under the daily pages */ groups: MenuGroup<T>[] };
-export type ShellMenu<T> = { /** the black bar holds the pages themselves */ few: boolean; pages: T[]; daily: T[]; sections: MenuSection<T>[]; /** TALK on its own address: last in the black bar */ talk: T | null };
+export type MenuSection<T> = { id: SectionId; label: string; /** where the black bar's link goes */ first: T | null; items: T[]; /** the second menu */ groups: MenuGroup<T>[] };
+export type ShellMenu<T> = { /** the black bar holds the pages themselves */ few: boolean; pages: T[]; /** phones only; the second menu does not show them */ daily: T[]; sections: MenuSection<T>[]; /** TALK on its own address: last in the black bar */ talk: T | null };
 
 const LABEL: Record<SectionId, string> = {
   home: "Home", academics: "Academics", exams: "Exams", records: "Records", students: "Students", fees: "Fees",
@@ -82,8 +82,8 @@ export function shellMenu<T extends Item>(items: T[], p: { role: NavRole; editio
     const own = pages.filter((i) => sectionOf(i, p.role, examOffice) === id);
     if (!own.length && !(id === "campus" && p.ops)) return [];
     const label = labelOf(id, p.role, own);
-    const rest = own.filter((i) => !daily.includes(i));
-    return [{ id, label, first: grouped(own, label, family)[0]?.items[0] ?? null, items: own, groups: id === "records" ? (rest.length ? [{ name: label, items: rest }] : []) : grouped(rest, label, family) }];
+    // the second menu holds only this section's own pages (owner, 25 Dec 2026: nothing from other sections mixed in)
+    return [{ id, label, first: grouped(own, label, family)[0]?.items[0] ?? null, items: own, groups: id === "records" ? [{ name: label, items: own }] : grouped(own, label, family) }];
   });
   return { few: false, pages, daily, sections, talk };
 }
