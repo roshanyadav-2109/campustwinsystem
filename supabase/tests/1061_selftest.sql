@@ -32,6 +32,14 @@ begin
     raise exception 'a bad list was accepted';
   exception when check_violation then null;
   end;
+  -- a picture in our own media store is kept now; a picture from anywhere else is not
+  update comms.announcement set image_url = 'https://media-sbx.campustwin.org/files/public/schools/x/announcements/a.jpg' where id = v_id;
+  update comms.announcement set image_url = 'https://res.cloudinary.com/demo/image/upload/a.jpg' where id = v_id;
+  begin
+    update comms.announcement set image_url = 'https://example.com/a.jpg' where id = v_id;
+    raise exception 'a picture from another site was accepted';
+  exception when check_violation then null;
+  end;
 end $$;
 
 rollback;
