@@ -83,7 +83,9 @@ begin
     if sqlerrm = 'an easy PIN was accepted by the link' then raise; end if;
   end;
   assert core.pin_link_peek(v_token) = v_user, 'a refused PIN keeps the link';
+  insert into core.device (user_id, device_key_hash, pin_trusted_at, pin_trusted_via) values (v_user, 'test-1062-dev', now(), 'google');
   assert core.pin_link_use(v_token, '527604') = v_user, 'link sets the PIN';
+  assert not exists (select 1 from core.device where user_id = v_user and pin_trusted_at is not null), 'a PIN reset kept a remembered device';
   assert core.pin_link_peek(v_token) is null and core.pin_link_use(v_token, '527604') is null, 'used once';
   assert (core.pin_check(v_email, '527604') ->> 'ok')::boolean, 'the new PIN works';
   assert not (core.pin_check(v_email, '480913') ->> 'ok')::boolean, 'the old PIN does not';

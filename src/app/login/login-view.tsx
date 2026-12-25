@@ -225,6 +225,9 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
           {oldPassword ? "Sign in with your PIN" : "Still have an old password? Use it one last time"}
         </button>
       )}
+      {!owner && !oldPassword && (withGoogle || withMicrosoft) && (
+        <p className="mt-3 text-[14px] text-[#17181b]">No PIN yet? Sign in with {withGoogle && withMicrosoft ? "Google or Microsoft" : withGoogle ? "Google" : "Microsoft"} above, then set one up from your name at the top right.</p>
+      )}
 
       {owner ? (
         <p className="mt-6 text-[14px] text-[#17181b]">No access yet? Ask your manager at Eternity.</p>
@@ -255,7 +258,8 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
     </span>
   );
 
-  if (kind === "company") return (
+  const preview = <PreviewSwitch kind={kind} />;
+  const companyPage = (
     <div className="flex min-h-dvh flex-col bg-white text-[#17181b]">
       <header className="flex items-center justify-between gap-4 px-6 py-5 sm:px-10">
         <span className="inline-flex items-center gap-2.5"><EternityMark /><span className="text-[21px] font-semibold tracking-[-0.02em]">Eternity</span></span>
@@ -272,8 +276,7 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
       <main className="flex flex-1 justify-center px-6 pb-16 pt-[6vh] sm:pt-[11vh]">{form}</main>
     </div>
   );
-
-  if (kind === "own") return (
+  const ownPage = (
     <div className="grid min-h-dvh bg-white text-[#17181b] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       <aside className="relative min-h-[220px] overflow-hidden lg:min-h-dvh" style={{ background: color, color: ink }}>
         {brand.loginImage
@@ -286,12 +289,32 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
       <main className="flex flex-col items-center justify-center px-6 py-12 sm:px-12">{form}<p className="mt-10 w-full max-w-[420px] text-[12px]">Powered by CampusTwin</p></main>
     </div>
   );
-
-  return (
+  const campusPage = (
     <div className="flex min-h-dvh flex-col bg-white text-[#17181b]" style={{ borderTop: `6px solid ${color}` }}>
       <header className="px-6 py-5 sm:px-10">{nameBlock(false)}</header>
       <main className="flex flex-1 justify-center px-6 pb-16 pt-[4vh] sm:pt-[8vh]">{form}</main>
       <footer className="px-6 pb-6 text-[13px] sm:px-10">Powered by CampusTwin</footer>
     </div>
+  );
+
+  if (kind === "company") return (<>{preview}{companyPage}</>);
+  if (kind === "own") return (<>{preview}{ownPage}</>);
+  return (<>{preview}{campusPage}</>);
+}
+
+// The demo build shows every sign-in page side by side for review: company, institution, own domain, new device, set PIN.
+function PreviewSwitch({ kind }: { kind: LoginKind }) {
+  const [host, setHost] = useState("");
+  useEffect(() => setHost(window.location.host), []);
+  if (process.env.NEXT_PUBLIC_ETERNITY_SANDBOX !== "1" || !host) return null;
+  const on = (label: string) => `${window.location.protocol}//${label}.${host.replace(/^[^.]+\./, "")}`;
+  const inst = on("qa-vps-jaipur-sbx"), list: [string, string, boolean][] = [
+    ["Company", `${on("console-sbx")}/login`, kind === "company"], ["Institution", `${inst}/login`, kind === "campus"],
+    ["Own domain", `${inst}/login?look=own`, kind === "own"], ["New device", `${inst}/login/device?look=1`, false], ["Set PIN", `${inst}/pin/set?look=1`, false],
+  ];
+  return (
+    <nav aria-label="Preview sign-in pages" className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 gap-1 rounded-[10px] bg-[#17181b] p-1.5 shadow-[0_8px_28px_rgb(0_0_0/.25)]">
+      {list.map(([l, href, cur]) => <a key={l} href={href} aria-current={cur ? "page" : undefined} className={`rounded-[7px] px-3.5 py-2 text-[13.5px] font-semibold ${cur ? "bg-white text-[#17181b]" : "text-white hover:bg-white/15"}`}>{l}</a>)}
+    </nav>
   );
 }

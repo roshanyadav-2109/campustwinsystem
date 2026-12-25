@@ -438,6 +438,7 @@ export function AppShell({
               {role === "guardian" && <div className="sh-set"><LocaleSwitcher /></div>}
               {/* page background trial (owner, 16 Dec): remove once one is picked */}
               <BgSwitch className="sh-set" />
+              <a href="/pin/set" className="sh-row"><ShellIcon name="identification-card" size={18} />Set up or change PIN</a>
               <button type="button" className="sh-row" aria-haspopup="dialog" onClick={(e) => { e.currentTarget.closest("details")?.removeAttribute("open"); setMenuOpen(true); }}><ShellIcon name="sign-out" size={18} />{t("common.signOut")}</button>
             </div>
           </details>

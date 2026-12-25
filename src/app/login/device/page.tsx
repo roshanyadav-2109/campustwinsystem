@@ -9,8 +9,10 @@ const OUTLINE = "flex h-12 w-full items-center justify-center rounded-[8px] bord
 
 // A right PIN on a browser this login hasn't used before (1062): confirm it once with the Google or Microsoft account of the
 // same email; the return (src/app/auth/complete-sign-in.ts) remembers the browser and signs the person in.
-export default async function ConfirmDevice({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const pending = await readPending((await cookies()).get(PIN_PENDING_COOKIE)?.value);
+export default async function ConfirmDevice({ searchParams }: { searchParams: Promise<{ next?: string; look?: string }> }) {
+  // the demo build can preview this screen with ?look=1 (owner's design review); a demo has no Google / Microsoft sign-in
+  const look = process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" && (await searchParams).look === "1";
+  const pending = look ? { e: "parent.name@gmail.com" } : await readPending((await cookies()).get(PIN_PENDING_COOKIE)?.value);
   const next = safeNext((await searchParams).next);
   const host = (await headers()).get("host");
   if (!pending) {
@@ -24,7 +26,7 @@ export default async function ConfirmDevice({ searchParams }: { searchParams: Pr
   // which of Google / Microsoft this institution allows (the demo environment has neither)
   const sandbox = process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1";
   const slug = slugFromHost(host);
-  const methods = sandbox ? [] : !slug ? ["google", "microsoft"] : ((await signInOptions(host))?.methods ?? ["google", "microsoft"]);
+  const methods = look ? ["google", "microsoft"] : sandbox ? [] : !slug ? ["google", "microsoft"] : ((await signInOptions(host))?.methods ?? ["google", "microsoft"]);
   const q = `confirm=1&next=${encodeURIComponent(next)}`;
   return (
     <AuthShell title="Confirm this device">

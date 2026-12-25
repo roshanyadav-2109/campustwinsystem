@@ -174,6 +174,8 @@ begin
   returning l.user_id into v_user;
   if v_user is null then return null; end if;
   perform core.pin_set(v_user, p_pin);
+  -- a PIN given by the office (or reset) starts again: every remembered device must be confirmed afresh (owner, 25 Dec 2026)
+  update core.device set pin_trusted_at = null, pin_trusted_via = null where user_id = v_user and pin_trusted_at is not null;
   return v_user;
 end $$;
 
