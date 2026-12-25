@@ -116,6 +116,7 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
   }, []);
 
   const [email, setEmail] = useState("");
+  const [pinHelp, setPinHelp] = useState(false);
   const [password, setPassword] = useState("");
   const [pwError, setPwError] = useState<string | null>(null);
   // Institution people sign in with email + 6-digit PIN (1062); our console keeps the password. Someone who still has an old
@@ -137,9 +138,10 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
     if (!r.ok) { setPwError(r.error); setBusy(null); return; }
     window.location.assign(r.to); // eslint-disable-line @next/next/no-location-assign-relative-destination
   }
-  function provider(p: "google" | "microsoft") {
+  // `to`: where to go after Google / Microsoft; a forgotten or new PIN is set right after, with nobody else involved
+  function provider(p: "google" | "microsoft", to?: string) {
     setBusy(p); setErrorCode(null); setError(false);
-    const next = params.get("next");
+    const next = to ?? params.get("next");
     window.location.assign(`/auth/${p}/start${next ? `?next=${encodeURIComponent(next)}` : ""}`); // eslint-disable-line @next/next/no-location-assign-relative-destination -- a route handler, not a page
   }
   const withGoogle = methods.includes("google");
@@ -155,7 +157,21 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
     return `${window.location.protocol}//${key}${suffix}.${base || "campustwin.org"}/login`;
   };
 
-  const form = (
+  const both = withGoogle && withMicrosoft, which = both ? "Google or Microsoft" : withMicrosoft ? "Microsoft" : "Google";
+  const pinView = (
+    <div className="w-full max-w-[420px]">
+      <h1 className="text-[30px] font-[680] leading-9 tracking-[-0.02em] text-[#17181b]">Set or reset your PIN</h1>
+      <p className="mt-2 text-[15px] leading-6 text-[#17181b]">Confirm it&apos;s you with the {which} account of your email. Then choose a new 6-digit PIN. You don&apos;t need the office for this.</p>
+      <div className="mt-7 grid gap-2.5">
+        {withGoogle && <button onClick={() => provider("google", "/pin/set")} disabled={busy !== null} className={OUTLINE}><span className="absolute left-4"><GoogleMark size={20} /></span>Continue with Google{busy === "google" && <span className="absolute right-4"><Spinner /></span>}</button>}
+        {withMicrosoft && <button onClick={() => provider("microsoft", "/pin/set")} disabled={busy !== null} className={OUTLINE}><span className="absolute left-4"><MicrosoftMark size={18} /></span>Continue with Microsoft{busy === "microsoft" && <span className="absolute right-4"><Spinner /></span>}</button>}
+        {!withGoogle && !withMicrosoft && <p className="text-[14px] font-medium">Google and Microsoft sign-in are off here, so ask your {office} for a link to set your PIN.</p>}
+      </div>
+      <button type="button" className="mt-6 text-[14px] font-semibold text-[#17181b] underline" onClick={() => setPinHelp(false)}>Back to sign in</button>
+    </div>
+  );
+
+  const form = pinHelp ? pinView : (
     <div className="w-full max-w-[420px]">
       <h1 className="text-[30px] font-[680] leading-9 tracking-[-0.02em] text-[#17181b]">Sign in</h1>
       {owner && <p className="mt-1.5 text-[15px] text-[#17181b]">For Eternity staff. Use the account your access was given to.</p>}
@@ -225,21 +241,19 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
           {oldPassword ? "Sign in with your PIN" : "Still have an old password? Use it one last time"}
         </button>
       )}
-      {!owner && !oldPassword && (withGoogle || withMicrosoft) && (
-        <p className="mt-3 text-[14px] text-[#17181b]">No PIN yet? Sign in with {withGoogle && withMicrosoft ? "Google or Microsoft" : withGoogle ? "Google" : "Microsoft"} above, then set one up from your name at the top right.</p>
-      )}
 
       {owner ? (
         <p className="mt-6 text-[14px] text-[#17181b]">No access yet? Ask your manager at Eternity.</p>
       ) : (
         <ul className="mt-7 grid gap-2 sm:grid-cols-3">
           {[
-            ["First time here?", `Ask your ${office} for a link to set your PIN.`, null],
-            ["Forgot your PIN?", `Ask your ${office} for a new link.`, null],
+            ["First time here?", "Set your PIN with your Google or Microsoft account.", "pin"],
+            ["Forgot your PIN?", "Set a new one yourself with Google or Microsoft.", "pin"],
             ["Parent with a code?", "Join with the code the office gave you.", "/parent-join"],
           ].map(([h, w, href]) => {
             const inner = <><b className="block text-[14px] font-semibold">{h}</b><span className="mt-1 block text-[13px] leading-[18px]">{w}</span></>;
-            return <li key={h}>{href ? <a href={href} className="block h-full rounded-[8px] bg-[#f1f1f1] p-3.5 text-[#17181b] transition-colors hover:bg-[#e6e6e6]">{inner}</a> : <div className="h-full rounded-[8px] bg-[#f1f1f1] p-3.5 text-[#17181b]">{inner}</div>}</li>;
+            const tile = "block h-full w-full rounded-[8px] bg-[#f1f1f1] p-3.5 text-left text-[#17181b] transition-colors hover:bg-[#e6e6e6]";
+            return <li key={h}>{href === "pin" ? <button type="button" className={tile} onClick={() => setPinHelp(true)}>{inner}</button> : href ? <a href={href} className={tile}>{inner}</a> : <div className="h-full rounded-[8px] bg-[#f1f1f1] p-3.5 text-[#17181b]">{inner}</div>}</li>;
           })}
         </ul>
       )}
