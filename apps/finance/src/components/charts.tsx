@@ -142,3 +142,34 @@ function niceTop(max: number) {
   for (const m of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= max) return m * p;
   return 10 * p;
 }
+
+/** A spider (radar) graph: one spoke per place the money is, a green shape through the amounts, rings behind it. */
+export function Radar({ axes, label, fmt }: { axes: { label: string; v: number }[]; label: string; fmt?: (n: number) => string }) {
+  const f = fmt ?? shortInr;
+  const n = axes.length;
+  if (n < 3) return null;
+  const S = 320, C = S / 2, R = 104;
+  const max = Math.max(1, ...axes.map((a) => a.v));
+  const at = (i: number, r: number) => { const t = -Math.PI / 2 + (2 * Math.PI * i) / n; return [C + r * Math.cos(t), C + r * Math.sin(t)] as const; };
+  const ring = (k: number) => axes.map((_, i) => at(i, R * k).join(",")).join(" ");
+  const pts = axes.map((a, i) => at(i, R * Math.max(0.04, Math.sqrt(Math.max(0, a.v) / max))));
+  return (
+    <svg viewBox={`0 0 ${S} ${S}`} className="mx-auto block h-auto w-full max-w-[340px]" role="img" aria-label={`${label}: ${axes.map((a) => `${a.label} ${f(a.v)}`).join(", ")}`}>
+      <defs><radialGradient id="rd-fade" cx="50%" cy="50%" r="60%"><stop offset="0" stopColor={GREEN} stopOpacity=".55" /><stop offset="1" stopColor={GREEN} stopOpacity=".18" /></radialGradient></defs>
+      {[0.25, 0.5, 0.75, 1].map((k) => <polygon key={k} points={ring(k)} fill={k === 1 ? "#ffffff" : "none"} stroke="#dfe2e6" strokeDasharray={k === 1 ? undefined : "3 4"} />)}
+      {axes.map((_, i) => { const [x, y] = at(i, R); return <line key={i} x1={C} y1={C} x2={x} y2={y} stroke="#dfe2e6" />; })}
+      <polygon points={pts.map((p) => p.join(",")).join(" ")} fill="url(#rd-fade)" stroke={GREEN} strokeWidth="2.5" strokeLinejoin="round" />
+      {pts.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="4" fill="#fff" stroke={GREEN} strokeWidth="2.5"><title>{`${axes[i].label}: ${f(axes[i].v)}`}</title></circle>)}
+      {axes.map((a, i) => {
+        const [x, y] = at(i, R + 22);
+        const anchor = Math.abs(x - C) < 8 ? "middle" : x > C ? "start" : "end";
+        return (
+          <text key={i} x={x} y={y} textAnchor={anchor} fontSize="11.5" fill="#14161a">
+            <tspan x={x} dy="-2">{a.label.length > 18 ? `${a.label.slice(0, 17)}…` : a.label}</tspan>
+            <tspan x={x} dy="14" fontWeight="600">{f(a.v)}</tspan>
+          </text>
+        );
+      })}
+    </svg>
+  );
+}

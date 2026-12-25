@@ -6,7 +6,7 @@ import { getCtx } from "@/lib/context";
 import { balances, openDocs } from "@/lib/data";
 import { todayIST, fyOf, inr, amt, fmtDate, KIND_LABEL, KIND_PATH } from "@/lib/format";
 import { PageHeader, Section, Table, td, btnPrimary, btnGhost, linkCls, Status } from "@/components/ui";
-import { PairBars, Area, Spark, ShareBar, Ring, GREEN, GREY } from "@/components/charts";
+import { PairBars, Area, Spark, Ring, Radar, GREEN, GREY } from "@/components/charts";
 import { cookies } from "next/headers";
 import { VIEW_COOKIE, readView, makeMoney } from "@/lib/money-view";
 import { ViewPanel, type Rate } from "@/components/view-panel";
@@ -117,7 +117,6 @@ export default async function Home() {
   const ages = [0, 0, 0, 0];
   for (const d of receivable) ages[ageOf(d.due_date)] += d.due;
   const ageMax = Math.max(1, ...ages);
-  const SHADES = ["#2fd06f", "#7be3a3", "#b4efcb", "#dff8e9", "#9aa3ae"];
   const spent = income > 0 ? Math.round((expense / income) * 100) : 0;
 
   const Card = ({ title, href, className = "", children }: { title?: string; href?: string; className?: string; children: React.ReactNode }) => (
@@ -180,7 +179,11 @@ export default async function Home() {
         </Card>
         <Card title="Where the money is" href="/bank">
           <p className="mb-4 text-[26px] font-semibold tracking-[-0.02em] tabular-nums">{m.fig(cashTotal)}</p>
-          {cash.length ? <ShareBar label="Cash and bank" fmt={m.fig} parts={cash.slice().sort((x, y) => y.closing - x.closing).map((r, i) => ({ label: r.name, v: r.closing, color: SHADES[Math.min(i, SHADES.length - 1)], href: `/reports?r=ledger&account=${r.account_id}` }))} /> : <p className="text-[14px] text-cx-muted">No bank or cash accounts</p>}
+          {/* a spider graph: one spoke per account, and what is owed to the institution (owner, 25 Dec 2026) */}
+          {cash.length + (owedToUs > 0 ? 1 : 0) >= 3
+            ? <Radar label="Where the money is" fmt={m.tiny} axes={[...cash.slice().sort((x, y) => y.closing - x.closing).slice(0, 7).map((r) => ({ label: r.name, v: Math.max(0, r.closing) })), ...(owedToUs > 0 ? [{ label: "Owed to you", v: owedToUs }] : [])]} />
+            : cash.length ? <ul className="space-y-3">{cash.map((r) => <li key={r.account_id} className="flex justify-between text-[14px]"><span>{r.name}</span><span className="font-medium tabular-nums">{m.fig(r.closing)}</span></li>)}</ul>
+            : <p className="text-[14px] text-cx-muted">No bank or cash accounts</p>}
         </Card>
       </div>
 
