@@ -249,7 +249,7 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
     <div className="grid min-h-dvh bg-white text-[#17181b] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <aside className="et-glass relative flex min-h-[200px] flex-col justify-between overflow-hidden p-8 text-white sm:p-12">
         <i aria-hidden className="et-aurora" />
-        <img src="/brand/eternity-wordmark-white.png" alt="Eternity" width={162} height={40} className="relative h-10 w-auto drop-shadow-[0_2px_12px_rgba(0,0,0,.45)]" />
+        <img src="/brand/eternity-wordmark-white.png" alt="Eternity" className="relative block self-start drop-shadow-[0_2px_12px_rgba(0,0,0,.45)]" style={{ height: 40, width: "auto", maxWidth: 200, objectFit: "contain" }} />
       </aside>
       <main className="relative flex flex-col items-center justify-center px-6 py-14 sm:px-12">
         <details className="absolute right-6 top-6">
