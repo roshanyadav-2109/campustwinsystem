@@ -1,5 +1,4 @@
 import { requireItOrHead } from "@/lib/context";
-import { PageHeader } from "@/components/ui";
 import { Tabs } from "@/components/tabs";
 
 // The owner and Finance Heads see every tab. The IT coordinator (0973) sees the technical ones only; every other settings page
@@ -9,7 +8,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
   const full = ctx.isOwner || ctx.isHead;
   return (
     <div>
-      <PageHeader title="Settings" sub={ctx.org.name} />
+      <h1 className="sr-only">Settings</h1>
       <Tabs items={full ? [
         { href: "/settings", label: "Organisation and GST", exact: true },
         { href: "/settings/roles", label: "People and roles" },

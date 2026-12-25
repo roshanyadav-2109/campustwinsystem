@@ -26,14 +26,22 @@ export function Status({ tone, children }: { tone: "ok" | "warn" | "bad" | "off"
   return <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] text-cx-text-2"><Dot tone={tone} />{children}</span>;
 }
 
-export function PageHeader({ title, sub, children }: { title: string; sub?: React.ReactNode; children?: React.ReactNode }) {
-  return (
+export function PageHeader({ title, sub, children, show }: { title: string; sub?: React.ReactNode; children?: React.ReactNode; show?: boolean }) {
+  // No page title or institution name (owner, 25 Dec 2026): the menu and the top bar already say where you are. The title stays
+  // for screen readers; only the page's own buttons show, on the right. `show` keeps a greeting (home) visible.
+  if (show) return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
         <h1 className="truncate text-[22px] font-semibold leading-8 text-cx-text">{title}</h1>
-        {sub && <p className={`mt-0.5 text-[13px] text-cx-muted${typeof sub === "string" && sub.length > 60 ? " hidden sm:block" : ""}`}>{sub}</p>}
+        {sub && <p className="mt-0.5 text-[13px] text-cx-muted">{sub}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+    </div>
+  );
+  return (
+    <div className={children ? "mb-4 flex flex-wrap items-center justify-end gap-2" : "contents"}>
+      <h1 className="sr-only">{title}</h1>
+      {children}
     </div>
   );
 }

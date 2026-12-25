@@ -1,5 +1,4 @@
 import { requireItOrAdmin } from "@/lib/context";
-import { PageHeader } from "@/components/ui";
 import { Tabs } from "@/components/tabs";
 
 export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
@@ -18,7 +17,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
   ];
   return (
     <div>
-      <PageHeader title="Settings" sub={ctx.brand.name} />
+      <h1 className="sr-only">Settings</h1>
       <Tabs items={tabs} />
       {children}
     </div>

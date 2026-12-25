@@ -146,7 +146,7 @@ function CreateToken({ product, now, run, onDone, onCancel }: { product: Product
   const ipList = ips.split(/[\s,]+/).filter(Boolean);
 
   if (step === "summary") return (
-    <div className="max-w-[760px] space-y-4">
+    <div className="space-y-4">
       <h2 className={h2}>{name} token summary</h2>
       <Grid head={["Permission", "Access", "Scopes"]}>
         {summaryOf(product, scopes).map((s) => (
@@ -167,7 +167,7 @@ function CreateToken({ product, now, run, onDone, onCancel }: { product: Product
   );
 
   return (
-    <div className="max-w-[760px] space-y-6">
+    <div className="space-y-6">
       <div>
         <h2 className={`${h2} mb-3`}>API token templates</h2>
         <Grid head={["Template", "Includes", ""]}>
@@ -179,7 +179,7 @@ function CreateToken({ product, now, run, onDone, onCancel }: { product: Product
       </div>
       <div>
         <label htmlFor="tk-name" className={label}>Token name<Req /></label>
-        <input id="tk-name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className={`${input} max-w-[420px]`} />
+        <input id="tk-name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className={input} />
       </div>
       <fieldset>
         <legend className={`${h2} mb-2`}>Permissions<Req /></legend>
@@ -189,14 +189,14 @@ function CreateToken({ product, now, run, onDone, onCancel }: { product: Product
             return (
               <div key={i}>
                 <div className="flex flex-wrap items-center gap-2">
-                  <select aria-label="Feature" className={`${input} !w-[240px]`} value={r.feature} onChange={(e) => { const next = product.features.find((x) => x.label === e.target.value); set(i, { feature: e.target.value, level: next ? levelsOf(next)[0] : "read" }); }}>
+                  <select aria-label="Feature" className={`${input} min-w-0 flex-1`} value={r.feature} onChange={(e) => { const next = product.features.find((x) => x.label === e.target.value); set(i, { feature: e.target.value, level: next ? levelsOf(next)[0] : "read" }); }}>
                     <option value="">Select a feature</option>
                     {product.features.map((x) => {
                       const shut = levelsOf(x).every((l) => scopesOf(x, l).some((s) => product.locked?.[s]));
                       return <option key={x.label} value={x.label} disabled={shut || (x.label !== r.feature && rows.some((o) => o.feature === x.label))}>{x.label}</option>;
                     })}
                   </select>
-                  <select aria-label="Access" className={`${input} !w-[180px]`} value={r.level} disabled={!f} onChange={(e) => set(i, { level: e.target.value as Level })}>
+                  <select aria-label="Access" className={`${input} !w-[220px] shrink-0`} value={r.level} disabled={!f} onChange={(e) => set(i, { level: e.target.value as Level })}>
                     {(f ? levelsOf(f) : (["read"] as Level[])).map((l) => <option key={l} value={l}>{LEVEL[l]}</option>)}
                   </select>
                   {f && <span className={`${mono} ${muted}`}>{scopesOf(f, r.level).join("  ")}</span>}
@@ -211,7 +211,7 @@ function CreateToken({ product, now, run, onDone, onCancel }: { product: Product
       <div>
         <h2 className={`${h2} mb-1`}>Client IP address filtering</h2>
         <label htmlFor="tk-ips" className={label}>IP addresses or ranges (optional)</label>
-        <input id="tk-ips" value={ips} onChange={(e) => setIps(e.target.value)} placeholder="203.0.113.5, 198.51.100.0/24" className={`${input} max-w-[420px]`} />
+        <input id="tk-ips" value={ips} onChange={(e) => setIps(e.target.value)} placeholder="203.0.113.5, 198.51.100.0/24" className={input} />
       </div>
       <div>
         <h2 className={`${h2} mb-1`}>TTL</h2>

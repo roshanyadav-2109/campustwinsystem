@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 export function Tabs({ items }: { items: { href: string; label: string }[] }) {
   const path = usePathname();
   return (
-    <nav className="mb-4 flex gap-1 overflow-x-auto border-b border-cx-line" aria-label="Sections">
+    <nav className="mb-4 flex flex-wrap gap-x-1 border-b border-cx-line" aria-label="Sections">
       {items.map((t) => {
         const on = path === t.href || path.startsWith(t.href + "/");
         return (
