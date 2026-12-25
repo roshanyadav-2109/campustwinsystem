@@ -3,6 +3,7 @@ import { safeNext } from "@/lib/safe-next";
 import { slugFromHost } from "@/lib/host-slug";
 import { signInOptions } from "@/app/auth/complete-sign-in";
 import { AuthShell } from "@/components/auth/shell";
+import { GoogleMark, MicrosoftMark, WAY, WAY_MARK } from "@/components/auth/marks";
 import { DEVICE_UNCONFIRMED_TEXT, PIN_PENDING_COOKIE, readPending } from "@/lib/auth/pin";
 
 const OUTLINE = "flex h-10 w-full items-center justify-center rounded-[8px] border border-[#17181b] bg-white text-[14px] font-semibold text-[#17181b] transition-colors hover:bg-[#f4f4f4]";
@@ -29,12 +30,13 @@ export default async function ConfirmDevice({ searchParams }: { searchParams: Pr
   const methods = look ? ["google", "microsoft"] : sandbox ? [] : !slug ? ["google", "microsoft"] : ((await signInOptions(host))?.methods ?? ["google", "microsoft"]);
   const q = `confirm=1&next=${encodeURIComponent(next)}`;
   return (
-    <AuthShell title="Confirm this device">
-      <p className="mt-1.5 text-[14px]">New device. Confirm <b className="font-semibold">{pending.e}</b> once.</p>
+    <AuthShell title="Is this you?">
+      <p className="mt-1.5 text-[14px]">You&apos;re signing in on a new phone or computer. Confirm with your Google or Microsoft account. We ask only once on this device.</p>
+      <p className="mt-3 text-[14px] font-semibold">{pending.e}</p>
       {methods.length > 0 && (
         <div className="mt-5 grid gap-2">
-          {methods.includes("google") && <a href={`/auth/google/start?${q}`} className={OUTLINE}>Confirm with Google</a>}
-          {methods.includes("microsoft") && <a href={`/auth/microsoft/start?${q}`} className={OUTLINE}>Confirm with Microsoft</a>}
+          {methods.includes("google") && <a href={`/auth/google/start?${q}`} className={WAY}><span className={WAY_MARK}><GoogleMark /></span>Confirm with Google</a>}
+          {methods.includes("microsoft") && <a href={`/auth/microsoft/start?${q}`} className={WAY}><span className={WAY_MARK}><MicrosoftMark /></span>Confirm with Microsoft</a>}
         </div>
       )}
       {/* email-code fallback goes here once an email provider is picked (EMAIL_CODE_CONFIRM in src/lib/auth/pin.ts) */}

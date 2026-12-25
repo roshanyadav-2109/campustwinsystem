@@ -11,8 +11,7 @@ export default async function SetPin({ searchParams }: { searchParams: Promise<{
   const next = safeNext((await searchParams).next);
   // the demo build can preview this screen with ?look=1 (owner's design review); saving there does nothing
   if (process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" && (await searchParams).look === "1") return (
-    <AuthShell title="Set your PIN" email="parent.name@gmail.com">
-      <p className="mt-1.5 text-[14px]">6 digits, easy for you, hard to guess.</p>
+    <AuthShell title="">
       <SetPinForm next={next} />
     </AuthShell>
   );
@@ -22,15 +21,10 @@ export default async function SetPin({ searchParams }: { searchParams: Promise<{
     const back = encodeURIComponent(`/pin/set?next=${encodeURIComponent(next)}`);
     redirect(!p ? `/login?next=${back}` : !p.done ? `/verify-2step?next=${back}` : next);
   }
-  const s = await pinState(who.p.id);
+  const s = await pinState(who!.p.id);
   return (
-    <AuthShell title={s.hasPin ? "Change your PIN" : "Set your PIN"} email={who.p.email}>
-      <p className="mt-2 text-[14px] leading-6 text-cx-text-2">
-        {s.hasPassword || who.p.password
-          ? "Passwords are replaced by a 6-digit PIN."
-          : "6 digits, easy for you, hard to guess."}
-      </p>
-      <SetPinForm next={next} />
+    <AuthShell title="">
+      <SetPinForm next={next} title={s.hasPin ? "Change your PIN" : "Set your PIN"} />
     </AuthShell>
   );
 }

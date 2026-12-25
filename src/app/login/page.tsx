@@ -3,7 +3,7 @@ import { getBrand, getUniversityLanding, slugFromHost } from "@/lib/brand-server
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Suspended } from "@/components/suspended";
-import { LoginView } from "./login-view";
+import { LoginView, type Campus } from "./login-view";
 import { signInOptions } from "@/app/auth/complete-sign-in";
 
 // Public sign-in, branded from the subdomain. The console host gets a plain
@@ -22,10 +22,18 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (!owner && !brand.schoolId && (await getUniversityLanding())) redirect("/");
   // who adds people: a school's office, or (college, university, the apex) the institution's office
   let office = "institution's office";
+  let campuses: Campus[] = [];
   if (!owner && brand.schoolId) {
     const { data: inst } = await createAdminClient().from("school").select("institution_type, university_id").eq("id", brand.schoolId).maybeSingle();
     const i = inst as { institution_type?: string | null; university_id?: number | null } | null;
     if (i && !i.university_id && (i.institution_type ?? "school") === "school") office = "school office";
+    // a campus of a university with several campuses: a dropdown to pick the campus (owner, 25 Dec 2026)
+    if (i?.university_id) {
+      const { data: sibs } = await createAdminClient().from("school").select("id, slug, name, status").eq("university_id", i.university_id).order("name");
+      const live = ((sibs ?? []) as { id: number; slug: string; name: string; status: string | null }[]).filter((c) => !["deleted", "archived", "closed", "suspended"].includes(c.status ?? ""));
+      const suffix = process.env.NEXT_PUBLIC_HOST_SUFFIX || "", base = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
+      if (live.length > 1) campuses = live.map((c) => ({ name: c.name, href: c.id === brand.schoolId ? "/login" : `https://${c.slug}${suffix}.${base}/login`, current: c.id === brand.schoolId }));
+    }
   }
   // which buttons this institution shows (Google, Microsoft); the console and the apex show both
   // (the demo environment has no Google / Microsoft sign-in: its one-click demo sign-in is at /sandbox)
@@ -40,7 +48,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   // links a payment gateway checks for on the institution's site
   return (<>
     {sandbox && <p className="px-4 pt-4 text-center text-[13px]"><a href="/sandbox" className="font-medium text-[#2a5ee0] hover:underline">Demo environment: one-click sign-in for every role</a></p>}
-    <LoginView brand={brand} kind={kind} methods={methods} office={office} />
+    <LoginView brand={brand} kind={kind} methods={methods} office={office} campuses={campuses} />
     {!owner && brand.schoolId && (
       <footer className="flex flex-wrap justify-center gap-x-4 gap-y-1 px-4 py-3 text-[12px] text-ink-500">
         {[["about", "About us"], ["contact", "Contact us"], ["privacy", "Privacy policy"], ["terms", "Terms and conditions"], ["refund", "Refund and cancellation"], ["delivery", "Service delivery"]].map(([k, l]) => (

@@ -101,6 +101,8 @@ begin
   assert not has_function_privilege('authenticated', 'core.pin_set(uuid, text)', 'execute'), 'authenticated runs pin_set';
   assert not has_function_privilege('authenticated', 'core.pin_link_use(text, text)', 'execute'), 'authenticated runs pin_link_use';
   assert (select relrowsecurity from pg_class where oid = 'core.sign_in_pin'::regclass), 'row security on';
+  assert not has_function_privilege('anon', 'core.pin_known(text)', 'execute') and not has_function_privilege('authenticated', 'core.pin_known(text)', 'execute'), 'pin_known open';
+  assert not core.pin_known('nobody-1062@example.com'), 'unknown email has a PIN';
 end $$;
 
 -- someone who also works in another Eternity product keeps their password there

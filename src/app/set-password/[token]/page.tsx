@@ -18,8 +18,7 @@ export default async function SetPassword({ params }: { params: Promise<{ token:
     );
   }
   return (
-    <AuthShell title="Set your PIN">
-      <p className="mt-2 text-[14px] leading-6 text-cx-text-2">Choose 6 digits that are easy for you to remember and hard for others to guess. You then sign in with your email and this PIN. The first time on a new computer or phone you confirm it once with Google or Microsoft.</p>
+    <AuthShell title="">
       <SetPasswordForm token={token} after={await signInAfter()} />
     </AuthShell>
   );

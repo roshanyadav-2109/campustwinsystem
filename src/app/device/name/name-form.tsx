@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { nameDevice, skipDevice } from "@/app/device/actions";
-import { inputCls, plainCls, primaryCls } from "@/components/auth/shell";
+import { inputCls, plainCls, primaryCls } from "@/components/auth/classes";
 
 export function NameForm({ next, canSkip }: { next: string; canSkip: boolean }) {
   const [name, setName] = useState("");

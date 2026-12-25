@@ -1,0 +1,4 @@
+// The sign-in screens' field and button looks, for browser components too (shell.tsx is server-only: it reads the brand).
+export const inputCls = "h-10 w-full rounded-[8px] border-[1.5px] border-[#17181b] bg-white px-3.5 text-[14px] text-[#17181b] placeholder:text-[#5c5e63] outline-none focus:outline-2 focus:outline-offset-1 focus:outline-[#17181b]";
+export const primaryCls = "flex h-11 w-full items-center justify-center rounded-[8px] bg-[linear-gradient(180deg,#da1b2d,#c60a1c_52%,#b20014)] text-[14px] font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/.42)] transition-[filter] hover:brightness-95 disabled:cursor-wait";
+export const plainCls = "flex h-11 w-full items-center justify-center rounded-[8px] bg-[#f1f1f1] text-[14px] font-semibold text-[#17181b] transition-colors hover:bg-[#e6e6e6] disabled:cursor-wait";

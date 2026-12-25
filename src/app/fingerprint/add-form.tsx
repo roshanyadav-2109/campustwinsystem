@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { startRegistration, browserSupportsWebAuthn } from "@simplewebauthn/browser";
 import { fingerprintAddOptions, fingerprintAddVerify } from "./actions";
-import { plainCls, primaryCls } from "@/components/auth/shell";
+import { plainCls, primaryCls } from "@/components/auth/classes";
 
 function deviceName(): string {
   const ua = navigator.userAgent;

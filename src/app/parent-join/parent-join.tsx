@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { inputCls, plainCls, primaryCls } from "@/components/auth/shell";
+import { inputCls, plainCls, primaryCls } from "@/components/auth/classes";
 import { joinSignedIn, joinWithPassword, lookupCode } from "./actions";
 
 type Found = { code: string; school: string; child: string; slug: string };

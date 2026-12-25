@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { startAuthentication, browserSupportsWebAuthn } from "@simplewebauthn/browser";
 import { passkeyAuthOptions, passkeyAuthVerify, totpVerify, redeemBackupCode } from "@/app/two-step/actions";
-import { inputCls, plainCls, primaryCls } from "@/components/auth/shell";
+import { inputCls, plainCls, primaryCls } from "@/components/auth/classes";
 
 export function VerifyForm({ next, passkeys, totp }: { next: string; passkeys: boolean; totp: boolean }) {
   const [busy, setBusy] = useState<string | null>(null);

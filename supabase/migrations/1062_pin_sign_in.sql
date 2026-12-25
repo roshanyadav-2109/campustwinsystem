@@ -120,6 +120,14 @@ language sql stable security definer set search_path = '' as $$
                     and coalesce((select u.raw_app_meta_data ->> 'pw_set' from auth.users u where u.id = p_user), '') = 'true');
 $$;
 
+-- After the email on the sign-in page (owner, 25 Dec 2026): has this email set a PIN? No -> "You're new here, set your PIN"
+-- with Google / Microsoft; yes -> the six PIN boxes. An unknown email answers false too, so it says nothing about who is
+-- registered; only whether a PIN exists. Called from the server only (the sign-in edge limits apply).
+create or replace function core.pin_known(p_email text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from auth.users u join core.sign_in_pin s on s.user_id = u.id where lower(u.email) = lower(trim(coalesce(p_email, ''))));
+$$;
+
 -- ------------------------------------------------------------ confirmed devices
 -- This browser (SHA-256 of its device cookie) is confirmed for PIN sign-in on this login. Makes the device row if the browser
 -- has not signed in to this login before (the first sign-in fills in the rest).
@@ -196,10 +204,10 @@ begin
   return v_a + v_b;
 end $$;
 
-revoke all on function core.device_forget_pin_trust(), core.pin_problem(text), core.pin_set(uuid, text), core.pin_check(text, text), core.pin_state(uuid),
+revoke all on function core.device_forget_pin_trust(), core.pin_problem(text), core.pin_set(uuid, text), core.pin_check(text, text), core.pin_state(uuid), core.pin_known(text),
   core.pin_device_trust(uuid, text, text, text, text, text), core.pin_device_trusted(uuid, text),
   core.pin_link_issue(uuid, uuid, bigint), core.pin_link_peek(text), core.pin_link_use(text, text), core.mfa_reset(uuid, uuid) from public, anon, authenticated;
-grant execute on function core.pin_problem(text), core.pin_set(uuid, text), core.pin_check(text, text), core.pin_state(uuid),
+grant execute on function core.pin_problem(text), core.pin_set(uuid, text), core.pin_check(text, text), core.pin_state(uuid), core.pin_known(text),
   core.pin_device_trust(uuid, text, text, text, text, text), core.pin_device_trusted(uuid, text),
   core.pin_link_issue(uuid, uuid, bigint), core.pin_link_peek(text), core.pin_link_use(text, text), core.mfa_reset(uuid, uuid) to service_role;
 

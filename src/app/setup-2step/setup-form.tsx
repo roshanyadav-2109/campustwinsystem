@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { startRegistration, browserSupportsWebAuthn } from "@simplewebauthn/browser";
 import { passkeyRegisterOptions, passkeyRegisterVerify, totpEnrol, totpEnrolVerify } from "@/app/two-step/actions";
-import { inputCls, plainCls, primaryCls } from "@/components/auth/shell";
+import { inputCls, plainCls, primaryCls } from "@/components/auth/classes";
 
 function deviceName(): string {
   const ua = navigator.userAgent;

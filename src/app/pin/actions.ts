@@ -32,3 +32,11 @@ export async function setMyPin(pin: string, again: string, next: string): Promis
   if (hash) await trustPinDevice(who.p.id, hash, "pin_set", h.get("user-agent"));
   return { ok: true, to: safeNext(next) };
 }
+
+/** After the email on the sign-in page: does this email already have a PIN? (1062 core.pin_known; unknown emails say no) */
+export async function pinKnown(email: string): Promise<boolean> {
+  const e = String(email ?? "").trim().slice(0, 320);
+  if (!/\S+@\S+\.\S+/.test(e)) return false;
+  const { data } = await coreClient().rpc("pin_known" as never, { p_email: e } as never);
+  return data === true;
+}
