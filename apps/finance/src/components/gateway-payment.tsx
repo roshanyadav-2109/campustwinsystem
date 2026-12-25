@@ -10,8 +10,12 @@ export type GwPayment = {
 };
 
 const money = (v: unknown) => Number(v ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const when = (v: string | null | undefined) =>
-  v ? new Date(v).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "";
+// a value that is only a day (midnight in India) shows no time
+export const when = (v: string | null | undefined) => {
+  if (!v) return "";
+  const day = (Date.parse(v) + 5.5 * 3600e3) % 864e5 === 0;
+  return new Date(v).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", ...(day ? {} : { hour: "numeric", minute: "2-digit" }), timeZone: "Asia/Kolkata" });
+};
 const MONEY_KEY = /amount|fee|gst|tds|charge|discount|interest rate$/i;
 
 function show(key: string, v: unknown): string {

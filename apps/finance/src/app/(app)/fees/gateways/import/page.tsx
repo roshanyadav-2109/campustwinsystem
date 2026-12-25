@@ -9,7 +9,7 @@ import { ImportStart, type Gateway } from "./client";
 
 export const metadata = { title: "Import past payments" };
 type Gw = { id: number; provider: string; label: string | null; mode: string; ready: boolean };
-type B = { id: number; provider: string; mode: string; source: string; file_name: string | null; from_date: string | null; to_date: string | null; status: string; created_at: string; counts: { total?: number; amount?: number } };
+type B = { id: number; provider: string; mode: string; source: string; file_name: string | null; from_date: string | null; to_date: string | null; status: string; created_at: string; counts: { total?: number; amount?: number; new?: number; unmatched?: number } };
 const STATUS: Record<string, string> = { fetching: "Not finished", staged: "Waiting for your confirmation", committed: "Imported", cancelled: "Cancelled" };
 
 export default async function ImportPast({ searchParams }: { searchParams: Promise<{ gateway?: string }> }) {
@@ -45,7 +45,7 @@ export default async function ImportPast({ searchParams }: { searchParams: Promi
                 <td className={td}>{b.source === "csv" ? b.file_name : `${fmtDate(b.from_date)} to ${fmtDate(b.to_date)}`}</td>
                 <td className={`${td} text-right tabular-nums`}>{b.counts.total ?? ""}</td>
                 <td className={`${td} text-right tabular-nums`}>{b.counts.amount == null ? "" : amt(b.counts.amount)}</td>
-                <td className={td}>{STATUS[b.status]}</td>
+                <td className={td}>{b.status === "staged" && !b.counts.new && !b.counts.unmatched ? "Nothing new" : STATUS[b.status]}</td>
               </tr>
             ))}
           </Table>

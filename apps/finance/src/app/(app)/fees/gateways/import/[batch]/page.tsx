@@ -60,6 +60,14 @@ export default async function ImportBatch({ params, searchParams }: { params: Pr
   const href = (s: string, p = 1) => `/fees/gateways/import/${b.id}?${new URLSearchParams({ ...(s ? { show: s } : {}), ...(p > 1 ? { page: String(p) } : {}) })}`;
   const left = (pending.count ?? 0) + (pendingUnmatched.count ?? 0) + (failed.count ?? 0);
   const done = imported.count ?? 0;
+  // the receipts carry the days the payments were made, so the receipts list opens on those days
+  let receiptsHref = "/fees/receipts";
+  if (done > 0) {
+    const edge = (ascending: boolean) => l.from("gateway_import_row").select("paid_at").eq("batch_id", b.id).eq("outcome", "imported").order("paid_at", { ascending }).limit(1).maybeSingle();
+    const [first, last] = await Promise.all([edge(true), edge(false)]);
+    const day = (v?: string) => (v ? new Date(Date.parse(v) + 5.5 * 3600e3).toISOString().slice(0, 10) : "");
+    receiptsHref += `?${new URLSearchParams({ from: day(first.data?.paid_at), to: day(last.data?.paid_at) })}`;
+  }
 
   return (
     <div>
@@ -74,9 +82,10 @@ export default async function ImportBatch({ params, searchParams }: { params: Pr
           </Link>
         ))}
       </nav>
-      {done > 0 && <p className="mb-4 text-[13.5px] text-cx-text">{done} imported. <Link href="/fees/receipts" className={linkCls}>Fee receipts</Link> carry the date each payment was made.</p>}
+      {done > 0 && <p className="mb-4 text-[13.5px] text-cx-text">{done} imported. <Link href={receiptsHref} className={linkCls}>Fee receipts</Link> carry the date each payment was made.</p>}
       {left > 0 && !ctx.readOnly && <ConfirmImport batch={b.id} books={ctx.books} accounts={(accts.data ?? []) as { id: number; code: string; name: string }[]} defaultAccount={settle}
         fresh={pending.count ?? 0} unmatched={pendingUnmatched.count ?? 0} errors={failed.count ?? 0} started={done > 0} />}
+      {left === 0 && done === 0 && (b.counts.total ?? 0) > 0 && <p className="mb-4 text-[13.5px] text-cx-text">Everything here is already in Finance. There is nothing to import.</p>}
       <Section flush>
         {rows.length ? <PaymentRows rows={rows} /> : <Empty>{(b.counts.total ?? 0) === 0 ? "The gateway has no successful payments in this range." : "Nothing here."}</Empty>}
       </Section>
