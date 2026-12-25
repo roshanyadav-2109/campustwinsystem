@@ -100,6 +100,10 @@
 .sum [aria-pressed="true"] span { font-weight: 590; }
 .sum b { font-size: 24px; font-weight: 620; line-height: 30px; letter-spacing: -.02em; }
 .sum .red { color: var(--bad); }
+/* owner 25 Dec: overdue work is a solid red block with white words; chosen, it also has the black edge outside */
+.sum button.late { background: var(--bad); color: #fff; }
+.sum button.late[aria-pressed="false"]:hover { box-shadow: none; background: #c00000; }
+.sum button.late[aria-pressed="true"] { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--ink); }
 .row { display: grid; grid-template-columns: minmax(0, 1fr) auto 24px; align-items: center; column-gap: 14px; min-height: 52px; padding: 6px 12px; border-radius: 5px; transition: background .15s; }
 .row > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row em { font-style: normal; white-space: nowrap; }

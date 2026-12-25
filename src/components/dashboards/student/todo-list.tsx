@@ -14,7 +14,7 @@ export function TodoList({ due, late, sameDay, href }: { due: Todo[]; late: Todo
     <>
       <div className={s.sum} role="group" aria-label="Show">
         <button type="button" aria-pressed={pick === "due"} onClick={() => setPick("due")}><b>{due.length}</b><span>Due{sameDay ? ` ${sameDay}` : ""}</span></button>
-        <button type="button" aria-pressed={pick === "late"} onClick={() => setPick("late")}><b className={late.length ? s.red : undefined}>{late.length}</b><span>Overdue</span></button>
+        <button type="button" aria-pressed={pick === "late"} onClick={() => setPick("late")} className={late.length ? s.late : undefined}><b>{late.length}</b><span>Overdue</span></button>
       </div>
       {list.length ? (
         <ul className={s.list}>
