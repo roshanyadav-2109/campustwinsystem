@@ -40,7 +40,7 @@ const Grade = ({ g, ok }: { g: string; ok: boolean }) => <b className={ok ? unde
 const DELIVERY: [string, string][] = [["collect", "Collect it"], ["post", "Post"], ["courier", "Courier"], ["email", "Email"]];
 // the same maximum everywhere goes in the heading; else it stands with each mark
 const sameMax = (l: (number | null)[]) => { const s = [...new Set(l.filter((x) => x != null).map(Number))]; return s.length === 1 ? s[0] : null; };
-const outOf = (v: number | null, max: number | null) => (v == null ? "" : max == null ? num(v) : `${num(v)} of ${num(max)}`);
+const outOf = (v: number | null, max: number | null) => (v == null ? "" : max == null ? num(v) : `${num(v)}/${num(max)}`);
 
 export function StudentResults({ cards, family, studentId, now, held, byUniversity, promotion, standing, backlogs, attempts, open: sessions, applied, requests, windowDays, fees, transcripts, transcriptRequests, transcriptFee, signers, verifyBase }: {
   cards: GradeCard[]; /** a parent with several children: whose results these are */ family: { id: number; name: string }[]; studentId: number; now: number;
@@ -221,7 +221,7 @@ export function StudentResults({ cards, family, studentId, now, held, byUniversi
     ),
     bySem.filter((c) => c.sgpa != null).length > 1 && (
       <Insight key="sgpa" title="SGPA by semester">
-        <Columns label="SGPA by semester" values height={76} format={(n) => (Number.isInteger(n) ? String(n) : n.toFixed(1))} items={bySem.filter((c) => c.sgpa != null).map((c, i) => ({ key: c.token, label: String(c.semester_no ?? i + 1), value: Number(c.sgpa), tip: `Semester ${c.semester_no ?? ""}: SGPA ${num(c.sgpa)}, ${num(c.credits_earned)} of ${num(c.credits_registered)} credits` }))} />
+        <Columns label="SGPA by semester" values height={76} format={(n) => (Number.isInteger(n) ? String(n) : n.toFixed(1))} items={bySem.filter((c) => c.sgpa != null).map((c, i) => ({ key: c.token, label: String(c.semester_no ?? i + 1), value: Number(c.sgpa), tip: `Semester ${c.semester_no ?? ""}: SGPA ${num(c.sgpa)}, ${num(c.credits_earned)}/${num(c.credits_registered)} credits` }))} />
       </Insight>
     ),
     lastMarks.length > 0 && (
@@ -257,9 +257,9 @@ export function StudentResults({ cards, family, studentId, now, held, byUniversi
             { head: "Code", cell: (m) => m.code, width: "11%" },
             { head: "Semester", cell: (m) => m.sem, align: "c", width: "8.5%" },
             { head: "Credits", cell: (m) => num(m.credits), align: "c", width: "8%" },
-            { head: ciaMax ? `Internal, out of ${ciaMax}` : "Internal", cell: (m) => outOf(m.cia, ciaMax ? null : m.cia_max), align: "c", width: "10%" },
-            { head: eseMax ? `External, out of ${eseMax}` : "External", cell: (m) => outOf(m.ese, eseMax ? null : m.ese_max), align: "c", width: "10%" },
-            { head: allMax ? `Total, out of ${allMax}` : "Total", cell: (m) => <b className={m.passed ? undefined : "text-down"}>{outOf(total(m), allMax ? null : totalMax(m))}</b>, align: "c", width: "10%" },
+            { head: ciaMax ? `Internal /${ciaMax}` : "Internal", cell: (m) => outOf(m.cia, ciaMax ? null : m.cia_max), align: "c", width: "10%" },
+            { head: eseMax ? `External /${eseMax}` : "External", cell: (m) => outOf(m.ese, eseMax ? null : m.ese_max), align: "c", width: "10%" },
+            { head: allMax ? `Total /${allMax}` : "Total", cell: (m) => <b className={m.passed ? undefined : "text-down"}>{outOf(total(m), allMax ? null : totalMax(m))}</b>, align: "c", width: "10%" },
             { head: "Grade", cell: (m) => <Grade g={m.grade} ok={m.passed} />, align: "c", width: "7.5%" },
           ]} />
       )}

@@ -113,7 +113,7 @@ export function SettingsForm({ settings }: { settings: LibrarySettings }) {
   }
 
   return (
-    <Card className="max-w-2xl">
+    <Card>
       <CardHeader title="Library rules" />
       <CardBody>
         <form onSubmit={submit} className="space-y-4">

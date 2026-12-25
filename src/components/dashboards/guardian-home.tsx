@@ -53,8 +53,8 @@ export function GuardianHome({ kids, extras = {}, today, feesOn, online = false,
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <h1 className="ct-h1">Home</h1>
+      <header className="flex min-h-8 flex-wrap items-center justify-end gap-x-4 gap-y-3">
+        <h1 className="sr-only">Home</h1>
         <div className="flex flex-wrap items-center gap-2">
           <Btn href={withChild("/dashboard/progress", c.id)}>Progress</Btn>
           {/* a college parent doesn't apply leave (the student does); colleges have Results, schools report cards */}

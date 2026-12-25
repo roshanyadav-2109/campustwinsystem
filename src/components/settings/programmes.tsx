@@ -66,7 +66,7 @@ function Programmes({ act, departments, programmes, canEdit }: { act: Act; depar
       columns={[{ label: "Programme", width: "26%" }, { label: "Department" }, { label: "Level" }, { label: "Length" }, { label: "Credits", align: "right" }, { label: "Seats each year", align: "right" }]}
       rows={rows.map((p) => {
         const total = upTo(p.semesters).reduce((n, s) => n + creditsIn(p, s), 0), d = dept.get(p.department_id ?? 0);
-        const credits = p.total_credits ? `${total} of ${Number(p.total_credits)}` : String(total), long = `${p.years} ${p.years === 1 ? "year" : "years"}, ${p.semesters} semesters`;
+        const credits = p.total_credits ? `${total}/${Number(p.total_credits)}` : String(total), long = `${p.years} ${p.years === 1 ? "year" : "years"}, ${p.semesters} semesters`;
         return {
           id: p.id, name: p.name, find: `${p.code} ${d?.name ?? ""}`, tags: { dept: String(p.department_id ?? "") },
           cells: [`${p.name}, ${p.code}`, d?.name, LEVEL[p.level] ?? p.level, long, credits, p.intake],

@@ -56,7 +56,7 @@ export function FactBlocks({ facts }: { facts: [label: string, value: React.Reac
 
 /** Nothing here: one plain thing, small. */
 export function None({ children }: { children: React.ReactNode }) {
-  return <p className="w-fit rounded-[8px] bg-panel px-5 py-4 text-[14px] text-ink-900">{children}</p>;
+  return <p className="text-[14px] text-[var(--ct-muted)]">{children}</p>;
 }
 
 export type RecordColumn = { label: string; width?: string; align?: "center" | "right"; /** left out on phones */ wide?: boolean };
@@ -165,7 +165,7 @@ export function Records({ label, title, right, columns, rows, filters = [], sear
           {list.length > shown && (
             <div className="mt-4 flex items-center gap-3">
               <Btn size={28} onClick={() => setShown((n) => n + size)}>Show more</Btn>
-              <span className="text-[13px] tabular-nums text-ink-900">{page.length} of {list.length}</span>
+              <span className="text-[13px] tabular-nums text-ink-900">{page.length}/{list.length}</span>
             </div>
           )}
         </>

@@ -31,7 +31,7 @@ export function MyLibrary({ current, history, limit }: { current: Loan[]; histor
   const facts = (l: Loan): [string, React.ReactNode][] => [["Author", l.author], ["Accession number", l.accession_no], ["Issued", fmtDay(l.issued_on)]];
   return (
     <>
-      <FactBlocks facts={[["Books with me", `${current.length} of ${limit}`], ["Overdue", late.length > 0 && warn(late.length)], ["Fine to pay", due > 0 && fmtMoney(due)]]} />
+      <FactBlocks facts={[["Books with me", `${current.length}/${limit}`], ["Overdue", late.length > 0 && warn(late.length)], ["Fine to pay", due > 0 && fmtMoney(due)]]} />
       <div className="space-y-9">
         <Records label="Books with me" title="Books with me" none="You do not have any library books right now."
           columns={[{ label: "Book" }, { label: "Issued", width: "15%" }, { label: "Due", width: "15%" }, { label: "Status", width: "20%" }, { label: "Fine so far", width: "14%", align: "right" }]}
@@ -53,7 +53,7 @@ export function MyLibrary({ current, history, limit }: { current: Loan[]; histor
   );
 }
 
-const inWords = (b: { copies: number; available: number }) => (b.copies <= 0 ? "No copies" : b.available <= 0 ? <span className="kc-word"><Sign kind="no" size={18} />All out</span> : <span className="kc-word"><Sign kind="ok" size={18} />{b.available} of {b.copies} in</span>);
+const inWords = (b: { copies: number; available: number }) => (b.copies <= 0 ? "No copies" : b.available <= 0 ? <span className="kc-word"><Sign kind="no" size={18} />All out</span> : <span className="kc-word"><Sign kind="ok" size={18} />{b.available}/{b.copies} in</span>);
 const all = (label: string, values: string[], word: (v: string) => string = (v) => v) => [{ value: "", label }, ...values.map((v) => ({ value: v, label: word(v) }))];
 const to = (id: number, child: number | null) => `/dashboard/library/book/${id}${child ? `?child=${child}` : ""}`;
 
@@ -121,7 +121,7 @@ export function OneBook({ book, back, parent, student }: { book: OpacBook; back:
           {book.summary && <p className="mt-4 text-[14px] leading-[22px] text-ink-900">{book.summary}</p>}
         </section>
         {book.copy_list.length > 0 && (
-          <section className="max-w-[640px]">
+          <section>
             <h2 className="t-h2 mb-3 text-ink-900">Each copy</h2>
             <table className="w-full" aria-label="Each copy">
               <thead><tr><th scope="col">Copy</th><th scope="col">Status</th><th scope="col">Expected back</th></tr></thead>

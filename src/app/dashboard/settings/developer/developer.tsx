@@ -50,7 +50,7 @@ export function Developer({ site, sso, keys, hooks, deliveries }: { site: string
     <div>
       <SettingsHead title="API and webhooks" actions={<>{sso && <Btn kind="quiet" href="/dashboard/settings/developer/sso">Single sign-on</Btn>}<a className="kc-btn kc-btn-ghost kc-btn-md" href="/api/v1/openapi.json">API description</a><PanelButton kind="secondary" label="How it works"><How site={site} /></PanelButton></>} />
       {once && (
-        <section role="status" className="kc-sec mb-7 rounded-[8px] bg-[#f4f4f4] p-5 lg:max-w-[760px]">
+        <section role="status" className="kc-sec mb-7 rounded-[8px] bg-[#f4f4f4] p-5">
           <h2 className="t-h2 mb-1">{once.title}</h2>
           <p className="mb-4">Copy it now. It is shown only this once. CampusTwin keeps only a scrambled form.</p>
           <CopyLine key={once.value} label={once.title} value={once.value} />

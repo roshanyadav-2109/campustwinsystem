@@ -33,7 +33,7 @@ export function ExamRegistrationSettings(p: Props) {
       {!on ? <Empty icon="exams" title="Registration is off" line="Every student sits this exam" action={<Btn onClick={() => open("rules")}>Registration rules</Btn>} /> : <>
         {rows && rows.length > 0 && (
           <InsightRow>
-            <Insight title="Registered" figure={num(t.g)} word={`of ${num(t.e)} students`}><Bar pct={t.e ? (t.g / t.e) * 100 : 0} label={`${t.g} of ${t.e} registered`} /></Insight>
+            <Insight title="Registered" figure={num(t.g)} word={`/${num(t.e)} students`}><Bar pct={t.e ? (t.g / t.e) * 100 : 0} label={`${t.g} of ${t.e} registered`} /></Insight>
             <Insight title="Not registered" figure={num(t.e - t.g)} />
             {p.fee != null && <Insight title="Fee unpaid" figure={num(t.u)} word={`${inr(Number(p.fee))} each`} />}
             <Insight title="Closes" word={closes ? day(closes) : "No last date"}>{p.late.lateUntil && <span>Late until {day(p.late.lateUntil)}</span>}</Insight>

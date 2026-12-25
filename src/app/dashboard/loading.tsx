@@ -4,7 +4,7 @@
 // Motion stops for anyone who has asked their device for reduced motion.
 export default function Loading() {
   return (
-    <div role="status" aria-live="polite" aria-label="Loading" className="mx-auto max-w-[1240px]">
+    <div role="status" aria-live="polite" aria-label="Loading">
       <span className="ct-skel h-7 w-48" />
       <span className="ct-skel mt-2.5 h-3.5 w-32" />
       <div className="ct-card mt-6 flex divide-x divide-[var(--ct-line)]">

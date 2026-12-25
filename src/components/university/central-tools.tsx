@@ -39,7 +39,7 @@ export function TransferStudent({ campuses }: { campuses: Campus[] }) {
         <Fld label="Admission number" htmlFor="tr-a"><span className="flex gap-2"><Input required id="tr-a" value={adm} onChange={(e) => { setAdm(e.target.value); setWho(null); setProblem(null); }} /><Btn type="submit" disabled={pending || !adm.trim()}>Find</Btn></span></Fld>
       </form>
       {who && <>
-        <p className="rounded-[8px] bg-panel px-4 py-3 font-semibold">{who}</p>
+        <p className="font-semibold">{who}</p>
         <CampusSelect id="tr-t" label="To" campuses={campuses} value={to} onChange={(v) => { setTo(v); setSecs(null); setSec(""); if (v !== from) make(() => sections(v)); }} />
         {from === to ? <p>Choose another campus.</p> : secs && (secs.length ? <PickOne label="Section" placeholder="Class or section" options={secs.map((s) => ({ value: String(s.id), label: s.label }))} value={sec} onChange={setSec} /> : <p>That campus has no sections yet.</p>)}
         <Fld label="Reason" htmlFor="tr-r"><Input id="tr-r" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} /></Fld>

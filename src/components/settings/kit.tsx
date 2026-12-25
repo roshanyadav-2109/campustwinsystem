@@ -1,7 +1,7 @@
 "use client";
 // What every Settings and IT page is made of (approved design, 24 Dec 2026): the title with the way back to Settings, one setting in a
 // row of its own, a form in groups with the group's name on the left, and the bar that keeps Save in view while something is changed.
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/ui/page-header";
 import { Icon, StateButton, Switch } from "@/ui/kit";
@@ -16,14 +16,14 @@ export function SettingsFrame({ on, children }: { on: boolean; children: React.R
 }
 /** back: only for a page under a section, such as the staff list under Linked products; null: the home itself. */
 export function SettingsHead({ title, actions, back }: { title: string; actions?: React.ReactNode; back?: { href: string; label: string } | null }) {
-  const home = useContext(Home);
-  return <PageHeader title={title} actions={actions} back={back === null ? undefined : back ?? (home ? { href: "/dashboard/settings", label: "Settings" } : undefined)} />;
+  // only a page opened from a list (given `back`) shows its name
+  return <PageHeader title={title} actions={actions} back={back ?? undefined} />;
 }
 
 /** Settings one under another, only as wide as a name and its switch need. */
 export function SettingRows({ label, title, wide, right, children }: { label?: string; title?: string; wide?: boolean; right?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section aria-label={label ?? title} className={`mb-9 last:mb-0 ${wide ? "" : "lg:max-w-[760px]"}`}>
+    <section aria-label={label ?? title} className="mb-9 last:mb-0">
       {(title || right) && <div className="mb-3 flex min-h-[34px] flex-wrap items-center gap-3">{title && <h2 className="t-h2 mr-auto text-ink-900">{title}</h2>}{right}</div>}
       <div className="grid gap-2">{children}</div>
     </section>
@@ -42,17 +42,17 @@ export function SettingRow({ label, help, below, children }: { label: React.Reac
   );
 }
 
-/** A form in groups: the group's name on the left, its fields beside it, two in a row. */
+/** A form in groups: the group's name above its fields, which use the full width, two or three in a row. */
 export function FormGroup({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="grid gap-x-8 gap-y-4 py-7 first:pt-0 lg:grid-cols-[160px_minmax(0,1fr)] min-[1341px]:grid-cols-[220px_minmax(0,1fr)]">
-      <h2 className="t-h2 text-ink-900">{title}</h2>
-      <div className="grid items-start gap-x-4 gap-y-6 sm:grid-cols-2 lg:max-w-[720px]">{children}</div>
+    <section className="py-7 first:pt-0">
+      <h2 className="t-h2 mb-4 text-ink-900">{title}</h2>
+      <div className="grid items-start gap-x-4 gap-y-6 sm:grid-cols-2 xl:grid-cols-3">{children}</div>
     </section>
   );
 }
 /** A field over the full width of a FormGroup or a FormFields. */
-export const Whole = ({ children }: { children: React.ReactNode }) => <div className="min-w-0 sm:col-span-2">{children}</div>;
+export const Whole = ({ children }: { children: React.ReactNode }) => <div className="col-span-full min-w-0">{children}</div>;
 
 /** Save and Undo at the foot of the window, there only while something is changed (or has just failed). */
 export function SaveBar({ changed, act, onSave, onUndo, words = "Changes not saved", save = "Save", disabled, twin }: {

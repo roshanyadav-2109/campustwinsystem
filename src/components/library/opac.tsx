@@ -40,7 +40,7 @@ export function Pager({ f, total, size, base, extra }: { f: OpacQuery; total: nu
   if (pages <= 1) return null;
   return (
     <div className="mt-4 flex items-center justify-between text-[14px]">
-      <span className="ct-meta">Page {f.page + 1} of {pages}</span>
+      <span className="ct-meta">Page {f.page + 1}/{pages}</span>
       <div className="flex gap-2">
         {f.page > 0 && <Btn size={28} href={queryHref(base, { ...f, page: f.page - 1 }, extra)}>Previous</Btn>}
         {f.page + 1 < pages && <Btn size={28} href={queryHref(base, { ...f, page: f.page + 1 }, extra)}>Next</Btn>}

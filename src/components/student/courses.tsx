@@ -214,12 +214,12 @@ export function StudentCourses(p: StudentCoursesProps) {
     reg && (
       <Insight key="reg" title="Registration">
         {facts([["Registered", day(reg.registered_at)], ["Late fee", reg.late && reg.late_fine ? `${money(reg.late_fine)}${reg.fine_charged ? ", in Fees" : ""}` : null], [reg.status === "approved" ? "Approved" : "Approval", reg.status === "approved" ? day(reg.approved_at) : "Waiting"], ["By", reg.approved_by],
-          ["Electives", groups.length > 0 && `${chosen} of ${groups.length}`], ["Change until", !locked && groups.length > 0 && day(reg.add_drop_until)]])}
+          ["Electives", groups.length > 0 && `${chosen}/${groups.length}`], ["Change until", !locked && groups.length > 0 && day(reg.add_drop_until)]])}
       </Insight>
     ),
     p.attendance.length > 0 && (
       <Insight key="att" title="Attendance by subject" href="/dashboard/lectures">
-        <div className="[&_.ct-bl-row]:min-h-5!"><BarList label="Attendance by subject" max={100} limit={6} items={[...p.attendance].sort((a, b) => a.pct - b.pct).map((a) => ({ key: a.name, label: a.name, value: a.pct, text: `${Math.floor(a.pct)}%`, color: a.short ? "var(--k-alert)" : undefined, note: `${a.name}: ${a.attended} of ${a.held} classes` }))} /></div>
+        <div className="[&_.ct-bl-row]:min-h-5!"><BarList label="Attendance by subject" max={100} limit={6} items={[...p.attendance].sort((a, b) => a.pct - b.pct).map((a) => ({ key: a.name, label: a.name, value: a.pct, text: `${Math.floor(a.pct)}%`, color: a.short ? "var(--k-alert)" : undefined, note: `${a.name}: ${a.attended}/${a.held} classes` }))} /></div>
       </Insight>
     ),
     p.work && p.work.due > 0 && (
@@ -241,7 +241,7 @@ export function StudentCourses(p: StudentCoursesProps) {
       {nothing && <p>No semester registration is open.</p>}
 
       {toRegister && reg && (
-        <div className="mb-9 max-w-[540px]">
+        <div className="mb-9">
           <Card title={`Register for semester ${reg.semester_no}`}>
             <FactsTable facts={[["Opens", reg.opens && p.today < reg.opens && day(reg.opens)], ["Last day", day(reg.closes)], ["Late until", day(reg.late_until)], ["Late fee", reg.late_until && reg.fine ? `${money(reg.fine)}, billed in Fees` : null], ["Status", reg.status === "held" && <State kind="act" word="On hold" />]]} />
             {(reg.blockers ?? []).length > 0 && <div className="mt-5 space-y-2">{reg.blockers!.map((b, i) => <p key={i} className="kc-warn"><Icon name="warning-circle" size={18} />{b}</p>)}</div>}
@@ -281,7 +281,7 @@ export function StudentCourses(p: StudentCoursesProps) {
           cols={[
             { head: "Subject", cell: (w) => w.name, lead: true },
             { head: "Code", cell: (w) => w.code, width: "15%" },
-            { head: "Your place", cell: (w) => w.status === "waiting" && `${w.place} of ${w.waiting}`, width: "15%" },
+            { head: "Your place", cell: (w) => w.status === "waiting" && `${w.place}/${w.waiting}`, width: "15%" },
             { head: "Status", cell: (w) => w.status === "waiting" ? "Waiting" : w.status === "promoted" ? <State kind="ok" word={WAIT.promoted} full /> : `${WAIT[w.status] ?? w.status}${w.note ? `, ${w.note}` : ""}`, width: "26%" },
           ]}
           act={p.waits.some((w) => w.status === "waiting") ? { head: "Change", width: "16%", cell: (w) => w.status === "waiting" && <Button size="sm" variant="subtle" disabled={act.pending} onClick={() => setAsk({ title: `Leave the waiting list for ${w.name}?`, yes: "Leave the list", then: () => act.run(() => leaveWaitlist(w.id)) })}>Leave the list</Button> } : undefined} />

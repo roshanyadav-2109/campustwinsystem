@@ -59,7 +59,7 @@ function Row({ file, onRemove, disabled }: { file: File; onRemove: () => void; d
 export async function uploadAttachments(files: File[], onProgress: (words: string) => void): Promise<NoticeUpload[]> {
   const out: NoticeUpload[] = [];
   for (const [i, f] of files.entries()) {
-    onProgress(`Uploading ${i + 1} of ${files.length}`);
+    onProgress(`Uploading ${i + 1}/${files.length}`);
     const type = noticeType(f.name, f.type)!;
     const ticket = await signAnnouncementUpload(type.mime);
     if (!ticket.ok) throw new Error(ticket.error);

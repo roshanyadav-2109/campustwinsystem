@@ -8,16 +8,17 @@ import { ConfirmDialog, SidePanel, Sign } from "@/ui/kit";
 import { Notice, Records, useAct } from "@/components/student/records";
 import { usePanelOpen } from "@/components/student/record-list";
 import { LiveSwitch, PanelForm, SettingRow, SettingsHead } from "@/components/settings/kit";
-import type { Database } from "@/lib/database.types";
 import { addClass, updateClass, setExitClass, addSection, renameSection, deleteSection } from "@/app/dashboard/settings/classes/actions";
 
-type Stage = Database["public"]["Enums"]["nep_stage"];
-export type ClassRow = { id: number; name: string; level: number; stage: Stage; exitClass?: boolean; sections: { id: number; name: string; pupils: number }[] };
+export type ClassRow = { id: number; name: string; level: number; stage: string; exitClass?: boolean; sections: { id: number; name: string; pupils: number }[] };
 type Section = ClassRow["sections"][number];
 
-const STAGE_LABEL: Record<Stage, string> = { foundational: "Foundational", preparatory: "Preparatory", middle: "Middle", senior: "Senior" };
+// A stage is the school's own word; these four are offered as suggestions and stay stored in small letters, as before.
+const STAGE_LABEL: Record<string, string> = { foundational: "Foundational", preparatory: "Preparatory", middle: "Middle", senior: "Senior" };
+const stageWord = (stage: string) => STAGE_LABEL[stage] ?? stage;
+const stageValue = (typed: string) => Object.keys(STAGE_LABEL).find((k) => k === typed.trim().toLowerCase()) ?? typed.trim();
 // The usual NEP stage for a class level, used to pre-fill the form.
-const stageFor = (level: number): Stage => level <= 2 ? "foundational" : level <= 5 ? "preparatory" : level <= 8 ? "middle" : "senior";
+const stageFor = (level: number) => level <= 2 ? "foundational" : level <= 5 ? "preparatory" : level <= 8 ? "middle" : "senior";
 const pupilsOf = (c: ClassRow) => c.sections.reduce((n, s) => n + s.pupils, 0);
 
 export function ClassesAdmin({ classes, yearName }: { classes: ClassRow[]; yearName: string | null }) {
@@ -37,12 +38,12 @@ export function ClassesAdmin({ classes, yearName }: { classes: ClassRow[]; yearN
           { head: "Class", cell: (c) => c.name, lead: true, width: "14%" },
           { head: "Sections", cell: (c) => c.sections.length ? c.sections.map((s) => s.name).join(", ") : "None yet", width: "34%" },
           { head: yearName ? `Students in ${yearName}` : "Students this year", cell: (c) => pupilsOf(c), align: "r" },
-          { head: "Stage", cell: (c) => STAGE_LABEL[c.stage] },
+          { head: "Stage", cell: (c) => stageWord(c.stage) },
           { head: "Final class", cell: (c) => c.exitClass ? <Sign kind="ok" label="Final class" /> : "", align: "c" },
         ]} />
       <SidePanel open={open === "add" || !!cls} onClose={() => show(null)} title={cls ? `Class ${cls.name}` : "Add class"}>
         {cls ? <ClassPanel key={cls.id} cls={cls} act={act} />
-          : open === "add" && <ClassForm free={free} act={act} save="Add class" onSave={(v) => act.run(() => addClass(v), () => setOpen(String(v.level)), `Class ${v.name.trim()} added. Now add its sections.`)} />}
+          : open === "add" && <ClassForm free={free} top={Math.max(0, ...used)} act={act} save="Add class" onSave={(v) => act.run(() => addClass(v), () => setOpen(String(v.level)), `Class ${v.name.trim()} added. Now add its sections.`)} />}
       </SidePanel>
       <Notice said={act.said} onClose={act.hush} />
     </>
@@ -50,24 +51,27 @@ export function ClassesAdmin({ classes, yearName }: { classes: ClassRow[]; yearN
 }
 
 type Act = ReturnType<typeof useAct>;
-function ClassForm({ initial, free, act, save, onSave }: { initial?: ClassRow; free?: number[]; act: Act; save: string; onSave: (v: { name: string; level: number; stage: Stage }) => void }) {
-  const first = initial?.level ?? free?.[0] ?? 1;
+function ClassForm({ initial, free, top = 0, act, save, onSave }: { initial?: ClassRow; free?: number[]; /** the highest level there is already */ top?: number; act: Act; save: string; onSave: (v: { name: string; level: number; stage: string }) => void }) {
+  const first = initial?.level ?? free?.find((l) => l > top) ?? free?.[0] ?? 1;
   const [name, setName] = useState(initial?.name ?? "");
   const [level, setLevel] = useState(first);
-  const [stage, setStage] = useState<Stage>(initial?.stage ?? stageFor(first));
-  const same = !!initial && initial.name === name && initial.stage === stage;
+  const [stage, setStage] = useState(stageWord(initial?.stage ?? stageFor(first)));
+  const same = !!initial && initial.name === name && initial.stage === stageValue(stage);
   return (
-    <PanelForm act={act} save={save} ready={!!name.trim() && !same} onSave={() => onSave({ name, level, stage })}>
+    <PanelForm act={act} save={save} ready={!same} onSave={() => onSave({ name, level, stage: stageValue(stage) })}>
       <Field label="Class name" htmlFor="class-name"><Input id="class-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="VI" maxLength={20} required /></Field>
       <div className="grid grid-cols-2 gap-3">
         {initial ? <div><p className="kc-label mb-1 font-semibold">Level</p><p className="flex min-h-[46px] items-center tabular">{initial.level}</p></div> : (
           <Field label="Level" htmlFor="class-level">
-            <Select id="class-level" required value={level} onChange={(e) => { const l = Number(e.target.value); setLevel(l); setStage(stageFor(l)); }}>{(free ?? []).map((l) => <option key={l} value={l}>{l}</option>)}</Select>
+            <Select id="class-level" required value={level} onChange={(e) => { const l = Number(e.target.value); setLevel(l); setStage(stageWord(stageFor(l))); }}>{(free ?? []).map((l) => <option key={l} value={l}>{l}</option>)}</Select>
           </Field>
         )}
         <Field label="Stage" htmlFor="class-stage">
-          <Select id="class-stage" required value={stage} onChange={(e) => setStage(e.target.value as Stage)}>{(Object.keys(STAGE_LABEL) as Stage[]).map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}</Select>
+          <Input id="class-stage" required value={stage} maxLength={40} onChange={(e) => setStage(e.target.value)} />
         </Field>
+      </div>
+      <div className="mt-2! flex flex-wrap gap-1.5" aria-label="Suggested stages">
+        {Object.values(STAGE_LABEL).map((w) => <Btn key={w} size={28} aria-pressed={stage === w} onClick={() => setStage(w)}>{w}</Btn>)}
       </div>
       {!initial && <p className="text-[12.5px]">The level puts classes in order and cannot be changed later.</p>}
     </PanelForm>

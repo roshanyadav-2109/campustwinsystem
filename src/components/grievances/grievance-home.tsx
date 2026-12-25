@@ -42,7 +42,7 @@ function Ask({ onLink, ...rest }: { types: AskType[]; first: number | null; kids
 function PrivateLink({ number, link }: { number?: string; link: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <section role="status" className="mb-6 max-w-[760px] space-y-3 rounded-[8px] bg-panel px-5 py-4 text-[14px] text-ink-900">
+    <section role="status" className="mb-6 space-y-3 rounded-[8px] bg-panel px-5 py-4 text-[14px] text-ink-900">
       <p className="kc-fine font-semibold"><Sign kind="ok" size={18} />Sent without your name{number ? `. Number ${number}` : ""}</p>
       <p>Save this private link now. It is shown only once and is the only way to follow the grievance, reply or add documents. Anyone who has it can read the case.</p>
       <p className="break-all rounded-[8px] bg-white px-4 py-3">{link}</p>

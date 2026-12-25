@@ -452,7 +452,7 @@ export function ReceiptActions({ payment }: { payment: PaymentView }) {
         <div className="space-y-5">
           <h3 className="t-h2">{mode === "bounce" ? "The cheque bounced" : "Cancel receipt"}</h3>
           <Fld label={mode === "bounce" ? "Reason the bank gave" : "Why the receipt is cancelled"} htmlFor={`rc-${payment.id}`}><Input required id={`rc-${payment.id}`} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} /></Fld>
-          {mode === "bounce" && <Fld label="Bounce charge" htmlFor={`rb-${payment.id}`} hint="Optional"><Input id={`rb-${payment.id}`} className="tabular-nums" type="number" min={0} step="0.01" inputMode="decimal" value={charge} onChange={(e) => setCharge(e.target.value)} /></Fld>}
+          {mode === "bounce" && <Fld label="Bounce charge" htmlFor={`rb-${payment.id}`}><Input id={`rb-${payment.id}`} className="tabular-nums" type="number" min={0} step="0.01" inputMode="decimal" value={charge} onChange={(e) => setCharge(e.target.value)} /></Fld>}
           <div className="flex flex-wrap gap-2">
             <Btn kind="primary" disabled={pending || !reason.trim()}
               onClick={() => run(() => mode === "bounce"
@@ -475,7 +475,7 @@ export function StudentCredit({ studentId, credit, hasOpen }: { studentId: numbe
   const [pending, start] = useTransition();
   if (credit <= 0) return null;
   return (
-    <div className="mb-6 flex w-fit max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-[8px] bg-panel px-[18px] py-3">
+    <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2">
       <span><b className="tabular-nums">{fmtMoney(credit)}</b> credit. {hasOpen ? "It can pay the open bills." : "Refund it from the bill that holds it."}</span>
       {hasOpen && (
         <Btn size={28} className="bg-white!" disabled={pending} onClick={() => start(async () => {

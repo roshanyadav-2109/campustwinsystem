@@ -3,7 +3,7 @@
 import Link from "@/components/ui/hover-link";
 import { Illustration, type ArtName } from "@/components/ui/empty";
 import { Icon, type IconName } from "./icon";
-import { BackButton, Bar, Sign } from "./marks";
+import { Bar, Sign } from "./marks";
 import { fade } from "./charts";
 import { FilterSelect, FilterDay } from "./filter-menu";
 import { FaceZoom } from "./face-zoom";
@@ -80,9 +80,10 @@ export function Part({ title, right, className = "", children }: { title?: React
 // only where the second menu is hidden or a record was opened from a list.
 export function PageHead({ title, sub, back, children }: { title: string; sub?: React.ReactNode; back?: { href: string; label: string }; children?: React.ReactNode }) {
   return (
-    <header className="kc-head mb-4 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2">
-      {back && <BackButton {...back} />}
-      <h1 className="ct-h1 min-w-0">{title}</h1>
+    // Owner, 25 Dec 2026: no back arrow anywhere, and no page title on a section page (the menu already says where you are).
+    // An item page (one opened from a list, given `back`) keeps its item's name, as content, without the arrow.
+    <header className={`kc-head mb-4 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2${back || sub || children ? "" : " kc-head-none"}`}>
+      <h1 className={back ? "ct-h1 min-w-0" : "sr-only"}>{title}</h1>
       {/* no explanation under a title; only a state (View only, Holiday) may stand beside it */}
       {sub && typeof sub !== "string" && <div className="flex items-center gap-2 text-[13px] text-[var(--ct-muted)]">{sub}</div>}
       {children && <div className="kc-head-end ml-auto flex flex-wrap items-center gap-2">{children}</div>}
@@ -215,20 +216,28 @@ export function Gauge({ pct, size = 44, label, low = 75 }: { pct: number; size?:
 
 // ------------------------------------------------------------------ people
 // A round photo, or the person's initials on grey until there is one.
-export function Face({ name, photo, size = 32 }: { name: string; photo?: string | null; size?: number }) {
+// Without a photo (owner, 25 Dec 2026): no letter circles. A person gets the default picture for their gender; an office or
+// position (School Office, Principal's Desk, Exam cell, Accounts…) gets the one common official picture.
+export type FaceKind = "male" | "female" | "person" | "official";
+export const faceKind = (gender?: string | null): FaceKind => {
+  const g = (gender ?? "").trim().toLowerCase();
+  return g === "male" || g === "m" ? "male" : g === "female" || g === "f" ? "female" : "person";
+};
+/** True for a sender that is an office or a post rather than a person. */
+export const isOfficial = (name: string) => /\b(office|desk|cell|department|accounts|administration|admin|principal'?s|management|committee|school|college|university|institute)\b/i.test(name);
+export function Face({ name, photo, size = 32, gender, official }: { name: string; photo?: string | null; size?: number; gender?: string | null; official?: boolean }) {
+  const kind: FaceKind = official ?? isOfficial(name) ? "official" : faceKind(gender);
   // small faces (in lists, threads, tags, stacks) are circles; bigger profile and ID photos stay square (owner, 5 Dec)
-  if (size <= 32) return <span className="ct-face-sm">{faceOf(name, photo, size)}</span>;
-  return faceOf(name, photo, size);
+  if (size <= 32) return <span className="ct-face-sm">{faceOf(name, photo, size, kind)}</span>;
+  return faceOf(name, photo, size, kind);
 }
-function faceOf(name: string, photo: string | null | undefined, size: number) {
-  if (photo) return <FaceZoom src={photo} name={name} size={size} />; // click for a big view
-  return <Portrait name={name} size={size} />;
+function faceOf(name: string, photo: string | null | undefined, size: number, kind: FaceKind) {
+  if (photo && kind !== "official") return <FaceZoom src={photo} name={name} size={size} />; // click for a big view
+  return <Portrait name={name} size={size} kind={kind} />;
 }
 
-function Portrait({ name, size }: { name: string; size: number }) {
-  const w = name.trim().split(/\s+/).filter(Boolean);
-  const initials = ((w[0]?.[0] ?? "") + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase();
-  return <span role="img" aria-label={`${name}, no photo yet`} className="ct-face ct-face-init" style={{ width: size, height: size, fontSize: Math.max(9, Math.round(size * 0.36)) }}>{initials}</span>;
+function Portrait({ name, size, kind }: { name: string; size: number; kind: FaceKind }) {
+  return <img src={`/brand/avatars/${kind}.svg`} alt={kind === "official" ? name : `${name}, no photo yet`} width={size} height={size} className="ct-face ct-face-def" style={{ width: size, height: size }} />;
 }
 
 // ------------------------------------------------------------------ states

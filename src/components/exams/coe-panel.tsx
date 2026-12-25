@@ -7,7 +7,7 @@ import { TableHead } from "./desk-parts";
 import { num } from "./fmt";
 
 const CELL = "/dashboard/exam-cell";
-const of = (done: number, all: number) => (all ? `${num(done)} of ${num(all)}` : num(done));
+const of = (done: number, all: number) => (all ? `${num(done)}/${num(all)}` : num(done));
 
 // The year's exams on the Home of someone who holds an exam position as well as another one: how far each exam is, and what waits.
 export async function CoePanel() {

@@ -109,7 +109,7 @@ export function MarksGrid({ cols, roster, initial, about, back, sheet, filters }
       <UnsavedGuard dirty={changed.length > 0 && !pending} what="marks" />
       <PageHead title="All exams" back={{ href: back, label: "Marks" }}>{sheet}</PageHead>
       {filters}
-      <FactsRow facts={[...about, ["Students", roster.length], ["Marks entered", `${filled} of ${total}`], ["Released", `${released} of ${cols.length}`]]} />
+      <FactsRow facts={[...about, ["Students", roster.length], ["Marks entered", `${filled}/${total}`], ["Released", `${released}/${cols.length}`]]} />
 
       {roster.length === 0 ? <Empty icon="students" title="No students yet" /> : (
         <div className="overflow-x-auto">
@@ -119,7 +119,7 @@ export function MarksGrid({ cols, roster, initial, about, back, sheet, filters }
                 <th className="sticky left-0 z-[2]">Student</th>
                 {cols.map((c) => (
                   <th key={c.id} className="min-w-[96px] py-2.5! text-center">
-                    <span className="block whitespace-nowrap">{c.name}, out of {c.max}</span>
+                    <span className="block whitespace-nowrap">{c.name} /{c.max}</span>
                     <span className="mt-0.5 flex justify-center font-normal"><MarkStateWord state={c.state} /></span>
                   </th>
                 ))}

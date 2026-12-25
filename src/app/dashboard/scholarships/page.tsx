@@ -22,7 +22,7 @@ export default async function ScholarshipsPage({ searchParams }: { searchParams:
     // 0983: mentors, class teachers, HoDs and the head see the students whose scholarship renewal is at risk
     const list = session.staffId ? await getScholarshipsAtRisk() : null;
     return (
-      <div className="mx-auto flex max-w-[1240px] flex-col gap-4">
+      <div className="flex flex-col gap-4">
         <PageHead title="Scholarships at risk" />
         {!list || list.length === 0 ? <Card><Empty icon="fees" title="Nobody at risk" line="Students you mentor or teach as class teacher show here when attendance, a backlog or CGPA puts a scholarship renewal at risk." /></Card> : (
           <Card flush title="Students">

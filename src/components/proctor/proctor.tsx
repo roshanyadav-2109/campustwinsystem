@@ -25,7 +25,7 @@ export function ProctorNotice({ rules, resume, needsCode, busy, error, onAgree }
   const fsOk = useSyncExternalStore(noSub, fullscreenOk, () => true);
   const blocked = rules.fullscreen && !fsOk;
   return (
-    <section className="max-w-[760px] space-y-4 rounded-lg bg-panel p-6">
+    <section className="space-y-4 rounded-lg bg-panel p-6">
       <h2 className="text-[18px] font-semibold">{resume ? "Continue your exam" : "What this exam records"}</h2>
       {!resume && <ul className="list-disc space-y-1.5 pl-5">
         {rules.fullscreen && <li>The exam runs in <b>full screen</b>. Leaving full screen is recorded, and the questions are hidden until you return.</li>}

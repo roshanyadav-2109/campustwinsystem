@@ -34,10 +34,10 @@ export function ScriptsDesk({ rows, staff, filter, titled }: { rows: PaperProgre
       {titled && <TableHead title="Papers of the exam" />}
       {scripts > 0 && (
         <InsightRow className="[&>section]:min-h-0!">
-          <Insight title="To allot" figure={num(free)} word={`of ${count(scripts, "script")}`}><Bar pct={share(free)} label={`${free} of ${scripts} scripts to allot`} /></Insight>
-          <Insight title="With evaluators" figure={num(out)} word={`of ${count(scripts, "script")}`}><Bar pct={share(out)} label={`${out} of ${scripts} scripts with evaluators`} /></Insight>
-          <Insight title="To decode" figure={num(total("marked"))} word={`of ${count(scripts, "script")}`}><Bar pct={share(total("marked"))} label={`${total("marked")} of ${scripts} scripts to decode`} /></Insight>
-          <Insight title="Decoded" figure={num(total("decoded"))} word={`of ${count(scripts, "script")}`}><Bar pct={share(total("decoded"))} label={`${total("decoded")} of ${scripts} scripts decoded`} /></Insight>
+          <Insight title="To allot" figure={num(free)} word={`/${count(scripts, "script")}`}><Bar pct={share(free)} label={`${free} of ${scripts} scripts to allot`} /></Insight>
+          <Insight title="With evaluators" figure={num(out)} word={`/${count(scripts, "script")}`}><Bar pct={share(out)} label={`${out} of ${scripts} scripts with evaluators`} /></Insight>
+          <Insight title="To decode" figure={num(total("marked"))} word={`/${count(scripts, "script")}`}><Bar pct={share(total("marked"))} label={`${total("marked")} of ${scripts} scripts to decode`} /></Insight>
+          <Insight title="Decoded" figure={num(total("decoded"))} word={`/${count(scripts, "script")}`}><Bar pct={share(total("decoded"))} label={`${total("decoded")} of ${scripts} scripts decoded`} /></Insight>
         </InsightRow>
       )}
       <FilterBar clear={step ? () => setStep("") : undefined}>
@@ -139,7 +139,7 @@ export function MyScripts({ rows, titled }: { rows: MyScript[]; titled?: boolean
       <div className={`kc-save ${tb.save}`} role="region" aria-label="Save marks">
         <p aria-live="polite" className={bad.length || (msg && !msg.ok) ? "kc-warn" : undefined}>
           {bad.length > 0 ? <><Icon name="warning-circle" size={18} />Check {bad.map((r) => r.code).slice(0, 3).join(", ")}: marks are 0 to the maximum</>
-            : msg ? <>{!msg.ok && <Icon name="warning-circle" size={18} />}{msg.text}</> : changed ? `${count(changed, "change")} not saved` : `${num(done)} of ${num(rows.length)} marked`}
+            : msg ? <>{!msg.ok && <Icon name="warning-circle" size={18} />}{msg.text}</> : changed ? `${count(changed, "change")} not saved` : `${num(done)}/${num(rows.length)} marked`}
         </p>
         <StateButton state={pending ? "working" : msg?.ok ? "done" : "ready"} ready="Save marks" working="Saving" done="Saved" disabled={bad.length > 0 || !changed} onClick={() => run(() => saveScriptMarks(rows.map((r) => ({ id: r.id, ...at(r) }))))} />
       </div>

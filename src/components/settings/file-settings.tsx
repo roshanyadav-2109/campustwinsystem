@@ -48,7 +48,7 @@ function Allowed({ act, policy, canEdit }: { act: Act; policy: Policy; canEdit: 
         <SettingRow label="Students and parents attach files when they hand in"><LiveSwitch checked={now.student} disabled={!canEdit} label="Students and parents attach files when they hand in" save={(on) => send(draft.base, { ...now, student: on })}
           askOff={{ title: "Stop files from students and parents?", text: "They can then no longer hand in a photo or a document.", confirm: "Turn off" }} /></SettingRow>
       </SettingRows>
-      <div className="lg:max-w-[760px]">
+      <div>
         <div className="mb-3 flex flex-wrap items-center gap-3"><h2 className="t-h2 mr-auto text-ink-900">Kinds of file</h2>
           <label className="flex items-center gap-3">Files in one hand-in, at most<Input required type="number" min={1} max={20} className="h-9 w-20!" value={v.maxFiles} disabled={!canEdit} onChange={(e) => draft.set({ ...v, maxFiles: e.target.value })} /></label></div>
         <table className="kc-table w-full text-left">

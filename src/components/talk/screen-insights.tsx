@@ -42,8 +42,8 @@ export function InsightsScreen() {
   const d = res?.key === key ? res.d ?? null : null, err = res?.key === key ? res.err ?? null : null;
   return (
     <div className="in ins">
-      <div className="ins-top">
-        <h1 className="page">Insights</h1>
+      <div className="ins-top" style={{ justifyContent: "flex-end" }}>
+        <h1 className="sr-only">Insights</h1>
         {(mine.length > 0 || mod) && (
           <select className="field" style={{ width: "auto" }} aria-label="Space" value={room ?? ""} onChange={(e) => setRoom(e.target.value ? Number(e.target.value) : null)}>
             {mine.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -148,7 +148,7 @@ export function MyInsightsScreen() {
   const [nudged, setNudged] = useState<Record<number, boolean>>({});
   useEffect(() => { myInsights(range).then((r) => r.ok && setRes({ range, d: r.data })); }, [range]);
   const d = res?.range === range ? res.d : null;
-  if (!d) return <div className="in ins"><div className="ins-top"><h1 className="page">Insights</h1><RangeSeg range={range} setRange={setRange} /></div></div>;
+  if (!d) return <div className="in ins"><div className="ins-top" style={{ justifyContent: "flex-end" }}><h1 className="sr-only">Insights</h1><RangeSeg range={range} setRange={setRange} /></div></div>;
   const t = d.tiles;
   const weeks: { week: string; v: number | null }[] = d.first_weekly, per: { week: string; n: number }[] = d.per_week;
   const ranks: { id: number; name: string; kind: string; rank: number; of: number; points: number }[] = d.ranks;
@@ -157,7 +157,7 @@ export function MyInsightsScreen() {
   const mx = Math.max(t.asked, t.answers, t.solutions, t.likes, 1);
   return (
     <div className="in ins">
-      <div className="ins-top"><h1 className="page">Insights</h1><RangeSeg range={range} setRange={setRange} /></div>
+      <div className="ins-top" style={{ justifyContent: "flex-end" }}><h1 className="sr-only">Insights</h1><RangeSeg range={range} setRange={setRange} /></div>
       <div className="tiles">
         <Tile k="Questions asked" v={t.asked} change={D(t.asked, t.asked_prev, range)} pct={(t.asked / mx) * 100} />
         <Tile k="Answers given" v={t.answers} change={D(t.answers, t.answers_prev, range)} pct={(t.answers / mx) * 100} />

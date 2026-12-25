@@ -54,7 +54,7 @@ export function ClearancePanel({ batch, admin, head, picker }: { batch: Batch; a
       </>)}
       {error ? <>{picker}<Note ok={false}>{error}</Note></> : !data ? <>{picker}<Loading /></> : !run ? <>{picker}<Empty icon="students" title="Clearance not started" line={admin ? undefined : "The Registrar starts it."} /></> : <>
         <InsightRow className="[&>section]:min-h-0!">
-          <Insight title="All clear" figure={fmtNum(clear)} word={`of ${fmtNum(rows.length)} students`}><Bar pct={rows.length ? (clear / rows.length) * 100 : 0} label={`${clear} of ${rows.length} students are clear`} /></Insight>
+          <Insight title="All clear" figure={fmtNum(clear)} word={`/${fmtNum(rows.length)} students`}><Bar pct={rows.length ? (clear / rows.length) * 100 : 0} label={`${clear} of ${rows.length} students are clear`} /></Insight>
           <Insight title="Not clear yet" figure={fmtNum(rows.length - clear)} />
           <Insight title="Amount due" figure={inr(due) || "₹0"} />
         </InsightRow>

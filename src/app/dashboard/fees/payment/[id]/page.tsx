@@ -43,7 +43,7 @@ export default async function PaymentResultPage({ params }: { params: Promise<{ 
     : o.status === "created" ? { title: "Payment not finished", text: "The payment was not completed. You can try again from Fees.", tone: "plain" }
     : { title: "Payment not completed", text: `${o.failure_reason ?? "The payment did not go through."} If money was taken from your account, it shows here once the bank confirms it, or the bank returns it in a few days. You can try again from Fees.`, tone: "bad" };
   return (
-    <div className="max-w-[540px]">
+    <div>
       <PageHeader title="Online payment" />
       <Card title={view.title}>
         <p className="kc-word items-start!">

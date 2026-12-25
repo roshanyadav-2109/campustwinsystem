@@ -24,7 +24,7 @@ export function InstalmentRaise({ instalments, classes, sections, enrolled, righ
       rows={instalments.map((i) => ({
         id: i.id, name: i.name,
         cells: [i.name, fmtDay(i.due_date), `${i.share_pct}%`,
-          <span key="b" className="flex items-center gap-3"><Bar pct={enrolled ? (i.raised / enrolled) * 100 : 0} label={`${i.raised} of ${enrolled} billed`} width={110} /><span className="tabular-nums">{i.raised ? `${i.raised} of ${enrolled}` : "Not raised"}</span></span>,
+          <span key="b" className="flex items-center gap-3"><Bar pct={enrolled ? (i.raised / enrolled) * 100 : 0} label={`${i.raised} of ${enrolled} billed`} width={110} /><span className="tabular-nums">{i.raised ? `${i.raised}/${enrolled}` : "Not raised"}</span></span>,
           Math.max(0, enrolled - i.raised) || ""],
         body: <RaiseOne ins={i} classes={classes} sections={sections} enrolled={enrolled} />,
       }))} />
@@ -49,7 +49,7 @@ function RaiseOne({ ins, classes, sections, enrolled }: { ins: Instalment; class
   };
   return (
     <>
-      <Facts facts={[["Due", fmtDay(ins.due_date)], ["Share of the year", `${ins.share_pct}%`], ["Students billed", `${ins.raised} of ${enrolled}`]]} />
+      <Facts facts={[["Due", fmtDay(ins.due_date)], ["Share of the year", `${ins.share_pct}%`], ["Students billed", `${ins.raised}/${enrolled}`]]} />
       <Fld label="Raise it for" htmlFor={`${uid}-c`}>
         <Select id={`${uid}-c`} value={classId} onChange={(e) => { setClassId(Number(e.target.value) || ""); setSectionId(""); }}>
           <option value="">{higherWords("Whole school", inst)}</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -104,7 +104,7 @@ export function StudentConcessions({ studentId, granted, types }: { studentId: n
       {available.length > 0 && (
         <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); if (typeId) run(() => grantConcession({ studentId, typeId, note }), () => setNote("")); }}>
           <Fld label="Give a concession" htmlFor={`${uid}-f7`}><Select required id={`${uid}-f7`} value={typeId} onChange={(e) => setTypeId(Number(e.target.value) || "")}>{available.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></Fld>
-          <Fld label="Reason" htmlFor={`${uid}-f8`} hint="Optional"><Input id={`${uid}-f8`} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} /></Fld>
+          <Fld label="Reason" htmlFor={`${uid}-f8`}><Input id={`${uid}-f8`} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} /></Fld>
           <Btn type="submit" kind="primary" disabled={pending || !typeId}>Give</Btn>
         </form>
       )}

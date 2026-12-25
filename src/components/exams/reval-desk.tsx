@@ -44,7 +44,7 @@ export function RevaluationDesk({ rows, canDecide, mode }: { rows: RevalRow[]; c
   return (
     <>
       <InsightRow className="[&>section]:min-h-0!">
-        {shownStates.map((s) => <Insight key={s} title={LABEL[s]} figure={num(of(s))} word={`of ${count(rows.length, "request")}`}><Bar pct={share(of(s))} label={`${of(s)} of ${rows.length} requests: ${LABEL[s]}`} /></Insight>)}
+        {shownStates.map((s) => <Insight key={s} title={LABEL[s]} figure={num(of(s))} word={`/${count(rows.length, "request")}`}><Bar pct={share(of(s))} label={`${of(s)} of ${rows.length} requests: ${LABEL[s]}`} /></Insight>)}
       </InsightRow>
       <FilterBar clear={state || kind ? () => { setState(""); setKind(""); } : undefined}>
         <Filter label="Status" value={state} changed={!!state} onChange={setState} options={[{ value: "", label: "All" }, ...shownStates.map((s) => ({ value: s, label: LABEL[s] }))]} />
@@ -59,7 +59,7 @@ export function RevaluationDesk({ rows, canDecide, mode }: { rows: RevalRow[]; c
               <td className="whitespace-nowrap max-lg:hidden">{r.student?.admission_no}</td>
               <td>{r.result?.course?.code}<span className="max-lg:hidden"> {r.result?.course?.name}</span></td>
               <td className="max-lg:hidden">{kindOf(r.kind)}</td><td className="whitespace-nowrap tabular-nums max-lg:hidden">{day(r.created_at)}</td>
-              <td className="whitespace-nowrap text-center tabular-nums max-lg:hidden">{r.old_ese == null ? "" : `${n(r.old_ese)} of ${n(r.result?.ese_max)}`}</td><td className="text-center max-lg:hidden">{r.old_grade}</td>
+              <td className="whitespace-nowrap text-center tabular-nums max-lg:hidden">{r.old_ese == null ? "" : `${n(r.old_ese)}/${n(r.result?.ese_max)}`}</td><td className="text-center max-lg:hidden">{r.old_grade}</td>
               <td><StateWord r={r} /></td>
               <td className="kc-go"><OpenButton label={`${kindOf(r.kind)}, ${r.student?.full_name}`} open={openId === r.id} onClick={() => setOpenId(r.id)} /></td>
             </tr>))}
@@ -93,7 +93,7 @@ function Request({ r, canDecide, mode }: { r: RevalRow; canDecide: boolean; mode
   return (
     <div className="flex flex-col gap-6">
       <FactsTable facts={[["Asked for", kindOf(r.kind)], ["Asked on", day(r.created_at)], ["Admission no", r.student?.admission_no], ["Course", `${r.result?.course?.code ?? ""} ${r.result?.course?.name ?? ""}`.trim()], ["Attempt", (r.result?.attempt ?? 1) > 1 ? r.result?.attempt : null],
-        ["End-semester", r.old_ese == null ? null : `${n(r.old_ese)} of ${n(r.result?.ese_max)}`], ["Grade", r.old_grade], ["Fee", r.invoice ? unpaid(r) ? `${inr(r.invoice.amount - r.invoice.paid_amount)} not paid` : "Paid" : null],
+        ["End-semester", r.old_ese == null ? null : `${n(r.old_ese)}/${n(r.result?.ese_max)}`], ["Grade", r.old_grade], ["Fee", r.invoice ? unpaid(r) ? `${inr(r.invoice.amount - r.invoice.paid_amount)} not paid` : "Paid" : null],
         ["Status", <StateWord key="s" r={r} />], ["Note", r.note]]} />
       {copy && s === "act" && <div>
         <input ref={file} type="file" className="sr-only" tabIndex={-1} aria-hidden accept="application/pdf,image/jpeg,image/png" disabled={pending} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload(f); }} />
@@ -105,7 +105,7 @@ function Request({ r, canDecide, mode }: { r: RevalRow; canDecide: boolean; mode
         {here && <h3 className="mt-7 text-[15.5px] font-semibold">Or decide here</h3>}
       </div>}
       {here && <>
-        <Fld label={`End-semester marks out of ${n(r.result?.ese_max)}`} htmlFor="rv-ese"><Input id="rv-ese" inputMode="decimal" className="w-32!" value={ese} onChange={(e) => setEse(e.target.value)} /></Fld>
+        <Fld label={`End-semester marks /${n(r.result?.ese_max)}`} htmlFor="rv-ese"><Input id="rv-ese" inputMode="decimal" className="w-32!" value={ese} onChange={(e) => setEse(e.target.value)} /></Fld>
         <Fld label="Note" htmlFor="rv-note"><Input id="rv-note" value={note} onChange={(e) => setNote(e.target.value)} /></Fld>
         <div className="flex flex-wrap gap-2">
           <Btn kind={mode === "own" ? "primary" : "secondary"} disabled={pending} onClick={() => run(() => decideRevaluation(r.id, ese, note))}>Save marks</Btn>

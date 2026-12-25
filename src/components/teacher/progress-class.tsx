@@ -23,7 +23,7 @@ function Graphs({ subjects, bands, terms, sections, words }: { subjects: { subje
     sections.length > 1 && <Card key="c" title="Sections compared"><BarList label="Average by section" max={100} items={sections.map((s) => ({ key: s.name, label: s.name, value: s.avg, text: one(s.avg) }))} /></Card>,
   ].filter(Boolean);
   if (!tiles.length) return null;
-  return <div className={`mt-10 grid items-start gap-4 ${tiles.length > 1 ? "lg:grid-cols-2" : "max-w-[720px]"}`}>{tiles}</div>;
+  return <div className={`mt-10 grid items-start gap-4 ${tiles.length > 1 ? "lg:grid-cols-2" : ""}`}>{tiles}</div>;
 }
 
 export function ProgressClass({ subjectAverages, distribution, termTrend = [], sectionComparison, top, help, roster, subjectName, higherEd, filters }: {
@@ -43,11 +43,11 @@ export function ProgressClass({ subjectAverages, distribution, termTrend = [], s
       <PageHead title={t("progress.title")} />
       {marks && (
         <InsightRow className="[&>section]:min-h-0!">
-          <Insight title="Need extra help" figure={fmtNum(help.length)} bad={help.length > 0} word={`of ${fmtNum(roster.length)}`} />
+          <Insight title="Need extra help" figure={fmtNum(help.length)} bad={help.length > 0} word={`/${fmtNum(roster.length)}`} />
           {mine ? <Insight title={`${mine.subject} average`} figure={one(mine.avg)} bad={mine.avg < 40} />
             : best && <Insight title="Strongest" figure={one(best.avg)} word={best.subject} />}
           {!mine && weak && weak !== best && <Insight title="Weakest" figure={one(weak.avg)} bad={weak.avg < 40} word={weak.subject} />}
-          {graded > 0 && <Insight title="Grade E" figure={fmtNum(low)} bad={low > 0} word={`of ${fmtNum(graded)}`} />}
+          {graded > 0 && <Insight title="Grade E" figure={fmtNum(low)} bad={low > 0} word={`/${fmtNum(graded)}`} />}
         </InsightRow>
       )}
       {filters}
@@ -112,7 +112,7 @@ export function ProgressExam({ examName, subjectName, average, count, distributi
           <Insight title={subjectName ? `${examName} ${subjectName}` : examName} figure={one(average)} bad={average < 40} word="average" />
           <Insight title="Students marked" figure={fmtNum(count)} />
           {top[0] && <Insight title="Highest" figure={one(top[0].avg_percent)} word={top[0].student_name} />}
-          <Insight title="Under 33%" figure={fmtNum(low)} bad={low > 0} word={`of ${fmtNum(count)}`} />
+          <Insight title="Under 33%" figure={fmtNum(low)} bad={low > 0} word={`/${fmtNum(count)}`} />
         </InsightRow>
       )}
       {filters}

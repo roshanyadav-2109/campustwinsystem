@@ -102,10 +102,10 @@ export default async function PromotionPage({ searchParams }: { searchParams: SP
     return (
       <>
         {head}
-        <Figures items={[{ title: "Classes done", value: classes.filter((c) => c.students > 0 && c.promoted >= c.students).length, word: `of ${classes.length}` }, { title: "Students left", value: left, bad: left > 0 }]} />
-        {!he && <p className="mb-4">Students move only after the principal approves the class teacher&apos;s recommended outcome.</p>}
+        <Figures items={[{ title: "Classes done", value: classes.filter((c) => c.students > 0 && c.promoted >= c.students).length, word: `/${classes.length}` }, { title: "Students left", value: left, bad: left > 0 }]} />
         <Records label="Classes" search="Class" none={<None>No classes with students this year.</None>} columns={[{ label: "Class" }, { label: "Students", align: "right", width: "14%" }, { label: "Moved", align: "right", width: "14%" }, { label: "Done", width: "26%" }]}
           rows={classes.map((c) => ({ id: c.id, name: c.name, find: c.name, href: `${home}?class=${c.id}`, cells: [he ? c.name : `Class ${c.name}`, c.students, c.promoted, c.students > 0 && c.promoted >= c.students ? <State key="d" kind="ok" word="Done" /> : <Bar key="d" pct={c.students ? (100 * c.promoted) / c.students : 0} label={`${c.promoted} of ${c.students} moved`} />] }))} />
+        {!he && <p className="mt-4 text-[13px] text-[var(--ct-muted)]">Students move only after the principal approves the class teacher&apos;s recommended outcome.</p>}
       </>
     );
   }

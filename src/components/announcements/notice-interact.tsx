@@ -87,7 +87,7 @@ function Readers({ id }: { id: number }) {
   const more = data.total - data.read - data.unread.length;
   return (
     <section className="space-y-3 rounded-[8px] bg-panel p-4">
-      <p>Read by <b className="font-semibold">{data.read}</b> of <b className="font-semibold">{data.total}</b> students</p>
+      <p>Read by <b className="font-semibold">{data.read}</b>/<b className="font-semibold">{data.total}</b> students</p>
       <Bar pct={data.total ? (100 * data.read) / data.total : 0} label={`${data.read} of ${data.total} students have read it`} />
       {data.unread.length > 0 && <details><summary className="cursor-pointer font-semibold">Who has not read it</summary>
         <ul className="mt-2 max-h-60 space-y-1 overflow-y-auto">{data.unread.map((u) => <li key={u.id} className="flex justify-between gap-3"><span>{u.name}</span><span className="tabular-nums">{u.admission_no}</span></li>)}{more > 0 && <li>and {more} more</li>}</ul></details>}

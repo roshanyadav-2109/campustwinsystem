@@ -37,4 +37,4 @@ export function MyRequestsView({ requests, status, departments, items, issues, t
   );
 }
 
-export const NoRequest = ({ title, back }: { title: string; back?: boolean }) => <div><PageHead title="Purchase requests" /><p className="w-fit rounded-[8px] bg-panel px-5 py-4">{title}</p>{back && <Btn className="mt-4" href={BASE}>My requests</Btn>}</div>;
+export const NoRequest = ({ title, back }: { title: string; back?: boolean }) => <div><PageHead title="Purchase requests" /><p className="text-[14px] text-[var(--ct-muted)]">{title}</p>{back && <Btn className="mt-4" href={BASE}>My requests</Btn>}</div>;

@@ -128,11 +128,11 @@ export function StudentLeave({ title, higherEd, guardian, students, leaves, noti
           </Card>
           {a?.pct != null && (
             <Card title={students.length > 1 && child ? `Attendance of ${child.full_name}` : "Attendance"}>
-              <p className="flex flex-wrap items-baseline gap-x-3"><b className={`text-[28px] font-[620] leading-[34px] tracking-[-0.02em] tabular ${low ? "text-down" : ""}`}>{low && whole >= a.minimum ? a.pct.toFixed(1) : whole}%</b><span>{a.present} of {a.total} {unit}</span></p>
+              <p className="flex flex-wrap items-baseline gap-x-3"><b className={`text-[28px] font-[620] leading-[34px] tracking-[-0.02em] tabular ${low ? "text-down" : ""}`}>{low && whole >= a.minimum ? a.pct.toFixed(1) : whole}%</b><span>{a.present}/{a.total} {unit}</span></p>
               {trend && (
                 <div className="mt-6">
                   <AreaTrend limit={a.minimum} label="Attendance by week" height={higherEd ? 226 : 170} min={Math.min(a.minimum, ...a.weeks.map((w) => w.pct)) > 50 ? 50 : 0} max={100} format={(n) => `${Math.round(n)}%`}
-                    points={a.weeks.map((w) => ({ label: d(w.start).split(" ").slice(1).join(" "), value: w.pct, tip: `${w.ok} of ${w.n} ${unit}, ${w.pct}%` }))} />
+                    points={a.weeks.map((w) => ({ label: d(w.start).split(" ").slice(1).join(" "), value: w.pct, tip: `${w.ok}/${w.n} ${unit}, ${w.pct}%` }))} />
                 </div>
               )}
             </Card>

@@ -215,7 +215,7 @@ async function ClassAttendance({ section, yearId }: { section: SectionMeta; year
     <>
       <p className={s.fig}><b>{fmtPct(Math.round((present / total) * 1000) / 10)}</b><span>present, last {days.length} days</span>{!!low && <span><b className="font-semibold text-[var(--k-alert)]">{num(low)}</b> below 75% this year</span>}</p>
       <AreaTrend label={`${section.label} present each day`} height={150} cap={100} format={(n) => `${Math.round(n)}%`}
-        points={days.map((x) => ({ label: shortDate(x.date), value: x.pct, tip: `${shortDate(x.date)}: ${num(x.present)} of ${num(x.total)}` }))} />
+        points={days.map((x) => ({ label: shortDate(x.date), value: x.pct, tip: `${shortDate(x.date)}: ${num(x.present)}/${num(x.total)}` }))} />
     </>
   );
 }
@@ -224,7 +224,7 @@ async function ClassToday({ section }: { section: SectionMeta }) {
   if (!c) return <Plain>Nothing to show</Plain>;
   return (
     <FactsTable facts={[
-      ["Present", c.marked ? `${num(Math.max(0, c.size - c.absent.length))} of ${num(c.size)}` : "Not marked"],
+      ["Present", c.marked ? `${num(Math.max(0, c.size - c.absent.length))}/${num(c.size)}` : "Not marked"],
       ["Absent", c.marked ? c.absent.join(", ") || "Nobody" : null],
       ["Fees overdue", c.fee_defaulters ? `${num(c.fee_defaulters)} ${c.fee_defaulters === 1 ? "student" : "students"}` : null],
       ["Birthdays", c.birthdays.map((b) => `${b.name}, ${shortDate(b.on)}`).join("; ")],
@@ -304,7 +304,7 @@ async function Leave() {
     <div className="flex flex-col gap-4">
       {leave.length ? <ul className="flex flex-col gap-3">{leave.map((l) => (
         <li key={l.name}>
-          <span className="flex justify-between gap-3"><span>{l.name}</span><b className="font-semibold">{l.paid ? `${num(l.left)} of ${num(l.allowed)} left` : `${num(l.taken)} taken`}</b></span>
+          <span className="flex justify-between gap-3"><span>{l.name}</span><b className="font-semibold">{l.paid ? `${num(l.left)}/${num(l.allowed)} left` : `${num(l.taken)} taken`}</b></span>
           {l.paid && l.allowed > 0 && <Track pct={(l.left / l.allowed) * 100} className="mt-1.5" />}
         </li>
       ))}</ul> : <Plain>No leave types</Plain>}

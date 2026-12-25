@@ -96,7 +96,7 @@ export function CourseOutcomes({ courses, canDeleteActions = false }: { courses:
           </>}
           {co && <p>{co.statement}</p>}
           {co && view === "attain" && <>
-            <Facts facts={[["Bloom level", co.bloom && cap(co.bloom)], ["Measured by", `${co.tests} test${co.tests === 1 ? "" : "s"}`], ["Students reaching it", co.students ? `${co.reached} of ${co.students} (${co.pct}%)` : null], ["Direct", lv(co.level)], ["Indirect", co.answers ? `${lv(co.indirect)} from ${co.answers} answer${co.answers === 1 ? "" : "s"}` : "No answers yet"], ["Final", lv(co.final)], ["Open action plans", co.open_actions || null]]} />
+            <Facts facts={[["Bloom level", co.bloom && cap(co.bloom)], ["Measured by", `${co.tests} test${co.tests === 1 ? "" : "s"}`], ["Students reaching it", co.students ? `${co.reached}/${co.students} (${co.pct}%)` : null], ["Direct", lv(co.level)], ["Indirect", co.answers ? `${lv(co.indirect)} from ${co.answers} answer${co.answers === 1 ? "" : "s"}` : "No answers yet"], ["Final", lv(co.final)], ["Open action plans", co.open_actions || null]]} />
             <TargetField key={`${co.co_id}-${co.target}`} target={co.target} busy={pending} onSave={(v) => run(setTarget("co", co.co_id, v), "Target saved.")} />
             <Btn kind="danger" disabled={pending} onClick={() => { setMsg(null); setSure(true); }}>Remove the outcome</Btn>
           </>}

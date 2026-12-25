@@ -113,7 +113,7 @@ export function AccessLog({ me }: { me: AccessMe }) {
     <>
       {insights && (
         <InsightRow>
-          <Insight title="Failed sign-ins" figure={insights.failed} bad={insights.failed > 0} word={`of ${insights.sign_ins + insights.failed} tries`} />
+          <Insight title="Failed sign-ins" figure={insights.failed} bad={insights.failed > 0} word={`/${insights.sign_ins + insights.failed} tries`} />
           <Insight title="Late at night" figure={insights.odd_hours} bad={insights.odd_hours > 0} word="10 pm to 6 am" />
           <Insight title="Marks changed after results" figure={insights.after_publish} bad={insights.after_publish > 0} />
           <Insight title="Pages refused" figure={insights.refused} bad={insights.refused > 5} />
@@ -251,7 +251,7 @@ function Rules({ me }: { me: AccessMe }) {
         <SettingRow label="The office can see the access log"><LiveSwitch checked={who.office_can_view} label="The office can see the access log" save={flip("office_can_view")} askOff={{ title: "Hide the access log from the office?", text: "Office staff will no longer open it.", confirm: "Turn off" }} /></SettingRow>
         <SettingRow label="Management can see hidden values" help="Phone, ID, bank and money. Only management can turn this on, and each look is recorded."><LiveSwitch checked={who.reveal_allowed} label="Management can see hidden values" save={flip("reveal_allowed")} /></SettingRow>
       </SettingRows>
-      <section className="lg:max-w-[760px]">
+      <section>
         <h2 className="t-h2 mb-4">How long it is kept</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Changes and downloads" htmlFor="al-keep-c" hint="At least this long, and always while the person is here and for a year after they leave"><Select id="al-keep-c" value={keep.value.changes} onChange={(e) => keep.set({ ...keep.value, changes: Number(e.target.value) })}>{[12, 24, 36, 60, 84].map((m) => <option key={m} value={m}>{m / 12} year{m > 12 ? "s" : ""}</option>)}</Select></Field>

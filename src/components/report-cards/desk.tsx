@@ -49,7 +49,7 @@ export function FamilyCards({ cards: given, chosen, none }: { cards: Family[]; /
       <SidePanel open={!!shown} title={s?.term_name ?? ""} onClose={() => setOpen(null)}
         foot={shown && <Button disabled={act.pending} onClick={() => download(shown)}><Icon name="download-simple" size={18} />Download PDF</Button>}>
         {shown && s && <>
-          <FactsTable facts={[["Student", s.student.name], ["Class", s.class], ["Year", s.year], ["Result", share(s)], ["Grade", grade(s)], ["Attendance", s.attendance && `${s.attendance.present} of ${s.attendance.working} days`], ["Remark", s.remark], ["Published on", date(shown.publishedAt)]]} />
+          <FactsTable facts={[["Student", s.student.name], ["Class", s.class], ["Year", s.year], ["Result", share(s)], ["Grade", grade(s)], ["Attendance", s.attendance && `${s.attendance.present}/${s.attendance.working} days`], ["Remark", s.remark], ["Published on", date(shown.publishedAt)]]} />
           <table className="kc-table mt-6 w-full text-left">
             <thead><tr><th scope="col">Subject</th>
               {s.scheme.show_marks && <th scope="col" className="text-center">Marks</th>}
@@ -57,7 +57,7 @@ export function FamilyCards({ cards: given, chosen, none }: { cards: Family[]; /
               {s.scheme.show_grades && <th scope="col" className="text-center">Grade</th>}</tr></thead>
             <tbody>{s.subjects.map((x) => (
               <tr key={x.subject}><td>{x.subject}</td>
-                {s.scheme.show_marks && <td className="whitespace-nowrap text-center tabular">{x.total == null ? "" : `${fmt(x.total)} of ${fmt(x.max)}`}</td>}
+                {s.scheme.show_marks && <td className="whitespace-nowrap text-center tabular">{x.total == null ? "" : `${fmt(x.total)}/${fmt(x.max)}`}</td>}
                 {s.scheme.show_percent && <td className="text-center tabular">{fmt(x.percent)}</td>}
                 {s.scheme.show_grades && <td className="text-center">{x.grade}</td>}</tr>
             ))}</tbody>

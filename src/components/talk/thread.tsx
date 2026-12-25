@@ -133,7 +133,7 @@ export function TalkThread({ id }: { id: number }) {
       </PageHead>
       <FactBlocks facts={[["Category", t.category], ["Campus", t.tags.filter((g) => g.campus_id != null).map((g) => g.name).join(", ")], ["Tags", t.tags.filter((g) => g.campus_id == null).map((g) => g.name).join(", ")],
         ["Replies", String(t.replies.length)], ["Status", [t.pinned && "Pinned", t.locked ? "Locked, no new replies" : t.accepted_reply_id ? "Answered" : null].filter(Boolean).join(", ")]]} />
-      <div className="max-w-[820px] space-y-5">
+      <div className="space-y-5">
         <Thread posts={posts} />
         {!ask && say(msg)}
         {t.can_reply ? (

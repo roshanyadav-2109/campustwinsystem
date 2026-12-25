@@ -6,15 +6,15 @@ import { refreshReference } from "@/lib/data/reference";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentYear, getSession } from "@/lib/session";
-import type { Database } from "@/lib/database.types";
 import { canSetUp } from "@/lib/roles";
 
 // Office-only changes to classes, sections, subjects and which subjects each
 // class studies. RLS also refuses these from anyone but office/principal.
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
-type Stage = Database["public"]["Enums"]["nep_stage"];
-const STAGES: Stage[] = ["foundational", "preparatory", "middle", "senior"];
+// the institution's own word for a class's stage (1066)
+type Stage = string;
+const stageOk = (s: unknown) => typeof s === "string" && !!s.trim() && s.trim().length <= 40;
 
 async function officeOnly(): Promise<string | null> {
   const session = await getSession();
@@ -49,9 +49,9 @@ export async function addClass(input: { name: string; level: number; stage: Stag
   const name = input.name.trim();
   if (!name) return { ok: false, error: "Please type the class name, for example “VI”." };
   if (!Number.isInteger(input.level) || input.level < 1 || input.level > 12) return { ok: false, error: "Level must be a number from 1 to 12." };
-  if (!STAGES.includes(input.stage)) return { ok: false, error: "Please choose a stage." };
+  if (!stageOk(input.stage)) return { ok: false, error: "Please type a stage, up to 40 letters." };
   const supabase = await createClient();
-  const { error } = await supabase.from("class").insert({ name, level: input.level, stage: input.stage });
+  const { error } = await supabase.from("class").insert({ name, level: input.level, stage: input.stage.trim() });
   if (error) return { ok: false, error: plainError(error, "A class with this name or level already exists.") };
   refresh();
   return { ok: true };
@@ -62,9 +62,9 @@ export async function updateClass(id: number, input: { name: string; stage: Stag
   if (denied) return { ok: false, error: denied };
   const name = input.name.trim();
   if (!name) return { ok: false, error: "Please type the class name." };
-  if (!STAGES.includes(input.stage)) return { ok: false, error: "Please choose a stage." };
+  if (!stageOk(input.stage)) return { ok: false, error: "Please type a stage, up to 40 letters." };
   const supabase = await createClient();
-  const { data, error } = await supabase.from("class").update({ name, stage: input.stage }).eq("id", id).select("id");
+  const { data, error } = await supabase.from("class").update({ name, stage: input.stage.trim() }).eq("id", id).select("id");
   if (error) return { ok: false, error: plainError(error, "Another class already has this name.") };
   if (!data?.length) return { ok: false, error: "This class could not be found. Please reload the page." };
   refresh();

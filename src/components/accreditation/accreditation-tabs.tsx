@@ -28,20 +28,20 @@ function naacRows(s: Summary): Row[] {
   const outgoing = (s.outgoing ?? []).reduce((a, o) => ({ ap: a.ap + o.appeared, pa: a.pa + o.passed }), { ap: 0, pa: 0 });
   return [
     ["1 Curricular aspects", "Programmes offered", s.programmes, "CampusTwin"],
-    ["1 Curricular aspects", "Courses with course outcomes (CO)", `${s.courses_with_cos} of ${s.courses}`, s.courses_with_cos < s.courses ? "Missing: add COs for the rest (Course outcomes)" : "CampusTwin"],
-    ["1 Curricular aspects", "Programmes with programme outcomes (PO)", `${s.programmes_with_pos} of ${s.programmes}`, s.programmes_with_pos < s.programmes ? "Missing: add POs (NBA)" : "CampusTwin"],
+    ["1 Curricular aspects", "Courses with course outcomes (CO)", `${s.courses_with_cos}/${s.courses}`, s.courses_with_cos < s.courses ? "Missing: add COs for the rest (Course outcomes)" : "CampusTwin"],
+    ["1 Curricular aspects", "Programmes with programme outcomes (PO)", `${s.programmes_with_pos}/${s.programmes}`, s.programmes_with_pos < s.programmes ? "Missing: add POs (NBA)" : "CampusTwin"],
     ["2 Teaching-learning", "Students enrolled", s.students, "CampusTwin"],
     ["2 Teaching-learning", "Female students", `${female} (${pct(female, s.students)})`, "CampusTwin"],
     ["2 Teaching-learning", "Teaching staff", s.staff, "CampusTwin"],
     ["2 Teaching-learning", "Student : teacher ratio", s.staff ? `${Math.round(s.students / s.staff)} : 1` : "-", "CampusTwin"],
     ["2 Teaching-learning", "Teachers with PhD", `${phdStaff} (${pct(phdStaff, s.staff)})`, phdStaff ? "CampusTwin (staff qualification)" : "Missing: fill teachers' qualification in staff records"],
-    ["2 Teaching-learning", "Courses measuring CO attainment", `${s.courses_tagged} of ${s.courses}`, s.courses_tagged < s.courses ? "Missing: tag tests with COs" : "CampusTwin"],
+    ["2 Teaching-learning", "Courses measuring CO attainment", `${s.courses_tagged}/${s.courses}`, s.courses_tagged < s.courses ? "Missing: tag tests with COs" : "CampusTwin"],
     ["2 Teaching-learning", "Latest semester pass rate", lastPass ? `${pct(lastPass.all_passed, lastPass.students)} (${lastPass.semester})` : "-", lastPass ? "CampusTwin" : "Missing: no published results yet"],
     ["3 Research", "PhD scholars enrolled", s.phd_students, "CampusTwin"],
     ["3 Research", "Publications, patents, funded projects", "-", "Not kept in CampusTwin: collect from departments"],
     ["4 Infrastructure", "Library books", s.library_books, "CampusTwin (library)"],
     ["4 Infrastructure", "Classrooms, labs, ICT", "-", "Not kept in CampusTwin: from the estate office"],
-    ["5 Student support", "Outgoing students passed", outgoing.ap ? `${outgoing.pa} of ${outgoing.ap}` : "-", "CampusTwin"],
+    ["5 Student support", "Outgoing students passed", outgoing.ap ? `${outgoing.pa}/${outgoing.ap}` : "-", "CampusTwin"],
     ["5 Student support", "Students with disability", s.pwd ?? 0, "CampusTwin"],
     ["5 Student support", "Placements and higher studies", s.placement ? `Placed ${s.placement.placed}; higher studies ${s.placement.higher}` : "-", s.placement?.source ?? "Comes from the Placement product (link it in Settings, Linked products)"],
     ["6 Governance", "Staff by position", Object.entries(s.staff_by_title).map(([k, v]) => `${k} ${v}`).join(", ") || "-", "CampusTwin"],
@@ -64,7 +64,7 @@ function nirfRows(s: Summary): Row[] {
     ["TLR Teaching, learning, resources", "Faculty / faculty with PhD", `${s.staff} / ${phdStaff}`, "CampusTwin"],
     ["TLR Teaching, learning, resources", "Financial resources (capital, operational spend)", "-", "From the Finance product"],
     ["RP Research and professional practice", "Publications, citations, IPR, projects", "-", "Not kept in CampusTwin"],
-    ["GO Graduation outcomes", "Final-year students passed", fy.ap ? `${fy.pa} of ${fy.ap} (${pct(fy.pa, fy.ap)})` : "-", "CampusTwin"],
+    ["GO Graduation outcomes", "Final-year students passed", fy.ap ? `${fy.pa}/${fy.ap} (${pct(fy.pa, fy.ap)})` : "-", "CampusTwin"],
     ["GO Graduation outcomes", "Median salary, placed, higher studies", s.placement?.nirf ?? "-", s.placement?.source ?? "Comes from the Placement product (link it in Settings, Linked products)"],
     ["OI Outreach and inclusivity", "Female students", `${female} (${pct(female, s.students)})`, "CampusTwin"],
     ["OI Outreach and inclusivity", "States students come from", topState ? `${states} (most from ${topState[0]})` : "-", topState ? "CampusTwin" : "Missing: fill students' state of residence"],
@@ -78,7 +78,7 @@ function Settings({ s, canSwitch, switchNote, obe }: { s: Summary; canSwitch: bo
   const [f, setF] = useState({ reg: s.registrar_does, target: String(s.obe_target_percent), weight: String(obe?.direct_weight ?? 80), level: String(obe?.target_level ?? 2) });
   const { pending, run, problem, said, hush } = useAct();
   return (
-    <form noValidate className="max-w-[620px] space-y-6 rounded-[8px] bg-panel p-6" onSubmit={(e) => { e.preventDefault(); run(async () => { const r = await saveAccreditationSettings(f.reg, Number(f.target)); if (!r.ok) return r; const o = await saveObeSettings(Number(f.weight), Number(f.level)); return o.ok ? r : { ok: false, error: o.error }; }, undefined, "Saved."); }}>
+    <form noValidate className="space-y-6 rounded-[8px] bg-panel p-6" onSubmit={(e) => { e.preventDefault(); run(async () => { const r = await saveAccreditationSettings(f.reg, Number(f.target)); if (!r.ok) return r; const o = await saveObeSettings(Number(f.weight), Number(f.level)); return o.ok ? r : { ok: false, error: o.error }; }, undefined, "Saved."); }}>
       <Checkbox label="The Registrar handles accreditation" help={`Every Registrar then gets this page without the IQAC title.${switchNote ? ` ${switchNote}` : ""}`} checked={f.reg} disabled={!canSwitch} onChange={(e) => setF({ ...f, reg: e.target.checked })} />
       <div className="grid gap-4 sm:grid-cols-3">
         <Fld label="Marks to reach an outcome, %" htmlFor="ac-t"><Input id="ac-t" type="number" min={1} max={100} value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })} /></Fld>

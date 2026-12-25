@@ -60,7 +60,7 @@ export function StudentFill({ form }: { form: OpenForm }) {
       <PageHead title={form.title} back={back} />
       {kids.length > 1 && <Choice label="Answering for" items={kids.map((k) => ({ href: `/dashboard/forms?fill=${form.id}&child=${k.id}`, label: k.answered ? `${k.name}, answered` : k.name, active: k.id === form.child }))} />}
       <FactBlocks facts={[["Answering for", kids.length === 1 && kid?.name], ["Your name", form.anonymous ? "Not shown" : "Shown with your answers"], ["Status", state]]} />
-      <div className="max-w-[720px] space-y-8">
+      <div className="space-y-8">
         {form.description && <p className="whitespace-pre-line text-[14px] leading-[22px] text-ink-900">{form.description}</p>}
         {form.questions.map((q) => (
           <div key={q.id} data-q={q.id} className="space-y-4">
@@ -75,7 +75,7 @@ export function StudentFill({ form }: { form: OpenForm }) {
         ))}
         {!readOnly && (
           <div className="kc-save">
-            {error ? <Note ok={false}>{error}</Note> : <p className="text-[14px] tabular-nums text-ink-900">{form.questions.filter((q) => !empty(q)).length} of {form.questions.length} answered</p>}
+            {error ? <Note ok={false}>{error}</Note> : <p className="text-[14px] tabular-nums text-ink-900">{form.questions.filter((q) => !empty(q)).length}/{form.questions.length} answered</p>}
             <StateButton type="button" onClick={send} state={pending ? "working" : "ready"} ready={form.mine ? "Send the changes" : "Send"} working="Sending" done="Sent" />
           </div>
         )}

@@ -28,17 +28,37 @@ function heExamClosed(r: RouteDef, role: NavRole, edition: Edition, types: strin
 // lives on an un-merged branch. Add it (and "twin" to the console module
 // toggles) when the Twin feature ships.
 
-/** Menu entries for a role here, in registry order. */
+// A section of the menu opens on its first page, so its main page stands first (tester, 25 Dec 2026: Students opened
+// Scholarships, Settings opened IT). The rest keep registry order; the Settings pages follow the order of setting up.
+const FIRST: Partial<Record<NavGroup, string[]>> = {
+  students: ["students", "details"],
+  campus: ["front-desk", "library", "transport", "hostel", "facilities", "requests", "purchase"],
+  staff: ["allotments", "workload", "hr"],
+  settings: ["settings", ...["institution", "classes", "programmes", "teachers", "positions", "exams", "fees", "access", "sign-in", "messages", "files"].map((p) => `settings/${p}`)],
+};
+function mainFirst(items: NavItem[]): NavItem[] {
+  const out = [...items];
+  for (const [group, pages] of Object.entries(FIRST)) {
+    const rank = (i: NavItem) => { const at = pages.indexOf(i.href.replace("/dashboard/", "")); return at < 0 ? pages.length : at; };
+    const own = items.filter((i) => i.group === group).sort((a, b) => rank(a) - rank(b));
+    let n = 0;
+    items.forEach((i, at) => { if (i.group === group) out[at] = own[n++]; });
+  }
+  return out;
+}
+
+/** Menu entries for a role here: registry order, each section's main page first. */
 // trim (src/lib/menu-trim.ts): pages to leave out of the menu because they don't apply to this person right now
 // (they stay openable), and whether a teacher's position pages go under their own "duties" heading.
 // rename: href -> label key, for the same page named in that person's own words (e.g. a college student's "Assignments")
 export type MenuTrim = { hide?: string[]; duties?: boolean; dutyPages?: string[]; rename?: Record<string, string> };
 export function navFor(role: NavRole, enabled: Record<string, boolean> | undefined, edition: Edition, types: string[] = [], trim?: MenuTrim): NavItem[] {
   const hide = new Set(trim?.hide ?? []);
-  return menuRoutes(ROUTES, role, enabled, edition, types)
+  return mainFirst(menuRoutes(ROUTES, role, enabled, edition, types)
     .filter((r): r is NavItem => !!r.icon && !hide.has(r.href) && !heExamClosed(r, role, edition, types))
     .map((r) => (trim?.rename?.[r.href] ? { ...r, labelKey: trim.rename[r.href] } : r))
-    .map((r) => (trim?.duties && (!r.roles.includes(role) || trim.dutyPages?.includes(r.href)) ? { ...r, group: "duties" as const } : r));
+    .map((r) => (r.href === "/dashboard/settings" ? { ...r, labelKey: "nav.settingsHome" } : r))
+    .map((r) => (trim?.duties && (!r.roles.includes(role) || trim.dutyPages?.includes(r.href)) ? { ...r, group: "duties" as const } : r)));
 }
 
 /** Whether a role may open a page here, listed in the menu or not. */

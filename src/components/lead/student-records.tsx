@@ -19,9 +19,9 @@ const NOTE_NEEDED = ["expelled", "rusticated", "other"];
 const many = (n: number) => `${n} ${n === 1 ? "student" : "students"}`;
 
 /** The page's main button: adding one after another keeps the class. */
-export function AddStudent({ sections, sectionId }: { sections: SectionRef[]; sectionId: number | null }) {
+export function AddStudent({ sections, sectionId, startOpen }: { sections: SectionRef[]; sectionId: number | null; /** "Add" on the Students page led straight here */ startOpen?: boolean }) {
   const router = useRouter();
-  const [open, setOpen] = usePanelOpen<true>(null);
+  const [open, setOpen] = usePanelOpen<true>(startOpen ? true : null);
   const [round, setRound] = useState({ n: 0, sectionId, added: 0 });
   const [said, setSaid] = useState<Said>(null);
   const shut = (more = 0) => { setOpen(null); const n = round.added + more; if (n) { setSaid({ ok: true, text: `${many(n)} added.` }); router.refresh(); } };
@@ -72,7 +72,7 @@ export function StudentRecords({ rows, total, page, pageSize, sections, edition 
           { head: "Roll", width: "8%", cell: (r) => r.rollNo ?? "" }, { head: "Parent", cell: (r) => r.guardian?.fullName ?? "" }, { head: "Phone", width: "15%", cell: (r) => r.guardian?.phone ?? "" },
         ]} />
       {total > 0 && <div className="mt-4 flex flex-wrap items-center gap-3">
-        <span className="mr-auto tabular-nums">{pages > 1 ? `${page * pageSize + 1} to ${page * pageSize + rows.length} of ${total.toLocaleString("en-IN")}` : many(total)}</span>
+        <span className="mr-auto tabular-nums">{pages > 1 ? `${page * pageSize + 1} to ${page * pageSize + rows.length}/${total.toLocaleString("en-IN")}` : many(total)}</span>
         {pages > 1 && <><Btn disabled={page === 0} onClick={() => go({ page: String(page - 1) })}>Earlier</Btn><Btn disabled={page + 1 >= pages} onClick={() => go({ page: String(page + 1) })}>Next</Btn></>}
       </div>}
 

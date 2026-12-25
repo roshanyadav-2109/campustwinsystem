@@ -229,7 +229,7 @@ export function StaffThread({ id }: { id: number }) {
     <div>
       <PageHead title={t.title} back={back}>{t.can_moderate && <PanelButton kind="secondary" icon="settings" label="Manage this thread"><Manage t={t} act={act} busy={busy} msg={msg} tas={tas.map((x) => x.name)} /></PanelButton>}</PageHead>
       <FactBlocks facts={[["Course", t.course], ["Kind", `${KIND[t.kind] ?? t.kind}${t.week ? `, week ${t.week}` : ""}`], ["Seen by", t.section_only && "One section"], ["Tags", t.tags.join(", ")], ["Status", [t.pinned && "Pinned", t.closed ? "Closed" : t.accepted_reply_id ? "Answered" : t.kind === "doubt" && "Waiting for an answer"].filter(Boolean).join(", ")]]} />
-      <div className="max-w-[820px] space-y-5">
+      <div className="space-y-5">
         {t.can_moderate && mine.length > 0 && <div className="flex flex-wrap items-center gap-3"><p className="kc-warn"><Icon name="warning-circle" size={18} /><span>Reported: {mine.map((f) => f.reason).join("; ")}</span></p><Btn size={28} disabled={busy} onClick={() => void act(() => moderate(t.id, null, "dismiss"), "Report dismissed")}>Dismiss report</Btn></div>}
         {t.hidden && <p className="kc-warn"><Icon name="warning-circle" size={18} />Hidden by the teacher{t.hidden_reason ? `: ${t.hidden_reason}` : ""}.</p>}
         {t.locked && t.locked_until && <p>A graded question: replies open on {istLong(t.locked_until)}.{t.replies_held ? ` ${t.replies_held} ${t.replies_held === 1 ? "reply is" : "replies are"} held until then.` : ""}</p>}

@@ -29,8 +29,8 @@ export function ProgressStudent({ data, standing, back, profile, higherEd }: { d
       {!data.hasData ? <Empty icon="exams" title="No marks yet" /> : <>
         <FactsRow facts={[
           ["Average", one(data.currentAvg)],
-          ["Rank in section", standing?.sectionRank && standing.sectionSize ? `${standing.sectionRank} of ${standing.sectionSize}` : null], ["Section average", one(standing?.sectionAvg)],
-          ["Rank in class", standing?.classRank && standing.classSize ? `${standing.classRank} of ${standing.classSize}` : null], ["Class average", one(standing?.classAvg)],
+          ["Rank in section", standing?.sectionRank && standing.sectionSize ? `${standing.sectionRank}/${standing.sectionSize}` : null], ["Section average", one(standing?.sectionAvg)],
+          ["Rank in class", standing?.classRank && standing.classSize ? `${standing.classRank}/${standing.classSize}` : null], ["Class average", one(standing?.classAvg)],
           ["Admission no", data.student?.admission_no],
         ]} />
         <table className={`w-full text-left ${tb.table}`}>

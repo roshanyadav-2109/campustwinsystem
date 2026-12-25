@@ -59,7 +59,7 @@ export function goLiveSteps(g: GoLive): Step[] {
       ? { key: "sign_in", title: "Students' sign-in set up", done: g.sign_in.done, href: "/dashboard/settings/sign-in", action: "Set up sign-in",
           note: `${n(g.sign_in.students ?? 0, "student")} can sign in${g.sign_in.domains ? `; ${n(g.sign_in.domains, "email domain")} allowed` : ""}.` }
       : { key: "sign_in", title: "Parents invited", done: g.sign_in.done, href: "/dashboard/settings/parent-codes", action: "Invite parents",
-          note: `${(g.sign_in.signed_up ?? 0).toLocaleString("en-IN")} of ${(g.sign_in.parents ?? 0).toLocaleString("en-IN")} parents signed up; ${n(g.sign_in.codes ?? 0, "code")} given out.` },
+          note: `${(g.sign_in.signed_up ?? 0).toLocaleString("en-IN")}/${(g.sign_in.parents ?? 0).toLocaleString("en-IN")} parents signed up; ${n(g.sign_in.codes ?? 0, "code")} given out.` },
   ];
 }
 
@@ -96,7 +96,7 @@ export function GoLiveCard({ data, session, title = "Still to set up" }: { data:
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         <h2 className="t-h2 text-ink-900">{title}</h2>
         <Bar pct={(done.length / steps.length) * 100} label={`${done.length} of ${steps.length} done`} width={140} />
-        <span className="text-[14px] tabular text-ink-900">{done.length} of {steps.length} done</span>
+        <span className="text-[14px] tabular text-ink-900">{done.length}/{steps.length} done</span>
         <span className="ml-auto"><GoLiveDismiss /></span>
       </div>
       {list(left)}

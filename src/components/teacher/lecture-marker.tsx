@@ -125,7 +125,7 @@ export function LectureRegister({ sectionId, subjects, roster, lockNote, electiv
                 <th scope="row" className="font-normal">{r.name}<span className="block text-[12px] tabular-nums lg:hidden">{r.roll != null ? `Roll ${r.roll}` : ""}{r.section ? ` ${r.section}` : ""}</span></th>
                 {electiveSubject && <td className="max-lg:hidden">{r.section ?? ""}</td>}
                 <td className="whitespace-nowrap"><MarkSeg name={r.name} absent={absent.has(r.id)} onSet={(off) => set(r.id, off)} /></td>
-                <td className="tabular-nums max-lg:hidden">{c ? <>{c.attended} of {c.held}, <span className={c.short && !c.condoned ? "font-semibold text-[var(--k-alert)]" : ""}>{Number(c.percent)}%</span></> : ""}</td>
+                <td className="tabular-nums max-lg:hidden">{c ? <>{c.attended}/{c.held}, <span className={c.short && !c.condoned ? "font-semibold text-[var(--k-alert)]" : ""}>{Number(c.percent)}%</span></> : ""}</td>
               </tr>
             );
           })}</tbody>
@@ -155,7 +155,7 @@ export function ShortageTable({ rows, minimum, waiting }: { rows: AttRow[]; mini
       <tbody>{short.map((r) => (
         <tr key={`${r.student_id}-${r.subject_id}`}>
           <th scope="row" className="font-normal">{r.student_name}</th><td>{r.subject}</td>
-          <td className="tabular-nums max-lg:hidden">{r.attended} of {r.held}</td><td className="font-semibold tabular-nums text-[var(--k-alert)]">{Number(r.percent)}%</td>
+          <td className="tabular-nums max-lg:hidden">{r.attended}/{r.held}</td><td className="font-semibold tabular-nums text-[var(--k-alert)]">{Number(r.percent)}%</td>
           <td className="max-lg:hidden">{Number(r.needs ?? minimum)}%{r.why ? `, ${r.why}` : ""}</td>
           <td>{r.condoned ? "Relaxed" : waiting.includes(`${r.student_id}-${r.subject_id}`) ? "Waiting for approval"
             : <AskButton label="Ask to relax" ariaLabel={`Reason for ${r.student_name}`} send={(reason) => askRelaxation({ kind: "attendance", studentId: r.student_id, subjectId: r.subject_id, reason })} />}</td>

@@ -172,12 +172,12 @@ async function Health({ slug }: { slug: string }) {
         {d ? <Insight title="Pages that failed" figure={d.errors.toLocaleString("en-IN")} bad={errPct >= 1} word={d.requests ? `${errPct.toFixed(2)}% of pages, last 24 hours` : "last 24 hours"} /> : null}
       </InsightRow>
       {d && d.devices.length > 0 && (
-        <section className="lg:max-w-[620px]"><h2 className="t-h2 mb-4 text-ink-900">How people open it</h2>
+        <section><h2 className="t-h2 mb-4 text-ink-900">How people open it</h2>
           <ul className="grid gap-3">{d.devices.map((x) => <li key={x.key} className="grid grid-cols-[90px_minmax(0,1fr)_48px] items-center gap-3"><span>{DEVICE[x.key] ?? "Other"}</span><Track pct={share(x.count)} /><b className="text-right font-semibold tabular">{share(x.count)}%</b></li>)}</ul>
         </section>
       )}
       {d && d.failing.length > 0 && (
-        <section className="lg:max-w-[760px]"><h2 className="t-h2 mb-3 text-ink-900">Pages that failed in the last 24 hours</h2>
+        <section><h2 className="t-h2 mb-3 text-ink-900">Pages that failed in the last 24 hours</h2>
           <table className="kc-table w-full text-left"><thead><tr><th scope="col">Page</th><th scope="col" className="text-right">Times</th></tr></thead><tbody>{d.failing.slice(0, 10).map((f) => <tr key={f.key}><th scope="row" className="break-all">{f.key}</th><td className="text-right tabular">{f.count}</td></tr>)}</tbody></table>
         </section>
       )}

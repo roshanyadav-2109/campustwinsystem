@@ -42,7 +42,7 @@ export function Assignments({ act, staff, sections, subjects, classSubjects, row
         return {
           id: s.id, name: sectionName(s), tags: { class: String(s.classId), teacher: mine.map((r) => r.staffId).join("|") },
           cells: [sectionName(s), ct ? staffById.get(ct.staffId)?.fullName ?? "" : <State key="c" kind="act" word="Not chosen" />,
-            set.length ? (have < set.length ? <State key="s" kind="act" word={`${have} of ${set.length}`} /> : `${have} of ${set.length}`) : taughtCount || "None yet"],
+            set.length ? (have < set.length ? <State key="s" kind="act" word={`${have}/${set.length}`} /> : `${have}/${set.length}`) : taughtCount || "None yet"],
           body: <SectionPanel section={s} act={act} mine={mine} ct={ct} teachers={teachers} subjects={set.length ? set : subjects} listed={set.length > 0} all={subjects} staffById={staffById} />,
         };
       })} />
@@ -82,8 +82,7 @@ function SectionPanel({ section, act, mine, ct, teachers, subjects, listed, all,
         </div>
         {ct && head !== 0 && <p>{nameOf(ct.staffId)} will no longer be class teacher of {name}.</p>}
       </section>
-      <section className="space-y-3">
-        <h3 className="t-h2">Subjects</h3>
+      <section className="space-y-3" aria-label="Subjects">
         {(taught.length > 0 || missing.length > 0) && (
           <table className="kc-table w-full text-left">
             <thead><tr><th scope="col">Subject</th><th scope="col">Teacher</th><th className="kc-go"><span className="sr-only">Remove</span></th></tr></thead>

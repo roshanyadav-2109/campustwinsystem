@@ -30,9 +30,9 @@ export function StudentTopics({ students, subjects, feed, progress, pinned }: { 
   const withTopics = units.filter((u) => u.n > 0);
 
   const insights = [
-    topics.length > 0 && <Insight key="done" title="Syllabus covered" figure={`${Math.round((done / topics.length) * 100)}%`} word={`${done} of ${topics.length} topics`} />,
+    topics.length > 0 && <Insight key="done" title="Syllabus covered" figure={`${Math.round((done / topics.length) * 100)}%`} word={`${done}/${topics.length} topics`} />,
     withTopics.length > 1 && (
-      <Insight key="units" title="By unit"><div className="[&_.ct-bl-row]:min-h-5!"><BarList label="Syllabus covered by unit" max={100} limit={6} empty="Not started" items={withTopics.map((u) => ({ key: String(u.id), label: u.name, value: (u.done / u.n) * 100, text: `${u.done} of ${u.n}`, note: `${u.name}: ${u.done} of ${u.n} topics` }))} /></div></Insight>
+      <Insight key="units" title="By unit"><div className="[&_.ct-bl-row]:min-h-5!"><BarList label="Syllabus covered by unit" max={100} limit={6} empty="Not started" items={withTopics.map((u) => ({ key: String(u.id), label: u.name, value: (u.done / u.n) * 100, text: `${u.done}/${u.n}`, note: `${u.name}: ${u.done}/${u.n} topics` }))} /></div></Insight>
     ),
     pinned.length > 0 && (
       <Insight key="pinned" title="Materials"><ul className="space-y-1">{pinned.slice(0, 4).map((m) => <li key={m.id} className="truncate" title={m.title}>{file(m)}</li>)}</ul>
@@ -50,7 +50,7 @@ export function StudentTopics({ students, subjects, feed, progress, pinned }: { 
       )}
       {subjects.length === 0 ? <p>No subjects found for this year yet</p> : (
         <>
-          {insights.length > 1 ? <InsightRow>{insights}</InsightRow> : <FactsRow facts={[["Subject", subjects.length === 1 && subjects[0].label], ["Syllabus covered", topics.length > 0 && `${done} of ${topics.length} topics`], ["Materials", pinned.length > 0 && <span className="flex flex-wrap gap-x-4">{pinned.map((m) => <span key={m.id}>{file(m)}</span>)}</span>]]} />}
+          {insights.length > 1 ? <InsightRow>{insights}</InsightRow> : <FactsRow facts={[["Subject", subjects.length === 1 && subjects[0].label], ["Syllabus covered", topics.length > 0 && `${done}/${topics.length} topics`], ["Materials", pinned.length > 0 && <span className="flex flex-wrap gap-x-4">{pinned.map((m) => <span key={m.id}>{file(m)}</span>)}</span>]]} />}
           <Records title="Classes" rows={feed} rowKey={(l) => `l${l.id}`} name={(l) => `${day(l.on_date)}${l.period ? `, period ${l.period}` : ""}`} page={16} none="No classes recorded yet" open={open} onOpen={setOpen}
             cols={[
               { head: "Date", cell: (l) => <span className="whitespace-nowrap">{day(l.on_date)}</span>, width: "13%" },

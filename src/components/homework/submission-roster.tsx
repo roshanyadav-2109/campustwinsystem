@@ -43,7 +43,7 @@ export function SubmissionRoster({ entries, maxMarks, canCheck }: { entries: Ros
       <SidePanel open={!!now} onClose={() => setOpen(null)} title={now?.name ?? ""}>
         {now && <div className="space-y-6">
           <Facts facts={[["Roll", now.roll], ["Handed in", sub ? `${fmtStamp(sub.submitted_at)}${sub.is_late ? ", late" : ""}` : now.files.some((f) => !f.removed) ? "Files added, not marked as done" : "Not yet"],
-            ["Marks", sub?.marks != null && maxMarks !== null ? `${fmtMarks(sub.marks)} of ${fmtMarks(maxMarks)}` : null], ["Remark", sub?.remark]]} />
+            ["Marks", sub?.marks != null && maxMarks !== null ? `${fmtMarks(sub.marks)}/${fmtMarks(maxMarks)}` : null], ["Remark", sub?.remark]]} />
           {sub?.note && <p className="whitespace-pre-line break-words">{sub.note}</p>}
           {safe(sub?.link_url) && <a href={safe(sub?.link_url)!} target="_blank" rel="noopener noreferrer" className="font-semibold underline">Open the student&apos;s link</a>}
           <FileList files={now.files} />

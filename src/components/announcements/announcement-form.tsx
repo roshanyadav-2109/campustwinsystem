@@ -80,7 +80,7 @@ export function AnnouncementForm({ sections, allowSchool, sectionsLabel, college
               const mine = c.sections.map((s) => s.id), n = mine.filter((id) => chosen.has(id)).length;
               return (
                 <li key={c.id}>
-                  <Checkbox label={`${t("common.class")} ${c.name}`} help={n > 0 && n < mine.length ? `${n} of ${mine.length} sections` : undefined} checked={n === mine.length} onChange={(e) => toggleClass(mine, e.target.checked)} />
+                  <Checkbox label={`${t("common.class")} ${c.name}`} help={n > 0 && n < mine.length ? `${n}/${mine.length} sections` : undefined} checked={n === mine.length} onChange={(e) => toggleClass(mine, e.target.checked)} />
                   {mine.length > 1 && <div className="mt-2 pl-7"><Choices many label={`Sections of ${c.name}`} value={mine.filter((id) => chosen.has(id)).map(String)} onChange={(next) => setChosen((cur) => { const on = new Set([...cur].filter((id) => !mine.includes(id))); for (const id of ids(next)) on.add(id); return on; })} options={c.sections.map((s) => ({ value: String(s.id), label: s.name }))} /></div>}
                 </li>
               );

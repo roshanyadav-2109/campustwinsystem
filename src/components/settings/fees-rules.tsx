@@ -44,7 +44,7 @@ export function Instalments({ instalments, yearStart, yearName }: { instalments:
         </section>
       )}
       {rows.length > 0 && (
-        <div className="overflow-x-auto lg:max-w-[880px]">
+        <div className="overflow-x-auto">
           <table className="kc-table w-full text-left" aria-label={`Instalments of ${yearName}`}>
             <thead><tr><th scope="col">Instalment</th><th scope="col">Last day to pay</th><th scope="col" className="text-right">Part of the year, %</th><th className="w-28"><span className="sr-only">Remove</span></th></tr></thead>
             <tbody>

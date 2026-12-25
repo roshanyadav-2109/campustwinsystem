@@ -86,9 +86,16 @@
   .sh-find kbd { display: block; flex: none; font: var(--sh-label); letter-spacing: .008em; }
 
   /* what opens from the top bar */
-  .sh-top .sh-drop { position: absolute; z-index: 45; top: calc(100% + 6px); margin: 0; padding: 6px; border: 0; border-radius: var(--sh-r); background: #fff; color: var(--sh-ink); box-shadow: var(--sh-float); font: var(--sh-body); animation: sh-rise .18s cubic-bezier(.16, 1, .3, 1); }
+  :is(.sh-top, .sh-rail) .sh-drop { position: absolute; z-index: 45; top: calc(100% + 6px); margin: 0; padding: 6px; border: 0; border-radius: var(--sh-r); background: #fff; color: var(--sh-ink); box-shadow: var(--sh-float); font: var(--sh-body); animation: sh-rise .18s cubic-bezier(.16, 1, .3, 1); }
   .sh-me, .sh-uni details { position: relative; }
   .sh-me .sh-drop { right: 0; width: 268px; }
+  /* the person at the foot of the black bar: a square picture; the list opens beside it, upwards */
+  .sh-me-rail { flex: none; padding: 10px 0 16px; display: grid; place-items: center; }
+  .sh-me-rail > summary { height: auto; padding: 0; border-radius: 10px; list-style: none; cursor: pointer; }
+  .sh-me-rail > summary::-webkit-details-marker { display: none; }
+  .sh-me-rail :is(.ct-face, .ct-face img, .ct-face svg) { border-radius: 10px; }
+  .sh-me-rail > summary:hover, .sh-me-rail[open] > summary { outline: 2px solid rgb(255 255 255 / .4); outline-offset: 2px; }
+  .sh-rail .sh-me-rail .sh-drop { position: fixed; left: 90px; right: auto; top: auto; bottom: 14px; width: 268px; }
   .sh-uni .sh-drop { left: -12px; min-width: 260px; max-width: 380px; max-height: 70vh; overflow-y: auto; }
   .sh-top .sh-drop :is(p, a, button, span, h2) { color: var(--sh-ink); }
   .sh-drop h2 { padding: 10px 12px 4px; font: 600 12px/16px var(--ct-ui); }

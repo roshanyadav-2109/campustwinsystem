@@ -128,13 +128,13 @@ export function StudentAttendance({ title, data, parent, family = [], higherEd, 
     title: subject.name,
     body: (
       <>
-        <FactsTable facts={[["Attendance", <b key="p" className={subject.short ? "text-down" : undefined}>{share(subject.pct, subject.minimum)}%</b>], ["Present", `${subject.attended} of ${subject.held} classes`], ["Minimum", subject.minimum != null && `${subject.minimum}%`],
+        <FactsTable facts={[["Attendance", <b key="p" className={subject.short ? "text-down" : undefined}>{share(subject.pct, subject.minimum)}%</b>], ["Present", `${subject.attended}/${subject.held} classes`], ["Minimum", subject.minimum != null && `${subject.minimum}%`],
           ["Needed", subject.short && missing(subject) > 0 && more(missing(subject))], ["Class average", subject.classPct != null && `${Math.round(subject.classPct)}% of ${subject.classN} students`],
           ["Relaxation", subject.relaxed ? <State key="r" kind="ok" word="Allowed" full /> : subject.short && subject.waiting && "Being considered"]]} />
         {subject.parts.length > 0 && (
           <table className="kc-table mt-6 w-full text-left">
             <thead><tr><th>Part</th><th>Present</th><th className="text-right">Minimum</th><th className="text-right">Attendance</th></tr></thead>
-            <tbody>{subject.parts.map((p) => <tr key={p.name}><td>{p.name}</td><td className="tabular">{p.attended} of {p.held}</td><td className="text-right tabular">{p.minimum}%</td><td className={`text-right tabular ${p.short ? "font-semibold text-down" : ""}`}>{share(p.pct, p.minimum)}%</td></tr>)}</tbody>
+            <tbody>{subject.parts.map((p) => <tr key={p.name}><td>{p.name}</td><td className="tabular">{p.attended}/{p.held}</td><td className="text-right tabular">{p.minimum}%</td><td className={`text-right tabular ${p.short ? "font-semibold text-down" : ""}`}>{share(p.pct, p.minimum)}%</td></tr>)}</tbody>
           </table>
         )}
         {subject.short && !subject.waiting && <p className="kc-warn mt-6"><Icon name="warning-circle" size={18} /><span>{subject.why ? `Short: ${subject.why}. ` : ""}The hall ticket is held. Speak to the class teacher.</span></p>}
@@ -149,15 +149,15 @@ export function StudentAttendance({ title, data, parent, family = [], higherEd, 
   const insights = pct == null ? [] : [
     <Insight key="all" title={byClass ? "Overall attendance" : "Attendance this year"} figure={`${share(pct, minimum)}%`} bad={low} word={low ? `Minimum ${minimum}%` : undefined}>
       {weeks.length > 1 && <AreaTrend limit={minimum} label="Attendance by week" height={84} min={Math.min(minimum, ...weeks.map((w) => (w.ok / w.n) * 100)) > 50 ? 50 : 0} max={100} format={(n) => `${Math.round(n)}%`}
-        points={weeks.map((w) => ({ label: short(w.key), value: (w.ok / w.n) * 100, tip: `Week of ${short(w.key)}: ${Math.round((w.ok / w.n) * 100)}%, ${w.ok} of ${w.n} ${unit}` }))} />}
+        points={weeks.map((w) => ({ label: short(w.key), value: (w.ok / w.n) * 100, tip: `Week of ${short(w.key)}: ${Math.round((w.ok / w.n) * 100)}%, ${w.ok}/${w.n} ${unit}` }))} />}
     </Insight>,
-    <Insight key="present" title={t("attendance.present")} figure={present} word={`of ${held} ${unit}`}>
+    <Insight key="present" title={t("attendance.present")} figure={present} word={`/${held} ${unit}`}>
       {whole && <><p className="flex justify-between gap-3"><span>{t("attendance.absent")}</span><b className="tabular">{absent}</b></p><p className="flex justify-between gap-3"><span>{t("attendance.leave")}</span><b className="tabular">{leave}</b></p></>}
     </Insight>,
     subjects.length > 1 ? (
       <Insight key="by" title="By subject"><ul>{ranked.slice(0, 6).map(subjectRow)}</ul>{ranked.length > 6 && <button type="button" className="mt-1 underline underline-offset-[3px]" onClick={() => show("subjects")}>All {ranked.length} subjects</button>}</Insight>
     ) : months.length > 1 && (
-      <Insight key="by" title="By month"><div className="[&_.ct-bl-row]:min-h-5!"><BarList label="Attendance by month" max={100} items={[...months].reverse().map((m) => ({ key: m.key, label: monthName(m.key).split(" ")[0].slice(0, locale === "en" ? 3 : undefined), value: (m.ok / m.n) * 100, text: `${Math.round((m.ok / m.n) * 100)}%`, note: `${m.ok} of ${m.n} ${unit}` }))} /></div></Insight>
+      <Insight key="by" title="By month"><div className="[&_.ct-bl-row]:min-h-5!"><BarList label="Attendance by month" max={100} items={[...months].reverse().map((m) => ({ key: m.key, label: monthName(m.key).split(" ")[0].slice(0, locale === "en" ? 3 : undefined), value: (m.ok / m.n) * 100, text: `${Math.round((m.ok / m.n) * 100)}%`, note: `${m.ok}/${m.n} ${unit}` }))} /></div></Insight>
     ),
     behind.length === 1 ? (
       <Insight key="short" title={behind[0].name} figure={`${share(behind[0].pct, behind[0].minimum)}%`} bad word={`Minimum ${behind[0].minimum}%`}>
@@ -201,7 +201,7 @@ export function StudentAttendance({ title, data, parent, family = [], higherEd, 
       {topics && <AttendanceTabs tab="attendance" />}
       {family.length > 1 && <FilterBar label="Child"><Filter label={t("common.student")} items={family.map((k) => ({ href: `?child=${k.id}`, label: k.name, active: k.id === data.studentId }))} /></FilterBar>}
       {data.noSemester && !days.length && <Line>The current semester is not set yet. Ask the office.</Line>}
-      {insights.length > 1 && held > 1 ? <InsightRow>{insights}</InsightRow> : pct != null && <FactsRow facts={[["Attendance", `${share(pct, minimum)}%`], [t("attendance.present"), `${present} of ${held} ${unit}`]]} />}
+      {insights.length > 1 && held > 1 ? <InsightRow>{insights}</InsightRow> : pct != null && <FactsRow facts={[["Attendance", `${share(pct, minimum)}%`], [t("attendance.present"), `${present}/${held} ${unit}`]]} />}
       {empty ? !data.noSemester && <p>No attendance marked yet</p> : byClass ? <>{classes.length > 0 && classTable(false)}{both && dayTable(true)}</> : <>{days.length > 0 && dayTable(false)}{classes.length > 0 && classTable(both)}</>}
       {sent.length > 0 && (
         <Records title="Corrections" named rows={sent} rowKey={(c) => `f${c.id}`} name={(c) => `${fixWhat(c)}, ${d(c.on_date)}`} none="" open={open} onOpen={show}

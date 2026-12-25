@@ -59,7 +59,7 @@ export default async function MarksPage({ searchParams }: { searchParams: SP }) 
     return (
       <div className="flex flex-col gap-4">
         <PageHead title={t("marks.title")} />
-        <Card><Empty icon="exams" title={t("common.noData")} line={t("x.marksNoSubjects")} /></Card>
+        <Empty icon="exams" title={t("common.noData")} line={t("x.marksNoSubjects")} />
       </div>
     );
   }

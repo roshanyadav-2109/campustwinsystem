@@ -20,6 +20,7 @@ export type SectionMeta = {
   sectionName: string;
   isClassTeacher: boolean;   // full access to this section
   subjects: SubjectOpt[];    // subjects the teacher may act on here
+  own?: number[];            // of those, the ones this teacher is allotted to teach
 };
 
 export type StaffScope = {
@@ -140,7 +141,7 @@ export const getStaffScope = cache(async (): Promise<StaffScope> => {
     const ids = info.isCt ? (classSubjects.get(info.sec.class_id) ?? [...info.subj]) : [...info.subj];
     const subjects = ids.map((id) => subById.get(id)).filter(Boolean) as SubjectOpt[];
     subjects.sort((a, b) => a.name.localeCompare(b.name));
-    return toMeta(info.sec, info.isCt, subjects);
+    return { ...toMeta(info.sec, info.isCt, subjects), own: [...info.subj] };
   }).sort((a, b) => Number(b.isClassTeacher) - Number(a.isClassTeacher) || a.classLevel - b.classLevel || a.label.localeCompare(b.label));
 
   const sections = [...secInfo.values()].map((i) => i.sec).sort((a, b) => a.class_level - b.class_level || a.name.localeCompare(b.name));

@@ -67,7 +67,7 @@ export function SupplementaryPage({ semesters, sessions, exam, courses, courseId
                   <th scope="row">{who}</th><td className="whitespace-nowrap max-lg:hidden">{r.student?.admission_no}</td>
                   {course ? null : <td className="max-lg:hidden">{r.course?.code}</td>}
                   <td className="text-center tabular-nums max-lg:hidden">{r.attempt}</td>
-                  <td className="whitespace-nowrap text-center tabular-nums max-lg:hidden">{r.cia == null ? "" : `${n(r.cia)} of ${n(r.cia_max)}`}</td>
+                  <td className="whitespace-nowrap text-center tabular-nums max-lg:hidden">{r.cia == null ? "" : `${n(r.cia)}/${n(r.cia_max)}`}</td>
                   {open ? <td className="kc-mkc"><MarkCell label={`Marks for ${who}`} disabled={m.absent} value={m.absent ? "" : m.marks} problem={wrong(r) ? `0 to ${n(r.ese_max)}` : null} changed={dirty.includes(r)} data-col="supp" enterKeyHint="next" onKeyDown={columnKeys} onChange={(e) => set(r, { marks: e.target.value })} /></td>
                     : <td className="text-center tabular-nums">{r.is_absent ? "Absent" : n(r.ese_marks)}</td>}
                   <td className="text-center tabular-nums max-lg:hidden">{n(r.ese_max)}</td>
@@ -82,7 +82,7 @@ export function SupplementaryPage({ semesters, sessions, exam, courses, courseId
           <div className={`kc-save ${tb.save}`} role="region" aria-label="Save and publish">
             <p aria-live="polite" className={bad.length || (msg && !msg.ok) ? "kc-warn" : undefined}>
               {bad.length ? <><Icon name="warning-circle" size={18} />{count(bad.length, "mark")} above {n(bad[0].ese_max)} or not a number</> : msg && !msg.ok && !ask ? <><Icon name="warning-circle" size={18} />{msg.text}</>
-                : dirty.length ? `${count(dirty.length, "change")} not saved` : `${num(filled)} of ${num(waiting.length)} marks entered${canPublish ? "" : ". The Controller of Examinations publishes results"}`}
+                : dirty.length ? `${count(dirty.length, "change")} not saved` : `${num(filled)}/${num(waiting.length)} marks entered${canPublish ? "" : ". The Controller of Examinations publishes results"}`}
             </p>
             {canPublish && !dirty.length && <><Btn disabled={pending} onClick={() => setAsk("close")}>Close and publish</Btn><Btn kind="primary" disabled={pending} onClick={() => setAsk("publish")}>Publish results</Btn></>}
             {(dirty.length > 0 || !canPublish) && <StateButton state={pending ? "working" : "ready"} ready="Save marks" working="Saving" done="Saved" disabled={!dirty.length || bad.length > 0} onClick={() => run(() => saveSuppMarks(dirty.map((r) => ({ id: r.id, ...at(r) }))))} />}
@@ -157,12 +157,12 @@ function Registration({ r, canPublish }: { r: SuppRow; canPublish: boolean }) {
   const { pending, run, note, msg } = useAct();
   return (
     <div className="flex flex-col gap-6">
-      <FactsTable facts={[["Admission no", r.student?.admission_no], ["Course", `${r.course?.code ?? ""} ${r.course?.name ?? ""}`.trim()], ["Attempt", r.attempt], ["Internal", r.cia == null ? null : `${n(r.cia)} of ${n(r.cia_max)}, kept`],
-        ["End-semester", r.is_absent ? "Absent" : r.ese_marks == null ? null : `${n(r.ese_marks)} of ${n(r.ese_max)}`], ["Result", r.result ? resultWord(r) : "Waiting"]]} />
+      <FactsTable facts={[["Admission no", r.student?.admission_no], ["Course", `${r.course?.code ?? ""} ${r.course?.name ?? ""}`.trim()], ["Attempt", r.attempt], ["Internal", r.cia == null ? null : `${n(r.cia)}/${n(r.cia_max)}, kept`],
+        ["End-semester", r.is_absent ? "Absent" : r.ese_marks == null ? null : `${n(r.ese_marks)}/${n(r.ese_max)}`], ["Result", r.result ? resultWord(r) : "Waiting"]]} />
       {r.status === "published" && canPublish && (
         <section className="flex flex-col gap-4">
           <h3 className="text-[15.5px] font-semibold">Correct the result</h3>
-          <Fld label={`Marks out of ${n(r.ese_max)}`} htmlFor="sc-m"><Input id="sc-m" inputMode="decimal" className="w-32!" disabled={absent} value={marks} onChange={(e) => setMarks(e.target.value)} /></Fld>
+          <Fld label={`Marks /${n(r.ese_max)}`} htmlFor="sc-m"><Input id="sc-m" inputMode="decimal" className="w-32!" disabled={absent} value={marks} onChange={(e) => setMarks(e.target.value)} /></Fld>
           <Checkbox label="Absent" checked={absent} onChange={(e) => setAbsent(e.target.checked)} />
           <Fld label="Reason" htmlFor="sc-r"><Input id="sc-r" required value={reason} onChange={(e) => setReason(e.target.value)} /></Fld>
           <Btn kind="primary" className="self-start" disabled={pending || reason.trim().length < 3} onClick={() => run(() => correctSupp(r.id, marks, absent, reason), () => setReason(""))}>{pending ? "Saving…" : "Save correction"}</Btn>

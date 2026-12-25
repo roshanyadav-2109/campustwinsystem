@@ -27,7 +27,7 @@ export async function ReportCard({ report, periodLabel }: { report: StudentRepor
 
       <InsightRow>
         {att && (
-          <Insight title="Attendance" figure={att.pct != null ? one(att.pct) : "Not marked"} bad={att.pct != null && att.pct < NEED} word={att.total ? `${att.present} of ${att.total} days` : undefined}>
+          <Insight title="Attendance" figure={att.pct != null ? one(att.pct) : "Not marked"} bad={att.pct != null && att.pct < NEED} word={att.total ? `${att.present}/${att.total} days` : undefined}>
             {att.pct != null && <Bar pct={att.pct} mark={NEED} bad={att.pct < NEED} label={`${one(att.pct)} attended, ${NEED}% needed`} />}
           </Insight>
         )}

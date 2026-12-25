@@ -150,7 +150,7 @@ export function AttendanceBoard({
       {roster.length > 0 && !dayOff && (
         // small on purpose: the register itself is what the teacher came for
         <FactsRow facts={[
-          [t("attendance.present"), nothingSaved ? "Not marked" : <>{counts.present} of {roster.length}</>],
+          [t("attendance.present"), nothingSaved ? "Not marked" : <>{counts.present}/{roster.length}</>],
           [t("attendance.absent"), nothingSaved ? null : <span className={counts.absent ? "text-[var(--k-alert)]" : ""}>{counts.absent}</span>],
           ["On leave", counts.leave || null],
           [`Last ${days.length} days`, share == null ? null : <span className={share < minimum ? "text-[var(--k-alert)]" : ""}>{Math.round(share)}%</span>],

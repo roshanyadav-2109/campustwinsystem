@@ -50,7 +50,7 @@ export default async function ManageStudentsPage({ searchParams }: { searchParam
   const wanted = numParam(sp.section), sectionId = wanted && sections.some((s) => s.id === wanted) ? wanted : null;
   return (
     <div>
-      <PageHead title="Student records"><Btn icon="upload-simple" href={`${BASE}?view=upload`}>Upload a list</Btn><AddStudent sections={sections} sectionId={sectionId} /></PageHead>
+      <PageHead title="Student records"><Btn icon="upload-simple" href={`${BASE}?view=upload`}>Upload a list</Btn><AddStudent sections={sections} sectionId={sectionId} startOpen={strParam(sp.add) === "1"} /></PageHead>
       {office && <Tabs label="Student records" items={[
         { href: BASE, label: "Students", active: view === "list" }, { href: `${BASE}?view=files`, label: "Files and ID cards", active: view === "files" },
         { href: `${BASE}?view=left`, label: "Leaving and absence", active: view === "left" }, ...(moves ? [{ href: `${BASE}?view=moves`, label: "Campus transfers", active: view === "moves" }] : []),

@@ -36,7 +36,7 @@ export function StudentRoster({ roster, records, sectionId, yearId, canEdit, off
       <FactsRow facts={[
         ["Students", fmtNum(roster.length)],
         [higherEd ? "Female" : "Girls", count("female") || null], [higherEd ? "Male" : "Boys", count("male") || null],
-        ["With photo", `${photos} of ${roster.length}`],
+        ["With photo", `${photos}/${roster.length}`],
         ["No phone", records.length ? <span className={noPhone ? "text-[var(--k-alert)]" : ""}>{noPhone}</span> : null],
       ]} />
       {filters}

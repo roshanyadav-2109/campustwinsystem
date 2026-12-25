@@ -215,7 +215,7 @@ function OpenElectives({ open, courses, programmes, edit }: { open: OpenRow[]; c
     <>
       <Records title="Open electives" named rows={open} rowKey={(r) => String(r.programme_course_id)} name={(r) => r.name} none="None offered" page={12} right={edit && <Btn icon="new" onClick={() => setAdding(true)}>Offer a course</Btn>}
         cols={[{ head: "Course", cell: (r) => `${r.code} ${r.name}`, lead: true }, { head: "Department", cell: (r) => r.department, width: "18%" }, { head: "Programme", cell: (r) => `${r.programme}, semester ${r.semester_no}`, width: "19%" }, { head: "Group", cell: (r) => r.elective_group, width: "15%" },
-          { head: "Seats taken", cell: (r) => (r.seat_limit != null ? `${r.used} of ${r.seat_limit}` : r.used), align: "r", width: "11%" }, { head: "Waiting", cell: (r) => r.waiting || "", align: "r", width: "9%" }]} />
+          { head: "Seats taken", cell: (r) => (r.seat_limit != null ? `${r.used}/${r.seat_limit}` : r.used), align: "r", width: "11%" }, { head: "Waiting", cell: (r) => r.waiting || "", align: "r", width: "9%" }]} />
       <SidePanel open={!!adding} onClose={() => setAdding(null)} title="Offer an open elective"><Offer courses={courses} programmes={programmes} /></SidePanel>
     </>
   );

@@ -104,7 +104,7 @@ const cell = "h-9 w-full!";
 /** The rows of a list that can be added to and taken from; a red star at a column that has to be filled in. */
 function Rows({ title, help, heads, add, onAdd, onRemove, rows, wide }: { title: string; help: string; heads: [label: string, needed?: boolean, width?: string][]; add: string; onAdd: () => void; onRemove: (i: number) => void; rows: React.ReactNode[][]; wide?: boolean }) {
   return (
-    <section aria-label={title} className={wide ? "" : "lg:max-w-[880px]"}>
+    <section aria-label={title}>
       <h2 className="t-h2 text-ink-900">{title}</h2>
       <p className="mb-3 mt-1 max-w-[680px]">{help}</p>
       {rows.length > 0 && (
@@ -140,7 +140,7 @@ function Editor({ initial, examTypes, subjects, onClose }: { initial: SchemeInpu
   );
   return (
     <div>
-      <SettingsHead title={initial.id ? initial.name : s.name.trim() || "New report card"} back={null} actions={<Btn icon="arrow-left" onClick={() => (draft.changed ? setLeaving(true) : onClose())}>All report cards</Btn>} />
+      <SettingsHead title={initial.id ? initial.name : s.name.trim() || "New report card"} back={{ href: "/dashboard/settings/report-cards", label: "Report cards" }} actions={<Btn onClick={() => (draft.changed ? setLeaving(true) : onClose())}>All report cards</Btn>} />
       <Views label="Parts of the report card" items={[
         { id: "card", label: "The card", body: <>
           <FormGroup title="Name">
@@ -200,7 +200,7 @@ function Editor({ initial, examTypes, subjects, onClose }: { initial: SchemeInpu
           </div>
         ) },
         { id: "subjects", label: "Subjects", body: subjects.length === 0 ? <None>No subjects yet. Add them under Classes and subjects.</None> : (
-          <table className="kc-table w-full text-left lg:max-w-[760px]" aria-label="Subjects on the card">
+          <table className="kc-table w-full text-left" aria-label="Subjects on the card">
             <thead><tr><th scope="col">Subject</th><th scope="col">On the card</th><th scope="col" style={{ width: 130 }}>Place in the list</th></tr></thead>
             <tbody>{subjects.map((b) => (
               <tr key={b.id}><th scope="row">{b.name}</th>

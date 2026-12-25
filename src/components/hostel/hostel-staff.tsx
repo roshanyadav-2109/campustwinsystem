@@ -103,12 +103,12 @@ export function StaffRooms({ hostels }: { hostels: HostelView[] }) {
   const KIND: Record<string, string> = { boys: "Boys", girls: "Girls", mixed: "Mixed" };
   return (
     <div>
-      <FactBlocks facts={[["Beds taken", `${beds - free} of ${beds}`], ["Free beds", free], ["Rooms", rooms.length]]} />
+      <FactBlocks facts={[["Beds taken", `${beds - free}/${beds}`], ["Free beds", free], ["Rooms", rooms.length]]} />
       <Records label="Rooms" none="No rooms yet. The office adds them." search={rooms.length > 10 ? "Student or room" : undefined}
         filters={rooms.length ? [...(hostels.length > 1 ? [{ key: "hostel", label: "Hostel", options: [{ value: "", label: "All" }, ...hostels.map((h) => ({ value: String(h.id), label: h.name }))] }] : []), { key: "free", label: "Beds", options: [{ value: "", label: "All" }, { value: "free", label: "With a free bed" }] }] : []}
         columns={[{ label: "Room", width: "13%" }, { label: "Hostel", width: "20%" }, { label: "Beds taken", width: "12%", align: "right" }, { label: "Free", width: "9%", align: "right" }, { label: "Students" }]}
         rows={rooms.map(({ h, r, free: f }) => ({ id: r.id, name: `${h.name}, room ${r.name}`, find: r.beds_taken.map((b) => `${b.name} ${b.adm}`).join(" "), tags: { hostel: String(h.id), free: f > 0 ? "free" : "full" },
-          cells: [r.name, h.name, `${r.beds_taken.length} of ${r.beds}`, f, <span key="n" className="line-clamp-1">{r.beds_taken.map((b) => b.name).join(", ")}</span>],
+          cells: [r.name, h.name, `${r.beds_taken.length}/${r.beds}`, f, <span key="n" className="line-clamp-1">{r.beds_taken.map((b) => b.name).join(", ")}</span>],
           body: <Facts facts={[["Hostel", `${h.name}, ${(KIND[h.kind] ?? h.kind).toLowerCase()}`], ["Warden", h.warden], ...Array.from({ length: r.beds }, (_, i): [string, string] => { const b = r.beds_taken.find((x) => x.bed === i + 1); return [`Bed ${i + 1}`, b ? `${b.name}, ${b.adm}` : "Free"]; })]} /> }))} />
     </div>
   );

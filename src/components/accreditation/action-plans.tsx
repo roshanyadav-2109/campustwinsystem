@@ -50,7 +50,7 @@ export function ActionPlans({ kind, outcomes, canPlan, canDelete, title }: { kin
     <>
       {!open && <Said msg={msg} onClose={() => setMsg(null)} />}
       {gaps.length > 0 && <section className="mb-6 rounded-[8px] bg-panel p-4"><h2 className="mb-3 text-[16px] font-semibold">Below target</h2>
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{gaps.map((g) => <li key={g.id} className="flex items-center gap-3 rounded-[8px] bg-white px-4 py-3"><span className="min-w-0 flex-1"><b className="block font-semibold">{g.code}</b><span className="tabular-nums"><span className="text-down">{lv(g.final)}</span> of {lv(g.target)}</span></span>{canPlan && <Btn size={28} onClick={() => show("new", String(g.id))}>Plan</Btn>}</li>)}</ul></section>}
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{gaps.map((g) => <li key={g.id} className="flex items-center gap-3 rounded-[8px] bg-white px-4 py-3"><span className="min-w-0 flex-1"><b className="block font-semibold">{g.code}</b><span className="tabular-nums"><span className="text-down">{lv(g.final)}</span>/{lv(g.target)}</span></span>{canPlan && <Btn size={28} onClick={() => show("new", String(g.id))}>Plan</Btn>}</li>)}</ul></section>}
       <div className="mb-3 flex min-h-8 items-center gap-3"><h2 className="ct-h2 mr-auto">Action plans</h2><BtnRow>
         {rows.length > 0 && <Btn icon="download" onClick={() => saveCsv(`Action plans - ${title}.csv`, ["Outcome", "Attained", "Target", "Action", "Who", "By", "Status", "Outcome of the action", "Closed on"],
           rows.map((r) => [code(r), r.attained ?? "", r.target ?? "", r.action, name(r.owner_staff_id), r.due_on ?? "", r.status, r.outcome ?? "", r.closed_at?.slice(0, 10) ?? ""]))}>Download</Btn>}
@@ -63,7 +63,7 @@ export function ActionPlans({ kind, outcomes, canPlan, canDelete, title }: { kin
         <div className="space-y-5">
           {msg && !msg.ok && !sure && <Note ok={false}>{msg.text}</Note>}
           {now ? <>
-            <Facts facts={[["What will be done", now.action], ["Attained", `${lv(now.attained)} of ${lv(now.target)}`], ["Who", name(now.owner_staff_id)], ["By", day(now.due_on)], ["Status", STATUS[now.status]], ["What happened", now.outcome], ["Closed", day(now.closed_at)]]} />
+            <Facts facts={[["What will be done", now.action], ["Attained", `${lv(now.attained)}/${lv(now.target)}`], ["Who", name(now.owner_staff_id)], ["By", day(now.due_on)], ["Status", STATUS[now.status]], ["What happened", now.outcome], ["Closed", day(now.closed_at)]]} />
             {now.status === "open" && <Fld label="What happened" htmlFor="ap-end"><Input id="ap-end" value={ended} onChange={(e) => setEnded(e.target.value)} /></Fld>}
             {canDelete && <Btn kind="danger" disabled={pending} onClick={() => setSure(true)}>Remove</Btn>}
             <ConfirmDialog open={sure} onClose={() => setSure(false)} title="Remove this action plan?" confirm="Remove" busy={pending} error={msg && !msg.ok ? msg.text : null} onConfirm={() => run((async () => { const r = await deleteAction(now.id); if (r.ok) { setSure(false); setOpen(null); } return r; })(), "Removed.")} />

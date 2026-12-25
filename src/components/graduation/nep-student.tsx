@@ -24,9 +24,9 @@ export function NepStudent({ s }: { s: NepStatus }) {
 
   if (set?.minor_on) {
     const w = waiting(["minor"]), m = s.minor;
-    add("minor", "Minor", m ? `${m.name}, ${num(m.earned)} of ${num(m.required)} credits` : `None yet. From semester ${set.minor_from_semester}, ${num(set.minor_credits)} credits`, asked(w) ?? (m ? (m.earned >= m.required ? good("Met") : "In progress") : "Not chosen"), (
+    add("minor", "Minor", m ? `${m.name}, ${num(m.earned)}/${num(m.required)} credits` : `None yet. From semester ${set.minor_from_semester}, ${num(set.minor_credits)} credits`, asked(w) ?? (m ? (m.earned >= m.required ? good("Met") : "In progress") : "Not chosen"), (
       <>
-        {m ? <Facts facts={[["Minor", m.name], ["Credits", `${num(m.earned)} of ${num(m.required)}`]]} /> : <Line>Choose one from semester {set.minor_from_semester}: {num(set.minor_credits)} credits of another department&apos;s courses.</Line>}
+        {m ? <Facts facts={[["Minor", m.name], ["Credits", `${num(m.earned)}/${num(m.required)}`]]} /> : <Line>Choose one from semester {set.minor_from_semester}: {num(set.minor_credits)} credits of another department&apos;s courses.</Line>}
         {w ? <Waiting r={w} /> : <MinorForm minors={(s.minors ?? []).filter((x) => x.id !== m?.id)} change={!!m} />}
       </>
     ));

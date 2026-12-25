@@ -318,7 +318,7 @@ function TitleForm({ act, t }: { act: Act; t: TitleRow | null }) {
 function ExamCell({ info, act }: { info: ExamCellInfo; act: Act }) {
   const add = info.can_create && info.domains.length > 0;
   return (
-    <section className="mb-9 lg:max-w-[760px]">
+    <section className="mb-9">
       <div className="mb-3 flex min-h-11 flex-wrap items-center gap-3"><h2 className="t-h2 mr-auto">Exam cell login</h2>
         {add && <PanelButton label={info.accounts.length ? "Add another login" : "Create the login"} icon="plus" kind="secondary"><ExamCellForm info={info} act={act} /></PanelButton>}</div>
       {info.accounts.length === 0 ? <None>{info.can_create && !info.domains.length ? <>The exam cell needs a login on your own email address. First add your <a className="underline underline-offset-2" href="/dashboard/settings/official-email">official email domain</a>.</> : "No exam cell login yet."}</None> : (

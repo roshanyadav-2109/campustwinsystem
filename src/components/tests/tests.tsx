@@ -211,7 +211,7 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
       {done.flags && <p>The exam was submitted automatically because of activity during it. Your answers so far are kept.</p>}
       {(t as { kind?: string }).kind !== "survey" && (done.score == null || done.held
         ? <p>Your answers are saved. The results are shown when your {rules?.exam ? "examinations department" : "teacher"} releases them.</p>
-        : <p>Score so far: <b>{Number(done.score)} of {Number(t.total)}</b>.{done.to_mark ? ` ${done.to_mark} written answer${done.to_mark === 1 ? " is" : "s are"} still to be marked by the teacher.` : ""}</p>)}
+        : <p>Score so far: <b>{Number(done.score)}/{Number(t.total)}</b>.{done.to_mark ? ` ${done.to_mark} written answer${done.to_mark === 1 ? " is" : "s are"} still to be marked by the teacher.` : ""}</p>)}
     </TestStep>);
 
   const qsAll = t.questions;
@@ -241,7 +241,7 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
       <aside className="sticky top-0 z-10 rounded-lg bg-panel p-4 lg:order-2 lg:top-[calc(var(--ct-top,60px)+16px)] lg:p-5" aria-label="Time and questions">
         <div className="flex items-baseline justify-between gap-3 lg:block">
           <p><span className="lg:block">Time left </span><b className={`text-[20px] tabular lg:text-[30px] ${left < 60 ? "text-down" : ""}`} aria-live="off">{Math.floor(left / 3600) ? `${Math.floor(left / 3600)}:` : ""}{String(Math.floor((left % 3600) / 60)).padStart(Math.floor(left / 3600) ? 2 : 1, "0")}:{String(left % 60).padStart(2, "0")}</b></p>
-          <p className="lg:mt-2">{answered} of {count} saved{saving ? `, saving ${saving}` : ""}</p>
+          <p className="lg:mt-2">{answered}/{count} saved{saving ? `, saving ${saving}` : ""}</p>
         </div>
         <div className="mt-3 flex max-h-28 flex-wrap gap-1.5 overflow-y-auto lg:mt-4 lg:max-h-[40vh]" role="navigation" aria-label="Question palette">{Array.from({ length: count }, (_, i) => {
           const q = qsAll[i]; const on = !!q && has(q.id) && saved.has(q.id); const rv = !!q && review.has(q.id);

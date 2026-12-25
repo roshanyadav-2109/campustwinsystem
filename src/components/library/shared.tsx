@@ -113,7 +113,7 @@ export function daysLate(due: string, on: string): number {
 export function availabilityText(b: { copies_total: number; copies_available: number }): string {
   if (b.copies_total <= 0) return "No copies";
   if (b.copies_available <= 0) return "All copies out";
-  return `${b.copies_available} of ${b.copies_total} available`;
+  return `${b.copies_available}/${b.copies_total} available`;
 }
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;

@@ -22,7 +22,7 @@ export function StudentGraduation({ audit, clearance, entry, today, nep }: { aud
     <div>
       <PageHead title="Graduation" />
       {audit ? (
-        <FactBlocks facts={[["For the degree", audit.eligible ? good("Eligible") : "Not yet"], ["Credits", audit.credits_required != null ? `${num(audit.credits_earned)} of ${num(audit.credits_required)}` : num(audit.credits_earned)],
+        <FactBlocks facts={[["For the degree", audit.eligible ? good("Eligible") : "Not yet"], ["Credits", audit.credits_required != null ? `${num(audit.credits_earned)}/${num(audit.credits_required)}` : num(audit.credits_earned)],
           ["CGPA", `${audit.cgpa ?? "Not yet"}${audit.min_cgpa != null ? `, ${audit.min_cgpa} needed` : ""}`], ["Active backlogs", audit.backlogs]]} />
       ) : <div className="mb-8"><None>Your degree audit is not ready.</None></div>}
       <div className="space-y-9">

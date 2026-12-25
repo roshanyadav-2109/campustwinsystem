@@ -18,7 +18,7 @@ export function VerifyControl({ itemId, verified }: { itemId: number; verified: 
       {verified ? <AskButton kind="danger" icon="trash" label="Remove verification" ask="Remove the verification?" confirm="Remove" disabled={pending} act={() => verifyItem(itemId, false, note)} after={(r) => setMsg({ ok: true, text: r?.message ?? "Saved." })} />
         : open ? (
           <>
-            <Fld label="What you checked" htmlFor={`v-${itemId}`} hint="Optional"><Input id={`v-${itemId}`} value={note} onChange={(e) => setNote(e.target.value)} /></Fld>
+            <Fld label="What you checked" htmlFor={`v-${itemId}`}><Input id={`v-${itemId}`} value={note} onChange={(e) => setNote(e.target.value)} /></Fld>
             <div className="flex gap-2"><Btn kind="primary" disabled={pending} onClick={verify}>Verify</Btn><Btn kind="quiet" onClick={() => setOpen(false)}>Back</Btn></div>
           </>
         ) : <Btn kind="primary" onClick={() => setOpen(true)}>Verify</Btn>}

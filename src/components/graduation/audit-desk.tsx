@@ -34,7 +34,7 @@ export function AuditDesk({ batch, admin, head, picker, addBatch, adding, onPane
       {head(<>{rows.length > 0 && <Btn icon="download-simple" onClick={csv}>Download CSV</Btn>}<Btn disabled={pending} onClick={reload}>{pending && data ? "Checking…" : "Check again"}</Btn>{addBatch}</>)}
       {error ? <>{picker}<Note ok={false}>{error}</Note></> : !data ? <>{picker}<Loading /></> : !rows.length ? <>{picker}<Empty icon="students" title="No students in this batch" line="Check the class and year of the batch." /></> : <>
         <InsightRow className="[&>section]:min-h-0!">
-          <Insight title="Eligible" figure={fmtNum(eligible)} word={`of ${fmtNum(rows.length)} students`}><Bar pct={(eligible / rows.length) * 100} label={`${eligible} of ${rows.length} students are eligible`} /></Insight>
+          <Insight title="Eligible" figure={fmtNum(eligible)} word={`/${fmtNum(rows.length)} students`}><Bar pct={(eligible / rows.length) * 100} label={`${eligible} of ${rows.length} students are eligible`} /></Insight>
           <Insight title="Not yet" figure={fmtNum(rows.length - eligible)} />
           <Insight title="With open backlogs" figure={fmtNum(backlog)} bad={backlog > 0} />
         </InsightRow>

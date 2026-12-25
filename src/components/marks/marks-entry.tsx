@@ -169,7 +169,7 @@ export function MarksEntry({
         {step && <Btn kind={step.main ? "primary" : "secondary"} disabled={releasing} onClick={toggleRelease}>{releasing ? t("common.saving") : step.label}</Btn>}
       </PageHead>
       {filters}
-      <FactsRow facts={[...about, ["Out of", maxMarks], ["Marks entered", `${filled} of ${roster.length}`], ["Average", avg == null ? null : fmt(avg)], ["Status", <MarkStateWord key="s" state={state} />]]} />
+      <FactsRow facts={[...about, ["Out of", maxMarks], ["Marks entered", `${filled}/${roster.length}`], ["Average", avg == null ? null : fmt(avg)], ["Status", <MarkStateWord key="s" state={state} />]]} />
       {relErr && <p role="alert" className="kc-warn mb-5"><Icon name="warning-circle" size={18} />{relErr}</p>}
       {approval === "returned" && approvalNote && !published && <p className="kc-warn mb-5"><Icon name="warning-circle" size={18} />Principal&apos;s note: {approvalNote}</p>}
 
@@ -179,7 +179,7 @@ export function MarksEntry({
             <tr>
               <th className="w-px whitespace-nowrap text-center max-lg:hidden">Roll</th>
               <th>Student</th>
-              <th className="text-center lg:w-[190px]">Marks<span className="max-lg:hidden">, out of {maxMarks}</span></th>
+              <th className="text-center lg:w-[190px]">Marks<span className="max-lg:hidden"> /{maxMarks}</span></th>
               <th className="text-center lg:w-[170px]"><span className="max-lg:sr-only">Absent, exempt</span></th>
               <th className="text-center max-lg:hidden lg:w-[130px]">Grade</th>
             </tr>

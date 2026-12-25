@@ -138,7 +138,7 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
       rooms: rooms.filter((rm) => rm.hostel_id === x.id).map((rm) => ({ ...rm, beds_taken: allocs.filter((al) => al.room_id === rm.id).map((al) => ({ id: al.id, bed: al.bed_no, name: al.student?.full_name ?? "", adm: al.student?.admission_no ?? "" })) })),
     }));
     if (!office) body = <StaffRooms hostels={hostels} />;
-    else body = <><p className="text-[13px] text-ink-700">{allocs.length} of {rooms.reduce((n, x) => n + x.beds, 0)} beds taken. A bed cannot be given twice; hostel fees are charged in Fees as a fee head.</p><HostelDesk hostels={hostels} canEdit /></>;
+    else body = <><p className="text-[13px] text-ink-700">{allocs.length}/{rooms.reduce((n, x) => n + x.beds, 0)} beds taken. A bed cannot be given twice; hostel fees are charged in Fees as a fee head.</p><HostelDesk hostels={hostels} canEdit /></>;
   }
   if (!office) return (
     <div>

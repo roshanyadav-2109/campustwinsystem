@@ -8,6 +8,7 @@ import { KINDS, acceptFor, fmtSize } from "@/lib/files/kinds";
 import { UnsavedGuard } from "@/components/marks/unsaved-guard";
 import { Btn, IconBtn, Note } from "@/ui/parts";
 import { ConfirmDialog, FileName, Icon, SidePanel, StateButton } from "@/ui/kit";
+import { useClosePanel } from "@/components/student/record-list";
 
 export type FormSection = { id: number; label: string; subjects: { id: number; name: string }[] };
 
@@ -47,7 +48,7 @@ function HomeworkFields({
       <Field label="Title" htmlFor={`${idPrefix}-title`}>
         <Input required id={`${idPrefix}-title`} value={title} maxLength={TITLE_MAX} onChange={(e) => setTitle(e.target.value)} />
       </Field>
-      <Field label="Instructions" htmlFor={`${idPrefix}-instructions`} hint={`${instructions.length} of ${INSTRUCTIONS_MAX} characters`}>
+      <Field label="Instructions" htmlFor={`${idPrefix}-instructions`} hint={`${instructions.length}/${INSTRUCTIONS_MAX} characters`}>
         <Textarea id={`${idPrefix}-instructions`} rows={4} value={instructions} maxLength={INSTRUCTIONS_MAX} onChange={(e) => setInstructions(e.target.value)} />
       </Field>
       <div className="grid grid-cols-2 gap-3">
@@ -61,11 +62,11 @@ function HomeworkFields({
             </div>
           )}
         </Field>
-        <Field label="Maximum marks" htmlFor={`${idPrefix}-max`} hint="Optional">
+        <Field label="Maximum marks" htmlFor={`${idPrefix}-max`}>
           <Input id={`${idPrefix}-max`} type="number" inputMode="decimal" min={1} max={1000} step="any" value={maxMarks} onChange={(e) => setMaxMarks(e.target.value)} />
         </Field>
       </div>
-      <Field label="Worksheet link" htmlFor={`${idPrefix}-link`} hint="Optional. Must start with https://">
+      <Field label="Worksheet link" htmlFor={`${idPrefix}-link`} hint="Must start with https://">
         <Input id={`${idPrefix}-link`} type="url" inputMode="url" placeholder="https://" value={link} maxLength={LINK_MAX} onChange={(e) => setLink(e.target.value)} />
       </Field>
     </>
@@ -93,8 +94,7 @@ export function HomeworkForm({
   const [link, setLink] = useState("");
   const [maxMarks, setMaxMarks] = useState("");
   const [files, setFiles] = useState<File[]>([]);
-  // after setting homework: the section it went to, so the same text can go to another section
-  const [lastSet, setLastSet] = useState<{ sectionId: number; subjectId: number } | null>(null);
+  const close = useClosePanel(); // the panel this form stands in; it closes once the homework is set
   const [progress, setProgress] = useState<{ name: string; f: number } | null>(null);
   const [pending, start] = useTransition();
   const [done, setDone] = useState(false);
@@ -123,17 +123,10 @@ export function HomeworkForm({
     if (!next.some((s) => s.id === subjectId)) setSubjectId(next[0]?.id ?? 0);
   }
 
-  // start a fresh piece of homework (the form keeps the last one's text until then)
+  // start again with an empty form
   function clear() {
     setTitle(""); setInstructions(""); setDue(addDays(today, 1)); setLink(""); setMaxMarks(""); setFiles([]);
-    setDone(false); setLastSet(null);
-  }
-  // the same homework for another section that has this subject
-  const others = lastSet ? sections.filter((x) => x.id !== lastSet.sectionId && x.subjects.some((y) => y.id === lastSet.subjectId)) : [];
-  function sameFor(id: number) {
-    setSectionId(id);
-    if (lastSet) setSubjectId(lastSet.subjectId);
-    setDone(false); setLastSet(null);
+    setDone(false);
   }
 
   function submit() {
@@ -148,11 +141,11 @@ export function HomeworkForm({
       if (files.length && res.id) {
         const problem = await uploadFiles(res.id, null, files, (name, f) => setProgress({ name, f }));
         setProgress(null);
-        if (problem) { setErr(`Homework set, but a file did not attach: ${problem} Open the homework to attach it again.`); }
+        // stay open so that this is seen
+        if (problem) { setFiles([]); setDone(true); setErr(`Homework set, but a file did not attach: ${problem} Open the homework to attach it again.`); return; }
       }
-      setFiles([]);
-      setLastSet({ sectionId, subjectId });
       setDone(true);
+      close();
     });
   }
 
@@ -172,7 +165,7 @@ export function HomeworkForm({
           </Field>
         </div>
         <HomeworkFields idPrefix="hw-new" minDue={today}
-          title={title} setTitle={(v) => { setTitle(v); setLastSet(null); setDone(false); }} instructions={instructions} setInstructions={setInstructions}
+          title={title} setTitle={(v) => { setTitle(v); setDone(false); }} instructions={instructions} setInstructions={setInstructions}
           due={due} setDue={setDue} link={link} setLink={setLink} maxMarks={maxMarks} setMaxMarks={setMaxMarks} />
         {canAttach && policy && (
           <Field label="Files" htmlFor="hw-new-files" hint={`Optional. ${allowedLine(policy)}.`}>
@@ -192,18 +185,9 @@ export function HomeworkForm({
         {err && <Note ok={false}>{err}</Note>}
         <div className="flex items-center gap-3">
           <StateButton type="button" state={pending ? "working" : "ready"} ready="Set homework" working="Saving" done="Set" onClick={submit}
-            disabled={!sectionId || !subjectId || !title.trim() || !due || (lastSet !== null && lastSet.sectionId === sectionId && lastSet.subjectId === subjectId)} />
+            disabled={!sectionId || !subjectId || !title.trim() || !due || done} />
           {(title || instructions || link || maxMarks) && !pending && <Btn kind="quiet" onClick={clear}>{done ? "Set new homework" : "Clear"}</Btn>}
         </div>
-        {done && (
-          <div className="space-y-3">
-            <Note ok>{`Set for ${sections.find((x) => x.id === lastSet?.sectionId)?.label ?? "the section"}.`}</Note>
-            {others.length > 0 && <>
-              <p>Set the same for another section. The text stays; press Set homework again.{canAttach ? " Files have to be attached again." : ""}</p>
-              <div className="flex flex-wrap gap-2">{others.map((o) => <Btn key={o.id} size={28} onClick={() => sameFor(o.id)}>{o.label}</Btn>)}</div>
-            </>}
-          </div>
-        )}
     </div>
   );
 }

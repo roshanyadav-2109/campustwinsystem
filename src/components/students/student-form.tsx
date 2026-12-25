@@ -143,7 +143,7 @@ export function StudentForm({
           <Input id={`${id}-roll`} inputMode="numeric" value={v.rollNo} maxLength={4}
             onChange={(e) => set("rollNo", e.target.value.replace(/\D/g, ""))} />
         </Field>
-        <div className="sm:col-span-2"><Field label="Student's email" htmlFor={`${id}-semail`} hint="The student signs in with Google using this email.">
+        <div className="sm:col-span-2"><Field label="Student's email" htmlFor={`${id}-semail`}>
           <Input id={`${id}-semail`} type="email" value={v.studentEmail} maxLength={120}
             onChange={(e) => set("studentEmail", e.target.value)} />
         </Field></div>
@@ -174,7 +174,7 @@ export function StudentForm({
           <Input id={`${id}-phone`} type="tel" inputMode="tel" value={v.guardian.phone} disabled={parentLocked} maxLength={20}
             onChange={(e) => setG("phone", e.target.value)} />
         </Field>
-        <div className="sm:col-span-2"><Field label="Email" htmlFor={`${id}-email`} hint="The parent signs in with Google using this email.">
+        <div className="sm:col-span-2"><Field label="Email" htmlFor={`${id}-email`}>
           <Input id={`${id}-email`} type="email" value={v.guardian.email} disabled={parentLocked} maxLength={120}
             onChange={(e) => setG("email", e.target.value)} />
         </Field></div>
@@ -187,7 +187,7 @@ export function StudentForm({
           <Input id={`${id}-org`} value={v.guardian.organisation ?? ""} disabled={parentLocked} maxLength={120}
             onChange={(e) => setG("organisation", e.target.value)} />
         </Field></div>
-        <Field label="Annual income" htmlFor={`${id}-inc`} hint="Optional">
+        <Field label="Annual income" htmlFor={`${id}-inc`}>
           <Input id={`${id}-inc`} list={`${id}-inc-list`} value={v.guardian.incomeBand ?? ""} disabled={parentLocked} maxLength={40}
             onChange={(e) => setG("incomeBand", e.target.value)} />
           <datalist id={`${id}-inc-list`}>{INCOME_BANDS.map((o) => <option key={o} value={o} />)}</datalist>

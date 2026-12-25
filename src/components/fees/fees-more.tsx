@@ -240,7 +240,7 @@ export function FeeControlsCard({ controls, higherEd }: { controls: FeeControls;
       <h2 className="t-h2 mb-4 text-ink-900">Fee controls</h2>
       <div className="flex flex-wrap items-start gap-4">
         {higherEd && (
-          <Card title="Refund policy" className="w-full max-w-[440px]">
+          <Card title="Refund policy" className="w-full">
             <div className="flex items-end gap-2">
               <Fld label="Last date of admission" htmlFor={`${uid}-l`} className="flex-1"><Input required id={`${uid}-l`} type="date" value={last} onChange={(e) => setLast(e.target.value)} /></Fld>
               <Btn className="bg-white!" disabled={pending || !last} onClick={() => run(() => setRefundPolicy(last), "Refund policy saved")}>Save</Btn>
@@ -253,8 +253,7 @@ export function FeeControlsCard({ controls, higherEd }: { controls: FeeControls;
           </Card>
         )}
         {controls.office.length > 0 && (
-          <Card title="Who only collects" className="w-full max-w-[560px]">
-            <p className="mb-4">Someone who only collects takes payments. Refunds, cancellations, waivers, concessions and sponsor shares stay with accounts.</p>
+          <Card title="Who only collects" className="w-full">
             <table className="kc-table w-full">
               <thead><tr><th scope="col">Name</th><th scope="col">Now</th><th scope="col">Change to</th></tr></thead>
               <tbody>{controls.office.map((s) => (
@@ -262,6 +261,7 @@ export function FeeControlsCard({ controls, higherEd }: { controls: FeeControls;
                   <td><Btn size={28} disabled={pending} onClick={() => run(() => setCashierOnly({ staffId: s.id, on: !s.cashierOnly }), "Saved")}>{s.cashierOnly ? "Allow all office work" : "Only collects"}</Btn></td></tr>
               ))}</tbody>
             </table>
+            <p className="mt-4 text-[13px] text-[var(--ct-muted)]">Someone who only collects takes payments. Refunds, cancellations, waivers, concessions and sponsor shares stay with accounts.</p>
           </Card>
         )}
       </div>

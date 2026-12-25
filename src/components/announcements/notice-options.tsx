@@ -15,7 +15,7 @@ export function NoticeOptions({ value, onChange, colleges }: { value: NoticeChoi
       <div className="space-y-3">
         <Checkbox label={`${who} can react`} help="Like, or got it" checked={value.reactions} onChange={(e) => set({ reactions: e.target.checked })} />
         <Checkbox label={`${who} can comment`} help="You can hide a comment" checked={value.comments} onChange={(e) => set({ comments: e.target.checked })} />
-        <Checkbox label="Add a poll" checked={value.poll} onChange={(e) => set({ poll: e.target.checked })} />
+        <Checkbox label="Add a poll" help="People pick from your choices" checked={value.poll} onChange={(e) => set({ poll: e.target.checked })} />
       </div>
       {value.poll && (
         <div className="space-y-4 rounded-[8px] bg-panel p-4">

@@ -106,7 +106,7 @@ function Loads({ data, canEdit, onDirty }: Part) {
       <FilterBar right={canEdit && cls.subjects.length > 0 && data.classes.length > 1 && <Btn size={28} disabled={dirty} title={dirty ? "Save first" : undefined} onClick={() => { setMsg(null); setCopying(true); }}>Copy to other classes</Btn>}>
         <Filter label="Class" value={String(classId)} onChange={(v) => (dirty ? setNext(Number(v)) : open(Number(v)))} options={data.classes.map((c) => ({ value: String(c.id), label: c.name }))} />
       </FilterBar>
-      <FactsRow className="lg:max-w-[720px]" facts={[["Periods set", <span key="t" className={total > capacity ? "text-[var(--k-alert)]" : ""}>{total}</span>], ["Periods in the week", capacity], ["Too many", total > capacity ? total - capacity : null], ["In combined or split lessons", inGroups || null]]} />
+      <FactsRow facts={[["Periods set", <span key="t" className={total > capacity ? "text-[var(--k-alert)]" : ""}>{total}</span>], ["Periods in the week", capacity], ["Too many", total > capacity ? total - capacity : null], ["In combined or split lessons", inGroups || null]]} />
       {!cls.subjects.length ? <Empty icon="classes" title="This class has no subjects yet" line="Add them in Settings, Classes and subjects" /> : (
         <table className={`w-full text-left ${tb.table}`}>
           <thead><tr><th>Subject</th><th className="w-[150px]">Periods a week</th><th className="w-[150px]">Most in a day</th><th className="w-[150px] text-center">Double periods</th><th className="w-[260px]">Room or lab</th></tr></thead>
@@ -460,7 +460,7 @@ function Make({ data, canEdit }: { data: GenData; canEdit: boolean }) {
   return (
     <section aria-label="The timetable made">
       <InsightRow className="[&>section]:min-h-0!">
-        <Insight title="Lessons placed" figure={result.placed} word={`of ${result.wanted}`}><Bar pct={result.wanted ? (result.placed / result.wanted) * 100 : 0} label={`${result.placed} of ${result.wanted} lessons placed`} /></Insight>
+        <Insight title="Lessons placed" figure={result.placed} word={`/${result.wanted}`}><Bar pct={result.wanted ? (result.placed / result.wanted) * 100 : 0} label={`${result.placed} of ${result.wanted} lessons placed`} /></Insight>
         <Insight title="Not placed" figure={left} bad={left > 0}>{left > 0 && <Btn size={28} onClick={() => setPanel("left")}>See why</Btn>}</Insight>
         <Insight title="Locked for the next try" figure={locked.size} />
       </InsightRow>

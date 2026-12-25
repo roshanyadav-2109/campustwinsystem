@@ -27,10 +27,10 @@ export function SendToCampuses({ testId, campuses }: { testId: number; campuses:
   return (
     <>
       {problem && <div className="mb-3"><Note ok={false}>{problem}</Note></div>}
-      <p className="mb-4 max-w-[720px]">Each campus gets its own copy, matched by course code or name. Its examinations department sets the areas, the invigilators and the times inside your window. Sending again updates every copy nobody has started.</p>
       <Records title="Campuses" rows={campuses} rowKey={(c) => String(c.id)} name={(c) => c.name} none="No other campuses in this university" page={100} tick={{ can: () => true, on: pick, set: setPick }}
         right={campuses.length > 0 && <Btn kind="primary" disabled={pending || !pick.size} onClick={() => run(() => sendToCampuses(testId, campuses.filter((c) => pick.has(String(c.id))).map((c) => c.id)))}>{pending ? "Sending" : `${again ? "Send or update" : "Send to"} ${pick.size}`}</Btn>}
         cols={[{ head: "Campus", cell: (c) => c.name, lead: true }, { head: "Status", cell: (c) => <State kind="word" word={!c.copy_id ? "Not sent" : c.published ? "Published" : "Not published yet"} />, width: "24%" }, { head: "Started", cell: (c) => c.started || "", align: "r", width: "14%" }]} />
+      <p className="mt-4 text-[13px] text-[var(--ct-muted)]">Courses are matched by code or name. Each examinations department sets areas, invigilators and times inside your window. Sending again updates copies nobody has started.</p>
       <Notice said={said} onClose={hush} />
     </>
   );
@@ -41,7 +41,7 @@ export function UniversitySummary({ title, rows }: { title: string; rows: UniSum
   const students = rows.reduce((a, r) => a + r.students, 0), started = rows.reduce((a, r) => a + r.started, 0), sent = rows.reduce((a, r) => a + r.submitted, 0), v = (x: number | null) => (x == null ? "" : num(x));
   return (
     <>
-      {rows.length > 0 && <Figures items={[{ title: "Submitted", value: sent, word: `of ${students} students`, graph: <Bar pct={students ? (100 * sent) / students : 0} label={`${sent} of ${students} submitted`} /> }, { title: "Started", value: started }, { title: "Campuses", value: rows.length }]} />}
+      {rows.length > 0 && <Figures items={[{ title: "Submitted", value: sent, word: `/${students} students`, graph: <Bar pct={students ? (100 * sent) / students : 0} label={`${sent} of ${students} submitted`} /> }, { title: "Started", value: started }, { title: "Campuses", value: rows.length }]} />}
       <Records title="Campuses" rows={rows} rowKey={(r) => String(r.test_id)} name={(r) => r.campus} none="Not sent to any campus yet" page={100}
         right={rows.length > 0 && <Btn icon="download" onClick={() => sheet(`${title} campuses`, ["Campus", "Students", "Started", "Submitted", "Average", "Average %", "Passed"], rows.map((r) => [r.campus, r.students, r.started, r.submitted, v(r.average), v(r.average_percent), v(r.passed)]))}>Download</Btn>}
         cols={[{ head: "Campus", cell: (r) => <>{r.campus}{r.is_source ? " (set here)" : r.published ? "" : " (not published)"}</>, lead: true }, { head: "Students", cell: (r) => r.students, align: "r", width: "12%" }, { head: "Started", cell: (r) => r.started, align: "r", width: "11%" },
@@ -63,7 +63,7 @@ export function CampusCopySettings({ testId, from, opens, closes, uniOpens, uniC
   const allowed = uniLocation === "inside" ? ["inside"] : uniLocation === "record" ? ["record", "inside"] : ["off", "record", "inside"];
   const words: Record<string, string> = { off: "Anywhere, location not asked", record: "Anywhere, and record where each student is", inside: "Only inside the exam areas" };
   return (
-    <form noValidate className="max-w-[720px] space-y-5 rounded-[8px] bg-panel p-5" onSubmit={(e) => { e.preventDefault(); run(() => setCampusTest(testId, fromLocal(o), fromLocal(c), loc, loc === "inside" ? z : [], pub), undefined, "Saved."); }}>
+    <form noValidate className="space-y-5 rounded-[8px] bg-panel p-5" onSubmit={(e) => { e.preventDefault(); run(() => setCampusTest(testId, fromLocal(o), fromLocal(c), loc, loc === "inside" ? z : [], pub), undefined, "Saved."); }}>
       <p>{from} set the questions and the marking. This campus sets when, between {fmt(uniOpens)} and {fmt(uniCloses)}, and where.</p>
       <div className="grid gap-4 sm:grid-cols-2">
         <Fld label="Opens" htmlFor="cc-o"><Input required id="cc-o" type="datetime-local" value={o} onChange={(e) => setO(e.target.value)} /></Fld>

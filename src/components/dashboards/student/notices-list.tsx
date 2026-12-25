@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Cloudinary already serves sized, compressed images */
-import { Attachments, attachmentsOf } from "@/components/announcements/attachments";
+import { Attachments, TitleWithClip, attachmentsOf } from "@/components/announcements/attachments";
 import { useRef, useState } from "react";
 import Link from "@/components/ui/hover-link";
 import { Btn, Face } from "@/ui/parts";
@@ -27,7 +27,7 @@ export function NoticesList({ items, alerts, href }: { items: HomeNotice[]; aler
     <li key={n.id}>
       <button type="button" className={s.msg} onClick={() => open(n)} aria-haspopup="dialog">
         {n.urgent ? <UrgentMark label="Urgent" /> : n.by ? <span aria-hidden><Face name={n.by.name} size={32} /></span> : <span className={s.orb} aria-hidden />}
-        <span className={n.urgent || fresh(n) ? s.hot : undefined} title={n.title}>{n.title}{fresh(n) && <span className="sr-only">, not read yet</span>}</span>{go}
+        <span className={n.urgent || fresh(n) ? s.hot : undefined} title={n.title}><TitleWithClip title={n.title} n={attachmentsOf(n).length} />{fresh(n) && <span className="sr-only">, not read yet</span>}</span>{go}
       </button>
     </li>
   );

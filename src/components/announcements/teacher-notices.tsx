@@ -85,7 +85,7 @@ function Readers({ id }: { id: number }) {
   const more = data.total - data.read - data.unread.length;
   return (
     <section className="space-y-2">
-      <p>Read by <b className="font-semibold">{data.read} of {data.total}</b> students</p>
+      <p>Read by <b className="font-semibold">{data.read}/{data.total}</b> students</p>
       <Bar pct={data.total ? (100 * data.read) / data.total : 0} label={`Read by ${data.read} of ${data.total}`} />
       {data.unread.length > 0 && <Btn size={28} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Hide the names" : "Who has not read it"}</Btn>}
       {open && <ul className="max-h-60 space-y-1 overflow-y-auto rounded-[8px] bg-panel px-4 py-3">{data.unread.map((u) => <li key={u.id} className="flex justify-between gap-3"><span>{u.name}</span><span>{u.admission_no}</span></li>)}{more > 0 && <li>and {more} more</li>}</ul>}
@@ -215,11 +215,13 @@ function Extras({ value, onChange, colleges }: { value: NoticeChoices; onChange:
   const lines = value.options.split("\n").filter((x) => x.trim()).length;
   if (!open) return <div><Btn size={28} aria-expanded={false} onClick={() => setOpen(true)}>Label, comments or a poll</Btn></div>;
   return (
-    <fieldset className="flex flex-col gap-4">
+    <fieldset className="flex flex-col items-stretch gap-4">
       <Fld label="Label"><Choices label="Label" value={value.label} onChange={([v]) => set({ label: (v ?? "") as NoticeChoices["label"] })} options={[{ value: "", label: "None" }, { value: "important", label: "Important" }, { value: "urgent", label: "Urgent, stays on top" }]} /></Fld>
-      <Checkbox label="Allow reactions" checked={value.reactions} onChange={(e) => set({ reactions: e.target.checked })} />
-      <Checkbox label="Allow comments" help={`${colleges ? "Students" : "Students and parents"} can write. You can hide a comment.`} checked={value.comments} onChange={(e) => set({ comments: e.target.checked })} />
-      <Checkbox label="Add a poll" checked={value.poll} onChange={(e) => set({ poll: e.target.checked })} />
+      <div className="flex flex-col items-start gap-3">
+        <Checkbox label="Allow reactions" help="Like, or got it" checked={value.reactions} onChange={(e) => set({ reactions: e.target.checked })} />
+        <Checkbox label="Allow comments" help={`${colleges ? "Students" : "Students and parents"} can write. You can hide a comment.`} checked={value.comments} onChange={(e) => set({ comments: e.target.checked })} />
+        <Checkbox label="Add a poll" help="People pick from your answers" checked={value.poll} onChange={(e) => set({ poll: e.target.checked })} />
+      </div>
       {value.poll && (
         <>
           <Fld label="Answers, one on each line" htmlFor="tn-poll" hint="2 to 8 answers" error={lines === 1 ? "Add at least 2 answers." : undefined}><Textarea id="tn-poll" required rows={4} placeholder={"Yes\nNo"} value={value.options} onChange={(e) => set({ options: e.target.value })} /></Fld>

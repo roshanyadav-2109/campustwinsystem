@@ -91,7 +91,7 @@ function Questions({ sheet, busy, problem, save }: { sheet: Sheet; busy: boolean
           <td className="w-9 py-1">{edit && <IconBtn icon="x" label={`Remove ${p.label || "question"}`} onClick={() => setParts(parts.filter((_, j) => j !== i))} />}</td></tr>)}</tbody></table>
       {edit && <>
         <Btn icon="new" onClick={() => setParts([...parts, { label: `Q${parts.length + 1}`, max_marks: "", co_id: "" }])}>Add a question</Btn>
-        <p>Together <span className={sum < sheet.max_marks && parts.length ? "text-down" : ""}>{sum}</span> of {sheet.max_marks}</p>
+        <p>Together <span className={sum < sheet.max_marks && parts.length ? "text-down" : ""}>{sum}</span>/{sheet.max_marks}</p>
         {sheet.parts.length > 0 && <p>Removing a saved question also removes the marks entered for it.</p>}
         {problem && <Note ok={false}>{problem}</Note>}
         <Btn kind="primary" disabled={busy} onClick={() => { save(parts.filter((p) => p.label.trim()).map((p) => ({ id: p.id, label: p.label.trim(), max_marks: Number(p.max_marks), co_id: p.co_id ? Number(p.co_id) : null })), close); }}>Save questions</Btn>

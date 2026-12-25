@@ -29,7 +29,7 @@ export default async function PurchaseRequestPage({ params }: { params: Promise<
     <div>
       <PageHead title={r.reqNo ?? "Draft request"} back={{ href: BASE, label: "Purchase requests" }}><RequestActions r={r} lines={lines} departments={departments} items={items} /></PageHead>
       <FactBlocks facts={[["Status", <ReqState key="s" r={r} titles={titles} />], ["Department", r.deptName], ["Needed by", fmtDay(r.neededBy)], ["Order", poNo]]} />
-      <div className="mb-8 max-w-[820px] space-y-2">
+      <div className="mb-8 space-y-2">
         <p>{r.purpose}</p>
         {r.decisionNote && <p>Note: {r.decisionNote}</p>}
         {r.cancelReason && <p>Cancelled: {r.cancelReason}</p>}
@@ -37,7 +37,7 @@ export default async function PurchaseRequestPage({ params }: { params: Promise<
       <div className="space-y-9">
         <section>
           <h2 className="t-h2 mb-3 text-ink-900">Items</h2>
-          <div className="overflow-x-auto"><table className="w-full lg:max-w-[1000px]">
+          <div className="overflow-x-auto"><table className="w-full">
             <thead><tr><th className="text-left">Item</th><th className="w-[18%] text-right">Quantity</th><th className="w-[20%] text-right">Rate, about</th><th className="w-[20%] text-right">Amount, about</th></tr></thead>
             <tbody>
               {lines.map((l) => <tr key={l.id}><th scope="row" className="text-left">{l.description}</th><td className="text-right tabular-nums">{l.qty} {l.unit}</td><td className="text-right tabular-nums">{fmtMoney(l.estRate)}</td><td className="text-right tabular-nums">{fmtMoney(l.estAmount)}</td></tr>)}
@@ -48,7 +48,7 @@ export default async function PurchaseRequestPage({ params }: { params: Promise<
         {steps.length > 0 && (
           <section>
             <h2 className="t-h2 mb-3 text-ink-900">Approval</h2>
-            <div className="overflow-x-auto"><table className="w-full lg:max-w-[1000px]">
+            <div className="overflow-x-auto"><table className="w-full">
               <thead><tr>{["Who approves", "Decision", "By", "On", "Note"].map((h) => <th key={h} className="text-left">{h}</th>)}</tr></thead>
               <tbody>{steps.map((s) => <tr key={s.id}><th scope="row" className="text-left">{s.title}</th><td>{step(s.status)}</td><td>{s.decidedName}</td><td>{s.decidedAt && fmtDay(s.decidedAt)}</td><td>{s.note}</td></tr>)}</tbody>
             </table></div>

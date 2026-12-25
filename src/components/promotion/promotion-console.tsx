@@ -42,7 +42,6 @@ export function PromotionConsole({ fromYear, toYear, className, roster, sameSect
   return (
     <>
       <Figures items={[{ title: WORD[up], value: n(up) }, { title: "Keep back", value: n("retained") }, { title: "Leaving", value: n("transferred") }]} />
-      {finalYear && <p className="mb-4">Final year students finish through Graduation. Mark here only those kept back or leaving.</p>}
       {problem && <div className="mb-4"><Note ok={false}>{problem}</Note></div>}
       <Records title={className} rows={roster} rowKey={(r) => String(r.id)} name={(r) => r.name} none="No students in this class" page={70} open={open} onOpen={setOpen} tick={{ can: () => true, on, set: setOn }}
         bar={on.size ? (
@@ -54,6 +53,7 @@ export function PromotionConsole({ fromYear, toYear, className, roster, sameSect
           </FilterBar>
         )}
         cols={[{ head: "Roll", cell: (r) => r.roll ?? "", align: "r", width: "8%" }, { head: "Student", cell: (r) => r.name, lead: true }, { head: "Section now", cell: (r) => r.sectionName, width: "16%" }, { head: "Outcome", cell: (r) => WORD[drafts[r.id].outcome], width: "24%" }, { head: "New section", cell: section, width: "16%" }]} />
+      {finalYear && <p className="mt-4 text-[13px] text-[var(--ct-muted)]">Final year students finish through Graduation. Mark here only those kept back or leaving.</p>}
       <SidePanel open={!!now} onClose={() => setOpen(null)} title={now?.name ?? ""} foot={now && <Btn kind="primary" onClick={() => setOpen(null)}>Keep</Btn>}>
         {now && <div className="space-y-5">
           <Fld label="Outcome"><Choices label="Outcome" value={drafts[now.id].outcome} onChange={([o]) => setMany([now], o as Outcome)} options={options.map((o) => ({ value: o, label: WORD[o] }))} /></Fld>

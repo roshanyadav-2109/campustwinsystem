@@ -64,7 +64,7 @@ function BatchWork({ b, types, view, filters }: { b: Batch; types: { id: number;
   });
   const already = detail?.lectures.find((l) => l.on_date === date && l.hour === Number(time.slice(0, 2)));
   const roster = detail?.roster ?? [], typed = Object.values(marks).some((m) => m.absent || m.marks.trim());
-  const entered = [...new Set((detail?.marks ?? []).map((m) => `${m.test_name} (out of ${Number(m.max_marks)})`))];
+  const entered = [...new Set((detail?.marks ?? []).map((m) => `${m.test_name} /${Number(m.max_marks)}`))];
   const say = (idle: React.ReactNode) => <p aria-live="polite" className={msg && !msg.ok ? "kc-warn" : undefined}>{msg ? <>{!msg.ok && <Icon name="warning-circle" size={18} />}{msg.text}</> : idle}</p>;
   const state = pending ? "working" as const : msg?.ok ? "done" as const : "ready" as const;
   const edit = <T,>(set: (v: T) => void) => (v: T) => { if (msg) setMsg(null); set(v); };
@@ -96,7 +96,7 @@ function BatchWork({ b, types, view, filters }: { b: Batch; types: { id: number;
               <tr key={r.student_id}>
                 <th scope="row" className="font-normal">{r.student_name}</th><td className="max-lg:hidden">{r.admission_no}</td><td className="max-lg:hidden">{r.section_label ?? ""}</td>
                 <td className="whitespace-nowrap"><MarkSeg name={r.student_name} absent={absent.has(r.student_id)} onSet={(off) => { setMsg(null); setSaved(false); setAbsent((a) => { const n = new Set(a); if (off) n.add(r.student_id); else n.delete(r.student_id); return n; }); }} /></td>
-                <td className="tabular-nums max-lg:hidden">{r.held ? `${r.attended} of ${r.held}, ${Number(r.percent)}%` : ""}</td>
+                <td className="tabular-nums max-lg:hidden">{r.held ? `${r.attended}/${r.held}, ${Number(r.percent)}%` : ""}</td>
               </tr>
             ))}</tbody>
           </table>

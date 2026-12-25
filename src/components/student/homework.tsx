@@ -110,6 +110,8 @@ function Work({ item, one, parent, higherEd, studentId, policy, status, act, onF
   const [link, setLink] = useState(sub?.link_url ?? "");
   const [bad, setBad] = useState<string | null>(null);
   const [off, setOff] = useState<ShownFile | null>(null);
+  const [fileBad, setFileBad] = useState<string | null>(null); // the last attempt to attach did not go through
+  const [without, setWithout] = useState(false); // asking: hand in without that file?
   const [sending, setSending] = useState<{ name: string; f: number } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const writing = edit && !checked;
@@ -118,10 +120,11 @@ function Work({ item, one, parent, higherEd, studentId, policy, status, act, onF
   const canAttach = !!policy?.student_files && kinds.length > 0;
   const words = higherEd ? { ready: "Submit", done: "Submitted" } : { ready: "Mark as done", done: "Done" };
 
-  const send = () => {
+  const send = (anyway = false) => {
+    if (fileBad && !anyway) { setWithout(true); return; }
     const l = link.trim();
     if (l && (!l.startsWith("https://") || /\s/.test(l))) { setBad("The link must start with https://"); return; }
-    setBad(null);
+    setBad(null); setFileBad(null);
     act.run(() => submitHomework({ homeworkId: item.id, studentId, note: note.trim() || null, linkUrl: l || null }), () => setEdit(false), sub ? "Changes saved" : higherEd ? "Submitted" : "Marked as done");
   };
   const attach = async (list: FileList | null) => {
@@ -129,11 +132,11 @@ function Work({ item, one, parent, higherEd, studentId, policy, status, act, onF
     if (input.current) input.current.value = "";
     if (!files.length || !policy) return;
     const no = mine + files.length > policy.max_files ? `You can attach up to ${policy.max_files} files here.` : files.map((f) => fileProblem(f, policy)).find(Boolean);
-    if (no) { setBad(no); return; }
-    setBad(null); setSending({ name: files[0].name, f: 0 });
+    if (no) { setFileBad(no); return; }
+    setFileBad(null); setSending({ name: files[0].name, f: 0 });
     const problem = await uploadFiles(item.id, studentId, files, (name, f) => setSending({ name, f })).catch(() => "The upload failed. Try again.");
     setSending(null);
-    if (problem) setBad(problem);
+    if (problem) setFileBad(problem);
     router.refresh();
   };
 
@@ -158,8 +161,8 @@ function Work({ item, one, parent, higherEd, studentId, policy, status, act, onF
     <>
       <SidePanel open title={item.title} onClose={onClose} foot={checked ? undefined : writing ? (
         <div className="flex flex-wrap gap-2">
-          <StateButton state={act.pending ? "working" : act.problem ? "failed" : "ready"} ready={sub ? "Save changes" : words.ready} working={sub ? "Saving" : "Sending"} done={words.done} disabled={!!sending} onClick={send} />
-          {sub && <Button variant="subtle" disabled={act.pending} onClick={() => { setEdit(false); setNote(sub.note ?? ""); setLink(sub.link_url ?? ""); setBad(null); }}>Cancel</Button>}
+          <StateButton state={act.pending ? "working" : act.problem ? "failed" : "ready"} ready={sub ? "Save changes" : words.ready} working={sub ? "Saving" : "Sending"} done={words.done} disabled={!!sending} onClick={() => send()} />
+          {sub && <Button variant="subtle" disabled={act.pending} onClick={() => { setEdit(false); setNote(sub.note ?? ""); setLink(sub.link_url ?? ""); setBad(null); setFileBad(null); }}>Cancel</Button>}
         </div>
       ) : <Button variant="subtle" onClick={() => setEdit(true)}>Change what was sent</Button>}>
         <FactsTable facts={[["Subject", item.subject], ["Due", day(item.dueDate)], [higherEd ? "Faculty" : "Teacher", item.teacher], ["Status", status], ["Submitted on", sub && `${day(sub.submitted_at)}${sub.is_late ? ", late" : ""}`],
@@ -178,6 +181,7 @@ function Work({ item, one, parent, higherEd, studentId, policy, status, act, onF
                   <input ref={input} type="file" multiple hidden accept={acceptFor(kinds)} aria-label="Add files" onChange={(e) => attach(e.target.files)} />
                   {sending ? <Progress name={sending.name} f={sending.f} /> : mine < policy!.max_files && <Button variant="subtle" disabled={act.pending} onClick={() => input.current?.click()}><Icon name="upload-simple" size={18} />Add files</Button>}
                   <p className="mt-2 text-[13px]">{allowedLine(policy!)}. Up to {policy!.max_files} files.</p>
+                  {fileBad && <p role="alert" className="kc-warn mt-3"><Icon name="warning-circle" size={18} />Not attached. {fileBad}</p>}
                 </div>
               )}
               <Field label="Note for the teacher" htmlFor="hw-note"><Textarea id="hw-note" rows={2} value={note} maxLength={NOTE_MAX} onChange={(e) => setNote(e.target.value)} /></Field>
@@ -193,6 +197,7 @@ function Work({ item, one, parent, higherEd, studentId, policy, status, act, onF
         </div>
         {problem && <p role="alert" className="kc-warn mt-5"><Icon name="warning-circle" size={18} />{problem}</p>}
       </SidePanel>
+      <ConfirmDialog open={without} title="Your file was not attached" confirm={`${words.ready} without it`} keep="Go back" onClose={() => setWithout(false)} onConfirm={() => { setWithout(false); send(true); }}>{fileBad}</ConfirmDialog>
       <ConfirmDialog open={!!off} title={`Remove ${off?.name ?? ""}?`} confirm="Remove" onClose={() => setOff(null)} onConfirm={() => { const f = off!; setOff(null); act.run(() => deleteHomeworkFile(f.id), undefined, "File removed"); }} />
     </>
   );

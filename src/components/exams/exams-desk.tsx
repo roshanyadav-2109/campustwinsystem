@@ -274,7 +274,7 @@ function Cards({ s, papers, sections, byCourse, school, verifyBase, HE }: { s: S
     let count = 0, noPic = 0, files = 0;
     const wh: { name: string; reason: string }[] = [], db: { name: string; reason: string }[] = [], skipped: string[] = [];
     for (const [i, sec] of withPapers.entries()) {
-      setMsg({ ok: true, text: `Preparing ${sec.label} (${i + 1} of ${withPapers.length})…` });
+      setMsg({ ok: true, text: `Preparing ${sec.label} (${i + 1}/${withPapers.length})…` });
       const r = await admitFor(sec);
       wh.push(...r.withheld); db.push(...r.debarred);
       if (r.ok) { count += r.count; noPic += r.noPic; files++; } else skipped.push(r.text);

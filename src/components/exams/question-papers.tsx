@@ -112,10 +112,10 @@ export function SessionQuestionPapers({ rows, staff, today, filter, titled }: { 
       {titled && <TableHead title="Papers of the exam" />}
       {rows.length > 0 && (
         <InsightRow className="[&>section]:min-h-0!">
-          <Insight title="No setter" figure={none} bad={none > 0} word={`of ${count(rows.length, "paper")}`}><Bar pct={share(none)} bad={none > 0} label={`${none} of ${rows.length} papers without a setter`} /></Insight>
-          <Insight title="Being set" figure={setting} word={`of ${count(rows.length, "paper")}`}><Bar pct={share(setting)} label={`${setting} of ${rows.length} papers being set`} /></Insight>
-          <Insight title="With moderators" figure={checking} word={`of ${count(rows.length, "paper")}`}><Bar pct={share(checking)} label={`${checking} of ${rows.length} papers with moderators`} /></Insight>
-          <Insight title="Approved" figure={approved} word={`of ${count(rows.length, "paper")}`}><Bar pct={share(approved)} label={`${approved} of ${rows.length} papers approved`} /></Insight>
+          <Insight title="No setter" figure={none} bad={none > 0} word={`/${count(rows.length, "paper")}`}><Bar pct={share(none)} bad={none > 0} label={`${none} of ${rows.length} papers without a setter`} /></Insight>
+          <Insight title="Being set" figure={setting} word={`/${count(rows.length, "paper")}`}><Bar pct={share(setting)} label={`${setting} of ${rows.length} papers being set`} /></Insight>
+          <Insight title="With moderators" figure={checking} word={`/${count(rows.length, "paper")}`}><Bar pct={share(checking)} label={`${checking} of ${rows.length} papers with moderators`} /></Insight>
+          <Insight title="Approved" figure={approved} word={`/${count(rows.length, "paper")}`}><Bar pct={share(approved)} label={`${approved} of ${rows.length} papers approved`} /></Insight>
         </InsightRow>
       )}
       <FilterBar clear={state ? () => setState("") : undefined}>

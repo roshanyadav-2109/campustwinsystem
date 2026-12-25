@@ -51,8 +51,8 @@ function CardFacts({ c }: { c: EmergencyCard }) {
     <div className="space-y-6">
       <p><b className="block text-[18px] font-semibold">{c.name}</b>{[c.class, c.admission_no].filter(Boolean).join(", ")}</p>
       <div className="grid grid-cols-2 gap-2">
-        <p className="rounded-[8px] bg-panel px-4 py-3">Blood group<b className="block text-[26px] font-semibold leading-9">{c.blood_group || "Not recorded"}</b></p>
-        <p className="rounded-[8px] bg-panel px-4 py-3">Allergies<b className="block text-[16px] font-semibold leading-6">{c.allergies || "None recorded"}</b></p>
+        <p>Blood group<b className="block text-[26px] font-semibold leading-9">{c.blood_group || "Not recorded"}</b></p>
+        <p>Allergies<b className="block text-[16px] font-semibold leading-6">{c.allergies || "None recorded"}</b></p>
       </div>
       <section><h3 className="mb-3 text-[15.5px] font-semibold">What to do</h3>
         {c.conditions.length ? <ul className="space-y-2">{c.conditions.map((x, i) => <li key={i} className="rounded-[8px] bg-panel px-4 py-3"><b className="block font-semibold">{x.name}</b>{x.instruction || "Call the school nurse"}</li>)}</ul> : <p>No conditions recorded.</p>}</section>

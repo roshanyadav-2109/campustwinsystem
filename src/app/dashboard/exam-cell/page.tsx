@@ -152,7 +152,7 @@ export default async function ExamCellPage() {
             <GoRow key={m.id} href={`${D}/results?semester=${m.id}`}>
               <th scope="row">{semesterName(m)}</th>
               <td className="tabular-nums">{num(m.registered)}</td>
-              <td className="tabular-nums"><span className="inline-flex items-center gap-3"><span className="max-lg:hidden"><Bar width={160} pct={m.registered ? (m.published / m.registered) * 100 : 0} label={`${m.published} of ${m.registered} published`} /></span>{num(m.published)} of {num(m.registered)}</span></td>
+              <td className="tabular-nums"><span className="inline-flex items-center gap-3"><span className="max-lg:hidden"><Bar width={160} pct={m.registered ? (m.published / m.registered) * 100 : 0} label={`${m.published} of ${m.registered} published`} /></span>{num(m.published)}/{num(m.registered)}</span></td>
               <td className="kc-go"><OpenButton href={`${D}/results?semester=${m.id}`} label={`Results, ${semesterName(m)}`} /></td>
             </GoRow>))}
           </tbody>

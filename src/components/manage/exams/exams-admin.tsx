@@ -21,7 +21,7 @@ const dateFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short
 const fmt = (d: string) => dateFmt.format(new Date(d));
 const today = () => new Date().toISOString().slice(0, 10);
 const when = (e: ExamGroup) => (e.dateFrom === e.dateTo ? fmt(e.dateFrom) : `${fmt(e.dateFrom)} to ${fmt(e.dateTo)}`);
-const sectionsOf = (e: ExamGroup) => `${e.sections.join(", ")}${e.sections.length < e.sectionTotal ? ` (${e.sections.length} of ${e.sectionTotal})` : ""}`;
+const sectionsOf = (e: ExamGroup) => `${e.sections.join(", ")}${e.sections.length < e.sectionTotal ? ` (${e.sections.length}/${e.sectionTotal})` : ""}`;
 
 export function ExamsAdmin({ yearName, exams, classes, allSubjects }: { yearName: string; exams: ExamGroup[]; classes: ClassOpt[]; allSubjects: { id: number; name: string }[] }) {
   const act = useAct();
@@ -33,7 +33,7 @@ export function ExamsAdmin({ yearName, exams, classes, allSubjects }: { yearName
         columns={[{ label: "Exam", width: "24%" }, { label: "Class" }, { label: "Term", align: "center" }, { label: "Date" }, { label: "Out of", align: "right" }, { label: "Subjects", align: "right" }, { label: "Papers with marks", align: "right" }]}
         rows={exams.map((e) => ({
           id: e.key, name: e.name, find: e.className, tags: { class: String(e.classId) },
-          cells: [e.name, e.className, e.terms.join(", "), when(e), e.maxMarks.join(" / "), e.subjects.length, `${e.papersWithMarks} of ${e.papers}`],
+          cells: [e.name, e.className, e.terms.join(", "), when(e), e.maxMarks.join(" / "), e.subjects.length, `${e.papersWithMarks}/${e.papers}`],
           body: <ExamPanel key={JSON.stringify([e.name, e.dateFrom, e.dateTo, e.maxMarks])} e={e} act={act} />,
         }))} />
       <Notice said={act.said} onClose={act.hush} />
@@ -52,7 +52,7 @@ function ExamPanel({ e, act }: { e: ExamGroup; act: Act }) {
   const save = () => act.run(() => updateExam({ classId: e.classId, oldName: e.name, name, date: date || null, max: max ? Number(max) : null }), close, `${name.trim()} saved for class ${e.className}, in every section`);
   return (
     <div className="space-y-7">
-      <Facts facts={[["Class", e.className], ["Sections", sectionsOf(e)], ["Subjects", e.subjects.join(", ")], ["Marks entered", `${e.marks}, in ${e.papersWithMarks} of ${e.papers} papers`]]} />
+      <Facts facts={[["Class", e.className], ["Sections", sectionsOf(e)], ["Subjects", e.subjects.join(", ")], ["Marks entered", `${e.marks}, in ${e.papersWithMarks}/${e.papers} papers`]]} />
       <PanelForm act={act} save="Save" ready={!!name.trim()} onSave={save}>
         <Field label="Exam name" htmlFor="ex-name" hint="Changes reach every section and subject of this exam."><Input id="ex-name" required value={name} maxLength={60} onChange={(x) => setName(x.target.value)} /></Field>
         <div className="grid items-start gap-3 sm:grid-cols-2">

@@ -12,7 +12,7 @@ import { MenteeNote } from "@/components/dashboards/higher-ed/mentee-note";
 
 const D = "/dashboard";
 const OVER = 24; // periods a week
-const of = (done: number, all: number) => `${num(done)} of ${num(all)}`;
+const of = (done: number, all: number) => `${num(done)}/${num(all)}`;
 const r = "text-right tabular-nums";
 export const PanelSkeleton = () => <Wait />;
 /** A red mark before a figure someone should look at. */
@@ -48,7 +48,7 @@ export async function HeadPanel({ schoolId, money }: { schoolId: number; money: 
         !money && { title: "Attendance", value: pct(headAttendance(s.departments)) ?? "Not marked yet", href: `${D}/lectures` },
         !money && { title: `Below ${s.attendance_minimum}% attendance`, value: num(s.departments.reduce((a, d) => a + d.short, 0)), href: `${D}/lectures` },
         money && { title: "Fees collected this month", value: rupees(s.collected_month), href: `${D}/fees` },
-        paid != null && { title: "Fees paid of what is billed", value: `${paid}%`, word: `${rupees(fees!.collected)} of ${rupees(fees!.billed)}`, href: `${D}/fees`, graph: <Bar pct={paid} label={`${paid}% paid`} /> },
+        paid != null && { title: "Fees paid of what is billed", value: `${paid}%`, word: `${rupees(fees!.collected)}/${rupees(fees!.billed)}`, href: `${D}/fees`, graph: <Bar pct={paid} label={`${paid}% paid`} /> },
       ]} />
       <Section title="Departments">
         {s.departments.length === 0 ? <Plain>No departments set up yet.</Plain> : (
@@ -120,7 +120,7 @@ export async function AffairsPanel() {
   return (
     <>
       <Figures title="Student affairs" items={[
-        { title: "Hostel beds taken", value: num(s.occupied), word: `of ${num(s.beds)}`, href: `${D}/hostel`, graph: s.beds > 0 && <Bar pct={(100 * s.occupied) / s.beds} label={`${of(s.occupied, s.beds)} beds taken`} /> },
+        { title: "Hostel beds taken", value: num(s.occupied), word: `/${num(s.beds)}`, href: `${D}/hostel`, graph: s.beds > 0 && <Bar pct={(100 * s.occupied) / s.beds} label={`${of(s.occupied, s.beds)} beds taken`} /> },
         { title: "Out of the hostel now", value: num(s.out_now), word: s.late ? `${num(s.late)} late back` : undefined, bad: s.late > 0, href: `${D}/hostel` },
         { title: "Outing requests waiting", value: num(s.passes_pending), href: `${D}/hostel` },
         { title: "TALK posts reported", value: num(s.talk_flags), bad: s.talk_flags > 0, href: `${D}/talk` },

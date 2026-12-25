@@ -52,7 +52,7 @@ export default async function TransportPage({ searchParams }: { searchParams: SP
     sendToOps(session, "transport", "/transport/conductor");
     const ctx = await getCrewContext();
     return (
-      <div className="mx-auto max-w-2xl">
+      <div>
         <PageHeader title={t("transport.title")} description={ctx ? `${ctx.busCode} ${ctx.routeName}` : undefined} />
         {ctx ? (
           <Card>

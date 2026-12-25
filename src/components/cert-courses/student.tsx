@@ -34,7 +34,7 @@ export function StudentCertCourses({ available, mine, certs, mooc, verifyBase }:
             id: c.id, name: c.title,
             cells: [c.title, dates(c.starts_on, c.ends_on), hrs(c.hours), fee(c.fee), c.seats_left == null ? "No limit" : c.seats_left > 0 ? `${c.seats_left} left` : "Full", dmy(c.apply_by), <Join key="j" id={c.id} word={joinWord(c)} />],
             body: <><Facts facts={[["Department", c.department], ["Dates", dates(c.starts_on, c.ends_on)], ["Hours", hrs(c.hours)], ["Where", MODE[c.mode]], ["Coordinator", c.coordinator], ["Fee", fee(c.fee)], ["Credits", c.credits != null && Number(c.credits)],
-              ["Attendance", c.min_attendance != null && `${Number(c.min_attendance)}% needed`], ["Pass mark", c.pass_marks != null && `${Number(c.pass_marks)} of ${Number(c.max_marks)}`], ["Seats left", c.seats_left == null ? "No limit" : c.seats_left > 0 ? c.seats_left : "Full"], ["Apply by", dmy(c.apply_by)]]} />
+              ["Attendance", c.min_attendance != null && `${Number(c.min_attendance)}% needed`], ["Pass mark", c.pass_marks != null && `${Number(c.pass_marks)}/${Number(c.max_marks)}`], ["Seats left", c.seats_left == null ? "No limit" : c.seats_left > 0 ? c.seats_left : "Full"], ["Apply by", dmy(c.apply_by)]]} />
               {c.description && <p className="text-[14px] leading-[22px] text-ink-900">{c.description}</p>}</>,
             foot: <Join id={c.id} word={joinWord(c)} main />,
           }))} />
@@ -46,8 +46,8 @@ export function StudentCertCourses({ available, mine, certs, mooc, verifyBase }:
               body: (
                 <>
                   <Facts facts={[["Status", status(m)], ["Reason", m.status === "rejected" && m.note], ["Dates", dates(m.starts_on, m.ends_on)], ["Hours", hrs(m.hours)], ["Where", MODE[m.mode]], ["Credits", m.credits != null && Number(m.credits)],
-                    ["Attendance", m.status === "enrolled" && (m.held ? `${m.present} of ${m.held} sessions, ${Number(m.pct)}%${m.min_attendance != null ? `, ${Number(m.min_attendance)}% needed` : ""}` : "No session has been marked yet")],
-                    ["Marks", m.marks != null && `${Number(m.marks)} of ${Number(m.max_marks)}${m.pass_marks != null ? `, pass mark ${Number(m.pass_marks)}` : ""}`]]} />
+                    ["Attendance", m.status === "enrolled" && (m.held ? `${m.present}/${m.held} sessions, ${Number(m.pct)}%${m.min_attendance != null ? `, ${Number(m.min_attendance)}% needed` : ""}` : "No session has been marked yet")],
+                    ["Marks", m.marks != null && `${Number(m.marks)}/${Number(m.max_marks)}${m.pass_marks != null ? `, pass mark ${Number(m.pass_marks)}` : ""}`]]} />
                   {m.status === "enrolled" && m.sessions.length > 0 && (
                     <table className="w-full" aria-label="Sessions"><thead><tr><th scope="col">Session</th><th scope="col">Topic</th><th scope="col">Me</th></tr></thead>
                       <tbody>{m.sessions.map((s, i) => <tr key={i}><th scope="row">{dmy(s.on_date)}</th><td>{s.topic}</td><td>{s.present == null ? "Not marked" : s.present ? "Present" : "Absent"}</td></tr>)}</tbody></table>

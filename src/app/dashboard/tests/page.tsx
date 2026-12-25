@@ -113,7 +113,7 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
     const t = tests.find((x) => x.id === invigilate);
     if (!t || !(runsCampus || t.my_role === "setter")) return stop("Only the examinations department or the test's teacher can pick invigilators.");
     const [{ data: ids }, staff] = await Promise.all([supabase.rpc("test_invigilator_ids" as never, { p_test: t.id } as never), people()]);
-    return <div><PageHead title={`Invigilators of ${t.title}`} back={back} />{about(t)}<div className="max-w-[560px]"><InvigilatorPicker testId={t.id} initial={((ids ?? []) as unknown as number[]).map(Number)} staff={staff} /></div></div>;
+    return <div><PageHead title={`Invigilators of ${t.title}`} back={back} />{about(t)}<div><InvigilatorPicker testId={t.id} initial={((ids ?? []) as unknown as number[]).map(Number)} staff={staff} /></div></div>;
   }
   if (one(sp.bank)) return <BankManager subjects={[...new Map(pairs.map((p) => [p.subject_id, p.subject])).entries()].map(([id, name]) => ({ id, name }))} />;
   const watch = Number(one(sp.monitor)) || 0;
@@ -139,7 +139,7 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
     const survey = one(sp.new) === "survey" || (t as unknown as { kind?: string } | null)?.kind === "survey";
     return <TestBuilder key={edit || one(sp.new) || "new"} pairs={pairs} survey={survey} initial={(t ?? null) as never} zones={(z ?? []) as unknown as { id: number; name: string; radius_m: number }[]} staff={staff} />;
   }
-  if (attempt && !results) return <div><PageHead title="Answers" back={back} /><div className="max-w-[820px]"><Answers attemptId={attempt} /></div></div>;
+  if (attempt && !results) return <div><PageHead title="Answers" back={back} /><div><Answers attemptId={attempt} /></div></div>;
   if (results) {
     const [{ data }, { data: meta }] = await Promise.all([supabase.rpc("test_results" as never, { p_test: results } as never), supabase.rpc("test_for_teacher" as never, { p_id: results } as never)]);
     const rows = (data ?? []) as unknown as ResultRow[];

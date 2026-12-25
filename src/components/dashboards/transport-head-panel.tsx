@@ -23,9 +23,9 @@ export async function TransportHeadPanel() {
   return (
     <>
       <Figures title="Transport today" items={[
-        { title: "Buses running", value: num(s.running), word: `of ${num(s.buses)}`, href: T },
+        { title: "Buses running", value: num(s.running), word: `/${num(s.buses)}`, href: T },
         { title: "Running late", value: num(s.late), bad: n(s.late) > 0, href: T },
-        { title: "Riders without a stop", value: num(s.riders_without_stop), bad: n(s.riders_without_stop) > 0, word: `of ${num(s.riders)}`, href: R },
+        { title: "Riders without a stop", value: num(s.riders_without_stop), bad: n(s.riders_without_stop) > 0, word: `/${num(s.riders)}`, href: R },
         { title: "Routes without a conductor", value: num(s.routes_without_conductor), bad: n(s.routes_without_conductor) > 0, href: S },
       ]} />
       <FactBlocks facts={[

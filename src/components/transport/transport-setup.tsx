@@ -114,7 +114,7 @@ function Stops({ route, act, onBack }: { route: RouteRow; act: Act; onBack: () =
   const now = open === null ? undefined : stops[open];
   return (
     <section aria-label={`Stops of ${route.code} ${route.name}`}>
-      <Btn kind="quiet" icon="caret-left" disabled={act.pending || draft.changed} title={draft.changed ? "Save or undo your changes first" : undefined} onClick={onBack}>All routes</Btn>
+      <Btn kind="quiet" disabled={act.pending || draft.changed} title={draft.changed ? "Save or undo your changes first" : undefined} onClick={onBack}>All routes</Btn>
       <div className="mb-4 mt-3 flex flex-wrap items-center gap-3"><h2 className="t-h2 mr-auto text-ink-900">Stops of {route.code} {route.name}, in the order the bus reaches them</h2><Btn icon="plus" onClick={add}>Add a stop</Btn></div>
       {stops.length === 0 ? <None>No stops yet. Start with the first pick-up point.</None> : (
         <div className="overflow-x-auto">

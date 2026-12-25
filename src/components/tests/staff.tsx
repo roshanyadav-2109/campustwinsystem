@@ -50,7 +50,7 @@ export function Responses({ rows, survey, startOpen = null }: { rows: ResultRow[
           { head: "Student", cell: (r) => <>{r.student_name}{r.attempt_no > 1 ? `, attempt ${r.attempt_no}` : ""}</>, lead: true }, { head: "Section", cell: (r) => r.section, width: "16%" },
           { head: "Submitted", cell: (r) => (r.submitted_at ? stamp(r.submitted_at) : "Writing now"), width: "18%" }, { head: "Left the page", cell: (r) => r.leaves || "", align: "r", width: "13%" },
           ...(survey ? [] : [{ head: "Result", cell: (r: ResultRow) => (r.to_mark ? <State kind="act" word={`${r.to_mark} to mark`} /> : passed(r) == null ? "" : <State kind={passed(r) ? "ok" : "no"} word={passed(r) ? "Passed" : "Not passed"} />), align: "c" as const, width: "14%" },
-            { head: "Score", cell: (r: ResultRow) => (r.submitted_at ? `${num(r.score ?? 0)} of ${num(r.total)}` : ""), align: "r" as const, width: "12%" }]),
+            { head: "Score", cell: (r: ResultRow) => (r.submitted_at ? `${num(r.score ?? 0)}/${num(r.total)}` : ""), align: "r" as const, width: "12%" }]),
         ]} />
       <SidePanel open={!!now} onClose={() => setOpen(null)} title={now?.student_name ?? ""}>
         {now && (!now.submitted_at ? <p>Still writing. The answers show once the test is submitted.</p> : hidden(now) ? <p>This survey is anonymous. Answers are shown together under Summary.</p> : <Answers key={now.attempt_id} attemptId={now.attempt_id} />)}
@@ -92,13 +92,13 @@ export function Answers({ attemptId }: { attemptId: number }) {
         const v = marks[q.id] ?? (q.got != null ? String(q.got) : ""), n = Number(marks[q.id]), wrong = !(marks[q.id] ?? "").trim() || !Number.isFinite(n) || n < 0 || n > Number(q.marks);
         return (
           <li key={q.id} className="rounded-[8px] bg-panel p-4">
-            <div className="flex items-start justify-between gap-4"><h3 className="font-semibold">{i + 1}. {q.prompt}</h3><span className={`shrink-0 font-semibold tabular-nums ${q.got != null && Number(q.got) <= 0 ? "text-down" : ""}`}>{q.got == null ? "Not marked" : `${num(q.got)} of ${num(q.marks)}`}</span></div>
+            <div className="flex items-start justify-between gap-4"><h3 className="font-semibold">{i + 1}. {q.prompt}</h3><span className={`shrink-0 font-semibold tabular-nums ${q.got != null && Number(q.got) <= 0 ? "text-down" : ""}`}>{q.got == null ? "Not marked" : `${num(q.got)}/${num(q.marks)}`}</span></div>
             {/* eslint-disable-next-line @next/next/no-img-element -- a picture the teacher added, from private files */}
             {q.image_url && <img src={q.image_url} alt={`Picture for question ${i + 1}`} className="mt-3 max-h-48 rounded-[8px]" />}
             <p className="mt-2 whitespace-pre-wrap break-words">{q.kind === "file" ? (q.given && typeof q.given === "object" ? <AnswerFileLink attempt={attemptId} question={q.id} name={(q.given as { name?: string }).name} /> : "No file") : said(q, q.given)}</p>
             {!["short", "long", "file"].includes(q.kind) && q.answer != null && Number(q.got ?? 0) < Number(q.marks) && <p className="mt-2">Correct answer: <b>{said(q, q.answer)}</b></p>}
             {q.feedback && <p className="mt-2">{q.feedback}</p>}
-            {["short", "long", "file"].includes(q.kind) && <div className="mt-3 flex items-center gap-2"><Input className="w-24!" inputMode="decimal" aria-label={`Marks for question ${i + 1}, of ${num(q.marks)}`} value={v} onChange={(e) => setMarks({ ...marks, [q.id]: e.target.value })} /><span>of {num(q.marks)}</span>
+            {["short", "long", "file"].includes(q.kind) && <div className="mt-3 flex items-center gap-2"><Input className="w-24!" inputMode="decimal" aria-label={`Marks for question ${i + 1}, of ${num(q.marks)}`} value={v} onChange={(e) => setMarks({ ...marks, [q.id]: e.target.value })} /><span>/{num(q.marks)}</span>
               <Btn size={28} disabled={pending || wrong} onClick={() => run(() => markShort(attemptId, q.id, n), load, "Marks saved.")}>Save marks</Btn></div>}
           </li>
         );
@@ -144,9 +144,9 @@ export function TestSummary({ testId, survey = false }: { testId: number; survey
   return (
     <>
       <Figures items={[
-        { title: "Responses", value: s.responses }, !survey && s.average != null && { title: "Average", value: num(s.average), word: `of ${num(top)}`, graph: <Bar pct={(Number(s.average) / top) * 100} label={`Average ${num(s.average)} of ${num(top)}`} /> },
+        { title: "Responses", value: s.responses }, !survey && s.average != null && { title: "Average", value: num(s.average), word: `/${num(top)}`, graph: <Bar pct={(Number(s.average) / top) * 100} label={`Average ${num(s.average)} of ${num(top)}`} /> },
         !survey && s.highest != null && { title: "Highest and lowest", value: `${num(s.highest)} and ${num(s.lowest)}` },
-        !survey && s.pass_marks != null && { title: "Passed", value: s.passed ?? 0, word: `of ${s.responses}`, bad: (s.passed ?? 0) < s.responses / 2 },
+        !survey && s.pass_marks != null && { title: "Passed", value: s.passed ?? 0, word: `/${s.responses}`, bad: (s.passed ?? 0) < s.responses / 2 },
       ]} />
       {!survey && <section className="mb-8 rounded-[8px] bg-panel p-5"><h2 className="mb-3 text-[16px] font-semibold">How the scores are spread</h2>
         <Columns label="Students in each tenth of the marks" height={150} items={bands.map((n, b) => ({ key: String(b), label: `${b * 10}%`, value: n }))} /></section>}
@@ -154,7 +154,7 @@ export function TestSummary({ testId, survey = false }: { testId: number; survey
         {s.questions.map((q, i) => (
           <section key={q.id} className="rounded-[8px] bg-panel p-5">
             <h2 className="font-semibold">{i + 1}. {q.prompt}</h2>
-            <p className="mb-4 mt-1">{survey || Number(q.marks) === 0 ? `${q.answered} of ${q.seen} answered` : q.kind === "short" ? `${q.answered} of ${q.seen} answered. Average ${q.average ?? "not known"} of ${num(q.marks)}` : `${q.full} of ${q.seen} got full marks`}</p>
+            <p className="mb-4 mt-1">{survey || Number(q.marks) === 0 ? `${q.answered}/${q.seen} answered` : q.kind === "short" ? `${q.answered}/${q.seen} answered. Average ${q.average ?? "not known"}/${num(q.marks)}` : `${q.full}/${q.seen} got full marks`}</p>
             <Taken q={q} />
             {!!q.common?.length && <><h3 className="mb-2 mt-4 font-semibold">Most common answers</h3><ul className="space-y-1">{q.common.map(([a, n]) => <li key={a} className="flex justify-between gap-4"><span className="min-w-0 break-words">{a}</span><span className="tabular-nums">{n}</span></li>)}</ul></>}
           </section>
@@ -206,18 +206,18 @@ export function TestMonitor({ testId, title, live, locationMode, survey = false 
       r.auto_reason === "time" ? "time up" : r.auto_reason === "leaves" ? "left the page too often" : ""]));
   return (
     <>
-      <Figures items={[{ title: "Submitted", value: count("submitted"), word: `of ${rows.length}` }, live && { title: "Writing now", value: count("in_progress") }, { title: "Not started", value: count("not_started") }, { title: "Left the page", value: count("left"), bad: count("left") > 0 }]} />
+      <Figures items={[{ title: "Submitted", value: count("submitted"), word: `/${rows.length}` }, live && { title: "Writing now", value: count("in_progress") }, { title: "Not started", value: count("not_started") }, { title: "Left the page", value: count("left"), bad: count("left") > 0 }]} />
       <Records title="Students" rows={rows} rowKey={(r) => String(r.student_id)} name={(r) => r.student_name} none="No students in this test" page={60} open={open} onOpen={setOpen} right={<Btn icon="download" disabled={!rows.length} onClick={csv}>Download</Btn>}
         filters={[{ key: "show", label: "Show", all: `Everyone (${rows.length})`, options: groups.map(([k, l]) => ({ value: k, label: `${l} (${count(k)})` })), test: (r, v) => groups.find((g) => g[0] === v)![2](r) }]}
         cols={[
           { head: "Student", cell: (r) => r.student_name, lead: true }, { head: "Roll", cell: (r) => r.roll_no, align: "r", width: "7%" }, { head: "Status", cell: (r) => <Now r={r} />, width: "19%" },
-          { head: "Answered", cell: (r) => (r.attempt_id ? `${r.answered ?? 0} of ${r.questions ?? 0}` : ""), align: "r", width: "11%" }, { head: "Time taken", cell: (r) => mins(r.seconds_used), align: "r", width: "11%" },
+          { head: "Answered", cell: (r) => (r.attempt_id ? `${r.answered ?? 0}/${r.questions ?? 0}` : ""), align: "r", width: "11%" }, { head: "Time taken", cell: (r) => mins(r.seconds_used), align: "r", width: "11%" },
           { head: "Left the page", cell: (r) => (r.leaves ? <span className="text-down">{r.leaves}</span> : ""), align: "r", width: "12%" }, ...(loc ? [{ head: "Location", cell: place, width: "17%" }] : []),
-          ...(survey ? [] : [{ head: "Score", cell: (r: Mon) => (r.status === "submitted" && r.score != null ? `${num(r.score)} of ${num(r.total)}` : ""), align: "r" as const, width: "11%" }]),
+          ...(survey ? [] : [{ head: "Score", cell: (r: Mon) => (r.status === "submitted" && r.score != null ? `${num(r.score)}/${num(r.total)}` : ""), align: "r" as const, width: "11%" }]),
         ]} />
       <SidePanel open={!!now} onClose={() => setOpen(null)} title={now?.student_name ?? ""}>
         {now && <div className="space-y-6">
-          <Facts facts={[["Section", now.section], ["Attempt", now.attempts > 1 ? now.attempt_no : null], ["Started", stamp(now.started_at)], ["On question", live && now.status === "in_progress" && now.viewing ? `${now.viewing} of ${now.questions}` : null], ["Device", device(now.device)],
+          <Facts facts={[["Section", now.section], ["Attempt", now.attempts > 1 ? now.attempt_no : null], ["Started", stamp(now.started_at)], ["On question", live && now.status === "in_progress" && now.viewing ? `${now.viewing}/${now.questions}` : null], ["Device", device(now.device)],
             ["Network address", now.ip], ["Location", loc && now.attempt_id ? place(now) : null], ["Location accurate to", now.accuracy != null ? `about ${now.accuracy} m` : null],
             ["Map", now.lat != null && now.lng != null ? <a key="m" className="font-semibold underline" target="_blank" rel="noopener noreferrer" href={`https://www.openstreetmap.org/?mlat=${now.lat}&mlon=${now.lng}#map=17/${now.lat}/${now.lng}`}>Open the map</a> : null]]} />
           {now.attempt_id ? (

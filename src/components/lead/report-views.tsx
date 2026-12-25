@@ -52,7 +52,7 @@ export async function OneStudent({ report: r, period }: { report: StudentReport;
         <div className="text-right"><div className="font-semibold">{r.student?.full_name}</div><div>{r.student?.admission_no}</div></div>
       </div>
       {(att?.pct != null || marks.length > 0) && <Figures items={[
-        att?.pct != null && { title: t("report.attendance"), value: pct(att.pct), bad: att.pct < NEED, word: `${att.present} of ${att.total} days`, graph: <Bar pct={att.pct} mark={NEED} bad={att.pct < NEED} label={`${pct(att.pct)}, ${NEED}% needed`} /> },
+        att?.pct != null && { title: t("report.attendance"), value: pct(att.pct), bad: att.pct < NEED, word: `${att.present}/${att.total} days`, graph: <Bar pct={att.pct} mark={NEED} bad={att.pct < NEED} label={`${pct(att.pct)}, ${NEED}% needed`} /> },
         marks.length > 0 && { title: t("report.avgMarks"), value: pct(mean(marks.map((m) => Number(m.percent)))) },
       ]} />}
       {marks.length === 0 ? <None>{t("common.noData")}</None> : (

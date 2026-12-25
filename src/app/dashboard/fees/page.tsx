@@ -278,7 +278,7 @@ async function adminScreen(session: Session, sp: SP) {
         <FactBlocks facts={[
           ["Class", student.classLabel], ["Admission number", student.admissionNo],
           ["Due", due > 0 ? <>{fmtMoney(due)}{late > 0 && <span className="text-[var(--k-alert)]">, {late === due ? "all" : fmtMoney(late)} late</span>}</> : "Nothing due"],
-          ["Paid this year", billed > 0 && <span key="p" className="block">{fmtMoney(paid)} of {fmtMoney(billed)}<span className="mt-2 block"><Bar pct={paidPct} label={`${paidPct}% paid`} /></span></span>],
+          ["Paid this year", billed > 0 && <span key="p" className="block">{fmtMoney(paid)}/{fmtMoney(billed)}<span className="mt-2 block"><Bar pct={paidPct} label={`${paidPct}% paid`} /></span></span>],
           ["Concessions", granted.map((g) => g.name).join(", ")],
         ]} />
         <StudentCredit studentId={student.id} credit={credit} hasOpen={due > 0} />

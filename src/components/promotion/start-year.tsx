@@ -31,7 +31,7 @@ function rows(c: YearSwitchCheck): Row[] {
   out.push({ key: "promotion", title: he ? "Promotion for every programme year" : "Promotion for every class",
     state: p.pending > 0 ? "block" : "ok", href: "/dashboard/promotion", link: "Open promotion",
     detail: p.pending > 0
-      ? `${n(p.pending, "student")} of ${p.students.toLocaleString("en-IN")} still need an outcome (promoted, kept back or leaving): ${p.classes.slice(0, 6).map((x) => `${x.class} (${x.pending})`).join(", ")}${p.classes.length > 6 ? ` and ${p.classes.length - 6} more` : ""}.`
+      ? `${n(p.pending, "student")}/${p.students.toLocaleString("en-IN")} still need an outcome (promoted, kept back or leaving): ${p.classes.slice(0, 6).map((x) => `${x.class} (${x.pending})`).join(", ")}${p.classes.length > 6 ? ` and ${p.classes.length - 6} more` : ""}.`
       : `All ${n(p.students, "student")} have an outcome for ${to}.` });
   if (he) {
     out.push({ key: "final_year", title: "Final-year students", state: w.has("final_year") ? "warn" : "ok", href: "/dashboard/graduation", link: "Open graduation",

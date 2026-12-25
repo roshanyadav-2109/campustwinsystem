@@ -59,8 +59,8 @@ export function ProjectWithoutGroup({ o, many }: { o: Offering; many: boolean })
               const full = g.size >= s.max_size, names = (g.members ?? []).map((m) => m.name).join(", ");
               const act = (main: boolean) => asked.includes(g.id) ? <Btn size={main ? 32 : 28} disabled={pending} onClick={() => run(() => leaveGroup(g.id))}>Take back</Btn>
                 : full ? <span>Full</span> : <Btn size={main ? 32 : 28} kind={main ? "primary" : "secondary"} disabled={pending} onClick={() => run(() => joinGroup(g.id))}>Ask to join</Btn>;
-              return { id: g.id, name: g.name, find: `${g.title ?? ""} ${names}`, cells: [g.name, g.title ?? "", names, `${g.size} of ${s.max_size}`, <span key="j">{act(false)}</span>],
-                body: <><Facts facts={[["Title", g.title], ["Members", names], ["Size", `${g.size} of ${s.max_size}`], ["You", asked.includes(g.id) && "Asked to join"]]} /><Say msg={msg} /></>, foot: act(true) };
+              return { id: g.id, name: g.name, find: `${g.title ?? ""} ${names}`, cells: [g.name, g.title ?? "", names, `${g.size}/${s.max_size}`, <span key="j">{act(false)}</span>],
+                body: <><Facts facts={[["Title", g.title], ["Members", names], ["Size", `${g.size}/${s.max_size}`], ["You", asked.includes(g.id) && "Asked to join"]]} /><Say msg={msg} /></>, foot: act(true) };
             })} />
         )}
         {(dates.length > 0 || o.topics.length > 0) && (
@@ -88,7 +88,7 @@ export function MyGroup({ g, many }: { g: Group; many: boolean }) {
   const canTopic = member && g.topic_state !== "approved";
   const canGuides = member && !g.guide && g.guides.length > 0;
   const mine = (r: GroupReview) => r.marks.find((m) => m.student_id === g.me.student_id);
-  const got = (r: GroupReview) => { const m = mine(r); return !r.released ? "Not shown yet" : !m ? "No marks for you" : m.absent ? "Absent" : `${m.total} of ${r.max_marks}`; };
+  const got = (r: GroupReview) => { const m = mine(r); return !r.released ? "Not shown yet" : !m ? "No marks for you" : m.absent ? "Absent" : `${m.total}/${r.max_marks}`; };
   const bad = g.status === "Topic returned" || g.status === "Needs guide";
   const sent = g.topic_state === "proposed";
   const addFile = (main: boolean) => <PanelButton label="Add a file" icon="upload-simple" kind={main ? "primary" : "secondary"}><FileForm g={g} /></PanelButton>;
@@ -123,7 +123,7 @@ export function MyGroup({ g, many }: { g: Group; many: boolean }) {
               const hand = r.submit_kind && r.submit_by ? `${FILE_KIND[r.submit_kind] ?? r.submit_kind} by ${day(r.submit_by)}` : "";
               return { id: r.id, name: r.name, cells: [r.name, at, r.slot?.venue ?? "", hand, got(r)],
                 body: <><Facts facts={[["When", at], ["Where", r.slot?.venue], ["To hand in", hand], ["Panel", r.slot?.panel.join(", ")], ["External examiner", r.slot?.examiner && `${r.slot.examiner}${r.slot.examiner_org ? `, ${r.slot.examiner_org}` : ""}`], ["Out of", r.max_marks], ["My marks", got(r)]]} />
-                  {r.released && m && !m.absent && m.scores && <Facts facts={r.criteria.map((c, i) => [c.label, `${m.scores?.[i] ?? ""} of ${c.max}`])} />}
+                  {r.released && m && !m.absent && m.scores && <Facts facts={r.criteria.map((c, i) => [c.label, `${m.scores?.[i] ?? ""}/${c.max}`])} />}
                   {r.released && m?.remark && <p className="text-[14px] text-ink-900">{m.remark}</p>}</> };
             })} />
         )}
@@ -149,7 +149,7 @@ function Members({ g }: { g: Group }) {
   const members = g.members.filter((m) => m.state === "member"), requests = g.me.leader ? g.members.filter((m) => m.state === "requested") : [];
   return (
     <section>
-      <h2 className="t-h2 mb-3 text-ink-900">Members, {members.length} of {g.settings.max_size}</h2>
+      <h2 className="t-h2 mb-3 text-ink-900">Members {members.length}/{g.settings.max_size}</h2>
       <table className="w-full" aria-label="Members">
         <thead><tr><th scope="col">Name</th><th scope="col">Admission number</th><th scope="col">Role</th></tr></thead>
         <tbody>

@@ -30,21 +30,21 @@ export async function AttendanceOverview({ overview, label, period, hrefForSecti
       tags: { cls: String(x.cls.id), state: x.pct == null ? "open" : bad ? "low" : "fine" },
       cells: [x.cls.name, x.name,
         x.pct == null ? "Not marked" : <span key="p" className="inline-flex items-center gap-3"><Bar pct={x.pct} mark={NEED} bad={bad} width={150} label={`${pct(x.pct)}, ${NEED}% needed`} /><b className={`tabular-nums ${bad ? "text-[var(--k-alert)]" : ""}`}>{pct(x.pct)}</b></span>,
-        pct(x.cls.pct) ?? "", x.cls.total ? `${num(x.cls.present)} of ${num(x.cls.total)}` : ""],
+        pct(x.cls.pct) ?? "", x.cls.total ? `${num(x.cls.present)}/${num(x.cls.total)}` : ""],
     };
   });
   return (
     <>
       <Figures items={[
         s.pct != null && { title: t("attendance.title"), value: pct(s.pct), bad: s.pct < NEED, graph: <Bar pct={s.pct} mark={NEED} bad={s.pct < NEED} label={`${pct(s.pct)} attended, ${NEED}% needed`} /> },
-        period === "day" && s.total > 0 && { title: "Students present", value: num(s.present), word: `of ${num(s.total)}` },
-        marked.length > 0 && { title: `Classes below ${NEED}%`, value: num(low), bad: low > 0, word: `of ${num(marked.length)}` },
-        { title: "Sections not marked", value: num(open), bad: period === "day" && open > 0, word: `of ${num(sections.length)}` },
+        period === "day" && s.total > 0 && { title: "Students present", value: num(s.present), word: `/${num(s.total)}` },
+        marked.length > 0 && { title: `Classes below ${NEED}%`, value: num(low), bad: low > 0, word: `/${num(marked.length)}` },
+        { title: "Sections not marked", value: num(open), bad: period === "day" && open > 0, word: `/${num(sections.length)}` },
       ]} />
       {(!!trend?.length || marked.length > 0) && <Body><Row>
         {!!trend?.length && <Tile title="Last 30 days" size={marked.length ? "c7" : ""}>
           <AreaTrend label="Present each day" format={(n) => `${Math.round(n)}%`} cap={100} limit={NEED} height={Math.max(220, Math.min(420, marked.length * 30 - 30))}
-            points={trend.map((d) => ({ label: dayLabel(d.date), value: d.pct, tip: `${dayLabel(d.date)} ${pct(d.pct)} (${num(d.present)} of ${num(d.total)})` }))} />
+            points={trend.map((d) => ({ label: dayLabel(d.date), value: d.pct, tip: `${dayLabel(d.date)} ${pct(d.pct)} (${num(d.present)}/${num(d.total)})` }))} />
         </Tile>}
         {marked.length > 0 && <Tile title="By class" size={trend?.length ? "c5" : ""}>
           <BarList label={`Attendance by class, ${label}`} max={100} format={(n) => `${Math.round(n * 10) / 10}%`}

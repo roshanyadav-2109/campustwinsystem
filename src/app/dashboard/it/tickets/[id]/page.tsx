@@ -28,7 +28,7 @@ export default async function ItTicketPage({ params }: { params: Promise<{ id: s
     <div>
       <SettingsHead title={t.title} back={BACK} actions={<TicketStatusButton id={t.id} resolved={t.status === "resolved"} />} />
       <FactBlocks facts={[["Status", <State key="s" kind={t.status === "resolved" ? "ok" : t.status === "waiting" ? "act" : "word"} word={STATUS_LABEL[t.status] ?? t.status} full />], ["Number", t.ref], ["About", PRODUCT_LABEL[t.product] ?? t.product], ["Priority", PRIORITY[t.priority] ?? t.priority], ["Asked by", t.created_by], ["On", when(t.created_at)]]} />
-      <div className="mt-8 lg:max-w-[760px]">
+      <div className="mt-8">
         {t.body && <p className="whitespace-pre-wrap text-[14px] text-ink-900">{t.body}</p>}
         {t.context != null && <div className="mt-3"><PanelButton kind="quiet" label="What was attached"><pre className="overflow-auto whitespace-pre-wrap break-words rounded-[8px] bg-panel p-4 text-[12.5px]">{JSON.stringify(t.context, null, 2)}</pre></PanelButton></div>}
         <h2 className="t-h2 mb-3 mt-8 text-ink-900">Replies</h2>

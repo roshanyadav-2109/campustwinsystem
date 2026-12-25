@@ -18,7 +18,7 @@ export function TeacherRounds({ windows }: { windows: CfbWindow[] }) {
       <Records label="Course feedback" none="No feedback to show yet."
         columns={[{ label: "Feedback" }, { label: "Opens", width: "18%", wide: true }, { label: "Closes", width: "18%" }, { label: "Answered", width: "22%" }, { label: "Status", width: "13%" }]}
         rows={windows.map((w) => ({ id: w.id, name: `${CFB_KIND[w.kind]}, ${w.semester}`, href: `${BASE}?w=${w.id}`,
-          cells: [`${CFB_KIND[w.kind]}, ${w.semester}`, fmtWhen(w.opensAt), fmtWhen(w.closesAt), <span key="a" className="block max-w-[200px]">{w.done} of {w.due}<Bar pct={pct(w.done, w.due)} label={`${w.done} of ${w.due} answered`} /></span>, state(w)] }))} />
+          cells: [`${CFB_KIND[w.kind]}, ${w.semester}`, fmtWhen(w.opensAt), fmtWhen(w.closesAt), <span key="a" className="block max-w-[200px]">{w.done}/{w.due}<Bar pct={pct(w.done, w.due)} label={`${w.done}/${w.due} answered`} /></span>, state(w)] }))} />
     </div>
   );
 }
@@ -27,16 +27,15 @@ export function TeacherResults({ w, report }: { w: CfbWindow; report: CfbReport 
   return (
     <div>
       <PageHead title={`${CFB_KIND[w.kind]} feedback, ${w.semester}`} back={{ href: BASE, label: "Course feedback" }} />
-      <FactBlocks facts={[["Answered", `${w.done} of ${w.due}`], ["Status", state(w)], [w.closed ? "Closed" : "Closes", fmtWhen(w.closesAt)]]} />
-      {!report.closed && <p className="mb-5">Scores and comments show after the feedback closes, once at least {report.minResponses} students have answered.</p>}
+      <FactBlocks facts={[["Answered", `${w.done}/${w.due}`], ["Status", state(w)], [w.closed ? "Closed" : "Closes", fmtWhen(w.closesAt)]]} />
       <Records label="My courses" none="Nothing to show yet."
-        columns={[{ label: "Course" }, { label: "Answered", width: "24%" }, { label: "Score out of 5", width: "24%" }, { label: "Comments", width: "13%", align: "right" }]}
+        columns={[{ label: "Course" }, { label: "Answered", width: "24%" }, { label: "Score /5", width: "24%" }, { label: "Comments", width: "13%", align: "right" }]}
         rows={report.rows.map((r) => ({
           id: `${r.courseId}:${r.staffId}`, name: `${r.code} ${r.course}`,
-          cells: [`${r.code} ${r.course}${r.mine ? "" : `, ${r.teacher}`}`, `${r.done} of ${r.due}`, r.shown && r.average != null ? <span key="v" className="block max-w-[200px]"><b className="font-semibold">{r.average.toFixed(2)}</b><Bar pct={(r.average / 5) * 100} label={`${r.average.toFixed(2)} out of 5`} /></span> : report.closed ? `Fewer than ${report.minResponses} answers` : "After it closes", r.shown ? r.commentCount ?? 0 : ""],
+          cells: [`${r.code} ${r.course}${r.mine ? "" : `, ${r.teacher}`}`, `${r.done}/${r.due}`, r.shown && r.average != null ? <span key="v" className="block max-w-[200px]"><b className="font-semibold">{r.average.toFixed(2)}</b><Bar pct={(r.average / 5) * 100} label={`${r.average.toFixed(2)} out of 5`} /></span> : report.closed ? `Fewer than ${report.minResponses} answers` : "After it closes", r.shown ? r.commentCount ?? 0 : ""],
           body: (
             <>
-              <Facts facts={[["Answered", `${r.done} of ${r.due}`], ["Score out of 5", r.shown && r.average?.toFixed(2)]]} />
+              <Facts facts={[["Answered", `${r.done}/${r.due}`], ["Score /5", r.shown && r.average?.toFixed(2)]]} />
               {r.shown && r.byQuestion && (
                 <section><h3 className="mb-3 text-[15.5px] font-semibold">Each question</h3>
                   <ul className="space-y-4">{report.questions.map((q) => { const v = r.byQuestion?.[q.k]; return v == null ? null : <li key={q.k}><span className="mb-1.5 flex gap-3"><span className="min-w-0 flex-1">{q.prompt}</span><b className="font-semibold tabular-nums">{v.toFixed(2)}</b></span><Bar pct={(v / 5) * 100} label={`${v.toFixed(2)} out of 5`} /></li>; })}</ul>
@@ -46,6 +45,7 @@ export function TeacherResults({ w, report }: { w: CfbWindow; report: CfbReport 
             </>
           ),
         }))} />
+      {!report.closed && <p className="mt-4 text-[13px] text-[var(--ct-muted)]">Scores and comments show after the feedback closes, once at least {report.minResponses} students have answered.</p>}
     </div>
   );
 }

@@ -95,7 +95,7 @@ export function ParentCodes({ site, school, sections, codes }: { site: string; s
     return (
       <div>
         <div className="print:hidden">
-          <SettingsHead title={`${made.length} ${made.length === 1 ? "slip" : "slips"} ready`} actions={<><Btn kind="quiet" onClick={() => setMade(null)}>Done</Btn><Btn kind="primary" icon="printer" onClick={() => window.print()}>Print</Btn></>} />
+          <SettingsHead title={`${made.length} ${made.length === 1 ? "slip" : "slips"} ready`} back={{ href: "/dashboard/settings/parent-codes", label: "Parent sign-up codes" }} actions={<><Btn kind="quiet" onClick={() => setMade(null)}>Done</Btn><Btn kind="primary" icon="printer" onClick={() => window.print()}>Print</Btn></>} />
           <Line bad>Print now. The codes are shown only this once. If a slip is lost, cancel its code and make a new one.</Line>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 print:grid-cols-2 print:gap-2">

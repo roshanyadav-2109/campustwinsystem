@@ -31,9 +31,9 @@ export function FeedbackHome({ data }: { data: CfbWindows }) {
       <PageHead title="Course feedback">{data.canRun && <><Btn icon="settings" href={`${BASE}/settings`}>Questions and rules</Btn><Btn kind="primary" icon="new" onClick={() => show("new")}>New window</Btn></>}</PageHead>
       <Records title="Feedback windows" rows={data.windows} rowKey={(w) => String(w.id)} name={nameOf} none={data.canRun ? "No feedback window yet" : "No feedback to show yet"} open={open} onOpen={show}
         cols={[{ head: "Window", cell: (w) => CFB_KIND[w.kind], lead: true }, { head: "Semester", cell: (w) => w.semester, width: "20%" }, { head: "Opens", cell: (w) => fmtWhen(w.opensAt), width: "16%" }, { head: "Closes", cell: (w) => fmtWhen(w.closesAt), width: "16%" },
-          { head: "Answered", cell: (w) => <><span className="tabular-nums">{w.done} of {w.due}</span><Bar pct={pct(w.done, w.due)} label={`${pct(w.done, w.due)}% answered`} /></>, width: "18%" }, { head: "Status", cell: word, width: "10%" }]} />
+          { head: "Answered", cell: (w) => <><span className="tabular-nums">{w.done}/{w.due}</span><Bar pct={pct(w.done, w.due)} label={`${pct(w.done, w.due)}% answered`} /></>, width: "18%" }, { head: "Status", cell: word, width: "10%" }]} />
       <SidePanel open={open === "new" || !!now} onClose={() => show(null)} title={now ? nameOf(now) : "New window"} foot={now && <Btn kind="primary" href={`${BASE}?w=${now.id}`}>{now.closed ? "See the results" : "See who has answered"}</Btn>}>
-        {now ? <div className="space-y-6"><Facts facts={[["Status", word(now)], ["Opens", fmtWhen(now.opensAt)], ["Closes", fmtWhen(now.closesAt)], ["Ratings given", `${now.done} of ${now.due}`], ["Students finished", `${now.studentsDone} of ${now.students}`]]} />
+        {now ? <div className="space-y-6"><Facts facts={[["Status", word(now)], ["Opens", fmtWhen(now.opensAt)], ["Closes", fmtWhen(now.closesAt)], ["Ratings given", `${now.done}/${now.due}`], ["Students finished", `${now.studentsDone}/${now.students}`]]} />
           {data.canRun && !now.closed && <Manage key={now.id} w={now} data={data} act={act} gone={() => show(null)} />}</div>
           : open === "new" && <WindowForm data={data} act={act} done={() => show(null)} />}
       </SidePanel>
@@ -103,11 +103,10 @@ export function FeedbackWindow({ w, data, report }: { w: CfbWindow; data: CfbWin
         {report.canAll && w.status !== "draft" && <Btn icon="download" href={`${BASE}/csv?w=${w.id}`}>Download for NAAC</Btn>}
         {manage && <Btn kind="primary" onClick={() => { act.setProblem(null); setOpen("manage"); }}>{w.status === "draft" ? "Open or change it" : "Remind or close"}</Btn>}
       </PageHead>
-      <Figures items={[{ title: "Ratings given", value: `${w.done} of ${w.due}`, graph: <Bar pct={pct(w.done, w.due)} label={`${pct(w.done, w.due)}%`} /> }, { title: "Response rate", value: `${pct(w.done, w.due)}%` },
-        { title: "Students finished", value: `${w.studentsDone} of ${w.students}` }, { title: w.closed ? "Closed" : w.status === "draft" ? "Draft, closes" : "Closes", value: fmtWhen(w.closesAt) }]} />
+      <Figures items={[{ title: "Ratings given", value: `${w.done}/${w.due}`, graph: <Bar pct={pct(w.done, w.due)} label={`${pct(w.done, w.due)}%`} /> }, { title: "Response rate", value: `${pct(w.done, w.due)}%` },
+        { title: "Students finished", value: `${w.studentsDone}/${w.students}` }, { title: w.closed ? "Closed" : w.status === "draft" ? "Draft, closes" : "Closes", value: fmtWhen(w.closesAt) }]} />
       <div className="mt-6">
         {(views || byQ) && <FilterBar>{views}{byQ}</FilterBar>}
-        {!report.closed && <p className="mb-4">Scores and comments show after the window closes, for teachers with at least {report.minResponses} answers.</p>}
         {view === "sections" ? (
           <Records title="By section" rows={report.sections} rowKey={(s) => s.section} name={(s) => s.section} none="No sections" page={50}
             cols={[{ head: "Section", cell: (s) => s.section, lead: true }, { head: "Students", cell: (s) => s.students, align: "r", width: "16%" }, { head: "Finished", cell: (s) => s.finished, align: "r", width: "16%" }, { head: "Rate", cell: (s) => <><span className="tabular-nums">{pct(s.finished, s.students)}%</span><Bar pct={pct(s.finished, s.students)} label={`${pct(s.finished, s.students)}% finished`} /></>, width: "26%" }]} />
@@ -115,11 +114,12 @@ export function FeedbackWindow({ w, data, report }: { w: CfbWindow; data: CfbWin
           <Records title="Teachers" rows={report.rows} rowKey={key} name={(r) => r.teacher} none="Nobody to show yet" page={30} open={open} onOpen={setOpen}
             filters={[...new Set(report.rows.map((r) => r.department ?? ""))].filter(Boolean).length > 1 ? [{ key: "dep", label: "Department", all: "All", options: [...new Set(report.rows.map((r) => r.department ?? ""))].filter(Boolean).sort().map((d) => ({ value: d, label: d })), test: (r, v) => r.department === v }] : []}
             cols={[{ head: "Teacher", cell: (r) => (r.mine ? `${r.teacher} (you)` : r.teacher), lead: true }, { head: "Course", cell: (r) => `${r.code} ${r.course}`, width: "26%" }, { head: "Department", cell: (r) => r.department ?? "", width: "17%" },
-              { head: "Answered", cell: (r) => <><span className="tabular-nums">{r.done} of {r.due}</span><Bar pct={pct(r.done, r.due)} label={`${pct(r.done, r.due)}% answered`} /></>, width: "15%" }, { head: "Score of 5", cell: score, align: "r", width: "13%" }, { head: "Comments", cell: (r) => (r.shown ? r.commentCount ?? 0 : ""), align: "r", width: "10%" }]} />
+              { head: "Answered", cell: (r) => <><span className="tabular-nums">{r.done}/{r.due}</span><Bar pct={pct(r.done, r.due)} label={`${pct(r.done, r.due)}% answered`} /></>, width: "15%" }, { head: "Score /5", cell: score, align: "r", width: "13%" }, { head: "Comments", cell: (r) => (r.shown ? r.commentCount ?? 0 : ""), align: "r", width: "10%" }]} />
         )}
+        {!report.closed && <p className="mt-4 text-[13px] text-[var(--ct-muted)]">Scores and comments show after the window closes, for teachers with at least {report.minResponses} answers.</p>}
       </div>
       <SidePanel open={!!now} onClose={() => setOpen(null)} title={now?.teacher ?? ""}>
-        {now && <div className="space-y-6"><Facts facts={[["Course", `${now.code} ${now.course}`], ["Department", now.department], ["Answered", `${now.done} of ${now.due}`], ["Average of 5", now.shown ? now.average?.toFixed(2) : score(now)]]} />
+        {now && <div className="space-y-6"><Facts facts={[["Course", `${now.code} ${now.course}`], ["Department", now.department], ["Answered", `${now.done}/${now.due}`], ["Average of 5", now.shown ? now.average?.toFixed(2) : score(now)]]} />
           {now.shown && now.byQuestion && <section className="space-y-3"><h3 className="text-[16px] font-semibold">Each question</h3><BarList label="Average of each question" max={5} format={(n) => n.toFixed(2)} items={report.questions.filter((q) => now.byQuestion![q.k] != null).map((q) => ({ key: q.k, label: q.prompt, value: now.byQuestion![q.k] }))} /></section>}
           {now.shown && (now.commentCount ?? 0) > 0 && <Comments key={key(now)} windowId={report.id} courseId={now.courseId} staffId={now.staffId} />}</div>}
       </SidePanel>
@@ -147,7 +147,7 @@ export function SettingsForm({ min, hallTicket, questions, isDefault }: { min: n
   const [m, setM] = useState(String(min)), [ht, setHt] = useState(hallTicket), [q, setQ] = useState(questions.join("\n"));
   const { pending, run, problem, said, hush } = useAct();
   return (
-    <form noValidate className="max-w-[760px] space-y-6 rounded-[8px] bg-panel p-5" onSubmit={(e) => { e.preventDefault(); run(() => saveSettings({ min: Number(m), hallTicket: ht, questions: q.split(/\r?\n/) }), undefined, "Saved."); }}>
+    <form noValidate className="space-y-6 rounded-[8px] bg-panel p-5" onSubmit={(e) => { e.preventDefault(); run(() => saveSettings({ min: Number(m), hallTicket: ht, questions: q.split(/\r?\n/) }), undefined, "Saved."); }}>
       <Fld label="Questions, each rated 1 to 5" htmlFor="cf-q" hint={isDefault ? "One on each line. This is the standard set, in the UGC and NAAC style" : "One on each line. Clear the box to go back to the standard set"}><Textarea id="cf-q" rows={10} value={q} onChange={(e) => setQ(e.target.value)} /></Fld>
       <Fld label="Fewest answers before a teacher's result shows" htmlFor="cf-m" hint="3 to 50, so no student can be guessed"><Input id="cf-m" className="max-w-[120px]" type="number" required min={3} max={50} value={m} onChange={(e) => setM(e.target.value)} /></Fld>
       <Checkbox label="Feedback before the hall ticket" help="Students give the end-semester feedback before they can download it" checked={ht} onChange={(e) => setHt(e.target.checked)} />

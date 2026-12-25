@@ -17,7 +17,7 @@ export default async function TestGatewayPage({ params, searchParams }: { params
   if (o.status !== "created") redirect(`/dashboard/fees/payment/${id}`);
   const amount = Number(o.amount).toLocaleString("en-IN", { maximumFractionDigits: 2 });
   return (
-    <div className="max-w-[540px]">
+    <div>
       <PageHeader title="Test payment" />
       <Card title={`Pay ₹${amount}`}>
         <p>No real money moves. This page stands in for the payment company while it is being set up, and Pay records a test receipt.</p>

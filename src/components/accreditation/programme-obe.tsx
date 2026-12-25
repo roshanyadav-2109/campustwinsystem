@@ -63,7 +63,7 @@ export function ProgrammeObe({ programmes, canEdit, weight }: { programmes: Opt[
       {view === "po" && <>
         <AttainmentCharts data={d.pos.map((p) => ({ code: p.code, attained: p.final, target: Number(p.target) }))} />
         <Records title="Programme outcomes" rows={d.pos} rowKey={(p) => String(p.po_id)} name={(p) => `${p.code} ${p.statement}`} none="No programme outcomes yet. NBA programmes usually have 12, and 2 to 3 of their own (PSO)" page={30} open={open} onOpen={show}
-          cols={[{ head: "Code", cell: (p) => p.code, width: "9%" }, { head: "Outcome", cell: (p) => p.statement, lead: true }, { head: "Course outcomes measured", cell: (p) => `${p.measured_cos} of ${p.mapped_cos}`, align: "r", width: "18%" }, { head: "Final", cell: (p) => lv(p.final), align: "r", width: "8%" }, { head: "Target", cell: (p) => lv(p.target), align: "r", width: "8%" }, { head: "State", cell: (p) => <Met met={p.met} />, align: "c", width: "14%" }]} />
+          cols={[{ head: "Code", cell: (p) => p.code, width: "9%" }, { head: "Outcome", cell: (p) => p.statement, lead: true }, { head: "Course outcomes measured", cell: (p) => `${p.measured_cos}/${p.mapped_cos}`, align: "r", width: "18%" }, { head: "Final", cell: (p) => lv(p.final), align: "r", width: "8%" }, { head: "Target", cell: (p) => lv(p.target), align: "r", width: "8%" }, { head: "State", cell: (p) => <Met met={p.met} />, align: "c", width: "14%" }]} />
       </>}
       {view === "matrix" && <>
         {courses.length > 0 && <p className="mb-4">1 to 3: how strongly the course supports the outcome, on average. Draft format: check it against the current SAR template.</p>}

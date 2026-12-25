@@ -163,7 +163,7 @@ function Who({ act, mode, university, canEdit, programmes }: { act: Act; mode: M
   return (
     <>
       {!canEdit && <Line>The head, the office or the Controller of Examinations changes this.</Line>}
-      <div role="radiogroup" aria-label="Who runs our exams" className="kc-sec mb-9 rounded-[8px] bg-[#f4f4f4] px-5 py-3 lg:max-w-[760px]">
+      <div role="radiogroup" aria-label="Who runs our exams" className="kc-sec mb-9 rounded-[8px] bg-[#f4f4f4] px-5 py-3">
         {MODES.map((m) => <Radio key={m.value} className="flex w-full" name="exam-mode" value={m.value} label={m.label} help={m.help} checked={mode === m.value} disabled={!canEdit || act.pending} onChange={() => { act.setProblem(null); setAsking(m.value); }} />)}
       </div>
       {mode === "mixed" && (

@@ -31,7 +31,6 @@ export function PolicyDetails({ profile: p, school, act }: { profile: PaymentPro
   };
   return (
     <>
-      <p className="mb-7 max-w-[720px] text-[14px]">These go on your public pages: about, contact, privacy, terms and refund. A gateway asks to see them. Give your bank account and PAN only to the gateway itself.</p>
       <FormGroup title="The institution">
         {text("legal_name", "Registered name", { hint: `Such as the trust or society that runs ${school || "the institution"}.` })}
         <Field label="Kind of organisation" htmlFor="pp-et"><Select id="pp-et" value={f.entity_type} onChange={(e) => draft.set({ ...f, entity_type: e.target.value })}><option value="">Choose</option>{ENTITY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
@@ -52,6 +51,7 @@ export function PolicyDetails({ profile: p, school, act }: { profile: PaymentPro
         {text("transport_rule", "Transport fees", { placeholder: "Refunded for the months not used" })}
         <Whole>{text("extra_terms", "Anything else for the terms", { long: true })}</Whole>
       </FormGroup>
+      <p className="mb-4 text-[13px] text-[var(--ct-muted)]">These go on your public pages: about, contact, privacy, terms and refund. A gateway asks to see them. Give your bank account and PAN only to the gateway itself.</p>
       <SaveBar changed={draft.changed} act={act} onUndo={draft.undo} onSave={() => act.run(() => savePaymentProfile(f), draft.keep, "Saved")} />
     </>
   );
@@ -67,7 +67,7 @@ export function ForTheGateway({ legalName, site, school }: { legalName: string; 
     ["Webhook address, for Razorpay", `${site}/api/payments/webhook/razorpay`],
   ];
   return (
-    <div className="lg:max-w-[900px]">
+    <div>
       <table className="kc-table w-full text-left" aria-label="What the gateway's form asks for">
         <thead><tr><th scope="col" style={{ width: "32%" }}>The form asks for</th><th scope="col">Write this</th><th className="w-28"><span className="sr-only">Copy</span></th></tr></thead>
         <tbody>{lines.map(([label, value]) => (

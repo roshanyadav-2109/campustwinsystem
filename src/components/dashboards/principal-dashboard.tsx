@@ -84,8 +84,8 @@ async function Health() {
       <Tile title="Health">
         {!m.has_nurse && <Plain>No school nurse is chosen yet. Choose one in Settings, Teachers.</Plain>}
         <div className="grid gap-x-4 lg:grid-cols-2">
-          <FactsTable facts={[["With a condition", `${num(m.with_conditions)} of ${num(m.students)} children`], ["Visits this month", `${num(m.visits_month)}${m.sent_home_month ? `, ${num(m.sent_home_month)} sent home` : ""}`]]} />
-          <FactsTable facts={[["Checked this year", `${num(m.checked_this_year)} of ${num(m.students)}`], ["Vaccines due", `${num(m.vaccines_due)} in the next 30 days`]]} />
+          <FactsTable facts={[["With a condition", `${num(m.with_conditions)}/${num(m.students)} children`], ["Visits this month", `${num(m.visits_month)}${m.sent_home_month ? `, ${num(m.sent_home_month)} sent home` : ""}`]]} />
+          <FactsTable facts={[["Checked this year", `${num(m.checked_this_year)}/${num(m.students)}`], ["Vaccines due", `${num(m.vaccines_due)} in the next 30 days`]]} />
         </div>
       </Tile>
     </Row>

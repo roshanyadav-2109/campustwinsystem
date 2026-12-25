@@ -30,9 +30,9 @@ const str = strParam;
 // Page frame for a short message with one next step.
 function Message({ title, heading, line, action }: { title: string; heading: string; line?: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="mx-auto max-w-[1240px]">
+    <div>
       <PageHead title={title} />
-      <section className="ct-card"><Empty icon="attendance" title={heading} line={line} action={action} className="py-10" /></section>
+      <Empty icon="attendance" title={heading} line={line} action={action} className="py-10" />
     </div>
   );
 }

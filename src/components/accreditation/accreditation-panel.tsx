@@ -9,7 +9,7 @@ export async function AccreditationPanel() {
   const { data } = await supabase.rpc("accreditation_summary" as never);
   const s = data as { programmes: number; programmes_with_pos: number; courses: number; courses_with_cos: number; courses_tagged: number; students: number } | null;
   if (!s) return null;
-  const share = (title: string, done: number, all: number, tab: string) => ({ title, value: num(done), word: `of ${num(all)}`, href: `/dashboard/accreditation?tab=${tab}`,
+  const share = (title: string, done: number, all: number, tab: string) => ({ title, value: num(done), word: `/${num(all)}`, href: `/dashboard/accreditation?tab=${tab}`,
     graph: all > 0 && <Bar pct={(100 * done) / all} label={`${done} of ${all}`} /> });
   return (
     <Figures title="Accreditation" right={<Btn size={28} href="/dashboard/accreditation">NAAC, NBA and NIRF reports</Btn>} items={[

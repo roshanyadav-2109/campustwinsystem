@@ -78,13 +78,13 @@ export function MarksList({ rows, years, yearId, sections, sectionId, oneSection
           <Insight title="Marks to enter" figure={num(left)} word={left ? exams(toEnter.length) : undefined}>
             {dueAll > 0 && <Bar pct={((dueAll - left) / dueAll) * 100} label={`${num(dueAll - left)} of ${num(dueAll)} marks entered`} />}
           </Insight>
-          <Insight title={school ? "Ready to send" : "Ready to release"} figure={num(ready.length)} word={`of ${exams(open.length)}`}>
+          <Insight title={school ? "Ready to send" : "Ready to release"} figure={num(ready.length)} word={`/${exams(open.length)}`}>
             {open.length > 0 && <Bar pct={(ready.length / open.length) * 100} label={`${ready.length} of ${open.length} exams have every mark`} />}
           </Insight>
           {school && (returned.length > 0
-            ? <Insight title="Returned" figure={num(returned.length)} bad word={`of ${exams(inScope.length)}`}><Bar pct={(returned.length / inScope.length) * 100} label={`${returned.length} of ${inScope.length} exams returned`} /></Insight>
-            : <Insight title="With principal" figure={num(waiting.length)} word={`of ${exams(inScope.length)}`}><Bar pct={inScope.length ? (waiting.length / inScope.length) * 100 : 0} label={`${waiting.length} of ${inScope.length} exams with the principal`} /></Insight>)}
-          <Insight title="Released" figure={num(released.length)} word={`of ${exams(inScope.length)}`}>
+            ? <Insight title="Returned" figure={num(returned.length)} bad word={`/${exams(inScope.length)}`}><Bar pct={(returned.length / inScope.length) * 100} label={`${returned.length} of ${inScope.length} exams returned`} /></Insight>
+            : <Insight title="With principal" figure={num(waiting.length)} word={`/${exams(inScope.length)}`}><Bar pct={inScope.length ? (waiting.length / inScope.length) * 100 : 0} label={`${waiting.length} of ${inScope.length} exams with the principal`} /></Insight>)}
+          <Insight title="Released" figure={num(released.length)} word={`/${exams(inScope.length)}`}>
             {inScope.length > 0 && <Bar pct={(released.length / inScope.length) * 100} label={`${released.length} of ${inScope.length} exams released`} />}
           </Insight>
         </InsightRow>
@@ -122,7 +122,7 @@ export function MarksList({ rows, years, yearId, sections, sectionId, oneSection
                 <td className="whitespace-nowrap tabular-nums">
                   <span className="inline-flex items-center gap-3">
                     <span className="max-lg:hidden"><Bar width={72} pct={r.size ? (r.entered / r.size) * 100 : 0} label={`${r.entered} of ${r.size} entered`} /></span>
-                    {r.entered} of {r.size}
+                    {r.entered}/{r.size}
                   </span>
                   <span className="mt-0.5 block lg:hidden"><MarkStateWord state={markState(r.released, school ? r.approval : null)} /></span>
                 </td>
@@ -133,7 +133,7 @@ export function MarksList({ rows, years, yearId, sections, sectionId, oneSection
           </tbody>
         </table>
       )}
-      {shown.length > upTo && <p className="mt-3 flex items-center gap-3"><Btn size={28} onClick={() => setUpTo((n) => n + 50)}>Show more</Btn>{upTo} of {shown.length}</p>}
+      {shown.length > upTo && <p className="mt-3 flex items-center gap-3"><Btn size={28} onClick={() => setUpTo((n) => n + 50)}>Show more</Btn>{upTo}/{shown.length}</p>}
     </div>
   );
 }

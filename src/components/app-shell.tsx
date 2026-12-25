@@ -284,7 +284,6 @@ export function AppShell({
     </nav>
   );
 
-  const initials = name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   const person = (
     <div className="p-3">
       {institutions.length > 1 && (
@@ -309,7 +308,7 @@ export function AppShell({
       )}
       <button onClick={() => { setOpen(false); setMenuOpen(true); }} aria-haspopup="dialog"
         className="flex w-full items-center gap-2.5 rounded-[var(--ct-r)] px-2 py-1.5 text-left hover:bg-[var(--ct-paper-hover)]">
-        <span className="ct-face h-8 w-8 text-[12px]">{initials}</span>
+        <Face name={name} size={32} />
         <span className="min-w-0 flex-1 leading-tight">
           <span className="block truncate text-[13px] font-semibold">{name}</span>
           <span className="block truncate text-[12px] text-[var(--ct-muted)]">{roleLabel}</span>
@@ -352,7 +351,26 @@ export function AppShell({
             </Link>
           )}
         </nav>
-        {twin && TwinDemo && <TwinDemo ctx={twin} variant="rail" />}
+        {/* the person at the foot of the black bar, a square picture (owner, 25 Dec 2026) */}
+          {/* the person: details, the other view, language, sign out */}
+          <details ref={meDrop} className="sh-me sh-me-rail">
+            <summary aria-label={`${name}, ${roleLabel}`} title={name}><Face name={name} size={40} /></summary>
+            <div className="sh-drop">
+              <div className="sh-who"><Face name={name} size={32} /><span className="min-w-0"><b>{name}</b><small>{roleLabel}</small></span></div>
+              {canDetails && <Link href={hrefFor("/dashboard/details")} className="sh-row"><ShellIcon name="user" size={18} />{label("nav.details")}</Link>}
+              {switchView && (
+                <form action={switchViewAction.bind(null, switchView)}>
+                  <button type="submit" className="sh-row"><ShellIcon name="users" size={18} />{switchView === "guardian" ? "Switch to parent view" : "Switch to staff view"}</button>
+                </form>
+              )}
+              {role === "guardian" && <div className="sh-set"><LocaleSwitcher /></div>}
+              {/* page background trial (owner, 16 Dec): remove once one is picked */}
+              <BgSwitch className="sh-set" />
+              <a href="/pin/set" className="sh-row"><ShellIcon name="identification-card" size={18} />Set up or change PIN</a>
+              <a href="/devices" className="sh-row"><ShellIcon name="phone" size={18} />My devices</a>
+              <button type="button" className="sh-row" aria-haspopup="dialog" onClick={(e) => { e.currentTarget.closest("details")?.removeAttribute("open"); setMenuOpen(true); }}><ShellIcon name="sign-out" size={18} />{t("common.signOut")}</button>
+            </div>
+          </details>
       </aside>
 
       {!menu.few && shown && (
@@ -419,30 +437,13 @@ export function AppShell({
           )}
           {role === "guardian" && isDashboard && <span className="lg:hidden"><LocaleSwitcher /></span>}
           {role !== "student" && role !== "guardian" && role !== "transport" && <ProductSwitcher />}
+          {/* Twin AI and Twin Agent at the top right (owner, 25 Dec 2026) */}
+          {twin && TwinDemo && <TwinDemo ctx={twin} variant="top" />}
           <Link href="/dashboard/notifications" aria-label={unreadNow ? `Notifications, ${unreadNow} unread` : "Notifications"} title="Notifications"
             className="sh-ib relative flex h-9 w-9 items-center justify-center rounded-[var(--ct-r)] text-[var(--ct-text-2)] hover:bg-[var(--ct-paper)] hover:text-[var(--ct-text)]">
             <ShellIcon name="bell" size={20} />
             {unreadNow > 0 && <span className="sh-dot absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[var(--ct-crimson)] ring-2 ring-white" aria-hidden />}
           </Link>
-          {/* the person: details, the other view, language, sign out */}
-          <details ref={meDrop} className="sh-me hidden">
-            <summary aria-label={`${name}, ${roleLabel}`} title={name}><Face name={name} size={32} />{shortName(name)}</summary>
-            <div className="sh-drop">
-              <div className="sh-who"><Face name={name} size={32} /><span className="min-w-0"><b>{name}</b><small>{roleLabel}</small></span></div>
-              {canDetails && <Link href={hrefFor("/dashboard/details")} className="sh-row"><ShellIcon name="user" size={18} />{label("nav.details")}</Link>}
-              {switchView && (
-                <form action={switchViewAction.bind(null, switchView)}>
-                  <button type="submit" className="sh-row"><ShellIcon name="users" size={18} />{switchView === "guardian" ? "Switch to parent view" : "Switch to staff view"}</button>
-                </form>
-              )}
-              {role === "guardian" && <div className="sh-set"><LocaleSwitcher /></div>}
-              {/* page background trial (owner, 16 Dec): remove once one is picked */}
-              <BgSwitch className="sh-set" />
-              <a href="/pin/set" className="sh-row"><ShellIcon name="identification-card" size={18} />Set up or change PIN</a>
-              <a href="/devices" className="sh-row"><ShellIcon name="phone" size={18} />My devices</a>
-              <button type="button" className="sh-row" aria-haspopup="dialog" onClick={(e) => { e.currentTarget.closest("details")?.removeAttribute("open"); setMenuOpen(true); }}><ShellIcon name="sign-out" size={18} />{t("common.signOut")}</button>
-            </div>
-          </details>
         </div>
       </header>
 

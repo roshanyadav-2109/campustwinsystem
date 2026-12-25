@@ -12,10 +12,7 @@ import { StaffImport } from "./staff-import";
 function AddStaff({ act, canGrantManagement }: { act: ReturnType<typeof useAct>; canGrantManagement: boolean }) {
   const close = useClosePanel();
   return (
-    <div className="space-y-5">
-      <p>This does not give them a login. Logins are made separately.</p>
-      <StaffForm act={act} canGrantManagement={canGrantManagement} save="Add" onSave={(input) => act.run(() => addStaff(input), close, `${input.fullName.trim()} added`)} />
-    </div>
+    <StaffForm act={act} canGrantManagement={canGrantManagement} save="Add" onSave={(input) => act.run(() => addStaff(input), close, `${input.fullName.trim()} added`)} />
   );
 }
 

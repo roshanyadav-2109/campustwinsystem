@@ -169,7 +169,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
         </PageHead>
         <FactBlocks facts={[["Section", names.section.get(hw.section_id) ?? sectionLabel.get(hw.section_id)], [session.school.higherEd ? "Course" : "Subject", names.subject.get(hw.subject_id)], [passed ? "Was due" : "Due", fmtDay(hw.due_date)]]} />
         {entries.length > 0 && <Figures items={[
-          { title: "Handed in", value: submitted, word: `of ${entries.length}`, graph: <Bar pct={(submitted / entries.length) * 100} label={`${submitted} of ${entries.length} handed in`} /> },
+          { title: "Handed in", value: submitted, word: `/${entries.length}`, graph: <Bar pct={(submitted / entries.length) * 100} label={`${submitted} of ${entries.length} handed in`} /> },
           { title: "Not handed in", value: entries.length - submitted, bad: passed && entries.length > submitted },
           { title: "To be checked", value: waiting, bad: canCheck && waiting > 0 }, { title: "Late", value: late },
         ]} />}
@@ -195,7 +195,8 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
 
   const policy = isAdmin ? null : await getFilePolicy();
   const formSections: FormSection[] = isAdmin ? [] : scope.sectionMeta.filter((m) => m.subjects.length > 0)
-    .map((m) => ({ id: m.id, label: m.label, subjects: m.subjects.map((s) => ({ id: s.id, name: s.name })) }));
+    // a class teacher may set for every subject of the class; what they teach there themselves comes first
+    .map((m) => ({ id: m.id, label: m.label, subjects: [...m.subjects].sort((a, b) => Number(!!m.own?.includes(b.id)) - Number(!!m.own?.includes(a.id))).map((s) => ({ id: s.id, name: s.name })) }));
   const word = session.school.higherEd ? "assignment" : "homework";
   const all = rows.map((h) => ({ h, c: counts.get(h.id) ?? { submitted: 0, checked: 0 }, total: sizes.get(h.section_id) ?? 0 }));
   const sent = all.reduce((n, x) => n + x.c.submitted, 0), asked = all.reduce((n, x) => n + x.total, 0), toCheck = all.reduce((n, x) => n + x.c.submitted - x.c.checked, 0);
@@ -208,7 +209,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
       </PageHead>
       {rows.length > 0 && <Figures items={[
         { title: "Set", value: num(rows.length) }, { title: "Still open", value: num(rows.filter((h) => h.due_date >= today).length) },
-        asked > 0 && { title: "Handed in", value: num(sent), word: `of ${num(asked)}`, graph: <Bar pct={(sent / asked) * 100} label={`${sent} of ${asked} handed in`} /> },
+        asked > 0 && { title: "Handed in", value: num(sent), word: `/${num(asked)}`, graph: <Bar pct={(sent / asked) * 100} label={`${sent} of ${asked} handed in`} /> },
         { title: "To be checked", value: num(toCheck), bad: !isAdmin && toCheck > 0 },
       ]} />}
       <HomeworkFilters higherEd={!!session.school.higherEd} classes={isAdmin ? scope.classes.map((c) => ({ id: c.id, label: c.name })) : undefined}
@@ -216,7 +217,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
       <Records label={TITLE} none={session.school.higherEd ? "No assignments yet" : "No homework yet"}
         columns={[{ label: "Title", width: "26%" }, { label: "Section", width: "12%" }, { label: session.school.higherEd ? "Course" : "Subject" }, { label: "Due", width: "13%" }, { label: "Handed in", width: "13%" }, { label: "Checked", width: "10%", align: "right" }, ...(isAdmin ? [{ label: "Set by", width: "15%", wide: true }] : [])]}
         rows={all.map(({ h, c, total }): RecordRow => ({ id: h.id, name: h.title, href: openHref(h.id),
-          cells: [h.title, sectionLabel.get(h.section_id) ?? "", names.subject.get(h.subject_id) ?? "", fmtDay(h.due_date), total ? `${c.submitted} of ${total}` : c.submitted, c.checked, ...(isAdmin ? [names.staffName.get(h.created_by) ?? ""] : [])] }))} />
+          cells: [h.title, sectionLabel.get(h.section_id) ?? "", names.subject.get(h.subject_id) ?? "", fmtDay(h.due_date), total ? `${c.submitted}/${total}` : c.submitted, c.checked, ...(isAdmin ? [names.staffName.get(h.created_by) ?? ""] : [])] }))} />
     </div>
   );
 }

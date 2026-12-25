@@ -74,7 +74,7 @@ export function LessonsTeacher({ classes, subjects, sectionId, subjectId, classI
       </PageHead>
       {topics.length > 0 && (
         <InsightRow className="[&>section]:min-h-0!">
-          <Insight title="Syllabus covered" figure={`${Math.round((done / topics.length) * 100)}%`} word={`${done} of ${topics.length} topics`}><Bar pct={(done / topics.length) * 100} label={`${done} of ${topics.length} topics covered`} /></Insight>
+          <Insight title="Syllabus covered" figure={`${Math.round((done / topics.length) * 100)}%`} word={`${done}/${topics.length} topics`}><Bar pct={(done / topics.length) * 100} label={`${done} of ${topics.length} topics covered`} /></Insight>
           <Insight title="Next topic" word={next?.title ?? "All topics covered"} />
           <Insight title="Lessons logged" figure={feed.length} word={feed[0] ? `last ${day(feed[0].on_date)}` : undefined} />
         </InsightRow>

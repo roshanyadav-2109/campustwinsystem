@@ -37,8 +37,8 @@ heading("Insights", "progress reports accreditation outcomes outcomes/surveys co
 heading("Records", "students students/manage details portfolio id-card");
 heading("Admissions", "admissions admissions/meritto front-desk promotion");
 heading("Care", "leave discipline health health-room");
-heading("Messages", "announcements forms calendar contacts talk twin");
-heading("Services", "transport transport/riders library hostel inventory purchase gate-scan facilities requests");
+heading("Messages", "announcements forms calendar contacts talk");
+heading("Services", "transport transport/riders library hostel inventory purchase gate-scan facilities requests twin");
 heading("Teaching", "allotments workload substitutions");
 
 const isTeacher = (r: NavRole) => r === "class_teacher" || r === "subject_teacher";
@@ -82,8 +82,12 @@ export function shellMenu<T extends Item>(items: T[], p: { role: NavRole; editio
     const own = pages.filter((i) => sectionOf(i, p.role, examOffice) === id);
     if (!own.length && !(id === "campus" && p.ops)) return [];
     const label = labelOf(id, p.role, own);
+    // the section opens its main page: the first of its items (navFor puts it first), whichever heading that is under
+    const groups = id === "records" ? [{ name: label, items: own }] : grouped(own, label, family);
+    const main = own[0];
+    if (main) groups.sort((a, b) => Number(b.items.includes(main)) - Number(a.items.includes(main))); // stable
     // the second menu holds only this section's own pages (owner, 25 Dec 2026: nothing from other sections mixed in)
-    return [{ id, label, first: grouped(own, label, family)[0]?.items[0] ?? null, items: own, groups: id === "records" ? [{ name: label, items: own }] : grouped(own, label, family) }];
+    return [{ id, label, first: groups[0]?.items[0] ?? null, items: own, groups }];
   });
   return { few: false, pages, daily, sections, talk };
 }

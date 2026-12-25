@@ -98,7 +98,7 @@ async function FrontOffice() {
       { key: "v", label: "Visitors", n: d?.visitors_today, href: `${D}/front-desk` },
       { key: "id", label: "ID cards to print", n: d?.id_cards_to_print, href: `${D}/id-card` },
       { key: "c", label: "Certificates this month", n: d?.certificates_month, href: `${D}/students` },
-      { key: "b", label: "Buses running", n: f?.buses ? `${num(f.running)} of ${num(f.buses)}` : null, href: `${D}/transport` },
+      { key: "b", label: "Buses running", n: f?.buses ? `${num(f.running)}/${num(f.buses)}` : null, href: `${D}/transport` },
     ]} />
   );
 }
@@ -161,7 +161,7 @@ async function AttendanceTrend({ yearId }: { yearId: number }) {
     <>
       {days.length > 0 && <div className="mb-5 flex flex-wrap gap-x-10 gap-y-2"><Fig value={fmtPct(last.pct)} words={`on ${dayLabel(last.date)}`} /><Fig value={fmtPct(avg)} words="average" /></div>}
       <AreaTrend label="Present each day" format={(n) => `${Math.round(n)}%`} cap={100} height={170} empty="No attendance yet"
-        points={days.map((d) => ({ label: dayLabel(d.date), value: d.pct, tip: `${dayLabel(d.date)} ${fmtPct(d.pct)} (${num(d.present)} of ${num(d.total)})` }))} />
+        points={days.map((d) => ({ label: dayLabel(d.date), value: d.pct, tip: `${dayLabel(d.date)} ${fmtPct(d.pct)} (${num(d.present)}/${num(d.total)})` }))} />
     </>
   );
 }
@@ -172,7 +172,7 @@ async function ClassAttendance({ yearId }: { yearId: number }) {
   const classes = (ov?.classes ?? []).filter((c) => c.pct != null);
   return (
     <BarList label="Attendance by class, average of the last 30 days marked" max={100} empty="No attendance yet"
-      items={classes.map((c) => ({ key: String(c.id), label: c.name, value: c.pct ?? 0, text: fmtPct(c.pct ?? 0), color: (c.pct ?? 0) < 75 ? "var(--k-alert)" : undefined, note: `${c.name}: ${num(c.present)} of ${num(c.total)}` }))} />
+      items={classes.map((c) => ({ key: String(c.id), label: c.name, value: c.pct ?? 0, text: fmtPct(c.pct ?? 0), color: (c.pct ?? 0) < 75 ? "var(--k-alert)" : undefined, note: `${c.name}: ${num(c.present)}/${num(c.total)}` }))} />
   );
 }
 

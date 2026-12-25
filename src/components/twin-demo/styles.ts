@@ -17,7 +17,7 @@ export const TWIN_CSS = `
 .twd-btns.list{margin-top:14px;padding-top:10px;border-top:1px solid rgba(0,0,0,.08)}
 .twd-btns.list .twd-btn{padding:7px 12px;font-size:13.5px;color:#16181d}
 .twd-btns.list .twd-btn:hover{background:rgba(0,0,0,.05)}
-.twd-btns.rail{padding:0 6px 8px}
+.twd-btns.rail{padding:0 6px 8px}.twd-btns.top{flex-direction:row;gap:4px;margin-right:6px}.twd-btns.top .twd-btn{width:auto;gap:7px;padding:6px 10px;font-size:13px;font-weight:500;color:#fff;white-space:nowrap}.twd-btns.top .twd-btn:hover{background:rgba(255,255,255,.1)}
 .twd-btns.rail .twd-btn{flex-direction:column;justify-content:center;gap:4px;padding:8px 2px;font-size:11.5px;font-weight:500;color:#c9c9d1;text-align:center}
 .twd-btns.rail .twd-btn:hover{color:#fff;background:rgba(255,255,255,.07)}
 .twd-btn .twd-badge{position:relative;display:inline-flex}

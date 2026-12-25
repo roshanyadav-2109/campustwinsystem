@@ -23,7 +23,7 @@ export function StudentTests({ tests, failed, higherEd }: { tests: StudentTest[]
   const [open, setOpen] = useState<string | null>(null);
   const rows = [...tests].sort((a, b) => ORDER[a.stage] - ORDER[b.stage] || (a.stage === "over" ? b.closes.localeCompare(a.closes) : a.stage === "open" ? a.closes.localeCompare(b.closes) : a.opens.localeCompare(b.opens)));
   const t = tests.find((x) => String(x.id) === open);
-  const score = (x: StudentTest) => x.best != null ? <><b>{num(x.best)}</b> of {num(x.total)}</> : null;
+  const score = (x: StudentTest) => x.best != null ? <><b>{num(x.best)}</b>/{num(x.total)}</> : null;
   const result = (x: StudentTest, full?: boolean) => x.held ? <State kind="word" word="Not released yet" /> : x.best == null ? null : x.toMark ? <State kind="word" word="Being marked" />
     : x.passMarks != null ? (Number(x.best) >= Number(x.passMarks) ? <State kind="ok" word="Passed" full={full} /> : <State kind="no" word="Not passed" full={full} />) : null;
   const seeWord = (x: StudentTest) => (x.review?.answers ? "See answers" : "See score");
@@ -94,12 +94,12 @@ export function StudentReview({ attemptId }: { attemptId: number }) {
           <FactsRow className="mb-6" facts={[["Score", <b key="s">{r.score != null ? num(r.score) : "Not marked yet"}{r.score != null && r.total != null ? ` of ${num(r.total)}` : ""}</b>], ...(passed != null ? [["Result", <State key="r" kind={passed ? "ok" : "no"} word={passed ? "Passed" : "Not passed"} full />], ["Pass marks", num(r.pass_marks)]] as [string, React.ReactNode][] : []),
             ...(r.to_mark ? [["Still to be marked", r.to_mark === 1 ? "1 written answer" : `${r.to_mark} written answers`]] as [string, React.ReactNode][] : [])]} />
           {!r.answers_shown && <Line>The correct answers are not shown for this test.</Line>}
-          <ol className="max-w-[820px] space-y-3">
+          <ol className="space-y-3">
             {r.questions?.map((q, i) => (
               <li key={q.id} className="rounded-lg bg-panel p-5">
                 <div className="flex items-start justify-between gap-4">
                   <h2 className="text-[16px] font-semibold">{i + 1}. {q.prompt}</h2>
-                  <span className={`shrink-0 font-semibold tabular ${q.got != null && Number(q.got) <= 0 ? "text-down" : ""}`}>{q.got == null ? "Not marked yet" : `${num(q.got)} of ${num(q.marks)}`}</span>
+                  <span className={`shrink-0 font-semibold tabular ${q.got != null && Number(q.got) <= 0 ? "text-down" : ""}`}>{q.got == null ? "Not marked yet" : `${num(q.got)}/${num(q.marks)}`}</span>
                 </div>
                 {/* eslint-disable-next-line @next/next/no-img-element -- a picture the teacher added, from private files */}
                 {q.image_url && <img src={q.image_url} alt={`Picture for question ${i + 1}`} className="mt-3 max-h-48 rounded-lg" />}

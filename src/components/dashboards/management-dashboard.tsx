@@ -36,7 +36,7 @@ async function Overview() {
         { title: "Students", value: num(ov.students) },
         { title: "Attendance, last 30 days", value: pct(att) ?? "Not marked yet", bad: att != null && att < 75, graph: att != null && <Bar pct={att} mark={75} bad={att < 75} label={`Attendance ${pct(att)}`} /> },
         { title: "Average result this year", value: pct(results?.average_pct) ?? "No results yet", word: results?.below_35_pct != null ? `${pct(results.below_35_pct)} of marks below 35%` : undefined },
-        { title: "Fees collected this year", value: paid != null ? `${paid}%` : "No bills yet", word: paid != null ? `${rupees(fees.collected_year)} of ${rupees(fees.billed_year)}` : undefined, graph: paid != null && <Bar pct={paid} label={`${paid}% collected`} /> },
+        { title: "Fees collected this year", value: paid != null ? `${paid}%` : "No bills yet", word: paid != null ? `${rupees(fees.collected_year)}/${rupees(fees.billed_year)}` : undefined, graph: paid != null && <Bar pct={paid} label={`${paid}% collected`} /> },
       ]} />
       <Row>
         <Tile title="Fees still to come" size="c7">

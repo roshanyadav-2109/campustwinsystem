@@ -24,7 +24,7 @@ const people = (rows: PreviewRow[], published: Record<number, Published>): Perso
     failed: list.filter((r) => r.status === "fail" || r.status === "absent"), sgpa: whole && credits ? list.reduce((a, r) => a + Number(r.credits) * Number(r.point ?? 0), 0) / credits : null };
 });
 const stateOf = (p: Person) => (p.pub?.withheld_reason ? "held" : p.pub ? "out" : p.missing ? "missing" : "wait");
-const outOf = (v: number | null, max: number | null) => (v == null ? "" : `${num(v)} of ${num(max)}`);
+const outOf = (v: number | null, max: number | null) => (v == null ? "" : `${num(v)}/${num(max)}`);
 
 export function ResultsDesk({ semesterId, sectionId, semesters, sections, rows, published, canPublish, viewOnly, note, verifyBase, signers }: {
   semesterId: number; sectionId: number; semesters: Pick; sections: Pick; rows: PreviewRow[]; published: Record<number, Published>;
@@ -60,9 +60,9 @@ export function ResultsDesk({ semesterId, sectionId, semesters, sections, rows, 
       {noScheme && <div className="mb-4"><Note ok={false}>No evaluation scheme. Choose one in Settings, Evaluation and grading.</Note></div>}
       {all.length > 0 && <InsightRow>
         <Insight title="Students" figure={all.length} />
-        <Insight title="Failed in a course" figure={failed} bad={failed > 0} word={`of ${all.length}`} />
-        {!viewOnly && <Insight title="Published" figure={all.filter((p) => p.pub).length} word={`of ${all.length}`} />}
-        {(viewOnly || !missing) ? <Insight title="Held back" figure={held} bad={held > 0} /> : <Insight title="Marks missing" figure={missing} bad word={`of ${all.length}`} />}
+        <Insight title="Failed in a course" figure={failed} bad={failed > 0} word={`/${all.length}`} />
+        {!viewOnly && <Insight title="Published" figure={all.filter((p) => p.pub).length} word={`/${all.length}`} />}
+        {(viewOnly || !missing) ? <Insight title="Held back" figure={held} bad={held > 0} /> : <Insight title="Marks missing" figure={missing} bad word={`/${all.length}`} />}
       </InsightRow>}
       <Records<Person> title="Results" rows={list} page={70} rowKey={(p) => String(p.id)} name={(p) => p.name} open={open} onOpen={openRow}
         none={all.length ? "Nothing matches these filters." : viewOnly ? "No published results for this section yet" : "No registrations in this section"}

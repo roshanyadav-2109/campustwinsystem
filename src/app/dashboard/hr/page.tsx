@@ -81,7 +81,7 @@ async function MyLeave({ staffId, yearId, types, tabs }: { staffId: number; year
       </PageHead>
       {tabs}
       {inHr && <div className="mb-6"><None>Your leave is managed in Eternity HR. Apply there.</None></div>}
-      <FactBlocks facts={shown.map((t) => [t.name, t.is_paid ? `${remaining(t)} of ${t.days_per_year} left` : `${round1(taken.get(t.id) ?? 0)} taken, unpaid`])} />
+      <FactBlocks facts={shown.map((t) => [t.name, t.is_paid ? `${remaining(t)}/${t.days_per_year} left` : `${round1(taken.get(t.id) ?? 0)} taken, unpaid`])} />
       <Records label="My leave" none="No leave yet this year."
         columns={[{ label: "Dates", width: "26%" }, { label: "Kind", width: "20%" }, { label: "Days", width: "12%" }, { label: "Reason", wide: true }, { label: "Status", width: "16%" }]}
         rows={leaves.map((l) => {
@@ -110,7 +110,7 @@ async function Requests({ staffId, yearId, types, status }: { staffId: number; y
   // requests this person can approve now: waiting, not their own, not still with the Head of Department or Dean
   const decidable = (l: StaffLeave) => l.status === "pending" && l.staff_id !== staffId && (!l.step || l.step === "final");
   const bulkIds = requests.filter(decidable).map((l) => l.id), ticks = bulkIds.length > 1;
-  const balanceLeft = (sid: number, t: LeaveType | undefined) => (!t ? null : !t.is_paid ? "No limit" : `${round1(Math.max(0, t.days_per_year - (approved.get(`${sid}:${t.id}`) ?? 0)))} of ${t.days_per_year}`);
+  const balanceLeft = (sid: number, t: LeaveType | undefined) => (!t ? null : !t.is_paid ? "No limit" : `${round1(Math.max(0, t.days_per_year - (approved.get(`${sid}:${t.id}`) ?? 0)))}/${t.days_per_year}`);
   return (
     <BulkProvider ids={bulkIds} verb="Approve" action={approveStaffLeaves}>
       <FilterBar right={(

@@ -74,7 +74,7 @@ export function ProctorPanel({ testId }: { testId: number }) {
   const count = (k: string) => rows.filter(groups.find((g) => g[0] === k)![2]).length, high = count("high"), asking = rows.filter((r) => r.waiting && r.status === "in_progress").length;
   return (
     <>
-      <Figures items={[{ title: "Writing now", value: count("writing"), word: `of ${rows.length}` }, { title: "High suspicion", value: high, bad: high > 0 }, { title: "To review", value: count("review"), bad: count("review") > 0 }, { title: "Asking to change device", value: asking, bad: asking > 0 }]} />
+      <Figures items={[{ title: "Writing now", value: count("writing"), word: `/${rows.length}` }, { title: "High suspicion", value: high, bad: high > 0 }, { title: "To review", value: count("review"), bad: count("review") > 0 }, { title: "Asking to change device", value: asking, bad: asking > 0 }]} />
       <Records title="Students" rows={rows} rowKey={(r) => String(r.student_id)} name={(r) => r.student_name} none="No students in this test" page={60} open={open} onOpen={setOpen}
         filters={[{ key: "show", label: "Show", all: `Everyone (${rows.length})`, options: groups.map(([k, l]) => ({ value: k, label: `${l} (${count(k)})` })), test: (r, x) => groups.find((g) => g[0] === x)![2](r) }]}
         right={<PanelButton kind="secondary" label="Rules of this test"><Facts facts={[["Proctored", r0.proctor ? (r0.fullscreen ? "Yes, in full screen" : "Yes") : "No"], ["Allowed networks", r0.allowed_ips.length ? r0.allowed_ips.join(", ") : "Any"], ["Entry closes", r0.late_minutes != null ? `${r0.late_minutes} min after the start` : null],
@@ -84,7 +84,7 @@ export function ProctorPanel({ testId }: { testId: number }) {
           { head: "Student", cell: (r) => r.student_name, lead: true }, { head: "Roll", cell: (r) => r.roll_no, align: "r", width: "7%" }, { head: "Status", cell: (r) => <Status r={r} />, width: "17%" },
           { head: "Suspicion", cell: (r) => (r.suspicion == null || !r.level ? "" : r.level === "high" || (r.level === "review" && !r.reviewed_at) ? <State kind="act" word={`${r.suspicion}, ${r.level === "high" ? "high" : "review"}`} /> : r.suspicion), align: "r", width: "13%" },
           { head: "What was seen", cell: (r) => (r.waiting && r.status === "in_progress" ? <State kind="act" word="Second device" /> : seen(r).length ? `${first(seen(r)[0])}${seen(r).length > 1 ? ` and ${seen(r).length - 1} more` : ""}` : ""), width: "24%" },
-          { head: "Answered", cell: (r) => (r.attempt_id ? `${r.answered ?? 0} of ${r.questions ?? 0}` : ""), align: "r", width: "11%" },
+          { head: "Answered", cell: (r) => (r.attempt_id ? `${r.answered ?? 0}/${r.questions ?? 0}` : ""), align: "r", width: "11%" },
         ]} />
       <SidePanel open={!!now} onClose={() => setOpen(null)} title={now?.student_name ?? ""}>
         {now && <Student key={now.student_id} r={now} testId={testId} canAct={v.can_act} log={log && log.of === attempt ? log.events : []} onDone={() => { load(); if (attempt) readLog(attempt); }} />}

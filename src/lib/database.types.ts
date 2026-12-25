@@ -796,7 +796,7 @@ export type Database = {
           level: number
           name: string
           school_id: number
-          stage: Database["public"]["Enums"]["nep_stage"]
+          stage: string
         }
         Insert: {
           created_at?: string
@@ -804,7 +804,7 @@ export type Database = {
           level: number
           name: string
           school_id?: number
-          stage: Database["public"]["Enums"]["nep_stage"]
+          stage: string
         }
         Update: {
           created_at?: string
@@ -812,7 +812,7 @@ export type Database = {
           level?: number
           name?: string
           school_id?: number
-          stage?: Database["public"]["Enums"]["nep_stage"]
+          stage?: string
         }
         Relationships: [
           {

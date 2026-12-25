@@ -34,7 +34,7 @@ export function BellScheduleForm({ periods }: { periods: Period[] }) {
     });
   };
   return (
-    <form className="max-w-[860px]" onSubmit={(e) => { e.preventDefault(); if (removed.length) setAsking(true); else save(); }}>
+    <form onSubmit={(e) => { e.preventDefault(); if (removed.length) setAsking(true); else save(); }}>
       <UnsavedGuard dirty={dirty && !pending} what="bell times" />
       {rows.length > 0 && (
         <table className={`w-full text-left ${tb.table}`}>

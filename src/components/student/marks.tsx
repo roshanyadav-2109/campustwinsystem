@@ -63,7 +63,7 @@ export function StudentMarks({ title, data, standing, year, years, family, stude
   }));
   const drawn = tables.reduce((n, y) => n + y.heads.length, 0) > 1;
 
-  const rank = (r: number | null | undefined, of: number | null | undefined) => (r && of ? `${r} of ${of}` : null);
+  const rank = (r: number | null | undefined, of: number | null | undefined) => (r && of ? `${r}/${of}` : null);
   const inSection = rank(standing?.sectionRank, standing?.sectionSize), inClass = rank(standing?.classRank, standing?.classSize);
   const when = all && now ? ` in ${now.label}` : ""; // the rank is always of one year
   const facts: [string, React.ReactNode][] = [

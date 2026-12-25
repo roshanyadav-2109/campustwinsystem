@@ -30,8 +30,8 @@ async function PhoneHome({ session }: { session: Session }) {
   if (!kids.length) {
     return (
       <div className="flex flex-col gap-5">
-        <h1 className="ct-h1">Home</h1>
-        <section className="ct-card"><Empty icon="students" title="No children linked" line="Ask the school office to link them." className="py-14" /></section>
+        <h1 className="sr-only">Home</h1>
+        <Empty icon="students" title="No children linked" line="Ask the school office to link them." className="py-14" />
       </div>
     );
   }

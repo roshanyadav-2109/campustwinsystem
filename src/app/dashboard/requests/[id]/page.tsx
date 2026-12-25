@@ -29,7 +29,7 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
     <div>
       <PageHead title={t.subject} back={{ href: "/dashboard/requests", label: "Requests" }} />
       <FactBlocks facts={[["Status", REQ_STATUS[t.status] ?? t.status], ["From", `${t.requester}${t.requester_kind ? `, ${t.requester_kind}` : ""}`], ["Number", t.ref], ["Sent", when(t.created_at)], ["Due", when(t.due)], ["Type", t.type], ["Queue", t.team], ["Priority", t.priority !== "normal" && t.priority], ["Files", t.files > 0 && `${t.files}, open in Eternity Desk`]]} />
-      <div className={t.answers.length ? "grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]" : "max-w-[760px]"}>
+      <div className={t.answers.length ? "grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]" : ""}>
         <section className="space-y-5" aria-label="Conversation">
           {posts.length ? <Thread posts={posts} /> : <None>No messages yet.</None>}
           {t.status !== "closed" && <ReplyForm id={t.id} status={REQ_STATUS[t.status] ?? t.status} action={replyRequest} />}

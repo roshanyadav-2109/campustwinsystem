@@ -70,7 +70,7 @@ export function RegistrationDesk({ semesterId, sections, runs, override = false 
   );
   return (
     <>
-      <Figures items={[{ title: "Waiting for approval", value: num(sum("registered")), bad: sum("registered") > 0 }, { title: "Approved", value: num(sum("approved")), word: `of ${num(sum("total"))}`, graph: <Bar pct={sum("total") ? (100 * sum("approved")) / sum("total") : 0} label={`${sum("approved")} of ${sum("total")} approved`} /> },
+      <Figures items={[{ title: "Waiting for approval", value: num(sum("registered")), bad: sum("registered") > 0 }, { title: "Approved", value: num(sum("approved")), word: `/${num(sum("total"))}`, graph: <Bar pct={sum("total") ? (100 * sum("approved")) / sum("total") : 0} label={`${sum("approved")} of ${sum("total")} approved`} /> },
         { title: "Not registered", value: num(sum("open")) }, { title: "On hold", value: num(sum("held")), bad: sum("held") > 0 }]} />
       {problem && !now && <div className="mb-4"><Note ok={false}>{problem}</Note></div>}
       {!data || data.sec !== sec ? <>{bar}<p role="status">Opening the section</p></> : data.failed ? <Note ok={false}>The list could not be loaded. Refresh the page.</Note> : (
@@ -175,7 +175,7 @@ export function WaitlistDesk({ semesterId, rows, provisional }: { semesterId: nu
       </div>
       <Records title="Waiting lists" rows={rows} rowKey={(r) => String(r.id)} name={(r) => r.student_name} none="Nobody is waiting" page={40} open={open} onOpen={setOpen}
         filters={courses.length > 1 ? [{ key: "course", label: "Course", all: "Every course", options: courses.map(([value, label]) => ({ value, label })), test: (r, v) => String(r.programme_course_id) === v }] : []}
-        cols={[{ head: "Student", cell: (r) => r.student_name, lead: true }, { head: "Course", cell: (r) => `${r.code} ${r.name}`, width: "30%" }, { head: "Programme", cell: (r) => r.programme, width: "15%" }, { head: "Seats taken", cell: (r) => (r.seat_limit != null ? `${r.used} of ${r.seat_limit}` : r.used), align: "r", width: "12%" },
+        cols={[{ head: "Student", cell: (r) => r.student_name, lead: true }, { head: "Course", cell: (r) => `${r.code} ${r.name}`, width: "30%" }, { head: "Programme", cell: (r) => r.programme, width: "15%" }, { head: "Seats taken", cell: (r) => (r.seat_limit != null ? `${r.used}/${r.seat_limit}` : r.used), align: "r", width: "12%" },
           { head: "Since", cell: (r) => day(r.joined_at), width: "13%" }, { head: "Place", cell: (r) => r.place, align: "r", width: "8%" }]} />
       <SidePanel open={!!now} onClose={() => setOpen(null)} title={now?.student_name ?? ""}>{now && <Waits key={now.id} r={now} onDone={() => setOpen(null)} />}</SidePanel>
       <Notice said={said} onClose={hush} />
@@ -189,7 +189,7 @@ function Waits({ r, onDone }: { r: BoardWait; onDone: () => void }) {
   const off = pending || reason.trim().length < 3;
   return (
     <div className="space-y-6">
-      <Facts facts={[["Admission number", r.admission_no], ["Course", `${r.code} ${r.name}`], ["Programme", r.programme], ["Seats taken", r.seat_limit != null ? `${r.used} of ${r.seat_limit}` : r.used], ["Seats shared by programmes", r.shared_limit], ["Waiting since", day(r.joined_at)], ["Place", r.place]]} />
+      <Facts facts={[["Admission number", r.admission_no], ["Course", `${r.code} ${r.name}`], ["Programme", r.programme], ["Seats taken", r.seat_limit != null ? `${r.used}/${r.seat_limit}` : r.used], ["Seats shared by programmes", r.shared_limit], ["Waiting since", day(r.joined_at)], ["Place", r.place]]} />
       <Fld label="Reason" htmlFor="wt-why"><Input required id="wt-why" value={reason} onChange={(e) => setReason(e.target.value)} /></Fld>
       {problem && <Note ok={false}>{problem}</Note>}
       <div className="flex flex-wrap gap-2"><Btn kind="primary" disabled={off} onClick={() => run(() => promoteWaitlist(r.id, reason), onDone)}>Register now</Btn><Btn kind="danger" disabled={off} onClick={() => run(() => removeWaitlist(r.id, reason), onDone)}>Remove from the list</Btn></div>
@@ -315,7 +315,7 @@ export function RegistrationReports({ rows, courses, semesterId, scoped }: { row
     : view === "courses" ? <Download name="registration-by-course" head={["Code", "Course", "Department", "Programmes", "Registered", "Approved", "Seats"]} rows={courses.map((c) => [c.code, c.name, c.department, c.programmes, c.registered, c.approved, c.seat_limit == null ? "" : `${c.seat_limit}${c.shared ? " (shared)" : ""}`])} /> : undefined;
   return (
     <>
-      {total > 0 && <Figures items={[{ title: "Approved", value: `${Math.round((100 * approved) / total)}%`, word: `${num(approved)} of ${num(total)}`, graph: <Bar pct={(100 * approved) / total} label={`${approved} of ${total} approved`} /> }, { title: "Not registered", value: num(none), bad: none > 0 }, { title: "Electives not chosen", value: num(choose), bad: choose > 0 }, { title: "Courses", value: num(courses.length) }]} />}
+      {total > 0 && <Figures items={[{ title: "Approved", value: `${Math.round((100 * approved) / total)}%`, word: `${num(approved)}/${num(total)}`, graph: <Bar pct={(100 * approved) / total} label={`${approved} of ${total} approved`} /> }, { title: "Not registered", value: num(none), bad: none > 0 }, { title: "Electives not chosen", value: num(choose), bad: choose > 0 }, { title: "Courses", value: num(courses.length) }]} />}
       <FilterBar label="Report filters" right={files}>
         <Filter label="Report" value={view} onChange={setView} options={VIEWS.map(([value, l]) => ({ value, label: l }))} />
         {view === "sections" && <Filter label="By" value={by} onChange={setBy} options={[{ value: "section", label: "Section" }, { value: "programme", label: "Programme" }, { value: "department", label: "Department" }]} />}

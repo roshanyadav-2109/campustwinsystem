@@ -122,7 +122,7 @@ export function StudentFees({ parent, student, family, bills, payments, letters,
           <Insight title="Due now" figure={money(due)} bad={late > 0}>
             {next ? <><p>{next.title}, by {day(next.dueDate)}</p>{late > 0 && late < due && <p className="mt-1 text-down"><b>{money(late)}</b> late</p>}<p className="mt-1">{online ? online.test ? "Test payments only, no real money" : "Pay online or at the office" : "Pay at the office or by bank transfer"}</p></> : <State kind="ok" word="Nothing to pay" full />}
           </Insight>
-          <Insight title="Paid" figure={money(paid)} word={`of ${money(billed)}`}><Bar pct={billed > 0 ? (paid / billed) * 100 : 0} label={`${money(paid)} paid of ${money(billed)}`} /></Insight>
+          <Insight title="Paid" figure={money(paid)} word={`/${money(billed)}`}><Bar pct={billed > 0 ? (paid / billed) * 100 : 0} label={`${money(paid)} paid of ${money(billed)}`} /></Insight>
           {parts && <Insight title={`What ${parts.title} covers`}><div className="[&_.ct-bl-row]:min-h-5!"><BarList label={`What ${parts.title} covers`} limit={5} items={[...parts.lines].filter((l) => l.amount > 0).sort((a, b) => b.amount - a.amount).map((l, i) => ({ key: `${i}`, label: l.name, value: l.amount, text: money(l.amount) }))} /></div></Insight>}
         </InsightRow>
       )}

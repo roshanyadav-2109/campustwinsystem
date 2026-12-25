@@ -59,7 +59,7 @@ export function StudentCourseFeedback({ mine }: { mine: CfbMine }) {
         return (
           <section key={w.id}>
             {several && <h2 className="t-h2 mb-3 text-ink-900">{CFB_KIND[w.kind]} feedback</h2>}
-            <FactBlocks facts={[["Feedback", !several && CFB_KIND[w.kind]], ["Teachers left", left ? `${left} of ${w.items.length}` : "All done, thank you"], ["Closes", fmtWhen(w.closesAt)]]} />
+            <FactBlocks facts={[["Feedback", !several && CFB_KIND[w.kind]], ["Teachers left", left ? `${left}/${w.items.length}` : "All done, thank you"], ["Closes", fmtWhen(w.closesAt)]]} />
             {mine.hallTicketRule && w.kind === "end" && left > 0 && <p className="kc-warn mb-4"><Icon name="warning-circle" size={18} />Your hall ticket opens after you finish this feedback.</p>}
             <Records label={`${CFB_KIND[w.kind]} feedback`} none="No teacher to rate."
               columns={[{ label: "Teacher" }, { label: "Course", width: "48%" }, { label: "Status", width: "16%" }]}

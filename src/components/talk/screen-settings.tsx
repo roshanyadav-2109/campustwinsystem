@@ -42,8 +42,8 @@ export function SettingsScreen() {
     const r = b.getBoundingClientRect(), r0 = el.getBoundingClientRect();
     setInd({ w: r.width, x: r.left - r0.left - 4 });
   }, [preset, p, tab]);
-  if (err) return <div className="in settings"><h1 className="page">Settings</h1><MsgBox type="err" lead="Couldn’t load." detail={err} /></div>;
-  if (!p) return <div className="in settings"><h1 className="page">Settings</h1></div>;
+  if (err) return <div className="in settings"><h1 className="sr-only">Settings</h1><MsgBox type="err" lead="Couldn’t load." detail={err} /></div>;
+  if (!p) return <div className="in settings"><h1 className="sr-only">Settings</h1></div>;
   const set = (x: Partial<Prefs>) => setP({ ...p, ...x });
   const save = async (x: Partial<Prefs> = p, quiet = false) => {
     const { spaces: _s, ...rest } = { ...p, ...x }; void _s;
@@ -81,7 +81,7 @@ export function SettingsScreen() {
   const dirty = JSON.stringify(p) !== JSON.stringify(saved);
   return (
     <div className="in settings">
-      <h1 className="page">Settings</h1>
+      <h1 className="sr-only">Settings</h1>
       <div className="tabs" style={{ marginTop: 16 }}>
         {["Notifications", "Profile", ...(home.me.admin ? ["TALK admin"] : [])].map((t) => <button key={t} className={tab === t ? "sel" : ""} onClick={() => setTab(t)}>{t}</button>)}
       </div>

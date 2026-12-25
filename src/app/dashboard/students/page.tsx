@@ -59,7 +59,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
   const actions = canEditRecords ? (
     <BtnRow>
       <Btn href="/dashboard/students/manage">Import</Btn>
-      <Btn kind="primary" icon="new" href="/dashboard/students/manage">Add</Btn>
+      <Btn kind="primary" icon="new" href="/dashboard/students/manage?add=1">Add</Btn>
     </BtnRow>
   ) : null;
 
@@ -112,7 +112,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
     <div>
       <PageHead title={t("nav.students")}>{actions}</PageHead>
       {roster.length ? <StudentRoster key={`${section.id}-${yearId}`} roster={roster} records={records} sectionId={section.id} yearId={yearId} canEdit={mode !== "none"} office={mode === "office"} higherEd={!!session?.school.higherEd} sections={sectionRefs} filters={filters} />
-        : <>{filters}<Empty icon="students" title="No students yet" action={canEditRecords ? <Btn href="/dashboard/students/manage">Add students</Btn> : undefined} /></>}
+        : <>{filters}<Empty icon="students" title="No students yet" action={canEditRecords ? <Btn href="/dashboard/students/manage?add=1">Add students</Btn> : undefined} /></>}
     </div>
   );
 }

@@ -33,7 +33,7 @@ export function RatingForm({ items, scaleMax, intro, pending, onSubmit, extra }:
       {extra}
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={pending || !answered}>Send answers</Button>
-        <span className="text-ink-500">{answered} of {items.length} answered</span>
+        <span className="text-ink-500">{answered}/{items.length} answered</span>
       </div>
     </form>
   );

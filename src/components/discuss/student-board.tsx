@@ -167,7 +167,7 @@ export function StudentThread({ id }: { id: number }) {
     <div>
       <PageHead title={t.title} back={back} />
       <FactBlocks facts={[["Course", t.course], ["Kind", `${KIND[t.kind] ?? t.kind}${t.week ? `, week ${t.week}` : ""}`], ["Seen by", t.section_only && "One section"], ["Tags", t.tags.join(", ")], ["Status", t.closed ? "Closed" : t.accepted_reply_id ? "Answered" : t.kind === "doubt" ? "Waiting for an answer" : ""]]} />
-      <div className="max-w-[820px] space-y-5">
+      <div className="space-y-5">
         {t.hidden && <p className="kc-warn"><Icon name="warning-circle" size={18} />Hidden by the teacher{t.hidden_reason ? `: ${t.hidden_reason}` : ""}.</p>}
         {t.locked && t.locked_until && <p className="text-[14px] text-ink-900">A graded question: replies open on {istLong(t.locked_until)}.{t.replies_held ? ` ${t.replies_held} ${t.replies_held === 1 ? "reply is" : "replies are"} held until then.` : ""}</p>}
         <Thread posts={[

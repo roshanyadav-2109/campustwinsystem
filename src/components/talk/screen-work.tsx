@@ -134,7 +134,7 @@ export function InboxScreen() {
   );
   return (
     <div className="in">
-      <div className="pad" style={{ paddingBottom: 0, display: "flex", alignItems: "center", gap: 8 }}><h1 className="page">Waiting on you</h1><span className={`cnt${total ? "" : " zero"}`}>{total}</span></div>
+      <div className="pad" style={{ paddingBottom: 0, display: "flex", alignItems: "center", gap: 8 }}><h1 className="sr-only">Waiting on you</h1><span className={`cnt${total ? "" : " zero"}`}>{total}</span></div>
       <div id="bulkbar">
         {sel.size > 0 && (
           <div className="bulk"><b>{sel.size} selected</b><button className="btn ghost sm" onClick={() => setSel(new Set())}>Clear</button>
@@ -180,7 +180,7 @@ export function MentionsScreen() {
   useEffect(() => { listTopics({ category: null, tag: null, campus: null, sort: "latest", q: "", offset: 0, filter: "mentions" }).then((r) => setRows(r.ok ? r.data : [])); }, []);
   return (
     <div className="in">
-      <div className="pad" style={{ paddingBottom: 8 }}><h1 className="page">Mentions</h1></div>
+      <h1 className="sr-only">Mentions</h1>
       {rows === null ? null : rows.length === 0 ? <Empty t="No mentions yet." /> : rows.map((x) => (
         <L key={x.id} to={{ v: "topic", id: x.id }} className="witem" style={{ gridTemplateColumns: "40px minmax(0,1fr) auto" }}>
           <Av n={x.author} s={40} />

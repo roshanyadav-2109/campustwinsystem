@@ -110,9 +110,9 @@ export function ReportCardsDesk({ place, termLocked, canUnlock, rows, areas, isF
       <PlacePicker {...place} />
       {!rows.length ? <Empty icon="students" title="No students in this section" /> : <>
         <InsightRow className="[&>section]:min-h-0!">
-          <Insight title="Marks complete" figure={rows.length - incomplete.length} word={`of ${students(rows.length)}`}><Bar pct={share(rows.length - incomplete.length)} label={`${rows.length - incomplete.length} of ${rows.length} students have all their marks`} /></Insight>
+          <Insight title="Marks complete" figure={rows.length - incomplete.length} word={`/${students(rows.length)}`}><Bar pct={share(rows.length - incomplete.length)} label={`${rows.length - incomplete.length} of ${rows.length} students have all their marks`} /></Insight>
           <Insight title="Marks" figure={termLocked ? "Locked" : "Open"} word={termLocked ? undefined : isFinal ? "Lock every term first" : "Lock them when they are final"} />
-          <Insight title="Published" figure={out.length} word={`of ${students(rows.length)}`}><Bar pct={share(out.length)} label={`${out.length} of ${rows.length} cards published`} /></Insight>
+          <Insight title="Published" figure={out.length} word={`/${students(rows.length)}`}><Bar pct={share(out.length)} label={`${out.length} of ${rows.length} cards published`} /></Insight>
           {stale.length > 0 && <Insight title="Changed after publishing" figure={stale.length} bad word="Publish again to include it" />}
         </InsightRow>
         {msg && !ask && mode === "results" && <div className="mb-4"><Note ok={msg.ok}>{msg.text}</Note></div>}
@@ -130,8 +130,8 @@ export function ReportCardsDesk({ place, termLocked, canUnlock, rows, areas, isF
                 <tr key={row.studentId} data-row="" onClick={(e) => { if (!onControl(e) && !window.getSelection()?.toString()) setPanel(row.studentId); }}>
                   <td className="text-center tabular-nums max-lg:hidden">{r.student.roll_no}</td>
                   <th scope="row">{r.student.name}{r.student.enrolment && r.student.enrolment !== "active" && <span className="font-normal capitalize"> ({r.student.enrolment.replaceAll("_", " ")})</span>}</th>
-                  <td className="whitespace-nowrap text-right tabular-nums max-lg:hidden">{r.max ? `${fmt(r.total)} of ${fmt(r.max)}` : ""}</td><td className="text-right tabular-nums">{r.percent == null ? "" : `${fmt(r.percent)}%`}</td><td className="text-center max-lg:hidden">{r.grade}</td>
-                  <td className="max-lg:hidden">{resultWord(r)}</td><td className="whitespace-nowrap text-center tabular-nums max-lg:hidden">{r.attendance ? `${r.attendance.present} of ${r.attendance.working}` : ""}</td>
+                  <td className="whitespace-nowrap text-right tabular-nums max-lg:hidden">{r.max ? `${fmt(r.total)}/${fmt(r.max)}` : ""}</td><td className="text-right tabular-nums">{r.percent == null ? "" : `${fmt(r.percent)}%`}</td><td className="text-center max-lg:hidden">{r.grade}</td>
+                  <td className="max-lg:hidden">{resultWord(r)}</td><td className="whitespace-nowrap text-center tabular-nums max-lg:hidden">{r.attendance ? `${r.attendance.present}/${r.attendance.working}` : ""}</td>
                   <td><Card row={row} /></td><td className="kc-go"><OpenButton label={r.student.name} open={panel === row.studentId} onClick={() => setPanel(row.studentId)} /></td>
                 </tr>);
             })}</tbody>
@@ -196,8 +196,8 @@ function Student({ row, edit: e, areas, isFinal, set, saver, msg }: { row: DeskR
   const r = rep(row), w = weak(r);
   return (
     <div className="flex flex-col gap-7">
-      <FactsTable facts={[["Roll number", r.student.roll_no], ["Admission no", r.student.admission_no], ["Total", r.max ? `${fmt(r.total)} of ${fmt(r.max)}` : null], ["Percent", r.percent == null ? null : `${fmt(r.percent)}%`], ["Grade", r.grade], ["Result", resultWord(r)], ["Weak in", w.join(", ")], ["Marks missing", r.incomplete && missing(r)],
-        ["Attendance", r.attendance && `${r.attendance.present} of ${r.attendance.working} days`], ["Card", <Card key="c" row={row} />]]} />
+      <FactsTable facts={[["Roll number", r.student.roll_no], ["Admission no", r.student.admission_no], ["Total", r.max ? `${fmt(r.total)}/${fmt(r.max)}` : null], ["Percent", r.percent == null ? null : `${fmt(r.percent)}%`], ["Grade", r.grade], ["Result", resultWord(r)], ["Weak in", w.join(", ")], ["Marks missing", r.incomplete && missing(r)],
+        ["Attendance", r.attendance && `${r.attendance.present}/${r.attendance.working} days`], ["Card", <Card key="c" row={row} />]]} />
       {r.subjects.length > 0 && <table className="kc-table w-full">
         <thead><tr><th>Subject</th><th className="text-right">Percent</th><th className="text-center">Grade</th></tr></thead>
         <tbody>{r.subjects.map((s) => <tr key={s.subject}><th scope="row">{s.subject}</th>{s.incomplete ? <td colSpan={2}><Chip tone="bad">Marks missing</Chip></td> : <><td className="text-right tabular-nums">{s.percent == null ? "" : `${fmt(s.percent)}%`}</td><td className="text-center">{s.grade}</td></>}</tr>)}</tbody>

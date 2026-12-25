@@ -48,7 +48,7 @@ export function Surveys({ scope, picker }: { scope: { course: number } | { progr
       <FilterBar label="Surveys" right={<Btn kind="primary" icon="new" onClick={() => { setMsg(null); setOpen("new"); }}>New survey</Btn>}>{picker}</FilterBar>
       {!open && <Said msg={msg} onClose={() => setMsg(null)} />}
       {!rows ? <p role="status">Opening the surveys</p> : <Records title="Surveys" rows={rows} rowKey={(s) => String(s.id)} name={(s) => s.title} none="No surveys this year yet" page={25} open={open} onOpen={(id) => { setMsg(null); setOpen(id); }}
-        cols={[{ head: "Survey", cell: (s) => s.title, lead: true }, ...(isCourse ? [] : [{ head: "Who answers", cell: (s: SurveyRow) => KIND[s.kind], width: "17%" }]), { head: "Closes", cell: (s) => day(s.closes_at), width: "15%" }, { head: "Answers", cell: (s) => (s.asked != null ? `${s.answered} of ${s.asked}` : s.responses), align: "r", width: "13%" }, { head: "Status", cell: (s) => <State kind="word" word={STATUS[s.status]} />, width: "12%" }]} />}
+        cols={[{ head: "Survey", cell: (s) => s.title, lead: true }, ...(isCourse ? [] : [{ head: "Who answers", cell: (s: SurveyRow) => KIND[s.kind], width: "17%" }]), { head: "Closes", cell: (s) => day(s.closes_at), width: "15%" }, { head: "Answers", cell: (s) => (s.asked != null ? `${s.answered}/${s.asked}` : s.responses), align: "r", width: "13%" }, { head: "Status", cell: (s) => <State kind="word" word={STATUS[s.status]} />, width: "12%" }]} />}
       <SidePanel open={open === "new" || !!now} onClose={() => setOpen(null)} title={now?.title ?? "New survey"}
         foot={now?.can_edit ? <SurveyFoot s={now} busy={pending} run={run} onGone={() => setOpen(null)} problem={msg && !msg.ok ? msg.text : null} /> : !now && <Btn kind="primary" disabled={pending} onClick={create}>{pending ? "Saving" : "Make the survey"}</Btn>}>
         {msg && <div className="mb-5"><Note ok={msg.ok}>{msg.text}</Note></div>}
@@ -110,7 +110,7 @@ function Detail({ s, onChange }: { s: SurveyRow; onChange: () => Promise<void> }
   return (
     <div className="space-y-7">
       {msg && <Note ok={msg.ok}>{msg.text}</Note>}
-      <Facts facts={[["Status", STATUS[s.status]], ["Who answers", KIND[s.kind]], ["Closes", day(s.closes_at)], ["Answers", s.asked != null ? `${s.responses}, ${s.answered} of ${s.asked} asked` : s.responses], ["Single-use links", s.invites ? `${s.invites} made, ${s.invites_used} used` : null]]} />
+      <Facts facts={[["Status", STATUS[s.status]], ["Who answers", KIND[s.kind]], ["Closes", day(s.closes_at)], ["Answers", s.asked != null ? `${s.responses}, ${s.answered}/${s.asked} asked` : s.responses], ["Single-use links", s.invites ? `${s.invites} made, ${s.invites_used} used` : null]]} />
       {publicKind && s.can_edit && <section className="space-y-4"><h3 className="text-[16px] font-semibold">Share it</h3>
         {link ? <div className="flex flex-wrap items-start gap-4 rounded-[8px] bg-panel p-4"><Qr text={link} /><div className="min-w-0 flex-1 basis-40 space-y-2"><p className="break-all">{link}</p><p>Anyone with it can answer, 5 answers an hour from one address.</p><Btn icon="copy" onClick={() => { void navigator.clipboard?.writeText(link); setMsg({ ok: true, text: "Link copied." }); }}>Copy the link</Btn></div></div> : <p>Open the survey to get its public link and QR.</p>}
         <Fld label="One link for each person" hint="A name or address on each line" htmlFor="sv-l"><Textarea id="sv-l" rows={3} placeholder={"Alumnus, batch 2022\nHR, Acme Ltd"} value={labels} onChange={(e) => setLabels(e.target.value)} /></Fld>

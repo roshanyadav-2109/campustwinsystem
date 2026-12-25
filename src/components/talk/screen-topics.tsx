@@ -89,14 +89,14 @@ export function TopicsScreen({ mode }: { mode: "list" | "activity" | "bookmarks"
 
   if (mode === "activity") return (
     <div className="in">
-      <div className="pad" style={{ paddingBottom: 4 }}><h1 className="page">My activity</h1></div>
+      <h1 className="sr-only">My activity</h1>
       <div className="tabs" style={{ padding: "0 20px" }}>{["All", "Topics", "Replies", "Solved", "Likes"].map((t) => <button key={t} className={tab === t ? "sel" : ""} onClick={() => setTab(t)}>{t}</button>)}</div>
       {list}
     </div>
   );
   if (mode === "bookmarks") return (
     <div className="in">
-      <div className="pad" style={{ paddingBottom: 4 }}><h1 className="page">Bookmarks</h1></div>
+      <h1 className="sr-only">Bookmarks</h1>
       <THead />{list}
     </div>
   );
@@ -137,7 +137,7 @@ export function PeopleScreen() {
   return (
     <div className="in">
       <div className="pad" style={{ paddingBottom: 4, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-        <h1 className="page">People</h1>
+        <h1 className="sr-only">People</h1>
         <div className="chips" style={{ flex: "0 1 auto" }}>{["Most helpful", "Staff", "Students"].map((c) => <button key={c} className={`chip${chip === c ? " sel" : ""}`} onClick={() => setChip(c)}>{c}</button>)}</div>
       </div>
       <div className="thead wide-cell" style={cols}><span>Name</span><span style={{ textAlign: "right" }}>Topics</span><span style={{ textAlign: "right" }}>Replies</span><span style={{ textAlign: "right" }}>Solutions</span></div>

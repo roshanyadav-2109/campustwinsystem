@@ -61,7 +61,7 @@ export function SubstitutionBoard({ date, needs }: { date: string; needs: Need[]
       {needs.length > 0 && (
         <InsightRow>
           <Insight title="Still open" figure={left} bad={left > 0} word={left === 1 ? "lesson" : "lessons"} />
-          <Insight title="Covered" figure={needs.length - left} word={`of ${needs.length}`} />
+          <Insight title="Covered" figure={needs.length - left} word={`/${needs.length}`} />
           <Insight title="Teachers away" figure={new Set(needs.map((n) => n.absent_staff_id)).size} />
         </InsightRow>
       )}

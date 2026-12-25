@@ -181,7 +181,7 @@ function Domains({ act, domains, higherEd }: { act: Act; domains: string[]; high
   const start = domains.join(", ");
   const [value, setValue] = useState(start);
   return (
-    <div className="kc-sec rounded-[8px] bg-[#f4f4f4] p-5 lg:max-w-[560px] lg:p-6">
+    <div className="kc-sec rounded-[8px] bg-[#f4f4f4] p-5 lg:p-6">
       <PanelForm act={act} save="Save" ready={value.trim() !== start} onSave={() => act.run(() => saveSignInDomains(value))}>
         <p className="text-[14px]">{higherEd ? "If everyone has your institution's email, write its ending here. Only those addresses can then sign in." : "Leave this empty, so parents and staff can use any email on their record."}</p>
         <Field label="Only these email endings" htmlFor="acc-domains" hint="For example college.edu.in. Put a comma between two."><Input id="acc-domains" value={value} placeholder="Any email" onChange={(e) => setValue(e.target.value)} /></Field>

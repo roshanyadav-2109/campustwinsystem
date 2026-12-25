@@ -52,7 +52,7 @@ export function GroupView({ g }: { g: Group }) {
           {mgr && !g.guide && g.guides.length > 0 && <Btn onClick={() => show("prefs")}>Guide choices</Btn>}
           {staff && <Btn icon="edit" onClick={() => show("topic")}>{g.title ? "Change the topic" : "Enter the topic"}</Btn>}
           {staff && g.topic_state === "proposed" && <><Btn disabled={pending} onClick={() => show("back")}>Send back</Btn><Btn disabled={pending} onClick={() => run(() => decideTopic(g.id, true, ""))}>Approve</Btn></>}</div>
-        <div className="max-w-[860px] rounded-[8px] bg-panel p-5">
+        <div className="rounded-[8px] bg-panel p-5">
           {g.title ? <><h3 className="text-[16px] font-semibold">{g.title}</h3>{g.abstract && <p className="mt-2 whitespace-pre-line">{g.abstract}</p>}
             <div className="mt-4"><Facts facts={[["Status", TOPIC_STATE[g.topic_state]], ["What to change", g.topic_state === "returned" && g.topic_note], ["Domain", g.domain], ["Company", g.industry && g.company]]} /></div></>
             : <p>No topic yet{g.settings.topics_by ? `. It is due by ${day(g.settings.topics_by)}.` : "."}</p>}
@@ -62,7 +62,7 @@ export function GroupView({ g }: { g: Group }) {
 
       {g.reviews.length > 0 && <Records title="Reviews" named rows={g.reviews} rowKey={(r) => `r:${r.id}`} name={(r) => r.name} none="No reviews" open={open} onOpen={show}
         cols={[{ head: "Review", cell: (r) => r.name, lead: true }, { head: "When", cell: (r) => (r.slot?.at ? when(r.slot.at) : r.held_on ? day(r.held_on) : "Not set"), width: "17%" }, { head: "Venue", cell: (r) => r.slot?.venue ?? "", width: "13%" }, { head: "File due", cell: (r) => (r.submit_kind && r.submit_by ? `${FILE_KIND[r.submit_kind]}, ${day(r.submit_by)}` : ""), width: "21%" }, { head: "Out of", cell: (r) => r.max_marks, align: "r", width: "8%" },
-          { head: "Marks", cell: (r) => (r.marks.length ? `${r.marks.length} of ${members.length} entered` : r.can_mark && !g.closed_at ? <State kind="act" word="To mark" /> : "Not entered"), width: "17%" }]} />}
+          { head: "Marks", cell: (r) => (r.marks.length ? `${r.marks.length}/${members.length} entered` : r.can_mark && !g.closed_at ? <State kind="act" word="To mark" /> : "Not entered"), width: "17%" }]} />}
       <Records title="Files" named rows={g.files} rowKey={(f) => `f:${f.id}`} name={(f) => f.name} none="No files yet" open={open} onOpen={show} right={staff && <Btn icon="upload-simple" onClick={() => show("upload")}>Add a file</Btn>}
         cols={[{ head: "File", cell: (f) => f.name, lead: true }, { head: "Kind", cell: (f) => FILE_KIND[f.kind] ?? f.kind, width: "16%" }, { head: "For", cell: (f) => f.review ?? "", width: "14%" }, { head: "Added by", cell: (f) => f.by ?? "", width: "17%" }, { head: "Added", cell: (f) => (f.late ? <State kind="act" word={`${when(f.at)}, late`} /> : when(f.at)), width: "20%" }]} />
       {g.settings.log_on && <Records title="Weekly log" named rows={g.logs} rowKey={(l) => `l:${l.id}`} name={(l) => `${l.student}, week of ${day(l.week_of)}`} none="No entries yet" open={open} onOpen={show}
@@ -101,7 +101,7 @@ function Review({ g, r, act }: { g: Group; r: GroupReview; act: Act }) {
         const row = rows[i], k = r.marks.find((x) => x.student_id === m.id), total = (row.scores ?? []).reduce<number>((a, v) => a + (v ?? 0), 0);
         return (
           <section key={m.id} aria-label={m.name} className="space-y-4 rounded-[8px] bg-panel p-4">
-            <h3 className="flex justify-between gap-3 text-[16px] font-semibold"><span>{m.name}</span><span className="tabular-nums">{can ? (row.absent ? "Absent" : `${total} of ${r.max_marks}`) : k ? (k.absent ? "Absent" : `${k.total} of ${r.max_marks}`) : "No marks"}</span></h3>
+            <h3 className="flex justify-between gap-3 text-[16px] font-semibold"><span>{m.name}</span><span className="tabular-nums">{can ? (row.absent ? "Absent" : `${total}/${r.max_marks}`) : k ? (k.absent ? "Absent" : `${k.total}/${r.max_marks}`) : "No marks"}</span></h3>
             {can ? <>
               <Checkbox label="Absent" checked={row.absent} onChange={(e) => set(i, { absent: e.target.checked })} />
               {!row.absent && <div className="grid grid-cols-2 gap-4">{r.criteria.map((c, j) => (
