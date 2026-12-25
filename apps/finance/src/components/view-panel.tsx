@@ -12,10 +12,10 @@ function Seg<T extends string | boolean>({ label, value, options, onPick }: { la
   return (
     <fieldset className="mb-6">
       <legend className="mb-2 text-[13px] font-semibold">{label}</legend>
-      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+      <div className="grid gap-1 rounded-[12px] bg-[#eef0f3] p-1" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
         {options.map(([v, name, eg]) => (
           <button key={String(v)} type="button" onClick={() => onPick(v)} aria-pressed={value === v}
-            className={`rounded-[10px] px-3 py-2.5 text-left transition-colors ${value === v ? "bg-[#e7f9ee] ring-1 ring-[#14c15f]" : "bg-[#f4f5f7] hover:bg-[#eceef1]"}`}>
+            className={`rounded-[9px] px-3 py-2 text-center transition-all ${value === v ? "bg-white shadow-[0_1px_3px_rgba(0,0,0,0.12),0_1px_1px_rgba(0,0,0,0.04)]" : "text-[#3f444d] hover:text-cx-text"}`}>
             <span className="block text-[13.5px] font-semibold">{name}</span>
             <span className="block text-[12px] text-cx-muted tabular-nums">{eg}</span>
           </button>
@@ -58,10 +58,10 @@ export function ViewPanel({ view, rates }: { view: MoneyView; rates: Rate[] }) {
             <div className="px-6 pt-4">
               <fieldset className="mb-6">
                 <legend className="mb-2 text-[13px] font-semibold">Show amounts in</legend>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-3 gap-1 rounded-[12px] bg-[#eef0f3] p-1">
                   {[{ currency: "INR", rate: 1, on: "" }, ...rates].map((r) => (
                     <button key={r.currency} type="button" onClick={() => save({ ...v, cur: r.currency })} aria-pressed={v.cur === r.currency}
-                      className={`rounded-[10px] px-3 py-2.5 text-left text-[13.5px] font-semibold transition-colors ${v.cur === r.currency ? "bg-[#e7f9ee] ring-1 ring-[#14c15f]" : "bg-[#f4f5f7] hover:bg-[#eceef1]"}`}>
+                      className={`rounded-[9px] px-3 py-2 text-center text-[13.5px] font-semibold transition-all ${v.cur === r.currency ? "bg-white shadow-[0_1px_3px_rgba(0,0,0,0.12),0_1px_1px_rgba(0,0,0,0.04)]" : "text-[#3f444d] hover:text-cx-text"}`}>
                       {r.currency === "INR" ? "₹ Rupees" : r.currency}
                     </button>
                   ))}
