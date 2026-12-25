@@ -5,7 +5,7 @@ import { signInOptions } from "@/app/auth/complete-sign-in";
 import { AuthShell } from "@/components/auth/shell";
 import { DEVICE_UNCONFIRMED_TEXT, PIN_PENDING_COOKIE, readPending } from "@/lib/auth/pin";
 
-const OUTLINE = "flex h-12 w-full items-center justify-center rounded-[8px] border border-[#17181b] bg-white text-[15px] font-semibold text-[#17181b] transition-colors hover:bg-[#f4f4f4]";
+const OUTLINE = "flex h-10 w-full items-center justify-center rounded-[8px] border border-[#17181b] bg-white text-[14px] font-semibold text-[#17181b] transition-colors hover:bg-[#f4f4f4]";
 
 // A right PIN on a browser this login hasn't used before (1062): confirm it once with the Google or Microsoft account of the
 // same email; the return (src/app/auth/complete-sign-in.ts) remembers the browser and signs the person in.
@@ -30,11 +30,9 @@ export default async function ConfirmDevice({ searchParams }: { searchParams: Pr
   const q = `confirm=1&next=${encodeURIComponent(next)}`;
   return (
     <AuthShell title="Confirm this device">
-      <p className="mt-3 text-[14px] leading-6 text-cx-text-2">
-        Your PIN is right, but this computer or phone is new to your account. Confirm it&apos;s you with the Google or Microsoft account for <b className="font-semibold text-cx-text">{pending.e}</b>. You do this only once on this device.
-      </p>
+      <p className="mt-1.5 text-[14px]">New device. Confirm <b className="font-semibold">{pending.e}</b> once.</p>
       {methods.length > 0 && (
-        <div className="mt-6 grid gap-2.5">
+        <div className="mt-5 grid gap-2">
           {methods.includes("google") && <a href={`/auth/google/start?${q}`} className={OUTLINE}>Confirm with Google</a>}
           {methods.includes("microsoft") && <a href={`/auth/microsoft/start?${q}`} className={OUTLINE}>Confirm with Microsoft</a>}
         </div>

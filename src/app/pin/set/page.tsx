@@ -12,7 +12,7 @@ export default async function SetPin({ searchParams }: { searchParams: Promise<{
   // the demo build can preview this screen with ?look=1 (owner's design review); saving there does nothing
   if (process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" && (await searchParams).look === "1") return (
     <AuthShell title="Set your PIN" email="parent.name@gmail.com">
-      <p className="mt-2 text-[14px] leading-6">Choose 6 digits that are easy for you to remember and hard for others to guess. You sign in with your email and this PIN.</p>
+      <p className="mt-1.5 text-[14px]">6 digits, easy for you, hard to guess.</p>
       <SetPinForm next={next} />
     </AuthShell>
   );
@@ -27,8 +27,8 @@ export default async function SetPin({ searchParams }: { searchParams: Promise<{
     <AuthShell title={s.hasPin ? "Change your PIN" : "Set your PIN"} email={who.p.email}>
       <p className="mt-2 text-[14px] leading-6 text-cx-text-2">
         {s.hasPassword || who.p.password
-          ? "Passwords are being replaced by a 6-digit PIN. Choose yours. After this your old password no longer works."
-          : "Choose 6 digits that are easy for you to remember and hard for others to guess. You sign in with your email and this PIN."}
+          ? "Passwords are replaced by a 6-digit PIN."
+          : "6 digits, easy for you, hard to guess."}
       </p>
       <SetPinForm next={next} />
     </AuthShell>

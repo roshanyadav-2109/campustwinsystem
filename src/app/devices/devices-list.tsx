@@ -13,37 +13,61 @@ function ago(iso: string): string {
   const d = Math.round(h / 24); return d < 30 ? `Used ${d} ${d === 1 ? "day" : "days"} ago` : `Last used ${when(iso).split(",")[0]}`;
 }
 
-// What the device is, from its system: a phone, a tablet or a computer, and a plain name for it ("Android phone", "Windows computer").
-type Kind = "phone" | "tablet" | "computer";
+// What the device is, from its system and (Android Chrome only) its model code: "Samsung phone · SM-S911B", "iPhone", "Windows computer".
+type Kind = "phone" | "computer";
+const MAKERS: [RegExp, string][] = [[/^SM-|^GT-|^Galaxy/i, "Samsung"], [/^Pixel/i, "Google Pixel"], [/^RMX/i, "realme"], [/^CPH/i, "OPPO"], [/^(IN|LE|KB|NE|PH|CPH25|CPH26)\d/i, "OnePlus"],
+  [/^V2\d{3}|^I2\d{3}|^vivo/i, "vivo"], [/^M2\d{3}|^2\d{3}[A-Z0-9]{4,}|^Redmi|^POCO|^Mi /i, "Xiaomi"], [/^moto|^XT\d/i, "Motorola"], [/^Nokia|^TA-\d/i, "Nokia"], [/^A\d{3}|^Nothing/i, "Nothing"]];
 function kindOf(os: string | null): { kind: Kind; label: string } {
-  const o = (os ?? "").toLowerCase();
-  if (/ipad/.test(o)) return { kind: "tablet", label: "iPad" };
-  if (/iphone|ios/.test(o)) return { kind: "phone", label: "iPhone" };
-  if (/android/.test(o)) return { kind: "phone", label: "Android phone" };
-  if (/mac/.test(o)) return { kind: "computer", label: "Mac" };
-  if (/windows/.test(o)) return { kind: "computer", label: "Windows computer" };
-  if (/chrome ?os|cros/.test(o)) return { kind: "computer", label: "Chromebook" };
-  if (/linux/.test(o)) return { kind: "computer", label: "Linux computer" };
+  const o = os ?? "", model = /·\s*(.+)$/.exec(o)?.[1]?.trim() ?? null, low = o.toLowerCase();
+  if (/ipad/.test(low)) return { kind: "phone", label: "iPad" };
+  if (/iphone|ios/.test(low)) return { kind: "phone", label: "iPhone" };
+  if (/android/.test(low)) {
+    const maker = model ? MAKERS.find(([re]) => re.test(model))?.[1] : undefined;
+    return { kind: "phone", label: model ? `${maker ? `${maker} phone` : "Android phone"} · ${model}` : "Android phone" };
+  }
+  if (/mac/.test(low)) return { kind: "computer", label: "Mac" };
+  if (/windows/.test(low)) return { kind: "computer", label: "Windows computer" };
+  if (/chrome ?os|cros/.test(low)) return { kind: "computer", label: "Chromebook" };
+  if (/linux/.test(low)) return { kind: "computer", label: "Linux computer" };
   return { kind: "computer", label: "Computer" };
 }
 
-// Our own drawings of the three kinds (no makers' logos): a dark frame and a sky screen; "this device" shows a green dot.
+// One picture per kind (owner, 25 Dec 2026): every phone is drawn as an iPhone, every computer as a MacBook, in our own drawing
+// (no maker's logo); the real make and model are written beside it. "This device" carries a green dot.
 function DevicePicture({ kind, here }: { kind: Kind; here: boolean }) {
-  const screen = "#cfe6ff", frame = "#17181b";
   return (
-    <span className="relative grid h-[72px] w-[84px] shrink-0 place-items-center rounded-[10px] bg-white" aria-hidden>
+    <span className="relative grid h-[96px] w-[112px] shrink-0 place-items-center rounded-[12px] bg-white" aria-hidden>
       {kind === "phone" ? (
-        <svg width="34" height="58" viewBox="0 0 34 58"><rect x="1.5" y="1.5" width="31" height="55" rx="7" fill={screen} stroke={frame} strokeWidth="3" /><rect x="12" y="5.5" width="10" height="3" rx="1.5" fill={frame} /><rect x="12" y="50" width="10" height="2.4" rx="1.2" fill={frame} /></svg>
-      ) : kind === "tablet" ? (
-        <svg width="50" height="62" viewBox="0 0 50 62"><rect x="1.5" y="1.5" width="47" height="59" rx="6" fill={screen} stroke={frame} strokeWidth="3" /><circle cx="25" cy="55" r="1.8" fill={frame} /></svg>
+        <svg width="44" height="88" viewBox="0 0 44 88">
+          <defs>
+            <linearGradient id="dv-ti" x1="0" x2="1"><stop offset="0" stopColor="#8e9196" /><stop offset=".5" stopColor="#d9dbde" /><stop offset="1" stopColor="#7c7f84" /></linearGradient>
+            <linearGradient id="dv-sc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ff9a62" /><stop offset=".45" stopColor="#ff5f8f" /><stop offset="1" stopColor="#5b6cff" /></linearGradient>
+          </defs>
+          <rect x="0.5" y="21" width="1.6" height="8" rx=".8" fill="#6d7075" /><rect x="0.5" y="32" width="1.6" height="12" rx=".8" fill="#6d7075" /><rect x="41.9" y="27" width="1.6" height="15" rx=".8" fill="#6d7075" />
+          <rect x="1.6" y="1" width="40.8" height="86" rx="8.5" fill="url(#dv-ti)" />
+          <rect x="3.2" y="2.6" width="37.6" height="82.8" rx="7.2" fill="#0d0e10" />
+          <rect x="4.8" y="4.2" width="34.4" height="79.6" rx="5.8" fill="url(#dv-sc)" />
+          <rect x="16" y="6.6" width="12" height="3.6" rx="1.8" fill="#0d0e10" />
+          <rect x="15" y="79.4" width="14" height="1.3" rx=".65" fill="#ffffff" opacity=".85" />
+        </svg>
       ) : (
-        <svg width="68" height="48" viewBox="0 0 68 48"><rect x="9" y="2" width="50" height="34" rx="3.5" fill={screen} stroke={frame} strokeWidth="3" /><path d="M2 41h64l-3 5H5z" fill={frame} /><rect x="29" y="41" width="10" height="2" rx="1" fill="#5c5e63" /></svg>
+        <svg width="96" height="62" viewBox="0 0 96 62">
+          <defs>
+            <linearGradient id="dv-al" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#e4e6e9" /><stop offset="1" stopColor="#b9bcc1" /></linearGradient>
+            <linearGradient id="dv-sc2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#4f7dff" /><stop offset=".55" stopColor="#8a5cff" /><stop offset="1" stopColor="#ff7aa8" /></linearGradient>
+          </defs>
+          <rect x="12" y="1" width="72" height="50" rx="4" fill="url(#dv-al)" />
+          <rect x="13.6" y="2.6" width="68.8" height="46.8" rx="3" fill="#0d0e10" />
+          <rect x="15.6" y="4.6" width="64.8" height="42.8" rx="1.6" fill="url(#dv-sc2)" />
+          <rect x="44" y="2.6" width="8" height="2.6" rx="1.2" fill="#0d0e10" />
+          <path d="M3 52h90c0 3.6-3 6-6.6 6H9.6C6 58 3 55.6 3 52z" fill="url(#dv-al)" />
+          <path d="M40 52h16c0 1.3-1 2-2.2 2H42.2C41 54 40 53.3 40 52z" fill="#9a9da2" />
+        </svg>
       )}
-      {here && <i className="absolute right-1.5 top-1.5 h-3 w-3 rounded-full border-2 border-white bg-[#34c759]" />}
+      {here && <i className="absolute right-2 top-2 h-3.5 w-3.5 rounded-full border-2 border-white bg-[#34c759]" />}
     </span>
   );
 }
-
 
 export function DevicesList({ initial }: { initial: DeviceRow[] }) {
   const [rows, setRows] = useState(initial);

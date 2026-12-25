@@ -66,7 +66,10 @@ export async function registerDevice(userId: string, sessionId: string): Promise
   if (!key) return null;
   const h = await headers();
   const ua = h.get("user-agent");
-  const { browser, os } = parseUa(ua);
+  const { browser, os: plainOs } = parseUa(ua);
+  // the phone's model where the browser shares it (Android Chrome: "SM-S911B"), kept with the system: "Android · SM-S911B"
+  const model = (h.get("sec-ch-ua-model") ?? "").replace(/"/g, "").trim().slice(0, 40);
+  const os = plainOs === "Android" && /^[\w .+-]{2,40}$/.test(model) ? `Android · ${model}` : plainOs;
   const city = h.get("cf-ipcity");
   const region = h.get("cf-region");
   const { data, error } = await coreClient().rpc("device_register", {

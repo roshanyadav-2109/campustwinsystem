@@ -39,6 +39,8 @@ const nextConfig: NextConfig = {
       headers: [
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        // Android Chrome then says which phone it is (e.g. SM-S911B) for "My devices"; other browsers ignore it
+        { key: "Accept-CH", value: "Sec-CH-UA-Model" },
         { key: "Strict-Transport-Security", value: "max-age=63072000" },
         { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
       ],

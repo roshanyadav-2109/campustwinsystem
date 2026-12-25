@@ -69,6 +69,25 @@ function Spinner() {
 //  company: the Eternity console, for our own staff, with the product being signed in to.
 //  campus:  <slug>.campustwin.org, the institution's name and colour, no photo.
 //  own:     the institution's own domain: its campus photo (or its colour) beside the form, only "Powered by CampusTwin".
+// Six boxes for the six digits: typing moves on, Backspace moves back, a pasted PIN fills them all; the sixth digit signs in.
+function PinBoxes({ value, onChange, onFull }: { value: string; onChange: (v: string) => void; onFull: () => void }) {
+  const boxes = Array.from({ length: 6 }, (_, i) => value[i] ?? "");
+  const at = (i: number) => document.getElementById(`pin-${i}`) as HTMLInputElement | null;
+  const put = (v: string, focus: number) => { const d = v.replace(/\D/g, "").slice(0, 6); onChange(d); at(Math.min(focus, 5))?.focus(); if (d.length === 6) setTimeout(onFull, 0); };
+  return (
+    <div className="flex gap-2" role="group" aria-labelledby="pin-label">
+      {boxes.map((c, i) => (
+        <input key={i} id={`pin-${i}`} type="password" inputMode="numeric" autoComplete={i === 0 ? "current-password" : "off"} maxLength={1} value={c} autoFocus={i === 0}
+          aria-label={`Digit ${i + 1} of 6`}
+          className="h-12 w-11 rounded-[8px] border-[1.5px] border-[#17181b] bg-white text-center text-[20px] font-semibold text-[#17181b] outline-none focus:outline-2 focus:outline-offset-1 focus:outline-[#17181b]"
+          onChange={(e) => { const d = e.target.value.replace(/\D/g, ""); if (!d) return; put(value.slice(0, i) + d + value.slice(i + d.length), i + d.length); }}
+          onKeyDown={(e) => { if (e.key === "Backspace") { e.preventDefault(); const cut = c ? i : Math.max(0, i - 1); put(value.slice(0, cut) + value.slice(cut + 1), cut); } else if (e.key === "ArrowLeft") at(i - 1)?.focus(); else if (e.key === "ArrowRight") at(i + 1)?.focus(); }}
+          onPaste={(e) => { e.preventDefault(); put(e.clipboardData.getData("text"), 5); }} />
+      ))}
+    </div>
+  );
+}
+
 export type LoginKind = "company" | "campus" | "own";
 const PRODUCTS: [string, string][] = [["console", "Console"], ["finance", "Finance"], ["hrms", "HR"], ["desk", "Desk"], ["ops", "Operations"], ["alumni", "Alumni"], ["placement", "Placement"]];
 
@@ -80,17 +99,9 @@ function inkOn(hex: string): string {
   return lum > 0.62 ? "#17181b" : "#fff";
 }
 
-function EternityMark({ size = 30 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden>
-      <rect width="32" height="32" rx="7" fill="#17181b" />
-      <path d="M16 16c-2.6-3.4-4.6-5-7-5a5 5 0 0 0 0 10c2.4 0 4.4-1.6 7-5s4.6-5 7-5a5 5 0 0 1 0 10c-2.4 0-4.4-1.6-7-5Z" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinejoin="round" />
-    </svg>
-  );
-}
 
-const OUTLINE = "relative flex h-12 w-full items-center justify-center rounded-[8px] border border-[#17181b] bg-white text-[15px] font-semibold text-[#17181b] transition-colors hover:bg-[#f4f4f4] disabled:cursor-wait";
-const FIELD = "h-12 w-full rounded-[8px] bg-[#f1f1f1] px-4 text-[15px] text-[#17181b] placeholder:text-[#5c5e63] outline-none transition-colors hover:bg-[#e9e9e9] focus:bg-white focus:outline-2 focus:outline-[#17181b]";
+const OUTLINE = "relative flex h-10 w-full items-center justify-center rounded-[8px] border border-[#17181b] bg-white text-[14px] font-semibold text-[#17181b] transition-colors hover:bg-[#f4f4f4] disabled:cursor-wait";
+const FIELD = "h-10 w-full rounded-[8px] border-[1.5px] border-[#17181b] bg-white px-3.5 text-[14px] text-[#17181b] placeholder:text-[#5c5e63] outline-none focus:outline-2 focus:outline-offset-1 focus:outline-[#17181b]";
 
 export function LoginView({ brand, kind = "campus", methods = ["google", "microsoft"], office = "school office" }: {
   brand: Brand; kind?: LoginKind; methods?: string[]; office?: string;
@@ -117,12 +128,13 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
 
   const [email, setEmail] = useState("");
   const [pinHelp, setPinHelp] = useState(false);
+  const [step, setStep] = useState<"email" | "secret">("email");
   const [password, setPassword] = useState("");
   const [pwError, setPwError] = useState<string | null>(null);
   // Institution people sign in with email + 6-digit PIN (1062); our console keeps the password. Someone who still has an old
   // password may use it one last time (they then choose a PIN).
-  const [oldPassword, setOldPassword] = useState(false);
-  const withPin = !owner && !oldPassword;
+  // institution people sign in with a PIN; an old password is replaced through "Forgot PIN?" (Google / Microsoft)
+  const withPin = !owner;
   async function submitPassword(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
@@ -159,22 +171,21 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
 
   const both = withGoogle && withMicrosoft, which = both ? "Google or Microsoft" : withMicrosoft ? "Microsoft" : "Google";
   const pinView = (
-    <div className="w-full max-w-[420px]">
-      <h1 className="text-[30px] font-[680] leading-9 tracking-[-0.02em] text-[#17181b]">Set or reset your PIN</h1>
-      <p className="mt-2 text-[15px] leading-6 text-[#17181b]">Confirm it&apos;s you with the {which} account of your email. Then choose a new 6-digit PIN. You don&apos;t need the office for this.</p>
-      <div className="mt-7 grid gap-2.5">
+    <div className="w-full max-w-[360px]">
+      <h1 className="text-[26px] font-[680] leading-8 tracking-[-0.02em] text-[#17181b]">Set a new PIN</h1>
+      <p className="mt-1.5 text-[14px] text-[#17181b]">Confirm with {which}, then choose a new PIN.</p>
+      <div className="mt-5 grid gap-2">
         {withGoogle && <button onClick={() => provider("google", "/pin/set")} disabled={busy !== null} className={OUTLINE}><span className="absolute left-4"><GoogleMark size={20} /></span>Continue with Google{busy === "google" && <span className="absolute right-4"><Spinner /></span>}</button>}
         {withMicrosoft && <button onClick={() => provider("microsoft", "/pin/set")} disabled={busy !== null} className={OUTLINE}><span className="absolute left-4"><MicrosoftMark size={18} /></span>Continue with Microsoft{busy === "microsoft" && <span className="absolute right-4"><Spinner /></span>}</button>}
         {!withGoogle && !withMicrosoft && <p className="text-[14px] font-medium">Google and Microsoft sign-in are off here, so ask your {office} for a link to set your PIN.</p>}
       </div>
-      <button type="button" className="mt-6 text-[14px] font-semibold text-[#17181b] underline" onClick={() => setPinHelp(false)}>Back to sign in</button>
+      <button type="button" className="mt-4 text-[13px] font-semibold text-[#17181b] underline underline-offset-[3px]" onClick={() => setPinHelp(false)}>Back</button>
     </div>
   );
 
   const form = pinHelp ? pinView : (
-    <div className="w-full max-w-[420px]">
-      <h1 className="text-[30px] font-[680] leading-9 tracking-[-0.02em] text-[#17181b]">Sign in</h1>
-      {owner && <p className="mt-1.5 text-[15px] text-[#17181b]">For Eternity staff. Use the account your access was given to.</p>}
+    <div className="w-full max-w-[360px]">
+      <h1 className="text-[26px] font-[680] leading-8 tracking-[-0.02em] text-[#17181b]">Sign in</h1>
 
       {pinSet && !message && <p role="status" className="mt-5 rounded-[8px] bg-[#f1f1f1] px-4 py-3 text-[14px] font-medium text-[#17181b]">Your PIN is set. Sign in with your email and PIN.</p>}
       {message && (
@@ -194,7 +205,7 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
         </div>
       )}
 
-      <div className="mt-7 grid gap-2.5">
+      <div className="mt-5 grid gap-2">
         {withGoogle && (
           <button onClick={() => provider("google")} disabled={busy !== null} className={OUTLINE}>
             <span className="absolute left-4"><GoogleMark size={20} /></span>Continue with Google
@@ -207,55 +218,51 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
             {busy === "microsoft" && <span className="absolute right-4"><Spinner /></span>}
           </button>
         )}
+        {/* Zoho comes once its app is registered (owner will share); the demo build shows the button for review only */}
+        {process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" && !owner && (
+          <button type="button" disabled className={OUTLINE} title="Zoho sign-in is coming soon">
+            <span className="absolute left-4 grid h-5 w-5 place-items-center rounded-[4px] bg-[#e42527] text-[11px] font-bold text-white">Z</span>Continue with Zoho
+          </button>
+        )}
         <button onClick={fingerprint} disabled={busy !== null} className={OUTLINE}>
           <span className="absolute left-4 text-[#17181b]"><FingerprintMark /></span>Sign in with fingerprint
           {busy === "fingerprint" && <span className="absolute right-4"><Spinner /></span>}
         </button>
       </div>
 
-      <p className="my-6 text-center text-[14px] font-semibold text-[#17181b]">or with your email</p>
-      <form onSubmit={submitPassword} className="grid gap-3">
-        <label className="grid gap-1.5 text-[14px] font-semibold text-[#17181b]"><span>Email<span data-req aria-hidden="true" className="ml-0.5 text-[#d90000]">*</span></span>
-          <input type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={FIELD} placeholder="you@example.com" />
-        </label>
-        {withPin ? (
-          <label className="grid gap-1.5 text-[14px] font-semibold text-[#17181b]"><span>PIN<span data-req aria-hidden="true" className="ml-0.5 text-[#d90000]">*</span></span>
-            <input type="password" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="current-password" title="6 digits" value={password}
-              onChange={(e) => setPassword(e.target.value.replace(/\D/g, "").slice(0, 6))} className={`${FIELD} tracking-[0.3em]`} />
+      <p className="my-4 text-center text-[13px] font-semibold text-[#17181b]">or</p>
+      {/* two steps (owner, 25 Dec 2026): the email and Next, then the 6-digit PIN in six boxes (or the old password) */}
+      <form onSubmit={(e) => { e.preventDefault(); if (step === "email") { if (/\S+@\S+\.\S+/.test(email)) { setStep("secret"); setPwError(null); } else setPwError("Type your email."); } else submitPassword(e); }} className="grid gap-2.5">
+        {step === "email" ? (
+          <label className="grid gap-1 text-[13px] font-semibold text-[#17181b]"><span>Email<span data-req aria-hidden="true" className="ml-0.5 text-[#d90000]">*</span></span>
+            <input type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={FIELD} placeholder="you@example.com" />
           </label>
         ) : (
-          <label className="grid gap-1.5 text-[14px] font-semibold text-[#17181b]"><span>Password<span data-req aria-hidden="true" className="ml-0.5 text-[#d90000]">*</span></span>
-            <input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={FIELD} />
-          </label>
+          <p className="flex items-center gap-2 text-[14px] font-semibold text-[#17181b]"><span className="min-w-0 truncate">{email}</span>
+            <button type="button" className="shrink-0 text-[13px] underline underline-offset-[3px]" onClick={() => { setStep("email"); setPassword(""); setPwError(null); }}>Change</button></p>
         )}
+        {step === "secret" && (withPin ? (
+          <div className="grid gap-1 text-[13px] font-semibold text-[#17181b]"><span id="pin-label">PIN<span data-req aria-hidden="true" className="ml-0.5 text-[#d90000]">*</span></span>
+            <PinBoxes value={password} onChange={setPassword} onFull={() => (document.getElementById("pin-go") as HTMLButtonElement | null)?.click()} />
+          </div>
+        ) : (
+          <label className="grid gap-1 text-[13px] font-semibold text-[#17181b]"><span>Password<span data-req aria-hidden="true" className="ml-0.5 text-[#d90000]">*</span></span>
+            <input type="password" required autoFocus autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={FIELD} />
+          </label>
+        ))}
         {pwError && <p role="alert" className="text-[14px] font-medium text-[#b00012]">{pwError}</p>}
-        <button type="submit" disabled={busy !== null} className="relative mt-1 flex h-12 w-full items-center justify-center rounded-[8px] text-[15px] font-semibold text-white transition-[filter] hover:brightness-95"
+        <button id="pin-go" type="submit" disabled={busy !== null} className="relative mt-1 flex h-10 w-full items-center justify-center rounded-[8px] text-[14px] font-semibold text-white transition-[filter] hover:brightness-95"
           style={{ background: "linear-gradient(180deg, #da1b2d, #c60a1c 52%, #b20014)", boxShadow: "inset 0 1px 0 rgb(255 255 255 / .42)" }}>
-          Sign in
+          {step === "email" ? "Next" : "Sign in"}
           {busy === "password" && <span className="absolute right-4"><Spinner /></span>}
         </button>
       </form>
+      {/* one short row under the form (owner, 25 Dec 2026: no long help text, no parent codes) */}
       {!owner && (
-        <button type="button" className="mt-3 text-[14px] font-semibold text-[#17181b] underline" disabled={busy !== null}
-          onClick={() => { setOldPassword((o) => !o); setPassword(""); setPwError(null); }}>
-          {oldPassword ? "Sign in with your PIN" : "Still have an old password? Use it one last time"}
-        </button>
-      )}
-
-      {owner ? (
-        <p className="mt-6 text-[14px] text-[#17181b]">No access yet? Ask your manager at Eternity.</p>
-      ) : (
-        <ul className="mt-7 grid gap-2 sm:grid-cols-3">
-          {[
-            ["First time here?", "Set your PIN with your Google or Microsoft account.", "pin"],
-            ["Forgot your PIN?", "Set a new one yourself with Google or Microsoft.", "pin"],
-            ["Parent with a code?", "Join with the code the office gave you.", "/parent-join"],
-          ].map(([h, w, href]) => {
-            const inner = <><b className="block text-[14px] font-semibold">{h}</b><span className="mt-1 block text-[13px] leading-[18px]">{w}</span></>;
-            const tile = "block h-full w-full rounded-[8px] bg-[#f1f1f1] p-3.5 text-left text-[#17181b] transition-colors hover:bg-[#e6e6e6]";
-            return <li key={h}>{href === "pin" ? <button type="button" className={tile} onClick={() => setPinHelp(true)}>{inner}</button> : href ? <a href={href} className={tile}>{inner}</a> : <div className="h-full rounded-[8px] bg-[#f1f1f1] p-3.5 text-[#17181b]">{inner}</div>}</li>;
-          })}
-        </ul>
+        <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-[13px] font-semibold text-[#17181b]">
+          <button type="button" className="underline underline-offset-[3px]" onClick={() => setPinHelp(true)}>Forgot PIN?</button>
+          <button type="button" className="underline underline-offset-[3px]" onClick={() => setPinHelp(true)}>First time?</button>
+        </p>
       )}
     </div>
   );
@@ -274,11 +281,14 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
 
   const preview = <PreviewSwitch kind={kind} />;
   const companyPage = (
-    <div className="flex min-h-dvh flex-col bg-white text-[#17181b]">
-      <header className="flex items-center justify-between gap-4 px-6 py-5 sm:px-10">
-        <span className="inline-flex items-center gap-2.5"><EternityMark /><span className="text-[21px] font-semibold tracking-[-0.02em]">Eternity</span></span>
-        <details className="relative">
-          <summary className="flex h-10 cursor-pointer list-none items-center gap-2 rounded-[8px] border border-[#17181b] px-3.5 text-[14px] font-semibold">
+    <div className="grid min-h-dvh bg-white text-[#17181b] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <aside className="flex min-h-[200px] flex-col justify-between bg-[#17181b] p-8 text-white sm:p-12">
+        <img src="/brand/eternity-wordmark-white.png" alt="Eternity" width={146} height={36} className="h-9 w-auto" />
+        <p className="hidden text-[40px] font-[680] leading-[46px] tracking-[-0.03em] lg:block">Console</p>
+      </aside>
+      <main className="relative flex flex-col items-center justify-center px-6 py-14 sm:px-12">
+        <details className="absolute right-6 top-6">
+          <summary className="flex h-10 cursor-pointer list-none items-center gap-2 rounded-[8px] border-[1.5px] border-[#17181b] px-3.5 text-[14px] font-semibold">
             Signing in to <span className="rounded-[5px] bg-[#17181b] px-2 py-0.5 text-white">Console</span>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden><path d="m6 9 6 6 6-6" /></svg>
           </summary>
@@ -286,8 +296,8 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
             {PRODUCTS.map(([k, l]) => <a key={k} href={k === "console" ? "#" : productHref(k)} className="rounded-[6px] px-3 py-2 text-[14px] font-medium hover:bg-[#f1f1f1]" aria-current={k === "console" ? "page" : undefined}>{l}</a>)}
           </div>
         </details>
-      </header>
-      <main className="flex flex-1 justify-center px-6 pb-16 pt-[6vh] sm:pt-[11vh]">{form}</main>
+        {form}
+      </main>
     </div>
   );
   const ownPage = (
@@ -300,14 +310,13 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
           ? <div className="absolute bottom-0 left-0 m-6 rounded-[10px] px-5 py-4 sm:m-10" style={{ background: color, color: ink }}>{nameBlock(true)}</div>
           : <div className="absolute inset-0 flex items-center justify-center p-10">{nameBlock(true)}</div>}
       </aside>
-      <main className="flex flex-col items-center justify-center px-6 py-12 sm:px-12">{form}<p className="mt-10 w-full max-w-[420px] text-[12px]">Powered by CampusTwin</p></main>
+      <main className="flex flex-col items-center justify-center px-6 py-12 sm:px-12">{form}<p className="mt-10 w-full max-w-[360px] text-[12px]">Powered by CampusTwin</p></main>
     </div>
   );
   const campusPage = (
-    <div className="flex min-h-dvh flex-col bg-white text-[#17181b]" style={{ borderTop: `6px solid ${color}` }}>
-      <header className="px-6 py-5 sm:px-10">{nameBlock(false)}</header>
-      <main className="flex flex-1 justify-center px-6 pb-16 pt-[4vh] sm:pt-[8vh]">{form}</main>
-      <footer className="px-6 pb-6 text-[13px] sm:px-10">Powered by CampusTwin</footer>
+    <div className="grid min-h-dvh bg-white text-[#17181b] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <aside className="relative flex min-h-[200px] items-center justify-center p-10 lg:min-h-dvh" style={{ background: color, color: ink }}>{nameBlock(true)}</aside>
+      <main className="flex flex-col items-center justify-center px-6 py-14 sm:px-12">{form}<p className="mt-10 w-full max-w-[360px] text-[12px]">Powered by CampusTwin</p></main>
     </div>
   );
 

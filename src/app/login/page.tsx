@@ -30,7 +30,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   // which buttons this institution shows (Google, Microsoft); the console and the apex show both
   // (the demo environment has no Google / Microsoft sign-in: its one-click demo sign-in is at /sandbox)
   const sandbox = process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1";
-  const methods = sandbox ? [] : owner || !brand.schoolId ? ["google", "microsoft"] : ((await signInOptions(host))?.methods ?? ["google", "microsoft"]);
+  // the demo shows the buttons for review (they cannot finish there: a demo has no Google / Microsoft sign-in)
+  const methods = sandbox ? ["google", "microsoft"] : owner || !brand.schoolId ? ["google", "microsoft"] : ((await signInOptions(host))?.methods ?? ["google", "microsoft"]);
   // which of the three pages (owner, 25 Dec 2026): our console, the institution on campustwin.org, or its own domain.
   // The demo build may preview the own-domain page with ?look=own, since a demo has no domain of its own.
   const bare = (host ?? "").split(":")[0].toLowerCase();
