@@ -70,6 +70,7 @@ const en = {
     facilities: "Facilities",
     requests: "Requests",
     myRequests: "My requests",
+    activity: "Activity",
     grievances: "Grievance",
     certificates: "Certificates",
     institutionOverview: "Institution overview",

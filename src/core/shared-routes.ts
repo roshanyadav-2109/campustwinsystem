@@ -4,7 +4,7 @@ import {
   DashboardIcon, ProgressIcon, AttendanceIcon, MarksIcon, StudentsIcon,
   AnnounceIcon, CalendarIcon, ReportIcon, LeaveIcon, AllotmentIcon,
   PromotionIcon, RoleStudentIcon, BusIcon, BusRidersIcon, FeesIcon, LibraryIcon,
-  HomeworkIcon, StaffHrIcon, ManageIcon,
+  HomeworkIcon, StaffHrIcon, ManageIcon, ActivityIcon,
 } from "@/components/icons";
 import { ALL_ROLES as ALL, type RouteDef } from "@/core/routes";
 
@@ -74,6 +74,8 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/calendar", icon: CalendarIcon, labelKey: "nav.calendar", roles: [...ALL, "support", "transport"], group: "campus" },
   // who handles what, and how to reach them (0266): everyone signed in
   { href: "/dashboard/contacts", icon: RoleStudentIcon, labelKey: "nav.contacts", roles: [...ALL, "transport", "support", "management"], group: "campus" },
+  // Activity (1063): everyone's own history of actions; the database decides whose history they may also open
+  { href: "/dashboard/activity", icon: ActivityIcon, labelKey: "nav.activity", roles: [...ALL, "support", "transport", "management"], group: "home" },
   { href: "/dashboard/reports", icon: ReportIcon, labelKey: "nav.reports", roles: ["class_teacher", "principal", "office"], group: "academics" },
   // a college/university student or parent has one place for results: Results (Reports is the school report)
   { href: "/dashboard/reports", icon: ReportIcon, labelKey: "nav.monthlyReport", roles: ["student", "guardian"], group: "academics", editions: ["school"] },

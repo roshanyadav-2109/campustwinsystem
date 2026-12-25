@@ -29,6 +29,7 @@ export const LeaveIcon = make("LeaveIcon", "calendar-minus");
 export const FeedbackIcon = make("FeedbackIcon", "chat-text");
 export const AllotmentIcon = make("AllotmentIcon", "chalkboard-teacher");
 export const PromotionIcon = make("PromotionIcon", "arrow-circle-up");
+export const ActivityIcon = make("ActivityIcon", "clock");
 
 // ── Sign-in roles ────────────────────────────────────────────────────────────
 export const RolePrincipalIcon = make("RolePrincipalIcon", "certificate");
