@@ -54,7 +54,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
           <span className="min-w-0 leading-tight">
             <span className="flex items-center gap-2" aria-label="Eternity HR">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/eternity-wordmark.png" alt="" width={77} height={19} className="block h-[19px] w-auto" />
+              <img src="/eternity-wordmark.webp" alt="" width={77} height={19} className="block h-[19px] w-auto" />
               <span className="text-[15px] font-semibold tracking-[-0.01em] text-[#2459e0]">HR</span>
             </span>
             <span className="mt-1 block max-w-[200px] truncate text-[12px] text-cx-muted" title={ctx.brand.name}>{ctx.brand.name}</span>
