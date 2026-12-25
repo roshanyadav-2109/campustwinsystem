@@ -5,7 +5,7 @@ import type { Contact } from "@/lib/data/contacts";
 
 export type OrgCard = { id: number; name: string; role: string; sub?: string; photo: string | null; gender: string | null; phone: string | null; also?: string };
 // A node is one or more peers (cards), or with no cards a heading such as "Academic"; its kids report to it.
-export type OrgNode = { key: string; title?: string; cards: OrgCard[]; kids: OrgNode[] };
+export type OrgNode = { key: string; title?: string; heading?: string; cards: OrgCard[]; kids: OrgNode[] };
 
 type Person = { id: number; n: string; g?: string; p?: string; d?: string; ph?: string; here?: boolean };
 type Post = { s: number; k: string; t?: string; d?: number; u?: number; g?: number; uni?: boolean; c?: number; n?: string };

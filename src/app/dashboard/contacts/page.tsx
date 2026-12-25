@@ -8,6 +8,10 @@ import { PageHead, Tabs } from "@/ui/parts";
 import { OrgChart } from "@/components/contacts/org-chart";
 import { buildChain, buildOrgTree } from "@/lib/org-tree";
 
+// a parent with more than one child sees one chart for each, under the child's name
+const childCharts = (charts: ReturnType<typeof buildChain>, parent: boolean) =>
+  charts.flatMap((c) => c.roots.map((r, i) => (parent && i === 0 && c.child ? { ...r, heading: c.child } : r)));
+
 // "Who to contact": who handles what at the institution and how to reach them (0266). Everyone signed in can open it;
 // the database decides what each person sees (a student or parent sees only their own chain).
 export default async function ContactsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -41,12 +45,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
       {faculty && canSwitch && <DirectorySwitch enabled={dirOn} />}
       {tree ? (staff
         ? <OrgChart roots={treeData && !treeData.mine ? buildOrgTree(treeData) : []} />
-        : buildChain(contacts, treeData).map((c) => (
-          <div key={c.child ?? ""}>
-            {c.child && session.role === "guardian" && <h2 className="ct-h2 mb-3">{c.child}</h2>}
-            <OrgChart roots={c.roots} label={`Hierarchy for ${c.child ?? "you"}`} openAll />
-          </div>
-        ))) : chart ? <Everyone nodes={nodes} office={line} /> : faculty ? <Faculty rows={facultyRows} enabled={dirOn || (staff && !!session.staffId)} office={line} /> : <ForYou contacts={contacts} office={line} />}
+        : <OrgChart roots={childCharts(buildChain(contacts, treeData), session.role === "guardian")} openAll />) : chart ? <Everyone nodes={nodes} office={line} /> : faculty ? <Faculty rows={facultyRows} enabled={dirOn || (staff && !!session.staffId)} office={line} /> : <ForYou contacts={contacts} office={line} />}
     </div>
   );
 }

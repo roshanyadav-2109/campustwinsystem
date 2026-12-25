@@ -1,13 +1,14 @@
 "use client";
 
 // "Who to contact" > Hierarchy (owner, 25 Dec 2026): a top-down organisation chart. Cards are joined by lines from
-// the one above to those under it. A level that fits stands side by side; a wider one wraps into rows inside one
-// outlined box under its parent, and a long branch of teams becomes an indented list. Nothing scrolls sideways.
+// the one above to those under it. A level that fits stands side by side, the busy branches getting more of the width;
+// a wider one wraps into rows inside one outlined box under its parent, and a branch that would be squeezed becomes
+// an indented list with the full width. Nothing scrolls sideways.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { OrgCard, OrgNode } from "@/lib/org-tree";
 import { Btn, Face, Input } from "@/ui/parts";
 
-const MIN = 250;   // the narrowest a column may be
+const MIN = 240;   // the narrowest a column may be
 const GAP = 12;
 const LINE = "bg-[#c4c8ce]";
 const Down = ({ h = 18 }: { h?: number }) => <div className={`mx-auto w-px ${LINE}`} style={{ height: h }} aria-hidden />;
@@ -15,14 +16,23 @@ const Down = ({ h = 18 }: { h?: number }) => <div className={`mx-auto w-px ${LIN
 type Info = { ids: Set<number>; text: string };
 type View = { open: Set<string>; toggle: (k: string) => void; hits: Set<string>; info: Map<string, Info> };
 
-function Card({ c }: { c: OrgCard }) {
+// the width a node wants: a team of four or more people with nobody under them asks for two columns
+function need(n: OrgNode, open: Set<string>): number {
+  if (!n.kids.length || !open.has(n.key)) return MIN;
+  if (n.kids.every((k) => !k.kids.length)) return n.kids.length >= 4 ? 2 * MIN + GAP + 26 : MIN;
+  return Math.max(...n.kids.map((k) => need(k, open))) + 30;
+}
+
+function Card({ c, title }: { c: OrgCard; title?: string }) {
+  // the second line is left out when the role or the heading above already says it
+  const sub = c.sub && ![c.role, title ?? ""].some((t) => t.toLowerCase().includes(c.sub!.toLowerCase())) ? c.sub : null;
   return (
     <div className="flex min-w-0 items-start gap-3 px-3 py-2.5 text-left">
       <Face name={c.name} photo={c.photo} gender={c.gender} size={32} />
       <div className="min-w-0 flex-1">
         <p className="text-[13.5px] font-semibold leading-5 [overflow-wrap:anywhere]">{c.name}</p>
         <p className="text-[12.5px] leading-[18px] text-[var(--ct-muted,#6b7078)]">{c.role}</p>
-        {c.sub && !c.role.includes(c.sub) && <p className="text-[12.5px] leading-[18px] text-[var(--ct-muted,#6b7078)]">{c.sub}</p>}
+        {sub && <p className="text-[12.5px] leading-[18px] text-[var(--ct-muted,#6b7078)]">{sub}</p>}
         {c.also && <p className="text-[12px] leading-[17px] text-[var(--ct-muted,#6b7078)]">Also: {c.also}</p>}
       </div>
       {c.phone && <a href={`tel:${c.phone.replace(/[^0-9+]/g, "")}`} className="shrink-0 text-[12.5px] underline underline-offset-2" aria-label={`Call ${c.name}`}>Call</a>}
@@ -40,7 +50,7 @@ function Box({ n, view }: { n: OrgNode; view: View }) {
       {n.title && <p className={`px-3 text-[13.5px] font-semibold ${n.cards.length ? "pt-2.5" : "py-2.5 text-center"}`}>{n.title}</p>}
       {n.cards.length > 0 && (
         <div className={n.cards.length > 1 ? "grid [grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr))]" : ""}>
-          {n.cards.map((c) => <Card key={c.id} c={c} />)}
+          {n.cards.map((c) => <Card key={c.id} c={c} title={n.title} />)}
         </div>
       )}
       {n.kids.length > 0 && (
@@ -66,18 +76,22 @@ function Branch({ n, width, view }: { n: OrgNode; width: number; view: View }) {
 function Kids({ nodes, width, view }: { nodes: OrgNode[]; width: number; view: View }) {
   const n = nodes.length;
   const fits = Math.max(1, Math.floor((width + GAP) / (MIN + GAP)));
-  // one row, each joined to a bar under the parent
-  if (n === 1 || n <= Math.min(fits, 6)) {
-    const each = (width - GAP * (n - 1)) / n;
+  const wants = nodes.map((k) => need(k, view.open));
+  const spare = width - GAP * (n - 1) - wants.reduce((a, b) => a + b, 0);
+  // one row, each joined to a bar under the parent; the spare width goes to the branches showing more people
+  if (n === 1 || (n <= 6 && spare >= 0)) {
+    const shown = nodes.map((k) => (view.open.has(k.key) ? view.info.get(k.key)!.ids.size : 0));
+    const all = shown.reduce((a, b) => a + b, 0);
+    const widths = wants.map((w, i) => (n === 1 ? width : w + spare * (all ? shown[i] / all : 1 / n)));
     return (
       <>
         <Down />
-        <ul className="grid items-start" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, columnGap: GAP }}>
+        <ul className="grid items-start" style={{ gridTemplateColumns: widths.map((w) => `minmax(0, ${Math.round(w)}fr)`).join(" "), columnGap: GAP }}>
           {nodes.map((k, i) => (
             <li key={k.key} className="relative min-w-0 pt-4">
               {n > 1 && <span aria-hidden className={`absolute top-0 h-px ${LINE}`} style={{ left: i === 0 ? "50%" : -GAP / 2, right: i === n - 1 ? "50%" : -GAP / 2 }} />}
               <span aria-hidden className={`absolute left-1/2 top-0 h-4 w-px ${LINE}`} />
-              <Branch n={k} width={each} view={view} />
+              <Branch n={k} width={widths[i]} view={view} />
             </li>
           ))}
         </ul>
@@ -86,7 +100,7 @@ function Kids({ nodes, width, view }: { nodes: OrgNode[]; width: number; view: V
   }
   const leaves = nodes.every((k) => !k.kids.length);
   // too many for one row: rows inside one box that hangs from the parent
-  if (fits > 1 && (leaves || n <= 8)) {
+  if (fits > 1 && (leaves || (n <= 8 && wants.every((w) => w === MIN)))) {
     const cols = Math.min(fits, n, 5);
     const each = (width - 26 - GAP * (cols - 1)) / cols;
     return (
@@ -130,7 +144,7 @@ function index(roots: OrgNode[]) {
   return { info, parent, branches, top };
 }
 
-export function OrgChart({ roots, label = "Hierarchy of the institution", openAll = false }: { roots: OrgNode[]; label?: string; openAll?: boolean }) {
+export function OrgChart({ roots, openAll = false }: { roots: OrgNode[]; openAll?: boolean }) {
   const { info, parent, branches, top } = useMemo(() => index(roots), [roots]);
   const [open, setOpen] = useState(() => new Set(openAll ? branches : top));
   const [q, setQ] = useState("");
@@ -163,7 +177,7 @@ export function OrgChart({ roots, label = "Hierarchy of the institution", openAl
 
   if (!roots.length) return <p className="text-[14px] text-[var(--ct-muted,#6b7078)]">No one is listed yet</p>;
   return (
-    <section className="pb-6" aria-label={label}>
+    <section className="pb-6" aria-label="Hierarchy of the institution">
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Input type="search" aria-label="Find a person or role" placeholder="Find a person or role" value={q} onChange={(e) => search(e.target.value)} className="w-72! max-sm:w-full!" />
         {find.length >= 2 && <span className="text-[13px] text-[var(--ct-muted,#6b7078)]" role="status">{hits.size ? `${hits.size} found` : "No match"}</span>}
@@ -173,7 +187,12 @@ export function OrgChart({ roots, label = "Hierarchy of the institution", openAl
         </div>
       </div>
       <div ref={box} className="min-w-0 space-y-6">
-        {roots.map((r) => <Branch key={r.key} n={r} width={width} view={view} />)}
+        {roots.map((r) => (
+          <div key={r.key}>
+            {r.heading && <h2 className="ct-h2 mb-3">{r.heading}</h2>}
+            <Branch n={r} width={width} view={view} />
+          </div>
+        ))}
       </div>
     </section>
   );
