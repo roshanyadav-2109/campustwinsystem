@@ -118,6 +118,11 @@ export default async function Home() {
   for (const d of receivable) ages[ageOf(d.due_date)] += d.due;
   const ageMax = Math.max(1, ...ages);
   const spent = income > 0 ? Math.round((expense / income) * 100) : 0;
+  // the spokes: accounts holding money (banks, cash, money owed, deposits, advances, tax to get back), largest first, at most 8;
+  // buildings and other fixed assets are not money and stay out
+  const held = tb.filter((r) => r.root_type === "asset" && r.account_type !== "fixed_asset" && r.closing > 0).sort((x, y) => y.closing - x.closing);
+  const spokes = held.slice(0, 8).map((r) => ({ label: r.name, v: r.closing }));
+  if (!held.some((r) => r.account_type === "receivable") && owedToUs > 0 && spokes.length < 8) spokes.push({ label: "Owed to you", v: owedToUs });
 
   const Card = ({ title, href, className = "", children }: { title?: string; href?: string; className?: string; children: React.ReactNode }) => (
     <section className={`rounded-[14px] bg-[#f4f5f7] p-5 ${className}`}>
@@ -179,9 +184,9 @@ export default async function Home() {
         </Card>
         <Card title="Where the money is" href="/bank">
           <p className="mb-4 text-[26px] font-semibold tracking-[-0.02em] tabular-nums">{m.fig(cashTotal)}</p>
-          {/* a spider graph: one spoke per account, and what is owed to the institution (owner, 25 Dec 2026) */}
-          {cash.length + (owedToUs > 0 ? 1 : 0) >= 3
-            ? <Radar label="Where the money is" fmt={m.tiny} axes={[...cash.slice().sort((x, y) => y.closing - x.closing).slice(0, 7).map((r) => ({ label: r.name, v: Math.max(0, r.closing) })), ...(owedToUs > 0 ? [{ label: "Owed to you", v: owedToUs }] : [])]} />
+          {/* a spider graph (owner, 25 Dec 2026): one spoke per account the money sits in, so more accounts make more spokes */}
+          {spokes.length >= 3
+            ? <Radar label="Where the money is" fmt={m.tiny} axes={spokes} />
             : cash.length ? <ul className="space-y-3">{cash.map((r) => <li key={r.account_id} className="flex justify-between text-[14px]"><span>{r.name}</span><span className="font-medium tabular-nums">{m.fig(r.closing)}</span></li>)}</ul>
             : <p className="text-[14px] text-cx-muted">No bank or cash accounts</p>}
         </Card>
