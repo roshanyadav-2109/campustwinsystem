@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActionForm, Submit } from "@/components/action-form";
 import { inputCls, labelCls, btnPrimary } from "@/components/ui";
 import { INDIAN_BANKS, SHORT } from "@/lib/bank/names";
@@ -18,13 +18,19 @@ export function BankFields({ id, optional, hint }: { id: string; optional?: bool
     s.value = name;
     s.dispatchEvent(new Event("change", { bubbles: true }));
   };
-  const req = !optional;
-  const star = req ? " *" : "";
+  const req = !optional;   // the red asterisk comes from the stylesheet
+  // React clears the form after saving: the chip and the warning go with it
+  useEffect(() => {
+    const form = sel.current?.form;
+    const clear = () => { setBank(""); setIfsc(""); };
+    form?.addEventListener("reset", clear);
+    return () => form?.removeEventListener("reset", clear);
+  }, []);
   const code = ifsc.toUpperCase().replace(/\s/g, "");
   return (
     <div className="grid gap-3">
       <div>
-        <label className={labelCls} htmlFor={`${id}-bank`}>Bank{star}</label>
+        <label className={labelCls} htmlFor={`${id}-bank`}>Bank</label>
         <select ref={sel} id={`${id}-bank`} name="bank" required={req} defaultValue="" onChange={(e) => setBank(e.target.value)} className={inputCls}>
           <option value="">Choose the bank</option>
           {INDIAN_BANKS.map(([n]) => <option key={n} value={n}>{n}</option>)}
@@ -38,13 +44,13 @@ export function BankFields({ id, optional, hint }: { id: string; optional?: bool
         </div>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <div><label className={labelCls} htmlFor={`${id}-kind`}>Account type{star}</label>
+        <div><label className={labelCls} htmlFor={`${id}-kind`}>Account type</label>
           <select id={`${id}-kind`} name="kind" required={req} defaultValue="current" className={inputCls}><option value="current">Current</option><option value="savings">Savings</option></select></div>
-        <div><label className={labelCls} htmlFor={`${id}-last4`}>Last 4 digits of the account number{star}</label>
+        <div><label className={labelCls} htmlFor={`${id}-last4`}>Last 4 digits of the account number</label>
           <input id={`${id}-last4`} name="last4" required={req} inputMode="numeric" pattern="[0-9]{4}" maxLength={4} autoComplete="off" title="4 digits" className={inputCls} /></div>
       </div>
       <div><label className={labelCls} htmlFor={`${id}-ifsc`}>IFSC (optional)</label>
-        <input id={`${id}-ifsc`} name="ifsc" value={ifsc} maxLength={11} autoComplete="off" pattern="[A-Za-z]{4}0[A-Za-z0-9]{6}" title="4 letters, 0, then 6 letters or digits"
+        <input id={`${id}-ifsc`} name="ifsc" maxLength={11} autoComplete="off" pattern="[A-Za-z]{4}0[A-Za-z0-9]{6}" title="4 letters, 0, then 6 letters or digits"
           className={`${inputCls} uppercase`}
           onChange={(e) => {
             setIfsc(e.target.value);

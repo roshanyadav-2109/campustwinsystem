@@ -56,7 +56,7 @@ export default async function Page() {
                 </tr>
               ))}
             </Table>
-          ) : <Empty>No bank account yet.</Empty>}
+          ) : generic ? null : <Empty>No bank account yet.</Empty>}
         </Section>
         {ctx.manage && free.length > 0 && (
           <Section title="Not set up for statements" flush>
