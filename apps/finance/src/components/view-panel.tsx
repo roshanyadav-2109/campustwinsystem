@@ -68,7 +68,7 @@ export function ViewPanel({ view, rates }: { view: MoneyView; rates: Rate[] }) {
                 </div>
               </fieldset>
               <Seg label="Numbers" value={v.full} onPick={(full) => save({ ...v, full })}
-                options={[[true, "Full", v.intl ? "5,787,328" : "57,87,328"], [false, "Short", v.intl ? "5.8M" : "57.9 L"]]} />
+                options={[[true, "Full", v.intl ? "1,234,567" : "12,34,567"], [false, "Short", v.intl ? "1.2M" : "12.3 L"]]} />
               <Seg label="Style" value={v.intl} onPick={(intl) => save({ ...v, intl })}
                 options={[[false, "Indian", "Thousand, lakh, crore"], [true, "International", "Thousand, million, billion"]]} />
 
