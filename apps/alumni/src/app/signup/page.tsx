@@ -7,7 +7,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { Turnstile } from "@/components/turnstile";
 import { startSignup, createWhenSignedIn } from "./actions";
 
-export const metadata = { title: "Start your free trial" };
+export const metadata = { title: "Log in" };
 export const dynamic = "force-dynamic";
 
 export default async function Signup({ searchParams }: { searchParams: Promise<{ error?: string; email?: string; new?: string }> }) {
@@ -28,12 +28,12 @@ export default async function Signup({ searchParams }: { searchParams: Promise<{
       </header>
       <main className="flex flex-1 items-start justify-center px-4 py-[8vh]">
         <div className="w-full max-w-[460px]">
-          <h1 className="text-[24px] font-semibold leading-8 text-cx-text">{sp.new ? "Welcome, you\u2019re new here" : "Start your free trial"}</h1>
+          <h1 className="text-[24px] font-semibold leading-8 text-cx-text">{sp.new ? "Welcome, you\u2019re new here" : "Log in"}</h1>
           {sp.new && pre && <p className="mt-1 text-[13.5px] text-cx-text-2"><b className="font-medium text-cx-text">{pre}</b> is not part of an organisation yet. Create yours below to start your free trial.</p>}
           <p className="mb-6 mt-1 text-[14px] leading-6 text-cx-muted">
             14 days with everything included: verified directory, events, jobs, mentoring and 80G giving, paid straight to your own account. Graduates sign in with Google, Microsoft or a password.
           </p>
-          {sp.error === "expired" && <p role="alert" className="mb-4 rounded-md border border-cx-line bg-cx-card px-3 py-2 text-[13px] text-cx-bad">That sign-up took too long or did not finish. Please start again.</p>}
+          {sp.error === "expired" && <p role="alert" className="mb-4 rounded-md border border-cx-line bg-cx-card px-3 py-2 text-[13px] text-cx-bad">That log in took too long or did not finish. Please start again.</p>}
           <div className="rounded-[10px] border border-cx-line bg-cx-card p-5">
             <ActionForm action={signedIn ? createWhenSignedIn : startSignup} className="space-y-4">
               {signedIn ? (
