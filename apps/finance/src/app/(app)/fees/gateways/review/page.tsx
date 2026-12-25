@@ -6,7 +6,7 @@ import { fmtDate, amt } from "@/lib/format";
 import { PROVIDER_LABEL } from "@/lib/gateways";
 import { PageHeader, Section, Empty, Table, td, inputBase, btnPrimary, btnGhost, btnQuiet, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { GatewayDetailButton, when, type GwPayment } from "@/components/gateway-payment";
+import { GatewayDetailButton, type GwPayment } from "@/components/gateway-payment";
 import { reviewPayment, refundNoted } from "../instant-actions";
 
 export const metadata = { title: "Payments to review" };
@@ -14,6 +14,8 @@ export const metadata = { title: "Payments to review" };
 // 1077: payments a gateway reported (by notice or sync) that could not be recorded on their own, and refunds to record in Fees.
 type Row = GwPayment & { id: number; batch_id: number; match: string | null; match_note: string | null; match_payer_id: number | null; error: string | null };
 type Refund = { id: number; provider: string; payment_id: string; amount: number; refunded: number; refund_at: string; payer_name: string | null; receipt_id: number | null };
+
+const when = (v: string | null | undefined) => (v ? new Date(v).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "");
 
 export default async function Review() {
   const ctx = await feeCtx("setup");
