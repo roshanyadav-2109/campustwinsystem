@@ -68,6 +68,7 @@ export function ProductSwitcher({ current, currentOrg, endpoint = "/api/eternity
                     <span className="grid h-[52px] w-[52px] place-items-center rounded-[14px] text-[17px] font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_10px_rgba(0,0,0,0.12)] transition-transform group-hover:scale-105"
                       style={{ background: `linear-gradient(160deg, ${look.c}cc, ${look.c} 55%, ${look.c})` }} aria-hidden>{look.t}</span>
                     <span className="block w-full truncate text-[12px] font-medium leading-4">{i.name.replace(/^Eternity\s+/, "")}</span>
+                    {others.filter((o) => o.product === i.product).length > 1 && <span className="block w-full truncate text-[11px] leading-[14px] text-cx-muted">{i.place}</span>}
                   </a>
                 </li>
               );
