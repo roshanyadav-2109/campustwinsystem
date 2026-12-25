@@ -69,6 +69,8 @@ function statusOf(k: Token, now: number): { word: string; dot: string } {
   return { word: "Active", dot: "#16a34a" };
 }
 
+// the apps' stylesheets add an asterisk to required fields unless the label already holds one marked like this
+const Req = () => <span aria-hidden="true" className="text-[#dc2626]"> *</span>;
 const Dot = ({ color, children }: { color: string; children: ReactNode }) => (
   <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: color }} />{children}</span>
 );
@@ -176,11 +178,11 @@ function CreateToken({ product, now, run, onDone, onCancel }: { product: Product
         </Grid>
       </div>
       <div>
-        <label htmlFor="tk-name" className={label}>Token name *</label>
+        <label htmlFor="tk-name" className={label}>Token name<Req /></label>
         <input id="tk-name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className={`${input} max-w-[420px]`} />
       </div>
       <fieldset>
-        <legend className={`${h2} mb-2`}>Permissions *</legend>
+        <legend className={`${h2} mb-2`}>Permissions<Req /></legend>
         <div className="space-y-2">
           {rows.map((r, i) => {
             const f = product.features.find((x) => x.label === r.feature);
@@ -214,8 +216,8 @@ function CreateToken({ product, now, run, onDone, onCancel }: { product: Product
       <div>
         <h2 className={`${h2} mb-1`}>TTL</h2>
         <div className="flex flex-wrap items-end gap-3">
-          <div><label htmlFor="tk-start" className={label}>Start date *</label><input id="tk-start" type="date" required value={start} min={isoDay(now)} onChange={(e) => setStart(e.target.value)} className={`${input} !w-[170px]`} /></div>
-          <div><label htmlFor="tk-end" className={label}>End date *</label><input id="tk-end" type="date" required value={end} min={start} max={isoDay(now + 729 * 86400000)} onChange={(e) => setEnd(e.target.value)} className={`${input} !w-[170px]`} /></div>
+          <div><label htmlFor="tk-start" className={label}>Start date<Req /></label><input id="tk-start" type="date" required value={start} min={isoDay(now)} onChange={(e) => setStart(e.target.value)} className={`${input} !w-[170px]`} /></div>
+          <div><label htmlFor="tk-end" className={label}>End date<Req /></label><input id="tk-end" type="date" required value={end} min={start} max={isoDay(now + 729 * 86400000)} onChange={(e) => setEnd(e.target.value)} className={`${input} !w-[170px]`} /></div>
           <div className="flex gap-1.5">
             {[30, 90, 365].map((n) => {
               const v = isoDay(Date.parse(start + "T12:00:00+05:30") + n * 86400000);
@@ -474,11 +476,11 @@ function Webhooks({ product, hooks, run, ask, onSecret }: { product: Product; ho
       {adding && (
         <form className={`${card} mb-4 space-y-3`} onSubmit={(e) => { e.preventDefault(); add(); }}>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div><label htmlFor="wh-url" className={label}>Endpoint URL *</label><input id="wh-url" type="url" required maxLength={500} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/webhooks" className={input} /></div>
+            <div><label htmlFor="wh-url" className={label}>Endpoint URL<Req /></label><input id="wh-url" type="url" required maxLength={500} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/webhooks" className={input} /></div>
             <div><label htmlFor="wh-desc" className={label}>Description</label><input id="wh-desc" maxLength={120} value={desc} onChange={(e) => setDesc(e.target.value)} className={input} /></div>
           </div>
           <fieldset>
-            <legend className={label}>Events *</legend>
+            <legend className={label}>Events<Req /></legend>
             <div className="grid gap-1.5 sm:grid-cols-2">
               {product.events.map((e) => (
                 <label key={e.code} className="flex items-start gap-2" title={e.note}>
