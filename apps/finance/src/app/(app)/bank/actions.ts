@@ -4,6 +4,7 @@ import { bankCtx, READ_ONLY, type BankNeed } from "@/lib/bank/ctx";
 import { loose } from "@/lib/loose";
 import { friendly } from "@/lib/format";
 import { finService } from "@/lib/bank/service";
+import { bankArgs } from "@/lib/bank/names";
 import { createPaymentLink, fetchPaymentLink, cancelPaymentLink, pingGateway, type Creds } from "@/lib/bank/razorpay";
 import type { ActionResult } from "@/components/action-form";
 
@@ -27,6 +28,20 @@ async function rpc(need: BankNeed, fn: string, args: Record<string, unknown>, ok
 }
 
 // ------------------------------------------------------------ accounts
+// The institution's real bank account (set-up, Banking, payment gateways): named "HDFC Bank Current ••1234"; only the last
+// 4 digits are kept. The database renames the untouched "Main bank account" instead of adding a second one.
+export async function saveBankLedger(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const ctx = await bankCtx("manage");
+  if (ctx.readOnly) return { error: READ_ONLY };
+  const args = bankArgs(f);
+  if ("error" in args) return { error: args.error };
+  const { data, error } = await loose(ctx.db).rpc("bank_ledger_save", { p_org: ctx.org.id, ...args, p_account: idOf(str(f, "account_id")), p_gateway: idOf(str(f, "gateway_id")) });
+  if (error) return { error: friendly(error.message) };
+  const r = data as { name: string; pending: number | null };
+  if (r.pending) return done(`${r.name} added. Settling into it was sent for approval (request #${r.pending}); save it again after a second person approves.`);
+  return done(`${r.name} saved.`);
+}
+
 export async function addBankAccount(_: ActionResult, f: FormData): Promise<ActionResult> {
   const ctx = await bankCtx("manage");
   if (ctx.readOnly) return { error: READ_ONLY };

@@ -10,6 +10,8 @@ import { PageHeader, Section, Empty, Status, inputCls, labelCls, btnPrimary, btn
 import { ActionForm, Submit } from "@/components/action-form";
 import { addGateway, saveGatewayKeys, testGateway, activateGateway, removeGateway, saveGatewayProfile } from "../online-actions";
 import { WebhookSecret } from "./webhook-secret";
+import { BankAccountForm } from "@/components/bank-account-form";
+import { GENERIC_BANK } from "@/lib/bank/names";
 
 export const metadata = { title: "Payment gateways" };
 
@@ -28,12 +30,19 @@ export default async function Gateways() {
   const [{ data: list }, { data: prof }, { data: accts }] = await Promise.all([
     l.rpc("fee_gw_list", { p_org: ctx.org.id }),
     l.from("gateway_profile").select("*").eq("org_id", ctx.org.id).maybeSingle(),
-    ctx.books ? l.from("account").select("id, code, name").eq("org_id", ctx.org.id).in("account_type", ["bank", "cash"]).eq("active", true).order("code")
+    ctx.books ? l.from("account").select("id, name").eq("org_id", ctx.org.id).eq("account_type", "bank").eq("is_group", false).eq("active", true).order("code")
       : Promise.resolve({ data: [] }),
   ]);
   const gws = (list ?? []) as Gw[];
   const p = (prof ?? null) as Profile;
-  const accounts = (accts ?? []) as { id: number; code: string; name: string }[];
+  const accounts = (accts ?? []) as { id: number; name: string }[];
+  // only the chart's untouched "Main bank account" (or none): ask for the real one, right here
+  let noRealBank = accounts.length === 0;
+  if (ctx.books && accounts.length === 1 && accounts[0].name === GENERIC_BANK) {
+    const { count } = await l.from("gl_entry").select("account_id", { count: "exact", head: true }).eq("org_id", ctx.org.id).eq("account_id", accounts[0].id);
+    noRealBank = !count;
+  }
+  const settlesInto = (saved: number | null) => [saved, ctx.fs?.default_bank_account].find((id) => id != null && accounts.some((a) => a.id === id)) ?? accounts[0]?.id;
   const active = gws.find((g) => g.active);
   const host = (await headers()).get("host") ?? "finance.campustwin.org";
   const campus = host.replace(/^finance\./, "");
@@ -48,6 +57,8 @@ export default async function Gateways() {
       <div className="grid items-start gap-4 xl:grid-cols-2">
         {gws.map((g) => {
           const fields = FIELDS[g.provider] ?? [];
+          const name = PROVIDER_LABEL[g.provider] ?? g.provider;
+          const hint = `${name} pays out to the bank account you linked in your ${name} dashboard (Settlements > Bank account).`;
           return (
             <Section key={g.id} title={`${g.label ?? PROVIDER_LABEL[g.provider] ?? g.provider}${g.mode === "test" ? " (test mode)" : ""}`}
               right={<Status tone={g.active ? "ok" : g.ready ? "warn" : "off"}>{g.active ? "Taking payments" : g.ready ? "Ready" : "Keys needed"}</Status>}>
@@ -62,12 +73,13 @@ export default async function Gateways() {
                         : <input id={`k-${g.id}-${f.name}`} name={f.name} defaultValue={g.config[f.name] ?? ""} className={inputCls} autoComplete="off" />}
                     </div>
                   ))}
-                  {ctx.books && (
-                    <div><label className={labelCls} htmlFor={`k-${g.id}-acc`}>Payments settle into</label>
-                      <select id={`k-${g.id}-acc`} name="receipt_account" defaultValue={g.receipt_account ?? ""} className={inputCls}>
-                        <option value="">The default bank account of fees</option>
-                        {accounts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}
-                      </select></div>
+                  {ctx.books && (noRealBank
+                    ? <input type="hidden" name="receipt_account" value={g.receipt_account ?? ""} />
+                    : <div><label className={labelCls} htmlFor={`k-${g.id}-acc`}>Payments settle into</label>
+                        <select id={`k-${g.id}-acc`} name="receipt_account" key={settlesInto(g.receipt_account)} defaultValue={settlesInto(g.receipt_account)} className={inputCls}>
+                          {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                        </select>
+                        <p className="mt-1 text-[12.5px] leading-5 text-cx-muted">{hint}</p></div>
                   )}
                   {g.mode === "live" && !g.ready && (
                     <div><label className={labelCls} htmlFor={`k-${g.id}-c`}>Live keys: type the organisation name to confirm</label>
@@ -75,6 +87,12 @@ export default async function Gateways() {
                   )}
                   <div><Submit className={btnPrimary} pending="Saving">Save keys</Submit></div>
                 </ActionForm>
+              )}
+              {keys && ctx.books && noRealBank && fields.length > 0 && (
+                <div className="mt-5 border-t border-cx-line pt-4">
+                  <h3 className="mb-3 text-[14px] font-semibold text-cx-text">Add the bank account your {name} settles into</h3>
+                  <BankAccountForm id={`gw-${g.id}`} gateway={g.id} hint={hint} />
+                </div>
               )}
               {g.provider === "test" && <p className="text-[13.5px] text-cx-text-2">Families see a page with Pay and Cancel; no money moves. For demo institutions only.</p>}
               {!keys && fields.length > 0 && <p className="text-[13.5px] text-cx-text-2">{g.ready ? "Keys saved." : "Keys not saved yet."} The account owner or a Finance Head changes them.</p>}
