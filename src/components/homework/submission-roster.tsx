@@ -33,7 +33,7 @@ export function SubmissionRoster({ entries, maxMarks, canCheck }: { entries: Ros
         <Filter label="Show" value={show} changed={!!show} onChange={setShow} options={[{ value: "", label: "Everyone" }, { value: "none", label: "Not handed in" }, { value: "check", label: "To be checked" }, { value: "late", label: "Handed in late" }]} />
       </FilterBar>
       <table className={`kc-stick w-full text-left ${tb.table}`}>
-        <thead><tr><th className="w-px whitespace-nowrap">Roll</th><th>Student</th><th className="max-lg:hidden">Date</th><th className="text-center">Handed in</th>{maxMarks !== null && <th className="lg:w-[150px]">{`Marks of ${fmtMarks(maxMarks)}`}</th>}
+        <thead><tr><th className="w-px whitespace-nowrap">Roll</th><th>Student</th><th className="max-lg:hidden">Date</th><th className="text-center">Handed in</th>{maxMarks !== null && <th className="lg:w-[150px]">{`Marks /${fmtMarks(maxMarks)}`}</th>}
           <th className="max-lg:hidden">Remark</th>{canCheck && <th className="w-px">Checked</th>}<th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
         <tbody>
           {list.map((e) => <Row key={e.studentId} e={e} maxMarks={maxMarks} canCheck={canCheck} open={open === e.studentId} onOpen={() => setOpen(e.studentId)} />)}

@@ -87,7 +87,7 @@ export function StudentHomework({ title, higherEd, parent, studentId, family, no
               { head: "Due", cell: (h) => day(h.dueDate), width: "15%" },
               { head: "Subject", cell: (h) => h.subject, width: "24%" },
               { head: "Work", cell: (h) => h.title, lead: true },
-              { head: outOf ? `Marks, out of ${num(outOf)}` : "Marks", cell: (h) => h.submission?.checked_at && h.submission.marks != null && <><b>{num(h.submission.marks)}</b>{!outOf && h.maxMarks != null && ` of ${num(h.maxMarks)}`}</>, align: "c", width: "15%" },
+              { head: outOf ? `Marks /${num(outOf)}` : "Marks", cell: (h) => h.submission?.checked_at && h.submission.marks != null && <><b>{num(h.submission.marks)}</b>{!outOf && h.maxMarks != null && ` of ${num(h.maxMarks)}`}</>, align: "c", width: "15%" },
               { head: "Status", cell: (h) => status(h), align: "c", width: "15%" },
             ]} />
         </>
