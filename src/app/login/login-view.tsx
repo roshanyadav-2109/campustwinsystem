@@ -63,11 +63,37 @@ function Spinner() {
   return <span className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-cx-line-strong border-t-cx-text" />;
 }
 
-// One sign-in screen. On a school subdomain it carries that school's logo, name
-// and colour; on the console host it carries the CampusTwin mark. Same layout.
-export function LoginView({ brand, owner = false, methods = ["google", "microsoft"], office = "school office" }: {
-  brand: Brand; owner?: boolean; methods?: string[]; office?: string;
+// Three sign-in pages, one form (owner, 25 Dec 2026): bold and crisp, never washed out.
+//  company: the Eternity console, for our own staff, with the product being signed in to.
+//  campus:  <slug>.campustwin.org, the institution's name and colour, no photo.
+//  own:     the institution's own domain: its campus photo (or its colour) beside the form, only "Powered by CampusTwin".
+export type LoginKind = "company" | "campus" | "own";
+const PRODUCTS: [string, string][] = [["console", "Console"], ["finance", "Finance"], ["hrms", "HR"], ["desk", "Desk"], ["ops", "Operations"], ["alumni", "Alumni"], ["placement", "Placement"]];
+
+// white or black words on the institution's colour, whichever reads
+function inkOn(hex: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return "#fff";
+  const n = parseInt(m[1], 16), lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return lum > 0.62 ? "#17181b" : "#fff";
+}
+
+function EternityMark({ size = 30 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden>
+      <rect width="32" height="32" rx="7" fill="#17181b" />
+      <path d="M16 16c-2.6-3.4-4.6-5-7-5a5 5 0 0 0 0 10c2.4 0 4.4-1.6 7-5s4.6-5 7-5a5 5 0 0 1 0 10c-2.4 0-4.4-1.6-7-5Z" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const OUTLINE = "relative flex h-12 w-full items-center justify-center rounded-[8px] border border-[#17181b] bg-white text-[15px] font-semibold text-[#17181b] transition-colors hover:bg-[#f4f4f4] disabled:opacity-60";
+const FIELD = "h-12 w-full rounded-[8px] bg-[#f1f1f1] px-4 text-[15px] text-[#17181b] placeholder:text-[#5c5e63] outline-none transition-colors hover:bg-[#e9e9e9] focus:bg-white focus:outline-2 focus:outline-[#17181b]";
+
+export function LoginView({ brand, kind = "campus", methods = ["google", "microsoft"], office = "school office" }: {
+  brand: Brand; kind?: LoginKind; methods?: string[]; office?: string;
 }) {
+  const owner = kind === "company";
   const t = useT();
   const params = useSearchParams();
   const [busy, setBusy] = useState<string | null>(null);
@@ -108,116 +134,138 @@ export function LoginView({ brand, owner = false, methods = ["google", "microsof
   }
   const withGoogle = methods.includes("google");
   const withMicrosoft = methods.includes("microsoft");
-  const account = withGoogle && withMicrosoft ? "Google or Microsoft account" : withMicrosoft ? "Microsoft account" : "Google account";
   const message = error ? t("auth.invalid") : errorCode ? errorText(errorCode, office, owner) : null;
   // after "not registered" or "linked to a different login": the next step is another account
   const retry = errorCode && /_(not_registered|other_login)$/.test(errorCode) ? (errorCode.startsWith("microsoft") ? "microsoft" : "google") : null;
 
-  return (
-    <div className="flex min-h-dvh flex-col bg-cx-bg" style={owner ? undefined : { borderTop: `4px solid ${brand.primaryColor || "#18181b"}` }}>
-      <header className="px-6 py-4 sm:px-10 sm:py-6">
-        {owner ? (
-          <span className="inline-flex items-center gap-2.5">
-            <img src="/brand/campustwin-wordmark.webp" alt="CampusTwin" className="h-6 w-auto" />
-            <span className="border-l border-cx-line-strong pl-2.5 text-[14px] font-medium text-cx-text-2">Console</span>
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-md border border-cx-line bg-white">
-              <SchoolEmblem size={34} logo={brand.logo || undefined} monogram={brand.monogram} name={brand.name} />
-            </span>
-            <span className="leading-tight">
-              <span className="block text-[15px] font-semibold text-cx-text">{brand.name}</span>
-              {brand.place && <span className="block text-[12.5px] text-cx-muted">{brand.place}</span>}
-            </span>
-          </span>
-        )}
-      </header>
+  const color = brand.primaryColor || "#17181b", ink = inkOn(color);
+  const host = typeof window === "undefined" ? "" : window.location.host;
+  const productHref = (key: string) => {
+    const suffix = /-sbx\./.test(host) ? "-sbx" : "", base = host.replace(/^[^.]+\./, "").replace(/^[^.]*-sbx\./, "");
+    return `${window.location.protocol}//${key}${suffix}.${base || "campustwin.org"}/login`;
+  };
 
-      <main className="flex flex-1 justify-center px-6 pb-16 pt-[4vh] sm:pt-[10vh]">
-        <div className="w-full max-w-[400px]">
-          <h1 className="text-[32px] font-semibold leading-10 text-cx-text">Sign in</h1>
+  const form = (
+    <div className="w-full max-w-[420px]">
+      <h1 className="text-[30px] font-[680] leading-9 tracking-[-0.02em] text-[#17181b]">Sign in</h1>
+      {owner && <p className="mt-1.5 text-[15px] text-[#17181b]">For Eternity staff. Use the account your access was given to.</p>}
 
-          {message && (
-            <div role="alert" className="mt-4 rounded-md border border-cx-bad/25 bg-cx-bad/[0.06] px-3 py-2 text-[13px] text-cx-bad">
-              <p>{message}</p>
-              {retry && (
-                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-medium">
-                  {(retry === "google" ? withGoogle : withMicrosoft) && (
-                    <button type="button" className="underline" disabled={busy !== null} onClick={() => provider(retry)}>
-                      Try a different {retry === "google" ? "Google" : "Microsoft"} account
-                    </button>
-                  )}
-                  {retry === "google" && withMicrosoft && <button type="button" className="underline" disabled={busy !== null} onClick={() => provider("microsoft")}>Use a Microsoft account</button>}
-                  {retry === "microsoft" && withGoogle && <button type="button" className="underline" disabled={busy !== null} onClick={() => provider("google")}>Use a Google account</button>}
-                </div>
+      {message && (
+        <div role="alert" className="mt-5 rounded-[8px] bg-[#ffe8e8] px-4 py-3 text-[14px] font-medium text-[#b00012]">
+          <p>{message}</p>
+          {retry && (
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold">
+              {(retry === "google" ? withGoogle : withMicrosoft) && (
+                <button type="button" className="underline" disabled={busy !== null} onClick={() => provider(retry)}>
+                  Try a different {retry === "google" ? "Google" : "Microsoft"} account
+                </button>
               )}
+              {retry === "google" && withMicrosoft && <button type="button" className="underline" disabled={busy !== null} onClick={() => provider("microsoft")}>Use a Microsoft account</button>}
+              {retry === "microsoft" && withGoogle && <button type="button" className="underline" disabled={busy !== null} onClick={() => provider("google")}>Use a Google account</button>}
             </div>
           )}
-
-          {withGoogle && (
-            <button
-              onClick={() => provider("google")}
-              disabled={busy !== null}
-              className="relative mt-6 flex h-10 w-full items-center justify-center rounded-md border border-cx-line-strong bg-white text-[14px] font-medium text-cx-text transition-colors hover:bg-cx-raised disabled:opacity-60"
-            >
-              <span className="absolute left-3"><GoogleMark /></span>
-              Sign in with Google
-              {busy === "google" && <span className="absolute right-3"><Spinner /></span>}
-            </button>
-          )}
-          {withMicrosoft && (
-            <button
-              onClick={() => provider("microsoft")}
-              disabled={busy !== null}
-              className={`relative ${withGoogle ? "mt-2" : "mt-6"} flex h-10 w-full items-center justify-center rounded-md border border-cx-line-strong bg-white text-[14px] font-medium text-cx-text transition-colors hover:bg-cx-raised disabled:opacity-60`}
-            >
-              <span className="absolute left-3"><MicrosoftMark /></span>
-              Sign in with Microsoft
-              {busy === "microsoft" && <span className="absolute right-3"><Spinner /></span>}
-            </button>
-          )}
-
-          <button
-            onClick={fingerprint}
-            disabled={busy !== null}
-            className={`relative ${withGoogle || withMicrosoft ? "mt-2" : "mt-6"} flex h-10 w-full items-center justify-center rounded-md border border-cx-line-strong bg-white text-[14px] font-medium text-cx-text transition-colors hover:bg-cx-raised disabled:opacity-60`}
-          >
-            <span className="absolute left-3 text-cx-text"><FingerprintMark /></span>
-            Sign in with fingerprint
-            {busy === "fingerprint" && <span className="absolute right-3"><Spinner /></span>}
-          </button>
-
-          <div className="my-6 flex items-center gap-4 text-[13px] text-cx-muted">
-            <span className="h-px flex-1 bg-cx-line" />
-            or use email
-            <span className="h-px flex-1 bg-cx-line" />
-          </div>
-          <form onSubmit={submitPassword} className="space-y-2">
-            <input type="email" required autoComplete="username" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)}
-              className="h-10 w-full rounded-md border border-cx-line-strong bg-white px-3 text-[14px] text-cx-text placeholder:text-cx-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cx-line-strong" />
-            <input type="password" required autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)}
-              className="h-10 w-full rounded-md border border-cx-line-strong bg-white px-3 text-[14px] text-cx-text placeholder:text-cx-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cx-line-strong" />
-            {pwError && <p role="alert" className="text-[13px] text-cx-bad">{pwError}</p>}
-            <button type="submit" disabled={busy !== null || !email || !password}
-              className="relative flex h-10 w-full items-center justify-center rounded-md bg-cx-text text-[14px] font-medium text-white transition-colors hover:bg-black disabled:opacity-60">
-              Sign in
-              {busy === "password" && <span className="absolute right-3"><Spinner /></span>}
-            </button>
-            <p className="text-[12.5px] leading-5 text-cx-muted">New here? Ask your {owner ? "CampusTwin contact" : office} for a link to set your password.</p>
-          </form>
-
-          <p className="mt-6 text-[13px] leading-5 text-cx-muted">
-            {owner
-              ? `Use the ${account} your access was granted to.`
-              : `Use the ${account} your ${office === "school office" ? "school" : "institution"} has for you.`}
-          </p>
         </div>
-      </main>
-
-      {!owner && (
-        <footer className="px-6 pb-6 text-[12px] text-cx-muted sm:px-10">Powered by CampusTwin</footer>
       )}
+
+      <div className="mt-7 grid gap-2.5">
+        {withGoogle && (
+          <button onClick={() => provider("google")} disabled={busy !== null} className={OUTLINE}>
+            <span className="absolute left-4"><GoogleMark size={20} /></span>Continue with Google
+            {busy === "google" && <span className="absolute right-4"><Spinner /></span>}
+          </button>
+        )}
+        {withMicrosoft && (
+          <button onClick={() => provider("microsoft")} disabled={busy !== null} className={OUTLINE}>
+            <span className="absolute left-4"><MicrosoftMark size={18} /></span>Continue with Microsoft
+            {busy === "microsoft" && <span className="absolute right-4"><Spinner /></span>}
+          </button>
+        )}
+        <button onClick={fingerprint} disabled={busy !== null} className={OUTLINE}>
+          <span className="absolute left-4 text-[#17181b]"><FingerprintMark /></span>Sign in with fingerprint
+          {busy === "fingerprint" && <span className="absolute right-4"><Spinner /></span>}
+        </button>
+      </div>
+
+      <p className="my-6 text-center text-[14px] font-semibold text-[#17181b]">or with your email</p>
+      <form onSubmit={submitPassword} className="grid gap-3">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#17181b]">Email
+          <input type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={FIELD} placeholder="you@example.com" />
+        </label>
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#17181b]">Password
+          <input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={FIELD} />
+        </label>
+        {pwError && <p role="alert" className="text-[14px] font-medium text-[#b00012]">{pwError}</p>}
+        <button type="submit" disabled={busy !== null || !email || !password} className="kc-btn kc-btn-primary relative mt-1 flex h-12 w-full items-center justify-center rounded-[8px] text-[15px] font-semibold text-white disabled:opacity-60"
+          style={{ background: "linear-gradient(180deg, #da1b2d, #c60a1c 52%, #b20014)", boxShadow: "inset 0 1px 0 rgb(255 255 255 / .42)" }}>
+          Sign in
+          {busy === "password" && <span className="absolute right-4"><Spinner /></span>}
+        </button>
+      </form>
+
+      {owner ? (
+        <p className="mt-6 text-[14px] text-[#17181b]">No access yet? Ask your manager at Eternity.</p>
+      ) : (
+        <ul className="mt-7 grid gap-2 sm:grid-cols-3">
+          {[
+            ["First time here?", `Ask your ${office} for a link to set your password.`, null],
+            ["Forgot your password?", `Ask your ${office} for a new link.`, null],
+            ["Parent with a code?", "Join with the code the office gave you.", "/parent-join"],
+          ].map(([h, w, href]) => {
+            const inner = <><b className="block text-[14px] font-semibold">{h}</b><span className="mt-1 block text-[13px] leading-[18px]">{w}</span></>;
+            return <li key={h}>{href ? <a href={href} className="block h-full rounded-[8px] bg-[#f1f1f1] p-3.5 text-[#17181b] transition-colors hover:bg-[#e6e6e6]">{inner}</a> : <div className="h-full rounded-[8px] bg-[#f1f1f1] p-3.5 text-[#17181b]">{inner}</div>}</li>;
+          })}
+        </ul>
+      )}
+    </div>
+  );
+
+  const nameBlock = (big: boolean) => (
+    <span className="inline-flex items-center gap-3.5">
+      <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-white ${big ? "h-14 w-14" : "h-11 w-11"}`}>
+        <SchoolEmblem size={big ? 46 : 36} logo={brand.logo || undefined} monogram={brand.monogram} name={brand.name} />
+      </span>
+      <span className="leading-tight">
+        <span className={`block font-[680] tracking-[-0.015em] ${big ? "text-[24px] leading-[30px]" : "text-[17px]"}`}>{brand.name}</span>
+        {brand.place && <span className={`block ${big ? "text-[16px]" : "text-[14px]"}`}>{brand.place}</span>}
+      </span>
+    </span>
+  );
+
+  if (kind === "company") return (
+    <div className="flex min-h-dvh flex-col bg-white text-[#17181b]">
+      <header className="flex items-center justify-between gap-4 px-6 py-5 sm:px-10">
+        <span className="inline-flex items-center gap-2.5"><EternityMark /><span className="text-[21px] font-semibold tracking-[-0.02em]">Eternity</span></span>
+        <details className="relative">
+          <summary className="flex h-10 cursor-pointer list-none items-center gap-2 rounded-[8px] border border-[#17181b] px-3.5 text-[14px] font-semibold">
+            Signing in to <span className="rounded-[5px] bg-[#17181b] px-2 py-0.5 text-white">Console</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden><path d="m6 9 6 6 6-6" /></svg>
+          </summary>
+          <div className="absolute right-0 z-10 mt-2 grid w-56 gap-0.5 rounded-[8px] bg-white p-1.5 shadow-[0_8px_28px_rgb(0_0_0/.14)]">
+            {PRODUCTS.map(([k, l]) => <a key={k} href={k === "console" ? "#" : productHref(k)} className="rounded-[6px] px-3 py-2 text-[14px] font-medium hover:bg-[#f1f1f1]" aria-current={k === "console" ? "page" : undefined}>{l}</a>)}
+          </div>
+        </details>
+      </header>
+      <main className="flex flex-1 justify-center px-6 pb-16 pt-[6vh] sm:pt-[11vh]">{form}</main>
+    </div>
+  );
+
+  if (kind === "own") return (
+    <div className="grid min-h-dvh bg-white text-[#17181b] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <aside className="relative min-h-[220px] overflow-hidden lg:min-h-dvh" style={{ background: color, color: ink }}>
+        {brand.loginImage
+          ? <img src={brand.loginImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          : <span aria-hidden className="absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full opacity-[.14]" style={{ background: ink }} />}
+        <div className="absolute bottom-0 left-0 m-6 rounded-[10px] px-5 py-4 sm:m-10" style={{ background: color, color: ink }}>{nameBlock(true)}</div>
+      </aside>
+      <main className="flex flex-col items-center justify-center px-6 py-12 sm:px-12">{form}<p className="mt-10 w-full max-w-[420px] text-[12px]">Powered by CampusTwin</p></main>
+    </div>
+  );
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-white text-[#17181b]" style={{ borderTop: `6px solid ${color}` }}>
+      <header className="px-6 py-5 sm:px-10">{nameBlock(false)}</header>
+      <main className="flex flex-1 justify-center px-6 pb-16 pt-[4vh] sm:pt-[8vh]">{form}</main>
+      <footer className="px-6 pb-6 text-[13px] sm:px-10">Powered by CampusTwin</footer>
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { signInOptions } from "@/app/auth/complete-sign-in";
 
 // Public sign-in, branded from the subdomain. The console host gets a plain
 // sign-in.
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ admin?: string }> }) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ admin?: string; look?: string }> }) {
   const host = (await headers()).get("host");
   const owner = slugFromHost(host) === "console";
   const brand = await getBrand();
@@ -31,10 +31,15 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   // (the demo environment has no Google / Microsoft sign-in: its one-click demo sign-in is at /sandbox)
   const sandbox = process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1";
   const methods = sandbox ? [] : owner || !brand.schoolId ? ["google", "microsoft"] : ((await signInOptions(host))?.methods ?? ["google", "microsoft"]);
+  // which of the three pages (owner, 25 Dec 2026): our console, the institution on campustwin.org, or its own domain.
+  // The demo build may preview the own-domain page with ?look=own, since a demo has no domain of its own.
+  const bare = (host ?? "").split(":")[0].toLowerCase();
+  const ownDomain = !!brand.schoolId && !!bare && !/(^|\.)campustwin\.org$/.test(bare) && !/(^|\.)localhost$|^127\.0\.0\.1$/.test(bare);
+  const kind = owner ? "company" : ownDomain || (sandbox && (await searchParams).look === "own") ? "own" : "campus";
   // links a payment gateway checks for on the institution's site
   return (<>
     {sandbox && <p className="px-4 pt-4 text-center text-[13px]"><a href="/sandbox" className="font-medium text-[#2a5ee0] hover:underline">Demo environment: one-click sign-in for every role</a></p>}
-    <LoginView brand={brand} owner={owner} methods={methods} office={office} />
+    <LoginView brand={brand} kind={kind} methods={methods} office={office} />
     {!owner && brand.schoolId && (
       <footer className="flex flex-wrap justify-center gap-x-4 gap-y-1 px-4 py-3 text-[12px] text-ink-500">
         {[["about", "About us"], ["contact", "Contact us"], ["privacy", "Privacy policy"], ["terms", "Terms and conditions"], ["refund", "Refund and cancellation"], ["delivery", "Service delivery"]].map(([k, l]) => (
