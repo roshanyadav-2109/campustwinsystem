@@ -10,8 +10,10 @@ import { startSignup, createWhenSignedIn } from "./actions";
 export const metadata = { title: "Start your free trial" };
 export const dynamic = "force-dynamic";
 
-export default async function Signup({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+export default async function Signup({ searchParams }: { searchParams: Promise<{ error?: string; email?: string; new?: string }> }) {
   const sp = await searchParams;
+  // arrived from sign-in with a Google/Microsoft account that is not on any organisation yet: one flow, no dead end (25 Dec 2026)
+  const pre = typeof sp.email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sp.email) && sp.email.length <= 200 ? sp.email.toLowerCase() : "";
   const db = await createClient();
   const { data: claims } = await db.auth.getClaims();
   const email = (claims?.claims?.email as string | undefined) ?? null;
@@ -26,7 +28,8 @@ export default async function Signup({ searchParams }: { searchParams: Promise<{
       </header>
       <main className="flex flex-1 items-start justify-center px-4 py-[8vh]">
         <div className="w-full max-w-[460px]">
-          <h1 className="text-[24px] font-semibold leading-8 text-cx-text">Start your free trial</h1>
+          <h1 className="text-[24px] font-semibold leading-8 text-cx-text">{sp.new ? "Welcome, you\u2019re new here" : "Start your free trial"}</h1>
+          {sp.new && pre && <p className="mt-1 text-[13.5px] text-cx-text-2"><b className="font-medium text-cx-text">{pre}</b> is not part of an organisation yet. Create yours below to start your free trial.</p>}
           <p className="mb-6 mt-1 text-[14px] leading-6 text-cx-muted">
             14 days with everything included: verified directory, events, jobs, mentoring and 80G giving, paid straight to your own account. Graduates sign in with Google, Microsoft or a password.
           </p>
@@ -38,7 +41,7 @@ export default async function Signup({ searchParams }: { searchParams: Promise<{
               ) : (
                 <div>
                   <label htmlFor="email" className={labelCls}>Your work email</label>
-                  <input id="email" name="email" type="email" autoComplete="email" required maxLength={200} className={inputCls} />
+                  <input id="email" name="email" type="email" autoComplete="email" required maxLength={200} defaultValue={pre} className={inputCls} />
                   <p className="mt-1 text-[12px] text-cx-faint">Google and Microsoft confirm this email when you sign in with them.</p>
                 </div>
               )}

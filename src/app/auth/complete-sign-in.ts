@@ -204,7 +204,19 @@ export async function completeSignIn(o: Opts): Promise<NextResponse> {
     // member, or a verified alumnus may still sign in.
     if (pin) return fail("device_unconfirmed", "not on an institution's records");
     const other = (await hrEmployeeLogin(o.email, o.name)) ?? (await eternityLogin(o.email)) ?? (await alumniLogin(o.email, o.name));
-    if (!other) return fail("not_registered");
+    if (!other) {
+      // One flow for new and returning people (owner, 25 Dec 2026): a product with its own sign-up (Finance, HR, Desk, Alumni,
+      // Placement) opens "create your organisation" with this email filled in, instead of a "not linked" error.
+      let host = "";
+      try { host = new URL(back).hostname; } catch { host = ""; }
+      if (/^(finance|hrms|desk|alumni|placement)(-sbx)?\./.test(host)) {
+        await logSignInAttempt(request, { ok: false, email: o.email, reason: `${o.code}_new_to_signup`, provider: o.code, origin: saved.origin });
+        const res = NextResponse.redirect(new URL(`/signup?new=1&email=${encodeURIComponent(o.email)}`, back));
+        res.cookies.delete(o.cookie);
+        return res;
+      }
+      return fail("not_registered");
+    }
     const { supabase, data, error } = await signIn();
     if (error || data.user?.id !== other) {
       await supabase.auth.signOut();
