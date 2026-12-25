@@ -16,7 +16,12 @@ export async function nameThisDevice(_: ActionResult, f: FormData): Promise<Acti
   const hash = await thisDeviceHash();
   if (!userId || !sessionId || !hash) return { error: "Please sign in again." };
   const dev = (await devicesOf(userId, hash)).find((d) => d.this);
-  if (!dev) return { error: "This computer could not be found. Please try again." };
+  // No record for this computer: the login itself is gone (removed by an admin) or the session is stale. Sign out and start
+  // again rather than show a dead end (25 Dec 2026).
+  if (!dev) {
+    await (await createClient()).auth.signOut().catch(() => undefined);
+    return { go: "/login" };
+  }
   const { data: ok } = await coreService().rpc("device_rename", { p_user: userId, p_device: dev.id, p_name: name });
   if (ok !== true) return { error: "The name could not be saved. Please try again." };
   await markDeviceOk(sessionId, hash);
