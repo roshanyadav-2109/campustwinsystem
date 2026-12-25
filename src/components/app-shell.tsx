@@ -439,6 +439,7 @@ export function AppShell({
               {/* page background trial (owner, 16 Dec): remove once one is picked */}
               <BgSwitch className="sh-set" />
               <a href="/pin/set" className="sh-row"><ShellIcon name="identification-card" size={18} />Set up or change PIN</a>
+              <a href="/devices" className="sh-row"><ShellIcon name="phone" size={18} />My devices</a>
               <button type="button" className="sh-row" aria-haspopup="dialog" onClick={(e) => { e.currentTarget.closest("details")?.removeAttribute("open"); setMenuOpen(true); }}><ShellIcon name="sign-out" size={18} />{t("common.signOut")}</button>
             </div>
           </details>

@@ -12,7 +12,7 @@ export default async function DevicesPage() {
   const devices = await devicesOf(p.id, await currentDeviceHash());
   return (
     <AuthShell title="My devices" email={p.email} wide>
-      <p className="mt-2 text-[14px] leading-6 text-cx-text-2">The computers and phones that have signed in to your login. Sign out one you don&apos;t recognise or no longer use.</p>
+      <p className="mt-2 text-[15px] leading-6">Every phone and computer signed in to your account. Sign out any you don&apos;t recognise or no longer use.</p>
       <DevicesList initial={devices} />
     </AuthShell>
   );
