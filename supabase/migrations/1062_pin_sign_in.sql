@@ -57,7 +57,8 @@ begin
   return null;
 end $$;
 
--- Set or change a login's PIN. The Supabase password is replaced by a random one (the old password stops working), and the
+-- Set or change a login's PIN. The Supabase password is replaced by a random one (the old password stops working; kept for
+-- people who also use another Eternity product), and the
 -- login is marked: app_metadata.pin_set = true, pw_set = false. Raises with the plain reason for a refused PIN.
 create or replace function core.pin_set(p_user uuid, p_pin text) returns boolean
 language plpgsql security definer set search_path = '' as $$
@@ -67,10 +68,17 @@ begin
   if not exists (select 1 from auth.users where id = p_user) then return false; end if;
   insert into core.sign_in_pin as s (user_id, pin_hash) values (p_user, extensions.crypt(p_pin, extensions.gen_salt('bf', 10)))
   on conflict (user_id) do update set pin_hash = excluded.pin_hash, fails = 0, last_fail_at = null, locked_until = null, set_at = now();
-  update auth.users
-     set encrypted_password = extensions.crypt(encode(extensions.gen_random_bytes(32), 'hex'), extensions.gen_salt('bf', 10)),
-         raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"pin_set": true, "pw_set": false}'::jsonb
-   where id = p_user;
+  -- Someone who also works in another Eternity product (Finance, HR, Desk...) signs in there with a password until those
+  -- products take PINs too, so theirs is kept; CampusTwin itself still asks for the PIN (pin_state says so).
+  if exists (select 1 from core.membership m join core.product_access a on a.membership_id = m.id
+              where m.user_id = p_user and m.status = 'active' and a.product_code <> 'campustwin') then
+    update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"pin_set": true}'::jsonb where id = p_user;
+  else
+    update auth.users
+       set encrypted_password = extensions.crypt(encode(extensions.gen_random_bytes(32), 'hex'), extensions.gen_salt('bf', 10)),
+           raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"pin_set": true, "pw_set": false}'::jsonb
+     where id = p_user;
+  end if;
   return true;
 end $$;
 

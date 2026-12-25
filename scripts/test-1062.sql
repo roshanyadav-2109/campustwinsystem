@@ -100,3 +100,17 @@ begin
   assert not has_function_privilege('authenticated', 'core.pin_link_use(text, text)', 'execute'), 'authenticated runs pin_link_use';
   assert (select relrowsecurity from pg_class where oid = 'core.sign_in_pin'::regclass), 'row security on';
 end $$;
+
+-- someone who also works in another Eternity product keeps their password there
+do $$
+declare v_u uuid := gen_random_uuid(); v_org uuid; v_m uuid; v_pw text := extensions.crypt('Old-Pass-1062', extensions.gen_salt('bf', 4));
+begin
+  insert into auth.users (id, email, encrypted_password, raw_app_meta_data) values (v_u, 'pin-1062-hr@example.com', v_pw, '{"pw_set": true}');
+  select id into v_org from core.organisation limit 1;
+  if v_org is null then return; end if;
+  insert into core.membership (org_id, user_id) values (v_org, v_u) returning id into v_m;
+  insert into core.product_access (membership_id, product_code) values (v_m, 'hr');
+  assert core.pin_set(v_u, '480913'), 'pin_set for an HR user';
+  assert (select encrypted_password from auth.users where id = v_u) = v_pw, 'an HR user lost their password';
+  assert not (core.pin_state(v_u) ->> 'has_password')::boolean, 'CampusTwin still offers the old password';
+end $$;
