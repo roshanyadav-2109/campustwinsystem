@@ -14,7 +14,7 @@ export function TrendArrow({ tone, size = 14, className }: { tone: Tone; size?: 
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden className={cn("kc-arr", cls(tone), className)}>
       <path className="kc-arr-old" d={tone === "up" ? "M12 4 22 20H2z" : "M12 20 2 4h20z"} />
-      <path className="kc-arr-new" d={tone === "up" ? "M12 3.6L18.8 11h-3.9v9H9.1v-9H5.2z" : "M12 20.4L5.2 13h3.9V4h5.8v9h3.9z"} stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round" />
+      <path className="kc-arr-new" d={tone === "up" ? "M12 6.5L19 17.5H5z" : "M12 17.5L5 6.5h14z"} stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round" />
     </svg>
   );
 }

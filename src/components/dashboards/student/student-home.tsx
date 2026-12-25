@@ -266,7 +266,7 @@ export async function Sgpa({ id }: { id: number }) {
   const last = sems[sems.length - 1], was = sems[sems.length - 2];
   return (
     <>
-      <p className={s.fig}><b>{last.sgpa.toFixed(1)}</b>{was && <Change by={Math.round((last.sgpa - was.sgpa) * 10) / 10} from={was.name.toLowerCase()} />}</p>
+      <p className={s.fig}><b>{last.sgpa.toFixed(1)}</b><span>SGPA in {last.name}</span>{was && <Change by={Math.round((last.sgpa - was.sgpa) * 10) / 10} from={was.name} />}</p>
       <Columns label="SGPA by semester" values height={200} format={(n) => (Number.isInteger(n) ? String(n) : n.toFixed(1))}
         items={sems.map((x, i) => ({ key: String(i), label: x.name, value: x.sgpa, tip: `${x.name}: SGPA ${x.sgpa.toFixed(2)}` }))} />
     </>
@@ -279,7 +279,7 @@ export async function SchoolMarks({ id }: { id: number }) {
   if (!x.marks.length || x.avg == null) return <Plain>No results published yet</Plain>;
   return (
     <>
-      <p className={s.fig}><b>{x.avg}%</b>{x.prevAvg != null && x.prevExam && <Change by={x.avg - x.prevAvg} from={x.prevExam} />}<span>{x.exam}</span></p>
+      <p className={s.fig}><b>{x.avg}%</b><span>average in {x.exam}</span>{x.prevAvg != null && x.prevExam && <Change by={x.avg - x.prevAvg} unit=" points" from={x.prevExam} />}</p>
       <Columns label={`Marks in ${x.exam}`} values height={200} format={(n) => `${Math.round(n)}%`}
         items={x.marks.map((m) => ({ key: m.key, label: x.marks.length > 8 ? m.code : m.subject, value: m.pct, tip: `${m.subject}: ${m.pct}%` }))} />
     </>

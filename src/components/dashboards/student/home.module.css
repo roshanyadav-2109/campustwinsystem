@@ -110,6 +110,7 @@
 .fig :is(.up, .dn) { display: inline-flex; align-items: center; gap: 4px; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .fig :is(.up, .dn) + span { margin-left: -8px; }
 .fig svg { width: 17px; height: 17px; }
+.fig > b + span { margin-left: -6px; } /* "76% average in Half-Yearly Examination": the words say what the figure is */
 .up { color: var(--good); }
 .dn { color: var(--bad); }
 

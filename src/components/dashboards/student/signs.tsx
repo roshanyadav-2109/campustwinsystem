@@ -29,17 +29,17 @@ export function UrgentMark({ label }: { label: string }) {
   );
 }
 
-/** "▲ 0.2 from semester 5": green up, red down; nothing when there is no change. */
-export function Change({ by, from }: { by: number; from: string }) {
+/** "▲ 3 points since Unit Test 1": green up, red down; nothing when there is no change. Says what the figure is compared with. */
+export function Change({ by, from, unit = "" }: { by: number; from: string; unit?: string }) {
   if (!by) return null;
   const up = by > 0;
   return (
     <>
       <span className={up ? s.up : s.dn}>
         <svg viewBox="0 0 24 24" aria-hidden><path d={up ? "M12 6.5L19 17.5H5z" : "M12 17.5L5 6.5h14z"} fill="currentColor" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
-        <span className="sr-only">{up ? "Up" : "Down"} </span>{Math.abs(by)}
+        <span className="sr-only">{up ? "Up" : "Down"} </span>{Math.abs(by)}{unit}
       </span>
-      <span>from {from}</span>
+      <span>since {from}</span>
     </>
   );
 }
