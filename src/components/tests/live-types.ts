@@ -1,0 +1,5 @@
+export type LiveQuestion = { prompt: string; kind: "single" | "multi" | "truefalse"; options: string[]; image: string | null; /** only once the answer is shown */ answer: number[] | null };
+export type HostView = { id: number; title: string; state: "ready" | "open" | "shown" | "ended"; seq: number; total: number; seconds: number; left: number | null; class: number;
+  question?: LiveQuestion; answered?: number; chose?: number[] | null; students?: { id: number; name: string; right: number; answered: number }[]; questions?: { seq: number; prompt: string; right: number; answered: number }[] };
+export type LiveView = { id: number; title: string; subject: string; state: "open" | "shown" | "ended"; seq: number; total: number; left: number | null; picked: number[] | null; right: number; correct?: boolean | null; question?: LiveQuestion };
+export type QuizRow = { id: number; title: string; subject: string; classes: string; state: HostView["state"]; questions: number; joined: number; score: number | null; on_day: string };

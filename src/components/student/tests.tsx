@@ -19,7 +19,7 @@ export type StudentTest = {
 const START = "kc-btn kc-btn-subtle kc-btn-sm", MAIN = "kc-btn kc-btn-primary kc-btn-md";
 const ORDER = { open: 0, coming: 1, over: 2 };
 
-export function StudentTests({ tests, failed, higherEd }: { tests: StudentTest[]; failed: boolean; higherEd: boolean }) {
+export function StudentTests({ live, tests, failed, higherEd }: { /** the name of a quiz running in class now */ live?: string | null; tests: StudentTest[]; failed: boolean; higherEd: boolean }) {
   const [open, setOpen] = useState<string | null>(null);
   const rows = [...tests].sort((a, b) => ORDER[a.stage] - ORDER[b.stage] || (a.stage === "over" ? b.closes.localeCompare(a.closes) : a.stage === "open" ? a.closes.localeCompare(b.closes) : a.opens.localeCompare(b.opens)));
   const t = tests.find((x) => String(x.id) === open);
@@ -30,6 +30,7 @@ export function StudentTests({ tests, failed, higherEd }: { tests: StudentTest[]
   return (
     <div>
       <PageHeader title="Tests" />
+      <div className="mb-5 flex flex-wrap items-center gap-4">{live && <p className="font-semibold">{live} is running in your class now</p>}<Link href="?live=1" className={live ? MAIN : START}>Join live quiz</Link></div>
       {failed ? <Line bad>Your tests could not be loaded. Refresh the page.</Line> : (
         <Records title="Tests" rows={rows} rowKey={(x) => String(x.id)} name={(x) => x.title} open={open} onOpen={setOpen} none={`No tests yet. They come here when your ${higherEd ? "faculty" : "teachers"} set them.`}
           filters={new Set(rows.map((x) => x.stage)).size > 1 && rows.length > 6 ? [{ key: "stage", label: "Show", all: "All tests", options: [{ value: "open", label: "Open now" }, { value: "coming", label: "Coming" }, { value: "over", label: "Over" }], test: (x, v) => x.stage === v }] : []}

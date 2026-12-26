@@ -14,6 +14,8 @@ import { StudentReview, StudentTests, type StudentTest } from "@/components/stud
 import { isExamsDept } from "@/lib/roles";
 import { ProctorPanel, ResultsActions } from "@/components/proctor/panel";
 import { BankManager } from "@/components/tests/bank";
+import { LiveHost, LiveJoin, LiveQuizzes } from "@/components/tests/live-quiz";
+import type { HostView, LiveView, QuizRow } from "@/components/tests/live-types";
 import type { Rules } from "@/app/dashboard/tests/proctor-actions";
 import { when } from "@/lib/when";
 import { nowMs } from "@/lib/clock";
@@ -34,7 +36,9 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
   if (session.role === "student") {
     const take = Number(one(sp.take)) || 0, review = Number(one(sp.review)) || 0;
     if (review) return <StudentReview attemptId={review} />;
-    const [{ data, error: testsError }, { data: rulesData }] = await Promise.all([supabase.rpc("my_tests" as never), supabase.rpc("my_test_rules" as never)]);
+    if (one(sp.live)) { const { data } = await supabase.rpc("live_quiz_now" as never); return <LiveJoin first={(data ?? null) as unknown as LiveView | null} />; }
+    const [{ data, error: testsError }, { data: rulesData }, { data: liveData }] = await Promise.all([supabase.rpc("my_tests" as never), supabase.rpc("my_test_rules" as never), supabase.rpc("live_quiz_now" as never)]);
+    const live = liveData as unknown as LiveView | null;
     const rules = (rulesData ?? {}) as unknown as Record<string, Rules>;
     const rows = (data ?? []) as unknown as { id: number; title: string; subject: string; opens_at: string; closes_at: string; minutes: number; attempts: number; used: number; open_attempt: number | null; best: number | null; total: number; to_mark: number; can_review: boolean; has_code: boolean; pass_marks: number | null; questions: number; kind: string; location_mode: string }[];
     if (take) { const r = rows.find((x) => x.id === take); return <div><PageHead title={r?.title ?? "Test"} /><TakeTest testId={take} needsCode={!!r?.has_code && !r.open_attempt} location={(r?.location_mode ?? "off") as "off" | "record" | "inside"} rules={rules[String(take)] ?? null} resume={!!r?.open_attempt} survey={r?.kind === "survey"} /></div>; }
@@ -61,10 +65,15 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
         recorded: !!rule?.proctor, fullscreen: !!rule?.fullscreen, network: !!rule?.ip_rules, lateMinutes: rule?.late_minutes ?? null,
       };
     });
-    return <StudentTests tests={tests} failed={!!testsError} higherEd={session.school.higherEd} />;
+    return <StudentTests live={live && live.state !== "ended" ? live.title : null} tests={tests} failed={!!testsError} higherEd={session.school.higherEd} />;
   }
 
   // ---------- teachers ----------
+  const live = Number(one(sp.live)) || 0;
+  if (live > 1) {
+    const { data } = await supabase.rpc("live_quiz_host" as never, { p_id: live } as never);
+    return data ? <LiveHost key={live} first={data as unknown as HostView} /> : <div><PageHead title="Live quiz" back={{ href: "?live=1", label: "Live quiz" }} /><p>Only the teacher of this subject can open this quiz.</p></div>;
+  }
   const q = supabase.from("teacher_allotment").select("section_id, subject_id, section:section_id(name, class:class_id(name)), subject:subject_id(name)").eq("academic_year_id", year.id).not("subject_id", "is", null);
   const { data: al } = session.seesAll ? await q.limit(2000) : await q.eq("staff_id", session.staffId ?? 0);
   const pairs: Pair[] = [...new Map(((al ?? []) as unknown as { section_id: number; subject_id: number; section: { name: string; class: { name: string } | null } | null; subject: { name: string } | null }[])
@@ -115,6 +124,7 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
     const [{ data: ids }, staff] = await Promise.all([supabase.rpc("test_invigilator_ids" as never, { p_test: t.id } as never), people()]);
     return <div><PageHead title={`Invigilators of ${t.title}`} back={back} />{about(t)}<div><InvigilatorPicker testId={t.id} initial={((ids ?? []) as unknown as number[]).map(Number)} staff={staff} /></div></div>;
   }
+  if (live) { const { data } = await supabase.rpc("live_quizzes" as never); return <LiveQuizzes rows={(data ?? []) as unknown as QuizRow[]} pairs={pairs} />; }
   if (one(sp.bank)) return <BankManager subjects={[...new Map(pairs.map((p) => [p.subject_id, p.subject])).entries()].map(([id, name]) => ({ id, name }))} />;
   const watch = Number(one(sp.monitor)) || 0;
   if (watch) {
@@ -165,7 +175,7 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
   return (
     <div>
       <PageHead title="Tests">
-        {pairs.length > 0 && <><Btn href="?bank=1">Question bank</Btn><Btn href="?new=survey">New survey</Btn></>}
+        {pairs.length > 0 && <><Btn href="?bank=1">Question bank</Btn><Btn href="?live=1">Live quiz</Btn><Btn href="?new=survey">New survey</Btn></>}
         {isExamsDept(session) && <Btn href="/dashboard/exam-cell/online">Online exams from the timetable</Btn>}
         {pairs.length > 0 && <Btn kind="primary" icon="new" href="?new=1">New test</Btn>}
       </PageHead>
