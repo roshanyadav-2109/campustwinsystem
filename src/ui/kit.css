@@ -738,6 +738,6 @@
 
 /* The six dots on the left of a heading: this column can be dragged (owner, 26 Dec 2026). */
 :root:root:root .ct main .ct-st-th { white-space: nowrap; }
-:root:root:root .ct main .ct-st-grip { display: inline-flex; margin-right: 7px; vertical-align: -2px; color: #8a8f96; cursor: grab; }
+:root:root:root .ct main .ct-st-grip { position: absolute; left: 2px; top: 50%; display: inline-flex; transform: translateY(-50%); color: #8a8f96; cursor: grab; }
 :root:root:root .ct main .ct-st-th:hover > .ct-st-grip { color: #3c4043; }
 :root:root:root .ct main .ct-st-th:active > .ct-st-grip { cursor: grabbing; }
