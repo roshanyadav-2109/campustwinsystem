@@ -37,6 +37,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
             <div><dt className="text-cx-muted">Given by</dt><dd className="text-cx-text">{k.created_by_name}, {fmtDate(k.created_at)}</dd></div>
             {k.recur && <div><dt className="text-cx-muted">Repeats</dt><dd className="text-cx-text">{RECUR_LABEL[k.recur]}{k.recur_until ? ` until ${fmtDate(k.recur_until)}` : ""}</dd></div>}
             {k.completed_at && <div><dt className="text-cx-muted">Finished</dt><dd className="text-cx-text">{fmtWhen(k.completed_at)}</dd></div>}
+            {v.meeting && <div><dt className="text-cx-muted">From the meeting</dt><dd><Link href={`/meetings/${v.meeting.id}`} className={linkCls}>{v.meeting.title}, {fmtDate(v.meeting.held_on)}</Link></dd></div>}
             {v.file && <div><dt className="text-cx-muted">Linked file</dt><dd><Link href={`/files/${v.file.id}`} className={linkCls}>{v.file.file_no}: {v.file.subject}</Link></dd></div>}
             {v.ticket && <div><dt className="text-cx-muted">Linked request</dt><dd><Link href={`/tickets/${v.ticket.id}`} className={linkCls}>{v.ticket.ref}: {v.ticket.subject}</Link></dd></div>}
           </dl>

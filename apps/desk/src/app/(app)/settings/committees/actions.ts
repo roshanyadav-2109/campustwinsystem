@@ -19,7 +19,7 @@ export async function saveCommittee(_: ActionResult, f: FormData): Promise<Actio
   const quorum = Number(str(f, "quorum"));
   const row = {
     name: str(f, "name"), kind: str(f, "kind"), quorum, term_from: date(f, "term_from"), term_to: date(f, "term_to"),
-    public_listed: f.get("public_listed") === "on", show_process: f.get("show_process") === "on",
+    public_listed: f.get("public_listed") === "on", show_process: f.get("show_process") === "on", confidential: f.get("confidential") === "on",
     contact_email: str(f, "contact_email") || null, contact_phone: str(f, "contact_phone") || null, address: str(f, "address") || null,
   };
   if (!row.name || !KINDS.includes(row.kind) || !(quorum >= 1 && quorum <= 25)) return { error: "Give the committee a name, a type and a quorum of 1 to 25." };
@@ -35,7 +35,7 @@ export async function addCommitteeMember(_: ActionResult, f: FormData): Promise<
   if (!ROLES.includes(role)) return { error: "Choose a role." };
   let name = str(f, "name");
   if (user) {
-    const { data: people } = await loose(ctx.db).rpc("agents", { p_org: ctx.org.id });
+    const { data: people } = await loose(ctx.db).rpc("committee_people", { p_org: ctx.org.id });
     const p = ((people ?? []) as { user_id: string; email: string }[]).find((x) => x.user_id === user);
     if (!p) return { error: "That person has no access to this help desk. Give them a role under People and roles first." };
     name = name || p.email;

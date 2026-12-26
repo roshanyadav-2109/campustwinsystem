@@ -8,7 +8,7 @@ import { saveCommittee, addCommitteeMember, removeCommitteeMember } from "./acti
 export const metadata = { title: "Committees" };
 export const dynamic = "force-dynamic";
 
-type C = { id: number; name: string; kind: string; quorum: number; term_from: string | null; term_to: string | null; public_listed: boolean; show_process: boolean; contact_email: string | null; contact_phone: string | null; address: string | null };
+type C = { id: number; name: string; kind: string; quorum: number; term_from: string | null; term_to: string | null; public_listed: boolean; show_process: boolean; confidential: boolean; contact_email: string | null; contact_phone: string | null; address: string | null };
 type M = { id: number; committee_id: number; user_id: string | null; name: string; role: string; show_public: boolean };
 
 export default async function Page() {
@@ -17,7 +17,7 @@ export default async function Page() {
   const [{ data: cs }, { data: ms }, { data: people }] = await Promise.all([
     l.from("committee").select("*").eq("org_id", org.id).eq("active", true).order("name"),
     l.from("committee_member").select("id, committee_id, user_id, name, role, show_public").eq("org_id", org.id).eq("active", true).order("role"),
-    l.rpc("agents", { p_org: org.id }),
+    l.rpc("committee_people", { p_org: org.id }),
   ]);
   const ppl = (people ?? []) as { user_id: string; email: string }[];
   return (
@@ -67,6 +67,7 @@ function CommitteeForm({ c }: { c?: C }) {
       <div><label className={labelCls} htmlFor={`ca${k}`}>Address</label><input id={`ca${k}`} name="address" defaultValue={c?.address ?? ""} className={inputCls} /></div>
       <label className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" name="public_listed" defaultChecked={c?.public_listed} className="h-4 w-4 accent-cx-text" />Show on the public committees page</label>
       <label className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" name="show_process" defaultChecked={c?.show_process ?? true} className="h-4 w-4 accent-cx-text" />Show the complaint process and timelines</label>
+      <label className="flex items-center gap-2 text-[13px] text-cx-text-2 sm:col-span-2"><input type="checkbox" name="confidential" defaultChecked={c?.confidential || ["icc", "anti_ragging", "sc_st_cell"].includes(c?.kind ?? "")} className="h-4 w-4 accent-cx-text" />Only members see its meetings</label>
       <div className="sm:col-span-2"><Submit className={c ? btnGhost : btnPrimary}>{c ? "Save committee" : "Add committee"}</Submit></div>
     </ActionForm>
   );
