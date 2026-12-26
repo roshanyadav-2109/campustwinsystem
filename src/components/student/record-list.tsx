@@ -57,7 +57,7 @@ export function FactBlocks({ facts }: { facts: [label: string, value: React.Reac
 
 /** Nothing here: one plain thing, small. */
 export function None({ art, title, children }: { art?: ArtName; title?: string; children: React.ReactNode }) {
-  if (art) return <EmptyState size={96} art={art} title={title ?? children} hint={title ? children : undefined} />;
+  if (art) return <EmptyState size={150} art={art} title={title ?? children} hint={title ? children : undefined} />;
   return <p className="text-[14px] text-[var(--ct-muted)]">{children}</p>;
 }
 

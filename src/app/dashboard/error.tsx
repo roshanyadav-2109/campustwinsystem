@@ -19,7 +19,7 @@ export default function AppError({ error, unstable_retry }: { error: Error & { d
 
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center px-4 text-center">
-      <Illustration name={offline ? "network-bad" : "error"} size={160} className="mb-5" />
+      <Illustration name={offline ? "network-bad" : "error"} size={220} className="mb-5" />
       <h2 className="text-[15px] font-semibold text-ink-900">{stale ? "This page was updated" : offline ? "You're offline" : "Something went wrong"}</h2>
       <p className="mt-1 max-w-md text-[13px] text-ink-500">
         {stale

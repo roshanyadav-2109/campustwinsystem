@@ -250,7 +250,7 @@ export function Empty({ icon = "overview", art, title, line, action, className =
 }) {
   return (
     <div className={`ct-empty ${className}`}>
-      <Illustration name={art ?? ART[icon] ?? "nothing-yet"} size={120} className="mb-2" />
+      <Illustration name={art ?? ART[icon] ?? "nothing-yet"} size={170} className="mb-2" />
       <h3>{title}</h3>
       {line && <div className="ct-meta max-w-[360px]">{line}</div>}
       {action && <div className="mt-3">{action}</div>}

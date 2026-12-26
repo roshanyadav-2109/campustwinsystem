@@ -38,6 +38,7 @@ import { BgSwitch } from "@/components/bg-switch";
 import { phoneBarHrefs } from "@/lib/phone-bar";
 import { useChosenChild, setChosenChild, withChild, CHILD_KEY } from "@/lib/chosen-child";
 import { PhoneBack, CrumbProvider, type CrumbLink } from "@/ui/breadcrumbs";
+import { MenuGroup } from "@/components/menu-group";
 import { ShellIcon, pageIcon, type ShellIconName } from "@/ui/shell-icons";
 import { useDrop } from "@/ui/use-drop";
 import { Theme } from "@astryxdesign/core/theme";
@@ -393,7 +394,7 @@ export function AppShell({
       {!menu.few && shown && (
         <aside className="sh-menu hidden">
           <nav aria-label="Pages">
-            {shown.groups.map((g) => <div key={g.name}><h2>{g.name}</h2>{g.items.map((i) => pageLink(i))}</div>)}
+            {shown.groups.map((g) => <MenuGroup key={`${shown.id}/${g.name}`} id={`${shown.id}/${g.name}`} name={g.name}>{g.items.map((i) => pageLink(i))}</MenuGroup>)}
             {shown.id === "campus" && opsHref && (
               <div><a href={opsHref} title="Hostel, mess, transport, library, front desk, gate and stores: opens Eternity Operations">Operations</a></div>
             )}

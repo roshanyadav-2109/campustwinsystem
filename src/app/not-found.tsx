@@ -5,7 +5,7 @@ import { Illustration } from "@/components/ui/empty";
 export default function NotFound() {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center bg-white px-4 text-center">
-      <Illustration name="not-found" size={160} className="mb-5" />
+      <Illustration name="not-found" size={220} className="mb-5" />
       <h1 className="text-[15px] font-semibold text-ink-900">Page not found</h1>
       <p className="mt-1 max-w-md text-[13px] text-ink-500">
         This address doesn&apos;t lead to a page in the portal. It may have been typed wrongly or moved.

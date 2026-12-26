@@ -45,7 +45,7 @@ export function Tile({ title, href, size = "", right, children }: { title: strin
     </Card>
   );
 }
-export const Plain = ({ children, art = "nothing-yet" }: { children: React.ReactNode; art?: ArtName }) => <EmptyState size={96} art={art} title={children} />;
+export const Plain = ({ children, art = "nothing-yet" }: { children: React.ReactNode; art?: ArtName }) => <EmptyState size={150} art={art} title={children} />;
 
 /** One line of work or one problem: words, a figure, and the page that holds the list. Zero is not a line. */
 export type Line = { key: string; label: string; n: number | string | null | undefined; bad?: boolean; href?: string };

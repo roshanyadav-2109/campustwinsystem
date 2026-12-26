@@ -106,7 +106,7 @@ const homeArt: Record<string, ArtName> = {
   results: "results-not-published", needs: "all-done", events: "no-events", fees: "nothing-due",
 };
 export const NoneLine = ({ section, name, href, words }: { section: string; name: string; href?: string; words: string }) => (
-  <EmptyState size={96} art={words === "Could not be loaded" ? "error" : homeArt[section] ?? "nothing-yet"}
+  <EmptyState size={150} art={words === "Could not be loaded" ? "error" : homeArt[section] ?? "nothing-yet"}
     title={href ? <Link prefetch={false} href={href}>{name}</Link> : name} hint={words} />
 );
 /** A wide card beside a narrow one, the second row the other way round; what is left over takes the width it needs. */
@@ -132,7 +132,7 @@ export function Tile({ title, href, size, children }: { title: string; href?: st
     </Card>
   );
 }
-const Plain = ({ children, art = "nothing-yet" }: { children: React.ReactNode; art?: ArtName }) => <EmptyState size={96} art={art} title={children} />;
+const Plain = ({ children, art = "nothing-yet" }: { children: React.ReactNode; art?: ArtName }) => <EmptyState size={150} art={art} title={children} />;
 export const Failed = () => <p className={s.none} role="status">This could not be loaded. Reload the page to try again.</p>;
 
 // ---------------------------------------------------------------- quick links
@@ -162,7 +162,7 @@ export function QuickNav({ links }: { links: [string, string, string][] }) {
           <li key={label}>
             <Link prefetch={false} href={href}>
               {/* eslint-disable-next-line @next/next/no-img-element -- small fixed pictures, already sized */}
-              <img src={`/art/home/${art}.webp`} alt="" width={46} height={46} /><span>{label}</span>
+              <img src={`/art/home/${art}.webp`} alt="" width={60} height={60} /><span>{label}</span>
             </Link>
           </li>
         ))}
@@ -189,10 +189,10 @@ function FeesDue({ due, by }: { due: number; by: string | null }) {
 
 async function Classes({ he }: { he: boolean }) {
   const [{ failed, today }, holiday] = await Promise.all([readToday(), holidayToday()]);
-  if (holiday) return <EmptyState size={96} art="holiday" title={holiday} hint="No classes today." />;
+  if (holiday) return <EmptyState size={150} art="holiday" title={holiday} hint="No classes today." />;
   if (failed) return <Failed />;
   if (!today) return <Plain>{he ? "Your classes show here once you are in a class section." : "Your classes show here once you are in a class."}</Plain>;
-  if (!today.periods.length) return <EmptyState size={96} art="no-classes-today" title="No classes today" hint="Your timetable shows the rest of the week." />;
+  if (!today.periods.length) return <EmptyState size={150} art="no-classes-today" title="No classes today" hint="Your timetable shows the rest of the week." />;
   return <ClassesToday periods={today.periods} now={minutesIST()} />;
 }
 

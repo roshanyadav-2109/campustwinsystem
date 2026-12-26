@@ -60,7 +60,9 @@ const aliases = {
 } as const satisfies Record<string, ArtName>;
 export type IllustrationName = ArtName | keyof typeof aliases;
 
-export function Illustration({ name, size = 160, className }: { name: IllustrationName; size?: number; className?: string }) {
+/** A picture as large as its place allows (owner, 27 Dec 2026: they looked too small). The files carry no empty margin; `size`
+ *  is the height, and a wide picture may take one and a half times that across. */
+export function Illustration({ name, size = 220, className }: { name: IllustrationName; size?: number; className?: string }) {
   const art = name in aliases ? aliases[name as keyof typeof aliases] : name;
   return (
     <img
@@ -73,14 +75,14 @@ export function Illustration({ name, size = 160, className }: { name: Illustrati
         currentTarget.src = fallback;
       }}
       loading="lazy"
-      width={size}
+      width={Math.round(size * 1.5)}
       height={size}
       alt=""
       aria-hidden
       draggable={false}
       decoding="async"
       className={cn("select-none", className)}
-      style={{ width: size, height: size, objectFit: "contain" }}
+      style={{ width: size * 1.5, height: size, objectFit: "contain" }}
     />
   );
 }

@@ -107,7 +107,7 @@ export async function TeacherDashboard({ session, lead }: { session: Session; le
         <ul>{links.map(([label, art, href]) => (
           <li key={label}><Link prefetch={false} href={href}>
             {/* eslint-disable-next-line @next/next/no-img-element -- small fixed pictures, already sized */}
-            <img src={`/art/home/${art}.webp`} alt="" width={46} height={46} /><span>{label}</span>
+            <img src={`/art/home/${art}.webp`} alt="" width={60} height={60} /><span>{label}</span>
           </Link></li>
         ))}</ul>
       </nav>
@@ -145,7 +145,7 @@ function Tile({ title, href, size, right, children }: { title: string; href?: st
     </Card>
   );
 }
-const Plain = ({ children, art = "nothing-yet" }: { children: React.ReactNode; art?: ArtName }) => <EmptyState size={96} art={art} title={children} />;
+const Plain = ({ children, art = "nothing-yet" }: { children: React.ReactNode; art?: ArtName }) => <EmptyState size={150} art={art} title={children} />;
 const Go = () => <span className={s.rd} aria-hidden><Icon name="chevron-right" size={13} /></span>;
 
 // ---------------------------------------------------------------- today
