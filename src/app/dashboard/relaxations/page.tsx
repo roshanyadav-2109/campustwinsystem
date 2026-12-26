@@ -17,7 +17,7 @@ export default async function RelaxationsPage({ searchParams }: { searchParams: 
     .order("created_at", { ascending: false }).limit(200);
   const rows = (data ?? []) as unknown as RelaxRow[];
   // student, subject, section and staff stay in public: one read each, joined here
-  await Promise.all([attach(supabase, rows, "student_id", "student", "student", "full_name, admission_no"), attach(supabase, rows, "subject_id", "subject", "subject", "name"),
+  await Promise.all([attach(supabase, rows, "student_id", "student", "student", "full_name, admission_no, photo_path, gender"), attach(supabase, rows, "subject_id", "subject", "subject", "name"),
     attach(supabase, rows, "section_id", "section", "section", "name, class:class_id(name)"), attach(supabase, rows.flatMap((r) => r.steps ?? []), "staff_id", "staff", "staff", "full_name")]);
   const deciders = [...new Set(rows.flatMap((r) => r.steps.map((x) => x.staff_id)).filter(Boolean))] as number[];
   if (deciders.length) {

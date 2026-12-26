@@ -6,13 +6,13 @@ import { downloadPdf } from "@/lib/pdf";
 import { consolidatedPdf } from "@/components/courses/grade-card-pdf";
 import { onControl } from "@/components/teacher/go-row";
 import tb from "@/components/teacher/teacher.module.css";
-import { Btn, Chip, Empty, Filter, FilterBar, Fld, Input, PageHead, Select, inr } from "@/ui/parts";
+import { Face, Btn, Chip, Empty, Filter, FilterBar, Fld, Input, PageHead, Select, inr } from "@/ui/parts";
 import { Checkbox, Choices, ConfirmDialog, FactsTable, OpenButton, SidePanel } from "@/ui/kit";
 import { useAct } from "@/components/exams/desk-parts";
 import { day } from "@/components/exams/fmt";
 import { issueTranscript, revokeTranscript, reprintTranscript, decideTranscriptRequest, setTranscriptFee, requestTranscriptFor } from "@/app/dashboard/returns/actions";
 
-type Person = { full_name: string; admission_no: string } | null;
+type Person = { full_name: string; admission_no: string; photo_path?: string | null; gender?: string | null } | null;
 export type Issued = { id: number; serial: string | null; issued_at: string; revoked_at: string | null; cgpa: number | null; student: Person };
 export type TRequest = { id: number; copies: number; purpose: string | null; sealed: boolean; status: string; created_at: string; delivery: string; address: string | null; note: string | null; student: Person; invoice: { status: string } | null };
 type Print = { signers: string[]; verifyBase: string };
@@ -53,7 +53,7 @@ export function Transcripts({ issued, signers, verifyBase, requests = [], fee = 
           <thead><tr><th>Student</th><th className="max-lg:hidden">Admission no</th><th className="text-center max-lg:hidden">Copies</th><th className="max-lg:hidden">For</th><th className="max-lg:hidden">Delivery</th><th className="max-lg:hidden">Asked on</th><th>Status</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
           <tbody>{list.map((r) => (
             <tr key={r.id} data-row="" onClick={(e) => open(e, { kind: "request", id: r.id })}>
-              <th scope="row">{r.student?.full_name}</th><td className="whitespace-nowrap max-lg:hidden">{r.student?.admission_no}</td><td className="text-center tabular-nums max-lg:hidden">{r.copies}</td><td className="max-w-[260px] truncate max-lg:hidden" title={r.purpose ?? undefined}>{r.purpose}</td>
+              <th scope="row"><span className="flex items-center gap-3"><Face name={r.student?.full_name ?? ""} photo={r.student?.photo_path} gender={r.student?.gender} size={28} />{r.student?.full_name}</span></th><td className="whitespace-nowrap max-lg:hidden">{r.student?.admission_no}</td><td className="text-center tabular-nums max-lg:hidden">{r.copies}</td><td className="max-w-[260px] truncate max-lg:hidden" title={r.purpose ?? undefined}>{r.purpose}</td>
               <td className="whitespace-nowrap max-lg:hidden">{sent(r)}{r.sealed ? ", sealed" : ""}</td><td className="whitespace-nowrap tabular-nums max-lg:hidden">{day(r.created_at)}</td><td><RequestStatus r={r} /></td>
               <td className="kc-go"><OpenButton label={`Request of ${r.student?.full_name}`} open={req?.id === r.id} onClick={() => setPanel({ kind: "request", id: r.id })} /></td>
             </tr>))}</tbody>
@@ -63,7 +63,7 @@ export function Transcripts({ issued, signers, verifyBase, requests = [], fee = 
           <thead><tr><th>Student</th><th className="max-lg:hidden">Admission no</th><th>Transcript no</th><th className="text-center max-lg:hidden">CGPA</th><th className="max-lg:hidden">Issued on</th><th className="max-lg:hidden">Status</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
           <tbody>{papers.map((t) => (
             <tr key={t.id} data-row="" onClick={(e) => open(e, { kind: "issued", id: t.id })}>
-              <th scope="row">{t.student?.full_name}</th><td className="whitespace-nowrap max-lg:hidden">{t.student?.admission_no}</td><td className="whitespace-nowrap tabular-nums">{t.serial}</td><td className="text-center tabular-nums max-lg:hidden">{t.cgpa}</td><td className="whitespace-nowrap tabular-nums max-lg:hidden">{day(t.issued_at)}</td>
+              <th scope="row"><span className="flex items-center gap-3"><Face name={t.student?.full_name ?? ""} photo={t.student?.photo_path} gender={t.student?.gender} size={28} />{t.student?.full_name}</span></th><td className="whitespace-nowrap max-lg:hidden">{t.student?.admission_no}</td><td className="whitespace-nowrap tabular-nums">{t.serial}</td><td className="text-center tabular-nums max-lg:hidden">{t.cgpa}</td><td className="whitespace-nowrap tabular-nums max-lg:hidden">{day(t.issued_at)}</td>
               <td className="max-lg:hidden">{t.revoked_at ? <Chip>Withdrawn</Chip> : <Chip tone="ok">Valid</Chip>}</td>
               <td className="kc-go"><OpenButton label={`Transcript of ${t.student?.full_name}`} open={done?.id === t.id} onClick={() => setPanel({ kind: "issued", id: t.id })} /></td>
             </tr>))}</tbody>

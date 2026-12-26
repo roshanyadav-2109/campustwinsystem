@@ -6,7 +6,7 @@ import { useState } from "react";
 import { askFeeExtension, decideRelaxation, cancelRelaxation, revokeRelaxation, approveMany } from "@/app/dashboard/relaxations/actions";
 import { onControl } from "@/components/teacher/go-row";
 import tb from "@/components/teacher/teacher.module.css";
-import { Btn, Chip, Empty, Filter, FilterBar, Fld, Input, PageHead, Tabs } from "@/ui/parts";
+import { Face, Btn, Chip, Empty, Filter, FilterBar, Fld, Input, PageHead, Tabs } from "@/ui/parts";
 import { Checkbox, ConfirmDialog, FactsTable, OpenButton, Sign, SidePanel } from "@/ui/kit";
 import { useAct } from "./desk-parts";
 import { count, day } from "./fmt";
@@ -15,7 +15,7 @@ type Kind = "attendance" | "fees" | "unlock";
 export type RelaxRow = {
   id: number; kind: Kind; status: string; step: number; chain: string[]; requested_by: string | null; reason: string; until: string | null; on_date: string | null; created_at: string;
   semester_id: number; student_id: number | null; subject_id: number | null; section_id: number | null;
-  student: { full_name: string; admission_no: string } | null; subject: { name: string } | null; section: { name: string; class: { name: string } | null } | null;
+  student: { full_name: string; admission_no: string; photo_path?: string | null; gender?: string | null } | null; subject: { name: string } | null; section: { name: string; class: { name: string } | null } | null;
   steps: { step_no: number; as_type: string; decision: string; note: string | null; at: string; staff_id: number | null; staff: { full_name: string } | null }[];
 };
 export type HoldRow = { student_id: number; student_name: string; admission_no: string; section_label: string; kind: string; reason: string };
@@ -79,7 +79,7 @@ function Requests({ rows, mine, label, openId, onOpen }: { rows: RelaxRow[]; min
           <thead><tr><th>For</th><th className="max-lg:hidden">Type</th><th className="max-lg:hidden">About</th><th className="max-lg:hidden">Reason</th><th className="max-lg:hidden">Asked on</th><th>Status</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
           <tbody>{list.slice(0, limit).map((r) => (
             <tr key={r.id} data-row="" onClick={(e) => { if (!onControl(e) && !window.getSelection()?.toString()) onOpen(r.id); }}>
-              <th scope="row">{who(r)}<span className="block text-[12px] font-normal lg:hidden">{KIND[r.kind]}</span></th>
+              <th scope="row"><span className="flex items-center gap-3">{r.student && <Face name={r.student?.full_name ?? ""} photo={r.student?.photo_path} gender={r.student?.gender} size={28} />}<span>{who(r)}<span className="block text-[12px] font-normal lg:hidden">{KIND[r.kind]}</span></span></span></th>
               <td className="whitespace-nowrap max-lg:hidden">{KIND[r.kind]}</td><td className="max-lg:hidden">{about(r)}</td>
               <td className="max-w-[320px] truncate max-lg:hidden" title={r.reason}>{r.reason}</td>
               <td className="whitespace-nowrap tabular-nums max-lg:hidden">{day(r.created_at)}</td>

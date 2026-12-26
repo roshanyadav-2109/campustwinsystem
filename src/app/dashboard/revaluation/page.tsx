@@ -26,7 +26,7 @@ export default async function RevaluationPage() {
   // who runs the exams (0942): where the university does, requests are sent on to it
   const mode = ((modeInfo as unknown as { mode?: "own" | "university" | "mixed" } | null)?.mode) ?? "own";
   const reqs = (data ?? []) as unknown as { result: object | null }[];
-  await Promise.all([attachRows(supabase, reqs, "student_id", "student", "student", "full_name, admission_no"),
+  await Promise.all([attachRows(supabase, reqs, "student_id", "student", "student", "full_name, admission_no, photo_path, gender"),
     attachRows(acad(supabase), reqs.map((r) => r.result).filter((r): r is object => !!r), "course_id", "course", "course", "code, name")]);
   const rows = (await attachInvoices(supabase, reqs as unknown as { invoice_id: number | null }[], "status, amount, paid_amount")) as unknown as RevalRow[];
   return (

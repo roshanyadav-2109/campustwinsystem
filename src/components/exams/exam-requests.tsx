@@ -7,17 +7,17 @@ import { absenceProofLink, decideExamAbsence, saveAbsenceSettings, type AbsenceR
 import { decideLateRequest, type LateRequest } from "@/app/dashboard/exam-timetable/registration-actions";
 import { onControl } from "@/components/teacher/go-row";
 import tb from "@/components/teacher/teacher.module.css";
-import { Btn, Chip, Empty, Filter, Fld, Input, Note, Textarea, inr } from "@/ui/parts";
+import { Face, Btn, Chip, Empty, Filter, Fld, Input, Note, Textarea, inr } from "@/ui/parts";
 import { Checkbox, Choices, FactsTable, OpenButton, SidePanel } from "@/ui/kit";
 import { TableHead, useAct } from "./desk-parts";
 import { day, hm } from "./fmt";
 
-export type Incident = { id: number; exam_date: string; description: string; status: string; penalty: string | null; student: { full_name: string; admission_no: string } | null; session: { name: string } | null };
+export type Incident = { id: number; exam_date: string; description: string; status: string; penalty: string | null; student: { full_name: string; admission_no: string; photo_path?: string | null; gender?: string | null } | null; session: { name: string } | null };
 const KIND = { report: "Malpractice report", late: "Late registration", absent: "Absent in an exam" } as const;
 const PENALTY: Record<string, string> = { warning: "Warning", cancel_paper: "This paper cancelled", cancel_all: "All papers cancelled", debar: "Debarred, result withheld" };
 const words = (s: string) => (s ? s[0].toUpperCase() + s.slice(1).replaceAll("_", " ") : "");
 
-type Row = { key: string; waiting: boolean; student: string; no: string | null; exam: string; date: string; reason: string; word: string; good?: boolean }
+type Row = { key: string; waiting: boolean; student: string; photo?: string | null; gender?: string | null; no: string | null; exam: string; date: string; reason: string; word: string; good?: boolean }
   & ({ kind: "report"; raw: Incident } | { kind: "late"; raw: LateRequest } | { kind: "absent"; raw: AbsenceRow });
 
 function outcome(r: AbsenceRow) {
@@ -28,7 +28,7 @@ function outcome(r: AbsenceRow) {
 
 export function ExamRequests({ incidents, late, absences, canDecide }: { incidents: Incident[]; late: LateRequest[]; absences: AbsenceRow[]; canDecide: boolean }) {
   const rows: Row[] = [
-    ...incidents.map((r): Row => ({ kind: "report", raw: r, key: `r${r.id}`, waiting: r.status === "open", student: r.student?.full_name ?? "Student", no: r.student?.admission_no ?? null, exam: r.session?.name ?? "", date: r.exam_date, reason: r.description,
+    ...incidents.map((r): Row => ({ kind: "report", raw: r, key: `r${r.id}`, waiting: r.status === "open", student: r.student?.full_name ?? "Student", photo: r.student?.photo_path, gender: r.student?.gender, no: r.student?.admission_no ?? null, exam: r.session?.name ?? "", date: r.exam_date, reason: r.description,
       word: r.status === "open" ? "Waiting" : r.penalty ? PENALTY[r.penalty] ?? words(r.penalty) : words(r.status), good: r.status === "cleared" })),
     ...late.map((r): Row => ({ kind: "late", raw: r, key: `l${r.id}`, waiting: r.status === "pending", student: r.student_name, no: r.admission_no, exam: r.session_name, date: r.asked_at, reason: r.reason,
       word: r.status === "pending" ? "Waiting" : r.status === "approved" ? "Approved" : "Declined", good: r.status === "approved" })),
@@ -58,7 +58,7 @@ export function ExamRequests({ incidents, late, absences, canDecide }: { inciden
           <thead><tr><th>Student</th><th>Type</th><th className="max-lg:hidden">Exam</th><th className="max-lg:hidden">Date</th><th className="max-lg:hidden">Reason</th><th>Status</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
           <tbody>{shown.map((r) => (
             <tr key={r.key} data-row="" onClick={(e) => { if (!onControl(e) && !window.getSelection()?.toString()) setOpenKey(r.key); }}>
-              <th scope="row">{r.student}</th>
+              <th scope="row"><span className="flex items-center gap-3">{r.kind === "report" && <Face name={r.student} photo={r.photo} gender={r.gender} size={28} />}{r.student}</span></th>
               <td>{KIND[r.kind]}</td>
               <td className="max-lg:hidden">{r.exam}</td>
               <td className="whitespace-nowrap tabular-nums max-lg:hidden">{day(r.date)}</td>

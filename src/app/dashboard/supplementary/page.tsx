@@ -56,7 +56,7 @@ export default async function SupplementaryPage({ searchParams }: { searchParams
       supabase.rpc("session_open_backlogs" as never, { p_session: cur.id } as never),
     ]);
     const regRows = (regs ?? []) as unknown as (SuppRow & { course_id: number })[];
-    await attachRows(supabase, regRows, "student_id", "student", "student", "full_name, admission_no");
+    await attachRows(supabase, regRows, "student_id", "student", "student", "full_name, admission_no, photo_path, gender");
     for (const r of regRows) { const c = courseById.get(r.course_id); r.course = c ? { code: c.code, name: c.name } : (null as unknown as SuppRow["course"]); }
     rows = regRows;
     backlogCount = Number(bl ?? 0);

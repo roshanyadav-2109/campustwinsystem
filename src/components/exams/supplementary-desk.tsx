@@ -9,14 +9,14 @@ import { UnsavedGuard } from "@/components/marks/unsaved-guard";
 import { useNavigate } from "@/components/nav-progress";
 import { onControl } from "@/components/teacher/go-row";
 import tb from "@/components/teacher/teacher.module.css";
-import { Btn, Chip, Empty, Filter, FilterBar, Fld, Input, PageHead, Select, inr } from "@/ui/parts";
+import { Face, Btn, Chip, Empty, Filter, FilterBar, Fld, Input, PageHead, Select, inr } from "@/ui/parts";
 import { Checkbox, Choices, ConfirmDialog, FactsRow, FactsTable, Icon, MarkCell, OpenButton, SidePanel, StateButton } from "@/ui/kit";
 import { createSupplementary, copyBacklogPapers, registerBacklogs, saveSuppMarks, publishSupplementary, withdrawSupp, closeSupplementary, correctSupp } from "@/app/dashboard/supplementary/actions";
 import { ExamFilter, useAct } from "./desk-parts";
 import { count, day, num } from "./fmt";
 
 export type SuppRow = { id: number; attempt: number; cia: number | null; cia_max: number | null; ese_marks: number | null; ese_max: number; is_absent: boolean; status: string;
-  student: { full_name: string; admission_no: string } | null; course: { code: string; name: string } | null; result: { grade: string; passed: boolean } | null };
+  student: { full_name: string; admission_no: string; photo_path?: string | null; gender?: string | null } | null; course: { code: string; name: string } | null; result: { grade: string; passed: boolean } | null };
 export type SuppExam = { id: number; name: string; kind: string; fee: number | null; closes: string | null; semester: string };
 type Option = { id: number; name: string };
 const n = (v: number | null | undefined) => (v == null ? "" : Number.isInteger(Number(v)) ? String(Number(v)) : Number(v).toFixed(2));
@@ -64,7 +64,7 @@ export function SupplementaryPage({ semesters, sessions, exam, courses, courseId
               const m = at(r), open = r.status !== "published", who = r.student?.full_name ?? "Student";
               return (
                 <tr key={r.id} data-row="" onClick={(e) => { if (!onControl(e) && !window.getSelection()?.toString()) show(r.id); }}>
-                  <th scope="row">{who}</th><td className="whitespace-nowrap max-lg:hidden">{r.student?.admission_no}</td>
+                  <th scope="row"><span className="flex items-center gap-3"><Face name={who} photo={r.student?.photo_path} gender={r.student?.gender} size={28} />{who}</span></th><td className="whitespace-nowrap max-lg:hidden">{r.student?.admission_no}</td>
                   {course ? null : <td className="max-lg:hidden">{r.course?.code}</td>}
                   <td className="text-center tabular-nums max-lg:hidden">{r.attempt}</td>
                   <td className="whitespace-nowrap text-center tabular-nums max-lg:hidden">{r.cia == null ? "" : `${n(r.cia)}/${n(r.cia_max)}`}</td>

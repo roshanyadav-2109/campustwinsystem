@@ -31,7 +31,7 @@ export default async function SeatingPage({ searchParams }: { searchParams: SP }
     sessionId ? supabase.rpc("exam_duties_hr_status" as never, { p_session: sessionId } as never) : Promise.resolve({ data: null }),
   ]);
   await Promise.all([attachRows(supabase, duties ?? [], "staff_id", "staff", "staff", "full_name"),
-    attachRows(supabase, acc ?? [], "student_id", "student", "student", "full_name, admission_no")]);
+    attachRows(supabase, acc ?? [], "student_id", "student", "student", "full_name, admission_no, photo_path, gender")]);
   const { data: leaveClash } = sessionId ? await supabase.rpc("duties_on_leave" as never, { p_session: sessionId } as never) : { data: [] };
   const { count: seated } = sessionId ? await exam(supabase).from("exam_seat" as never).select("id", { count: "exact", head: true }).eq("session_id", sessionId) : { count: 0 };
   return (

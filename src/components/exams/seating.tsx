@@ -7,7 +7,7 @@ import { downloadPdf, downloadPdfBook } from "@/lib/pdf";
 import { addRoom, setRoomActive, generateSeating, assignDuties, seatingChart, swapDuty, saveAccommodation, removeAccommodation, setDutyRole, dutySummary, sendDutiesToHr } from "@/app/dashboard/exam-cell/actions";
 import { onControl } from "@/components/teacher/go-row";
 import tb from "@/components/teacher/teacher.module.css";
-import { Btn, Chip, Empty, Filter, FilterBar, Fld, IconBtn, Input, Note, PageHead, Select } from "@/ui/parts";
+import { Face, Btn, Chip, Empty, Filter, FilterBar, Fld, IconBtn, Input, Note, PageHead, Select } from "@/ui/parts";
 import { Checkbox, Choices, ConfirmDialog, FactsTable, Insight, InsightRow, OpenButton, SidePanel, Switch } from "@/ui/kit";
 import { ExamFilter, useAct, type Answer } from "./desk-parts";
 import { count, day, hm, num, shortDay } from "./fmt";
@@ -18,7 +18,7 @@ export type Duty = { id: number; exam_date: string; starts_at: string; role?: st
 // 0934: what HR has done with the duties this exam cell sent (counts only; pay is in Eternity HR)
 export type HrDutyStatus = { link_on: boolean; campus_linked: boolean; can_send: boolean; sends: number; last_sent_at: string | null; last_sent_email: string | null;
   hr: { received_at: string; people: number; waiting: number; approved: number; paid: number } | null } | null;
-export type Accommodation = { id: number; session_id: number | null; scribe: boolean; scribe_name: string | null; extra_minutes: number; note: string | null; student: { full_name: string; admission_no: string } | null };
+export type Accommodation = { id: number; session_id: number | null; scribe: boolean; scribe_name: string | null; extra_minutes: number; note: string | null; student: { full_name: string; admission_no: string; photo_path?: string | null; gender?: string | null } | null };
 type Person = { id: number; name: string };
 const ROLE: Record<string, string> = { invigilator: "Invigilator", chief: "Chief superintendent", squad: "Squad", relieving: "Relieving" };
 type Panel = "rooms" | "assign" | "needs" | "statement" | number | null;
@@ -199,7 +199,7 @@ function Needs({ rows, sessionId }: { rows: Accommodation[]; sessionId: number }
           <thead><tr><th>Student</th><th>Needs</th><th><span className="sr-only">Remove</span></th></tr></thead>
           <tbody>{rows.map((a) => (
             <tr key={a.id}>
-              <th scope="row">{a.student?.full_name}<span className="block text-[12px] font-normal">{a.student?.admission_no}</span></th>
+              <th scope="row"><span className="flex items-center gap-3"><Face name={a.student?.full_name ?? ""} photo={a.student?.photo_path} gender={a.student?.gender} size={28} /><span>{a.student?.full_name}<span className="block text-[12px] font-normal">{a.student?.admission_no}</span></span></span></th>
               <td className="py-2!">{a.scribe && <span className="block">Scribe{a.scribe_name ? `: ${a.scribe_name}` : ""}</span>}{a.extra_minutes > 0 && <span className="block">{a.extra_minutes} minutes extra</span>}{a.note && <span className="block">{a.note}</span>}<span className="block text-[12px]">{a.session_id ? "This exam" : "Every exam"}</span></td>
               <td className="w-px"><IconBtn icon="trash" label={`Remove ${a.student?.full_name}`} disabled={pending} onClick={() => setGone(a)} /></td>
             </tr>))}

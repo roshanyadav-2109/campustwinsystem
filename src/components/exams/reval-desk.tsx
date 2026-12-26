@@ -8,12 +8,12 @@ import { decideRevaluation, forwardRevaluation, closeForwardedRevaluation } from
 import { signPhotocopy, supplyPhotocopy } from "@/app/dashboard/exam-cell/actions";
 import { onControl } from "@/components/teacher/go-row";
 import tb from "@/components/teacher/teacher.module.css";
-import { Btn, Chip, Empty, Filter, FilterBar, Fld, Input, Note, inr } from "@/ui/parts";
+import { Face, Btn, Chip, Empty, Filter, FilterBar, Fld, Input, Note, inr } from "@/ui/parts";
 import { Bar, FactsTable, Insight, InsightRow, OpenButton, SidePanel } from "@/ui/kit";
 import { count, day, num } from "./fmt";
 
 export type RevalRow = { id: number; kind: string; status: string; old_ese: number | null; new_ese: number | null; old_grade: string | null; new_grade: string | null; note: string | null; created_at: string;
-  invoice: { status: string; amount: number; paid_amount: number } | null; student: { full_name: string; admission_no: string } | null;
+  invoice: { status: string; amount: number; paid_amount: number } | null; student: { full_name: string; admission_no: string; photo_path?: string | null; gender?: string | null } | null;
   result: { ese: number | null; ese_max: number | null; attempt: number; course: { code: string; name: string } | null } | null };
 type ExamMode = "own" | "university" | "mixed";
 type Say = { ok: boolean; text: string } | null;
@@ -55,7 +55,7 @@ export function RevaluationDesk({ rows, canDecide, mode }: { rows: RevalRow[]; c
           <thead><tr><th>Student</th><th className="max-lg:hidden">Admission no</th><th>Course</th><th className="max-lg:hidden">Asked for</th><th className="max-lg:hidden">Asked on</th><th className="text-center max-lg:hidden">Marks</th><th className="text-center max-lg:hidden">Grade</th><th>Status</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
           <tbody>{list.slice(0, limit).map((r) => (
             <tr key={r.id} data-row="" onClick={(e) => { if (!onControl(e) && !window.getSelection()?.toString()) setOpenId(r.id); }}>
-              <th scope="row">{r.student?.full_name}<span className="block text-[12px] font-normal lg:hidden">{kindOf(r.kind)}</span></th>
+              <th scope="row"><span className="flex items-center gap-3"><Face name={r.student?.full_name ?? ""} photo={r.student?.photo_path} gender={r.student?.gender} size={28} /><span>{r.student?.full_name}<span className="block text-[12px] font-normal lg:hidden">{kindOf(r.kind)}</span></span></span></th>
               <td className="whitespace-nowrap max-lg:hidden">{r.student?.admission_no}</td>
               <td>{r.result?.course?.code}<span className="max-lg:hidden"> {r.result?.course?.name}</span></td>
               <td className="max-lg:hidden">{kindOf(r.kind)}</td><td className="whitespace-nowrap tabular-nums max-lg:hidden">{day(r.created_at)}</td>

@@ -38,7 +38,7 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
     const family = session.role === "guardian" ? await getMyChildren() : [];
     const wanted = Number(one(sp.child)) || (await chosenChildCookie());
     const kidId = session.role === "guardian" ? (family.find((k) => k.id === wanted) ?? family[0])?.id : session.studentId;
-    const { data: en } = await supabase.from("student_enrollment").select("student_id, section_id, section:section_id(class_id), student:student_id(full_name)")
+    const { data: en } = await supabase.from("student_enrollment").select("student_id, section_id, section:section_id(class_id), student:student_id(full_name, photo_path, gender)")
       .eq("student_id", kidId ?? 0).eq("academic_year_id", year.id).eq("status", "active").limit(1);
     const e = ((en ?? []) as unknown as { student_id: number; section_id: number; section: { class_id: number }; student: { full_name: string } }[])[0];
     const kid = e ? { id: e.student_id, name: e.student.full_name, sectionId: e.section_id, classId: e.section.class_id } : null;

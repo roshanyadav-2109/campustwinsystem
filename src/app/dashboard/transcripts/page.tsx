@@ -19,8 +19,8 @@ export default async function TranscriptsPage() {
   const [{ data: reqs }, { data: feeRow }] = await Promise.all([
     exam(supabase).from("transcript_request" as never).select("id, copies, purpose, sealed, status, created_at, delivery, address, note, student_id, invoice_id").order("created_at", { ascending: false }).limit(100),
     supabase.from("school").select("transcript_fee" as "id").eq("id", session.schoolId).maybeSingle()]);
-  await Promise.all([attachRows(supabase, data ?? [], "student_id", "student", "student", "full_name, admission_no"),
-    attachRows(supabase, reqs ?? [], "student_id", "student", "student", "full_name, admission_no")]);
+  await Promise.all([attachRows(supabase, data ?? [], "student_id", "student", "student", "full_name, admission_no, photo_path, gender"),
+    attachRows(supabase, reqs ?? [], "student_id", "student", "student", "full_name, admission_no, photo_path, gender")]);
   const signers = [((coe ?? []) as unknown as { title: string }[])[0]?.title ?? "Controller of Examinations", ((reg ?? []) as unknown as { title: string }[])[0]?.title ?? "Registrar"];
   return (
     <Transcripts canWaive={isExamsLead(session)} requests={(await attachInvoices(supabase, (reqs ?? []) as unknown as { invoice_id: number | null }[], "status")) as unknown as TRequest[]} fee={(feeRow as unknown as { transcript_fee: number | null } | null)?.transcript_fee ?? null} issued={(data ?? []) as unknown as Issued[]} signers={signers} verifyBase={`https://verify${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`}/>

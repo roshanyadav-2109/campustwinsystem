@@ -49,7 +49,7 @@ export default async function ExamCellPage() {
   if (!session || !o) return (<div><PageHead title="Exam cell" /><EmptyState art="no-access" title="For the exam cell" /></div>);
   const upcoming = (next ?? []) as unknown as Paper[];
   const onDay = upcoming.filter((p) => p.exam_date === upcoming[0].exam_date);
-  await Promise.all([attachRows(supabase, inc ?? [], "student_id", "student", "student", "full_name, admission_no"),
+  await Promise.all([attachRows(supabase, inc ?? [], "student_id", "student", "student", "full_name, admission_no, photo_path, gender"),
     attachRows(supabase, onDay, "subject_id", "subject", "subject", "name"), attachRows(supabase, onDay, "class_id", "cls", "class", "name")]);
   const absenceRules = absSet as unknown as AbsenceSettings | null;
   const incidents = (inc ?? []) as unknown as Incident[], late = (lateQ ?? []) as unknown as LateRequest[], absences = (absQ ?? []) as unknown as AbsenceRow[];
