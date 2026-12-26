@@ -14,13 +14,13 @@ export { Switch, Checkbox, Radio, Choices, ConfirmDialog, SidePanel, MarkCell, S
 export function FactsRow({ facts, className = "" }: { facts: [label: string, value: React.ReactNode][]; className?: string }) {
   const shown = facts.filter(([, v]) => v != null && v !== "" && v !== false);
   if (!shown.length) return null;
-  return <dl className={`kc-facts ${className}`}>{shown.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
+  return <dl className={`kc-facts ${className}`}>{shown.map(([k, v]) => <div key={k} data-long={typeof v === "string" && v.length > 22 ? "" : undefined}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 }
 
 /** The list of facts in a side panel or a details section: a light label column and white values. */
 export function FactsTable({ facts, className = "" }: { facts: [label: string, value: React.ReactNode][]; className?: string }) {
   return (
-    <table className={`kc-table w-full ${className}`}>
+    <table className={`kc-table kc-ft w-full ${className}`}>
       <tbody>{facts.filter(([, v]) => v != null && v !== "" && v !== false).map(([k, v]) => <tr key={k}><th scope="row" className="w-32">{k}</th><td>{v}</td></tr>)}</tbody>
     </table>
   );

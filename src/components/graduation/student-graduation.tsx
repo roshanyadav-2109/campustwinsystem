@@ -31,7 +31,7 @@ export function StudentGraduation({ audit, clearance, entry, today, nep }: { aud
           <Clearance list={clearance} />
           <section>
             <Title>Convocation</Title>
-            {!entry ? <None>Not on a convocation roll yet. You are added when you are eligible and every department has cleared you.</None> : (
+            {!entry ? <None>Not on a convocation roll yet.</None> : (
               <div className="space-y-5">
                 <Facts facts={[["Convocation", entry.convocation?.title], ["Date", entry.convocation && day(entry.convocation.held_on)], ["Place", entry.convocation?.venue], ["Degree", entry.degree_title], ["Class", entry.division], ["Rank", entry.rank != null && `${entry.rank} in the programme${entry.medal ? `, ${entry.medal} medal` : ""}`], ["Seat", entry.seat_no], ["Graduated", entry.graduated_at && day(entry.graduated_at)]]} />
                 {entry.convocation && entry.convocation.status !== "done" && (

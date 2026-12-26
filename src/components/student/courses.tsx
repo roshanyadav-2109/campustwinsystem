@@ -221,14 +221,14 @@ export function StudentCourses(p: StudentCoursesProps) {
       </Insight>
     ),
     reg && (
-      <Insight key="reg" title="Registration" good={locked} figure={<span className="kc-ins-say">{locked && <Sign kind="ok" size={26} />}{locked ? "Approved" : "Waiting"}</span>} word={locked ? day(reg.approved_at) : "for approval"}>
-        <Pairs rows={[["Registered", day(reg.registered_at)], ["Late fee", reg.late && reg.late_fine ? `${money(reg.late_fine)}${reg.fine_charged ? ", in Fees" : ""}` : null], ["By", reg.approved_by],
+      <Insight key="reg" title="Registration" good={locked} figure={<span className="kc-ins-say">{locked && <Sign kind="ok" size={26} />}{locked ? "Approved" : "Waiting"}</span>} word={locked ? undefined : "for approval"}>
+        <Pairs rows={[["Registered", day(reg.registered_at)], ["Approved", locked && <span className="kc-ok-word">{day(reg.approved_at)}</span>], ["Late fee", reg.late && reg.late_fine ? `${money(reg.late_fine)}${reg.fine_charged ? ", in Fees" : ""}` : null], ["By", reg.approved_by],
           ["Electives", groups.length > 0 && `${chosen}/${groups.length}`], ["Change until", !locked && groups.length > 0 && day(reg.add_drop_until)]]} />
       </Insight>
     ),
     p.attendance.length > 0 && (
       <Insight key="att" title="Attendance by subject" href="/dashboard/lectures">
-        <div className="[&_.ct-bl-row]:min-h-5!"><BarList label="Attendance by subject" max={100} limit={6} items={[...p.attendance].sort((a, b) => a.pct - b.pct).map((a) => ({ key: a.name, label: a.name, value: a.pct, text: `${Math.floor(a.pct)}%`, color: a.short ? "var(--k-alert)" : undefined, note: `${a.name}: ${a.attended}/${a.held} classes` }))} /></div>
+        <div><BarList label="Attendance by subject" max={100} limit={6} items={[...p.attendance].sort((a, b) => a.pct - b.pct).map((a) => ({ key: a.name, label: a.name, value: a.pct, text: `${Math.floor(a.pct)}%`, color: a.short ? "var(--k-alert)" : undefined, note: `${a.name}: ${a.attended}/${a.held} classes` }))} /></div>
       </Insight>
     ),
     p.work && p.work.due > 0 && (

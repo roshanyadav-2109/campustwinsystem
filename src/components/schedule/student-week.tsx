@@ -5,7 +5,7 @@ import { roomName } from "@/lib/room-name";
 import { useState } from "react";
 import { downloadPdf } from "@/lib/pdf";
 import { timetablePdf } from "@/components/schedule/print";
-import { DAYS, cellKey, fmtRange, fmtTime, type GridCells, type Period } from "@/components/schedule/shared";
+import { DAYS, cellKey, fmtRange, fmtTime, subjectTones, type GridCells, type Period } from "@/components/schedule/shared";
 import { Btn } from "@/ui/parts";
 import { SidePanel } from "@/ui/kit";
 import { FactBlocks, Facts, None } from "@/components/student/record-list";
@@ -32,6 +32,7 @@ export function StudentWeek({ periods, cells, today, section }: { periods: Perio
   const week = days.reduce((n, d) => n + on(d.n).length, 0);
   const count = (n: number) => `${n} ${n === 1 ? "class" : "classes"}`;
 
+  const tone = subjectTones(cells);
   const [od, op] = (open ?? "").split("-").map(Number);
   const cell = open ? cells[open] : undefined, period = periods.find((p) => p.period_no === op);
   return (
@@ -39,7 +40,7 @@ export function StudentWeek({ periods, cells, today, section }: { periods: Perio
       <FactBlocks facts={[["Class", section], ["Today", now.length ? count(now.length) : "No classes"], ["Hours today", now.length ? fmtRange(now[0].start_time, now[now.length - 1].end_time) : null], ["This week", count(week)]]} />
 
       <div className="hidden overflow-x-auto lg:block">
-        <table className="kc-dense w-full table-fixed" aria-label={`Timetable, ${section}`}>
+        <table className="kc-plain kc-tt w-full table-fixed" aria-label={`Timetable, ${section}`}>
           <thead>
             <tr>
               <th scope="col" className="w-[132px] text-left">Time</th>
@@ -56,7 +57,7 @@ export function StudentWeek({ periods, cells, today, section }: { periods: Perio
                     <td key={d.n} className="p-0! align-top">
                       {c && (
                         <button type="button" aria-expanded={open === k} onClick={() => setOpen(k)} aria-label={`${c.title}, ${d.long}, ${fmtTime(p.start_time)}${c.room ? `, room ${c.room}` : ""}`}
-                          className="block min-h-[66px] w-full rounded-none! px-3.5 py-2.5 text-left hover:bg-[#ececec] aria-expanded:bg-[#e2e2e2]">
+                          className="kc-tt-c" data-tone={tone(c.title)}>
                           <span className="line-clamp-2 font-semibold" title={c.title}>{c.title}</span>
                           {(c.room || c.sub) && <span className="block truncate text-[12px]">{c.room ? roomName(c.room) : c.sub}</span>}
                         </button>

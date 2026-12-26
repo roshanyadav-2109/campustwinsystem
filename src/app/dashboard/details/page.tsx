@@ -7,8 +7,9 @@ import { chosenChildCookie } from "@/lib/chosen-child-server";
 import { higherWords } from "@/i18n/translate";
 import { Btn, Choice, PageHead } from "@/ui/parts";
 import { Icon } from "@/ui/kit";
-import { FactBlocks, None, Records } from "@/components/student/record-list";
-import { detailRows, type Fix } from "@/components/details/detail-rows";
+import { FactBlocks, None } from "@/components/student/record-list";
+import { detailFields, type Fix } from "@/components/details/detail-rows";
+import { DetailsForm } from "@/components/details/details-form";
 import { loadMyDetails, type MyDetails } from "./actions";
 
 const TITLE = "Personal details";
@@ -35,7 +36,7 @@ export default async function DetailsPage({ searchParams }: { searchParams: Prom
       <div>
         <PageHead title={TITLE}><Btn kind="primary" href={fix.href}>{fix.label}</Btn></PageHead>
         {kids.length > 1 && <Choice label="Choose a child" items={kids.map((k) => ({ href: `/dashboard/details?child=${k.id}`, label: k.full_name, active: k.id === kid.id }))} />}
-        {p ? <Details key={kid.id} p={p} d={null} higherEd={higherEd} fix={fix} yearWord={yearWord} /> : <None>These details are not available. Ask the office.</None>}
+        {p ? <Details key={kid.id} p={p} d={null} higherEd={higherEd} yearWord={yearWord} /> : <None>These details are not available. Ask the office.</None>}
       </div>
     );
   }
@@ -51,22 +52,19 @@ export default async function DetailsPage({ searchParams }: { searchParams: Prom
   return (
     <div>
       <PageHead title={TITLE}>{details && <Btn kind="primary" href={fix.href}>{fix.label}</Btn>}</PageHead>
-      {details ? <Details p={p} d={details} higherEd={higherEd} fix={fix} yearWord={yearWord} /> : <None>Your details are not available. Ask the office.</None>}
+      {details ? <Details p={p} d={details} higherEd={higherEd} yearWord={yearWord} /> : <None>Your details are not available. Ask the office.</None>}
     </div>
   );
 }
 
-function Details(props: { p: MyProfile | null; d: MyDetails | null; higherEd: boolean; fix: Fix; yearWord: string }) {
-  const { rows, sections, missing, percent } = detailRows(props);
+function Details(props: { p: MyProfile | null; d: MyDetails | null; higherEd: boolean; yearWord: string }) {
+  const { fields, missing, percent } = detailFields(props), d = props.d;
   return (
     <>
       <FactBlocks facts={[["Admission number", props.d?.admissionNo ?? props.p?.admission_no], [props.higherEd ? "Programme and section" : "Class and section", props.p?.class ?? props.d?.classSection],
         ["Filled in", percent !== null && `${percent}%`], ["To be added", missing.length > 0 && <span key="m" className="inline-flex items-center gap-2"><span className="text-down"><Icon name="warning-circle" size={18} /></span>{missing.length} {missing.length === 1 ? "detail" : "details"}</span>]]} />
-      <Records label="My details" size={200} columns={[{ label: "Section", width: "24%", wide: true }, { label: "Detail", width: "28%" }, { label: "On record" }]} rows={rows} search="Search details"
-        filters={[
-          { key: "section", label: "Section", options: [{ value: "", label: "All" }, ...sections.map((s) => ({ value: s, label: s }))] },
-          { key: "show", label: "Show", options: [{ value: "", label: "All details" }, { value: "gap", label: "To be added" }, ...(props.d ? [{ value: "own", label: "I can change" }] : [])] },
-        ]} />
+      <DetailsForm fields={fields} photo={d && { url: d.photoUrl, name: d.name, gender: d.gender }}
+        own={d && { phone: d.phone ?? "", apaarId: d.apaarId ?? "", parents: d.parents.map((g) => ({ id: g.id, phone: g.phone ?? "", email: g.email ?? "" })) }} />
     </>
   );
 }

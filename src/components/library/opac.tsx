@@ -17,8 +17,10 @@ export function LibTabs({ active, child }: { active: LibSection; child?: number 
   return <Tabs label="Library sections" items={items.map((i) => ({ href: i.href, label: i.label, active: i.key === active }))} />;
 }
 
+// a library that wrote "Shelf G" itself does not get "Shelf Shelf G"
+const named = (word: string, v: string) => (v.trim().toLowerCase().startsWith(word.toLowerCase()) ? v.trim() : `${word} ${v}`);
 export const where = (r: { branch?: string | null; shelf: string | null; rack: string | null }) =>
-  [r.branch, r.shelf ? `Shelf ${r.shelf}` : null, r.rack ? `Rack ${r.rack}` : null].filter(Boolean).join(", ");
+  [r.branch, r.shelf && named("Shelf", r.shelf), r.rack && named("Rack", r.rack)].filter(Boolean).join(", ");
 
 /** Page address for a search, keeping the filters; `base` is the page itself. */
 export function queryHref(base: string, f: Partial<OpacQuery>, extra: Record<string, string | number | null | undefined> = {}): string {

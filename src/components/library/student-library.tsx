@@ -79,9 +79,9 @@ export function Catalogue({ family, f, facets, list, fresh, searching }: {
         )}
       </LibraryPageHead>
       <BookSearch key={`${child}-${JSON.stringify(f)}`} action={PAGE.search} child={child} q={f.q} words="Title, author, subject, publisher or ISBN" available={f.available} choices={[
-        ...(facets.types.length > 1 ? [{ name: "type", label: "Type", value: f.type, options: all("All types", facets.types, (t) => OPAC_TYPE[t as OpacType] ?? t) }] : []),
-        ...(facets.languages.length > 1 ? [{ name: "lang", label: "Language", value: f.language, options: all("All languages", facets.languages) }] : []),
-        ...(facets.subjects.length > 1 ? [{ name: "subject", label: "Subject", value: f.subject, options: all("All subjects", facets.subjects) }] : []),
+        ...(facets.types.length > 1 ? [{ name: "type", label: "Type", value: f.type, options: all("All", facets.types, (t) => OPAC_TYPE[t as OpacType] ?? t) }] : []),
+        ...(facets.languages.length > 1 ? [{ name: "lang", label: "Language", value: f.language, options: all("All", facets.languages) }] : []),
+        ...(facets.subjects.length > 1 ? [{ name: "subject", label: "Subject", value: f.subject, options: all("All", facets.subjects) }] : []),
         { name: "sort", label: "Order", value: f.sort, options: [{ value: "title", label: "Title A to Z" }, { value: "new", label: "Newest first" }, { value: "year", label: "Year of publication" }] },
       ]} />
       <Records art="no-results" label="Titles" title={searching ? `${plural(list.total, "title", "titles")} found` : `All ${plural(list.total, "title", "titles")}`} size={OPAC_PAGE}
@@ -145,8 +145,8 @@ export function ELibrary({ family, items, any, subjects, q, kind, subject }: { f
     <div>
       <LibraryPageHead active="eresources" family={family} />
       {any && <BookSearch key={`${family.child}-${q}-${kind}-${subject}`} action={PAGE.eresources} child={family.child} q={q} words="Title, subject or provider" choices={[
-        { name: "kind", label: "Kind", value: kind, options: all("All kinds", KIND_ORDER, (k) => KIND_LABEL[k]) },
-        ...(subjects.length > 0 ? [{ name: "subject", label: "Subject", value: subject, options: all("All subjects", subjects) }] : []),
+        { name: "kind", label: "Kind", value: kind, options: all("All", KIND_ORDER, (k) => KIND_LABEL[k]) },
+        ...(subjects.length > 0 ? [{ name: "subject", label: "Subject", value: subject, options: all("All", subjects) }] : []),
       ]} />}
       <Records art="no-results" label="E-library" none={any ? "Nothing matches that." : "No e-resources yet."}
         columns={[{ label: "Kind", width: "13%", wide: true }, { label: "Title" }, { label: "Provider", width: "17%" }, { label: "Subject", width: "15%", wide: true }, { label: "How to get in", width: "20%" }, { label: "Link", width: "9%", wide: true }]}

@@ -37,3 +37,9 @@ export type Named = { id: number; name: string };
 export type GridCell = { title: string; sub?: string; room?: string | null; tint?: number };
 export type GridCells = Record<string, GridCell>; // key: `${day}-${period}`
 export const cellKey = (day: number, period: number) => `${day}-${period}`;
+
+/** Each subject (or class, in a teacher's week) has one light colour all week, so the eye finds it (owner, 27 Dec 2026). */
+export function subjectTones(cells: GridCells): (title: string) => number {
+  const names = [...new Set(Object.values(cells).flatMap((c) => (c ? [c.title] : [])))].sort();
+  return (title) => Math.max(0, names.indexOf(title)) % 8;
+}

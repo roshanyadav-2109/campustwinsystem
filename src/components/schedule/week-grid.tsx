@@ -3,7 +3,7 @@
 // side; free periods stay empty. Phones show one day at a time. The student's week is student-week.tsx.
 import { roomName } from "@/lib/room-name";
 import { useState } from "react";
-import { DAYS, cellKey, fmtRange, fmtTime, type GridCells, type Period } from "@/components/schedule/shared";
+import { DAYS, cellKey, fmtRange, fmtTime, subjectTones, type GridCells, type Period } from "@/components/schedule/shared";
 import { Empty } from "@/ui/parts";
 import { SidePanel } from "@/ui/kit";
 import { FactBlocks, Facts } from "@/components/student/record-list";
@@ -37,13 +37,14 @@ export function WeekGrid({ periods, cells, today, label, own, none }: {
   const count = (n: number) => `${n} ${n === 1 ? "period" : "periods"}`;
   const workday = days.some((d) => d.n === today);
   const free = teaching.filter((p) => !cells[cellKey(today, p.period_no)]);
+  const tone = subjectTones(cells);
   const [od, op] = (open ?? "").split("-").map(Number);
   const cell = open ? cells[open] : undefined, period = periods.find((p) => p.period_no === op);
   return (
     <div>
       <FactBlocks facts={[[own ? "Teacher" : "Class", label], ["Today", workday ? now.length ? count(now.length) : "None" : "No classes"], ["Free today", workday && now.length ? free.map((p) => p.label).join(", ") || "None" : null], ["This week", count(week)]]} />
       <div className="hidden overflow-x-auto lg:block">
-        <table className="kc-dense w-full table-fixed" aria-label={`Timetable, ${label}`}>
+        <table className="kc-plain kc-tt w-full table-fixed" aria-label={`Timetable, ${label}`}>
           <DayHeads days={days} today={today} />
           <tbody>{periods.map((p) => (
             <tr key={p.period_no}>
@@ -54,7 +55,7 @@ export function WeekGrid({ periods, cells, today, label, own, none }: {
                   <td key={d.n} className="p-0! align-top">
                     {c && (
                       <button type="button" aria-expanded={open === k} onClick={() => setOpen(k)} aria-label={`${c.title}${c.sub ? `, ${c.sub}` : ""}, ${d.long}, ${fmtTime(p.start_time)}`}
-                        className="block min-h-[66px] w-full rounded-none! px-3.5 py-2.5 text-left hover:bg-[#ececec] aria-expanded:bg-[#e2e2e2]">
+                        className="kc-tt-c" data-tone={tone(c.title)}>
                         <span className="line-clamp-2 font-semibold" title={c.title}>{c.title}</span>
                         {c.sub && <span className="block truncate text-[13px]" title={c.sub}>{c.sub}</span>}
                         {c.room && <span className="block truncate text-[13px]">{roomName(c.room)}</span>}

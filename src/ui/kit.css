@@ -797,7 +797,7 @@ a.ct-phone:hover > span { text-decoration: underline; text-underline-offset: 3px
 :root:root:root:root .ct main :is(.ct-card, .kc-card, .kc-sec, .kc-panel, .kc-dialog, .ct-rs) .kc-facts dt { font-size: 13.5px; line-height: 18px; }
 :root:root:root:root .ct main :is(.ct-card, .kc-card, .kc-sec, .kc-panel, .kc-dialog, .ct-rs) .kc-facts dd { margin-top: 1px; font-size: 15.5px; font-weight: 600; line-height: 22px; letter-spacing: -.011em; }
 
-/* The next deadline (notice-summary.tsx): the days left, what it is, and three weeks with the day in red. */
+/* The next deadline (notice-summary.tsx): the days left, what it is, and four weeks with the day in red. */
 :root:root:root .ct main .ct-due-name { margin: 2px 0 0; font-size: 14.5px; font-weight: 500; line-height: 21px; color: var(--k-ink); }
 :root:root:root .ct main .ct-due-name:hover { text-decoration: underline; text-underline-offset: 3px; }
 :root:root:root .ct main .ct-due { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; row-gap: 4px; margin-top: auto; padding-top: 18px; font-size: 13.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -808,7 +808,7 @@ a.ct-phone:hover > span { text-decoration: underline; text-underline-offset: 3px
 :root:root:root .ct main .ct-due > [data-due] { background: linear-gradient(180deg, #FF4A3D, #E31B13); color: #fff; font-weight: 600; }
 
 /* A block's title with its own menu at the end, a settled state in green, and small facts beside their names (27 Dec 2026). */
-:root:root:root .ct main .kc-ins-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; margin: -3px 0; }
+:root:root:root .ct main .kc-ins-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -5px 0; }
 :root:root:root .ct main .kc-ins-top > .ct-period { position: relative; inset: auto; }
 :root:root:root .ct main .kc-ins-f .kc-ins-say { display: inline-flex; align-items: center; gap: 10px; font-size: 28px; line-height: 40px; }
 :root:root:root .ct main .kc-ins-f:has(.kc-ins-say) { align-items: center; }
@@ -818,3 +818,59 @@ a.ct-phone:hover > span { text-decoration: underline; text-underline-offset: 3px
 :root:root:root .ct main .kc-pairs > div { display: flex; flex-wrap: wrap; gap: 0 8px; }
 :root:root:root .ct main .kc-pairs :is(dt, dd) { margin: 0; font-size: 14px; line-height: 20px; }
 :root:root:root .ct main .kc-pairs dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+:root:root:root .ct main .kc-ok-word { color: #12803c; }
+/* words and bars follow their figure; only a graph stands on the foot of the block */
+:root:root:root .ct main .kc-ins-b:has(> .kc-pairs, .ct-barlist) { margin-top: 0; padding-top: 14px; }
+
+/* A list of facts standing on the page is a section block with its title inside, never loose lines (owner, 27 Dec 2026: Topic
+   and guide on Projects). So is a section that only says one sentence. In a card, a block or the side panel nothing changes. */
+@media screen and (min-width: 1024px) {
+  :root:root:root:root .ct main section:not(.ct-card, .kc-card, .ct-card *, .kc-card *, .kc-sec, .kc-sec *, .kc-panel *, .kc-dialog *, .bg-panel, .bg-panel *, .kc-ins *, .ct-rs *):is(:has(> .kc-ft), :has(> h2:first-child + p:last-child)) { padding: 20px 24px 22px; border-radius: 8px; background: var(--k-sec, #f7f7f8); }
+  :root:root:root:root:root:root .ct main .kc-ft:not(.kc-panel *, .kc-dialog *) > tbody > tr > :is(th, td) { height: 44px; padding: 8px 16px 8px 0; background: none; }
+  :root:root:root:root:root:root .ct main .kc-ft:not(.kc-panel *, .kc-dialog *) > tbody > tr > th { font-weight: 400; }
+  :root:root:root:root:root:root .ct main .kc-ft:not(.kc-panel *, .kc-dialog *) > tbody > tr { background: none; }
+}
+
+/* A week is a real table (owner, 27 Dec 2026): even columns, every cell drawn, a class filling its cell, a break right across. */
+@media screen and (min-width: 1024px) {
+  :root:root:root:root .ct main .kc-tt { border-collapse: separate; border-spacing: 0; border: 1px solid #e3e5e8; border-radius: 8px; overflow: hidden; }
+  :root:root:root:root .ct main .kc-tt > * > tr > :is(th, td) { padding: 0; border: 0 solid #e3e5e8; border-left-width: 1px; border-top-width: 1px; background: #fff; text-align: left; vertical-align: middle; }
+  :root:root:root:root .ct main .kc-tt > * > tr > :first-child { border-left-width: 0; }
+  :root:root:root:root .ct main .kc-tt > thead > tr > th { height: 48px; padding: 0 14px; border-top-width: 0; background: var(--k-th); font-size: 14px; font-weight: 400; }
+  :root:root:root:root .ct main .kc-tt > tbody > tr > th { height: 72px; padding: 0 14px; background: var(--k-sec, #f7f7f8); font-size: 13.5px; font-weight: 600; line-height: 19px; font-variant-numeric: tabular-nums; }
+  :root:root:root:root .ct main .kc-tt > tbody > tr > td { height: 72px; }
+  :root:root:root:root .ct main .kc-tt > tbody > tr:has(> [colspan]) > * { height: 44px; background: var(--k-sec, #f7f7f8); }
+  :root:root:root:root .ct main .kc-tt > tbody > tr > [colspan] { text-align: center; font-size: 13.5px; font-weight: 500; }
+  :root:root:root:root .ct main .kc-tt-c { display: flex; flex-direction: column; justify-content: center; gap: 2px; width: 100%; height: 100%; min-height: 72px; padding: 9px 14px; border: 0; border-radius: 0; background: var(--tt, #e6f0ff); text-align: left; font-size: 13.5px; line-height: 18px; cursor: pointer; transition: background-color .15s; }
+  :root:root:root:root .ct main .kc-tt-c:is(:hover, [aria-expanded="true"]) { filter: brightness(.955); }
+  .ct main .kc-tt-c[data-tone="0"] { --tt: #e2eeff; }
+  .ct main .kc-tt-c[data-tone="1"] { --tt: #fdeccf; }
+  .ct main .kc-tt-c[data-tone="2"] { --tt: #dcf5e4; }
+  .ct main .kc-tt-c[data-tone="3"] { --tt: #fbe3ec; }
+  .ct main .kc-tt-c[data-tone="4"] { --tt: #e9e4fd; }
+  .ct main .kc-tt-c[data-tone="5"] { --tt: #d8f3f4; }
+  .ct main .kc-tt-c[data-tone="6"] { --tt: #fff3c4; }
+  .ct main .kc-tt-c[data-tone="7"] { --tt: #ece9e4; }
+  :root:root:root:root .ct main .kc-tt-c:focus-visible { outline: 2px solid #0b57d0; outline-offset: -2px; }
+}
+:root:root:root .ct main .kc-facts > [data-long] dd { font-size: 17px; line-height: 24px; letter-spacing: -.01em; }
+
+/* Personal details, as a filled-in application form (components/details/details-form.tsx). White box: can be typed in. Grey box
+   with a lock: held by the office. */
+:root:root:root .ct main .ct-form { display: grid; gap: 16px; }
+:root:root:root .ct main .ct-form > section { padding: 22px 24px 26px; border-radius: 8px; background: var(--k-sec, #f7f7f8); }
+:root:root:root .ct main .ct-form > section > h2 { margin: 0 0 18px; font-size: 16px; font-weight: 600; line-height: 24px; }
+:root:root:root .ct main .ct-form-photo { margin: 0 0 20px; }
+:root:root:root .ct main .ct-form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 18px 20px; }
+:root:root:root .ct main .ct-form-grid > div { min-width: 0; }
+:root:root:root .ct main .ct-form-grid label { display: block; margin: 0 0 6px; font-size: 13.5px; font-weight: 400; line-height: 18px; }
+:root:root:root:root:root .ct main .ct-form-in { display: block; width: 100%; height: 46px; padding: 0 14px; border: 1px solid #cfd3d8; border-radius: 8px; background: #fff; font-size: 14.5px; font-weight: 500; color: var(--k-ink); text-overflow: ellipsis; outline: 0; }
+:root:root:root:root:root .ct main .ct-form-in:not(.is-locked):focus { border-color: #0b57d0; box-shadow: 0 0 0 1px #0b57d0; }
+:root:root:root:root:root .ct main .ct-form-in.is-locked { border-color: transparent; padding-right: 38px; cursor: default; background: #ebecef url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23868c94' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") no-repeat right 12px center; }
+:root:root:root:root:root .ct main .ct-form-in.is-locked:focus-visible { border-color: #868c94; }
+:root:root:root .ct main .ct-form-in::placeholder { font-weight: 400; color: #757b83; }
+:root:root:root .ct main .ct-form-in[data-gap]::placeholder { color: var(--k-alert, #c8102e); }
+:root:root:root:root:root:root .ct main .ct-form .ct-phin-row { border: 1px solid #cfd3d8; background: #fff; }
+:root:root:root .ct main .ct-form-save { position: sticky; z-index: 5; bottom: 16px; justify-self: center; display: flex; align-items: center; gap: 16px; padding: 10px; border-radius: 12px; background: #fff; box-shadow: 0 8px 28px rgb(16 24 40 / .16); }
+:root:root:root .ct main .ct-form-save > .kc-warn { margin: 0 0 0 8px; }
+@media (min-width: 640px) { :root:root:root .ct main .ct-form-grid > .is-long { grid-column: span 2; } }

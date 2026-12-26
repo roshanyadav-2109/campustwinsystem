@@ -42,7 +42,7 @@ export function NoticeSummary({ marks, ticks, onTicks, deadlines, today }: { mar
           <h2>{first.label}</h2>
           <p className="ct-rs-big">{ofRead.filter((m) => m.kinds.includes(first.key)).length}</p>
           <Columns label="Announcements by kind" values height={130} format={whole} empty="None match" highlight={lone?.key} items={kinds.map((k) => ({ ...k, value: ofRead.filter((m) => m.kinds.includes(k.key)).length }))} />
-          {kinds.length > 1 && <BlockTicks label="Kind" options={kinds} value={ticks.kind} onChange={(kind) => onTicks({ ...ticks, kind })} />}
+          {kinds.length > 1 && <BlockTicks label="Kind" options={kinds.filter((k) => k.key !== "other")} value={ticks.kind} onChange={(kind) => onTicks({ ...ticks, kind })} />}
         </section>
       )}
       {deadlines[0] && <NextDeadline list={deadlines} today={today} />}
@@ -57,9 +57,9 @@ const monday = (ms: number) => ms - ((new Date(ms).getUTCDay() + 6) % 7) * DAY;
 
 function NextDeadline({ list, today }: { list: DueDay[]; today: string }) {
   const next = list[0];
-  // three weeks from this one; a deadline further off is shown with the week before it
+  // four weeks from this one; a deadline further off is shown with the week before it
   const start = next.days <= 14 ? monday(at(today)) : monday(at(next.due)) - 7 * DAY;
-  const cells = Array.from({ length: 21 }, (_, i) => isoOf(start + i * DAY));
+  const cells = Array.from({ length: 28 }, (_, i) => isoOf(start + i * DAY));
   return (
     <section>
       <h2>Next deadline</h2>

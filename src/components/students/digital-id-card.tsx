@@ -1,5 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- photos and logos come from the school's own storage */
+import { EmptyState } from "@/components/ui/empty";
 import { useMemo } from "react";
 import { Phone } from "@/ui/phone";
 import qrcode from "qrcode-generator";
@@ -33,9 +34,7 @@ const dmy = (iso: string | null) => (iso ? iso.slice(0, 10).split("-").reverse()
 export function DigitalIdCard({ c, verifyBase }: { c: FamilyCard; verifyBase: string }) {
   if (!c.id_card) {
     return (
-      <div className="rounded-md border border-dashed border-hair bg-white p-5 text-[13px] text-ink-700">
-        No ID card has been issued for {c.name} yet. It appears here as soon as the institution prints it.
-      </div>
+      <EmptyState size={150} art="no-certificates" title="No ID card has been issued yet." />
     );
   }
   const url = verifyBase + c.id_card.token;

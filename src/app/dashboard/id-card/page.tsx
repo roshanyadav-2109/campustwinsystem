@@ -29,12 +29,12 @@ export default async function IdCardPage() {
             {cards.length > 1 && <h2 className="t-h2 mb-3 text-ink-900">{card.name}</h2>}
             <div className="grid items-start gap-8 lg:grid-cols-[420px_minmax(0,560px)]">
               <DigitalIdCard c={card} verifyBase={verifyBase} />
-              <Facts facts={[
+              <section aria-label="Details"><Facts facts={[
                 ["Admission number", card.admission_no], ["Class", card.class], ["Date of birth", dmy(card.dob)], ["Gender", genderLabel(card.gender) || null], ["Admitted on", dmy(card.profile?.admission_date)], ["Blood group", card.profile?.blood_group ?? "Not added"],
                 ["House", card.profile?.house], ["Address", card.profile?.address || "Not added"], ["Emergency contact", [card.profile?.emergency_name, showPhone(card.profile?.emergency_phone)].filter(Boolean).join(", ") || "Not added"], ["Allergies", card.profile?.allergies],
                 ["APAAR ID", card.identity?.apaar_id ?? "Not added"], ["PEN", card.identity?.pen], ["Aadhaar", card.identity?.aadhaar_last4 && `Ending ${card.identity.aadhaar_last4}`],
                 ["Parents", card.guardians.length > 0 && card.guardians.map((g) => <span key={g.name} className="block">{[`${g.name}${g.relation ? ` (${g.relation})` : ""}`, showPhone(g.phone), g.email].filter(Boolean).join(", ")}</span>)],
-              ]} />
+              ]} /></section>
             </div>
           </section>
         ))}

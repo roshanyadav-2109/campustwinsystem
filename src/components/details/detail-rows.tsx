@@ -1,14 +1,10 @@
-// Personal details as rows: section, detail, what is on record. The office holds most of them; the few a student may change
-// have a small form in their side panel. What was one card per subject is now one table with a filter.
-import { Icon } from "@/ui/kit";
+// Personal details as the fields of a filled-in form (details-form.tsx): section, name, what is on record. The office holds most
+// of them; the few a student may change carry `edit`.
 import { showPhone } from "@/lib/phone";
-import { Btn, Face } from "@/ui/parts";
-import { PhotoUpload } from "@/components/photo-upload";
 import { genderLabel } from "@/lib/gender";
-import { Facts, type RecordRow } from "@/components/student/record-list";
 import { completeness, type MyProfile } from "@/lib/data/my-profile";
-import { signMyPhotoUpload, saveMyPhoto, removeMyPhoto, type MyDetails } from "@/app/dashboard/details/actions";
-import { EditOwnDetail, type OwnField } from "./edit-own-detail";
+import type { MyDetails } from "@/app/dashboard/details/actions";
+import type { DetailField, OwnField } from "./details-form";
 
 const CATEGORY: Record<string, string> = { general: "General", sc: "SC", st: "ST", obc: "OBC", ews: "EWS" };
 const MINORITY: Record<string, string> = { none: "No", muslim: "Muslim", christian: "Christian", sikh: "Sikh", buddhist: "Buddhist", parsi: "Parsi", jain: "Jain" };
@@ -24,7 +20,7 @@ export type Fix = { href: string; label: string };
 type Line = { section: string; label: string; value: string | number | null | undefined; need?: string; edit?: OwnField };
 
 /** p: what the office holds. d: the signed-in student's own page (never for a parent), which adds what they may change. */
-export function detailRows({ p, d, higherEd, fix, yearWord }: { p: MyProfile | null; d: MyDetails | null; higherEd: boolean; fix: Fix; yearWord: string }): { rows: RecordRow[]; sections: string[]; missing: string[]; percent: number | null } {
+export function detailFields({ p, d, higherEd, yearWord }: { p: MyProfile | null; d: MyDetails | null; higherEd: boolean; yearWord: string }): { fields: DetailField[]; missing: string[]; percent: number | null } {
   const pr = p?.profile, id = p?.identity;
   const done = p ? completeness(p, higherEd) : null;
   const missing = new Set(done?.missing ?? []);
@@ -114,23 +110,9 @@ export function detailRows({ p, d, higherEd, fix, yearWord }: { p: MyProfile | n
     );
   }
 
-  const all = d ? { phone: d.phone ?? "", apaarId: d.apaarId ?? "", parents: d.parents.map((g) => ({ id: g.id, phone: g.phone ?? "", email: g.email ?? "" })) } : null;
-  const rows = lines.map((l, i): RecordRow => {
-    const none = l.value == null || l.value === "";
-    const gap = !!l.need && missing.has(l.need), own = !!l.edit && !!all;
-    const word = <span className="kc-word"><Icon name="warning-circle" size={18} />To be added</span>;
-    return {
-      id: `d${i}`, name: l.label, group: l.section, cells: [l.section, l.label, none ? (gap ? word : "Not recorded") : l.value],
-      tags: { section: l.section, show: [own && "own", gap && "gap"].filter(Boolean).join("|") }, find: `${l.section} ${l.value ?? ""}`,
-      body: own ? <EditOwnDetail field={l.edit!} label={l.label} all={all!} />
-        : <Facts facts={[["Section", l.section], ["On record", none ? "Not recorded" : l.value], ["To be added", gap && !none ? l.need : null]]} />,
-      foot: own ? undefined : <Btn kind="primary" href={fix.href}>{fix.label}</Btn>,
-    };
+  const fields = lines.map((l): DetailField => {
+    const value = l.value == null ? "" : String(l.value);
+    return { section: l.section, label: l.label, value, gap: !value && !!l.need && missing.has(l.need), edit: l.edit };
   });
-  if (d) rows.unshift({
-    id: "photo", name: "Photo", group: P, tags: { section: P, show: "own" },
-    cells: [P, "Photo", d.photoUrl ? <Face key="f" name={d.name} photo={d.photoUrl} gender={d.gender} official={false} size={32} /> : "Not recorded"],
-    body: <PhotoUpload url={d.photoUrl} name={d.name} gender={d.gender} sign={signMyPhotoUpload} save={saveMyPhoto} remove={removeMyPhoto} />,
-  });
-  return { rows, sections: [...new Set(lines.map((l) => l.section))], missing: done?.missing ?? [], percent: done?.percent ?? null };
+  return { fields, missing: done?.missing ?? [], percent: done?.percent ?? null };
 }
