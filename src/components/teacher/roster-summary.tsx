@@ -44,23 +44,26 @@ export function RosterSummary({ pupils, genders, gaps, marks, today, ticks, onTi
     <div className="ct-rs">
       <section>
         <h2>Students</h2>
-        <div className="ct-rs-top"><p className="ct-rs-big">{(ticks.gender.length ? forGender.filter((p) => ticks.gender.includes(p.gender)) : forGender).length}</p>{some.length > 1 && <BlockTicks label="Gender" options={some} value={ticks.gender} onChange={set("gender")} />}</div>
+        <p className="ct-rs-big">{(ticks.gender.length ? forGender.filter((p) => ticks.gender.includes(p.gender)) : forGender).length}</p>
         <Columns label="Students by gender" values height={150} format={whole} empty="No students here" highlight={only(ticks.gender, some)}
           items={some.map((g) => ({ key: g.key, label: g.label, value: forGender.filter((p) => p.gender === g.key).length }))} />
+        {some.length > 1 && <BlockTicks label="Gender" options={some} value={ticks.gender} onChange={set("gender")} />}
       </section>
       <section>
         <h2>{word} today</h2>
-        <div className="ct-rs-top"><p className="ct-rs-big" data-word={now.of ? undefined : ""}>{now.of ? `${share(now.n, now.of)}%` : "Not marked"}</p><BlockTicks label="Attendance" options={[{ key: "present", label: "Present" }, { key: "absent", label: "Absent" }]} value={ticks.today} onChange={set("today")} /></div>
+        <p className="ct-rs-big" data-word={now.of ? undefined : ""}>{now.of ? `${share(now.n, now.of)}%` : "Not marked"}</p>
         <Columns label={`${word} each day`} values height={150} format={(n) => `${Math.round(n)}%`} empty={absent ? "Nobody absent" : "No attendance yet"}
           items={Object.keys(marks).sort().map((d) => { const c = count(marks[d]); return { key: d, label: weekday(d), value: share(c.n, c.of), tip: `${weekday(d)} ${dayWord(d)}: ${c.n} /${c.of} ${word.toLowerCase()}` }; })} />
+        <BlockTicks label="Attendance" options={[{ key: "present", label: "Present" }, { key: "absent", label: "Absent" }]} value={ticks.today} onChange={set("today")} />
       </section>
       {gaps.length > 0 && (
         <section>
           <h2>Details missing</h2>
-          <div className="ct-rs-top"><p className="ct-rs-big">{forGaps.filter((p) => (ticks.gap.length ? ticks.gap.some((k) => p.gaps.includes(k)) : p.gaps.length)).length}</p>{lacking.length > 1 && <BlockTicks label="Missing detail" options={lacking} value={ticks.gap} onChange={set("gap")} />}</div>
+          <p className="ct-rs-big">{forGaps.filter((p) => (ticks.gap.length ? ticks.gap.some((k) => p.gaps.includes(k)) : p.gaps.length)).length}</p>
           <Columns label="Students with a detail missing" values height={150} format={whole} empty="Nothing missing" highlight={only(ticks.gap, lacking)}
             items={gaps.map((g) => ({ key: g.key, label: g.label, value: forGaps.filter((p) => p.gaps.includes(g.key)).length }))} />
-        </section>
+        {lacking.length > 1 && <BlockTicks label="Missing detail" options={lacking} value={ticks.gap} onChange={set("gap")} />}
+      </section>
       )}
     </div>
   );

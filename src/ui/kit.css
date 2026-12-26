@@ -701,8 +701,6 @@
 /* The class at a glance: section blocks above the students list, each with its figure and a column graph. */
 :root:root:root .ct main .ct-rs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 0 0 20px; }
 :root:root:root .ct main .ct-rs > section { display: flex; flex-direction: column; min-width: 0; padding: 20px 24px; border-radius: 8px; background: var(--k-sec, #f7f7f8); }
-:root:root:root .ct main .ct-rs-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 50px; }
-:root:root:root .ct main .ct-rs-top > .ct-bt { justify-content: flex-end; gap: 4px 14px; }
 :root:root:root .ct main .ct-rs-big[data-word] { font-size: 20px; }
 :root:root:root .ct main .ct-rs h2 { margin: 0; font-size: 15px; font-weight: 400; line-height: 22px; }
 :root:root:root .ct main .ct-rs-big { margin: 6px 0 0; font-size: 36px; font-weight: 500; line-height: 44px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
@@ -733,7 +731,7 @@
 :root:root:root:root .ct main .ct-rs .ct-bar-stack { width: 24px; max-width: 24px; margin-inline: auto; }
 :root:root:root:root .ct main .ct-rs .ct-bar-stack > em { padding: 0 4px; background: var(--k-sec, #f7f7f8); line-height: 16px; }
 
-/* The filter of a section block: ticks level with its figure, on the right (ui/block-ticks.tsx). */
-:root:root:root .ct main .ct-bt { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+/* The filter of a section block: ticks centred under its graph (ui/block-ticks.tsx). */
+:root:root:root .ct main .ct-bt { display: flex; flex: none; flex-wrap: wrap; justify-content: center; gap: 4px 20px; margin-top: 16px; }
 :root:root:root .ct main .ct-bt > label { display: inline-flex; align-items: center; gap: 7px; min-height: 24px; font-size: 13.5px; line-height: 20px; color: var(--k-ink, #14161a); cursor: pointer; }
 :root:root:root .ct main .ct-bt input { width: 16px; height: 16px; margin: 0; accent-color: #0b57d0; cursor: pointer; }
