@@ -119,3 +119,10 @@ export async function removePartAllotment(id: number): Promise<R> {
   revalidatePath(PATH);
   return { ok: true, message: "Removed." };
 }
+
+/** Who the classroom's attendance machine saw in that period (1137); null when there is no machine or nobody was seen. */
+export async function machineSeen(sectionId: number, subjectId: number, date: string, period: number): Promise<{ seen: number[]; at: string } | null> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const { data, error } = await (await createClient()).rpc("lecture_machine_seen" as never, { p_section: sectionId, p_subject: subjectId, p_date: date, p_period: period } as never);
+  return error ? null : ((data ?? null) as unknown as { seen: number[]; at: string } | null);
+}

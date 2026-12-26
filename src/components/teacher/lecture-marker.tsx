@@ -4,13 +4,13 @@
 // a locked day can be asked to be opened.
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { markLecture, markCourseLecture, savedLecture } from "@/app/dashboard/lectures/actions";
+import { machineSeen, markLecture, markCourseLecture, savedLecture } from "@/app/dashboard/lectures/actions";
 import { lectureClash } from "@/app/dashboard/courses/backlog-actions";
 import { askRelaxation } from "@/app/dashboard/relaxations/actions";
 import { AskButton } from "@/components/courses/relaxations";
 import type { AttRow, Batch, SubjectParts } from "@/components/courses/lectures";
 import { UnsavedGuard } from "@/components/marks/unsaved-guard";
-import { Face, Empty, Filter, FilterBar, FilterDate, Info, Input } from "@/ui/parts";
+import { Btn, Face, Empty, Filter, FilterBar, FilterDate, Info, Input } from "@/ui/parts";
 import { Icon, StateButton } from "@/ui/kit";
 import { MarkSeg } from "./mark-seg";
 import tb from "./teacher.module.css";
@@ -72,6 +72,12 @@ export function LectureRegister({ sectionId, subjects, roster, lockNote, electiv
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only another lecture is a reason to read again
   }, [chosen, ids]);
+  // the classroom's attendance machine, when there is one: the teacher takes its list, looks it over and saves
+  const [machine, setMachine] = useState<{ key: string; seen: number[]; at: string } | null>(null);
+  const lecture = `${subjectId}|${date}|${period}`;
+  useEffect(() => { let live = true; machineSeen(sectionId, subjectId, date, Number(period)).then((r) => { if (live) setMachine(r && { key: lecture, ...r }); }, () => {}); return () => { live = false; }; }, [sectionId, subjectId, date, period, lecture]);
+  const came = machine?.key === lecture ? shown.filter((r) => machine.seen.includes(r.id)).length : 0;
+  const useMachine = () => { if (!machine) return; setSaved(false); setAbsent(new Set(shown.filter((r) => !machine.seen.includes(r.id)).map((r) => r.id))); setMsg({ ok: true, text: `${came} of ${shown.length} seen by ${machine.at}. Check the list, then save.` }); };
   const changed = base ? base.size !== absent.size || [...absent].some((id) => !base.has(id)) : absent.size > 0;
   const askWhy = needReason || (!!base && changed);
 
@@ -101,7 +107,7 @@ export function LectureRegister({ sectionId, subjects, roster, lockNote, electiv
   return (
     <>
       <UnsavedGuard dirty={(changed && !saved) || !!reason.trim()} what="lecture marks" />
-      <FilterBar label="Lecture" right={lockNote ? <Info text={lockNote} /> : undefined}>
+      <FilterBar label="Lecture" right={came > 0 || lockNote ? <div className="flex items-center gap-2">{came > 0 && <Btn size={28} disabled={loading} onClick={useMachine}>{`Fill from the machine: ${came} came`}</Btn>}{lockNote && <Info text={lockNote} />}</div> : undefined}>
         {classFilter}
         <Filter label="Course" value={String(subjectId)} onChange={(v) => { move(); setSubjectId(Number(v)); }} options={subjects.map((x) => ({ value: String(x.id), label: x.name }))} />
         {(partChoices.length > 1 || partNow !== "theory") && <Filter label="Part" value={partNow} onChange={(v) => { move(); setPart(v); setAbsent(new Set()); }} options={partChoices.map((x) => ({ value: x, label: PART[x] ?? x }))} />}
@@ -139,7 +145,7 @@ export function LectureRegister({ sectionId, subjects, roster, lockNote, electiv
         </p>
         {askWhy && <Input required value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason for the change *" aria-label="Reason for changing this lecture" className="w-auto! min-w-[220px] flex-1" />}
         {locked && <AskButton key={`${subjectId}-${date}`} label="Ask to unlock this day" ariaLabel="Reason to unlock" send={(why) => askRelaxation({ kind: "unlock", sectionId, subjectId, date, reason: why })} />}
-        <StateButton state={pending ? "working" : msg?.ok ? "done" : "ready"} ready="Save lecture" working="Saving" done="Saved" disabled={loading || !subjectId || !shown.length || (askWhy && !reason.trim())} onClick={save} />
+        <StateButton state={pending ? "working" : saved && msg?.ok ? "done" : "ready"} ready="Save lecture" working="Saving" done="Saved" disabled={loading || !subjectId || !shown.length || (askWhy && !reason.trim())} onClick={save} />
       </div>
     </>
   );
