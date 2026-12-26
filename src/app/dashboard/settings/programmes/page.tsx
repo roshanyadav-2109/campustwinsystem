@@ -17,7 +17,7 @@ export default async function ProgrammesPage() {
   const [d, p, pc, sem, cr, pq, cl, bm] = await Promise.all([
     supabase.from("department" as never).select("id, code, name").order("code"),
     supabase.from("programme" as never).select("id, department_id, code, name, level, regulation, years, semesters, total_credits, intake").order("code"),
-    supabase.schema("acad" as never).from("programme_course" as never).select("id, programme_id, semester_no, elective_group, course:course_id(code, name, kind, lecture, tutorial, practical, credits)").order("semester_no").limit(5000),
+    supabase.schema("acad" as never).from("programme_course" as never).select("id, programme_id, semester_no, elective_group, course:course_id(code, name, kind, lecture, tutorial, practical, credits, audit)").order("semester_no").limit(5000),
     supabase.from("semester" as never).select("id, kind, starts_on, ends_on, is_current").order("starts_on"),
     supabase.schema("acad" as never).from("course" as never).select("id, code, name, shared_seat_limit, offered:programme_course(programme_id)").order("code").limit(3000),
     supabase.schema("acad" as never).from("course_prerequisite" as never).select("id, course_id, needs_course_id, kind").limit(3000),

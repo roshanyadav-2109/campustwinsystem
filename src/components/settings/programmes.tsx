@@ -14,7 +14,7 @@ import { addCourse, addDepartment, addPrerequisite, addProgramme, addSemester, r
 import { setBacklogMode, type BacklogMode, type ModeRow } from "@/app/dashboard/courses/backlog-actions";
 
 export type DeptView = { id: number; code: string; name: string };
-type CourseIn = { id: number; semester_no: number; elective_group: string | null; course: { code: string; name: string; kind: string; lecture: number; tutorial: number; practical: number; credits: number } | null };
+type CourseIn = { id: number; semester_no: number; elective_group: string | null; course: { code: string; name: string; kind: string; lecture: number; tutorial: number; practical: number; credits: number; /** attended only: no credits, marks or grade (1119) */ audit?: boolean } | null };
 export type ProgrammeView = { intake?: number | null; id: number; department_id: number | null; code: string; name: string; level: string; regulation: string; years: number; semesters: number; total_credits: number | null; courses: CourseIn[] };
 export type SemesterView = { id: number; kind: string; starts_on: string; ends_on: string; is_current: boolean };
 export type CourseOpt = { id: number; code: string; name: string; shared_seat_limit: number | null; programmes: string[] };
@@ -134,7 +134,7 @@ function Courses({ act, programmes, courses, prereqs, modes, canEdit }: { act: A
   const needs = (c?: CourseOpt) => prereqs.filter((x) => x.course_id === c?.id);
   const rules = (c?: CourseOpt) => c && <CourseRules act={act} course={c} courses={courses} needs={needs(c)} byId={byId} mode={modeOf.get(c.id)} canEdit={canEdit} />;
   const rows = programmes.flatMap((p) => [...p.courses].sort((a, b) => a.semester_no - b.semester_no || (a.course?.code ?? "").localeCompare(b.course?.code ?? "")).map((x) => {
-    const c = byCode.get(x.course?.code ?? ""), k = KIND[x.course?.kind ?? ""] ?? x.course?.kind;
+    const c = byCode.get(x.course?.code ?? ""), k = x.course?.audit ? "Audit" : KIND[x.course?.kind ?? ""] ?? x.course?.kind;
     return {
       id: x.id, name: x.course?.name ?? "", find: `${x.course?.code ?? ""} ${x.elective_group ?? ""}`, tags: { prog: String(p.id), sem: String(x.semester_no) },
       cells: [x.course?.name, x.course?.code, ...(many ? [p.code] : []), x.semester_no, k, Number(x.course?.credits ?? 0), needs(c).map((n) => byId.get(n.needs_course_id)?.code).filter(Boolean).join(", ")],
@@ -234,20 +234,21 @@ function CourseForm({ act, programmes }: { act: Act; programmes: ProgrammeView[]
   );
   // The panel stays open: a semester's courses are usually added one after another.
   return (
-    <PanelForm act={act} save="Add the course" ready={!!c.code.trim() && !!c.name.trim() && !!c.credits.trim()} onSave={() => act.run(() => addCourse({ programmeId: p.id, ...c }), () => setC({ ...blank, semester: c.semester }), `${c.name.trim()} added. Add the next one, or close.`)}>
+    <PanelForm act={act} save="Add the course" ready={!!c.code.trim() && !!c.name.trim() && (c.kind === "audit" || !!c.credits.trim())} onSave={() => act.run(() => addCourse({ programmeId: p.id, ...c }), () => setC({ ...blank, semester: c.semester }), `${c.name.trim()} added. Add the next one, or close.`)}>
       <Field label="Programme" htmlFor="co-prog"><Select id="co-prog" required value={p.id} onChange={(e) => { setProgrammeId(Number(e.target.value)); setC({ ...c, semester: "1" }); }}>{programmes.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
       {text("name", "Course name", true)}
       <div className="grid grid-cols-2 items-start gap-x-3 gap-y-5">
         {text("code", "Code", true)}
         <Field label="Semester" htmlFor="co-sem"><Select id="co-sem" required value={c.semester} onChange={(e) => setC({ ...c, semester: e.target.value })}>{upTo(p.semesters).map((s) => <option key={s} value={s}>{s}</option>)}</Select></Field>
-        <Field label="Type" htmlFor="co-kind"><Select id="co-kind" required value={c.kind} onChange={(e) => setC({ ...c, kind: e.target.value })}>{Object.entries(KIND).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
-        {text("credits", "Credits", true)}
+        <Field label="Type" htmlFor="co-kind"><Select id="co-kind" required value={c.kind} onChange={(e) => setC({ ...c, kind: e.target.value })}>{Object.entries(KIND).map(([v, l]) => <option key={v} value={v}>{l}</option>)}<option value="audit">Audit, attendance only</option></Select></Field>
+        {c.kind !== "audit" && text("credits", "Credits", true)}
       </div>
       <div className="grid grid-cols-3 items-start gap-3">{text("l", "Lecture hours")}{text("t", "Tutorial hours")}{text("p", "Practical hours")}</div>
       <div className="grid grid-cols-2 items-start gap-3">
         {text("group", "Choice group", false, "Elective 1", "Electives with the same name: students take one.")}
         {text("seats", "Seats", false, "No limit")}
       </div>
+      {c.kind === "audit" && <p>Students attend it and get no credits, marks or grade. The grade card says Audit.</p>}
     </PanelForm>
   );
 }
