@@ -45,7 +45,7 @@
   --ct-shadow-pop: 0 12px 32px -8px rgb(23 23 26 / 0.18), 0 2px 6px rgb(23 23 26 / 0.06);
   /* type */
   --ct-ui: var(--ct-font-ui), "Nirmala UI", "Noto Sans", system-ui, sans-serif;
-  --ct-title: var(--ct-font-ui), "Nirmala UI", "Noto Sans", sans-serif; /* Inter 600: titles and UI are one family */
+  --ct-title: var(--ct-font-title), var(--ct-font-ui), "Nirmala UI", "Noto Sans", sans-serif; /* Questrial for titles (owner, 26 Dec) */
   --ct-brand: var(--font-body), var(--ct-font-ui), sans-serif; /* Reddit Sans: wordmark only */
   --ct-code: var(--ct-font-mono), ui-monospace, monospace;
 

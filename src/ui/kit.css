@@ -518,3 +518,7 @@
 :root:root:root .ct main :is(.ct-card, .kc-card, .kc-sec, .bg-panel) :is(.kc-btn-primary, .ct-btn-primary):active::before { background: linear-gradient(180deg, #2f3238 0%, #1b1c20 100%); }
 /* Every field on a grey block is white, including plain text areas that had no fill (owner found an invisible Reason box) */
 :root:root:root .ct main :is(.ct-card, .kc-card, .kc-sec, .bg-panel) :is(textarea, select, input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="hidden"], [type="submit"], [type="button"])):not([readonly]) { background-color: #fff; }
+
+/* Type (owner, 26 Dec 2026): every title in Questrial (one weight, so no fake bold); text in Jost regular; figures stay Jost */
+:root:root:root .ct :is(h1, h2, h3, .ct-h1, .ct-h2, .t-h2, .t-h3) { font-family: var(--ct-title); font-weight: 400; letter-spacing: 0; }
+:root:root:root .ct { font-family: var(--ct-ui); }

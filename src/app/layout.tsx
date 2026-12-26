@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Reddit_Sans, Inter, IBM_Plex_Mono } from "next/font/google";
+import { Reddit_Sans, Jost, Questrial, IBM_Plex_Mono } from "next/font/google";
 import "./layers.css"; // first: cascade layer order for Astryx + Tailwind
 import "./globals.css";
 import "@astryxdesign/core/reset.css";
@@ -23,9 +23,11 @@ const body = Reddit_Sans({
   display: "swap",
 });
 
-// CampusTwin type (src/ui/ct.css): Inter for everything, titles included (one family, like Semrush),
-// IBM Plex Mono for codes (admission, receipt, roll numbers). Reddit Sans stays for the wordmark only.
-const ctUi = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--ct-font-ui", display: "swap" });
+// CampusTwin type (src/ui/ct.css), owner 26 Dec 2026: titles in Questrial (the Century Gothic look), everything else in
+// Jost (the Futura look, regular weight for reading). IBM Plex Mono for codes. Reddit Sans stays for the wordmark only.
+// (Century Gothic and Futura themselves are paid fonts without a web licence; these are their closest free matches.)
+const ctUi = Jost({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--ct-font-ui", display: "swap" });
+const ctTitle = Questrial({ subsets: ["latin"], weight: "400", variable: "--ct-font-title", display: "swap" });
 const ctMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--ct-font-mono", display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -51,7 +53,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     // data-ct-bg: the page background trial (src/ui/ct-bg.css); the head script swaps in this browser's saved choice
     // before the first paint, so React is told the attribute may differ from the server's
-    <html lang={locale} className={`${body.variable} ${ctUi.variable} ${ctMono.variable}`} data-ct-bg={BG_DEFAULT} suppressHydrationWarning>
+    <html lang={locale} className={`${body.variable} ${ctUi.variable} ${ctTitle.variable} ${ctMono.variable}`} data-ct-bg={BG_DEFAULT} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: BG_SCRIPT }} />
       </head>
