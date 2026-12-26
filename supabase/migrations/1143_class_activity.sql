@@ -15,7 +15,7 @@ declare
   v_by_subject boolean; v_by_day boolean;
 begin
   if app.my_staff_id() is null or not exists (select 1 from public.section s where s.id = p_section and s.school_id = v_school)
-     or not coalesce(app.is_admin_scope() or app.is_exams() or app.my_staff_role() = 'management'
+     or not coalesce(app.is_admin_scope() or app.is_exams() or app.is_management()
        or exists (select 1 from public.teacher_allotment a where a.staff_id = app.my_staff_id() and a.section_id = p_section and a.academic_year_id = v_year
                     and (a.is_class_teacher or a.subject_id = p_subject)), false) then
     raise exception 'You can see the classes and subjects you teach';

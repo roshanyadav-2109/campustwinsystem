@@ -51,10 +51,10 @@ begin
   -- who may look
   select t.section_id into other from public.teacher_allotment t where t.school_id = u.school_id and t.academic_year_id = y
     and not exists (select 1 from public.teacher_allotment m where m.staff_id = u.staff_id and m.section_id = t.section_id and m.academic_year_id = y) limit 1;
-  if other is not null and not coalesce(app.is_admin_scope() or app.is_exams() or app.my_staff_role() = 'management', false) then
+  if other is not null and not coalesce(app.is_admin_scope() or app.is_exams() or app.is_management(), false) then
     begin perform public.class_activity(other, u.subject_id); raise exception 'FAIL: a class they do not teach'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   end if;
-  if not coalesce(app.is_admin_scope() or app.is_exams() or app.my_staff_role() = 'management', false)
+  if not coalesce(app.is_admin_scope() or app.is_exams() or app.is_management(), false)
      and not exists (select 1 from public.teacher_allotment m where m.staff_id = u.staff_id and m.section_id = u.section_id and m.academic_year_id = y and m.is_class_teacher) then
     begin perform public.class_activity(u.section_id, null); raise exception 'FAIL: a subject teacher saw the whole class'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   end if;
