@@ -108,6 +108,9 @@
 .row { display: grid; grid-template-columns: minmax(0, 1fr) auto 24px; align-items: center; column-gap: 14px; min-height: 52px; padding: 6px 12px; border-radius: 5px; transition: background .15s; }
 .row > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row em { font-style: normal; white-space: nowrap; }
+/* a count stands right after its words (staff homes), the arrow stays at the end */
+.row.near { grid-template-columns: minmax(0, max-content) max-content minmax(24px, 1fr); }
+.row.near > :nth-child(3) { justify-self: end; }
 
 /* the change beside a figure in its block (FigBlocks) */
 .up, .dn { display: inline-flex; align-items: center; gap: 4px; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }

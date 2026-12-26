@@ -9,7 +9,7 @@ import type { Session } from "@/lib/session";
 import { getTodo } from "@/lib/data/todo";
 import { minutesIST, readEvents, readNotices, shortDate, todayIST } from "@/components/dashboards/student/home-data";
 import { NoticesList } from "@/components/dashboards/student/notices-list";
-import { Card } from "@/ui/parts";
+import { Card, isOfficial } from "@/ui/parts";
 import { Icon } from "@/ui/kit";
 import s from "@/components/dashboards/student/home.module.css";
 export { Figures, type FigureBlock } from "./figures";
@@ -28,7 +28,7 @@ const callName = (full: string) => { const first = full.trim().split(/\s+/)[0] ?
 export function LeadHome({ name, actions, children }: { name: string | null; actions?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className={s.home}>
-      <header className={s.head}><h1>{greeting()}{name ? `, ${callName(name)}` : ""}</h1>{actions}</header>
+      <header className={s.head}><h1>{greeting()}{name && !isOfficial(name) ? `, ${callName(name)}` : ""}</h1>{actions}</header>
       {children}
     </div>
   );
@@ -57,8 +57,8 @@ export function Lines({ items, none }: { items: Line[]; none: string }) {
       {shown.map((i) => {
         const inside = <><span title={i.label}>{i.label}</span><em className={`text-[16px] font-bold not-italic tabular-nums ${i.bad ? "text-[var(--k-alert)]" : ""}`}>{typeof i.n === "number" ? num(i.n) : i.n}</em></>;
         return <li key={i.key}>{i.href
-          ? <Link prefetch={false} href={i.href} className={s.row}>{inside}<span className={s.rd} aria-hidden><Icon name="chevron-right" size={13} /></span></Link>
-          : <div className="flex min-h-[52px] items-center justify-between gap-4 px-3 py-1.5">{inside}</div>}</li>;
+          ? <Link prefetch={false} href={i.href} className={`${s.row} ${s.near}`}>{inside}<span className={s.rd} aria-hidden><Icon name="chevron-right" size={13} /></span></Link>
+          : <div className="flex min-h-[52px] items-center gap-3.5 px-3 py-1.5">{inside}</div>}</li>;
       })}
     </ul>
   );

@@ -255,7 +255,7 @@ export function AppShell({
     const on = isActive(item.href);
     return (
       <Link key={item.href + item.labelKey} href={isTalk ? talkHref! : hrefFor(item.href)}
-        target={isTalk ? "_blank" : undefined} rel={isTalk ? "noopener" : undefined}
+        target={item.labelKey === "nav.talk" ? "_blank" : undefined} rel={item.labelKey === "nav.talk" ? "noopener" : undefined}
         onClick={onDone} aria-current={on ? "page" : undefined}
         className="sh-dlink">
         <span className="min-w-0 flex-1 truncate">{itemName(item)}</span>
@@ -277,7 +277,8 @@ export function AppShell({
 
   // One name in the second menu, or one page in the black bar.
   const pageLink = (item: (typeof items)[number], inBar = false) => (
-    <Link key={item.href + item.labelKey} href={hrefFor(item.href)} aria-current={isActive(item.href) ? "page" : undefined}>
+    <Link key={item.href + item.labelKey} href={hrefFor(item.href)} aria-current={isActive(item.href) ? "page" : undefined}
+      target={item.labelKey === "nav.talk" ? "_blank" : undefined}>
       {inBar && <ShellIcon name={pageIcon(item.href)} />}
       {inBar ? <span className={/\S{12}/.test(pageName(item)) ? "sh-long" : undefined}>{pageName(item)}</span> : pageName(item)}
     </Link>
