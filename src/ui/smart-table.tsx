@@ -70,7 +70,7 @@ export function SmartTable<T>({ id, rows, cols, rowKey, onOpen, picks = [], tail
           {active && <button type="button" className="ct-textlink" onClick={() => { setChosen({}); setFilters({}); setSort(null); }}>Clear filters</button>}
         </div>
       )}
-      <table className={`kc-stick w-full text-left ${className}`}>
+      <table className={`kc-stick ct-st w-full text-left ${className}`}>
         <thead>
           <tr>
             {shown.map((c) => {

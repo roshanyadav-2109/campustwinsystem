@@ -727,3 +727,5 @@
 :root:root:root .ct main .ct-rs dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 :root:root:root .ct main .ct-rs-line { grid-column: 1 / -1; height: 10px; border-radius: 2px; background: #d6e4fd; overflow: hidden; }
 :root:root:root .ct main .ct-rs-line > i { display: block; height: 100%; background: #0b57d0; }
+/* many columns: tighter sides, so the table stays inside the page; long names wrap before it would run over */
+@media screen and (min-width: 1024px) { :root:root:root:root:root .ct main table.ct-st.w-full > * > tr > :is(th, td):not(.kc-go) { padding-left: 12px; padding-right: 10px; } }
