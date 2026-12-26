@@ -36,7 +36,7 @@ export default async function VoucherImportReview({ params }: { params: Promise<
   const shown = rows.filter((r) => r.status === "ok" || r.status === "done").slice(0, 60);
   return (
     <div className="space-y-4">
-      <PageHeader title="Voucher import review" sub={`${bt.file_name ?? ""} · ${bt.source_format} · ${bt.status === "staged" ? "waiting for your confirmation" : bt.status}`}>
+      <PageHeader title="Voucher import review" sub={`${bt.file_name ?? ""}, ${bt.source_format}, ${bt.status === "staged" ? "waiting for your confirmation" : bt.status}`}>
         <Link href="/import/vouchers" className={btnGhost}>Voucher imports</Link>
       </PageHeader>
       <div className={kpiStrip}>

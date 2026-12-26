@@ -5,7 +5,7 @@ import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, 
 import { ActionForm, Submit } from "@/components/action-form";
 import { addHead, addStructure, toggleTuition } from "../actions";
 
-export const metadata = { title: "Fee structures" };
+export const metadata = { title: "Fee heads and structures" };
 
 export default async function Structures() {
   const { db, org, books } = await feeCtx("setup");
@@ -20,9 +20,9 @@ export default async function Structures() {
   const kindName = Object.fromEntries(HEAD_KINDS);
   return (
     <div>
-      <PageHeader title="Fee structures"><Link href="/fees/years" className={btnGhost}>Years and plans</Link></PageHeader>
+      <PageHeader title="Fee heads and structures"><Link href="/fees/years" className={btnGhost}>Fee years and instalments</Link></PageHeader>
       <div className="grid items-start gap-4 xl:grid-cols-2">
-        <Section title="Fee heads" desc={books ? "Each head credits one income account (deposits credit a liability account)." : undefined}>
+        <Section title="Fee heads" desc={books ? "Where each head goes in the books: an income account, or a liability account for deposits." : undefined}>
           {(heads.data ?? []).length ? (
             <Table head={[{ label: "Head" }, { label: "Kind" }, ...(books ? [{ label: "Account" }] : []), { label: "Tuition" }]}>
               {(heads.data as { id: number; name: string; kind: string; is_tuition: boolean; account: { code: string; name: string } | null }[]).map((h) => (
@@ -43,7 +43,7 @@ export default async function Structures() {
             <div><Submit className={btnPrimary} pending="Adding">Add head</Submit></div>
           </ActionForm>
         </Section>
-        <Section title="Structures" desc={campuses.length ? "Structures of CampusTwin classes are made per academic year under Years and plans. Payers who are not CampusTwin students carry the class text of the structures added here." : "One per class, course or programme and year. Payers carry the same class text."}>
+        <Section title="Structures" desc={campuses.length ? "Structures of CampusTwin classes are made per academic year under Fee years and instalments. For a student who is not in CampusTwin, write the same class here and on the student." : "One per class, course or programme and year. Write the class exactly as on the student."}>
           {(structs.data ?? []).length ? (
             <Table head={[{ label: "Structure" }, { label: "Year" }, { label: "Applies to" }, ...(campuses.length > 1 ? [{ label: "Campus" }] : [])]}>
               {(structs.data as { id: number; name: string; fy: string; class_key: string; campus_school_id: number | null }[]).map((s) => (

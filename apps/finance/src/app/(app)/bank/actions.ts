@@ -92,7 +92,7 @@ export async function lineVoucher(_: ActionResult, f: FormData) {
   const acct = idOf(str(f, "account")), line = idOf(str(f, "line"));
   if (!acct) return { error: "Choose the ledger account." } as ActionResult;
   return rpc("manage", "bank_create_voucher", { p_line: line, p_account: acct, p_party: idOf(str(f, "party")), p_narr: str(f, "narr") || null },
-    (d) => (String(d).startsWith("pending:") ? "Made as a draft; it waits for a checker (see Approvals)." : `Posted ${d}.`), `/bank/match?acct=${str(f, "bank")}`);
+    (d) => (String(d).startsWith("pending:") ? "Made as a draft; it waits for an approver (see Approvals)." : `Posted ${d}.`), `/bank/match?acct=${str(f, "bank")}`);
 }
 
 // ------------------------------------------------------------ rules
@@ -150,7 +150,7 @@ export async function createBatch(_: ActionResult, f: FormData): Promise<ActionR
   return done("Batch made. Check it, then send it for approval.", `/bank/payments/${data}`);
 }
 export async function submitBatch(_: ActionResult, f: FormData) {
-  return rpc("manage", "pay_batch_submit", { p_batch: idOf(str(f, "id")) }, (d) => (d?.status === "approved" ? "Approved (no checker needed under your rules)." : "Sent to a checker. Another person approves it under Approvals."));
+  return rpc("manage", "pay_batch_submit", { p_batch: idOf(str(f, "id")) }, (d) => (d?.status === "approved" ? "Approved (no approval needed under your rules)." : "Sent to an approver. Another person approves it under Approvals."));
 }
 export async function syncBatch(_: ActionResult, f: FormData) {
   return rpc("view", "pay_batch_sync", { p_batch: idOf(str(f, "id")) }, (d) => `Status: ${d}.`);

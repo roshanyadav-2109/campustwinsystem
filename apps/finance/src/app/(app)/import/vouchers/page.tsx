@@ -22,7 +22,7 @@ export default async function ImportVouchers() {
         <Link href="/import" className={btnGhost}>All imports</Link>
       </PageHeader>
       {canWrite ? <VoucherUpload accounts={(accs ?? []) as { id: number; code: string; name: string; root_type: string }[]} />
-        : <p className="text-[13.5px] text-cx-muted">You have view-only access; imports need an accountant or the finance head.</p>}
+        : <p className="text-[13.5px] text-cx-muted">Only an accountant or the finance head can import.</p>}
       <Section flush title="Earlier voucher imports">
         {list.length ? (
           <Table head={[{ label: "When" }, { label: "From" }, { label: "File" }, { label: "Vouchers", right: true }, { label: "Status" }]}>

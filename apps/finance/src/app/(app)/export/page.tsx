@@ -3,7 +3,6 @@ import { requireFeature } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { todayIST, fyOf, fmtDate, amt, friendly } from "@/lib/format";
 import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, btnGhost, linkCls, Status } from "@/components/ui";
-import { ExportTabs } from "./export-tabs";
 import { TALLY_PARTS } from "@/lib/tally/decode";
 import { ACX_BOOK_TYPES, ACX_FEE_TYPE, ACX_ALL_TYPES, FEE_SLOT_LABEL, acxTargetName, type AcxOverview, type AcxCheck } from "@/lib/acx";
 
@@ -63,12 +62,11 @@ export default async function ExportPage({ searchParams }: { searchParams: Promi
   return (
     <div className="space-y-4">
       <PageHeader title="Export" sub="Send your vouchers to TallyPrime or Zoho Books, or take all your data with you." />
-      {canExport && <ExportTabs />}
       {sp.error && <p role="alert" className="rounded-md border border-cx-line bg-cx-card px-3 py-2 text-[13.5px] text-cx-bad">{sp.error}</p>}
 
       {ov && (
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-          <Section title={`Export to ${tName}`} desc={`Choose the period and voucher types, check, then download. ${target === "tally" ? "In TallyPrime: Import > Transactions, choose the XML file." : "In Zoho Books: Accountant > Manual Journals > Import Journals, choose the CSV file."} The target and ledger names are set in Ledger mapping.`}>
+          <Section title={`Export to ${tName}`} desc={`Choose the period and voucher types, check, then download. ${target === "tally" ? "In TallyPrime: Import > Transactions, choose the XML file." : "In Zoho Books: Accountant > Manual Journals > Import Journals, choose the CSV file."} The target and ledger names are set under Tally and Zoho names.`}>
             <form method="get" action="/export" className="space-y-3">
               <input type="hidden" name="go" value="1" />
               <div className="grid gap-3 sm:grid-cols-2">
@@ -115,7 +113,7 @@ export default async function ExportPage({ searchParams }: { searchParams: Promi
                   {ov.setting.campus_cc && check.no_campus > 0 && <p className="text-cx-muted">{check.no_campus} have no campus, so no cost centre.</p>}
                   {check.docs > check.limit && <p role="alert" className="text-cx-bad">More than {check.limit.toLocaleString("en-IN")} vouchers: choose a shorter period.</p>}
                   {check.missing.length > 0 && (
-                    <p role="alert" className="text-cx-bad">Choose the {check.missing.map((m) => FEE_SLOT_LABEL[m] ?? m).join(", ")} in <Link href="/export/mapping" className={linkCls}>Ledger mapping</Link> first.</p>
+                    <p role="alert" className="text-cx-bad">Choose the {check.missing.map((m) => FEE_SLOT_LABEL[m] ?? m).join(", ")} in <Link href="/export/mapping" className={linkCls}>Tally and Zoho names</Link> first.</p>
                   )}
                   {check.unmapped.length > 0 && (
                     <div>
@@ -177,7 +175,7 @@ export default async function ExportPage({ searchParams }: { searchParams: Promi
                 </tr>
               ))}
             </Table>
-          ) : <Empty>No exports to Tally or Zoho Books yet.</Empty>}
+          ) : <Empty>Nothing exported yet.</Empty>}
         </Section>
       )}
 

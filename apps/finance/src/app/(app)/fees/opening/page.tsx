@@ -18,10 +18,10 @@ export default async function Opening() {
   const rs = (runs.data ?? []) as { id: number; run_on: string; payers: number; total: number }[];
   return (
     <div>
-      <PageHeader title="Opening dues" sub="What payers owed before these books" />
+      <PageHeader title="Opening dues" sub="What students owed before these books" />
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Section title="Import" desc="One row per payer. A payer who already has opening dues is skipped, so the same file can be loaded again safely.">
-          {readOnly ? <Empty>Your plan has ended; the books are read only.</Empty> : (
+        <Section title="Import" desc="One row per student. A student who already has opening dues is skipped, so the same file can be loaded again safely.">
+          {readOnly ? <Empty>Your plan has ended, so nothing can be changed. The owner or finance head chooses a plan under Settings.</Empty> : (
             <ActionForm action={importOpening} className="grid gap-3">
               <div>
                 <label className={labelCls} htmlFor="o-csv">Rows (CSV with a header row)</label>
@@ -44,7 +44,7 @@ export default async function Opening() {
         </Section>
         <Section title="Imports" flush>
           {rs.length ? (
-            <Table head={[{ label: "On" }, { label: "Payers", right: true }, { label: "Total", right: true }]}>
+            <Table head={[{ label: "On" }, { label: "Students", right: true }, { label: "Total", right: true }]}>
               {rs.map((r) => <tr key={r.id}><td className={td}>{fmtDate(r.run_on)}</td><td className={`${td} text-right tabular-nums`}>{r.payers}</td><td className={`${td} text-right tabular-nums`}>{amt(r.total)}</td></tr>)}
             </Table>
           ) : <Empty>None yet.</Empty>}

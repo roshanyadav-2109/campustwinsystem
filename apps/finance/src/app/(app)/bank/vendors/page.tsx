@@ -18,7 +18,7 @@ export default async function Page() {
   const bm = new Map(((banks ?? []) as { party_id: number; holder: string; account_last4: string; ifsc: string; bank_name: string | null; updated_at: string }[]).map((b) => [b.party_id, b]));
   return (
     <div>
-      <PageHeader title="Vendor bank details" sub="Used only to build payment files. Account numbers are stored encrypted and shown masked. Changing a vendor's details is flagged to the checker for 14 days." />
+      <PageHeader title="Vendor bank details" sub="Used only to build payment files. Account numbers are stored encrypted and shown masked. Changing a vendor's details is flagged to the approver for 14 days." />
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Section flush>
           {ps.length ? (

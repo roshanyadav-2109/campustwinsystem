@@ -23,10 +23,10 @@ export default async function Upgrade() {
             </div>
           ) : (
             <div className="space-y-3 text-[14px] leading-6 text-cx-text-2">
-              <p>This organisation uses Finance Basic: fees, receipts, concessions and scholarships.</p>
+              <p>You have Finance Basic: fees, receipts, concessions and scholarships.</p>
               <p>Accounting books (ledger, banking, GST and TDS, assets and reports) come with full Eternity Finance.</p>
               {canChange
-                ? <Link href="/settings/billing" className={`${btnPrimary} mt-1`}>Change plan in Settings, Billing</Link>
+                ? <Link href="/settings/billing" className={`${btnPrimary} mt-1`}>Choose a plan</Link>
                 : <p>Ask the owner or finance head to change the plan.</p>}
             </div>
           )}

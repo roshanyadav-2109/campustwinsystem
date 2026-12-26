@@ -23,7 +23,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
   const t = r.data.ticket, msgs = r.data.messages ?? [];
   return (
     <div className="max-w-[860px] space-y-4">
-      <PageHeader title={t.title} sub={`${t.ref} · ${productLabel(t.product)} · ${t.priority} · opened ${when(t.created_at)}`}>
+      <PageHeader title={t.title} sub={`${t.ref}, ${productLabel(t.product)}, ${t.priority}, opened ${when(t.created_at)}`}>
         <Status tone={t.status === "waiting" ? "warn" : t.status === "resolved" ? "off" : "ok"}>{STATUS_LABEL[t.status] ?? t.status}</Status>
         <ActionForm action={setTicketStatus}>
           <input type="hidden" name="id" value={t.id} /><input type="hidden" name="status" value={t.status === "resolved" ? "open" : "resolved"} />
@@ -33,7 +33,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
       <Section><p className="whitespace-pre-wrap text-[13.5px] text-cx-text">{t.body}</p></Section>
       {msgs.map((m) => (
         <Section key={m.id}>
-          <p className="text-[12.5px] text-cx-muted">{m.side === "eternity" ? "Eternity" : m.by ?? "Your institution"} · {when(m.at)}</p>
+          <p className="text-[12.5px] text-cx-muted">{m.side === "eternity" ? "Eternity" : m.by ?? "Your institution"}, {when(m.at)}</p>
           <p className="mt-1 whitespace-pre-wrap text-[13.5px] text-cx-text">{m.body}</p>
         </Section>
       ))}

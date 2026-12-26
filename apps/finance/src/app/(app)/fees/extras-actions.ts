@@ -14,7 +14,7 @@ const num = (s: string) => {
   return Number.isFinite(n) && Math.abs(Math.round(n * 100) - n * 100) < 1e-6 ? Math.round(n * 100) / 100 : NaN;
 };
 const done = (ok: string, go?: string): ActionResult => { revalidatePath("/", "layout"); return { ok, go }; };
-const rs = "Your plan has ended; the books are read only.";
+const rs = "Your plan has ended, so nothing can be changed. The owner or finance head chooses a plan under Settings.";
 
 async function call(need: keyof FeeCaps, fn: string, args: Record<string, unknown>) {
   const ctx = await feeCtx(need);
@@ -30,7 +30,7 @@ export async function setNightlyFines(_: ActionResult, f: FormData): Promise<Act
   const on = f.get("on") === "on";
   const { error } = await loose(ctx.db).from("fee_settings").update({ fines_nightly: on, updated_at: new Date().toISOString() }).eq("org_id", ctx.org.id);
   if (error) return { error: friendly(error.message) };
-  return done(on ? "Fines are assessed every night." : "Fines are assessed only when you run them.");
+  return done(on ? "Fines are charged every night." : "Fines are charged only when you run them.");
 }
 
 // ------------------------------------------------------------ transport, hostel and mess from Operations
@@ -69,7 +69,7 @@ export async function addLetter(_: ActionResult, f: FormData): Promise<ActionRes
     if (!adm) return { error: "Enter the admission number." };
     const { data } = await loose(ctx.db).from("payer").select("id").eq("org_id", ctx.org.id).eq("admission_no", adm).limit(2);
     const rows = (data ?? []) as { id: number }[];
-    if (rows.length !== 1) return { error: rows.length ? "That admission number is at two campuses; open the payer and ask from there." : "No payer has that admission number." };
+    if (rows.length !== 1) return { error: rows.length ? "That admission number is at two campuses; open the student and ask from there." : "No student has that admission number." };
     payer = rows[0].id;
   }
   const { error } = await loose(ctx.db).rpc("fee_letter_add", { p_org: ctx.org.id, p_payer: payer, p_purpose: purpose, p_addressed_to: str(f, "addressed_to") || null, p_note: str(f, "note") || null });
@@ -93,13 +93,13 @@ export async function declineLetter(_: ActionResult, f: FormData): Promise<Actio
 // admission number is used at two campuses).
 export async function importOpening(_: ActionResult, f: FormData): Promise<ActionResult> {
   const rows = parseCsv(str(f, "csv"));
-  if (rows.length < 2) return { error: "Paste a header row and at least one payer." };
+  if (rows.length < 2) return { error: "Paste a header row and at least one student." };
   const head = rows[0].map((h) => h.trim().toLowerCase().replace(/[^a-z]+/g, "_"));
   const col = (...names: string[]) => head.findIndex((h) => names.includes(h));
   const iAdm = col("admission_no", "admission_number", "admission", "adm_no"), iAmt = col("amount", "dues", "due", "opening", "balance");
   if (iAdm < 0 || iAmt < 0) return { error: "The first row must have admission_no and amount columns." };
   const iDue = col("due_date", "due_on", "date"), iLabel = col("label", "description", "details"), iCampus = col("campus", "school", "campus_id");
-  if (rows.length - 1 > 5000) return { error: "Import at most 5,000 payers at a time." };
+  if (rows.length - 1 > 5000) return { error: "Import at most 5,000 students at a time." };
   const ctx = await feeCtx("setup");
   if (ctx.readOnly) return { error: rs };
   const campuses = iCampus >= 0 ? await campusCatalog(ctx.org.id) : [];
@@ -126,12 +126,12 @@ export async function importOpening(_: ActionResult, f: FormData): Promise<Actio
   let waiting = Number(d.waiting ?? 0);
   for (let k = 0; waiting > 0 && d.batch && k < 40; k++) {
     const p = await l.rpc("fee_post_pending", { p_org: ctx.org.id, p_batch: d.batch, p_chunks: 5 });
-    if (p.error) return { error: `Added ${d.added ?? 0}; posting stopped: ${friendly(p.error.message)}. Post the rest under Demand runs.` };
+    if (p.error) return { error: `Added ${d.added ?? 0}; posting stopped: ${friendly(p.error.message)}. Post the rest under Fee billing.` };
     waiting = Number(p.data ?? 0);
   }
   const miss = d.not_found ?? [];
   const missText = miss.length ? ` Not added: ${miss.slice(0, 8).map((m) => `row ${Number(m.row) + 1} ${m.admission_no} (${m.why})`).join(", ")}${miss.length > 8 ? ` and ${miss.length - 8} more` : ""}.` : "";
-  return done(`${d.added ?? 0} payers got opening dues${d.skipped ? `, ${d.skipped} already had them` : ""}.${waiting > 0 ? " Some still wait to be posted: post them under Demand runs." : ""}${missText}`);
+  return done(`${d.added ?? 0} students got opening dues${d.skipped ? `, ${d.skipped} already had them` : ""}.${waiting > 0 ? " Some still wait to be posted: post them under Fee billing." : ""}${missText}`);
 }
 
 // ------------------------------------------------------------ refund policy (colleges and universities)

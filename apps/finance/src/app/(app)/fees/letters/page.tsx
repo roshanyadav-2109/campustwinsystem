@@ -31,7 +31,7 @@ export default async function Letters({ searchParams }: { searchParams: Promise<
   ]);
   const waiting = (pend.data ?? []) as Req[], dealt = (done.data ?? []) as Req[];
   const payerId = /^\d+$/.test(sp.payer ?? "") ? sp.payer : "";
-  const who = (r: Req) => <><Link href={`/fees/payers/${r.payer_id}`} className={linkCls}>{r.payer?.name ?? "Payer"}</Link> <span className="text-cx-faint">{r.payer?.admission_no}</span></>;
+  const who = (r: Req) => <><Link href={`/fees/payers/${r.payer_id}`} className={linkCls}>{r.payer?.name ?? "Student"}</Link> <span className="text-cx-faint">{r.payer?.admission_no}</span></>;
   return (
     <div>
       <PageHeader title="Fee letters" sub="For education loans, visas, scholarships and employers" />

@@ -30,7 +30,7 @@ export default async function FeeReminderLetters({ searchParams }: { searchParam
         <a href="/fees/reminders" className="text-[13px] text-cx-link hover:underline">Back to reminders</a>
         <ReminderButtons payers={letters.map((x) => x.payer_id)} asOf={asOf} ahead={ahead} />
       </div>
-      {letters.length === 0 && <p>No payers were chosen.</p>}
+      {letters.length === 0 && <p>No students were chosen.</p>}
       {letters.map((x) => (
         <section key={x.payer_id} className="letter mb-10 min-h-[240mm]">
           <h1 className="text-center text-[18px] font-semibold">{inst}</h1>

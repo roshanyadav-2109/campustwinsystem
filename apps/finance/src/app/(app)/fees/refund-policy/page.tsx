@@ -36,7 +36,7 @@ export default async function RefundPolicy({ searchParams }: { searchParams: Pro
   if (!payerId && sp.adm) {
     const { data } = await l.from("payer").select("id").eq("org_id", org.id).eq("admission_no", sp.adm.trim()).limit(2);
     const rows = (data ?? []) as { id: number }[];
-    if (rows.length === 1) payerId = rows[0].id; else qErr = rows.length ? "That admission number is at two campuses; open the payer and use the quote link there." : "No payer has that admission number.";
+    if (rows.length === 1) payerId = rows[0].id; else qErr = rows.length ? "That admission number is at two campuses; open the student and use the quote link there." : "No student has that admission number.";
   }
   const on = isDay(sp.on) ? sp.on! : todayIST();
   if (payerId) {

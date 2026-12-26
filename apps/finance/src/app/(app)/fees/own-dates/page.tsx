@@ -7,7 +7,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { PartsForm } from "./parts-form";
 import { endOwnDates } from "./actions";
 
-export const metadata = { title: "Own instalment dates" };
+export const metadata = { title: "Changed due dates" };
 
 type Due = { source: string; ref: number; name: string; admission_no: string; title: string; due_date: string; open: number; scheduled: boolean };
 type Plan = { id: number; name: string; admission_no: string; title: string; owed: number; left: number; reason: string; approved_by: string; parts: { date: string; amount: number; paid: number }[] };
@@ -27,7 +27,7 @@ export default async function OwnDates({ searchParams }: { searchParams: Promise
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
   return (
     <>
-      <PageHeader title="Own instalment dates" />
+      <PageHeader title="Changed due dates" />
       <div className="space-y-4">
         {may && (
           <form className="flex flex-wrap items-center gap-2" action="/fees/own-dates">
@@ -77,7 +77,7 @@ export default async function OwnDates({ searchParams }: { searchParams: Promise
               ))}
             </Table>
           </Section>
-        ) : <Empty>No student has own dates.</Empty>}
+        ) : <Empty>No due date has been changed.</Empty>}
       </div>
     </>
   );

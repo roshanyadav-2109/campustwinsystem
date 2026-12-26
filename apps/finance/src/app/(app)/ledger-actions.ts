@@ -35,7 +35,7 @@ async function postAfterSave(db: Db, vid: number, path: string): Promise<ActionR
 // ------------------------------------------------------------ contra
 export async function saveContra(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canWrite } = await getCtx();
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const id = intOrNull(str(f, "id"));
   const date = str(f, "date"), amount = money(str(f, "amount"));
   const from = intOrNull(str(f, "cash_account_id")), to = intOrNull(str(f, "to_account_id"));
@@ -64,7 +64,7 @@ export async function saveContra(_: ActionResult, f: FormData): Promise<ActionRe
 // ------------------------------------------------------------ credit and debit notes
 export async function saveNote(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canWrite } = await getCtx();
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const kind = str(f, "kind");
   if (kind !== "credit_note" && kind !== "debit_note") return { error: "Unknown document." };
   const id = intOrNull(str(f, "id"));
@@ -106,7 +106,7 @@ export async function saveNote(_: ActionResult, f: FormData): Promise<ActionResu
 // ------------------------------------------------------------ cost centres and funds
 export async function addCostCentre(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canWrite } = await getCtx();
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const code = str(f, "code"), name = str(f, "name");
   if (!/^[0-9A-Za-z][0-9A-Za-z._-]{0,19}$/.test(code)) return { error: "Use a short code of letters and digits, for example HOSTEL." };
   if (!name) return { error: "Add a name." };
@@ -116,7 +116,7 @@ export async function addCostCentre(_: ActionResult, f: FormData): Promise<Actio
 }
 export async function toggleCostCentre(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canWrite } = await getCtx();
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const { error } = await loose(db).from("cost_centre").update({ active: str(f, "active") === "1" }).eq("org_id", org.id).eq("id", intOrNull(str(f, "id")) ?? -1);
   return error ? { error: friendly(error.message) } : done("Saved.");
 }
@@ -144,7 +144,7 @@ export async function toggleFund(_: ActionResult, f: FormData): Promise<ActionRe
 // Bank details, tally group, cost-centre rule and fund of one account.
 export async function saveAccountExtras(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canWrite } = await getCtx();
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const ifsc = str(f, "ifsc").toUpperCase();
   if (ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) return { error: "An IFSC code has 11 characters, for example HDFC0001234." };
   const { error } = await loose(db).from("account").update({

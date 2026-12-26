@@ -32,7 +32,7 @@ export async function saveInterestSettings(_: ActionResult, f: FormData): Promis
 
 export async function savePartyInterest(_: ActionResult, f: FormData): Promise<ActionResult> {
   const c = await writer();
-  if (!c) return { error: "You have view-only access." };
+  if (!c) return { error: "You can look at this but not change it." };
   const party = intOrNull(str(f, "party_id"));
   if (!party) return { error: "Choose the customer or vendor." };
   const rate = str(f, "rate") === "" ? null : num(str(f, "rate"));
@@ -46,7 +46,7 @@ export async function savePartyInterest(_: ActionResult, f: FormData): Promise<A
 
 export async function postInterest(_: ActionResult, f: FormData): Promise<ActionResult> {
   const c = await writer();
-  if (!c) return { error: "You have view-only access." };
+  if (!c) return { error: "You can look at this but not change it." };
   const asOn = str(f, "as_on"), kind = str(f, "kind");
   if (!isDay(asOn)) return { error: "Choose the date." };
   const { data, error } = await loose(c.db).rpc("interest_post", { p_org: c.org.id, p_as_on: asOn, p_kind: kind === "payable" ? "payable" : "receivable", p_sources: null, p_post: f.get("post") === "1" });
@@ -60,7 +60,7 @@ export async function postInterest(_: ActionResult, f: FormData): Promise<Action
 // ------------------------------------------------------------ post-dated cheques
 export async function addPdc(_: ActionResult, f: FormData): Promise<ActionResult> {
   const c = await writer();
-  if (!c) return { error: "You have view-only access." };
+  if (!c) return { error: "You can look at this but not change it." };
   const kind = str(f, "kind"), party = intOrNull(str(f, "party_id")), bank = intOrNull(str(f, "bank_id"));
   const date = str(f, "cheque_date"), amount = money(str(f, "amount")), no = str(f, "cheque_no");
   if (kind !== "received" && kind !== "issued") return { error: "Choose received or issued." };
@@ -84,7 +84,7 @@ export async function addPdc(_: ActionResult, f: FormData): Promise<ActionResult
 
 export async function pdcAct(_: ActionResult, f: FormData): Promise<ActionResult> {
   const c = await writer();
-  if (!c) return { error: "You have view-only access." };
+  if (!c) return { error: "You can look at this but not change it." };
   const id = intOrNull(str(f, "id")), act = str(f, "act");
   if (!id) return { error: "Unknown cheque." };
   const l = loose(c.db);
@@ -107,7 +107,7 @@ export async function pdcAct(_: ActionResult, f: FormData): Promise<ActionResult
 
 export async function runPdc(_: ActionResult, _f: FormData): Promise<ActionResult> {
   const c = await writer();
-  if (!c) return { error: "You have view-only access." };
+  if (!c) return { error: "You can look at this but not change it." };
   const { data, error } = await loose(c.db).rpc("pdc_run", { p_org: c.org.id, p_as_of: new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10) });
   if (error) return { error: friendly(error.message) };
   return done(Number(data) ? `${data} cheque${Number(data) > 1 ? "s" : ""} brought into the books.` : "No cheque has fallen due.");
@@ -116,7 +116,7 @@ export async function runPdc(_: ActionResult, _f: FormData): Promise<ActionResul
 // ------------------------------------------------------------ memo, optional, reversing, currency on a draft
 export async function saveVoucherOptions(_: ActionResult, f: FormData): Promise<ActionResult> {
   const c = await writer();
-  if (!c) return { error: "You have view-only access." };
+  if (!c) return { error: "You can look at this but not change it." };
   const id = intOrNull(str(f, "id"));
   if (!id) return { error: "Unknown voucher." };
   const cur = (str(f, "currency") || "INR").toUpperCase();
@@ -143,7 +143,7 @@ export async function saveVoucherOptions(_: ActionResult, f: FormData): Promise<
 
 export async function makeRegular(_: ActionResult, f: FormData): Promise<ActionResult> {
   const c = await writer();
-  if (!c) return { error: "You have view-only access." };
+  if (!c) return { error: "You can look at this but not change it." };
   const id = intOrNull(str(f, "id"));
   if (!id) return { error: "Unknown voucher." };
   const { error } = await loose(c.db).rpc("voucher_make_regular", { p_voucher: id });
@@ -153,7 +153,7 @@ export async function makeRegular(_: ActionResult, f: FormData): Promise<ActionR
 
 export async function reverseNow(_: ActionResult, f: FormData): Promise<ActionResult> {
   const c = await writer();
-  if (!c) return { error: "You have view-only access." };
+  if (!c) return { error: "You can look at this but not change it." };
   const id = intOrNull(str(f, "id"));
   if (!id) return { error: "Unknown voucher." };
   const { data, error } = await loose(c.db).rpc("journal_reverse", { p_voucher: id });
@@ -164,7 +164,7 @@ export async function reverseNow(_: ActionResult, f: FormData): Promise<ActionRe
 // ------------------------------------------------------------ foreign currency
 export async function saveFxRate(_: ActionResult, f: FormData): Promise<ActionResult> {
   const c = await writer();
-  if (!c) return { error: "You have view-only access." };
+  if (!c) return { error: "You can look at this but not change it." };
   const cur = str(f, "currency").toUpperCase(), date = str(f, "on_date"), rate = num(str(f, "rate"));
   if (!/^[A-Z]{3}$/.test(cur) || cur === "INR") return { error: "Enter a currency such as USD." };
   if (!isDay(date)) return { error: "Choose the date." };
@@ -176,7 +176,7 @@ export async function saveFxRate(_: ActionResult, f: FormData): Promise<ActionRe
 
 export async function revalue(_: ActionResult, f: FormData): Promise<ActionResult> {
   const c = await writer();
-  if (!c) return { error: "You have view-only access." };
+  if (!c) return { error: "You can look at this but not change it." };
   const asOn = str(f, "as_on");
   if (!isDay(asOn)) return { error: "Choose the date." };
   const rates: Record<string, number> = {};
@@ -195,7 +195,7 @@ export async function revalue(_: ActionResult, f: FormData): Promise<ActionResul
 // ------------------------------------------------------------ cost categories
 export async function addCostCategory(_: ActionResult, f: FormData): Promise<ActionResult> {
   const c = await writer();
-  if (!c) return { error: "You have view-only access." };
+  if (!c) return { error: "You can look at this but not change it." };
   const name = str(f, "name");
   if (!name || name.length > 60) return { error: "Enter a name of up to 60 characters." };
   const { error } = await loose(c.db).from("cost_category").insert({ org_id: c.org.id, name });
@@ -205,7 +205,7 @@ export async function addCostCategory(_: ActionResult, f: FormData): Promise<Act
 
 export async function setCostCategory(_: ActionResult, f: FormData): Promise<ActionResult> {
   const c = await writer();
-  if (!c) return { error: "You have view-only access." };
+  if (!c) return { error: "You can look at this but not change it." };
   const id = intOrNull(str(f, "id")), cat = intOrNull(str(f, "category_id"));
   if (!id) return { error: "Unknown cost centre." };
   const l = loose(c.db);

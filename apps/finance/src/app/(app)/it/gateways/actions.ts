@@ -17,7 +17,7 @@ const done = (ok: string): ActionResult => { revalidatePath("/it/gateways"); ret
 
 async function call(fn: string, args: Record<string, unknown>) {
   const ctx = await requireIt();
-  if (ctx.readOnly) return { ctx, error: "The plan has ended; nothing can be changed.", data: null as unknown };
+  if (ctx.readOnly) return { ctx, error: "Your plan has ended, so nothing can be changed. The owner or finance head chooses a plan under Settings.", data: null as unknown };
   const { data, error } = await loose(ctx.db).rpc(fn, { p_org: ctx.org.id, ...args });
   return { ctx, error: error ? friendly(error.message) : null, data: data as unknown };
 }

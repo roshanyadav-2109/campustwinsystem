@@ -23,7 +23,7 @@ export default async function Approvals() {
   const set = new Map(((data ?? []) as Policy[]).map((p) => [p.kind, p]));
   const canEdit = ctx.isOwner || ctx.isHead;
   return (
-    <Section title="When a second person must approve" desc="The person who asks can never approve their own request: the database refuses it. An approver (or Finance Head) decides on the Approvals page." flush>
+    <Section title="When a second person must approve" desc="Nobody can approve their own request." flush>
       <ul className="divide-y divide-cx-line">
         {APPROVAL_KINDS.map((k) => {
           const p = set.get(k.kind);

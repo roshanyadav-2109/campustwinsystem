@@ -35,7 +35,7 @@ export default async function Roles() {
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <Section title="Who can do what" desc="One person can hold several roles. The account owner has every finance right and is not listed twice." flush>
+      <Section title="Who can do what" desc="One person can hold several roles. The account owner can do everything." flush>
         {rows.length ? (
           <Table head={[{ label: "Person" }, { label: "Role" }, { label: "Since" }, { label: "" }]}>
             {rows.map((r) => {

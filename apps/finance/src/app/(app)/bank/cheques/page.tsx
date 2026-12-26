@@ -6,7 +6,7 @@ import { PageHeader, Section, Empty, Status, btnPrimary, btnQuiet, inputBase, la
 import { ActionForm, Submit } from "@/components/action-form";
 import { recordCheque, voidCheque } from "./actions";
 
-export const metadata = { title: "Cheque printing" };
+export const metadata = { title: "Print cheques" };
 type Chq = { id: number; bank_account_id: number; cheque_no: string; payee: string; amount: number; cheque_date: string; status: string; void_reason: string | null };
 
 export default async function Cheques() {
@@ -21,9 +21,9 @@ export default async function Cheques() {
   const lastNo = (id: number) => Math.max(0, ...list.filter((c) => c.bank_account_id === id && /^\d+$/.test(c.cheque_no)).map((c) => Number(c.cheque_no)));
   return (
     <div>
-      <PageHeader title="Cheque printing" />
+      <PageHeader title="Print cheques" />
       {ctx.manage && (bl.length === 0 ? <Empty>Add a bank account first.</Empty> : (
-        <Section title="New cheque" desc="Recording the cheque keeps a register of numbers used. It does not post a payment: record the payment in Payments as usual.">
+        <Section title="New cheque" desc="This only prints the cheque and keeps its number. Record the payment itself under Payments.">
           <ActionForm action={recordCheque} className="grid max-w-[720px] gap-3 sm:grid-cols-2">
             <div><label className={labelCls} htmlFor="bank">Bank account</label><select required id="bank" name="bank" className={`${inputBase} w-full`}>{bl.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}</select></div>
             <div><label className={labelCls} htmlFor="no">Cheque number</label><input id="no" name="no" required inputMode="numeric" defaultValue={lastNo(bl[0].id) ? String(lastNo(bl[0].id) + 1).padStart(6, "0") : ""} className={`${inputBase} w-full`} /></div>

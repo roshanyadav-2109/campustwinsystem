@@ -4,12 +4,11 @@ import { loose } from "@/lib/loose";
 import { friendly, ROOT_LABEL } from "@/lib/format";
 import { PageHeader, Section, Empty, Table, td, inputCls, inputBase, labelCls, btnPrimary, btnGhost } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { ExportTabs } from "../export-tabs";
 import { NamesField } from "../names-upload";
 import { saveExportSettings, saveLedgerMap, acceptSuggestions, saveTheirNames } from "../actions";
 import { ACX_TARGETS, acxTargetName, type AcxOverview } from "@/lib/acx";
 
-export const metadata = { title: "Ledger mapping" };
+export const metadata = { title: "Tally and Zoho names" };
 
 // Settings > Accounting export (0947): where the vouchers go (TallyPrime or Zoho Books), our accounts and campuses to their
 // ledger / account / cost centre names, and for Finance Basic the ledgers fee receipts go to. Accountant or finance head;
@@ -19,7 +18,7 @@ export default async function LedgerMapping() {
   if (ctx.role !== "admin" && ctx.role !== "accountant") redirect("/export");
   const { data, error } = await loose(ctx.db).rpc("acx_overview", { p_org: ctx.org.id });
   const ov = data as AcxOverview | null;
-  if (error || !ov) return <div><PageHeader title="Export" /><ExportTabs /><p role="alert" className="text-[13.5px] text-cx-bad">{friendly(error?.message)}</p></div>;
+  if (error || !ov) return <div><PageHeader title="Tally and Zoho names" /><p role="alert" className="text-[13.5px] text-cx-bad">{friendly(error?.message)}</p></div>;
   const s = ov.setting;
   const t = s.target;
   const tName = acxTargetName(t);
@@ -44,8 +43,7 @@ export default async function LedgerMapping() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Export" sub={`Settings > Accounting export: where your vouchers go and what they are called there. ${ov.limited ? "You see your campuses only; someone who sees every campus changes these." : ""}`} />
-      <ExportTabs />
+      <PageHeader title="Tally and Zoho names" sub={`Where your vouchers go and what they are called there. ${ov.limited ? "You see your campuses only; someone who sees every campus changes these." : ""}`} />
 
       <div className="grid items-start gap-4 xl:grid-cols-2">
         <Section title="Where the vouchers go">
@@ -108,7 +106,7 @@ export default async function LedgerMapping() {
       </div>
 
       {ov.books && (
-        <Section flush title={`Accounts to ${word}s`} desc={`${mapped} of ${ov.accounts.length} mapped. An account left empty goes out under our name (the masters file on the Export tab creates it). Mapping is kept separately for TallyPrime and Zoho Books.`}
+        <Section flush title={`Accounts to ${word}s`} desc={`${mapped} of ${ov.accounts.length} mapped. An account left empty goes out under our name (the masters file on the Export page creates it). Mapping is kept separately for TallyPrime and Zoho Books.`}
 >
           {edit && nSuggest > 0 && (
             <ActionForm action={acceptSuggestions} className="flex flex-wrap items-center gap-3 border-b border-cx-line px-5 py-3">

@@ -6,7 +6,7 @@ import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnGhost, bt
 import { ActionForm, Submit } from "@/components/action-form";
 import { addRule, deleteRule, applyRules } from "../actions";
 
-export const metadata = { title: "Bank rules" };
+export const metadata = { title: "Bank matching rules" };
 type Rule = { id: number; name: string; bank_account_id: number | null; direction: string; contains: string; min_amount: number | null; max_amount: number | null; account_id: number; party_id: number | null; priority: number; auto_apply: boolean };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ acct?: string }> }) {
@@ -26,7 +26,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
   const acctName = (id: number) => { const a = lg.find((x) => x.id === id); return a ? `${a.code} ${a.name}` : ""; };
   return (
     <div>
-      <PageHeader title="Bank rules" sub="When a statement line contains certain words, post it to a ledger account (bank charges, interest, loan EMIs). The first rule that fits, by priority, is used." />
+      <PageHeader title="Bank matching rules" sub="When a statement line contains certain words, post it to a ledger account (bank charges, interest, loan EMIs). The first rule that fits, by priority, is used." />
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-4">
           <Section flush>
@@ -34,7 +34,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
               <Table head={[{ label: "Rule" }, { label: "When the line" }, { label: "Post to" }, { label: "" }, { label: "" }]}>
                 {rs.map((r) => (
                   <tr key={r.id}>
-                    <td className={td}>{r.name}<span className="block text-[12px] text-cx-faint">priority {r.priority}{r.bank_account_id ? ` · ${as.find((a) => a.id === r.bank_account_id)?.label ?? ""}` : " · all accounts"}</span></td>
+                    <td className={td}>{r.name}<span className="block text-[12px] text-cx-faint">priority {r.priority}{r.bank_account_id ? `, ${as.find((a) => a.id === r.bank_account_id)?.label ?? ""}` : ", all accounts"}</span></td>
                     <td className={td}>{r.direction === "in" ? "is money in" : r.direction === "out" ? "is money out" : "any direction"}, contains <b>{r.contains}</b>{r.min_amount != null ? `, from ${amt(r.min_amount)}` : ""}{r.max_amount != null ? ` to ${amt(r.max_amount)}` : ""}</td>
                     <td className={td}>{acctName(r.account_id)}{r.party_id ? ` / ${(parties ?? []).find((p: { id: number }) => p.id === r.party_id)?.name ?? ""}` : ""}</td>
                     <td className={td}>{r.auto_apply ? "Without asking" : "Suggest only"}</td>

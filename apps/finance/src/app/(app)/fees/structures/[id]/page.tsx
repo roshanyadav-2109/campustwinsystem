@@ -27,14 +27,14 @@ export default async function Structure({ params }: { params: Promise<{ id: stri
   const yr = campus?.years.find((y) => y.id === st.academic_year_id) ?? null;
   const he = !!campus?.higher_ed;
   const planned = !!st.plan_id;
-  const who = campus ? `the students enrolled in ${st.class_key} in ${yr?.name ?? st.fy}${campus ? ` at ${campus.name}` : ""}` : `payers in "${st.class_key}"`;
+  const who = campus ? `the students enrolled in ${st.class_key} in ${yr?.name ?? st.fy}${campus ? ` at ${campus.name}` : ""}` : `students in "${st.class_key}"`;
   const lineRows = (lines.data ?? []) as { id: number; amount: number; split: boolean; head: { id: number; name: string; kind: string } }[];
   const instRows = (inst.data ?? []) as { id: number; no: number; label: string; due_date: string; percent: number }[];
   const pct = instRows.reduce((s, i) => s + Number(i.percent), 0);
   const total = lineRows.reduce((s, r) => s + Number(r.amount), 0);
   return (
     <div>
-      <PageHeader title={st.name} sub={campus ? `${classWord(he)} ${st.class_key}, academic year ${yr?.name ?? st.fy}${campus ? `, ${campus.name}` : ""}` : `${st.fy}, applies to payers in "${st.class_key}"`}>
+      <PageHeader title={st.name} sub={campus ? `${classWord(he)} ${st.class_key}, academic year ${yr?.name ?? st.fy}${campus ? `, ${campus.name}` : ""}` : `${st.fy}, applies to students in "${st.class_key}"`}>
         <Link href="/fees/structures" className={btnGhost}>All structures</Link>
       </PageHeader>
       <div className="grid items-start gap-4 xl:grid-cols-2">
@@ -56,7 +56,7 @@ export default async function Structure({ params }: { params: Promise<{ id: stri
             <div><Submit className={btnPrimary} pending="Adding">Add head</Submit></div>
           </ActionForm>
         </Section>
-        <Section title={`Instalments, ${pct}% planned`} desc={planned ? "From the instalment plan of the year." : "Percentages must add up to 100 before demands can be raised."} flush>
+        <Section title={`Instalments, ${pct}% planned`} desc={planned ? "From the instalment plan of the year." : "Percentages must add up to 100 before fees can be billed."} flush>
           {instRows.length ? (
             <Table head={[{ label: "No" }, { label: "Name" }, { label: "Due" }, { label: "Percent", right: true }, { label: "" }]}>
               {instRows.map((r) => (
@@ -79,13 +79,13 @@ export default async function Structure({ params }: { params: Promise<{ id: stri
       </div>
       {instRows.length > 0 && lineRows.length > 0 && pct === 100 && (
         <div className="mt-4">
-          <Section title="Raise demands" desc={`Bills ${who} who have not been billed for the instalment. Running it again bills nobody twice. Approved and automatic concessions are applied; mid-year joiners are not billed for instalments that were over before they joined.`}>
+          <Section title="Bill fees" desc={`Bills ${who} who have not been billed for the instalment. Running it again bills nobody twice. Approved and automatic concessions are applied; mid-year joiners are not billed for instalments that were over before they joined.`}>
             <ActionForm action={runDemands} className="flex flex-wrap items-end gap-3">
               <input type="hidden" name="structure_id" value={id} />
               <div><label className={labelCls} htmlFor="r-no">Instalment</label><select required id="r-no" name="instalment" className={inputCls}>{instRows.map((i) => <option key={i.no} value={i.no}>{i.no}. {i.label}</option>)}</select></div>
-              <div><label className={labelCls} htmlFor="r-date">Demand date</label><input id="r-date" type="date" name="date" defaultValue={todayIST()} className={inputCls} /></div>
-              <Submit className={btnPrimary} pending="Raising demands">Raise demands</Submit>
-              <span className="pb-2 text-[12.5px] text-cx-muted">{cnt.count ?? 0} active payers in the organisation</span>
+              <div><label className={labelCls} htmlFor="r-date">Bill date</label><input id="r-date" type="date" name="date" defaultValue={todayIST()} className={inputCls} /></div>
+              <Submit className={btnPrimary} pending="Billing">Bill fees</Submit>
+              <span className="pb-2 text-[12.5px] text-cx-muted">{cnt.count ?? 0} active students in the organisation</span>
             </ActionForm>
           </Section>
         </div>

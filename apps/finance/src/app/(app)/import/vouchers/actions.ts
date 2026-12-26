@@ -11,7 +11,7 @@ type Res<T = unknown> = { error?: string; data?: T };
 async function call<T>(fn: string, args: Record<string, unknown>): Promise<Res<T>> {
   const { db, readOnly, canWrite } = await getCtx();
   if (readOnly) return { error: READ_ONLY };
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const { data, error } = await loose(db).rpc(fn, args);
   if (error) return { error: friendly(error.message) };
   return { data: data as T };

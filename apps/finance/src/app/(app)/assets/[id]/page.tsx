@@ -32,7 +32,7 @@ export default async function AssetPage({ params }: { params: Promise<{ id: stri
 
   return (
     <div className="space-y-4">
-      <PageHeader title={asset.name} sub={`${asset.tag} · ${(cls as { name: string } | null)?.name ?? ""} · in use from ${fmtDate(asset.in_use_from)}${asset.location ? ` · ${asset.location}` : ""}`} />
+      <PageHeader title={asset.name} sub={`${asset.tag}, ${(cls as { name: string } | null)?.name ?? ""}, in use from ${fmtDate(asset.in_use_from)}${asset.location ? `, ${asset.location}` : ""}`} />
       <Section title="Figures">
         <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-[13.5px] md:grid-cols-4">
           <div><dt className="text-cx-muted">Cost</dt><dd className="tabular-nums">{amt(asset.cost)}</dd></div>

@@ -67,16 +67,16 @@ export default async function Collect({ searchParams }: { searchParams: Promise<
             <Table head={[{ label: "Admission no" }, { label: "Name" }, { label: "Class" }]}>
               {found.map((f) => <tr key={f.id}><td className={td}>{f.admission_no}</td><td className={td}><Link href={`/fees/collect?payer=${f.id}`} className={linkCls}>{f.name}</Link></td><td className={td}>{f.class_key}</td></tr>)}
             </Table>
-          ) : <Empty>Nobody matches.</Empty>)}
+          ) : <Empty>No student matches. Check the name or the admission number.</Empty>)}
         </Section>
       )}
       {payer && (
         <ActionForm action={collect} className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
           <input type="hidden" name="payer_id" value={payer.id} />
           <Section title={`${payer.name}, ${payer.admission_no}`} desc={payer.class_key ? `Class ${payer.class_key}` : undefined}
-            right={<Link href="/fees/collect" className={linkCls}>Change payer</Link>} flush>
+            right={<Link href="/fees/collect" className={linkCls}>Change student</Link>} flush>
             {open.length ? (
-              <Table head={[{ label: "" }, { label: "Demand" }, { label: "Head" }, { label: "Due" }, { label: "Balance", right: true }]}>
+              <Table head={[{ label: "" }, { label: "Bill" }, { label: "Head" }, { label: "Due" }, { label: "Balance", right: true }]}>
                 {open.map((x) => (
                   <tr key={x.id}><td className={td}><input type="checkbox" name="line" value={x.id} aria-label={`Pay ${x.head.name}`} /></td>
                     <td className={td}>{x.demand.label}</td><td className={td}>{x.head.name}</td><td className={td}>{fmtDate(x.due_date)}</td><td className={`${td} text-right tabular-nums`}>{amt(x.balance)}</td></tr>
@@ -84,8 +84,8 @@ export default async function Collect({ searchParams }: { searchParams: Promise<
                 <tr><td className={td} colSpan={4}><b>Total due</b></td><td className={`${td} text-right tabular-nums`}><b>{amt(due)}</b></td></tr>
               </Table>
             ) : <Empty>Nothing is due. Money taken now is kept as an advance.</Empty>}
-            {adv > 0 && <p className="border-t border-cx-line px-5 py-3 text-[13px] text-cx-muted">Advance held: {inr(adv)}. Use it on the payer page.</p>}
-            <p className="border-t border-cx-line px-5 py-3 text-[12.5px] text-cx-faint">No ticks: oldest dues are paid first. Tick lines to pay only those.</p>
+            {adv > 0 && <p className="border-t border-cx-line px-5 py-3 text-[13px] text-cx-muted">Advance held: {inr(adv)}. Use it on the student page.</p>}
+            <p className="border-t border-cx-line px-5 py-3 text-[12.5px] text-cx-faint">The oldest dues are paid first. To pay only some, tick them.</p>
           </Section>
           <Section title="Receipt">
             <div className="grid gap-3">
@@ -109,7 +109,7 @@ export default async function Collect({ searchParams }: { searchParams: Promise<
                 </div>
               </ShowWhen>
               {books && <div><label className={labelCls} htmlFor="c-acc">Into account</label>
-                <select id="c-acc" name="account_id" className={inputCls}><option value="">Default for the mode</option>{accts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></div>}
+                <select id="c-acc" name="account_id" className={inputCls}><option value="">Usual account for this mode</option>{accts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></div>}
               <div className="grid grid-cols-2 gap-3">
                 <div><label className={labelCls} htmlFor="c-ctr">Counter</label><input id="c-ctr" name="counter" className={inputCls} placeholder="Counter 1" /></div>
                 <div><label className={labelCls} htmlFor="c-nar">Note</label><input id="c-nar" name="narration" className={inputCls} /></div>

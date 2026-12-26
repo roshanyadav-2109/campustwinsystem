@@ -84,7 +84,7 @@ export default async function OnlinePayments() {
               </tr>
             ))}
           </Table>
-        ) : <Empty>No online payment yet.</Empty>}
+        ) : <Empty>No one has paid online yet.</Empty>}
       </Section>
     </div>
   );

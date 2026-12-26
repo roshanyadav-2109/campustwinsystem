@@ -6,7 +6,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { addConcessionRule, addFineRule, runFines, saveFeeSettings, applyAutoConcessions } from "../actions";
 import { setNightlyFines } from "../extras-actions";
 
-export const metadata = { title: "Concessions and fines" };
+export const metadata = { title: "Concessions, fines and receipts" };
 
 export default async function Rules() {
   const { db, org, fs, caps, books, basic } = await feeCtx("setup");
@@ -28,9 +28,9 @@ export default async function Rules() {
   const fr = (fines.data ?? []) as { id: number; name: string; mode: string; amount: number; grace_days: number; cap: number | null; head: { name: string } | null }[];
   return (
     <div>
-      <PageHeader title="Concessions and fines" sub="Rules applied when demands are raised and when fines are assessed" />
+      <PageHeader title="Concessions, fines and receipts" sub="Rules applied when fees are billed and when fines are charged" />
       <div className="grid items-start gap-4 xl:grid-cols-2">
-        <Section title="Concession rules" desc="Give a rule to a payer from their page, or let it be given automatically. With no head ticked it applies to every fee head (not deposits). An amount a year is spread over the instalments.">
+        <Section title="Concession rules" desc="Give a rule to a student from their page, or let it be given automatically. With no head ticked it covers every fee head except deposits. A yearly amount is spread over the instalments.">
           {cr.length ? (
             <Table head={[{ label: "Rule" }, { label: "Value" }, { label: "Given" }, { label: "Approval" }]}>
               {cr.map((r) => <tr key={r.id}><td className={td}>{r.name}{r.active ? "" : " (off)"}</td><td className={td}>{ruleValue(r, headsOf(r))}</td>
@@ -52,31 +52,31 @@ export default async function Rules() {
                 <label key={h.id} className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" name="head" value={h.id} />{h.name}</label>))}</div>
             </fieldset>
             <div><label className={labelCls} htmlFor="c-auto">Given</label>
-              <select id="c-auto" name="auto_rule" className={inputCls}><option value="">By the office, payer by payer</option>{sibling && <option value="sibling">Automatically to the second child or later</option>}<option value="staff_ward">Automatically to wards of staff</option></select></div>
+              <select id="c-auto" name="auto_rule" className={inputCls}><option value="">By the office, student by student</option>{sibling && <option value="sibling">Automatically to the second child or later</option>}<option value="staff_ward">Automatically to wards of staff</option></select></div>
             <label className="flex items-end gap-2 pb-2 text-[13px] text-cx-text-2"><input type="checkbox" name="approval_needed" defaultChecked /> Needs a second person&apos;s approval (when given by the office)</label>
             <div><Submit className={btnPrimary} pending="Adding">Add rule</Submit></div>
           </ActionForm>
         </Section>
-        <Section title="Fine rules" desc="A flat fine is charged once per overdue demand; a per-day fine grows with the days late (after the grace days), up to the cap. Each run bills only the increase.">
+        <Section title="Fine rules" desc="A flat fine is charged once per overdue bill; a per-day fine grows with the days late (after the grace days), up to the cap. Nobody is charged twice for the same days.">
           {fr.length ? (
-            <Table head={[{ label: "Rule" }, { label: "How" }, { label: "Assess" }]}>
+            <Table head={[{ label: "Rule" }, { label: "How" }, { label: "Charge" }]}>
               {fr.map((r) => (
                 <tr key={r.id}><td className={td}>{r.name}</td>
                   <td className={td}>{r.mode === "flat" ? `${amt(r.amount)} once` : `${amt(r.amount)} a day${r.cap ? `, up to ${amt(r.cap)}` : ""}`}, {r.grace_days} grace days, head {r.head?.name}</td>
                   <td className={td}>
                     <ActionForm action={runFines} className="flex items-center gap-2">
                       <input type="hidden" name="rule_id" value={r.id} />
-                      <input type="date" name="as_of" defaultValue={todayIST()} aria-label="Assess up to" className={`${inputCls} w-36`} />
-                      <Submit className={btnPrimary} pending="Assessing">Assess fines</Submit>
+                      <input type="date" name="as_of" defaultValue={todayIST()} aria-label="Charge up to" className={`${inputCls} w-36`} />
+                      <Submit className={btnPrimary} pending="Charging">Charge fines</Submit>
                     </ActionForm>
                   </td></tr>
               ))}
             </Table>
-          ) : <Empty>No fine rules yet. Add a head of kind fine first.</Empty>}
+          ) : <Empty>No fine rules yet. First add a fee head of kind Fine under Fee heads and structures.</Empty>}
           {fs && (
             <ActionForm action={setNightlyFines} className="mt-3 flex flex-wrap items-center gap-3">
               <label className="flex items-center gap-2 text-[13px] text-cx-text-2">
-                <input type="checkbox" name="on" defaultChecked={fs.fines_nightly ?? basic} /> Assess fines by themselves every night at 2 am
+                <input type="checkbox" name="on" defaultChecked={fs.fines_nightly ?? basic} /> Charge fines by themselves every night at 2 am
               </label>
               <Submit className={btnGhost} pending="Saving">Save</Submit>
             </ActionForm>

@@ -40,7 +40,7 @@ export default async function SignInHelp() {
                       : r.protected ? <span className="text-[12.5px] text-cx-muted">Helped by the main admin</span>
                       : s ? (
                         <>
-                          <p className="text-[12px] text-cx-faint">{s.via_provider ? "Google or Microsoft" : s.has_password ? "Has a password" : "No password yet"} · {s.totp + s.passkeys > 0 ? "2-step set up" : "no 2-step"}</p>
+                          <p className="text-[12px] text-cx-faint">{s.via_provider ? "Google or Microsoft" : s.has_password ? "Has a password" : "No password yet"}, {s.totp + s.passkeys > 0 ? "2-step set up" : "no 2-step"}</p>
                           <HelpRow user={r.user_id} hasPassword={s.has_password} steps={s.totp + s.passkeys} viaProvider={s.via_provider} />
                         </>
                       ) : null}

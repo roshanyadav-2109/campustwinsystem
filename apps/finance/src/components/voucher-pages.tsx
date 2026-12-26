@@ -130,7 +130,7 @@ export async function NewVoucher({ kind, searchParams }: { kind: Kind; searchPar
         {!copied && <Link href={`${KIND_PATH[kind]}/new?copy=last`} className={btnGhost}>Copy the last {t.one}</Link>}
         {sp?.copy && !copied && <span className="text-[13px] text-cx-muted">Nothing to copy yet.</span>}
       </PageHeader>
-      {missing ? <Section><p className="text-[14px] text-cx-text-2">Add a bank or cash account in the chart of accounts first.</p></Section> : (
+      {missing ? <Section><p className="text-[14px] text-cx-text-2">First add a bank or cash account in the chart of accounts.</p></Section> : (
         !choices.parties.length && kind !== "journal" ? (
           <Section><p className="text-[14px] text-cx-text-2">Add a {kind === "sales_invoice" || kind === "receipt" ? "customer" : "vendor"} first, under <Link href="/parties" className={linkCls}>Customers and vendors</Link>.</p></Section>
         ) : (
@@ -148,7 +148,7 @@ export function BulkPostBar() {
   return (
     <ActionForm action={postMany} id="bulk-post" className="mb-3 flex flex-wrap items-center gap-3">
       <SelectAll form="bulk-post" name="pick" />
-      <Submit className={btnPrimary} pending="Posting">Post ticked</Submit>
+      <Submit className={btnPrimary} pending="Posting">Post the ticked drafts</Submit>
       <span className="text-[12.5px] text-cx-muted">Up to 25 at a time. Each one is checked as if posted on its own; some may go for approval.</span>
     </ActionForm>
   );

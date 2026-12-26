@@ -45,7 +45,7 @@ export function GroupSettings({ data, base, campusHref, linksOnly = false }: { d
         {others.length > 0 && (
           <Section title="Groups in this institution">
             <ul className="space-y-1 text-[13.5px]">
-              {others.map((o) => <li key={o.id}><span className="text-cx-text">{o.name}</span> <span className="text-cx-muted">· head office {o.owner}</span></li>)}
+              {others.map((o) => <li key={o.id}><span className="text-cx-text">{o.name}</span> <span className="text-cx-muted">, head office {o.owner}</span></li>)}
             </ul>
             <p className="mt-3 text-[13px] text-cx-muted">Only that head office&apos;s admins can change these. To manage one from here, they link this organisation as the head office&apos;s {productName(data.product)} in their group settings.</p>
           </Section>
@@ -153,7 +153,7 @@ export function GroupSettings({ data, base, campusHref, linksOnly = false }: { d
             <ul className="mb-4 space-y-1.5 text-[13.5px]">
               {g.people.map((p) => (
                 <li key={p.user_id} className="flex items-center justify-between gap-3">
-                  <span className="text-cx-text">{p.email ?? "Unknown person"} <span className="text-cx-muted">· {p.role === "head" ? "group head" : "viewer"}</span></span>
+                  <span className="text-cx-text">{p.email ?? "Unknown person"} <span className="text-cx-muted">, {p.role === "head" ? "group head" : "viewer"}</span></span>
                   <ActionForm action={removeAccess}>
                     <input type="hidden" name="group_id" value={g.id} /><input type="hidden" name="user_id" value={p.user_id} /><input type="hidden" name="back" value={base} />
                     <Submit className={btnQuiet} pending="...">Remove</Submit>

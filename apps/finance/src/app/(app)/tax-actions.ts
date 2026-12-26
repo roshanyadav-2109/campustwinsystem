@@ -14,7 +14,7 @@ const PENDING = "Sent for approval. It posts by itself once a second person appr
 
 export async function saveTaxDoc(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canWrite } = await getCtx();
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const kind = str(f, "kind");
   const desc = all(f, "item_description"), acc = all(f, "item_account"), qty = all(f, "item_qty"), rate = all(f, "item_rate"), tax = all(f, "item_tax");
   const hsn = all(f, "item_hsn"), cat = all(f, "item_category"), rcm = all(f, "item_rcm");
@@ -94,7 +94,7 @@ export async function saveTdsProfile(_: ActionResult, f: FormData): Promise<Acti
 
 export async function saveTaxItem(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canWrite } = await getCtx();
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const rate = num(str(f, "default_rate") || "0");
   const { error } = await loose(db).from("tax_item").insert({
     org_id: org.id, name: str(f, "name"), hsn_sac: str(f, "hsn_sac"), is_service: str(f, "is_service") !== "goods", uqc: str(f, "uqc").toUpperCase() || "NOS",
@@ -105,7 +105,7 @@ export async function saveTaxItem(_: ActionResult, f: FormData): Promise<ActionR
 
 export async function saveGstAdjustment(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canWrite } = await getCtx();
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const n = (k: string) => { const v = num(str(f, k) || "0"); return Number.isFinite(v) && v >= 0 ? v : NaN; };
   const v = { igst: n("igst"), cgst: n("cgst"), sgst: n("sgst"), cess: n("cess") };
   if (Object.values(v).some(Number.isNaN)) return { error: "Amounts must be zero or more." };
@@ -115,21 +115,21 @@ export async function saveGstAdjustment(_: ActionResult, f: FormData): Promise<A
 
 export async function deleteGstAdjustment(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canWrite } = await getCtx();
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const { error } = await loose(db).from("gst_adjustment").delete().eq("org_id", org.id).eq("id", Number(str(f, "id")));
   return error ? { error: friendly(error.message) } : done("Removed.");
 }
 
 export async function saveEinvoice(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, canWrite } = await getCtx();
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const { error } = await loose(db).rpc("tax_set_einvoice", { p_voucher: Number(str(f, "id")), p_irn: str(f, "irn"), p_ack_no: str(f, "ack_no") || null, p_ack_date: str(f, "ack_date") || null, p_qr: str(f, "qr") || null });
   return error ? { error: friendly(error.message) } : done("Saved.");
 }
 
 export async function savePartyTax(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canWrite } = await getCtx();
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const nz = (k: string) => str(f, k) || null;
   const rate = str(f, "lower_rate");
   const row = {
@@ -143,7 +143,7 @@ export async function savePartyTax(_: ActionResult, f: FormData): Promise<Action
 
 export async function deductOnPayment(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canWrite } = await getCtx();
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const gross = num(str(f, "gross"));
   if (!(gross > 0)) return { error: "Enter the amount paid." };
   const { data, error } = await loose(db).rpc("tds_deduct_payment", { p_org: org.id, p_party: Number(str(f, "party_id")), p_date: str(f, "date"), p_code: str(f, "section"), p_gross: gross, p_note: str(f, "note") || null });
@@ -152,7 +152,7 @@ export async function deductOnPayment(_: ActionResult, f: FormData): Promise<Act
 
 export async function recordChallan(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canWrite } = await getCtx();
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const ids = all(f, "deduction").map(Number).filter((n) => Number.isInteger(n) && n > 0);
   const w = (k: string) => num(str(f, k) || "0");
   const { data, error } = await loose(db).rpc("tds_record_challan", {
@@ -166,14 +166,14 @@ export async function recordChallan(_: ActionResult, f: FormData): Promise<Actio
 
 export async function cancelChallan(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, canWrite } = await getCtx();
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const { error } = await loose(db).rpc("tds_cancel_challan", { p_challan: Number(str(f, "id")) });
   return error ? { error: friendly(error.message) } : done("Challan cancelled.");
 }
 
 export async function addReceivable(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canWrite } = await getCtx();
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const amount = num(str(f, "amount"));
   if (!(amount > 0)) return { error: "Enter the tax deducted." };
   const { error } = await loose(db).rpc("tds_receivable_record", {
@@ -185,7 +185,7 @@ export async function addReceivable(_: ActionResult, f: FormData): Promise<Actio
 
 export async function receivableAction(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, canWrite } = await getCtx();
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const id = Number(str(f, "id"));
   const l = loose(db);
   const op = str(f, "op");

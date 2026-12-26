@@ -58,9 +58,9 @@ export default async function Approvals() {
               </tr>
             ))}
           </Table>
-        ) : <Empty>Nothing is waiting.</Empty>}
+        ) : <Empty>Nothing is waiting for approval.</Empty>}
       </Section>
-      <Section title="Decided lately" flush>
+      <Section title="Decided recently" flush>
         {recent.length ? (
           <Table head={[{ label: "Request" }, { label: "Amount", right: true }, { label: "Result" }]}>
             {recent.map((r) => (
@@ -71,7 +71,7 @@ export default async function Approvals() {
               </tr>
             ))}
           </Table>
-        ) : <Empty>Nothing decided.</Empty>}
+        ) : <Empty>Nothing decided yet.</Empty>}
       </Section>
     </div>
   );

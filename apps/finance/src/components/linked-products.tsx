@@ -44,7 +44,7 @@ export function LinkedProducts({ panel, setLink, attach }: { panel: LinkPanel; s
                 <div className="min-w-0 max-w-[520px]">
                   <p className="text-[13.5px] font-medium text-cx-text">{l.name}</p>
                   {l.description && <p className="mt-0.5 text-[13px] text-cx-muted">{l.description}</p>}
-                  <p className="mt-1 text-[12px] text-cx-muted">With {l.other_name}{l.updated_by ? ` · changed by ${l.updated_by} on ${when(l.updated_at)}` : ""}</p>
+                  <p className="mt-1 text-[12px] text-cx-muted">With {l.other_name}{l.updated_by ? `, changed by ${l.updated_by} on ${when(l.updated_at)}` : ""}</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <Status tone={l.on ? "ok" : l.enabled ? "warn" : "off"}>{l.on ? "On" : l.enabled ? "Waiting" : "Off"}</Status>

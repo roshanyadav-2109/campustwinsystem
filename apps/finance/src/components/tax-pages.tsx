@@ -144,7 +144,7 @@ export async function TaxEdit({ kind, id, party, copy }: { kind: Kind; id?: numb
         {!id && !copied && <Link href={`${t.base}/new?copy=last`} className={btnGhost}>Copy the last {t.one}</Link>}
         {!id && copy && !copied && <span className="text-[13px] text-cx-muted">Nothing to copy yet.</span>}
       </PageHeader>
-      {!profQ.data && <p className="mb-3 rounded-md border border-cx-line bg-cx-raised px-4 py-2.5 text-[13px] text-cx-text-2">Tax is not set up yet: input credit and TDS accounts are missing. <Link href="/gst/settings" className={linkCls}>Open tax settings</Link>.</p>}
+      {!profQ.data && <p className="mb-3 rounded-md border border-cx-line bg-cx-raised px-4 py-2.5 text-[13px] text-cx-text-2">Tax is not set up yet: input credit and TDS accounts are missing. <Link href="/gst/settings" className={linkCls}>Open GST settings</Link>.</p>}
       {!parties.length ? <Section><p className="text-[14px] text-cx-text-2">Add a {kind === "sales_invoice" ? "customer" : "vendor"} first, under <Link href="/parties" className={linkCls}>Customers and vendors</Link>.</p></Section> : (
         <Section>
           <TaxDocForm kind={kind} action={saveTaxDoc} preview={tdsPreview} initial={initial} parties={parties} accounts={choices.accounts} items={itemsQ.data ?? []} rates={(ratesQ.data ?? []) as TaxRate[]}

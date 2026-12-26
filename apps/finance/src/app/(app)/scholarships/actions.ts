@@ -20,7 +20,7 @@ const done = (ok: string): ActionResult => { revalidatePath("/scholarships", "la
 async function run(need: keyof FeeCaps, fn: string, args: Record<string, unknown>, ok: string | ((d: unknown) => string), headOnly = false): Promise<ActionResult> {
   const ctx = await scholarCtx(need);
   if (headOnly && !ctx.isHeadOrOwner) return { error: "Only the Finance Head can set up scholarships." };
-  if (ctx.readOnly) return { error: "Your plan has ended; this is read only." };
+  if (ctx.readOnly) return { error: "Your plan has ended, so nothing can be changed. The owner or finance head chooses a plan under Settings." };
   const { data, error } = await loose(ctx.db).rpc(fn, { p_org: ctx.org.id, ...args });
   if (error) return { error: friendly(error.message) };
   return done(typeof ok === "function" ? ok(data) : ok);
@@ -99,7 +99,7 @@ export async function disburse(_: ActionResult, f: FormData): Promise<ActionResu
 
 export async function saveGovt(_: ActionResult, f: FormData): Promise<ActionResult> {
   const ctx = await scholarCtx("setup");
-  if (ctx.readOnly) return { error: "Your plan has ended; this is read only." };
+  if (ctx.readOnly) return { error: "Your plan has ended, so nothing can be changed. The owner or finance head chooses a plan under Settings." };
   const id = idOf(str(f, "id")), sanctioned = str(f, "sanctioned"), credited = str(f, "credited_on");
   if (sanctioned && Number.isNaN(money(sanctioned))) return { error: "The amount sanctioned is in rupees." };
   if (credited && !day(credited)) return { error: "Check the date." };

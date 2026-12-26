@@ -6,7 +6,7 @@ import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, 
 import { ActionForm, Submit } from "@/components/action-form";
 import { recordBill, markPaid, removeBill, linkVendor } from "./actions";
 
-export const metadata = { title: "Purchase bills" };
+export const metadata = { title: "Purchase orders" };
 
 const PO_WORD: Record<string, string> = { issued: "Issued", partly_received: "Partly received", received: "Received" };
 
@@ -29,9 +29,9 @@ export default async function PurchaseBills() {
   const unlinked = vendors.filter((v) => !v.partyId);
   return (
     <div>
-      <PageHeader title="Purchase bills" sub={ctx.booksOn ? "Orders made in Eternity Operations. The vendor's bill is a purchase bill in Bills, linked here; it is paid when its payment is posted." : "Orders made in Eternity Operations. Record the vendor's bill and mark it paid with the payment reference."} />
+      <PageHeader title="Purchase orders" sub={ctx.booksOn ? "Orders made in Eternity Operations. The vendor's bill is a purchase bill in Bills, linked here; it is paid when its payment is posted." : "Orders made in Eternity Operations. Record the vendor's bill and mark it paid with the payment reference."} />
       {ctx.booksOn && unlinked.length > 0 && (
-        <Section title="Link vendors" desc="Link each vendor of an order to a vendor in your books, or make the Finance vendor from the order's vendor details.">
+        <Section title="Link vendors" desc="Say which vendor in your books each one is, or make a new one.">
           <div className="grid gap-3">
             {unlinked.map((v) => (
               <ActionForm key={v.vendorId} action={linkVendor} className="flex flex-wrap items-end gap-2">
@@ -47,7 +47,7 @@ export default async function PurchaseBills() {
       )}
       <div className="mt-4">
         <Section title="Orders" flush>
-          {!orders.length ? <Empty>No purchase order has been issued yet. Orders are made in Eternity Operations.</Empty> : (
+          {!orders.length ? <Empty>No purchase order yet. Orders are made in Eternity Operations.</Empty> : (
             <Table head={[{ label: "Order" }, { label: "Vendor" }, { label: "Order total", right: true }, { label: "Received", right: true }, { label: "Billed", right: true }, { label: "Paid", right: true }, { label: "" }]}>
               {orders.map((o) => (
                 <tr key={o.poId}>
