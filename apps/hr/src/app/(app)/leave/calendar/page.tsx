@@ -5,7 +5,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { NewLink } from "./new-link";
 import { revokeFeed, saveCalendarPrivacy } from "./actions";
 
-export const metadata = { title: "Calendar sync" };
+export const metadata = { title: "Phone calendar" };
 
 type Feed = { id: number; kind: string; calendar_id: number | null; scope_all: boolean; created_at: string; last_used_at: string | null };
 const when = (ts: string | null) => (ts ? new Date(ts).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }) : "Not used yet");
@@ -28,12 +28,12 @@ export default async function CalendarSync() {
 
   return (
     <div>
-      <PageHeader title="Calendar sync" sub="Read-only; nothing is sent back." />
-      <Section title="Make a link" desc="Works in Google Calendar, Outlook and Apple Calendar through Subscribe from URL. No sign-in to Eternity HR is needed by the calendar app, so keep the link private.">
-        {canMe || ctx.isAdmin ? <NewLink canTeam={canTeam} canAll={ctx.isAdmin} calendars={calendars} /> : <Empty>Calendar links are for people on the employee list.</Empty>}
+      <PageHeader title="Phone calendar" sub="Read-only; nothing is sent back." />
+      <Section title="Make a link" desc="See leave and holidays in Google, Outlook or Apple Calendar. Anyone with the link can see them, so keep it private.">
+        {canMe || ctx.isAdmin ? <NewLink canTeam={canTeam} canAll={ctx.isAdmin} calendars={calendars} /> : <Empty>Only people on the staff list can make a link.</Empty>}
       </Section>
-      <Section title="Your links" desc="Only the link's fingerprint is kept, so a lost link cannot be shown again: make a new one.">
-        {list.length === 0 ? <Empty>You have no active links.</Empty> : (
+      <Section title="Your links" desc="A lost link cannot be shown again. Make a new one.">
+        {list.length === 0 ? <Empty>You have not made a link yet.</Empty> : (
           <Table head={[{ label: "Calendar" }, { label: "Made" }, { label: "Last used" }, { label: "" }]}>
             {list.map((f) => (
               <tr key={f.id}>
@@ -41,7 +41,7 @@ export default async function CalendarSync() {
                 <td className={td}>{when(f.created_at)}</td>
                 <td className={td}>{when(f.last_used_at)}</td>
                 <td className={td + " text-right"}>
-                  <ActionForm action={revokeFeed}><input type="hidden" name="id" value={f.id} /><Submit className={btnQuiet} pending="Revoking">Revoke</Submit></ActionForm>
+                  <ActionForm action={revokeFeed}><input type="hidden" name="id" value={f.id} /><Submit className={btnQuiet} pending="Stopping">Stop</Submit></ActionForm>
                 </td>
               </tr>
             ))}
@@ -49,9 +49,9 @@ export default async function CalendarSync() {
         )}
       </Section>
       {ctx.isAdmin && (
-        <Section title="Privacy" desc="By default calendars say only On leave. Switch this on to show the leave type, such as Sick Leave. Anyone holding a link then sees it.">
+        <Section title="Privacy" desc="Off: calendars say only On leave. On: anyone with a link sees the leave type, such as Sick Leave.">
           <ActionForm action={saveCalendarPrivacy} className="flex items-center gap-3">
-            <label className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" name="show" defaultChecked={!!set.data?.show_leave_type} /> Show leave type names in calendar links</label>
+            <label className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" name="show" defaultChecked={!!set.data?.show_leave_type} /> Show the leave type</label>
             <Submit className={btnGhost}>Save</Submit>
           </ActionForm>
         </Section>

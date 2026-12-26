@@ -20,22 +20,22 @@ export default async function HiringSettings() {
     <div className="max-w-[760px]">
       <PageHeader title="Hiring settings" />
       <div className="space-y-4">
-        <Section title="Careers page" desc={sub ? `Your public page is /careers/${sub}` : "Set a sub-address in Settings, Branding to get a public careers page."}>
+        <Section title="Careers page" desc={sub ? `Your public page is /careers/${sub}` : "First set your web address in Settings, Name, logo and year."}>
           <ActionForm action={saveRecruitSettings} className="space-y-3">
             <label className="flex items-center gap-2 text-[13.5px] text-cx-text"><input type="checkbox" name="careers_enabled" defaultChecked={s?.careers_enabled ?? true} className="h-4 w-4 rounded border-cx-line-strong" /> The careers page is on</label>
-            <label className="flex items-center gap-2 text-[13.5px] text-cx-text"><input type="checkbox" name="require_requisition" defaultChecked={s?.require_requisition ?? false} className="h-4 w-4 rounded border-cx-line-strong" /> An opening needs an approved requisition before it can go live</label>
+            <label className="flex items-center gap-2 text-[13.5px] text-cx-text"><input type="checkbox" name="require_requisition" defaultChecked={s?.require_requisition ?? false} className="h-4 w-4 rounded border-cx-line-strong" /> A post can open only after its request is approved</label>
             <div><label htmlFor="rs-intro" className={labelCls}>Introduction shown above the posts</label><textarea id="rs-intro" name="intro_text" rows={3} maxLength={1000} defaultValue={s?.intro_text ?? ""} className={inputCls} /></div>
-            <div><label htmlFor="rs-consent" className={labelCls}>Consent wording on the application form</label><textarea id="rs-consent" name="consent_text" rows={4} maxLength={1500} required defaultValue={s?.consent_text ?? DEFAULT_CONSENT} className={inputCls} /></div>
-            <div className="max-w-[260px]"><label htmlFor="rs-ret" className={labelCls}>Keep unsuccessful candidates for (months)</label>
+            <div><label htmlFor="rs-consent" className={labelCls}>What candidates agree to when they apply</label><textarea id="rs-consent" name="consent_text" rows={4} maxLength={1500} required defaultValue={s?.consent_text ?? DEFAULT_CONSENT} className={inputCls} /></div>
+            <div className="max-w-[260px]"><label htmlFor="rs-ret" className={labelCls}>Keep rejected candidates for (months)</label>
               <input id="rs-ret" name="retention_months" type="number" min={1} max={120} required defaultValue={s?.retention_months ?? 12} className={inputCls} /></div>
             <Submit className={btnPrimary}>Save settings</Submit>
           </ActionForm>
         </Section>
-        <Section title="Clean-up" desc="Rejected and withdrawn candidates, and candidates for posts closed longer than this, are deleted every night with their resumes. Hired candidates stay with the employee record.">
-          <ActionForm action={purgeNow}><Submit className={btnGhost} pending="Cleaning up">Clean up now</Submit></ActionForm>
+        <Section title="Old candidates" desc="After this time, rejected and withdrawn candidates and their resumes are deleted, every night. Hired people stay.">
+          <ActionForm action={purgeNow}><Submit className={btnGhost} pending="Deleting">Delete old candidates now</Submit></ActionForm>
         </Section>
-        <Section title="Standard templates" desc="Adds an offer letter, an appraisal letter, a new joiner checklist and two promotion file formats. You can edit all of them. Adding twice changes nothing.">
-          <ActionForm action={seedRecruitDefaults}><Submit className={btnGhost} pending="Adding">Add the standard templates</Submit></ActionForm>
+        <Section title="Standard letters and lists" desc="An offer letter, an appraisal letter, a joining checklist and two sets of promotion rules. You can change them later.">
+          <ActionForm action={seedRecruitDefaults}><Submit className={btnGhost} pending="Adding">Add the standard ones</Submit></ActionForm>
         </Section>
       </div>
     </div>

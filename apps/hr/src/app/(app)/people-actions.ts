@@ -57,7 +57,7 @@ function jobFields(f: FormData) {
 
 function checkJob(e: ReturnType<typeof jobFields>): string | null {
   if (!e.code) return "Add an employee number.";
-  if (!e.full_name) return "Add the employee's name.";
+  if (!e.full_name) return "Add the staff member's name.";
   if (e.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e.email)) return "The email does not look right.";
   for (const [v, name] of [[e.date_of_joining, "joining date"], [e.date_of_birth, "date of birth"], [e.probation_end, "probation end date"], [e.confirmation_date, "confirmation date"]] as const) {
     if (v && !isDay(v)) return `Check the ${name}.`;
@@ -69,7 +69,7 @@ function checkJob(e: ReturnType<typeof jobFields>): string | null {
 
 export async function createEmployee(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canEdit } = await editor();
-  if (!canEdit) return { error: "Only HR can add employees." };
+  if (!canEdit) return { error: "Only HR can add staff." };
   const e = jobFields(f);
   const bad = checkJob(e);
   if (bad) return { error: bad };
@@ -81,13 +81,13 @@ export async function createEmployee(_: ActionResult, f: FormData): Promise<Acti
 
 export async function saveEmployee(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canEdit } = await editor();
-  if (!canEdit) return { error: "Only HR can edit employees." };
+  if (!canEdit) return { error: "Only HR can edit staff." };
   const id = intOrNull(str(f, "id"));
-  if (!id) return { error: "Employee not found." };
+  if (!id) return { error: "Staff member not found." };
   const e = jobFields(f);
   const bad = checkJob(e);
   if (bad) return { error: bad };
-  if (e.manager_id === id) return { error: "An employee cannot report to themselves." };
+  if (e.manager_id === id) return { error: "A staff member cannot report to themselves." };
   const status = str(f, "status");
   const leaving = str(f, "date_of_leaving") || null;
   if (!["active", "on_notice", "left"].includes(status)) return { error: "Choose a status." };
@@ -100,7 +100,7 @@ export async function saveEmployee(_: ActionResult, f: FormData): Promise<Action
 export async function savePersonal(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db } = await getCtx();
   const id = intOrNull(str(f, "employee_id"));
-  if (!id) return { error: "Employee not found." };
+  if (!id) return { error: "Staff member not found." };
   const keys = ["phone", "personal_email", "blood_group", "marital_status", "address_current", "address_permanent", "pincode",
     "emergency_name", "emergency_phone", "emergency_relation"];
   const data: Record<string, string> = {};
@@ -112,9 +112,9 @@ export async function savePersonal(_: ActionResult, f: FormData): Promise<Action
 // ------------------------------------------------------------ statutory details
 export async function saveStatutory(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, canEdit } = await editor();
-  if (!canEdit) return { error: "Only HR can change statutory details." };
+  if (!canEdit) return { error: "Only HR can change these details." };
   const id = intOrNull(str(f, "employee_id"));
-  if (!id) return { error: "Employee not found." };
+  if (!id) return { error: "Staff member not found." };
   const data: Record<string, string> = {
     uan: str(f, "uan"), esi_ip: str(f, "esi_ip"), aadhaar_last4: str(f, "aadhaar_last4"),
     aadhaar_verified: f.get("aadhaar_verified") === "on" ? "true" : "false",
@@ -136,7 +136,7 @@ export type Revealed = { error: string } | { pan: string | null; account: string
 // PAN and bank details in full, for the people allowed. Each opening is logged by the database.
 export async function revealStatutory(employeeId: number): Promise<Revealed> {
   const { db } = await getCtx();
-  if (!Number.isInteger(employeeId) || employeeId <= 0) return { error: "Employee not found." };
+  if (!Number.isInteger(employeeId) || employeeId <= 0) return { error: "Staff member not found." };
   const { data, error } = await db.rpc("reveal_statutory", { p_employee: employeeId });
   if (error) return { error: friendly(error.message) };
   const r = data?.[0];
@@ -171,7 +171,7 @@ export async function addFamily(_: ActionResult, f: FormData): Promise<ActionRes
   const name = str(f, "name");
   const dob = str(f, "date_of_birth");
   const share = Number(str(f, "nominee_share") || "0");
-  if (!employee) return { error: "Employee not found." };
+  if (!employee) return { error: "Staff member not found." };
   if (!name) return { error: "Add the name." };
   if (dob && !isDay(dob)) return { error: "Check the date of birth." };
   if (!Number.isFinite(share) || share < 0 || share > 100) return { error: "The nominee share must be 0 to 100." };
@@ -231,7 +231,7 @@ export async function addServiceEvent(_: ActionResult, f: FormData): Promise<Act
   const employee = intOrNull(str(f, "employee_id"));
   const effective = str(f, "effective_on");
   const until = str(f, "until_on");
-  if (!employee) return { error: "Employee not found." };
+  if (!employee) return { error: "Staff member not found." };
   if (!isDay(effective)) return { error: "Choose the date it takes effect." };
   if (until && !isDay(until)) return { error: "Check the end date." };
   const { error } = await db.rpc("add_service_event", {
@@ -293,7 +293,7 @@ export async function removeDocument(_: ActionResult, f: FormData): Promise<Acti
   if (error) return { error: friendly(error.message) };
   if (!count) return { error: "You cannot remove this file." };
   const gone = await deleteOrQueue(db, org.id, doc.storage_key);
-  if (!gone) return { ok: "Removed. The stored file will be cleared automatically shortly." };
+  if (!gone) return { ok: "Removed." };
   return done("Removed.");
 }
 
@@ -335,17 +335,17 @@ export async function seedTemplates(): Promise<ActionResult> {
 
 export async function saveTemplate(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canEdit } = await editor();
-  if (!canEdit) return { error: "Only HR can change letter templates." };
+  if (!canEdit) return { error: "Only HR can change letters." };
   const id = intOrNull(str(f, "id"));
   const row = { kind: str(f, "kind") || "other", name: str(f, "name"), subject: str(f, "subject") || null, body: String(f.get("body") ?? "").replace(/\r\n/g, "\n").trim() };
-  if (!row.name) return { error: "Give the template a name." };
+  if (!row.name) return { error: "Give the letter a name." };
   if (!row.body) return { error: "Write the letter." };
   if (row.body.length > 12000) return { error: "Keep the letter under 12,000 characters." };
   const q = id
     ? db.from("letter_template").update({ ...row, active: f.get("active") === "on", updated_at: new Date().toISOString() }).eq("org_id", org.id).eq("id", id)
     : db.from("letter_template").insert({ org_id: org.id, ...row });
   const { error } = await q;
-  if (error) return { error: /letter_template_org_id_name_key/.test(error.message) ? "A template with this name already exists." : friendly(error.message) };
+  if (error) return { error: /letter_template_org_id_name_key/.test(error.message) ? "There is already a letter with this name." : friendly(error.message) };
   return done("Saved.");
 }
 

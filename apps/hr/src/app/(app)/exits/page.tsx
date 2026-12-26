@@ -9,7 +9,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { RequireWhen } from "@/components/require-when";
 import { startSeparation, submitResignation, withdrawSeparation } from "./actions";
 
-export const metadata = { title: "Exits" };
+export const metadata = { title: "Leaving" };
 export const dynamic = "force-dynamic";
 
 type Mine = SepRow & { clearance: { department: string; item: string; status: string }[] };
@@ -33,8 +33,8 @@ export default async function Exits() {
 
   return (
     <div className="max-w-[1000px] space-y-5">
-      <PageHeader title="Exits">
-        {hr && <Link href="/exits/setup" className="text-[13px] font-medium text-cx-link hover:underline">Clearance list</Link>}
+      <PageHeader title="Leaving">
+        {hr && <Link href="/exits/setup" className="text-[13px] font-medium text-cx-link hover:underline">No-dues list</Link>}
       </PageHeader>
 
       {ctx.employeeId && (
@@ -60,9 +60,9 @@ export default async function Exits() {
       )}
 
       {(hr || payroll) && (
-        <Section title="Separations" flush>
+        <Section title="Staff leaving" flush>
           {rows.length ? (
-            <Table head={[{ label: "Person" }, { label: "Kind" }, { label: "Last working day" }, { label: "Status" }, { label: "Clearance" }, { label: "Settlement" }]}>
+            <Table head={[{ label: "Person" }, { label: "Kind" }, { label: "Last working day" }, { label: "Status" }, { label: "No dues" }, { label: "Final settlement" }]}>
               {rows.map((r) => (
                 <tr key={r.id}>
                   <td className={td}><Link href={`/exits/${r.id}`} className={linkCls}>{r.employee}</Link> <span className="text-cx-faint">{r.code}</span></td>
@@ -74,12 +74,12 @@ export default async function Exits() {
                 </tr>
               ))}
             </Table>
-          ) : <Empty>No separations yet.</Empty>}
+          ) : <Empty>Nobody is leaving.</Empty>}
         </Section>
       )}
 
       {hr && (
-        <Section title="Record a separation" desc="For paper resignations, termination, retirement, end of contract or death.">
+        <Section title="Record someone leaving" desc="For a resignation on paper, retirement, end of contract, termination or death.">
           <ActionForm action={startSeparation} className="grid gap-3 sm:grid-cols-3" reset>
             <div><label className={labelCls}>Person</label>
               <select required name="employee" className={inputCls}><option value="">Choose</option>{((people.data ?? []) as { id: number; full_name: string; code: string }[]).map((p) => <option key={p.id} value={p.id}>{p.full_name} ({p.code})</option>)}</select></div>

@@ -73,7 +73,7 @@ export async function itRemoveMachine(_: ActionResult, f: FormData): Promise<Act
 // An unknown machine code linked to an employee chosen by number and name (hr.it_employee_codes).
 export async function itMapCode(_: ActionResult, f: FormData): Promise<ActionResult> {
   const emp = /^\d+$/.test(str(f, "employee")) ? Number(str(f, "employee")) : null;
-  if (!emp) return { error: "Choose the employee." };
+  if (!emp) return { error: "Choose the staff member." };
   const r = await call("punch_map_code", { p_code: str(f, "code"), p_employee: emp });
   return r.error ? { error: r.error } : done(`Code linked. ${r.data} waiting punches added to attendance.`);
 }

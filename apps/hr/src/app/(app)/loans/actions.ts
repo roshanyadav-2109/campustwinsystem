@@ -29,17 +29,17 @@ export async function sanctionLoan(_: ActionResult, f: FormData): Promise<Action
   return call("sanction_loan", {
     p_loan: intOrNull(str(f, "id")), p_rate: numOrNull(str(f, "rate")) ?? 0, p_tenure: intOrNull(str(f, "tenure")), p_method: str(f, "method") || "reducing",
     p_start: start + "-01", p_disbursed: disbursed || null, p_note: str(f, "note") || null,
-  }, "Loan sanctioned. The instalments are in payroll.");
+  }, "Loan approved. Instalments will be cut from salary.");
 }
 export const rejectLoan = async (_: ActionResult, f: FormData) => call("reject_loan", { p_loan: intOrNull(str(f, "id")), p_note: str(f, "note") }, "Refused.", "/loans");
 export const cancelLoan = async (_: ActionResult, f: FormData) => call("cancel_loan", { p_loan: intOrNull(str(f, "id")) }, "Request cancelled.", "/loans");
 export async function forecloseLoan(_: ActionResult, f: FormData): Promise<ActionResult> {
   const on = str(f, "on");
   if (!isDay(on)) return { error: "Choose the date of payment." };
-  return call("foreclose_loan", { p_loan: intOrNull(str(f, "id")), p_on: on, p_ref: str(f, "ref") || null, p_note: str(f, "note") || null }, "Loan foreclosed.");
+  return call("foreclose_loan", { p_loan: intOrNull(str(f, "id")), p_on: on, p_ref: str(f, "ref") || null, p_note: str(f, "note") || null }, "Loan closed.");
 }
 export async function rescheduleLoan(_: ActionResult, f: FormData): Promise<ActionResult> {
   const start = str(f, "start");
   if (!/^\d{4}-\d{2}$/.test(start)) return { error: "Choose the first deduction month." };
-  return call("reschedule_loan", { p_loan: intOrNull(str(f, "id")), p_tenure: intOrNull(str(f, "tenure")), p_start: start + "-01", p_note: str(f, "note") || null }, "Rescheduled.");
+  return call("reschedule_loan", { p_loan: intOrNull(str(f, "id")), p_tenure: intOrNull(str(f, "tenure")), p_start: start + "-01", p_note: str(f, "note") || null }, "Instalments changed.");
 }

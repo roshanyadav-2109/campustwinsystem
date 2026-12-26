@@ -9,7 +9,7 @@ export const inr = (n: number | string | null | undefined) =>
 export const monthLabel = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
 
 export const RUN_STATUS: Record<string, string> = {
-  draft: "Draft", calculated: "Calculated", submitted: "Waiting for approval", approved: "Approved", paid: "Paid", reversed: "Reversed",
+  draft: "Draft", calculated: "Calculated", submitted: "Waiting for approval", approved: "Approved", paid: "Paid", reversed: "Cancelled",
 };
 
 // 0900: a person whose role is limited to some campuses sees run totals of their campuses' payslips only.

@@ -38,7 +38,7 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
     <div>
       <PageHeader title="Candidates" />
       <div className={kpiStrip}>
-        <Kpi label="In the process" value={live} />
+        <Kpi label="Being considered" value={live} />
         <Kpi label="Interview" value={by.interview ?? 0} />
         <Kpi label="Selected or offered" value={(by.selected ?? 0) + (by.offered ?? 0)} />
         <Kpi label="Hired" value={by.hired ?? 0} />
@@ -49,7 +49,7 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
           {STAGES.map(([v, l]) => <option key={v} value={v}>{l}{by[v] ? ` (${by[v]})` : ""}</option>)}
         </select>
         <select name="opening" defaultValue={sp.opening ?? ""} className={inputBase} aria-label="Opening">
-          <option value="">Every opening</option>
+          <option value="">Every post</option>
           {(openings ?? []).map((o: { id: number; title: string }) => <option key={o.id} value={o.id}>{o.title}</option>)}
         </select>
         <button type="submit" className={btnGhost}>Show</button>
@@ -73,7 +73,7 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
               );
             })}
           </Table>
-        ) : <Empty>No candidates yet. Share your careers page, or add a candidate from an opening.</Empty>}
+        ) : <Empty>No candidates yet. Share your careers page, or open a post and add one.</Empty>}
       </Section>
     </div>
   );

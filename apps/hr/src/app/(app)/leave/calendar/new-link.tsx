@@ -34,14 +34,14 @@ export function NewLink({ canTeam, canAll, calendars }: { canTeam: boolean; canA
       {res?.url && (
         <div className="mt-4 rounded-md border border-cx-border p-4">
           <p className="text-[13px] font-medium text-cx-text">{res.label}: your private link (shown once)</p>
-          <p className="mt-1 text-[12.5px] text-cx-muted">Anyone with this link can see these entries, so do not share it. Making a new link of the same kind, or revoking it below, stops this one.</p>
+          <p className="mt-1 text-[12.5px] text-cx-muted">Anyone with this link can see these entries, so do not share it. Making the same link again stops this one.</p>
           <input readOnly value={res.url} onFocus={(e) => e.currentTarget.select()} className={inputCls + " mt-2 font-mono text-[12px]"} aria-label="Calendar link" />
           <div className="mt-2 flex flex-wrap gap-2">
             <button type="button" className={btnGhost} onClick={() => { void navigator.clipboard?.writeText(res.url!); setCopied(true); }}>{copied ? "Copied" : "Copy link"}</button>
             <a className={btnGhost} href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`} target="_blank" rel="noreferrer">Add to Google Calendar</a>
             <a className={btnGhost} href={webcal}>Open in Apple Calendar or Outlook</a>
           </div>
-          <p className="mt-2 text-[12px] text-cx-muted">Outlook on the web: Add calendar, Subscribe from web, paste the link. Calendar apps refresh it on their own schedule, often every few hours to a day.</p>
+          <p className="mt-2 text-[12px] text-cx-muted">Outlook on the web: Add calendar, Subscribe from web, paste the link. New leave can take up to a day to show.</p>
         </div>
       )}
     </div>

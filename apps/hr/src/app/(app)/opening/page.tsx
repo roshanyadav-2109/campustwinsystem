@@ -41,13 +41,13 @@ export default async function OpeningBalances() {
   return (
     <div className="space-y-4">
       <PageHeader title="Opening balances" sub="For organisations that start in the middle of a tax year: income and tax so far, and leave balances">
-        <Link href="/employees/import" className={btnGhost}>Import employees first</Link>
+        <Link href="/employees/import" className={btnGhost}>Add staff from Excel first</Link>
       </PageHeader>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <OpeningClient leaveTypes={(types ?? []) as { code: string; name: string }[]} mayPay={mayPay} mayLeave={mayLeave} />
         <div className="space-y-4">
         {pending.length > 0 && (
-          <Section title="Waiting for approval" desc="Nothing counts until a second HR Head applies the file">
+          <Section title="Waiting for approval" desc="Another HR Head must approve a file before it counts">
             <div className="space-y-2 px-1">
               {pending.map((p) => (
                 <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 text-[13.5px]">
@@ -56,7 +56,7 @@ export default async function OpeningBalances() {
                     <form action={decideOpening} className="flex gap-2">
                       <input type="hidden" name="job" value={p.id} />
                       <button name="decision" value="apply" className={btnPrimary}>Apply</button>
-                      <button name="decision" value="reject" className={btnDanger}>Throw away</button>
+                      <button name="decision" value="reject" className={btnDanger}>Delete</button>
                     </form>
                   ) : <span className="text-cx-muted">{p.mine ? "You imported this: another HR Head must approve it" : "Waiting for the HR Head"}</span>}
                 </div>
@@ -64,18 +64,18 @@ export default async function OpeningBalances() {
             </div>
           </Section>
         )}
-        <Section title="Saved for pay and tax" desc="The latest 50" flush>
+        <Section title="Salary and tax already saved" desc="The latest 50" flush>
           {rows.length ? (
-            <Table head={[{ label: "Employee" }, { label: "Salary so far", right: true }, { label: "Tax so far", right: true }]}>
+            <Table head={[{ label: "Name" }, { label: "Salary so far", right: true }, { label: "Tax so far", right: true }]}>
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <td className={td}><span className="text-cx-text">{names.get(r.employee_id) ?? "Employee"}</span><div className="text-[12.5px] text-cx-muted">First month in Eternity: {fmtDate(r.as_of)}</div></td>
+                  <td className={td}><span className="text-cx-text">{names.get(r.employee_id) ?? "Staff member"}</span><div className="text-[12.5px] text-cx-muted">First month in Eternity: {fmtDate(r.as_of)}</div></td>
                   <td className={`${td} text-right tabular-nums`}>{inr(Number(r.ytd_gross) + Number(r.prev_employer_income))}</td>
                   <td className={`${td} text-right tabular-nums`}>{inr(Number(r.ytd_tds) + Number(r.prev_employer_tds))}</td>
                 </tr>
               ))}
             </Table>
-          ) : <Empty>{mayPay ? "Nothing saved yet." : "Pay and tax figures are visible to payroll and the HR Head."}</Empty>}
+          ) : <Empty>{mayPay ? "Nothing saved yet." : "Only payroll and the HR Head see these figures."}</Empty>}
         </Section>
         </div>
       </div>

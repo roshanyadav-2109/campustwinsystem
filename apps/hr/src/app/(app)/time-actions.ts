@@ -134,9 +134,9 @@ export async function removeDelegate(_: ActionResult, f: FormData): Promise<Acti
 
 export async function saveEscalation(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can change this." };
+  if (!isAdmin) return { error: "Only the HR office can change this." };
   const days = intOrNull(str(f, "days"));
-  if (days === null || days > 30) return { error: "Enter 0 to 30 days (0 turns escalation off)." };
+  if (days === null || days > 30) return { error: "Enter 0 to 30 days. 0 turns it off." };
   const { error } = await db.from("approval_setting").upsert({ org_id: org.id, escalate_after_days: days }, { onConflict: "org_id" });
   return error ? fail(error) : done("Saved.");
 }
@@ -144,7 +144,7 @@ export async function saveEscalation(_: ActionResult, f: FormData): Promise<Acti
 // ------------------------------------------------------------ shifts and rosters
 export async function saveShift(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can change shifts." };
+  if (!isAdmin) return { error: "Only the HR office can change shifts." };
   const id = intOrNull(str(f, "id"));
   const name = str(f, "name");
   const start = str(f, "start_time");
@@ -154,7 +154,7 @@ export async function saveShift(_: ActionResult, f: FormData): Promise<ActionRes
   const full = Number(str(f, "full_hours") || "8");
   if (!name || name.length > 60) return { error: "Add a name for the shift." };
   if (!/^\d{2}:\d{2}/.test(start) || !/^\d{2}:\d{2}/.test(end)) return { error: "Add the start and end times." };
-  if (grace === null || grace > 120) return { error: "Grace is 0 to 120 minutes." };
+  if (grace === null || grace > 120) return { error: "Late allowed must be 0 to 120 minutes." };
   if (!(half > 0 && full >= half && full <= 24)) return { error: "Hours for a full day must be at least the hours for a half day." };
   const week_offs = f.getAll("week_off").map((v) => Number(v)).filter((v) => v >= 0 && v <= 6);
   const wantDefault = f.get("is_default") === "on";
@@ -175,7 +175,7 @@ export async function saveShift(_: ActionResult, f: FormData): Promise<ActionRes
 
 export async function assignShift(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can assign shifts." };
+  if (!isAdmin) return { error: "Only the HR office can assign shifts." };
   const employees = ids(f, "employee");
   const shift = intOrNull(str(f, "shift_id"));
   const from = str(f, "from_date");
@@ -191,7 +191,7 @@ export async function assignShift(_: ActionResult, f: FormData): Promise<ActionR
 
 export async function setRoster(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can change the roster." };
+  if (!isAdmin) return { error: "Only the HR office can change the roster." };
   const employees = ids(f, "employee");
   const from = str(f, "from_date");
   const to = str(f, "to_date");
@@ -200,10 +200,10 @@ export async function setRoster(_: ActionResult, f: FormData): Promise<ActionRes
   if (!isDay(from) || !isDay(to) || to < from) return { error: "Choose the first and last day." };
   if (str(f, "mode") === "clear") {
     const { error } = await db.from("roster_entry").delete().eq("org_id", org.id).in("employee_id", employees).gte("day", from).lte("day", to);
-    return error ? fail(error) : done("Roster entries removed. The standing shift applies again.");
+    return error ? fail(error) : done("Cleared. The usual shift applies again.");
   }
   const span = (Date.parse(to) - Date.parse(from)) / 86400000 + 1;
-  if (span > 62 || span * employees.length > 3000) return { error: "That is too many days for one go. Choose fewer people or days." };
+  if (span > 62 || span * employees.length > 3000) return { error: "That is too many at once. Choose fewer people or days." };
   const shift = shiftRaw === "off" ? null : intOrNull(shiftRaw);
   if (shiftRaw !== "off" && !shift) return { error: "Choose a shift, or a day off." };
   const rows: { org_id: string; employee_id: number; day: string; shift_id: number | null }[] = [];
@@ -218,11 +218,11 @@ export async function setRoster(_: ActionResult, f: FormData): Promise<ActionRes
 
 export async function saveEmployeeWork(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can change this." };
+  if (!isAdmin) return { error: "Only the HR office can change this." };
   const employee = intOrNull(str(f, "employee_id"));
-  if (!employee) return { error: "Choose an employee." };
+  if (!employee) return { error: "Choose a staff member." };
   const device = str(f, "device_code");
-  if (device.length > 40) return { error: "The device code is too long." };
+  if (device.length > 40) return { error: "The machine code is too long." };
   const { error } = await db.from("employee_work").upsert({
     org_id: org.id, employee_id: employee, vacation_staff: f.get("vacation_staff") === "on",
     holiday_calendar_id: intOrNull(str(f, "calendar_id")), leave_approver_id: intOrNull(str(f, "approver_id")),
@@ -234,16 +234,16 @@ export async function saveEmployeeWork(_: ActionResult, f: FormData): Promise<Ac
 // ------------------------------------------------------------ gate codes
 export async function addQrPoint(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can add gate codes." };
+  if (!isAdmin) return { error: "Only the HR office can add QR codes." };
   const name = str(f, "name");
   if (!name || name.length > 80) return { error: "Add a name, for example Main gate." };
   const { error } = await db.from("qr_point").insert({ org_id: org.id, name });
-  return error ? fail(error) : done("Gate code added.");
+  return error ? fail(error) : done("QR code added.");
 }
 
 export async function toggleQrPoint(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can change gate codes." };
+  if (!isAdmin) return { error: "Only the HR office can change QR codes." };
   const id = intOrNull(str(f, "id"));
   if (!id) return { error: "Not found." };
   const { error } = await db.from("qr_point").update({ active: str(f, "active") === "1" }).eq("org_id", org.id).eq("id", id);
@@ -279,7 +279,7 @@ export async function finishImportStep(importId: number): Promise<{ done?: boole
 // ------------------------------------------------------------ leave rules
 export async function saveLeaveType(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can change leave types." };
+  if (!isAdmin) return { error: "Only the HR office can change leave types." };
   const id = intOrNull(str(f, "id"));
   const code = str(f, "code").toUpperCase();
   const name = str(f, "name");
@@ -302,7 +302,7 @@ export async function saveLeaveType(_: ActionResult, f: FormData): Promise<Actio
   if (startMonth < 1 || startMonth > 12) return { error: "Choose the month the leave year starts." };
   if (cap !== null && (cap < 0 || cap > 366)) return { error: "The carry-forward limit must be 0 to 366 days." };
   const expiry = intOrNull(str(f, "comp_off_expiry_days"));
-  if (expiry !== null && (expiry < 1 || expiry > 730)) return { error: "Comp-off lasts 1 to 730 days, or leave it empty for no expiry." };
+  if (expiry !== null && (expiry < 1 || expiry > 730)) return { error: "Comp-off can last 1 to 730 days. Leave it empty if it never ends." };
   const employment = f.getAll("only_employment").map(String).filter(Boolean);
   const row = {
     code, name, annual_quota: quota, is_paid: paid, allow_negative: f.get("allow_negative") === "on" || !paid,
@@ -322,7 +322,7 @@ export async function saveLeaveType(_: ActionResult, f: FormData): Promise<Actio
 
 export async function runAccrual(): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can run accrual." };
+  if (!isAdmin) return { error: "Only the HR office can add earned leave." };
   const { data, error } = await db.rpc("run_accrual", { p_org: org.id });
   if (error) return fail(error);
   return done(data ? `Credited ${data} entr${data === 1 ? "y" : "ies"}.` : "Everyone is up to date.");
@@ -330,38 +330,38 @@ export async function runAccrual(): Promise<ActionResult> {
 
 export async function expireCompOff(): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can expire comp-off." };
+  if (!isAdmin) return { error: "Only the HR office can expire comp-off." };
   const { data, error } = await loose(db).rpc("expire_comp_off", { p_org: org.id });
   if (error) return fail(error);
-  return done(data ? `Took ${data} expired comp-off credit${data === 1 ? "" : "s"} off the balances.` : "No comp-off has expired.");
+  return done(data ? `${data} old comp-off day${data === 1 ? "" : "s"} taken off.` : "No comp-off is too old.");
 }
 
 export async function closeLeaveYear(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can close a leave year." };
+  if (!isAdmin) return { error: "Only the HR office can close a leave year." };
   const year = intOrNull(str(f, "year"));
   if (!year) return { error: "Choose the year to close." };
   const { data, error } = await db.rpc("close_year", { p_org: org.id, p_year: year });
   if (error) return fail(error);
-  return done(data ? `Closed ${data} balance${data === 1 ? "" : "s"}: unused days lapsed or carried forward.` : "Nothing to close. Either it is done, or the leave year has not ended.");
+  return done(data ? `Year closed for ${data} balance${data === 1 ? "" : "s"}.` : "Nothing to close. Either it is done, or the leave year has not ended.");
 }
 
 export async function encashLeave(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can encash leave." };
+  if (!isAdmin) return { error: "Only the HR office can encash leave." };
   const employee = intOrNull(str(f, "employee_id"));
   const type = intOrNull(str(f, "leave_type_id"));
   const year = intOrNull(str(f, "year"));
   const days = Number(str(f, "days"));
   if (!employee || !type || !year) return { error: "Choose the person, leave type and year." };
   const { error } = await db.rpc("encash_leave", { p_org: org.id, p_employee: employee, p_type: type, p_year: year, p_days: days, p_note: str(f, "note") || undefined });
-  return error ? fail(error) : done("Encashment recorded. Payroll will pay it out.");
+  return error ? fail(error) : done("Saved. It is paid with the next salary.");
 }
 
 // ------------------------------------------------------------ holiday calendars
 export async function addCalendar(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can change holidays." };
+  if (!isAdmin) return { error: "Only the HR office can change holidays." };
   const name = str(f, "name");
   if (!name || name.length > 80) return { error: "Add a name for the calendar." };
   const { count } = await db.from("holiday_calendar").select("id", { count: "exact", head: true }).eq("org_id", org.id).eq("is_default", true);
@@ -371,7 +371,7 @@ export async function addCalendar(_: ActionResult, f: FormData): Promise<ActionR
 
 export async function removeCalendar(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can change holidays." };
+  if (!isAdmin) return { error: "Only the HR office can change holidays." };
   const id = intOrNull(str(f, "id"));
   if (!id) return { error: "Not found." };
   const { error } = await db.from("holiday_calendar").delete().eq("org_id", org.id).eq("id", id).eq("is_default", false);
@@ -380,7 +380,7 @@ export async function removeCalendar(_: ActionResult, f: FormData): Promise<Acti
 
 export async function addCalendarHolidays(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can change holidays." };
+  if (!isAdmin) return { error: "Only the HR office can change holidays." };
   let calendar = intOrNull(str(f, "calendar_id"));
   if (!calendar && str(f, "calendar_id") === "default") {
     // A new organisation has no calendar yet: make the default one.
@@ -404,7 +404,7 @@ export async function addCalendarHolidays(_: ActionResult, f: FormData): Promise
 
 export async function removeCalendarHoliday(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can change holidays." };
+  if (!isAdmin) return { error: "Only the HR office can change holidays." };
   const id = intOrNull(str(f, "id"));
   if (!id) return { error: "Not found." };
   const { error } = await db.from("holiday").delete().eq("org_id", org.id).eq("id", id);

@@ -53,7 +53,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="max-w-[900px]">
-      <PageHeader title={emp?.full_name ?? "Promotion file"} sub={<>{c.snapshot.name} · <Status tone={PROMO_TONE[c.status]}>{PROMO_STATUS[c.status]}</Status></>}>
+      <PageHeader show title={emp?.full_name ?? "Promotion file"} sub={<>{c.snapshot.name}, <Status tone={PROMO_TONE[c.status]}>{PROMO_STATUS[c.status]}</Status></>}>
         <Link href="/promotion" className={btnGhost}>All files</Link>
         {(hr || mine) && ["draft", "submitted", "committee", "recommended"].includes(c.status) && (
           <ActionForm action={withdrawCase}><input type="hidden" name="case_id" value={c.id} /><Submit className={btnQuiet} pending="Withdrawing">Withdraw</Submit></ActionForm>
@@ -63,22 +63,22 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
         <Section title="Eligibility">
           <p className="text-[13.5px] text-cx-text-2">
             {[c.from_level, c.to_level].filter(Boolean).join(" to ")}{c.from_level || c.to_level ? ". " : ""}
-            In the present level since {fmtDate(c.level_since)} ({c.years_in_level} years; {c.snapshot.min_years} needed). {c.eligible ? "Eligible." : "Not yet eligible. Opened by HR with a reason: "}{c.override_note}
+            In this level since {fmtDate(c.level_since)} ({c.years_in_level} years; {c.snapshot.min_years} needed). {c.eligible ? "Eligible." : "Not yet eligible. Opened by HR with a reason: "}{c.override_note}
           </p>
           {c.snapshot.note && <p className="mt-2 text-[13px] text-cx-muted">{c.snapshot.note}</p>}
         </Section>
 
-        <Section title="Claims" desc={editable ? "Fill in each section. Save as often as you like; submit when it is complete." : undefined}>
+        <Section title="Claims" desc={editable ? "Save as often as you like. Submit when it is complete." : undefined}>
           <ActionForm action={saveClaims} className="space-y-5">
             <input type="hidden" name="case_id" value={c.id} />
             {sections.map((s) => (
               <div key={s.key}>
-                <p className="text-[14px] font-medium text-cx-text">{s.title}{s.kind === "score" && s.min != null ? <span className="font-normal text-cx-muted"> · minimum {s.min}</span> : null}</p>
+                <p className="text-[14px] font-medium text-cx-text">{s.title}{s.kind === "score" && s.min != null ?<span className="font-normal text-cx-muted">, minimum {s.min}</span> : null}</p>
                 {s.kind === "score" && (
                   <div className="mt-2 max-w-[160px]"><label htmlFor={`cs-${s.key}`} className={labelCls}>Score claimed</label>
                     <input id={`cs-${s.key}`} name={`score_${s.key}`} type="number" step="0.5" min={0} defaultValue={claims[s.key]?.score ?? ""} disabled={!editable} className={inputCls} /></div>
                 )}
-                <div className="mt-2"><label htmlFor={`ct-${s.key}`} className={labelCls}>{s.kind === "score" ? "Notes on what you did (optional)" : "Your account"}</label>
+                <div className="mt-2"><label htmlFor={`ct-${s.key}`} className={labelCls}>{s.kind === "score" ? "What you did (optional)" : "What you did"}</label>
                   <textarea id={`ct-${s.key}`} name={`text_${s.key}`} rows={s.kind === "narrative" ? 5 : 2} maxLength={6000} defaultValue={claims[s.key]?.text ?? ""} disabled={!editable} className={inputCls} /></div>
                 <ul className="mt-1.5 space-y-0.5">
                   {(ev ?? []).filter((e: { section_key: string | null }) => e.section_key === s.key).map((e: { id: number; title: string }) => (
@@ -106,18 +106,18 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
           </ActionForm>
         </Section>
 
-        <Section title="Evidence" desc="Certificates, publications, feedback summaries and the like. Files are private to you, HR and the committee.">
+        <Section title="Proof" desc="Only you, HR and the committee can see these.">
           {(ev ?? []).length ? (
             <ul className="mb-4 divide-y divide-cx-line">
               {(ev ?? []).map((e: { id: number; title: string; section_key: string | null; size_bytes: number | null }) => (
                 <li key={e.id} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
                   <div><Link href={`/promotion/${c.id}/evidence/${e.id}`} target="_blank" className="text-[14px] font-medium text-cx-link hover:underline">{e.title}</Link>
-                    <p className="text-[12.5px] text-cx-muted">{sections.find((s) => s.key === e.section_key)?.title ?? "General"}{e.size_bytes ? ` · ${Math.max(1, Math.round(e.size_bytes / 1024))} KB` : ""}</p></div>
+                    <p className="text-[12.5px] text-cx-muted">{sections.find((s) => s.key === e.section_key)?.title ?? "General"}{e.size_bytes ? `, ${Math.max(1, Math.round(e.size_bytes / 1024))} KB` : ""}</p></div>
                   {(hr || (mine && c.status === "draft")) && <ActionForm action={removeEvidence}><input type="hidden" name="id" value={e.id} /><Submit className={btnQuiet} pending="Removing">Remove</Submit></ActionForm>}
                 </li>
               ))}
             </ul>
-          ) : <p className="mb-4 text-[13.5px] text-cx-muted">No evidence added yet.</p>}
+          ) : <p className="mb-4 text-[13.5px] text-cx-muted">No proof added yet.</p>}
           {(mine || hr) && ["draft", "submitted", "committee"].includes(c.status) && <EvidenceUpload caseId={c.id} sections={sections.map((s) => ({ key: s.key, title: s.title }))} />}
         </Section>
 
@@ -168,7 +168,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
                   )}
                 </div>
               );
-            }) : <Empty>This template has no committee stages.</Empty>}
+            }) : <Empty>No committee is set for this kind of promotion.</Empty>}
             {hr && c.status === "submitted" && (
               <ActionForm action={sendToCommittee} className="mt-3"><input type="hidden" name="case_id" value={c.id} /><Submit className={btnPrimary} pending="Sending">Send to the committee</Submit></ActionForm>
             )}
@@ -176,7 +176,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
         )}
 
         {canDecide && (
-          <Section title="Outcome" desc="Approving writes a promotion entry in the service book and leaves a pay revision for payroll.">
+          <Section title="Outcome" desc="Approving adds it to the service book and tells payroll about the new pay level.">
             <ActionForm action={recordOutcome} className="space-y-3">
               <input type="hidden" name="case_id" value={c.id} />
               <div className="grid gap-3 sm:grid-cols-2">
@@ -197,9 +197,9 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
 
         {["approved", "rejected"].includes(c.status) && (
           <Section title="Outcome">
-            <p className="text-[14px] text-cx-text">{c.status === "approved" ? "Approved" : "Not approved"}{c.outcome_on ? ` · ${fmtDate(c.outcome_on)}` : ""}{c.order_ref ? ` · order ${c.order_ref}` : ""}</p>
+            <p className="text-[14px] text-cx-text">{c.status === "approved" ? "Approved" : "Not approved"}{c.outcome_on ? `, ${fmtDate(c.outcome_on)}` : ""}{c.order_ref ? `, order ${c.order_ref}` : ""}</p>
             {c.outcome_note && <p className="mt-1 text-[13.5px] text-cx-text-2">{c.outcome_note}</p>}
-            {hr && c.status === "approved" && c.pay_revision_status === "draft" && <p className="mt-2 text-[13px] text-cx-muted">Pay revision to {c.new_pay_level || "the new level"} is waiting for payroll.</p>}
+            {hr && c.status === "approved" && c.pay_revision_status === "draft" && <p className="mt-2 text-[13px] text-cx-muted">The new pay level{c.new_pay_level ? ` (${c.new_pay_level})` : ""} is waiting for payroll.</p>}
           </Section>
         )}
       </div>

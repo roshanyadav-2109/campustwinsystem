@@ -47,15 +47,15 @@ export default async function FormPage({ params }: { params: Promise<{ id: strin
 
   return (
     <div>
-      <PageHeader title={`Application form: ${o.title}`} sub={<Status tone={published ? "ok" : "warn"}>{published ? "Live" : "Draft"}</Status>}>
-        <Link href={`/recruitment/openings/${o.id}`} className={btnGhost}>Back to the opening</Link>
+      <PageHeader show title={`Application form: ${o.title}`} sub={<Status tone={published ? "ok" : "warn"}>{published ? "Live" : "Draft"}</Status>}>
+        <Link href={`/recruitment/openings/${o.id}`} className={btnGhost}>Back to the post</Link>
       </PageHeader>
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_380px]">
         <div className="space-y-4">
           <Section title="Design the form">
             <FormBuilder opening={o.id} published={published} initial={{ builtin: (f?.builtin ?? {}) as Record<string, Mode>, intro: f?.intro ?? "", questions }} />
           </Section>
-          <Section title="Preview" desc="This is what a candidate sees once the form is published (as last saved). Nothing is sent from here.">
+          <Section title="Preview" desc="What a candidate sees. Nothing is sent from here.">
             <ApplyForm sub={sub ?? "preview"} opening={o.id} consent={rs?.consent_text ?? "I agree that this organisation may keep and use the details I submit to consider me for jobs."} form={preview} preview />
           </Section>
         </div>
@@ -74,12 +74,12 @@ export default async function FormPage({ params }: { params: Promise<{ id: strin
                 )}
                 <div>
                   <p className="mb-1 font-medium text-cx-text">Where did they come from?</p>
-                  <p className="mb-2 text-cx-muted">Add <span className="font-mono">?src=name</span> to any link and each application records where it came from. Ready-made short links:</p>
+                  <p className="mb-2 text-cx-muted">Add <span className="font-mono">?src=name</span> to any link to see which one brought each application. Ready-made links:</p>
                   <ul className="space-y-1.5">{SOURCES.map((x) => <li key={x}><CopyBox label={x} value={shortLink(origin, code, x)} compact /></li>)}</ul>
                 </div>
                 <div>
                   <p className="mb-1 font-medium text-cx-text">Put the form on your own website</p>
-                  <textarea readOnly rows={4} value={embedSnippet(origin, sub, o.id, o.title)} onFocus={(e) => e.currentTarget.select()} aria-label="Embed code" className={inputCls + " font-mono text-[12px]"} />
+                  <textarea readOnly rows={4} value={embedSnippet(origin, sub, o.id, o.title)} onFocus={(e) => e.currentTarget.select()} aria-label="Code to paste" className={inputCls + " font-mono text-[12px]"} />
                 </div>
               </div>
             ) : <p className="text-cx-muted">Save the form once to get its links.</p>}

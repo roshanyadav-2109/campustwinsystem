@@ -1,16 +1,16 @@
 // Labels and small helpers for claims, loans, exits and settlements (phase 5). Safe to import anywhere.
 export const CLAIM_STATUS: Record<string, string> = {
   draft: "Draft", submitted: "Waiting for approval", review: "Waiting for HR review", approved: "Approved", rejected: "Declined",
-  cancelled: "Cancelled", queued: "In payroll", settled: "Paid in final settlement",
+  cancelled: "Cancelled", queued: "Going with salary", settled: "Paid in final settlement",
 };
-export const PAY_STATE: Record<string, string> = { waiting: "Waiting for a payroll run", in_run: "In a payroll run", approved: "Run approved", paid: "Paid", settled: "Final settlement" };
+export const PAY_STATE: Record<string, string> = { waiting: "Waiting for salary", in_run: "Going with salary", approved: "Salary approved", paid: "Paid", settled: "Final settlement" };
 export const claimTone = (s: string): "ok" | "warn" | "bad" | "off" =>
   s === "approved" || s === "queued" || s === "settled" ? "ok" : s === "rejected" ? "bad" : s === "submitted" || s === "review" ? "warn" : "off";
 
 export const LOAN_STATUS: Record<string, string> = {
-  requested: "Waiting for sanction", active: "Running", closed: "Fully recovered", foreclosed: "Foreclosed", rejected: "Refused", cancelled: "Cancelled",
+  requested: "Waiting for approval", active: "Being paid back", closed: "Paid back", foreclosed: "Closed early", rejected: "Refused", cancelled: "Cancelled",
 };
-export const INSTALMENT_STATE: Record<string, string> = { scheduled: "Scheduled", in_run: "In a payroll run", recovered: "Recovered", cancelled: "Cancelled" };
+export const INSTALMENT_STATE: Record<string, string> = { scheduled: "To come", in_run: "Going with salary", recovered: "Paid", cancelled: "Cancelled" };
 
 export const SEP_KIND: [string, string][] = [
   ["resignation", "Resignation"], ["termination", "Termination"], ["retirement", "Retirement"], ["contract_end", "End of contract"], ["death", "Death"], ["other", "Other"],

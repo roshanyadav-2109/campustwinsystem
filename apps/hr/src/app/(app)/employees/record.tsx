@@ -18,7 +18,7 @@ import type { TabProps } from "./record-types";
 
 export type Tab = "overview" | "personal" | "job" | "statutory" | "family" | "qualifications" | "service" | "documents" | "letters";
 const TAB_LABEL: Record<Tab, string> = {
-  overview: "Overview", personal: "Personal", job: "Job", statutory: "Statutory", family: "Family",
+  overview: "Overview", personal: "Personal", job: "Job", statutory: "PF, tax and bank", family: "Family",
   qualifications: "Qualifications", service: "Service book", documents: "Documents", letters: "Letters",
 };
 
@@ -67,7 +67,7 @@ export async function EmployeeRecord({ employeeId, tab: wanted, self, added }: {
         </div>
       )}
       {(ctx.isHrHead || ctx.isOwner) && !isSelf && !self && e.user_id && <><LoginAccess employeeId={e.id} /><DeviceAdmin ctx={ctx} employeeId={e.id} /></>}
-      {added && <p role="status" className="mb-3 text-[13.5px] text-cx-ok">Employee added.{e.user_id ? " Their login is linked, so they can open HR now." : e.email ? " They can open HR once they sign in with this email." : ""}</p>}
+      {added && <p role="status" className="mb-3 text-[13.5px] text-cx-ok">Added.{e.user_id ? " Their login is linked, so they can open HR now." : e.email ? " They can open HR once they sign in with this email." : ""}</p>}
 
       {tabs.length > 1 && (
         <nav aria-label="Sections" className="mb-4 flex gap-1 overflow-x-auto border-b border-cx-line">
@@ -148,7 +148,7 @@ async function Overview({ e, canEdit, orgId }: TabProps) {
         ) : <Empty>No leave types yet.</Empty>}
         {canEdit && !!types.data?.length && (
           <div className="border-t border-cx-line p-5">
-            <p className="mb-2 text-[13px] font-medium text-cx-text">Adjust balance</p>
+            <p className="mb-2 text-[13px] font-medium text-cx-text">Correct the balance</p>
             <ActionForm action={adjustLeave} reset className="space-y-2.5">
               <input type="hidden" name="employee_id" value={e.id} />
               <label htmlFor="adj-type" className="sr-only">Leave type</label>
@@ -160,7 +160,7 @@ async function Overview({ e, canEdit, orgId }: TabProps) {
               <input required id="adj-days" name="days" type="number" step="0.5" placeholder="Days, e.g. 2 or -1" className={inputCls} />
               <label htmlFor="adj-note" className="sr-only">Reason</label>
               <input required id="adj-note" name="note" maxLength={300} placeholder="Reason" className={inputCls} />
-              <Submit className={btnGhost}>Adjust</Submit>
+              <Submit className={btnGhost}>Save</Submit>
             </ActionForm>
           </div>
         )}
@@ -174,7 +174,7 @@ async function Personal({ e }: TabProps) {
   const { db } = await getCtx();
   const { data: p } = await db.from("employee_private").select("*").eq("employee_id", e.id).maybeSingle();
   return (
-    <Section title="Personal and contact" desc="Their own contact details. They can keep these up to date themselves.">
+    <Section title="Personal and contact" desc="They can change these themselves too.">
       <ActionForm action={savePersonal} className="space-y-5">
         <input type="hidden" name="employee_id" value={e.id} />
         <div className="grid gap-4 sm:grid-cols-2">
@@ -244,7 +244,7 @@ async function Job({ e, orgId }: TabProps) {
             <input id="date_of_leaving" name="date_of_leaving" type="date" defaultValue={e.date_of_leaving ?? ""} className={inputCls} />
           </div>
         </div>
-        <p className="text-[12.5px] text-cx-muted">Promotions, transfers and confirmation are best recorded in the Service book, which keeps the history.</p>
+        <p className="text-[12.5px] text-cx-muted">Record a promotion, transfer or confirmation in the Service book, so the history is kept.</p>
         <Submit className={btnPrimary}>Save changes</Submit>
       </ActionForm>
     </Section>

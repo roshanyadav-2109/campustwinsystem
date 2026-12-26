@@ -33,14 +33,14 @@ export default async function SignInHelp() {
               return (
                 <tr key={r.user_id}>
                   <td className={td}><span className="text-cx-text">{r.name}</span><span className="block text-[12.5px] text-cx-muted">{r.email}</span></td>
-                  <td className={td}>{r.roles.length ? r.roles.map((x) => (x === "employee" ? "Employee" : roleLabel(x))).join(", ") : "No role"}</td>
+                  <td className={td}>{r.roles.length ? r.roles.map((x) => (x === "employee" ? "Staff member" : roleLabel(x))).join(", ") : "No role"}</td>
                   <td className={td}>{when(r.last_sign_in)}</td>
                   <td className={td}>
                     {r.user_id === ctx.userId ? <span className="text-[12.5px] text-cx-muted">You</span>
                       : r.protected ? <span className="text-[12.5px] text-cx-muted">Helped by the main admin</span>
                       : s ? (
                         <>
-                          <p className="text-[12px] text-cx-faint">{s.via_provider ? "Google or Microsoft" : s.has_password ? "Has a password" : "No password yet"} · {s.totp + s.passkeys > 0 ? "2-step set up" : "no 2-step"}</p>
+                          <p className="text-[12px] text-cx-faint">{s.via_provider ? "Google or Microsoft" : s.has_password ? "Has a password" : "No password yet"}, {s.totp + s.passkeys > 0 ? "2-step set up" : "no 2-step"}</p>
                           <HelpRow user={r.user_id} hasPassword={s.has_password} steps={s.totp + s.passkeys} viaProvider={s.via_provider} />
                         </>
                       ) : null}

@@ -56,7 +56,7 @@ export default async function Declaration({ searchParams }: { searchParams: Prom
         <button className={btnGhost}>Show</button>
       </form>
       {emp ? (
-        <Section title="Declaration" desc="Tax on your salary is worked out from this each month. Without a declaration the new regime is used.">
+        <Section title="Declaration" desc="Without a declaration, tax is cut under the new regime.">
           <DeclarationForm key={`${emp}-${fy}`} employeeId={emp} fy={fy} sections={sections}
             items={((items ?? []) as { code: string; declared_amount: number; description: string | null; proof_key: string | null; status: string; verified_amount: number | null }[]).map((i) => ({ ...i, declared_amount: Number(i.declared_amount), verified_amount: i.verified_amount === null ? null : Number(i.verified_amount) }))}
             regime={decl?.regime ?? "new"} metro={decl?.metro ?? false} prevIncome={Number(decl?.prev_income ?? 0)} prevTds={Number(decl?.prev_tds ?? 0)} payroll={payroll}

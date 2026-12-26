@@ -51,7 +51,7 @@ export default async function Setup() {
           </Step>
           <Step n={4} title="Leave year and weekly off"><CalendarForm s={s} canEdit={canEdit} /></Step>
           <Step n={5} title="Leave types">
-            <Section desc="Common Indian leave types are already set up. Change quotas and add more under Leave policy.">
+            <Section desc="Common Indian leave types are already set up. Change them any time in Leave, Leave types.">
               <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
                 {((types.data ?? []) as { code: string; name: string; annual_quota: number }[]).map((t) => (
                   <li key={t.code} className="flex justify-between text-[14px] text-cx-text-2"><span>{t.name}</span><span className="tabular-nums text-cx-muted">{Number(t.annual_quota)} days a year</span></li>
@@ -59,13 +59,12 @@ export default async function Setup() {
               </ul>
             </Section>
           </Step>
-          <Step n={6} title="Your first employees">
-            <Section desc={(staff.count ?? 0) ? `${staff.count} employee(s) added so far.` : "Add people one by one, or bring them all in from an Excel file."}>
+          <Step n={6} title="Your first staff">
+            <Section desc={(staff.count ?? 0) ? `${staff.count} staff added so far.` : "Add people one by one, or bring them all in from an Excel file."}>
               <div className="flex flex-wrap gap-2">
-                <ActionForm action={finishSetup}><input type="hidden" name="go" value="/employees/new" /><Submit className={btnGhost} pending="Opening">Finish set-up and add an employee</Submit></ActionForm>
-                <ActionForm action={finishSetup}><input type="hidden" name="go" value="/employees" /><Submit className={btnGhost} pending="Opening">Finish set-up and import from Excel</Submit></ActionForm>
+                <ActionForm action={finishSetup}><input type="hidden" name="go" value="/employees/new" /><Submit className={btnGhost} pending="Opening">Finish and add staff</Submit></ActionForm>
+                <ActionForm action={finishSetup}><input type="hidden" name="go" value="/employees" /><Submit className={btnGhost} pending="Opening">Finish and add staff from Excel</Submit></ActionForm>
               </div>
-              <p className="mt-2 text-[12.5px] text-cx-faint">Both finish this set-up and open the page.</p>
             </Section>
           </Step>
         </div>

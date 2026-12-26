@@ -48,7 +48,7 @@ export default async function Home() {
 
       {approverOnly && (
         <div className={kpiStrip}>
-          <Kpi label="Employees" value={staff.count ?? 0} href="/employees" />
+          <Kpi label="Staff" value={staff.count ?? 0} href="/employees" />
           <Kpi label="Checked in today" value={presentToday.count ?? 0} href="/register" />
           <Kpi label="On leave today" value={onLeave.count ?? 0} href="/leave/team" />
           <Kpi label="Waiting for you" value={pending.count ?? 0} href="/approvals" />
@@ -70,7 +70,7 @@ export default async function Home() {
           </Section>
         ) : (
           <Section title="Your access">
-            <p className="text-[14px] text-cx-text-2">You are not listed as an employee, so attendance and leave are hidden. Add yourself under Employees with your sign-in email.</p>
+            <p className="text-[14px] text-cx-text-2">To see your own attendance and leave, add yourself to the staff list with this sign-in email.</p>
           </Section>
         )}
 
@@ -120,7 +120,7 @@ async function SetupChecklist() {
   const steps = [
     { done: (d.count ?? 0) > 0, label: "Add departments and designations", href: "/organisation" },
     { done: (t.count ?? 0) > 0, label: "Set up leave types", href: "/leave/policy" },
-    { done: (e.count ?? 0) > 0, label: "Add employees", href: "/employees/new" },
+    { done: (e.count ?? 0) > 0, label: "Add staff", href: "/employees/new" },
     { done: (al.count ?? 0) > 0, label: `Give everyone their ${year} leave`, href: "/leave/policy" },
   ];
   if (steps.every((s) => s.done)) return null;

@@ -16,9 +16,9 @@ export function PeopleLinks({ links, calendars }: { links: PLink[]; calendars: C
   return (
     <div className="grid max-w-[820px] items-start gap-4">
       {staff && (
-        <Section title="Staff from HR" desc="HR is the staff master. CampusTwin staff are linked to employees by employee code, the same sign-in, or a confirmation here or in CampusTwin. Departments come from CampusTwin.">
+        <Section title="Staff from HR" desc="Staff details come from HR. Departments come from CampusTwin.">
           <div className="flex flex-wrap items-center gap-2">
-            <Link href="/settings/linked/staff" className={btnGhost}>Open staff matching</Link>
+            <Link href="/settings/linked/staff" className={btnGhost}>Match CampusTwin staff</Link>
             {staff.on && (
               <ActionForm action={syncPeople}>
                 <input type="hidden" name="key" value="campustwin_hr_staff" />
@@ -29,7 +29,7 @@ export function PeopleLinks({ links, calendars }: { links: PLink[]; calendars: C
         </Section>
       )}
       {hol.length > 0 && (
-        <Section title="Holidays to CampusTwin and Desk" desc="Holidays of this calendar are copied to the linked products, where they are read-only.">
+        <Section title="Holidays to CampusTwin and Desk" desc="These holidays are copied to CampusTwin and Desk.">
           <ActionForm action={saveHolidayCalendar} className="flex flex-wrap items-center gap-2">
             <input type="hidden" name="keys" value={hol.map((l) => l.key).join(",")} />
             <label htmlFor="hol-cal" className="text-[13.5px] text-cx-text">Calendar</label>

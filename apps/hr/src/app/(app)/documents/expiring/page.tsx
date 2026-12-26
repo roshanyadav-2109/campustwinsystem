@@ -4,7 +4,7 @@ import { fmtDate, todayIST } from "@/lib/format";
 import { DOC_KINDS } from "@/lib/people";
 import { PageHeader, Section, Empty, Table, td, Status, linkCls, btnGhost, btnPrimary } from "@/components/ui";
 
-export const metadata = { title: "Documents expiring soon" };
+export const metadata = { title: "Documents about to expire" };
 
 const WINDOWS = [30, 60, 90] as const;
 const KIND = new Map<string, string>(DOC_KINDS);
@@ -29,7 +29,7 @@ export default async function ExpiringDocuments({ searchParams }: { searchParams
   const soon = rows.filter((r) => r.expires_on >= today);
 
   const table = (list: Row[]) => (
-    <Table head={[{ label: "Employee" }, { label: "Document" }, { label: "Kind" }, { label: "Expires" }, { label: "" }]}>
+    <Table head={[{ label: "Name" }, { label: "Document" }, { label: "Kind" }, { label: "Expires" }, { label: "" }]}>
       {list.map((r) => {
         const left = Math.round((Date.parse(r.expires_on + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86_400_000);
         return (
@@ -47,7 +47,7 @@ export default async function ExpiringDocuments({ searchParams }: { searchParams
 
   return (
     <div>
-      <PageHeader title="Documents expiring soon">
+      <PageHeader title="Documents about to expire">
         {WINDOWS.map((w) => <Link key={w} href={`/documents/expiring?days=${w}`} className={w === days ? btnPrimary : btnGhost} aria-current={w === days ? "page" : undefined}>Next {w} days</Link>)}
       </PageHeader>
       {!!expired.length && <Section title={`Already expired (${expired.length})`} flush>{table(expired)}</Section>}
@@ -56,7 +56,7 @@ export default async function ExpiringDocuments({ searchParams }: { searchParams
           {soon.length ? table(soon) : <Empty>Nothing expires in the next {days} days.</Empty>}
         </Section>
       </div>
-      {rows.length >= 500 && <p className="mt-3 text-[12.5px] text-cx-muted">Showing the first 500. Narrow the window to see the rest.</p>}
+      {rows.length >= 500 && <p className="mt-3 text-[12.5px] text-cx-muted">Showing the first 500. Choose fewer days to see the rest.</p>}
     </div>
   );
 }

@@ -22,7 +22,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         <div className="flex items-start justify-between gap-4">
           <div>
             <h1 className="text-[22px] font-semibold text-cx-text">Invoice {i.number}</h1>
-            <p className="mt-1 text-[13px] text-cx-muted">Issued {fmtDate(String(i.issued_at).slice(0, 10))} · Due {fmtDate(i.due_on)}</p>
+            <p className="mt-1 text-[13px] text-cx-muted">Issued {fmtDate(String(i.issued_at).slice(0, 10))}, Due {fmtDate(i.due_on)}</p>
           </div>
           <p className="text-right text-[13px] text-cx-text-2"><b className="block text-[15px] font-semibold text-cx-text">Eternity HR</b>Issued by Eternity</p>
         </div>

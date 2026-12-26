@@ -93,20 +93,20 @@ export function agentScenario(c: TwinCtx): Scenario | null {
       title: "HR agent",
       spoken: "Take this month's punch file from the gate machine, update attendance, and run payroll for November.",
       steps: [
-        { do: "go", path: "/attendance/import", say: "Opening Attendance, Import punches" },
+        { do: "go", path: "/attendance/import", say: "Opening Import punches" },
         { do: "attach", target: { sel: "#pf" }, file: "/demo-files/november-punches.csv", name: "Gate machine Nov 2026.csv", mime: "text/csv", rewrite: "codes", say: "Attaching the punch file from the gate machine" },
         { do: "wait", for: { twin: "punch-run" }, ms: 15000, say: "Matching employee codes and punch times" },
         { do: "type", target: { sel: "#c-label" }, text: "Main gate machine, November", say: "Naming the import" },
         { do: "click", target: { twin: "punch-run" }, say: "Importing the punches and working out each day" },
         { do: "wait", for: { text: "Done.", within: "[role=status]" }, ms: 90000 },
-        { do: "go", path: "/payroll", say: "Opening Payroll" },
+        { do: "go", path: "/payroll", say: "Opening Salary" },
         { do: "type", target: { sel: "#run-start" }, text: "2026-11-01", when: { exists: { sel: "#run-start" } } },
         { do: "click", target: { text: "Start run", within: "main button[type=submit]" }, say: "Starting the November run", when: { exists: { sel: "#run-month" } } },
         { do: "pause", ms: 6000 },
         { do: "click", target: { text: "Open", within: "main a" }, say: "Opening the November run", when: { path: "^/payroll/?$" } },
         { do: "wait", for: { sel: "main h1" }, ms: 15000 },
       ],
-      done: "Done. Attendance is updated from the machine and the November payroll is calculated for checking.",
+      done: "Done. Attendance is updated from the machine and the November salary is calculated for checking.",
     };
   }
   return null;

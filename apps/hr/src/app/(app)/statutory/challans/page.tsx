@@ -18,7 +18,7 @@ type Month = { month: string; deducted: number; people: number; allocated: numbe
 
 const mon = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" });
 const day = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
-const ref = (r: Row) => (r.kind === "tds" ? `BSR ${r.bsr_code} · serial ${r.serial_no}` : r.kind === "pf" ? `TRRN ${r.trrn}` : r.kind === "esi" ? `Challan ${r.challan_no}` : r.ref_no ?? "");
+const ref = (r: Row) => (r.kind === "tds" ? `BSR ${r.bsr_code}, serial ${r.serial_no}` : r.kind === "pf" ? `TRRN ${r.trrn}` : r.kind === "esi" ? `Challan ${r.challan_no}` : r.ref_no ?? "");
 
 // Challans for PF, ESI, Professional Tax, Labour Welfare Fund and TDS, and which TDS challan paid whose tax.
 export default async function Challans({ searchParams }: { searchParams: Promise<{ fy?: string; q?: string; kind?: string }> }) {
@@ -44,7 +44,7 @@ export default async function Challans({ searchParams }: { searchParams: Promise
         <Link href="/statutory/challans/form138" className={btnGhost}>Form 138 file</Link>
       </PageHeader>
 
-      <Section title="Tax deducted on salary, by quarter" desc="Each month's tax must be put on a TDS challan before the return can be made. Open a challan to put people on it.">
+      <Section title="Tax deducted on salary, by quarter" desc="Put each month's tax on a TDS challan before making the return. Open a challan to add people.">
         <form method="get" className="mb-4 flex flex-wrap items-end gap-3">
           <div><label htmlFor="fy" className={labelCls}>Year starting</label><input id="fy" name="fy" type="date" defaultValue={fy} className={inputCls} /></div>
           <div><label htmlFor="q" className={labelCls}>Quarter</label>
@@ -67,7 +67,7 @@ export default async function Challans({ searchParams }: { searchParams: Promise
         </p>
       </Section>
 
-      <Section title="Record a challan" desc="Fill in what is printed on the bank receipt or the ECR challan. A receipt can be attached after saving.">
+      <Section title="Record a challan" desc="Copy these from the bank receipt or the ECR challan.">
         <div className="space-y-2">
           <details className="rounded-md border border-cx-line p-3" open>
             <summary className="cursor-pointer text-[13.5px] font-medium">TDS (income tax on salary)</summary>
@@ -117,8 +117,8 @@ export default async function Challans({ searchParams }: { searchParams: Promise
               <tr key={r.id} className={r.void ? "opacity-60" : ""}>
                 <td className={td}>{day(r.paid_on)}</td>
                 <td className={td}>{kindLabel(r.kind)}{r.void ? " (cancelled)" : ""}</td>
-                <td className={td}>{r.kind === "tds" ? `Q${r.quarter} ${r.fy_start ? fyLabel(r.fy_start) : ""}` : `${r.period ? mon(r.period) : ""}${r.state ? " · " + r.state : ""}`}</td>
-                <td className={td}>{ref(r)}{r.has_receipt ? " · receipt" : ""}</td>
+                <td className={td}>{r.kind === "tds" ? `Q${r.quarter} ${r.fy_start ? fyLabel(r.fy_start) : ""}` : `${r.period ? mon(r.period) : ""}${r.state ? ", " + r.state : ""}`}</td>
+                <td className={td}>{ref(r)}{r.has_receipt ? ", receipt" : ""}</td>
                 <td className={td + " text-right tabular-nums"}>{rupees(r.amount)}</td>
                 <td className={td + " text-right tabular-nums"}>{r.kind === "tds" ? `${rupees(r.allocated)} of ${rupees(r.tax_amt)}` : ""}</td>
                 <td className={td + " text-right"}><Link href={`/statutory/challans/${r.id}`} className={linkCls}>Open</Link></td>

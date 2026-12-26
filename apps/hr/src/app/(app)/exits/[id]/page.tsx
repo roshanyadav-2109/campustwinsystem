@@ -11,7 +11,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { RequireWhen } from "@/components/require-when";
 import { acceptSeparation, addClearanceItem, changeLastDay, clearItem, completeSeparation, issueLetters, rejectSeparation, saveInterview, withdrawSeparation } from "../actions";
 
-export const metadata = { title: "Separation" };
+export const metadata = { title: "Leaving" };
 export const dynamic = "force-dynamic";
 
 type Item = { id: number; department: string; item: string; owner_employee_id: number | null; owner: string | null; status: string; recovery_amount: number | null; note: string | null; cleared_on: string | null; can_sign: boolean };
@@ -53,8 +53,8 @@ export default async function SeparationPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="max-w-[1000px] space-y-5">
-      <PageHeader title={`${s.employee}`} sub={`${sepKindLabel(s.kind)} · ${s.code}${s.department ? ` · ${s.department}` : ""}`}>
-        <Link href="/exits" className="text-[13px] font-medium text-cx-link hover:underline">All exits</Link>
+      <PageHeader show title={`${s.employee}`} sub={`${sepKindLabel(s.kind)}, ${s.code}${s.department ? `, ${s.department}` : ""}`}>
+        <Link href="/exits" className="text-[13px] font-medium text-cx-link hover:underline">Everyone leaving</Link>
         {s.status === "completed" && payroll && <Link href={`/settlement/${s.id}`} className={btnGhost}>Final settlement: {FF_STATUS[s.ff_status ?? "not_started"]}</Link>}
       </PageHeader>
 
@@ -70,7 +70,7 @@ export default async function SeparationPage({ params }: { params: Promise<{ id:
       </Section>
 
       {hr && s.status === "submitted" && (
-        <Section title="Decide" desc="Accepting sets the last working day. Payroll stops after that day.">
+        <Section title="Decide" desc="Salary stops after the last working day.">
           <ActionForm action={acceptSeparation} className="grid gap-3 sm:grid-cols-3">
             <input type="hidden" name="id" value={s.id} />
             <div><label className={labelCls}>Last working day</label><input required name="last_day" type="date" min={s.resignation_date} defaultValue={s.requested_last_day ?? ""} className={inputCls} /></div>
@@ -87,17 +87,17 @@ export default async function SeparationPage({ params }: { params: Promise<{ id:
       )}
 
       {live && (
-        <Section title="Clearance" desc="Each owner signs off their item. A recovery (for example equipment not returned) is deducted in the final settlement." flush>
+        <Section title="Clearance" desc="Any recovery, such as a laptop not returned, is taken from the final settlement." flush>
           <div className="divide-y divide-cx-line">
             {s.clearance.map((c) => (
               <div key={c.id} className="flex flex-wrap items-start justify-between gap-3 px-5 py-3">
                 <div className="min-w-[220px] flex-1">
                   <p className="text-[13.5px] font-medium text-cx-text">{c.department}</p>
                   <p className="text-[13px] text-cx-text-2">{c.item}</p>
-                  <p className="text-[12px] text-cx-faint">Signs off: {c.owner ?? "HR"}{c.cleared_on ? ` · ${fmtDate(c.cleared_on)}` : ""}{c.note ? ` · ${c.note}` : ""}{c.recovery_amount ? ` · recovery Rs ${inr(c.recovery_amount)}` : ""}</p>
+                  <p className="text-[12px] text-cx-faint">Signs off: {c.owner ?? "HR"}{c.cleared_on ? `, ${fmtDate(c.cleared_on)}` : ""}{c.note ? `, ${c.note}` : ""}{c.recovery_amount ? `, recovery Rs ${inr(c.recovery_amount)}` : ""}</p>
                 </div>
                 <div className="flex items-start gap-2">
-                  <Status tone={c.status === "pending" ? "warn" : "ok"}>{c.status === "pending" ? "Pending" : c.status === "cleared" ? "Signed off" : "Not applicable"}</Status>
+                  <Status tone={c.status === "pending" ? "warn" : "ok"}>{c.status === "pending" ? "Not done" : c.status === "cleared" ? "Signed off" : "Not applicable"}</Status>
                   {c.can_sign && (
                     <ActionForm action={clearItem} className="flex flex-wrap items-center gap-1.5">
                       <input type="hidden" name="item" value={c.id} />
@@ -137,17 +137,17 @@ export default async function SeparationPage({ params }: { params: Promise<{ id:
               <input type="hidden" name="id" value={s.id} />
               <Submit className={btnPrimary} pending="Working">The person has left: complete</Submit>
             </ActionForm>
-            {!due && <p className="text-[12.5px] text-cx-muted">Available from the last working day. It also happens by itself the day after.</p>}
-            <ActionForm action={withdrawSeparation}><input type="hidden" name="id" value={s.id} /><Submit className={btnDanger} pending="Working">Withdraw this separation</Submit></ActionForm>
+            {!due && <p className="text-[12.5px] text-cx-muted">You can do this from the last working day. It also happens by itself the next day.</p>}
+            <ActionForm action={withdrawSeparation}><input type="hidden" name="id" value={s.id} /><Submit className={btnDanger} pending="Working">Cancel: they are staying</Submit></ActionForm>
           </div>
         </Section>
       )}
 
       {gf && (
-        <Section title="Gratuity" desc="A termination for misconduct can forfeit gratuity (section 4(6)) by a written order. Decide before the final settlement is approved.">
+        <Section title="Gratuity" desc="Gratuity can be refused for misconduct only by a written order (section 4(6)). Decide before the final settlement is approved.">
           <ActionForm action={setGratuityForfeit} className="grid gap-3 sm:grid-cols-[200px_minmax(0,1fr)_auto] sm:items-end">
             <input type="hidden" name="id" value={s.id} />
-            <div><label className={labelCls}>Gratuity</label><select required name="forfeit" defaultValue={gf.gratuity_forfeit ? "yes" : "no"} className={inputCls}><option value="no">Paid as due</option><option value="yes">Forfeited by order</option></select></div>
+            <div><label className={labelCls}>Gratuity</label><select required name="forfeit" defaultValue={gf.gratuity_forfeit ? "yes" : "no"} className={inputCls}><option value="no">Paid as due</option><option value="yes">Refused by order</option></select></div>
             <div><label className={labelCls}>Order reference</label><input name="order_ref" defaultValue={gf.gratuity_forfeit_ref ?? ""} maxLength={100} className={inputCls} /></div>
             <Submit className={btnGhost} pending="Saving">Save</Submit>
           </ActionForm>
@@ -171,7 +171,7 @@ export default async function SeparationPage({ params }: { params: Promise<{ id:
       )}
 
       {hr && s.status === "completed" && (
-        <Section title="Letters" desc="Made from the relieving and experience letter templates.">
+        <Section title="Letters">
           <div className="flex flex-wrap items-center gap-3">
             {s.relieving_letter_id && <Link href={`/print/letter/${s.relieving_letter_id}`} className={linkCls}>Relieving letter</Link>}
             {s.experience_letter_id && <Link href={`/print/letter/${s.experience_letter_id}`} className={linkCls}>Experience letter</Link>}

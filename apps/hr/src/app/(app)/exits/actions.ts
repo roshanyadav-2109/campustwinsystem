@@ -30,7 +30,7 @@ export async function startSeparation(_: ActionResult, f: FormData): Promise<Act
     p_employee: emp, p_kind: str(f, "kind"), p_notice_date: notice, p_last_day: last, p_reason: str(f, "reason") || null,
     p_notice_action: str(f, "notice_action") || null, p_waiver_reason: str(f, "waiver_reason") || null,
   });
-  return error ? { error: friendly(error.message) } : { ...done("Separation recorded."), go: `/exits/${data}` };
+  return error ? { error: friendly(error.message) } : { ...done("Saved."), go: `/exits/${data}` };
 }
 export async function acceptSeparation(_: ActionResult, f: FormData): Promise<ActionResult> {
   const last = str(f, "last_day");
@@ -43,7 +43,7 @@ export async function changeLastDay(_: ActionResult, f: FormData): Promise<Actio
   return call("change_last_day", { p_sep: intOrNull(str(f, "id")), p_lwd: last, p_action: str(f, "notice_action") || null, p_waiver_reason: str(f, "waiver_reason") || null }, "Last working day changed.");
 }
 export const rejectSeparation = async (_: ActionResult, f: FormData) => call("reject_separation", { p_sep: intOrNull(str(f, "id")), p_note: str(f, "note") }, "Not accepted.");
-export const completeSeparation = async (_: ActionResult, f: FormData) => call("complete_separation", { p_sep: intOrNull(str(f, "id")) }, "The person has left. The service book is updated and payroll stops after the last day.");
+export const completeSeparation = async (_: ActionResult, f: FormData) => call("complete_separation", { p_sep: intOrNull(str(f, "id")) }, "Done. The service book is updated and salary stops after the last day.");
 export const issueLetters = async (_: ActionResult, f: FormData) => call("issue_exit_letters", { p_sep: intOrNull(str(f, "id")) }, "Letters issued.");
 
 export async function clearItem(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -65,7 +65,7 @@ export async function saveInterview(_: ActionResult, f: FormData): Promise<Actio
 // ------------------------------------------------------------ clearance list
 export async function seedClearance(): Promise<ActionResult> {
   const { org } = await actor();
-  return call("seed_exit_defaults", { p_org: org.id }, "Standard clearance list added.");
+  return call("seed_exit_defaults", { p_org: org.id }, "Standard list added.");
 }
 export async function saveTemplate(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { org } = await actor();

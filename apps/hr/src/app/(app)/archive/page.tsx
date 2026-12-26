@@ -4,7 +4,7 @@ import { loose } from "@/lib/loose";
 import { inr, monthLabel } from "@/lib/payroll";
 import { PageHeader, Section, Table, td, Empty } from "@/components/ui";
 
-export const metadata = { title: "Earlier payslips" };
+export const metadata = { title: "Old payslips" };
 export const dynamic = "force-dynamic";
 
 type Row = { id: number; staff_code: string | null; staff_name: string | null; month: string; gross: number; pf_deduction: number; tax_deduction: number; other_deduction: number; lwp_deduction: number; net: number };
@@ -19,7 +19,7 @@ export default async function Archive({ searchParams }: { searchParams: Promise<
   const rows = (data ?? []) as Row[];
   return (
     <div className="space-y-4">
-      <PageHeader title="Earlier payslips" sub="From before Eternity. Read only." />
+      <PageHeader title="Old payslips" sub="From before Eternity. Read only." />
       <form className="flex items-end gap-2" method="get">
         <div>
           <label htmlFor="month" className="mb-1 block text-[12.5px] font-medium text-cx-text-2">Month</label>
@@ -29,7 +29,7 @@ export default async function Archive({ searchParams }: { searchParams: Promise<
       </form>
       <Section flush>
         {rows.length ? (
-          <Table head={[{ label: "Month" }, { label: "Employee" }, { label: "Gross", right: true }, { label: "PF", right: true }, { label: "Tax", right: true }, { label: "Other", right: true }, { label: "Net pay", right: true }]}>
+          <Table head={[{ label: "Month" }, { label: "Name" }, { label: "Gross", right: true }, { label: "PF", right: true }, { label: "Tax", right: true }, { label: "Other", right: true }, { label: "Net pay", right: true }]}>
             {rows.map((r) => (
               <tr key={r.id}>
                 <td className={td}>{monthLabel(r.month)}</td>
@@ -42,7 +42,7 @@ export default async function Archive({ searchParams }: { searchParams: Promise<
               </tr>
             ))}
           </Table>
-        ) : <Empty>No earlier payslips{month ? " for this month" : ""}.</Empty>}
+        ) : <Empty>No old payslips{month ? " for this month" : ""}.</Empty>}
       </Section>
       {rows.length >= 1000 && <p className="text-[13px] text-cx-muted">Showing the first 1000. Choose a month to narrow the list.</p>}
     </div>

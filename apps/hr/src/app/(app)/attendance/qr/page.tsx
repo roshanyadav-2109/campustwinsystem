@@ -2,12 +2,11 @@ import { headers } from "next/headers";
 import { requireAdmin } from "@/lib/context";
 import { qrSvg } from "@/lib/qr";
 import { PageHeader, Section, Empty, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
-import { TimeTabs, ATTENDANCE_TABS } from "@/components/time-nav";
 import { ActionForm, Submit } from "@/components/action-form";
 import { addQrPoint, toggleQrPoint } from "../../time-actions";
 import { Refresher } from "./refresher";
 
-export const metadata = { title: "Gate codes" };
+export const metadata = { title: "QR codes" };
 
 export default async function GateCodes() {
   const { db, org } = await requireAdmin();
@@ -24,14 +23,12 @@ export default async function GateCodes() {
 
   return (
     <div>
-      <PageHeader title="Gate codes" />
-      <TimeTabs items={ATTENDANCE_TABS} current="/attendance/qr" />
+      <PageHeader title="QR codes" />
       <Refresher />
       <div className="mb-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <Section title="Show on a screen">
           <p className="mb-4 max-w-[70ch] text-[13.5px] text-cx-text-2">
-            Keep this page open on a screen at the gate. The code changes every five minutes, so a photo of it stops working soon after.
-            Employees scan it with their phone camera, sign in if asked, and press one button to check in or out. A phone scan does not record anything until they press it.
+            Keep this page open on a screen at the gate. Staff scan the code with their phone and press Check in. The code changes every five minutes, so a photo of it does not work later.
           </p>
           {live.length ? (
             <div className="flex flex-wrap gap-6">
@@ -42,17 +39,17 @@ export default async function GateCodes() {
                 </figure>
               ))}
             </div>
-          ) : <Empty>No gate codes yet. Add one.</Empty>}
+          ) : <Empty>No QR code yet. Add one.</Empty>}
         </Section>
         <div className="space-y-4">
-          <Section title="Add a gate code">
+          <Section title="Add a QR code">
             <ActionForm action={addQrPoint} reset className="space-y-3">
               <div><label htmlFor="qn" className={labelCls}>Name</label><input id="qn" name="name" required maxLength={80} placeholder="Main gate" className={inputCls} /></div>
               <Submit className={btnPrimary} pending="Adding">Add</Submit>
             </ActionForm>
           </Section>
           {(points ?? []).length > 0 && (
-            <Section title="All gate codes" flush>
+            <Section title="All QR codes" flush>
               <ul className="divide-y divide-cx-line">
                 {(points ?? []).map((p) => (
                   <li key={p.id} className="flex items-center justify-between px-5 py-2.5 text-[14px]">

@@ -13,14 +13,14 @@ export async function DeviceAdmin({ ctx, employeeId }: { ctx: Ctx; employeeId: n
   return (
     <div className="mb-4 rounded-[10px] border border-cx-line bg-cx-card p-4">
       <h2 className="text-[14px] font-semibold text-cx-text">Computers used by this login</h2>
-      <p className="mt-0.5 text-[12.5px] text-cx-muted">Signing a computer out is recorded in the access log.</p>
+      <p className="mt-0.5 text-[12.5px] text-cx-muted">Every sign-out here is recorded.</p>
       {list.length ? (
         <ul className="mt-3 divide-y divide-cx-line">
           {list.map((d) => (
             <li key={d.id} className="flex flex-wrap items-center gap-3 py-2">
               <div className="min-w-0 flex-1">
                 <p className="text-[13.5px] font-medium text-cx-text">{d.name ?? "Not named"}</p>
-                <p className="text-[12.5px] text-cx-muted">{[d.browser, d.os].filter(Boolean).join(" on ")}{d.ip ? ` · IP ${d.ip}` : ""}{placeOf(d) ? ` · ${placeOf(d)}` : ""} · last seen {whenIn(d.last_seen)}</p>
+                <p className="text-[12.5px] text-cx-muted">{[d.browser, d.os].filter(Boolean).join(" on ")}{d.ip ? `, IP ${d.ip}` : ""}{placeOf(d) ? `, ${placeOf(d)}` : ""}, last seen {whenIn(d.last_seen)}</p>
               </div>
               {d.signed_in > 0 && (
                 <ActionForm action={signOutPersonDevice}>

@@ -3,9 +3,8 @@ import { requireApprover } from "@/lib/context";
 import { todayIST } from "@/lib/format";
 import { fmtN, monthLabel, monthStart, shiftMonth, num } from "@/lib/time";
 import { PageHeader, Section, Empty, Table, td, btnGhost, Kpi, kpiStrip } from "@/components/ui";
-import { TimeTabs, ATTENDANCE_TABS } from "@/components/time-nav";
 
-export const metadata = { title: "Monthly attendance summary" };
+export const metadata = { title: "Attendance by month" };
 
 export default async function MonthlySummary({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const { db, org, isAdmin } = await requireApprover();
@@ -22,24 +21,24 @@ export default async function MonthlySummary({ searchParams }: { searchParams: P
 
   return (
     <div>
-      <PageHeader title="Monthly attendance summary" sub={`${monthLabel(m1)}${complete ? "" : ", month not over yet"}`}>
+      <PageHeader title="Attendance by month" sub={`${monthLabel(m1)}${complete ? "" : ", month not over yet"}`}>
         <Link href={`/register/month?month=${shiftMonth(m1, -1).slice(0, 7)}`} className={btnGhost}>Earlier</Link>
+        <span className="px-1 text-[14px] font-medium">{monthLabel(m1)}{complete ? "" : ", not over yet"}</span>
         {m1 < today.slice(0, 8) + "01" && <Link href={`/register/month?month=${shiftMonth(m1, 1).slice(0, 7)}`} className={btnGhost}>Later</Link>}
         <a href={`/register/month/csv?month=${m1.slice(0, 7)}`} className={btnGhost}>Download CSV</a>
       </PageHeader>
-      {isAdmin && <TimeTabs items={ATTENDANCE_TABS} current="/register/month" />}
 
       <div className={kpiStrip}>
-        <Kpi label="Employees" value={rows.length} />
+        <Kpi label="Staff" value={rows.length} />
         <Kpi label="Days worked" value={fmtN(total("present_days"))} />
         <Kpi label="Paid leave" value={fmtN(total("paid_leave_days"))} />
-        <Kpi label="Loss of pay days" value={fmtN(total("lwp_days"))} sub="unpaid leave and absence" />
-        <Kpi label="Late arrivals" value={total("late_days")} />
+        <Kpi label="Loss of pay" value={fmtN(total("lwp_days"))} sub="days" />
+        <Kpi label="Days late" value={total("late_days")} />
       </div>
 
       <Section flush>
         {rows.length ? (
-          <Table head={[{ label: "Employee" }, { label: "Working days", right: true }, { label: "Present", right: true }, { label: "Paid leave", right: true }, { label: "Holidays and week-offs", right: true }, { label: "Loss of pay", right: true }, { label: "Late", right: true }, { label: "Early exit", right: true }, { label: "Payable", right: true }, ...(complete ? [] : [{ label: "Not decided yet", right: true }])]}>
+          <Table head={[{ label: "Name" }, { label: "Working days", right: true }, { label: "Present", right: true }, { label: "Paid leave", right: true }, { label: "Holidays and week-offs", right: true }, { label: "Loss of pay", right: true }, { label: "Late", right: true }, { label: "Left early", right: true }, { label: "Days to pay", right: true }, ...(complete ? [] : [{ label: "Not over yet", right: true }])]}>
             {rows.map((r) => {
               const p = who.get(r.employee_id)!;
               return (
@@ -58,11 +57,10 @@ export default async function MonthlySummary({ searchParams }: { searchParams: P
               );
             })}
           </Table>
-        ) : <Empty>No employees in this month.</Empty>}
+        ) : <Empty>No staff in this month.</Empty>}
       </Section>
       <p className="mt-3 max-w-[80ch] text-[12.5px] text-cx-muted">
-        Payable days = days worked, paid leave, holidays and week-offs, out of the days the person was employed this month. Days with no punch, leave or approved fix count as loss of pay once they are over.
-        Payroll reads exactly these numbers.
+        Salary uses these numbers. A day with no punch, leave or approved correction counts as loss of pay.
       </p>
     </div>
   );

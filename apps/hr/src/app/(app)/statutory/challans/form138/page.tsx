@@ -44,7 +44,7 @@ export default async function Form138({ searchParams }: { searchParams: Promise<
         <Link href="/statutory/challans" className={btnGhost}>Challans</Link>
       </PageHeader>
 
-      <Section title="Make the file" desc="Made from the tax deducted in approved payroll runs and the TDS challans you recorded. Every download is logged and includes PANs.">
+      <Section title="Make the file" desc="Uses approved salaries and the TDS challans you recorded. It has PANs in it, and every download is recorded.">
         <form method="get" className="flex flex-wrap items-end gap-3">
           <div><label htmlFor="fy" className={labelCls}>Year starting</label><input id="fy" name="fy" type="date" defaultValue={fy} className={inputCls} /></div>
           <div><label htmlFor="q" className={labelCls}>Quarter</label>
@@ -58,12 +58,12 @@ export default async function Form138({ searchParams }: { searchParams: Promise<
         </div>
         <ul className="mt-4 list-disc space-y-1 pl-5 text-[13px] text-cx-muted">
           <li>Open the file in the Return Preparation Utility (RPU 1.2 or later) with the challan status file (.csi) from the TIN website, validate it, and upload the result from the e-filing portal.</li>
-          <li>Quarters 1 to 3 follow the official Form 138 file format (version 1.1 of 22 July 2026). The fourth quarter&apos;s format is not published yet; use the Form 138 data on the Statutory page for it for now.</li>
+          <li>Quarters 1 to 3 follow the official Form 138 format (version 1.1 of 22 July 2026). The format for quarter 4 is not published yet. For now, use Form 138 data in PF, ESI and tax.</li>
           <li>Have a chartered accountant check the first file before filing.</li>
         </ul>
       </Section>
 
-      <Section title="Earlier statements" desc="Each quarter's file quotes the 15-digit token number the department gave the earlier regular statement.">
+      <Section title="Earlier statements" desc="Each file needs the 15-digit token number of the quarter before.">
         {q > 1 && <p className="mb-3 text-[13px] text-cx-text-2">This return quotes the token of quarter {q - 1}: {prev ? prev.token_no : "not recorded yet"}.</p>}
         <ActionForm action={saveFiling} className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="fy" value={fy} /><input type="hidden" name="q" value={q} />
@@ -74,7 +74,7 @@ export default async function Form138({ searchParams }: { searchParams: Promise<
         <p className="mt-2 text-[12.5px] text-cx-muted">Leave the token empty to forget it.</p>
       </Section>
 
-      <Section title="Deductor and responsible person" desc="Printed in the batch header of the return. The name, TAN and PAN of the organisation come from the Statutory page.">
+      <Section title="Deductor and responsible person" desc="The name, TAN and PAN come from PF, ESI and tax.">
         <ActionForm action={saveDeductor} className="space-y-4">
           <fieldset disabled={!edit} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">

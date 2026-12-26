@@ -44,11 +44,11 @@ export async function checkOut(): Promise<ActionResult> {
 
 export async function markAttendance(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can mark attendance." };
+  if (!isAdmin) return { error: "Only the HR office can mark attendance." };
   const employee = intOrNull(str(f, "employee_id"));
   const day = str(f, "day");
   const status = str(f, "status");
-  if (!employee || !isDay(day)) return { error: "Choose an employee and a date." };
+  if (!employee || !isDay(day)) return { error: "Choose a staff member and a date." };
   if (status === "clear") {
     const { error } = await db.from("attendance").delete().eq("org_id", org.id).eq("employee_id", employee).eq("day", day);
     return error ? { error: friendly(error.message) } : done("Cleared.");
@@ -65,7 +65,7 @@ export async function markAttendance(_: ActionResult, f: FormData): Promise<Acti
 // approved leave, holidays and week-offs by each person's own plan, joiners not started yet, and you).
 export async function markRestPresent(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can mark attendance." };
+  if (!isAdmin) return { error: "Only the HR office can mark attendance." };
   const day = str(f, "day");
   if (!isDay(day)) return { error: "Choose a date." };
   const { data, error } = await loose(db).rpc("mark_rest_present", { p_org: org.id, p_day: day });
@@ -77,7 +77,7 @@ export async function markRestPresent(_: ActionResult, f: FormData): Promise<Act
 // ------------------------------------------------------------ leave
 export async function applyLeave(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, employeeId } = await getCtx();
-  if (!employeeId) return { error: "You are not set up as an employee here." };
+  if (!employeeId) return { error: "You are not on the staff list here. Ask HR to add you." };
   const type = intOrNull(str(f, "leave_type_id"));
   const from = str(f, "from_date");
   const to = str(f, "to_date") || from;
@@ -118,7 +118,7 @@ export async function decideLeave(_: ActionResult, f: FormData): Promise<ActionR
 // ------------------------------------------------------------ employees
 export async function adjustLeave(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can adjust leave." };
+  if (!isAdmin) return { error: "Only the HR office can adjust leave." };
   const employee = intOrNull(str(f, "employee_id"));
   const type = intOrNull(str(f, "leave_type_id"));
   const days = Number(str(f, "days"));
@@ -139,7 +139,7 @@ type Named = "department" | "designation";
 
 export async function addNamed(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can change this." };
+  if (!isAdmin) return { error: "Only the HR office can change this." };
   const table = str(f, "table") as Named;
   const name = str(f, "name");
   if (!["department", "designation"].includes(table)) return { error: "Unknown list." };
@@ -150,17 +150,17 @@ export async function addNamed(_: ActionResult, f: FormData): Promise<ActionResu
 
 export async function removeNamed(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can change this." };
+  if (!isAdmin) return { error: "Only the HR office can change this." };
   const table = str(f, "table") as Named;
   const id = intOrNull(str(f, "id"));
   if (!["department", "designation"].includes(table) || !id) return { error: "Not found." };
   const { error } = await db.from(table).delete().eq("org_id", org.id).eq("id", id);
-  return error ? { error: friendly(error.message) } : done("Removed. Employees in it keep their record.");
+  return error ? { error: friendly(error.message) } : done("Removed. Staff in it keep their record.");
 }
 
 export async function addHoliday(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can change holidays." };
+  if (!isAdmin) return { error: "Only the HR office can change holidays." };
   const day = str(f, "day");
   const name = str(f, "name");
   if (!isDay(day) || !name) return { error: "Choose a date and add a name." };
@@ -176,7 +176,7 @@ export async function addHoliday(_: ActionResult, f: FormData): Promise<ActionRe
 
 export async function removeHoliday(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can change holidays." };
+  if (!isAdmin) return { error: "Only the HR office can change holidays." };
   const id = intOrNull(str(f, "id"));
   if (!id) return { error: "Not found." };
   const { error } = await db.from("holiday").delete().eq("org_id", org.id).eq("id", id);
@@ -192,7 +192,7 @@ export async function seedLeaveTypes(): Promise<ActionResult> {
 
 export async function addLeaveType(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can change leave types." };
+  if (!isAdmin) return { error: "Only the HR office can change leave types." };
   const code = str(f, "code").toUpperCase();
   const name = str(f, "name");
   const quota = Number(str(f, "annual_quota") || "0");
@@ -206,7 +206,7 @@ export async function addLeaveType(_: ActionResult, f: FormData): Promise<Action
 
 export async function toggleLeaveType(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can change leave types." };
+  if (!isAdmin) return { error: "Only the HR office can change leave types." };
   const id = intOrNull(str(f, "id"));
   const active = str(f, "active") === "1";
   if (!id) return { error: "Not found." };

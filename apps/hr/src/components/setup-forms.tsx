@@ -32,7 +32,7 @@ export function StateSelect({ id, name, value, required }: { id: string; name: s
 export function BrandForm({ s, canEdit }: { s: SettingsRow; canEdit: boolean }) {
   const preview = s.logo_data;
   return (
-    <Section title="Branding" desc="Your name, logo and colour show on every page for everyone in your organisation.">
+    <Section title="Name and logo">
       {canEdit ? (
         <ActionForm action={saveBranding} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -46,16 +46,16 @@ export function BrandForm({ s, canEdit }: { s: SettingsRow; canEdit: boolean }) 
             </div>
           </div>
           <LogoField current={preview} />
-          <Submit className={btnPrimary} pending="Saving">Save branding</Submit>
+          <Submit className={btnPrimary} pending="Saving">Save</Submit>
         </ActionForm>
-      ) : <p className="text-[13.5px] text-cx-text-2">Only the account owner or an HR Head can change the branding.</p>}
+      ) : <p className="text-[13.5px] text-cx-text-2">Only the account owner or an HR Head can change this.</p>}
     </Section>
   );
 }
 
 export function CalendarForm({ s, canEdit }: { s: SettingsRow; canEdit: boolean }) {
   return (
-    <Section title="Year and week-offs" desc="When your leave year starts, which day is the weekly off, and the state used by default.">
+    <Section title="Year and week-offs">
       <ActionForm action={saveCalendar} className="space-y-4">
         <fieldset disabled={!canEdit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-3">
@@ -105,7 +105,7 @@ export async function LocationsBox({ ctx, defaultState }: { ctx: Ctx; defaultSta
   const campuses = ((ci as { campuses?: { id: number; name: string }[] } | null)?.campuses ?? []);
   const multi = campuses.length >= 2;
   return (
-    <Section title="Locations" desc="Each campus or branch, with its state. The state decides Professional Tax." flush>
+    <Section title="Locations" desc="The state decides Professional Tax." flush>
       {rows.length ? (
         <ul className="divide-y divide-cx-line">
           {rows.map((l) => (

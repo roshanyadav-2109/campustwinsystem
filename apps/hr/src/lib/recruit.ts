@@ -18,7 +18,7 @@ export const RECOMMENDATIONS = [["strong_yes", "Strong yes"], ["yes", "Yes"], ["
 export const REC_LABEL: Record<string, string> = Object.fromEntries(RECOMMENDATIONS);
 export const SOURCES = [["referral", "Referral"], ["walk_in", "Walk-in"], ["agency", "Agency"], ["other", "Other"]] as const;
 
-export const TASK_ROLES = [["employee", "The employee"], ["manager", "Their manager"], ["hr", "HR"], ["it", "IT"], ["admin", "Administration"], ["accounts", "Accounts"]] as const;
+export const TASK_ROLES = [["employee", "The staff member"], ["manager", "Their manager"], ["hr", "HR"], ["it", "IT"], ["admin", "Administration"], ["accounts", "Accounts"]] as const;
 export const ROLE_LABEL: Record<string, string> = Object.fromEntries(TASK_ROLES);
 
 export const CYCLE_STAGES = [["goals", "Setting goals"], ["self", "Self review"], ["manager", "Manager review"], ["calibration", "Calibration"], ["closed", "Closed"]] as const;

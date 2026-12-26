@@ -33,7 +33,7 @@ export default async function Probation() {
         <Kpi label={hr ? "Waiting for the head" : "Waiting for you"} value={due.filter((d) => !d.recommendation && !d.decision).length} />
       </div>
       <div className="space-y-4">
-        <Section title="Reviews due" flush>
+        <Section title="Probation ending" flush>
           {due.length ? (
             <ul className="space-y-3">
               {due.map((d) => (
@@ -79,7 +79,7 @@ export default async function Probation() {
                 </li>
               ))}
             </ul>
-          ) : <Empty>No probation review is due.</Empty>}
+          ) : <Empty>No probation is ending soon.</Empty>}
         </Section>
 
         {hr && decided.length > 0 && (

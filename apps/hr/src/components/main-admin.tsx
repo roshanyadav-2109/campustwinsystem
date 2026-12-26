@@ -23,7 +23,7 @@ export function MainAdmin({ data, base }: { data: MainAdminData | null; base: st
           </ul>
         </Section>
       )}
-      <Section title="Institution admins" desc="The main admin and the co-admins decide settings that cover every product, such as campus links, the web address and official email domains. Only the main admin adds or removes co-admins, hands over, or closes the institution.">
+      <Section title="Institution admins" desc="They decide settings for every product, such as campus links and official email domains. Only the main admin adds or removes co-admins, hands over, or closes the institution.">
         <dl className="grid gap-3 text-[13.5px] sm:grid-cols-2">
           <div><dt className="text-[12.5px] text-cx-muted">Main admin</dt><dd className="text-cx-text">{data.main ? data.main.name : "Not set"}</dd></div>
         </dl>
@@ -47,7 +47,7 @@ export function MainAdmin({ data, base }: { data: MainAdminData | null; base: st
       </Section>
       {data.me_main && (
         <div className="grid items-start gap-4 lg:grid-cols-2">
-          <Section title="Add a co-admin" desc="Same powers as you, except adding co-admins, handing over and closing the institution. They need an owner or admin login here, with the institution's own email address.">
+          <Section title="Add a co-admin" desc="Same powers as you, except adding co-admins, handing over and closing the institution. They must already be an owner or admin here, with an official email.">
             <ActionForm action={addCoAdmin} className="space-y-3">
               <input type="hidden" name="back" value={base} />
               <div><label htmlFor="ma-co" className={labelCls}>Email <span aria-hidden="true">*</span></label>

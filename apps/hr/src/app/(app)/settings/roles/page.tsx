@@ -30,13 +30,13 @@ export default async function Roles() {
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
       {ctx.isOwner && !ctx.isHrHead && (
         <div className="lg:col-span-2 rounded-md border border-cx-line bg-white p-4 text-[13.5px]">
-          <p className="text-cx-text">You are the account owner. Owners see salary totals only. Give the HR Head role to the person who will run HR, or take it yourself if you run HR in a small organisation.</p>
+          <p className="text-cx-text">You are the account owner. You see salary totals only. Give the HR Head role to the person who will run HR, or take it yourself.</p>
           <ActionForm action={takeHrHead}>
             <Submit className={btnGhost} pending="Saving">Make me HR Head</Submit>
           </ActionForm>
         </div>
       )}
-      <Section title="Who can do what" desc="One person can hold several roles. Employees and approvers need no role: they are worked out from the employee records." flush>
+      <Section title="Who can do what" desc="Teachers, other staff and managers need no role here." flush>
         {rows.length ? (
           <Table head={[{ label: "Person" }, { label: "Role" }, { label: "Since" }, { label: "" }]}>
             {rows.map((r) => (

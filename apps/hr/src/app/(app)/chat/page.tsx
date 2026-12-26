@@ -15,9 +15,9 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
   return (
     <div>
       <PageHeader title="Chat">
-        {ctx.isAdmin && <Link href="/chat/settings" className="text-[13px] font-medium text-cx-link hover:underline">Chat settings</Link>}
+        {ctx.isAdmin && <Link href="/chat/settings" className="text-[13px] font-medium text-cx-link hover:underline">Chat rules</Link>}
       </PageHeader>
-      {error || !data ? <Empty>Chat could not be opened. {error?.message}</Empty> : <ChatApp initial={data} openId={open} />}
+      {error || !data ? <Empty>Chat could not be opened. Please reload the page. {error?.message}</Empty> : <ChatApp initial={data} openId={open} />}
     </div>
   );
 }

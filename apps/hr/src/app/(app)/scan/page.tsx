@@ -27,16 +27,16 @@ export default async function Scan({ searchParams }: { searchParams: Promise<{ o
       <PageHeader title="Check in or out" />
       <Section>
         {!valid ? (
-          <p className="text-[14px] text-cx-text-2">This is not a gate code. Scan the code shown at your gate.</p>
+          <p className="text-[14px] text-cx-text-2">This is not a check-in code. Scan the QR code shown at your gate.</p>
         ) : !employeeId ? (
-          <p className="text-[14px] text-cx-text-2">You are not set up as an employee here, so you cannot check in. Ask HR.</p>
+          <p className="text-[14px] text-cx-text-2">You are not on the staff list here. Ask HR to add you.</p>
         ) : wrongOrg ? (
-          <p className="text-[14px] text-cx-text-2">This code belongs to another organisation. Use the organisation switcher at the top, then scan again.</p>
+          <p className="text-[14px] text-cx-text-2">This code belongs to another institution. Choose it at the top, then scan again.</p>
         ) : (
           <div className="space-y-4">
             <p className="text-[14px] text-cx-text-2">
               {today?.check_in
-                ? <>You checked in at <b className="font-semibold text-cx-text">{fmtTime(today.check_in)}</b>{today.check_out && <>, and out at <b className="font-semibold text-cx-text">{fmtTime(today.check_out)}</b></>}. Press the button to record another punch.</>
+                ? <>You checked in at <b className="font-semibold text-cx-text">{fmtTime(today.check_in)}</b>{today.check_out && <>, and out at <b className="font-semibold text-cx-text">{fmtTime(today.check_out)}</b></>}. Press the button to record it again.</>
                 : "You have not checked in today."}
             </p>
             <ActionForm action={confirmScan}>

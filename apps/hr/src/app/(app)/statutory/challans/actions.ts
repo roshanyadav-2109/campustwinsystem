@@ -53,7 +53,7 @@ export async function setAllocation(_: ActionResult, f: FormData): Promise<Actio
   const ded = str(f, "deducted_on");
   const { ldb, org } = await actor();
   const { data: emp } = await ldb.from("employee").select("id").eq("org_id", org.id).eq("code", str(f, "code")).maybeSingle();
-  if (!emp) return { error: "No employee has that number." };
+  if (!emp) return { error: "No staff member has that number." };
   return call("set_challan_alloc", { p_challan: intOrNull(str(f, "id")), p_employee: emp.id, p_month: month + "-01", p_amount: amount, p_deducted_on: isDay(ded) ? ded : null }, amount > 0 ? "Saved." : "Taken off the challan.");
 }
 export const removeAllocation = async (_: ActionResult, f: FormData) =>

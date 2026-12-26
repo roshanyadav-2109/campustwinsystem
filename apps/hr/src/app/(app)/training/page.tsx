@@ -43,7 +43,7 @@ export default async function Training({ searchParams }: { searchParams: Promise
     <div className="max-w-[1000px]">
       <PageHeader title="Training" />
       <div className={kpiStrip}>
-        <Kpi label="Programmes" value={rows.length} />
+        <Kpi label="Trainings" value={rows.length} />
         <Kpi label="Hours" value={Math.round(hours * 10) / 10} />
         <Kpi label="Verified" value={rows.filter((r) => r.verified_at).length} />
         <Kpi label="With a certificate" value={rows.filter((r) => r.certificate_key).length} />
@@ -63,7 +63,7 @@ export default async function Training({ searchParams }: { searchParams: Promise
                 {showWho && <td className={td}>{who.get(r.employee_id)}</td>}
                 <td className={td}>
                   <p className="font-medium text-cx-text">{r.title}</p>
-                  <p className="text-[12.5px] text-cx-muted">{TRAINING_LABEL[r.kind]}{r.provider ? ` · ${r.provider}` : ""}{r.mode === "online" ? " · online" : ""}</p>
+                  <p className="text-[12.5px] text-cx-muted">{TRAINING_LABEL[r.kind]}{r.provider ? `, ${r.provider}` : ""}{r.mode === "online" ? ", online" : ""}</p>
                   {r.certificate_key && <Link href={`/training/${r.id}/certificate`} target="_blank" className="text-[12.5px] text-cx-link hover:underline">Certificate</Link>}
                 </td>
                 <td className={td}>{fmtDate(r.from_date)}{r.to_date ? ` to ${fmtDate(r.to_date)}` : ""}</td>
@@ -71,17 +71,17 @@ export default async function Training({ searchParams }: { searchParams: Promise
                 <td className={td}>{r.verified_at ? <Status tone="ok">Verified</Status> : <Status tone="off">Not verified</Status>}</td>
                 <td className={`${td} text-right`}>
                   <div className="flex flex-col items-end gap-1">
-                    {hr && <ActionForm action={verifyTraining}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="on" value={r.verified_at ? "0" : "1"} /><Submit className={btnQuiet} pending="Saving">{r.verified_at ? "Unverify" : "Verify"}</Submit></ActionForm>}
+                    {hr && <ActionForm action={verifyTraining}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="on" value={r.verified_at ? "0" : "1"} /><Submit className={btnQuiet} pending="Saving">{r.verified_at ? "Undo check" : "Verify"}</Submit></ActionForm>}
                     {(hr || (r.employee_id === ctx.employeeId && !r.verified_at)) && <ActionForm action={removeTraining}><input type="hidden" name="id" value={r.id} /><Submit className={btnQuiet} pending="Removing">Remove</Submit></ActionForm>}
                   </div>
                 </td>
               </tr>
             ))}
           </Table>
-        ) : <Empty>No training recorded yet.</Empty>}
+        ) : <Empty>No training added yet.</Empty>}
       </Section>
       <div className="mt-4">
-        <Section title="Add a training record">
+        <Section title="Add training">
           <TrainingForm people={hr ? (people.data ?? []) : null} selfId={ctx.employeeId} />
         </Section>
       </div>

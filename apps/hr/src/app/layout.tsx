@@ -7,7 +7,7 @@ import { DemoSwitcher } from "@/components/demo-switcher";
 const body = Inter({ subsets: ["latin"], variable: "--font-body", display: "swap" }); // the iOS look: Apple devices use their own San Francisco (globals.css), others Inter, its closest free match
 
 export const metadata: Metadata = {
-  title: { default: "Eternity HR", template: "%s · Eternity HR" },
+  title: { default: "Eternity HR", template: "%s | Eternity HR" },
   description: "People, attendance and leave for your organisation.",
   // Everything is hidden from search engines unless a page says otherwise: only the product page and the public careers pages opt in.
   robots: { index: false, follow: false },

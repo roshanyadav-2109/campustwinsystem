@@ -22,7 +22,7 @@ const ROLES = ["hr_head", "hr_exec", "payroll", "accounts"];
 // ------------------------------------------------------------ branding
 export async function saveBranding(_: ActionResult, f: FormData): Promise<ActionResult> {
   const ctx = await getCtx();
-  if (!ctx.isOwner && !ctx.isHrHead) return { error: "Only the account owner or an HR Head can change the branding." };
+  if (!ctx.isOwner && !ctx.isHrHead) return { error: "Only the account owner or an HR Head can change this." };
   const name = str(f, "brand_name");
   const colour = str(f, "colour");
   const logo = str(f, "logo_data");
@@ -35,7 +35,7 @@ export async function saveBranding(_: ActionResult, f: FormData): Promise<Action
     patch.logo_data = logo;
   }
   const { error } = await loose(ctx.db).from("settings").update(patch).eq("org_id", ctx.org.id);
-  return error ? { error: friendly(error.message) } : done("Branding saved.");
+  return error ? { error: friendly(error.message) } : done("Saved.");
 }
 
 // ------------------------------------------------------------ locations
@@ -120,7 +120,7 @@ export async function takeHrHead(): Promise<ActionResult> {
   const ctx = await getCtx();
   if (!ctx.isOwner) return { error: "Only the account owner can do this." };
   const { error } = await loose(ctx.db).rpc("take_hr_head", { p_org: ctx.org.id });
-  return error ? { error: friendly(error.message) } : done("You are now an HR Head. This is recorded in the change log.");
+  return error ? { error: friendly(error.message) } : done("You are now an HR Head.");
 }
 
 export async function revokeRole(_: ActionResult, f: FormData): Promise<ActionResult> {

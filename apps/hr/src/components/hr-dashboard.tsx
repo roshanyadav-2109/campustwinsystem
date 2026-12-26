@@ -70,11 +70,11 @@ export async function HrDashboard({ checkedIn }: { checkedIn?: number }) {
     <section aria-label="People at a glance" className="mb-4 space-y-4">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Fig label="People" value={d.headcount} href={staffList ? "/employees" : undefined}
-          foot={<><span className="font-medium text-[#0b8a3e]">+{d.joined_30}</span> joined, <span className="font-medium text-cx-bad">−{d.left_30}</span> left, 30 days</>} />
+          foot={<><span className="font-medium text-[#0b8a3e]">+{d.joined_30}</span> joined, <span className="font-medium text-cx-bad">−{d.left_30}</span> left in 30 days</>} />
         <Fig label="On leave today" value={d.on_leave_today} href={staffList || ctx.employeeId ? "/leave/team" : undefined} />
         {hr ? <Fig label="Waiting for approval" value={d.pending_approvals ?? 0} href={staffList || ctx.canDecide ? "/approvals" : undefined} />
           : <Fig label="Checked in today" value={present} href="/register" />}
-        {d.latest_run ? <Fig label="Payroll" value={monthLabel(d.latest_run.month)} foot={RUN_STATUS[d.latest_run.status] ?? d.latest_run.status} href={ctx.canSeePay || ctx.isOwner ? "/payroll" : undefined} />
+        {d.latest_run ? <Fig label="Salary" value={monthLabel(d.latest_run.month)} foot={RUN_STATUS[d.latest_run.status] ?? d.latest_run.status} href={ctx.canSeePay || ctx.isOwner ? "/payroll" : undefined} />
           : <Fig label="Birthdays this week" value={d.birthdays_7 ?? 0} />}
       </div>
 
@@ -111,8 +111,8 @@ export async function HrDashboard({ checkedIn }: { checkedIn?: number }) {
 
       {hr && (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Fig label="Probation ending, 30 days" value={d.probation_30 ?? 0} />
-          <Fig label="Documents expiring, 30 days" value={d.docs_30 ?? 0} href="/documents/expiring" foot={d.docs_expired ? <span className="font-medium text-cx-bad">{d.docs_expired} expired</span> : undefined} />
+          <Fig label="Probation ending in 30 days" value={d.probation_30 ?? 0} />
+          <Fig label="Documents expiring in 30 days" value={d.docs_30 ?? 0} href="/documents/expiring" foot={d.docs_expired ? <span className="font-medium text-cx-bad">{d.docs_expired} expired</span> : undefined} />
           <Fig label="Birthdays this week" value={d.birthdays_7 ?? 0} />
           {checkedIn !== undefined && <Fig label="Checked in today" value={checkedIn} href="/register" />}
         </div>

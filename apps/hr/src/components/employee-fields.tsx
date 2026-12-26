@@ -84,7 +84,7 @@ export function EmployeeFields({ v = {}, departments, designations, managers, lo
             <option value="">Nobody</option>
             {managers.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
-        ), "Their manager sees their attendance and approves their leave.")}
+        ), "This person approves their leave.")}
         {field("staff_category", "Staff category", (
           <select id="staff_category" name="staff_category" defaultValue={v.staff_category ?? ""} className={inputCls}>
             <option value="">Not set</option>
@@ -110,7 +110,7 @@ export function EmployeeFields({ v = {}, departments, designations, managers, lo
       </Group>
 
       <fieldset className="space-y-3">
-        <legend className="mb-1 text-[13px] font-semibold text-cx-text">Statutory deductions apply</legend>
+        <legend className="mb-1 text-[13px] font-semibold text-cx-text">Deductions from salary</legend>
         <div className="flex flex-wrap gap-x-6 gap-y-2">
           <Tick name="pf_applicable" label="Provident fund" checked={v.pf_applicable ?? true} />
           <Tick name="esi_applicable" label="ESI" checked={v.esi_applicable ?? false} />

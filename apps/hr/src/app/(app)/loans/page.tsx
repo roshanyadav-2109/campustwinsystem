@@ -16,7 +16,7 @@ const tone = (s: string): "ok" | "warn" | "bad" | "off" => (s === "active" ? "ok
 
 function LoanTable({ rows, who }: { rows: Row[]; who: boolean }) {
   return (
-    <Table head={[...(who ? [{ label: "Person" }] : []), { label: "Loan" }, { label: "Amount", right: true }, { label: "Instalment", right: true }, { label: "Still to recover", right: true }, { label: "Status" }]}>
+    <Table head={[...(who ? [{ label: "Person" }] : []), { label: "Loan" }, { label: "Amount", right: true }, { label: "Instalment", right: true }, { label: "Still to pay", right: true }, { label: "Status" }]}>
       {rows.map((l) => (
         <tr key={l.id}>
           {who && <td className={td}>{l.employee} <span className="text-cx-faint">{l.code}</span></td>}
@@ -49,10 +49,10 @@ export default async function Loans({ searchParams }: { searchParams: Promise<{ 
   return (
     <div className="max-w-[1000px] space-y-5">
       <PageHeader title="Loans and advances" />
-      {ctx.canSeePay && waiting.length > 0 && <Section title="Waiting for sanction" flush><LoanTable rows={waiting} who /></Section>}
+      {ctx.canSeePay && waiting.length > 0 && <Section title="Waiting for approval" flush><LoanTable rows={waiting} who /></Section>}
       {ctx.canSeePay && <Section title="All loans" flush>{rest.length ? <LoanTable rows={rest} who /> : <Empty>No loans yet.</Empty>}</Section>}
       {ctx.employeeId && <Section title="My loans" flush>{(mine.data ?? []).length ? <LoanTable rows={(mine.data ?? []) as Row[]} who={false} /> : <Empty>You have no loans or advances.</Empty>}</Section>}
-      <Section title="Ask for a loan or advance" desc="Payroll sets the interest and instalments when it sanctions.">
+      <Section title="Ask for a loan or advance" desc="Payroll decides the interest and instalments.">
         <ActionForm action={requestLoan} className="grid gap-3 sm:grid-cols-4" reset>
           {payroll && (
             <div className="sm:col-span-4"><label className={labelCls}>For</label>

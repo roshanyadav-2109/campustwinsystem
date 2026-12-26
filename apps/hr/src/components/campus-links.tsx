@@ -43,11 +43,10 @@ export function CampusLinks({ data, base }: { data: CampusLinksData | null; base
   return (
     <div className="space-y-4">
       <p className="text-[13px] text-cx-muted">
-        Which organisation of each product belongs to each campus. Requests, staff, graduates and postings follow these links.
-        A campus that is not linked goes to the institution&apos;s first organisation of that product. Operations runs on the campus itself, so it needs no link.
+        Choose which account of each product a campus uses. A campus without a link uses the first one.
         {open > 0 && ` ${open} not linked yet.`}
-        {main ? " You are the main admin of the institution: your changes apply at once, and you approve the changes others propose."
-              : " Only the main admin of the institution decides. Your changes are sent to them for approval."}
+        {main ? " You are the main admin, so your changes apply at once."
+              : " Your changes go to the main admin for approval."}
       </p>
       {reqs.length > 0 && (
         <Section flush title={`Waiting for approval (${reqs.length})`}>

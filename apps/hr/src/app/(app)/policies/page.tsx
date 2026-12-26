@@ -7,7 +7,7 @@ import { PageHeader, Section, Empty, Status, inputCls, labelCls, btnPrimary, btn
 import { ActionForm, Submit } from "@/components/action-form";
 import { confirmPolicy, savePolicy, setPolicy } from "./actions";
 
-export const metadata = { title: "Staff policies" };
+export const metadata = { title: "Policies" };
 
 type Policy = { id: number; title: string; body: string | null; link_url: string | null; staff_category: string | null; status: "draft" | "published" | "withdrawn"; version: number; published_at: string | null };
 type Progress = { policy_id: number; total: number; read: number; waiting: string[] };
@@ -62,7 +62,7 @@ export default async function Policies() {
 
   return (
     <div className="max-w-[960px]">
-      <PageHeader title="Staff policies" />
+      <PageHeader title="Policies" />
       <div className="space-y-4">
         {waiting.map((p) => (
           <Section key={p.id} title={p.title}>
@@ -88,7 +88,7 @@ export default async function Policies() {
             </ul>
           </Section>
         )}
-        {!hr && !mine.length && <Section><Empty>No staff policy for you yet.</Empty></Section>}
+        {!hr && !mine.length && <Section><Empty>No policies to read yet.</Empty></Section>}
 
         {hr && (
           <>
@@ -122,7 +122,7 @@ export default async function Policies() {
                         <details className="mt-2">
                           <summary className="cursor-pointer text-[13px] text-cx-link">Edit</summary>
                           <div className="mt-3">
-                            {p.status === "published" && <p className="mb-3 text-[13px] text-cx-muted">Changing the text or the link asks everyone to read it again.</p>}
+                            {p.status === "published" && <p className="mb-3 text-[13px] text-cx-muted">If you change the text or link, everyone is asked to read it again.</p>}
                             <PolicyForm p={p} />
                           </div>
                         </details>
@@ -130,7 +130,7 @@ export default async function Policies() {
                     );
                   })}
                 </ul>
-              ) : <Empty>No staff policy yet.</Empty>}
+              ) : <Empty>No policies yet. Write one below.</Empty>}
             </Section>
             <Section title="New policy"><PolicyForm /></Section>
           </>

@@ -14,7 +14,7 @@ import type { ActionResult } from "@/components/action-form";
 export async function createOfferLink(offerId: number, days: number): Promise<{ error: string } | { link: string; days: number }> {
   const ctx = await getCtx();
   if (!Number.isInteger(offerId) || offerId <= 0 || !Number.isInteger(days)) return { error: "Choose an offer and the number of days." };
-  if (!ctx.brand.sub) return { error: "Set a sub-address in Settings, Branding first. The link uses it." };
+  if (!ctx.brand.sub) return { error: "First set your web address in Settings, Name, logo and year." };
   const { data, error } = await loose(ctx.db).rpc("create_offer_link", { p_offer: offerId, p_days: days });
   if (error || typeof data !== "string") return { error: friendly(error?.message) };
   const h = await headers();

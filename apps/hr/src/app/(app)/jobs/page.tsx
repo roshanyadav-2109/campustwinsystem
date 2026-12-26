@@ -9,7 +9,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { UpgradeNote } from "@/components/upgrade-note";
 import { applyInternal } from "./actions";
 
-export const metadata = { title: "Internal jobs" };
+export const metadata = { title: "Open jobs" };
 
 type Job = {
   id: number; title: string; department: string | null; location: string | null; type: string; closes_on: string | null;
@@ -21,16 +21,16 @@ type Job = {
 export default async function Jobs() {
   const ctx = await getCtx();
   if (!ctx.employeeId) redirect("/home");
-  if (!(await moduleOn(ctx, "recruitment"))) return <UpgradeNote ctx={ctx} feature="Internal jobs" />;
+  if (!(await moduleOn(ctx, "recruitment"))) return <UpgradeNote ctx={ctx} feature="Open jobs" />;
   const { data } = await loose(ctx.db).rpc("internal_openings", { p_org: ctx.org.id });
   const jobs = (data ?? []) as Job[];
   return (
     <div className="max-w-[860px]">
-      <PageHeader title="Internal jobs" sub="HR sees your application with your employee details." />
+      <PageHeader title="Open jobs" sub="HR sees your application with your staff details." />
       {jobs.length ? (
         <div className="space-y-4">
           {jobs.map((j) => (
-            <Section key={j.id} title={j.title} desc={[j.department, j.location, employmentLabel(j.type), j.closes_on ? `apply by ${fmtDate(j.closes_on)}` : null, j.public ? null : "internal only"].filter(Boolean).join(" · ")}
+            <Section key={j.id} title={j.title} desc={[j.department, j.location, employmentLabel(j.type), j.closes_on ? `apply by ${fmtDate(j.closes_on)}` : null, j.public ? null : "internal only"].filter(Boolean).join(", ")}
               right={j.my_stage ? <Status tone={j.my_stage === "rejected" ? "off" : "ok"}>{STAGE_LABEL[j.my_stage] ?? j.my_stage}</Status> : undefined}>
               {j.description && <div className="whitespace-pre-line text-[14px] leading-6 text-cx-text-2">{j.description}</div>}
               {j.requirements && <div className="mt-3 whitespace-pre-line text-[13.5px] text-cx-text-2"><span className="font-medium text-cx-text">What we look for. </span>{j.requirements}</div>}
@@ -45,7 +45,7 @@ export default async function Jobs() {
             </Section>
           ))}
         </div>
-      ) : <Section><Empty>There are no open posts right now.</Empty></Section>}
+      ) : <Section><Empty>No open jobs right now.</Empty></Section>}
     </div>
   );
 }

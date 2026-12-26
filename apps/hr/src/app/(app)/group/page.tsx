@@ -5,7 +5,7 @@ import { loose } from "@/lib/loose";
 import { employmentLabel } from "@/lib/format";
 import { PageHeader, Section, Empty, Kpi, kpiStrip, Table, td, Status, linkCls } from "@/components/ui";
 
-export const metadata = { title: "Group" };
+export const metadata = { title: "All institutions" };
 
 type Payroll = { runs: number; draft: number; in_progress: number; approved: number; paid: number; employees: number; gross: number; net: number };
 type Campus = {
@@ -38,8 +38,8 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
   if (!o) {
     return (
       <>
-        <PageHeader title="Group" />
-        <Section><Empty>This group&apos;s figures are not open to you. Ask the head office to give you access in its Group settings.</Empty></Section>
+        <PageHeader title="All institutions" />
+        <Section><Empty>You cannot see these figures yet. Ask the head office to give you access in its Settings, Group of institutions.</Empty></Section>
       </>
     );
   }
@@ -60,24 +60,24 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="Group" sub={`${o.group.owner}: ${o.group.name}. Figures here are read only. Group heads are admins of every campus: open a campus to manage it.`}>
+      <PageHeader title="All institutions" sub={`${o.group.owner}: ${o.group.name}. Figures here are read only. Group heads are admins of every campus: open a campus to manage it.`}>
         {ctx.groups.length > 1 && ctx.groups.map((g) => (
           <Link key={g.id} href={`/group?g=${g.id}`} className={g.id === group.id ? "text-[13px] font-medium text-cx-text" : `text-[13px] ${linkCls}`}>{g.name}</Link>
         ))}
       </PageHeader>
 
       <div className={kpiStrip}>
-        <Kpi label="Headcount" value={sum((c) => c.headcount)} sub={`${rows.length} organisations`} />
+        <Kpi label="Staff" value={sum((c) => c.headcount)} sub={`${rows.length} organisations`} />
         <Kpi label="Joined this month" value={sum((c) => c.joiners)} />
         <Kpi label="Leaving this month" value={sum((c) => c.leavers)} />
         <Kpi label="On leave today" value={sum((c) => c.on_leave_today)} />
-        <Kpi label={`Payroll paid, ${monthName}`} value={`${paidCampuses} of ${rows.length}`} />
+        <Kpi label={`Salary paid, ${monthName}`} value={`${paidCampuses} of ${rows.length}`} />
         <Kpi label="Net pay this month" value={inr(sum((c) => c.payroll?.net ?? 0))} />
       </div>
 
       <div className="space-y-4">
-        <Section title="People" desc="Current staff (active and on notice) by employment type and staff category." flush>
-          <Table head={[{ label: "Campus" }, { label: "Headcount", right: true }, ...types.map((t) => ({ label: employmentLabel(t), right: true })),
+        <Section title="People" desc="Includes people on notice." flush>
+          <Table head={[{ label: "Campus" }, { label: "Staff", right: true }, ...types.map((t) => ({ label: employmentLabel(t), right: true })),
             ...cats.map((k) => ({ label: CATEGORY[k], right: true })), { label: "Joined", right: true }, { label: "Leaving", right: true },
             { label: "On notice", right: true }, { label: "On leave today", right: true }]}>
             {rows.map((c) => (
@@ -105,8 +105,8 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
           </Table>
         </Section>
 
-        <Section title={`Payroll, ${monthName}`} desc="Runs of the month (reversed and projected runs left out)." flush>
-          <Table head={[{ label: "Campus" }, { label: "Status" }, { label: "Runs", right: true }, { label: "Employees paid", right: true },
+        <Section title={`Salary, ${monthName}`} desc="Cancelled salaries are not counted." flush>
+          <Table head={[{ label: "Campus" }, { label: "Status" }, { label: "Runs", right: true }, { label: "Staff paid", right: true },
             { label: "Gross", right: true }, { label: "Net", right: true }]}>
             {rows.map((c) => {
               const s = stage(c.payroll);

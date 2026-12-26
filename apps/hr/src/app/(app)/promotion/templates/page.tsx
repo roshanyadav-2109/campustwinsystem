@@ -4,7 +4,7 @@ import { PageHeader, Section, inputCls, labelCls, btnPrimary, btnGhost } from "@
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveTemplate } from "../actions";
 
-export const metadata = { title: "Promotion templates" };
+export const metadata = { title: "Promotion rules" };
 
 type Sec = { key: string; title: string; kind: string; min?: number | null; max?: number | null };
 type T = { id: number; name: string; format: string; from_level: string | null; to_level: string | null; min_years: number; note: string | null; sections: Sec[]; rules: string[]; stages: { name: string }[]; active: boolean };
@@ -36,7 +36,7 @@ function Form({ t }: { t?: T }) {
       <div><label htmlFor={`pt-${k}`} className={labelCls}>Note shown on the file</label><input id={`pt-${k}`} name="note" maxLength={1000} defaultValue={t?.note ?? ""} className={inputCls} /></div>
       <div className="flex items-center gap-4">
         {t && <label className="flex items-center gap-2 text-[13.5px] text-cx-text"><input type="checkbox" name="active" defaultChecked={t.active} className="h-4 w-4 rounded border-cx-line-strong" /> In use</label>}
-        <Submit className={t ? btnGhost : btnPrimary}>{t ? "Save template" : "Add template"}</Submit>
+        <Submit className={t ? btnGhost : btnPrimary}>{t ? "Save rule" : "Add rule"}</Submit>
       </div>
     </ActionForm>
   );
@@ -47,10 +47,10 @@ export default async function Templates() {
   const { data } = await loose(ctx.db).from("promotion_template").select("*").eq("org_id", ctx.org.id).order("name");
   return (
     <div className="max-w-[900px]">
-      <PageHeader title="Promotion templates" />
+      <PageHeader title="Promotion rules" />
       <div className="space-y-4">
         {((data ?? []) as T[]).map((t) => <Section key={t.id} title={t.name} desc={t.active ? t.note ?? undefined : "Not in use"}><Form t={t} /></Section>)}
-        <Section title="New template"><Form /></Section>
+        <Section title="New rule"><Form /></Section>
       </div>
     </div>
   );

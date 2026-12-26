@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { loose } from "@/lib/loose";
 import { requirePayManage, inr, FREQ } from "@/lib/payroll";
 import { fmtDate } from "@/lib/format";
@@ -6,7 +5,7 @@ import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnGhost, bt
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveSetting, decideWageRule, saveComponent, saveStructure, addScale, saveMatrix, addDa, seedDefaults, saveStructureFrequency } from "../actions";
 
-export const metadata = { title: "Payroll setup" };
+export const metadata = { title: "Salary structure" };
 export const dynamic = "force-dynamic";
 
 type Comp = { id: number; code: string; name: string; kind: string; role: string | null; taxable: boolean; pf_wage: boolean; esi_wage: boolean; code_wage: boolean; prorate: boolean; active: boolean };
@@ -16,7 +15,7 @@ type Scale = { id: number; name: string };
 type Da = { id: number; scale_id: number; effective_from: string; percent: number; note: string | null };
 type Setting = { days_basis: string; attendance_mode: string; wage_floor_percent: number; encash_divisor: number; arrears_months: number; debit_bank: string | null; debit_account: string | null; payslip_note: string | null; early_calc_day: number | null };
 
-const CALC: Record<string, string> = { fixed: "Fixed amount", percent: "Percent of", balance: "Balance of gross", matrix: "From pay matrix", da: "From DA table" };
+const CALC: Record<string, string> = { fixed: "Fixed amount", percent: "Percent of", balance: "Whatever is left of gross", matrix: "From the pay matrix", da: "From the DA rate" };
 const BASE: Record<string, string> = { basic: "basic", basic_da: "basic + DA", gross: "gross" };
 const ROLE: Record<string, string> = { basic: "Basic", da: "DA", retaining: "Retaining allowance", hra: "House rent allowance", nps_er: "Employer NPS" };
 
@@ -49,26 +48,23 @@ export default async function Setup() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Payroll setup">
-        <Link href="/payroll" className={btnGhost}>Payroll</Link>
-        <Link href="/payroll/pay" className={btnGhost}>Salaries</Link>
-      </PageHeader>
+      <PageHeader title="Salary structure" />
 
       {comps.length === 0 && (
-        <Section title="Start here" desc="Adds the usual components and three example structures. You can change them.">
+        <Section title="Start here" desc="Adds the usual earnings and deductions and three example structures. You can change them.">
           <ActionForm action={seedDefaults}><Submit className={btnPrimary} pending="Adding">Add standard setup</Submit></ActionForm>
         </Section>
       )}
 
       {(pendingWage.length > 0 || decidedWage.length > 0) && (
-        <Section title={pendingWage.length > 0 ? "Wage rule change waiting" : "Wage rule changes"} desc="The share of pay that counts as wages changes only when a second person approves it.">
+        <Section title={pendingWage.length > 0 ? "Wage rule change waiting" : "Wage rule changes"} desc="A second person must approve this change.">
           {pendingWage.map((w) => {
             const mine = w.requested_by === ctx.userId;
             return (
               <ActionForm key={w.id} action={decideWageRule} className="flex flex-wrap items-center gap-3 text-[13.5px]">
                 <input type="hidden" name="id" value={w.id} />
                 <span>Change to {Number(w.percent)} percent, asked {fmtDate(w.requested_at.slice(0, 10))}{mine ? " by you" : ""}. Now {set.wage_floor_percent} percent.</span>
-                {mine ? <span className="text-cx-muted">Waiting for the HR Head or the account owner (not the person who asked) to approve.</span>
+                {mine ? <span className="text-cx-muted">Waiting for the HR Head or the account owner to approve.</span>
                   : canDecideWage ? (<><button name="approve" value="yes" className={btnPrimary}>Approve</button><button name="approve" value="no" className={btnGhost}>Turn down</button></>)
                   : <span className="text-cx-muted">Waiting for the HR Head or the account owner to approve.</span>}
               </ActionForm>
@@ -81,19 +77,19 @@ export default async function Setup() {
           )}
         </Section>
       )}
-      <Section title="Settings">
+      <Section title="Salary rules">
         <ActionForm action={saveSetting} className="grid gap-3 sm:grid-cols-3">
           <div><label htmlFor="s-basis" className={labelCls}>Pay days in a month</label>
             <select required id="s-basis" name="days_basis" defaultValue={set.days_basis} className={inputCls}><option value="calendar">Calendar days of the month</option><option value="30">Always 30</option></select></div>
-          <div><label htmlFor="s-att" className={labelCls}>Loss of pay comes from</label>
+          <div><label htmlFor="s-att" className={labelCls}>Loss of pay is counted from</label>
             <select required id="s-att" name="attendance_mode" defaultValue={set.attendance_mode} className={inputCls}><option value="attendance">Attendance (unmarked days count as absent)</option><option value="leave_only">Approved unpaid leave only</option></select></div>
-          <div><label htmlFor="s-floor" className={labelCls}>Wage test, percent of pay</label>
+          <div><label htmlFor="s-floor" className={labelCls}>Wages at least this percent of pay (labour code)</label>
             <input id="s-floor" name="wage_floor_percent" type="number" step="0.01" min="0" max="100" defaultValue={set.wage_floor_percent} className={inputCls} /></div>
           <div><label htmlFor="s-early" className={labelCls}>Calculate early from day (15 to 28, empty = after the month ends)</label>
             <input id="s-early" name="early_calc_day" type="number" min="15" max="28" defaultValue={set.early_calc_day ?? ""} className={inputCls} /></div>
-          <div><label htmlFor="s-enc" className={labelCls}>Leave encashment divisor</label>
+          <div><label htmlFor="s-enc" className={labelCls}>Days in a month for leave payout</label>
             <input id="s-enc" name="encash_divisor" type="number" min="20" max="31" defaultValue={set.encash_divisor} className={inputCls} /></div>
-          <div><label htmlFor="s-arr" className={labelCls}>Arrears looked back (months)</label>
+          <div><label htmlFor="s-arr" className={labelCls}>Pay arrears for up to (months)</label>
             <input id="s-arr" name="arrears_months" type="number" min="0" max="36" defaultValue={set.arrears_months} className={inputCls} /></div>
           <div><label htmlFor="s-bank" className={labelCls}>Debit bank</label>
             <input id="s-bank" name="debit_bank" defaultValue={set.debit_bank ?? ""} maxLength={100} className={inputCls} /></div>
@@ -105,9 +101,9 @@ export default async function Setup() {
         </ActionForm>
       </Section>
 
-      <Section title="Components" desc="Earnings and deductions. PF, ESI, PT and income tax are added automatically." flush>
+      <Section title="Earnings and deductions" desc="PF, ESI, PT and income tax are added by themselves." flush>
         {comps.length ? (
-          <Table head={[{ label: "Code" }, { label: "Name" }, { label: "Kind" }, { label: "Counts as" }, { label: "Flags" }]}>
+          <Table head={[{ label: "Code" }, { label: "Name" }, { label: "Kind" }, { label: "Counts as" }, { label: "Applies to" }]}>
             {comps.map((x) => (
               <tr key={x.id}>
                 <td className={td}><span className="font-medium text-cx-text">{x.code}</span></td>
@@ -118,7 +114,7 @@ export default async function Setup() {
               </tr>
             ))}
           </Table>
-        ) : <Empty>No components yet.</Empty>}
+        ) : <Empty>None yet. Press Add standard setup.</Empty>}
         <div className="border-t border-cx-line p-5">
           <ActionForm action={saveComponent} reset className="grid gap-3 sm:grid-cols-4">
             <div><label htmlFor="c-code" className={labelCls}>Code</label><input id="c-code" name="code" required pattern="[A-Za-z][A-Za-z0-9_]{0,19}" maxLength={20} className={inputCls} /></div>
@@ -131,14 +127,14 @@ export default async function Setup() {
               <label className="flex items-center gap-1.5"><input type="checkbox" name="pf_wage" />Part of PF wage</label>
               <label className="flex items-center gap-1.5"><input type="checkbox" name="esi_wage" />Part of ESI wage</label>
               <label className="flex items-center gap-1.5"><input type="checkbox" name="code_wage" />Counts as wages (labour codes)</label>
-              <label className="flex items-center gap-1.5"><input type="checkbox" name="prorate" defaultChecked />Reduced for loss of pay and part months</label>
+              <label className="flex items-center gap-1.5"><input type="checkbox" name="prorate" defaultChecked />Cut for loss of pay and part months</label>
             </div>
-            <div><Submit className={btnGhost} pending="Saving">Add component</Submit></div>
+            <div><Submit className={btnGhost} pending="Saving">Add earning or deduction</Submit></div>
           </ActionForm>
         </div>
       </Section>
 
-      <Section title="Salary structures" desc="How gross is split. A structure in use cannot be edited: add a new one and assign it from a date." flush>
+      <Section title="Salary structures" desc="A structure in use cannot be changed. Add a new one and give it to people from a date." flush>
         {structs.length ? (
           <div className="divide-y divide-cx-line">
             {structs.map((x) => (
@@ -179,7 +175,7 @@ export default async function Setup() {
         </div>
       </Section>
 
-      <Section title="Aided pay matrix and DA" desc="Levels, cells and DA percent, each from a date. A new commission is new rows with a new date; paid months get arrears." flush>
+      <Section title="Aided staff: pay matrix and DA" desc="Pay levels and DA percent, each from a date. Months already paid get arrears." flush>
         <div className="space-y-4 p-5">
           <ActionForm action={addScale} reset className="flex items-end gap-2">
             <div><label htmlFor="sc-name" className={labelCls}>New pay scale</label><input id="sc-name" name="name" required maxLength={80} placeholder="7th CPC, your state" className={inputCls} /></div>

@@ -4,13 +4,12 @@ import type { Tables } from "@/lib/database.types";
 import { todayIST, fmtDays, EMPLOYMENT_TYPES } from "@/lib/format";
 import { ACCRUAL_LABEL, APPLIES_LABEL, MONTHS, leaveStartMonth, leaveYearOf } from "@/lib/time";
 import { PageHeader, Section, Empty, Table, td, inputCls, inputBase, labelCls, btnPrimary, btnGhost, Status } from "@/components/ui";
-import { TimeTabs, LEAVE_TABS } from "@/components/time-nav";
 import { ActionForm, Submit } from "@/components/action-form";
 import { RequireWhen } from "@/components/require-when";
 import { toggleLeaveType, seedLeaveTypes, allocateYear } from "../../actions";
 import { saveLeaveType, runAccrual, closeLeaveYear, encashLeave, saveEscalation, expireCompOff } from "../../time-actions";
 
-export const metadata = { title: "Leave policy" };
+export const metadata = { title: "Leave types" };
 
 // The 0286 columns are not in the generated types yet.
 type LeaveTypeRow = Tables<{ schema: "hr" }, "leave_type"> & { comp_off_expiry_days: number | null; prorate_joiners: boolean };
@@ -37,10 +36,10 @@ export default async function LeavePolicy({ searchParams }: { searchParams: Prom
     t.accrual !== "yearly" && (t.accrual === "monthly" ? "Earned monthly" : `Earned: ${t.accrual_days} for every ${t.accrual_per_days} days worked`),
     t.cycle_start_month !== 1 && `Year starts in ${MONTHS[t.cycle_start_month - 1]}`,
     t.carry_forward && `Carries forward${t.carry_forward_cap != null ? ` up to ${t.carry_forward_cap}` : ""}`,
-    t.encashable && "Can be encashed",
+    t.encashable && "Can be paid out",
     t.sandwich_rule && "Sandwich rule",
-    t.is_comp_off && (t.comp_off_expiry_days ? `Comp-off lapses after ${t.comp_off_expiry_days} days` : "Comp-off does not lapse"),
-    t.annual_quota > 0 && t.accrual === "yearly" && !t.prorate_joiners && "Joiners get the full year",
+    t.is_comp_off && (t.comp_off_expiry_days ? `Use comp-off within ${t.comp_off_expiry_days} days` : "Comp-off never ends"),
+    t.annual_quota > 0 && t.accrual === "yearly" && !t.prorate_joiners && "New joiners get the full year",
     !t.half_day_allowed && "No half days",
     t.is_comp_off && "Comp-off",
     t.applies_to !== "all" && APPLIES_LABEL[t.applies_to],
@@ -50,8 +49,7 @@ export default async function LeavePolicy({ searchParams }: { searchParams: Prom
 
   return (
     <div>
-      <PageHeader title="Leave policy" />
-      <TimeTabs items={LEAVE_TABS} current="/leave/policy" />
+      <PageHeader title="Leave types" />
 
       <div className="mb-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <Section title="Leave types" flush>
@@ -80,7 +78,7 @@ export default async function LeavePolicy({ searchParams }: { searchParams: Prom
             </Table>
           ) : (
             <div className="px-5 py-8 text-center">
-              <Empty>No leave types yet.</Empty>
+              <Empty>No leave types yet. Start with the usual ones.</Empty>
               <ActionForm action={seedLeaveTypes}>
                 <Submit className={btnPrimary} pending="Adding">Add casual, sick, earned and unpaid leave</Submit>
               </ActionForm>
@@ -106,7 +104,7 @@ export default async function LeavePolicy({ searchParams }: { searchParams: Prom
                 </div>
               </div>
               <div>
-                <label htmlFor="accrual" className={labelCls}>How the days are given</label>
+                <label htmlFor="accrual" className={labelCls}>When the days are given</label>
                 <select required id="accrual" name="accrual" defaultValue={editing?.accrual ?? "yearly"} className={inputCls}>
                   {Object.entries(ACCRUAL_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </select>
@@ -130,7 +128,7 @@ export default async function LeavePolicy({ searchParams }: { searchParams: Prom
                 </div>
               </div>
               <fieldset>
-                <legend className={labelCls}>Employment types (none ticked = all)</legend>
+                <legend className={labelCls}>Only for these kinds of staff (none ticked = all)</legend>
                 <div className="flex flex-wrap gap-x-3 gap-y-1">
                   {EMPLOYMENT_TYPES.map(([k, v]) => (
                     <label key={k} className="flex items-center gap-1.5 text-[13px] text-cx-text-2">
@@ -140,17 +138,17 @@ export default async function LeavePolicy({ searchParams }: { searchParams: Prom
                 </div>
               </fieldset>
               <div className="space-y-1.5 text-[13.5px] text-cx-text-2">
-                <label className="flex items-center gap-2"><input type="checkbox" name="is_paid" defaultChecked={editing ? editing.is_paid : true} className="h-4 w-4 accent-cx-text" /> Paid leave (uses a balance). Unticked = loss of pay.</label>
+                <label className="flex items-center gap-2"><input type="checkbox" name="is_paid" defaultChecked={editing ? editing.is_paid : true} className="h-4 w-4 accent-cx-text" /> Paid leave (without this, it is loss of pay)</label>
                 <label className="flex items-center gap-2"><input type="checkbox" name="half_day_allowed" defaultChecked={editing ? editing.half_day_allowed : true} className="h-4 w-4 accent-cx-text" /> Half days allowed</label>
-                <label className="flex items-center gap-2"><input type="checkbox" name="sandwich_rule" defaultChecked={editing?.sandwich_rule ?? false} className="h-4 w-4 accent-cx-text" /> Sandwich rule: holidays and week-offs between leave days count as leave</label>
+                <label className="flex items-center gap-2"><input type="checkbox" name="sandwich_rule" defaultChecked={editing?.sandwich_rule ?? false} className="h-4 w-4 accent-cx-text" /> Holidays and week-offs between leave days also count as leave (sandwich rule)</label>
                 <label className="flex items-center gap-2"><input type="checkbox" name="carry_forward" defaultChecked={editing?.carry_forward ?? false} className="h-4 w-4 accent-cx-text" /> Unused days carry forward at year end</label>
-                <label className="flex items-center gap-2"><input type="checkbox" name="encashable" defaultChecked={editing?.encashable ?? false} className="h-4 w-4 accent-cx-text" /> Can be encashed</label>
-                <label className="flex items-center gap-2"><input type="checkbox" name="allow_negative" defaultChecked={editing?.allow_negative ?? false} className="h-4 w-4 accent-cx-text" /> Can go below zero</label>
-                <label className="flex items-center gap-2"><input type="checkbox" name="prorate_joiners" defaultChecked={editing ? editing.prorate_joiners : true} className="h-4 w-4 accent-cx-text" /> Joiners get a share of the year (pro-rated by days from the joining date)</label>
-                <label className="flex items-center gap-2"><input type="checkbox" name="is_comp_off" defaultChecked={editing?.is_comp_off ?? false} className="h-4 w-4 accent-cx-text" /> This is the comp-off type (earned by working on holidays)</label>
+                <label className="flex items-center gap-2"><input type="checkbox" name="encashable" defaultChecked={editing?.encashable ?? false} className="h-4 w-4 accent-cx-text" /> Can be paid out</label>
+                <label className="flex items-center gap-2"><input type="checkbox" name="allow_negative" defaultChecked={editing?.allow_negative ?? false} className="h-4 w-4 accent-cx-text" /> Balance can go below zero</label>
+                <label className="flex items-center gap-2"><input type="checkbox" name="prorate_joiners" defaultChecked={editing ? editing.prorate_joiners : true} className="h-4 w-4 accent-cx-text" /> People who join mid-year get a share</label>
+                <label className="flex items-center gap-2"><input type="checkbox" name="is_comp_off" defaultChecked={editing?.is_comp_off ?? false} className="h-4 w-4 accent-cx-text" /> This is comp-off (earned by working on a holiday)</label>
               </div>
-              <div><label htmlFor="comp_off_expiry_days" className={labelCls}>Comp-off lapses after (days from the day worked, empty = never)</label><input id="comp_off_expiry_days" name="comp_off_expiry_days" type="number" min={1} max={730} defaultValue={editing?.comp_off_expiry_days ?? ""} placeholder="90" className={inputCls} /></div>
-              <div><label htmlFor="carry_forward_cap" className={labelCls}>Carry forward at most (days, empty = no limit)</label><input id="carry_forward_cap" name="carry_forward_cap" type="number" min={0} step="0.5" defaultValue={editing?.carry_forward_cap ?? ""} className={inputCls} /></div>
+              <div><label htmlFor="comp_off_expiry_days" className={labelCls}>Comp-off must be used within (days, empty = no limit)</label><input id="comp_off_expiry_days" name="comp_off_expiry_days" type="number" min={1} max={730} defaultValue={editing?.comp_off_expiry_days ?? ""} placeholder="90" className={inputCls} /></div>
+              <div><label htmlFor="carry_forward_cap" className={labelCls}>Most days carried forward (empty = no limit)</label><input id="carry_forward_cap" name="carry_forward_cap" type="number" min={0} step="0.5" defaultValue={editing?.carry_forward_cap ?? ""} className={inputCls} /></div>
               <div className="flex gap-2">
                 <Submit className={btnPrimary} pending="Saving">{editing ? "Save leave type" : "Add leave type"}</Submit>
                 {editing && <a href="/leave/policy" className={btnGhost}>Cancel</a>}
@@ -161,23 +159,23 @@ export default async function LeavePolicy({ searchParams }: { searchParams: Prom
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-3">
-        <Section title="Giving the days">
-          <p className="mb-3 text-[13.5px] text-cx-text-2">Gives every employee the days of each paid yearly type, once. New joiners get a share. Safe to run again.</p>
+        <Section title="Give leave for the year">
+          <p className="mb-3 text-[13.5px] text-cx-text-2">Everyone gets their days once. Pressing it again adds nothing twice.</p>
           <ActionForm action={allocateYear} className="mb-4 flex items-center gap-2">
             <label htmlFor="year" className="sr-only">Year</label>
             <select required id="year" name="year" defaultValue={year} className={`${inputBase} w-auto`}>
               <option value={year - 1}>{year - 1}</option><option value={year}>{year}</option><option value={year + 1}>{year + 1}</option>
             </select>
-            <Submit className={btnPrimary} pending="Allocating">Allocate yearly leave</Submit>
+            <Submit className={btnPrimary} pending="Giving">Give leave</Submit>
           </ActionForm>
-          <p className="mb-3 text-[13.5px] text-cx-text-2">Monthly and days-worked types: credits what is earned and not yet given.</p>
-          <ActionForm action={runAccrual}><Submit className={btnGhost} pending="Crediting">Credit earned leave</Submit></ActionForm>
-          <p className="mb-3 mt-4 text-[13.5px] text-cx-text-2">Expired comp-off comes off each night. To do it now:</p>
-          <ActionForm action={expireCompOff}><Submit className={btnGhost} pending="Working it out">Expire comp-off now</Submit></ActionForm>
+          <p className="mb-3 text-[13.5px] text-cx-text-2">For leave earned monthly or by days worked.</p>
+          <ActionForm action={runAccrual}><Submit className={btnGhost} pending="Adding">Add earned leave</Submit></ActionForm>
+          <p className="mb-3 mt-4 text-[13.5px] text-cx-text-2">Old comp-off is taken off every night. To do it now:</p>
+          <ActionForm action={expireCompOff}><Submit className={btnGhost} pending="Working it out">Take off old comp-off</Submit></ActionForm>
         </Section>
 
         <Section title="Year end">
-          <p className="mb-3 text-[13.5px] text-cx-text-2">Unused days lapse or carry forward up to each type&apos;s limit. Choose the year it started in. Running it again changes nothing.</p>
+          <p className="mb-3 text-[13.5px] text-cx-text-2">Unused days carry forward up to the limit of each type, and the rest end. Choose the year it started in.</p>
           <ActionForm action={closeLeaveYear} className="flex items-center gap-2">
             <label htmlFor="cy" className="sr-only">Year</label>
             <select required id="cy" name="year" defaultValue={year - 1} className={`${inputBase} w-auto`}>
@@ -186,8 +184,8 @@ export default async function LeavePolicy({ searchParams }: { searchParams: Prom
             <Submit className={btnPrimary} pending="Closing">Close the year</Submit>
           </ActionForm>
           <hr className="my-4 border-cx-line" />
-          <h3 className="mb-1 text-[14px] font-semibold text-cx-text">Approvals that wait too long</h3>
-          <p className="mb-3 text-[13.5px] text-cx-text-2">After this many days, the approver&apos;s own approver can decide too. 0 turns it off.</p>
+          <h3 className="mb-1 text-[14px] font-semibold text-cx-text">When an approver does not answer</h3>
+          <p className="mb-3 text-[13.5px] text-cx-text-2">After this many days, the next senior can also approve. 0 turns it off.</p>
           <ActionForm action={saveEscalation} className="flex items-center gap-2">
             <label htmlFor="esc" className="sr-only">Days</label>
             <input id="esc" name="days" type="number" min={0} max={30} defaultValue={escalate} className={`${inputBase} w-20`} />
@@ -195,11 +193,11 @@ export default async function LeavePolicy({ searchParams }: { searchParams: Prom
           </ActionForm>
         </Section>
 
-        <Section title="Encash leave">
+        <Section title="Pay for unused leave">
           {encashable.length ? (
             <ActionForm action={encashLeave} reset className="space-y-3">
               <div>
-                <label htmlFor="en-emp" className={labelCls}>Employee</label>
+                <label htmlFor="en-emp" className={labelCls}>Staff member</label>
                 <select id="en-emp" name="employee_id" required className={inputCls} defaultValue="">
                   <option value="" disabled>Choose</option>
                   {(peopleQ.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.full_name} ({p.code})</option>)}
@@ -216,9 +214,9 @@ export default async function LeavePolicy({ searchParams }: { searchParams: Prom
                 <div><label htmlFor="en-days" className={labelCls}>Days</label><input id="en-days" name="days" type="number" min={0.5} step="0.5" required className={inputCls} /></div>
               </div>
               <div><label htmlFor="en-note" className={labelCls}>Note</label><input id="en-note" name="note" maxLength={300} className={inputCls} /></div>
-              <Submit className={btnPrimary} pending="Saving">Encash</Submit>
+              <Submit className={btnPrimary} pending="Saving">Pay with salary</Submit>
             </ActionForm>
-          ) : <p className="text-[13.5px] text-cx-muted">Tick “Can be encashed” on a leave type first.</p>}
+          ) : <p className="text-[13.5px] text-cx-muted">Tick “Can be paid out” on a leave type first.</p>}
         </Section>
       </div>
     </div>

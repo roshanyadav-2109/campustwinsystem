@@ -33,7 +33,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
 
   return (
     <div className="max-w-[900px] space-y-5">
-      <PageHeader title={c.purpose} sub={`Claim #${c.id}${c.own ? "" : ` · ${c.employee} (${c.code})`}`}>
+      <PageHeader show title={c.purpose} sub={`Claim #${c.id}${c.own ? "" : `, ${c.employee} (${c.code})`}`}>
         <Link href="/claims" className="text-[13px] font-medium text-cx-link hover:underline">All claims</Link>
       </PageHeader>
 
@@ -44,7 +44,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
           <ActionForm action={cancelClaim} className="mt-3"><input type="hidden" name="id" value={c.id} /><Submit className={btnDanger} pending="Cancelling">Cancel this claim</Submit></ActionForm>
         </Section>
       ) : (
-        <Section flush title={`Rs ${inr(c.total)}`} right={<Status tone={claimTone(c.status)}>{CLAIM_STATUS[c.status] ?? c.status}{c.pay_state ? ` · ${PAY_STATE[c.pay_state] ?? c.pay_state}` : ""}</Status>}>
+        <Section flush title={`Rs ${inr(c.total)}`} right={<Status tone={claimTone(c.status)}>{CLAIM_STATUS[c.status] ?? c.status}{c.pay_state ? `, ${PAY_STATE[c.pay_state] ?? c.pay_state}` : ""}</Status>}>
           <Table head={[{ label: "Date" }, { label: "Kind" }, { label: "Description" }, { label: "Amount", right: true }, { label: "Receipt" }]}>
             {c.lines.map((l) => (
               <tr key={l.id}>
@@ -79,7 +79,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
         <ActionForm action={cancelClaim}><input type="hidden" name="id" value={c.id} /><Submit className={btnGhost} pending="Cancelling">Withdraw this claim</Submit></ActionForm>
       )}
       {canPick && c.status === "queued" && c.pay_state === "waiting" && (
-        <ActionForm action={unqueueClaim}><input type="hidden" name="id" value={c.id} /><Submit className={btnGhost} pending="Working">Take out of payroll</Submit></ActionForm>
+        <ActionForm action={unqueueClaim}><input type="hidden" name="id" value={c.id} /><Submit className={btnGhost} pending="Working">Take out of this salary</Submit></ActionForm>
       )}
     </div>
   );

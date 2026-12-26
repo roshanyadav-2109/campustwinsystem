@@ -44,7 +44,7 @@ export function EvidenceUpload({ caseId, sections }: { caseId: number; sections:
         </select></div>
       <div className="sm:col-span-2"><label htmlFor="ev-file" className={labelCls}>File (PDF, Word or image, up to 10 MB)</label><input id="ev-file" ref={file} type="file" accept={EVIDENCE_TYPES.join(",")} className={inputCls} /></div>
       <div className="sm:col-span-2">
-        <button type="button" onClick={send} disabled={busy} className={btnGhost}>{busy ? "Uploading" : "Add evidence"}</button>
+        <button type="button" onClick={send} disabled={busy} className={btnGhost}>{busy ? "Uploading" : "Add proof"}</button>
         {error && <p role="alert" className="mt-2 text-[13px] text-cx-bad">{error}</p>}
       </div>
     </div>

@@ -41,18 +41,18 @@ export default async function ExamPay({ searchParams }: { searchParams: Promise<
 
       {!s.link_on && !batches.length && (
         <Section title="Not switched on">
-          <p className="text-[13.5px] text-cx-text-2">Switch on &quot;Exam duties to HR pay&quot; in Settings, Linked products, and link each campus to this organisation in Campus links. The exam cell then sends its duties here.</p>
+          <p className="text-[13.5px] text-cx-text-2">In Settings, Eternity products, switch on &quot;Exam duties to HR pay&quot;. Then link each campus in Campus links.</p>
         </Section>
       )}
 
-      <Section title="Rates and payment" desc={manage ? "One rate per duty. Leave a rate blank if you do not pay for that duty." : undefined}>
+      <Section title="Rates and payment" desc={manage ? "Leave a rate blank if you do not pay for that duty." : undefined}>
         {manage ? (
           <ActionForm action={saveExamPay} className="space-y-4">
             <div className="max-w-[520px]">
               <label htmlFor="ep-mode" className={labelCls}>Paid</label>
               <select required id="ep-mode" name="mode" defaultValue={s.mode} className={inputCls}>
-                <option value="payroll">With the next payroll run (next open month: {monthLabel(s.next_month)})</option>
-                <option value="separate">As a separate payout</option>
+                <option value="payroll">With the next salary ({monthLabel(s.next_month)})</option>
+                <option value="separate">Separately</option>
               </select>
             </div>
             <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -67,7 +67,7 @@ export default async function ExamPay({ searchParams }: { searchParams: Promise<
           </ActionForm>
         ) : (
           <div className="grid gap-2 text-[13.5px] sm:grid-cols-3">
-            <p className="sm:col-span-3 text-cx-text-2">{s.mode === "payroll" ? "Paid with the next payroll run." : "Paid as a separate payout."}</p>
+            <p className="sm:col-span-3 text-cx-text-2">{s.mode === "payroll" ? "Paid with the next salary." : "Paid separately."}</p>
             {DUTIES.map((d) => <p key={d} className="text-cx-text-2">{DUTY_LABEL[d]}: <span className="tabular-nums text-cx-text">{s.rates[d] != null ? inr(s.rates[d]) : "not paid"}</span></p>)}
           </div>
         )}
@@ -118,12 +118,12 @@ export default async function ExamPay({ searchParams }: { searchParams: Promise<
             {manage && rows.some((r) => r.state === "pending" && !r.is_me) && (
               <div className="border-t border-cx-line px-5 py-3">
                 <Submit className={btnPrimary} pending="Approving">Approve ticked lines</Submit>
-                <span className="ml-3 text-[13px] text-cx-muted">{s.mode === "payroll" ? `They go into payroll for ${monthLabel(s.next_month)} as Exam duty pay.` : "Then record the payout below once paid."}</span>
+                <span className="ml-3 text-[13px] text-cx-muted">{s.mode === "payroll" ? `They are paid with the salary of ${monthLabel(s.next_month)}.` : "Record the payment below once paid."}</span>
               </div>
             )}
           </ActionForm>
           {rows.some((r) => r.state === "unmatched") && (
-            <p className="border-t border-cx-line px-5 py-3 text-[13px] text-cx-bad">Some people are not matched to an employee. Link them in Employees (CampusTwin staff); they can be approved after that.</p>
+            <p className="border-t border-cx-line px-5 py-3 text-[13px] text-cx-bad">Some people are not on the staff list. Link them in Settings, Eternity products, then approve.</p>
           )}
           {manage && rows.filter((r) => r.state === "approved" && !r.is_me).map((r) => (
             <ActionForm key={r.id} action={unapproveExamPay} id={`ep-undo-${r.id}`} className="px-5"><input type="hidden" name="item" value={r.id} /></ActionForm>
@@ -134,9 +134,9 @@ export default async function ExamPay({ searchParams }: { searchParams: Promise<
                 <input type="hidden" name="batch" value={batch.id} />
                 <div><label htmlFor="ep-on" className={labelCls}>Paid on</label><input required id="ep-on" type="date" name="paid_on" max={todayIST()} defaultValue={todayIST()} className={inputCls} /></div>
                 <div><label htmlFor="ep-ref" className={labelCls}>Reference</label><input id="ep-ref" name="ref" maxLength={80} placeholder="UTR or voucher" className={inputCls} /></div>
-                <Submit className={btnGhost} pending="Recording">Record payout of Rs {inr(toPayTotal)}</Submit>
+                <Submit className={btnGhost} pending="Recording">Record payment of Rs {inr(toPayTotal)}</Submit>
               </ActionForm>
-              <p className="mt-2 text-[12.5px] text-cx-muted">{s.finance_on ? "Finance gets the entry through Payroll into Finance." : "Payroll into Finance is off: enter it in your books yourself."} No tax is deducted on a separate payout.</p>
+              <p className="mt-2 text-[12.5px] text-cx-muted">{s.finance_on ? "Finance gets the entry by itself." : "The link with Finance is off, so enter it in your books yourself."} No tax is cut from this payment.</p>
             </div>
           )}
         </Section>
