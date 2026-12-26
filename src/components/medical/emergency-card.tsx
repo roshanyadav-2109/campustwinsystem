@@ -31,11 +31,12 @@ export function EmergencyCardButton({ studentId, label = "Emergency card", size 
   const [pending, start] = useTransition();
   return (
     <>
-      <Btn size={size === "sm" ? 28 : 32} disabled={pending} aria-expanded={!!card} onClick={() => start(async () => {
+      {/* red text, not a button (owner, 26 Dec 2026) */}
+      <button type="button" className="ct-redlink" data-size={size} disabled={pending} aria-expanded={!!card} onClick={() => start(async () => {
         setErr(null);
         const r = await emergencyCard(studentId);
         if (r.ok) show(r.card); else setErr(r.error);
-      })}>{pending ? "Opening" : label}</Btn>
+      })}>{pending ? "Opening" : label}</button>
       {err && <Note ok={false}>{err}</Note>}
       <SidePanel open={!!card} onClose={() => show(null)} title="Emergency card" foot={card && <Btn kind="primary" icon="download-simple" onClick={() => downloadPdf(emergencyPdf(card))}>Download</Btn>}>
         {card && <CardFacts c={card} />}

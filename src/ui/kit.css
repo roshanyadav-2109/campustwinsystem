@@ -571,3 +571,8 @@
 :root:root:root .ct main .ct-day > li > em { font-style: normal; font-size: 12.5px; font-weight: 600; color: var(--k-ink, #14161a); }
 :root:root:root .ct main .ct-day > li[data-state="now"] > em { color: #E01A12; }
 :root:root:root .ct main .ct-day .ct-day-ok { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+
+/* A quiet action as red text (owner, 26 Dec 2026: "Emergency card" is red words, not a button). */
+:root:root:root .ct main .ct-redlink { display: inline; padding: 0; border: 0; background: none; box-shadow: none; font-size: 13.5px; font-weight: 500; color: #E01A12; cursor: pointer; white-space: nowrap; }
+:root:root:root .ct main .ct-redlink:hover { text-decoration: underline; text-underline-offset: 3px; }
+:root:root:root .ct main .ct-redlink:disabled { opacity: .6; cursor: default; }
