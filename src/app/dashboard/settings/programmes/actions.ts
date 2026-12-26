@@ -1,4 +1,5 @@
 "use server";
+import { termKinds } from "@/lib/terms";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
@@ -73,7 +74,7 @@ export async function setCurrentSemester(id: number): Promise<R> {
 
 export async function addSemester(kind: string, startsOn: string, endsOn: string, closes = ""): Promise<R> {
   if (!(await office())) return { ok: false, error: "Only the office can change the semester." };
-  if (!["odd", "even", "summer"].includes(kind) || !/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || !/^\d{4}-\d{2}-\d{2}$/.test(endsOn) || endsOn <= startsOn) return { ok: false, error: "Give the kind and both dates." };
+  if (!["odd", "even", "summer", ...termKinds(3), ...termKinds(4)].includes(kind) || !/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || !/^\d{4}-\d{2}-\d{2}$/.test(endsOn) || endsOn <= startsOn) return { ok: false, error: "Give the kind and both dates." };
   const { getCurrentYear } = await import("@/lib/session");
   const year = await getCurrentYear();
   if (!year) return { ok: false, error: "No current year." };
@@ -81,6 +82,15 @@ export async function addSemester(kind: string, startsOn: string, endsOn: string
   const { error } = await supabase.from("semester" as never).insert({ academic_year_id: year.id, kind, starts_on: startsOn, ends_on: endsOn, registration_closes: /^\d{4}-\d{2}-\d{2}$/.test(closes) ? closes : null } as never);
   if (error) return { ok: false, error: msg(error, "Could not add.") };
   revalidatePath(PATH); return { ok: true, message: "Semester added." };
+}
+
+// Semesters, trimesters or quarters: refused by the database once students are registered.
+export async function setTermsPerYear(terms: number): Promise<R> {
+  if (!(await office())) return { ok: false, error: "Only the office can change this." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_terms_per_year" as never, { p_terms: terms } as never);
+  if (error) return { ok: false, error: msg(error, "Could not change it.") };
+  revalidatePath(PATH); return { ok: true, message: "Changed." };
 }
 
 // Sanctioned intake (seats a year), for NAAC and AISHE returns.

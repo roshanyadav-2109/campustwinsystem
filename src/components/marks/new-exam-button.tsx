@@ -1,4 +1,5 @@
 "use client";
+import { markTerms } from "@/lib/terms";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Btn, Fld, Input, Note, Select } from "@/ui/parts";
@@ -10,10 +11,10 @@ export type ExamClass = { classId: number; className: string; subjects: { id: nu
 
 // Teacher/office creates a new exam for a class and subject. It fans out to every section
 // of the class (create_class_exam), so it appears in all sections. The form is in the side panel.
-export function NewExamButton({ classes, classId: firstClass, subjectId: firstSubject, yearId, higherEd = false }: {
+export function NewExamButton({ classes, classId: firstClass, subjectId: firstSubject, yearId, higherEd = false, terms = 2 }: {
   classes: ExamClass[]; classId?: number; subjectId?: number; yearId: number;
   /** colleges and universities: semester (1 = odd, 2 = even), not term */
-  higherEd?: boolean;
+  higherEd?: boolean; terms?: number;
 }) {
   const t = useT();
   const router = useRouter();
@@ -67,8 +68,7 @@ export function NewExamButton({ classes, classId: firstClass, subjectId: firstSu
           </Fld>
           <Fld label={higherEd ? "Semester" : t("common.term")} htmlFor="new-exam-term">
             <Select id="new-exam-term" required value={term} onChange={(e) => setTerm(e.target.value)}>
-              <option value="1">{higherEd ? "Odd semester" : t("x.term1")}</option>
-              <option value="2">{higherEd ? "Even semester" : t("x.term2")}</option>
+              {(higherEd ? markTerms(terms) : [t("x.term1"), t("x.term2")]).map((name, i) => <option key={i} value={i + 1}>{name}</option>)}
             </Select>
           </Fld>
           <Fld label={t("x.maxMarks")} htmlFor="new-exam-max">

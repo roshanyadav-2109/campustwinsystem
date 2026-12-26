@@ -420,7 +420,7 @@ export async function presetYearPlan(_: ActionResult, f: FormData): Promise<Acti
   else if (preset === "semesters") {
     if (!c.higher_ed) return { error: "Semester plans are for colleges and universities." };
     const sem = y.semesters.filter((s) => s.kind !== "summer");
-    rows = sem.length ? sem.map((s) => ({ label: s.kind === "odd" ? "Odd semester" : "Even semester", due_date: s.starts_on }))
+    rows = sem.length ? sem.map((s) => ({ label: s.kind === "odd" ? "Odd semester" : /^tri/.test(s.kind) ? `Trimester ${s.kind.slice(3)}` : /^qtr/.test(s.kind) ? `Quarter ${s.kind.slice(3)}` : "Even semester", due_date: s.starts_on }))
       : [0, 6].map((m, i) => ({ label: `Semester ${i + 1}`, due_date: addMonths(y.start, m) }));
   } else return { error: "Choose a pattern." };
   const sh = shares(rows.length);

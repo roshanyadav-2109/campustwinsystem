@@ -304,7 +304,7 @@ export function StudentCourses(p: StudentCoursesProps) {
             { head: "Last grade", cell: (o) => <b className="text-down">{o.grade === "W" ? "Withdrawn" : o.grade === "Ab" ? "Absent" : o.grade}</b>, align: "c", width: "12%" },
             { head: changes.max_attempts ? `Attempts, at most ${changes.max_attempts}` : "Attempts", cell: (o) => o.attempts, align: "c", width: "14%" },
           ]}
-          act={{ head: "Take it again", width: "24%", cell: (o) => o.in_supp ? "In a supplementary exam" : !o.this_half ? `Taught in ${changes.kind === "odd" ? "even" : "odd"} semesters` : <Button size="sm" variant="subtle" disabled={act.pending} onClick={() => setRetake(o)}>Retake</Button> }} />
+          act={{ head: "Take it again", width: "24%", cell: (o) => o.in_supp ? "In a supplementary exam" : !o.this_half ? changes.kind === "odd" ? "Taught in even semesters" : changes.kind === "even" || changes.kind === "summer" ? "Taught in odd semesters" : "Not taught now" : <Button size="sm" variant="subtle" disabled={act.pending} onClick={() => setRetake(o)}>Retake</Button> }} />
       )}
       {outside && (outside.rule !== "report" || outside.mine.length > 0) && (
         <Records title="Outside courses" named rows={outside.mine} rowKey={(m) => `o${m.id}`} name={(m) => m.course_name} none={outside.rule === "all" ? "No compulsory outside courses yet" : "None registered yet"} open={open} onOpen={show}

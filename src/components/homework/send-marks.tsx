@@ -1,6 +1,7 @@
 "use client";
 // Sends one homework's marks to the marks register (database function homework_send_marks, 1081). The same marks list is updated
 // when it is sent again.
+import { markTerms } from "@/lib/terms";
 import { useState } from "react";
 import { sendHomeworkMarks } from "@/app/dashboard/homework/actions";
 import { useAct } from "@/components/student/records";
@@ -9,14 +10,14 @@ import { Btn, Input, Note, Select } from "@/ui/parts";
 
 export type MarksForm = { term: number | null; type: number | null; max: number; sent_at: string | null; types: { id: number; name: string }[] };
 
-export function SendHomeworkMarks({ id, title, form, higherEd, notHandedIn }: { id: number; title: string; form: MarksForm; higherEd: boolean; notHandedIn: number }) {
+export function SendHomeworkMarks({ id, title, form, higherEd, terms: perYear = 2, notHandedIn }: { id: number; title: string; form: MarksForm; higherEd: boolean; terms?: number; notHandedIn: number }) {
   const [type, setType] = useState(String(form.type ?? ""));
   const [term, setTerm] = useState(String(form.term ?? ""));
   const [max, setMax] = useState(String(form.max));
   const [name, setName] = useState("");
   const [missing, setMissing] = useState<"leave" | "zero" | "absent">("leave");
   const { pending, run, problem, said } = useAct();
-  const terms = higherEd ? ["Odd semester", "Even semester"] : ["Term 1", "Term 2", "Term 3"];
+  const terms = higherEd ? markTerms(perYear) : ["Term 1", "Term 2", "Term 3"];
   return (
     <form noValidate className="space-y-5" onSubmit={(e) => { e.preventDefault(); run(() => sendHomeworkMarks({ id, type: Number(type), term: Number(term), max: Number(max), name, missing })); }}>
       <Field label="Kind of assessment *" htmlFor="hm-type">

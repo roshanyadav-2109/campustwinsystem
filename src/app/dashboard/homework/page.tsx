@@ -1,3 +1,4 @@
+import { termsPerYear } from "@/lib/terms-server";
 import { chosenChildCookie } from "@/lib/chosen-child-server";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { FactBlocks, Facts, PanelButton, Records, type RecordRow } from "@/components/student/record-list";
@@ -170,7 +171,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
           )}
           {isMine && <HomeworkOwnerActions hw={hw} afterDeleteHref={listHref} />}
           {marksForm && <PanelButton kind={marksForm.sent_at ? "secondary" : "primary"} label={marksForm.sent_at ? "Send marks again" : "Send to marks"} title="Send to the marks register">
-            <SendHomeworkMarks id={hw.id} title={hw.title} form={marksForm} higherEd={session.school.higherEd} notHandedIn={entries.filter((e) => !e.submission).length} />
+            <SendHomeworkMarks id={hw.id} title={hw.title} form={marksForm} higherEd={session.school.higherEd} terms={session.school.higherEd ? await termsPerYear() : 2} notHandedIn={entries.filter((e) => !e.submission).length} />
           </PanelButton>}
         </PageHead>
         <FactBlocks facts={[["Section", names.section.get(hw.section_id) ?? sectionLabel.get(hw.section_id)], [session.school.higherEd ? "Course" : "Subject", names.subject.get(hw.subject_id)], [passed ? "Was due" : "Due", fmtDay(hw.due_date)]]} />

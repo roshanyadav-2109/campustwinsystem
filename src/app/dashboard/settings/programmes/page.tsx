@@ -1,3 +1,4 @@
+import { termsPerYear } from "@/lib/terms-server";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
@@ -12,6 +13,7 @@ export default async function ProgrammesPage() {
   if (denied) return denied;
   const session = await getSession();
   const supabase = await createClient();
+  const terms = await termsPerYear();
   const [d, p, pc, sem, cr, pq, cl, bm] = await Promise.all([
     supabase.from("department" as never).select("id, code, name").order("code"),
     supabase.from("programme" as never).select("id, department_id, code, name, level, regulation, years, semesters, total_credits, intake").order("code"),
@@ -30,6 +32,6 @@ export default async function ProgrammesPage() {
   const programmes: ProgrammeView[] = ((p.data ?? []) as unknown as Omit<ProgrammeView, "courses">[]).map((x) => ({ ...x, courses: links.filter((l) => l.programme_id === x.id) }));
   return (
     <Programmes departments={(d.data ?? []) as unknown as DeptView[]} programmes={programmes} semesters={(sem.data ?? []) as unknown as SemesterView[]} courses={courseOpts} prereqs={(pq.data ?? []) as unknown as Prereq[]}
-      classes={(cl.data ?? []) as unknown as ClassYearRow[]} modes={(bm.data ?? []) as unknown as ModeRow[]} canEdit={canSetUp(session)} />
+      classes={(cl.data ?? []) as unknown as ClassYearRow[]} modes={(bm.data ?? []) as unknown as ModeRow[]} canEdit={canSetUp(session)} terms={terms} />
   );
 }

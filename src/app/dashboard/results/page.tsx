@@ -1,3 +1,4 @@
+import { termName } from "@/lib/terms";
 import { chosenChildCookie } from "@/lib/chosen-child-server";
 import Link from "@/components/ui/hover-link";
 import { attachRows, exam } from "@/lib/exam-db";
@@ -76,7 +77,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
     );
   }
 
-  const { data: semData } = await supabase.from("semester" as never).select("id, kind, starts_on, ends_on, is_current").in("kind", ["odd", "even"]).order("starts_on", { ascending: false }).limit(12);
+  const { data: semData } = await supabase.from("semester" as never).select("id, kind, starts_on, ends_on, is_current").neq("kind", "summer").order("starts_on", { ascending: false }).limit(12);
   const sems = (semData ?? []) as unknown as { id: number; kind: string; starts_on: string; ends_on: string; is_current: boolean }[];
   if (!sems.length) return (<div><PageHead title="Results" /><Empty icon="calendar" title="No semesters yet" line="The office sets them up." /></div>);
   // opens on the current semester (else the latest one that has started), not on a future one with nobody in it yet
@@ -106,7 +107,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
   const link = (q: Record<string, number>) => `?${new URLSearchParams({ semester: String(semId), section: String(section.id), ...Object.fromEntries(Object.entries(q).map(([k, v]) => [k, String(v)])) })}`;
   return (error ? <div><PageHead title="Results" /><Empty art="error" icon="exams" title="Could not prepare the results" line={error.message} /></div> :
     <ResultsDesk key={`${semId}-${section.id}`} semesterId={semId} sectionId={section.id} rows={(prev ?? []) as unknown as PreviewRow[]} viewOnly={viewOnly}
-      semesters={sems.map((s) => ({ href: link({ semester: s.id }), label: `${s.kind === "odd" ? "Odd" : "Even"} semester ${s.starts_on.slice(0, 4)}${s.is_current ? " (current)" : ""}`, active: s.id === semId }))}
+      semesters={sems.map((s) => ({ href: link({ semester: s.id }), label: `${termName(s.kind)} ${s.starts_on.slice(0, 4)}${s.is_current ? " (current)" : ""}`, active: s.id === semId }))}
       sections={sections.map((s) => ({ href: link({ section: s.id }), label: s.label, active: s.id === section.id }))}
       note={universityRuns
         ? <>The university runs this programme&apos;s exams, so its results come from <Link href="/dashboard/university" className="font-semibold underline">University</Link>.</>

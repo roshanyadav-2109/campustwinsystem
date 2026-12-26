@@ -1,3 +1,4 @@
+import { termsPerYear } from "@/lib/terms-server";
 import { AccessBeacon } from "@/components/access-beacon";
 import { getDashT } from "@/i18n/server";
 import { getSession } from "@/lib/session";
@@ -65,6 +66,7 @@ export default async function MarksPage({ searchParams }: { searchParams: SP }) 
   }
 
   const higherEd = !!session?.school.higherEd, school = session?.school.edition === "school";
+  const terms = higherEd ? await termsPerYear() : 2;
   const supabase = await createClient();
 
   // one exam is opened by its number; where a link carries only that, the exam itself says its class, subject and year
@@ -104,8 +106,8 @@ export default async function MarksPage({ searchParams }: { searchParams: SP }) 
       <MarksList rows={rows} years={scope.years} yearId={yearId} sections={labels} sectionId={section.id} oneSection={oneSection}
         subjects={[...taught.values()].sort((a, b) => a.name.localeCompare(b.name))} school={school} today={istToday()}
         tools={<>
-          <MarksSheet sections={labels} sectionId={section.id} yearId={yearId} higherEd={higherEd} />
-          <NewExamButton classes={classes} classId={asked?.class_id} subjectId={num(sp.subject) ?? undefined} yearId={yearId} higherEd={higherEd} />
+          <MarksSheet sections={labels} sectionId={section.id} yearId={yearId} higherEd={higherEd} terms={terms} />
+          <NewExamButton classes={classes} classId={asked?.class_id} subjectId={num(sp.subject) ?? undefined} yearId={yearId} higherEd={higherEd} terms={terms} />
         </>} />
     );
   }
@@ -135,7 +137,7 @@ export default async function MarksPage({ searchParams }: { searchParams: SP }) 
   const back = `/dashboard/marks${kept.toString() ? `?${kept.toString()}` : ""}`;
 
   const classLabel = `${section.class_name}-${section.name}`;
-  const sheet = <MarksSheet sections={[{ id: section.id, label: classLabel }]} sectionId={section.id} yearId={yearId} higherEd={higherEd} />;
+  const sheet = <MarksSheet sections={[{ id: section.id, label: classLabel }]} sectionId={section.id} yearId={yearId} higherEd={higherEd} terms={terms} />;
   const filters = <ExamSwitch exams={assessments} examId={gridView ? null : assessment!.id} sectionId={section.id} subjectId={subjectId} yearId={yearId} />;
   const about: [string, React.ReactNode][] = [[t("common.subject"), scope.subjects.find((x) => x.id === subjectId)?.name], [t("common.class"), classLabel]];
   if (yearId !== scope.currentYearId) about.push([t("common.year"), scope.years.find((y) => y.id === yearId)?.name]);

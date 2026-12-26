@@ -1,3 +1,4 @@
+import { termName } from "@/lib/terms";
 import { chosenChildCookie } from "@/lib/chosen-child-server";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
@@ -36,7 +37,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
   const { data: sem } = await supabase.from("semester" as never).select("id, kind, starts_on, ends_on, elective_mode, electives_allotted_at").eq("is_current", true).maybeSingle();
   const s = sem as unknown as { id: number; kind: string; starts_on: string; ends_on: string; elective_mode: "choose" | "preference"; electives_allotted_at: string | null } | null;
   if (!s) return (<div><PageHead title="Courses" /><Empty art="not-set-up" icon="calendar" title="No current semester" line="Ask the office to set the semester." /></div>);
-  const kindWord = s.kind === "odd" ? "Odd" : s.kind === "even" ? "Even" : "Summer";
+  const kindWord = termName(s.kind).replace(" semester", "");
 
   // parents: a child's semester registration (they may register for them); electives are the student's
   if (session?.role === "guardian") {

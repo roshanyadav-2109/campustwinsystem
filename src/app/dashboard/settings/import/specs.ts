@@ -130,7 +130,7 @@ export const SPECS: KindSpec[] = [
     ] },
   { kind: "results", title: "Past course results", edition: "higher", maxRows: 2000,
     what: "Grades of earlier semesters, one row per student per course. Shown to students as published results; SGPA and CGPA are not recalculated by the import.",
-    notes: ["Term: odd, even or summer. The semester must already exist for that academic year.", "Attempt 2 or more is saved as a supplementary attempt."],
+    notes: ["Term: odd, even or summer; tri1 to tri3 or qtr1 to qtr4 where the year has trimesters or quarters. The semester must already exist for that academic year.", "Attempt 2 or more is saved as a supplementary attempt."],
     columns: [
       c("admission_no", "Admission or registration no", ["admissionno", "admno", "registrationno", "regno", "universityregno", "enrollmentno", "rollno"], "MIT260001", true),
       c("course_code", "Course code", ["coursecode", "papercode", "subjectcode", "code"], "CSE101", true),

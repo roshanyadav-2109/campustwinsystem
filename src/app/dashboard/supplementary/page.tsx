@@ -1,3 +1,4 @@
+import { termName } from "@/lib/terms";
 import { attachRows, exam } from "@/lib/exam-db";
 import { acad } from "@/lib/acad-db";
 import { guardTab } from "@/lib/access";
@@ -19,7 +20,7 @@ export default async function SupplementaryPage({ searchParams }: { searchParams
   const supabase = await createClient();
   const [{ data: sessData }, { data: semData }, { data: pub }, { data: regData }] = await Promise.all([
     exam(supabase).from("exam_session" as never).select("id, name, kind, for_semester_id, fee_per_course, registration_closes, created_at").in("kind", ["supplementary", "improvement"]).order("created_at", { ascending: false }).limit(30),
-    supabase.from("semester" as never).select("id, kind, starts_on").in("kind", ["odd", "even"]).order("starts_on", { ascending: false }).limit(12),
+    supabase.from("semester" as never).select("id, kind, starts_on").neq("kind", "summer").order("starts_on", { ascending: false }).limit(12),
     supabase.rpc("can_publish_results" as never),
     exam(supabase).from("exam_session" as never).select("id, name").eq("kind", "regular").order("created_at", { ascending: false }).limit(20),
   ]);
@@ -32,7 +33,7 @@ export default async function SupplementaryPage({ searchParams }: { searchParams
     const { count } = await exam(supabase).from("semester_result" as never).select("id", { count: "exact", head: true }).eq("semester_id", id);
     if (count) withResults.add(id);
   }));
-  const allSems = ((semData ?? []) as unknown as { id: number; kind: string; starts_on: string }[]).map((s) => ({ id: s.id, label: `${s.kind === "odd" ? "Odd" : "Even"} semester ${s.starts_on.slice(0, 4)}` }));
+  const allSems = ((semData ?? []) as unknown as { id: number; kind: string; starts_on: string }[]).map((s) => ({ id: s.id, label: `${termName(s.kind)} ${s.starts_on.slice(0, 4)}` }));
   const sems = allSems.filter((s) => withResults.has(s.id));
   const sessionId = Number(one(sp.session)) || sessions[0]?.id || 0;
   const cur = sessions.find((s) => s.id === sessionId) ?? null;
