@@ -95,7 +95,7 @@ export function AreaTrend({ points, label, format = n0, min, max, cap, limit, sa
     <figure className="ct-chart" role="img" aria-label={aria} style={{ ["--c" as string]: color } as React.CSSProperties}>
       <div className="ct-plotwrap">
         <div className="ct-yaxis" aria-hidden style={axisW(s.ticks.map(format))}>{s.ticks.map((t, i) => <span key={i} style={{ bottom: `${s.y(t)}%` }}>{format(t)}</span>)}</div>
-        <div className="ct-plot" style={{ height }}>
+        <div className="ct-plot" style={{ minHeight: height }}>
           {s.ticks.map((t, i) => <i key={i} className="ct-grid" style={{ bottom: `${s.y(t)}%` }} aria-hidden />)}
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
             <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
@@ -141,7 +141,7 @@ export function Columns({ items, label, series, groups, highlight, values = fals
     <figure className={`ct-chart${values ? " pt-5" : ""}`} role="img" aria-label={aria}>
       <div className="ct-plotwrap">
         <div className="ct-yaxis" aria-hidden style={axisW(s.ticks.map(format))}>{s.ticks.map((t, i) => <span key={i} style={{ bottom: `${s.y(t)}%` }}>{format(t)}</span>)}</div>
-        <div className="ct-plot" style={{ height }}>
+        <div className="ct-plot" style={{ minHeight: height }}>
           {s.ticks.map((t, i) => <i key={i} className="ct-grid" style={{ bottom: `${s.y(t)}%` }} aria-hidden />)}
           <div className="ct-bars" aria-hidden={onBar ? undefined : true}>
             {items.map((c, i) => {

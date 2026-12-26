@@ -476,3 +476,12 @@
   :root:root:root .ct main :is(.kc-panel, .kc-dialog[open], .kc-spin, .ct-fm-panel, .ct-menu) { animation: none; }
   :root:root:root .ct main .kc-sw[aria-busy="true"] > i::before { animation: none; }
 }
+
+/* No empty band above or below a graph (owner, 26 Dec 2026): when a card is taller than its content (its row neighbour is
+   taller), the graph grows to fill the card instead of leaving space at the bottom. Every wrapper between the card body and
+   the graph becomes a growing column; the plot's height is a minimum, not a fixed size. */
+:root:root:root .ct main .ct-card { display: flex; flex-direction: column; }
+:root:root:root .ct main .ct-card-body :has(.ct-chart):not(table, tr, td, ul, li, [class*="grid-cols"], .grid, .flex-row) { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+:root:root:root .ct main .ct-card-body .ct-chart { display: flex; flex-direction: column; flex: 1 1 auto; }
+:root:root:root .ct main .ct-card-body .ct-chart > .ct-plotwrap { flex: 1 1 auto; grid-template-rows: minmax(0, 1fr) auto; }
+:root:root:root .ct main .ct-card-body .ct-chart .ct-plot { height: 100%; }
