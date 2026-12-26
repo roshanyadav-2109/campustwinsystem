@@ -144,7 +144,7 @@ function ColMenu<T>({ col, rows, picked, sort, onSort, onPick, onClose }: {
         <label className="ct-st-all"><input type="checkbox" checked={all} onChange={() => onPick([])} />Select all</label>
         <ul>
           {list.map((v) => (
-            <li key={v}><label><input type="checkbox" checked={all || picked.includes(v)} onChange={() => toggle(v)} /><span>{v || "(blank)"}</span><small>{counts.get(v)}</small></label></li>
+            <li key={v}><label><input type="checkbox" checked={all || picked.includes(v)} onChange={() => toggle(v)} /><span>{v || "(blank)"}</span></label></li>
           ))}
         </ul>
       </>}
