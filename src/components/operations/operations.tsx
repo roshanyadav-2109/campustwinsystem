@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
 import { downloadXlsx } from "@/lib/xlsx";
 import { addHostel, addRoom, allocate, moveOut, addItem, moveStock } from "@/app/dashboard/hostel/actions";
+import { PickerSearch } from "@/ui/search-menu";
 import { findStudents } from "@/app/dashboard/front-desk/actions";
 
 export type HostelView = { id: number; name: string; kind: string; warden: string | null; rooms: { id: number; name: string; beds: number; beds_taken: { id: number; bed: number; name: string; adm: string }[] }[] };
@@ -30,7 +31,7 @@ function Bed({ roomId, bed, taken, canEdit }: { roomId: number; bed: number; tak
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<{ id: number; name: string; admission_no: string }[]>([]);
   const [open, setOpen] = useState(false);
-  const [, startS] = useTransition();
+  const [looking, startS] = useTransition();
   const { msg, pending, run } = useAct();
   return (
     <div className={`rounded-sm border p-2 text-[12px] ${taken ? "border-[#2a5ee0]/40 bg-[#f4f5f5]" : "border-hair bg-white"}`}>
@@ -42,10 +43,10 @@ function Bed({ roomId, bed, taken, canEdit }: { roomId: number; bed: number; tak
         </>
       ) : canEdit ? (
         open ? (
-          <div className="relative mt-1">
-            <Input className="h-7 text-[12px]" aria-label={`Student for bed ${bed}`} placeholder="Name or adm. no." value={q} onChange={(e) => { const v = e.target.value; setQ(v); startS(async () => setHits(await findStudents(v))); }} />
-            {hits.length > 0 && <ul className="absolute z-10 mt-1 w-56 rounded-sm border border-hair bg-white shadow-sm">{hits.map((h) => (
-              <li key={h.id}><button className="w-full px-2 py-1 text-left hover:bg-panel" onClick={() => run(() => allocate(roomId, bed, h.id))}>{h.name} <span className="text-ink-500">{h.admission_no}</span></button></li>))}</ul>}
+          <div className="mt-1">
+            <PickerSearch label={`Student for bed ${bed}`} placeholder="Name or adm. no." className="kc-in" inputClassName="h-7 text-[12px]" value={q} loading={looking}
+              onChange={(v) => { setQ(v); startS(async () => setHits(await findStudents(v))); }}
+              rows={hits.map((h) => ({ id: String(h.id), title: h.name, hint: h.admission_no, icon: "student", tone: "student", disabled: pending, onPick: () => run(() => allocate(roomId, bed, h.id)) }))} />
           </div>
         ) : <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>Assign</Button>
       ) : <p className="text-ink-500">Free</p>}

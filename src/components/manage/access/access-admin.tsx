@@ -9,6 +9,7 @@ import { Facts, PanelButton, Records, useClosePanel } from "@/components/student
 import { Notice, useAct } from "@/components/student/records";
 import { PanelForm, SettingsHead, Views } from "@/components/settings/kit";
 import { giveAccess, removeAccess, findStudents, parentsOf, saveSignInDomains, type Dashboard, type StudentHit, type ParentOption } from "@/app/dashboard/settings/access/actions";
+import { PickerSearch } from "@/ui/search-menu";
 import { GENDER_OPTIONS } from "@/lib/gender";
 
 export type AccessRow = { kind: "staff" | "guardian" | "student"; id: number; name: string; email: string; phone: string | null; dashboard: string; signedIn: boolean };
@@ -142,17 +143,8 @@ function StudentPicker({ multiple, chosen, onChange, label }: { multiple: boolea
       )}
       {(multiple || chosen.length === 0) && (
         <>
-          <Input id="acc-student" required={chosen.length === 0} value={q} placeholder={chosen.length ? "Add another child" : "Name or admission number"} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
-          {shown.length > 0 && (
-            <ul className="mt-2 max-h-64 overflow-y-auto rounded-[8px] bg-panel p-1.5">
-              {shown.map((h) => (
-                <li key={h.id}><button type="button" onClick={() => add(h)} className="block w-full rounded-[6px] px-3 py-2 text-left hover:bg-[var(--k-sec2)]">
-                  <b className="block text-[14px] font-semibold">{h.name}</b><span className="block text-[12.5px]">{[h.admissionNo, h.classSection, h.email && `has access with ${h.email}`].filter(Boolean).join(", ")}</span>
-                </button></li>
-              ))}
-            </ul>
-          )}
-          {hits && term.length >= 2 && hits.length === 0 && <p className="kc-hint" role="status">No student found.</p>}
+          <PickerSearch id="acc-student" required={chosen.length === 0} value={q} placeholder={chosen.length ? "Add another child" : "Name or admission number"} className="kc-in" onChange={setQ} loading={term.length >= 2 && hits === null}
+            rows={shown.map((h) => ({ id: String(h.id), title: h.name, hint: [h.classSection, h.admissionNo, h.email && `has access with ${h.email}`].filter(Boolean).join(", "), icon: "student", tone: "student", onPick: () => add(h) }))} />
         </>
       )}
     </Field>

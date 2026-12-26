@@ -203,7 +203,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
   return (
     <div>
       <PageHead title={TITLE}>
-        {formSections.length > 0 && <PanelButton icon="new" label={`Set ${word}`}>
+        {formSections.length > 0 && <PanelButton icon="new" label={`Set ${word}`} startOpen={sp.add === "1"}>
           <HomeworkForm key={`${sectionId ?? 0}-${subjectId ?? 0}`} sections={formSections} defaultSectionId={sectionId} defaultSubjectId={subjectId} today={today} policy={policy} />
         </PanelButton>}
       </PageHead>

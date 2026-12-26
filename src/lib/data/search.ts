@@ -1,40 +1,17 @@
 import { createClient } from "@/lib/supabase/server";
 import { getSession, getCurrentYear } from "@/lib/session";
-import { navFor, canOpen, type NavRole } from "@/lib/nav";
+import { canOpen, type NavRole } from "@/lib/nav";
 import { getT } from "@/i18n/server";
 import { untyped } from "@/lib/comms-db";
 
-// One search across the portal. What comes back depends on who is asking:
+// The records half of the top search (pages and jobs are matched in the browser, src/lib/search). What comes back depends on who is asking:
 // the database's own rules (RLS) already limit students, sections and notices
 // to the person's scope, and staff-only groups are skipped for families.
 
 export type SearchHit = { href: string | null; title: string; detail?: string };
-export type SearchGroup = { key: "pages" | "students" | "staff" | "sections" | "notices"; label: string; hits: SearchHit[] };
+export type SearchGroup = { key: "students" | "staff" | "sections" | "notices"; label: string; hits: SearchHit[] };
 
 const STAFF_ROLES: NavRole[] = ["principal", "office", "class_teacher", "subject_teacher"];
-
-// Words people type for a page that its menu label doesn't contain (English; matched both ways).
-const PAGE_WORDS: Record<string, string[]> = {
-  "/dashboard/exam-timetable": ["hall ticket", "admit card", "exam dates", "date sheet", "exams"],
-  "/dashboard/schedule": ["timetable", "time table", "periods", "classes today"],
-  "/dashboard/fees": ["dues", "pay", "payment", "receipt", "fee"],
-  "/dashboard/results": ["marks", "grades", "sgpa", "cgpa", "result"],
-  "/dashboard/report-cards": ["results", "result", "marks", "report card"],
-  "/dashboard/progress": ["marks", "grades", "performance"],
-  "/dashboard/reports": ["monthly report"],
-  "/dashboard/homework": ["assignment", "assignments"],
-  "/dashboard/leave": ["absence", "absent", "sick"],
-  "/dashboard/hr": ["leave", "my leave", "apply leave", "staff leave"],
-  "/dashboard/contacts": ["phone", "contact", "help", "who to ask"],
-  "/dashboard/calendar": ["holiday", "holidays", "events"],
-  "/dashboard/transport": ["bus", "route"],
-  "/dashboard/id-card": ["identity card"],
-  "/dashboard/announcements": ["notice", "notices", "circular"],
-  "/dashboard/notifications": ["alerts"],
-};
-// a word must start with what was typed (3+ letters), or the whole word must be in the query ("my hall ticket")
-const wordsHit = (href: string, lower: string) => lower.length >= 3 &&
-  (PAGE_WORDS[href] ?? []).some((w) => w.startsWith(lower) || w.split(" ").some((part) => part.startsWith(lower)) || (lower.length >= 4 && lower.includes(w)));
 
 // Characters that would break PostgREST's filter syntax are dropped.
 const clean = (q: string) => q.replace(/[,()%*\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
@@ -48,14 +25,8 @@ export async function searchEverything(rawQuery: string, perGroup = 6): Promise<
   const supabase = await createClient();
   const role = session.navRole as NavRole;
   const isStaff = STAFF_ROLES.includes(role);
-  const lower = q.toLowerCase();
   // a result only links to a page this role can open (the same rule the page itself applies), never to a refusal
   const can = (href: string) => canOpen(role, href, session.school.modules, session.school.edition, session.accessTypes);
-
-  // Pages: the person's own menu, matched on its label.
-  const pages: SearchHit[] = navFor(role, session.school.modules, session.school.edition, session.accessTypes)
-    .filter((n) => t(n.labelKey).toLowerCase().includes(lower) || wordsHit(n.href, lower))
-    .map((n) => ({ href: n.href, title: t(n.labelKey), detail: t("x.searchPage") }));
 
   const year = await getCurrentYear();
 
@@ -97,7 +68,7 @@ export async function searchEverything(rawQuery: string, perGroup = 6): Promise<
   }
   const students: SearchHit[] = studentRows.map((s) => {
     const e = enrolment.get(s.id);
-    const bits = [s.admission_no, e?.label, e?.roll_no != null ? `${t("dashboard.rollNo")} ${e.roll_no}` : null].filter(Boolean);
+    const bits = [e?.label, e?.roll_no != null ? `${t("dashboard.rollNo")} ${e.roll_no}` : null, s.admission_no].filter(Boolean);
     const href = !isStaff
       ? `/dashboard/progress?child=${s.id}`
       : can("/dashboard/progress")
@@ -143,7 +114,6 @@ export async function searchEverything(rawQuery: string, perGroup = 6): Promise<
   const notices: SearchHit[] = ((noticesRes.data ?? []) as { title: string }[]).map((a) => ({ href: "/dashboard/announcements", title: a.title, detail: t("announce.title") }));
 
   const groups: SearchGroup[] = [
-    { key: "pages", label: t("x.searchGroupPages"), hits: pages },
     { key: "students", label: t("common.students"), hits: students },
     { key: "staff", label: t("x.searchGroupStaff"), hits: staff },
     { key: "sections", label: t("x.searchGroupSections"), hits: sections },

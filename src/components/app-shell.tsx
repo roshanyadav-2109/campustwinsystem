@@ -17,6 +17,8 @@ import { setPdfSchool } from "@/lib/pdf";
 import Link from "@/components/ui/hover-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { SearchBox } from "@/components/search-box";
+import { SearchContext } from "@/components/search-context";
+import { buildIndex } from "@/lib/search/catalogue";
 import { NavProgress } from "@/components/nav-progress";
 import { cn } from "@/lib/utils";
 import { switchView as switchViewAction } from "@/app/dashboard/switch-view-action";
@@ -228,6 +230,15 @@ export function AppShell({
     if (item.href === "/dashboard") return "Overview";
     return l === areaName(item.group) ? (item.group === "students" || item.group === "staff" ? `All ${l.toLowerCase()}` : "Overview") : l;
   };
+  // the top search: this person's own menu and the jobs they can do (src/lib/search/catalogue.ts)
+  const searchIndex = {
+    role,
+    href: hrefFor,
+    entries: buildIndex({ role, types, modules, edition, hidden: trim?.hide ?? [], opsHref }, items.map((i) => ({
+      href: i.href, title: i.href === "/dashboard" ? "Overview" : label(i.labelKey), section: areaName(i.group),
+      external: i.labelKey === "nav.talk" ? talkHref : null,
+    }))),
+  };
   // The way back on a phone, from the menu: Home › Area › Page (the area's own first page is not repeated).
   const activeItem = items.find((i) => i.href === activeHref);
   const trail: CrumbLink[] = !activeItem || activeItem.href === "/dashboard" ? [] : (() => {
@@ -330,6 +341,7 @@ export function AppShell({
     <NavProgress>
     <CrumbProvider>
     <Theme theme={themes[defaultThemeSlug]}>
+    <SearchContext.Provider value={searchIndex}>
     <div className="ct sh min-h-dvh bg-[var(--ct-page)]" data-few={menu.few ? "" : undefined} style={{ "--sh-menu": `${menuWidth}px` } as React.CSSProperties}>
       <a href="#main" className="sh-skip">Skip to content</a>
       <aside className="sh-rail hidden">
@@ -429,7 +441,7 @@ export function AppShell({
           ) : <span title={place}>{place}</span>}
         </div>
         <button aria-label="Menu" onClick={() => setOpen(true)} className="flex h-11 w-11 shrink-0 items-center justify-center lg:hidden"><Glyph d={MENU} /></button>
-        {role !== "transport" && <SearchBox placeholder={t(isStaffRole ? "x.searchEverything" : "x.searchFamily")} />}
+        {role !== "transport" && <SearchBox placeholder={t(isStaffRole ? "x.searchEverything" : "x.searchFamily")} who={`${role}:${name}`} />}
         {role === "transport" && <span className="hidden lg:block" />}
         <div className="sh-right ml-auto flex items-center gap-1">
           {/* design-time only (not on the live site) */}
@@ -486,6 +498,7 @@ export function AppShell({
         )}
       </div>
     </div>
+    </SearchContext.Provider>
     </Theme>
     </CrumbProvider>
     </NavProgress>

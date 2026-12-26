@@ -1,16 +1,19 @@
 "use client";
-import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { ShellIcon } from "@/ui/shell-icons";
+import { Icon } from "@/ui/icon";
 import { useT } from "@/i18n/provider";
 import { quickSearch } from "@/app/dashboard/search/actions";
 import type { SearchGroup } from "@/lib/data/search";
-import { cn } from "@/lib/utils";
-import { useNavigate } from "@/components/nav-progress";
+import { rank } from "@/lib/search/match";
+import { suggested, type SearchEntry } from "@/lib/search/catalogue";
+import { NoMatch, SearchMenu, menuKey, rowsOf, type MenuGroup, type MenuRow } from "@/ui/search-menu";
+import { entryTarget, hitRow, useGo, useSearchIndex, type Target } from "@/components/search-context";
 
-// The top-bar search. Results appear as you type (after a short pause), grouped
-// by kind; arrow keys move, Enter opens, Escape closes. Enter with nothing
-// highlighted opens the full results page.
-// Phones get a short placeholder so it isn't cut off mid-word.
+// The top-bar search. Pages and jobs show at once (they are worked out in the browser); students, staff, classes and
+// notices follow from the server after a short pause. Arrow keys move, Enter opens, Escape closes; "/" or Ctrl+K from
+// anywhere. On a phone it opens as a full screen.
 const PHONE = "(max-width: 639px)";
 function onPhoneChange(cb: () => void) {
   const mq = window.matchMedia(PHONE);
@@ -18,140 +21,143 @@ function onPhoneChange(cb: () => void) {
   return () => mq.removeEventListener("change", cb);
 }
 
-export function SearchBox({ placeholder }: { placeholder: string }) {
+// the last five things opened, kept in this browser for this person
+type Saved = Omit<Target, "newTab"> & { newTab?: boolean };
+const readRecent = (key: string): Saved[] => { try { const v = JSON.parse(localStorage.getItem(key) ?? "[]"); return Array.isArray(v) ? v.slice(0, 5) : []; } catch { return []; } };
+const writeRecent = (key: string, list: Saved[]) => { try { localStorage.setItem(key, JSON.stringify(list)); } catch { /* storage unavailable */ } };
+
+const LABELS: Record<SearchGroup["key"], string> = { students: "Students", staff: "Staff", sections: "Classes", notices: "Notices" };
+
+export function SearchBox({ placeholder, who }: { placeholder: string; /** whose recent searches these are */ who: string }) {
   const t = useT();
   const onPhone = useSyncExternalStore(onPhoneChange, () => window.matchMedia(PHONE).matches, () => false);
   const hint = onPhone ? t("x.searchShort") : placeholder;
-  const navigate = useNavigate();
+  const open_ = useGo();
+  const { entries, role } = useSearchIndex();
   const [q, setQ] = useState("");
-  const [groups, setGroups] = useState<SearchGroup[]>([]);
+  const [records, setRecords] = useState<{ q: string; groups: SearchGroup[] }>({ q: "", groups: [] });
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(-1);
-  const [pending, start] = useTransition();
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [recent, setRecent] = useState<Saved[]>([]);
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const sheetInput = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
-
-  // Results only count while there is a real search term.
-  const shown = q.trim().length >= 2 ? groups : [];
-  // Flat list of openable hits, in display order, for keyboard movement, and
-  // each hit's position in it (-1 for hits that only show information).
-  const flat = shown.flatMap((g) => g.hits.filter((h) => h.href).map((h) => h.href as string));
-  const position: number[][] = [];
-  {
-    let n = 0;
-    for (const g of shown) position.push(g.hits.map((h) => (h.href ? n++ : -1)));
-  }
+  const key = `ct-search-recent:${who}`;
+  const term = q.trim();
 
   useEffect(() => {
-    const term = q.trim();
     if (term.length < 2) return;
     const mine = ++seq.current;
     const id = setTimeout(() => {
-      start(async () => {
-        const res = await quickSearch(term);
-        if (mine === seq.current) { setGroups(res); setActive(-1); }
-      });
+      quickSearch(term).then((groups) => { if (mine === seq.current) setRecords({ q: term, groups }); })
+        .catch(() => { if (mine === seq.current) setRecords({ q: term, groups: [] }); });
     }, 250);
     return () => clearTimeout(id);
-  }, [q]);
+  }, [term]);
+
+  const show = () => { if (!open) { setRecent(readRecent(key)); setOpen(true); setChosen(null); } };
+  const close = () => { setOpen(false); setChosen(null); input.current?.blur(); };
+  const type = (v: string) => { setQ(v); setChosen(null); setOpen(true); };
 
   useEffect(() => {
-    const close = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, []);
+    if (onPhone) return;
+    const away = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("mousedown", away);
+    return () => document.removeEventListener("mousedown", away);
+  }, [onPhone]);
 
   // "/" or Ctrl+K (Cmd+K) puts the cursor in search from anywhere, unless the person is typing in a field
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       const typing = !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
-      if ((e.key === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+      if ((e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey)) {
         e.preventDefault();
         input.current?.focus();
+        setRecent(readRecent(key));
         setOpen(true);
       }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, []);
+  }, [key]);
 
-  function go(href: string) { setOpen(false); setQ(""); setGroups([]); navigate(href); }
+  function go(target: Target) {
+    const list = [target, ...readRecent(key).filter((r) => r.id !== target.id)].slice(0, 5);
+    writeRecent(key, list);
+    close(); setQ("");
+    open_(target);
+  }
+  const all = (words: string) => go({ id: `q:${words.toLowerCase()}`, title: words, hint: "All results", href: `/dashboard/search?q=${encodeURIComponent(words)}`, icon: "magnifying-glass", tone: "plain" });
+
+  const top = useMemo(() => suggested(role, entries), [role, entries]);
+  const found = useMemo(() => (term ? rank(term, entries) : []), [term, entries]);
+  const entryRow = (e: SearchEntry, prefix = ""): MenuRow => ({ id: prefix + e.id, title: e.title, hint: e.hint, icon: e.icon, tone: e.kind, onPick: () => go(entryTarget(e)) });
+
+  let groups: MenuGroup[];
+  if (!term) {
+    groups = [
+      { key: "suggested", label: "Suggested for you", rows: top.map((e) => entryRow(e, "s:")) },
+      { key: "recent", label: "Recent", action: { label: "Clear", onClick: () => { writeRecent(key, []); setRecent([]); } },
+        rows: recent.map((r, i) => ({ id: `recent-${i}`, title: r.title, hint: r.hint, icon: r.icon, tone: r.tone, onPick: () => go(r) })) },
+    ];
+  } else {
+    const actions = found.filter((e) => e.kind === "do").slice(0, 5);
+    const pages = found.filter((e) => e.kind === "go").slice(0, 5);
+    const server = records.q === term ? records.groups : [];
+    groups = [
+      { key: "do", label: "Do", rows: actions.map((e) => entryRow(e)) },
+      { key: "go", label: "Go to", rows: pages.map((e) => entryRow(e)) },
+      ...server.map((g) => ({
+        key: g.key, label: LABELS[g.key],
+        rows: [...g.hits.slice(0, 5).map((h, i) => hitRow(g.key, h, i, go)),
+          ...(g.hits.length > 5 ? [{ id: `${g.key}-all`, title: `See all ${LABELS[g.key].toLowerCase()}`, icon: "arrow-right" as const, onPick: () => all(term) }] : [])],
+      })),
+    ];
+  }
+  const rows = rowsOf(groups);
+  const active = chosen !== null ? Math.min(chosen, rows.length - 1) : term && rows.length ? 0 : -1;
+  const loading = term.length >= 2 && records.q !== term ? "Looking for people, classes and notices" : null;
 
   function onKey(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "Escape") { setOpen(false); return; }
-    if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setActive((a) => Math.min(flat.length - 1, a + 1)); }
-    if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(-1, a - 1)); }
-    if (e.key === "Enter") {
-      e.preventDefault();
-      if (active >= 0 && flat[active]) go(flat[active]);
-      else if (q.trim().length >= 2) go(`/dashboard/search?q=${encodeURIComponent(q.trim())}`);
-    }
+    if (!open && (e.key === "ArrowDown" || e.key === "Enter")) { show(); return; }
+    if (menuKey(e, rows, active, setChosen, close)) return;
+    if (e.key === "Enter") { e.preventDefault(); if (term.length >= 2) all(term); }
   }
 
-  const term = q.trim();
+  const menu = (
+    <SearchMenu id="ct-search-list" groups={groups} query={term} active={active} setActive={setChosen} loading={loading}
+      empty={term
+        ? <NoMatch q={term} suggestions={top.slice(0, 3).map((e) => e.title)} onSuggest={type} onAll={term.length >= 2 ? () => all(term) : undefined} />
+        : <div className="sm-line">Type a name, a page, or what you want to do</div>} />
+  );
+  const field = (ref: React.RefObject<HTMLInputElement | null>, props: React.InputHTMLAttributes<HTMLInputElement>) => (
+    <input ref={ref} value={q} onChange={(e) => type(e.target.value)} onKeyDown={onKey} placeholder={hint} aria-label={placeholder}
+      autoComplete="off" spellCheck={false} enterKeyHint="search" role="combobox" aria-expanded={open} aria-controls="ct-search-list" aria-autocomplete="list"
+      aria-activedescendant={open && rows[active] ? `ct-search-list-${rows[active].id}` : undefined} {...props} />
+  );
 
   return (
     <div ref={box} className="sh-find relative w-full max-w-[720px]">
       <div className="sh-field flex h-12 items-center gap-3 rounded-full border border-transparent bg-[var(--ct-paper,#f5f6f8)] px-5 text-[var(--ct-muted,#77777f)] transition-colors focus-within:border-[var(--ct-line-strong,#d3d6dc)] focus-within:bg-white">
         <ShellIcon name="magnifying-glass" size={18} className="shrink-0" />
-        <input
-          ref={input}
-          value={q}
-          onChange={(e) => { setQ(e.target.value); setOpen(true); }}
-          onFocus={() => setOpen(true)}
-          onKeyDown={onKey}
-          placeholder={hint}
-          aria-label={placeholder}
-          aria-keyshortcuts="/ Control+K"
-          enterKeyHint="search"
-          role="combobox"
-          aria-expanded={open && term.length >= 2}
-          className="h-12 w-full bg-transparent text-[15px] text-[var(--ct-text,#17171a)] outline-none placeholder:text-[var(--ct-muted,#77777f)]"
-        />
-        {pending && <span className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-hair border-t-[var(--ct-ink,#17171a)]" aria-hidden />}
+        {field(input, { onFocus: show, onClick: show, "aria-keyshortcuts": "/ Control+K",
+          onBlur: (e) => { if (!onPhone && !box.current?.contains(e.relatedTarget as Node)) setOpen(false); },
+          className: "h-12 w-full bg-transparent text-[15px] text-[var(--ct-text,#17171a)] outline-none placeholder:text-[var(--ct-muted,#77777f)]" })}
         {!q && <kbd className="hidden" aria-hidden>Ctrl K</kbd>}
       </div>
 
-      {open && term.length >= 2 && (
-        <div className="sh-drop absolute left-0 right-0 top-full z-50 mt-1 max-h-[70vh] overflow-y-auto rounded-[var(--ct-r-lg,12px)] border border-[var(--ct-line,#e5e7eb)] bg-white shadow-[var(--ct-shadow-pop)]" role="listbox">
-          {shown.length === 0 && !pending && (
-            <p className="px-3 py-3 text-[13px] text-ink-500">{t("x.searchNothing", { q: term })}</p>
-          )}
-          {shown.map((g, gi) => (
-            <div key={g.key} className="border-b border-hair last:border-b-0">
-              <div className="px-3 pb-1 pt-2.5 text-[12px] font-medium text-[var(--ct-muted,#77777f)]">{g.label}</div>
-              <ul>
-                {g.hits.map((h, i) => {
-                  const mine = position[gi][i];
-                  const inner = (
-                    <>
-                      <span className="block truncate text-[14px] font-medium text-ink-900">{h.title}</span>
-                      {h.detail && <span className="block truncate text-[12px] text-ink-500">{h.detail}</span>}
-                    </>
-                  );
-                  return (
-                    <li key={g.key + i}>
-                      {h.href ? (
-                        <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(h.href!)}
-                          className={cn("block w-full px-3 py-2 text-left hover:bg-[var(--ct-paper,#f5f6f8)]", mine >= 0 && mine === active && "bg-[var(--ct-paper-on,#e4e6eb)]")}>
-                          {inner}
-                        </button>
-                      ) : (
-                        <div className="px-3 py-2">{inner}</div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
-          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(`/dashboard/search?q=${encodeURIComponent(term)}`)}
-            className="block w-full border-t border-hair px-3 py-2 text-left text-[13px] font-medium text-[#2a5ee0] hover:bg-[#F5F9FE]">
-            {t("x.searchSeeAll", { q: term })}
-          </button>
-        </div>
+      {open && !onPhone && <div className="sm-panel sm-drop sm-wide">{menu}</div>}
+      {open && onPhone && createPortal(
+        <div className="sm-sheet" role="dialog" aria-modal="true" aria-label="Search">
+          <div className="sm-bar">
+            <button type="button" aria-label="Close search" onClick={() => { setOpen(false); setQ(""); }}><Icon name="arrow-left" size={20} /></button>
+            {field(sheetInput, { autoFocus: true })}
+          </div>
+          <div className="sm-panel">{menu}</div>
+        </div>,
+        document.querySelector(".ct") ?? document.body,
       )}
     </div>
   );

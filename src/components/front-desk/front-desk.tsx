@@ -5,6 +5,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { addVisitor, visitorOut, requestGatePass, decideGatePass, addHealthVisit, findStudents, studentHealth } from "@/app/dashboard/front-desk/actions";
+import { PickerSearch } from "@/ui/search-menu";
 import { useInst } from "@/i18n/provider";
 import { higherWords } from "@/i18n/translate";
 
@@ -35,17 +36,12 @@ function StudentPicker({ onPick, label, required }: { onPick: (s: { id: number; 
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<{ id: number; name: string; admission_no: string }[]>([]);
   const [picked, setPicked] = useState<{ id: number; name: string } | null>(null);
-  const [, start] = useTransition();
+  const [looking, start] = useTransition();
   if (picked) return <div className="flex items-center gap-2 text-[13px]">{required && <input required readOnly tabIndex={-1} aria-hidden="true" className="sr-only" value={picked.name} />}<span className="font-medium">{picked.name}</span><Button size="sm" variant="ghost" onClick={() => { setPicked(null); onPick(null); }}>Change</Button></div>;
   return (
-    <div className="relative">
-      <Input required={required} aria-label={label} placeholder="Name or admission number" value={q} onChange={(e) => { const v = e.target.value; setQ(v); start(async () => setHits(await findStudents(v))); }} />
-      {hits.length > 0 && (
-        <ul className="absolute z-10 mt-1 w-full rounded-sm border border-hair bg-white text-[13px] shadow-sm">
-          {hits.map((h) => <li key={h.id}><button className="w-full px-3 py-1.5 text-left hover:bg-panel" onClick={() => { setPicked({ id: h.id, name: h.name }); onPick({ id: h.id, name: h.name }); setHits([]); }}>{h.name} <span className="text-ink-500">{h.admission_no}</span></button></li>)}
-        </ul>
-      )}
-    </div>
+    <PickerSearch required={required} label={label} placeholder="Name or admission number" className="kc-in" value={q} loading={looking}
+      onChange={(v) => { setQ(v); start(async () => setHits(await findStudents(v))); }}
+      rows={hits.map((h) => ({ id: String(h.id), title: h.name, hint: h.admission_no, icon: "student", tone: "student", onPick: () => { setPicked({ id: h.id, name: h.name }); onPick({ id: h.id, name: h.name }); setHits([]); } }))} />
   );
 }
 

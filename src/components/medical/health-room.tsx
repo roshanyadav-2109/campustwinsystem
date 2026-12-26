@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { findStudents, recordVisit, type FoundStudent } from "@/app/dashboard/health-room/actions";
+import { PickerSearch } from "@/ui/search-menu";
 import { PanelButton } from "@/components/student/record-list";
 import { Btn, Fld, Input, Note } from "@/ui/parts";
 import { Checkbox, Sign, StateButton } from "@/ui/kit";
@@ -32,12 +33,10 @@ function Find({ visit }: { visit: boolean }) {
   return (
     <div className="space-y-4">
       {done && <p role="status" className="kc-fine"><Sign kind="ok" size={18} />Visit saved for {done}</p>}
-      <Fld label="Student" htmlFor={`hr-find-${visit}`}><Input id={`hr-find-${visit}`} type="search" autoComplete="off" placeholder="Name or admission number" value={q} onChange={(e) => { setQ(e.target.value); setDone(null); }} /></Fld>
-      {term.length >= 2 && found.q === term && list.length === 0 && <p>Nobody found.</p>}
-      <ul className="space-y-2">{list.map((s) => (
-        <li key={s.id}><button type="button" className="w-full rounded-[8px] bg-panel px-4 py-2.5 text-left hover:bg-[#e9e9e9]" onClick={() => (visit ? setChosen(s) : router.push(`/dashboard/health-room/${s.id}`))}>
-          <b className="block font-semibold">{s.full_name}</b>{[s.class_label, s.admission_no].filter(Boolean).join(", ")}</button></li>
-      ))}</ul>
+      <Fld label="Student" htmlFor={`hr-find-${visit}`}>
+        <PickerSearch id={`hr-find-${visit}`} placeholder="Name or admission number" value={q} empty="Nobody found" loading={term.length >= 2 && found.q !== term} onChange={(v) => { setQ(v); setDone(null); }}
+          rows={list.map((s) => ({ id: String(s.id), title: s.full_name, hint: [s.class_label, s.admission_no].filter(Boolean).join(", "), icon: "student", tone: "student", onPick: () => (visit ? setChosen(s) : router.push(`/dashboard/health-room/${s.id}`)) }))} />
+      </Fld>
     </div>
   );
 }

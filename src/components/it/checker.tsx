@@ -9,6 +9,7 @@ import { Line, State } from "@/components/student/records";
 import { FormGroup, Whole } from "@/components/settings/kit";
 import { SignInTools } from "@/components/settings/sign-in-tools";
 import { fixHref } from "@/lib/it-shared";
+import { PickerSearch } from "@/ui/search-menu";
 import { childrenOf, findPeople, runCheck, type CheckResult, type CheckRow, type Person } from "@/app/dashboard/it/actions";
 import { raiseHref, SendButton } from "@/components/it/issue-actions";
 
@@ -68,15 +69,9 @@ export function Checker({ kinds, subjects }: { kinds: CheckKind[]; subjects: { i
             {person ? (
               <div className="flex min-h-10 items-center gap-3 rounded-[8px] bg-panel pl-3.5 pr-1.5"><span className="min-w-0 flex-1 truncate">{person.name}{person.sub ? `, ${person.sub}` : ""}</span><Btn kind="quiet" size={28} onClick={reset}>Change</Btn></div>
             ) : (
-              <>
-                <Input id="ck-q" required value={q} onChange={(e) => { setQ(e.target.value); if (e.target.value.trim().length < 2) setFound([]); }} placeholder="At least 2 letters" autoComplete="off" />
-                {(found.length > 0 || searching) && (
-                  <ul className="mt-2 max-h-64 overflow-auto rounded-[8px] bg-panel p-1.5" aria-label="People found">
-                    {searching && !found.length && <li className="px-3 py-2">Looking</li>}
-                    {found.map((p) => <li key={p.id}><button type="button" onClick={() => pick(p)} className="flex w-full items-baseline gap-3 rounded-[6px] px-3 py-2 text-left hover:bg-[var(--k-sec2)]"><span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span><span className="shrink-0">{p.sub}</span></button></li>)}
-                  </ul>
-                )}
-              </>
+              <PickerSearch id="ck-q" required value={q} placeholder="At least 2 letters" className="kc-in" empty="Nobody found" loading={searching}
+                onChange={(v) => { setQ(v); if (v.trim().length < 2) setFound([]); }}
+                rows={found.map((p) => ({ id: String(p.id), title: p.name, hint: p.sub ?? undefined, icon: personKind === "student" ? "student" : personKind === "staff" ? "identification-card" : "users", tone: personKind === "student" ? "student" : "staff", onPick: () => pick(p) }))} />
             )}
           </Field>
           {personKind === "guardian" && person && (

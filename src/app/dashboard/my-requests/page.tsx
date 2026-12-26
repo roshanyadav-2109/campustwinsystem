@@ -13,17 +13,18 @@ type MyList = { can: boolean; on?: boolean; form_open?: boolean; types?: MyType[
   rows?: { ref: string; type: string | null; status: string; subject: string | null; expected_by: string | null; created_at: string }[] };
 
 // A student's or staff member's own requests to the institution's help desk (Eternity Desk link, 0590).
-export default async function MyRequestsPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
+export default async function MyRequestsPage({ searchParams }: { searchParams: Promise<{ type?: string; add?: string }> }) {
   const denied = await guardTab("/dashboard/my-requests");
   if (denied) return denied;
-  const typeId = Number((await searchParams).type) || null;
+  const sp = await searchParams;
+  const typeId = Number(sp.type) || null;
   const { data } = await (await createClient()).rpc("desk_my_requests" as never, { p_product: "campustwin", p_org: null } as never);
   const d = (data ?? { can: false }) as unknown as MyList;
-  return <Requests d={d} typeId={typeId} />;
+  return <Requests d={d} typeId={typeId} asking={sp.add === "1"} />;
 }
 
 // The requests: what is waiting on them first in view, one table, and the form in the side panel.
-function Requests({ d, typeId }: { d: MyList; typeId: number | null }) {
+function Requests({ d, typeId, asking }: { d: MyList; typeId: number | null; asking: boolean }) {
   const rows = d.rows ?? [], over = (s: string) => s === "resolved" || s === "closed";
   const waiting = rows.filter((r) => r.status === "waiting").length;
   const can = d.can && !!d.on, open = can && d.form_open !== false;
@@ -31,7 +32,7 @@ function Requests({ d, typeId }: { d: MyList; typeId: number | null }) {
     <div>
       <PageHead title="My requests">
         <Btn href="/dashboard/new-request">Other requests</Btn>
-        {open && <PanelButton label="Ask the office" icon="plus" startOpen={!!typeId}><AskPanel types={d.types ?? []} first={typeId} action={createMyRequest} /></PanelButton>}
+        {open && <PanelButton label="Ask the office" icon="plus" startOpen={!!typeId || asking}><AskPanel types={d.types ?? []} first={typeId} action={createMyRequest} /></PanelButton>}
       </PageHead>
       {!d.can ? <None>Only students and staff can send requests.</None> : !d.on ? <None>Requests are not switched on yet.</None> : (
         <>

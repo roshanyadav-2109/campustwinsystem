@@ -17,9 +17,10 @@ const inr = (n: number) => `₹${Number(n).toLocaleString("en-IN")}`;
 
 // Certificates (0946): ask the office for one, follow the request, download the issued certificate. The office prepares and
 // issues them in Eternity Desk; everything the student or parent does stays here.
-export default async function CertificatesPage() {
+export default async function CertificatesPage({ searchParams }: { searchParams: Promise<{ add?: string }> }) {
   const denied = await guardTab("/dashboard/certificates");
   if (denied) return denied;
+  const asking = (await searchParams).add === "1"; // "Ask for a certificate" in the top search
   const { data } = await (await createClient()).rpc("cert_home" as never);
   const d = (data ?? { can: false }) as unknown as Home;
   const many = (d.students ?? []).length > 1;
@@ -37,7 +38,7 @@ export default async function CertificatesPage() {
   return (
     <div>
       <PageHead title="Certificates">
-        {open && <PanelButton label="Ask for a certificate" icon="plus"><CertRequestForm kinds={d.kinds ?? []} students={d.students ?? []} parent={d.kind === "parent"} /></PanelButton>}
+        {open && <PanelButton label="Ask for a certificate" icon="plus" startOpen={asking}><CertRequestForm kinds={d.kinds ?? []} students={d.students ?? []} parent={d.kind === "parent"} /></PanelButton>}
       </PageHead>
       {!open && <div className="mb-6"><None>{!d.on ? "Your institution does not take certificate requests here yet. Please ask the office." : "Requests cannot be sent just now. Please try again later."}</None></div>}
       <div className="space-y-9">

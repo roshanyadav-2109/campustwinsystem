@@ -14,14 +14,14 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
   const sp = await searchParams;
   const { t } = await getDashT();
   const q = (strParam(sp.q) ?? "").trim();
+  // pages and jobs are matched in the browser (the shell's own index); the server looks up records only
   const groups = q.length >= 2 ? await searchEverything(q, 40) : [];
 
   return (
     <div>
       <PageHead title={t("x.searchTitle")} />
-      {groups.length === 0
-        ? <p>{q ? t("x.searchNothing", { q }) : t("transport.noResults")}</p>
-        : <><p className="mb-4">Found for “{q}”</p><SearchResults key={q} groups={groups} /></>}
+      {q && <p className="mb-1">Found for “{q}”</p>}
+      <SearchResults key={q} q={q} groups={groups} />
     </div>
   );
 }

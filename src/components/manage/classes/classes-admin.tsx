@@ -1,6 +1,7 @@
 "use client";
 // Classes and their sections: one table, a class opens in the side panel (its name and stage, whether it is the final class, and its
 // sections with rename, delete and add). A class just added stays open so its sections can be added at once.
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Btn, IconBtn } from "@/ui/parts";
 import { Field, Input, Select } from "@/components/ui/field";
@@ -24,7 +25,7 @@ const pupilsOf = (c: ClassRow) => c.sections.reduce((n, s) => n + s.pupils, 0);
 export function ClassesAdmin({ classes, yearName }: { classes: ClassRow[]; yearName: string | null }) {
   const act = useAct();
   /** "add", or the level of a class: levels never change, so a class just added can be opened before its id is known */
-  const [open, setOpen] = usePanelOpen<string>(null);
+  const [open, setOpen] = usePanelOpen<string>(useSearchParams().get("add") === "1" ? "add" : null);
   const show = (to: string | null) => { if (act.pending) return; act.setProblem(null); setOpen(to); };
   const used = new Set(classes.map((c) => c.level));
   const free = Array.from({ length: 12 }, (_, i) => i + 1).filter((l) => !used.has(l));

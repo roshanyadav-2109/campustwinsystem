@@ -1,20 +1,29 @@
 "use client";
-// Everything the search found, in one table: the name leads to the page.
-import Link from "@/components/ui/hover-link";
-import { Records } from "@/components/student/records";
-import type { SearchGroup, SearchHit } from "@/lib/data/search";
+// Everything the search found, in the same groups and rows as the box at the top, across the page.
+import { useState } from "react";
+import { rank } from "@/lib/search/match";
+import type { SearchGroup } from "@/lib/data/search";
+import { NoMatch, SearchMenu, type MenuGroup } from "@/ui/search-menu";
+import { entryTarget, hitRow, useGo, useSearchIndex } from "@/components/search-context";
 
-type Row = SearchHit & { key: string; kind: string; label: string };
+const LABELS: Record<SearchGroup["key"], string> = { students: "Students", staff: "Staff", sections: "Classes", notices: "Notices" };
 
-export function SearchResults({ groups }: { groups: SearchGroup[] }) {
-  const rows: Row[] = groups.flatMap((g) => g.hits.map((h, i) => ({ ...h, key: `${g.key}${i}`, kind: g.key, label: g.label })));
+export function SearchResults({ q, groups }: { q: string; groups: SearchGroup[] }) {
+  const { entries } = useSearchIndex();
+  const go = useGo();
+  const [active, setActive] = useState(-1);
+  const found = q ? rank(q, entries) : [];
+  const list: MenuGroup[] = [
+    ...(["do", "go"] as const).map((kind) => ({
+      key: kind, label: kind === "do" ? "Do" : "Go to",
+      rows: found.filter((e) => e.kind === kind).map((e) => ({ id: e.id, title: e.title, hint: e.hint, icon: e.icon, tone: e.kind, onPick: () => go(entryTarget(e)) })),
+    })),
+    ...groups.map((g) => ({ key: g.key, label: LABELS[g.key], rows: g.hits.map((h, i) => hitRow(g.key, h, i, go)) })),
+  ];
   return (
-    <Records title="Search results" rows={rows} rowKey={(r) => r.key} name={(r) => r.title} none="" page={40}
-      filters={groups.length > 1 ? [{ key: "kind", label: "Show", all: "Everything", options: groups.map((g) => ({ value: g.key, label: g.label })), test: (r, v) => r.kind === v }] : []}
-      cols={[
-        { head: "Found", cell: (r) => (r.href ? <Link prefetch={false} href={r.href} className="underline underline-offset-[3px]">{r.title}</Link> : r.title), lead: true },
-        { head: "Details", cell: (r) => r.detail, width: "38%" },
-        { head: "Kind", cell: (r) => r.label, width: "18%" },
-      ]} />
+    <div className="sm-page">
+      <SearchMenu id="ct-search-page" groups={list} query={q} active={active} setActive={setActive}
+        empty={<NoMatch q={q} title={q ? undefined : "Type something in the search box at the top"} />} />
+    </div>
   );
 }
