@@ -485,3 +485,12 @@
 :root:root:root .ct main .ct-card-body .ct-chart { display: flex; flex-direction: column; flex: 1 1 auto; }
 :root:root:root .ct main .ct-card-body .ct-chart > .ct-plotwrap { flex: 1 1 auto; grid-template-rows: minmax(0, 1fr) auto; }
 :root:root:root .ct main .ct-card-body .ct-chart .ct-plot { height: 100%; }
+/* "Show all" under a long bar list: a quiet text button; the open list follows straight on, then the button can close it */
+:root:root:root .ct main .ct-bl-more > summary { list-style: none; cursor: pointer; margin-top: 10px; font-size: 13.5px; font-weight: 500; color: var(--k-link, #0b57d0); }
+:root:root:root .ct main .ct-bl-more > summary::-webkit-details-marker { display: none; }
+:root:root:root .ct main .ct-bl-more[open] > summary { order: 2; }
+:root:root:root .ct main .ct-bl-more[open] { display: flex; flex-direction: column; }
+:root:root:root .ct main .ct-bl-more[open] > summary::before { content: "Show fewer"; }
+:root:root:root .ct main .ct-bl-more[open] > summary { font-size: 0; }
+:root:root:root .ct main .ct-bl-more[open] > summary::before { font-size: 13.5px; }
+:root:root:root .ct main .ct-bl-more > .ct-barlist { margin-top: 0; }

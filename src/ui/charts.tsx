@@ -198,16 +198,19 @@ export type BarItem = { key: string; label: string; value: number; text?: string
 export function BarList({ items, label, max, format = n0, color, empty = "No data yet", limit }: {
   items: BarItem[]; label: string; max?: number; format?: (n: number) => string; color?: string; empty?: string; limit?: number;
 }) {
+  // A long list (100+ sections) never runs down the page (owner, 26 Dec 2026): the first rows show, the rest open with
+  // "Show all" (a native details element, so it works without JavaScript). An explicit `limit` cuts the list as before.
   const shown = limit ? items.slice(0, limit) : items;
   if (!shown.length || shown.every((b) => !b.value)) return <ChartEmpty text={empty} kind="bars" height={110} />;
+  const FIRST = 10;
+  const head = shown.length > FIRST + 2 ? shown.slice(0, FIRST) : shown;
+  const rest = shown.length > FIRST + 2 ? shown.slice(FIRST) : [];
   const top = max ?? Math.max(...shown.map((b) => b.value), 1);
   // one label and one value column for every row, so the bars line up (about 7.5px a character at 14px)
   const cols = {
     gridTemplateColumns: `minmax(0, ${Math.min(190, Math.max(32, Math.max(...shown.map((b) => b.label.length)) * 8.4 + 4))}px) minmax(40px, 1fr) ${Math.max(36, Math.max(...shown.map((b) => (b.text ?? format(b.value)).length)) * 8.5)}px`,
   };
-  return (
-    <ul className="ct-barlist" aria-label={`${label}: ${shown.map((b) => `${b.label} ${b.text ?? format(b.value)}`).join("; ")}`}>
-      {shown.map((b, i) => {
+  const row = (b: BarItem, i: number) => {
         const inner = (
           <>
             <span className="ct-bl-label" title={b.note ?? b.label}>{b.label}</span>
@@ -216,8 +219,19 @@ export function BarList({ items, label, max, format = n0, color, empty = "No dat
           </>
         );
         return <li key={b.key}>{b.href ? <Link prefetch={false} href={b.href} className="ct-bl-row is-link" style={cols}>{inner}</Link> : <div className="ct-bl-row" style={cols}>{inner}</div>}</li>;
-      })}
-    </ul>
+  };
+  return (
+    <div>
+      <ul className="ct-barlist" aria-label={`${label}: ${shown.map((b) => `${b.label} ${b.text ?? format(b.value)}`).join("; ")}`}>
+        {head.map(row)}
+      </ul>
+      {rest.length > 0 && (
+        <details className="ct-bl-more">
+          <summary>Show all {shown.length}</summary>
+          <ul className="ct-barlist">{rest.map((b, i) => row(b, i + FIRST))}</ul>
+        </details>
+      )}
+    </div>
   );
 }
 
