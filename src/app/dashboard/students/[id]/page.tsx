@@ -100,7 +100,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
         ) : <p>No parent linked</p>}
         {s.siblings.length > 0 && (
           <p className="mt-3 flex flex-wrap items-center gap-2"><span>Brothers and sisters here</span>
-            {s.siblings.map((b) => <Btn key={b.id} size={28} href={`/dashboard/students/${b.id}`}>{b.name}{b.classLabel ? `, ${b.classLabel}` : ""}</Btn>)}</p>
+            {s.siblings.map((b) => <Btn key={b.id} size={28} href={`/dashboard/students/${b.id}`}><Face name={b.name} photo={b.photo} gender={b.gender} official={false} size={24} still />{b.name}{b.classLabel ? `, ${b.classLabel}` : ""}</Btn>)}</p>
         )}
       </section>
       <div className="gap-x-8 lg:columns-2">

@@ -46,9 +46,9 @@ async function PhoneHome({ session }: { session: Session }) {
     feesOn ? getLatestReceipts(ids).catch(() => ({})) : Promise.resolve({}),
     getFamilyEvents(),
     getFamilyNotices(),
-    supabase.from("student").select("id, gender").in("id", ids).then((r) => r.data ?? []),
+    supabase.from("student").select("id, gender, photo_path").in("id", ids).then((r) => r.data ?? []),
   ]);
-  const genders = new Map(genderRows.map((r) => [r.id, r.gender] as const));
+  const faces = new Map(genderRows.map((r) => [r.id, r] as const));
   const apaar = Object.fromEntries(((idn ?? []) as { student_id: number; apaar_id: string | null }[]).map((r) => [r.student_id, r.apaar_id]));
   const extras: Record<number, FamilyExtras> = {};
   ids.forEach((id, i) => { const x = extrasList[i]; if (x) extras[id] = x; });
@@ -57,7 +57,7 @@ async function PhoneHome({ session }: { session: Session }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <GuardianHome kids={kids.map((k) => ({ ...k, gender: genders.get(k.id) }))} extras={extras} today={today} feesOn={feesOn} online={online} healthOn={!session.school.higherEd}
+      <GuardianHome kids={kids.map((k) => ({ ...k, gender: faces.get(k.id)?.gender, photo: faces.get(k.id)?.photo_path }))} extras={extras} today={today} feesOn={feesOn} online={online} healthOn={!session.school.higherEd}
         higherEd={!!session.school.higherEd} apaar={apaar} apaarLabel={session.school.higherEd ? "APAAR / ABC ID" : "APAAR ID"}
         receipts={receipts} events={<EventsCard events={events} />} />
       <div className="grid gap-5 lg:grid-cols-12">

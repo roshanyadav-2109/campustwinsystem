@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Face } from "@/ui/parts";
 import { CHILD_KEY, setChosenChild } from "@/lib/chosen-child";
 
-export function ChildSwitch({ kids, shown }: { kids: { id: number; name: string; gender?: string | null; section: string | null }[]; shown: number }) {
+export function ChildSwitch({ kids, shown }: { kids: { id: number; name: string; gender?: string | null; photo?: string | null; section: string | null }[]; shown: number }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const choose = (id: number) => { setChosenChild(id); start(() => router.refresh()); };
@@ -27,7 +27,7 @@ export function ChildSwitch({ kids, shown }: { kids: { id: number; name: string;
       {kids.map((k) => (
         <button key={k.id} type="button" aria-pressed={k.id === shown} disabled={pending} onClick={() => { if (k.id !== shown) choose(k.id); }}
           className={`flex min-h-[52px] cursor-pointer items-center gap-3 rounded-lg px-4 py-2 text-left transition-opacity ${pending ? "opacity-60" : ""} ${k.id === shown ? "bg-[var(--k-on)] font-semibold" : "bg-panel hover:bg-[var(--k-sec2)]"}`}>
-          <Face name={k.name} gender={k.gender} official={false} size={32} /><span>{k.name}{k.section && <span className="block font-normal">{k.section}</span>}</span>
+          <Face name={k.name} photo={k.photo} gender={k.gender} official={false} size={32} still /><span>{k.name}{k.section && <span className="block font-normal">{k.section}</span>}</span>
         </button>
       ))}
     </div>

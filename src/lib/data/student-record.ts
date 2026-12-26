@@ -29,7 +29,7 @@ export type StudentRecord = {
   email: string | null; phone: string | null; status: string; leftOn: string | null; exitRemark: string | null;
   classLabel: string | null; rollNo: number | null;
   guardians: { id: number; name: string; relation: string | null; phone: string | null; email: string | null; occupation: string | null; organisation: string | null; incomeBand: string | null }[];
-  siblings: { id: number; name: string; classLabel: string | null }[];
+  siblings: { id: number; name: string; classLabel: string | null; photo: string | null; gender: string | null }[];
   profile: StudentProfile | null;
   identity: StudentIdentity | null;
 };
@@ -73,15 +73,15 @@ export async function getStudentRecord(studentId: number, yearId: number | null,
   let siblings: StudentRecord["siblings"] = [];
   const guardianIds = links.map((l) => l.guardian_id);
   if (guardianIds.length) {
-    const { data: sib } = await supabase.from("guardian_student").select("student_id, student(full_name)").in("guardian_id", guardianIds).neq("student_id", studentId);
+    const { data: sib } = await supabase.from("guardian_student").select("student_id, student(full_name, photo_path, gender)").in("guardian_id", guardianIds).neq("student_id", studentId);
     const ids = [...new Set(((sib ?? []) as unknown as { student_id: number }[]).map((r) => r.student_id))];
-    const names = new Map(((sib ?? []) as unknown as { student_id: number; student: { full_name: string } | null }[]).map((r) => [r.student_id, r.student?.full_name ?? "Student"]));
+    const people = new Map(((sib ?? []) as unknown as { student_id: number; student: { full_name: string; photo_path: string | null; gender: string | null } | null }[]).map((r) => [r.student_id, r.student]));
     const { data: sibEn } = ids.length && yearId
       ? await supabase.from("student_enrollment").select("student_id, section:section_id(name, class:class_id(name))").in("student_id", ids).eq("academic_year_id", yearId)
       : { data: [] };
     const cls = new Map(((sibEn ?? []) as unknown as { student_id: number; section: { name: string; class: { name: string } | null } | null }[])
       .map((r) => [r.student_id, r.section ? `${r.section.class?.name ?? ""}-${r.section.name}` : null]));
-    siblings = ids.map((id) => ({ id, name: names.get(id) ?? "Student", classLabel: cls.get(id) ?? null }));
+    siblings = ids.map((id) => ({ id, name: people.get(id)?.full_name ?? "Student", classLabel: cls.get(id) ?? null, photo: people.get(id)?.photo_path ?? null, gender: people.get(id)?.gender ?? null }));
   }
 
   return {

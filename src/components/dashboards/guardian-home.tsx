@@ -9,7 +9,7 @@ import { FamilySummary, DaysCard, HomeworkCard, MarksCard } from "@/components/d
 // The parent's home (0252 guardian_home): the chosen child's attendance, fees, homework and marks. A parent with
 // several children switches between them with the tabs; the choice is remembered and follows them to other pages.
 export type ChildHome = {
-  id: number; name: string; gender?: string | null; section: string | null; roll: number | null;
+  id: number; name: string; gender?: string | null; photo?: string | null; section: string | null; roll: number | null;
   fee_due: number; fee_next: string | null;
   attendance: "present" | "absent" | "late" | null;
   homework: { id: number; title: string; subject: string; due: string; done: boolean }[];
@@ -70,7 +70,7 @@ export function GuardianHome({ kids, extras = {}, today, feesOn, online = false,
           {kids.map((k) => (
             <button key={k.id} type="button" role="tab" data-child={k.id} aria-selected={k.id === c.id} tabIndex={k.id === c.id ? 0 : -1}
               onClick={() => setChosenChild(k.id)} className="ct-tab inline-flex shrink-0 items-center gap-2 whitespace-nowrap">
-              <Face name={k.name} gender={k.gender} official={false} size={24} />{k.name.split(" ")[0]}
+              <Face name={k.name} photo={k.photo} gender={k.gender} official={false} size={24} still />{k.name.split(" ")[0]}
             </button>
           ))}
         </div>
@@ -80,7 +80,7 @@ export function GuardianHome({ kids, extras = {}, today, feesOn, online = false,
         <div className="flex lg:col-span-4">
           <Card className="w-full">
             <div className="flex items-center gap-4">
-              <Face name={c.name} gender={c.gender} official={false} size={56} />
+              <Face name={c.name} photo={c.photo} gender={c.gender} official={false} size={56} />
               <div className="min-w-0">
                 <div className="truncate text-[16px] font-bold text-[var(--ct-text)]">{c.name}</div>
                 <div className="mt-1 flex flex-wrap gap-x-3 text-[14px] text-[var(--ct-muted)]">
