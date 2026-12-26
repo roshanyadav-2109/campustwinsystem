@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHead, Empty, Btn, BtnRow, FilterBar, Filter, Input, Face } from "@/ui/parts";
 import { OpenButton } from "@/ui/kit";
 import { StudentRoster } from "@/components/teacher/student-roster";
+import { getDateAttendance } from "@/lib/data/attendance";
 import { GoRow } from "@/components/teacher/go-row";
 import tb from "@/components/teacher/teacher.module.css";
 
@@ -103,6 +104,8 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
 
   const roster = await getSectionStudents(section.id, yearId);
   const records = mode === "none" ? [] : [...(await getStudentRecords(roster.map((s) => s.id), yearId)).values()];
+  // today's marks, for the Today column and the Present / Absent filters (this year only)
+  const today = yearId === scope.currentYearId ? Object.fromEntries(await getDateAttendance(section.id, new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10))) : {};
   const sectionRefs = scope.sections.map((s) => ({
     id: s.id, label: `${s.class_name}-${s.name}`, className: s.class_name, sectionName: s.name, classLevel: s.class_level,
   }));
@@ -111,7 +114,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
   return (
     <div>
       <PageHead title={t("nav.students")}>{actions}</PageHead>
-      {roster.length ? <StudentRoster key={`${section.id}-${yearId}`} roster={roster} records={records} sectionId={section.id} yearId={yearId} canEdit={mode !== "none"} office={mode === "office"} higherEd={!!session?.school.higherEd} sections={sectionRefs} filters={filters} />
+      {roster.length ? <StudentRoster key={`${section.id}-${yearId}`} roster={roster} records={records} sectionId={section.id} yearId={yearId} canEdit={mode !== "none"} office={mode === "office"} higherEd={!!session?.school.higherEd} sections={sectionRefs} filters={filters} today={today} />
         : <>{filters}<Empty art="no-students" icon="students" title="No students yet" action={canEditRecords ? <Btn href="/dashboard/students/manage?add=1">Add students</Btn> : undefined} /></>}
     </div>
   );
