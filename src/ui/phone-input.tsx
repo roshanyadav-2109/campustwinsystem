@@ -40,7 +40,8 @@ export function PhoneInput({ id, value, onChange, disabled, readOnly, required, 
   const problem = left && value.trim() ? phoneProblem(value, "The number") : null;
   const q = find.trim().toLowerCase();
   const list = !open ? [] : COUNTRIES.map((x) => ({ ...x, name: countryName(x.iso) })).sort((a, b) => Number(b.iso === HOME) - Number(a.iso === HOME) || a.name.localeCompare(b.name))
-    .filter((x) => !q || x.name.toLowerCase().includes(q) || `+${x.dial}`.startsWith(q.startsWith("+") ? q : `+${q}`));
+    .filter((x) => !q || x.name.toLowerCase().includes(q) || `+${x.dial}`.startsWith(q.startsWith("+") ? q : `+${q}`))
+    .sort((a, b) => (q ? Number(b.name.toLowerCase().startsWith(q)) - Number(a.name.toLowerCase().startsWith(q)) : 0));
 
   return (
     <div ref={box} className="ct-phin" onKeyDown={(e) => { if (e.key === "Escape" && open) { e.stopPropagation(); setOpen(false); } }}>

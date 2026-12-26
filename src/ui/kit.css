@@ -758,7 +758,7 @@
 .ct-phone { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; font-variant-numeric: tabular-nums; color: inherit; text-decoration: none; }
 a.ct-phone:hover > span { text-decoration: underline; text-underline-offset: 3px; }
 :root:root:root:root .ct-phin { position: relative; width: 100%; }
-:root:root:root:root .ct-phin-row { display: flex; align-items: center; width: 100%; height: 46px; padding: 0; border-radius: 8px; background: #f1f2f4; }
+:root:root:root:root .ct-phin-row { display: flex; align-items: center; width: 100%; height: 46px; padding: 0; border-radius: 8px; background: var(--k-in, #f7f7f8); }
 :root:root:root:root .ct-phin-row > button { display: inline-flex; align-items: center; gap: 7px; height: 100%; padding: 0 10px 0 14px; border: 0; border-radius: 8px 0 0 8px; background: none; font-size: 13.5px; color: inherit; cursor: pointer; }
 :root:root:root:root .ct-phin-row > button:hover:not(:disabled) { background: rgb(16 24 40 / .05); }
 :root:root:root:root .ct-phin-row > button > svg { opacity: .55; }
