@@ -227,7 +227,7 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
     if (failedRef.current.size) { retryNow(); await flush(); }
     else if (timers.current.size || inflight.current.size) await flush();
     const notSaved = failedRef.current.size;
-    const unanswered = count - answered;
+    const unanswered = count - qsAll.filter((q) => has(q.id)).length;   // chosen, not "saved so far": the saves above have only just finished
     if (notSaved) { setAsk({ title: `Submit without ${notSaved === 1 ? "1 answer" : `${notSaved} answers`}?`, yes: "Submit anyway", keep: "Go back", then: submit,
       text: `${notSaved} answer${notSaved === 1 ? " is" : "s are"} not saved (question${notSaved === 1 ? "" : "s"} ${qsAll.filter((q) => failedRef.current.has(q.id)).map((q) => qsAll.indexOf(q) + 1).join(", ")}). If you submit now ${notSaved === 1 ? "it" : "they"} will be lost.` }); return; }
     if (missing.length) { setMsg({ ok: false, text: `Answer the required question${missing.length === 1 ? "" : "s"} (marked *) first: ${missing.map((q) => qsAll.indexOf(q) + 1).join(", ")}.` }); return; }
