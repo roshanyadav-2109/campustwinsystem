@@ -1,7 +1,7 @@
 "use client";
 // A live quiz in class (1136): the teacher shows one question at a time on the classroom screen, students answer on their phones.
 // The live signal says "something changed" and the screen re-reads; without the live service it asks every few seconds.
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { bankList, type BankQ } from "@/app/dashboard/tests/proctor-actions";
 import { answerQuiz, hostView, liveNow, makeQuiz, moveQuiz, removeQuiz } from "@/app/dashboard/tests/live-actions";
@@ -130,7 +130,7 @@ export function LiveHost({ first }: { first: HostView }) {
   const last = v.seq >= v.total, all = v.state === "open" && !!v.class && (v.answered ?? 0) >= v.class;
   return (
     <div>
-      <PageHead title={v.title} back={{ href: "?live=1", label: "Live quiz" }}>
+      <PageHead title={v.title} back={{ href: "?live=list", label: "Live quiz" }}>
         {v.state !== "ready" && v.state !== "ended" && !last && <Btn disabled={pending} onClick={() => go("end")}>End the quiz</Btn>}
         {v.state === "ready" && <Btn kind="primary" disabled={pending} onClick={() => go("next")}>Show question 1</Btn>}
         {v.state === "open" && <Btn kind="primary" disabled={pending} onClick={() => go("show")}>Show the answer</Btn>}
@@ -180,10 +180,13 @@ export function LiveJoin({ first }: { first: LiveView | null }) {
   const [sent, setSent] = useState<string | null>(null); // the question answered here, before the server is read again
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const seen = useRef(`${first?.id}:${first?.seq}`); // the question on screen
   const load = useCallback(async () => {
     const x = await liveNow().catch(() => undefined);
     if (x === undefined) return;
-    setV((was) => { if (was?.id !== x?.id || was?.seq !== x?.seq) { setPicked([]); setProblem(null); } return x; });
+    const k = `${x?.id}:${x?.seq}`;
+    if (k !== seen.current) { seen.current = k; setPicked([]); setProblem(null); }
+    setV(x);
   }, []);
   const live = useLive(v && v.state !== "ended" ? [`exam:lq-${v.id}`] : [], () => { void load(); });
   useEffect(() => { if (v?.state === "ended") return; const t = setInterval(() => { if (document.visibilityState === "visible") void load(); }, !v ? 10_000 : live ? 30_000 : 4000); return () => clearInterval(t); }, [v, live, load]);

@@ -70,9 +70,9 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
 
   // ---------- teachers ----------
   const live = Number(one(sp.live)) || 0;
-  if (live > 1) {
+  if (live) {
     const { data } = await supabase.rpc("live_quiz_host" as never, { p_id: live } as never);
-    return data ? <LiveHost key={live} first={data as unknown as HostView} /> : <div><PageHead title="Live quiz" back={{ href: "?live=1", label: "Live quiz" }} /><p>Only the teacher of this subject can open this quiz.</p></div>;
+    return data ? <LiveHost key={live} first={data as unknown as HostView} /> : <div><PageHead title="Live quiz" back={{ href: "?live=list", label: "Live quiz" }} /><p>Only the teacher of this subject can open this quiz.</p></div>;
   }
   const q = supabase.from("teacher_allotment").select("section_id, subject_id, section:section_id(name, class:class_id(name)), subject:subject_id(name)").eq("academic_year_id", year.id).not("subject_id", "is", null);
   const { data: al } = session.seesAll ? await q.limit(2000) : await q.eq("staff_id", session.staffId ?? 0);
@@ -124,7 +124,7 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
     const [{ data: ids }, staff] = await Promise.all([supabase.rpc("test_invigilator_ids" as never, { p_test: t.id } as never), people()]);
     return <div><PageHead title={`Invigilators of ${t.title}`} back={back} />{about(t)}<div><InvigilatorPicker testId={t.id} initial={((ids ?? []) as unknown as number[]).map(Number)} staff={staff} /></div></div>;
   }
-  if (live) { const { data } = await supabase.rpc("live_quizzes" as never); return <LiveQuizzes rows={(data ?? []) as unknown as QuizRow[]} pairs={pairs} />; }
+  if (one(sp.live)) { const { data } = await supabase.rpc("live_quizzes" as never); return <LiveQuizzes rows={(data ?? []) as unknown as QuizRow[]} pairs={pairs} />; }
   if (one(sp.bank)) return <BankManager subjects={[...new Map(pairs.map((p) => [p.subject_id, p.subject])).entries()].map(([id, name]) => ({ id, name }))} />;
   const watch = Number(one(sp.monitor)) || 0;
   if (watch) {
@@ -175,7 +175,7 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
   return (
     <div>
       <PageHead title="Tests">
-        {pairs.length > 0 && <><Btn href="?bank=1">Question bank</Btn><Btn href="?live=1">Live quiz</Btn><Btn href="?new=survey">New survey</Btn></>}
+        {pairs.length > 0 && <><Btn href="?bank=1">Question bank</Btn><Btn href="?live=list">Live quiz</Btn><Btn href="?new=survey">New survey</Btn></>}
         {isExamsDept(session) && <Btn href="/dashboard/exam-cell/online">Online exams from the timetable</Btn>}
         {pairs.length > 0 && <Btn kind="primary" icon="new" href="?new=1">New test</Btn>}
       </PageHead>

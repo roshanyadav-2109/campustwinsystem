@@ -108,7 +108,7 @@ begin
      or has_function_privilege('anon', 'fin.console_orgs()', 'execute') then raise exception 'FAIL 4: grants'; end if;
   -- every table (including 0325's) still has its trail trigger and a write guard where it should
   if exists (select 1 from pg_class c where c.relnamespace = 'fin'::regnamespace and c.relkind = 'r' and not c.relispartition
-      and c.relname not in ('audit_event', 'billing_event', 'state_ref', 'gst_rate_ref', 'tax_param', 'tds_section_ref', 'tds_flag_ref', 'tds_flag_meaning', 'tds_rate_ref', 'api_idem')  -- 0344: api_idem is the 24 h idempotency cache (service role only, no trail in any product)
+      and c.relname not in ('audit_event', 'billing_event', 'state_ref', 'gst_rate_ref', 'tax_param', 'tds_section_ref', 'tds_flag_ref', 'tds_flag_meaning', 'tds_rate_ref', 'api_idem', 'api_key_log', 'gateway_hook')  -- 1067, 1077: logs written by the server only  -- 0344: api_idem is the 24 h idempotency cache (service role only, no trail in any product)
       and not exists (select 1 from pg_trigger g where g.tgrelid = c.oid and g.tgname in ('audit_change', 'audit_batch'))) then raise exception 'FAIL 5: a table lacks the trail'; end if;
   if exists (select 1 from pg_class c where c.relnamespace = 'fin'::regnamespace and c.relkind = 'r' and not c.relispartition
       and c.relname in ('account', 'party', 'voucher', 'journal_line', 'gl_entry', 'settings', 'role_grant', 'approval')

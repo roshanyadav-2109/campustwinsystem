@@ -68,13 +68,14 @@ begin
   -- _campus_limited, _campus_keys, _emp_campus_ok, _emp_id_campus_ok (0891): called by the restrictive campus_limit row rules on hr.employee,
   -- hr.attendance and hr.leave_request, which run as the signed-in person. The first two answer about the caller's own grants only; the
   -- other two count a campus key only for a campus on the caller's own grant (0902), so made-up keys reveal nothing (test-0902).
+  -- _policy_for_me (1097): used by the row rule of hr.staff_policy; it only says whether a staff group includes the caller.
   if exists (select 1 from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'hr' and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')
               and (p.proname like '\_%' or p.prorettype = 'trigger'::regtype)
-              and p.proname <> all (array['_flow_admin', '_goal_rating_visible', '_is_manager_of', '_is_me', '_is_self', '_panel_app', '_pay_manage', '_pay_view', '_chat_can_read', '_campus_limited', '_campus_keys', '_emp_campus_ok', '_emp_id_campus_ok'])) then
+              and p.proname <> all (array['_flow_admin', '_goal_rating_visible', '_is_manager_of', '_is_me', '_is_self', '_panel_app', '_pay_manage', '_pay_view', '_chat_can_read', '_campus_limited', '_campus_keys', '_emp_campus_ok', '_emp_id_campus_ok', '_policy_for_me'])) then
     raise exception 'FAIL A2: an internal or trigger SECURITY DEFINER function is open to signed-in people: %',
       (select string_agg(p.proname, ', ') from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'hr' and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')
          and (p.proname like '\_%' or p.prorettype = 'trigger'::regtype)
-         and p.proname <> all (array['_flow_admin', '_goal_rating_visible', '_is_manager_of', '_is_me', '_is_self', '_panel_app', '_pay_manage', '_pay_view', '_chat_can_read', '_campus_limited', '_campus_keys', '_emp_campus_ok', '_emp_id_campus_ok']));
+         and p.proname <> all (array['_flow_admin', '_goal_rating_visible', '_is_manager_of', '_is_me', '_is_self', '_panel_app', '_pay_manage', '_pay_view', '_chat_can_read', '_campus_limited', '_campus_keys', '_emp_campus_ok', '_emp_id_campus_ok', '_policy_for_me']));
   end if;
 
   insert into core.organisation (name, kind) values ('Sample — HR round 2 fixes', 'business') returning id into o;
