@@ -58,6 +58,8 @@ export async function menuTrim(session: Session, supabase: Rpc): Promise<MenuTri
   const f: Facts = (needsFacts ? await factsFor(`${session.userId}:${session.schoolId}`, supabase) : null)
     ?? { exam_cell: false, setter: false, duty: false, scripts: false, rider: true };
   const hide: string[] = [...ops];
+  // doubts are part of each course's space in TALK (1080); the old page stays only where TALK has no address of its own
+  if (session.school.talkHost) hide.push("/dashboard/discuss");
 
   if (role === "principal" || role === "office" || role === "management") {
     // with a Controller of Examinations' office here, the head and the office don't run exams (where there is none, the office still does)

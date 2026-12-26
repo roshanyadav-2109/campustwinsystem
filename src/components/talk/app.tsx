@@ -10,6 +10,7 @@ import { setTalkSite, talkHome, mySpaces, unreadCount, waiting, myNotes, markAll
 import { TopicsScreen, PeopleScreen, SearchScreen } from "@/components/talk/screen-topics";
 import { TopicScreen } from "@/components/talk/screen-topic";
 import { SpaceScreen } from "@/components/talk/screen-space";
+import { DoubtScreen } from "@/components/talk/screen-doubts";
 import { InboxScreen, MentionsScreen } from "@/components/talk/screen-work";
 import { InsightsScreen, MyInsightsScreen, MeScreen } from "@/components/talk/screen-insights";
 import { SettingsScreen } from "@/components/talk/screen-settings";
@@ -17,14 +18,14 @@ import { openAsk } from "@/components/talk/ask";
 import { TipHost } from "@/components/talk/charts";
 
 /* ---------- where you are ---------- */
-export type View = "list" | "topic" | "space" | "activity" | "bookmarks" | "people" | "search" | "me" | "myinsights" | "settings" | "inbox" | "mentions" | "insights";
+export type View = "list" | "topic" | "space" | "doubt" | "activity" | "bookmarks" | "people" | "search" | "me" | "myinsights" | "settings" | "inbox" | "mentions" | "insights";
 export type Route = { v: View; id?: number; q?: string; cat?: number; tag?: number };
 export const WORK: View[] = ["inbox", "mentions", "insights"];
 export function parseRoute(path: string, search: string): Route {
   const sp = new URLSearchParams(search);
   const num = (s: string | null) => (s && /^\d{1,12}$/.test(s) ? Number(s) : undefined);
-  const m = path.match(/^\/(t|s)\/(\d{1,12})\/?$/);
-  if (m) return { v: m[1] === "t" ? "topic" : "space", id: Number(m[2]) };
+  const m = path.match(/^\/(t|s|d)\/(\d{1,12})\/?$/);
+  if (m) return { v: m[1] === "t" ? "topic" : m[1] === "d" ? "doubt" : "space", id: Number(m[2]) };
   switch (path.replace(/\/$/, "") || "/") {
     case "/activity": return { v: "activity" };
     case "/bookmarks": return { v: "bookmarks" };
@@ -43,6 +44,7 @@ export function hrefOf(r: Route): string {
   switch (r.v) {
     case "topic": return `/t/${r.id}`;
     case "space": return `/s/${r.id}`;
+    case "doubt": return `/d/${r.id}`;
     case "activity": return "/activity";
     case "bookmarks": return "/bookmarks";
     case "people": return "/people";
@@ -140,6 +142,7 @@ function Screen() {
   switch (route.v) {
     case "topic": return <TopicScreen key={route.id} id={route.id!} />;
     case "space": return <SpaceScreen key={route.id} id={route.id!} />;
+    case "doubt": return <DoubtScreen key={route.id} id={route.id!} />;
     case "activity": return <TopicsScreen key="activity" mode="activity" />;
     case "bookmarks": return <TopicsScreen key="bookmarks" mode="bookmarks" />;
     case "people": return <PeopleScreen />;
@@ -181,7 +184,7 @@ function Header() {
         <kbd>/</kbd>
       </label>
       <div className="tools" style={{ marginLeft: "auto" }}>
-        {!work && route.v !== "space" && home.me.can_post && (
+        {!work && route.v !== "space" && route.v !== "doubt" && home.me.can_post && (
           <button className="btn pri ask" onClick={() => openAsk(layer, ctx)}><Ic k="plus" s={18} /><span>Ask</span></button>
         )}
         <button className="ib" aria-label={unread ? `Notifications, ${unread} new` : "Notifications"} onClick={(e) => { e.stopPropagation(); layer.open(<NotesPanel ctx={ctx} />, "panel"); }}>
@@ -194,13 +197,13 @@ function Header() {
 }
 
 const noteLink = (link: string | null) => {
-  const m = link?.match(/\/dashboard\/talk\/(\d+)/);
-  return m ? `/t/${m[1]}` : null;
+  const m = link?.match(/\/dashboard\/talk\/(\d+)/), d = link?.match(/\/dashboard\/discuss\?thread=(\d+)/);
+  return m ? `/t/${m[1]}` : d ? `/d/${d[1]}` : null;
 };
 function NotesPanel({ ctx }: { ctx: Ctx }) {
   const { close } = useLayer();
   const [notes, setNotes] = useState<Note[] | null>(null);
-  useEffect(() => { myNotes().then((r) => setNotes(r.ok ? r.data.filter((n) => (n.event_key ?? "").startsWith("talk_")).slice(0, 8) : [])); }, []);
+  useEffect(() => { myNotes().then((r) => setNotes(r.ok ? r.data.filter((n) => /^(talk|board)_/.test(n.event_key ?? "")).slice(0, 8) : [])); }, []);
   return (
     <div className="panel" role="dialog" aria-label="Notifications">
       <div className="ph2"><h3>Notifications</h3>

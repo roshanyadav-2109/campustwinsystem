@@ -795,3 +795,45 @@ html:has(.tk), html:has(.tk) body { background: #0f0f0f; color-scheme: dark; }
 .tk .btn.go:hover,.tk .btn.go.is-hover{background-color:#178a42}
 .tk .btn.go:active,.tk .btn.go.is-press{background-color:#126b33}
 .tk .btn.go:disabled,.tk .btn.go.is-off{background-color:#15803d}
+
+/* ---------- Doubts, in a course space (screen-doubts.tsx, 26 Dec 2026) ---------- */
+.tk .dbt-count{margin-left:8px;min-width:20px;padding:0 6px;border-radius:10px;background:var(--t3);color:var(--ink);font-weight:600;font-size:12px;line-height:20px;display:inline-block;text-align:center}
+.tk .dbt-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:16px var(--edge)}
+.tk .dbt-bar .chips{flex:1 1 260px}
+.tk .dbt-bar form{flex:0 1 240px}
+.tk .dbts{padding:0 calc(var(--edge) - 12px) 32px}
+.tk .dbt{display:grid;grid-template-columns:32px minmax(0,1fr) 176px 72px;gap:14px;align-items:center;padding:12px;border-radius:var(--r-md);color:inherit}
+.tk .dbt:hover{background:var(--t1)}
+.tk .dbt-t b{display:block;font-size:15px;line-height:21px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk .dbt-t span,.tk .dbt-s,.tk .dbt-n{font-size:13px;line-height:18px;color:var(--sec)}
+.tk .dbt-n{text-align:right;font-variant-numeric:tabular-nums}
+.tk .dbt-ok,.tk .dbt-bad{display:inline-flex;align-items:center;gap:6px;color:var(--ok)}
+.tk .dbt-bad{color:#e07a72}
+.tk .dbt-wait{color:#e6b450}
+.tk .dbt-one{max-width:820px;padding:20px var(--edge) 48px}
+.tk .dbt-back{display:inline-flex;align-items:center;gap:8px;margin-bottom:20px;font-size:14px;color:var(--sec)}
+.tk a.dbt-back:hover{color:var(--ink)}
+.tk .dbt-one h1{margin:0 0 12px;font-size:22px;line-height:30px;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere}
+.tk .dbt-one h2{margin:32px 0 8px;font-size:15px;line-height:22px;font-weight:600}
+.tk .dbt-by{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;line-height:20px;color:var(--sec)}
+.tk .dbt-by b{font-size:14px;font-weight:600;color:var(--ink)}
+.tk .dbt-body{margin:14px 0 0;font-size:15px;line-height:24px;white-space:pre-wrap;overflow-wrap:anywhere;color:#e4e4e4}
+.tk .dbt-acts{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:12px 0 0 -12px;min-height:32px}
+.tk .dbt-acts .btn[aria-pressed="true"]{color:var(--ink)}
+.tk .dbt-help{padding:0 12px;font-size:13px;color:var(--sec)}
+.tk .dbt-rep{padding:20px 0}
+.tk .dbt-rep.is-ans{margin:8px -20px;padding:20px;border-radius:var(--r-md);background:var(--t1)}
+.tk .dbt-flag{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px;font-size:14px;color:#e07a72}
+.tk .dbt-note{margin:10px 0 0;font-size:13px;line-height:20px;color:var(--sec)}
+.tk .dbt-form{display:grid;gap:18px}
+.tk .dbt-form label:not(.dbt-tick){display:grid;gap:8px;font-size:13px;line-height:18px;color:var(--sec)}
+.tk .dbt-form textarea.field{padding:10px 12px;line-height:22px}
+.tk .dbt-tick{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer}
+.tk .dbt-tick input{width:16px;height:16px;margin:0;accent-color:#f1f1f1}
+.tk .dbt-like{display:grid;gap:2px;font-size:13px;color:var(--sec)}
+.tk .dbt-like a{padding:8px 12px;margin:0 -12px;border-radius:var(--r-sm);font-size:14px;color:var(--ink)}
+.tk .dbt-like a:hover{background:var(--t1)}
+.tk .dbt-like small{margin-left:10px;color:var(--sec)}
+.tk .dbt-write{margin-top:24px;gap:12px}
+.tk .dbt-write .btn{justify-self:start}
+@media (max-width:760px){.tk .dbt{grid-template-columns:32px minmax(0,1fr)}.tk .dbt-t b{white-space:normal}.tk .dbt-s{grid-column:2;margin-top:-10px}.tk .dbt-n{display:none}.tk .dbt-bar form{flex:1 1 100%;order:3}}

@@ -6,6 +6,7 @@ import { Ic, type IconName } from "@/components/talk/icons";
 import { Av, Empty, Modal, MsgBox, ago, day, initials, inkOn, spaceColor, useLayer, useToast } from "@/components/talk/ui";
 import { RankRow } from "@/components/talk/charts";
 import { Chg } from "@/components/talk/ui";
+import { Doubts } from "@/components/talk/screen-doubts";
 import { Composer } from "@/components/talk/composer";
 import { L, useTalk } from "@/components/talk/app";
 import { openAsk } from "@/components/talk/ask";
@@ -13,7 +14,7 @@ import {
   rankings, replyX, spaceFiles, spaceFollow, spaceMembers, spacePinned, spaceTopics, spaceView, type Conv, type Rankings, type SpaceFile, type SpaceView,
 } from "@/lib/talk-live";
 
-const TABS = ["Topics", "Pinned", "Files", "Members", "Rankings"] as const;
+const TABS = ["Topics", "Doubts", "Pinned", "Files", "Members", "Rankings"] as const;
 type Tab = (typeof TABS)[number];
 const kindLabel = (s: SpaceView) => s.kind === "course" ? ["Course", s.code, "forum"].filter(Boolean).join(" · ") : s.kind === "class" ? "Class · notices" : "Campus · forum";
 
@@ -22,11 +23,12 @@ export function SpaceScreen({ id }: { id: number }) {
   const toast = useToast();
   const [sp, setSp] = useState<SpaceView | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>(() => (typeof window !== "undefined" && window.location.hash === "#rankings" ? "Rankings" : "Topics"));
+  const [tab, setTab] = useState<Tab>(() => (typeof window !== "undefined" && window.location.hash === "#rankings" ? "Rankings" : typeof window !== "undefined" && window.location.hash === "#doubts" ? "Doubts" : "Topics"));
   useEffect(() => { spaceView(id).then((r) => (r.ok ? setSp(r.data) : setErr(r.error))); }, [id]);
   if (err) return <div className="in"><div className="pad"><MsgBox type="err" lead="Couldn’t open this space." detail={err} /></div></div>;
   if (!sp) return <div className="in spv"><div className="sp-head"><span className="sp-ico skel" /><div style={{ flex: 1 }}><div className="skel" style={{ height: 20, width: "40%" }} /></div></div></div>;
   const bg = spaceColor(sp.kind);
+  const shown: Tab = tab === "Doubts" && !sp.doubts ? "Topics" : tab;
   const toggleFollow = async () => {
     const r = await spaceFollow(sp.id, !sp.following);
     if (!r.ok) { toast(r.error, { type: "err" }); return; }
@@ -54,11 +56,12 @@ export function SpaceScreen({ id }: { id: number }) {
         </div>
       </div>
       <div className="tabs sp-tabs" role="tablist">
-        {TABS.map((t) => <button key={t} role="tab" className={tab === t ? "sel" : ""} aria-selected={tab === t} onClick={() => setTab(t)}>{t}</button>)}
+        {/* a course has Doubts beside its chat; the number is what waits for an answer, shown to those who answer */}
+        {TABS.filter((t) => t !== "Doubts" || sp.doubts).map((t) => <button key={t} role="tab" className={shown === t ? "sel" : ""} aria-selected={shown === t} onClick={() => setTab(t)}>{t === "Topics" && sp.doubts ? "Chat" : t}{t === "Doubts" && !!sp.doubts?.waiting && <span className="dbt-count">{sp.doubts.waiting}</span>}</button>)}
       </div>
       {sp.state === "earlier" && <div className="banner" style={{ boxShadow: "inset 0 0 0 1px rgba(62,166,255,.22)" }}><span className="mi" style={{ color: "#3ea6ff", display: "inline-grid" }}><Ic k="info" s={18} /></span>
         <span><b style={{ color: "var(--ink)", fontWeight: 600 }}>Earlier this semester.</b> <span className="sub">You moved section on {day(sp.until!)}. You see everything up to then; you can’t post here.</span></span></div>}
-      {tab === "Topics" ? <Topics sp={sp} /> : tab === "Pinned" ? <Pinned sp={sp} /> : tab === "Files" ? <Files sp={sp} /> : tab === "Members" ? <Members sp={sp} />
+      {shown === "Topics" ? <Topics sp={sp} /> : shown === "Doubts" ? <Doubts sp={sp} /> : shown === "Pinned" ? <Pinned sp={sp} /> : shown === "Files" ? <Files sp={sp} /> : shown === "Members" ? <Members sp={sp} />
         : <div style={{ padding: "16px var(--edge) 32px" }}><RankingsView room={sp.id} /></div>}
     </div>
   );
@@ -77,11 +80,11 @@ function Topics({ sp }: { sp: SpaceView }) {
   const firstNew = convs.findIndex((c) => c.new), nNew = convs.filter((c) => c.new).length;
   const canAsk = sp.can_ask;
   const composerText = sp.state === "earlier" ? "Read-only: you moved to another section" : !sp.can_post ? "This space is closed"
-    : canAsk ? `Ask in ${sp.name}…` : "Teachers post notices here; reply under one";
+    : canAsk ? sp.doubts ? "Start a chat…" : `Ask in ${sp.name}…` : "Teachers post notices here; reply under one";
   return (
     <>
       <div className="convs">
-        {convs.length === 0 && <Empty t="No topics here yet." btn={canAsk ? <button className="btn pri" onClick={() => openAsk(layer, ctx, sp.id)}>Ask a question</button> : undefined} />}
+        {convs.length === 0 && <Empty t="No topics here yet." btn={canAsk ? <button className="btn pri" onClick={() => openAsk(layer, ctx, sp.id)}>{sp.doubts ? "Start a chat" : "Ask a question"}</button> : undefined} />}
         {convs.map((c, i) => (
           <div key={c.id}>
             {i === firstNew && <div className="newdiv" id="newdiv">{nNew} new since you last looked</div>}

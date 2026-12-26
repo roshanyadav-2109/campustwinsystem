@@ -115,7 +115,7 @@ export function InboxScreen() {
           ) : it.kind === "doubts" ? (
             <>
               <button className="btn pri sm" onClick={() => setAnswer(it.key)}><Ic k="reply" s={16} />Answer</button>
-              <a className="ib sm" href={erpLink(`/dashboard/discuss?t=${it.id}`)} target="_blank" rel="noopener noreferrer" title="Open the course board" aria-label="Open the course board"><Ic k="open" s={18} /></a>
+              <L to={{ v: "doubt", id: it.id }} className="ib sm" title="Open the doubt" aria-label="Open the doubt"><Ic k="open" s={18} /></L>
             </>
           ) : (
             <>

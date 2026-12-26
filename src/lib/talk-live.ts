@@ -116,6 +116,8 @@ export const mySpaces = () => call<MySpace[]>("talk_my_spaces", {}, "Could not l
 export type SpaceView = {
   id: number; kind: "campus" | "class" | "course"; name: string; code: string | null; term: string | null; style: "forum" | "notices"; members: number; staff: number; students: number;
   people: string[]; state: SpaceState; until: string | null; can_ask: boolean; can_post: boolean; following: boolean; notify: "default" | "all" | "off"; school_id: number; closed: boolean;
+  /** a course space: its semester and course, and the person's part in its doubts (null: none) */
+  semester_id: number | null; course_id: number | null; doubts: { role: string; open: boolean; waiting: number } | null;
 };
 export const spaceView = (room: number) => call<SpaceView>("talk_space_view", { p_room: room }, "Could not open the space.").then((r) => (r.ok ? { ok: true as const, data: short(r.data) } : r));
 export type Conv = { id: number; title: string; author: string; at: string; body: string; solved: boolean; pinned: boolean; locked: boolean; new: boolean; replies: number;

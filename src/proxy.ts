@@ -177,10 +177,10 @@ async function route(request: NextRequest, signedIn: boolean, response: NextResp
 function talkRoute(request: NextRequest, user: boolean, response: NextResponse) {
   const path = request.nextUrl.pathname;
   if (path.startsWith("/auth/") || path === "/setup-2step" || path === "/verify-2step" || path.startsWith("/set-password/") || path.startsWith("/api/") || path.startsWith("/_next/") || /\.[a-z0-9]{2,5}$/i.test(path)) return response;
-  // TALK's screens (one app at /talk-host/[[...path]]): topics, a topic, a space, and the named screens
+  // TALK's screens (one app at /talk-host/[[...path]]): topics, a topic, a space, a doubt, and the named screens
   const target = path === "/" ? "/talk-host"
     : path === "/login" ? "/talk-host/login"
-    : /^\/(t|s)\/\d{1,12}$/.test(path) || /^\/(activity|bookmarks|people|find|me|insights|settings|w|w\/mentions|w\/insights)$/.test(path) ? "/talk-host" + path
+    : /^\/(t|s|d)\/\d{1,12}$/.test(path) || /^\/(activity|bookmarks|people|find|me|insights|settings|w|w\/mentions|w\/insights)$/.test(path) ? "/talk-host" + path
     : null;
   if (!target) return NextResponse.redirect(new URL("/", request.url));
   if (!user && path !== "/login") {
