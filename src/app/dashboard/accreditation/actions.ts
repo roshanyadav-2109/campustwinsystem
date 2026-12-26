@@ -143,9 +143,9 @@ export async function visions(): Promise<VisionRow[]> {
   const supabase = await createClient();
   const [{ data: v }, { data: d }] = await Promise.all([
     supabase.schema("acad" as never).from("vision_mission" as never).select("department_id, vision, mission"),
-    supabase.from("department").select("id, name").order("name")]);
+    supabase.from("department" as never).select("id, name").order("name")]);
   const was = new Map(((v ?? []) as unknown as { department_id: number | null; vision: string; mission: string }[]).map((x) => [x.department_id, x]));
-  const places = [{ id: null as number | null, name: s.school.name }, ...((d ?? []) as { id: number; name: string }[])];
+  const places = [{ id: null as number | null, name: s.school.name }, ...((d ?? []) as unknown as { id: number; name: string }[])];
   const all = (await supabase.rpc("can_write_vision" as never, { p_department: null } as never)).data as unknown as boolean;
   const can = all ? places.map(() => true) : await Promise.all(places.map(async (p) => p.id != null && (await supabase.rpc("can_write_vision" as never, { p_department: p.id } as never)).data === true));
   return places.map((p, i) => ({ department_id: p.id, name: p.name, vision: was.get(p.id)?.vision ?? null, mission: was.get(p.id)?.mission ?? null, can: can[i] }));
