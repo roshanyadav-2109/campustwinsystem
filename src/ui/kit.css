@@ -655,29 +655,6 @@
 :root:root:root .ct main .ct-card:has(.ct-bl-more) .ct-card-body, :root:root:root .ct main .ct-card:has(.ct-bl-more) .ct-chart { position: static; }
 :root:root:root .ct main .ct-bl-more[open] > summary { order: 0; margin-top: 0; }
 
-/* Spreadsheet-style column headings (owner, 26 Dec 2026): the heading is a button that opens a small menu (sort, search,
-   tick list of values); a dot marks a filtered column; a heading can be dragged onto another to move the column. */
-:root:root:root .ct main th.ct-colhead { position: relative; cursor: grab; }
-:root:root:root .ct main th.ct-colhead > button { display: inline-flex; align-items: center; gap: 5px; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
-:root:root:root .ct main th.ct-colhead > button:hover { text-decoration: underline; text-underline-offset: 3px; }
-:root:root:root .ct main th.ct-colhead > button > i { width: 6px; height: 6px; border-radius: 50%; background: #E01A12; }
-:root:root:root .ct main th.ct-colhead[data-drop] { box-shadow: inset 3px 0 0 #14161a; }
-:root:root:root .ct main .ct-colmenu { position: absolute; z-index: 40; left: 8px; top: calc(100% + 4px); width: 240px; padding: 8px; border-radius: 12px; background: #fff; box-shadow: 0 10px 30px rgb(16 24 40 / .16), 0 0 0 1px rgb(16 24 40 / .06); font-size: 13.5px; font-weight: 400; text-align: left; cursor: default; }
-:root:root:root .ct main .ct-colmenu > button { display: block; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: none; text-align: left; font: inherit; color: var(--k-ink, #14161a); cursor: pointer; }
-:root:root:root .ct main .ct-colmenu > button:hover { background: #f1f3f4; }
-:root:root:root .ct main .ct-colmenu > button[data-on] { font-weight: 600; }
-:root:root:root .ct main .ct-colmenu > input { display: block; width: 100%; height: 34px; margin: 6px 0; padding: 0 10px; border: 0; border-radius: 8px; background: #f1f3f4; font: inherit; }
-:root:root:root .ct main .ct-colmenu > ul { max-height: 220px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
-:root:root:root .ct main .ct-colmenu > ul label { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; cursor: pointer; }
-:root:root:root .ct main .ct-colmenu > ul label:hover { background: #f7f7f8; }
-:root:root:root .ct main .ct-colmenu > ul label > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:root:root:root .ct main .ct-colmenu > ul label > small { color: var(--k-muted, #5f6368); font-size: 12px; }
-:root:root:root .ct main .ct-colmenu > ul input[type="checkbox"] { width: 16px; height: 16px; accent-color: #14161a; }
-:root:root:root .ct main .ct-colmenu-none { padding: 10px; color: var(--k-muted, #5f6368); }
-:root:root:root .ct main .ct-colmenu-clear { margin-top: 4px; color: #E01A12 !important; }
-:root:root:root .ct main .ct-ttbar { display: flex; align-items: center; gap: 16px; margin: 0 0 10px; font-size: 13.5px; color: var(--k-muted, #5f6368); }
-:root:root:root .ct main .ct-factpick { padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: rgb(20 22 26 / .25); text-underline-offset: 4px; }
-:root:root:root .ct main .ct-factpick[data-on] { color: #E01A12; text-decoration-color: currentColor; }
 
 /* Sheet-like tables (owner, 26 Dec 2026). The figures above are the quick filters: label over count, the chosen one in ink
    with a line under it. Headings are buttons that open a white menu (sort, search, tick values); they also drag. */
@@ -711,3 +688,14 @@
 :root:root:root .ct main .ct-st-menu > ul { max-height: 220px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
 :root:root:root .ct main .ct-st-all { font-weight: 500; }
 :root:root:root .ct main .ct-st-none { padding: 28px 16px !important; text-align: center; color: var(--k-muted, #5f6368); font-weight: 400 !important; }
+
+/* Filters are fields, not buttons (owner, 26 Dec 2026): white with a fine edge, square-ish corners, grey label then the
+   choice; the grey faded pill stays for buttons only. */
+:root:root:root:root:root .ct main .ct-filter { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px; border: 1px solid #dadce0; border-radius: 8px; background: #fff; box-shadow: none; font-size: 13.5px; font-weight: 500; color: var(--k-ink, #14161a); cursor: pointer; list-style: none; }
+:root:root:root:root:root .ct main .ct-filter:hover { border-color: #b8bbbf; background: #fff; }
+:root:root:root:root:root .ct main .ct-filter.is-changed { border-color: #14161a; }
+:root:root:root:root:root .ct main .ct-filter .ct-filter-k { font-weight: 400; color: var(--k-muted, #5f6368); }
+:root:root:root:root:root .ct main .ct-filter > svg { margin-left: 2px; opacity: .6; }
+:root:root:root:root:root .ct main details[open] > .ct-filter { border-color: #14161a; }
+:root:root:root:root .ct main .ct-period > button { height: 32px; border: 1px solid #dadce0; border-radius: 8px; background: #fff; font-weight: 500; }
+:root:root:root:root .ct main .ct-period > button:hover { border-color: #b8bbbf; background: #fff; }

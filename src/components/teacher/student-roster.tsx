@@ -7,7 +7,6 @@ import { Btn, Chip, Face, Note } from "@/ui/parts";
 import { OpenButton, SidePanel } from "@/ui/kit";
 import { SmartTable } from "@/ui/smart-table";
 import { ContactCard } from "@/ui/contact-card";
-import { ColHead, TableToolsBar, useTableTools, type ColDef } from "@/ui/table-tools";
 import { Dialog, StudentForm, type FormStudent } from "@/components/students/student-form";
 import { saveStudent, updateStudentDetails } from "@/app/dashboard/students/manage/actions";
 import type { SectionRef } from "@/app/dashboard/students/manage/rules";
@@ -35,30 +34,6 @@ export function StudentRoster({ roster, records, sectionId, yearId, canEdit, off
   // a gap every student shares is said once above the table, not on every row
   const somePhone = noPhone < records.length;
   const s = roster.find((r) => r.id === openId), rec = s && byId.get(s.id), g = rec?.guardian;
-
-  // the table's columns: each can be sorted, filtered (a tick list, like a spreadsheet) and dragged to a new place
-  type Row = { r: Item; x: FormStudent | undefined };
-  const rows: Row[] = roster.map((r) => ({ r, x: byId.get(r.id) }));
-  const wide = records.length > 0;
-  const extra: ColDef<Row>[] = !wide ? [] : [
-      { key: "gender", label: "Gender", value: ({ x }) => (x?.gender ? sex(x.gender) : ""), className: "whitespace-nowrap max-lg:hidden" },
-      { key: "dob", label: "Date of birth", value: ({ x }) => x?.dob ?? "", word: (v) => longDay(String(v)), cell: ({ x }) => (x?.dob ? longDay(x.dob) : ""), className: "whitespace-nowrap tabular-nums max-lg:hidden" },
-      { key: "age", label: "Age", value: ({ x }) => (x?.dob ? age(x.dob) : null), word: (v) => `${v} years`, cell: ({ x }) => (x?.dob ? `${age(x.dob)} years` : ""), className: "whitespace-nowrap tabular-nums max-lg:hidden" },
-      { key: "parent", label: "Parent", value: ({ x }) => x?.guardian?.fullName ?? "", className: "max-lg:hidden" },
-      { key: "phone", label: "Phone", value: ({ x }) => phoneOf(x) ?? "", cell: ({ x }) => phoneOf(x) ?? (somePhone && x ? <Chip tone="bad">No phone</Chip> : ""), className: "whitespace-nowrap tabular-nums max-lg:hidden" },
-  ];
-  const cols: ColDef<Row>[] = [
-    { key: "roll", label: "Roll", value: ({ r }) => r.roll, className: "w-px whitespace-nowrap tabular-nums" },
-    { key: "name", label: "Student", rowHead: true, value: ({ r }) => r.name,
-      cell: ({ r }) => <span className="flex min-w-0 items-center gap-3"><Face name={r.name} photo={r.photo} gender={r.gender} official={false} size={30} /><span className="min-w-0">{r.name}</span></span> },
-    { key: "adm", label: "Admission no", value: ({ r }) => r.admissionNo, className: "whitespace-nowrap max-lg:hidden" },
-    ...extra,
-    { key: "go", label: "", plain: true, value: () => null, className: "kc-go",
-      cell: ({ r }) => <OpenButton label={`Open ${r.name}`} open={openId === r.id} onClick={() => { setSaved(false); setOpenId(r.id); }} /> },
-  ];
-  const tools = useTableTools(`students-${office ? "office" : "staff"}`, cols, rows);
-  const girl = higherEd ? "Female" : "Girl", boy = higherEd ? "Male" : "Boy";
-  const pick = (word: string, n: number) => n ? <button type="button" className="ct-factpick" data-on={tools.filterOf("gender").includes(word) || undefined} onClick={() => tools.setFilter("gender", tools.filterOf("gender").includes(word) ? [] : [word])}>{n}</button> : null;
 
   return (
     <>
