@@ -79,7 +79,11 @@ async function Who({ child, alone, he }: { child: ChildHome; alone: boolean; he:
   return <FactsRow facts={[
     ["Child", alone && child.name], [he ? "Section" : "Class", alone && child.section], ["Roll number", child.roll],
     ["Attendance today", today === "present" || today === "absent" ? <AttendanceMark status={today} word /> : today === "late" ? <span className="kc-word"><Sign kind="ok" size={18} />Late</span> : "Not marked yet"],
-    [he ? "APAAR or ABC ID" : "APAAR ID", apaar ? apaar.replace(/(\d{4})(?=\d)/g, "$1 ") : "Ask the office"],
+    [he ? "APAAR or ABC ID" : "APAAR ID", <>
+      {apaar ? apaar.replace(/(\d{4})(?=\d)/g, "$1 ") : "Ask the office"}
+      <button type="button" popoverTarget="apaar-help" aria-label="What is APAAR ID?" className="ml-2 inline-grid h-6 w-6 cursor-pointer place-items-center rounded-full bg-white align-middle text-[13px] font-semibold">?</button>
+      <span id="apaar-help" popover="auto" className="m-auto max-w-[280px] rounded-[8px] bg-white p-4 text-[14px] shadow-[var(--ct-shadow-pop)]">A 12-digit national ID that keeps a student&apos;s school and college records.</span>
+    </>],
   ]} />;
 }
 

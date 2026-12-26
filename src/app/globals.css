@@ -232,6 +232,8 @@ html:not(:has(.tk)) :is(option, optgroup) { background-color: var(--color-cx-car
 label:not(:has([data-req], .text-cx-bad, .text-down, span[aria-hidden="true"], span[style*="--danger"])):has(+ :is(input, select, textarea):required:not([type="radio"], [type="hidden"]))::after,
 label:not(:has([data-req], .text-cx-bad, .text-down, span[aria-hidden="true"], span[style*="--danger"])):has(+ * > :is(input, select, textarea):required:not([type="radio"], [type="hidden"]))::after,
 label:not(:has([data-req], .text-cx-bad, .text-down, span[aria-hidden="true"], span[style*="--danger"])):has(:is(input, select, textarea):required:not([type="radio"], [type="hidden"]))::after,
+/* the phone box keeps its input two levels down, beside the country code */
+label:not(:has([data-req], .text-cx-bad, .text-down, span[aria-hidden="true"], span[style*="--danger"])):has(+ .ct-phin input:required)::after,
 .ct-req .astryx-field-label::after {
   content: " *";
   color: var(--color-cx-bad);

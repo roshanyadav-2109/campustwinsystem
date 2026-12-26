@@ -19,13 +19,13 @@ export function SendHomeworkMarks({ id, title, form, higherEd, notHandedIn }: { 
   const terms = higherEd ? ["Odd semester", "Even semester"] : ["Term 1", "Term 2", "Term 3"];
   return (
     <form noValidate className="space-y-5" onSubmit={(e) => { e.preventDefault(); run(() => sendHomeworkMarks({ id, type: Number(type), term: Number(term), max: Number(max), name, missing })); }}>
-      <Field label="Kind of assessment *" htmlFor="hm-type">
+      <Field label="Kind of assessment" htmlFor="hm-type">
         <Select id="hm-type" required value={type} onChange={(e) => setType(e.target.value)}><option value="" disabled>Choose</option>{form.types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>
       </Field>
-      <Field label={higherEd ? "Semester *" : "Term *"} htmlFor="hm-term">
+      <Field label={higherEd ? "Semester" : "Term"} htmlFor="hm-term">
         <Select id="hm-term" required value={term} onChange={(e) => setTerm(e.target.value)}><option value="" disabled>Choose</option>{terms.map((t, i) => <option key={t} value={i + 1}>{t}</option>)}</Select>
       </Field>
-      <Field label="Out of *" htmlFor="hm-max"><Input id="hm-max" required inputMode="decimal" value={max} onChange={(e) => setMax(e.target.value)} /></Field>
+      <Field label="Out of" htmlFor="hm-max"><Input id="hm-max" required inputMode="decimal" value={max} onChange={(e) => setMax(e.target.value)} /></Field>
       <Field label="Name of the marks list" htmlFor="hm-name"><Input id="hm-name" maxLength={160} placeholder={title} value={name} onChange={(e) => setName(e.target.value)} /></Field>
       {notHandedIn > 0 && (
         <Field label={`Not handed in (${notHandedIn}) *`} htmlFor="hm-miss">

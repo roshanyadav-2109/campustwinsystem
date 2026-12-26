@@ -89,7 +89,9 @@ export function SearchBox({ placeholder, who }: { placeholder: string; /** whose
     close(); setQ("");
     open_(target);
   }
-  const all = (words: string) => go({ id: `q:${words.toLowerCase()}`, title: words, hint: "All results", href: `/dashboard/search?q=${encodeURIComponent(words)}`, icon: "magnifying-glass", tone: "plain" });
+  // the all-results page is not open to management and transport logins: they are not offered it
+  const full = role !== "management" && role !== "transport";
+  const all = (words: string) => full && go({ id: `q:${words.toLowerCase()}`, title: words, hint: "All results", href: `/dashboard/search?q=${encodeURIComponent(words)}`, icon: "magnifying-glass", tone: "plain" });
 
   const top = useMemo(() => suggested(role, entries), [role, entries]);
   const found = useMemo(() => (term ? rank(term, entries) : []), [term, entries]);
@@ -112,7 +114,7 @@ export function SearchBox({ placeholder, who }: { placeholder: string; /** whose
       ...server.map((g) => ({
         key: g.key, label: LABELS[g.key],
         rows: [...g.hits.slice(0, 5).map((h, i) => hitRow(g.key, h, i, go)),
-          ...(g.hits.length > 5 ? [{ id: `${g.key}-all`, title: `See all ${LABELS[g.key].toLowerCase()}`, icon: "arrow-right" as const, onPick: () => all(term) }] : [])],
+          ...(full && g.hits.length > 5 ? [{ id: `${g.key}-all`, title: `See all ${LABELS[g.key].toLowerCase()}`, icon: "arrow-right" as const, onPick: () => all(term) }] : [])],
       })),
     ];
   }
@@ -129,7 +131,7 @@ export function SearchBox({ placeholder, who }: { placeholder: string; /** whose
   const menu = (
     <SearchMenu id="ct-search-list" groups={groups} query={term} active={active} setActive={setChosen} loading={loading}
       empty={term
-        ? <NoMatch q={term} suggestions={top.slice(0, 3).map((e) => e.title)} onSuggest={type} onAll={term.length >= 2 ? () => all(term) : undefined} />
+        ? <NoMatch q={term} suggestions={top.slice(0, 3).map((e) => e.title)} onSuggest={type} onAll={full && term.length >= 2 ? () => all(term) : undefined} />
         : <div className="sm-line">Type a name, a page, or what you want to do</div>} />
   );
   const field = (ref: React.RefObject<HTMLInputElement | null>, props: React.InputHTMLAttributes<HTMLInputElement>) => (

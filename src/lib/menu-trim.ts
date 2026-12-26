@@ -50,6 +50,8 @@ export async function menuTrim(session: Session, supabase: Rpc): Promise<MenuTri
   const ops = [...opsHidden(session), ...(await linkdHidden(session, supabase as never))];
   // the institution overview (LINK-E): management and the head only (not someone holding only a deputy head position)
   if (!seesOverview(session)) ops.push("/dashboard/overview");
+  // the Promotion page takes a class teacher only for their own class this year: no class, no menu line
+  if (session.navRole === "class_teacher" && !session.isClassTeacher && !session.accessTypes.some((t) => t === "exams_head" || t === "exams_deputy")) ops.push("/dashboard/promotion");
   if (!session.school.higherEd) return ops.length ? { hide: ops } : {};
   const role = session.navRole;
   const types = session.accessTypes;

@@ -213,7 +213,7 @@ async function ToDo({ myClass, higherEd, yearId }: { myClass: SectionMeta | null
   if (!items.length) return <Plain art="all-done">All caught up</Plain>;
   return (
     <ul className={s.list}>{items.map((i) => (
-      <li key={i.key}><Link prefetch={false} href={i.href} className={s.row}><span title={i.label}>{i.label}</span><em className="font-semibold">{i.word}</em><Go /></Link></li>
+      <li key={i.key}><Link prefetch={false} href={i.href} className={`${s.row} ${s.near}`}><span title={i.label}>{i.label}</span><em className="font-semibold">{i.word}</em><Go /></Link></li>
     ))}</ul>
   );
 }
