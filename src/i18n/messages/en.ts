@@ -43,6 +43,7 @@ const en = {
     returns: "Govt returns (AISHE/NAAC)",
     accreditation: "Accreditation (NAAC/NBA/NIRF)",
     courseOutcomes: "Course outcomes",
+    research: "Research",
     courseSurveys: "Course surveys",
     courseFeedback: "Course feedback",
     scholarshipsAtRisk: "Scholarships at risk",

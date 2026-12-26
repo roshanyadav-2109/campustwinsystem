@@ -6,6 +6,7 @@ import { Facts, PanelButton, usePanelOpen } from "@/components/student/record-li
 import { Records, State } from "@/components/student/records";
 import { Btn, BtnRow, Filter, FilterBar } from "@/ui/parts";
 import { SidePanel } from "@/ui/kit";
+import { rupees, type ResearchTotals } from "@/components/research/totals";
 
 // NAAC SSR and AQAR data templates from what CampusTwin holds, metric by metric, with the missing-data list.
 // Metric numbers, checked 1 Dec 2026 against:
@@ -21,6 +22,7 @@ export type ObeSummary = { year: string | null; direct_weight: number; target_le
   actions: number; actions_open: number; actions_done: number; pos_with_target: number; cos_mapped: number; cos: number } | null;
 type S = Stats & { phd_students: number; library_books: number; programmes_with_pos: number; courses: number; courses_with_cos: number; courses_tagged: number;
   placement?: { source: string; placed: string; higher: string; exams: string; nirf: string } | null;
+  research?: ResearchTotals;
   /** 0637: NAAC 2.5.1 and 2.5.2 from exam dates, result dates and revaluation requests. */
   exam?: { exams_counted: number; avg_days_to_result: number | null; appeared: number; grievance_students: number; grievance_requests: number } | null };
 type Metric = { uni: string; col: string; colChecked: boolean; title: string; value: string | number; source: string; missing?: boolean };
@@ -67,7 +69,12 @@ function metrics(s: S, o: ObeSummary): Metric[] {
     { uni: "2.6.3", col: "2.6.2", colChecked: true, title: "Pass percentage of final-year students", value: fy.ap ? `${fy.pa} of ${fy.ap} (${pct(fy.pa, fy.ap)})` : "-",
       source: fy.ap ? "CampusTwin (published results)" : "Missing: no published final-year results this year", missing: !fy.ap },
     { uni: "2.7.1", col: "2.7.1", colChecked: true, title: "Student satisfaction survey", value: "-", source: "Run online by NAAC; not from CampusTwin" },
-    { uni: "3.4.x", col: "3.x", colChecked: false, title: "Publications, patents, PhDs awarded, research guides", value: `${s.phd_students} PhD scholars enrolled`, source: "Missing: research output is not kept in CampusTwin", missing: true },
+    { uni: "3.4.x", col: "3.x", colChecked: false, title: "Publications, patents, PhDs awarded, research guides", value: s.research ? `${s.research.publications} publications (${s.research.indexed} in Scopus, Web of Science or UGC-CARE), ${s.research.patents} patents, ${s.research.phds} PhDs awarded, ${s.phd_students} PhD scholars enrolled` : `${s.phd_students} PhD scholars enrolled`,
+      source: s.research ? "CampusTwin (Research, confirmed records of the last five years)" : "Missing: no confirmed research records yet (Research)", missing: !s.research },
+    { uni: "3.2.x", col: "3.x", colChecked: false, title: "Funded research projects and grants", value: s.research ? `${s.research.projects} projects${s.research.grants != null ? `, ${rupees(s.research.grants)}` : ""}` : "-",
+      source: s.research ? "CampusTwin (Research, confirmed records of the last five years)" : "Missing: no confirmed research records yet (Research)", missing: !s.research },
+    { uni: "3.5.x", col: "3.x", colChecked: false, title: "Consultancy", value: s.research ? `${s.research.consultancy}${s.research.earned != null ? `, ${rupees(s.research.earned)}` : ""}` : "-",
+      source: s.research ? "CampusTwin (Research, confirmed records of the last five years)" : "Missing: no confirmed research records yet (Research)", missing: !s.research },
     { uni: "4.2.x", col: "4.2.x", colChecked: false, title: "Library (books, e-resources, spending)", value: `${s.library_books} books`, source: "CampusTwin library (count only); spending from Finance", missing: false },
     { uni: "5.1.1", col: "5.1.1", colChecked: true, title: "Students benefited by scholarships and freeships", value: "-", source: "Missing: scholarship beneficiaries are not reported yet (Fees concessions hold part of it)", missing: true },
     { uni: "5.2.1", col: "5.2.1", colChecked: true, title: "Placement of outgoing students (college manual: and progression to higher education)", value: s.placement?.placed ?? "-", source: s.placement?.source ?? "Comes from the Placement product" },
