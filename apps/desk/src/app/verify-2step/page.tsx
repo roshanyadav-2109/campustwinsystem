@@ -18,7 +18,7 @@ export default async function Verify({ searchParams }: { searchParams: Promise<{
   const x = (m ?? {}) as { totp?: number };
   if (!Number(x.totp ?? 0)) redirect("/setup-2step?next=" + encodeURIComponent(next));
   return (
-    <AuthFrame title="One more step" sub="Confirm it is you before opening your work.">
+    <AuthFrame title="One more step" sub="Confirm it is you.">
       <VerifyForm next={next} totp={Number(x.totp ?? 0)} />
     </AuthFrame>
   );

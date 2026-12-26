@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/context";
 import { loose } from "@/lib/loose";
-import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnGhost, linkCls } from "@/components/ui";
+import { Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnGhost, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { installGrievances, saveGrievanceSettings, saveChain } from "./actions";
 
@@ -17,7 +17,7 @@ const FIRST: Record<string, string> = { department: "the student's head of depar
 
 // Student and parent grievances raised in CampusTwin (0905): which cell each kind goes to, how long before it moves up, the
 // levels above the cells, and whether parents of college students may raise them. Staff are put in the cells from Teams
-// (ordinary cells) and Committee setup (confidential cells).
+// (ordinary cells) and Committees (confidential cells).
 export default async function Grievances() {
   const ctx = await requireAdmin();
   const db = loose(ctx.db);
@@ -32,14 +32,14 @@ export default async function Grievances() {
   const higherEd = editions.some((e) => e !== "school");
   return (
     <div>
-      <PageHeader title="Grievances" sub="Raised by students and parents in CampusTwin, handled here">
-        <ActionForm action={installGrievances}><Submit className={btnGhost} pending="Adding">Add the ready-made set</Submit></ActionForm>
-      </PageHeader>
-      {c.served.length === 0 && <p className="mb-4 text-[13.5px] text-cx-muted">This help desk is not linked to a campus yet. The main admin links it in Settings, Campus links; students then see the grievance types for a school, college or university.</p>}
+      <div className="mb-4 flex">
+        <ActionForm action={installGrievances}><Submit className={btnGhost} pending="Adding">Add the usual kinds</Submit></ActionForm>
+      </div>
+      {c.served.length === 0 && <p className="mb-4 text-[13.5px] text-cx-muted">This help desk is not linked to a campus yet. The main admin does this in Settings, Campus links. Then students can raise grievances.</p>}
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <Section title="Open now" desc="Grievances you can see">
+        <Section title="Open now">
           <p className="text-[14px] text-cx-text">{c.open} open{c.overdue ? `, ${c.overdue} overdue at the top level` : ""}</p>
-          <p className="mt-2 text-[13px] text-cx-muted">Each case first goes to the cell for its kind. If it is not resolved in the days set for that kind, it moves up one level and the case gets a note. Confidential cases never leave their committee: the chair is told, then the head of the institution is told that a case is overdue, without any detail.</p>
+          <p className="mt-2 text-[13px] text-cx-muted">If a case is not resolved in its days, it moves up one level. A confidential case never leaves its committee: only the chair, then the head of the institution, is told that it is overdue, without any detail.</p>
         </Section>
         {higherEd && (
           <Section title="Who can raise them">
@@ -56,7 +56,7 @@ export default async function Grievances() {
         const levels = c.chain.filter((x) => x.edition === e);
         return (
           <div key={e} className="mt-4">
-            <Section title={`Moving up: ${ED[e]}`} desc="Level 1 is the cell for the kind of grievance. Leave a level empty to stop there.">
+            <Section title={`Moving up: ${ED[e]}`} desc="Level 1 is the cell for that kind. Leave a level empty to stop there.">
               <ActionForm action={saveChain} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <input type="hidden" name="edition" value={e} />
                 {[2, 3, 4, 5].map((lv) => (
@@ -72,8 +72,8 @@ export default async function Grievances() {
         );
       })}
 
-      <div className="mt-4"><Section title="Kinds of grievance" desc="Rename, remove, change the days or allow filing without a name under Request types. Put staff in each cell under Teams or Committee setup." flush>
-        {c.types.length === 0 ? <Empty>No grievance types yet. Add the ready-made set, or add a request type of kind Grievance.</Empty> : (
+      <div className="mt-4"><Section title="Kinds of grievance" desc="Change these in Request types. Add staff to each cell in Teams or Committees." flush>
+        {c.types.length === 0 ? <Empty>No grievance types yet. Add the usual kinds, or add a request type of kind Grievance.</Empty> : (
           <Table head={[{ label: "Kind" }, { label: "Goes to" }, { label: "Moves up after" }, { label: "For" }, { label: "" }]}>
             {c.types.map((t) => (
               <tr key={t.id} className={t.active ? "" : "opacity-60"}>
@@ -87,7 +87,7 @@ export default async function Grievances() {
           </Table>
         )}
       </Section></div>
-      <p className="mt-3 text-[13px] text-cx-muted"><Link href="/settings/teams" className={linkCls}>Teams</Link> <Link href="/settings/committees" className={`${linkCls} ml-3`}>Committee setup</Link></p>
+      <p className="mt-3 text-[13px] text-cx-muted"><Link href="/settings/teams" className={linkCls}>Teams</Link> <Link href="/settings/committees" className={`${linkCls} ml-3`}>Committees</Link></p>
     </div>
   );
 }

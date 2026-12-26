@@ -4,7 +4,9 @@ import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { PageHeader, Section, Empty, Kpi, kpiStrip, Table, td, linkCls } from "@/components/ui";
 
-export const metadata = { title: "Group" };
+import { Tabs } from "@/components/tabs";
+
+export const metadata = { title: "Group of campuses" };
 
 type Campus = {
   member_org: string; label: string; name: string; head_office: boolean; org_id: string | null; can_open: boolean;
@@ -18,12 +20,12 @@ const num = "text-right tabular-nums";
 const COLS: { key: keyof Campus; label: string; bad?: boolean }[] = [
   { key: "open", label: "Open" },
   { key: "overdue", label: "Overdue", bad: true },
-  { key: "breached_week", label: "SLA breaches this week", bad: true },
-  { key: "unassigned", label: "Unassigned" },
+  { key: "breached_week", label: "Late this week", bad: true },
+  { key: "unassigned", label: "Not taken" },
   { key: "high", label: "High and urgent" },
-  { key: "created_week", label: "Created this week" },
+  { key: "created_week", label: "New this week" },
   { key: "closed_week", label: "Closed this week" },
-  { key: "created_last_week", label: "Created last week" },
+  { key: "created_last_week", label: "New last week" },
   { key: "closed_last_week", label: "Closed last week" },
 ];
 
@@ -38,8 +40,8 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
   if (!o) {
     return (
       <>
-        <PageHeader title="Group" />
-        <Section><Empty>This group&apos;s figures are not open to you. Ask the head office to give you access in its Group settings.</Empty></Section>
+        <PageHeader title="Group of campuses" />
+        <Section><Empty>This group&apos;s figures are not open to you. Ask the head office for access.</Empty></Section>
       </>
     );
   }
@@ -51,22 +53,23 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="Group" sub={`${o.group.owner}: ${o.group.name}. Figures here are read only. Group heads are admins of every campus: open a campus to manage it. Week from Monday ${weekFrom}.`}>
+      <PageHeader title="Group of campuses" sub={`${o.group.owner}: ${o.group.name}. Week from Monday ${weekFrom}.`}>
         {ctx.groups.length > 1 && ctx.groups.map((g) => (
           <Link key={g.id} href={`/group?g=${g.id}`} className={g.id === group.id ? "text-[13px] font-medium text-cx-text" : `text-[13px] ${linkCls}`}>{g.name}</Link>
         ))}
       </PageHeader>
+      <Tabs items={[{ href: "/reports", label: "This desk" }, { href: "/group", label: "Group of campuses" }]} />
 
       <div className={kpiStrip}>
         <Kpi label="Open" value={sum("open")} sub={`${rows.length} help desks`} />
         <Kpi label="Overdue" value={sum("overdue")} />
-        <Kpi label="SLA breaches this week" value={sum("breached_week")} />
-        <Kpi label="Created this week" value={sum("created_week")} sub={`${sum("created_last_week")} last week`} />
+        <Kpi label="Late this week" value={sum("breached_week")} />
+        <Kpi label="New this week" value={sum("created_week")} sub={`${sum("created_last_week")} last week`} />
         <Kpi label="Closed this week" value={sum("closed_week")} sub={`${sum("closed_last_week")} last week`} />
       </div>
 
       <div className="space-y-4">
-        <Section title="Campuses" desc="Merged tickets left out. Overdue: past the time to respond or to resolve." flush>
+        <Section title="Campuses" desc="Open a campus to work in it." flush>
           <Table head={[{ label: "Campus" }, ...COLS.map((c) => ({ label: c.label, right: true }))]}>
             {rows.map((c) => (
               <tr key={c.member_org}>
@@ -84,9 +87,9 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
           </Table>
         </Section>
 
-        <Section title="Top categories" desc="Tickets created in the last 30 days, across the group, by category name. Confidential tickets are not shown here." flush>
-          {o.categories.length === 0 ? <Empty>No tickets in the last 30 days.</Empty> : (
-            <Table head={[{ label: "Category" }, { label: "Created", right: true }, { label: "Still open", right: true }, { label: "Campuses", right: true }]}>
+        <Section title="Most common subjects" desc="Last 30 days, all campuses. Confidential ones are left out." flush>
+          {o.categories.length === 0 ? <Empty>No requests in the last 30 days.</Empty> : (
+            <Table head={[{ label: "Subject" }, { label: "Received", right: true }, { label: "Still open", right: true }, { label: "Campuses", right: true }]}>
               {o.categories.map((c) => (
                 <tr key={c.name}>
                   <td className={`${td} text-cx-text`}>{c.name}</td>

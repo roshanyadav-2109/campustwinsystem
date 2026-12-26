@@ -29,27 +29,29 @@ export function BulkBar({ action, agents, teams, total }: { action: Action; agen
   const pick = (what: string) => (e: React.ChangeEvent<HTMLSelectElement>) => { const v = e.target.value; e.target.value = "*"; if (v !== "*") go(e.target.form, what, v); };
   if (!total) return null;
   return (
-    <ActionForm action={action} id="bulk" onOk={clear} className="rounded-[10px] border border-cx-line bg-cx-card px-3 py-2">
-      <div className="flex flex-wrap items-center gap-2 text-[13px]">
+    <ActionForm action={action} id="bulk" onOk={clear} className={n ? "sticky top-16 z-10 rounded-[10px] border border-cx-line-strong bg-white px-3 py-2 shadow-[0_4px_16px_rgba(0,0,0,0.08)] max-lg:top-14" : ""}>
+      {/* the form stays in the page (the tick boxes belong to it); its buttons come only once something is ticked */}
+      <div hidden={!n} className={n ? "flex flex-wrap items-center gap-2 text-[13px]" : ""}>
         <input type="hidden" name="do" /><input type="hidden" name="value" />
         <label className="flex items-center gap-2 pr-1 text-cx-text-2">
-          <input type="checkbox" checked={n > 0 && n === total} ref={(el) => { if (el) el.indeterminate = n > 0 && n < total; }} onChange={(e) => all(e.target.checked)} className="h-4 w-4 accent-cx-text" aria-label="Select all on this page" />
-          {n ? `${n} selected` : "Select"}
+          <input type="checkbox" checked={n > 0 && n === total} ref={(el) => { if (el) el.indeterminate = n > 0 && n < total; }} onChange={(e) => all(e.target.checked)} className="h-4 w-4 accent-cx-text" aria-label="Tick all on this page" />
+          {n} ticked
         </label>
-        <button type="button" disabled={!n} onClick={(e) => go(e.currentTarget.form, "claim", "me")} className={btnGhost}>Take them</button>
-        <select aria-label="Assign to" disabled={!n} defaultValue="*" onChange={pick("assign")} className={sel}>
-          <option value="*" disabled>Assign to</option><option value="">Nobody</option>{agents.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+        <button type="button" disabled={!n} onClick={(e) => go(e.currentTarget.form, "claim", "me")} className={btnGhost}>Take</button>
+        <select aria-label="Give to" disabled={!n} defaultValue="*" onChange={pick("assign")} className={sel}>
+          <option value="*" disabled>Give to</option><option value="">Nobody</option>{agents.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
         </select>
         <select aria-label="Move to team" disabled={!n} defaultValue="*" onChange={pick("team")} className={sel}>
           <option value="*" disabled>Move to team</option><option value="">No team</option>{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
         <select aria-label="Set the status" disabled={!n} defaultValue="*" onChange={pick("status")} className={sel}>
-          <option value="*" disabled>Status</option><option value="in_progress">In progress</option><option value="waiting">Waiting on requester</option><option value="on_hold">On hold</option><option value="resolved">Resolved</option><option value="closed">Closed</option><option value="open">Open</option>
+          <option value="*" disabled>Status</option><option value="in_progress">In progress</option><option value="waiting">Waiting for their reply</option><option value="on_hold">On hold</option><option value="resolved">Resolved</option><option value="closed">Closed</option><option value="open">Open</option>
         </select>
         <select aria-label="Set the priority" disabled={!n} defaultValue="*" onChange={pick("priority")} className={sel}>
           <option value="*" disabled>Priority</option><option value="urgent">Urgent</option><option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option>
         </select>
-        {n > 0 && <input name="reason" maxLength={300} placeholder="Reason, if moving someone else's" aria-label="Reason for reassigning" className={`${inputBase} h-8 w-56`} />}
+        <input name="reason" maxLength={300} placeholder="Why, if someone else has it" aria-label="Why it is moving" className={`${inputBase} h-8 w-56`} />
+        <button type="button" onClick={clear} className="ml-auto text-cx-text-2 hover:underline">Untick all</button>
       </div>
     </ActionForm>
   );
@@ -153,5 +155,5 @@ export function ListKeys() {
     document.addEventListener("keydown", on);
     return () => document.removeEventListener("keydown", on);
   }, []);
-  return <p className="hidden text-[12px] text-cx-faint lg:block">Keys: j / k or arrows to move, Enter to open, x to tick, t to take.</p>;
+  return null;
 }

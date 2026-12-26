@@ -3,7 +3,7 @@ import { loose } from "@/lib/loose";
 import { fmtDate } from "@/lib/format";
 import { Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { SlaTabs } from "@/components/sla-tabs";
+import { Tabs } from "@/components/tabs";
 import { addHoliday, importHolidays, deleteHoliday } from "../sla/actions";
 
 export const metadata = { title: "Holidays" };
@@ -14,7 +14,7 @@ type Holiday = { id: number; day: string; name: string; business_hours_id: numbe
 function CalPick({ id, cals }: { id: string; cals: { id: number; name: string }[] }) {
   return (
     <div><label className={labelCls} htmlFor={id}>Applies to</label>
-      <select id={id} name="business_hours_id" className={inputCls}><option value="">Every calendar</option>{cals.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
+      <select id={id} name="business_hours_id" className={inputCls}><option value="">All working hours</option>{cals.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
   );
 }
 
@@ -30,11 +30,11 @@ export default async function Holidays() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const fromHr = new Set<number>(((await (db as any).schema("public").rpc("link_holiday_badges", { p_product: "desk", p_org: org.id })).data as number[] | null) ?? []);
   const cals = (c.data ?? []) as { id: number; name: string }[];
-  const calName = (id: number | null) => (id === null ? "Every calendar" : cals.find((x) => x.id === id)?.name ?? "");
+  const calName = (id: number | null) => (id === null ? "All working hours" : cals.find((x) => x.id === id)?.name ?? "");
   return (
     <div>
-      <SlaTabs />
-      <p className="mb-4 max-w-3xl text-[13.5px] text-cx-text-2">On a holiday the clock stands still for every policy that counts working hours. Policies that count round the clock are not affected.</p>
+      <Tabs items={[{ href: "/settings/sla", label: "Time limits" }, { href: "/settings/hours", label: "Working hours" }, { href: "/settings/holidays", label: "Holidays" }]} />
+      <p className="mb-4 max-w-3xl text-[13.5px] text-cx-text-2">Holidays are not counted in time limits that use working hours.</p>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <Section title="Holidays" flush>
           {list.length ? (
@@ -48,7 +48,7 @@ export default async function Holidays() {
                 </tr>
               ))}
             </Table>
-          ) : <Empty>No holidays listed.</Empty>}
+          ) : <Empty>No holidays yet. Add them below.</Empty>}
         </Section>
         <div className="space-y-4">
           <Section title="Add a holiday">
@@ -63,7 +63,7 @@ export default async function Holidays() {
             <ActionForm action={importHolidays} reset className="space-y-3">
               <label className="block text-[12.5px] text-cx-muted">Holiday list <textarea name="list" rows={6} required className={inputCls} aria-label="Holiday list" /></label>
               <CalPick id="hcal2" cals={cals} />
-              <Submit className={btnGhost}>Import</Submit>
+              <Submit className={btnGhost}>Add all</Submit>
             </ActionForm>
           </Section>
         </div>

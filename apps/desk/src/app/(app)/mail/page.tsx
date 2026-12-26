@@ -6,13 +6,13 @@ import { PageHeader, Section, Table, td, btnGhost, btnQuiet, linkCls, Status, Em
 import { ActionForm, Submit } from "@/components/action-form";
 import { decideMail, setSenderVerified } from "./actions";
 
-export const metadata = { title: "Mail review" };
+export const metadata = { title: "Mail to sort" };
 export const dynamic = "force-dynamic";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 const DISP: Record<string, { label: string; tone: "ok" | "warn" | "bad" | "off" }> = {
   delivered: { label: "Added", tone: "ok" }, held: { label: "Held for review", tone: "warn" }, ignored_auto: { label: "Ignored (automatic mail)", tone: "off" },
-  blocked: { label: "Blocked", tone: "bad" }, duplicate: { label: "Ignored (repeat)", tone: "off" }, dismissed: { label: "Dismissed", tone: "off" },
+  blocked: { label: "Blocked", tone: "bad" }, duplicate: { label: "Ignored (repeat)", tone: "off" }, dismissed: { label: "Set aside", tone: "off" },
 };
 const auth = (m: any) => `SPF ${m.spf}, DKIM ${m.dkim}, DMARC ${m.dmarc}`;
 
@@ -27,10 +27,10 @@ export default async function MailReview() {
   ]);
   return (
     <div className="grid gap-4">
-      <PageHeader title="Mail review" sub={ms?.last_received_at ? `Last mail received ${fmtWhen(ms.last_received_at)}` : "No mail received yet"} />
+      <PageHeader back={{ href: "/tickets", label: "Requests" }} title="Mail to sort" sub={ms?.last_received_at ? `Last mail received ${fmtWhen(ms.last_received_at)}` : "No mail received yet"} />
 
-      <Section title="Held for review" desc="Mail that looked unsafe or came from someone other than the person who raised the request. Nothing here is deleted." flush>
-        {(held ?? []).length === 0 ? <Empty>Nothing waiting. Held mail is listed here.</Empty> : (
+      <Section title="Waiting for you" desc="Mail that looked unsafe, or came from someone other than the person who asked. Check the sender first." flush>
+        {(held ?? []).length === 0 ? <Empty>No mail to sort.</Empty> : (
           <ul className="divide-y divide-cx-line">
             {(held ?? []).map((h: any) => {
               const m = h.mail_message;
@@ -41,7 +41,7 @@ export default async function MailReview() {
                     <span className="text-[12.5px] text-cx-muted">{fmtWhen(h.created_at)}</span>
                   </div>
                   <p className="text-[13px] text-cx-text-2">From {m?.author_name ? `${m.author_name} ` : ""}&lt;{m?.email}&gt; <span className="text-cx-muted">({auth(m ?? {})})</span></p>
-                  <p className="text-[13px] text-cx-text-2"><span className="font-medium text-cx-text">Why held:</span> {h.reason}</p>
+                  <p className="text-[13px] text-cx-text-2"><span className="font-medium text-cx-text">Why it is here:</span> {h.reason}</p>
                   {m?.body && <p className="line-clamp-3 whitespace-pre-line rounded-md bg-cx-raised px-3 py-2 text-[13px] text-cx-text-2">{String(m.body).slice(0, 600)}</p>}
                   <div className="flex flex-wrap items-center gap-2">
                     {ctx.canWork && (
@@ -49,10 +49,10 @@ export default async function MailReview() {
                         <ActionForm action={decideMail}><input type="hidden" name="id" value={h.id} /><input type="hidden" name="decision" value="approve" /><Submit className={btnGhost} pending="Adding">{m?.hint_ticket_id ? "Add to the request" : "Open a request"}</Submit></ActionForm>
                         <ActionForm action={decideMail}><input type="hidden" name="id" value={h.id} /><input type="hidden" name="decision" value="block_sender" /><Submit className={btnQuiet}>Block sender</Submit></ActionForm>
                         <ActionForm action={decideMail}><input type="hidden" name="id" value={h.id} /><input type="hidden" name="decision" value="block_domain" /><Submit className={btnQuiet}>Block domain</Submit></ActionForm>
-                        <ActionForm action={decideMail}><input type="hidden" name="id" value={h.id} /><input type="hidden" name="decision" value="dismiss" /><Submit className={btnQuiet}>Dismiss</Submit></ActionForm>
+                        <ActionForm action={decideMail}><input type="hidden" name="id" value={h.id} /><input type="hidden" name="decision" value="dismiss" /><Submit className={btnQuiet}>Set aside</Submit></ActionForm>
                       </>
                     )}
-                    {m?.hint_ticket_id && <Link href={`/tickets/${m.hint_ticket_id}`} className={`text-[13px] ${linkCls}`}>See the request it mentions</Link>}
+                    {m?.hint_ticket_id && <Link href={`/tickets/${m.hint_ticket_id}`} className={`text-[13px] ${linkCls}`}>Open the request it is about</Link>}
                   </div>
                 </li>
               );
@@ -61,13 +61,13 @@ export default async function MailReview() {
         )}
       </Section>
 
-      <Section title="Senders not yet matched" desc="These requests came by email from an address Desk does not know. Mark the sender as a known person once you have checked." flush>
-        {(unverified ?? []).length === 0 ? <Empty>None.</Empty> : (
-          <Table head={[{ label: "Request" }, { label: "Sender" }, { label: "Person reference (optional)" }, { label: "", right: true }]}>
+      <Section title="People Desk does not know" desc="Their requests came by email. Mark a person as known only after you have checked who they are." flush>
+        {(unverified ?? []).length === 0 ? <Empty>Everyone who wrote is known.</Empty> : (
+          <Table head={[{ label: "Request" }, { label: "Sender" }, { label: "Roll number or staff ID (optional)" }, { label: "", right: true }]}>
             {(unverified ?? []).map((t: any) => (
               <tr key={t.id}>
                 <td className={td}><Link href={`/tickets/${t.id}`} className={linkCls}>{t.ref}</Link> <span className="text-cx-muted">{t.subject}</span></td>
-                <td className={td}>{t.requester_name} &lt;{t.requester_email}&gt; <Status tone="warn">Unverified sender</Status></td>
+                <td className={td}>{t.requester_name} &lt;{t.requester_email}&gt; <Status tone="warn">Not checked</Status></td>
                 <td className={td} colSpan={2}>
                   {ctx.canWork && (
                     <ActionForm action={setSenderVerified} className="flex items-center justify-end gap-2">
@@ -84,8 +84,8 @@ export default async function MailReview() {
       </Section>
 
       <Section title="Recent mail" flush>
-        {(recent ?? []).length === 0 ? <Empty>Nothing yet.</Empty> : (
-          <Table head={[{ label: "Received" }, { label: "From" }, { label: "Subject" }, { label: "What happened" }]}>
+        {(recent ?? []).length === 0 ? <Empty>No mail yet.</Empty> : (
+          <Table head={[{ label: "Received" }, { label: "From" }, { label: "Subject" }, { label: "Result" }]}>
             {(recent ?? []).map((m: any) => {
               const d = DISP[m.disposition] ?? { label: m.disposition, tone: "off" as const };
               return (

@@ -22,7 +22,7 @@ export default async function Page() {
   const ppl = (people ?? []) as { user_id: string; email: string }[];
   return (
     <div className="space-y-4">
-      <p className="max-w-3xl text-[13.5px] text-cx-text-2">Members read every case sent to their committee, including confidential ones. You cannot add yourself; another desk admin does it, and every change is logged. A member who signs in needs a role first under People and roles (committee member or ombudsperson).</p>
+      <p className="max-w-3xl text-[13.5px] text-cx-text-2">Members can read every case sent to their committee, also confidential ones. You cannot add yourself. Another desk admin must do it. Before adding someone who signs in, give them a role in People and roles.</p>
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {((cs ?? []) as C[]).map((c) => (
           <Section key={c.id} title={c.name} desc={`${KIND_LABEL[c.kind]}, quorum ${c.quorum}`}>
@@ -35,18 +35,18 @@ export default async function Page() {
             <ActionForm action={addCommitteeMember} reset className="grid gap-2 border-t border-cx-line pt-3 sm:grid-cols-2">
               <input type="hidden" name="committee" value={c.id} />
               <div><label className={labelCls} htmlFor={`u${c.id}`}>Person with a sign-in</label>
-                <select id={`u${c.id}`} name="user" className={inputCls}><option value="">External (no sign-in)</option>{ppl.map((p) => <option key={p.user_id} value={p.user_id}>{p.email}</option>)}</select></div>
+                <select id={`u${c.id}`} name="user" className={inputCls}><option value="">Outside member (no sign-in)</option>{ppl.map((p) => <option key={p.user_id} value={p.user_id}>{p.email}</option>)}</select></div>
               <div><label className={labelCls} htmlFor={`r${c.id}`}>Role</label><select required id={`r${c.id}`} name="role" className={inputCls}>{Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
               <div><label className={labelCls} htmlFor={`n${c.id}`}>Name</label><input required id={`n${c.id}`} name="name" className={inputCls} /></div>
               <div><label className={labelCls} htmlFor={`e${c.id}`}>Email</label><input id={`e${c.id}`} name="email" type="email" className={inputCls} /></div>
               <label className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" name="show_public" className="h-4 w-4 accent-cx-text" />Show on the public page</label>
               <div><Submit className={btnGhost}>Add member</Submit></div>
             </ActionForm>
-            <details className="mt-3 border-t border-cx-line pt-3"><summary className="cursor-pointer text-[13px] text-cx-link">Committee details and public page</summary>
+            <details className="mt-3 border-t border-cx-line pt-3"><summary className="cursor-pointer text-[13px] text-cx-link">Change committee details</summary>
               <CommitteeForm c={c} /></details>
           </Section>
         ))}
-        <Section title="New committee"><CommitteeForm /></Section>
+        <Section title="Add a committee"><CommitteeForm /></Section>
       </div>
     </div>
   );

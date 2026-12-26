@@ -8,7 +8,7 @@ import { Section, Empty, inputBase, btnGhost, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { setStatus } from "../actions";
 
-export const metadata = { title: "Team board" };
+export const metadata = { title: "Tasks, whole team" };
 export const dynamic = "force-dynamic";
 
 // Four columns by status; everything not done, and what was finished in the last two weeks. Filter by person.
@@ -44,7 +44,7 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
                     </li>
                   ))}
                 </ul>
-              ) : <Empty>None</Empty>}
+              ) : <Empty>No tasks</Empty>}
             </Section>
           );
         })}

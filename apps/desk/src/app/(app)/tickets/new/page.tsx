@@ -33,7 +33,7 @@ export default async function NewTicket({ searchParams }: { searchParams: Promis
     const groups: [string, string][] = [["student", "Students"], ["parent", "Parents"], ["staff", "Staff"], ["anyone", "Anyone"]];
     return (
       <div>
-        <PageHeader title="Log a request" sub="What is it about?" />
+        <PageHeader back={{ href: "/tickets", label: "Requests" }} title="Log a request" sub="What is it about?" />
         <div className="space-y-4">
           {groups.map(([a, label]) => { const g = list.filter((t) => t.audience === a); return g.length ? (
             <Section key={a} title={label} flush>
@@ -47,13 +47,13 @@ export default async function NewTicket({ searchParams }: { searchParams: Promis
 
   return (
     <div>
-      <PageHeader title={ty ? ty.name : "Log a request"} sub="Record something that came in by phone, in person or on paper" />
+      <PageHeader title={ty ? ty.name : "Log a request"} back={{ href: "/tickets", label: "Requests" }} />
       <ActionForm action={logRequest} className="max-w-[720px] space-y-3 rounded-[10px] border border-cx-line bg-cx-card p-5">
         {ty && <input type="hidden" name="type_id" value={ty.id} />}
         <Remember store="desk-log-request" fields={["channel", "assign_me", "campus_ref"]} />
         <div className="grid gap-3 sm:grid-cols-2">
           <div><label htmlFor="requester_name" className={labelCls}>Who it is from</label><input id="requester_name" name="requester_name" required maxLength={150} className={inputCls} /></div>
-          <div><label htmlFor="requester_kind" className={labelCls}>They are a</label><select id="requester_kind" name="requester_kind" defaultValue="" className={inputCls}><option value="">Not stated</option><option value="student">Student</option><option value="parent">Parent</option><option value="staff">Staff member</option><option value="other">Someone else</option></select></div>
+          <div><label htmlFor="requester_kind" className={labelCls}>They are a</label><select id="requester_kind" name="requester_kind" defaultValue="" className={inputCls}><option value="">Not known</option><option value="student">Student</option><option value="parent">Parent</option><option value="staff">Staff member</option><option value="other">Someone else</option></select></div>
           <div><label htmlFor="requester_email" className={labelCls}>Email (optional)</label><input id="requester_email" name="requester_email" type="email" className={inputCls} /></div>
           <div><label htmlFor="requester_phone" className={labelCls}>Phone (optional)</label><input id="requester_phone" name="requester_phone" maxLength={20} className={inputCls} /></div>
         </div>
@@ -68,7 +68,7 @@ export default async function NewTicket({ searchParams }: { searchParams: Promis
             <div><label htmlFor="campus_ref" className={labelCls}>Campus (optional)</label><input id="campus_ref" name="campus_ref" maxLength={100} className={inputCls} /></div>
           )}
         </div>
-        <div><label htmlFor="subject" className={labelCls}>Subject</label><input id="subject" name="subject" required maxLength={200} className={inputCls} /></div>
+        <div><label htmlFor="subject" className={labelCls}>In a few words</label><input id="subject" name="subject" required maxLength={200} className={inputCls} /></div>
         {ty && <FormRender fields={fields} />}
         <div><label htmlFor="description" className={labelCls}>What they said</label><textarea id="description" name="description" required rows={5} maxLength={8000} className={inputCls} /></div>
         {storageReady() && <AttachmentPicker presign={presignAgent} media />}

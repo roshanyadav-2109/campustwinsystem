@@ -8,19 +8,19 @@ import { Section, Kpi, kpiStrip, Table, td, Empty, Status, btnGhost, linkCls } f
 import { ActionForm, Submit } from "@/components/action-form";
 import { choosePlan } from "./actions";
 
-export const metadata = { title: "Billing" };
+export const metadata = { title: "Plan and bills" };
 export const dynamic = "force-dynamic";
 
 type Plan = { code: string; name: string; price_paise: number; features: { included_users?: number; extra_user_paise?: number; modules?: string[] } };
 type Inv = { id: number; number: string; period_start: string; period_end: string; quantity: number; free_users: number; unit_paise: number; amount_paise: number; status: string; due_on: string; paid_at: string | null };
 type Ev = { id: number; at: string; kind: string; amount_paise: number | null; actor_label: string | null };
 
-const MODULE: Record<string, string> = { requests: "Requests, replies, teams and queues", reports: "Reports", help_centre: "Help centre articles", statutory: "Statutory grievance and confidential cases", email: "Email in and out", api: "Open API and webhooks" };
+const MODULE: Record<string, string> = { requests: "Requests, replies and teams", reports: "Reports", help_centre: "Help centre articles", statutory: "Statutory grievance and confidential cases", email: "Email in and out", api: "Connections to other software" };
 const EVENT: Record<string, string> = { trial_started: "Trial started", trial_extended: "Trial extended", trial_ended: "Trial ended", plan_changed: "Plan changed", invoice_raised: "Invoice raised", invoice_void: "Invoice cancelled", payment_recorded: "Payment recorded", suspended: "Account suspended", reactivated: "Account reactivated" };
 
 export default async function Billing() {
   const ctx = await requireOwnerOrAdmin();
-  if (!ctx.isOwner && !ctx.isDeskAdmin) return <Empty>Only the account owner or a desk admin can see billing.</Empty>;
+  if (!ctx.isOwner && !ctx.isDeskAdmin) return <Empty>Only the account owner or a desk admin can see the plan and bills.</Empty>;
   const db = loose(ctx.db);
   const [{ data: st }, plans, invoices, events] = await Promise.all([
     db.rpc("billing_state", { p_org: ctx.org.id }),
@@ -39,7 +39,7 @@ export default async function Billing() {
     <div className="space-y-4">
       {!s.writable && (
         <p role="status" className="rounded-[10px] border border-cx-line bg-cx-card px-5 py-3 text-[13.5px] text-cx-text-2">
-          <b className="font-semibold text-cx-text">Your account is read-only.</b> Everything can still be read and nothing has been deleted. {open.length ? "Pay the open invoice below and it opens again." : "Choose a plan below; we will send the first invoice."}
+          <b className="font-semibold text-cx-text">Your account is read-only.</b> You can still read everything. Nothing is deleted. {open.length ? "Pay the open invoice below and it opens again." : "Choose a plan below; we will send the first invoice."}
         </p>
       )}
       <div className={kpiStrip}>
@@ -49,7 +49,7 @@ export default async function Billing() {
         <Kpi label="Monthly estimate" value={rupees(s.estimate_paise)} sub="before tax" />
       </div>
 
-      <Section title="Plans" desc="Priced per organisation (one institution, one help desk) per month, with some people included. Prices shown are provisional.">
+      <Section title="Plans" desc="Price for one help desk for a month. These prices may change.">
         <div className="grid gap-3 md:grid-cols-2">
           {planList.map((p) => {
             const mine = p.code === s.plan_code;
@@ -71,7 +71,7 @@ export default async function Billing() {
         {!ctx.isOwner && <p className="mt-3 text-[12.5px] text-cx-muted">Only the account owner can change the plan.</p>}
       </Section>
 
-      <Section title="Invoices" desc="Eternity sends an invoice each month once your trial is over. Pay by bank transfer or UPI quoting the invoice number; we record the payment and your account stays active." flush>
+      <Section title="Invoices" desc="One each month after the trial. Pay by bank transfer or UPI and write the invoice number." flush>
         {inv.length ? (
           <Table head={[{ label: "Invoice" }, { label: "Month" }, { label: "People", right: true }, { label: "Amount", right: true }, { label: "Due" }, { label: "Status" }, { label: "" }]}>
             {inv.map((i) => (
@@ -94,12 +94,12 @@ export default async function Billing() {
           <ul className="divide-y divide-cx-line">
             {ev.map((e) => (
               <li key={e.id} className="flex flex-wrap items-baseline justify-between gap-2 px-5 py-2 text-[13.5px]">
-                <span className="text-cx-text">{EVENT[e.kind] ?? e.kind}{e.amount_paise ? <span className="text-cx-muted"> · {rupees(e.amount_paise)}</span> : null}</span>
-                <span className="text-[12.5px] text-cx-muted">{fmtDate(e.at.slice(0, 10))}{e.actor_label ? ` · ${e.actor_label}` : ""}</span>
+                <span className="text-cx-text">{EVENT[e.kind] ?? e.kind}{e.amount_paise ? <span className="text-cx-muted">, {rupees(e.amount_paise)}</span> : null}</span>
+                <span className="text-[12.5px] text-cx-muted">{fmtDate(e.at.slice(0, 10))}{e.actor_label ? `, ${e.actor_label}` : ""}</span>
               </li>
             ))}
           </ul>
-        ) : <Empty>Nothing yet.</Empty>}
+        ) : <Empty>No changes yet.</Empty>}
       </Section>
       <p className="text-[12.5px] text-cx-faint">Prices are shown before tax. Nothing is ever deleted for non-payment.</p>
     </div>

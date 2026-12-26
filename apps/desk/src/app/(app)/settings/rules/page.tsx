@@ -1,14 +1,14 @@
 import { requireAdmin } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { lookups } from "@/lib/queue";
-import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnQuiet } from "@/components/ui";
+import { Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveRule, removeRule } from "../config-actions";
 
-export const metadata = { title: "Assignment rules" };
+export const metadata = { title: "Who gets what" };
 type R = { id: number; name: string; sort: number; match: Record<string, unknown>; action: string; team_id: number | null; user_id: string | null };
 
-const ACTION: Record<string, string> = { team: "Send to the team", user: "Assign to a person", round_robin: "Share in turn within the team", least_loaded: "Give to the least busy person in the team" };
+const ACTION: Record<string, string> = { team: "Give to the team", user: "Give to a person", round_robin: "Take turns within the team", least_loaded: "Give to the least busy person in the team" };
 
 // Rules run when a request arrives, in order, and the first match wins. A request no rule matches goes to its type's usual team.
 export default async function Rules() {
@@ -19,11 +19,10 @@ export default async function Rules() {
   const describe = (m: Record<string, unknown>) => Object.entries(m).map(([k, v]) => k === "type_id" ? `type ${lk.typeNames.get(Number(v)) ?? v}` : k === "keywords" ? `words ${(v as string[]).join(" or ")}` : `${k} ${v}`).join(", ") || "every request";
   return (
     <div className="space-y-4">
-      <PageHeader title="Assignment rules" sub="Who gets a request when it arrives" />
       <Section title="Add a rule">
         <ActionForm action={saveRule} reset className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div><label htmlFor="name" className={labelCls}>Name</label><input id="name" name="name" required maxLength={100} className={inputCls} /></div>
-          <div><label htmlFor="sort" className={labelCls}>Order (lower runs first)</label><input id="sort" name="sort" type="number" defaultValue={100} className={inputCls} /></div>
+          <div><label htmlFor="sort" className={labelCls}>Order (lower is checked first)</label><input id="sort" name="sort" type="number" defaultValue={100} className={inputCls} /></div>
           <div><label htmlFor="type_id" className={labelCls}>If the type is</label><select id="type_id" name="type_id" className={inputCls}><option value="">Any</option>{lk.types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
           <div><label htmlFor="kind" className={labelCls}>If the kind is</label><select id="kind" name="kind" className={inputCls}><option value="">Any</option><option value="request">Request</option><option value="complaint">Complaint</option><option value="grievance">Grievance</option><option value="incident">Incident</option></select></div>
           <div><label htmlFor="priority" className={labelCls}>If the priority is</label><select id="priority" name="priority" className={inputCls}><option value="">Any</option><option value="urgent">Urgent</option><option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option></select></div>
@@ -32,12 +31,12 @@ export default async function Rules() {
           <div><label htmlFor="keywords" className={labelCls}>If it mentions (comma separated)</label><input id="keywords" name="keywords" className={inputCls} /></div>
           <div><label htmlFor="action" className={labelCls}>Then</label><select id="action" name="action" className={inputCls}>{Object.entries(ACTION).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
           <div><label htmlFor="team_id" className={labelCls}>Team</label><select id="team_id" name="team_id" data-req-if="action!=user" className={inputCls}><option value="">Choose</option>{lk.teams.filter((t) => t.active).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
-          <div><label htmlFor="user_id" className={labelCls}>Person (for assign to a person)</label><select id="user_id" name="user_id" data-req-if="action=user" className={inputCls}><option value="">None</option>{lk.agents.list.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
+          <div><label htmlFor="user_id" className={labelCls}>Person</label><select id="user_id" name="user_id" data-req-if="action=user" className={inputCls}><option value="">None</option>{lk.agents.list.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
           <div className="flex items-end"><Submit className={btnPrimary}>Add rule</Submit></div>
         </ActionForm>
       </Section>
       <Section flush>
-        {rules.length === 0 ? <Empty>No rules yet. Requests go to their type&apos;s usual team.</Empty> : (
+        {rules.length === 0 ? <Empty>No rules yet. Each request goes to the usual team for its type.</Empty> : (
           <Table head={[{ label: "Order" }, { label: "Rule" }, { label: "When" }, { label: "Then" }, { label: "" }]}>
             {rules.map((r) => (
               <tr key={r.id}><td className={td}>{r.sort}</td><td className={td}>{r.name}</td><td className={td}>{describe(r.match)}</td>

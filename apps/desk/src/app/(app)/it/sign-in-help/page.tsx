@@ -51,7 +51,7 @@ export default async function SignInHelp({ searchParams }: { searchParams: Promi
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Sign-in help" sub="Help a person who can't sign in. Nothing is emailed: give them the link yourself." />
+      <PageHeader title="Sign-in help" sub="Nothing is emailed. Give the person the link yourself." back={ctx.itOnly ? undefined : { href: "/settings", label: "Settings" }} />
       {chosen && (
         <Section title={`Devices of ${chosen.name}`} right={<Link href="/it/sign-in-help" className={linkCls}>Close</Link>} flush>
           {devices.length ? (
@@ -60,8 +60,8 @@ export default async function SignInHelp({ searchParams }: { searchParams: Promi
                 <li key={d.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-[14px] font-medium text-cx-text">{d.name ?? "Not named"}</p>
-                    <p className="text-[13px] text-cx-muted">{[d.browser, d.os].filter(Boolean).join(" on ")}{d.ip ? ` · IP ${d.ip}` : ""}{placeOf(d) ? ` · ${placeOf(d)}` : ""}</p>
-                    <p className="text-[12.5px] text-cx-faint">Last seen {whenIn(d.last_seen)}{d.signed_in > 0 ? " · signed in" : ""}</p>
+                    <p className="text-[13px] text-cx-muted">{[d.browser, d.os].filter(Boolean).join(" on ")}{d.ip ? `, IP ${d.ip}` : ""}{placeOf(d) ? `, ${placeOf(d)}` : ""}</p>
+                    <p className="text-[12.5px] text-cx-faint">Last seen {whenIn(d.last_seen)}{d.signed_in > 0 ? ", signed in" : ""}</p>
                   </div>
                   {d.signed_in > 0 && (
                     <ActionForm action={signOutPersonDevice}>
@@ -87,10 +87,10 @@ export default async function SignInHelp({ searchParams }: { searchParams: Promi
                 <td className={td}>
                   {!p.may ? <span className="text-[12.5px] text-cx-muted">{p.id === ctx.userId ? "You: use My devices" : "Helped by the main admin"}</span>
                     : p.viaProvider && !p.hasPassword ? (
-                      <span className="text-[12.5px] text-cx-muted">Signs in with Google or Microsoft · <Link href={`/it/sign-in-help?who=${p.id}`} className={linkCls}>Devices</Link></span>
+                      <span className="text-[12.5px] text-cx-muted">Signs in with Google or Microsoft. <Link href={`/it/sign-in-help?who=${p.id}`} className={linkCls}>Devices</Link></span>
                     ) : (
                       <div className="space-y-0.5">
-                        <p className="text-[12px] text-cx-faint">{p.hasPassword ? "Has a password" : "No password yet"} · {p.steps > 0 ? "2-step set up" : "no 2-step yet"}</p>
+                        <p className="text-[12px] text-cx-faint">{p.hasPassword ? "Has a password" : "No password yet"}, {p.steps > 0 ? "2-step set up" : "no 2-step yet"}</p>
                         <HelpButtons userId={p.id} hasPassword={p.hasPassword} steps={p.steps} />
                         <Link href={`/it/sign-in-help?who=${p.id}`} className={`${linkCls} text-[13px]`}>Devices</Link>
                       </div>

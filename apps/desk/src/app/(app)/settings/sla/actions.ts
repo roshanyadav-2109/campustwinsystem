@@ -15,12 +15,12 @@ async function admin() {
   const ctx = await getCtx();
   return ctx.isAdmin || ctx.it ? ctx : null;
 }
-const NO: ActionResult = { error: "Only a desk admin can change service levels." };
+const NO: ActionResult = { error: "Only a desk admin can change the time limits." };
 
 export async function installDefaults(): Promise<ActionResult> {
   const ctx = await admin(); if (!ctx) return NO;
   const { error } = await loose(ctx.db).rpc("sla_install_defaults", { p_org: ctx.org.id });
-  return error ? { error: friendly(error.message) } : done("Starter policies added from your current deadlines.");
+  return error ? { error: friendly(error.message) } : done("Time limits added.");
 }
 
 export async function savePolicy(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -28,9 +28,9 @@ export async function savePolicy(_: ActionResult, f: FormData): Promise<ActionRe
   const id = idOrNull(f, "id");
   const name = str(f, "name");
   const respond = Math.round(num(f, "respond_hours") * 60), resolve = Math.round(num(f, "resolve_hours") * 60);
-  if (!name) return { error: "Give the policy a name." };
-  if (!(respond >= 1) || !(resolve >= 1)) return { error: "Enter the hours for the first reply and for resolution." };
-  if (resolve < respond) return { error: "Resolution cannot be due before the first reply." };
+  if (!name) return { error: "Give it a name." };
+  if (!(respond >= 1) || !(resolve >= 1)) return { error: "Enter the hours for the first reply and to resolve." };
+  if (resolve < respond) return { error: "The time to resolve cannot be shorter than the time to reply." };
   const priority = str(f, "match_priority");
   if (priority && !["low", "normal", "high", "urgent"].includes(priority)) return { error: "Choose a valid priority." };
   const row = {
@@ -42,13 +42,13 @@ export async function savePolicy(_: ActionResult, f: FormData): Promise<ActionRe
   };
   const t = loose(ctx.db).from("sla_policy");
   const { error } = id ? await t.update(row).eq("id", id).eq("org_id", ctx.org.id) : await t.insert(row);
-  return error ? { error: friendly(error.message) } : done(id ? "Policy saved." : "Policy added.");
+  return error ? { error: friendly(error.message) } : done(id ? "Saved." : "Time limit added.");
 }
 
 export async function deletePolicy(_: ActionResult, f: FormData): Promise<ActionResult> {
   const ctx = await admin(); if (!ctx) return NO;
   const { error } = await loose(ctx.db).from("sla_policy").delete().eq("id", idOrNull(f, "id") ?? -1).eq("org_id", ctx.org.id);
-  return error ? { error: friendly(error.message) } : done("Policy removed. Open requests keep their current deadlines.");
+  return error ? { error: friendly(error.message) } : done("Removed. Open requests keep the limit they have.");
 }
 
 export async function addRule(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -58,7 +58,7 @@ export async function addRule(_: ActionResult, f: FormData): Promise<ActionResul
     org_id: ctx.org.id, policy_id: idOrNull(f, "policy_id"), clock: str(f, "clock") === "respond" ? "respond" : "resolve",
     level: Math.max(1, Math.min(5, Math.round(num(f, "level")) || 1)), trigger, action,
   };
-  if (!row.policy_id) return { error: "Choose the policy." };
+  if (!row.policy_id) return { error: "Choose the time limit." };
   if (!["pct_elapsed", "breached"].includes(trigger) || !["notify", "reassign", "raise_priority"].includes(action)) return { error: "Choose when and what to do." };
   if (trigger === "pct_elapsed") {
     const pct = Math.round(num(f, "pct"));
@@ -70,9 +70,9 @@ export async function addRule(_: ActionResult, f: FormData): Promise<ActionResul
   else if (to.startsWith("team:") && /^\d+$/.test(to.slice(5))) { row.to_kind = "team"; row.to_team = Number(to.slice(5)); }
   else if (to.startsWith("user:") && /^[0-9a-f-]{36}$/.test(to.slice(5))) { row.to_kind = "user"; row.to_user = to.slice(5); }
   else return { error: "Choose who it goes to." };
-  if (action === "reassign" && row.to_kind === "role") return { error: "Reassign to a person, a team or the team lead." };
+  if (action === "reassign" && row.to_kind === "role") return { error: "Hand over to a person, a team or the team lead." };
   const { error } = await loose(ctx.db).from("escalation_rule").insert(row);
-  return error ? { error: friendly(error.message) } : done("Escalation added.");
+  return error ? { error: friendly(error.message) } : done("Step added.");
 }
 
 export async function toggleRule(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -84,7 +84,7 @@ export async function toggleRule(_: ActionResult, f: FormData): Promise<ActionRe
 export async function deleteRule(_: ActionResult, f: FormData): Promise<ActionResult> {
   const ctx = await admin(); if (!ctx) return NO;
   const { error } = await loose(ctx.db).from("escalation_rule").delete().eq("id", idOrNull(f, "id") ?? -1).eq("org_id", ctx.org.id);
-  return error ? { error: friendly(error.message) } : done("Escalation removed.");
+  return error ? { error: friendly(error.message) } : done("Step removed.");
 }
 
 // ------------------------------------------------------------ business hours and holidays
@@ -110,7 +110,7 @@ export async function saveHours(_: ActionResult, f: FormData): Promise<ActionRes
 export async function deleteHours(_: ActionResult, f: FormData): Promise<ActionResult> {
   const ctx = await admin(); if (!ctx) return NO;
   const { error } = await loose(ctx.db).from("business_hours").delete().eq("id", idOrNull(f, "id") ?? -1).eq("org_id", ctx.org.id);
-  return error ? { error: friendly(error.message) } : done("Calendar removed. Policies that used it now count round the clock.");
+  return error ? { error: friendly(error.message) } : done("Calendar removed. Time limits that used it now count day and night.");
 }
 
 export async function addHoliday(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -126,7 +126,7 @@ export async function importHolidays(_: ActionResult, f: FormData): Promise<Acti
   const { rows, bad } = parseHolidays(str(f, "list").slice(0, 20000));
   if (bad.length) return { error: `Could not read: ${bad.slice(0, 3).join(" | ")}${bad.length > 3 ? ` and ${bad.length - 3} more` : ""}. Use one line per holiday: 2026-01-26, Republic Day.` };
   if (!rows.length) return { error: "Paste at least one line." };
-  if (rows.length > 400) return { error: "Import up to 400 days at a time." };
+  if (rows.length > 400) return { error: "Add up to 400 days at a time." };
   const hours = idOrNull(f, "business_hours_id");
   // the unique index is on an expression (no calendar = 0), so rows go in one by one and days already listed are skipped
   let added = 0;

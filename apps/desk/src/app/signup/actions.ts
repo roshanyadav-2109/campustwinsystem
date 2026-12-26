@@ -23,8 +23,8 @@ const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 function check(f: FormData): { name: string; kind: string } | string {
   const name = str(f, "name");
   const kind = str(f, "kind");
-  if (name.length < 2 || name.length > 120) return "Enter your organisation's name.";
-  if (!ORG_KINDS.some(([k]) => k === kind)) return "Choose the type of organisation.";
+  if (name.length < 2 || name.length > 120) return "Enter your institution's name.";
+  if (!ORG_KINDS.some(([k]) => k === kind)) return "Choose the type of institution.";
   return { name, kind };
 }
 

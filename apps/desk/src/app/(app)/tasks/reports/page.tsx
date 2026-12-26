@@ -18,7 +18,7 @@ export default async function TaskReports({ searchParams }: { searchParams: Prom
   const to = DAY.test(sp.to ?? "") ? sp.to! : todayIST();
   const from = DAY.test(sp.from ?? "") ? sp.from! : addDays(to, -29);
   const { data, error } = await loose(ctx.db).rpc("task_report", { p_org: ctx.org.id, p_from: from, p_to: to });
-  if (error || !data) return <Section><p className="text-[13.5px] text-cx-text-2">{error && /period/i.test(error.message) ? "Choose a period of up to about two years." : "Task reports are for team leads, desk admins and viewers."}</p></Section>;
+  if (error || !data) return <Section><p className="text-[13.5px] text-cx-text-2">{error && /period/i.test(error.message) ? "Choose a period of up to about two years." : "Only team leads, desk admins and viewers can see this."}</p></Section>;
   const r = data as TaskReport;
   return (
     <div className="space-y-4">

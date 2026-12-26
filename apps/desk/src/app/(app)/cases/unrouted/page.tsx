@@ -5,7 +5,7 @@ import { PageHeader, Section, Table, td, Empty, inputCls, btnGhost } from "@/com
 import { ActionForm, Submit } from "@/components/action-form";
 import { routeCase } from "../actions";
 
-export const metadata = { title: "Cases to route" };
+export const metadata = { title: "Cases to send to a committee" };
 export const dynamic = "force-dynamic";
 
 export default async function Unrouted() {
@@ -15,10 +15,10 @@ export default async function Unrouted() {
   const list = (rows ?? []) as { id: number; ref: string | null; number: number; created_at: string }[];
   return (
     <div>
-      <PageHeader title="Cases to route" sub="Confidential cases no committee has yet. You see only the reference; the committee reads the case." />
+      <PageHeader back={{ href: "/cases", label: "Cases" }} title="Cases to send to a committee" sub="You see only the number. The committee reads the case." />
       <Section flush>
         {list.length ? (
-          <Table head={[{ label: "Reference" }, { label: "Received" }, { label: "Send to" }]}>
+          <Table head={[{ label: "Number" }, { label: "Received" }, { label: "Send to" }]}>
             {list.map((r) => (
               <tr key={r.id} className="border-b border-cx-line last:border-0">
                 <td className={td}>{r.ref ?? `#${r.number}`}</td><td className={td}>{fmtWhen(r.created_at)}</td>
@@ -33,7 +33,7 @@ export default async function Unrouted() {
               </tr>
             ))}
           </Table>
-        ) : <Empty>Nothing waiting.</Empty>}
+        ) : <Empty>Every case is with a committee.</Empty>}
       </Section>
     </div>
   );

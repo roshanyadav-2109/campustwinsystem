@@ -12,5 +12,5 @@ export async function setInboxTeams(_: ActionResult, f: FormData): Promise<Actio
   if (error) return { error: "That did not work. Please try again." };
   if (data) return { error: String(data) };
   revalidatePath("/settings/linked");
-  return { ok: "Queues saved" };
+  return { ok: "Teams saved" };
 }

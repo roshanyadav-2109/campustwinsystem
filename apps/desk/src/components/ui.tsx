@@ -7,11 +7,11 @@ export const inputBase =
 export const inputCls = "w-full " + inputBase;
 export const labelCls = "mb-1 block text-[12.5px] font-medium text-cx-text-2";
 export const btnPrimary =
-  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md bg-cx-text px-3 text-[13px] font-medium text-white transition-colors hover:bg-black disabled:opacity-50";
+  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[10px] bg-[linear-gradient(180deg,#4a4d54_0%,#25272c_48%,#141518_100%)] px-3.5 text-[13px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),inset_0_-1px_0_rgba(0,0,0,0.4),0_1px_2px_rgba(0,0,0,0.25)] transition-[filter,transform] hover:brightness-125 active:scale-[0.98] disabled:opacity-50";
 export const btnGhost =
-  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md border border-cx-line-strong bg-cx-card px-3 text-[13px] font-medium text-cx-text transition-colors hover:bg-cx-raised disabled:opacity-50";
+  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[10px] border border-cx-line-strong bg-cx-card px-3.5 text-[13px] font-medium text-cx-text transition-colors hover:bg-cx-raised disabled:opacity-50";
 export const btnDanger =
-  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md border border-cx-line-strong bg-cx-card px-3 text-[13px] font-medium text-cx-bad transition-colors hover:bg-cx-raised disabled:opacity-50";
+  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[10px] border border-cx-line-strong bg-cx-card px-3.5 text-[13px] font-medium text-cx-bad transition-colors hover:bg-cx-raised disabled:opacity-50";
 export const linkCls = "font-medium text-cx-link hover:underline";
 // Destructive action in a list: quiet until hovered, so rows are not a wall of red.
 export const btnQuiet = "text-[13px] text-cx-muted underline-offset-2 transition-colors hover:text-cx-bad hover:underline disabled:opacity-50";
@@ -25,37 +25,41 @@ export function Status({ tone, children }: { tone: "ok" | "warn" | "bad" | "off"
   return <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] text-cx-text-2"><Dot tone={tone} />{children}</span>;
 }
 
-export function PageHeader({ title, sub, children }: { title: string; sub?: React.ReactNode; children?: React.ReactNode }) {
+// The menu and the top bar already say where you are, so a menu page shows no title (owner, 25 Dec 2026): it stays for screen
+// readers, and only the page's own words and buttons show. `show`: a page with a name of its own (a request, a file).
+// `back`: a page inside an area, with the way back; its title always shows.
+export function PageHeader({ title, sub, children, show, back }: { title: string; sub?: React.ReactNode; children?: React.ReactNode; show?: boolean; back?: { href: string; label: string } }) {
+  const seen = show || !!back;
+  if (!seen && !sub && !children) return <h1 className="sr-only">{title}</h1>;
   return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+    <div className={`mb-4 flex flex-wrap ${seen ? "items-end" : "items-center"} justify-between gap-3`}>
       <div className="min-w-0">
-        <h1 className="truncate text-[22px] font-semibold leading-8 text-cx-text">{title}</h1>
-        {sub && <p className="mt-0.5 text-[13px] text-cx-muted">{sub}</p>}
+        {back && <Link href={back.href} className="text-[13px] text-cx-muted hover:text-cx-text hover:underline print:hidden">{back.label}</Link>}
+        <h1 className={seen ? "text-[22px] font-semibold leading-8 text-cx-text [overflow-wrap:anywhere]" : "sr-only"}>{title}</h1>
+        {sub && <div className={`${seen ? "mt-0.5 " : ""}text-[13px] text-cx-muted`}>{sub}</div>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </div>
   );
 }
 
-export function Section({ title, desc, right, children, flush }: { title?: string; desc?: string; right?: React.ReactNode; children: React.ReactNode; flush?: boolean }) {
-  return (
-    <section className="overflow-hidden rounded-[10px] border border-cx-line bg-cx-card">
-      {title && (
-        <div className="flex items-center justify-between gap-4 border-b border-cx-line px-5 py-3.5">
-          <div className="min-w-0">
-            <h2 className="text-[16px] font-semibold leading-6 text-cx-text">{title}</h2>
-            {desc && <p className="mt-0.5 text-[13px] text-cx-muted">{desc}</p>}
-          </div>
-          {right && <div className="flex shrink-0 items-center gap-2">{right}</div>}
-        </div>
-      )}
-      <div className={flush ? "" : "p-5"}>{children}</div>
-    </section>
+export function Section({ title, desc, right, children, flush }: { title?: string; desc?: React.ReactNode; right?: React.ReactNode; children: React.ReactNode; flush?: boolean }) {
+  // a list or table: its title stands on the page and only the list has a line around it (owner, 25 Dec 2026)
+  const head = (title || right) && (
+    <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 ${flush ? "mb-3" : "mb-4"}`}>
+      <div className="min-w-0">
+        {title && <h2 className="text-[16px] font-semibold leading-6 text-cx-text">{title}</h2>}
+        {desc && <p className="mt-0.5 max-w-3xl text-[13px] text-cx-muted">{desc}</p>}
+      </div>
+      {right && <div className="flex shrink-0 items-center gap-2">{right}</div>}
+    </div>
   );
+  if (flush) return <section className="min-w-0">{head}<div className="cx-box overflow-hidden rounded-[8px] border border-cx-line bg-cx-card">{children}</div></section>;
+  return <section className="cx-box overflow-hidden rounded-[8px] border border-cx-line bg-cx-card p-5">{head}{children}</section>;
 }
 
 export function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="px-5 py-10 text-center text-[13.5px] text-cx-muted">{children}</p>;
+  return <p className="px-5 py-5 text-[13.5px] text-cx-muted">{children}</p>;
 }
 
 // `href`: the tile opens the list behind the number.

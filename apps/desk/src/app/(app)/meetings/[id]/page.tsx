@@ -151,7 +151,7 @@ export default async function MeetingPage({ params }: { params: Promise<{ id: st
           </Section>
 
           {v.can_approve && !m.approved_at && !m.cancelled_at && m.attendance_at && (
-            <Section title="Approve the minutes" desc="Nothing can be changed afterwards; corrections are added below.">
+            <Section title="Approve the minutes" desc="After this nothing can be changed. Corrections are added below.">
               <ActionForm action={approveMinutes}>{hidden}<Submit className={btnPrimary} pending="Approving">Approve and lock</Submit></ActionForm>
             </Section>
           )}

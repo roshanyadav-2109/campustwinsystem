@@ -1,3 +1,4 @@
+import { MarkBar } from "@/components/desk-mark";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase";
 import { GOOGLE_ON, MICROSOFT_ON } from "@/lib/service";
@@ -7,12 +8,12 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { Turnstile } from "@/components/turnstile";
 import { startSignup, createWhenSignedIn } from "./actions";
 
-export const metadata = { title: "Log in" };
+export const metadata = { title: "Start a free trial" };
 export const dynamic = "force-dynamic";
 
 export default async function Signup({ searchParams }: { searchParams: Promise<{ error?: string; email?: string; new?: string }> }) {
   const sp = await searchParams;
-  // arrived from sign-in with a Google/Microsoft account that is not on any organisation yet: one flow, no dead end (25 Dec 2026)
+  // arrived from sign-in with a Google/Microsoft account that is not on any institution yet: one flow, no dead end (25 Dec 2026)
   const pre = typeof sp.email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sp.email) && sp.email.length <= 200 ? sp.email.toLowerCase() : "";
   const db = await createClient();
   const { data: claims } = await db.auth.getClaims();
@@ -21,19 +22,15 @@ export default async function Signup({ searchParams }: { searchParams: Promise<{
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex h-12 items-center bg-cx-bar px-4 text-white">
-        <span className="text-[15px] font-semibold tracking-[-0.01em]">Eternity</span>
-        <span className="ml-2 text-[15px] text-white/70">Desk</span>
-        <Link href="/login" className="ml-auto text-[13px] text-white/80 hover:text-white">Sign in</Link>
-      </header>
+      <MarkBar><Link href="/login" className="ml-auto text-[13px] text-cx-text-2 hover:text-cx-text">Sign in</Link></MarkBar>
       <main className="flex flex-1 items-start justify-center px-4 py-[8vh]">
         <div className="w-full max-w-[460px]">
-          <h1 className="text-[24px] font-semibold leading-8 text-cx-text">{sp.new ? "Welcome, you\u2019re new here" : "Log in"}</h1>
-          {sp.new && pre && <p className="mt-1 text-[13.5px] text-cx-text-2"><b className="font-medium text-cx-text">{pre}</b> is not part of an organisation yet. Create yours below to start your free trial.</p>}
+          <h1 className="text-[24px] font-semibold leading-8 text-cx-text">{sp.new ? "Welcome, you\u2019re new here" : "Start your free trial"}</h1>
+          {sp.new && pre && <p className="mt-1 text-[13.5px] text-cx-text-2"><b className="font-medium text-cx-text">{pre}</b> is not part of an institution yet. Create yours below to start your free trial.</p>}
           <p className="mb-6 mt-1 text-[14px] leading-6 text-cx-muted">
-            14 days with everything included. One place for your administrative and support teams to answer requests, complaints and grievances on time: certificates, fees, exams, hostel, HR, finance, IT and statutory committees. Students, parents and staff never need an account.
+            14 days with everything included. Students and parents never need a Desk account.
           </p>
-          {sp.error === "expired" && <p role="alert" className="mb-4 rounded-md border border-cx-line bg-cx-card px-3 py-2 text-[13px] text-cx-bad">That log in took too long or did not finish. Please start again.</p>}
+          {sp.error === "expired" && <p role="alert" className="mb-4 rounded-md border border-cx-line bg-cx-card px-3 py-2 text-[13px] text-cx-bad">That sign-in took too long or did not finish. Please start again.</p>}
           <div className="rounded-[10px] border border-cx-line bg-cx-card p-5">
             <ActionForm action={signedIn ? createWhenSignedIn : startSignup} className="space-y-4">
               {signedIn ? (
@@ -46,7 +43,7 @@ export default async function Signup({ searchParams }: { searchParams: Promise<{
                 </div>
               )}
               <div>
-                <label htmlFor="name" className={labelCls}>Organisation name</label>
+                <label htmlFor="name" className={labelCls}>Name of the institution</label>
                 <input id="name" name="name" required minLength={2} maxLength={120} className={inputCls} />
               </div>
               <div>
@@ -57,7 +54,7 @@ export default async function Signup({ searchParams }: { searchParams: Promise<{
                 </select>
               </div>
               {signedIn ? (
-                <Submit className={`${btnPrimary} w-full`} pending="Creating">Create organisation</Submit>
+                <Submit className={`${btnPrimary} w-full`} pending="Creating">Start the trial</Submit>
               ) : (
                 <div className="space-y-3">
                   <Turnstile />

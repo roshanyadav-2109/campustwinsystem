@@ -14,8 +14,8 @@ export async function FileList({ box, days, q }: { box: string; days?: number; q
   const mine = box === "inbox" || box === "pending";
   const base = box === "inbox" ? "/files" : `/files/list/${box}`;
   const empty: Record<string, string> = {
-    inbox: "No file is with you.", pending: `No file has been with you for ${days ?? 3} days or more.`, sent: "Nothing you sent is still open.", open: "No open files.",
-    overdue: "No file is past the limit.", closed: "No closed files.", archived: "Nothing archived.",
+    inbox: "No file is with you.", pending: `No file has been with you for ${days ?? 3} days or more.`, sent: "No file you sent is still open.", open: "No open files.",
+    overdue: "No file is overdue.", closed: "No closed files.", archived: "Nothing archived.",
   };
   return (
     <Section flush>
@@ -26,7 +26,7 @@ export async function FileList({ box, days, q }: { box: string; days?: number; q
         <Link href={`/api/eoffice-export?r=files&box=${box}${box === "pending" ? `&days=${days ?? 3}` : ""}`} className={`${linkCls} ml-auto text-[13px]`}>Download CSV</Link>
       </form>
       {rows.length ? (
-        <Table head={[{ label: "File" }, { label: "Subject" }, { label: mine ? "From" : "With" }, { label: "Asked" }, { label: "Priority" }, { label: box === "closed" || box === "archived" ? "Closed" : "Held" }]}>
+        <Table head={[{ label: "File" }, { label: "Subject" }, { label: mine ? "From" : "With" }, { label: "To do" }, { label: "Priority" }, { label: box === "closed" || box === "archived" ? "Closed" : "Held" }]}>
           {rows.map((r) => (
             <tr key={r.id}>
               <td className={`${td} whitespace-nowrap`}><Link href={`/files/${r.id}`} className={linkCls}>{r.file_no}</Link></td>
@@ -43,7 +43,7 @@ export async function FileList({ box, days, q }: { box: string; days?: number; q
             </tr>
           ))}
         </Table>
-      ) : <Empty>{q ? "No file matches." : empty[box] ?? "Nothing here."}</Empty>}
+      ) : <Empty>{q ? "No file matches." : empty[box] ?? "No files."}</Empty>}
     </Section>
   );
 }

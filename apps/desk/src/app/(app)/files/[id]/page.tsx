@@ -46,7 +46,7 @@ export default async function FilePage({ params }: { params: Promise<{ id: strin
           ) : (
             <div><dt className="text-cx-muted">Closed</dt><dd className="text-cx-text">{f.closed_by_name}, {fmtDate(f.closed_at)}</dd></div>
           )}
-          {open && f.status === "open" && <div><dt className="text-cx-muted">Asked of them</dt><dd className="text-cx-text">{ACTION_LABEL[open.action]}{open.instruction ? `: ${open.instruction}` : ""}</dd></div>}
+          {open && f.status === "open" && <div><dt className="text-cx-muted">To do</dt><dd className="text-cx-text">{ACTION_LABEL[open.action]}{open.instruction ? `: ${open.instruction}` : ""}</dd></div>}
           {v.ticket && <div><dt className="text-cx-muted">Linked request</dt><dd><Link href={`/tickets/${v.ticket.id}`} className={linkCls}>{v.ticket.ref}: {v.ticket.subject}</Link></dd></div>}
           {f.closing_remarks && <div className="sm:col-span-3"><dt className="text-cx-muted">Closing remarks</dt><dd className="text-cx-text">{f.closing_remarks}</dd></div>}
         </dl>
@@ -54,7 +54,7 @@ export default async function FilePage({ params }: { params: Promise<{ id: strin
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-4">
-          <Section title="Notings" desc="Each noting is signed and cannot be changed or removed.">
+          <Section title="Notings" desc="A signed noting cannot be changed or removed.">
             <ol className="space-y-4">
               {v.notes.map((n) => (
                 <li key={n.id} className="text-[13.5px]">
@@ -74,7 +74,7 @@ export default async function FilePage({ params }: { params: Promise<{ id: strin
             )}
           </Section>
 
-          <Section title="Movement" desc="Every stay of the file, who sent it, what was asked and how long it was held.">
+          <Section title="Movement">
             <Table head={[{ label: "#" }, { label: "With" }, { label: "From" }, { label: "Asked" }, { label: "Received" }, { label: "Held" }, { label: "Outcome" }]}>
               {v.moves.map((m) => {
                 const held = daysBetween(m.sent_at, m.done_at);
@@ -95,12 +95,12 @@ export default async function FilePage({ params }: { params: Promise<{ id: strin
         </div>
 
         <div className="space-y-4">
-          <Section title="Correspondence" desc="Links only. Files are kept where your office keeps them.">
+          <Section title="Correspondence" desc="Add links to the papers. The papers stay where your office keeps them.">
             <ul className="space-y-2 text-[13.5px]">
               {v.links.map((k) => (
                 <li key={k.id}><a href={k.url} target="_blank" rel="noopener noreferrer" className={linkCls}>{k.title}</a><span className="block text-[12.5px] text-cx-muted">{k.added_by_name}, {fmtDate(k.created_at)}</span></li>
               ))}
-              {!v.links.length && <li className="text-cx-muted">No links.</li>}
+              {!v.links.length && <li className="text-cx-muted">No links yet.</li>}
             </ul>
             {v.can_act && (
               <ActionForm action={addLink} className="mt-4 space-y-2 border-t border-cx-line pt-4">
@@ -115,13 +115,13 @@ export default async function FilePage({ params }: { params: Promise<{ id: strin
           <Section title="Tasks on this file" right={ctx.canWork ? <Link href={`/tasks/new?file=${f.id}`} className={`${linkCls} text-[13px]`}>Add a task</Link> : undefined}>
             <ul className="space-y-1.5 text-[13.5px]">
               {fileTasks.map((t) => <li key={t.id}><Link href={`/tasks/${t.id}`} className={linkCls}>{t.title}</Link><span className="text-cx-muted">, {TASK_STATUS_LABEL[t.status]}</span></li>)}
-              {!fileTasks.length && <li className="text-cx-muted">No tasks.</li>}
+              {!fileTasks.length && <li className="text-cx-muted">No tasks yet.</li>}
             </ul>
           </Section>
 
           {v.can_act && agents && (
             <>
-              <Section title="Send on" desc="To a person or to a post. The file leaves your inbox.">
+              <Section title="Send on" desc="It will no longer be with you.">
                 <ActionForm action={forwardFile} className="space-y-2">
                   <input type="hidden" name="file" value={f.id} />
                   <div><label htmlFor="to" className={labelCls}>Send to</label>
@@ -130,14 +130,14 @@ export default async function FilePage({ params }: { params: Promise<{ id: strin
                       {postList.length > 0 && <optgroup label="Posts">{postList.map((p) => <option key={p.id} value={`p:${p.id}`}>{p.name} ({p.holder_name})</option>)}</optgroup>}
                       <optgroup label="People">{agents.list.filter((a) => a.id !== ctx.userId).map((a) => <option key={a.id} value={`u:${a.id}`}>{a.name}</option>)}</optgroup>
                     </select></div>
-                  <div><label htmlFor="action" className={labelCls}>What is needed</label>
+                  <div><label htmlFor="action" className={labelCls}>What they should do</label>
                     <select id="action" name="action" defaultValue="approval" className={inputCls}>{FILE_ACTIONS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></div>
                   <div><label htmlFor="instruction" className={labelCls}>Instruction (optional)</label><input id="instruction" name="instruction" maxLength={1000} className={inputCls} /></div>
                   <div><label htmlFor="fnote" className={labelCls}>Noting to add first (optional)</label><textarea id="fnote" name="note" rows={2} maxLength={4000} className={inputCls} /></div>
                   <Submit className={btnPrimary} pending="Sending">Send</Submit>
                 </ActionForm>
               </Section>
-              <Section title="Decide at this stage" desc="Records your decision. You can then send the file on or close it.">
+              <Section title="Approve or reject" desc="You can still send the file on or close it after this.">
                 {open?.decision ? (
                   <p className="text-[13.5px] text-cx-text-2">You recorded: {DECISION_LABEL[open.decision]}.</p>
                 ) : (

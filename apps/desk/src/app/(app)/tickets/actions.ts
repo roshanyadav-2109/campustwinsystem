@@ -18,7 +18,7 @@ const PRIORITIES = ["low", "normal", "high", "urgent"];
 
 async function worker() {
   const ctx = await getCtx();
-  if (!ctx.canWork) throw new Error("You cannot change requests.");
+  if (!ctx.canWork) throw new Error("You can read requests but not change them.");
   return { ctx, db: loose(ctx.db) };
 }
 
@@ -79,20 +79,20 @@ export async function replyRequest(_: ActionResult, f: FormData): Promise<Action
   const id = num(str(f, "id")), body = str(f, "body");
   const internal = str(f, "mode") === "note", formal = str(f, "mode") === "formal";
   const then = str(f, "then");
-  if (!id) return { error: "Not found." };
+  if (!id) return { error: "This request is no longer here." };
   if (!body) return { error: internal ? "Write the note." : "Write the reply." };
   if (body.length > 8000) return { error: "Keep it under 8,000 characters." };
   const mentions = f.getAll("mention").map(String).filter((x) => /^[0-9a-f-]{36}$/i.test(x));
   const { data, error } = await db.rpc("agent_reply", { p_ticket: id, p_body: body, p_internal: internal, p_then: STATUSES.includes(then) ? then : null, p_formal: formal, p_mentions: mentions });
   if (error) return { error: friendly(error.message) };
   const fe = await attach(ctx, id, data as number, str(f, "files"));
-  return done(fe ? `Sent, but a file was not attached: ${fe}` : internal ? "Note added." : then === "resolved" ? "Replied and resolved." : "Reply sent.");
+  return done(fe ? `Sent, but without the file: ${fe}` : internal ? "Note added." : then === "resolved" ? "Replied and resolved." : "Reply sent.");
 }
 
 export async function saveFields(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { ctx, db } = await worker();
   const id = num(str(f, "id"));
-  if (!id) return { error: "Not found." };
+  if (!id) return { error: "This request is no longer here." };
   const status = str(f, "status"), priority = str(f, "priority");
   if (!STATUSES.includes(status) || !PRIORITIES.includes(priority)) return { error: "Check the status and priority." };
   const tags = str(f, "tags").split(",").map((t) => t.trim().toLowerCase().replace(/[^a-z0-9 _-]/g, "")).filter(Boolean).slice(0, 20);
@@ -103,11 +103,11 @@ export async function saveFields(_: ActionResult, f: FormData): Promise<ActionRe
 export async function assignRequest(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db } = await worker();
   const id = num(str(f, "id"));
-  if (!id) return { error: "Not found." };
+  if (!id) return { error: "This request is no longer here." };
   const user = str(f, "assignee_id") || null;
   if (user && !/^[0-9a-f-]{36}$/i.test(user)) return { error: "Choose who it goes to." };
   const { error } = await db.rpc("assign_ticket", { p_ticket: id, p_team: num(str(f, "team_id")), p_user: user, p_reason: str(f, "reason") || null });
-  return error ? { error: friendly(error.message) } : done("Assigned.");
+  return error ? { error: friendly(error.message) } : done("Saved.");
 }
 
 export async function claimRequest(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -119,29 +119,29 @@ export async function claimRequest(_: ActionResult, f: FormData): Promise<Action
 export async function runMacro(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db } = await worker();
   const { error } = await db.rpc("apply_macro", { p_ticket: num(str(f, "id")), p_macro: num(str(f, "macro_id")) });
-  return error ? { error: friendly(error.message) } : done("Macro applied.");
+  return error ? { error: friendly(error.message) } : done("Done.");
 }
 
 export async function mergeRequest(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { ctx, db } = await worker();
   const from = num(str(f, "id"));
   const ref = normalizeRef(str(f, "into"));
-  if (!from || !ref) return { error: "Pick the request to merge into: type part of its reference, subject or requester name and choose it from the list." };
+  if (!from || !ref) return { error: "Type a part of the other request's number, subject or name and choose it from the list." };
   const { data: t } = await db.from("ticket").select("id").eq("org_id", ctx.org.id).eq("ref", ref).maybeSingle();
-  if (!t) return { error: "No request with that reference." };
+  if (!t) return { error: "No request has that number." };
   const { error } = await db.rpc("merge_ticket", { p_from: from, p_into: t.id, p_reason: str(f, "reason") || null });
-  return error ? { error: friendly(error.message) } : done("Merged.", `/tickets/${t.id}`);
+  return error ? { error: friendly(error.message) } : done("The two requests are now one.", `/tickets/${t.id}`);
 }
 
 export async function linkRequest(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { ctx, db } = await worker();
   const a = num(str(f, "id"));
   const ref = normalizeRef(str(f, "other"));
-  if (!a || !ref) return { error: "Pick the related request: type part of its reference, subject or requester name and choose it from the list." };
+  if (!a || !ref) return { error: "Type a part of the other request's number, subject or name and choose it from the list." };
   const { data: t } = await db.from("ticket").select("id").eq("org_id", ctx.org.id).eq("ref", ref).maybeSingle();
-  if (!t) return { error: "No request with that reference." };
+  if (!t) return { error: "No request has that number." };
   const { error } = await db.rpc("link_ticket", { p_a: a, p_b: t.id, p_kind: "related" });
-  return error ? { error: friendly(error.message) } : done("Linked.");
+  return error ? { error: friendly(error.message) } : done("Added as related.");
 }
 
 export async function watchRequest(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -172,7 +172,7 @@ export async function bulkRequests(_: ActionResult, f: FormData): Promise<Action
 export async function quickStatus(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { ctx, db } = await worker();
   const id = num(str(f, "id")), status = str(f, "status");
-  if (!id || !["resolved", "open", "closed", "in_progress"].includes(status)) return { error: "Not found." };
+  if (!id || !["resolved", "open", "closed", "in_progress"].includes(status)) return { error: "This request is no longer here." };
   const { error } = await db.from("ticket").update({ status }).eq("org_id", ctx.org.id).eq("id", id);
   return error ? { error: friendly(error.message) } : done(status === "resolved" ? "Resolved." : status === "open" ? "Reopened." : "Saved.");
 }

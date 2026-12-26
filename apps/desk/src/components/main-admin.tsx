@@ -23,7 +23,7 @@ export function MainAdmin({ data, base }: { data: MainAdminData | null; base: st
           </ul>
         </Section>
       )}
-      <Section title="Institution admins" desc="The main admin and the co-admins decide settings that cover every product, such as campus links, the web address and official email domains. Only the main admin adds or removes co-admins, hands over, or closes the institution.">
+      <Section title="Institution admins" desc="They decide what covers every product, such as campus links and email domains. Only the main admin can add co-admins, hand over or close the institution.">
         <dl className="grid gap-3 text-[13.5px] sm:grid-cols-2">
           <div><dt className="text-[12.5px] text-cx-muted">Main admin</dt><dd className="text-cx-text">{data.main ? data.main.name : "Not set"}</dd></div>
         </dl>
@@ -47,7 +47,7 @@ export function MainAdmin({ data, base }: { data: MainAdminData | null; base: st
       </Section>
       {data.me_main && (
         <div className="grid items-start gap-4 lg:grid-cols-2">
-          <Section title="Add a co-admin" desc="Same powers as you, except adding co-admins, handing over and closing the institution. They need an owner or admin login here, with the institution's own email address.">
+          <Section title="Add a co-admin" desc="They need an owner or admin login here, with the institution's own email address.">
             <ActionForm action={addCoAdmin} className="space-y-3">
               <input type="hidden" name="back" value={base} />
               <div><label htmlFor="ma-co" className={labelCls}>Email <span aria-hidden="true">*</span></label>
@@ -55,7 +55,7 @@ export function MainAdmin({ data, base }: { data: MainAdminData | null; base: st
               <Submit className={btnGhost} pending="Adding">Add</Submit>
             </ActionForm>
           </Section>
-          <Section title="Hand over" desc="The new main admin takes over at once. You stay an admin of your organisations.">
+          <Section title="Hand over" desc="The new main admin takes over at once.">
             {others.length ? (
               <ActionForm action={handOverMainAdmin} className="space-y-3">
                 <input type="hidden" name="back" value={base} />

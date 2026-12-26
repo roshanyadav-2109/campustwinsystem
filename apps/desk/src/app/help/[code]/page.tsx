@@ -57,10 +57,10 @@ export default async function Help({ params, searchParams }: { params: Promise<{
         <section className="lg:pt-10">
           <h2 className="text-[16px] font-semibold text-cx-text">Ask us</h2>
           {!pi.form_open ? (
-            <p className="mt-3 rounded-[10px] border border-cx-line bg-cx-card p-5 text-[14px] text-cx-text-2">Requests are closed right now.</p>
+            <p className="mt-3 rounded-[10px] border border-cx-line bg-cx-card p-5 text-[14px] text-cx-text-2">This page is not taking requests now. Please contact the office.</p>
           ) : (
             <>
-              <nav aria-label="Who is asking" className="mt-2 flex flex-wrap gap-1 text-[13px]">
+              <nav aria-label="You are a" className="mt-2 flex flex-wrap gap-1 text-[13px]">
                 {AUD.map(([v, l]) => (
                   <Link key={v} href={`/help/${code}${v ? `?for=${v}` : ""}`} className={`rounded-md border px-2.5 py-1 ${aud === v ? "border-cx-text bg-cx-text text-white" : "border-cx-line-strong bg-cx-card text-cx-text-2 hover:bg-cx-raised"}`}>{l}</Link>
                 ))}

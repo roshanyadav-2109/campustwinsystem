@@ -21,7 +21,7 @@ export default async function NewFile({ searchParams }: { searchParams: Promise<
   if (ticketId && !linked.data) redirect("/files/new");
   const categories = [...new Set(((cats ?? []) as { category: string }[]).map((c) => c.category))].slice(0, 30);
   return (
-    <Section title="New file" desc="You hold the file until you send it on. The file number is given when you save.">
+    <Section title="New file" desc="It stays with you until you send it on.">
       <ActionForm action={createFile} className="grid max-w-3xl gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2"><label htmlFor="subject" className={labelCls}>Subject</label><input id="subject" name="subject" required minLength={3} maxLength={250} className={inputCls} /></div>
         <div><label htmlFor="category" className={labelCls}>Category</label><input id="category" name="category" list="cats" maxLength={80} className={inputCls} /><datalist id="cats">{categories.map((c) => <option key={c} value={c} />)}</datalist></div>
@@ -34,7 +34,7 @@ export default async function NewFile({ searchParams }: { searchParams: Promise<
               <p className="text-[13.5px] text-cx-text-2">Linked request: {(linked.data as { ref: string; subject: string }).ref}, {(linked.data as { subject: string }).subject}</p>
             </>
           ) : (
-            <><label htmlFor="request_ref" className={labelCls}>Linked request (reference number, optional)</label><input id="request_ref" name="request_ref" maxLength={40} className={inputCls} /></>
+            <><label htmlFor="request_ref" className={labelCls}>Request number (optional)</label><input id="request_ref" name="request_ref" maxLength={40} className={inputCls} /></>
           )}
         </div>
         <label className="flex items-start gap-2 text-[13.5px] text-cx-text-2 sm:col-span-2"><input type="checkbox" name="confidential" className="mt-1 accent-cx-text" /> Confidential. Only the people the file passes through, and desk admins, can open it.</label>

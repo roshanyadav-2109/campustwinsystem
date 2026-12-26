@@ -36,7 +36,7 @@ export default async function Roles() {
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <Section title="Who can do what" desc="One person can hold several roles. The account owner has every right and is not listed twice." flush>
+      <Section title="Who can do what" desc="One person can have several roles. The account owner can do everything." flush>
         {rows.length ? (
           <Table head={[{ label: "Person" }, { label: "Role" }, { label: "Since" }, { label: "" }]}>
             {rows.map((r) => {
@@ -68,11 +68,11 @@ export default async function Roles() {
               );
             })}
           </Table>
-        ) : <Empty>No roles yet.</Empty>}
+        ) : <Empty>Nobody has a role yet. Add someone below.</Empty>}
       </Section>
 
       <div className="space-y-4">
-        <Section title="Give a role">
+        <Section title="Add a person">
           {canGive ? (
             <ActionForm action={grantRole} reset className="space-y-3">
               <div>
@@ -86,8 +86,8 @@ export default async function Roles() {
                 </select>
               </div>
               <Submit className={btnGhost} pending="Giving">Give role</Submit>
-              <p className="text-[12.5px] leading-5 text-cx-muted">They sign in with Google or Microsoft using this email, or you can make a set-password link for them {ctx.itOnly ? "on Sign-in help" : "above"}. {ctx.isOwner ? "Only you, the account owner, can make a desk admin." : "Only the account owner can make a desk admin."}</p>
-              {!ctx.isOwner && !ctx.isDeskAdmin && ctx.it && <p className="text-[12.5px] leading-5 text-cx-muted">As IT coordinator you give and remove team lead, agent and viewer. Committee member and ombudsperson stay with a desk admin or the account owner, to keep grievance committees confidential. You can&apos;t change your own roles or those of the head, the main admin, owner logins or other IT coordinators.</p>}
+              <p className="text-[12.5px] leading-5 text-cx-muted">They sign in with Google or Microsoft using this email, or you can make a password link for them {ctx.itOnly ? "on Sign-in help" : "above"}. {ctx.isOwner ? "Only you, the account owner, can make a desk admin." : "Only the account owner can make a desk admin."}</p>
+              {!ctx.isOwner && !ctx.isDeskAdmin && ctx.it && <p className="text-[12.5px] leading-5 text-cx-muted">You can add and remove team leads, staff and viewers. Only a desk admin or the account owner can add committee members and the ombudsperson, to keep grievances confidential.</p>}
             </ActionForm>
           ) : <p className="text-[13.5px] text-cx-text-2">Only the account owner or a desk admin can give roles.</p>}
         </Section>

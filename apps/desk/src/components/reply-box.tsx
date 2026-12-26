@@ -10,7 +10,7 @@ type Action = (prev: ActionResult, form: FormData) => Promise<ActionResult>;
 
 // The agent's reply box: reply to the requester, an internal note, or (on confidential cases) a formal notice; canned replies fill the
 // text (already filled in with this request's details); the status can change with the message; files go straight to storage.
-// `saveCanned` + `places`: "Save as canned reply" stores the typed text for reuse, with this request's details turned back
+// `saveCanned` + `places`: "Save as a ready reply" stores the typed text for reuse, with this request's details turned back
 // into placeholders ({requester}, {number}, {agent}, {org}) so it fits the next request too.
 export function ReplyBox({ action, ticketId, firstName, canned, agents, presign, confidential, storage, saveCanned, places }: {
   action: Action; ticketId: number; firstName: string; canned: { id: number; name: string; body: string }[]; agents: { id: string; name: string }[];
@@ -34,7 +34,7 @@ export function ReplyBox({ action, ticketId, firstName, canned, agents, presign,
       const r = await saveCanned?.(null, fd);
       setSaving(false);
       if (r?.error) { setCerr(r.error); return; }
-      window.dispatchEvent(new CustomEvent("eternity:toast", { detail: "Saved. Only you can use it; share it from Canned replies." }));
+      window.dispatchEvent(new CustomEvent("eternity:toast", { detail: "Saved. Only you can use it; share it from Ready replies." }));
       setNaming(false); setCname("");
     });
   };
@@ -50,11 +50,11 @@ export function ReplyBox({ action, ticketId, firstName, canned, agents, presign,
           <legend className="sr-only">Who sees it</legend>
           <label className="flex items-center gap-1.5"><input type="radio" name="mode" value="reply" checked={mode === "reply"} onChange={() => setMode("reply")} className="accent-cx-text" /> Reply to {firstName}</label>
           <label className="flex items-center gap-1.5"><input type="radio" name="mode" value="note" checked={mode === "note"} onChange={() => setMode("note")} className="accent-cx-text" /> Internal note</label>
-          {confidential && <label className="flex items-center gap-1.5"><input type="radio" name="mode" value="formal" checked={mode === "formal"} onChange={() => setMode("formal")} className="accent-cx-text" /> Formal notice to requester</label>}
+          {confidential && <label className="flex items-center gap-1.5"><input type="radio" name="mode" value="formal" checked={mode === "formal"} onChange={() => setMode("formal")} className="accent-cx-text" /> Formal notice</label>}
         </fieldset>
         {canned.length > 0 && (
-          <select aria-label="Insert a canned reply" defaultValue="" onChange={(e) => { insert(e.target.value); e.target.value = ""; }} className="ml-auto h-8 rounded-md border border-cx-line-strong bg-cx-card px-2 text-[13px] text-cx-text">
-            <option value="">Canned reply</option>{canned.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          <select aria-label="Use a ready reply" defaultValue="" onChange={(e) => { insert(e.target.value); e.target.value = ""; }} className="ml-auto h-8 rounded-md border border-cx-line-strong bg-cx-card px-2 text-[13px] text-cx-text">
+            <option value="">Ready replies</option>{canned.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         )}
       </div>
@@ -64,8 +64,8 @@ export function ReplyBox({ action, ticketId, firstName, canned, agents, presign,
         onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} className={`${inputCls} ${mode === "note" ? "border-dashed bg-cx-warn/[0.05]" : ""}`} />
       {saveCanned && mode !== "note" && (
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
-          {!naming ? <button type="button" onClick={() => { setNaming(true); setCerr(""); }} className="text-cx-link hover:underline">Save as canned reply</button> : <>
-            <input value={cname} onChange={(e) => setCname(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); keep(); } }} maxLength={100} placeholder="Name for this canned reply" aria-label="Name for this canned reply" autoFocus className="h-8 w-60 rounded-md border border-cx-line-strong bg-cx-card px-2 text-[13px] text-cx-text" />
+          {!naming ? <button type="button" onClick={() => { setNaming(true); setCerr(""); }} className="text-cx-link hover:underline">Save as a ready reply</button> : <>
+            <input value={cname} onChange={(e) => setCname(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); keep(); } }} maxLength={100} placeholder="Short name" aria-label="Short name" autoFocus className="h-8 w-60 rounded-md border border-cx-line-strong bg-cx-card px-2 text-[13px] text-cx-text" />
             <button type="button" disabled={saving} onClick={keep} className={btnGhost}>{saving ? "Saving" : "Save"}</button>
             <button type="button" onClick={() => { setNaming(false); setCerr(""); }} className="text-cx-muted hover:underline">Cancel</button>
           </>}
@@ -73,7 +73,7 @@ export function ReplyBox({ action, ticketId, firstName, canned, agents, presign,
         </div>
       )}
       {mode === "note" && agents.length > 0 && (
-        <details className="text-[13px] text-cx-text-2"><summary className="cursor-pointer">Mention a colleague</summary>
+        <details className="text-[13px] text-cx-text-2"><summary className="cursor-pointer">Tell a colleague</summary>
           <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">{agents.map((a) => <label key={a.id} className="flex items-center gap-1.5"><input type="checkbox" name="mention" value={a.id} className="accent-cx-text" /> {a.name}</label>)}</div>
         </details>
       )}
@@ -82,13 +82,13 @@ export function ReplyBox({ action, ticketId, firstName, canned, agents, presign,
         <Submit className={btnPrimary} pending="Sending">{mode === "note" ? "Add note" : "Send"}</Submit>
         {mode !== "note" && <>
           <button type="submit" name="then" value="resolved" className={btnGhost}>Send and resolve</button>
-          <button type="submit" name="then" value="waiting" className={btnGhost}>Send and wait for requester</button>
+          <button type="submit" name="then" value="waiting" className={btnGhost}>Send and wait for their reply</button>
         </>}
         <select name="then" defaultValue="" aria-label="Set the status with this message" className="h-8 rounded-md border border-cx-line-strong bg-cx-card px-2 text-[13px] text-cx-text">
-          <option value="">Keep the status</option><option value="in_progress">Set: in progress</option><option value="on_hold">Set: on hold</option><option value="open">Set: open</option>
+          <option value="">Keep the status</option><option value="in_progress">In progress</option><option value="on_hold">On hold</option><option value="open">Open</option>
         </select>
       </div>
-      <p className="text-[12px] text-cx-faint">{mode === "note" ? "Only the desk sees notes." : "The requester will see this."} <span className="max-sm:hidden">Ctrl+Enter sends.</span>{!canned.length && <> No canned replies yet. <a href="/canned" className="text-cx-link hover:underline">Write one</a>.</>}</p>
+      <p className="text-[12px] text-cx-faint">{mode === "note" ? "Only Desk staff see notes." : `${firstName} will see this.`} <span className="max-sm:hidden">Ctrl+Enter sends.</span>{!canned.length && <> <a href="/canned" className="text-cx-link hover:underline">Add ready replies</a></>}</p>
     </ActionForm>
   );
 }

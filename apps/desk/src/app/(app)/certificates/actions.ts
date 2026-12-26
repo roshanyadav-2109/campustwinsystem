@@ -62,7 +62,7 @@ export async function billFee(_: ActionResult, f: FormData): Promise<ActionResul
     const amount = Number(str(f, "amount"));
     if (!Number.isFinite(amount) || amount <= 0) return { error: "Enter the fee in rupees." };
     const { error } = await db.rpc("cert_fee", { p_org: ctx.org.id, p_id: num(f, "id"), p_amount: amount });
-    return error ? { error: friendly(error.message) } : done("Fee billed. The family pays it with their fees.");
+    return error ? { error: friendly(error.message) } : done("Fee added. The family pays it with their fees.");
   });
 }
 
@@ -99,7 +99,7 @@ export async function recordCertificate(_: ActionResult, f: FormData): Promise<A
     const { error } = await db.rpc("cert_record", { p_org: ctx.org.id, p_school: num(f, "campus"), p_admission_no: str(f, "admission_no"), p_kind: str(f, "kind"),
       p_number: str(f, "number") || null, p_issued_on: str(f, "issued_on"), p_file_key: file.key });
     if (error) { if (file.key) await deleteObject(file.key); return { error: friendly(error.message) }; }
-    return done("Recorded.");
+    return done("Added.");
   });
 }
 
@@ -108,8 +108,8 @@ export async function importRegister(_: ActionResult, f: FormData): Promise<Acti
   return run(async () => {
     const { ctx, db } = await worker();
     const lines = str(f, "rows").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-    if (!lines.length) return { error: "Paste the rows first." };
-    if (lines.length > 3000) return { error: "Import at most 3000 certificates at a time." };
+    if (!lines.length) return { error: "Paste the certificates first." };
+    if (lines.length > 3000) return { error: "Add at most 3000 certificates at a time." };
     const rows = lines.filter((l) => !/^admission/i.test(l)).map((l) => {
       const [admission_no = "", kind = "", number = "", date = ""] = l.split(/\t|,/).map((x) => x.trim());
       const dm = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(date);

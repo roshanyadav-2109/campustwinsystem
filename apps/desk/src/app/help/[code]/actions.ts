@@ -21,16 +21,16 @@ export async function submitTicket(_: ActionResult, f: FormData): Promise<Action
   const typeId = Number(s("type_id")) || null;
   const { data: info } = await db.rpc("portal_info", { p_code: code, p_audience: null });
   const pi = info as { org_id: string; types: TypeSpec[] } | null;
-  if (!pi) return { error: "Requests are closed right now." };
+  if (!pi) return { error: "This page is not taking requests now. Please contact the office." };
   const ty = typeId ? pi.types.find((t) => t.id === typeId) : undefined;
-  if (typeId && !ty) return { error: "Pick a kind of request from the help page." };
+  if (typeId && !ty) return { error: "Go back and choose what your request is about." };
 
   const anonymous = !!ty?.anonymous_allowed && f.get("anonymous") === "on";
   const name = anonymous ? "" : s("requester_name"), email = anonymous ? "" : s("requester_email").toLowerCase();
   const subject = s("subject"), description = s("description");
   if (!anonymous && (!name || name.length > 150)) return { error: "Add your name." };
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "Check the email, or leave it empty." };
-  if (!subject || subject.length > 200) return { error: "Add a subject, up to 200 characters." };
+  if (!subject || subject.length > 200) return { error: "Write it in a few words, up to 200 characters." };
   if (!description || description.length > 8000) return { error: "Add the details, up to 8,000 characters." };
 
   let files: unknown = [];
@@ -60,7 +60,7 @@ export async function presignPortal(code: string, typeId: number | null, i: { na
   const db = publicDb();
   const { data } = await db.rpc("portal_upload_info", { p_code: code, p_type: typeId });
   const pi = data as { org_id: string; allow_media: boolean } | null;
-  if (!pi) return { error: "Requests are closed right now." };
+  if (!pi) return { error: "This page is not taking requests now. Please contact the office." };
   const up = await makeUpload({ org: pi.org_id, subject: `portal:${code}`, scope: "portal", name: i.name, size: i.size, type: i.type, allowMedia: pi.allow_media });
   if ("key" in up) await db.from("upload_note").insert({ r2_key: up.key, org_id: pi.org_id });
   return up;

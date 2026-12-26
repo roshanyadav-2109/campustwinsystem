@@ -3,7 +3,7 @@ import { loose } from "@/lib/loose";
 import { DAYS, weeklyText, type Weekly } from "@/lib/sla";
 import { Section, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { SlaTabs } from "@/components/sla-tabs";
+import { Tabs } from "@/components/tabs";
 import { saveHours, deleteHours } from "../sla/actions";
 
 export const metadata = { title: "Working hours" };
@@ -18,16 +18,16 @@ export default async function Hours() {
   const list = (data ?? []) as Hours[];
   return (
     <div>
-      <SlaTabs />
-      <p className="mb-4 max-w-3xl text-[13.5px] text-cx-text-2">Working hours decide when a policy&apos;s clock runs. Outside these hours, and on holidays, the clock stands still. One calendar can serve every policy, or give a team its own.</p>
+      <Tabs items={[{ href: "/settings/sla", label: "Time limits" }, { href: "/settings/hours", label: "Working hours" }, { href: "/settings/holidays", label: "Holidays" }]} />
+      <p className="mb-4 max-w-3xl text-[13.5px] text-cx-text-2">Time outside these hours, and on holidays, is not counted.</p>
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {list.map((h) => (
           <Section key={h.id} title={h.name} desc={weeklyText(h.weekly)}>
             <HoursForm h={h} />
-            <div className="mt-2"><ActionForm action={deleteHours}><input type="hidden" name="id" value={h.id} /><Submit className={btnQuiet}>Remove calendar</Submit></ActionForm></div>
+            <div className="mt-2"><ActionForm action={deleteHours}><input type="hidden" name="id" value={h.id} /><Submit className={btnQuiet}>Remove</Submit></ActionForm></div>
           </Section>
         ))}
-        <Section title="New calendar"><HoursForm /></Section>
+        <Section title="Add working hours"><HoursForm /></Section>
       </div>
     </div>
   );
@@ -58,7 +58,7 @@ function HoursForm({ h }: { h?: Hours }) {
           })}
         </tbody>
       </table>
-      <Submit className={h ? btnGhost : btnPrimary}>{h ? "Save hours" : "Add calendar"}</Submit>
+      <Submit className={h ? btnGhost : btnPrimary}>{h ? "Save hours" : "Add hours"}</Submit>
     </ActionForm>
   );
 }

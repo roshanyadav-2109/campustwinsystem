@@ -23,7 +23,7 @@ export const PRODUCTS: [string, string][] = [
 ];
 export const PRODUCT_NAME: Record<string, string> = Object.fromEntries(PRODUCTS);
 export const PRIORITIES: [string, string][] = [["low", "Low"], ["normal", "Normal"], ["high", "High"], ["urgent", "Urgent"]];
-export const STATUS_NAME: Record<string, string> = { open: "Open", in_progress: "In progress", waiting: "Waiting on you", resolved: "Resolved" };
+export const STATUS_NAME: Record<string, string> = { open: "Open", in_progress: "In progress", waiting: "Waiting for you", resolved: "Resolved" };
 
 export type Issue = { key: string; product: string; title: string; count: number; detail: string | null; action: "fix" | "send" | "raise"; owner: string | null };
 export type TicketRow = { id: number; ref: string; title: string; product: string; priority: string; status: string; updated_at: string; replies: number; waiting_on_you: boolean };

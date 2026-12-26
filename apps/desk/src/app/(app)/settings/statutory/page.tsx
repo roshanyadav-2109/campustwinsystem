@@ -2,11 +2,11 @@ import { requireAdmin } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { fmtDate } from "@/lib/format";
 import { TEMPLATES, ruleText } from "@/lib/statute";
-import { PageHeader, Section, Table, td, Status, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
+import { Section, Table, td, Status, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { installTemplate, saveRule, saveRetention } from "./actions";
 
-export const metadata = { title: "Statutory workflows" };
+export const metadata = { title: "Case steps" };
 export const dynamic = "force-dynamic";
 
 type Wf = { id: number; template_key: string | null; name: string; confidential: boolean };
@@ -27,9 +27,8 @@ export default async function Statutory() {
   const current = (t: string, s: string) => all.find((r) => r.template_key === t && r.step_key === s && r.effective_from <= new Date().toISOString().slice(0, 10));
   return (
     <div>
-      <PageHeader title="Statutory workflows" sub="Grievance committees, appeals and confidential cases." />
       <p className="mb-4 max-w-3xl rounded-md border border-cx-line bg-cx-raised px-4 py-2.5 text-[13.5px] text-cx-text-2">
-        Every timeline below is a starting default and is marked not verified. Check it against the regulation or Act that applies to your institution, edit it, then tick Verified. Eternity does not give legal advice.
+        These time limits are only a starting point. Check each one against the regulation or Act for your institution, correct it, then tick Verified. Eternity does not give legal advice.
       </p>
       <div className="grid gap-4 lg:grid-cols-2">
         {TEMPLATES.map((t) => {
@@ -38,10 +37,10 @@ export default async function Statutory() {
           const extra = all.filter((r) => r.template_key === t.key && !ws.some((s) => s.step_key === r.step_key));
           return (
             <Section key={t.key} title={t.name} desc={t.blurb}
-              right={w ? <Status tone="ok">Installed</Status> : <ActionForm action={installTemplate}><input type="hidden" name="key" value={t.key} /><Submit className={btnPrimary}>Install</Submit></ActionForm>}>
+              right={w ? <Status tone="ok">In use</Status> : <ActionForm action={installTemplate}><input type="hidden" name="key" value={t.key} /><Submit className={btnPrimary}>Install</Submit></ActionForm>}>
               {w ? (
                 <div className="space-y-3">
-                  <Table head={[{ label: "Step" }, { label: "Timeline" }, { label: "Status" }]}>
+                  <Table head={[{ label: "Step" }, { label: "Time limit" }, { label: "Status" }]}>
                     {[...ws.map((s) => ({ k: s.step_key, n: s.name })), ...extra.filter((e, i, a) => a.findIndex((x) => x.step_key === e.step_key) === i).map((e) => ({ k: e.step_key, n: e.step_key === "fir_marker" ? "FIR marker (checklist)" : "Filing limit (warning only)" }))].map((s) => {
                       const r = current(t.key, s.k);
                       if (!r && !extra.some((e) => e.step_key === s.k)) return null;
@@ -54,7 +53,7 @@ export default async function Statutory() {
                       );
                     })}
                   </Table>
-                  <details><summary className="cursor-pointer text-[13px] text-cx-link">Edit a timeline</summary>
+                  <details><summary className="cursor-pointer text-[13px] text-cx-link">Change a time limit</summary>
                     <ActionForm action={saveRule} className="mt-2 grid gap-2 sm:grid-cols-2">
                       <input type="hidden" name="template" value={t.key} />
                       <div><label className={labelCls} htmlFor={`s${t.key}`}>Step</label>
@@ -64,15 +63,15 @@ export default async function Statutory() {
                       <div><label className={labelCls} htmlFor={`o${t.key}`}>Source</label><input id={`o${t.key}`} name="source" maxLength={500} placeholder="Regulation, section, date checked" className={inputCls} /></div>
                       <label className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" name="enabled" defaultChecked className="h-4 w-4 accent-cx-text" />Applies</label>
                       <label className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" name="verified" className="h-4 w-4 accent-cx-text" />I have verified this against the source</label>
-                      <div className="sm:col-span-2"><Submit className={btnGhost}>Save timeline</Submit></div>
+                      <div className="sm:col-span-2"><Submit className={btnGhost}>Save time limit</Submit></div>
                     </ActionForm></details>
                 </div>
-              ) : <p className="text-[13px] text-cx-muted">{t.confidential ? "Cases are confidential: only the committee and people it names can open them." : "Visible to the help desk team and the committee."}</p>}
+              ) : <p className="text-[13px] text-cx-muted">{t.confidential ? "Confidential: only the committee and people it names can open these cases." : "Visible to the help desk team and the committee."}</p>}
             </Section>
           );
         })}
       </div>
-      <div className="mt-4 max-w-xl"><Section title="Keeping closed cases" desc="After this many years a closed statutory or confidential case is blanked (names and text); its dates, stages and outcomes stay for reports. Cases are never deleted.">
+      <div className="mt-4 max-w-xl"><Section title="Keeping closed cases" desc="After this many years the names and text of a closed statutory or confidential case are removed for good. Dates, stages and outcomes stay for reports.">
         <ActionForm action={saveRetention} className="flex items-end gap-2">
           <div><label className={labelCls} htmlFor="years">Years</label><input id="years" name="years" type="number" min={1} max={30} defaultValue={cs?.retention_years ?? 5} className={inputCls} /></div>
           <Submit className={btnGhost}>Save</Submit>

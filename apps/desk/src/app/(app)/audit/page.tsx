@@ -3,7 +3,7 @@ import { requireOwnerOrAdmin } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { PageHeader, Section, Table, td, Empty, inputBase, btnGhost } from "@/components/ui";
 
-export const metadata = { title: "Audit trail" };
+export const metadata = { title: "Change history" };
 export const dynamic = "force-dynamic";
 
 type Ev = {
@@ -41,11 +41,11 @@ export default async function Audit({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <div>
-      <PageHeader title="Audit trail" sub="Every change to requests, teams and settings, with who and when. It cannot be edited or switched off." />
+      <PageHeader back={{ href: "/settings", label: "Settings" }} title="Change history" />
       <form className="mb-4 flex flex-wrap items-end gap-2" action="/audit">
         <div><label htmlFor="kind" className="mb-1 block text-[12px] text-cx-muted">What</label>
           <select id="kind" name="kind" defaultValue={sp.kind ?? ""} className={inputBase}><option value="">Everything</option>{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-        <div><label htmlFor="entity" className="mb-1 block text-[12px] text-cx-muted">Record type</label>
+        <div><label htmlFor="entity" className="mb-1 block text-[12px] text-cx-muted">About</label>
           <input id="entity" name="entity" defaultValue={sp.entity ?? ""} placeholder="ticket, message" maxLength={40} className={`${inputBase} w-36`} /></div>
         <div><label htmlFor="q" className="mb-1 block text-[12px] text-cx-muted">Name or number</label>
           <input id="q" name="q" defaultValue={sp.q ?? ""} maxLength={80} className={`${inputBase} w-40`} /></div>
@@ -61,7 +61,7 @@ export default async function Audit({ searchParams }: { searchParams: Promise<{ 
                 <td className={`${td} whitespace-nowrap text-[12.5px]`}>{when(e.at)}</td>
                 <td className={td}>
                   <span className="text-cx-text">{e.actor_name ?? "System"}</span>
-                  <span className="block text-[12px] text-cx-faint">{[e.device, e.ua, e.ip].filter(Boolean).join(" · ")}</span>
+                  <span className="block text-[12px] text-cx-faint">{[e.device, e.ua, e.ip].filter(Boolean).join(", ")}</span>
                 </td>
                 <td className={td}>
                   <span className="text-cx-text">{e.action ?? e.kind} {e.entity ?? ""}</span>
@@ -75,7 +75,7 @@ export default async function Audit({ searchParams }: { searchParams: Promise<{ 
               </tr>
             ))}
           </Table>
-        ) : <Empty>Nothing matches.</Empty>}
+        ) : <Empty>No changes match.</Empty>}
       </Section>
       <div className="mt-3 flex gap-2">
         {page > 0 && <Link href={qs(page - 1)} className={btnGhost}>Newer</Link>}

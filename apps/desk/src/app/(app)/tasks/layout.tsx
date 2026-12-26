@@ -8,13 +8,13 @@ export default async function TasksLayout({ children }: { children: React.ReactN
   const lead = ctx.isAdmin || ctx.hasAny(["owner", "desk_admin", "team_lead", "viewer"]);
   return (
     <div>
-      <PageHeader title="Tasks" sub="Work for the team, with due dates and a checklist.">
+      <PageHeader title="Tasks">
         {ctx.canWork && <Link href="/tasks/new" className={btnPrimary}>New task</Link>}
       </PageHeader>
       <Tabs items={[
-        { href: "/tasks", label: "My tasks", exact: true },
-        { href: "/tasks/made", label: "Assigned by me" },
-        { href: "/tasks/board", label: "Team board" },
+        { href: "/tasks", label: "Mine", exact: true },
+        { href: "/tasks/made", label: "Given by me" },
+        { href: "/tasks/board", label: "Whole team" },
         { href: "/tasks/overdue", label: "Overdue" },
         { href: "/tasks/done", label: "Done" },
         ...(lead ? [{ href: "/tasks/reports", label: "Reports" }] : []),

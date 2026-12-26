@@ -3,7 +3,7 @@ import { requireOwnerOrAdmin } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { Section, Table, td, Empty, inputBase, btnGhost } from "@/components/ui";
 
-export const metadata = { title: "Access log" };
+export const metadata = { title: "Who opened what" };
 export const dynamic = "force-dynamic";
 
 type Ev = { id: number; at: string; actor_name: string | null; actor_kind: string; action: string; entity: string; entity_id: string | null; label: string | null; reason: string | null; ip: string | null; ua: string | null; device: string | null };
@@ -36,27 +36,27 @@ export default async function AccessLog({ searchParams }: { searchParams: Promis
       <form className="mb-4 flex flex-wrap items-end gap-2" action="/settings/access-log">
         <div><label htmlFor="action" className="mb-1 block text-[12px] text-cx-muted">What</label>
           <select id="action" name="action" defaultValue={sp.action ?? ""} className={inputBase}><option value="">Everything</option>{ACTIONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-        <div><label htmlFor="q" className="mb-1 block text-[12px] text-cx-muted">Reference</label><input id="q" name="q" defaultValue={sp.q ?? ""} maxLength={80} className={`${inputBase} w-40`} /></div>
+        <div><label htmlFor="q" className="mb-1 block text-[12px] text-cx-muted">Request number</label><input id="q" name="q" defaultValue={sp.q ?? ""} maxLength={80} className={`${inputBase} w-40`} /></div>
         <div><label htmlFor="from" className="mb-1 block text-[12px] text-cx-muted">From</label><input id="from" name="from" type="date" defaultValue={sp.from ?? ""} className={inputBase} /></div>
         <div><label htmlFor="to" className="mb-1 block text-[12px] text-cx-muted">To</label><input id="to" name="to" type="date" defaultValue={sp.to ?? ""} className={inputBase} /></div>
         <button className={btnGhost}>Show</button>
       </form>
-      <Section desc="Every time a confidential case, an attachment or an export was opened. Eternity staff opening a case for support also appear here." flush>
+      <Section desc="Every opening of a confidential case, a file or a download, also by Eternity support staff." flush>
         {list.length ? (
           <Table head={[{ label: "When" }, { label: "Who" }, { label: "What" }, { label: "Reason" }]}>
             {list.map((e) => (
               <tr key={e.id} className="align-top">
                 <td className={`${td} whitespace-nowrap text-[12.5px]`}>{when(e.at)}</td>
                 <td className={td}>
-                  <span className="text-cx-text">{e.actor_name ?? (e.actor_kind === "system" ? "Requester or system" : "Unknown")}{e.actor_kind === "platform" ? " (Eternity staff)" : ""}</span>
-                  <span className="block text-[12px] text-cx-faint">{[e.device, e.ua, e.ip].filter(Boolean).join(" · ")}</span>
+                  <span className="text-cx-text">{e.actor_name ?? (e.actor_kind === "system" ? "The person who asked, or the system" : "Unknown")}{e.actor_kind === "platform" ? " (Eternity staff)" : ""}</span>
+                  <span className="block text-[12px] text-cx-faint">{[e.device, e.ua, e.ip].filter(Boolean).join(", ")}</span>
                 </td>
                 <td className={td}><span className="text-cx-text">{ACTIONS.find(([k]) => k === e.action)?.[1] ?? e.action} {e.entity}</span>{e.label && <span className="block text-[12.5px] text-cx-muted">{e.label}{e.entity_id ? ` (${e.entity_id})` : ""}</span>}</td>
                 <td className={`${td} text-[12.5px]`}>{e.reason ?? ""}</td>
               </tr>
             ))}
           </Table>
-        ) : <Empty>Nothing logged yet.</Empty>}
+        ) : <Empty>Nothing opened yet.</Empty>}
       </Section>
       <div className="mt-3 flex gap-2">
         {page > 0 && <Link href={qs(page - 1)} className={btnGhost}>Newer</Link>}

@@ -7,7 +7,7 @@ import { CopyText } from "@/components/mail-copy";
 import { saveProvider, disconnectProvider, removeSuppression } from "../actions";
 import { isoFromNow } from "@/lib/clock";
 
-export const metadata = { title: "Email sending" };
+export const metadata = { title: "Email, sending" };
 export const dynamic = "force-dynamic";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -32,18 +32,18 @@ export default async function Sending() {
 
   return (
     <div className="grid max-w-[900px] gap-4">
-      <Section title="Sending email" desc="Off by default. Until you switch it on, replies and notices are shown to people in their request page, and agents see &quot;email not sent: sender off&quot; next to them. Nothing is ever shown as delivered when it was not.">
+      <Section title="Sending email" desc="Until this is on, people see replies only on their request page.">
         <div className="mb-4 flex flex-wrap gap-x-6 gap-y-1 text-[13.5px] text-cx-text-2">
           <Status tone={c?.enabled ? "ok" : "off"}>{c?.enabled ? "Sending is on" : "Sending is off"}</Status>
-          <span>Waiting to send: {queued ?? 0}</span><span>Not sent (sender off): {notSent ?? 0}</span><span>Sent in the last 24 hours: {sent ?? 0}</span>
+          <span>Waiting to send: {queued ?? 0}</span><span>Not sent while off: {notSent ?? 0}</span><span>Sent in the last 24 hours: {sent ?? 0}</span>
           {c?.tested_at && <span>Last test: {c.tested_ok ? "worked" : "failed"}, {fmtWhen(c.tested_at)}</span>}
         </div>
         <ActionForm action={saveProvider} className="grid gap-3 sm:grid-cols-2">
-          <div><label htmlFor="kind" className={labelCls}>Provider</label>
+          <div><label htmlFor="kind" className={labelCls}>Email service</label>
             <select id="kind" name="kind" defaultValue={kind} className={inputCls}>
-              <option value="resend">Resend</option><option value="ses">Amazon SES</option><option value="http">Your own relay (HTTPS)</option>
+              <option value="resend">Resend</option><option value="ses">Amazon SES</option><option value="http">Your own mail relay (HTTPS)</option>
             </select>
-            <p className="mt-1 text-[12.5px] text-cx-muted">Choose the one you use, save, then fill only its fields. Switching provider removes the old keys.</p></div>
+            <p className="mt-1 text-[12.5px] text-cx-muted">Choose one, save, then fill in its keys. Changing the service removes the old keys.</p></div>
           <div><label htmlFor="daily_cap" className={labelCls}>Most mails per day</label><input id="daily_cap" name="daily_cap" type="number" min={1} max={50000} defaultValue={c?.daily_cap ?? 500} className={inputCls} /></div>
           <div><label htmlFor="from_name" className={labelCls}>Sender name</label><input id="from_name" name="from_name" required maxLength={100} defaultValue={c?.from_name ?? `${ctx.org.name} Support`} className={inputCls} /></div>
           <div><label htmlFor="from_address" className={labelCls}>Sender address</label><input id="from_address" name="from_address" type="email" required defaultValue={c?.from_address ?? ""} placeholder="support@yourdomain.edu" className={inputCls} /></div>
@@ -53,15 +53,15 @@ export default async function Sending() {
           <div><label htmlFor="secret_access_key" className={labelCls}>SES secret access key</label><input id="secret_access_key" name="secret_access_key" type="password" autoComplete="off" className={inputCls} /><p className="mt-1 text-[12.5px] text-cx-muted">{hint("secret_access_key")}</p></div>
           <div><label htmlFor="url" className={labelCls}>Relay address (https)</label><input id="url" name="url" defaultValue={c?.config?.url ?? ""} placeholder="https://mail.example.edu/send" className={inputCls} /></div>
           <div><label htmlFor="token" className={labelCls}>Relay token</label><input id="token" name="token" type="password" autoComplete="off" className={inputCls} /><p className="mt-1 text-[12.5px] text-cx-muted">{hint("token")}</p></div>
-          <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2 sm:col-span-2"><input type="checkbox" name="domain_verified" defaultChecked={!!c?.domain_verified} className="h-4 w-4" /> The sending domain records below are published and confirmed by the provider.</label>
-          <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2 sm:col-span-2"><input type="checkbox" name="enabled" defaultChecked={!!c?.enabled} className="h-4 w-4" /> Switch sending on (needs the box above).</label>
+          <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2 sm:col-span-2"><input type="checkbox" name="domain_verified" defaultChecked={!!c?.domain_verified} className="h-4 w-4" /> The records below are published and the email service has confirmed them.</label>
+          <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2 sm:col-span-2"><input type="checkbox" name="enabled" defaultChecked={!!c?.enabled} className="h-4 w-4" /> Switch sending on (tick the box above first)</label>
           <div className="flex gap-2 sm:col-span-2"><Submit className={btnPrimary} pending="Saving">Save</Submit></div>
         </ActionForm>
-        {c && <ActionForm action={disconnectProvider} className="mt-3"><Submit className={btnDanger} pending="Removing">Disconnect and delete keys</Submit></ActionForm>}
-        <p className="mt-3 text-[12.5px] text-cx-muted">Keys are stored encrypted and never shown again. Mail goes through your provider over HTTPS, so ordinary SMTP is not needed.</p>
+        {c && <ActionForm action={disconnectProvider} className="mt-3"><Submit className={btnDanger} pending="Removing">Disconnect and delete the keys</Submit></ActionForm>}
+        <p className="mt-3 text-[12.5px] text-cx-muted">Keys are never shown again.</p>
       </Section>
 
-      <Section title="Sending domain records" desc="Publish these in your domain&apos;s DNS so your mail is trusted. Your provider shows the exact signature (DKIM) values for your domain: copy those as they are.">
+      <Section title="Sending domain records" desc="Add these in your domain&apos;s DNS so your mail is trusted. Copy the DKIM values from your email service.">
         <ul className="grid gap-3 text-[13.5px] text-cx-text-2">
           <li><span className="font-medium text-cx-text">SPF</span> (TXT on <code>{domain}</code>): {kind === "ses" ? <CopyText text="v=spf1 include:amazonses.com ~all" /> : <span>use the include value your provider shows, for example <CopyText text="v=spf1 include:amazonses.com ~all" /></span>}. If you already have an SPF record, add the include to it instead of making a second one.</li>
           <li><span className="font-medium text-cx-text">DKIM</span>: the provider gives two or three CNAME or TXT records. Publish them exactly.</li>
@@ -73,7 +73,7 @@ export default async function Sending() {
       {/* who was mailed (people's addresses): not for the IT coordinator alone (0976) */}
       {!ctx.itOnly && <>
       <Section title="Recent mail" flush>
-        {(recent ?? []).length === 0 ? <Empty>Nothing yet.</Empty> : (
+        {(recent ?? []).length === 0 ? <Empty>No mail sent yet.</Empty> : (
           <Table head={[{ label: "When" }, { label: "Kind" }, { label: "To" }, { label: "Result" }]}>
             {(recent ?? []).map((r: any) => (
               <tr key={r.id}><td className={td}>{fmtWhen(r.created_at)}</td><td className={td}>{r.template_key}</td><td className={td}>{r.email}</td>
@@ -83,8 +83,8 @@ export default async function Sending() {
         )}
       </Section>
 
-      <Section title="Addresses we no longer send to" desc="Added automatically after a hard bounce or complaint." flush>
-        {(supp ?? []).length === 0 ? <Empty>None.</Empty> : (
+      <Section title="Addresses we no longer send to" desc="Added when an address does not exist or marks our mail as spam." flush>
+        {(supp ?? []).length === 0 ? <Empty>No addresses here.</Empty> : (
           <Table head={[{ label: "Address" }, { label: "Why" }, { label: "Since" }, { label: "", right: true }]}>
             {(supp ?? []).map((s: any) => (
               <tr key={s.id}><td className={td}>{s.email}</td><td className={td}>{s.reason === "hard_bounce" ? "Address does not exist" : s.reason === "complaint" ? "Marked as spam" : "Added by hand"}</td><td className={td}>{fmtWhen(s.created_at)}</td>

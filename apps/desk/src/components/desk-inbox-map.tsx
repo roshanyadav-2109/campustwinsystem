@@ -34,7 +34,7 @@ export function DeskInboxMap({ map, save }: { map: InboxMap; save: Act }) {
                     </label>
                   ))}
                 </div>
-                <div><Submit className={btnGhost} pending="Saving">Save queues for {p.name}</Submit></div>
+                <div><Submit className={btnGhost} pending="Saving">Save teams for {p.name}</Submit></div>
               </ActionForm>
             </li>
           ))}

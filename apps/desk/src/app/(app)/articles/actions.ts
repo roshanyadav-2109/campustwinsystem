@@ -29,7 +29,7 @@ export async function saveArticle(_: ActionResult, f: FormData): Promise<ActionR
 export async function restoreVersion(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org } = await getCtx();
   const { error } = await loose(db).rpc("article_restore", { p_org: org.id, p_article: intOrNull(str(f, "id")), p_version: intOrNull(str(f, "version")) });
-  return error ? { error: friendly(error.message) } : done("Version restored as the newest version.");
+  return error ? { error: friendly(error.message) } : done("The old text is back.");
 }
 
 export async function saveRelated(_: ActionResult, f: FormData): Promise<ActionResult> {
