@@ -40,7 +40,7 @@ export default async function Statement({ params, searchParams }: { params: Prom
       <div className="hidden print:block"><p className="text-[16px] font-semibold">{s?.legal_name ?? org.name}</p><p className="text-[12px]">Statement for {p.name}{p.gstin ? `, GSTIN ${p.gstin}` : ""}</p></div>
       <Section flush>
         {error ? <p role="alert" className="px-5 py-6 text-[13.5px] text-cx-bad">{error.message}</p> : rows.length <= 1 && Number(rows[0]?.balance ?? 0) === 0 ? <Empty>No entries in this period.</Empty> : (
-          <table className="w-full text-[13.5px]">
+          <div className="overflow-x-auto"><table className="w-full text-[13.5px]">
             <thead><tr className="border-b border-cx-line text-left text-[12.5px] text-cx-muted">
               <th className="px-3 py-2.5 pl-5 font-medium">Date</th><th className="px-3 py-2.5 font-medium">Particulars</th>
               <th className="px-3 py-2.5 text-right font-medium">Debit</th><th className="px-3 py-2.5 text-right font-medium">Credit</th><th className="px-3 py-2.5 pr-5 text-right font-medium">Balance</th>
@@ -56,7 +56,7 @@ export default async function Statement({ params, searchParams }: { params: Prom
               ))}
               <tr className="bg-cx-raised font-semibold text-cx-text"><td className={td} /><td className={td}>Closing: {owes}</td><td className={td} /><td className={td} /><td className={`${td} text-right tabular-nums`}>{amt(Math.abs(close))} {close >= 0 ? "Dr" : "Cr"}</td></tr>
             </tbody>
-          </table>
+          </table></div>
         )}
       </Section>
       <p className="mt-2 text-[12px] text-cx-faint">Debit is what the party owes you; credit is what you owe the party or what they have paid.</p>

@@ -52,12 +52,12 @@ export function Section({ title, desc, right, children, flush, phoneHide }: { ti
   if (flush) return (
     <section className="min-w-0">
       {title && (
-        <div className="mb-3 flex items-end justify-between gap-4">
+        <div className="mb-3 flex items-end justify-between gap-4 max-sm:flex-wrap">
           <div className="min-w-0">
             <h2 className="text-[16px] font-semibold leading-6 text-cx-text">{title}</h2>
             {desc && <p className={`mt-0.5 text-[13px] text-cx-muted${phoneHide ? " max-sm:hidden" : ""}`}>{desc}</p>}
           </div>
-          {right && <div className="flex shrink-0 items-center gap-2">{right}</div>}
+          {right && <div className="flex items-center gap-2 max-sm:flex-wrap sm:shrink-0">{right}</div>}
         </div>
       )}
       {children}

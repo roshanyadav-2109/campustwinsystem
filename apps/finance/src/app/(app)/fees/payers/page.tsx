@@ -62,7 +62,7 @@ export default async function Payers({ searchParams }: { searchParams: Promise<{
   return (
     <div>
       <PageHeader title="Students" />
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div>
           <form className="mb-3 flex flex-wrap items-center gap-2">
             <label htmlFor="pq" className="sr-only">Search</label>

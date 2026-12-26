@@ -77,7 +77,7 @@ export function CampusLinks({ data, base }: { data: CampusLinksData | null; base
       )}
       {blocks.map((b, i) => (
         <Section key={i} flush title={b.title ?? undefined}>
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <div className="min-w-[700px]">
               <div className="grid gap-3 border-b border-cx-line px-5 py-2.5 text-[12.5px] font-medium text-cx-muted" style={{ gridTemplateColumns: cols }}>
                 <span>Campus</span>{shown.map(([p, t]) => <span key={p}>{t}</span>)}<span />
