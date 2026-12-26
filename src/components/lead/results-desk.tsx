@@ -6,7 +6,8 @@ import { Notice, Records, State, num, useAct } from "@/components/student/record
 import { Facts, usePanelOpen } from "@/components/student/record-list";
 import { downloadPdfBook } from "@/lib/pdf";
 import { gradeCardPdf } from "@/components/courses/grade-card-pdf";
-import { holdResult, publishResults, rankList, sectionGradeCards } from "@/app/dashboard/results/actions";
+import { tabulationPdf, tabulationSheet } from "@/components/lead/tabulation";
+import { holdResult, publishResults, rankList, sectionGradeCards, studentNumbers } from "@/app/dashboard/results/actions";
 import { Face, Btn, Filter, FilterBar, Fld, Input, Note, PageHead, Select } from "@/ui/parts";
 import { Insight, InsightRow, SidePanel } from "@/ui/kit";
 
@@ -32,7 +33,7 @@ export function ResultsDesk({ semesterId, sectionId, semesters, sections, rows, 
 }) {
   const { pending, run, make, problem, setProblem, said, hush } = useAct();
   const [open, setOpen] = usePanelOpen<string>(null);
-  const [side, setSide] = usePanelOpen<"revise" | "rank">(null);
+  const [side, setSide] = usePanelOpen<"revise" | "rank" | "tab">(null);
   const [show, setShow] = useState("");
   const [reason, setReason] = useState("");
   const all = people(rows, published), out = Object.keys(published).length > 0;
@@ -40,12 +41,18 @@ export function ResultsDesk({ semesterId, sectionId, semesters, sections, rows, 
   const list = all.filter((p) => !show || (show === "failed" ? p.failed.length > 0 : stateOf(p) === show));
   const now = all.find((p) => String(p.id) === open) ?? null;
   const noScheme = rows.some((r) => r.status === "no_scheme");
+  const tabulate = (as: "pdf" | "sheet") => make(async () => {
+    const no = await studentNumbers(all.map((p) => p.id));
+    const o = { students: all.map((p) => ({ ...p, number: no[p.id] ?? "" })), semester: semesters.find((s) => s.active)?.label.replace(" (current)", "") ?? "", section: sections.find((s) => s.active)?.label ?? "" };
+    if (as === "sheet") tabulationSheet(o); else await tabulationPdf({ ...o, draft: all.some((p) => !p.pub), signers });
+  });
   const openRow = (k: string | null) => { setProblem(null); setReason(""); setOpen(k); };
 
   return (
     <>
       <PageHead title="Results">
         <Btn onClick={() => setSide("rank")}>Rank list</Btn>
+        {all.length > 0 && <Btn onClick={() => { setProblem(null); setSide("tab"); }}>Tabulation register</Btn>}
         <Btn icon="download" disabled={pending || !out} onClick={() => make(async () => {
           const r = await sectionGradeCards(semesterId, sectionId);
           if (!r.ok) return r.error;
@@ -106,6 +113,14 @@ export function ResultsDesk({ semesterId, sectionId, semesters, sections, rows, 
           <p>The published results are worked out again from the marks as they are now. The earlier ones are kept.</p>
           <Fld label="Reason" htmlFor="rd-why"><Input required id="rd-why" value={reason} onChange={(e) => setReason(e.target.value)} /></Fld>
           {problem && <Note ok={false}>{problem}</Note>}
+        </div>
+      </SidePanel>
+      <SidePanel open={side === "tab"} onClose={() => setSide(null)} title="Tabulation register">
+        <div className="space-y-5">
+          <p>Every student against every course, with SGPA, CGPA and result.</p>
+          {all.some((p) => !p.pub) && <Note ok={false}>Not every result is published, so the print says draft.</Note>}
+          {problem && <Note ok={false}>{problem}</Note>}
+          <div className="flex flex-wrap gap-2"><Btn kind="primary" icon="printer" disabled={pending} onClick={() => tabulate("pdf")}>{pending ? "Making" : "Print"}</Btn><Btn icon="download" disabled={pending} onClick={() => tabulate("sheet")}>Excel</Btn></div>
         </div>
       </SidePanel>
       <SidePanel open={side === "rank"} onClose={() => setSide(null)} title="Rank list">{side === "rank" && <Ranks key={semesterId} semesterId={semesterId} />}</SidePanel>

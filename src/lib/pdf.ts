@@ -63,19 +63,19 @@ const clean = (s: string) =>
 const cellText = (c: PdfCell): string =>
   c == null || c === "" ? "-" : typeof c === "object" ? clean(c.text) : clean(String(c));
 
-const safeFile = (s: string) => clean(s).replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim() || "report";
+export const safeFile = (s: string) => clean(s).replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim() || "report";
 
-type QrFactory = (typeNumber: 0, level: "L" | "M" | "Q" | "H") => { addData: (d: string) => void; make: () => void; getModuleCount: () => number; isDark: (r: number, c: number) => boolean };
+export type QrFactory = (typeNumber: 0, level: "L" | "M" | "Q" | "H") => { addData: (d: string) => void; make: () => void; getModuleCount: () => number; isDark: (r: number, c: number) => boolean };
 type Lib = { doc: import("jspdf").jsPDF; autoTable: typeof import("jspdf-autotable").default; qr: QrFactory };
 
-async function openPdf(orientation: PdfDoc["orientation"]): Promise<Lib> {
+export async function openPdf(orientation: PdfDoc["orientation"]): Promise<Lib> {
   const [{ jsPDF }, { default: autoTable }, qrMod] = await Promise.all([import("jspdf"), import("jspdf-autotable"), import("qrcode-generator")]);
   const qr = ((qrMod as unknown as { default?: QrFactory }).default ?? (qrMod as unknown as QrFactory));
   return { doc: new jsPDF({ orientation: orientation ?? "portrait", unit: "mm", format: "a4", compress: true }), autoTable, qr };
 }
 
 // Photos are fetched once, in the browser, and embedded; a photo that cannot load leaves an empty box.
-async function photoData(url: string | null | undefined): Promise<string | null> {
+export async function photoData(url: string | null | undefined): Promise<string | null> {
   if (!url) return null;
   try {
     const res = await fetch(url, { mode: "cors" });

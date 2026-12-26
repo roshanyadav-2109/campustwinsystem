@@ -204,11 +204,38 @@ export async function updateConvocation(id: number, patch: { status?: "draft" | 
   if (error) return { ok: false, error: clean(error, "Could not save the convocation.") };
   return done("Saved.");
 }
-export async function loadRoll(convId: number): Promise<{ ok: true; rows: RollRow[] } | Err> {
+// the final certificates (1082), numbered once each
+export type DegreeCert = { id: number; entry_id: number; student_id: number; kind: "degree" | "diploma" | "certificate"; number: string; verify_token: string; issued_on: string; copies: number;
+  snapshot: { name: string; admission_no: string | null; reg_no: string | null; programme: string | null; title: string; division: string | null; medal: string | null; held_on: string } };
+export async function loadRoll(convId: number): Promise<{ ok: true; rows: RollRow[]; certs: DegreeCert[] } | Err> {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("convocation_roll" as never, { p_conv: convId } as never);
+  const [{ data, error }, { data: certs }] = await Promise.all([supabase.rpc("convocation_roll" as never, { p_conv: convId } as never), supabase.rpc("degree_certificates" as never, { p_conv: convId } as never)]);
   if (error) return { ok: false, error: clean(error, "Could not load the roll.") };
-  return { ok: true, rows: (data ?? []) as unknown as RollRow[] };
+  return { ok: true, rows: (data ?? []) as unknown as RollRow[], certs: (certs ?? []) as unknown as DegreeCert[] };
+}
+export async function issueDegrees(convId: number): Promise<Done> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("issue_degree_certificates" as never, { p_conv: convId } as never);
+  if (error) return { ok: false, error: clean(error, "Could not issue the certificates.") };
+  const j = data as unknown as { issued: number; by_university: number };
+  if (!j.issued && j.by_university) return { ok: false, error: "The university awards the degree for these programmes." };
+  return done(`${j.issued} ${j.issued === 1 ? "certificate" : "certificates"} issued.${j.by_university ? ` ${j.by_university} left to the university.` : ""}`);
+}
+export async function duplicateDegree(certId: number, reason: string): Promise<{ ok: true; copy: number } | Err> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("degree_duplicate" as never, { p_id: certId, p_reason: reason.trim() } as never);
+  if (error) return { ok: false, error: clean(error, "Could not issue the duplicate.") };
+  return { ok: true, copy: Number(data) };
+}
+/** What the print carries: the institution, its logo and the two who sign. */
+export async function degreePrint(): Promise<{ school: string; logo: string | null; signers: { title: string; name: string | null }[]; verifyBase: string } | null> {
+  const session = await getSession();
+  if (!session) return null;
+  const supabase = await createClient();
+  const [{ data: coe }, { data: head }] = await Promise.all([supabase.rpc("signatory" as never, { p_type: "exams_head" } as never), supabase.rpc("signatory" as never, { p_type: "head" } as never)]);
+  const who = (d: unknown, title: string) => { const r = ((d ?? []) as { title: string; name: string }[])[0]; return { title: r?.title ?? title, name: r?.name ?? null }; };
+  return { school: session.school.name, logo: session.school.logoUrl, signers: [who(coe, "Controller of Examinations"), who(head, "Principal")],
+    verifyBase: `https://verify${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/` };
 }
 export async function buildRoll(convId: number, batchId: number): Promise<Done> {
   const supabase = await createClient();

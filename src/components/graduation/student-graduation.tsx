@@ -17,7 +17,7 @@ const good = (words: string) => <span className="kc-word"><Sign kind="ok" size={
 const warn = (words: string) => <span className="kc-word"><Icon name="warning-circle" size={18} />{words}</span>;
 const Title = ({ children }: { children: React.ReactNode }) => <h2 className="t-h2 mb-3 text-ink-900">{children}</h2>;
 
-export function StudentGraduation({ audit, clearance, entry, today, nep }: { audit: AuditRow | null; clearance: MyClearance[]; entry: MyEntry | null; today: string; nep?: NepStatus | null }) {
+export function StudentGraduation({ audit, clearance, entry, today, nep, certificate }: { certificate?: string | null; audit: AuditRow | null; clearance: MyClearance[]; entry: MyEntry | null; today: string; nep?: NepStatus | null }) {
   return (
     <div>
       <PageHead title="Graduation" />
@@ -33,7 +33,7 @@ export function StudentGraduation({ audit, clearance, entry, today, nep }: { aud
             <Title>Convocation</Title>
             {!entry ? <None>Not on a convocation roll yet.</None> : (
               <div className="space-y-5">
-                <Facts facts={[["Convocation", entry.convocation?.title], ["Date", entry.convocation && day(entry.convocation.held_on)], ["Place", entry.convocation?.venue], ["Degree", entry.degree_title], ["Class", entry.division], ["Rank", entry.rank != null && `${entry.rank} in the programme${entry.medal ? `, ${entry.medal} medal` : ""}`], ["Seat", entry.seat_no], ["Graduated", entry.graduated_at && day(entry.graduated_at)]]} />
+                <Facts facts={[["Convocation", entry.convocation?.title], ["Date", entry.convocation && day(entry.convocation.held_on)], ["Place", entry.convocation?.venue], ["Degree", entry.degree_title], ["Certificate number", certificate], ["Class", entry.division], ["Rank", entry.rank != null && `${entry.rank} in the programme${entry.medal ? `, ${entry.medal} medal` : ""}`], ["Seat", entry.seat_no], ["Graduated", entry.graduated_at && day(entry.graduated_at)]]} />
                 {entry.convocation && entry.convocation.status !== "done" && (
                   <AttendanceChoice entryId={entry.id} current={entry.attendance} closed={!!entry.convocation.choice_until && entry.convocation.choice_until < today} until={entry.convocation.choice_until} />
                 )}

@@ -2,13 +2,14 @@
 // Convocations: the roll of degree takers with seat, class, rank and medal. The next step (add students, make the roll final, mark
 // everyone graduated) is the one main button; the rules of the day and new convocations open at the side.
 import { useState } from "react";
+import { downloadDegrees } from "@/components/graduation/degree-pdf";
 import { onControl } from "@/components/teacher/go-row";
 import tb from "@/components/teacher/teacher.module.css";
 import { saveCsv } from "@/components/accreditation/csv";
 import { day, num } from "@/components/graduation/bits";
 import type { Batch } from "@/components/graduation/staff-graduation";
 import { Loading, SaveBtn, matches, useDesk, type Act, type Head } from "@/components/graduation/frame";
-import { createConvocation, updateConvocation, loadRoll, buildRoll, editEntry, markGraduated, type RollRow } from "@/app/dashboard/graduation/actions";
+import { createConvocation, updateConvocation, loadRoll, buildRoll, editEntry, markGraduated, issueDegrees, duplicateDegree, degreePrint, type RollRow, type DegreeCert } from "@/app/dashboard/graduation/actions";
 import { Btn, Chip, Empty, Filter, FilterBar, Fld, Input, Note, Select, fmtNum } from "@/ui/parts";
 import { Checkbox, ConfirmDialog, FactsRow, FactsTable, OpenButton, SidePanel } from "@/ui/kit";
 
@@ -21,10 +22,18 @@ type Panel = "new" | "add" | "settings" | number | null;
 export function ConvocationPanel({ convocations, batches, admin, head }: { convocations: Convocation[]; batches: Batch[]; admin: boolean; head: Head }) {
   const [convId, setConvId] = useState<number>(convocations[0]?.id ?? 0);
   const conv = convocations.find((c) => c.id === convId) ?? convocations[0] ?? null;
-  const { data, error, msg, setMsg, pending, act, note } = useDesk<{ rows: RollRow[] }>(async () => (conv ? loadRoll(conv.id) : { ok: true, rows: [] }), conv?.id ?? 0, { refreshPage: true });
+  const { data, error, msg, setMsg, pending, act, note } = useDesk<{ rows: RollRow[]; certs: DegreeCert[] }>(async () => (conv ? loadRoll(conv.id) : { ok: true, rows: [], certs: [] }), conv?.id ?? 0, { refreshPage: true });
   const [panel, setPanel] = useState<Panel>(null);
-  const [ask, setAsk] = useState<"final" | "graduate" | null>(null);
+  const [ask, setAsk] = useState<"final" | "graduate" | "issue" | null>(null);
   const [att, setAtt] = useState(""), [q, setQ] = useState("");
+  const certs = data?.certs ?? [], graduates = (data?.rows ?? []).filter((r) => r.graduated_at).length;
+  const [printing, setPrinting] = useState(false);
+  const print = async (list: DegreeCert[], duplicate?: number) => {
+    setPrinting(true);
+    try { const p = await degreePrint(); if (p) await downloadDegrees(list, { ...p, duplicate, filename: list.length === 1 ? `${list[0].number} ${list[0].snapshot.name}` : `Degree certificates ${conv?.title ?? ""}` }); }
+    catch { setMsg({ ok: false, text: "The certificates could not be made. Try again." }); }
+    finally { setPrinting(false); }
+  };
   const rows = data?.rows ?? [], draft = conv?.status === "draft", final = conv?.status === "final";
   const shown = rows.filter((r) => (!att || r.attendance === att) && matches(q, r.full_name, r.admission_no, r.reg_no));
   const cur = typeof panel === "number" ? rows.find((r) => r.entry_id === panel) : undefined;
@@ -43,6 +52,8 @@ export function ConvocationPanel({ convocations, batches, admin, head }: { convo
         {admin && draft && rows.length > 0 && <Btn kind="primary" disabled={pending} onClick={() => askFor("final")}>Make the roll final</Btn>}
         {admin && final && <Btn disabled={pending} onClick={() => act(() => updateConvocation(conv.id, { status: "draft" }))}>Back to draft</Btn>}
         {admin && final && <Btn kind="primary" disabled={pending} onClick={() => askFor("graduate")}>Mark everyone graduated</Btn>}
+        {certs.length > 0 && <Btn kind="primary" icon="printer" disabled={printing} onClick={() => print(certs)}>{printing ? "Making" : "Print certificates"}</Btn>}
+        {admin && conv?.status === "done" && graduates > certs.length && <Btn kind={certs.length ? "secondary" : "primary"} disabled={pending} onClick={() => askFor("issue")}>Issue certificates</Btn>}
       </>)}
       {!conv ? <Empty icon="calendar" title="No convocation yet" /> : <>
         <FilterBar clear={att || q ? () => { setAtt(""); setQ(""); } : undefined}>
@@ -52,7 +63,7 @@ export function ConvocationPanel({ convocations, batches, admin, head }: { convo
         </FilterBar>
         {error ? <Note ok={false}>{error}</Note> : !data ? <Loading /> : <>
           <FactsRow facts={[["Date", day(conv.held_on)], ["Venue", conv.venue], ["Roll", ROLL[conv.status]], ["Students choose until", conv.choice_until && day(conv.choice_until)], ["On the roll", fmtNum(rows.length)], ["In person", fmtNum(rows.filter((r) => r.attendance === "in_person").length)],
-            ["In absentia", fmtNum(rows.filter((r) => r.attendance === "in_absentia").length)], ["Medals", fmtNum(rows.filter((r) => r.medal).length)]]} />
+            ["In absentia", fmtNum(rows.filter((r) => r.attendance === "in_absentia").length)], ["Medals", fmtNum(rows.filter((r) => r.medal).length)], ["Certificates issued", conv.status === "done" && `${fmtNum(certs.length)}/${fmtNum(graduates)}`]]} />
           {msg && !panel && !ask && <div className="mb-4">{note}</div>}
           {!shown.length ? <Empty art="no-results" icon="students" title={rows.length ? "Nobody matches" : "Nobody on the roll yet"} /> : (
             <table className={`kc-stick w-full text-left ${tb.table}`}>
@@ -67,20 +78,21 @@ export function ConvocationPanel({ convocations, batches, admin, head }: { convo
           )}
         </>}
         <ConfirmDialog open={ask === "final"} onClose={() => setAsk(null)} busy={pending} error={failed} title="Make the roll final?" confirm="Make final" keep="Not now" onConfirm={() => act(() => updateConvocation(conv.id, { status: "final" }), () => setAsk(null))}>{fmtNum(rows.length)} on the roll. You can take it back to draft.</ConfirmDialog>
+        <ConfirmDialog open={ask === "issue"} onClose={() => setAsk(null)} busy={pending} error={failed} title={`Issue ${fmtNum(graduates - certs.length)} certificates?`} confirm="Issue" keep="Not now" onConfirm={() => act(() => issueDegrees(conv.id), () => setAsk(null))}>Each graduate gets one numbered certificate, as printed on the roll.</ConfirmDialog>
         <ConfirmDialog open={ask === "graduate"} onClose={() => setAsk(null)} busy={pending} error={failed} title={`Mark ${fmtNum(rows.length)} students graduated?`} confirm="Mark graduated" keep="Not now" onConfirm={() => act(() => markGraduated(conv.id), () => setAsk(null))}>They become alumni, left on {day(conv.held_on)}. This cannot be undone here.</ConfirmDialog>
       </>}
       <SidePanel open={panel === "new" || (!!conv && (panel === "add" || panel === "settings")) || !!cur} onClose={() => setPanel(null)} title={panel === "new" ? "New convocation" : panel === "add" ? "Add students" : panel === "settings" ? "Classes and medals" : cur?.full_name ?? "Student"}>
         {panel === "new" && <NewConvocation pending={pending} act={act} note={note} onDone={() => setPanel(null)} />}
         {panel === "add" && conv && <AddStudents conv={conv} batches={batches} pending={pending} act={act} note={note} />}
         {panel === "settings" && conv && <Settings key={conv.id} conv={conv} pending={pending} act={act} note={note} />}
-        {cur && <Entry key={cur.entry_id} r={cur} edit={admin && !!draft} pending={pending} act={act} note={note} onGone={() => setPanel(null)} />}
+        {cur && <Entry key={cur.entry_id} r={cur} edit={admin && !!draft} cert={certs.find((c) => c.entry_id === cur.entry_id)} admin={admin} print={print} pending={pending} act={act} note={note} onGone={() => setPanel(null)} />}
       </SidePanel>
     </>
   );
 }
 type Form = { pending: boolean; act: Act; note: React.ReactNode };
 
-function Entry({ r, edit, pending, act, note, onGone }: { r: RollRow; edit: boolean; onGone: () => void } & Form) {
+function Entry({ r, edit, cert, admin, print, pending, act, note, onGone }: { r: RollRow; edit: boolean; cert?: DegreeCert; admin: boolean; print: (list: DegreeCert[], duplicate?: number) => Promise<void>; onGone: () => void } & Form) {
   const [title, setTitle] = useState(r.degree_title), [division, setDivision] = useState(r.division ?? "");
   const [asking, setAsking] = useState(false);
   return (
@@ -91,9 +103,31 @@ function Entry({ r, edit, pending, act, note, onGone }: { r: RollRow; edit: bool
         <Fld label="Class" htmlFor="re-d"><Input id="re-d" value={division} onChange={(e) => setDivision(e.target.value)} /></Fld>
         <div className="flex flex-wrap gap-2"><SaveBtn pending={pending}>Save</SaveBtn><Btn kind="danger" disabled={pending} onClick={() => setAsking(true)}>Take off the roll</Btn></div>
       </form>}
+      {cert && <Certificate cert={cert} admin={admin} print={print} />}
       {note}
       <ConfirmDialog open={asking} onClose={() => setAsking(false)} busy={pending} title={`Take ${r.full_name} off the roll?`} confirm="Take off" onConfirm={() => { setAsking(false); act(() => editEntry(r.entry_id, title, division, true), onGone); }} />
     </div>
+  );
+}
+
+function Certificate({ cert, admin, print }: { cert: DegreeCert; admin: boolean; print: (list: DegreeCert[], duplicate?: number) => Promise<void> }) {
+  const [reason, setReason] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
+  const duplicate = async () => {
+    setBusy(true); setError(null);
+    const r = await duplicateDegree(cert.id, reason).catch(() => ({ ok: false as const, error: "That did not go through. Try again." }));
+    if (r.ok) { setReason(""); await print([cert], r.copy); } else setError(r.error);
+    setBusy(false);
+  };
+  return (
+    <section className="flex flex-col gap-5">
+      <FactsTable facts={[["Certificate", cert.number], ["Issued on", day(cert.issued_on)], ["Duplicates", cert.copies || null]]} />
+      <Btn className="self-start" icon="printer" disabled={busy} onClick={() => print([cert])}>Print certificate</Btn>
+      {admin && <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); void duplicate(); }}>
+        <Fld label="Reason for a duplicate" htmlFor="dc-why"><Input id="dc-why" required minLength={3} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} /></Fld>
+        {error && <Note ok={false}>{error}</Note>}
+        <Btn type="submit" className="self-start" disabled={busy || reason.trim().length < 3}>{busy ? "Making" : "Issue a duplicate"}</Btn>
+      </form>}
+    </section>
   );
 }
 

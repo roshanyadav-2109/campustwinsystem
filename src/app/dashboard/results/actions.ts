@@ -43,6 +43,14 @@ export async function sectionGradeCards(semesterId: number, sectionId: number): 
   return { ok: true, cards: await loadCards(supabase, semesterId, ids, s.school.name) };
 }
 
+// register numbers (else admission numbers) for the tabulation register; the row rules decide which students can be read
+export async function studentNumbers(ids: number[]): Promise<Record<number, string>> {
+  const s = await getSession();
+  if (!s?.staffRole || !ids.length || ids.length > 1000) return {};
+  const { data } = await (await createClient()).from("student").select("id, admission_no, university_reg_no" as "id").in("id", ids);
+  return Object.fromEntries(((data ?? []) as unknown as { id: number; admission_no: string; university_reg_no: string | null }[]).map((r) => [r.id, r.university_reg_no || r.admission_no]));
+}
+
 export async function requestRevaluation(resultId: number, kind: "revaluation" | "retotalling" | "photocopy"): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("request_revaluation" as never, { p_result: resultId, p_kind: kind } as never);
