@@ -735,3 +735,9 @@
 :root:root:root .ct main .ct-bt { display: flex; flex: none; flex-wrap: wrap; justify-content: center; gap: 4px 20px; margin-top: 16px; }
 :root:root:root .ct main .ct-bt > label { display: inline-flex; align-items: center; gap: 7px; min-height: 24px; font-size: 13.5px; line-height: 20px; color: var(--k-ink, #14161a); cursor: pointer; }
 :root:root:root .ct main .ct-bt input { width: 16px; height: 16px; margin: 0; accent-color: #0b57d0; cursor: pointer; }
+
+/* The six dots on the left of a heading: this column can be dragged (owner, 26 Dec 2026). */
+:root:root:root .ct main .ct-st-th { white-space: nowrap; }
+:root:root:root .ct main .ct-st-grip { display: inline-flex; margin-right: 7px; vertical-align: -2px; color: #8a8f96; cursor: grab; }
+:root:root:root .ct main .ct-st-th:hover > .ct-st-grip { color: #3c4043; }
+:root:root:root .ct main .ct-st-th:active > .ct-st-grip { cursor: grabbing; }

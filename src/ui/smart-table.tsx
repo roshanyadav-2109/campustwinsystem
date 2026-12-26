@@ -88,6 +88,9 @@ export function SmartTable<T>({ id, rows, cols, rowKey, onOpen, picks = [], tail
                 <th key={c.key} className={`${c.className ?? ""} ct-st-th`} data-on={on ? "" : undefined} data-drop={drag && drag !== c.key ? "" : undefined}
                   draggable onDragStart={(e) => { setDrag(c.key); e.dataTransfer.effectAllowed = "move"; }} onDragEnd={() => setDrag(null)}
                   onDragOver={(e) => { if (drag) e.preventDefault(); }} onDrop={(e) => { e.preventDefault(); if (drag && drag !== c.key) move(drag, c.key); setDrag(null); }}>
+                  <span className="ct-st-grip" title="Drag to move this column" aria-hidden>
+                    <svg width="8" height="14" viewBox="0 0 8 14" fill="currentColor"><circle cx="1.6" cy="2" r="1.3" /><circle cx="6.4" cy="2" r="1.3" /><circle cx="1.6" cy="7" r="1.3" /><circle cx="6.4" cy="7" r="1.3" /><circle cx="1.6" cy="12" r="1.3" /><circle cx="6.4" cy="12" r="1.3" /></svg>
+                  </span>
                   <button type="button" aria-haspopup="dialog" aria-expanded={menu === c.key} onClick={() => setMenu(menu === c.key ? null : c.key)}>
                     {c.label}{sort?.key === c.key ? <span aria-hidden>{sort.dir === 1 ? " ↑" : " ↓"}</span> : null}<Icon name="chevron-down" size={13} />
                   </button>
