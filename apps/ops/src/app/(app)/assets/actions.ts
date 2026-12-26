@@ -17,7 +17,7 @@ export async function saveAsset(_: ActionResult, f: FormData): Promise<ActionRes
   if (!unit) return { error: "Choose where it is registered." };
   const status = str(f, "status") || "in_use";
   if (!ASSET_STATUS.some(([k]) => k === status)) return { error: "Choose a status." };
-  for (const k of ["purchase_date", "warranty_to", "amc_from", "amc_to"]) if (str(f, k) && !isDay(str(f, k))) return { error: "Check the dates." };
+  for (const k of ["purchase_date", "warranty_to", "amc_from", "amc_to", "insured_to"]) if (str(f, k) && !isDay(str(f, k))) return { error: "Check the dates." };
   const value = numOrNull(str(f, "purchase_value")), amc = numOrNull(str(f, "amc_cost"));
   if ((value != null && value < 0) || (amc != null && amc < 0)) return { error: "Amounts cannot be negative." };
   const t = (k: string, n: number) => str(f, k).slice(0, n) || null;
@@ -25,6 +25,7 @@ export async function saveAsset(_: ActionResult, f: FormData): Promise<ActionRes
     unit_id: unit, facility_id: intOrNull(str(f, "facility")), code, name, category: t("category", 60), make: t("make", 80), model: t("model", 80),
     serial_no: t("serial_no", 80), purchase_date: day(f, "purchase_date"), purchase_value: value, supplier: t("supplier", 160), invoice_no: t("invoice_no", 60),
     warranty_to: day(f, "warranty_to"), amc_vendor: t("amc_vendor", 160), amc_contact: t("amc_contact", 160), amc_from: day(f, "amc_from"), amc_to: day(f, "amc_to"),
+    sub_category: t("sub_category", 60), insurer: t("insurer", 160), policy_no: t("policy_no", 80), insured_to: day(f, "insured_to"),
     amc_cost: amc, amc_visits_per_year: intOrNull(str(f, "amc_visits")), status, assigned_staff_id: intOrNull(str(f, "assigned")), notes: t("notes", 1000),
   };
   if (row.amc_from && row.amc_to && row.amc_to < row.amc_from) return { error: "The AMC ends before it starts." };
@@ -71,4 +72,15 @@ export async function addEvent(_: ActionResult, f: FormData): Promise<ActionResu
   });
   if (error) return { error: dbError(error) };
   return done("Saved to the asset's history.");
+}
+
+// who looks after a category (1130): the office or the head of facilities
+export async function setCategoryPerson(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const a = await actor();
+  const staff = intOrNull(str(f, "staff"));
+  const category = str(f, "category").slice(0, 60);
+  if (!staff || !category) return { error: "Choose the category and the person." };
+  const { error } = await a.ldb.rpc("ops_asset_category_set", { p_category: category, p_staff: staff, p_on: str(f, "on") !== "0" });
+  if (error) return { error: dbError(error) };
+  return done(str(f, "on") === "0" ? "Removed." : "Saved.");
 }
