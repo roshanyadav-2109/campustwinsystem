@@ -75,7 +75,7 @@ function QuizForm({ pairs }: { pairs: Pair[] }) {
     }); }}>
       <Fld label="Name" htmlFor="lq-title"><Input required id="lq-title" maxLength={160} value={title} onChange={(e) => setTitle(e.target.value)} /></Fld>
       <Fld label="Subject" htmlFor="lq-sub"><Select id="lq-sub" value={sub} onChange={(e) => pick(Number(e.target.value))}>{subjects.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</Select></Fld>
-      {classes.length > 1 && <fieldset><legend className="mb-1 font-semibold">Class</legend>{classes.map((c) => <Checkbox key={c.section_id} label={c.label} checked={secs.includes(c.section_id)} onChange={(e) => setSecs(e.target.checked ? [...secs, c.section_id] : secs.filter((x) => x !== c.section_id))} />)}</fieldset>}
+      {classes.length > 1 && <fieldset><legend className="mb-1 font-semibold">Class</legend><div className="grid grid-cols-4 gap-x-3">{classes.map((c) => <Checkbox key={c.section_id} label={c.label} checked={secs.includes(c.section_id)} onChange={(e) => setSecs(e.target.checked ? [...secs, c.section_id] : secs.filter((x) => x !== c.section_id))} />)}</div></fieldset>}
       <Fld label="Time for each question" htmlFor="lq-time"><Select id="lq-time" value={time} onChange={(e) => setTime(e.target.value)}>{[15, 20, 30, 45, 60, 90, 120].map((s) => <option key={s} value={s}>{s} seconds</option>)}</Select></Fld>
       <section>
         <h3 className="mb-2 font-semibold">Questions{sel.length ? `: ${sel.length} chosen` : ""}</h3>
@@ -83,7 +83,7 @@ function QuizForm({ pairs }: { pairs: Pair[] }) {
           : !usable.length ? <div className="space-y-3"><p>This subject&apos;s question bank has no questions with choices.</p><Btn href="?bank=1">Add questions</Btn></div> : (
             <>
               {usable.length > 8 && <Input type="search" className="mb-2" aria-label="Find a question" placeholder="Find a question" value={find} onChange={(e) => setFind(e.target.value)} />}
-              <div className="max-h-[42vh] space-y-1 overflow-y-auto">{shown.map((q) => <Checkbox key={q.id} label={q.prompt} checked={sel.includes(q.id)} onChange={(e) => setSel(e.target.checked ? [...sel, q.id] : sel.filter((x) => x !== q.id))} />)}</div>
+              <div className="flex max-h-[42vh] flex-col overflow-y-auto">{shown.map((q) => <Checkbox key={q.id} label={q.prompt} checked={sel.includes(q.id)} onChange={(e) => setSel(e.target.checked ? [...sel, q.id] : sel.filter((x) => x !== q.id))} />)}</div>
             </>
           )}
       </section>

@@ -49,7 +49,7 @@ export function PlanForm({ plan, us, today, sectionId, subjectId, onGone, onSave
       </div>
       {us.some((u) => u.topics.length) && <div className="flex max-h-72 flex-col gap-4 overflow-y-auto">{us.filter((u) => u.topics.length).map((u, i) => (
         <fieldset key={i}><legend className="mb-1 font-semibold">{u.title}</legend>
-          {u.topics.map((t) => <Checkbox key={t.id} label={t.covered ? `${t.title} (covered)` : t.title} checked={picked.includes(t.id)} onChange={(e) => { setMsg(null); setPicked(e.target.checked ? [...picked, t.id] : picked.filter((x) => x !== t.id)); }} />)}
+          <div className="flex flex-col">{u.topics.map((t) => <Checkbox key={t.id} label={t.covered ? `${t.title} (covered)` : t.title} checked={picked.includes(t.id)} onChange={(e) => { setMsg(null); setPicked(e.target.checked ? [...picked, t.id] : picked.filter((x) => x !== t.id)); }} />)}</div>
         </fieldset>
       ))}</div>}
       <Fld label="Read before class" htmlFor="lp-read" hint="Students and parents see this."><Textarea id="lp-read" rows={3} maxLength={1000} value={f.read} onChange={(e) => put({ read: e.target.value })} /></Fld>
