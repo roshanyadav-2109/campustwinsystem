@@ -54,14 +54,14 @@ export function StudentRoster({ roster, records, sectionId, yearId, canEdit, off
         ]}
         cols={[
           { key: "roll", label: "Roll", text: (r) => (r.roll ?? "").toString(), sortBy: (r) => r.roll ?? 9999, cell: (r) => r.roll ?? "", className: "w-px whitespace-nowrap tabular-nums" },
-          { key: "name", label: "Student", head: true, text: (r) => r.name, cell: (r) => <span className="flex min-w-0 items-center gap-3"><Face name={r.name} photo={r.photo} gender={r.gender} official={false} size={30} /><span className="min-w-0">{r.name}</span></span>, noFilter: true },
+          { key: "name", label: "Student", head: true, text: (r) => r.name, cell: (r) => <span className="flex min-w-0 items-center gap-3"><Face name={r.name} photo={r.photo} gender={r.gender} official={false} size={30} /><span className="min-w-0 whitespace-nowrap">{r.name}</span></span>, noFilter: true },
           { key: "adm", label: "Admission no", text: (r) => r.admissionNo, cell: (r) => r.admissionNo, className: "whitespace-nowrap max-lg:hidden", noFilter: true },
           ...(Object.keys(today).length ? [{ key: "today", label: "Today", text: (r: Item) => mark(today[r.id]), cell: (r: Item) => <span className={today[r.id] === "absent" ? "text-[var(--k-alert)]" : ""}>{mark(today[r.id])}</span>, className: "whitespace-nowrap" }] : []),
           ...(records.length ? [
             { key: "gender", label: "Gender", text: (r: Item) => sex(byId.get(r.id)?.gender), cell: (r: Item) => sex(byId.get(r.id)?.gender), className: "whitespace-nowrap max-lg:hidden" },
             { key: "dob", label: "Date of birth", text: (r: Item) => { const d = byId.get(r.id)?.dob; return d ? longDay(d) : ""; }, sortBy: (r: Item) => byId.get(r.id)?.dob ?? "", cell: (r: Item) => { const d = byId.get(r.id)?.dob; return d ? longDay(d) : ""; }, className: "whitespace-nowrap tabular-nums max-lg:hidden", noFilter: true },
             { key: "age", label: "Age", text: (r: Item) => { const d = byId.get(r.id)?.dob; return d ? `${age(d)} years` : ""; }, sortBy: (r: Item) => { const d = byId.get(r.id)?.dob; return d ? age(d) : 0; }, cell: (r: Item) => { const d = byId.get(r.id)?.dob; return d ? `${age(d)} years` : ""; }, className: "whitespace-nowrap tabular-nums max-lg:hidden" },
-            { key: "parent", label: "Parent", text: (r: Item) => byId.get(r.id)?.guardian?.fullName ?? "", cell: (r: Item) => byId.get(r.id)?.guardian?.fullName ?? "", className: "max-lg:hidden", noFilter: true },
+            { key: "parent", label: "Parent", text: (r: Item) => byId.get(r.id)?.guardian?.fullName ?? "", cell: (r: Item) => byId.get(r.id)?.guardian?.fullName ?? "", className: "whitespace-nowrap max-lg:hidden", noFilter: true },
             { key: "phone", label: "Phone", text: (r: Item) => phoneOf(byId.get(r.id)) ?? "", cell: (r: Item) => phoneOf(byId.get(r.id)) ?? (somePhone ? <Chip tone="bad">No phone</Chip> : ""), className: "whitespace-nowrap tabular-nums max-lg:hidden", noFilter: true },
           ] : []),
         ]}
