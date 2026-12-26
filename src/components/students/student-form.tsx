@@ -154,8 +154,8 @@ export function StudentForm({
           <Input id={`${id}-semail`} type="email" value={v.studentEmail} maxLength={120}
             onChange={(e) => set("studentEmail", e.target.value)} />
         </Field></div>
-        <div className="sm:col-span-2"><Field label="Primary phone" htmlFor={`${id}-sphone`} hint="The number to call first. At least one of the three numbers is needed.">
-          <PhoneInput id={`${id}-sphone`} required={!v.guardian.phone && !v.second?.phone} value={v.studentPhone} onChange={(x) => set("studentPhone", x)} />
+        <div className="sm:col-span-2"><Field label="Primary phone" htmlFor={`${id}-sphone`} hint="The number to call first. The father's or the mother's phone is needed too.">
+          <PhoneInput id={`${id}-sphone`} required value={v.studentPhone} onChange={(x) => set("studentPhone", x)} />
         </Field></div>
       </div>
 
@@ -177,7 +177,7 @@ export function StudentForm({
           </datalist>
         </Field>
         <div className="sm:col-span-2"><Field label="Phone" htmlFor={`${id}-phone`}>
-          <PhoneInput id={`${id}-phone`} value={v.guardian.phone} disabled={parentLocked} onChange={(x) => setG("phone", x)} />
+          <PhoneInput id={`${id}-phone`} required={!parentLocked && !v.second?.phone} value={v.guardian.phone} disabled={parentLocked} onChange={(x) => setG("phone", x)} />
         </Field></div>
         <div className="sm:col-span-2"><Field label="Email" htmlFor={`${id}-email`}>
           <Input id={`${id}-email`} type="email" value={v.guardian.email} disabled={parentLocked} maxLength={120}
@@ -207,7 +207,7 @@ export function StudentForm({
           <div className="mt-4 grid gap-x-3 gap-y-5 sm:grid-cols-2">
             <div className="sm:col-span-2"><Field label="Name" htmlFor={`${id}-p2name`}><Input id={`${id}-p2name`} required={!!(g.phone || g.email.trim())} value={g.fullName} maxLength={120} onChange={(e) => setS("fullName", e.target.value)} /></Field></div>
             <div className="sm:col-span-2"><Field label="Relation" htmlFor={`${id}-p2rel`}><Input id={`${id}-p2rel`} list={`${id}-rel-list`} value={g.relation} maxLength={40} onChange={(e) => setS("relation", e.target.value)} /></Field></div>
-            <div className="sm:col-span-2"><Field label="Phone" htmlFor={`${id}-p2phone`}><PhoneInput id={`${id}-p2phone`} value={g.phone} onChange={(x) => setS("phone", x)} /></Field></div>
+            <div className="sm:col-span-2"><Field label="Phone" htmlFor={`${id}-p2phone`}><PhoneInput id={`${id}-p2phone`} required={!v.guardian.phone} value={g.phone} onChange={(x) => setS("phone", x)} /></Field></div>
             <div className="sm:col-span-2"><Field label="Email" htmlFor={`${id}-p2email`}><Input id={`${id}-p2email`} type="email" value={g.email} maxLength={120} onChange={(e) => setS("email", e.target.value)} /></Field></div>
           </div>
         </>;

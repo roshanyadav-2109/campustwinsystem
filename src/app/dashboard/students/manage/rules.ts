@@ -3,7 +3,7 @@
 // access here, so the browser preview and the server agree on every check.
 
 import { GENDER_WORDS, isGender, parseGender, type Gender } from "@/lib/gender";
-import { phoneProblem } from "@/lib/phone";
+import { phoneProblem, savedPhone } from "@/lib/phone";
 
 export { parseGender };
 export type { Gender };
@@ -170,8 +170,14 @@ export function checkStudentInput(v: StudentInput, limited = false): string | nu
     if (bad) return bad;
     if (tidy(x.email) && !EMAIL_OK.test(tidy(x.email))) return `${who} email does not look right.`;
   }
-  // one number at least: the primary one, or either parent's
-  if (![v.studentPhone, g.phone, v.second?.phone].some((x) => tidy(x))) return "Enter at least one phone number.";
+  // two numbers at least (owner, 26 Dec 2026): the primary one, and the father's or the mother's
+  const first = savedPhone(v.studentPhone), parents = [savedPhone(g.phone), savedPhone(v.second?.phone)].filter(Boolean);
+  if (!first) return "Enter the primary phone.";
+  // a class teacher cannot add a parent the office has not put on record
+  if (!limited || g.id || v.second?.id) {
+    if (!parents.length) return "Enter the father's or the mother's phone too.";
+    if (parents.every((x) => x === first)) return "The parent's phone is the same as the primary phone. Enter a second number.";
+  }
   if (tidy(g.occupation ?? "").length > 80 || tidy(g.organisation ?? "").length > 120 || tidy(g.incomeBand ?? "").length > 40) return "The parent's occupation, organisation or income is too long.";
   return null;
 }
