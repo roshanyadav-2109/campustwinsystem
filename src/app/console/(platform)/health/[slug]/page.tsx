@@ -43,7 +43,7 @@ export default async function HostHealth({ params, searchParams }: { params: Pro
     return (
       <div>
         <ZoneHeader title={name} sub={host} />
-        <EmptyState icon={<Icon name="pulse" size={22} />} title="Traffic analytics isn't connected" body="Add a read-only Cloudflare analytics token to the app to see who is using this portal, which pages they open and what fails." />
+        <EmptyState art="not-set-up" icon={<Icon name="pulse" size={22} />} title="Traffic analytics isn't connected" body="Add a read-only Cloudflare analytics token to the app to see who is using this portal, which pages they open and what fails." />
       </div>
     );
   }

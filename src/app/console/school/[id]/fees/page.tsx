@@ -34,7 +34,7 @@ export default async function FeesZone({ params }: { params: Promise<{ id: strin
       <div>
         <ZoneHeader title="Fees"><SessionTag name={year?.name} /></ZoneHeader>
         {!on && <ModuleNotice module="fees" schoolId={s.id} />}
-        <EmptyState
+        <EmptyState art="no-bills"
           icon={<Icon name="fees" size={22} />}
           title="No fees billed yet"
           body={`${s.name} hasn't raised any invoices this session. The office sets up fee heads and bills students from its own portal, and the totals appear here as soon as it does.`}

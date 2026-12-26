@@ -42,7 +42,7 @@ export default async function TransportZone({ params }: { params: Promise<{ id: 
       <div>
         <ZoneHeader title="Transport" />
         {!on && <ModuleNotice module="transport" schoolId={s.id} />}
-        <EmptyState icon={<Icon name="transport" size={22} />} title="No routes or buses yet" body={`${s.name} hasn't set up school transport. Routes, buses and the students on each route show here once the office adds them.`} />
+        <EmptyState art="no-bus" icon={<Icon name="transport" size={22} />} title="No routes or buses yet" body={`${s.name} hasn't set up school transport. Routes, buses and the students on each route show here once the office adds them.`} />
       </div>
     );
   }

@@ -1,5 +1,6 @@
 // Console primitives. Server-safe. One graphite ramp, one link colour, no tinted pills.
 
+import { EmptyState as IllustratedState, type ArtName } from "@/components/ui/empty";
 export const inputCls =
   "w-full rounded-md border border-cx-line-strong bg-cx-card px-2.5 py-1.5 text-[13.5px] text-cx-text outline-none transition-colors placeholder:text-cx-faint focus:border-cx-text focus:ring-1 focus:ring-cx-text";
 export const labelCls = "mb-1 block text-[12.5px] font-medium text-cx-text-2";
@@ -47,15 +48,10 @@ export function Section({ title, desc, right, children, flush }: { title?: strin
 }
 
 // Empty state as a real card: what this area is for, and the one next step.
-export function EmptyState({ icon, title, body, action }: { icon: React.ReactNode; title: string; body: string; action?: React.ReactNode }) {
-  return (
-    <div className="flex flex-col items-center rounded-lg border border-cx-line bg-cx-card px-6 py-14 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-cx-raised text-cx-text-2">{icon}</span>
-      <h2 className="mt-4 text-[16px] font-semibold text-cx-text">{title}</h2>
-      <p className="mt-1.5 max-w-md text-[13.5px] leading-5 text-cx-muted">{body}</p>
-      {action && <div className="mt-5">{action}</div>}
-    </div>
-  );
+export function EmptyState({ art, title, body, action }: {
+  art?: ArtName; icon?: React.ReactNode; title: string; body: string; action?: React.ReactNode;
+}) {
+  return <IllustratedState art={art} title={title} hint={body}>{action}</IllustratedState>;
 }
 
 // Kept for pages that still call it; the breadcrumb trail replaces the old back link.
