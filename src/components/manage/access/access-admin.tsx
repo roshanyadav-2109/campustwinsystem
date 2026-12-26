@@ -2,7 +2,7 @@
 // Logins and access: everyone who can sign in, in one table; the panel of a person takes the access away again. "Give access" asks
 // what the person opens, who they are and their email. The second part limits which emails may sign in at all.
 import { useEffect, useState } from "react";
-import { Btn } from "@/ui/parts";
+import { Face, Btn } from "@/ui/parts";
 import { Field, Input, Select } from "@/components/ui/field";
 import { Choices, ConfirmDialog, Icon, Sign } from "@/ui/kit";
 import { Facts, PanelButton, Records, useClosePanel } from "@/components/student/record-list";
@@ -12,7 +12,7 @@ import { giveAccess, removeAccess, findStudents, parentsOf, saveSignInDomains, t
 import { PickerSearch } from "@/ui/search-menu";
 import { GENDER_OPTIONS } from "@/lib/gender";
 
-export type AccessRow = { kind: "staff" | "guardian" | "student"; id: number; name: string; email: string; phone: string | null; dashboard: string; signedIn: boolean };
+export type AccessRow = { kind: "staff" | "guardian" | "student"; id: number; name: string; email: string; phone: string | null; dashboard: string; signedIn: boolean; /** students only */ photo?: string | null; gender?: string | null };
 export type StaffOption = { id: number; name: string; role: string };
 export type SectionOption = { id: number; label: string };
 type Act = ReturnType<typeof useAct>;
@@ -37,7 +37,7 @@ export function AccessAdmin({ rows, staff, sections, domains, higherEd }: { rows
             columns={[{ label: "Name", width: "22%" }, { label: "Opens" }, { label: "Email" }, { label: "Phone", wide: true }, { label: "Signed in", align: "center" }]}
             rows={rows.map((r) => ({
               id: `${r.kind}-${r.id}`, name: r.name, find: `${r.email} ${r.phone ?? ""} ${r.dashboard}`, tags: { kind: r.kind, in: r.signedIn ? "yes" : "no" },
-              cells: [r.name, r.dashboard, <span key="e" className="[overflow-wrap:anywhere]">{r.email}</span>, r.phone, r.signedIn ? <Sign key="s" kind="ok" label="Has signed in" /> : "Not yet"],
+              cells: [r.kind === "student" ? <span key="n" className="flex items-center gap-3"><Face name={r.name} photo={r.photo} gender={r.gender} size={28} />{r.name}</span> : r.name, r.dashboard, <span key="e" className="[overflow-wrap:anywhere]">{r.email}</span>, r.phone, r.signedIn ? <Sign key="s" kind="ok" label="Has signed in" /> : "Not yet"],
               body: <PersonPanel r={r} act={act} />,
             }))} />
         ) },
@@ -135,6 +135,7 @@ function StudentPicker({ multiple, chosen, onChange, label }: { multiple: boolea
         <ul className="mb-2 grid gap-2">
           {chosen.map((c) => (
             <li key={c.id} className="flex min-h-[46px] items-center gap-3 rounded-[8px] bg-panel pl-3.5 pr-1.5">
+              <Face name={c.name} photo={c.photo} gender={c.gender} size={28} />
               <span className="min-w-0 flex-1 text-[14px]"><b className="font-semibold">{c.name}</b>{c.classSection ? `, ${c.classSection}` : ""}</span>
               <button type="button" className="ct-icon-btn" aria-label={`Remove ${c.name}`} title="Remove" onClick={() => onChange(chosen.filter((x) => x.id !== c.id))}><Icon name="x" size={14} /></button>
             </li>
@@ -144,7 +145,7 @@ function StudentPicker({ multiple, chosen, onChange, label }: { multiple: boolea
       {(multiple || chosen.length === 0) && (
         <>
           <PickerSearch id="acc-student" required={chosen.length === 0} value={q} placeholder={chosen.length ? "Add another child" : "Name or admission number"} className="kc-in" onChange={setQ} loading={term.length >= 2 && hits === null}
-            rows={shown.map((h) => ({ id: String(h.id), title: h.name, hint: [h.classSection, h.admissionNo, h.email && `has access with ${h.email}`].filter(Boolean).join(", "), icon: "student", tone: "student", onPick: () => add(h) }))} />
+            rows={shown.map((h) => ({ id: String(h.id), title: h.name, hint: [h.classSection, h.admissionNo, h.email && `has access with ${h.email}`].filter(Boolean).join(", "), face: h, icon: "student", tone: "student", onPick: () => add(h) }))} />
         </>
       )}
     </Field>

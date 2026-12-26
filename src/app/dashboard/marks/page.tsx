@@ -194,11 +194,11 @@ async function pendingMarks(): Promise<PendingMarks[]> {
   const { data: marks } = await exam(supabase).from("mark")
     .select("assessment_id, student_id, marks_obtained, grade, is_absent")
     .in("assessment_id", ids);
-  await attachRows(supabase, marks ?? [], "student_id", "student", "student", "full_name");
+  await attachRows(supabase, marks ?? [], "student_id", "student", "student", "full_name, photo_path, gender");
   const rowsBy = new Map<number, PendingMarks["rows"]>();
-  for (const m of (marks ?? []) as unknown as { assessment_id: number; marks_obtained: number | null; grade: string | null; is_absent: boolean; student: { full_name: string } | null }[]) {
+  for (const m of (marks ?? []) as unknown as { assessment_id: number; marks_obtained: number | null; grade: string | null; is_absent: boolean; student: { full_name: string; photo_path: string | null; gender: string | null } | null }[]) {
     const value = m.is_absent ? "Absent" : m.marks_obtained != null ? String(Number(m.marks_obtained)) : m.grade ?? "—";
-    rowsBy.set(m.assessment_id, [...(rowsBy.get(m.assessment_id) ?? []), { name: m.student?.full_name ?? "—", roll: null, value }]);
+    rowsBy.set(m.assessment_id, [...(rowsBy.get(m.assessment_id) ?? []), { name: m.student?.full_name ?? "—", photo: m.student?.photo_path ?? null, gender: m.student?.gender ?? null, roll: null, value }]);
   }
   return list.map((m) => ({ ...m, rows: (rowsBy.get(m.id) ?? []).sort((a, b) => a.name.localeCompare(b.name)) }));
 }

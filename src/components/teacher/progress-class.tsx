@@ -5,13 +5,13 @@ import { useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useT } from "@/i18n/provider";
 import { supportReason } from "@/components/progress/insight";
-import { AreaTrend, BarList, Card, Columns, Empty, Filter, FilterBar, PageHead, fmtNum, fmtPct } from "@/ui/parts";
+import { Face, AreaTrend, BarList, Card, Columns, Empty, Filter, FilterBar, PageHead, fmtNum, fmtPct } from "@/ui/parts";
 import { Change, Insight, InsightRow, OpenButton } from "@/ui/kit";
 import { GoRow } from "./go-row";
 import tb from "./teacher.module.css";
 
 type Help = { student_id: number; student_name: string; section_name?: string; avg_percent: number; weak_subjects: string | null; recent_trend: number };
-type Top = { student_id?: number; student_name: string; section_name?: string; avg_percent: number };
+type Top = { student_id?: number; student_name: string; /** where the rows were read with the students */ photo?: string | null; gender?: string | null; section_name?: string; avg_percent: number };
 type Bands = { band: string; n: number }[];
 const one = (n: number) => fmtPct(Math.round(Number(n) * 10) / 10);
 
@@ -28,7 +28,7 @@ function Graphs({ subjects, bands, terms, sections, words }: { subjects: { subje
 
 export function ProgressClass({ subjectAverages, distribution, termTrend = [], sectionComparison, top, help, roster, subjectName, higherEd, filters }: {
   subjectAverages: { subject: string; avg: number }[]; distribution: Bands; termTrend?: { term: string; avg: number }[]; sectionComparison: { name: string; avg: number }[];
-  top: Top[]; help: Help[]; roster: { id: number; name: string; roll: number | null }[]; subjectName: string | null; higherEd: boolean; filters: React.ReactNode;
+  top: Top[]; help: Help[]; roster: { id: number; name: string; roll: number | null; photo?: string | null; gender?: string | null }[]; subjectName: string | null; higherEd: boolean; filters: React.ReactNode;
 }) {
   const t = useT();
   const path = usePathname(), params = useSearchParams();
@@ -61,7 +61,7 @@ export function ProgressClass({ subjectAverages, distribution, termTrend = [], s
         <table className={`kc-stick w-full text-left ${tb.table}`}>
           <thead><tr><th className="w-px whitespace-nowrap">Roll</th><th>Student</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
           <tbody>{roster.map((s) => (
-            <GoRow key={s.id} href={href(s.id)}><td className="tabular-nums">{s.roll ?? ""}</td><th scope="row" className="font-normal">{s.name}</th><td className="kc-go"><OpenButton label={`Open ${s.name}`} href={href(s.id)} /></td></GoRow>
+            <GoRow key={s.id} href={href(s.id)}><td className="tabular-nums">{s.roll ?? ""}</td><th scope="row" className="font-normal"><span className="flex items-center gap-3"><Face name={s.name} photo={s.photo} gender={s.gender} size={28} />{s.name}</span></th><td className="kc-go"><OpenButton label={`Open ${s.name}`} href={href(s.id)} /></td></GoRow>
           ))}</tbody>
         </table>
       ) : (show === "help" ? help : top).length === 0 ? <Empty art="no-marks" title={show === "help" ? "Nobody needs extra help" : "No marks yet"} /> : show === "help" ? (
@@ -91,7 +91,7 @@ function TopTable({ rows, href }: { rows: Top[]; href?: (id: number) => string }
     <table className={`w-full text-left ${tb.table}`}>
       <thead><tr><th className="w-px whitespace-nowrap">Rank</th><th>Student</th>{section && <th>Section</th>}<th>Average</th>{open && <th className="kc-go"><span className="sr-only">Open</span></th>}</tr></thead>
       <tbody>{rows.map((s, i) => {
-        const cells = <><td className="tabular-nums">{i + 1}</td><th scope="row" className="font-normal">{s.student_name}</th>{section && <td>{s.section_name}</td>}<td className="font-semibold tabular-nums">{one(s.avg_percent)}</td></>;
+        const cells = <><td className="tabular-nums">{i + 1}</td><th scope="row" className="font-normal"><span className="flex items-center gap-3">{s.photo !== undefined && <Face name={s.student_name} photo={s.photo} gender={s.gender} size={28} />}{s.student_name}</span></th>{section && <td>{s.section_name}</td>}<td className="font-semibold tabular-nums">{one(s.avg_percent)}</td></>;
         return open ? <GoRow key={i} href={href!(s.student_id!)}>{cells}<td className="kc-go"><OpenButton label={`Open ${s.student_name}`} href={href!(s.student_id!)} /></td></GoRow> : <tr key={i}>{cells}</tr>;
       })}</tbody>
     </table>

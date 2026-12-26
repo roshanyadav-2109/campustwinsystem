@@ -10,7 +10,7 @@ import { askRelaxation } from "@/app/dashboard/relaxations/actions";
 import { AskButton } from "@/components/courses/relaxations";
 import type { AttRow, Batch, SubjectParts } from "@/components/courses/lectures";
 import { UnsavedGuard } from "@/components/marks/unsaved-guard";
-import { Empty, Filter, FilterBar, FilterDate, Info, Input } from "@/ui/parts";
+import { Face, Empty, Filter, FilterBar, FilterDate, Info, Input } from "@/ui/parts";
 import { Icon, StateButton } from "@/ui/kit";
 import { MarkSeg } from "./mark-seg";
 import tb from "./teacher.module.css";
@@ -19,7 +19,7 @@ const todayIST = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().sl
 const PART: Record<string, string> = { theory: "Theory", practical: "Practical", tutorial: "Tutorial" };
 
 export function LectureRegister({ sectionId, subjects, roster, lockNote, electiveSubject, batches = [], allowed, suggest = null, classFilter, soFar }: {
-  sectionId: number; subjects: SubjectParts[]; roster: { id: number; name: string; roll: number | null; section?: string }[]; lockNote: string | null; electiveSubject?: number;
+  sectionId: number; subjects: SubjectParts[]; roster: { id: number; name: string; roll: number | null; section?: string; photo?: string | null; gender?: string | null }[]; lockNote: string | null; electiveSubject?: number;
   batches?: Batch[]; allowed?: { subject_id: number; component: string | null; batch: string | null }[];
   /** chosen by the link that was pressed, or today's timetable: the lecture on now, or the last one that ended */
   suggest?: { subjectId: number; period: number } | null;
@@ -122,7 +122,7 @@ export function LectureRegister({ sectionId, subjects, roster, lockNote, electiv
             return (
               <tr key={r.id}>
                 <td className="whitespace-nowrap tabular-nums max-lg:hidden">{r.roll ?? ""}</td>
-                <th scope="row" className="font-normal">{r.name}<span className="block text-[12px] tabular-nums lg:hidden">{r.roll != null ? `Roll ${r.roll}` : ""}{r.section ? ` ${r.section}` : ""}</span></th>
+                <th scope="row" className="font-normal"><span className="flex items-center gap-3">{r.photo !== undefined && <Face name={r.name} photo={r.photo} gender={r.gender} size={28} />}<span>{r.name}<span className="block text-[12px] tabular-nums lg:hidden">{r.roll != null ? `Roll ${r.roll}` : ""}{r.section ? ` ${r.section}` : ""}</span></span></span></th>
                 {electiveSubject && <td className="max-lg:hidden">{r.section ?? ""}</td>}
                 <td className="whitespace-nowrap"><MarkSeg name={r.name} absent={absent.has(r.id)} onSet={(off) => set(r.id, off)} /></td>
                 <td className="tabular-nums max-lg:hidden">{c ? <>{c.attended}/{c.held}, <span className={c.short && !c.condoned ? "font-semibold text-[var(--k-alert)]" : ""}>{Number(c.percent)}%</span></> : ""}</td>

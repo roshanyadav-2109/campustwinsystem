@@ -176,9 +176,9 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
   }
   const daily = ((dailyData ?? []) as unknown as { on_date: string; present: number; total: number }[])
     .map((d) => ({ on_date: d.on_date, present: Number(d.present), total: Number(d.total) }));
-  await attach(supabase, corrData ?? [], "student_id", "student", "student", "full_name");
-  const inbox = ((corrData ?? []) as unknown as (Omit<Correction, "student"> & { by_parent: boolean; student: { full_name: string } | null })[])
-    .map((c) => ({ ...c, subject: null, student: c.student?.full_name ?? "" }));
+  await attach(supabase, corrData ?? [], "student_id", "student", "student", "full_name, photo_path, gender");
+  const inbox = ((corrData ?? []) as unknown as (Omit<Correction, "student"> & { by_parent: boolean; student: { full_name: string; photo_path: string | null; gender: string | null } | null })[])
+    .map((c) => ({ ...c, subject: null, student: c.student?.full_name ?? "", photo: c.student?.photo_path ?? null, gender: c.student?.gender ?? null }));
   const initial: Record<number, AttStatus> = {};
   for (const [k, v] of initialMap) if (v !== "holiday") initial[k] = v as AttStatus;
   const summary: Record<number, { pct: number; present: number; total: number }> = {};

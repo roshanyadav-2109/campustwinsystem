@@ -202,23 +202,25 @@ export async function getExamAnalytics(sectionIds: number[], subjectId: number |
     .from("mark")
     .select("student_id, marks_obtained, is_absent, assessment_id")
     .in("assessment_id", list.map((a) => a.id));
-  const marks = (markRows ?? []) as { student_id: number; marks_obtained: number | null; is_absent: boolean; assessment_id: number; student?: { full_name: string } | null }[];
-  await attachRows(supabase, marks, "student_id", "student", "student", "full_name");
+  const marks = (markRows ?? []) as { student_id: number; marks_obtained: number | null; is_absent: boolean; assessment_id: number; student?: { full_name: string; photo_path: string | null; gender: string | null } | null }[];
+  await attachRows(supabase, marks, "student_id", "student", "student", "full_name, photo_path, gender");
 
   // Average each pupil's percentage across the exam (one subject → their single
   // paper; no subject → mean of all their papers in that exam).
-  const perStudent = new Map<number, { name: string; section: string; sum: number; n: number }>();
+  const perStudent = new Map<number, { name: string; photo: string | null; gender: string | null; section: string; sum: number; n: number }>();
   for (const m of marks) {
     if (m.is_absent || m.marks_obtained == null) continue;
     const pct = (Number(m.marks_obtained) / (maxById.get(m.assessment_id) || 100)) * 100;
     const cur = perStudent.get(m.student_id) ?? {
       name: m.student?.full_name ?? "—",
+      photo: m.student?.photo_path ?? null,
+      gender: m.student?.gender ?? null,
       section: secById.get(m.assessment_id) ?? "—",
       sum: 0, n: 0,
     };
     cur.sum += pct; cur.n += 1; perStudent.set(m.student_id, cur);
   }
-  const recs = [...perStudent.values()].map((s) => ({ name: s.name, section: s.section, pct: Math.round((s.sum / s.n) * 10) / 10 }));
+  const recs = [...perStudent.values()].map((s) => ({ name: s.name, photo: s.photo, gender: s.gender, section: s.section, pct: Math.round((s.sum / s.n) * 10) / 10 }));
   if (!recs.length) return empty;
 
   const bandAgg = new Map<string, number>();
@@ -226,7 +228,7 @@ export async function getExamAnalytics(sectionIds: number[], subjectId: number |
   const distribution = BANDS.map((band) => ({ band, n: bandAgg.get(band) ?? 0 }));
 
   const topPerformers: ExamTop[] = [...recs].sort((a, b) => b.pct - a.pct).slice(0, 6)
-    .map((r) => ({ student_name: r.name, section_name: r.section, avg_percent: r.pct }));
+    .map((r) => ({ student_name: r.name, photo: r.photo, gender: r.gender, section_name: r.section, avg_percent: r.pct }));
 
   const secAgg = new Map<string, { sum: number; n: number }>();
   for (const r of recs) { const s = secAgg.get(r.section) ?? { sum: 0, n: 0 }; s.sum += r.pct; s.n += 1; secAgg.set(r.section, s); }
@@ -238,7 +240,7 @@ export async function getExamAnalytics(sectionIds: number[], subjectId: number |
   return { distribution, topPerformers, sectionComparison, average, count: recs.length };
 }
 
-type ExamTop = { student_name: string; section_name: string; avg_percent: number };
+type ExamTop = { student_name: string; photo: string | null; gender: string | null; section_name: string; avg_percent: number };
 type ExamSection = { name: string; avg: number };
 const BANDS = ["A1", "A2", "B1", "B2", "C1", "C2", "D", "E"];
 const gradeBands = () => BANDS.map((band) => ({ band, n: 0 }));

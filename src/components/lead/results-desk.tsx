@@ -7,20 +7,20 @@ import { Facts, usePanelOpen } from "@/components/student/record-list";
 import { downloadPdfBook } from "@/lib/pdf";
 import { gradeCardPdf } from "@/components/courses/grade-card-pdf";
 import { holdResult, publishResults, rankList, sectionGradeCards } from "@/app/dashboard/results/actions";
-import { Btn, Filter, FilterBar, Fld, Input, Note, PageHead, Select } from "@/ui/parts";
+import { Face, Btn, Filter, FilterBar, Fld, Input, Note, PageHead, Select } from "@/ui/parts";
 import { Insight, InsightRow, SidePanel } from "@/ui/kit";
 
 export type PreviewRow = { student_id: number; student_name: string; roll_no: number | null; course_id: number; course_code: string; course_name: string; credits: number;
-  cia: number | null; cia_max: number | null; ese: number | null; ese_max: number | null; percent: number | null; grade: string | null; point: number | null; passed: boolean | null; status: string };
+  cia: number | null; cia_max: number | null; ese: number | null; ese_max: number | null; percent: number | null; grade: string | null; point: number | null; passed: boolean | null; status: string; /** where the rows were read with the students */ photo?: string | null; gender?: string | null };
 type Published = { sgpa: number | null; cgpa: number | null; withheld_reason: string | null };
-type Person = { id: number; name: string; roll: number | null; list: PreviewRow[]; sgpa: number | null; pub: Published | undefined; missing: number; failed: PreviewRow[] };
+type Person = { id: number; photo?: string | null; gender?: string | null; name: string; roll: number | null; list: PreviewRow[]; sgpa: number | null; pub: Published | undefined; missing: number; failed: PreviewRow[] };
 type Rank = { rank: number; student_name: string; admission_no: string; programme: string; sgpa: number; semester_no: number | null };
 type Pick = { href: string; label: string; active: boolean }[];
 
 const people = (rows: PreviewRow[], published: Record<number, Published>): Person[] => [...new Set(rows.map((r) => r.student_id))].map((id) => {
   const list = rows.filter((r) => r.student_id === id), credits = list.reduce((a, r) => a + Number(r.credits), 0);
   const whole = !list.some((r) => r.status === "incomplete" || r.status === "no_scheme");
-  return { id, name: list[0].student_name, roll: list[0].roll_no, list, pub: published[id], missing: list.filter((r) => r.status === "incomplete").length,
+  return { id, photo: list[0].photo, gender: list[0].gender, name: list[0].student_name, roll: list[0].roll_no, list, pub: published[id], missing: list.filter((r) => r.status === "incomplete").length,
     failed: list.filter((r) => r.status === "fail" || r.status === "absent"), sgpa: whole && credits ? list.reduce((a, r) => a + Number(r.credits) * Number(r.point ?? 0), 0) / credits : null };
 });
 const stateOf = (p: Person) => (p.pub?.withheld_reason ? "held" : p.pub ? "out" : p.missing ? "missing" : "wait");
@@ -71,7 +71,7 @@ export function ResultsDesk({ semesterId, sectionId, semesters, sections, rows, 
           {all.length > 0 && <Filter label="Show" value={show} changed={!!show} onChange={setShow} options={[{ value: "", label: "Everyone" }, { value: "failed", label: "Failed in a course" }, { value: "held", label: "Held back" }, ...(viewOnly ? [] : [{ value: "wait", label: "Not published" }, { value: "missing", label: "Marks missing" }])]} />}
         </FilterBar>}
         cols={[
-          { head: "Roll", width: "8%", cell: (p) => p.roll ?? "" }, { head: "Student", lead: true, width: "28%", cell: (p) => p.name },
+          { head: "Roll", width: "8%", cell: (p) => p.roll ?? "" }, { head: "Student", lead: true, width: "28%", cell: (p) => <span className="flex items-center gap-3">{p.photo !== undefined && <Face name={p.name} photo={p.photo} gender={p.gender} size={28} />}{p.name}</span> },
           { head: "Failed in", cell: (p) => p.failed.map((r) => r.course_code).join(", ") },
           { head: "SGPA", align: "r", width: "10%", cell: (p) => { const v = p.pub?.sgpa ?? p.sgpa; return v == null ? "" : Number(v).toFixed(2); } },
           { head: "CGPA", align: "r", width: "10%", cell: (p) => (p.pub?.cgpa == null ? "" : Number(p.pub.cgpa).toFixed(2)) },

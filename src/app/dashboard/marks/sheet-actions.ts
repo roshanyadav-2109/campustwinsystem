@@ -20,7 +20,7 @@ async function load(sectionId: number, yearId: number, term: number) {
   const assessments = (aData ?? []) as unknown as Assess[];
   await attachRows(supabase, assessments, "subject_id", "subject", "subject", "name");
   const { data: kids } = await supabase.from("student_enrollment")
-    .select("roll_no, student:student_id(id, full_name, admission_no)").eq("section_id", sectionId).eq("academic_year_id", yearId).limit(1000);
+    .select("roll_no, student:student_id(id, full_name, admission_no, photo_path, gender)").eq("section_id", sectionId).eq("academic_year_id", yearId).limit(1000);
   const students = ((kids ?? []) as unknown as { roll_no: number | null; student: { id: number; full_name: string; admission_no: string } }[])
     .sort((a, b) => (a.roll_no ?? 9999) - (b.roll_no ?? 9999) || a.student.full_name.localeCompare(b.student.full_name));
   return { supabase, assessments, students };

@@ -56,7 +56,7 @@ export function CourseField({ label, courses, onChange, hint, start = "" }: { la
 /** A heading, its button and a small table; each row may be removed after a question. */
 export function PartList({ title, button, columns, rows, empty, pending, removeWord = "Remove", question = (n) => `Remove ${n}?` }: {
   title: string; button?: React.ReactNode; columns: string[]; empty: string; pending: boolean; removeWord?: string; question?: (name: string) => string;
-  rows: { key: number | string; name: string; cells: React.ReactNode[]; remove?: () => void }[];
+  rows: { key: number | string; name: string; /** a student's picture, before the name */ face?: React.ReactNode; cells: React.ReactNode[]; remove?: () => void }[];
 }) {
   const [asking, setAsking] = useState<number | string | null>(null);
   const cur = rows.find((r) => r.key === asking);
@@ -67,7 +67,7 @@ export function PartList({ title, button, columns, rows, empty, pending, removeW
       {!rows.length ? <p>{empty}</p> : (
         <table className={`w-full text-left ${tb.table}`}>
           <thead><tr>{columns.map((c, i) => <th key={c} className={i > 1 ? "max-lg:hidden" : undefined}>{c}</th>)}{can && <th className="kc-go"><span className="sr-only">{removeWord}</span></th>}</tr></thead>
-          <tbody>{rows.map((r) => <tr key={r.key}><th scope="row">{r.name}</th>{r.cells.map((c, i) => <td key={i} className={i > 0 ? "max-lg:hidden" : undefined}>{c}</td>)}{can && <td className="kc-go">{r.remove && <IconBtn icon="trash" label={`${removeWord} ${r.name}`} disabled={pending} onClick={() => setAsking(r.key)} />}</td>}</tr>)}</tbody>
+          <tbody>{rows.map((r) => <tr key={r.key}><th scope="row">{r.face ? <span className="flex items-center gap-3">{r.face}{r.name}</span> : r.name}</th>{r.cells.map((c, i) => <td key={i} className={i > 0 ? "max-lg:hidden" : undefined}>{c}</td>)}{can && <td className="kc-go">{r.remove && <IconBtn icon="trash" label={`${removeWord} ${r.name}`} disabled={pending} onClick={() => setAsking(r.key)} />}</td>}</tr>)}</tbody>
         </table>
       )}
       <ConfirmDialog open={!!cur} onClose={() => setAsking(null)} busy={pending} title={question(cur?.name ?? "")} confirm={removeWord} onConfirm={() => { cur?.remove?.(); setAsking(null); }} />

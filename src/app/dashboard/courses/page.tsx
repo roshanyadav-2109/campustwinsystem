@@ -199,9 +199,9 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
   }
   // Approvals: the semester board (slips) and the course choices waiting
   const { data: regs } = await supabase.schema("acad" as never).from("course_registration" as never).select("id, status, programme_course_id, student_id, pc:programme_course_id(course:course_id(code, name))").eq("semester_id", s.id).eq("status", "registered").limit(500);
-  await attach(supabase, regs ?? [], "student_id", "student", "student", "full_name, admission_no");
-  const regRows = (regs ?? []) as unknown as { id: number; student: { full_name: string; admission_no: string } | null; pc: { course: { code: string; name: string } | null } | null }[];
-  const pending: PendingRow[] = regRows.map((r) => ({ id: r.id, student: r.student?.full_name ?? "", adm: r.student?.admission_no ?? "", course: r.pc?.course ? `${r.pc.course.code} ${r.pc.course.name}` : "" }));
+  await attach(supabase, regs ?? [], "student_id", "student", "student", "full_name, admission_no, photo_path, gender");
+  const regRows = (regs ?? []) as unknown as { id: number; student: { full_name: string; admission_no: string; photo_path: string | null; gender: string | null } | null; pc: { course: { code: string; name: string } | null } | null }[];
+  const pending: PendingRow[] = regRows.map((r) => ({ id: r.id, student: r.student?.full_name ?? "", photo: r.student?.photo_path ?? null, gender: r.student?.gender ?? null, adm: r.student?.admission_no ?? "", course: r.pc?.course ? `${r.pc.course.code} ${r.pc.course.name}` : "" }));
   const unallotted = runs && !summer && sectionCounts.length > 0 && s.elective_mode === "preference" && !s.electives_allotted_at;
   return frame(<>
       {unallotted && <div className="mb-5 flex flex-wrap items-center gap-3 rounded-[8px] bg-panel p-4"><p className="mr-auto">Students have ranked their electives. The seats are not allotted yet.</p><Btn size={28} href="?tab=setup">Allot seats</Btn></div>}

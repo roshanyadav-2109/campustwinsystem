@@ -9,6 +9,7 @@ import { None, Records, type RecordRow } from "@/components/student/record-list"
 import { Figures, num, pct } from "@/components/lead/parts";
 import { Bar, Change } from "@/ui/kit";
 import tb from "@/components/teacher/teacher.module.css";
+import { Face } from "@/ui/parts";
 
 const NEED = 75;
 const Att = ({ v }: { v: number | null }) => (v == null ? null : <b className={`tabular-nums ${v < NEED ? "text-[var(--k-alert)]" : ""}`}>{pct(v)}</b>);
@@ -37,7 +38,7 @@ export async function OneSection({ rows, showAtt, none, hrefFor }: { rows: Class
   return (
     <Records label={t("report.title")} size={100} none={none} search={rows.length > 12 ? "Find a student" : undefined}
       columns={[{ label: "Roll", width: "10%" }, { label: t("common.student"), width: "46%" }, { label: t("report.avgMarks"), align: "right" }, ...(showAtt ? [{ label: t("attendance.percent"), align: "right" as const }] : [])]}
-      rows={rows.map((r): RecordRow => ({ id: r.id, name: r.name, href: hrefFor(r.id), cells: [r.roll ?? "", r.name, pct(r.avg) ?? "", ...(showAtt ? [<Att key="a" v={r.attPct} />] : [])] }))} />
+      rows={rows.map((r): RecordRow => ({ id: r.id, name: r.name, href: hrefFor(r.id), cells: [r.roll ?? "", <span key="n" className="flex items-center gap-3"><Face name={r.name} photo={r.photo} gender={r.gender} size={28} />{r.name}</span>, pct(r.avg) ?? "", ...(showAtt ? [<Att key="a" v={r.attPct} />] : [])] }))} />
   );
 }
 

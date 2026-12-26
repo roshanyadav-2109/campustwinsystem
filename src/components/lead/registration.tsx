@@ -15,7 +15,7 @@ import type { OutsideBoardRow } from "@/components/courses/outside-courses";
 import { sheet } from "@/components/tests/staff";
 import { Facts, PanelButton, usePanelOpen } from "@/components/student/record-list";
 import { Notice, Records, State, day, num, openLink, useAct } from "@/components/student/records";
-import { Btn, BtnRow, Columns, Filter, FilterBar, Fld, Input, Note, Select } from "@/ui/parts";
+import { Face, Btn, BtnRow, Columns, Filter, FilterBar, Fld, Input, Note, Select } from "@/ui/parts";
 import { Bar, Choices, SidePanel } from "@/ui/kit";
 import { Decisions } from "./decisions";
 import { Figures } from "./figures";
@@ -125,9 +125,9 @@ export function ChoiceApprovals({ semesterId, pending, canApprove, more = false 
         {canApprove && <Btn disabled={busy} onClick={() => run(() => approveAll(semesterId, pending.map((p) => p.id)))}>{busy ? "Saving" : more ? "Approve the first 500" : `Approve all ${pending.length}`}</Btn>}</div>
       {problem && <div className="mb-3"><Note ok={false}>{problem}</Note></div>}
       <Decisions title="Course choices to approve" none="" yes={{ word: "Approve", done: "Approved" }} no={{ word: "Reject", done: "Rejected", needsNote: true }} noteLabel="Reason if you reject"
-        rows={pending.map((p) => ({ id: p.id, name: p.student, waiting: canApprove, adm: p.adm, course: p.course, facts: [["Admission number", p.adm], ["Course", p.course]] as [string, React.ReactNode][] }))}
+        rows={pending.map((p) => ({ id: p.id, name: p.student, photo: p.photo, gender: p.gender, waiting: canApprove, adm: p.adm, course: p.course, facts: [["Admission number", p.adm], ["Course", p.course]] as [string, React.ReactNode][] }))}
         filters={courses.length > 1 ? [{ key: "course", label: "Course", all: "Every course", options: courses.map((c) => ({ value: c, label: c })), test: (r, v) => r.course === v }] : []}
-        cols={[{ head: "Student", cell: (r) => r.name, lead: true }, { head: "Admission no.", cell: (r) => r.adm, width: "22%" }, { head: "Course", cell: (r) => r.course, width: "42%" }]}
+        cols={[{ head: "Student", cell: (r) => <span className="flex items-center gap-3"><Face name={r.name} photo={r.photo} gender={r.gender} size={28} />{r.name}</span>, lead: true }, { head: "Admission no.", cell: (r) => r.adm, width: "22%" }, { head: "Course", cell: (r) => r.course, width: "42%" }]}
         decide={(r, ok, note) => (ok ? approveAll(semesterId, [r.id]) : rejectChoice(semesterId, r.id, note))}
         many={async (ids) => { const r = await approveAll(semesterId, ids); return r.ok ? { done: ids.length, failed: [] } : { done: 0, failed: ids.map((id) => ({ id, error: r.error })) }; }} />
       <Notice said={said} onClose={hush} />

@@ -7,6 +7,8 @@ export type AbsenceNotice = {
   reason: string | null;
   status: string;
   studentName: string;
+  photo: string | null;
+  gender: string | null;
 };
 
 // Absence notices for the CURRENT session only (RLS: own children, or staff
@@ -21,12 +23,17 @@ export async function getAbsenceNotices(): Promise<AbsenceNotice[]> {
     .limit(80);
   if (year) query = query.eq("academic_year_id", year.id);
   const { data } = await query;
-  await attach(supabase, data ?? [], "student_id", "student", "student", "full_name");
-  return (data ?? []).map((n) => ({
+  await attach(supabase, data ?? [], "student_id", "student", "student", "full_name, photo_path, gender");
+  return (data ?? []).map((n) => {
+    const st = (n as unknown as { student: unknown }).student as { full_name: string; photo_path: string | null; gender: string | null } | null;
+    return {
     id: n.id,
     on_date: n.on_date,
     reason: n.reason,
     status: n.status,
-    studentName: ((n as unknown as { student: unknown }).student as unknown as { full_name: string } | null)?.full_name ?? "—",
-  }));
+    studentName: st?.full_name ?? "—",
+    photo: st?.photo_path ?? null,
+    gender: st?.gender ?? null,
+    };
+  });
 }

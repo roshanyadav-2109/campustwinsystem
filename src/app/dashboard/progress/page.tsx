@@ -110,9 +110,9 @@ export default async function ProgressPage({ searchParams }: { searchParams: SP 
   if (examName) {
     const d = await getExamAnalytics(scopeSectionIds, subjectId, yearId, examName);
     return <ProgressExam examName={examName} subjectName={subjectName} average={d.average} count={d.count} distribution={d.distribution} sectionComparison={d.sectionComparison} higherEd={higherEd} filters={bar}
-      top={d.sectionComparison.length > 1 ? d.topPerformers : d.topPerformers.map((x) => ({ student_name: x.student_name, avg_percent: x.avg_percent }))} />;
+      top={d.sectionComparison.length > 1 ? d.topPerformers : d.topPerformers.map((x) => ({ student_name: x.student_name, photo: x.photo, gender: x.gender, avg_percent: x.avg_percent }))} />;
   }
-  const roster = scopeRoster.map((s) => ({ id: s.id, name: s.name, roll: s.roll }));
+  const roster = scopeRoster.map((s) => ({ id: s.id, name: s.name, roll: s.roll, photo: s.photo, gender: s.gender }));
   const k = `${level}-${scopeId}-${subjectId ?? 0}-${yearId}`;
   if (level === "class" && cls) {
     const d = await getClassAnalytics(cls.id, scopeSectionIds, yearId, subjectId);

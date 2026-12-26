@@ -237,9 +237,9 @@ export async function chooseAttendance(entryId: number, choice: "in_person" | "i
 }
 
 // ---------- late joiners: lateral entry and credit transfer (0940) ----------
-export type EntryRow = { student_id: number; kind: "lateral" | "transfer"; entry_semester: number; came_from: string | null; student: { full_name: string; admission_no: string } | null };
+export type EntryRow = { student_id: number; kind: "lateral" | "transfer"; entry_semester: number; came_from: string | null; student: { full_name: string; admission_no: string; photo_path?: string | null; gender?: string | null } | null };
 export type LateralRule = { id: number; entry_semester: number; exempt_credits: number | null };
-export type TransferRow = { id: number; title: string; credits: number; grade: string | null; from_institution: string | null; course: { code: string } | null; student: { full_name: string; admission_no: string } | null };
+export type TransferRow = { id: number; title: string; credits: number; grade: string | null; from_institution: string | null; course: { code: string } | null; student: { full_name: string; admission_no: string; photo_path?: string | null; gender?: string | null } | null };
 /** 0943: counts in credits / CGPA; 0955: which credit category bridge courses fill (null = none), and whether they are in the semester SGPA */
 export type BridgeSetting = { in_credits: boolean; in_cgpa: boolean; fill_category_id: number | null; in_sgpa: boolean };
 export type EntrySet = { entries: EntryRow[]; rules: LateralRule[]; auto: Record<number, number>; bridges: { id: number; course_id: number; code: string; name: string }[]; bridgeSetting: BridgeSetting;
@@ -263,8 +263,8 @@ export async function loadEntries(programmeId: number): Promise<({ ok: true } & 
   if (err) return { ok: false, error: clean(err, "Could not load lateral entry.") };
   // names of the students (student is in the core schema)
   const ids = [...new Set([...((e.data ?? []) as unknown as { student_id: number }[]).map((x) => x.student_id), ...((t.data ?? []) as unknown as { student_id: number }[]).map((x) => x.student_id)])];
-  const { data: st } = ids.length ? await supabase.from("student").select("id, full_name, admission_no").in("id", ids) : { data: [] };
-  const byId = new Map(((st ?? []) as { id: number; full_name: string; admission_no: string }[]).map((s) => [s.id, { full_name: s.full_name, admission_no: s.admission_no }]));
+  const { data: st } = ids.length ? await supabase.from("student").select("id, full_name, admission_no, photo_path, gender").in("id", ids) : { data: [] };
+  const byId = new Map(((st ?? []) as { id: number; full_name: string; admission_no: string; photo_path: string | null; gender: string | null }[]).map((s) => [s.id, { full_name: s.full_name, admission_no: s.admission_no, photo_path: s.photo_path, gender: s.gender }]));
   const rules = (r.data ?? []) as unknown as LateralRule[];
   // the automatic exemption for the usual entry semester (3) and for each semester that has a rule
   const sems = [...new Set([3, ...rules.map((x) => x.entry_semester)])];

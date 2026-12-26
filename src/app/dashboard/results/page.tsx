@@ -117,8 +117,8 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
 // The published course results of a section's students in a semester, in the shape of the exam cell's preview rows
 // (the database shows these people published rows only: exam.course_result, 1004).
 async function publishedRows(supabase: Awaited<ReturnType<typeof createClient>>, semId: number, sectionId: number): Promise<{ data: PreviewRow[]; error: { message: string } | null }> {
-  const { data: enr } = await supabase.from("student_enrollment").select("student_id, roll_no, student:student_id(full_name)").eq("section_id", sectionId).eq("status", "active");
-  const people = (enr ?? []) as unknown as { student_id: number; roll_no: number | null; student: { full_name: string } | null }[];
+  const { data: enr } = await supabase.from("student_enrollment").select("student_id, roll_no, student:student_id(full_name, photo_path, gender)").eq("section_id", sectionId).eq("status", "active");
+  const people = (enr ?? []) as unknown as { student_id: number; roll_no: number | null; student: { full_name: string; photo_path: string | null; gender: string | null } | null }[];
   if (!people.length) return { data: [], error: null };
   const { data, error } = await exam(supabase).from("course_result" as never)
     .select("student_id, course_id, credits, cia, cia_max, ese, ese_max, percent, grade, point, passed")
@@ -129,6 +129,7 @@ async function publishedRows(supabase: Awaited<ReturnType<typeof createClient>>,
   return {
     error: error ? { message: error.message } : null,
     data: rows.map((r) => ({ ...r, student_name: who.get(r.student_id)?.student?.full_name ?? "", roll_no: who.get(r.student_id)?.roll_no ?? null,
+      photo: who.get(r.student_id)?.student?.photo_path ?? null, gender: who.get(r.student_id)?.student?.gender ?? null,
       course_code: r.course?.code ?? "", course_name: r.course?.name ?? "", status: r.passed ? "pass" : "fail" })),
   };
 }

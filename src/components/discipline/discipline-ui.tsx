@@ -5,13 +5,13 @@ import { recordIncident, updateIncident } from "@/app/dashboard/discipline/actio
 import { Facts, PanelButton, useClosePanel, usePanelOpen } from "@/components/student/record-list";
 import { Notice, Records, State, day, useAct } from "@/components/student/records";
 import { PickOne } from "@/components/lead/pick";
-import { Btn, Fld, Input, Note, PageHead, Select, Textarea } from "@/ui/parts";
+import { Face, Btn, Fld, Input, Note, PageHead, Select, Textarea } from "@/ui/parts";
 import { SidePanel } from "@/ui/kit";
 
 export const CATEGORY_LABEL: Record<string, string> = {
   conduct: "Conduct", attendance: "Attendance", bullying: "Bullying", property: "Damage to property", safety: "Safety", academic: "Academic honesty", other: "Other",
 };
-export type IncidentRow = { id: number; on: string; category: string; description: string; action: string | null; status: "open" | "closed"; student: string; by: string; mine: boolean };
+export type IncidentRow = { id: number; on: string; category: string; description: string; action: string | null; status: "open" | "closed"; student: string; photo: string | null; gender: string | null; by: string; mine: boolean };
 type Student = { id: number; label: string };
 
 function IncidentForm({ students, today, done }: { students: Student[]; today: string; done: (words: string) => void }) {
@@ -70,7 +70,7 @@ export function DisciplineLog({ rows, students, today, canRecord }: { rows: Inci
           { key: "cat", label: "Category", all: "All", options: Object.entries(CATEGORY_LABEL).map(([value, label]) => ({ value, label })), test: (r, v) => r.category === v },
         ]}
         cols={[
-          { head: "Date", width: "140px", cell: (r) => day(r.on) }, { head: "Student", lead: true, width: "22%", cell: (r) => r.student }, { head: "Category", width: "17%", cell: (r) => CATEGORY_LABEL[r.category] ?? r.category },
+          { head: "Date", width: "140px", cell: (r) => day(r.on) }, { head: "Student", lead: true, width: "22%", cell: (r) => <span className="flex items-center gap-3"><Face name={r.student} photo={r.photo} gender={r.gender} size={28} />{r.student}</span> }, { head: "Category", width: "17%", cell: (r) => CATEGORY_LABEL[r.category] ?? r.category },
           { head: "What happened", cell: (r) => <span className="line-clamp-1">{r.description}</span> }, { head: "Status", width: "120px", cell: status },
         ]} />
       <SidePanel open={!!now} onClose={() => setOpen(null)} title={now?.student ?? ""}>

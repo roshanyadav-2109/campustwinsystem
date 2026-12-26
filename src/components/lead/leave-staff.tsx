@@ -3,11 +3,11 @@
 import { approveLeaves, decideLeave, leaveProofLink } from "@/app/dashboard/leave/actions";
 import { Decisions, type Request } from "@/components/lead/decisions";
 import { Records, State, day, openLink, useAct, type Col } from "@/components/student/records";
-import { Btn, Note, PageHead } from "@/ui/parts";
+import { Face, Btn, Note, PageHead } from "@/ui/parts";
 import { Insight, InsightRow } from "@/ui/kit";
 import type { AbsenceNotice } from "@/lib/data/absence";
 
-export type LeaveRow = { id: number; student: string; from: string; to: string; reason: string; status: string; kind: string; proof: boolean; note: string | null };
+export type LeaveRow = { id: number; student: string; photo?: string | null; gender?: string | null; from: string; to: string; reason: string; status: string; kind: string; proof: boolean; note: string | null };
 type Row = Request & LeaveRow & { dates: string; type: string };
 const WORD: Record<string, string> = { pending: "Waiting", approved: "Approved", rejected: "Declined", cancelled: "Cancelled" };
 const KIND: Record<string, string> = { medical: "Medical", on_duty: "Event or sports", leave: "Leave" };
@@ -28,7 +28,7 @@ export function StaffLeave({ title, leaves, notices, today, higherEd }: { title:
   const away = rows.filter((r) => r.status === "approved" && r.from <= today && r.to >= today).length;
   const silent = notices.filter((n) => n.status === "pending").length;
   const cols: Col<Row>[] = [
-    { head: "Student", lead: true, width: "24%", cell: (r) => r.student },
+    { head: "Student", lead: true, width: "24%", cell: (r) => <span className="flex items-center gap-3"><Face name={r.student} photo={r.photo} gender={r.gender} size={28} />{r.student}</span> },
     ...(higherEd ? [{ head: "Kind", width: "14%", cell: (r: Row) => r.type }] : []),
     { head: "Dates", width: "24%", cell: (r) => r.dates },
     { head: "Reason", cell: (r) => <span className="line-clamp-1">{r.reason}</span> },
@@ -52,7 +52,7 @@ export function StaffLeave({ title, leaves, notices, today, higherEd }: { title:
         extra={(r) => r.proof && <Proof id={r.id} />} />
       <Records<AbsenceNotice> title="Absences" named rows={notices} rowKey={(n) => String(n.id)} name={(n) => n.studentName} none="No absences this year." page={12}
         filters={[{ key: "why", label: "Show", all: "All", options: [{ value: "pending", label: "Waiting for a reason" }, { value: "explained", label: "With a reason" }], test: (n, v) => (n.status === "pending") === (v === "pending") }]}
-        cols={[{ head: "Student", lead: true, width: "24%", cell: (n) => n.studentName }, { head: "Absent on", width: "24%", cell: (n) => day(n.on_date) }, { head: "Reason", cell: (n) => (n.status === "pending" ? "Waiting for the family" : n.reason ?? "") }]} />
+        cols={[{ head: "Student", lead: true, width: "24%", cell: (n) => <span className="flex items-center gap-3"><Face name={n.studentName} photo={n.photo} gender={n.gender} size={28} />{n.studentName}</span> }, { head: "Absent on", width: "24%", cell: (n) => day(n.on_date) }, { head: "Reason", cell: (n) => (n.status === "pending" ? "Waiting for the family" : n.reason ?? "") }]} />
     </>
   );
 }

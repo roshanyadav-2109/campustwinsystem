@@ -14,7 +14,7 @@ import { isGender } from "@/lib/gender";
 
 export type Dashboard = "principal" | "office" | "subject_teacher" | "class_teacher" | "transport" | "guardian" | "student";
 export type Result = { ok: true; message?: string } | { ok: false; error: string };
-export type StudentHit = { id: number; name: string; admissionNo: string; classSection: string | null; email: string | null };
+export type StudentHit = { id: number; name: string; admissionNo: string; classSection: string | null; email: string | null; photo: string | null; gender: string | null };
 export type ParentOption = { id: number; name: string; relation: string | null; email: string | null; children: string[] };
 
 export type GiveAccessInput = {
@@ -156,18 +156,18 @@ export async function findStudents(q: string): Promise<StudentHit[]> {
   const year = await getCurrentYear();
   const { data } = await supabase
     .from("student")
-    .select("id, full_name, admission_no, email, student_enrollment(academic_year_id, section:section_id(name, class:class_id(name)))")
+    .select("id, full_name, admission_no, email, photo_path, gender, student_enrollment(academic_year_id, section:section_id(name, class:class_id(name)))")
     .or(`full_name.ilike.%${term}%,admission_no.ilike.%${term}%`)
     .order("full_name")
     .limit(10);
   return ((data ?? []) as unknown as {
-    id: number; full_name: string; admission_no: string; email: string | null;
+    id: number; full_name: string; admission_no: string; email: string | null; photo_path: string | null; gender: string | null;
     student_enrollment: { academic_year_id: number; section: { name: string; class: { name: string } | null } | null }[];
   }[]).map((s) => {
     const e = s.student_enrollment.find((x) => x.academic_year_id === year?.id) ?? null;
     const sec = e?.section;
     return {
-      id: s.id, name: s.full_name, admissionNo: s.admission_no, email: s.email,
+      id: s.id, name: s.full_name, admissionNo: s.admission_no, email: s.email, photo: s.photo_path, gender: s.gender,
       classSection: sec ? `${sec.class?.name ?? ""}-${sec.name}` : null,
     };
   });

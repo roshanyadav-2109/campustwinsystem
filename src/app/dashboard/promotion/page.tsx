@@ -129,16 +129,16 @@ async function ctRecs(fromYear: number, toYear: number) {
   if (!mine) return null;
   const supabase = await createClient();
   const [{ data: enr }, { data: recs }, { data: sec }] = await Promise.all([
-    supabase.from("student_enrollment").select("student_id, roll_no, student:student_id(full_name, status)").eq("section_id", mine.id).eq("academic_year_id", fromYear),
+    supabase.from("student_enrollment").select("student_id, roll_no, student:student_id(full_name, status, photo_path, gender)").eq("section_id", mine.id).eq("academic_year_id", fromYear),
     supabase.schema("acad" as never).from("promotion_recommendation" as never).select("id, student_id, outcome, remark, status, decision_note").eq("section_id", mine.id).eq("to_year_id", toYear),
     supabase.from("section").select("class:class_id(level)").eq("id", mine.id).maybeSingle(),
   ]);
   const recBy = new Map(((recs ?? []) as unknown as { id: number; student_id: number; outcome: RecRow["outcome"]; remark: string | null; status: RecRow["status"]; decision_note: string | null }[]).map((r) => [r.student_id, r]));
-  const rows: RecRow[] = ((enr ?? []) as unknown as { student_id: number; roll_no: number | null; student: { full_name: string; status: string | null } | null }[])
+  const rows: RecRow[] = ((enr ?? []) as unknown as { student_id: number; roll_no: number | null; student: { full_name: string; status: string | null; photo_path: string | null; gender: string | null } | null }[])
     .filter((e) => (e.student?.status ?? "active") === "active")
     .map((e) => {
       const r = recBy.get(e.student_id);
-      return { studentId: e.student_id, name: e.student?.full_name ?? "", roll: e.roll_no, recId: r?.id ?? null, outcome: r?.outcome ?? null, remark: r?.remark ?? null, status: r?.status ?? null, note: r?.decision_note ?? null };
+      return { studentId: e.student_id, name: e.student?.full_name ?? "", photo: e.student?.photo_path ?? null, gender: e.student?.gender ?? null, roll: e.roll_no, recId: r?.id ?? null, outcome: r?.outcome ?? null, remark: r?.remark ?? null, status: r?.status ?? null, note: r?.decision_note ?? null };
     })
     .sort((a, b) => (a.roll ?? 9999) - (b.roll ?? 9999) || a.name.localeCompare(b.name));
   if (!rows.length) return null;
@@ -153,14 +153,14 @@ async function principalRecs(toYear: number): Promise<ClassRecs[]> {
     .select("id, outcome, remark, status, student_id, section_id, recommended_by")
     .eq("to_year_id", toYear);
   const recRows = (data ?? []) as unknown as object[];
-  await Promise.all([attach(supabase, recRows, "student_id", "student", "student", "full_name"), attach(supabase, recRows, "section_id", "section", "section", "name, class:class_id(name, level)"),
+  await Promise.all([attach(supabase, recRows, "student_id", "student", "student", "full_name, photo_path, gender"), attach(supabase, recRows, "section_id", "section", "section", "name, class:class_id(name, level)"),
     attach(supabase, recRows, "recommended_by", "by", "staff", "full_name")]);
   const groups = new Map<string, ClassRecs & { level: number }>();
   for (const r of (data ?? []) as unknown as { id: number; outcome: ClassRecs["rows"][number]["outcome"]; remark: string | null; status: ClassRecs["rows"][number]["status"];
-    student: { full_name: string } | null; section: { name: string; class: { name: string; level: number } | null } | null; by: { full_name: string } | null }[]) {
+    student: { full_name: string; photo_path: string | null; gender: string | null } | null; section: { name: string; class: { name: string; level: number } | null } | null; by: { full_name: string } | null }[]) {
     const label = `${r.section?.class?.name ?? ""}-${r.section?.name ?? ""}`;
     const g = groups.get(label) ?? { classLabel: label, level: r.section?.class?.level ?? 0, rows: [] };
-    g.rows.push({ id: r.id, name: r.student?.full_name ?? "", outcome: r.outcome, remark: r.remark, status: r.status, by: r.by?.full_name ?? null });
+    g.rows.push({ id: r.id, name: r.student?.full_name ?? "", photo: r.student?.photo_path ?? null, gender: r.student?.gender ?? null, outcome: r.outcome, remark: r.remark, status: r.status, by: r.by?.full_name ?? null });
     groups.set(label, g);
   }
   return [...groups.values()].sort((a, b) => a.level - b.level || a.classLabel.localeCompare(b.classLabel))

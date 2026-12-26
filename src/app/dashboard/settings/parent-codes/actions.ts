@@ -17,19 +17,19 @@ async function allowed() {
   return !!s && (canSetUp(s) || s.isHead);
 }
 
-export async function studentsOfSection(sectionId: number): Promise<{ ok: true; students: { id: number; full_name: string; admission_no: string; roll_no: number | null }[] } | Fail> {
+export async function studentsOfSection(sectionId: number): Promise<{ ok: true; students: { id: number; full_name: string; admission_no: string; roll_no: number | null; photo_path: string | null; gender: string | null }[] } | Fail> {
   if (!(await allowed())) return { ok: false, error: "Only the head, the office or the IT coordinator can do this." };
   if (!Number.isInteger(sectionId) || sectionId <= 0) return { ok: false, error: "Choose a class." };
   const year = await getCurrentYear();
   if (!year) return { ok: false, error: await hw("There is no current school year.") };
   const supabase = await createClient();
   const { data, error } = await supabase.from("student_enrollment")
-    .select("roll_no, student:student_id(id, full_name, admission_no, status)")
+    .select("roll_no, student:student_id(id, full_name, admission_no, status, photo_path, gender)")
     .eq("section_id", sectionId).eq("academic_year_id", year.id).order("roll_no", { ascending: true, nullsFirst: false }).limit(300);
   if (error) return { ok: false, error: "The class list couldn't be loaded." };
-  const students = ((data ?? []) as unknown as { roll_no: number | null; student: { id: number; full_name: string; admission_no: string; status: string } | null }[])
+  const students = ((data ?? []) as unknown as { roll_no: number | null; student: { id: number; full_name: string; admission_no: string; status: string; photo_path: string | null; gender: string | null } | null }[])
     .filter((r) => r.student && r.student.status === "active")
-    .map((r) => ({ id: r.student!.id, full_name: r.student!.full_name, admission_no: r.student!.admission_no, roll_no: r.roll_no }));
+    .map((r) => ({ id: r.student!.id, full_name: r.student!.full_name, admission_no: r.student!.admission_no, roll_no: r.roll_no, photo_path: r.student!.photo_path, gender: r.student!.gender }));
   return { ok: true, students };
 }
 

@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Btn, Empty, PageHead } from "@/ui/parts";
+import { Face, Btn, Empty, PageHead } from "@/ui/parts";
 import { FactsRow, Icon, MarkCell, StateButton } from "@/ui/kit";
 import { FullWidth } from "@/ui/full-width";
 import { MarkStateWord } from "@/components/marks/marks-list";
@@ -10,7 +10,7 @@ import tb from "@/components/teacher/teacher.module.css";
 import { saveMarks } from "@/app/dashboard/marks/actions";
 import { UnsavedGuard } from "@/components/marks/unsaved-guard";
 
-type Row = { id: number; name: string; roll: number | null };
+type Row = { id: number; name: string; roll: number | null; photo?: string | null; gender?: string | null };
 type Col = { id: number; name: string; max: number; date: string; state: State };
 type Entry = { marks: number | null; absent: boolean; exempt?: boolean };
 const ABSENT = /^(a|ab|abs|absent)$/i;
@@ -129,7 +129,7 @@ export function MarksGrid({ cols, roster, initial, about, back, sheet, filters }
               {roster.map((r, ri) => (
                 <tr key={r.id}>
                   <th scope="row" className="sticky left-0 z-[1] max-w-[240px] font-normal max-lg:bg-white">
-                    <span className="flex gap-3"><span className="min-w-[20px] whitespace-nowrap tabular-nums">{r.roll ?? ""}</span><span className="min-w-0 truncate" title={r.name}>{r.name}</span></span>
+                    <span className="flex items-center gap-3"><span className="min-w-[20px] whitespace-nowrap tabular-nums">{r.roll ?? ""}</span>{r.photo !== undefined && <Face name={r.name} photo={r.photo} gender={r.gender} size={24} />}<span className="min-w-0 truncate" title={r.name}>{r.name}</span></span>
                   </th>
                   {cols.map((c, ci) => {
                     const v = typed[c.id][r.id] ?? "";

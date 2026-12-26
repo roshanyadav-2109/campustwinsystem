@@ -4,7 +4,7 @@ import { getSession } from "@/lib/session";
 import { getMyChildren } from "@/lib/data/analytics";
 import { numParam } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
-import { Btn, Choice, FilterBar, Input, PageHead } from "@/ui/parts";
+import { Face, Btn, Choice, FilterBar, Input, PageHead } from "@/ui/parts";
 import { FactBlocks, None, Records } from "@/components/student/record-list";
 import { Items, NoChild, StudentPortfolio, type Share } from "@/components/portfolio/student-portfolio";
 import { SECTIONS } from "@/components/portfolio/portfolio-view";
@@ -74,10 +74,10 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 60) : "";
   const [{ data: queue }, { data: found }] = await Promise.all([
     supabase.rpc("portfolio_to_verify" as never, { p_limit: 200 } as never),
-    q ? supabase.from("student").select("id, full_name, admission_no").or(`full_name.ilike.%${q.replace(/[%,()]/g, " ")}%,admission_no.ilike.%${q.replace(/[%,()]/g, " ")}%`).eq("status", "active").order("full_name").limit(20) : Promise.resolve({ data: [] }),
+    q ? supabase.from("student").select("id, full_name, admission_no, photo_path, gender").or(`full_name.ilike.%${q.replace(/[%,()]/g, " ")}%,admission_no.ilike.%${q.replace(/[%,()]/g, " ")}%`).eq("status", "active").order("full_name").limit(20) : Promise.resolve({ data: [] }),
   ]);
   const waiting = (queue ?? []) as unknown as { id: number; student_id: number; full_name: string; admission_no: string; section: string; title: string; organisation: string | null; updated_at: string }[];
-  const students = (found ?? []) as unknown as { id: number; full_name: string; admission_no: string }[];
+  const students = (found ?? []) as unknown as { id: number; full_name: string; admission_no: string; photo_path: string | null; gender: string | null }[];
   return (
     <div>
       <PageHead title="Student portfolios" />
@@ -91,7 +91,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
         <div className="mb-9">
           <Records art="no-results" label="Students found" title="Students found" none="No student found that you can open."
             columns={[{ label: "Student", width: "50%" }, { label: "Admission number" }]}
-            rows={students.map((x) => ({ id: x.id, name: x.full_name, cells: [x.full_name, x.admission_no], href: `/dashboard/portfolio?student=${x.id}` }))} />
+            rows={students.map((x) => ({ id: x.id, name: x.full_name, cells: [<span key="n" className="flex items-center gap-3"><Face name={x.full_name} photo={x.photo_path} gender={x.gender} size={28} />{x.full_name}</span>, x.admission_no], href: `/dashboard/portfolio?student=${x.id}` }))} />
         </div>
       )}
       <Records art="all-done" label="Waiting to be verified" title="Waiting to be verified" none="Nothing waiting"

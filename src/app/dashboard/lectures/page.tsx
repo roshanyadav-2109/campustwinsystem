@@ -95,7 +95,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
     const pick = on ?? last ?? null;
     return pick ? { subjectId: pick.subject_id!, period: pick.period_no, now: !!on } : null;
   })();
-  await Promise.all([attach(supabase, corrData ?? [], "subject_id", "subject", "subject", "name"), attach(supabase, corrData ?? [], "student_id", "student", "student", "full_name")]);
+  await Promise.all([attach(supabase, corrData ?? [], "subject_id", "subject", "subject", "name"), attach(supabase, corrData ?? [], "student_id", "student", "student", "full_name, photo_path, gender")]);
   const subjRows = (partData ?? []) as unknown as { id: number; name: string; components: string[]; attendance_minimum: number | null; part_minimum: Record<string, number>; parts_count: string; minimum_by_exams: boolean }[];
   const partsOf = new Map(subjRows.map((x) => [x.id, x.components]));
   const batchMap = new Map<string, number[]>();
@@ -104,7 +104,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
   const allot = (mineData ?? []) as unknown as { id: number; staff_id: number; subject_id: number; component: string | null; batch: string | null; is_class_teacher: boolean; staff: { full_name: string } | null }[];
   const isCt = allot.some((a) => a.staff_id === session.staffId && a.is_class_teacher);
   const allowed = scope.isAdmin ? undefined : allot.filter((a) => a.staff_id === session.staffId).map((a) => ({ subject_id: a.subject_id, component: a.component, batch: a.batch }));
-  const inbox = ((corrData ?? []) as unknown as (Omit<Correction, "subject" | "student"> & { subject: { name: string } | null; student: { full_name: string } | null })[]).map((c) => ({ ...c, subject: c.subject?.name ?? null, student: c.student?.full_name ?? "" }));
+  const inbox = ((corrData ?? []) as unknown as (Omit<Correction, "subject" | "student"> & { subject: { name: string } | null; student: { full_name: string; photo_path: string | null; gender: string | null } | null })[]).map((c) => ({ ...c, subject: c.subject?.name ?? null, student: c.student?.full_name ?? "", photo: c.student?.photo_path ?? null, gender: c.student?.gender ?? null }));
   const view = one(sp.view);
   {
     // everyone: the register, who is short, and the set-up a tab away. Teachers open on the register; the head and the office on who is short.
@@ -138,12 +138,12 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
             courses={subjRows.map((x) => ({ id: x.id, name: x.name, parts: x.components ?? ["theory"], count: x.parts_count, minimum: x.attendance_minimum, partMin: x.part_minimum ?? {}, byExams: x.minimum_by_exams })).sort((a, b) => a.name.localeCompare(b.name))}
             teachers={allot.filter((a) => a.component && !a.is_class_teacher).map((a) => ({ id: a.id, staff: a.staff?.full_name ?? "", subject_id: a.subject_id, component: a.component!, batch: a.batch }))}
             staff={((staffData ?? []) as { id: number; full_name: string }[]).map((x) => ({ id: x.id, name: x.full_name }))} />
-          : tab === "setup" ? <LabBatches key={section.id} sectionId={section.id} roster={roster.map((r) => ({ id: r.id, name: r.name, roll: r.roll }))} batches={batches} />
+          : tab === "setup" ? <LabBatches key={section.id} sectionId={section.id} roster={roster.map((r) => ({ id: r.id, name: r.name, roll: r.roll, photo: r.photo, gender: r.gender }))} batches={batches} />
           : tab === "short" ? <ShortageTable rows={short} minimum={minimum} waiting={waiting} />
           : elective ? <LectureRegister key={`el-${elective.subject_id}`} classFilter={classFilter} soFar={[]} sectionId={elRoster[0]?.section_id ?? section.id} electiveSubject={elective.subject_id} lockNote={lockNote}
               subjects={[{ id: elective.subject_id, name: elective.subject_name, parts: partsOf.get(elective.subject_id) }]} roster={elRoster.map((r) => ({ id: r.student_id, name: r.student_name, roll: r.roll_no, section: r.section_label }))} />
           : <LectureRegister key={`${section.id}-${asked?.subjectId ?? 0}-${asked?.period ?? 0}`} classFilter={classFilter} soFar={short} sectionId={section.id} lockNote={lockNote} batches={batches} allowed={allowed} suggest={asked ?? suggest}
-              subjects={section.subjects.map((x) => ({ id: x.id, name: x.name, parts: partsOf.get(x.id) }))} roster={roster.map((r) => ({ id: r.id, name: r.name, roll: r.roll }))} />}
+              subjects={section.subjects.map((x) => ({ id: x.id, name: x.name, parts: partsOf.get(x.id) }))} roster={roster.map((r) => ({ id: r.id, name: r.name, roll: r.roll, photo: r.photo, gender: r.gender }))} />}
       </div>
     );
   }

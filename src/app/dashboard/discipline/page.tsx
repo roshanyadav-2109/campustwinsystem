@@ -4,7 +4,7 @@ import { untyped } from "@/lib/data/schedule";
 import { DisciplineLog } from "@/components/discipline/discipline-ui";
 
 type Incident = { id: number; occurred_on: string; category: string; description: string; action_taken: string | null; status: "open" | "closed";
-  recorded_by: number | null; student: { full_name: string } | null; recorder: { full_name: string } | null };
+  recorded_by: number | null; student: { full_name: string; photo_path: string | null; gender: string | null } | null; recorder: { full_name: string } | null };
 type Enrolment = { student_id: number; section_id: number; student: { full_name: string } | null; section: { name: string; class: { name: string } | null } | null };
 
 const istToday = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
@@ -28,13 +28,13 @@ export default async function DisciplinePage() {
   }
   const enrolQuery = canRecord && year
     ? (() => {
-        const q = db.from("student_enrollment").select("student_id, section_id, student:student_id(full_name), section:section_id(name, class:class_id(name))").eq("academic_year_id", year.id);
+        const q = db.from("student_enrollment").select("student_id, section_id, student:student_id(full_name, photo_path, gender), section:section_id(name, class:class_id(name))").eq("academic_year_id", year.id);
         return sectionIds ? q.in("section_id", sectionIds.length ? sectionIds : [0]).limit(500) : q.limit(5000);
       })()
     : Promise.resolve({ data: [] as Enrolment[] });
 
   const [{ data: rows }, { data: enr }] = await Promise.all([
-    db.from("discipline_incident").select("id, occurred_on, category, description, action_taken, status, recorded_by, student:student_id(full_name), recorder:recorded_by(full_name)")
+    db.from("discipline_incident").select("id, occurred_on, category, description, action_taken, status, recorded_by, student:student_id(full_name, photo_path, gender), recorder:recorded_by(full_name)")
       .order("occurred_on", { ascending: false }).order("id", { ascending: false }).limit(200),
     enrolQuery,
   ]);
@@ -45,7 +45,7 @@ export default async function DisciplinePage() {
 
   return (
     <DisciplineLog canRecord={canRecord} students={students} today={istToday()}
-      rows={incidents.map((i) => ({ id: i.id, on: i.occurred_on, category: i.category, description: i.description, action: i.action_taken, status: i.status, student: i.student?.full_name ?? "Student", by: i.recorder?.full_name ?? "staff",
+      rows={incidents.map((i) => ({ id: i.id, on: i.occurred_on, category: i.category, description: i.description, action: i.action_taken, status: i.status, student: i.student?.full_name ?? "Student", photo: i.student?.photo_path ?? null, gender: i.student?.gender ?? null, by: i.recorder?.full_name ?? "staff",
         mine: isPrincipal || (canRecord && i.recorded_by === session.staffId) }))} />
   );
 }

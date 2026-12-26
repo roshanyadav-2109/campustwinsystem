@@ -3,12 +3,12 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveBatches } from "@/app/dashboard/lectures/actions";
-import { Btn, Empty, Input, Select } from "@/ui/parts";
+import { Face, Btn, Empty, Input, Select } from "@/ui/parts";
 import { Icon, StateButton } from "@/ui/kit";
 import { UnsavedGuard } from "@/components/marks/unsaved-guard";
 import tb from "./teacher.module.css";
 
-export function LabBatches({ sectionId, roster, batches }: { sectionId: number; roster: { id: number; name: string; roll: number | null }[]; batches: { label: string; ids: number[] }[] }) {
+export function LabBatches({ sectionId, roster, batches }: { sectionId: number; roster: { id: number; name: string; roll: number | null; photo?: string | null; gender?: string | null }[]; batches: { label: string; ids: number[] }[] }) {
   const [labels, setLabels] = useState<string[]>(batches.length ? batches.map((b) => b.label) : ["B1", "B2"]);
   const [member, setMember] = useState<Record<number, string>>(Object.fromEntries(batches.flatMap((b) => b.ids.map((id) => [id, b.label]))));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -34,7 +34,7 @@ export function LabBatches({ sectionId, roster, batches }: { sectionId: number; 
         <thead><tr><th className="w-px whitespace-nowrap">Roll</th><th>Student</th><th className="lg:w-[260px]">Batch</th></tr></thead>
         <tbody>{roster.map((r) => (
           <tr key={r.id}>
-            <td className="tabular-nums">{r.roll ?? ""}</td><th scope="row" className="font-normal">{r.name}</th>
+            <td className="tabular-nums">{r.roll ?? ""}</td><th scope="row" className="font-normal"><span className="flex items-center gap-3"><Face name={r.name} photo={r.photo} gender={r.gender} size={28} />{r.name}</span></th>
             <td><Select aria-label={`Batch of ${r.name}`} value={member[r.id] ?? ""} onChange={(e) => { touch(); setMember({ ...member, [r.id]: e.target.value }); }}>
               <option value="">None</option>{names.map((l) => <option key={l} value={l}>{l}</option>)}</Select></td>
           </tr>

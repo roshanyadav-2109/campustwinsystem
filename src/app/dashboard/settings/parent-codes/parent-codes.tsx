@@ -4,7 +4,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import qrcode from "qrcode-generator";
-import { Btn } from "@/ui/parts";
+import { Face, Btn } from "@/ui/parts";
 import { Field, Select } from "@/components/ui/field";
 import { Checkbox, Choices, ConfirmDialog, Icon, StateButton } from "@/ui/kit";
 import { Facts, PanelButton, Records } from "@/components/student/record-list";
@@ -36,7 +36,7 @@ function statusOf(c: CodeRow): { key: string; kind: StateKind; word: string; mor
 
 function MakeCodes({ sections, onMade }: { sections: { id: number; label: string }[]; onMade: (codes: NewCode[]) => void }) {
   const [section, setSection] = useState<number>(0);
-  const [students, setStudents] = useState<{ id: number; full_name: string; admission_no: string; roll_no: number | null }[] | null>(null);
+  const [students, setStudents] = useState<{ id: number; full_name: string; admission_no: string; roll_no: number | null; photo_path: string | null; gender: string | null }[] | null>(null);
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [days, setDays] = useState(14);
   const [problem, setProblem] = useState<string | null>(null);
@@ -72,7 +72,7 @@ function MakeCodes({ sections, onMade }: { sections: { id: number; label: string
           <Checkbox label={`All ${students.length} students`} checked={all} some={!all && picked.size > 0} onChange={() => setPicked(all ? new Set() : new Set(students.map((s) => s.id)))} />
           <ul className="mt-1 max-h-72 overflow-y-auto rounded-[8px] bg-panel px-4 py-2">
             {students.map((s) => (
-              <li key={s.id}><Checkbox className="w-full" checked={picked.has(s.id)} label={`${s.roll_no ? `${s.roll_no}. ` : ""}${s.full_name}`} help={s.admission_no}
+              <li key={s.id} className="flex items-center gap-3"><Face name={s.full_name} photo={s.photo_path} gender={s.gender} size={28} /><Checkbox className="w-full" checked={picked.has(s.id)} label={`${s.roll_no ? `${s.roll_no}. ` : ""}${s.full_name}`} help={s.admission_no}
                 onChange={(e) => { const n = new Set(picked); if (e.target.checked) n.add(s.id); else n.delete(s.id); setPicked(n); }} /></li>
             ))}
           </ul>

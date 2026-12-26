@@ -5,12 +5,12 @@ import { recommendPromotion, decidePromotion } from "@/app/dashboard/promotion/a
 import { Decisions } from "@/components/lead/decisions";
 import { Facts, usePanelOpen } from "@/components/student/record-list";
 import { Notice, Records, State, useAct } from "@/components/student/records";
-import { Btn, FilterBar, Fld, Input, Note } from "@/ui/parts";
+import { Face, Btn, FilterBar, Fld, Input, Note } from "@/ui/parts";
 import { Choices, SidePanel } from "@/ui/kit";
 
 type Outcome = "promoted" | "retained" | "transferred" | "graduated";
 export type RecRow = {
-  studentId: number; name: string; roll: number | null;
+  studentId: number; name: string; photo: string | null; gender: string | null; roll: number | null;
   recId: number | null; outcome: Outcome | null; remark: string | null;
   status: "recommended" | "approved" | "returned" | null; note: string | null;
 };
@@ -38,7 +38,7 @@ export function RecommendForm({ fromYear, toYear, classLabel, rows, graduating }
           <div role="group" aria-label="For the chosen ones" className="mb-4 flex min-h-[44px] flex-wrap items-center gap-2"><span className="mr-1 font-semibold">{on.size} chosen</span>
             {OUTCOMES.map((o) => <Btn key={o.value} size={28} onClick={() => { on.forEach((id) => put(Number(id), { outcome: o.value })); setOn(new Set()); }}>{o.label}</Btn>)}<Btn kind="quiet" size={28} onClick={() => setOn(new Set())}>Clear</Btn></div>
         ) : <FilterBar label="Recommendations" right={send}>{null}</FilterBar>}
-        cols={[{ head: "Roll", cell: (r) => r.roll ?? "", align: "r", width: "7%" }, { head: "Student", cell: (r) => r.name, lead: true }, { head: "Outcome", cell: (r) => word(vals[r.studentId].outcome), width: "23%" }, { head: "Remark", cell: (r) => vals[r.studentId].remark, width: "26%" },
+        cols={[{ head: "Roll", cell: (r) => r.roll ?? "", align: "r", width: "7%" }, { head: "Student", cell: (r) => <span className="flex items-center gap-3"><Face name={r.name} photo={r.photo} gender={r.gender} size={28} />{r.name}</span>, lead: true }, { head: "Outcome", cell: (r) => word(vals[r.studentId].outcome), width: "23%" }, { head: "Remark", cell: (r) => vals[r.studentId].remark, width: "26%" },
           { head: "Principal", cell: (r) => (r.status === "approved" ? <State kind="ok" word="Approved" /> : r.status === "returned" ? <State kind="act" word="Returned" /> : <State kind="word" word={r.status ? "Waiting" : "Not sent"} />), align: "c", width: "13%" }]} />
       <SidePanel open={!!now} onClose={() => setOpen(null)} title={now?.name ?? ""} foot={now && now.status !== "approved" && <Btn kind="primary" onClick={() => setOpen(null)}>Keep</Btn>}>
         {now && (now.status === "approved" ? <Facts facts={[["Roll", now.roll], ["Outcome", word(vals[now.studentId].outcome)], ["Remark", now.remark], ["Principal", "Approved"]]} /> : <div className="space-y-5">
@@ -52,7 +52,7 @@ export function RecommendForm({ fromYear, toYear, classLabel, rows, graduating }
   );
 }
 
-export type ClassRecs = { classLabel: string; rows: { id: number; name: string; outcome: Outcome; remark: string | null; status: "recommended" | "approved" | "returned"; by: string | null }[] };
+export type ClassRecs = { classLabel: string; rows: { id: number; name: string; photo: string | null; gender: string | null; outcome: Outcome; remark: string | null; status: "recommended" | "approved" | "returned"; by: string | null }[] };
 
 /** The principal: one row for each class sent, approved or returned as a whole. */
 export function PrincipalApprovals({ groups }: { groups: ClassRecs[] }) {
@@ -61,7 +61,7 @@ export function PrincipalApprovals({ groups }: { groups: ClassRecs[] }) {
     const rest = g.rows.filter((r) => r.outcome !== "promoted");
     return { id: i + 1, name: `Class ${g.classLabel}`, waiting: waiting.length > 0, ids: waiting.map((r) => r.id), by: g.rows[0]?.by ?? "", n, total: g.rows.length, returned: g.rows.some((r) => r.status === "returned"),
       facts: [["Class teacher", g.rows[0]?.by], ["Students", g.rows.length], ["To approve", waiting.length], ["Promote", n("promoted")], ["Keep in the same class", n("retained") || null], ["Leaving (TC)", n("transferred") || null], ["Passed out", n("graduated") || null]] as [string, React.ReactNode][],
-      body: rest.length ? <section><h3 className="mb-2 text-[16px] font-semibold">Not promoted</h3><ul className="space-y-2">{rest.map((r) => <li key={r.id} className="rounded-[8px] bg-panel px-4 py-3"><b className="font-semibold">{r.name}</b><p>{word(r.outcome)}{r.remark ? `: ${r.remark}` : ""}</p></li>)}</ul></section> : undefined };
+      body: rest.length ? <section><h3 className="mb-2 text-[16px] font-semibold">Not promoted</h3><ul className="space-y-2">{rest.map((r) => <li key={r.id} className="rounded-[8px] bg-panel px-4 py-3"><b className="flex items-center gap-3 font-semibold"><Face name={r.name} photo={r.photo} gender={r.gender} size={28} />{r.name}</b><p>{word(r.outcome)}{r.remark ? `: ${r.remark}` : ""}</p></li>)}</ul></section> : undefined };
   });
   return (
     <Decisions title="Recommendations to approve" named none="No class teacher has sent recommendations yet" yes={{ word: "Approve", done: "Approved" }} no={{ word: "Return", done: "Returned" }} noteLabel="Note for the class teacher" noteMax={300} rows={rows}

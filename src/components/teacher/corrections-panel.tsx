@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { decideCorrection } from "@/app/dashboard/lectures/actions";
 import type { Correction } from "@/components/courses/attendance-parts";
-import { Btn, Empty, Fld, Input, Note } from "@/ui/parts";
+import { Face, Btn, Empty, Fld, Input, Note } from "@/ui/parts";
 import { FactsTable, SidePanel } from "@/ui/kit";
 
 const day = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
@@ -31,7 +31,7 @@ export function CorrectionsPanel({ rows, course = "Subject" }: { rows: (Correcti
           {!rows.length && <Empty art="all-done" icon="attendance" title="Nothing waiting" />}
           {rows.map((c) => (
             <section key={c.id} aria-label={c.student}>
-              <h3 className="mb-3 text-[15.5px] font-semibold">{c.student}</h3>
+              <h3 className="mb-3 flex items-center gap-3 text-[15.5px] font-semibold"><Face name={c.student ?? ""} photo={c.photo} gender={c.gender} size={28} />{c.student}</h3>
               <FactsTable facts={[["Marked", "Absent"], ["Date", `${day(c.on_date)}${c.period ? `, period ${c.period}` : ""}`], [course, c.subject], ["Asked by", c.by_parent == null ? null : c.by_parent ? "Parent" : "Student"], ["Reason", c.reason]]} />
               <Fld label="Note" htmlFor={`note-${c.id}`} hint="Needed to decline" className="mt-4">
                 <Input id={`note-${c.id}`} value={note[c.id] ?? ""} onChange={(e) => setNote({ ...note, [c.id]: e.target.value })} />

@@ -22,7 +22,7 @@ async function ManageAccessPageBody() {
   const [staffRes, guardianRes, studentRes, loginRes, scope] = await Promise.all([
     supabase.from("staff").select("id, full_name, role, email, phone").order("full_name"),
     supabase.from("guardian").select("id, full_name, relation, email, phone, guardian_student(student:student_id(full_name))").not("email", "is", null).order("full_name"),
-    supabase.from("student").select("id, full_name, admission_no, email, phone").not("email", "is", null).order("full_name"),
+    supabase.from("student").select("id, full_name, admission_no, email, phone, photo_path, gender").not("email", "is", null).order("full_name"),
     supabase.from("person_membership" as never).select("staff_id, guardian_id, student_id"),
     getStaffScope(),
   ]);
@@ -42,7 +42,7 @@ async function ManageAccessPageBody() {
     })),
     ...(studentRes.data ?? []).map((s) => ({
       kind: "student" as const, id: s.id, name: s.full_name, email: s.email!, phone: s.phone,
-      dashboard: `Student ${s.admission_no}`, signedIn: has("student_id", s.id),
+      dashboard: `Student ${s.admission_no}`, signedIn: has("student_id", s.id), photo: s.photo_path as string | null, gender: s.gender as string | null,
     })),
   ].sort((a, b) => a.name.localeCompare(b.name));
 

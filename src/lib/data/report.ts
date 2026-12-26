@@ -10,7 +10,7 @@ export type StudentReport = {
   attendance: { present: number; total: number; pct: number | null } | null;
   notices: Array<{ title: string; published_at: string }>;
 };
-export type ClassReportRow = { id: number; roll: number | null; name: string; avg: number | null; attPct: number | null };
+export type ClassReportRow = { id: number; roll: number | null; name: string; photo: string | null; gender: string | null; avg: number | null; attPct: number | null };
 
 export function monthBounds(monthStr: string) {
   const [y, m] = monthStr.split("-").map(Number);
@@ -125,7 +125,7 @@ export async function getClassReport(sectionId: number, yearId: number, start: s
         .gte("assessed_on", start).lte("assessed_on", end)
         .order("mark_id").range(from, to)),
     sectionAttendance(supabase, sectionId, yearId, start, end),
-    supabase.from("student_enrollment").select("roll_no, student:student_id(id, full_name)")
+    supabase.from("student_enrollment").select("roll_no, student:student_id(id, full_name, photo_path, gender)")
       .eq("section_id", sectionId).eq("academic_year_id", yearId).order("roll_no"),
   ]);
   return rollUp(roster, marks, att);
@@ -139,7 +139,7 @@ export async function getClassExamReport(sectionId: number, yearId: number, exam
       exam(supabase).from("v_mark_detail").select("student_id, percent", withCount ? { count: "exact" } : undefined)
         .eq("section_id", sectionId).eq("academic_year_id", yearId).eq("assessment_name", examName)
         .order("mark_id").range(from, to)),
-    supabase.from("student_enrollment").select("roll_no, student:student_id(id, full_name)")
+    supabase.from("student_enrollment").select("roll_no, student:student_id(id, full_name, photo_path, gender)")
       .eq("section_id", sectionId).eq("academic_year_id", yearId).order("roll_no"),
   ]);
   return rollUp(roster, marks, null);
@@ -159,11 +159,11 @@ function rollUp(
   }
   const attAgg = new Map<number, AttRow>((att ?? []).map((a) => [a.student_id, a]));
   return (roster ?? []).map((e) => {
-    const s = e!.student as unknown as { id: number; full_name: string };
+    const s = e!.student as unknown as { id: number; full_name: string; photo_path: string | null; gender: string | null };
     const mk = markAgg.get(s.id);
     const at = attAgg.get(s.id);
     return {
-      id: s.id, roll: e!.roll_no, name: s.full_name,
+      id: s.id, roll: e!.roll_no, name: s.full_name, photo: s.photo_path, gender: s.gender,
       avg: mk ? Math.round((mk.sum / mk.n) * 10) / 10 : null,
       attPct: att && at && at.total ? Math.round((at.present / at.total) * 1000) / 10 : null,
     };
@@ -200,7 +200,7 @@ export async function getSchoolReport(yearId: number, sections: SchoolSectionRef
   const supabase = await createClient();
 
   const rosterP = fetchAll<{ section_id: number; roll_no: number | null; student: unknown }>((from, to, withCount) =>
-    supabase.from("student_enrollment").select("section_id, roll_no, student:student_id(id, full_name)", withCount ? { count: "exact" } : undefined)
+    supabase.from("student_enrollment").select("section_id, roll_no, student:student_id(id, full_name, photo_path, gender)", withCount ? { count: "exact" } : undefined)
       .eq("academic_year_id", yearId).order("id").range(from, to));
 
   // student_id -> average %
@@ -263,11 +263,11 @@ export async function getSchoolReport(yearId: number, sections: SchoolSectionRef
   const bySection = new Map<number, ClassReportRow[]>();
   const attTotals = new Map<number, { p: number; t: number }>();
   for (const e of roster) {
-    const s = e.student as { id: number; full_name: string } | null;
+    const s = e.student as { id: number; full_name: string; photo_path: string | null; gender: string | null } | null;
     if (!s) continue;
     const a = att?.get(s.id);
     const row: ClassReportRow = {
-      id: s.id, roll: e.roll_no, name: s.full_name,
+      id: s.id, roll: e.roll_no, name: s.full_name, photo: s.photo_path, gender: s.gender,
       avg: avg.get(s.id) ?? null,
       attPct: a && a.total ? Math.round((a.present / a.total) * 1000) / 10 : null,
     };

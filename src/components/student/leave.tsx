@@ -3,7 +3,7 @@
 // the parent applies; a student there only gives reasons for days marked absent. The form is on the page, a block of its own width,
 // beside the attendance the leave touches; every request is in the table under them.
 import { useState } from "react";
-import { AreaTrend, Card } from "@/ui/parts";
+import { Face, AreaTrend, Card } from "@/ui/parts";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -17,7 +17,7 @@ import { FilePick } from "./file-pick";
 import { FigBlock, FigBlocks } from "@/ui/fig-blocks";
 import { day, Notice, Records, State, useAct, type StateKind } from "./records";
 
-export type LeaveRow = { id: number; student: string; from: string; to: string; reason: string; status: string; kind: string; proof: string | null; note: string | null };
+export type LeaveRow = { id: number; student: string; photo?: string | null; gender?: string | null; from: string; to: string; reason: string; status: string; kind: string; proof: string | null; note: string | null };
 type Kind = "leave" | "medical" | "on_duty";
 type Child = { id: number; full_name: string };
 const KINDS: { value: Kind; label: string }[] = [{ value: "leave", label: "Leave" }, { value: "medical", label: "Medical leave" }, { value: "on_duty", label: "Event or sports" }];
@@ -145,7 +145,7 @@ export function StudentLeave({ title, higherEd, guardian, students, leaves, noti
           cols={[
             { head: t("leave.from"), cell: (l) => <span className="whitespace-nowrap">{d(l.from)}</span>, lead: true, width: "15%" },
             { head: t("leave.to"), cell: (l) => <span className="whitespace-nowrap">{d(l.to)}</span>, width: "15%" },
-            ...(many ? [{ head: t("common.student"), cell: (l: LeaveRow) => l.student, width: "18%" }] : []),
+            ...(many ? [{ head: t("common.student"), cell: (l: LeaveRow) => <span className="flex items-center gap-3"><Face name={l.student} photo={l.photo} gender={l.gender} size={28} />{l.student}</span>, width: "18%" }] : []),
             ...(higherEd ? [{ head: "Kind", cell: (l: LeaveRow) => kindWord(l.kind), width: "17%" }] : []),
             { head: t("leave.reason"), cell: (l) => <span className="line-clamp-2">{l.reason}</span> },
             { head: t("leave.status"), cell: (l) => status(l.status), align: "c", width: "18%" },
@@ -159,7 +159,7 @@ export function StudentLeave({ title, higherEd, guardian, students, leaves, noti
           )}
           cols={[
             { head: "Date", cell: (n) => <span className="whitespace-nowrap">{d(n.on_date)}</span>, lead: true, width: "18%" },
-            ...(many ? [{ head: t("common.student"), cell: (n: AbsenceNotice) => n.studentName, width: "20%" }] : []),
+            ...(many ? [{ head: t("common.student"), cell: (n: AbsenceNotice) => <span className="flex items-center gap-3"><Face name={n.studentName} photo={n.photo} gender={n.gender} size={28} />{n.studentName}</span>, width: "20%" }] : []),
             { head: t("leave.reason"), cell: (n) => <span className="line-clamp-2">{n.reason}</span> },
             { head: t("leave.status"), cell: (n) => reasonState(n), align: "c", width: "20%" },
           ]} />

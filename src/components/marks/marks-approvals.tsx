@@ -8,7 +8,7 @@ import { istShort } from "@/lib/ist";
 // The principal's list of marks waiting for release (schools, 0252).
 export type PendingMarks = {
   id: number; name: string; date: string; max: number; section: string; subject: string; by: string | null; at: string | null;
-  entered: number; size: number; rows: { name: string; roll: number | null; value: string }[];
+  entered: number; size: number; rows: { name: string; photo: string | null; gender: string | null; roll: number | null; value: string }[];
 };
 
 export function MarksApprovals({ items }: { items: PendingMarks[] }) {
@@ -62,7 +62,7 @@ function Item({ m }: { m: PendingMarks }) {
         <div className="px-5 pb-5">
           <RowGrid cols={4}>
             {m.rows.map((r, i) => (
-              <RowBlock key={i} name={r.name} faceSize={28} lead={r.roll ?? undefined}
+              <RowBlock key={i} name={r.name} photo={r.photo} gender={r.gender} faceSize={28} lead={r.roll ?? undefined}
                 aside={<span className={r.value === "Absent" ? "text-[14px] font-normal text-[var(--ct-muted)]" : ""}>{r.value === "Absent" ? "AB" : r.value}</span>} />
             ))}
           </RowGrid>

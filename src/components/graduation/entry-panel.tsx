@@ -6,7 +6,7 @@ import { num } from "@/components/graduation/bits";
 import type { Opt } from "@/components/graduation/staff-graduation";
 import { CourseField, Loading, OnOff, PartList, SaveBtn, useDesk, type Head } from "@/components/graduation/frame";
 import { loadEntries, saveEntries, saveLateralRule, removeLateralRule, setBridgeCourse, saveBridgeSetting, addTransfer, removeTransfer, type BridgeSetting } from "@/app/dashboard/graduation/actions";
-import { Btn, Empty, Filter, FilterBar, Fld, Input, Note, Select, Textarea } from "@/ui/parts";
+import { Face, Btn, Empty, Filter, FilterBar, Fld, Input, Note, Select, Textarea } from "@/ui/parts";
 import { SidePanel } from "@/ui/kit";
 
 type Panel = "students" | "transfer" | "credits" | "bridge" | "bridgeRules" | null;
@@ -27,9 +27,9 @@ export function EntryPanel({ programmes, courses, head }: { programmes: Opt[]; c
       {error ? <Note ok={false}>{error}</Note> : !data ? <Loading /> : <>
         {msg && !panel && <div className="mt-4">{note}</div>}
         <PartList title="Students who joined late" columns={["Student", "Admission no", "Joined by", "In semester", "From"]} pending={pending} empty="Nobody joined this programme late." removeWord="Make regular" question={(n) => `Make ${n} a regular student?`}
-          rows={data.entries.map((e) => ({ key: e.student_id, name: e.student?.full_name ?? "Student", cells: [e.student?.admission_no, e.kind === "lateral" ? "Lateral entry" : "Transfer", e.entry_semester, e.came_from], remove: e.student ? () => act(() => saveEntries(`${e.student?.admission_no}, regular`)) : undefined }))} />
+          rows={data.entries.map((e) => ({ key: e.student_id, name: e.student?.full_name ?? "Student", face: <Face name={e.student?.full_name ?? "Student"} photo={e.student?.photo_path} gender={e.student?.gender} size={28} />, cells: [e.student?.admission_no, e.kind === "lateral" ? "Lateral entry" : "Transfer", e.entry_semester, e.came_from], remove: e.student ? () => act(() => saveEntries(`${e.student?.admission_no}, regular`)) : undefined }))} />
         <PartList title="Credits brought by transfer students" button={<Btn icon="plus" onClick={() => show("transfer")}>Add credits</Btn>} columns={["Student", "Course passed elsewhere", "Credits", "Grade", "Counts as", "From"]} pending={pending} empty="None"
-          rows={data.transfers.map((t) => ({ key: t.id, name: t.student?.full_name ?? "Student", cells: [t.title, num(t.credits), t.grade, t.course?.code ?? "Total only", t.from_institution], remove: () => act(() => removeTransfer(t.id)) }))} />
+          rows={data.transfers.map((t) => ({ key: t.id, name: t.student?.full_name ?? "Student", face: <Face name={t.student?.full_name ?? "Student"} photo={t.student?.photo_path} gender={t.student?.gender} size={28} />, cells: [t.title, num(t.credits), t.grade, t.course?.code ?? "Total only", t.from_institution], remove: () => act(() => removeTransfer(t.id)) }))} />
         <PartList title="Credits counted for lateral entry" button={<Btn icon="plus" onClick={() => show("credits")}>Set credits</Btn>} columns={["Joining in", "Credits counted"]} pending={pending} empty={`Automatic: every course of the semesters before they joined. Joining in semester 3 counts ${auto(3)} credits.`}
           rows={data.rules.map((r) => ({ key: r.id, name: `Semester ${r.entry_semester}`, cells: [r.exempt_credits == null ? `${auto(r.entry_semester)}, automatic` : num(r.exempt_credits)], remove: () => act(() => removeLateralRule(r.id)) }))} />
         <PartList title="Bridge courses" button={<><Btn onClick={() => show("bridgeRules")}>How they count</Btn><Btn icon="plus" onClick={() => show("bridge")}>Add course</Btn></>} columns={["Course", "Name"]} pending={pending} empty="None. Lateral entrants must pass the courses listed here."
