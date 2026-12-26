@@ -2,11 +2,10 @@ import { requireAdmin } from "@/lib/context";
 import { todayIST, fmtDate } from "@/lib/format";
 import { WEEKDAYS, fmtClock, fmtN } from "@/lib/time";
 import { PageHeader, Section, Empty, Table, td, inputCls, inputBase, labelCls, btnPrimary, btnGhost } from "@/components/ui";
-import { TimeTabs, ATTENDANCE_TABS } from "@/components/time-nav";
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveShift, assignShift, setRoster, saveEmployeeWork } from "../../time-actions";
 
-export const metadata = { title: "Shifts and rosters" };
+export const metadata = { title: "Shifts" };
 
 type Search = { shift?: string; person?: string };
 
@@ -43,18 +42,17 @@ export default async function Shifts({ searchParams }: { searchParams: Promise<S
           <label key={p.id} className="flex items-center gap-2 px-1 py-0.5 text-[13.5px] text-cx-text-2">
             <input type="checkbox" name={name} value={p.id} className="h-4 w-4 accent-cx-text" /> {p.full_name} <span className="text-cx-faint">{p.code}</span>
           </label>
-        )) : <p className="p-2 text-[13px] text-cx-muted">No employees yet.</p>}
+        )) : <p className="p-2 text-[13px] text-cx-muted">No staff yet.</p>}
       </div>
     </fieldset>
   );
 
   return (
     <div>
-      <PageHeader title="Shifts and rosters" />
-      <TimeTabs items={ATTENDANCE_TABS} current="/attendance/shifts" />
+      <PageHeader title="Shifts" />
 
       <div className="mb-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <Section title="Shifts" desc="With no shift, every Sunday is a week-off and nobody is marked late." flush>
+        <Section title="Shifts" desc="Without a shift, Sunday is the week-off and nobody is marked late." flush>
           {list.length ? (
             <Table head={[{ label: "Shift" }, { label: "Hours" }, { label: "Full day / half day", right: true }, { label: "Week-offs" }, { label: "" }]}>
               {list.map((s) => (
@@ -63,14 +61,14 @@ export default async function Shifts({ searchParams }: { searchParams: Promise<S
                     <span className="font-medium text-cx-text">{s.name}</span>
                     <div className="text-[12.5px] text-cx-muted">{s.is_default && "Default. "}{!s.active && "Off"}</div>
                   </td>
-                  <td className={`${td} tabular-nums`}>{fmtClock(s.start_time)} to {fmtClock(s.end_time)}<div className="text-[12.5px] text-cx-muted">{s.grace_minutes} min grace{s.end_time <= s.start_time ? ", overnight (ends the next morning)" : ""}</div></td>
+                  <td className={`${td} tabular-nums`}>{fmtClock(s.start_time)} to {fmtClock(s.end_time)}<div className="text-[12.5px] text-cx-muted">{s.grace_minutes} min late allowed{s.end_time <= s.start_time ? ", overnight (ends the next morning)" : ""}</div></td>
                   <td className={`${td} text-right tabular-nums`}>{fmtN(s.full_day_minutes / 60)} h / {fmtN(s.half_day_minutes / 60)} h</td>
                   <td className={td}>{(s.week_offs ?? []).map((d: number) => WEEKDAYS[d].slice(0, 3)).join(", ") || "None"}</td>
                   <td className={`${td} text-right`}><a href={`/attendance/shifts?shift=${s.id}`} className="text-cx-link hover:underline">Edit</a></td>
                 </tr>
               ))}
             </Table>
-          ) : <Empty>No shifts yet. Add a general shift.</Empty>}
+          ) : <Empty>No shift yet. Add one below.</Empty>}
         </Section>
 
         <Section title={editing ? `Edit ${editing.name}` : "Add a shift"}>
@@ -81,13 +79,13 @@ export default async function Shifts({ searchParams }: { searchParams: Promise<S
               <div><label htmlFor="sh-start" className={labelCls}>Starts</label><input id="sh-start" name="start_time" type="time" required defaultValue={editing?.start_time?.slice(0, 5) ?? "09:00"} className={inputCls} /></div>
               <div><label htmlFor="sh-end" className={labelCls}>Ends</label><input id="sh-end" name="end_time" type="time" required defaultValue={editing?.end_time?.slice(0, 5) ?? "18:00"} className={inputCls} /></div>
             </div>
-            <p className="-mt-1 text-[12.5px] text-cx-muted">Night shift: enter an end time earlier than the start (22:00 to 06:00). Punches after midnight count to the day the shift started.</p>
+            <p className="-mt-1 text-[12.5px] text-cx-muted">Night shift: put the start and end as they are, for example 22:00 to 06:00.</p>
             <div className="grid grid-cols-3 gap-3">
-              <div><label htmlFor="sh-grace" className={labelCls}>Grace (min)</label><input id="sh-grace" name="grace_minutes" type="number" min={0} max={120} defaultValue={editing?.grace_minutes ?? 10} className={inputCls} /></div>
-              <div><label htmlFor="sh-full" className={labelCls}>Full day (h)</label><input id="sh-full" name="full_hours" type="number" min={1} max={24} step="0.5" defaultValue={editing ? editing.full_day_minutes / 60 : 8} className={inputCls} /></div>
-              <div><label htmlFor="sh-half" className={labelCls}>Half day (h)</label><input id="sh-half" name="half_hours" type="number" min={0.5} max={24} step="0.5" defaultValue={editing ? editing.half_day_minutes / 60 : 4} className={inputCls} /></div>
+              <div><label htmlFor="sh-grace" className={labelCls}>Late allowed (min)</label><input id="sh-grace" name="grace_minutes" type="number" min={0} max={120} defaultValue={editing?.grace_minutes ?? 10} className={inputCls} /></div>
+              <div><label htmlFor="sh-full" className={labelCls}>Full day (hours)</label><input id="sh-full" name="full_hours" type="number" min={1} max={24} step="0.5" defaultValue={editing ? editing.full_day_minutes / 60 : 8} className={inputCls} /></div>
+              <div><label htmlFor="sh-half" className={labelCls}>Half day (hours)</label><input id="sh-half" name="half_hours" type="number" min={0.5} max={24} step="0.5" defaultValue={editing ? editing.half_day_minutes / 60 : 4} className={inputCls} /></div>
             </div>
-            <p className="-mt-1 text-[12.5px] text-cx-muted">Worked less than the half-day hours counts as absent; less than the full-day hours counts as a half day.</p>
+            <p className="-mt-1 text-[12.5px] text-cx-muted">Below the half-day hours counts as absent. Below the full-day hours counts as a half day.</p>
             <fieldset>
               <legend className={labelCls}>Week-offs</legend>
               <div className="flex flex-wrap gap-x-3 gap-y-1">
@@ -98,7 +96,7 @@ export default async function Shifts({ searchParams }: { searchParams: Promise<S
                 ))}
               </div>
             </fieldset>
-            <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2"><input type="checkbox" name="is_default" defaultChecked={editing ? editing.is_default : !defaultShift} className="h-4 w-4 accent-cx-text" /> Default shift (for people with none assigned)</label>
+            <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2"><input type="checkbox" name="is_default" defaultChecked={editing ? editing.is_default : !defaultShift} className="h-4 w-4 accent-cx-text" /> Use for everyone who has no shift</label>
             {editing && (
               <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2"><input type="checkbox" name="active" value="1" defaultChecked={editing.active} className="h-4 w-4 accent-cx-text" /> In use</label>
             )}
@@ -111,7 +109,7 @@ export default async function Shifts({ searchParams }: { searchParams: Promise<S
       </div>
 
       <div className="mb-4 grid items-start gap-4 lg:grid-cols-2">
-        <Section title="Give a shift">
+        <Section title="Assign a shift">
           <ActionForm action={assignShift} reset className="space-y-3">
             {peoplePick("employee")}
             <div className="grid grid-cols-2 gap-3">
@@ -124,11 +122,11 @@ export default async function Shifts({ searchParams }: { searchParams: Promise<S
               </div>
               <div><label htmlFor="as-from" className={labelCls}>From</label><input id="as-from" name="from_date" type="date" required defaultValue={today} className={inputCls} /></div>
             </div>
-            <Submit className={btnPrimary} pending="Saving">Give shift</Submit>
+            <Submit className={btnPrimary} pending="Saving">Assign shift</Submit>
           </ActionForm>
         </Section>
 
-        <Section title="Roster for rotating shifts" desc="Day entries override the standing shift.">
+        <Section title="Duty roster" desc="For days that differ from a person's usual shift.">
           <ActionForm action={setRoster} reset className="space-y-3">
             {peoplePick("employee")}
             <div className="grid grid-cols-3 gap-3">
@@ -154,7 +152,7 @@ export default async function Shifts({ searchParams }: { searchParams: Promise<S
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Section title="People" flush>
           {staff.length ? (
-            <Table head={[{ label: "Employee" }, { label: "Shift today" }, { label: "Calendar" }, { label: "Device code" }, { label: "" }]}>
+            <Table head={[{ label: "Name" }, { label: "Shift today" }, { label: "Calendar" }, { label: "Device code" }, { label: "" }]}>
               {staff.map((p) => {
                 const w = workBy.get(p.id);
                 const sid = now.get(p.id);
@@ -169,26 +167,26 @@ export default async function Shifts({ searchParams }: { searchParams: Promise<S
                 );
               })}
             </Table>
-          ) : <Empty>No employees yet.</Empty>}
+          ) : <Empty>No staff yet.</Empty>}
         </Section>
 
         <div id="person">
-          <Section title={person ? person.full_name : "Person settings"}>
+          <Section title={person ? person.full_name : "Holidays, approver and machine code"}>
             {person ? (
               <ActionForm action={saveEmployeeWork} className="space-y-3" key={person.id}>
                 <input type="hidden" name="employee_id" value={person.id} />
                 <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2">
-                  <input type="checkbox" name="vacation_staff" defaultChecked={pw?.vacation_staff ?? false} className="h-4 w-4 accent-cx-text" /> Vacation staff (teachers on the academic calendar)
+                  <input type="checkbox" name="vacation_staff" defaultChecked={pw?.vacation_staff ?? false} className="h-4 w-4 accent-cx-text" /> Gets vacations (teachers)
                 </label>
                 <div>
                   <label htmlFor="pw-cal" className={labelCls}>Holiday calendar</label>
                   <select id="pw-cal" name="calendar_id" className={inputCls} defaultValue={pw?.holiday_calendar_id ?? ""}>
-                    <option value="">By location, else the default</option>
+                    <option value="">As their location</option>
                     {(cals.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="pw-ap" className={labelCls}>Leave approver (if not the manager)</label>
+                  <label htmlFor="pw-ap" className={labelCls}>Who approves leave</label>
                   <select id="pw-ap" name="approver_id" className={inputCls} defaultValue={pw?.leave_approver_id ?? ""}>
                     <option value="">The manager</option>
                     {staff.filter((s) => s.id !== person.id).map((s) => <option key={s.id} value={s.id}>{s.full_name}</option>)}
@@ -203,11 +201,11 @@ export default async function Shifts({ searchParams }: { searchParams: Promise<S
                   <a href="/attendance/shifts" className={btnGhost}>Close</a>
                 </div>
               </ActionForm>
-            ) : <p className="text-[13.5px] text-cx-muted">Choose Edit on a person.</p>}
+            ) : <p className="text-[13.5px] text-cx-muted">Choose Edit beside a person.</p>}
           </Section>
         </div>
       </div>
-      <p className="mt-3 text-[12.5px] text-cx-faint">Shown as on {fmtDate(today)}. A shift change applies from now; past days keep their late and early marks.</p>
+      <p className="mt-3 text-[12.5px] text-cx-faint">Shown as on {fmtDate(today)}. A new shift applies from now on. Past days do not change.</p>
     </div>
   );
 }

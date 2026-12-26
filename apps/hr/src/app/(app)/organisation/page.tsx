@@ -4,7 +4,7 @@ import { PageHeader, Section, Empty, inputCls, inputBase, btnGhost, btnQuiet } f
 import { ActionForm, Submit } from "@/components/action-form";
 import { addNamed, removeNamed, addHoliday, removeHoliday } from "../actions";
 
-export const metadata = { title: "Organisation" };
+export const metadata = { title: "Departments and designations" };
 
 function NamedList({ table, title, rows, counts, fromCt }: { table: "department" | "designation"; title: string; rows: { id: number; name: string }[]; counts: Map<number, number>; fromCt?: Set<number> }) {
   return (
@@ -58,7 +58,7 @@ export default async function Organisation() {
 
   return (
     <div>
-      <PageHeader title="Organisation" />
+      <PageHeader title="Departments and designations" />
       <div className="grid items-start gap-4 lg:grid-cols-3">
         <NamedList table="department" title="Departments" rows={depts.data ?? []} counts={deptCount} fromCt={fromCt} />
         <NamedList table="designation" title="Designations" rows={desigs.data ?? []} counts={desigCount} />

@@ -26,7 +26,7 @@ export default async function Delivery() {
     <div className="max-w-[860px] space-y-4">
       <PageHeader title="Email and WhatsApp" sub={<Link href="/notifications" className="text-cx-link hover:underline">Notifications</Link>} />
 
-      <Section title="Delivery" desc="Off until a provider is chosen. People still get every notice in the bell either way.">
+      <Section title="How messages go out" desc="People always get notices in the bell.">
         <ActionForm action={saveDelivery} className="space-y-4">
           <div className="max-w-xs">
             <label htmlFor="provider" className={labelCls}>Provider</label>
@@ -39,14 +39,14 @@ export default async function Delivery() {
           <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2"><input type="checkbox" name="whatsapp_on" defaultChecked={c.whatsapp_on} /> Send WhatsApp</label>
           <Submit className={btnPrimary}>Save</Submit>
         </ActionForm>
-        <p className="mt-4 text-[12.5px] text-cx-muted">No real email or WhatsApp provider is connected yet. &quot;Log only&quot; handles each message without sending anything, so you can see who would be told what.</p>
+        <p className="mt-4 text-[12.5px] text-cx-muted">No email or WhatsApp service is connected yet. &quot;Log only&quot; sends nothing. It shows who would be told what.</p>
       </Section>
 
       {on && (
         <Section title="Messages" desc={Object.entries(s.counts).map(([k, v]) => `${v} ${k}`).join(", ") || "None yet"}
-          right={<ActionForm action={sendQueued}><Submit className={btnGhost} pending="Sending">Send queued now</Submit></ActionForm>} flush>
+          right={<ActionForm action={sendQueued}><Submit className={btnGhost} pending="Sending">Send waiting messages</Submit></ActionForm>} flush>
           {s.recent.length ? (
-            <Table head={[{ label: "To" }, { label: "Channel" }, { label: "Message" }, { label: "State" }]}>
+            <Table head={[{ label: "To" }, { label: "Sent by" }, { label: "Message" }, { label: "Status" }]}>
               {s.recent.map((m) => (
                 <tr key={m.id}>
                   <td className={td}>{m.to}<span className="block text-[12px] text-cx-faint">{m.address}</span></td>

@@ -42,11 +42,11 @@ export default async function Appraisal() {
       <div className="space-y-4">
         {mine.length > 0 && (
           <Section title="My appraisals" flush>
-            <Table head={[{ label: "Cycle" }, { label: "Stage" }, { label: "Result" }, { label: "" }]}>
+            <Table head={[{ label: "Appraisal" }, { label: "Stage" }, { label: "Result" }, { label: "" }]}>
               {mine.map((m) => (
                 <tr key={m.review_id} className="border-t border-cx-line">
                   <td className={td}><span className="font-medium text-cx-text">{m.name}</span><p className="text-[12.5px] text-cx-muted">{fmtDate(m.period_start)} to {fmtDate(m.period_end)}</p></td>
-                  <td className={td}>{CYCLE_LABEL[m.stage]}{m.self_at ? " · self review sent" : ""}</td>
+                  <td className={td}>{CYCLE_LABEL[m.stage]}{m.self_at ? ", self review sent" : ""}</td>
                   <td className={td}>{m.final && m.final_rating != null ? `${m.final_rating} of ${m.scale_max} ${ratingLabel(m.labels, m.final_rating) ? `(${ratingLabel(m.labels, m.final_rating)})` : ""}` : m.final ? "Not rated" : ""}</td>
                   <td className={`${td} text-right`}><Link href={`/appraisal/${m.cycle_id}/me`} className={btnGhost}>Open</Link></td>
                 </tr>
@@ -55,11 +55,11 @@ export default async function Appraisal() {
           </Section>
         )}
         {teamRows.length > 0 && (
-          <Section title="My team's reviews" flush>
-            <Table head={[{ label: "Person" }, { label: "Cycle" }, { label: "Status" }, { label: "" }]}>
+          <Section title="My team" flush>
+            <Table head={[{ label: "Person" }, { label: "Appraisal" }, { label: "Status" }, { label: "" }]}>
               {teamRows.map((r) => (
                 <tr key={r.id} className="border-t border-cx-line">
-                  <td className={td}>{en.get(r.employee_id) ?? "Employee"}</td>
+                  <td className={td}>{en.get(r.employee_id) ?? "Staff member"}</td>
                   <td className={td}>{cname.get(r.cycle_id)?.name} <span className="text-cx-muted">({CYCLE_LABEL[cname.get(r.cycle_id)?.stage ?? ""]})</span></td>
                   <td className={td}>{r.status === "final" ? <Status tone="ok">Final</Status> : r.mgr_at ? <Status tone="ok">Reviewed</Status> : r.self_at ? <Status tone="warn">Waiting for you</Status> : <Status tone="off">Self review pending</Status>}</td>
                   <td className={`${td} text-right`}><Link href={`/appraisal/${r.cycle_id}/review/${r.id}`} className={btnGhost}>Open</Link></td>
@@ -70,9 +70,9 @@ export default async function Appraisal() {
         )}
         {hr && (
           <>
-            <Section title="Cycles" flush>
+            <Section title="All appraisals" flush>
               {cy.length ? (
-                <Table head={[{ label: "Cycle" }, { label: "Period" }, { label: "Stage" }, { label: "" }]}>
+                <Table head={[{ label: "Appraisal" }, { label: "Period" }, { label: "Stage" }, { label: "" }]}>
                   {cy.map((c) => (
                     <tr key={c.id} className="border-t border-cx-line">
                       <td className={td}><span className="font-medium text-cx-text">{c.name}</span></td>
@@ -82,12 +82,12 @@ export default async function Appraisal() {
                     </tr>
                   ))}
                 </Table>
-              ) : <Empty>No appraisal cycle yet.</Empty>}
+              ) : <Empty>No appraisal started yet. Start one below.</Empty>}
             </Section>
-            <Section title="New cycle"><CycleForm forms={(forms ?? []) as { id: number; name: string }[]} /></Section>
+            <Section title="Start an appraisal"><CycleForm forms={(forms ?? []) as { id: number; name: string }[]} /></Section>
           </>
         )}
-        {!hr && !mine.length && !teamRows.length && <Section><Empty>No appraisal cycle includes you right now.</Empty></Section>}
+        {!hr && !mine.length && !teamRows.length && <Section><Empty>You have no appraisal right now.</Empty></Section>}
       </div>
     </div>
   );

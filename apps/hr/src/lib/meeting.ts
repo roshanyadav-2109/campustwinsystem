@@ -27,7 +27,7 @@ const GRAPH = "https://graph.microsoft.com/v1.0/me/events";
 const endIso = (startIso: string, minutes: number) => new Date(new Date(startIso).getTime() + minutes * 60000).toISOString();
 const cleanEmails = (xs: string[]) => [...new Set(xs.map((x) => x.trim().toLowerCase()).filter((x) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)))].slice(0, 30);
 const bad = (status: number) => new Error(status === 401 || status === 403
-  ? "The calendar refused access. Ask the owner or HR Head to connect it again (Settings, Interview calendar)."
+  ? "The calendar refused access. Ask the owner or HR Head to connect it again (Settings, Video interviews)."
   : `The calendar answered with an error (${status}).`);
 
 async function call(f: FetchFn, url: string, token: string, method: string, body?: unknown) {

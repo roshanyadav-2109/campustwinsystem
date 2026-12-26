@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { getCtx } from "@/lib/context";
-import { todayIST, fmtDate } from "@/lib/format";
+import { todayIST } from "@/lib/format";
 import { daysBetween, dow, monthEnd, monthLabel, monthStart, shiftMonth } from "@/lib/time";
 import { PageHeader, Section, Empty, btnGhost } from "@/components/ui";
-import { TimeTabs, LEAVE_TABS } from "@/components/time-nav";
 
-export const metadata = { title: "Team calendar" };
+export const metadata = { title: "Team leave" };
 
 export default async function TeamCalendar({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const { db, org, isAdmin } = await getCtx();
@@ -30,14 +29,14 @@ export default async function TeamCalendar({ searchParams }: { searchParams: Pro
 
   return (
     <div>
-      <PageHeader title="Team calendar" sub={monthLabel(m1)}>
+      <PageHeader title="Team leave" sub={monthLabel(m1)}>
         <Link href={`/leave/team?month=${shiftMonth(m1, -1).slice(0, 7)}`} className={btnGhost}>Earlier</Link>
+        <span className="px-1 text-[14px] font-medium">{monthLabel(m1)}</span>
         <Link href={`/leave/team?month=${shiftMonth(m1, 1).slice(0, 7)}`} className={btnGhost}>Later</Link>
       </PageHeader>
-      {isAdmin && <TimeTabs items={LEAVE_TABS} current="/leave/team" />}
 
       <div className="mb-4">
-        <Section title="Away today" desc={awayList.length ? `${awayList.length} on approved leave on ${fmtDate(today)}` : `Nobody is on approved leave on ${fmtDate(today)}.`}>
+        <Section title="Away today" desc={awayList.length ? undefined : "Nobody is on leave today."}>
           {awayList.length > 0 && (
             <p className="text-[13.5px] text-cx-text-2">
               {awayList.map((a) => `${a.full_name}${Number(a.fraction) < 1 ? " (half day)" : ""}`).join(", ")}
@@ -52,7 +51,7 @@ export default async function TeamCalendar({ searchParams }: { searchParams: Pro
             <table className="w-full border-collapse text-[12px]">
               <thead>
                 <tr className="border-b border-cx-line">
-                  <th scope="col" className="sticky left-0 z-10 min-w-[160px] bg-cx-card px-3 py-2 text-left font-medium text-cx-muted">Employee</th>
+                  <th scope="col" className="sticky left-0 z-10 min-w-[160px] bg-cx-card px-3 py-2 text-left font-medium text-cx-muted">Staff member</th>
                   {days.map((d) => (
                     <th key={d} scope="col" title={holiday.get(d)} className={`min-w-[26px] px-0.5 py-2 text-center font-normal tabular-nums ${d === today ? "bg-cx-sel text-cx-text" : holiday.has(d) || dow(d) === 0 ? "bg-cx-side text-cx-faint" : "text-cx-muted"}`}>
                       {Number(d.slice(8))}
@@ -82,9 +81,9 @@ export default async function TeamCalendar({ searchParams }: { searchParams: Pro
               </tbody>
             </table>
           </div>
-        ) : <Empty>Nobody on your team has leave this month.</Empty>}
+        ) : <Empty>Nobody in your team has leave this month.</Empty>}
       </Section>
-      <p className="mt-3 text-[12.5px] text-cx-muted">Dark = approved leave, outlined = waiting for approval. Shaded columns are Sundays and holidays.</p>
+      <p className="mt-3 text-[12.5px] text-cx-muted">Dark: approved. Outlined: waiting for approval. Grey: Sundays and holidays.</p>
     </div>
   );
 }

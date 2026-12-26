@@ -29,7 +29,7 @@ export default async function MyPayslips() {
               </tr>
             ))}
           </Table>
-        ) : <Empty>No payslips yet.</Empty>}
+        ) : <Empty>No payslips yet. They show here once salary is approved.</Empty>}
       </Section>
     </div>
   );

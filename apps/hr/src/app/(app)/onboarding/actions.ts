@@ -32,10 +32,10 @@ export async function addTask(_: ActionResult, f: FormData): Promise<ActionResul
   const emp = intOrNull(str(f, "employee_id"));
   const title = str(f, "title");
   const role = str(f, "assignee_role");
-  if (!emp || !title || !TASK_ROLES.some(([k]) => k === role)) return { error: "Give the task a title and an owner." };
+  if (!emp || !title || !TASK_ROLES.some(([k]) => k === role)) return { error: "Give the task a name and choose who does it." };
   const due = str(f, "due_on");
   const { data: e } = await ldb.from("employee").select("id, manager_id").eq("org_id", org.id).eq("id", emp).maybeSingle();
-  if (!e) return { error: "Employee not found." };
+  if (!e) return { error: "Staff member not found." };
   const { error } = await ldb.from("onboarding_task").insert({
     org_id: org.id, employee_id: emp, title, assignee_role: role, due_on: /^\d{4}-\d{2}-\d{2}$/.test(due) ? due : null,
     assignee_employee_id: role === "employee" ? emp : role === "manager" ? e.manager_id : null,
@@ -72,7 +72,7 @@ export async function addChecklistTask(_: ActionResult, f: FormData): Promise<Ac
   const title = str(f, "title");
   const role = str(f, "assignee_role");
   const kind = str(f, "document_kind");
-  if (!tpl || !title || !TASK_ROLES.some(([k]) => k === role)) return { error: "Give the task a title and an owner." };
+  if (!tpl || !title || !TASK_ROLES.some(([k]) => k === role)) return { error: "Give the task a name and choose who does it." };
   if (kind && !DOC_KINDS.some(([k]) => k === kind)) return { error: "Choose a document kind from the list." };
   const days = Number(str(f, "due_after_days") || 0);
   if (!Number.isInteger(days) || days < -60 || days > 365) return { error: "Due days must be between -60 and 365." };

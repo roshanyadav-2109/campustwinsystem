@@ -4,7 +4,7 @@ import { fmtDate } from "@/lib/format";
 import { PageHeader, Section, Table, td, Empty, btnGhost } from "@/components/ui";
 import { ImportClient } from "@/components/people/import-client";
 
-export const metadata = { title: "Import employees" };
+export const metadata = { title: "Add staff from Excel" };
 
 export default async function ImportPage() {
   const { db, org } = await requireEditor();
@@ -14,12 +14,12 @@ export default async function ImportPage() {
 
   return (
     <div>
-      <PageHeader title="Import employees" sub="From an Excel or CSV file, with a check before anything is saved">
-        <Link href="/employees" className={btnGhost}>Back to employees</Link>
+      <PageHeader title="Add staff from Excel" sub="From an Excel or CSV file, with a check before anything is saved">
+        <Link href="/employees" className={btnGhost}>Staff list</Link>
       </PageHeader>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <ImportClient />
-        <Section title="Earlier imports" flush>
+        <Section title="Files imported before" flush>
           {jobs?.length ? (
             <Table head={[{ label: "File" }, { label: "Added", right: true }, { label: "Not added", right: true }]}>
               {jobs.map((j) => (
@@ -30,7 +30,7 @@ export default async function ImportPage() {
                 </tr>
               ))}
             </Table>
-          ) : <Empty>No imports yet.</Empty>}
+          ) : <Empty>No file imported yet.</Empty>}
         </Section>
       </div>
     </div>

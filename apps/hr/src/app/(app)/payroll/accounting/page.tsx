@@ -6,7 +6,7 @@ import { PageHeader, Section, Table, Empty, td, inputCls, labelCls, btnPrimary, 
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveAccounting, postToZoho, testZoho, disconnectZoho } from "./actions";
 
-export const metadata = { title: "Accounting" };
+export const metadata = { title: "Accounts link" };
 export const dynamic = "force-dynamic";
 
 type Key = { key: string; side: string; ledger: string; mapped: boolean };
@@ -51,10 +51,10 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
   );
   return (
     <div className="space-y-4">
-      <PageHeader title="Accounting" />
+      <PageHeader title="Accounts link" />
       {sp.zoho && <p role="status" className="rounded-[10px] border border-cx-line bg-cx-card px-5 py-3 text-[13.5px] text-cx-text-2">{MSG[sp.zoho] ?? "Done."}</p>}
 
-      <Section title="Your accounting software and ledger names" desc="Type ledger names exactly as in your books. A blank uses the standard name in grey.">
+      <Section title="Your accounting software and ledger names" desc="Type ledger names exactly as in your books. Left blank, the grey name is used.">
         <ActionForm action={saveAccounting} className="space-y-4 px-5 pb-5">
           <div className="grid gap-3 md:grid-cols-3">
             <div><label className={labelCls} htmlFor="target">Where the entries go</label>
@@ -65,7 +65,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
               <select required id="voucher_type" name="voucher_type" defaultValue={s.voucher_type} className={inputCls}><option>Journal</option><option>Payroll</option></select></div>
             <div><label className={labelCls} htmlFor="cost_centre_by">Cost centre</label>
               <select required id="cost_centre_by" name="cost_centre_by" defaultValue={s.cost_centre_by} className={inputCls}><option value="none">None</option><option value="department">By department</option><option value="location">By location</option></select></div>
-            <label className="flex items-center gap-2 pt-6 text-[13.5px] text-cx-text-2"><input type="checkbox" name="create_masters" defaultChecked={s.create_masters} /> Tally: also create missing ledgers and cost centres</label>
+            <label className="flex items-center gap-2 pt-6 text-[13.5px] text-cx-text-2"><input type="checkbox" name="create_masters" defaultChecked={s.create_masters} /> Tally: also create ledgers and cost centres that are missing</label>
             <label className="flex items-center gap-2 pt-6 text-[13.5px] text-cx-text-2"><input type="checkbox" name="post_payment" defaultChecked={s.post_payment} /> Also make the payment entry (net salary payable to bank) once a run is paid</label>
           </div>
           <div className="overflow-x-auto">
@@ -97,7 +97,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
         </ActionForm>
       </Section>
 
-      <Section title="Zoho Books" desc="Journals are created in your Zoho Books. Nothing else in Zoho is read or changed.">
+      <Section title="Zoho Books" desc="Only journals are added. Nothing else in Zoho changes.">
         <div className="space-y-3 px-5 pb-5 text-[13.5px] text-cx-text-2">
           {z.connected ? (
             <>
@@ -114,8 +114,8 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
         </div>
       </Section>
 
-      <Section title="Runs" desc="A file can be downloaded again; a Zoho journal is posted once per run.">
-        {list.length === 0 ? <Empty>No approved run yet.</Empty> : (
+      <Section title="Entries by month">
+        {list.length === 0 ? <Empty>No approved salary yet.</Empty> : (
           <Table head={[{ label: "Month" }, { label: "Status" }, { label: "Salary entry" }, { label: "Payment entry" }]}>
             {list.map((r) => (
               <tr key={r.id} className="border-t border-cx-line">
@@ -149,9 +149,9 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
 
       <Section title="How to bring it in">
         <div className="space-y-2 px-5 pb-5 text-[13.5px] text-cx-text-2">
-          <p><b className="text-cx-text">Tally:</b> in TallyPrime choose Import Data, Vouchers, and select the XML file (ERP 9: Import of Data). If Tally says a ledger does not exist, import the &quot;Ledgers only&quot; file first, once. To send it straight from a computer on your own network, switch on the Tally HTTP server (default port 9000) and run <code>curl -X POST -H &quot;Content-Type: text/xml&quot; --data-binary @file.xml http://localhost:9000</code>. Eternity cannot reach a Tally on your private network, so it never pushes to it.</p>
+          <p><b className="text-cx-text">Tally:</b> in TallyPrime choose Import Data, Vouchers, and select the XML file (ERP 9: Import of Data). If Tally says a ledger does not exist, import the &quot;Ledgers only&quot; file first, once. To send it straight from a computer on your own network, switch on the Tally HTTP server (default port 9000) and run <code>curl -X POST -H &quot;Content-Type: text/xml&quot; --data-binary @file.xml http://localhost:9000</code>.</p>
           <p><b className="text-cx-text">Busy:</b> Administration, Data Export/Import, Import Voucher from Excel, voucher type Journal; map the file&apos;s columns once. <b className="text-cx-text">Marg:</b> Transactions, ERP Bridger, Import Accounts, after setting up an import method for the columns.</p>
-          <p><b className="text-cx-text">QuickBooks Online:</b> Intuit no longer sells it in India, so there is no direct link; use the CSV for any other software.</p>
+          <p><b className="text-cx-text">QuickBooks Online:</b> use the CSV for any other software.</p>
         </div>
       </Section>
     </div>

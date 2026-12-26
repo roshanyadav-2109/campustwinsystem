@@ -45,7 +45,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
 
   return (
     <div className="space-y-4">
-      <PageHeader title={r?.title ?? "Report"} sub={<Link href="/reports" className="text-cx-link hover:underline">All reports</Link>}>
+      <PageHeader show title={r?.title ?? "Report"} sub={<Link href="/reports" className="text-cx-link hover:underline">All reports</Link>}>
         {r && r.rows.length > 0 && <a href={`/reports/${key}/csv${qs ? `?${qs}` : ""}`} className={btnPrimary}>Download CSV</a>}
       </PageHeader>
 
@@ -95,7 +95,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
             {r.more && <p className="border-t border-cx-line px-5 py-3 text-[13px] text-cx-muted">Showing the first {r.rows.length} rows. Download the CSV for the rest.</p>}
             {r.note && <p className="border-t border-cx-line px-5 py-3 text-[12.5px] text-cx-muted">{r.note}</p>}
           </>
-        ) : <Empty>Nothing to show for these filters.</Empty>}
+        ) : <Empty>Nothing found. Change the filters and press Show.</Empty>}
       </Section>
     </div>
   );

@@ -71,8 +71,8 @@ export default async function ItMachines({ searchParams }: { searchParams: Promi
                 <tr key={m.id}>
                   <td className={td}>
                     <div className="font-medium text-cx-text">{m.name}</div>
-                    <div className="text-[12.5px] text-cx-muted">{[MAKES.find((x) => x[0] === m.vendor)?.[1].split(" (")[0] ?? m.vendor, m.location, m.serial && `Serial ${m.serial}`, m.tz, `secret ends ${m.token_hint}`].filter(Boolean).join(" · ")}</div>
-                    <div className="text-[12.5px] text-cx-muted">{[m.for_staff && m.for_students ? "Staff and students" : m.for_students ? "Students only" : "Staff", m.school_id ? campusName.get(m.school_id) ?? "Campus" : null].filter(Boolean).join(" · ")}</div>
+                    <div className="text-[12.5px] text-cx-muted">{[MAKES.find((x) => x[0] === m.vendor)?.[1].split(" (")[0] ?? m.vendor, m.location, m.serial && `Serial ${m.serial}`, m.tz, `secret ends ${m.token_hint}`].filter(Boolean).join(", ")}</div>
+                    <div className="text-[12.5px] text-cx-muted">{[m.for_staff && m.for_students ? "Staff and students" : m.for_students ? "Students only" : "Staff", m.school_id ? campusName.get(m.school_id) ?? "Campus" : null].filter(Boolean).join(", ")}</div>
                     {can && (
                       <>
                         <ActionForm action={itRenameMachine} className="mt-1 flex flex-wrap items-center gap-2"><input type="hidden" name="id" value={m.id} />
@@ -90,7 +90,7 @@ export default async function ItMachines({ searchParams }: { searchParams: Promi
                     )}
                     {m.ip_flag && <div className="mt-1 text-[12.5px] text-cx-warn">{m.ip_flag}{m.ip_flag_at ? ` (${fmtTime(m.ip_flag_at)})` : ""}. If this is not your network, switch the machine off and make a new secret.</div>}
                   </td>
-                  <td className={td}>{!m.active ? <Status tone="off">Switched off</Status> : seen < 15 * 60000 ? <Status tone="ok">Online</Status> : m.last_seen_at ? <Status tone="warn">{`Silent since ${fmtTime(m.last_seen_at)}`}</Status> : <Status tone="off">Never heard from</Status>}</td>
+                  <td className={td}>{!m.active ? <Status tone="off">Switched off</Status> : seen < 15 * 60000 ? <Status tone="ok">Online</Status> : m.last_seen_at ? <Status tone="warn">{`Last heard ${fmtTime(m.last_seen_at)}`}</Status> : <Status tone="off">Not connected yet</Status>}</td>
                   <td className={td}>{m.last_push_at ? `${m.last_rows} at ${fmtTime(m.last_push_at)}` : "None yet"}<div className="text-[12.5px] text-cx-muted">{m.total_rows} in all</div></td>
                   <td className={`${td} whitespace-nowrap text-right`}>
                     {can && (
@@ -122,9 +122,9 @@ export default async function ItMachines({ searchParams }: { searchParams: Promi
         </Section>
       )}
 
-      <Section flush title="Unknown machine codes" desc="The machine sent these user codes, but no employee has that device code. Link each one to the right employee.">
+      <Section flush title="Codes we do not know" desc="Choose whose code each one is.">
         {unknown.length ? (
-          <Table head={[{ label: "Machine code" }, { label: "Punches", right: true }, { label: "Machine" }, { label: "Link to employee" }]}>
+          <Table head={[{ label: "Machine code" }, { label: "Punches", right: true }, { label: "Machine" }, { label: "Link to staff member" }]}>
             {unknown.map((u) => (
               <tr key={u.code}>
                 <td className={td}><code>{u.code}</code></td>
@@ -134,7 +134,7 @@ export default async function ItMachines({ searchParams }: { searchParams: Promi
                   {can && (
                     <ActionForm action={itMapCode} className="flex items-center gap-2">
                       <input type="hidden" name="code" value={u.code} />
-                      <select required name="employee" aria-label="Employee" className={inputBase} defaultValue=""><option value="" disabled>Choose</option>{staff.map((p) => <option key={p.id} value={p.id}>{p.code} {p.name}</option>)}</select>
+                      <select required name="employee" aria-label="Staff member" className={inputBase} defaultValue=""><option value="" disabled>Choose</option>{staff.map((p) => <option key={p.id} value={p.id}>{p.code} {p.name}</option>)}</select>
                       <Submit className={btnGhost} pending="Linking">Link</Submit>
                     </ActionForm>
                   )}

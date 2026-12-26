@@ -42,7 +42,7 @@ export function Reveal({ employeeId }: { employeeId: number }) {
         {busy ? "Opening" : "Show PAN and bank details"}
       </button>
       {shown && "error" in shown && <p role="alert" className="mt-2 text-[13px] text-cx-bad">{shown.error}</p>}
-      <p className="mt-1 text-[12px] text-cx-faint">Opening these details is recorded in the access log.</p>
+      <p className="mt-1 text-[12px] text-cx-faint">Every opening is recorded.</p>
     </div>
   );
 }

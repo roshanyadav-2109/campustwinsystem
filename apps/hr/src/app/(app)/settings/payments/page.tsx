@@ -6,7 +6,7 @@ import { Section, inputCls, labelCls, btnGhost, btnPrimary, btnDanger } from "@/
 import { ActionForm, Submit } from "@/components/action-form";
 import { savePayout, testPayout, disconnectPayout } from "./actions";
 
-export const metadata = { title: "Salary payments" };
+export const metadata = { title: "Bank payouts" };
 export const dynamic = "force-dynamic";
 
 type Setting = { connected: boolean; provider?: string; mode?: string; config?: Record<string, string>; hints?: Record<string, string>; tested_at?: string | null; tested_ok?: boolean | null };
@@ -25,7 +25,7 @@ export default async function SalaryPayments({ searchParams }: { searchParams: P
 
   return (
     <div className="max-w-[820px] space-y-4">
-      <Section title="Pay salaries from Eternity HR" desc="You connect your own account with a payout provider. After a payroll run is approved, Accounts or the HR Head presses Pay salaries and the provider moves the money from your account to your employees. Eternity never holds your money and never sees your bank login.">
+      <Section title="Pay salaries from Eternity HR" desc="Connect your own payout account. After salary is approved, press Pay salaries and the money goes from your account to your staff. Eternity never holds your money or sees your bank login.">
         <form method="get" className="flex flex-wrap items-end gap-3">
           <div className="w-64"><label htmlFor="pv" className={labelCls}>Provider</label>
             <select id="pv" name="provider" defaultValue={a.id} className={inputCls}>{PROVIDER_IDS.map((id) => <option key={id} value={id}>{ADAPTERS[id].label}</option>)}</select></div>
@@ -35,7 +35,7 @@ export default async function SalaryPayments({ searchParams }: { searchParams: P
           {s.tested_at ? ` Last test ${s.tested_ok ? "passed" : "failed"} on ${new Date(s.tested_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}.` : " Not tested yet."}</p>}
       </Section>
 
-      <Section title={`${a.label} keys`} desc="Keys are stored encrypted and are never shown again, only the last 4 characters. Leave a key blank to keep the one saved.">
+      <Section title={`${a.label} keys`} desc="Keys are not shown again, only the last 4 characters. Leave one blank to keep it.">
         <ActionForm action={savePayout} className="space-y-3">
           <input type="hidden" name="provider" value={a.id} />
           {a.fields.map((fd) => (
@@ -51,12 +51,12 @@ export default async function SalaryPayments({ searchParams }: { searchParams: P
               <option value="test">Test (no real money)</option><option value="live">Live (pays real salaries)</option></select></div>
           <div><label htmlFor="f-confirm" className={labelCls}>To use live mode, type your organisation name: {ctx.org.name}</label>
             <input id="f-confirm" name="confirm" autoComplete="off" className={inputCls} /></div>
-          <p className="text-[12.5px] text-cx-muted">Live mode moves real money from your own account. Try the whole flow in test mode first. Never enter a card or UPI PIN here; none is needed.</p>
+          <p className="text-[12.5px] text-cx-muted">Live moves real money from your account. Try everything in Test first. Never enter a card or UPI PIN here.</p>
           <Submit className={btnPrimary} pending="Saving">Save</Submit>
         </ActionForm>
       </Section>
 
-      <Section title="Webhook" desc="Add this address in the provider's dashboard so payment results arrive on their own. Without it, press Refresh status on the payroll run.">
+      <Section title="Webhook" desc="Add this address in the provider's dashboard so payment results come by themselves. Without it, press Refresh status on the salary page.">
         <code className="block break-all rounded bg-cx-surface-2 px-3 py-2 text-[13px]">{hook}</code>
         <p className="mt-2 text-[12.5px] text-cx-muted">
           {a.signed ? "The message is checked against your own secret before it is used." : "This provider documents no signature, so a message is only used to look the payment up; the status is always asked from the provider."}
@@ -70,7 +70,7 @@ export default async function SalaryPayments({ searchParams }: { searchParams: P
             <ActionForm action={testPayout}><Submit className={btnGhost} pending="Testing">Test connection</Submit></ActionForm>
             <ActionForm action={disconnectPayout}><Submit className={btnDanger} pending="Disconnecting">Disconnect and delete keys</Submit></ActionForm>
           </div>
-          <p className="mt-2 text-[12.5px] text-cx-muted">{a.testHint} Every connect, test and disconnect is in the access log.</p>
+          <p className="mt-2 text-[12.5px] text-cx-muted">{a.testHint} Every change here is recorded.</p>
         </Section>
       )}
     </div>

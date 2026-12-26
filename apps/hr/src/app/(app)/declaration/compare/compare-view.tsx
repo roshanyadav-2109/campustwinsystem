@@ -44,7 +44,7 @@ export function CompareView({ employeeId, fy, sections }: { employeeId: number; 
   }
 
   if (error && !data) return <Section><p className="text-[13.5px] text-cx-bad">{error}</p></Section>;
-  if (!data) return <Section><p className="text-[13.5px] text-cx-muted">Working it out...</p></Section>;
+  if (!data) return <Section><p className="text-[13.5px] text-cx-muted">Working it out</p></Section>;
   const better = data.better;
   const byCode = new Map(data.items.map((i) => [i.code, i]));
   const ver = data.items.filter((i) => i.status === "verified");
@@ -98,7 +98,7 @@ export function CompareView({ employeeId, fy, sections }: { employeeId: number; 
         {error && <p className="mt-2 text-[13px] text-cx-bad">{error}</p>}
       </Section>
 
-      <Section title="Try different amounts" desc="Type an amount to see what it would do. These are not saved; change your declaration to save them.">
+      <Section title="Try different amounts" desc="Only to compare. Nothing here is saved.">
         <div className="grid gap-3 sm:grid-cols-2">
           {sections.map((s) => {
             const i = byCode.get(s.code);
@@ -114,12 +114,12 @@ export function CompareView({ employeeId, fy, sections }: { employeeId: number; 
           <input type="checkbox" checked={metro ?? data.metro} onChange={(e) => setMetro(e.target.checked)} /> Rent is paid in Delhi, Mumbai, Chennai or Kolkata
         </label>
         <div className="mt-3 flex gap-2">
-          <button className={btnPrimary} disabled={pending} onClick={() => run(vals, metro)}>{pending ? "Working it out..." : "Compare again"}</button>
+          <button className={btnPrimary} disabled={pending} onClick={() => run(vals, metro)}>{pending ? "Working it out" : "Compare again"}</button>
           <button className="text-[13px] text-cx-muted underline" onClick={reset}>Back to my declaration</button>
         </div>
       </Section>
 
-      <Section title="Your declaration" desc="Verified amounts are checked by payroll. Pending amounts count until payroll checks the proofs.">
+      <Section title="Your declaration" desc="Pending amounts count until payroll checks the proofs.">
         {ver.length + pend.length === 0 ? <p className="text-[13.5px] text-cx-muted">Nothing declared yet.</p> : (
           <div className="grid gap-4 sm:grid-cols-2">
             {([["Verified", ver], ["Pending", pend]] as const).map(([t, list]) => (

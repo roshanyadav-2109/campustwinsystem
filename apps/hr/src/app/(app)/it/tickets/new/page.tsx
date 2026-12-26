@@ -31,7 +31,7 @@ export default async function NewTicket({ searchParams }: { searchParams: Promis
               <select id="t-priority" name="priority" required defaultValue="normal" className={inputCls}>{PRIORITIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
           </div>
           <div><label className={labelCls} htmlFor="t-body">What happened</label><textarea id="t-body" name="body" required rows={6} maxLength={5000} className={inputCls} /></div>
-          {context && <p className="text-[12.5px] text-cx-muted">The problem&apos;s details from the Issues page go with it.</p>}
+          {context && <p className="text-[12.5px] text-cx-muted">The details of the problem go with it.</p>}
           <div><Submit className={btnPrimary} pending="Sending">Send</Submit></div>
         </ActionForm>
       </Section>

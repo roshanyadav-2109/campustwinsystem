@@ -23,7 +23,7 @@ async function session(ldb: Ldb, id: number) {
   if (!cfg) throw new Error("Video links through this calendar are not switched on yet. Use your own link.");
   // the token is read with the service key, only after the database has said this person may schedule interviews (interview_invite_info above)
   const { data: secret } = await serviceClient("hr").rpc("_meeting_secret", { p_org: info.org_id, p_provider: k });
-  if (!secret) throw new Error("The calendar is not connected. Ask the owner or HR Head to connect it (Settings, Interview calendar).");
+  if (!secret) throw new Error("The calendar is not connected. Ask the owner or HR Head to connect it (Settings, Video interviews).");
   return { info, token: await refreshMeetToken(net, k, secret as string, cfg) };
 }
 const title = (i: Info) => `Interview: ${i.candidate}${i.post ? ` (${i.post})` : ""}${i.round ? `, ${i.round}` : ""}`;

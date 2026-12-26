@@ -86,8 +86,8 @@ export default async function MyAttendance({ searchParams }: { searchParams: Pro
         <Kpi label="Today" value={todayRow?.check_in ? fmtTime(todayRow.check_in) : "Not checked in"}
           sub={todayRow?.check_out ? `out at ${fmtTime(todayRow.check_out)}` : shiftToday?.start_time ? `Shift ${fmtClock(shiftToday.start_time)} to ${fmtClock(shiftToday.end_time)}` : undefined} />
         <Kpi label="Days worked" value={fmtN(mine?.present_days)} sub={mine ? `of ${mine.working_days} working days` : undefined} />
-        <Kpi label="Late arrivals" value={mine?.late_days ?? 0} />
-        <Kpi label="Leave and unpaid days" value={`${fmtN(num(mine?.paid_leave_days))} / ${fmtN(num(mine?.lwp_days))}`} sub="paid / unpaid" />
+        <Kpi label="Days late" value={mine?.late_days ?? 0} />
+        <Kpi label="Paid and unpaid leave" value={`${fmtN(num(mine?.paid_leave_days))} / ${fmtN(num(mine?.lwp_days))}`} sub="paid / unpaid" />
       </div>
 
       <div className="mb-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -131,8 +131,8 @@ export default async function MyAttendance({ searchParams }: { searchParams: Pro
 
         <div className="space-y-4">
           <div id="fix" className="scroll-mt-28" />
-          <Section title="Ask for a fix">
-            <p className="mb-3 text-[13px] text-cx-muted">Tap a day marked No record or Absent to fill this in. Your approver decides.</p>
+          <Section title="Correct a day">
+            <p className="mb-3 text-[13px] text-cx-muted">Your approver decides.</p>
             <ActionForm key={fixDay || "blank"} action={requestFix} reset className="space-y-3">
               <div>
                 <label htmlFor="fx-day" className={labelCls}>Day</label>
@@ -159,7 +159,7 @@ export default async function MyAttendance({ searchParams }: { searchParams: Pro
         </div>
       </div>
 
-      <Section title="My requests for fixes" flush>
+      <Section title="Corrections I asked for" flush>
         {fixes.data?.length ? (
           <Table head={[{ label: "Day" }, { label: "Asked for" }, { label: "Status" }, { label: "" }]}>
             {fixes.data.map((r) => (
@@ -181,13 +181,6 @@ export default async function MyAttendance({ searchParams }: { searchParams: Pro
         ) : <Empty>No requests yet.</Empty>}
       </Section>
 
-      {isAdmin && (
-        <p className="mt-4 text-[13px] text-cx-muted">
-          Set-up: <Link href="/attendance/shifts" className="text-cx-link hover:underline">shifts and rosters</Link>,{" "}
-          <Link href="/attendance/import" className="text-cx-link hover:underline">import punches</Link>,{" "}
-          <Link href="/attendance/qr" className="text-cx-link hover:underline">gate codes</Link>.
-        </p>
-      )}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { getItCtx } from "@/lib/context";
 import { itDesk, itRpc, productLabel } from "@/lib/it";
 import { PageHeader, Section, Table, td, Empty, btnGhost } from "@/components/ui";
 
-export const metadata = { title: "Issues" };
+export const metadata = { title: "Problems" };
 export const dynamic = "force-dynamic";
 
 type Row = { key: string; product: string; title: string; count: number; detail: string | null; action: "fix" | "send" | "raise"; owner: string | null };
@@ -17,9 +17,9 @@ export default async function Issues() {
   const rows = (r.data?.rows ?? []).filter((x) => Number(x.count) > 0);
   return (
     <div className="max-w-[1100px]">
-      <PageHeader title="Issues" sub="Problems across your institution's products right now." />
+      <PageHeader title="Problems" sub="Problems across your institution's products right now." />
       <Section flush>
-        {r.missing ? <Empty>Not available yet.</Empty> : r.error ? <Empty>{r.error}</Empty> : rows.length ? (
+        {r.missing ? <Empty>This list is not ready yet.</Empty> : r.error ? <Empty>{r.error}</Empty> : rows.length ? (
           <Table head={[{ label: "Count", right: true }, { label: "Problem" }, { label: "Product" }, { label: "" }]}>
             {rows.map((x) => {
               const q = new URLSearchParams({ title: x.title, product: x.product, context: JSON.stringify(x) });
@@ -28,12 +28,12 @@ export default async function Issues() {
                   <td className={`${td} text-right tabular-nums text-cx-text`}>{x.count}</td>
                   <td className={td}><span className="text-cx-text">{x.title}</span>{x.detail && <span className="block text-[12.5px] text-cx-muted">{x.detail}</span>}{x.owner && <span className="block text-[12px] text-cx-faint">Who fixes it: {x.owner}</span>}</td>
                   <td className={td}>{productLabel(x.product)}</td>
-                  <td className={`${td} text-right`}><Link className={btnGhost} href={`/it/tickets/new?${q.toString()}`}>Raise to Eternity</Link></td>
+                  <td className={`${td} text-right`}><Link className={btnGhost} href={`/it/tickets/new?${q.toString()}`}>Send to Eternity</Link></td>
                 </tr>
               );
             })}
           </Table>
-        ) : <Empty>Nothing needs a look right now.</Empty>}
+        ) : <Empty>No problems right now.</Empty>}
       </Section>
     </div>
   );

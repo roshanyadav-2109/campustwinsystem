@@ -59,7 +59,7 @@ export async function StatutoryTab({ e, canEdit, isSelf, orgId }: TabProps) {
 
   return (
     <div className="space-y-4">
-      <Section title="Statutory and bank details" desc="PAN and bank details are stored encrypted and shown masked. Aadhaar is never kept in full.">
+      <Section title="PF, tax and bank details" desc="PAN and bank details are hidden until you open them. The full Aadhaar number is never kept.">
         {taxForm && (
           <p className="mb-3 text-[13px] text-cx-text-2">
             Yearly tax certificate (Form 130): <a href={`/print/form130/${encodeURIComponent(e.code)}`} className={linkCls}>open for {e.code}</a>
@@ -110,7 +110,7 @@ export async function StatutoryTab({ e, canEdit, isSelf, orgId }: TabProps) {
               <Field id="s-holder" label="Account holder"><input id="s-holder" name="account_holder" maxLength={150} defaultValue={p?.account_holder ?? ""} className={inputCls} /></Field>
             </div>
             <label className="flex items-center gap-2 text-[13px] text-cx-muted">
-              <input type="checkbox" name="clear_secret" className="h-4 w-4 rounded border-cx-line-strong" /> Remove PAN and bank details that I leave blank above
+              <input type="checkbox" name="clear_secret" className="h-4 w-4 rounded border-cx-line-strong" /> Remove the PAN and bank details left blank above
             </label>
             <Submit className={btnPrimary}>Save</Submit>
           </ActionForm>
@@ -266,7 +266,7 @@ export async function ServiceTab({ e, canEdit, orgId }: TabProps) {
   ]);
   return (
     <div className="space-y-4">
-      <Section title="Service book" desc="Appointments, increments, promotions, transfers, leave without pay, awards and punishments. Entries are never edited or removed." flush>
+      <Section title="Service book" desc="Appointments, increments, promotions, transfers, leave without pay, awards and punishments. Entries cannot be changed or removed." flush>
         {events.data?.length ? (
           <Table head={[{ label: "Date" }, { label: "Entry" }, { label: "Details" }, { label: "Order" }]}>
             {events.data.map((r) => (
@@ -278,11 +278,11 @@ export async function ServiceTab({ e, canEdit, orgId }: TabProps) {
               </tr>
             ))}
           </Table>
-        ) : <Empty>Nothing in the service book yet.</Empty>}
+        ) : <Empty>The service book is empty.</Empty>}
       </Section>
 
       {svc?.previous_employee_id && (
-        <Section title="Earlier service here" desc={svc.service_from ? `Service is continuous: gratuity counts from ${fmtDate(svc.service_from)}.` : "Rehired. Service counts from the latest joining date unless the HR Head makes it continuous (break condoned)."}>
+        <Section title="Earlier service here" desc={svc.service_from ? `Service is continuous: gratuity counts from ${fmtDate(svc.service_from)}.` : "Rejoined. Service counts from the latest joining date unless the HR Head joins it to the earlier service."}>
           <p className="mb-3 text-[13px]"><Link href={`/employees/${svc.previous_employee_id}`} className={linkCls}>Earlier record</Link></p>
           {head && canEdit && (
             <ActionForm action={setServiceContinuity} className="grid gap-3 sm:grid-cols-[180px_minmax(0,1fr)_auto] sm:items-end">
@@ -296,10 +296,10 @@ export async function ServiceTab({ e, canEdit, orgId }: TabProps) {
       )}
 
       {!!susp?.length && (
-        <Section title="Suspensions" desc="Payroll pays subsistence allowance (50%, then 75% after 90 days) while suspended. Full back pay on reinstatement refunds what was deducted.">
+        <Section title="Suspensions" desc="While suspended, salary is 50%, then 75% after 90 days. Full back pay returns what was cut.">
           {susp.map((x) => (
             <div key={x.id} className="mb-3 text-[13px]">
-              <div className="text-cx-text">{fmtDate(x.from_date)} to {x.to_date ? fmtDate(x.to_date) : "now"}{x.order_ref ? ` · order ${x.order_ref}` : ""}{x.back_pay ? ` · full back pay (${x.back_pay_ref ?? ""})` : ""}</div>
+              <div className="text-cx-text">{fmtDate(x.from_date)} to {x.to_date ? fmtDate(x.to_date) : "now"}{x.order_ref ? `, order ${x.order_ref}` : ""}{x.back_pay ? `, full back pay (${x.back_pay_ref ?? ""})` : ""}</div>
               {head && canEdit && x.to_date && (
                 <ActionForm action={setSuspensionBackPay} className="mt-2 grid gap-3 sm:grid-cols-[180px_minmax(0,1fr)_auto] sm:items-end">
                   <input type="hidden" name="id" value={x.id} />
@@ -314,7 +314,7 @@ export async function ServiceTab({ e, canEdit, orgId }: TabProps) {
       )}
 
       {canEdit && (
-        <Section title="Add an entry" desc="A promotion changes the designation, a transfer the department or location, a confirmation the confirmation date, all together with the entry.">
+        <Section title="Add an entry" desc="A promotion, transfer or confirmation also changes the job details.">
           <ActionForm action={addServiceEvent} reset className="grid gap-4 sm:grid-cols-3">
             <input type="hidden" name="employee_id" value={e.id} />
             <Field id="sv-kind" label="Entry"><select required id="sv-kind" name="kind" defaultValue="increment" className={inputCls}>{SERVICE_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
@@ -347,7 +347,7 @@ export async function DocumentsTab({ e, canEdit, isSelf, orgId }: TabProps) {
   const ready = storageReady();
   return (
     <div className="space-y-4">
-      <Section title="Documents" desc="Kept in private storage. Each file opens through a short-lived link, and each opening is logged." flush>
+      <Section title="Documents" desc="Files are private. Every opening is recorded." flush>
         {docs?.length ? (
           <Table head={[{ label: "Document" }, { label: "Kind" }, { label: "Added" }, { label: "Expires" }, { label: "Status" }, { label: "" }]}>
             {docs.map((d) => (
@@ -412,7 +412,7 @@ export async function LettersTab({ e, canEdit, orgId }: TabProps) {
       </Section>
 
       {canEdit && (
-        <Section title="Issue a letter" desc="Pick a template. Details come from the record; fill in anything the letter asks for.">
+        <Section title="Issue a letter" desc="Their details are filled in for you.">
           {templates.data?.length ? (
             <ul className="divide-y divide-cx-line">
               {templates.data.map((t) => {
@@ -437,11 +437,11 @@ export async function LettersTab({ e, canEdit, orgId }: TabProps) {
             </ul>
           ) : (
             <div className="flex items-center gap-3">
-              <p className="text-[13.5px] text-cx-muted">No letter templates yet.</p>
+              <p className="text-[13.5px] text-cx-muted">No letters set up yet.</p>
               <ActionForm action={seedTemplates}><Submit className={btnGhost} pending="Adding">Add the standard letters</Submit></ActionForm>
             </div>
           )}
-          <p className="mt-3 text-[12.5px]"><Link href="/letters" className={linkCls}>Edit letter templates</Link></p>
+          <p className="mt-3 text-[12.5px]"><Link href="/letters" className={linkCls}>Change the letters</Link></p>
         </Section>
       )}
     </div>

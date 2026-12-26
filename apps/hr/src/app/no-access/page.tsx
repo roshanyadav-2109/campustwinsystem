@@ -29,7 +29,7 @@ export default async function NoAccess() {
         <h1 className="text-[22px] font-semibold text-cx-text">No organisation to open</h1>
         <p className="mt-2 text-[14px] leading-6 text-cx-text-2">
           {email ? <>You are signed in as <b className="font-medium text-cx-text">{email}</b>, </> : "You are signed in, "}
-          but no organisation using Eternity HR lists you as an employee or HR admin. Ask your HR team to add you with this email.
+          but no organisation using Eternity HR lists you as a staff member or HR admin. Ask your HR team to add you with this email.
         </p>
         <form action="/auth/signout" method="post" className="mt-5">
           <button className={btnGhost}>Sign in with another account</button>

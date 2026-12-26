@@ -1,80 +1,217 @@
 import type { Ctx } from "@/lib/context";
 import type { IconName } from "@/components/icons";
 
-// The sidebar. Each phase adds its lines here (and nowhere else): a line shows
-// when `show` says so for the signed-in person. Order is the order on screen.
-export type NavEntry = { href: string; icon: IconName; label: string; exact?: boolean; show: (c: Ctx) => boolean };
+// The menu. A line in the menu is an area; the pages of an area are the tabs at the top of each of its pages. A page belongs to
+// one area only, so it is found in one place. What a person sees depends on who they are:
+//   any staff member    their own things as a short flat list, the rest under More
+//   HR, salary, owner   the office's work first, their own things under My own
+//   IT coordinator      their own lines
+// `also` lists other addresses that belong to the page (records opened from it), `more` puts it under the More tab.
+export type NavPage = { href: string; label: string; also?: string[]; more?: boolean };
+export type NavArea = { icon: IconName; label: string; pages: NavPage[]; settings?: boolean };
+export type NavGroupDef = { label: string; icon: IconName; areas: NavArea[] };
+export type Menu = { areas: NavArea[]; groups: NavGroupDef[] };
 
-const approver = (c: Ctx) => c.isAdmin || c.isManager;
-const hrEditor = (c: Ctx) => c.roles.includes("hr_head") || c.roles.includes("hr_exec");
+type Rule = NavPage & { when?: boolean };
+const has = (c: Ctx, ...roles: string[]) => c.roles.some((r) => roles.includes(r));
 
-export const NAV: NavEntry[] = [
-  { href: "/home", icon: "home", label: "Home", exact: true, show: (c) => !c.itOnly },
-  { href: "/chat", icon: "guardians", label: "Chat", show: (c) => !c.itOnly },
-  { href: "/attendance", icon: "attendance", label: "Attendance", show: (c) => !!c.employeeId },
-  { href: "/leave", icon: "briefcase", label: "My leave", exact: true, show: (c) => !!c.employeeId },
-  { href: "/approvals", icon: "admins", label: "Approvals", show: (c) => approver(c) || c.canDecide },
-  { href: "/employees", icon: "team", label: "Employees", show: approver },
-  { href: "/profile", icon: "staff", label: "My profile", show: (c) => !!c.employeeId },
-  { href: "/register", icon: "classes", label: "Attendance register", show: approver },
-  { href: "/organisation", icon: "institution", label: "Organisation", show: (c) => c.isAdmin },
-  { href: "/leave/policy", icon: "settings", label: "Leave policy", show: (c) => c.isAdmin },
-  // Phase 1
-  { href: "/letters", icon: "exams", label: "Letters", show: (c) => c.roles.includes("hr_head") || c.roles.includes("hr_exec") },
-  // Phase 2
-  { href: "/leave/team", icon: "team", label: "Team calendar", show: (c) => !!c.employeeId || approver(c) },
-  { href: "/leave/calendar", icon: "briefcase", label: "Calendar sync", show: (c) => !!c.employeeId || approver(c) },
-  { href: "/attendance/shifts", icon: "attendance", label: "Shifts and punches", show: (c) => c.isAdmin },
-  // Phase 3
-  { href: "/payroll", icon: "classes", label: "Payroll", show: (c) => c.canSeePay || c.isOwner },
-  { href: "/payslips", icon: "exams", label: "My payslips", show: (c) => !!c.employeeId },
-  // 0934: exam duty pay (duties come from CampusTwin's exam cell)
-  { href: "/payroll/exam-pay", icon: "exams", label: "Exam duty pay", show: (c) => c.examPay && c.canSeePay },
-  { href: "/exam-pay", icon: "exams", label: "Exam duties and pay", show: (c) => c.examPay && !!c.employeeId },
-  // Phase 4
-  { href: "/payroll/accounting", icon: "fees", label: "Accounting link", show: (c) => c.roles.some((r) => ["payroll", "hr_head", "accounts"].includes(r)) },
-  { href: "/statutory", icon: "settings", label: "Statutory", show: (c) => c.roles.some((r) => ["payroll", "hr_head", "accounts"].includes(r)) },
-  // Phase 5
-  { href: "/claims", icon: "fees", label: "Claims", show: (c) => !!c.employeeId || approver(c) || c.canSeePay },
-  { href: "/loans", icon: "briefcase", label: "Loans and advances", show: (c) => !!c.employeeId || c.canSeePay },
-  { href: "/exits", icon: "admissions", label: "Exits", show: (c) => !!c.employeeId || hrEditor(c) || c.canSeePay },
-  { href: "/declaration", icon: "exams", label: "Tax declaration", show: (c) => !!c.employeeId || c.roles.includes("payroll") || c.roles.includes("hr_head") },
-  { href: "/statutory/options", icon: "settings", label: "Statutory options", show: (c) => c.roles.some((r) => ["payroll", "hr_head", "accounts"].includes(r)) },
-  { href: "/statutory/challans", icon: "fees", label: "Challans and Form 138", show: (c) => c.roles.some((r) => ["payroll", "hr_head", "accounts"].includes(r)) },
-  // Phase 6
-  { href: "/recruitment", icon: "admissions", label: "Recruitment", show: (c) => hrEditor(c) || c.isManager },
-  { href: "/interviews", icon: "classes", label: "My interviews", show: (c) => !!c.employeeId },
-  { href: "/jobs", icon: "admissions", label: "Internal jobs", show: (c) => !!c.employeeId },
-  { href: "/onboarding", icon: "new", label: "Onboarding", show: (c) => hrEditor(c) || !!c.employeeId },
-  { href: "/policies", icon: "info", label: "Staff policies", show: (c) => hrEditor(c) || !!c.employeeId },
-  { href: "/probation", icon: "staff", label: "Probation", show: (c) => hrEditor(c) || (c.isManager && !!c.employeeId) },
-  { href: "/appraisal", icon: "pulse", label: "Appraisal", show: (c) => hrEditor(c) || !!c.employeeId },
-  { href: "/promotion", icon: "students", label: "Promotion files", show: (c) => hrEditor(c) || !!c.employeeId },
-  { href: "/training", icon: "library", label: "Training", show: (c) => hrEditor(c) || !!c.employeeId },
-  // Leftovers
-  { href: "/documents/expiring", icon: "exams", label: "Expiring documents", show: hrEditor },
-  // Phase 8
-  { href: "/opening", icon: "classes", label: "Opening balances", show: (c) => c.roles.includes("payroll") || c.roles.includes("hr_head") || c.roles.includes("hr_exec") },
-  { href: "/archive", icon: "exams", label: "Earlier payslips", show: (c) => c.canSeePay },
-  // Phase 7
-  { href: "/reports", icon: "overview", label: "Reports", show: (c) => hrEditor(c) || c.canSeePay || c.isOwner },
-  // Head office group view (0877): only people who may see a trust group's figures
-  { href: "/group", icon: "campuses", label: "Group", show: (c) => c.groups.length > 0 },
-  // Eternity Desk link (0590): the office's Requests inbox and everyone's own requests; the pages explain when the link is off
-  { href: "/requests", icon: "announcements", label: "Requests", show: (c) => c.isAdmin },
-  { href: "/my-requests", icon: "exams", label: "My requests", show: (c) => !!c.employeeId },
-  { href: "/notifications", icon: "announcements", label: "Notifications", show: (c) => !c.itOnly },
-  { href: "/help", icon: "info", label: "Help", show: (c) => !c.itOnly },
-  // Phase 0
-  { href: "/settings", icon: "access", label: "Settings", show: (c) => c.isAdmin },
-  { href: "/console", icon: "pulse", label: "Eternity console", show: (c) => c.billing.platformOwner },
-  // The institution's IT coordinator (0974): settings and fixes, never data. Alone, they see only these lines.
-  { href: "/it", icon: "overview", label: "IT home", exact: true, show: (c) => c.it },
-  { href: "/settings/roles", icon: "team", label: "Roles", show: (c) => c.it && !c.isAdmin },
-  { href: "/it/sign-in-help", icon: "access", label: "Sign-in help", show: (c) => c.it },
-  { href: "/settings/developer", icon: "settings", label: "API keys and webhooks", show: (c) => c.it && !c.isOwner && !c.isHrHead },
-  { href: "/it/machines", icon: "attendance", label: "Attendance machines", show: (c) => c.it },
-  { href: "/settings/campuses", icon: "campuses", label: "Campus links", show: (c) => c.it && !c.isAdmin },
-  { href: "/it/issues", icon: "alert", label: "Issues", show: (c) => c.it || c.isOwner },
-  { href: "/it/tickets", icon: "classes", label: "Tickets to Eternity", show: (c) => c.it || c.isOwner },
-];
+export function menuFor(c: Ctx): Menu {
+  const emp = !!c.employeeId;
+  const approver = c.isAdmin || c.isManager;
+  const editor = has(c, "hr_head", "hr_exec");
+  const managePay = has(c, "payroll", "hr_head");
+  const office = c.isAdmin || c.isOwner || editor || c.canSeePay;
+
+  const placed = new Set<string>();
+  // An area with the pages this person may open; a page already placed elsewhere is left out.
+  const area = (icon: IconName, label: string, rules: Rule[], settings?: boolean): NavArea | null => {
+    const pages = rules.filter((r) => r.when !== false && !placed.has(r.href)).map(({ href, label, also, more }) => ({ href, label, also, more }));
+    pages.forEach((p) => placed.add(p.href));
+    return pages.length ? { icon, label, pages, settings } : null;
+  };
+  const one = (icon: IconName, href: string, label: string, when = true, also?: string[]) => area(icon, label, [{ href, label, when, also }]);
+  const keep = (list: (NavArea | null)[]) => list.filter((a): a is NavArea => !!a);
+
+  // The IT coordinator (0974): settings and fixes, never data. Alone, they see only these lines.
+  const it = () => keep([
+    one("overview", "/it", "IT home", c.it),
+    one("team", "/settings/roles", "Roles", c.it && !c.isAdmin),
+    one("access", "/it/sign-in-help", "Sign-in help", c.it),
+    one("settings", "/settings/developer", "API keys and webhooks", c.it && !c.isOwner && !c.isHrHead),
+    one("attendance", "/it/machines", "Attendance machines", c.it),
+    one("campuses", "/settings/campuses", "Campus links", c.it && !c.isAdmin),
+    one("alert", "/it/issues", "Problems", c.it),
+    one("classes", "/it/tickets", "Tickets to Eternity", c.it),
+  ]);
+  if (c.itOnly) return { areas: it(), groups: [] };
+
+  const hiring = () => area("admissions", "Hiring", [
+    { href: "/recruitment/pipeline", label: "Candidates", when: editor, also: ["/recruitment/applications"] },
+    { href: "/recruitment/openings", label: "Open posts", when: editor },
+    { href: "/recruitment/requisitions", label: "Post requests", when: editor || c.isManager },
+    { href: "/recruitment/settings", label: "Hiring settings", when: editor },
+  ]);
+  const console_ = () => area("pulse", "Eternity console", [
+    { href: "/console", label: "Customers", when: c.billing.platformOwner },
+    { href: "/console/invoices", label: "Invoices", when: c.billing.platformOwner },
+    { href: "/console/migrate", label: "CampusTwin history", when: c.billing.platformOwner },
+    { href: "/status", label: "System status", when: c.billing.platformOwner },
+  ]);
+  // Everything about the person themselves that is not in the menu already.
+  const own = () => keep([
+    one("attendance", "/attendance", "My attendance", emp, ["/scan"]),
+    area("briefcase", "My leave", [
+      { href: "/leave", label: "My leave", when: emp },
+      { href: "/leave/team", label: "Team leave", when: emp || approver },
+      { href: "/leave/calendar", label: "Phone calendar", when: emp || approver },
+    ]),
+    one("exams", "/payslips", "My payslips", emp),
+    one("staff", "/profile", "My profile", emp),
+    one("exams", "/declaration", "Tax declaration", emp),
+    one("fees", "/claims", "Claims", emp),
+    one("fees", "/loans", "Loans and advances", emp),
+    one("classes", "/exam-pay", "Exam duties", emp && c.examPay),
+    one("pulse", "/appraisal", "Appraisal", emp),
+    one("library", "/training", "Training", emp),
+    one("students", "/promotion", "Promotion", emp),
+    one("info", "/policies", "Policies", emp),
+    one("admissions", "/jobs", "Open jobs", emp),
+    one("classes", "/interviews", "Interviews", emp),
+    one("new", "/onboarding", "Joining tasks", emp),
+    one("announcements", "/my-requests", "My requests", emp),
+    one("sign-out", "/exits", "Leaving the job", emp),
+  ]);
+
+  if (!office) {
+    const areas = keep([
+      one("home", "/home", "Home"),
+      one("admins", "/approvals", "Approvals", approver || c.canDecide),
+      area("team", "My team", [
+        { href: "/employees", label: "Staff list", when: c.isManager },
+        { href: "/register", label: "Attendance by day", when: c.isManager },
+        { href: "/register/month", label: "Attendance by month", when: c.isManager },
+        { href: "/probation", label: "Probation", when: c.isManager && emp },
+      ]),
+      one("attendance", "/attendance", "Attendance", emp, ["/scan"]),
+      area("briefcase", "Leave", [
+        { href: "/leave", label: "My leave", when: emp },
+        { href: "/leave/team", label: "Team leave", when: emp || approver },
+        { href: "/leave/calendar", label: "Phone calendar", when: emp || approver },
+      ]),
+      one("exams", "/payslips", "Payslips", emp),
+      one("fees", "/claims", "Claims", emp || approver),
+      one("guardians", "/chat", "Chat"),
+      one("info", "/policies", "Policies", emp),
+      one("campuses", "/group", "All institutions", c.groups.length > 0),
+    ]);
+    const more = keep([...own(), hiring()]);
+    const itLines = it();
+    return { areas: keep([...areas, console_()]), groups: [{ label: "More", icon: "overview" as const, areas: more }, { label: "IT", icon: "pulse" as const, areas: itLines }].filter((g) => g.areas.length) };
+  }
+
+  const areas = keep([
+    one("home", "/home", "Home"),
+    area("admins", "Approvals", [
+      { href: "/approvals", label: "Approvals", when: approver || c.canDecide },
+      { href: "/requests", label: "Desk requests", when: c.isAdmin },
+    ]),
+    area("team", "Staff", [
+      { href: "/employees", label: "Staff list", when: approver },
+      { href: "/onboarding", label: "Joining", when: editor },
+      { href: "/probation", label: "Probation", when: editor || (c.isManager && emp) },
+      { href: "/exits", label: "Leaving", when: editor, also: ["/settlement"] },
+      { href: "/letters", label: "Letters", when: editor },
+      { href: "/appraisal", label: "Appraisal", when: editor },
+      { href: "/promotion", label: "Promotion", when: editor, more: true },
+      { href: "/training", label: "Training", when: editor, more: true },
+      { href: "/policies", label: "Policies", when: editor, more: true },
+      { href: "/documents/expiring", label: "Documents about to expire", when: editor, more: true },
+    ]),
+    area("attendance", "Attendance", [
+      { href: "/register", label: "By day", when: approver },
+      { href: "/register/month", label: "By month", when: approver },
+      { href: "/attendance/shifts", label: "Shifts", when: c.isAdmin },
+      { href: "/attendance/import", label: "Import punches", when: c.isAdmin },
+      { href: "/attendance/machines", label: "Machines", when: c.isAdmin },
+      { href: "/attendance/qr", label: "QR codes", when: c.isAdmin },
+    ]),
+    area("briefcase", "Leave", [
+      { href: "/leave/team", label: "Team leave", when: c.isAdmin },
+      { href: "/leave/policy", label: "Leave types", when: c.isAdmin },
+      { href: "/leave/holidays", label: "Holidays", when: c.isAdmin },
+      { href: "/opening", label: "Opening balances", when: editor && !c.canSeePay },
+      { href: "/leave/calendar", label: "Phone calendar", when: c.isAdmin && !emp },
+    ]),
+    area("fees", "Salary", [
+      { href: "/payroll", label: "Monthly salary", when: c.canSeePay || c.isOwner },
+      { href: "/payroll/pay", label: "Staff salaries", when: c.canSeePay },
+      { href: "/claims", label: "Claims", when: c.canSeePay },
+      { href: "/loans", label: "Loans and advances", when: c.canSeePay },
+      { href: "/statutory", label: "PF, ESI and tax", when: c.canSeePay },
+      { href: "/statutory/challans", label: "Challans", when: c.canSeePay },
+      { href: "/payroll/exam-pay", label: "Exam duty pay", when: c.examPay && c.canSeePay, more: true },
+      { href: "/declaration", label: "Tax declarations", when: managePay, more: true },
+      { href: "/exits", label: "Leaving", when: c.canSeePay, also: ["/settlement"], more: true },
+      { href: "/payroll/people", label: "PF and bank details", when: c.canSeePay, more: true },
+      { href: "/statutory/options", label: "PF and ESI choices", when: c.canSeePay, more: true },
+      { href: "/payroll/setup", label: "Salary structure", when: managePay, more: true },
+      { href: "/payroll/accounting", label: "Accounts link", when: c.canSeePay, more: true },
+      { href: "/opening", label: "Opening balances", when: managePay || editor, more: true },
+      { href: "/archive", label: "Old payslips", when: c.canSeePay, more: true },
+    ]),
+    one("fees", "/claims", "Claims", !emp && approver),
+    hiring(),
+    area("overview", "Reports", [
+      { href: "/reports", label: "Reports", when: editor || c.canSeePay || c.isOwner },
+      // Head office group view (0877): only people who may see a trust group's figures
+      { href: "/group", label: "All institutions", when: c.groups.length > 0 },
+    ]),
+    one("guardians", "/chat", "Chat"),
+  ]);
+  const itLines = it();
+  const settings = area("settings", "Settings", [{ href: "/settings", label: "Settings", when: c.isAdmin }, ...settingsGroups(c).flatMap((g) => g.pages)], true);
+  const consoleArea = console_();
+  const mine = own();
+  return {
+    areas: keep([...areas, settings, consoleArea]),
+    groups: [{ label: "My own", icon: "staff" as const, areas: mine }, { label: "IT", icon: "pulse" as const, areas: itLines }].filter((g) => g.areas.length),
+  };
+}
+
+// The Settings page: every set-up page that is not a tab of its own area, in groups.
+export function settingsGroups(c: Ctx): { label: string; pages: NavPage[] }[] {
+  if (!c.isAdmin) return [];
+  const head = c.isOwner || c.isHrHead;
+  const groups: { label: string; pages: Rule[] }[] = [
+    { label: "Your institution", pages: [
+      { href: "/settings/branding", label: "Name, logo and year" },
+      { href: "/organisation", label: "Departments and designations" },
+      { href: "/settings/locations", label: "Locations" },
+      { href: "/settings/group", label: "Group of institutions", when: head },
+    ] },
+    { label: "Who can sign in", pages: [
+      { href: "/settings/roles", label: "Roles" },
+      { href: "/settings/admins", label: "Main admin", when: head },
+      { href: "/settings/directory", label: "Staff from Google or Microsoft", when: head },
+      { href: "/settings/access-log", label: "Access log", when: head },
+      { href: "/settings/data-protection", label: "Personal data", when: head },
+    ] },
+    { label: "Messages", pages: [
+      { href: "/notifications/delivery", label: "Email and WhatsApp", when: head },
+      { href: "/chat/settings", label: "Chat rules" },
+      { href: "/settings/meetings", label: "Video interviews", when: head },
+    ] },
+    { label: "Links with other software", pages: [
+      { href: "/settings/linked", label: "Eternity products", when: head },
+      { href: "/settings/campuses", label: "Campus links", when: head },
+      { href: "/settings/payments", label: "Bank payouts", when: head },
+      { href: "/settings/developer", label: "API keys and webhooks", when: head },
+    ] },
+    { label: "Plan and help", pages: [
+      { href: "/settings/billing", label: "Plan and bills", when: head },
+      { href: "/it/issues", label: "Problems", when: c.isOwner && !c.it },
+      { href: "/it/tickets", label: "Tickets to Eternity", when: c.isOwner && !c.it },
+    ] },
+  ];
+  return groups.map((g) => ({ label: g.label, pages: g.pages.filter((p) => p.when !== false).map(({ href, label }) => ({ href, label })) })).filter((g) => g.pages.length);
+}

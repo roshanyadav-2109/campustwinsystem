@@ -50,7 +50,7 @@ export default async function AccessLog({ searchParams }: { searchParams: Promis
   const next = more ? `?${new URLSearchParams({ ...(kind ? { kind } : {}), ...(q ? { q } : {}), before: String(shown[shown.length - 1].id) })}` : null;
 
   return (
-    <Section title="Who viewed or changed what" desc="Every change, every look at salary figures, and every refusal. Nobody can edit or delete this log." flush
+    <Section title="Who opened or changed what" desc="Nobody can change or delete this list." flush
       right={<form className="flex items-center gap-2" method="get">
         <label htmlFor="al-kind" className="sr-only">Show</label>
         <select id="al-kind" name="kind" defaultValue={kind} className={`${inputBase} w-auto`}>{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
@@ -63,7 +63,7 @@ export default async function AccessLog({ searchParams }: { searchParams: Promis
           {shown.map((e) => (
             <tr key={e.id}>
               <td className={`${td} whitespace-nowrap`}>{when(e.at)}</td>
-              <td className={td}>{e.actor_name ?? "System"}<span className="block text-[12px] text-cx-faint">{[e.device ? `Computer: ${e.device}` : null, e.ua, e.ip ? `IP ${e.ip}` : null].filter(Boolean).join(" · ")}</span></td>
+              <td className={td}>{e.actor_name ?? "System"}<span className="block text-[12px] text-cx-faint">{[e.device ? `Computer: ${e.device}` : null, e.ua, e.ip ? `IP ${e.ip}` : null].filter(Boolean).join(", ")}</span></td>
               <td className={td}><span className="text-cx-text">{what(e)}</span><span className="block text-[12px] text-cx-faint">{KIND_LABEL[e.kind]}</span></td>
               <td className={`${td} text-[12.5px]`}>
                 {e.diff ? Object.entries(e.diff).slice(0, 6).map(([k, [from, to]]) => (
@@ -73,7 +73,7 @@ export default async function AccessLog({ searchParams }: { searchParams: Promis
             </tr>
           ))}
         </Table>
-      ) : <Empty>Nothing matches.</Empty>}
+      ) : <Empty>Nothing found. Change the search.</Empty>}
       {next && <p className="border-t border-cx-line px-5 py-3 text-[13px]"><Link href={next} className={linkCls}>Older entries</Link></p>}
     </Section>
   );

@@ -65,9 +65,9 @@ export function FormBuilder({ opening, initial, published }: {
             {HAS_RULE.includes(q.kind) && (
               <div className="mt-3 rounded border border-cx-line bg-cx-card p-2.5">
                 <div className="flex flex-wrap items-center gap-2 text-[13px]">
-                  <span className="text-cx-text">Eligibility rule:</span>
+                  <span className="text-cx-text">Rule:</span>
                   <select aria-label="Rule" value={q.on_fail} onChange={(e) => upd(i, { on_fail: e.target.value as DraftQuestion["on_fail"] })} className="rounded border border-cx-line-strong bg-cx-card px-2 py-1">
-                    <option value="none">None</option><option value="flag">Flag the application when the answer does not match</option><option value="reject">Turn the application down automatically when it does not match</option>
+                    <option value="none">None</option><option value="flag">Mark the application when the answer does not match</option><option value="reject">Reject the application when the answer does not match</option>
                   </select>
                 </div>
                 {q.on_fail !== "none" && q.kind !== "number" && (
@@ -107,7 +107,7 @@ export function FormBuilder({ opening, initial, published }: {
           ? <button type="button" disabled={pending} className={btnGhost} onClick={() => run(() => publishForm(opening, false))}>Take it down (back to draft)</button>
           : <button type="button" disabled={pending} className={btnGhost} onClick={() => run(async () => { const r = await save(); return r?.error ? r : publishForm(opening, true); })}>Save and publish</button>}
       </div>
-      <p className="text-[12.5px] text-cx-muted">Until a form is published, candidates see the standard form. Changes to a live form apply at once; answers already given keep the wording they were given under.</p>
+      <p className="text-[12.5px] text-cx-muted">Until you publish, candidates see the standard form. Changes to a live form apply at once.</p>
     </div>
   );
 }

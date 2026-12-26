@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { loose } from "@/lib/loose";
 import { requirePayView, canManagePay } from "@/lib/payroll";
-import { PageHeader, Section, Empty, inputBase, btnGhost } from "@/components/ui";
+import { PageHeader, Section, Empty, inputBase } from "@/components/ui";
 import { ActionForm } from "@/components/action-form";
 import { ChangedRows } from "@/components/changed-rows";
 import { savePeopleMany } from "../actions";
@@ -9,7 +8,7 @@ import { FREQ } from "@/lib/payroll";
 
 const OPT = ["frequency", "currency", "fx", "esi_disability"];
 
-export const metadata = { title: "Statutory details" };
+export const metadata = { title: "PF and bank details" };
 type O = { employee_id: number; currency: string; frequency: string | null; effective_frequency: string; fx_override: number | null; esi_disability: boolean };
 export const dynamic = "force-dynamic";
 
@@ -31,18 +30,16 @@ export default async function People() {
   const manage = canManagePay(ctx);
   return (
     <div className="space-y-4">
-      <PageHeader title="Statutory details" sub="Change any cells, then Save changes once. Bank details are masked.">
-        <Link href="/payroll" className={btnGhost}>Payroll</Link>
-      </PageHeader>
+      <PageHeader title="PF and bank details" />
       <Section flush>
-        {!rows.length ? <Empty>No employees yet.</Empty> : manage ? (
+        {!rows.length ? <Empty>No staff yet.</Empty> : manage ? (
           // One form for everyone: change any cells, then one Save sends only the rows that changed.
           <ActionForm action={savePeopleMany}>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1100px] text-[13px]">
                 <thead>
                   <tr className="border-b border-cx-line text-left text-[12.5px] text-cx-muted">
-                    {["Employee", "PAN and bank", "UAN", "ESI number", "Schemes", "Pay frequency", "Currency", "Fixed rate", "ESI disability"].map((h) => (
+                    {["Staff member", "PAN and bank", "UAN", "ESI number", "Deductions", "Pay frequency", "Currency", "Fixed rate", "ESI disability"].map((h) => (
                       <th key={h} scope="col" className="whitespace-nowrap px-2 py-2.5 font-medium first:pl-5 last:pr-5">{h}</th>
                     ))}
                   </tr>
@@ -73,7 +70,7 @@ export default async function People() {
                         </td>
                         <td className="px-2 py-2">
                           <select name={`frequency.${id}`} defaultValue={o?.frequency ?? ""} aria-label={`Pay frequency of ${p.full_name}`} className={`${inputBase} w-40`}>
-                            <option value="">Follow the structure{o ? ` (${FREQ[o.effective_frequency]?.toLowerCase() ?? o.effective_frequency})` : ""}</option>
+                            <option value="">As their salary structure{o ? ` (${FREQ[o.effective_frequency]?.toLowerCase() ?? o.effective_frequency})` : ""}</option>
                             {Object.entries(FREQ).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                           </select>
                         </td>
@@ -87,7 +84,7 @@ export default async function People() {
               </table>
             </div>
             <div className="sticky bottom-[52px] flex flex-wrap lg:bottom-0 items-center justify-end gap-3 border-t border-cx-line bg-cx-card px-5 py-3">
-              <p className="mr-auto text-[12.5px] text-cx-muted">ESI disability: a person with disability (ESI wage limit Rs 25,000).</p>
+              <p className="mr-auto text-[12.5px] text-cx-muted">ESI disability: a person with a disability has a higher ESI limit, Rs 25,000.</p>
               <ChangedRows opt={OPT} label="Save changes" />
             </div>
           </ActionForm>

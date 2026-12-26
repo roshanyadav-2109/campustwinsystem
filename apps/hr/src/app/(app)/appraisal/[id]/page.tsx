@@ -43,9 +43,9 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
 
   return (
     <div>
-      <PageHeader title={c.name} sub={<>Stage: <Status tone={c.stage === "closed" ? "off" : "ok"}>{CYCLE_LABEL[c.stage]}</Status></>}>
-        <Link href="/appraisal" className={btnGhost}>All cycles</Link>
-        {c.stage !== "closed" && <ActionForm action={startReviews}><input type="hidden" name="id" value={c.id} /><Submit className={btnGhost} pending="Adding">Add people to the cycle</Submit></ActionForm>}
+      <PageHeader show title={c.name} sub={<>Stage: <Status tone={c.stage === "closed" ? "off" : "ok"}>{CYCLE_LABEL[c.stage]}</Status></>}>
+        <Link href="/appraisal" className={btnGhost}>All appraisals</Link>
+        {c.stage !== "closed" && <ActionForm action={startReviews}><input type="hidden" name="id" value={c.id} /><Submit className={btnGhost} pending="Adding">Add staff</Submit></ActionForm>}
         {next && (
           <ActionForm action={setCycleStage}>
             <input type="hidden" name="id" value={c.id} /><input type="hidden" name="stage" value={next[0]} />
@@ -62,12 +62,12 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
       </div>
 
       {rows.some((r) => r.mgr_rating != null) && (
-        <Section title="Spread of ratings" desc="Manager ratings and final ratings side by side, to see where calibration is needed.">
+        <Section title="Ratings" desc="What managers gave, beside the final ratings.">
           <div className="flex flex-wrap gap-x-8 gap-y-2 text-[13.5px]">
             {Array.from({ length: c.scale_max }, (_, i) => i + 1).map((n) => (
               <div key={n} className="min-w-[110px]">
                 <p className="text-cx-muted">{n}{ratingLabel(labels, n) ? `, ${ratingLabel(labels, n)}` : ""}</p>
-                <p className="tabular-nums text-cx-text">Manager {mgrDist.get(n) ?? 0} · Final {dist.get(n) ?? 0}</p>
+                <p className="tabular-nums text-cx-text">Manager {mgrDist.get(n) ?? 0}, Final {dist.get(n) ?? 0}</p>
               </div>
             ))}
           </div>
@@ -81,9 +81,9 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
               {rows.map((r) => (
                 <li key={r.id} className="px-5 py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-[14px] font-medium text-cx-text">{name.get(r.employee_id) ?? "Employee"}</p>
+                    <p className="text-[14px] font-medium text-cx-text">{name.get(r.employee_id) ?? "Staff member"}</p>
                     <p className="text-[13px] text-cx-text-2">
-                      Self {r.self_rating ?? "-"} · Manager {r.mgr_rating ?? "-"}{c.use_reviewer ? ` · Second ${r.rev2_rating ?? "-"}` : ""} · <b className="font-semibold text-cx-text">Final {r.final_rating ?? "-"}</b>
+                      Self {r.self_rating ?? "-"}, Manager {r.mgr_rating ?? "-"}{c.use_reviewer ? `, Second ${r.rev2_rating ?? "-"}` : ""}, <b className="font-semibold text-cx-text">Final {r.final_rating ?? "-"}</b>
                     </p>
                   </div>
                   <details className="mt-1.5">
@@ -103,8 +103,8 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
                           <div className="grid grid-cols-2 gap-2">
                             <div><label htmlFor={`fr-${r.id}`} className={labelCls}>Final rating (1 to {c.scale_max})</label><input id={`fr-${r.id}`} name="final" type="number" min={1} max={c.scale_max} step="0.5" defaultValue={r.final_rating ?? r.mgr_rating ?? ""} className={inputCls} /></div>
                           </div>
-                          <div><label htmlFor={`fc-${r.id}`} className={labelCls}>Comment for the employee</label><input id={`fc-${r.id}`} name="final_comment" maxLength={2000} defaultValue={r.final_comment ?? ""} className={inputCls} /></div>
-                          <div><label htmlFor={`fn-${r.id}`} className={labelCls}>Calibration note (HR only)</label><input id={`fn-${r.id}`} name="note" maxLength={1000} defaultValue={r.calibration_note ?? ""} className={inputCls} /></div>
+                          <div><label htmlFor={`fc-${r.id}`} className={labelCls}>Comment for the staff member</label><input id={`fc-${r.id}`} name="final_comment" maxLength={2000} defaultValue={r.final_comment ?? ""} className={inputCls} /></div>
+                          <div><label htmlFor={`fn-${r.id}`} className={labelCls}>Note (only HR sees it)</label><input id={`fn-${r.id}`} name="note" maxLength={1000} defaultValue={r.calibration_note ?? ""} className={inputCls} /></div>
                           <Submit className={btnGhost} pending="Saving">Save final rating</Submit>
                         </ActionForm>
                       )}
@@ -113,13 +113,13 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
                 </li>
               ))}
             </ul>
-          ) : <Empty>No one is in this cycle yet. Use &quot;Add people to the cycle&quot;.</Empty>}
+          ) : <Empty>Nobody is in this appraisal yet. Press Add staff.</Empty>}
         </Section>
       </div>
 
       {c.stage === "closed" && (
         <div className="mt-4">
-          <Section title="Final letters" desc="One letter per rated person, kept in their letters tab. Run it again if more than 150 are waiting.">
+          <Section title="Final letters" desc="One letter for each rated person, 150 at a time.">
             {(tpl ?? []).length ? (
               <ActionForm action={issueAppraisalLetters} className="flex flex-wrap items-end gap-3">
                 <input type="hidden" name="cycle_id" value={c.id} />
@@ -127,13 +127,13 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
                 <Submit className={btnPrimary} pending="Making letters">Make the letters</Submit>
                 <span className="pb-2 text-[13px] text-cx-muted">{rows.filter((r) => r.letter_id).length} made so far</span>
               </ActionForm>
-            ) : <p className="text-[13.5px] text-cx-muted">No appraisal letter template. Add the standard templates in Hiring settings.</p>}
+            ) : <p className="text-[13.5px] text-cx-muted">There is no appraisal letter yet. Add the standard letters in Hiring settings.</p>}
           </Section>
         </div>
       )}
 
       {c.stage !== "closed" && (
-        <div className="mt-4"><Section title="Cycle settings"><CycleForm c={c} forms={(forms ?? []) as { id: number; name: string }[]} /></Section></div>
+        <div className="mt-4"><Section title="Appraisal settings"><CycleForm c={c} forms={(forms ?? []) as { id: number; name: string }[]} /></Section></div>
       )}
     </div>
   );

@@ -7,7 +7,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { RequireWhen } from "@/components/require-when";
 import { saveTemplate, seedClearance } from "../actions";
 
-export const metadata = { title: "Clearance list" };
+export const metadata = { title: "No-dues list" };
 export const dynamic = "force-dynamic";
 
 type T = { id: number; department: string; item: string; owner_kind: string; owner_employee_id: number | null; owner: string | null; active: boolean };
@@ -40,7 +40,7 @@ export default async function ClearanceSetup() {
   const ppl = (people ?? []) as { id: number; full_name: string }[];
   return (
     <div className="max-w-[1000px] space-y-5">
-      <PageHeader title="Clearance list"><Link href="/exits" className="text-[13px] font-medium text-cx-link hover:underline">Exits</Link></PageHeader>
+      <PageHeader title="No-dues list"><Link href="/exits" className="text-[13px] font-medium text-cx-link hover:underline">Leaving</Link></PageHeader>
       <Section title="Items">
         {ts.length === 0 && <ActionForm action={seedClearance} className="mb-4"><Submit className={btnGhost} pending="Adding">Add the standard list</Submit></ActionForm>}
         <div className="space-y-4">{ts.map((t) => <div key={t.id} className="border-b border-cx-line pb-4"><Form t={t} people={ppl} /></div>)}</div>

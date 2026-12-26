@@ -7,7 +7,7 @@ import { btnDanger, btnGhost, inputCls, labelCls } from "@/components/ui";
 // Erasing is for good, so it takes a second step: the person types ERASE.
 export function EraseCandidate({ applicantId, name }: { applicantId: number; name: string }) {
   const [open, setOpen] = useState(false);
-  if (!open) return <button type="button" onClick={() => setOpen(true)} className={btnDanger}>Erase this candidate</button>;
+  if (!open) return <button type="button" onClick={() => setOpen(true)} className={btnDanger}>Delete this candidate</button>;
   return (
     <ActionForm action={eraseApplicantConfirmed} className="space-y-3">
       <input type="hidden" name="id" value={applicantId} />

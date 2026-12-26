@@ -36,7 +36,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className="max-w-[820px]">
-      <PageHeader title={e?.full_name ?? "Employee"} sub={`${c.name} · ${CYCLE_LABEL[c.stage]}`}>
+      <PageHeader show title={e?.full_name ?? "Staff member"} sub={`${c.name}, ${CYCLE_LABEL[c.stage]}`}>
         <Link href="/appraisal" className={btnGhost}>Back</Link>
       </PageHeader>
       <div className="space-y-4">
@@ -46,7 +46,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
               {gs.map((g) => (
                 <li key={g.id} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                   <div className="min-w-0">
-                    <p className="text-[14px] font-medium text-cx-text">{g.title} <span className="font-normal text-cx-muted">· weight {g.weight}</span></p>
+                    <p className="text-[14px] font-medium text-cx-text">{g.title}<span className="font-normal text-cx-muted">, weight {g.weight}</span></p>
                     {g.detail && <p className="text-[12.5px] text-cx-muted">{g.detail}</p>}
                     {g.target && <p className="text-[12.5px] text-cx-muted">Target: {g.target}</p>}
                     {g.self_score != null && <p className="text-[12.5px] text-cx-text-2">Self: {g.self_score}{g.self_comment ? `. ${g.self_comment}` : ""}</p>}
@@ -67,11 +67,11 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
         </Section>
 
         <Section title="Their overall view">
-          <p className="text-[13.5px] text-cx-text-2">{r.self_at ? <>Self rating <b className="text-cx-text">{r.self_rating ?? "-"}</b> of {c.scale_max}.{r.self_comment ? ` ${r.self_comment}` : ""}</> : "They have not submitted their self review yet."}</p>
+          <p className="text-[13.5px] text-cx-text-2">{r.self_at ? <>Self rating <b className="text-cx-text">{r.self_rating ?? "-"}</b> of {c.scale_max}.{r.self_comment ? ` ${r.self_comment}` : ""}</> : "Their self review is not sent yet."}</p>
         </Section>
 
         {(first || second) && (
-          <Section title={second ? "Second review" : "Your review"} desc={r.status === "final" ? "This review is final." : open ? undefined : "This opens in the manager review stage."}>
+          <Section title={second ? "Second review" : "Your review"} desc={r.status === "final" ? "This review is final." : open ? undefined : "This opens once the self reviews are done."}>
             {second && !r.mgr_at ? <p className="text-[13.5px] text-cx-muted">The manager has not reviewed yet.</p> : (
               <ActionForm action={saveManagerReview} className="space-y-4">
                 <input type="hidden" name="review_id" value={r.id} />

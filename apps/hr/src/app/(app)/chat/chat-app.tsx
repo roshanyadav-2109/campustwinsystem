@@ -121,7 +121,7 @@ export function ChatApp({ initial, openId }: { initial: Inbox; openId: number | 
           <div className="flex gap-2">
             <button className={btnPrimary} onClick={() => setPanel("new")}>New chat</button>
             <button className={btnGhost} onClick={async () => { const r = await openDesk(); if (r.error !== undefined) setErr(r.error); else afterSend(r.id); }}>Ask HR</button>
-            {inbox.is_hr && <button className={btnGhost} onClick={() => setPanel("desk")}>HR desk{inbox.desk > 0 ? ` (${inbox.desk})` : ""}</button>}
+            {inbox.is_hr && <button className={btnGhost} onClick={() => setPanel("desk")}>Questions for HR{inbox.desk > 0 ? ` (${inbox.desk})` : ""}</button>}
           </div>
           <label htmlFor="chat-search" className="sr-only">Search conversations</label>
           <input id="chat-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search conversations" className={inputCls} />
@@ -238,7 +238,7 @@ function DeskList({ onOpen, onClose }: { onOpen: (id: number) => void; onClose: 
   useEffect(() => { let live = true; deskInbox(status).then((r) => { if (live) setRows(r); }); return () => { live = false; }; }, [status]);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PanelHead title="HR desk: questions from employees" onClose={onClose} />
+      <PanelHead title="Questions for HR" onClose={onClose} />
       <div className="flex gap-2 p-3">
         {["open", "closed", "all"].map((s) => <button key={s} onClick={() => setStatus(s)} className={status === s ? btnPrimary : btnGhost}>{s === "open" ? "Open" : s === "closed" ? "Closed" : "All"}</button>)}
       </div>
@@ -346,9 +346,9 @@ function Conversation({ conv, setConv, rev, onBack, onChanged, onReload }: {
           <p className="truncate text-[12px] text-cx-muted">
             {conv.kind === "direct" && "Private: only you and this person can read it. HR and the account owner cannot."}
             {conv.kind === "group" && `${conv.members} people`}
-            {conv.kind === "team" && `${conv.members} people. Made from your team structure.`}
+            {conv.kind === "team" && `${conv.members} people`}
             {conv.kind === "announce" && "Everyone can read. Only HR posts."}
-            {conv.kind === "desk" && (conv.mine_desk ? "Your messages go to the HR team, who can read this thread." : `Question from ${conv.subject_name}. ${conv.status === "closed" ? "Closed." : conv.assigned_name ? `With ${conv.assigned_name}.` : "Not assigned."}`)}
+            {conv.kind === "desk" && (conv.mine_desk ? "The HR office reads these messages." : `Question from ${conv.subject_name}. ${conv.status === "closed" ? "Closed." : conv.assigned_name ? `With ${conv.assigned_name}.` : "Not assigned."}`)}
             {conv.kind === "system" && "Messages from Eternity HR, only for you."}
           </p>
         </div>
@@ -388,7 +388,7 @@ function Conversation({ conv, setConv, rev, onBack, onChanged, onReload }: {
             </div>
           );
         })}
-        {!conv.messages.length && <p className="py-8 text-center text-[13px] text-cx-muted">{conv.kind === "desk" && conv.mine_desk ? "Ask HR anything about leave, payslips, letters or your records." : "No messages yet."}</p>}
+        {!conv.messages.length && <p className="py-8 text-center text-[13px] text-cx-muted">{conv.kind === "desk" && conv.mine_desk ? "Ask about leave, payslips, letters or your records." : "No messages yet."}</p>}
         <div ref={endRef} />
       </div>
 

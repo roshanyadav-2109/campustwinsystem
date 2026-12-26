@@ -41,5 +41,5 @@ export async function syncPeople(_: ActionResult, f: FormData): Promise<ActionRe
   const { data, error } = await (db as any).schema("public").rpc("link_people_sync", { p_product: "hr", p_key: key, p_org: org.id });
   if (error) return { error: FAIL };
   if (data) return { error: String(data) };
-  return { ok: "Started. Records arrive in the other product within a few minutes." };
+  return { ok: "Started. They reach the other product in a few minutes." };
 }

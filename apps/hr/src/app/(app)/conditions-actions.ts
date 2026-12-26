@@ -21,7 +21,7 @@ export async function shortenLeave(_: ActionResult, f: FormData): Promise<Action
 
 export async function setServiceContinuity(_: ActionResult, f: FormData): Promise<ActionResult> {
   const id = intOrNull(str(f, "employee_id"));
-  if (!id) return { error: "Employee not found." };
+  if (!id) return { error: "Staff member not found." };
   return call("set_service_continuity", { p_employee: id, p_continuous: str(f, "continuous") === "yes", p_reason: str(f, "reason") }, "Saved.");
 }
 
@@ -34,5 +34,5 @@ export async function setGratuityForfeit(_: ActionResult, f: FormData): Promise<
 export async function setSuspensionBackPay(_: ActionResult, f: FormData): Promise<ActionResult> {
   const id = intOrNull(str(f, "id"));
   if (!id) return { error: "Suspension not found." };
-  return call("set_suspension_back_pay", { p_suspension: id, p_full: str(f, "full") === "yes", p_order_ref: str(f, "order_ref") || null }, "Saved. The next payroll run follows it.");
+  return call("set_suspension_back_pay", { p_suspension: id, p_full: str(f, "full") === "yes", p_order_ref: str(f, "order_ref") || null }, "Saved. The next salary run follows it.");
 }

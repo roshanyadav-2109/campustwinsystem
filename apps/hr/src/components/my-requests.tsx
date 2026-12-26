@@ -27,7 +27,7 @@ const show = (v: unknown) => (Array.isArray(v) ? v.join(", ") : v == null ? "" :
 const AUTO = (f: Field) => f.kind === "student_ref" || f.key === "employee_id" || f.key === "employee_code";
 
 export function MyRequests({ data, base, typeId, create, idem }: { data: MyList; base: string; typeId: number | null; create: Act; idem: string }) {
-  if (!data.can) return <Section title="My requests"><p className="px-5 py-4 text-[13.5px] text-cx-muted">Requests can be raised here by students and staff.</p></Section>;
+  if (!data.can) return <Section title="My requests"><p className="px-5 py-4 text-[13.5px] text-cx-muted">Only staff and students can send requests here.</p></Section>;
   if (!data.on) return <Section title="My requests"><p className="px-5 py-4 text-[13.5px] text-cx-muted">Requests are not switched on yet. Ask HR.</p></Section>;
   const types = data.types ?? [];
   const chosen = types.find((t) => t.id === typeId) ?? null;
@@ -41,7 +41,7 @@ export function MyRequests({ data, base, typeId, create, idem }: { data: MyList;
               <li key={r.ref} className="flex flex-wrap items-start justify-between gap-3 px-5 py-3">
                 <div className="min-w-0">
                   <Link href={`${base}/${encodeURIComponent(r.ref)}`} className={`${linkCls} text-[13.5px]`}>{r.subject ?? r.type ?? "Request"}</Link>
-                  <p className="mt-0.5 text-[12.5px] text-cx-muted">{r.ref}{r.type ? ` · ${r.type}` : ""} · raised {day(r.created_at)}</p>
+                  <p className="mt-0.5 text-[12.5px] text-cx-muted">{r.ref}{r.type ? `, ${r.type}` : ""}, raised {day(r.created_at)}</p>
                 </div>
                 <div className="text-right">
                   <Status tone={tone(r.status)}>{STATUS[r.status] ?? r.status}</Status>
@@ -54,9 +54,9 @@ export function MyRequests({ data, base, typeId, create, idem }: { data: MyList;
       </Section>
 
       {data.form_open === false ? (
-        <Section title="Raise a request"><p className="px-5 py-4 text-[13.5px] text-cx-muted">The help desk is not taking new requests at the moment.</p></Section>
+        <Section title="Send a request"><p className="px-5 py-4 text-[13.5px] text-cx-muted">The help desk is not taking new requests at the moment.</p></Section>
       ) : (
-        <Section title="Raise a request" desc="Choose what it is about.">
+        <Section title="Send a request" desc="Choose what it is about.">
           <div className="grid gap-3 px-5 py-4">
             <div className="flex flex-wrap gap-1.5">
               {types.map((t) => (
@@ -102,7 +102,7 @@ export function MyRequests({ data, base, typeId, create, idem }: { data: MyList;
 export function MyRequestView({ t, reply }: { t: MyTicket; reply: Act }) {
   return (
     <div className="grid max-w-[860px] gap-4">
-      <Section title={t.subject} desc={`${t.ref}${t.type ? ` · ${t.type}` : ""} · raised ${day(t.created_at)}`} right={<Status tone={tone(t.status)}>{STATUS[t.status] ?? t.status}</Status>}>
+      <Section title={t.subject} desc={`${t.ref}${t.type ? `, ${t.type}` : ""}, raised ${day(t.created_at)}`} right={<Status tone={tone(t.status)}>{STATUS[t.status] ?? t.status}</Status>}>
         <div className="grid gap-2 px-5 py-4 text-[13.5px]">
           {t.expected_by && <p className="text-cx-muted">Expected by {day(t.expected_by)}</p>}
           {t.answers.length > 0 && (
@@ -115,10 +115,10 @@ export function MyRequestView({ t, reply }: { t: MyTicket; reply: Act }) {
       </Section>
       <Section flush title="Conversation">
         <ul className="divide-y divide-cx-line">
-          {t.description && <li className="px-5 py-3"><p className="text-[12.5px] text-cx-muted">You · {when(t.created_at)}</p><p className="mt-1 whitespace-pre-wrap text-[13.5px]">{t.description}</p></li>}
+          {t.description && <li className="px-5 py-3"><p className="text-[12.5px] text-cx-muted">You, {when(t.created_at)}</p><p className="mt-1 whitespace-pre-wrap text-[13.5px]">{t.description}</p></li>}
           {t.messages.map((m) => (
             <li key={m.id} className={`px-5 py-3 ${m.mine ? "" : "bg-cx-raised/40"}`}>
-              <p className="text-[12.5px] text-cx-muted">{m.mine ? "You" : m.name} · {when(m.created_at)}</p>
+              <p className="text-[12.5px] text-cx-muted">{m.mine ? "You" : m.name}, {when(m.created_at)}</p>
               <p className="mt-1 whitespace-pre-wrap text-[13.5px]">{m.body}</p>
             </li>
           ))}

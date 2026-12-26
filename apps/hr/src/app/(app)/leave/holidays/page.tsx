@@ -2,11 +2,10 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/context";
 import { todayIST, fmtShort } from "@/lib/format";
 import { PageHeader, Section, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
-import { TimeTabs, LEAVE_TABS } from "@/components/time-nav";
 import { ActionForm, Submit } from "@/components/action-form";
 import { addCalendar, removeCalendar, addCalendarHolidays, removeCalendarHoliday } from "../../time-actions";
 
-export const metadata = { title: "Holiday calendars" };
+export const metadata = { title: "Holidays" };
 
 export default async function Holidays({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
   const { db, org } = await requireAdmin();
@@ -24,19 +23,18 @@ export default async function Holidays({ searchParams }: { searchParams: Promise
 
   return (
     <div>
-      <PageHeader title="Holiday calendars" sub="One calendar for each location. People with no location use the default.">
+      <PageHeader title="Holidays" sub="One calendar for each location. People with no location use the default.">
         <Link href={`/leave/holidays?year=${year - 1}`} className={btnGhost}>{year - 1}</Link>
         <span className="px-1 text-[14px] font-medium text-cx-text">{year}</span>
         <Link href={`/leave/holidays?year=${year + 1}`} className={btnGhost}>{year + 1}</Link>
       </PageHeader>
-      <TimeTabs items={LEAVE_TABS} current="/leave/holidays" />
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-4">
           {calendars.length ? calendars.map((c) => {
             const mine = (hol.data ?? []).filter((h) => h.calendar_id === c.id);
             return (
-              <Section key={c.id} title={c.name} desc={[c.is_default && "Default calendar", c.location_id && locName.get(c.location_id)].filter(Boolean).join(", ") || undefined}
+              <Section key={c.id} title={c.name} desc={[c.is_default && "For everyone else", c.location_id && locName.get(c.location_id)].filter(Boolean).join(", ") || undefined}
                 right={!c.is_default ? (
                   <ActionForm action={removeCalendar}><input type="hidden" name="id" value={c.id} /><Submit className={btnQuiet}>Remove calendar</Submit></ActionForm>
                 ) : undefined} flush>
@@ -52,7 +50,7 @@ export default async function Holidays({ searchParams }: { searchParams: Promise
                 ) : <Empty>No holidays in {year}.</Empty>}
               </Section>
             );
-          }) : <Section><Empty>No calendars yet. Add holidays and the default calendar is made for you.</Empty></Section>}
+          }) : <Section><Empty>No holidays yet. Add them below.</Empty></Section>}
         </div>
 
         <div className="space-y-4">
@@ -61,14 +59,14 @@ export default async function Holidays({ searchParams }: { searchParams: Promise
               <div>
                 <label htmlFor="hc" className={labelCls}>Calendar</label>
                 <select id="hc" name="calendar_id" required className={inputCls} defaultValue={calendars[0]?.id ?? "default"}>
-                  {calendars.length ? calendars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>) : <option value="default">Default calendar</option>}
+                  {calendars.length ? calendars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>) : <option value="default">For everyone else</option>}
                 </select>
               </div>
               <div>
                 <label htmlFor="hl" className={labelCls}>One holiday on each line</label>
                 <textarea id="hl" name="lines" rows={6} required placeholder={`${year}-01-26 Republic Day\n${year}-08-15 Independence Day\n${year}-10-02 Gandhi Jayanti`} className={`${inputCls} font-mono text-[12.5px]`} />
               </div>
-              <p className="text-[12.5px] text-cx-muted">Date first (year-month-day), then the name. A date already in the calendar is renamed.</p>
+              <p className="text-[12.5px] text-cx-muted">Date first (year-month-day), then the name.</p>
               <Submit className={btnPrimary} pending="Saving" >Save holidays</Submit>
             </ActionForm>
           </Section>
@@ -78,7 +76,7 @@ export default async function Holidays({ searchParams }: { searchParams: Promise
               <div>
                 <label htmlFor="cl" className={labelCls}>For people at</label>
                 <select id="cl" name="location_id" className={inputCls} defaultValue="">
-                  <option value="">No location (choose per person)</option>
+                  <option value="">No location</option>
                   {(locs.data ?? []).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
                 </select>
               </div>

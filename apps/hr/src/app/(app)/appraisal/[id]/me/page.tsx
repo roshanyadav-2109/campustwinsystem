@@ -35,7 +35,7 @@ export default async function MyAppraisal({ params }: { params: Promise<{ id: st
 
   return (
     <div className="max-w-[820px]">
-      <PageHeader title={m.name} sub={`${fmtDate(m.period_start)} to ${fmtDate(m.period_end)} · ${CYCLE_LABEL[m.stage]}`}>
+      <PageHeader show title={m.name} sub={`${fmtDate(m.period_start)} to ${fmtDate(m.period_end)}, ${CYCLE_LABEL[m.stage]}`}>
         <Link href="/appraisal" className={btnGhost}>Back</Link>
       </PageHeader>
       <div className="space-y-4">
@@ -49,14 +49,14 @@ export default async function MyAppraisal({ params }: { params: Promise<{ id: st
           </Section>
         )}
 
-        <Section title="Goals" desc={`Weights add up to ${total} of 100.`}>
+        <Section title="Goals" desc={`Weights add up to ${total} of 100`}>
           {gs.length ? (
             <ul className="divide-y divide-cx-line">
               {gs.map((g) => (
                 <li key={g.id} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                   <div className="min-w-0">
-                    <p className="text-[14px] font-medium text-cx-text">{g.title} <span className="font-normal text-cx-muted">· weight {g.weight}</span></p>
-                    {(g.detail || g.target) && <p className="text-[12.5px] text-cx-muted">{[g.detail, g.target ? `Target: ${g.target}` : null].filter(Boolean).join(" · ")}</p>}
+                    <p className="text-[14px] font-medium text-cx-text">{g.title}<span className="font-normal text-cx-muted">, weight {g.weight}</span></p>
+                    {(g.detail || g.target) && <p className="text-[12.5px] text-cx-muted">{[g.detail, g.target ? `Target: ${g.target}` : null].filter(Boolean).join(", ")}</p>}
                     {m.final && rt.get(g.id) && <p className="text-[12.5px] text-cx-text-2">Manager: {rt.get(g.id)?.manager_score ?? "-"}{rt.get(g.id)?.manager_comment ? `. ${rt.get(g.id)?.manager_comment}` : ""}</p>}
                   </div>
                   {m.stage === "goals" && !g.form_item_id && <ActionForm action={deleteGoal}><input type="hidden" name="id" value={g.id} /><Submit className={btnQuiet} pending="Removing">Remove</Submit></ActionForm>}
@@ -70,13 +70,13 @@ export default async function MyAppraisal({ params }: { params: Promise<{ id: st
               <div><label htmlFor="g-t" className={labelCls}>Goal</label><input id="g-t" name="title" required maxLength={200} className={inputCls} /></div>
               <div><label htmlFor="g-w" className={labelCls}>Weight (0 to 100)</label><input id="g-w" name="weight" type="number" min={0} max={100} required className={inputCls} /></div>
               <Submit className={btnGhost} pending="Adding">Add</Submit>
-              <div className="sm:col-span-3"><label htmlFor="g-g" className={labelCls}>Target or measure (optional)</label><input id="g-g" name="target" maxLength={300} className={inputCls} /></div>
+              <div className="sm:col-span-3"><label htmlFor="g-g" className={labelCls}>How it will be measured (optional)</label><input id="g-g" name="target" maxLength={300} className={inputCls} /></div>
             </ActionForm>
           )}
         </Section>
 
         {(m.stage === "self" || submitted) && (
-          <Section title="Self review" desc={submitted ? "You have submitted your self review." : "Score each goal and give an overall rating. You cannot change it after you submit."}>
+          <Section title="Self review" desc={submitted ? "Your self review is sent." : "You cannot change it after you submit."}>
             <ActionForm action={saveSelfReview} className="space-y-4">
               <input type="hidden" name="cycle_id" value={m.cycle_id} />
               {gs.map((g) => (

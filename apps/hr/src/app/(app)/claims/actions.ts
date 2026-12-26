@@ -13,7 +13,7 @@ import type { ActionResult } from "@/components/action-form";
 export async function prepareReceipt(contentType: string, size: number): Promise<{ error: string } | { url: string; key: string }> {
   const { ldb, org, employeeId } = await actor();
   if (!storageReady()) return { error: "File storage is not set up yet." };
-  if (!employeeId) return { error: "You do not have an employee record here." };
+  if (!employeeId) return { error: "You are not on the staff list here. Ask HR to add you." };
   if (!DOC_TYPES.includes(contentType)) return { error: "Upload a PDF, Word file or image (JPEG, PNG, WebP)." };
   if (!Number.isFinite(size) || size <= 0 || size > DOC_MAX_BYTES) return { error: "A file can be up to 10 MB." };
   const key = claimKey(org.id, employeeId, contentType);
@@ -25,7 +25,7 @@ type Line = { type_id: number; spent_on: string; description: string; amount: nu
 
 export async function saveClaim(input: { claimId: number | null; purpose: string; lines: Line[]; submit: boolean }): Promise<ActionResult> {
   const { ldb, org, employeeId } = await actor();
-  if (!employeeId) return { error: "You do not have an employee record here." };
+  if (!employeeId) return { error: "You are not on the staff list here. Ask HR to add you." };
   const lines = (input.lines ?? []).slice(0, 50);
   if (!input.purpose.trim()) return { error: "Say what the claim is for." };
   if (!lines.length) return { error: "Add at least one expense." };

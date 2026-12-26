@@ -4,7 +4,7 @@ import { PageHeader, Section, Empty, inputCls, labelCls, btnPrimary, btnGhost } 
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveTemplate, seedTemplates } from "../people-actions";
 
-export const metadata = { title: "Letter templates" };
+export const metadata = { title: "Letters" };
 
 function TemplateForm({ t }: { t?: { id: number; kind: string; name: string; subject: string | null; body: string; active: boolean } }) {
   const k = t ? String(t.id) : "new";
@@ -27,7 +27,7 @@ function TemplateForm({ t }: { t?: { id: number; kind: string; name: string; sub
       </div>
       <div className="flex items-center gap-4">
         {t && <label className="flex items-center gap-2 text-[13.5px] text-cx-text"><input type="checkbox" name="active" defaultChecked={t.active} className="h-4 w-4 rounded border-cx-line-strong" /> In use</label>}
-        <Submit className={t ? btnGhost : btnPrimary}>{t ? "Save template" : "Add template"}</Submit>
+        <Submit className={t ? btnGhost : btnPrimary}>{t ? "Save letter" : "Add letter"}</Submit>
       </div>
     </ActionForm>
   );
@@ -39,13 +39,13 @@ export default async function Letters() {
 
   return (
     <div>
-      <PageHeader title="Letter templates">
+      <PageHeader title="Letters">
         {!templates?.length && <ActionForm action={seedTemplates}><Submit className={btnPrimary} pending="Adding">Add the standard letters</Submit></ActionForm>}
       </PageHeader>
 
-      <Section title="Merge fields" desc="Replaced with the employee's details when the letter is issued.">
+      <Section title="Words that fill themselves" desc="These change to the person's own details in the letter.">
         <p className="font-mono text-[12.5px] leading-6 text-cx-text-2">{STANDARD_FIELDS.map((f) => `{{${f}}}`).join("  ")}</p>
-        <p className="mt-2 text-[13px] text-cx-muted">Any other field is asked for when the letter is issued.</p>
+        <p className="mt-2 text-[13px] text-cx-muted">Any other field is asked for when you issue the letter.</p>
       </Section>
 
       <div className="mt-4 space-y-4">
@@ -53,8 +53,8 @@ export default async function Letters() {
           <Section key={t.id} title={t.name} desc={t.active ? undefined : "Not in use"}>
             <TemplateForm t={t} />
           </Section>
-        )) : <Section><Empty>No templates yet.</Empty></Section>}
-        <Section title="New template"><TemplateForm /></Section>
+        )) : <Section><Empty>No letters yet. Add the standard letters to start.</Empty></Section>}
+        <Section title="New letter"><TemplateForm /></Section>
       </div>
     </div>
   );

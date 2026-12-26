@@ -8,7 +8,7 @@ import { PageHeader, Section, Empty, Status, inputCls, labelCls, btnPrimary, btn
 import { ActionForm, Submit } from "@/components/action-form";
 import { addTask, deleteTask, setTask, startOnboarding } from "./actions";
 
-export const metadata = { title: "Onboarding" };
+export const metadata = { title: "Joining" };
 
 type Task = {
   id: number; employee_id: number; title: string; detail: string | null; assignee_role: string; assignee_employee_id: number | null;
@@ -22,7 +22,7 @@ function TaskRow({ t, can, hr }: { t: Task; can: boolean; hr: boolean }) {
       <div className="min-w-0">
         <p className={`text-[14px] ${t.status === "pending" ? "font-medium text-cx-text" : "text-cx-muted line-through"}`}>{t.title}</p>
         <p className="text-[12.5px] text-cx-muted">
-          {ROLE_LABEL[t.assignee_role]}{t.due_on ? ` · due ${fmtDate(t.due_on)}` : ""}{t.document_kind ? " · needs a document" : ""}
+          {ROLE_LABEL[t.assignee_role]}{t.due_on ? `, due ${fmtDate(t.due_on)}` : ""}{t.document_kind ? ", needs a document" : ""}
           {late && <span className="ml-1.5 text-cx-bad">Overdue</span>}
         </p>
       </div>
@@ -82,12 +82,12 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
 
   return (
     <div className="max-w-[920px]">
-      <PageHeader title="Onboarding">
-        {hr && <Link href="/onboarding/templates" className={btnGhost}>Checklists</Link>}
+      <PageHeader title="Joining">
+        {hr && <Link href="/onboarding/templates" className={btnGhost}>Change checklists</Link>}
       </PageHeader>
       <div className="space-y-4">
         {ctx.employeeId && mine.length > 0 && (
-          <Section title="My joining tasks" desc="Upload documents in your profile, then mark the task done.">
+          <Section title="My joining tasks" desc="Add documents in My profile, then mark the task done.">
             <ul className="divide-y divide-cx-line">{mine.map((t) => <TaskRow key={t.id} t={t} can={t.assignee_employee_id === ctx.employeeId || hr} hr={false} />)}</ul>
             <p className="mt-3 text-[13px]"><Link href="/profile" className="text-cx-link hover:underline">Open My profile</Link></p>
           </Section>
@@ -103,14 +103,14 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
         )}
         {hr && (
           <>
-            <Section title="Start a checklist">
+            <Section title="Give a new joiner their checklist">
               {templates.length ? (
                 <ActionForm action={startOnboarding} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-                  <div><label htmlFor="so-e" className={labelCls}>Employee</label>
+                  <div><label htmlFor="so-e" className={labelCls}>Staff member</label>
                     <select id="so-e" name="employee_id" required defaultValue={focus ?? (recent.length === 1 ? recent[0].id : "")} className={inputCls}><option value="" disabled>Choose</option>
                       {recent.length > 0 ? (
                         <>
-                          <optgroup label="Joined recently, no checklist yet">{recent.map(opt)}</optgroup>
+                          <optgroup label="New joiners without a checklist">{recent.map(opt)}</optgroup>
                           <optgroup label="Everyone">{everyone.map(opt)}</optgroup>
                         </>
                       ) : everyone.map(opt)}
@@ -124,16 +124,16 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
             {people.length ? people.map((p) => {
               const e = who.get(p.id);
               return (
-                <Section key={p.id} title={e ? `${e.full_name} (${e.code})` : "Employee"}
-                  desc={`${p.open} open of ${p.list.length}${e?.date_of_joining ? ` · joined ${fmtDate(e.date_of_joining)}` : ""}`}
+                <Section key={p.id} title={e ? `${e.full_name} (${e.code})` : "Staff member"}
+                  desc={`${p.open} open of ${p.list.length}${e?.date_of_joining ? `, joined ${fmtDate(e.date_of_joining)}` : ""}`}
                   right={p.open === 0 ? <Status tone="ok">Complete</Status> : undefined}>
                   <ul className="divide-y divide-cx-line">{p.list.map((t) => <TaskRow key={t.id} t={t} can hr />)}</ul>
                   {(focus === p.id) && (
                     <ActionForm action={addTask} reset className="mt-4 grid gap-3 border-t border-cx-line pt-4 sm:grid-cols-[1fr_170px_150px_auto] sm:items-end">
                       <input type="hidden" name="employee_id" value={p.id} />
                       <div><label htmlFor="at-t" className={labelCls}>Add a task</label><input id="at-t" name="title" required maxLength={150} className={inputCls} /></div>
-                      <div><label htmlFor="at-r" className={labelCls}>Owner</label><select required id="at-r" name="assignee_role" className={inputCls}>{TASK_ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
-                      <div><label htmlFor="at-d" className={labelCls}>Due</label><input id="at-d" name="due_on" type="date" className={inputCls} /></div>
+                      <div><label htmlFor="at-r" className={labelCls}>Who does it</label><select required id="at-r" name="assignee_role" className={inputCls}>{TASK_ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+                      <div><label htmlFor="at-d" className={labelCls}>Due on</label><input id="at-d" name="due_on" type="date" className={inputCls} /></div>
                       <Submit className={btnGhost} pending="Adding">Add</Submit>
                     </ActionForm>
                   )}
@@ -143,7 +143,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
             }) : <Section><Empty>No one has a checklist yet.</Empty></Section>}
           </>
         )}
-        {!hr && !mine.length && !toDo.length && <Section><Empty>You have no onboarding tasks.</Empty></Section>}
+        {!hr && !mine.length && !toDo.length && <Section><Empty>You have no joining tasks.</Empty></Section>}
       </div>
     </div>
   );

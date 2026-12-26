@@ -3,47 +3,21 @@ import { TwinDemoGate } from "@/components/twin-demo/gate";
 import { Suspense } from "react";
 import { ProductSwitcher } from "@/components/product-switcher";
 import type { Ctx } from "@/lib/context";
-import { NavLink, NavGroup } from "@/components/nav-link";
-import type { IconName } from "@/components/icons";
+import { SideMenu } from "@/components/side-menu";
+import { AreaTabs } from "@/components/area-tabs";
 import { MobileNav } from "@/components/mobile-nav";
 import { Icon } from "@/components/icons";
 import { switchOrg } from "@/app/(app)/actions";
 import { Toaster, ActionForm } from "@/components/action-form";
-import { NAV } from "@/lib/nav";
+import { menuFor } from "@/lib/nav";
 import { Bell } from "@/components/bell";
-import { ChatNavLink } from "@/components/chat-nav";
 import { HelpLink } from "@/components/help-link";
 
 const PREVIEW = process.env.NEXT_PUBLIC_HR_PREVIEW === "1";
 
-const HR_GROUPS: { label: string; icon: IconName; hrefs: string[] }[] = [
-  { label: "Me", icon: "staff", hrefs: ["/attendance", "/leave", "/profile", "/payslips", "/my-requests", "/interviews", "/declaration", "/archive"] },
-  { label: "People", icon: "team", hrefs: ["/employees", "/organisation", "/onboarding", "/policies", "/probation", "/exits", "/letters", "/documents/expiring", "/promotion", "/group"] },
-  { label: "Time and leave", icon: "attendance", hrefs: ["/register", "/leave/team", "/leave/policy", "/leave/calendar", "/attendance/shifts"] },
-  { label: "Pay", icon: "fees", hrefs: ["/payroll", "/payroll/exam-pay", "/exam-pay", "/payroll/accounting", "/statutory", "/statutory/options", "/statutory/challans", "/claims", "/loans", "/opening"] },
-  { label: "Hiring and growth", icon: "admissions", hrefs: ["/recruitment", "/jobs", "/appraisal", "/training"] },
-  { label: "Administration", icon: "settings", hrefs: ["/reports", "/requests", "/settings", "/settings/roles", "/settings/developer", "/settings/campuses", "/help", "/console"] },
-  { label: "IT", icon: "pulse", hrefs: ["/it", "/it/sign-in-help", "/it/machines", "/it/issues", "/it/tickets"] },
-];
-
 // The sidebar, the top bar and the work area.
 export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }) {
-  // Parent items with a down arrow (owner, 25 Dec 2026): pages grouped by the job they belong to.
-  const shownNav = NAV.filter((n) => n.show(ctx));
-  const link = (n: (typeof NAV)[number]) => n.href === "/chat" ? <ChatNavLink key={n.href} href={n.href} icon={n.icon} label={n.label} /> : <NavLink key={n.href} href={n.href} icon={n.icon} label={n.label} exact={n.exact} />;
-  const groupOf = (h: string) => HR_GROUPS.find((g) => g.hrefs.includes(h))?.label ?? null;
-  const loose = shownNav.filter((n) => !groupOf(n.href));
-  const nav = (
-    <>
-      {loose.map(link)}
-      {HR_GROUPS.map((g) => {
-        const items = shownNav.filter((n) => groupOf(n.href) === g.label);
-        if (!items.length) return null;
-        if (items.length === 1) return link(items[0]);
-        return <NavGroup key={g.label} label={g.label} icon={g.icon} hrefs={items.map((n) => n.href)}>{items.map(link)}</NavGroup>;
-      })}
-    </>
-  );
+  const menu = menuFor(ctx);
 
   // One white sidebar and a white top bar, as Cashfree's dashboard: no black bar, no second menu (owner, 25 Dec 2026).
   return (
@@ -61,7 +35,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
           {PREVIEW && <span className="rounded border border-cx-line px-1.5 text-[11px] text-cx-muted">Preview</span>}
         </Link>
         <aside className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-3 pb-6 pt-2">
-          <nav className="space-y-0.5">{nav}</nav>
+          <SideMenu menu={menu} />
         </aside>
         <div className="shrink-0 px-3 py-2">
         <details className="relative">
@@ -114,8 +88,9 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
             <form action="/auth/signout" method="post" className="lg:hidden"><button className="rounded-[9px] px-2 py-1.5 text-[13px] hover:bg-cx-raised" title="Sign out"><Icon name="sign-out" size={18} /><span className="sr-only">Sign out</span></button></form>
           </div>
         </header>
-        <MobileNav entries={NAV.filter((n) => n.show(ctx)).map(({ href, icon, label, exact }) => ({ href, icon, label, exact }))} />
+        <MobileNav menu={menu} />
         <Banner ctx={ctx} />
+        <AreaTabs menu={menu} />
         <main className="w-full min-w-0 flex-1 px-4 pb-12 pt-6 sm:px-8">{children}</main>
         <footer className="px-4 pb-20 text-center text-[12px] text-cx-faint sm:px-6 lg:pb-5">Powered by Eternity</footer>
       </div>

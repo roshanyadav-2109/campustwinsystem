@@ -7,7 +7,7 @@ import { PageHeader, Section, Table, td, inputCls, labelCls, btnPrimary, btnGhos
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveClaimType, seedClaimTypes, saveFlowSettings } from "../actions";
 
-export const metadata = { title: "Claim types and settings" };
+export const metadata = { title: "Claim types and limits" };
 export const dynamic = "force-dynamic";
 
 type Setting = { claim_review_above: number | null; claim_max_age_days: number; loan_max_emi_pct: number; loan_benchmark_rate: number | null; default_notice_days: number; notice_recovery_on: string };
@@ -40,8 +40,8 @@ export default async function ClaimSetup() {
   const mayEditSettings = ctx.roles.includes("payroll") || ctx.roles.includes("hr_head");
   return (
     <div className="max-w-[1000px] space-y-5">
-      <PageHeader title="Claim types and settings"><Link href="/claims" className="text-[13px] font-medium text-cx-link hover:underline">Claims</Link></PageHeader>
-      <Section title="Claim types" desc="A limit left empty means no limit. Taxable types are paid as one-off pay and taxed.">
+      <PageHeader title="Claim types and limits"><Link href="/claims" className="text-[13px] font-medium text-cx-link hover:underline">Claims</Link></PageHeader>
+      <Section title="Claim types" desc="Leave a limit empty for no limit.">
         {list.length === 0 && (
           <ActionForm action={seedClaimTypes} className="mb-4"><Submit className={btnGhost} pending="Adding">Add the standard types</Submit></ActionForm>
         )}
@@ -51,19 +51,19 @@ export default async function ClaimSetup() {
         <h3 className="mb-2 mt-5 text-[14px] font-semibold text-cx-text">Add a claim type</h3>
         <TypeForm />
       </Section>
-      <Section title="Settings for claims, loans and exits">
+      <Section title="Limits for claims, loans and leaving">
         {mayEditSettings ? (
           <ActionForm action={saveFlowSettings} className="grid gap-3 sm:grid-cols-3">
-            <div><label className={labelCls}>Second approval by HR above (Rs)</label><input name="claim_review_above" inputMode="decimal" defaultValue={v.claim_review_above ?? ""} className={inputCls} /></div>
-            <div><label className={labelCls}>Oldest expense that can be claimed (days)</label><input name="claim_max_age_days" inputMode="numeric" defaultValue={v.claim_max_age_days ?? 90} className={inputCls} /></div>
-            <div><label className={labelCls}>Loan instalment at most (% of monthly pay)</label><input name="loan_max_emi_pct" inputMode="decimal" defaultValue={v.loan_max_emi_pct ?? 50} className={inputCls} /></div>
-            <div><label className={labelCls}>Interest benchmark for perquisite (% a year)</label><input name="loan_benchmark_rate" inputMode="decimal" defaultValue={v.loan_benchmark_rate ?? ""} className={inputCls} /></div>
+            <div><label className={labelCls}>HR also approves above (Rs)</label><input name="claim_review_above" inputMode="decimal" defaultValue={v.claim_review_above ?? ""} className={inputCls} /></div>
+            <div><label className={labelCls}>Oldest bill allowed (days)</label><input name="claim_max_age_days" inputMode="numeric" defaultValue={v.claim_max_age_days ?? 90} className={inputCls} /></div>
+            <div><label className={labelCls}>Highest loan instalment (% of monthly pay)</label><input name="loan_max_emi_pct" inputMode="decimal" defaultValue={v.loan_max_emi_pct ?? 50} className={inputCls} /></div>
+            <div><label className={labelCls}>SBI interest rate for loan perquisite tax (% a year)</label><input name="loan_benchmark_rate" inputMode="decimal" defaultValue={v.loan_benchmark_rate ?? ""} className={inputCls} /></div>
             <div><label className={labelCls}>Notice period when none is set (days)</label><input name="default_notice_days" inputMode="numeric" defaultValue={v.default_notice_days ?? 30} className={inputCls} /></div>
-            <div><label className={labelCls}>Notice recovery is worked out on</label>
+            <div><label className={labelCls}>Notice pay is worked out on</label>
               <select required name="notice_recovery_on" defaultValue={v.notice_recovery_on ?? "gross"} className={inputCls}><option value="gross">Gross pay</option><option value="basic_da">Basic and DA</option></select></div>
             <div className="sm:col-span-3"><Submit className={btnPrimary} pending="Saving">Save settings</Submit></div>
           </ActionForm>
-        ) : <p className="text-[13.5px] text-cx-muted">Payroll or the HR Head changes these settings.</p>}
+        ) : <p className="text-[13.5px] text-cx-muted">Only payroll or the HR Head can change these.</p>}
       </Section>
     </div>
   );

@@ -54,7 +54,7 @@ export async function removeTraining(_: ActionResult, f: FormData): Promise<Acti
   if (!count) return { error: "You cannot remove this record." };
   if (t?.certificate_key) {
     const r = await deleteOrQueue(ldb, org.id, t.certificate_key);
-    if (!r) return { ok: "Removed. The stored certificate will be cleared automatically shortly." };
+    if (!r) return { ok: "Removed." };
   }
   return done("Removed.");
 }

@@ -45,9 +45,9 @@ export function GroupSettings({ data, base, campusHref, linksOnly = false }: { d
         {others.length > 0 && (
           <Section title="Groups in this institution">
             <ul className="space-y-1 text-[13.5px]">
-              {others.map((o) => <li key={o.id}><span className="text-cx-text">{o.name}</span> <span className="text-cx-muted">· head office {o.owner}</span></li>)}
+              {others.map((o) => <li key={o.id}><span className="text-cx-text">{o.name}</span><span className="text-cx-muted">, head office {o.owner}</span></li>)}
             </ul>
-            <p className="mt-3 text-[13px] text-cx-muted">Only that head office&apos;s admins can change these. To manage one from here, they link this organisation as the head office&apos;s {productName(data.product)} in their group settings.</p>
+            <p className="mt-3 text-[13px] text-cx-muted">Only the admins of that head office can change these. To manage one from here, they link this account as the head office&apos;s {productName(data.product)} in their group settings.</p>
           </Section>
         )}
       </div>
@@ -68,7 +68,7 @@ export function GroupSettings({ data, base, campusHref, linksOnly = false }: { d
         </div>
       )}
       <Section flush title={linksOnly ? "Links to HR, Desk and Operations" : g.name}
-        desc={unlinked ? `${unlinked} not fully linked yet. Campuses are linked in Campus links; a member that is no campus is linked here.` : "Every campus is linked."}>
+        desc={unlinked ? `${unlinked} not fully linked yet. Link campuses in Campus links.` : "Every campus is linked."}>
         {shown.length === 0 ? <Empty>This institution has no HR, Desk or Operations yet.</Empty> : (
           <div className="overflow-x-auto">
             <div className="min-w-[640px]">
@@ -148,12 +148,12 @@ export function GroupSettings({ data, base, campusHref, linksOnly = false }: { d
       </Section>
 
       {!linksOnly && (
-        <Section title="Who may see group figures" desc="Group heads and viewers see every campus's figures on the Group page, read only. They also need a role at one campus.">
+        <Section title="Who may see group figures" desc="They see every campus's figures in Reports, All institutions. They also need a role at one campus.">
           {g.people.length > 0 && (
             <ul className="mb-4 space-y-1.5 text-[13.5px]">
               {g.people.map((p) => (
                 <li key={p.user_id} className="flex items-center justify-between gap-3">
-                  <span className="text-cx-text">{p.email ?? "Unknown person"} <span className="text-cx-muted">· {p.role === "head" ? "group head" : "viewer"}</span></span>
+                  <span className="text-cx-text">{p.email ?? "Unknown person"}<span className="text-cx-muted">, {p.role === "head" ? "group head" : "viewer"}</span></span>
                   <ActionForm action={removeAccess}>
                     <input type="hidden" name="group_id" value={g.id} /><input type="hidden" name="user_id" value={p.user_id} /><input type="hidden" name="back" value={base} />
                     <Submit className={btnQuiet} pending="...">Remove</Submit>

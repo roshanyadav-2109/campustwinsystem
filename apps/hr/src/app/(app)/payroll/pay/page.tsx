@@ -6,7 +6,7 @@ import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnGhost, bt
 import { ActionForm, Submit } from "@/components/action-form";
 import { assignPay, addOneTime, removeOneTime, holdSalary, releaseSalary, setLop } from "../actions";
 
-export const metadata = { title: "Salaries" };
+export const metadata = { title: "Staff salaries" };
 export const dynamic = "force-dynamic";
 
 type Person = { employee_id: number; code: string; full_name: string; department: string | null; structure: string | null; effective_from: string | null; monthly_gross: number | null; has_pay: boolean };
@@ -44,10 +44,7 @@ export default async function Pay({ searchParams }: { searchParams: Promise<{ e?
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Salaries" sub="A revision dated before a paid month adds arrears to the next run.">
-        <Link href="/payroll" className={btnGhost}>Payroll</Link>
-        {manage && <Link href="/payroll/setup" className={btnGhost}>Setup</Link>}
-      </PageHeader>
+      <PageHeader title="Staff salaries" />
 
       {open && (
         <Section title={`Pay history${who ? `, ${who.full_name}` : ""}`} flush>
@@ -57,7 +54,7 @@ export default async function Pay({ searchParams }: { searchParams: Promise<{ e?
                 <div key={r.pay_id} className="px-5 py-3 text-[13.5px]">
                   <p className="font-medium text-cx-text">From {fmtDate(r.effective_from)}, {r.structure}{r.monthly_gross ? `, gross ${inr(r.monthly_gross)}` : ""}{r.level ? `, ${r.scale} level ${r.level} cell ${r.cell}` : ""}</p>
                   <p className="text-cx-text-2">{r.lines.map((l) => `${l.code} ${inr(l.amount)}`).join(", ")}</p>
-                  {!r.wage.ok && <p className="text-[12.5px] text-cx-warn">Basic and DA are {r.wage.pct}% of pay, below the labour-code wage test: the difference counts as wages.</p>}
+                  {!r.wage.ok && <p className="text-[12.5px] text-cx-warn">Basic and DA are {r.wage.pct}% of pay, below the labour-code limit, so the difference counts as wages.</p>}
                   {r.note && <p className="text-[12.5px] text-cx-muted">{r.note}</p>}
                 </div>
               ))}
@@ -67,25 +64,25 @@ export default async function Pay({ searchParams }: { searchParams: Promise<{ e?
       )}
 
       {manage && (
-        <Section title="Assign or revise pay" desc="You cannot change your own pay.">
+        <Section title="Set or change a salary" desc="You cannot change your own pay.">
           <ActionForm action={assignPay} reset className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-4">
-              <div><label htmlFor="a-emp" className={labelCls}>Employee</label>
+              <div><label htmlFor="a-emp" className={labelCls}>Staff member</label>
                 <select id="a-emp" name="employee" required defaultValue={open ?? ""} className={inputCls}><option value="">Choose</option>{list.map((p) => <option key={p.employee_id} value={p.employee_id}>{p.full_name} ({p.code})</option>)}</select></div>
               <div><label htmlFor="a-from" className={labelCls}>Effective from</label><input id="a-from" name="from" type="date" required className={inputCls} /></div>
-              <div><label htmlFor="a-st" className={labelCls}>Structure</label>
+              <div><label htmlFor="a-st" className={labelCls}>Salary structure</label>
                 <select id="a-st" name="structure" required className={inputCls}><option value="">Choose</option>{ss.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
               <div><label htmlFor="a-gross" className={labelCls}>Monthly gross</label><input id="a-gross" name="gross" type="number" step="0.01" min="0" className={inputCls} /></div>
               <div><label htmlFor="a-scale" className={labelCls}>Pay scale (aided)</label>
                 <select id="a-scale" name="scale" className={inputCls}><option value="">None</option>{sc.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
               <div><label htmlFor="a-level" className={labelCls}>Level</label><input id="a-level" name="level" type="number" min="1" className={inputCls} /></div>
               <div><label htmlFor="a-cell" className={labelCls}>Cell</label><input id="a-cell" name="cell" type="number" min="1" className={inputCls} /></div>
-              <div><label htmlFor="a-ctc" className={labelCls}>Annual cost to employer (for the record)</label><input id="a-ctc" name="ctc" type="number" step="0.01" min="0" className={inputCls} /></div>
+              <div><label htmlFor="a-ctc" className={labelCls}>Yearly cost to employer, CTC (for the record)</label><input id="a-ctc" name="ctc" type="number" step="0.01" min="0" className={inputCls} /></div>
             </div>
             <div className="grid gap-2 sm:grid-cols-[1fr_1fr_2fr]">
               {[0, 1, 2].map((i) => (
                 <div key={i} className="contents">
-                  <select name="ov_component" aria-label={`Own amount ${i + 1} component`} className={inputCls} defaultValue=""><option value="">{i === 0 ? "Own amount for a component (optional)" : "(none)"}</option>{cs.map((c) => <option key={c.id} value={c.id}>{c.code}, {c.name}</option>)}</select>
+                  <select name="ov_component" aria-label={`Own amount ${i + 1} component`} className={inputCls} defaultValue=""><option value="">{i === 0 ? "Different amount for one part (optional)" : "(none)"}</option>{cs.map((c) => <option key={c.id} value={c.id}>{c.code}, {c.name}</option>)}</select>
                   <input name="ov_amount" type="number" step="0.01" min="0" placeholder="Amount" aria-label={`Own amount ${i + 1}`} className={inputCls} />
                   <span />
                 </div>
@@ -111,14 +108,14 @@ export default async function Pay({ searchParams }: { searchParams: Promise<{ e?
               </tr>
             ))}
           </Table>
-        ) : <Empty>No employees.</Empty>}
+        ) : <Empty>No staff yet.</Empty>}
       </Section>
 
       {manage && (
         <div className="grid items-start gap-4 lg:grid-cols-3">
-          <Section title="One-time pay" desc="Bonus, or a count times a rate. Paid in that month's run.">
+          <Section title="One-time pay" desc="Such as a bonus. Paid with that month's salary.">
             <ActionForm action={addOneTime} reset className="space-y-2">
-              <select name="employee" required aria-label="Employee" className={inputCls} defaultValue=""><option value="">Employee</option>{list.map((p) => <option key={p.employee_id} value={p.employee_id}>{p.full_name}</option>)}</select>
+              <select name="employee" required aria-label="Staff member" className={inputCls} defaultValue=""><option value="">Staff member</option>{list.map((p) => <option key={p.employee_id} value={p.employee_id}>{p.full_name}</option>)}</select>
               <select name="component" required aria-label="Component" className={inputCls} defaultValue=""><option value="">Component</option>{cs.map((c) => <option key={c.id} value={c.id}>{c.code}, {c.name}</option>)}</select>
               <div className="grid grid-cols-3 gap-2">
                 <input name="month" type="month" required defaultValue={thisMonth} aria-label="Month" className={inputCls} />
@@ -138,9 +135,9 @@ export default async function Pay({ searchParams }: { searchParams: Promise<{ e?
             </ul>
           </Section>
 
-          <Section title="Hold salary" desc="The payslip is still made; the person is left out of the bank file until released.">
+          <Section title="Hold salary" desc="The payslip is made, but the money is not paid until you release it.">
             <ActionForm action={holdSalary} reset className="space-y-2">
-              <select name="employee" required aria-label="Employee" className={inputCls} defaultValue=""><option value="">Employee</option>{list.map((p) => <option key={p.employee_id} value={p.employee_id}>{p.full_name}</option>)}</select>
+              <select name="employee" required aria-label="Staff member" className={inputCls} defaultValue=""><option value="">Staff member</option>{list.map((p) => <option key={p.employee_id} value={p.employee_id}>{p.full_name}</option>)}</select>
               <input name="month" type="month" required defaultValue={thisMonth} aria-label="From month" className={inputCls} />
               <input name="reason" required maxLength={300} placeholder="Reason" aria-label="Reason" className={inputCls} />
               <Submit className={btnGhost} pending="Saving">Hold</Submit>
@@ -155,9 +152,9 @@ export default async function Pay({ searchParams }: { searchParams: Promise<{ e?
             </ul>
           </Section>
 
-          <Section title="Loss of pay by hand" desc="Replaces the attendance figure for one person and month. Leave the days empty to clear it.">
+          <Section title="Correct loss of pay" desc="Used instead of the attendance figure. Leave the days empty to undo.">
             <ActionForm action={setLop} reset className="space-y-2">
-              <select name="employee" required aria-label="Employee" className={inputCls} defaultValue=""><option value="">Employee</option>{list.map((p) => <option key={p.employee_id} value={p.employee_id}>{p.full_name}</option>)}</select>
+              <select name="employee" required aria-label="Staff member" className={inputCls} defaultValue=""><option value="">Staff member</option>{list.map((p) => <option key={p.employee_id} value={p.employee_id}>{p.full_name}</option>)}</select>
               <div className="grid grid-cols-2 gap-2">
                 <input name="month" type="month" required defaultValue={thisMonth} aria-label="Month" className={inputCls} />
                 <input name="days" type="number" step="0.5" min="0" max="31" placeholder="Days" aria-label="Loss of pay days" className={inputCls} />

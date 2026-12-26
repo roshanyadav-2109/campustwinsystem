@@ -7,7 +7,7 @@ import { loadLookups, nameOf } from "@/lib/lookups";
 import { PageHeader, Section, Empty, Status, Table, td, btnPrimary } from "@/components/ui";
 import { OpeningForm } from "./opening-form";
 
-export const metadata = { title: "Openings" };
+export const metadata = { title: "Open posts" };
 
 type Op = { id: number; title: string; department_id: number | null; location_id: number | null; status: string; closes_on: string | null; positions: number; is_public: boolean };
 
@@ -26,8 +26,8 @@ export default async function Openings() {
 
   return (
     <div>
-      <PageHeader title="Openings">
-        <Link href="#new" className={btnPrimary}>New opening</Link>
+      <PageHeader title="Open posts">
+        <Link href="#new" className={btnPrimary}>Add a post</Link>
       </PageHeader>
       <Section flush>
         {rows.length ? (
@@ -35,7 +35,7 @@ export default async function Openings() {
             {rows.map((o) => (
               <tr key={o.id} className="border-t border-cx-line">
                 <td className={td}><Link href={`/recruitment/openings/${o.id}`} className="font-medium text-cx-text hover:underline">{o.title}</Link>
-                  <p className="text-[12.5px] text-cx-muted">{o.positions} {o.positions === 1 ? "position" : "positions"}{o.is_public ? "" : " · not on the careers page"}</p></td>
+                  <p className="text-[12.5px] text-cx-muted">{o.positions} {o.positions === 1 ? "position" : "positions"}{o.is_public ? "" : ", not on the careers page"}</p></td>
                 <td className={td}>{[nameOf(lk.departments, o.department_id), nameOf(lk.locations, o.location_id)].filter(Boolean).join(", ")}</td>
                 <td className={`${td} text-right tabular-nums`}>{n.get(o.id) ?? 0}</td>
                 <td className={td}>{o.closes_on ? fmtDate(o.closes_on) : ""}</td>
@@ -43,10 +43,10 @@ export default async function Openings() {
               </tr>
             ))}
           </Table>
-        ) : <Empty>No openings yet.</Empty>}
+        ) : <Empty>No posts yet. Add one below.</Empty>}
       </Section>
       <div id="new" className="mt-4">
-        <Section title="New opening" desc="Stays a draft until you open it. A requisition must be approved first.">
+        <Section title="Add a post" desc="It stays a draft until you open it. The post request must be approved first.">
           <OpeningForm lk={lk} reqs={(reqs ?? []) as { id: number; title: string; positions: number }[]} />
         </Section>
       </div>

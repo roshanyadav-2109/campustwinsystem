@@ -7,7 +7,7 @@ import { PageHeader, Section, Empty, Status, inputCls, labelCls, btnPrimary, btn
 import { ActionForm, Submit } from "@/components/action-form";
 import { submitFeedback } from "../recruitment/actions";
 
-export const metadata = { title: "My interviews" };
+export const metadata = { title: "Interviews" };
 
 type Iv = { id: number; application_id: number; kind: string; round_name: string | null; scheduled_at: string; duration_min: number; mode: string; venue: string | null; status: string; meet_url: string | null; meet_provider: string | null };
 
@@ -34,14 +34,14 @@ export default async function MyInterviews() {
 
   return (
     <div className="max-w-[820px]">
-      <PageHeader title="My interviews" sub="You see only these candidates and your own score." />
+      <PageHeader title="Interviews" sub="You see only these candidates and your own score." />
       {rows.length ? (
         <div className="space-y-4">
           {rows.map((i) => {
             const m = mine.get(i.id);
             const info = appInfo.get(i.application_id);
             return (
-              <Section key={i.id} title={info?.who ?? "Candidate"} desc={`${info?.post ?? ""} · ${INTERVIEW_KINDS.find(([k]) => k === i.kind)?.[1]}${i.round_name ? `: ${i.round_name}` : ""} · ${fmtDateTime(i.scheduled_at)} · ${INTERVIEW_MODES.find(([k]) => k === i.mode)?.[1]}${i.venue ? `, ${i.venue}` : ""}`}
+              <Section key={i.id} title={info?.who ?? "Candidate"} desc={`${info?.post ?? ""}, ${INTERVIEW_KINDS.find(([k]) => k === i.kind)?.[1]}${i.round_name ? `: ${i.round_name}` : ""}, ${fmtDateTime(i.scheduled_at)}, ${INTERVIEW_MODES.find(([k]) => k === i.mode)?.[1]}${i.venue ? `, ${i.venue}` : ""}`}
                 right={<><Status tone={m?.submitted_at ? "ok" : i.status === "cancelled" ? "off" : "warn"}>{m?.submitted_at ? "Scored" : i.status === "cancelled" ? "Cancelled" : "To score"}</Status>
                   <Link href={`/recruitment/applications/${i.application_id}`} className={btnGhost}>Candidate</Link></>}>
                 {i.status !== "cancelled" && i.meet_url && <p className="mb-3 text-[13.5px]"><a href={i.meet_url} target="_blank" rel="noopener noreferrer" className="text-cx-link hover:underline">Join the video meeting ({i.meet_provider === "google" ? "Google Meet" : i.meet_provider === "teams" ? "Microsoft Teams" : "link"})</a></p>}
@@ -64,7 +64,7 @@ export default async function MyInterviews() {
             );
           })}
         </div>
-      ) : <Section><Empty>You are not on any interview panel.</Empty></Section>}
+      ) : <Section><Empty>You have no interviews to take.</Empty></Section>}
     </div>
   );
 }

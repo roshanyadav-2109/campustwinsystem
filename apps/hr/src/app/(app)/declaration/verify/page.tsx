@@ -39,10 +39,10 @@ export default async function VerifyProofs({ searchParams }: { searchParams: Pro
 
   return (
     <div className="max-w-[1100px] space-y-5">
-      <PageHeader title="Check tax proofs" sub={`Financial year ${fy.slice(0, 4)}-${String(Number(fy.slice(0, 4)) + 1).slice(2)} · ${pending} item(s) not checked`}>
+      <PageHeader title="Check tax proofs" sub={`Financial year ${fy.slice(0, 4)}-${String(Number(fy.slice(0, 4)) + 1).slice(2)}, ${pending} item(s) not checked`}>
         <Link href={`/declaration?fy=${fy}`} className="text-[13px] font-medium text-cx-link hover:underline">Declarations</Link>
       </PageHeader>
-      <Section title="After the proofs are checked" desc="When proofs are in, switch the year to checked: from then only verified amounts lower the tax, and people cannot change their declaration.">
+      <Section title="When all proofs are checked" desc="From then only verified amounts lower the tax, and nobody can change their declaration.">
         <ActionForm action={setStage} className="flex flex-wrap items-center gap-2">
           <input type="hidden" name="fy" value={fy} />
           <input type="hidden" name="stage" value={stage === "proved" ? "declared" : "proved"} />
@@ -50,7 +50,7 @@ export default async function VerifyProofs({ searchParams }: { searchParams: Pro
           <Submit className={stage === "proved" ? btnGhost : btnPrimary} pending="Saving">{stage === "proved" ? "Go back to declared amounts" : "Count only verified amounts"}</Submit>
         </ActionForm>
       </Section>
-      <Section title="Declared items" flush>
+      <Section title="Proofs" flush>
         {rows.length ? (
           <Table head={[{ label: "Person" }, { label: "Item" }, { label: "Declared", right: true }, { label: "Proof" }, { label: "Decision" }]}>
             {rows.map((r) => (

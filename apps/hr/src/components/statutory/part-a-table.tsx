@@ -36,7 +36,7 @@ export function PartATable({ data }: { data: PartA }) {
           <tr><th className={cell}>Total</th><th className={cell + " text-right"}>{rs(tot)}</th><th className={cell + " text-right"}>{rs(dep)}</th><td className={cell} colSpan={4} /></tr>
         </tbody>
       </table>
-      {Math.abs(tot - dep) > 0.005 && <p className="mt-2 text-[12px] text-red-700 print:text-black">Tax deposited differs from tax deducted by {rs(tot - dep)}. Put the people on their challans before printing.</p>}
+      {Math.abs(tot - dep) > 0.005 && <p className="mt-2 text-[12px] text-red-700 print:text-black">Tax deposited differs from tax deducted by {rs(tot - dep)}. Put the staff on their challans before printing.</p>}
     </>
   );
 }

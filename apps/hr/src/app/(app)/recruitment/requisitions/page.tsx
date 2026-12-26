@@ -9,7 +9,7 @@ import { PageHeader, Section, Empty, Status, Table, td, inputCls, labelCls, btnP
 import { ActionForm, Submit } from "@/components/action-form";
 import { cancelRequisition, decideRequisition, raiseRequisition } from "../actions";
 
-export const metadata = { title: "Requisitions" };
+export const metadata = { title: "Post requests" };
 
 type Req = {
   id: number; title: string; department_id: number | null; designation_id: number | null; location_id: number | null; positions: number;
@@ -30,7 +30,7 @@ export default async function Requisitions() {
 
   return (
     <div>
-      <PageHeader title="Requisitions" />
+      <PageHeader title="Post requests" />
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_360px]">
         <Section flush>
           {rows.length ? (
@@ -39,7 +39,7 @@ export default async function Requisitions() {
                 <tr key={r.id} className="border-t border-cx-line align-top">
                   <td className={td}>
                     <p className="font-medium text-cx-text">{r.title} <span className="font-normal text-cx-muted">× {r.positions}</span></p>
-                    <p className="text-[12.5px] text-cx-muted">{employmentLabel(r.employment_type)}{r.justification ? ` · ${r.justification}` : ""}</p>
+                    <p className="text-[12.5px] text-cx-muted">{employmentLabel(r.employment_type)}{r.justification ? `, ${r.justification}` : ""}</p>
                     {r.decision_note && <p className="text-[12.5px] text-cx-muted">Note: {r.decision_note}</p>}
                   </td>
                   <td className={td}>{[nameOf(lk.departments, r.department_id), nameOf(lk.locations, r.location_id)].filter(Boolean).join(", ")}</td>
@@ -61,10 +61,10 @@ export default async function Requisitions() {
                 </tr>
               ))}
             </Table>
-          ) : <Empty>No requisitions yet.</Empty>}
+          ) : <Empty>No post requests yet.</Empty>}
         </Section>
 
-        <Section title="Raise a requisition">
+        <Section title="Ask for a new post">
           <ActionForm action={raiseRequisition} reset className="space-y-3">
             <div><label htmlFor="rq-title" className={labelCls}>Post</label><input id="rq-title" name="title" required maxLength={150} className={inputCls} /></div>
             <div className="grid grid-cols-2 gap-3">
@@ -74,7 +74,7 @@ export default async function Requisitions() {
                 <select id="rq-des" name="designation_id" className={inputCls}><option value="">Any</option>{lk.designations.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
               <div><label htmlFor="rq-loc" className={labelCls}>Location</label>
                 <select id="rq-loc" name="location_id" className={inputCls}><option value="">Any</option>{lk.locations.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
-              <div><label htmlFor="rq-pos" className={labelCls}>Positions</label><input id="rq-pos" name="positions" type="number" min={1} max={500} defaultValue={1} className={inputCls} /></div>
+              <div><label htmlFor="rq-pos" className={labelCls}>How many</label><input id="rq-pos" name="positions" type="number" min={1} max={500} defaultValue={1} className={inputCls} /></div>
               <div><label htmlFor="rq-type" className={labelCls}>Type</label>
                 <select required id="rq-type" name="employment_type" className={inputCls}>{EMPLOYMENT_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
               <div><label htmlFor="rq-cat" className={labelCls}>Category</label>

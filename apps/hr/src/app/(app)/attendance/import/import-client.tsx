@@ -73,7 +73,7 @@ export function ImportClient() {
     try {
       const mapping = { code: names[codeCol], at: names[stampCol], time: timeCol >= 0 ? names[timeCol] : "", order, header: String(header) };
       const s = await startImport(file, label2, mapping);
-      if (s.error || !s.id) throw new Error(s.error ?? "Could not start.");
+      if (s.error || !s.id) throw new Error(s.error ?? "The import could not start. Please try again.");
       let matched = 0, added = 0, total = 0;
       const unknown = new Set<string>();
       for (let i = 0; i < parsed.out.length; i += CHUNK) {
@@ -163,9 +163,9 @@ export function ImportClient() {
 
       {result && (
         <div role="status" className="rounded-md border border-cx-line bg-cx-card p-4 text-[13.5px] text-cx-text-2">
-          <p><b className="font-semibold text-cx-text">Done.</b> {result.added.toLocaleString("en-IN")} new punches added ({(result.matched - result.added).toLocaleString("en-IN")} were already there), {result.rows - result.matched} rows had no matching employee, and {result.days} days of attendance were worked out.</p>
+          <p><b className="font-semibold text-cx-text">Done.</b> {result.added.toLocaleString("en-IN")} new punches added ({(result.matched - result.added).toLocaleString("en-IN")} were already there), {result.rows - result.matched} rows had a code we do not know, and {result.days} days of attendance were worked out.</p>
           {result.unknown.length > 0 && (
-            <p className="mt-2">Codes with no employee: <span className="text-cx-text">{result.unknown.join(", ")}</span>. Give each person their punch-machine code under Shifts and rosters, People, then import the file again. Punches already in are not added twice.</p>
+            <p className="mt-2">Unknown codes: <span className="text-cx-text">{result.unknown.join(", ")}</span>. Add these codes to the right people in the Shifts tab, then import the file again.</p>
           )}
         </div>
       )}

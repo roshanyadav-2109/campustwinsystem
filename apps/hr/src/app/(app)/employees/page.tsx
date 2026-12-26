@@ -8,7 +8,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { Avatar } from "@/components/people/avatar";
 import { saveView, deleteView } from "../people-actions";
 
-export const metadata = { title: "Employees" };
+export const metadata = { title: "Staff list" };
 
 const PAGE = 50;
 
@@ -63,9 +63,9 @@ export default async function Employees({ searchParams }: { searchParams: Promis
 
   return (
     <div>
-      <PageHeader title="Employees" sub={`${total} ${status === "current" ? "current " : ""}employee${total === 1 ? "" : "s"}`}>
-        {canEdit && <Link href="/employees/import" className={btnGhost}>Import from Excel</Link>}
-        {canEdit && <Link href="/employees/new" className={btnPrimary}>Add employee</Link>}
+      <PageHeader title="Staff list" sub={`${total} ${status === "current" ? "current " : ""}staff`}>
+        {canEdit && <Link href="/employees/import" className={btnGhost}>Add from Excel</Link>}
+        {canEdit && <Link href="/employees/new" className={btnPrimary}>Add staff</Link>}
       </PageHeader>
 
       {!!waiting.data?.length && (
@@ -81,7 +81,7 @@ export default async function Employees({ searchParams }: { searchParams: Promis
 
       {!!views.data?.length && (
         <div className="mb-3 flex flex-wrap items-center gap-2 text-[13px]">
-          <span className="text-cx-muted">Saved views</span>
+          <span className="text-cx-muted">Saved searches</span>
           {views.data.map((v) => (
             <span key={v.id} className="inline-flex items-center gap-2 rounded-full border border-cx-line-strong bg-cx-card px-3 py-1">
               <Link href={`/employees?${v.query}`} className={linkCls}>{v.name}</Link>
@@ -131,15 +131,15 @@ export default async function Employees({ searchParams }: { searchParams: Promis
       {(filtered || status !== "current") && (
         <ActionForm action={saveView} reset className="mb-3 flex flex-wrap items-center gap-2">
           <input type="hidden" name="query" value={filters.toString()} />
-          <label htmlFor="view-name" className="sr-only">Name for this view</label>
-          <input required id="view-name" name="name" maxLength={60} placeholder="Save these filters as a view" className={`${inputBase} w-64`} />
-          <Submit className={btnGhost}>Save view</Submit>
+          <label htmlFor="view-name" className="sr-only">Name for this search</label>
+          <input required id="view-name" name="name" maxLength={60} placeholder="Save this search" className={`${inputBase} w-64`} />
+          <Submit className={btnGhost}>Save search</Submit>
         </ActionForm>
       )}
 
       <Section flush>
         {rows?.length ? (
-          <Table head={[{ label: "Employee" }, { label: "Department" }, { label: "Location" }, { label: "Category" }, { label: "Type" }, { label: "Joined" }, { label: "Status" }]}>
+          <Table head={[{ label: "Name" }, { label: "Department" }, { label: "Location" }, { label: "Category" }, { label: "Type" }, { label: "Joined" }, { label: "Status" }]}>
             {rows.map((e) => (
               <tr key={e.id}>
                 <td className={td}>
@@ -160,7 +160,7 @@ export default async function Employees({ searchParams }: { searchParams: Promis
               </tr>
             ))}
           </Table>
-        ) : <Empty>{filtered ? "No employees match." : "No employees yet."}</Empty>}
+        ) : <Empty>{filtered ? "Nobody matches. Clear the filters to see everyone." : "No staff added yet. Press Add staff."}</Empty>}
         {total > PAGE && (
           <div className="flex items-center justify-between border-t border-cx-line px-5 py-2.5 text-[13px] text-cx-muted">
             <span>{(page - 1) * PAGE + 1} to {Math.min(page * PAGE, total)} of {total}</span>

@@ -13,7 +13,7 @@ export async function OfficialDomains({ db, orgId }: { db: any; orgId: string | 
   if (!d) return null;
   const list = d.domains ?? [];
   return (
-    <Section title="Official email domains" desc="Your own mail domains, for example college.edu. Office staff, wardens, owners and the IT coordinator must sign in with an address on one of them (office@college.edu, accounts@college.edu), never a personal email. Shared by every Eternity product. Gmail, Yahoo, Outlook and other public domains cannot be added.">
+    <Section title="Official email domains" desc="Your own email domains, for example college.edu. Office staff must sign in with an address on one of them, never a personal email.">
       {d.can_edit ? (
         <ActionForm action={setOfficialDomains} className="space-y-2">
           <div><label htmlFor="official-domains" className={labelCls}>Domains, one on each line <span className="text-red-600">*</span></label>
@@ -21,7 +21,7 @@ export async function OfficialDomains({ db, orgId }: { db: any; orgId: string | 
           <Submit className={btnGhost} pending="Saving">Save</Submit>
         </ActionForm>
       ) : <p className="text-[13.5px] text-cx-text-2">{list.join(", ") || "None added yet."} Only the main admin or the IT coordinator can change this.</p>}
-      {list.length === 0 && <p className="mt-2 text-[12.5px] text-cx-muted">Until a domain is added, no new office role can be given in any product.</p>}
+      {list.length === 0 && <p className="mt-2 text-[12.5px] text-cx-muted">Add one before giving anyone a new office role.</p>}
     </Section>
   );
 }

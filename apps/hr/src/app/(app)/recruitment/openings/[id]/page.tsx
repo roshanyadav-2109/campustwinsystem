@@ -10,7 +10,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { setOpeningStatus, addCandidate } from "../../actions";
 import { OpeningForm, type OpeningRow } from "../opening-form";
 
-export const metadata = { title: "Opening" };
+export const metadata = { title: "Open post" };
 
 export default async function OpeningPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -31,7 +31,7 @@ export default async function OpeningPage({ params }: { params: Promise<{ id: st
 
   return (
     <div>
-      <PageHeader title={o.title} sub={<><Status tone={o.status === "open" ? "ok" : o.status === "draft" ? "warn" : "off"}>{OPENING_STATUS[o.status]}</Status></>}>
+      <PageHeader show title={o.title} sub={<><Status tone={o.status === "open" ? "ok" : o.status === "draft" ? "warn" : "off"}>{OPENING_STATUS[o.status]}</Status></>}>
         <Link href={`/recruitment/openings/${o.id}/form`} className={btnGhost}>Application form</Link>
         {o.status !== "open" && <ActionForm action={setOpeningStatus}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="status" value="open" /><Submit className={btnPrimary} pending="Opening">Open the post</Submit></ActionForm>}
         {o.status === "open" && <ActionForm action={setOpeningStatus}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="status" value="closed" /><Submit className={btnGhost} pending="Closing">Close the post</Submit></ActionForm>}

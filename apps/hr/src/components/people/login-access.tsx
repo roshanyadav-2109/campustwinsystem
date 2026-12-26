@@ -13,7 +13,7 @@ export function LoginAccess({ employeeId }: { employeeId: number }) {
   return (
     <div className="mb-4 rounded-[10px] border border-cx-line bg-cx-card p-4">
       <h2 className="text-[14px] font-semibold text-cx-text">Sign-in help</h2>
-      <p className="mt-0.5 text-[12.5px] text-cx-muted">Every use is recorded in the access log.</p>
+      <p className="mt-0.5 text-[12.5px] text-cx-muted">Every use is recorded.</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <form action={makeLink}><input type="hidden" name="employee" value={employeeId} />
           <button disabled={making} className={btnGhost}>{making ? "Making" : "Make a password link"}</button></form>

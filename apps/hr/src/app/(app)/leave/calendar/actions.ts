@@ -32,7 +32,7 @@ export async function revokeFeed(_: ActionResult, f: FormData): Promise<ActionRe
   const { error } = await loose(ctx.db).rpc("feed_revoke", { p_feed: id });
   if (error) return { error: friendly(error.message) };
   revalidatePath("/leave/calendar");
-  return { ok: "Link revoked. Calendars that used it stop updating." };
+  return { ok: "Link stopped." };
 }
 
 export async function saveCalendarPrivacy(_: ActionResult, f: FormData): Promise<ActionResult> {

@@ -6,7 +6,7 @@ import { fmtDate } from "@/lib/format";
 import { STATE } from "@/lib/exam-pay";
 import { PageHeader, Section, Table, td, Empty, Status } from "@/components/ui";
 
-export const metadata = { title: "Exam duties and pay" };
+export const metadata = { title: "Exam duties" };
 export const dynamic = "force-dynamic";
 
 type Row = { id: number; campus_name: string; session_name: string; last_paper: string | null; duty_type: string; duty_label: string; qty: number;
@@ -22,7 +22,7 @@ export default async function MyExamPay() {
   const due = rows.filter((r) => r.state === "approved" || r.state === "in_payroll").reduce((a, r) => a + Number(r.amount ?? 0), 0);
   return (
     <div className="max-w-[1000px] space-y-4">
-      <PageHeader title="Exam duties and pay" sub={rows.length ? `Paid Rs ${inr(paid)}${due ? `, approved and still to come Rs ${inr(due)}` : ""}.` : undefined} />
+      <PageHeader title="Exam duties" sub={rows.length ? `Paid Rs ${inr(paid)}${due ? `, approved and still to come Rs ${inr(due)}` : ""}.` : undefined} />
       <Section flush>
         {rows.length ? (
           <Table head={[{ label: "Exam" }, { label: "Duty" }, { label: "Count", right: true }, { label: "Rate", right: true }, { label: "Amount (Rs)", right: true }, { label: "Status" }]}>
@@ -42,7 +42,7 @@ export default async function MyExamPay() {
               );
             })}
           </Table>
-        ) : <Empty>No exam duties yet. The exam cell sends them once an exam is over.</Empty>}
+        ) : <Empty>No exam duties yet. They come here after an exam is over.</Empty>}
       </Section>
     </div>
   );

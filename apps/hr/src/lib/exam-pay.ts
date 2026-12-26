@@ -5,10 +5,10 @@ export const DUTY_LABEL: Record<string, string> = {
   relieving: "Relieving duty (per session)", evaluation: "Script evaluated (per script)", paper_setting: "Paper set (per paper)", moderation: "Paper moderated (per paper)",
 };
 export const STATE: Record<string, { label: string; tone: "ok" | "warn" | "bad" | "off" }> = {
-  unmatched: { label: "Not matched to an employee", tone: "bad" },
+  unmatched: { label: "Not on the staff list", tone: "bad" },
   pending: { label: "Waiting for approval", tone: "warn" },
   approved: { label: "Approved, to pay", tone: "warn" },
-  in_payroll: { label: "In a payroll run", tone: "ok" },
+  in_payroll: { label: "Going with salary", tone: "ok" },
   paid: { label: "Paid", tone: "ok" },
   nil: { label: "Nothing to pay", tone: "off" },
 };

@@ -29,7 +29,7 @@ export default async function Reports() {
             ))}
           </ul>
         </Section>
-      )) : <Section><Empty>No reports are open to your role.</Empty></Section>}
+      )) : <Section><Empty>There are no reports for your role.</Empty></Section>}
     </div>
   );
 }

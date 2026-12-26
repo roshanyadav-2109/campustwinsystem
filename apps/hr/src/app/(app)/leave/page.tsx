@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCtx } from "@/lib/context";
 import { todayIST, fmtDate, fmtDays, LEAVE_STATUS_LABEL } from "@/lib/format";
@@ -37,9 +36,7 @@ export default async function MyLeave() {
 
   return (
     <div>
-      <PageHeader title="My leave">
-        <Link href="/leave/team" className={btnGhost}>Team calendar</Link>
-      </PageHeader>
+      <PageHeader title="My leave" />
 
       <div className="mb-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-4">
@@ -48,14 +45,14 @@ export default async function MyLeave() {
               <Table head={[{ label: "Leave type" }, { label: "This year", right: true }, { label: "Used", right: true }, { label: "Left", right: true }]}>
                 {bal.map((b) => (
                   <tr key={b.leave_type_id}>
-                    <td className={td}><span className="font-medium text-cx-text">{b.name}</span> <span className="text-cx-faint">{b.code}</span>{!b.is_paid && <div className="text-[12.5px] text-cx-muted">Unpaid, no balance needed</div>}</td>
+                    <td className={td}><span className="font-medium text-cx-text">{b.name}</span> <span className="text-cx-faint">{b.code}</span>{!b.is_paid && <div className="text-[12.5px] text-cx-muted">Unpaid</div>}</td>
                     <td className={`${td} text-right tabular-nums`}>{b.is_paid ? fmtN(b.credited) : ""}</td>
                     <td className={`${td} text-right tabular-nums`}>{fmtN(b.used)}</td>
                     <td className={`${td} text-right tabular-nums font-medium text-cx-text`}>{b.is_paid ? fmtDays(Number(b.remaining)) : ""}</td>
                   </tr>
                 ))}
               </Table>
-            ) : <Empty>No leave types set up for you yet. Ask HR.</Empty>}
+            ) : <Empty>You have no leave types yet. Ask HR.</Empty>}
           </Section>
 
           {hasComp && (
@@ -68,7 +65,7 @@ export default async function MyLeave() {
                     <select required id="co-days" name="days" className={inputCls} defaultValue="1"><option value="1">1 day</option><option value="0.5">Half a day</option></select>
                   </div>
                   <div><label htmlFor="co-why" className={labelCls}>What you did</label><input id="co-why" name="reason" required maxLength={300} className={inputCls} /></div>
-                  <Submit className={btnPrimary} pending="Sending">Ask</Submit>
+                  <Submit className={btnPrimary} pending="Sending">Ask for a day off</Submit>
                 </ActionForm>
               </div>
               {comp.data?.length ? (
@@ -103,7 +100,7 @@ export default async function MyLeave() {
                   <input id="from_date" name="from_date" type="date" required className={inputCls} min={`${Number(today.slice(0, 4)) - 1}-01-01`} />
                 </div>
                 <div>
-                  <label htmlFor="to_date" className={labelCls}>Last day <span className="font-normal text-cx-faint">(empty: one day)</span></label>
+                  <label htmlFor="to_date" className={labelCls}>Last day </label>
                   <input required id="to_date" name="to_date" type="date" className={inputCls} min={`${Number(today.slice(0, 4)) - 1}-01-01`} />
                 </div>
               </div>
@@ -114,7 +111,7 @@ export default async function MyLeave() {
                 <label htmlFor="reason" className={labelCls}>Reason</label>
                 <textarea id="reason" name="reason" required maxLength={500} rows={2} className={inputCls} />
               </div>
-              <p className="text-[12.5px] text-cx-muted">Holidays and week-offs in between do not count, unless the leave type says so.</p>
+              <p className="text-[12.5px] text-cx-muted">Holidays and week-offs in between usually do not count.</p>
               <Submit className={btnPrimary} pending="Sending">Send for approval</Submit>
             </ActionForm>
           </Section>

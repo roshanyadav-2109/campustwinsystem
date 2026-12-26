@@ -29,7 +29,7 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
   const months = q1 ? [0, 1, 2].map((i) => new Date(Date.UTC(q1.getUTCFullYear(), q1.getUTCMonth() + i, 1)).toISOString().slice(0, 7)) : [];
   return (
     <div className="max-w-[900px] space-y-6">
-      <PageHeader title={`${kindLabel(c.kind)} challan`} sub={void_ ? `Cancelled: ${c.void_reason}` : `Paid on ${day(c.paid_on)}`}>
+      <PageHeader show title={`${kindLabel(c.kind)} challan`} sub={void_ ? `Cancelled: ${c.void_reason}` : `Paid on ${day(c.paid_on)}`}>
         <Link href="/statutory/challans" className={btnGhost}>All challans</Link>
       </PageHeader>
 
@@ -37,11 +37,11 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
         <dl className="grid gap-x-6 gap-y-2 text-[13.5px] sm:grid-cols-2">
           {isTds ? (<>
             <div><dt className="text-cx-muted">Return</dt><dd>Quarter {c.quarter}, tax year {fyLabel(c.fy_start)}</dd></div>
-            <div><dt className="text-cx-muted">BSR code · challan serial · minor head</dt><dd>{c.bsr_code} · {c.serial_no} · {c.minor_head}</dd></div>
+            <div><dt className="text-cx-muted">BSR code, challan serial, minor head</dt><dd>{c.bsr_code}, {c.serial_no}, {c.minor_head}</dd></div>
             <div><dt className="text-cx-muted">Income tax</dt><dd className="tabular-nums">{rupees(c.tax_amt)}</dd></div>
-            <div><dt className="text-cx-muted">Interest · fee · penalty</dt><dd className="tabular-nums">{rupees(c.interest_amt)} · {rupees(c.fee_amt)} · {rupees(c.penalty_amt)}</dd></div>
+            <div><dt className="text-cx-muted">Interest, fee, penalty</dt><dd className="tabular-nums">{rupees(c.interest_amt)}, {rupees(c.fee_amt)}, {rupees(c.penalty_amt)}</dd></div>
           </>) : (<>
-            <div><dt className="text-cx-muted">For</dt><dd>{c.period ? mon(c.period) : ""}{c.state ? ` · ${c.state}` : ""}</dd></div>
+            <div><dt className="text-cx-muted">For</dt><dd>{c.period ? mon(c.period) : ""}{c.state ? `, ${c.state}` : ""}</dd></div>
             <div><dt className="text-cx-muted">Reference</dt><dd>{c.trrn ? `TRRN ${c.trrn}` : c.challan_no ? `Challan ${c.challan_no}` : c.ref_no ?? ""}</dd></div>
           </>)}
           <div><dt className="text-cx-muted">Total paid</dt><dd className="tabular-nums">{rupees(c.amount)}</dd></div>
@@ -49,7 +49,7 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
         </dl>
       </Section>
 
-      <Section title="Receipt" desc="Kept in private storage; opening it is logged.">
+      <Section title="Receipt">
         {c.has_receipt ? (
           <div className="flex flex-wrap items-center gap-3 text-[13.5px]">
             <a href={`/statutory/challans/receipt/${c.id}`} target="_blank" rel="noreferrer" className={linkCls}>{c.receipt_name || "Open the receipt"}</a>
@@ -62,12 +62,12 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
       </Section>
 
       {isTds && (
-        <Section title="People on this challan" desc={`${rupees(c.allocated)} of ${rupees(c.tax_amt)} put on people. These rows feed Form 130 Part A and the Form 138 file.`} flush>
+        <Section title="People on this challan" desc={`${rupees(c.allocated)} of ${rupees(c.tax_amt)} put on people. Used in Form 130 Part A and Form 138.`} flush>
           {allocs.length === 0 ? <Empty>No one is on this challan yet.</Empty> : (
-            <Table head={[{ label: "Employee" }, { label: "Month" }, { label: "Tax on this challan", right: true }, { label: "Tax deducted that month", right: true }, { label: "Date of deduction" }, { label: "" }]}>
+            <Table head={[{ label: "Name" }, { label: "Month" }, { label: "Tax on this challan", right: true }, { label: "Tax deducted that month", right: true }, { label: "Date of deduction" }, { label: "" }]}>
               {allocs.map((a) => (
                 <tr key={a.employee_id + a.month}>
-                  <td className={td}>{a.code} · {a.name}</td>
+                  <td className={td}>{a.code}, {a.name}</td>
                   <td className={td}>{mon(a.month)}</td>
                   <td className={td + " text-right tabular-nums"}>{rupees(a.amount)}</td>
                   <td className={td + " text-right tabular-nums"}>{a.tax_deducted == null ? "none posted" : rupees(a.tax_deducted)}</td>
@@ -93,7 +93,7 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
               <select required id="a_month" name="month" className={inputCls} defaultValue={months[0]}>{months.map((m) => <option key={m} value={m}>{mon(m + "-01")}</option>)}</select></div>
             <Submit className={btnPrimary} pending="Putting on">Put the whole month on this challan</Submit>
           </ActionForm>
-          <p className="mt-2 text-[12.5px] text-cx-muted">Takes the tax of that month that is not on any challan yet. If the challan cannot hold all of it, nothing is changed.</p>
+          <p className="mt-2 text-[12.5px] text-cx-muted">Adds the month&apos;s tax that is not on any challan yet. If it is more than this challan, nothing changes.</p>
           <ActionForm action={setAllocation} className="mt-5 flex flex-wrap items-end gap-3" reset>
             <input type="hidden" name="id" value={c.id} />
             <div><label className={labelCls} htmlFor="s_code">Employee number</label><input id="s_code" name="code" required className={inputCls} /></div>
@@ -103,12 +103,12 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
             <div><label className={labelCls} htmlFor="s_ded">Date of deduction (optional)</label><input id="s_ded" name="deducted_on" type="date" className={inputCls} /></div>
             <Submit className={btnGhost} pending="Saving">Put one person</Submit>
           </ActionForm>
-          <p className="mt-2 text-[12.5px] text-cx-muted">Use this to split a person&apos;s month over two challans, or to change one amount. Without a date, the last day of the month is used.</p>
+          <p className="mt-2 text-[12.5px] text-cx-muted">To split a person&apos;s month over two challans, or change one amount. Without a date, the last day of the month is used.</p>
         </Section>
       )}
 
       {!void_ && (
-        <Section title="Cancel this challan" desc="Entered by mistake? It stays on record, marked cancelled, and its people are released for another challan.">
+        <Section title="Cancel this challan" desc="For a challan entered by mistake. It stays on record as cancelled.">
           <ActionForm action={voidChallan} className="flex flex-wrap items-end gap-3">
             <input type="hidden" name="id" value={c.id} />
             <div className="min-w-[260px] flex-1"><label className={labelCls} htmlFor="v_reason">Why</label><input id="v_reason" name="reason" required maxLength={300} className={inputCls} /></div>

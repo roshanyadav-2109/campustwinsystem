@@ -87,8 +87,8 @@ export default async function Approvals() {
 
       <div className="mb-4 grid items-start gap-4 lg:grid-cols-2">
         {employeeId && (
-          <Section title="While you are away">
-            <p className="mb-3 text-[13.5px] text-cx-text-2">Pick who approves for your team while you are away. They see your requests on those dates only.</p>
+          <Section title="Going away?">
+            <p className="mb-3 text-[13.5px] text-cx-text-2">Choose who approves for your team on those dates.</p>
             <ActionForm action={setDelegate} reset className="grid gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label htmlFor="dg" className={labelCls}>Who approves</label>
@@ -120,7 +120,7 @@ export default async function Approvals() {
         )}
 
         {isAdmin && others.length > 0 && (
-          <Section title="Hand-overs in force" flush>
+          <Section title="Who is approving for whom" flush>
             <ul className="divide-y divide-cx-line">
               {others.map((d) => (
                 <li key={d.id} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[13.5px]">
@@ -133,12 +133,12 @@ export default async function Approvals() {
         )}
       </div>
 
-      <Section title="Recently decided leave" flush>
+      <Section title="Leave decided recently" flush>
         {recent.data?.length ? (
-          <Table head={[{ label: "Employee" }, { label: "Leave" }, { label: "Status" }]}>
+          <Table head={[{ label: "Name" }, { label: "Leave" }, { label: "Status" }]}>
             {recent.data.map((r) => (
               <tr key={r.id}>
-                <td className={td}><span className="text-cx-text">{names.get(r.employee_id) ?? "Employee"}</span></td>
+                <td className={td}><span className="text-cx-text">{names.get(r.employee_id) ?? "Staff member"}</span></td>
                 <td className={td}>{typeName.get(r.leave_type_id)}, {fmtDate(r.from_date)}{r.to_date !== r.from_date && ` to ${fmtDate(r.to_date)}`}</td>
                 <td className={td}>
                   <Status tone={TONE[r.status as keyof typeof TONE] ?? "off"}>{LEAVE_STATUS_LABEL[r.status] ?? r.status}</Status>

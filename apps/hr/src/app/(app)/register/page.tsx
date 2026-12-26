@@ -8,7 +8,7 @@ import { markAttendance, markRestPresent } from "../actions";
 import { AutoSubmit } from "@/components/auto-submit";
 import { loose } from "@/lib/loose";
 
-export const metadata = { title: "Attendance register" };
+export const metadata = { title: "Attendance by day" };
 
 export default async function Register({ searchParams }: { searchParams: Promise<{ day?: string }> }) {
   const { db, org, isAdmin } = await requireApprover();
@@ -36,8 +36,7 @@ export default async function Register({ searchParams }: { searchParams: Promise
 
   return (
     <div>
-      <PageHeader title="Attendance register" sub={holidayName ? `${fmtShort(day)}, holiday: ${holidayName}` : fmtShort(day)}>
-        <Link href="/register/month" className={btnGhost}>Monthly summary</Link>
+      <PageHeader title="Attendance by day" sub={holidayName ? `${fmtShort(day)}, holiday: ${holidayName}` : fmtShort(day)}>
         <Link href={`/register?day=${addDays(day, -1)}`} className={btnGhost}>Previous day</Link>
         {day < today && <Link href={`/register?day=${addDays(day, 1)}`} className={btnGhost}>Next day</Link>}
         <form className="flex items-center gap-2">
@@ -49,7 +48,7 @@ export default async function Register({ searchParams }: { searchParams: Promise
       </PageHeader>
 
       <div className={kpiStrip}>
-        <Kpi label="Employees" value={list.length} />
+        <Kpi label="Staff" value={list.length} />
         <Kpi label="Present" value={present} />
         <Kpi label="On leave" value={onLeave.size} />
         <Kpi label="Not marked" value={notMarked} />
@@ -68,14 +67,14 @@ export default async function Register({ searchParams }: { searchParams: Promise
           </p>
           <ActionForm action={markRestPresent}>
             <input type="hidden" name="day" value={day} />
-            <Submit className={btnPrimary} pending="Marking">Mark the rest present</Submit>
+            <Submit className={btnPrimary} pending="Marking">Mark everyone else present</Submit>
           </ActionForm>
         </div>
       )}
 
       <Section flush>
         {list.length ? (
-          <Table head={[{ label: "Employee" }, { label: "Status" }, { label: "In" }, { label: "Out" }, ...(isAdmin ? [{ label: "Mark" }] : [])]}>
+          <Table head={[{ label: "Name" }, { label: "Status" }, { label: "In" }, { label: "Out" }, ...(isAdmin ? [{ label: "Mark" }] : [])]}>
             {list.map((p) => {
               const m = mark.get(p.id);
               const pl = planOf.get(p.id);
@@ -107,7 +106,7 @@ export default async function Register({ searchParams }: { searchParams: Promise
               );
             })}
           </Table>
-        ) : <Empty>No employees yet.</Empty>}
+        ) : <Empty>No staff yet.</Empty>}
       </Section>
     </div>
   );

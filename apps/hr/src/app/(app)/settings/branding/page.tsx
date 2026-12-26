@@ -1,7 +1,7 @@
 import { requireAdmin } from "@/lib/context";
 import { BrandForm, CalendarForm, loadSettings } from "@/components/setup-forms";
 
-export const metadata = { title: "Branding" };
+export const metadata = { title: "Name, logo and year" };
 
 export default async function Branding() {
   const ctx = await requireAdmin();

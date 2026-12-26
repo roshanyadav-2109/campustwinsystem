@@ -6,7 +6,7 @@ import { PageHeader, Section, Empty, inputCls, labelCls, btnPrimary, btnGhost, b
 import { ActionForm, Submit } from "@/components/action-form";
 import { addChecklistTask, deleteChecklistTask, saveChecklist } from "../actions";
 
-export const metadata = { title: "Onboarding checklists" };
+export const metadata = { title: "Joining checklists" };
 
 type Tt = { id: number; template_id: number; title: string; detail: string | null; assignee_role: string; due_after_days: number; document_kind: string | null; sort: number };
 
@@ -20,7 +20,7 @@ export default async function Templates() {
   const all = (tasks ?? []) as Tt[];
   return (
     <div className="max-w-[860px]">
-      <PageHeader title="Onboarding checklists" sub="Tasks for each new joiner. Due dates count from the joining date." />
+      <PageHeader title="Joining checklists" sub="Tasks for each new joiner. Due dates count from the joining date." />
       <div className="space-y-4">
         {(t ?? []).map((c: { id: number; name: string; staff_category: string | null; active: boolean }) => (
           <Section key={c.id} title={c.name} desc={c.active ? undefined : "Not in use"}>
@@ -29,7 +29,7 @@ export default async function Templates() {
                 <li key={x.id} className="flex items-center justify-between gap-3 py-2 first:pt-0">
                   <div>
                     <p className="text-[14px] text-cx-text">{x.title}</p>
-                    <p className="text-[12.5px] text-cx-muted">{ROLE_LABEL[x.assignee_role]} · {x.due_after_days >= 0 ? `${x.due_after_days} days after joining` : `${-x.due_after_days} days before joining`}{x.document_kind ? ` · collects ${DOC_KINDS.find(([k]) => k === x.document_kind)?.[1]}` : ""}</p>
+                    <p className="text-[12.5px] text-cx-muted">{ROLE_LABEL[x.assignee_role]}, {x.due_after_days >= 0 ? `${x.due_after_days} days after joining` : `${-x.due_after_days} days before joining`}{x.document_kind ? `, collects ${DOC_KINDS.find(([k]) => k === x.document_kind)?.[1]}` : ""}</p>
                   </div>
                   <ActionForm action={deleteChecklistTask}><input type="hidden" name="id" value={x.id} /><Submit className={btnQuiet} pending="Removing">Remove</Submit></ActionForm>
                 </li>

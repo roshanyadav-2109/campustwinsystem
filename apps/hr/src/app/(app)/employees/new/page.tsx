@@ -5,7 +5,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { EmployeeFields } from "@/components/employee-fields";
 import { createEmployee } from "../../people-actions";
 
-export const metadata = { title: "Add employee" };
+export const metadata = { title: "Add staff" };
 
 export default async function NewEmployee() {
   const { db, org } = await requireEditor();
@@ -22,8 +22,8 @@ export default async function NewEmployee() {
 
   return (
     <div>
-      <PageHeader title="Add employee">
-        <Link href="/employees/import" className={btnGhost}>Import from Excel</Link>
+      <PageHeader title="Add staff">
+        <Link href="/employees/import" className={btnGhost}>Add many from Excel</Link>
       </PageHeader>
       <Section>
         <ActionForm action={createEmployee} className="space-y-5">
@@ -35,7 +35,7 @@ export default async function NewEmployee() {
             managers={(people.data ?? []).map((p) => ({ id: p.id, name: p.full_name }))}
           />
           <div className="flex gap-2">
-            <Submit className={btnPrimary} pending="Adding">Add employee</Submit>
+            <Submit className={btnPrimary} pending="Adding">Add staff</Submit>
             <Link href="/employees" className={btnGhost}>Cancel</Link>
           </div>
         </ActionForm>

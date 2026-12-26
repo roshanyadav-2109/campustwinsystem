@@ -20,7 +20,7 @@ export async function raiseRequisition(_: ActionResult, f: FormData): Promise<Ac
     p_location: intOrNull(str(f, "location_id")), p_positions: intOrNull(str(f, "positions")) ?? 1, p_type: str(f, "employment_type") || "permanent",
     p_category: str(f, "staff_category") || null, p_justification: str(f, "justification") || null, p_needed_by: needed || null,
   });
-  return error ? { error: friendly(error.message) } : done("Requisition sent for approval.");
+  return error ? { error: friendly(error.message) } : done("Post request sent for approval.");
 }
 
 export async function decideRequisition(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -43,7 +43,7 @@ export async function cancelRequisition(_: ActionResult, f: FormData): Promise<A
 // ------------------------------------------------------------ openings
 export async function saveOpening(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { ldb, org, isHr } = await actor();
-  if (!isHr) return { error: "Only HR can manage openings." };
+  if (!isHr) return { error: "Only HR can change posts." };
   const id = intOrNull(str(f, "id"));
   const title = str(f, "title");
   if (!title) return { error: "Give the post a title." };
@@ -68,7 +68,7 @@ export async function saveOpening(_: ActionResult, f: FormData): Promise<ActionR
 
 export async function setOpeningStatus(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { ldb, org, isHr } = await actor();
-  if (!isHr) return { error: "Only HR can manage openings." };
+  if (!isHr) return { error: "Only HR can change posts." };
   const id = intOrNull(str(f, "id"));
   const status = str(f, "status");
   if (!id || !["draft", "open", "closed"].includes(status)) return { error: "Not found." };
@@ -81,7 +81,7 @@ export async function addCandidate(_: ActionResult, f: FormData): Promise<Action
   const { ldb, isHr } = await actor();
   if (!isHr) return { error: "Only HR can add candidates." };
   const opening = intOrNull(str(f, "opening_id"));
-  if (!opening) return { error: "Opening not found." };
+  if (!opening) return { error: "Post not found. Go back to Open posts." };
   if (!str(f, "name") || !str(f, "email")) return { error: "Give the name and email." };
   if (f.get("consent") !== "on") return { error: "Confirm the candidate agreed to HR keeping these details." };
   const { data, error } = await ldb.rpc("add_applicant", {
@@ -254,7 +254,7 @@ export async function seedRecruitDefaults(): Promise<ActionResult> {
   const { ldb, org } = await actor();
   const { data, error } = await ldb.rpc("seed_recruit_defaults", { p_org: org.id });
   if (error) return { error: friendly(error.message) };
-  return done(data ? "Standard templates added." : "The standard templates are already there.");
+  return done(data ? "Added." : "They are already there.");
 }
 
 // Removes candidates past the retention period now (the nightly job does the same), then the files.
@@ -263,7 +263,7 @@ export async function purgeNow(): Promise<ActionResult> {
   const { data, error } = await ldb.rpc("purge_now", { p_org: org.id });
   if (error) return { error: friendly(error.message) };
   await drainFiles();
-  return done(data ? `Removed ${data} expired candidate records.` : "Nothing is past the retention period.");
+  return done(data ? `Removed ${data} expired candidate records.` : "No old candidates to delete.");
 }
 
 export async function eraseApplicant(_: ActionResult, f: FormData): Promise<ActionResult> {

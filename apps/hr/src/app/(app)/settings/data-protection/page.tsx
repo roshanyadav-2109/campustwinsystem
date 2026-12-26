@@ -5,7 +5,7 @@ import { Section, Table, td, Empty, inputCls, labelCls, btnGhost, btnPrimary, li
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveRetention } from "./actions";
 
-export const metadata = { title: "Data protection" };
+export const metadata = { title: "Personal data" };
 
 type Inv = {
   employees_current: number; employees_former: number; documents: number; letters: number; family: number; qualifications: number;
@@ -27,19 +27,19 @@ export default async function DataProtection() {
   const i = (inv ?? {}) as Partial<Inv>;
   const n = (v: number | undefined) => (v ?? 0).toLocaleString("en-IN");
   const rows: [string, string, string, string][] = [
-    ["Employee records", "Name, job, contact, birth date, photo, personal and emergency details, family, qualifications, past jobs, service book", "Row security: HR sees all, a manager sees the team's basics, a person sees their own. Every change is in the access log.", `${n(i.employees_current)} current, ${n(i.employees_former)} former`],
-    ["Statutory numbers", "PAN, bank account, Aadhaar, UAN and ESI numbers", "Stored encrypted. Shown masked; each reveal is logged.", "With each record"],
-    ["Documents and photos", "Files uploaded for a person (certificates, proofs, photo)", "Private storage with no public address. Opened through a short-lived link, and each opening is logged.", `${n(i.documents)} documents, ${n(i.with_photo)} photos`],
-    ["Letters", "Appointment, confirmation, relieving and other letters issued", "Kept with the employee record.", `${n(i.letters)}`],
+    ["Staff records", "Name, job, contact, birth date, photo, personal and emergency details, family, qualifications, past jobs, service book", "HR sees all, a manager sees basic details of the team, a person sees their own. Every change is recorded.", `${n(i.employees_current)} current, ${n(i.employees_former)} former`],
+    ["Statutory numbers", "PAN, bank account, Aadhaar, UAN and ESI numbers", "Locked and hidden. Every opening is recorded.", "With each record"],
+    ["Documents and photos", "Files uploaded for a person (certificates, proofs, photo)", "Private. Every opening is recorded.", `${n(i.documents)} documents, ${n(i.with_photo)} photos`],
+    ["Letters", "Appointment, confirmation, relieving and other letters issued", "Kept with the staff record.", `${n(i.letters)}`],
     ["Attendance and leave", "Daily attendance, punches, leave requests and balances", "Seen by the person, their approvers and HR.", `${n(i.leave_requests)} leave requests`],
-    ["Pay", "Salary, payslips, loans, claims, tax declarations", "Only the payroll, HR Head and Accounts roles and the person themselves. Every look at salary is logged.", `${n(i.payslips)} payslips`],
-    ["Candidates", "Applicants, applications, resumes, interview notes, offers", "Resumes are in private storage. Kept for the months set below, then deleted every night.", `${n(i.applicants)} candidates, ${n(i.applications)} applications`],
+    ["Pay", "Salary, payslips, loans, claims, tax declarations", "Only payroll, the HR Head, Accounts and the person. Every look at salary is recorded.", `${n(i.payslips)} payslips`],
+    ["Candidates", "Applicants, applications, resumes, interview notes, offers", "Private. Deleted after the months set below.", `${n(i.applicants)} candidates, ${n(i.applications)} applications`],
     ["Access log", "Who changed, viewed or exported what, and when", "Cannot be edited or deleted by anyone in the organisation.", "Whole account"],
   ];
 
   return (
     <div className="max-w-[1000px] space-y-4">
-      <Section title="What is stored" desc="A plain list of the personal data this organisation keeps in Eternity HR." flush>
+      <Section title="What is stored" flush>
         <Table head={[{ label: "Data" }, { label: "What it holds" }, { label: "How it is protected" }, { label: "Amount" }]}>
           {rows.map(([a, b, c, d]) => (
             <tr key={a}><td className={`${td} font-medium text-cx-text`}>{a}</td><td className={td}>{b}</td><td className={td}>{c}</td><td className={`${td} whitespace-nowrap`}>{d}</td></tr>
@@ -47,22 +47,22 @@ export default async function DataProtection() {
         </Table>
       </Section>
 
-      <Section title="How long it is kept" desc="One place for the retention settings.">
+      <Section title="How long it is kept">
         <ActionForm action={saveRetention} className="flex flex-wrap items-end gap-3">
           <div className="w-64"><label htmlFor="dp-months" className={labelCls}>Keep unsuccessful candidates for (months)</label>
             <input id="dp-months" name="months" type="number" min={1} max={120} required defaultValue={i.retention_months ?? 12} className={inputCls} /></div>
           <Submit className={btnPrimary}>Save</Submit>
-          <Link href="/recruitment/settings" className={btnGhost}>Candidate consent wording and clean-up</Link>
+          <Link href="/recruitment/settings" className={btnGhost}>What candidates agree to</Link>
         </ActionForm>
         <ul className="mt-4 list-disc space-y-1 pl-5 text-[13.5px] text-cx-text-2">
-          <li>Rejected and withdrawn candidates, and candidates for posts closed longer than this, are deleted every night with their resumes. A hired candidate stays as the employee.</li>
-          <li>A candidate can be erased at once on request, from their page.</li>
-          <li>Employee, payroll and statutory records are kept for as long as the account is open, because pay and statutory records must be kept for years. Nothing is deleted when someone leaves; a former employee keeps their payslips.</li>
+          <li>After this time, rejected and withdrawn candidates are deleted with their resumes.</li>
+          <li>To delete one candidate now, open their page.</li>
+          <li>Staff, salary and tax records are kept while the account is open, as the law asks. Nothing is deleted when someone leaves.</li>
           <li>The access log is kept for the life of the account.</li>
         </ul>
       </Section>
 
-      <Section title="A person asks for their own data" desc="Download everything held about one employee, to give them on request. Pay is included only if you may see pay. Every download is written to the access log. Employees can also download their own from My profile.">
+      <Section title="A person asks for their own data" desc="Salary is included only if you may see salary. Every download is recorded. Staff can also download their own from My profile.">
         <form action="/api/data-export" method="get" className="flex flex-wrap items-end gap-3">
           <div className="w-56"><label htmlFor="dx-code" className={labelCls}>Employee number</label><input id="dx-code" name="code" required maxLength={30} className={inputCls} /></div>
           <div className="w-40"><label htmlFor="dx-fmt" className={labelCls}>Format</label>

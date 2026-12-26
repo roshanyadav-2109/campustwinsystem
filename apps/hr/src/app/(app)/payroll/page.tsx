@@ -2,11 +2,11 @@ import Link from "next/link";
 import { loose } from "@/lib/loose";
 import { requirePayOrOwner, canManagePay, inr, periodLabel, FREQ, RUN_STATUS, withCampusTotals, type CampusTotals } from "@/lib/payroll";
 import { todayIST } from "@/lib/format";
-import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnGhost, btnPrimary } from "@/components/ui";
+import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { createRun } from "./actions";
 
-export const metadata = { title: "Payroll" };
+export const metadata = { title: "Monthly salary" };
 
 type Run = { id: number; month: string; frequency: string; period_start: string; period_end: string; status: string; employee_count: number; total_gross: number | null; total_deduction: number | null; total_net: number | null; created_at: string };
 
@@ -25,30 +25,25 @@ export default async function Payroll() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Payroll">
-        {manage && <Link href="/payroll/pay" className={btnGhost}>Salaries</Link>}
-        {manage && <Link href="/payroll/setup" className={btnGhost}>Components and structures</Link>}
-        {ctx.canSeePay && <Link href="/payroll/people" className={btnGhost}>Statutory details</Link>}
-        {ctx.canSeePay && ctx.examPay && <Link href="/payroll/exam-pay" className={btnGhost}>Exam duty pay</Link>}
-      </PageHeader>
+      <PageHeader title="Monthly salary" />
 
       {manage && (
-        <Section title="Start a run" desc="Run it after the period ends and attendance is final. Each person is paid in the run of their pay frequency.">
+        <Section title="Prepare salary" desc="Do this after the month ends and attendance is final.">
           <ActionForm action={createRun} className="flex flex-wrap items-end gap-3">
             <div>
-              <label htmlFor="run-freq" className={labelCls}>Pay frequency</label>
+              <label htmlFor="run-freq" className={labelCls}>How often paid</label>
               <select required id="run-freq" name="frequency" defaultValue="monthly" className={inputCls}>
                 {Object.entries(FREQ).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </div>
             <div>
-              <label htmlFor="run-month" className={labelCls}>Month (monthly runs)</label>
+              <label htmlFor="run-month" className={labelCls}>Month</label>
               <input id="run-month" name="month" type="month" defaultValue={lastMonth.toISOString().slice(0, 7)} className={inputCls} />
             </div>
             <div>
-              <label htmlFor="run-start" className={labelCls}>First day (other runs)</label>
+              <label htmlFor="run-start" className={labelCls}>First day of the period</label>
               <input required id="run-start" name="start" type="date" className={inputCls} />
-              <p className="mt-1 max-w-[220px] text-[12px] text-cx-faint">Semi-monthly: the 1st or the 16th. A period counts in the month it ends.</p>
+              <p className="mt-1 max-w-[220px] text-[12px] text-cx-faint">If paid twice a month, choose the 1st or the 16th.</p>
             </div>
             <div>
               <label htmlFor="run-note" className={labelCls}>Note (optional)</label>
@@ -59,7 +54,7 @@ export default async function Payroll() {
         </Section>
       )}
 
-      <Section title="Runs" flush>
+      <Section title="All months" flush>
         {runs.length ? (
           <Table head={[{ label: "Period" }, { label: "Pay" }, { label: "Status" }, { label: "People", right: true }, { label: "Gross", right: true }, { label: "Net pay", right: true }, { label: "" }]}>
             {runs.map((r) => (
@@ -74,7 +69,7 @@ export default async function Payroll() {
               </tr>
             ))}
           </Table>
-        ) : <Empty>No runs yet.</Empty>}
+        ) : <Empty>No salary prepared yet.</Empty>}
       </Section>
     </div>
   );

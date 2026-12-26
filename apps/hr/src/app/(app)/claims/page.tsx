@@ -18,9 +18,9 @@ function ClaimTable({ rows, who }: { rows: ClaimRow[]; who: boolean }) {
       {rows.map((c) => (
         <tr key={c.id}>
           {who && <td className={td}>{c.employee}</td>}
-          <td className={td}><Link href={`/claims/${c.id}`} className={linkCls}>{c.purpose}</Link><p className="text-[12px] text-cx-faint">#{c.id} · {fmtDate(c.created_at.slice(0, 10))}</p></td>
+          <td className={td}><Link href={`/claims/${c.id}`} className={linkCls}>{c.purpose}</Link><p className="text-[12px] text-cx-faint">#{c.id}, {fmtDate(c.created_at.slice(0, 10))}</p></td>
           <td className={`${td} text-right tabular-nums`}>{inr(c.total)}</td>
-          <td className={td}><Status tone={claimTone(c.status)}>{CLAIM_STATUS[c.status] ?? c.status}{c.pay_state ? ` · ${PAY_STATE[c.pay_state] ?? c.pay_state}` : ""}</Status></td>
+          <td className={td}><Status tone={claimTone(c.status)}>{CLAIM_STATUS[c.status] ?? c.status}{c.pay_state ? `, ${PAY_STATE[c.pay_state] ?? c.pay_state}` : ""}</Status></td>
         </tr>
       ))}
     </Table>
@@ -49,7 +49,7 @@ export default async function Claims() {
   return (
     <div className="max-w-[1000px] space-y-5">
       <PageHeader title="Claims">
-        {canSetup && <Link href="/claims/setup" className="text-[13px] font-medium text-cx-link hover:underline">Claim types and settings</Link>}
+        {canSetup && <Link href="/claims/setup" className="text-[13px] font-medium text-cx-link hover:underline">Claim types and limits</Link>}
       </PageHeader>
 
       {inboxRows.length > 0 && (
@@ -57,7 +57,7 @@ export default async function Claims() {
       )}
 
       {canPick && (
-        <Section title="Approved: add to payroll" desc="Each becomes a one-time payment in the month you choose." flush>
+        <Section title="Approved, to be paid" desc="Tick the claims and choose the month to pay them in." flush>
           {pick.length ? (
             <ActionForm action={queueClaims}>
               <Table head={[{ label: "" }, { label: "Person" }, { label: "Claim" }, { label: "Total", right: true }]}>
@@ -73,27 +73,27 @@ export default async function Claims() {
               <div className="flex flex-wrap items-center gap-2 border-t border-cx-line px-5 py-3">
                 <label htmlFor="q-month" className="text-[13px] text-cx-text-2">Pay in</label>
                 <input required id="q-month" name="month" type="month" defaultValue={today.slice(0, 7)} max={today.slice(0, 7)} className={inputBase} />
-                <Submit className={btnPrimary} pending="Adding">Add ticked claims to payroll</Submit>
+                <Submit className={btnPrimary} pending="Adding">Pay with salary</Submit>
               </div>
             </ActionForm>
-          ) : <Empty>No approved claims are waiting for payroll.</Empty>}
+          ) : <Empty>No approved claim is waiting to be paid.</Empty>}
         </Section>
       )}
       {canPick && inPayroll.length > 0 && (
-        <Section title="In payroll" flush><ClaimTable rows={inPayroll} who /></Section>
+        <Section title="Going with salary" flush><ClaimTable rows={inPayroll} who /></Section>
       )}
 
       {ctx.employeeId && (
         <>
           <Section title="My claims" flush>{myRows.length ? <ClaimTable rows={myRows} who={false} /> : <Empty>No claims yet.</Empty>}</Section>
-          <Section title="New claim" desc="Attach a receipt to each expense.">
+          <Section title="New claim" >
             {claimTypes.some((t) => t.active)
               ? <ClaimForm types={claimTypes} today={today} claimId={null} />
-              : <p className="text-[13.5px] text-cx-muted">No claim types yet.{canSetup ? " Add them under Claim types and settings." : " Ask HR."}</p>}
+              : <p className="text-[13.5px] text-cx-muted">No claim types yet.{canSetup ? " Add them in Claim types and limits." : " Ask HR."}</p>}
           </Section>
         </>
       )}
-      {!ctx.employeeId && !canPick && inboxRows.length === 0 && <Section><Empty>Nothing here for you.</Empty></Section>}
+      {!ctx.employeeId && !canPick && inboxRows.length === 0 && <Section><Empty>No claims waiting for you.</Empty></Section>}
       <p className="text-[12px] text-cx-faint">Months shown as {monthLabel(today.slice(0, 7) + "-01")}.</p>
     </div>
   );

@@ -25,7 +25,7 @@ export default async function Tickets() {
           <Table head={[{ label: "Ticket" }, { label: "Product" }, { label: "Status" }, { label: "Replies", right: true }, { label: "Updated" }]}>
             {rows.map((t) => (
               <tr key={t.id}>
-                <td className={td}><Link href={`/it/tickets/${t.id}`} className={linkCls}>{t.title}</Link><span className="block text-[12px] text-cx-faint">{t.ref} · {t.priority}</span></td>
+                <td className={td}><Link href={`/it/tickets/${t.id}`} className={linkCls}>{t.title}</Link><span className="block text-[12px] text-cx-faint">{t.ref}, {t.priority}</span></td>
                 <td className={td}>{productLabel(t.product)}</td>
                 <td className={td}><Status tone={t.waiting_on_you ? "warn" : t.status === "resolved" ? "off" : "ok"}>{STATUS_LABEL[t.status] ?? t.status}</Status></td>
                 <td className={`${td} text-right tabular-nums`}>{t.replies}</td>

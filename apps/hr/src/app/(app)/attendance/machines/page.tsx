@@ -3,12 +3,11 @@ import { requireAdmin } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { fmtTime, todayIST } from "@/lib/format";
 import { PageHeader, Section, Empty, Table, td, inputCls, inputBase, labelCls, btnPrimary, btnGhost, btnQuiet, Status } from "@/components/ui";
-import { TimeTabs, ATTENDANCE_TABS } from "@/components/time-nav";
 import { ActionForm, Submit } from "@/components/action-form";
 import { addMachine, renewSecret, switchMachine, removeMachine, mapCode, setMachineAddresses, setMachineUse } from "./actions";
 import { nowMs } from "@/lib/clock";
 
-export const metadata = { title: "Attendance machines" };
+export const metadata = { title: "Machines" };
 export const dynamic = "force-dynamic";
 
 type Search = { secret?: string; m?: string; d?: string; dev?: string };
@@ -50,8 +49,7 @@ export default async function Machines({ searchParams }: { searchParams: Promise
 
   return (
     <div className="max-w-[980px] space-y-4">
-      <PageHeader title="Attendance machines" />
-      <TimeTabs items={ATTENDANCE_TABS} current="/attendance/machines" />
+      <PageHeader title="Machines" />
 
       {secret && secretFor && (
         <Section title={`Settings for ${secretFor.name}`} desc="The secret is shown only now. Copy it before leaving this page.">
@@ -80,8 +78,8 @@ export default async function Machines({ searchParams }: { searchParams: Promise
               const seen = m.last_seen_at ? now - Date.parse(m.last_seen_at) : Infinity;
               return (
                 <tr key={m.id}>
-                  <td className={td}><div className="font-medium text-cx-text">{m.name}</div><div className="text-[12.5px] text-cx-muted">{[m.location, m.serial && `Serial ${m.serial}`, m.tz].filter(Boolean).join(" · ")}</div>
-                    <div className="text-[12.5px] text-cx-muted">{[USE_LABEL(m), m.school_id ? campusName.get(m.school_id) ?? "Campus" : null].filter(Boolean).join(" · ")}</div>
+                  <td className={td}><div className="font-medium text-cx-text">{m.name}</div><div className="text-[12.5px] text-cx-muted">{[m.location, m.serial && `Serial ${m.serial}`, m.tz].filter(Boolean).join(", ")}</div>
+                    <div className="text-[12.5px] text-cx-muted">{[USE_LABEL(m), m.school_id ? campusName.get(m.school_id) ?? "Campus" : null].filter(Boolean).join(", ")}</div>
                     {m.for_staff && campuses.length > 0 && (
                       <ActionForm action={setMachineUse} className="mt-1 flex flex-wrap items-center gap-2"><input type="hidden" name="id" value={m.id} />
                         <select name="school" defaultValue={m.school_id ?? ""} aria-label="Campus" className={`${inputBase} text-[12.5px]`}><option value="">No campus</option>{campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
@@ -91,7 +89,7 @@ export default async function Machines({ searchParams }: { searchParams: Promise
                     {m.ip_flag && <div className="mt-1 text-[12.5px] text-cx-warn">{m.ip_flag}{m.ip_flag_at ? ` (${fmtTime(m.ip_flag_at)})` : ""}. If this is not your network, switch the machine off and make a new secret.</div>}
                     <ActionForm action={setMachineAddresses} className="mt-1 flex items-center gap-2"><input type="hidden" name="id" value={m.id} /><input name="ips" defaultValue={(m.allowed_ips ?? []).join(", ")} placeholder="Allowed addresses (optional)" aria-label="Allowed addresses" className={`${inputBase} w-56 text-[12.5px]`} /><Submit className={btnQuiet} pending="Saving">Save</Submit></ActionForm></td>
                   <td className={td}>{MAKES.find((x) => x[0] === m.vendor)?.[1].split(" (")[0] ?? m.vendor}</td>
-                  <td className={td}>{!m.active ? <Status tone="off">Switched off</Status> : seen < 15 * 60000 ? <Status tone="ok">Online</Status> : m.last_seen_at ? <Status tone="warn">{`Silent since ${fmtTime(m.last_seen_at)}`}</Status> : <Status tone="off">Never heard from</Status>}</td>
+                  <td className={td}>{!m.active ? <Status tone="off">Switched off</Status> : seen < 15 * 60000 ? <Status tone="ok">Online</Status> : m.last_seen_at ? <Status tone="warn">{`Last heard ${fmtTime(m.last_seen_at)}`}</Status> : <Status tone="off">Not connected yet</Status>}</td>
                   <td className={td}>{m.last_push_at ? `${m.last_rows} at ${fmtTime(m.last_push_at)}` : "None yet"}<div className="text-[12.5px] text-cx-muted">{m.total_rows} in all</div></td>
                   <td className={`${td} whitespace-nowrap text-right`}>
                     <div className="flex justify-end gap-2">
@@ -104,7 +102,7 @@ export default async function Machines({ searchParams }: { searchParams: Promise
               );
             })}
           </Table>
-        ) : <Empty>No machine added yet. Add one below, then type the shown address into the machine.</Empty>}
+        ) : <Empty>No machine added yet. Add one below.</Empty>}
       </Section>
 
       <Section title="Add a machine">
@@ -119,14 +117,14 @@ export default async function Machines({ searchParams }: { searchParams: Promise
         </ActionForm>
       </Section>
 
-      <Section flush title={`Punches on ${day === todayIST() ? "today" : day}`} desc="Staff punches as the machines sent them. Student punches are in Eternity Operations.">
+      <Section flush title={`Punches on ${day === todayIST() ? "today" : day}`} desc="Staff only. Student punches are in Eternity Operations.">
         <form action="/attendance/machines" className="flex flex-wrap items-center gap-2 px-5 pb-3">
           <input type="date" name="d" defaultValue={day} aria-label="Day" className={inputBase} />
           <select name="dev" defaultValue={devFilter ?? ""} aria-label="Machine" className={inputBase}><option value="">Every machine</option>{list.filter((m) => m.for_staff).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
           <button className={btnGhost}>Show</button>
         </form>
         {punches.length ? (
-          <Table head={[{ label: "Time" }, { label: "Machine" }, { label: "Way" }, { label: "Code" }, { label: "Employee" }]}>
+          <Table head={[{ label: "Time" }, { label: "Machine" }, { label: "Way" }, { label: "Code" }, { label: "Name" }]}>
             {punches.map((p, i) => (
               <tr key={i}>
                 <td className={td}>{fmtTime(p.at)}</td>
@@ -140,9 +138,9 @@ export default async function Machines({ searchParams }: { searchParams: Promise
         ) : <Empty>No punches.</Empty>}
       </Section>
 
-      <Section flush title="Punches from unknown codes" desc="The machine sent these user codes, but no employee has that device code or employee number. Link each one and its punches are added to attendance.">
+      <Section flush title="Codes we do not know" desc="Choose whose code each one is. Their punches are then added to attendance.">
         {unknown.length ? (
-          <Table head={[{ label: "Machine code" }, { label: "Punches", right: true }, { label: "Last punch" }, { label: "Machine" }, { label: "Link to employee" }]}>
+          <Table head={[{ label: "Machine code" }, { label: "Punches", right: true }, { label: "Last punch" }, { label: "Machine" }, { label: "Link to staff member" }]}>
             {unknown.map((u) => (
               <tr key={u.code}>
                 <td className={td}><code>{u.code}</code></td>

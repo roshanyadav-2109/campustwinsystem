@@ -13,12 +13,12 @@ const net: FetchFn = (url, init) => fetch(url, init);
 // Reads the directory (read-only) and stores a PREVIEW. Nothing in the employee list changes here.
 export async function previewSync(_: ActionResult): Promise<ActionResult> {
   const ctx = await getCtx();
-  if (!ctx.isOwner && !ctx.isHrHead) return { error: "Only the owner or an HR Head can sync the directory." };
+  if (!ctx.isOwner && !ctx.isHrHead) return { error: "Only the owner or an HR Head can do this." };
   const db = loose(ctx.db);
   const { data: conn } = await db.from("directory_conn").select("provider").eq("org_id", ctx.org.id).maybeSingle();
   const provider = conn?.provider as Provider | undefined;
   const cfg = provider ? providerConfig(provider) : null;
-  if (!provider || !cfg) return { error: "The directory is not connected, or the feature is not switched on yet." };
+  if (!provider || !cfg) return { error: "Connect Google or Microsoft first." };
   const { data: secret, error: se } = await db.rpc("directory_secret", { p_org: ctx.org.id });
   if (se || !secret) return { error: friendly(se?.message ?? "The saved connection could not be read. Connect again.") };
   try {
@@ -27,9 +27,9 @@ export async function previewSync(_: ActionResult): Promise<ActionResult> {
     const { data, error } = await db.rpc("directory_preview", { p_org: ctx.org.id, p_provider: provider, p_users: listed.users, p_complete: listed.complete });
     if (error) return { error: friendly(error.message) };
     revalidatePath("/settings/directory");
-    return { ok: `Preview ready: ${data?.summary?.update ?? 0} to update, ${data?.summary?.new ?? 0} new, ${data?.summary?.check ?? 0} to check.${listed.complete ? "" : " The directory is large, so only the first people were read and nobody is marked as missing."}` };
+    return { ok: `Preview ready: ${data?.summary?.update ?? 0} to update, ${data?.summary?.new ?? 0} new, ${data?.summary?.check ?? 0} to check.${listed.complete ? "" : " The list is long, so only the first people were read."}` };
   } catch (e) {
-    return { error: e instanceof Error ? e.message : "The directory could not be read." };
+    return { error: e instanceof Error ? e.message : "The list could not be read. Please try again." };
   }
 }
 
@@ -49,7 +49,7 @@ export async function disconnectDirectory(): Promise<ActionResult> {
   const { error } = await loose(ctx.db).rpc("directory_disconnect", { p_org: ctx.org.id });
   if (error) return { error: friendly(error.message) };
   revalidatePath("/settings/directory");
-  return { ok: "Directory disconnected. The saved token is deleted." };
+  return { ok: "Disconnected." };
 }
 
 export async function clearCheck(_: ActionResult, f: FormData): Promise<ActionResult> {

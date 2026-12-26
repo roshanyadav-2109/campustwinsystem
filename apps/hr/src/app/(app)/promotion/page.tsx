@@ -8,7 +8,7 @@ import { PageHeader, Section, Empty, Status, Table, td, inputCls, labelCls, btnP
 import { ActionForm, Submit } from "@/components/action-form";
 import { openCase } from "./actions";
 
-export const metadata = { title: "Promotion files" };
+export const metadata = { title: "Promotion" };
 
 type Case = { id: number; employee_id: number; snapshot: { name?: string }; from_level: string | null; to_level: string | null; years_in_level: number; status: string; created_at: string };
 
@@ -31,16 +31,16 @@ export default async function Promotion() {
 
   return (
     <div className="max-w-[960px]">
-      <PageHeader title="Promotion files">
-        {hr && <Link href="/promotion/templates" className={btnGhost}>Templates</Link>}
+      <PageHeader title="Promotion">
+        {hr && <Link href="/promotion/templates" className={btnGhost}>Promotion rules</Link>}
       </PageHeader>
       <div className="space-y-4">
-        <Section title={hr ? "Files" : "My files and files I review"} flush>
+        <Section title={hr ? "All promotion files" : "My promotion files, and files I review"} flush>
           {cases.length ? (
-            <Table head={[{ label: "Person" }, { label: "Template" }, { label: "Level" }, { label: "Status" }, { label: "" }]}>
+            <Table head={[{ label: "Person" }, { label: "Kind" }, { label: "Level" }, { label: "Status" }, { label: "" }]}>
               {cases.map((c) => (
                 <tr key={c.id} className="border-t border-cx-line">
-                  <td className={td}>{who.get(c.employee_id) ?? "Employee"}<p className="text-[12.5px] text-cx-muted">Opened {fmtDate(c.created_at.slice(0, 10))}</p></td>
+                  <td className={td}>{who.get(c.employee_id) ?? "Staff member"}<p className="text-[12.5px] text-cx-muted">Opened {fmtDate(c.created_at.slice(0, 10))}</p></td>
                   <td className={td}>{c.snapshot?.name}</td>
                   <td className={td}>{[c.from_level, c.to_level].filter(Boolean).join(" to ")}<p className="text-[12.5px] text-cx-muted">{c.years_in_level} years in the level</p></td>
                   <td className={td}><Status tone={PROMO_TONE[c.status]}>{PROMO_STATUS[c.status]}</Status></td>
@@ -48,10 +48,10 @@ export default async function Promotion() {
                 </tr>
               ))}
             </Table>
-          ) : <Empty>No promotion files.</Empty>}
+          ) : <Empty>No promotion files yet.</Empty>}
         </Section>
         {(hr || ctx.employeeId) && (
-          <Section title="Open a file" desc={hr ? "For anyone. If they are not yet eligible, give the reason." : "You can open a file once you have the years the template asks for."}>
+          <Section title="Start a promotion file" desc={hr ? "If the person is not eligible yet, give the reason." : "You can start once you have the years needed."}>
             {(tpl ?? []).length ? (
               <ActionForm action={openCase} className="grid gap-3 sm:grid-cols-2">
                 {hr && (
@@ -61,9 +61,9 @@ export default async function Promotion() {
                 <div><label htmlFor="oc-t" className={labelCls}>Template</label>
                   <select required id="oc-t" name="template_id" className={inputCls}>{(tpl ?? []).map((t: { id: number; name: string; min_years: number }) => <option key={t.id} value={t.id}>{t.name} ({t.min_years} years)</option>)}</select></div>
                 {hr && <div className="sm:col-span-2"><label htmlFor="oc-o" className={labelCls}>If not yet eligible: why this file is allowed</label><input id="oc-o" name="override_note" maxLength={500} className={inputCls} /></div>}
-                <div className="sm:col-span-2"><Submit className={btnPrimary} pending="Opening">Open a promotion file</Submit></div>
+                <div className="sm:col-span-2"><Submit className={btnPrimary} pending="Opening">Start promotion file</Submit></div>
               </ActionForm>
-            ) : <p className="text-[13.5px] text-cx-muted">No template yet. {hr ? "Add the standard templates in Hiring settings, or make one under Templates." : "Ask HR to set one up."}</p>}
+            ) : <p className="text-[13.5px] text-cx-muted">No promotion rules yet. {hr ? "Add the standard ones in Hiring settings, or make one in Promotion rules." : "Ask HR to add them."}</p>}
           </Section>
         )}
       </div>

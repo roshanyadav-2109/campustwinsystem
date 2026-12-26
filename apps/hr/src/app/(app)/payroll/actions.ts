@@ -28,9 +28,9 @@ async function startedRun(db: Awaited<ReturnType<typeof getCtx>>["db"], orgId: s
   const { count } = await db.from("employee").select("id", { count: "exact", head: true }).eq("org_id", orgId);
   if ((count ?? 0) <= 600) {
     const { data, error } = await loose(db).rpc("calculate_run", { p_run: run, p_from_id: null, p_to_id: null });
-    if (!error) return done(`Run started and calculated: ${data?.employees ?? 0} payslips. Check them, then submit.`, `/payroll/${run}`);
+    if (!error) return done(`${data?.employees ?? 0} payslips made. Check them, then submit.`, `/payroll/${run}`);
   }
-  return done("Run started.", `/payroll/${run}`);
+  return done("Started.", `/payroll/${run}`);
 }
 
 export async function createRun(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -44,7 +44,7 @@ export async function createRun(_: ActionResult, f: FormData): Promise<ActionRes
   }
   const start = str(f, "start");
   if (!["weekly", "fortnightly", "semi_monthly"].includes(freq)) return { error: "Choose how often people are paid." };
-  if (!isDate(start)) return { error: "Choose the first day of the pay period." };
+  if (!isDate(start)) return { error: "Choose the first day of the period." };
   let end: string;
   if (freq === "weekly") end = addDays(start, 6);
   else if (freq === "fortnightly") end = addDays(start, 13);
@@ -52,7 +52,7 @@ export async function createRun(_: ActionResult, f: FormData): Promise<ActionRes
     const day = Number(start.slice(8, 10));
     if (day === 1) end = start.slice(0, 8) + "15";
     else if (day === 16) { const x = new Date(start + "T00:00:00Z"); end = new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + 1, 0)).toISOString().slice(0, 10); }
-    else return { error: "A semi-monthly period starts on the 1st or the 16th." };
+    else return { error: "Choose the 1st or the 16th." };
   }
   const { data, error } = await loose(db).rpc("create_period_run", { p_org: org.id, p_frequency: freq, p_start: start, p_end: end, p_location_ids: null, p_note: str(f, "note") || null });
   return error ? fail(error) : startedRun(db, org.id, Number(data));
@@ -61,7 +61,7 @@ export async function createRun(_: ActionResult, f: FormData): Promise<ActionRes
 export async function setRunFx(_: ActionResult, f: FormData): Promise<ActionResult> {
   const rate = numOrNull(str(f, "rate"));
   if (rate === null || rate <= 0) return { error: "Enter the rate: rupees for one unit of the currency." };
-  return call("set_run_fx", { p_run: intOrNull(str(f, "run")), p_currency: str(f, "currency"), p_rate: rate, p_note: str(f, "note") || null }, "Rate saved. Calculate the run again.");
+  return call("set_run_fx", { p_run: intOrNull(str(f, "run")), p_currency: str(f, "currency"), p_rate: rate, p_note: str(f, "note") || null }, "Rate saved. Press Calculate again.");
 }
 // Per person: pay frequency, pay currency, fixed rate, and the ESI disability flag.
 export async function savePayOption(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -92,11 +92,11 @@ export async function runRanges(run: number): Promise<[number | null, number | n
   return Array.isArray(data) ? (data as [number | null, number | null][]) : [];
 }
 export const submitRun = async (_: ActionResult, f: FormData) => call("submit_run", { p_run: intOrNull(str(f, "run")) }, "Submitted for approval.");
-export const approveRun = async (_: ActionResult, f: FormData) => call("approve_run", { p_run: intOrNull(str(f, "run")) }, "Run approved. Payslips are now visible to employees.");
+export const approveRun = async (_: ActionResult, f: FormData) => call("approve_run", { p_run: intOrNull(str(f, "run")) }, "Approved. Staff can now see their payslips.");
 export const sendBackRun = async (_: ActionResult, f: FormData) => call("send_back_run", { p_run: intOrNull(str(f, "run")), p_note: str(f, "note") || null }, "Sent back.");
 export const markPaid = async (_: ActionResult, f: FormData) => call("mark_paid", { p_run: intOrNull(str(f, "run")), p_ref: str(f, "ref") || null }, "Marked paid.");
-export const reverseRun = async (_: ActionResult, f: FormData) => call("reverse_run", { p_run: intOrNull(str(f, "run")), p_reason: str(f, "reason") }, "Run reversed.", "/payroll");
-export const deleteRun = async (_: ActionResult, f: FormData) => call("delete_run", { p_run: intOrNull(str(f, "run")) }, "Run deleted.", "/payroll");
+export const reverseRun = async (_: ActionResult, f: FormData) => call("reverse_run", { p_run: intOrNull(str(f, "run")), p_reason: str(f, "reason") }, "Salary cancelled.", "/payroll");
+export const deleteRun = async (_: ActionResult, f: FormData) => call("delete_run", { p_run: intOrNull(str(f, "run")) }, "Deleted.", "/payroll");
 
 export async function seedDefaults(): Promise<ActionResult> {
   const { org } = await getCtx();
@@ -192,7 +192,7 @@ export async function savePeopleMany(_: ActionResult, f: FormData): Promise<Acti
   const { db } = await getCtx();
   const keys = str(f, "changed").split(",").map((k) => /^(ids|opt):(\d{1,18})$/.exec(k)).filter((m): m is RegExpExecArray => !!m);
   if (!keys.length) return { error: "Nothing has changed." };
-  const name = (id: string) => str(f, `n.${id}`) || "Employee";
+  const name = (id: string) => str(f, `n.${id}`) || "Staff member";
   const v = (k: string, id: string) => str(f, `${k}.${id}`);
   const on = (k: string, id: string) => f.get(`${k}.${id}`) === "on";
   const rows = new Map<string, { employee: string; ids?: Record<string, unknown>; opt?: Record<string, unknown> }>();

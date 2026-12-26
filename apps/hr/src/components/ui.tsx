@@ -1,4 +1,5 @@
 // Server-safe building blocks, in the Eternity console style.
+import { Children, isValidElement } from "react";
 import Link from "next/link";
 
 export const inputBase =
@@ -47,9 +48,12 @@ export function PageHeader({ title, sub, children, show }: { title: string; sub?
 }
 
 export function Section({ title, desc, right, children, flush }: { title?: string; desc?: string; right?: React.ReactNode; children: React.ReactNode; flush?: boolean }) {
+  // nothing to show yet: one plain line, never an empty box
+  const parts = Children.toArray(children);
+  const nothing = parts.every((c) => isValidElement(c) && c.type === Empty);
   // a table is never boxed (owner, 25 Dec 2026): a flush section (the one that holds a table or list) is its title and the
   // table on the page, the table drawing its own outer border
-  if (flush) return (
+  if (flush || nothing) return (
     <section className="min-w-0">
       {title && (
         <div className="mb-3 flex items-end justify-between gap-4">
@@ -74,13 +78,13 @@ export function Section({ title, desc, right, children, flush }: { title?: strin
           {right && <div className="flex shrink-0 items-center gap-2">{right}</div>}
         </div>
       )}
-      <div className={flush ? "" : "p-5"}>{children}</div>
+      <div className="p-5">{children}</div>
     </section>
   );
 }
 
 export function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="px-5 py-10 text-center text-[13.5px] text-cx-muted">{children}</p>;
+  return <p className="py-1.5 text-[14px] text-cx-muted">{children}</p>;
 }
 
 // With `href` the whole tile opens the list behind the number.

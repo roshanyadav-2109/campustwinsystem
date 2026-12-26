@@ -74,13 +74,13 @@ export default async function Application({ params }: { params: Promise<{ id: st
 
   return (
     <div>
-      <PageHeader title={ap?.full_name ?? "Candidate"} sub={<>{op?.title} · <Status tone={STAGE_TONE[a.stage] ?? "off"}>{STAGE_LABEL[a.stage]}</Status></>}>
-        {isHr && <Link href={`/recruitment/openings/${a.opening_id}`} className={btnGhost}>The opening</Link>}
+      <PageHeader show title={ap?.full_name ?? "Candidate"} sub={<>{op?.title}, <Status tone={STAGE_TONE[a.stage] ?? "off"}>{STAGE_LABEL[a.stage]}</Status></>}>
+        {isHr && <Link href={`/recruitment/openings/${a.opening_id}`} className={btnGhost}>The post</Link>}
       </PageHeader>
 
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_340px]">
         <div className="space-y-4">
-          <Section title="Interviews" desc={isHr ? undefined : "Score the interviews you are on from My interviews."}>
+          <Section title="Interviews" desc={isHr ? undefined : "Give your scores in Interviews."}>
             {interviews.length ? (
               <ul className="divide-y divide-cx-line">
                 {interviews.map((i) => {
@@ -90,7 +90,7 @@ export default async function Application({ params }: { params: Promise<{ id: st
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <p className="text-[14px] font-medium text-cx-text">{INTERVIEW_KINDS.find(([k]) => k === i.kind)?.[1]}{i.round_name ? `: ${i.round_name}` : ""}</p>
-                          <p className="text-[12.5px] text-cx-muted">{fmtDateTime(i.scheduled_at)} · {i.duration_min} min · {INTERVIEW_MODES.find(([k]) => k === i.mode)?.[1]}{i.venue ? ` · ${i.venue}` : ""}</p>
+                          <p className="text-[12.5px] text-cx-muted">{fmtDateTime(i.scheduled_at)}, {i.duration_min} min, {INTERVIEW_MODES.find(([k]) => k === i.mode)?.[1]}{i.venue ? `, ${i.venue}` : ""}</p>
                           {i.meet_url && <p className="text-[12.5px]"><a href={i.meet_url} target="_blank" rel="noopener noreferrer" className="text-cx-link hover:underline">Join the video meeting ({i.meet_provider === "google" ? "Google Meet" : i.meet_provider === "teams" ? "Microsoft Teams" : "link"})</a></p>}
                           {i.meet_error && <p className="text-[12.5px] text-cx-bad">{i.meet_error}</p>}
                         </div>
@@ -167,7 +167,7 @@ export default async function Application({ params }: { params: Promise<{ id: st
                   {offers.map((o) => (
                     <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 first:pt-0">
                       <div>
-                        <p className="text-[14px] font-medium text-cx-text">{o.number} <span className="font-normal text-cx-muted">· joining {fmtDate(o.joining_on)}</span></p>
+                        <p className="text-[14px] font-medium text-cx-text">{o.number}<span className="font-normal text-cx-muted">, joining {fmtDate(o.joining_on)}</span></p>
                         <p className="text-[12.5px] text-cx-muted">{o.status === "issued" ? "Waiting for the candidate" : o.status === "accepted" ? "Accepted" : o.status === "declined" ? "Declined" : "Withdrawn"}</p>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
@@ -191,14 +191,14 @@ export default async function Application({ params }: { params: Promise<{ id: st
               {liveOffer?.status === "issued" && <div className="mb-4"><OfferLink offerId={liveOffer.id} /></div>}
               {liveOffer?.status === "accepted" && a.stage !== "hired" && (
                 <ActionForm action={hireCandidate} className="mb-4 space-y-3 rounded-md border border-cx-line bg-cx-raised p-4">
-                  <p className="text-[14px] font-medium text-cx-text">Make them an employee</p>
-                  <p className="text-[12.5px] text-cx-muted">Name, email, phone, post, department, location, type and joining date come from the candidate and the offer. Nothing is typed again.</p>
+                  <p className="text-[14px] font-medium text-cx-text">Add them to the staff list</p>
+                  <p className="text-[12.5px] text-cx-muted">Their details are copied from the application and the offer.</p>
                   <input type="hidden" name="offer_id" value={liveOffer.id} />
                   <div className="grid gap-3 sm:grid-cols-3">
                     <div><label htmlFor="h-code" className={labelCls}>Employee number</label><input id="h-code" name="code" required maxLength={30} defaultValue={nextCode} className={inputCls} /></div>
                     <div><label htmlFor="h-mgr" className={labelCls}>Reports to</label>
                       <select id="h-mgr" name="manager_id" className={inputCls}><option value="">No one yet</option>{lk.people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></div>
-                    <div><label htmlFor="h-ob" className={labelCls}>Onboarding checklist</label>
+                    <div><label htmlFor="h-ob" className={labelCls}>Joining checklist</label>
                       <select id="h-ob" name="onboarding_id" className={inputCls}><option value="">None</option>{onboarding.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
                   </div>
                   <Submit className={btnPrimary} pending="Creating">Hire</Submit>
@@ -213,11 +213,11 @@ export default async function Application({ params }: { params: Promise<{ id: st
                       <div><label htmlFor="o-j" className={labelCls}>Joining date</label><input id="o-j" name="joining_on" type="date" required className={inputCls} /></div>
                       <div><label htmlFor="o-v" className={labelCls}>Accept by</label><input id="o-v" name="valid_till" type="date" className={inputCls} /></div>
                       <div><label htmlFor="o-d" className={labelCls}>Designation</label>
-                        <select id="o-d" name="designation_id" defaultValue={op?.designation_id ?? ""} className={inputCls}><option value="">As the opening</option>{lk.designations.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
+                        <select id="o-d" name="designation_id" defaultValue={op?.designation_id ?? ""} className={inputCls}><option value="">As the post</option>{lk.designations.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
                       <div><label htmlFor="o-dp" className={labelCls}>Department</label>
-                        <select id="o-dp" name="department_id" defaultValue={op?.department_id ?? ""} className={inputCls}><option value="">As the opening</option>{lk.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
+                        <select id="o-dp" name="department_id" defaultValue={op?.department_id ?? ""} className={inputCls}><option value="">As the post</option>{lk.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
                       <div><label htmlFor="o-l" className={labelCls}>Location</label>
-                        <select id="o-l" name="location_id" defaultValue={op?.location_id ?? ""} className={inputCls}><option value="">As the opening</option>{lk.locations.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
+                        <select id="o-l" name="location_id" defaultValue={op?.location_id ?? ""} className={inputCls}><option value="">As the post</option>{lk.locations.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
                       <div><label htmlFor="o-e" className={labelCls}>Type</label>
                         <select required id="o-e" name="employment_type" defaultValue={op?.employment_type ?? "permanent"} className={inputCls}>{EMPLOYMENT_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
                       <div><label htmlFor="o-c" className={labelCls}>Category</label>
@@ -225,10 +225,10 @@ export default async function Application({ params }: { params: Promise<{ id: st
                       <div><label htmlFor="o-p" className={labelCls}>Post type</label>
                         <select id="o-p" name="post_type" defaultValue={op?.post_type ?? ""} className={inputCls}><option value="">Not set</option>{POST_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
                     </div>
-                    <div><label htmlFor="o-ctc" className={labelCls}>Compensation, as written in the letter</label><input id="o-ctc" name="ctc" maxLength={200} placeholder="For example, Rs 6.5 lakh a year" className={inputCls} /></div>
+                    <div><label htmlFor="o-ctc" className={labelCls}>Salary, as written in the letter</label><input id="o-ctc" name="ctc" maxLength={200} placeholder="For example, Rs 6.5 lakh a year" className={inputCls} /></div>
                     <Submit className={btnPrimary} pending="Making the letter">Make the offer letter</Submit>
                   </ActionForm>
-                ) : <p className="text-[13.5px] text-cx-muted">There is no offer letter template yet. Add the standard templates in Hiring settings.</p>
+                ) : <p className="text-[13.5px] text-cx-muted">There is no offer letter yet. Add the standard letters in Hiring settings.</p>
               )}
             </Section>
           )}
@@ -243,11 +243,11 @@ export default async function Application({ params }: { params: Promise<{ id: st
               {ap?.experience_years != null && <div><dt className="text-cx-muted">Experience</dt><dd className="text-cx-text">{ap.experience_years} years</dd></div>}
               {ap?.qualification && <div><dt className="text-cx-muted">Qualification</dt><dd className="text-cx-text">{ap.qualification}</dd></div>}
               {a.source_tag && <div><dt className="text-cx-muted">Came from</dt><dd className="text-cx-text">{a.source_tag}</dd></div>}
-              {isHr && a.screen_flag && <div><dt className="text-cx-muted">Flagged by the form&apos;s rules</dt><dd className="text-cx-bad">{a.screen_flag}</dd></div>}
+              {isHr && a.screen_flag && <div><dt className="text-cx-muted">Does not match the form&apos;s rules</dt><dd className="text-cx-bad">{a.screen_flag}</dd></div>}
               {a.cover_note && <div><dt className="text-cx-muted">Note from the candidate</dt><dd className="whitespace-pre-line text-cx-text">{a.cover_note}</dd></div>}
               {a.reject_reason && <div><dt className="text-cx-muted">Reason</dt><dd className="text-cx-text">{a.reject_reason}</dd></div>}
               <div><dt className="text-cx-muted">Applied</dt><dd className="text-cx-text">{fmtDate(a.created_at.slice(0, 10))}</dd></div>
-              {isHr && a.status_ref && <div><dt className="text-cx-muted">Status reference (the candidate uses it with their email on the status page)</dt><dd className="font-mono text-cx-text">{a.status_ref}</dd></div>}
+              {isHr && a.status_ref && <div><dt className="text-cx-muted">Reference (the candidate uses it to check the status)</dt><dd className="font-mono text-cx-text">{a.status_ref}</dd></div>}
             </dl>
             <div className="mt-4 border-t border-cx-line pt-4">
               <p className="mb-2 text-[13px] font-medium text-cx-text">Resume</p>
@@ -271,7 +271,7 @@ export default async function Application({ params }: { params: Promise<{ id: st
 
           {isHr && (
             <Section title="Stage">
-              {a.stage === "hired" ? <p className="text-[13.5px] text-cx-muted">Hired. See the employee record.</p> : a.stage === "offered" ? (
+              {a.stage === "hired" ? <p className="text-[13.5px] text-cx-muted">Hired. See the staff record.</p> : a.stage === "offered" ? (
                 <p className="text-[13.5px] text-cx-muted">An offer is out. Withdraw it first to change the stage.</p>
               ) : (
                 <ActionForm action={moveApplication} className="space-y-3">
@@ -288,7 +288,7 @@ export default async function Application({ params }: { params: Promise<{ id: st
           )}
 
           {isHr && (
-            <Section title="Erase on request" desc="Deletes this person, their applications and resumes for good. An employee made from them is not affected.">
+            <Section title="Delete this person" desc="Deletes this person, their applications and resumes for good. Their staff record, if any, stays.">
               <EraseCandidate applicantId={a.applicant_id} name={ap?.full_name ?? "this candidate"} />
             </Section>
           )}

@@ -4,7 +4,7 @@ import { LinkedProducts, type LinkPanel } from "@/components/linked-products";
 import { PeopleLinks, loadCalendars } from "@/components/people-links";
 import { setLink, attachAccount } from "./actions";
 
-export const metadata = { title: "Linked products" };
+export const metadata = { title: "Eternity products" };
 
 // Links between this product and the institution's other Eternity products (public.link_panel, 0563).
 export default async function LinkedProductsPage() {
