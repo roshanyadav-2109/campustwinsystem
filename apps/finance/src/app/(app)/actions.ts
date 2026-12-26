@@ -83,7 +83,7 @@ export async function saveSettings(_: ActionResult, f: FormData): Promise<Action
 // ------------------------------------------------------------ parties and accounts
 export async function saveParty(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canWrite } = await getCtx();
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const id = intOrNull(str(f, "id"));
   const row = {
     kind: str(f, "kind") || "customer",
@@ -108,7 +108,7 @@ export async function saveParty(_: ActionResult, f: FormData): Promise<ActionRes
 
 export async function addAccount(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canWrite } = await getCtx();
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const parentId = intOrNull(str(f, "parent_id"));
   const code = str(f, "code").toUpperCase();
   const name = str(f, "name");
@@ -128,7 +128,7 @@ export async function addAccount(_: ActionResult, f: FormData): Promise<ActionRe
 
 export async function toggleAccount(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canWrite } = await getCtx();
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const id = intOrNull(str(f, "id"));
   if (!id) return { error: "Not found." };
   const { error } = await db.from("account").update({ active: str(f, "active") === "1" }).eq("org_id", org.id).eq("id", id);
@@ -152,7 +152,7 @@ function header(f: FormData) {
 // Create or update a draft, replacing its lines. Returns the voucher id.
 export async function saveDraft(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canWrite } = await getCtx();
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const kind = str(f, "kind") as Kind;
   if (!KINDS.includes(kind)) return { error: "Unknown document." };
   const id = intOrNull(str(f, "id"));
@@ -251,7 +251,7 @@ export async function saveDraft(_: ActionResult, f: FormData): Promise<ActionRes
 
 export async function postVoucher(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, canWrite } = await getCtx();
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const id = intOrNull(str(f, "id"));
   if (!id) return { error: "Not found." };
   const { data, error } = await db.rpc("post_voucher", { p_voucher: id });
@@ -262,7 +262,7 @@ export async function postVoucher(_: ActionResult, f: FormData): Promise<ActionR
 
 export async function cancelVoucher(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, canWrite } = await getCtx();
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const id = intOrNull(str(f, "id"));
   if (!id) return { error: "Not found." };
   const { data, error } = await loose(db).rpc("cancel_voucher", { p_voucher: id });
@@ -274,7 +274,7 @@ export async function cancelVoucher(_: ActionResult, f: FormData): Promise<Actio
 // The maker takes back a request that is waiting (fin.approval_cancel), so the draft can be edited again.
 export async function withdrawRequest(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, canWrite } = await getCtx();
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const id = intOrNull(str(f, "id")), voucher = intOrNull(str(f, "voucher"));
   if (!id) return { error: "Not found." };
   const { error } = await loose(db).rpc("approval_cancel", { p_id: id });
@@ -284,7 +284,7 @@ export async function withdrawRequest(_: ActionResult, f: FormData): Promise<Act
 
 export async function deleteDraft(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canWrite } = await getCtx();
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const id = intOrNull(str(f, "id"));
   const back = str(f, "back") || "/home";
   if (!id) return { error: "Not found." };
@@ -306,7 +306,7 @@ export async function supportAccess(_: ActionResult, f: FormData): Promise<Actio
 // as a single Post, one after another; at most 25 per press.
 export async function postMany(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, canWrite } = await getCtx();
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const ids = [...new Set(all(f, "pick").map(Number).filter((n) => Number.isInteger(n) && n > 0))];
   if (ids.length > 25) return { error: "Tick at most 25 at a time." };
   if (!ids.length) return { error: "Tick the drafts to post." };

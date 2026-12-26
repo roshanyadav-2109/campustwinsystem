@@ -6,7 +6,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { saveGateway, removeGateway, testGateway } from "../../actions";
 import { WebhookSecret } from "../../../fees/gateways/webhook-secret";
 
-export const metadata = { title: "Razorpay settings" };
+export const metadata = { title: "Razorpay for payment links" };
 
 export default async function Page() {
   const ctx = await bankCtx("secret");
@@ -20,7 +20,7 @@ export default async function Page() {
   const g = gw ?? { connected: false };
   return (
     <div>
-      <PageHeader title="Razorpay settings" sub="Your own Razorpay account. Eternity creates payment links with your keys; Razorpay pays out to your bank. We never hold the money." />
+      <PageHeader title="Razorpay for payment links" sub="Your own Razorpay account. Eternity creates payment links with your keys; Razorpay pays out to your bank. We never hold the money." />
       <div className="grid max-w-5xl items-start gap-4 lg:grid-cols-2">
         <Section title={g.connected ? `Connected (${g.mode} mode)` : "Connect"}>
           <ActionForm action={saveGateway} className="grid gap-3">

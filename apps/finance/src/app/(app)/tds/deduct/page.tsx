@@ -7,7 +7,7 @@ import { PageHeader, Section, labelCls, inputCls, btnPrimary, btnGhost } from "@
 import { ActionForm, Submit } from "@/components/action-form";
 import { deductOnPayment, tdsPreview } from "@/app/(app)/tax-actions";
 
-export const metadata = { title: "Deduct on a payment" };
+export const metadata = { title: "Deduct TDS on an advance" };
 
 export default async function Page() {
   const { db, org, canWrite } = await requireBooks();
@@ -17,8 +17,8 @@ export default async function Page() {
   ]);
   return (
     <div>
-      <PageHeader title="Deduct on a payment" sub="For an advance or a payment that is not against a bill. Tax on a bill is deducted when you post the bill." />
-      {!canWrite ? <Section><p className="text-[13.5px] text-cx-text-2">You have view-only access.</p></Section> : (
+      <PageHeader title="Deduct TDS on an advance" sub="For a payment with no bill. Tax on a bill is deducted when you post the bill." />
+      {!canWrite ? <Section><p className="text-[13.5px] text-cx-text-2">You can look at this but not change it.</p></Section> : (
         <Section>
           <ActionForm action={deductOnPayment} className="grid gap-4 sm:grid-cols-2">
             <div><label htmlFor="party_id" className={labelCls}>Paid to</label><select id="party_id" name="party_id" required defaultValue="" className={inputCls}><option value="" disabled>Choose</option>{(parties ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>

@@ -21,14 +21,14 @@ const waiting = (id: number): ActionResult => {
 
 async function run(need: keyof FeeCaps, fn: string, args: Record<string, unknown>, ok: string, go?: string): Promise<ActionResult> {
   const ctx = await feeCtx(need);
-  if (ctx.readOnly) return { error: "Your plan has ended; the books are read only." };
+  if (ctx.readOnly) return { error: "Your plan has ended, so nothing can be changed. See Plan and billing in Settings." };
   const { error } = await loose(ctx.db).rpc(fn, { p_org: ctx.org.id, ...args });
   if (error) return { error: friendly(error.message) };
   return done(ok, go);
 }
 async function table(need: keyof FeeCaps, name: string, op: "insert" | "delete", row: Record<string, unknown>, ok: string): Promise<ActionResult> {
   const ctx = await feeCtx(need);
-  if (ctx.readOnly) return { error: "Your plan has ended; the books are read only." };
+  if (ctx.readOnly) return { error: "Your plan has ended, so nothing can be changed. See Plan and billing in Settings." };
   const t = loose(ctx.db).from(name);
   const { error } = op === "insert" ? await t.insert({ org_id: ctx.org.id, ...row }) : await t.delete().match({ org_id: ctx.org.id, ...row });
   if (error) return { error: friendly(error.message) };
@@ -65,7 +65,7 @@ export async function addHead(_: ActionResult, f: FormData): Promise<ActionResul
 // A head counts towards the tuition (80C) certificate, or stops counting.
 export async function toggleTuition(_: ActionResult, f: FormData): Promise<ActionResult> {
   const ctx = await feeCtx("setup");
-  if (ctx.readOnly) return { error: "Your plan has ended; the books are read only." };
+  if (ctx.readOnly) return { error: "Your plan has ended, so nothing can be changed. See Plan and billing in Settings." };
   const { error } = await loose(ctx.db).from("fee_head").update({ is_tuition: str(f, "on") === "1" }).match({ org_id: ctx.org.id, id: intOrNull(str(f, "id")) });
   if (error) return { error: friendly(error.message) };
   return done(str(f, "on") === "1" ? "This head now counts as tuition." : "This head no longer counts as tuition.");
@@ -110,7 +110,7 @@ export async function addConcessionRule(_: ActionResult, f: FormData): Promise<A
     name: str(f, "name"), kind: str(f, "kind") || "other",
     pct: how === "pct" ? value : null, flat: how === "flat" ? value : null, per_year: how === "per_year" ? value : null,
     head_ids: heads.length ? heads : null, auto_rule: auto || null, approval_needed: f.get("approval_needed") === "on",
-  }, auto ? "Concession added. It is given automatically from the next demand run." : "Concession added.");
+  }, auto ? "Concession added. It is given automatically from the next billing run." : "Concession added.");
 }
 
 export async function applyAutoConcessions(): Promise<ActionResult> {
@@ -133,13 +133,13 @@ export async function addPayer(_: ActionResult, f: FormData): Promise<ActionResu
   const row = { admission_no: str(f, "admission_no"), name: str(f, "name"), class_key: str(f, "class_key"), section: str(f, "section"), category: str(f, "category"),
     guardian_name: str(f, "guardian_name"), phone: str(f, "phone"), email: str(f, "email") };
   if (!row.admission_no || !row.name) return { error: "Enter the admission number and the name." };
-  return run("setup", "add_payers", { p_rows: [row] }, "Payer added.");
+  return run("setup", "add_payers", { p_rows: [row] }, "Student added.");
 }
 
 // Columns by header name: admission_no, name, class, section, category, guardian, phone, email (any order).
 export async function importPayers(_: ActionResult, f: FormData): Promise<ActionResult> {
   const rows = parseCsv(str(f, "csv"));
-  if (rows.length < 2) return { error: "Paste a header row and at least one payer." };
+  if (rows.length < 2) return { error: "Paste a header row and at least one student." };
   const head = rows[0].map((h) => h.trim().toLowerCase().replace(/[^a-z]+/g, "_"));
   const col = (...names: string[]) => head.findIndex((h) => names.includes(h));
   const iAdm = col("admission_no", "admission_number", "admission", "adm_no", "roll_no"), iName = col("name", "student_name", "payer_name");
@@ -150,18 +150,18 @@ export async function importPayers(_: ActionResult, f: FormData): Promise<Action
     admission_no: (r[iAdm] ?? "").trim(), name: (r[iName] ?? "").trim(), class_key: iClass >= 0 ? (r[iClass] ?? "").trim() : "", section: iSec >= 0 ? (r[iSec] ?? "").trim() : "",
     category: iCat >= 0 ? (r[iCat] ?? "").trim() : "", guardian_name: iG >= 0 ? (r[iG] ?? "").trim() : "", phone: iPh >= 0 ? (r[iPh] ?? "").trim() : "", email: iEm >= 0 ? (r[iEm] ?? "").trim() : "",
   }));
-  if (out.length > 5000) return { error: "Import at most 5,000 payers at a time." };
+  if (out.length > 5000) return { error: "Import at most 5,000 students at a time." };
   const ctx = await feeCtx("setup");
   const { data, error } = await loose(ctx.db).rpc("add_payers", { p_org: ctx.org.id, p_rows: out });
   if (error) return { error: friendly(error.message) };
-  return done(`${data} payers added.`, "/fees/payers");
+  return done(`${data} students added.`, "/fees/payers");
 }
 
 export async function assignConcession(_: ActionResult, f: FormData): Promise<ActionResult> {
   const ctx = await feeCtx("setup");
   const { data, error } = await loose(ctx.db).rpc("assign_concession", { p_org: ctx.org.id, p_payer: intOrNull(str(f, "payer_id")), p_rule: intOrNull(str(f, "rule_id")), p_note: str(f, "note") || null });
   if (error) return { error: friendly(error.message) };
-  return data ? waiting(data) : done("Concession given. It applies to the next demands.");
+  return data ? waiting(data) : done("Concession given. It applies to the next bills.");
 }
 export async function endConcession(_: ActionResult, f: FormData): Promise<ActionResult> {
   return run("setup", "end_concession", { p_id: intOrNull(str(f, "id")) }, "Concession ended.");
@@ -172,15 +172,15 @@ export async function runDemands(_: ActionResult, f: FormData): Promise<ActionRe
   const sid = intOrNull(str(f, "structure_id")), no = intOrNull(str(f, "instalment"));
   if (!sid || !no) return { error: "Choose the instalment to bill." };
   const date = str(f, "date");
-  if (date && !isDay(date)) return { error: "Enter a valid demand date." };
+  if (date && !isDay(date)) return { error: "Enter a valid bill date." };
   const ctx = await feeCtx("setup");
   const l = loose(ctx.db);
   const { data, error } = await l.rpc("generate_demands", { p_org: ctx.org.id, p_structure: sid, p_instalment: no, p_date: date || null, p_post: false });
   if (error) return { error: friendly(error.message) };
   const bad = await postAll(ctx.org.id, data);
   revalidatePath("/", "layout");
-  if (bad) return { error: bad + " The demands are saved; open the run and post it to the books.", go: `/fees/demands?batch=${data}` };
-  return { ok: "Demands raised.", go: `/fees/demands?batch=${data}` };
+  if (bad) return { error: bad + " The bills are saved; open the run and post it to the books.", go: `/fees/demands?batch=${data}` };
+  return { ok: "Fees billed.", go: `/fees/demands?batch=${data}` };
 }
 
 // A run reaches the books a few hundred payers at a time, so every database call stays short.
@@ -213,7 +213,7 @@ export async function runFines(_: ActionResult, f: FormData): Promise<ActionResu
   const bad = await postAll(ctx.org.id, data);
   revalidatePath("/", "layout");
   if (bad) return { error: bad + " The fines are saved; open the run and post it to the books.", go: `/fees/demands?batch=${data}` };
-  return { ok: "Fines assessed.", go: `/fees/demands?batch=${data}` };
+  return { ok: "Fines charged.", go: `/fees/demands?batch=${data}` };
 }
 
 export async function addCharge(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -230,7 +230,7 @@ export async function collect(_: ActionResult, f: FormData): Promise<ActionResul
   if (date && !isDay(date)) return { error: "Enter a valid date." };
   const lines = f.getAll("line").map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0);
   const ctx = await feeCtx("collect");
-  if (ctx.readOnly) return { error: "Your plan has ended; the books are read only." };
+  if (ctx.readOnly) return { error: "Your plan has ended, so nothing can be changed. See Plan and billing in Settings." };
   if (str(f, "mode") === "loan") {
     // 0862: the bank or fee-finance company pays; the lender and loan number go on the receipt
     if (!str(f, "lender") || !str(f, "loan_no")) return { error: "Enter the lender and the loan number." };
@@ -344,7 +344,7 @@ export async function syncPayers(_: ActionResult, f: FormData): Promise<ActionRe
   const campus = intOrNull(str(f, "campus"));
   if (!campus) return { error: "Choose the campus." };
   const ctx = await feeCtx("setup");
-  if (ctx.readOnly) return { error: "Your plan has ended; the books are read only." };
+  if (ctx.readOnly) return { error: "Your plan has ended, so nothing can be changed. See Plan and billing in Settings." };
   let after = 0, added = 0, updated = 0, left = 0;
   for (let i = 0; i < 60; i++) {
     const { data, error } = await loose(ctx.db).rpc("payer_sync_campus", { p_org: ctx.org.id, p_school: campus, p_after: after, p_limit: 500 });
@@ -383,7 +383,7 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 type PlanRow = { no: number; label: string; due_date: string; percent: number };
 async function savePlan(campus: number, year: number, rows: PlanRow[], ok: string): Promise<ActionResult> {
   const ctx = await feeCtx("setup");
-  if (ctx.readOnly) return { error: "Your plan has ended; the books are read only." };
+  if (ctx.readOnly) return { error: "Your plan has ended, so nothing can be changed. See Plan and billing in Settings." };
   const { data, error } = await loose(ctx.db).rpc("fee_year_plan_set", { p_org: ctx.org.id, p_school: campus, p_year: year, p_rows: rows });
   if (error) return { error: friendly(error.message) };
   return done(`${ok}${Number(data) ? ` ${data} structure${Number(data) === 1 ? "" : "s"} follow it.` : ""}`);
@@ -433,7 +433,7 @@ export async function addCampusStructures(_: ActionResult, f: FormData): Promise
   if (!campus || !year) return { error: "Choose the campus and the year." };
   if (!classes.length) return { error: "Tick the classes that need a fee structure." };
   const ctx = await feeCtx("setup");
-  if (ctx.readOnly) return { error: "Your plan has ended; the books are read only." };
+  if (ctx.readOnly) return { error: "Your plan has ended, so nothing can be changed. See Plan and billing in Settings." };
   const { data, error } = await loose(ctx.db).rpc("fee_structures_add", { p_org: ctx.org.id, p_school: campus, p_year: year, p_classes: classes });
   if (error) return { error: friendly(error.message) };
   return done(`${data} structure${Number(data) === 1 ? "" : "s"} made. Add the fee heads and amounts to each.`);
@@ -445,7 +445,7 @@ export async function copyYear(_: ActionResult, f: FormData): Promise<ActionResu
   if (!campus || !from || !to) return { error: "Choose the year to copy from." };
   if (!Number.isFinite(rise)) return { error: "Enter the rise as a percent, like 8." };
   const ctx = await feeCtx("setup");
-  if (ctx.readOnly) return { error: "Your plan has ended; the books are read only." };
+  if (ctx.readOnly) return { error: "Your plan has ended, so nothing can be changed. See Plan and billing in Settings." };
   const { data, error } = await loose(ctx.db).rpc("fee_year_copy", { p_org: ctx.org.id, p_school: campus, p_from_year: from, p_to_year: to, p_uplift: rise, p_round: round });
   if (error) return { error: friendly(error.message) };
   const d = (data ?? {}) as { structures?: number; plan_instalments?: number };
@@ -458,7 +458,7 @@ export async function copyYearFy(_: ActionResult, f: FormData): Promise<ActionRe
   if (!/^\d{4}-\d{2}$/.test(from) || !/^\d{4}-\d{2}$/.test(to)) return { error: "Enter both years like 2026-27." };
   if (!Number.isFinite(rise)) return { error: "Enter the rise as a percent, like 8." };
   const ctx = await feeCtx("setup");
-  if (ctx.readOnly) return { error: "Your plan has ended; the books are read only." };
+  if (ctx.readOnly) return { error: "Your plan has ended, so nothing can be changed. See Plan and billing in Settings." };
   const { data, error } = await loose(ctx.db).rpc("fee_year_copy_fy", { p_org: ctx.org.id, p_from: from, p_to: to, p_uplift: rise, p_round: round });
   if (error) return { error: friendly(error.message) };
   const d = (data ?? {}) as { structures?: number };
@@ -471,9 +471,9 @@ export async function billJoiner(_: ActionResult, f: FormData): Promise<ActionRe
   if (!isDay(joined)) return { error: "Enter the joining day." };
   if (mode !== "full" && mode !== "prorata") return { error: "Choose full or pro-rata." };
   const ctx = await feeCtx("setup");
-  if (ctx.readOnly) return { error: "Your plan has ended; the books are read only." };
+  if (ctx.readOnly) return { error: "Your plan has ended, so nothing can be changed. See Plan and billing in Settings." };
   const { data, error } = await loose(ctx.db).rpc("fee_bill_joiner", { p_org: ctx.org.id, p_payer: intOrNull(str(f, "payer_id")), p_join: joined, p_mode: mode, p_grace: grace });
   if (error) return { error: friendly(error.message) };
   const d = (data ?? {}) as { billed?: number; left_out?: number };
-  return done(d.billed ? `${d.billed} instalment${d.billed === 1 ? "" : "s"} billed${d.left_out ? `, ${d.left_out} left out (over before joining)` : ""}.` : "Nothing to bill yet: the next demand run bills this payer.");
+  return done(d.billed ? `${d.billed} instalment${d.billed === 1 ? "" : "s"} billed${d.left_out ? `, ${d.left_out} left out (over before joining)` : ""}.` : "Nothing to bill yet: the next billing run bills this student.");
 }

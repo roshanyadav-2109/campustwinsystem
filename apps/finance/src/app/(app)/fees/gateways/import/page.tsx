@@ -32,7 +32,7 @@ export default async function ImportPast({ searchParams }: { searchParams: Promi
   return (
     <div className="space-y-8">
       <PageHeader title="Import past payments" />
-      {ctx.readOnly ? <p className="text-[13.5px] text-cx-muted">Your plan has ended; the books are read only.</p>
+      {ctx.readOnly ? <p className="text-[13.5px] text-cx-muted">Your plan has ended, so nothing can be changed. See Plan and billing in Settings.</p>
         : gateways.length ? <ImportStart gateways={gateways} chosen={chosen} today={today} monthAgo={monthAgo} maxDays={PAST_MAX_DAYS} />
           : <p className="text-[13.5px] text-cx-text-2">Connect a payment gateway first, under <Link href="/fees/gateways" className={linkCls}>Payment gateways</Link>.</p>}
       <Section flush title="Earlier imports">

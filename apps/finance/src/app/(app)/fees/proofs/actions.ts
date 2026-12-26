@@ -11,7 +11,7 @@ const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
 export async function approveProof(_: ActionResult, f: FormData): Promise<ActionResult> {
   const ctx = await feeCtx("collect");
-  if (ctx.readOnly) return { error: "Your plan has ended; the books are read only." };
+  if (ctx.readOnly) return { error: "Your plan has ended, so nothing can be changed. See Plan and billing in Settings." };
   const amount = Number(str(f, "amount").replace(/,/g, ""));
   if (!(amount > 0)) return { error: "Enter the amount you see on the proof." };
   const { data, error } = await loose(ctx.db).rpc("proof_approve", { p_org: ctx.org.id, p_id: Number(str(f, "id")), p_amount: amount });
@@ -26,5 +26,5 @@ export async function refuseProof(_: ActionResult, f: FormData): Promise<ActionR
   const { error } = await loose(ctx.db).rpc("proof_refuse", { p_org: ctx.org.id, p_id: Number(str(f, "id")), p_reason: str(f, "reason") });
   if (error) return { error: friendly(error.message) };
   revalidatePath("/fees/proofs");
-  return { ok: "Refused. The payer sees the reason." };
+  return { ok: "Refused. The student sees the reason." };
 }

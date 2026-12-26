@@ -41,7 +41,7 @@ export default async function Receipts({ searchParams }: { searchParams: Promise
       </PageHeader>
       <Section flush>
         {rows.length ? (
-          <Table head={[{ label: "Receipt" }, { label: "Date" }, { label: "Payer" }, { label: "Mode" }, { label: "Amount", right: true }]}>
+          <Table head={[{ label: "Receipt" }, { label: "Date" }, { label: "Student" }, { label: "Mode" }, { label: "Amount", right: true }]}>
             {rows.map((r) => (
               <tr key={r.id}><td className={td}><Link href={`/print/receipt/${r.id}`} className={linkCls}>{r.number}</Link>{r.status !== "posted" ? ` (${r.status})` : ""}</td><td className={td}>{fmtDate(r.receipt_date)}</td>
                 <td className={td}>{r.payer.name} <span className="text-cx-faint">{r.payer.admission_no}</span></td><td className={td}>{MODE_LABEL[r.mode]}{r.reference ? `, ${r.reference}` : ""}{paid.has(r.id) && <span className="block text-[12.5px]"><GatewayDetailButton p={paid.get(r.id)!} /></span>}</td>

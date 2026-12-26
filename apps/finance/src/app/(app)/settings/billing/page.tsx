@@ -8,7 +8,7 @@ import { Section, Kpi, kpiStrip, Table, td, Empty, Status, btnGhost, linkCls } f
 import { ActionForm, Submit } from "@/components/action-form";
 import { choosePlan } from "./actions";
 
-export const metadata = { title: "Billing" };
+export const metadata = { title: "Plan and billing" };
 export const dynamic = "force-dynamic";
 
 type Plan = { code: string; name: string; price_paise: number; features: { included_users?: number; extra_user_paise?: number; modules?: string[] } };
@@ -94,8 +94,8 @@ export default async function Billing() {
           <ul className="divide-y divide-cx-line">
             {ev.map((e) => (
               <li key={e.id} className="flex flex-wrap items-baseline justify-between gap-2 px-5 py-2 text-[13.5px]">
-                <span className="text-cx-text">{EVENT[e.kind] ?? e.kind}{e.amount_paise ? <span className="text-cx-muted"> · {rupees(e.amount_paise)}</span> : null}</span>
-                <span className="text-[12.5px] text-cx-muted">{fmtDate(e.at.slice(0, 10))}{e.actor_label ? ` · ${e.actor_label}` : ""}</span>
+                <span className="text-cx-text">{EVENT[e.kind] ?? e.kind}{e.amount_paise ? <span className="text-cx-muted">, {rupees(e.amount_paise)}</span> : null}</span>
+                <span className="text-[12.5px] text-cx-muted">{fmtDate(e.at.slice(0, 10))}{e.actor_label ? `, ${e.actor_label}` : ""}</span>
               </li>
             ))}
           </ul>

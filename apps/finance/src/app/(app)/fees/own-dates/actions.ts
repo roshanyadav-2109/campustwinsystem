@@ -10,7 +10,7 @@ const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
 export async function setOwnDates(_: ActionResult, f: FormData): Promise<ActionResult> {
   const ctx = await feeCtx("read");
-  if (ctx.readOnly) return { error: "Your plan has ended; the books are read only." };
+  if (ctx.readOnly) return { error: "Your plan has ended, so nothing can be changed. See Plan and billing in Settings." };
   const dates = f.getAll("date").map(String), amounts = f.getAll("part").map((v) => String(v).replace(/,/g, "").trim());
   const parts = dates.map((date, i) => ({ date, amount: amounts[i] ?? "" }));
   if (!parts.length || parts.some((p) => !p.date || !(Number(p.amount) > 0))) return { error: "Enter the date and amount of every part." };

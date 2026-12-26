@@ -155,7 +155,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
           <Section flush title="Entities">
             <Table head={[{ label: "Entity" }, { label: "" }]}>
               {members.map((m) => (
-                <tr key={m.member_org_id}><td className={td}>{m.name}{m.label && <span className="text-[12px] text-cx-muted"> · {m.label}</span>}</td>
+                <tr key={m.member_org_id}><td className={td}>{m.name}{m.label && <span className="text-[12px] text-cx-muted">, {m.label}</span>}</td>
                   <td className={`${td} text-right`}>{can && <ActionForm action={removeMember}><input type="hidden" name="group_id" value={gid} /><input type="hidden" name="member" value={m.member_org_id} /><Submit className={btnQuiet} pending="...">Remove</Submit></ActionForm>}</td></tr>
               ))}
             </Table>

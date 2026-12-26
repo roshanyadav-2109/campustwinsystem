@@ -5,7 +5,7 @@ export const APPROVAL_KINDS: { kind: string; label: string; hint: string; head?:
   { kind: "refund", label: "Refunds and deposit returns", hint: "Always, unless you switch it off." },
   { kind: "concession", label: "Concessions above the limit", hint: "Scholarships and discounts." },
   { kind: "fine_waiver", label: "Fine waivers", hint: "Late fines removed." },
-  { kind: "receipt_cancel", label: "Cancelling a receipt", hint: "A cashier asks; a checker decides." },
+  { kind: "receipt_cancel", label: "Cancelling a receipt", hint: "A cashier asks; an approver decides." },
   { kind: "journal", label: "Journal entries", hint: "Off by default. Switch on with an amount." },
   { kind: "voucher_cancel", label: "Cancelling a posted voucher", hint: "Off by default." },
   { kind: "budget_override", label: "Spending over budget", hint: "Only when a budget is set to ask for approval." },

@@ -7,7 +7,7 @@ import { PageHeader, Section, Table, td, Empty, Status, inputBase, btnGhost, btn
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveMap, routeHere, retryEvent, backfill, acceptAsset, attachAsset } from "./actions";
 
-export const metadata = { title: "Linked postings" };
+export const metadata = { title: "From other products" };
 export const dynamic = "force-dynamic";
 
 type Sp = { v?: string; link?: string; from?: string; to?: string; page?: string };
@@ -21,7 +21,7 @@ type Overview = {
 };
 
 const VIEWS = [
-  { v: "overview", label: "Overview" }, { v: "map", label: "Posting map" }, { v: "recon", label: "Fee reconciliation" },
+  { v: "overview", label: "Overview" }, { v: "map", label: "Which ledger" }, { v: "recon", label: "Fees matched day by day" },
   { v: "assets", label: "Assets from Operations" }, { v: "postings", label: "All postings" },
 ];
 const SHORT: Record<string, string> = {
@@ -38,12 +38,12 @@ export default async function LinkedPostings({ searchParams }: { searchParams: P
   const view = VIEWS.some((x) => x.v === sp.v) ? sp.v! : "overview";
   const { data: ovData } = await db.rpc("link_overview", { p_org: ctx.org.id });
   const ov = ovData as Overview | null;
-  if (!ov) return <><PageHeader title="Linked postings" /><Section><Empty>You do not have access to these books.</Empty></Section></>;
+  if (!ov) return <><PageHeader title="From other products" /><Section><Empty>You do not have access to these books.</Empty></Section></>;
   const anyOn = ov.links.some((l) => l.on);
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Linked postings" sub="What CampusTwin fees, HR payroll and Operations post into these books. Every posting follows these books' own rules: locked periods are refused, approval limits hold a voucher for an approver, and the audit trail records it.">
+      <PageHeader title="From other products" sub="What CampusTwin fees, HR salaries and Operations post into these books. Every posting follows these books' own rules: locked periods are refused, approval limits hold a voucher for an approver, and the audit trail records it.">
         {(ctx.isOwner || ctx.isHead) && <Link href="/settings/linked" className={btnGhost}>Switch links on or off</Link>}
       </PageHeader>
       <nav className="flex gap-1 overflow-x-auto border-b border-cx-line" aria-label="Views">
@@ -71,11 +71,11 @@ function OverviewView({ ov }: { ov: Overview }) {
     <>
       <div className={kpiStrip}>
         {ov.links.map((l) => (
-          <Kpi key={l.key} label={SHORT[l.key] ?? l.name} value={posted(l.key)} sub={`${l.on ? "On" : "Off"} · ${waiting(l.key)} waiting`} />
+          <Kpi key={l.key} label={SHORT[l.key] ?? l.name} value={posted(l.key)} sub={`${l.on ? "On" : "Off"}, ${waiting(l.key)} waiting`} />
         ))}
       </div>
 
-      <Section title="Failed postings" desc="Nothing was written for these. Fix the reason (map a ledger, reopen a period, choose the books), then retry. They also show in the Eternity console." flush>
+      <Section title="Not posted" desc="Nothing was written for these. Fix the reason (map a ledger, reopen a period, choose the books), then retry. They also show in the Eternity console." flush>
         {ov.failures.length === 0 ? <Empty>No failed postings.</Empty> : (
           <Table head={[{ label: "What" }, { label: "From" }, { label: "Reason" }, { label: "State" }, { label: "" }]}>
             {ov.failures.map((e) => (
@@ -293,8 +293,8 @@ async function AssetsView({ canManage }: { canManage: boolean }) {
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="text-[14px] font-medium text-cx-text">{r.ops?.code} {r.ops?.name}</p>
                 {r.status === "linked"
-                  ? <Status tone="ok">In the register as {r.fin_tag} · cost {amt(r.fin_cost)}</Status>
-                  : <Status tone="warn">Draft{r.proposed_cost ? ` · Operations value ${amt(r.proposed_cost)}` : ""}</Status>}
+                  ? <Status tone="ok">In the register as {r.fin_tag}, cost {amt(r.fin_cost)}</Status>
+                  : <Status tone="warn">Draft{r.proposed_cost ? `, Operations value ${amt(r.proposed_cost)}` : ""}</Status>}
               </div>
               <p className="text-[12.5px] text-cx-muted">
                 {[r.ops?.campus, r.ops?.location, r.ops?.status?.replace("_", " "), r.ops?.amc_to ? `AMC to ${fmtDate(r.ops.amc_to)}` : null, Number(r.ops?.repairs) > 0 ? `repairs so far ${amt(r.ops.repairs)}` : null].filter(Boolean).join(" · ")}

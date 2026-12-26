@@ -6,7 +6,7 @@ import { PageHeader, Section, Table, td, Empty, linkCls, btnPrimary } from "@/co
 import { ActionForm, Submit } from "@/components/action-form";
 import { postRun } from "../actions";
 
-export const metadata = { title: "Demand runs" };
+export const metadata = { title: "Fee billing" };
 
 export default async function Demands({ searchParams }: { searchParams: Promise<{ batch?: string }> }) {
   const { db, org } = await feeCtx("setup");
@@ -26,28 +26,28 @@ export default async function Demands({ searchParams }: { searchParams: Promise<
   }
   return (
     <div>
-      <PageHeader title="Demand runs" sub="Every billing and fine run, newest first. Raise demands from a fee structure; assess fines from Concessions and fines." />
+      <PageHeader title="Fee billing" sub="Every billing and fine run, newest first. Bill fees from a fee structure; charge fines from Concessions, fines and receipts." />
       <Section flush>
         {(runs ?? []).length ? (
-          <Table head={[{ label: "Run" }, { label: "Kind" }, { label: "Date" }, { label: "Payers", right: true }, { label: "Amount", right: true }]}>
+          <Table head={[{ label: "Run" }, { label: "Kind" }, { label: "Date" }, { label: "Students", right: true }, { label: "Amount", right: true }]}>
             {(runs as { id: number; kind: string; label: string; run_on: string; payers: number; total: number }[]).map((r) => (
-              <tr key={r.id}><td className={td}><Link href={`/fees/demands?batch=${r.id}`} className={linkCls}>{r.label}</Link></td><td className={td}>{r.kind === "demand" ? "Fee demand" : r.kind === "fine" ? "Fines" : "Charge"}</td>
+              <tr key={r.id}><td className={td}><Link href={`/fees/demands?batch=${r.id}`} className={linkCls}>{r.label}</Link></td><td className={td}>{r.kind === "demand" ? "Fee bills" : r.kind === "fine" ? "Fines" : "Charge"}</td>
                 <td className={td}>{fmtDate(r.run_on)}</td><td className={`${td} text-right tabular-nums`}>{r.payers}</td><td className={`${td} text-right tabular-nums`}>{amt(r.total)}</td></tr>
             ))}
           </Table>
-        ) : <Empty>No runs yet.</Empty>}
+        ) : <Empty>Nothing has been billed yet. Open a fee structure to bill fees.</Empty>}
       </Section>
       {batchId && (
         <div className="mt-4">
           {waiting > 0 && (
             <div className="mb-3 flex items-center gap-3 rounded-md border border-cx-line bg-cx-card px-4 py-3 text-[13.5px]">
-              <span>{waiting} demands in this run are not in the books yet.</span>
+              <span>{waiting} bills in this run are not in the books yet.</span>
               <ActionForm action={postRun}><input type="hidden" name="batch" value={batchId} /><Submit className={btnPrimary} pending="Posting">Post to the books</Submit></ActionForm>
             </div>
           )}
-          <Section title={`Run ${batchId}, first ${sample.length} demands`} flush>
+          <Section title={`Run ${batchId}, first ${sample.length} bills`} flush>
             {sample.length ? (
-              <Table head={[{ label: "Payer" }, { label: "Demand" }, { label: "Due" }, { label: "Gross", right: true }, { label: "Concession", right: true }, { label: "To pay", right: true }]}>
+              <Table head={[{ label: "Student" }, { label: "Bill" }, { label: "Due" }, { label: "Gross", right: true }, { label: "Concession", right: true }, { label: "To pay", right: true }]}>
                 {sample.map((d) => <tr key={d.id}><td className={td}>{d.payer.name} <span className="text-cx-faint">{d.payer.admission_no}</span></td><td className={td}>{d.label}</td><td className={td}>{fmtDate(d.due_date)}</td>
                   <td className={`${td} text-right tabular-nums`}>{amt(d.gross)}</td><td className={`${td} text-right tabular-nums`}>{amt(d.concession, true)}</td><td className={`${td} text-right tabular-nums`}>{amt(d.net)}</td></tr>)}
               </Table>

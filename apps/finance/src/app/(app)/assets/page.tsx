@@ -54,7 +54,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
                 </tr>
               ))}
             </Table>
-          ) : <Empty>No assets yet. Add classes first (Classes and rates), then add each asset.</Empty>}
+          ) : <Empty>No assets yet. First add the classes under Classes and rates, then add each asset.</Empty>}
         </Section>
         {canWrite && (
           <Section title="Add an asset">

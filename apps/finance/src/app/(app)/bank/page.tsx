@@ -50,8 +50,8 @@ export default async function Page() {
                   <td className={td}>{lastLine[i].data?.[0]?.txn_date ? fmtDate(lastLine[i].data[0].txn_date) : "No statement yet"}</td>
                   <td className={`${td} text-right tabular-nums`}>{open[i].count ?? 0}</td>
                   <td className={`${td} whitespace-nowrap text-right`}>
-                    {ctx.manage && <Link href={`/bank/import?acct=${r.id}`} className={linkCls}>Import</Link>}{ctx.manage ? " · " : ""}
-                    <Link href={`/bank/match?acct=${r.id}`} className={linkCls}>Match</Link> · <Link href={`/bank/reconcile?acct=${r.id}`} className={linkCls}>Reconcile</Link>
+                    {ctx.manage && <Link href={`/bank/import?acct=${r.id}`} className={linkCls}>Import</Link>}{ctx.manage ? ", " : ""}
+                    <Link href={`/bank/match?acct=${r.id}`} className={linkCls}>Match</Link>{" "}<Link href={`/bank/reconcile?acct=${r.id}`} className={linkCls}>Reconcile</Link>
                   </td>
                 </tr>
               ))}

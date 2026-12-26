@@ -18,4 +18,4 @@ export async function bankCtx(need: BankNeed = "view"): Promise<Ctx & { manage: 
   if (!ctx.hasAny(ROLES[need])) redirect("/home");
   return { ...ctx, manage: ctx.hasAny(ROLES.manage) && !ctx.readOnly };
 }
-export const READ_ONLY = "Your plan has ended; the books are read only.";
+export const READ_ONLY = "Your plan has ended, so nothing can be changed. See Plan and billing in Settings.";

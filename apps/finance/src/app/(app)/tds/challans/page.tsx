@@ -39,7 +39,7 @@ export default async function Page() {
             <fieldset className="rounded-md border border-cx-line p-3">
               <legend className="px-1 text-[13px] font-medium text-cx-text-2">The deductions this challan pays</legend>
               <div className="max-h-64 space-y-1 overflow-auto text-[13.5px]">
-                {due.map((d) => <label key={d.id} className="flex items-center gap-2"><input type="checkbox" name="deduction" value={d.id} defaultChecked /> {fmtDate(d.credit_date)} · {d.party?.name} · {d.section_code} · ₹{amt(d.tds_amount)}</label>)}
+                {due.map((d) => <label key={d.id} className="flex items-center gap-2"><input type="checkbox" name="deduction" value={d.id} defaultChecked /> {fmtDate(d.credit_date)}, {d.party?.name}, {d.section_code}, ₹{amt(d.tds_amount)}</label>)}
               </div>
             </fieldset>
             <Submit className={btnPrimary}>Record challan</Submit>

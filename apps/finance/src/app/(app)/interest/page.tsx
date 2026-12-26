@@ -104,7 +104,7 @@ export default async function Interest({ searchParams }: { searchParams: Promise
           )}
         </div>
       </div>
-      <p className="mt-3 text-[12px] text-cx-faint">Default {Number(set.interest_rate)}% a year with {set.interest_grace} grace day{set.interest_grace === 1 ? "" : "s"}. Interest runs from the due date once the grace days are over, on what is open on each day; an interest note is never charged interest itself.</p>
+      <p className="mt-3 text-[12px] text-cx-faint">Default {Number(set.interest_rate)}% a year with {set.interest_grace} grace day{set.interest_grace === 1 ? "" : "s"}. Interest runs from the due date once the grace days are over, on what is open on each day; no interest is charged on interest.</p>
     </div>
   );
 }

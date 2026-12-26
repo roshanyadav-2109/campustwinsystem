@@ -43,7 +43,7 @@ export function PayerLastSections({ p, structures, accts, books, summary, transf
           </Section>
         )}
         {!left && (
-          <Section title="Mark as left" desc="No more demands are raised. Unpaid instalments that are not yet due are cancelled. Dues, advance and deposits are then settled below.">
+          <Section title="Mark as left" desc="No more fees are billed. Unpaid instalments that are not yet due are cancelled. Dues, advance and deposits are then settled below.">
             <ActionForm action={markLeft} className="grid gap-2">
               <input type="hidden" name="payer_id" value={p.id} />
               <div><label className={labelCls} htmlFor="l-on">Last day</label><input id="l-on" name="left_on" type="date" defaultValue={today} required className={inputCls} /></div>

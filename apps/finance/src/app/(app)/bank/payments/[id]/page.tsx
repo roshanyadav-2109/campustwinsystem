@@ -63,7 +63,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         )}
         {batch.status === "submitted" && (
           <p className="max-w-xl text-[13.5px] text-cx-text-2">
-            {mine ? "You prepared this batch, so a different person with the approver role must approve it" : "Waiting for a checker"} under <Link href="/approvals" className={linkCls}>Approvals</Link>. Nobody can approve their own batch.
+            {mine ? "You prepared this batch, so a different person with the approver role must approve it" : "Waiting for approval"} under <Link href="/approvals" className={linkCls}>Approvals</Link>. Nobody can approve their own batch.
             <ActionForm action={syncBatch} className="mt-2"><input type="hidden" name="id" value={batch.id} /><Submit className={btnGhost}>Check again</Submit></ActionForm>
           </p>
         )}

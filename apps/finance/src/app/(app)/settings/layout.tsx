@@ -1,31 +1,9 @@
 import { requireItOrHead } from "@/lib/context";
-import { Tabs } from "@/components/tabs";
 
-// The owner and Finance Heads see every tab. The IT coordinator (0973) sees the technical ones only; every other settings page
-// checks the owner / Finance Head itself.
+// The pages under Settings are for the owner and Finance Heads; the IT coordinator (0973) opens the technical ones, and every
+// other page checks the owner or Finance Head itself. The Settings list and "Currency and number format" are for everyone
+// and stand outside this folder, in (own).
 export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
-  const ctx = await requireItOrHead();
-  const full = ctx.isOwner || ctx.isHead;
-  return (
-    <div>
-      <h1 className="sr-only">Settings</h1>
-      <Tabs items={full ? [
-        { href: "/settings", label: "Organisation and GST", exact: true },
-        { href: "/settings/roles", label: "People and roles" },
-        { href: "/settings/approvals", label: "Approval rules" },
-        { href: "/settings/branding", label: "Branding" },
-        { href: "/settings/billing", label: "Billing" },
-        { href: "/settings/developer", label: "Developer" },
-        { href: "/settings/linked", label: "Linked products" },
-        { href: "/settings/campuses", label: "Campus links" },
-        { href: "/export/mapping", label: "Accounting export" },
-        { href: "/settings/admins", label: "Main admin" },
-      ] : [
-        { href: "/settings/roles", label: "People and roles" },
-        { href: "/settings/developer", label: "Developer" },
-        { href: "/settings/campuses", label: "Campus links" },
-      ]} />
-      {children}
-    </div>
-  );
+  await requireItOrHead();
+  return children;
 }

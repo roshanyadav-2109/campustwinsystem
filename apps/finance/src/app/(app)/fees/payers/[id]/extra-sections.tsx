@@ -39,7 +39,7 @@ export async function PayerExtraSections({ payerId, higherEdCampus, fromCampus, 
   return (
     <div className="mt-4 grid items-start gap-4 xl:grid-cols-3">
       {(fromCampus || extras.length > 0) && (
-        <Section title="Transport and hostel" desc="Set in Operations. Demand runs split them over the instalments.">
+        <Section title="Transport and hostel" desc="Set in Operations. Fee billing splits them over the instalments.">
           {extras.length ? (
             <ul className="space-y-1 text-[13.5px]">
               {extras.map((e) => (
@@ -62,7 +62,7 @@ export async function PayerExtraSections({ payerId, higherEdCampus, fromCampus, 
           <ul className="space-y-3 text-[13.5px]">
             {shares.map((s) => (
               <li key={s.id}>
-                <div>{schemeName.get(s.scheme_id) ?? "Sponsor"}: {amt(s.amount)} on {demandLabel.get(s.demand_id) ?? `demand ${s.demand_id}`}, {STEP[s.sponsor_status] ?? s.sponsor_status}{s.claim_ref ? `, claim ${s.claim_ref}` : ""}
+                <div>{schemeName.get(s.scheme_id) ?? "Sponsor"}: {amt(s.amount)} on {demandLabel.get(s.demand_id) ?? `bill ${s.demand_id}`}, {STEP[s.sponsor_status] ?? s.sponsor_status}{s.claim_ref ? `, claim ${s.claim_ref}` : ""}
                   {s.receipt_id ? <> (<Link href={`/print/receipt/${s.receipt_id}`} className="text-cx-link hover:underline">receipt</Link>)</> : null}</div>
                 {can && (s.sponsor_status === "expected" || s.sponsor_status === "claimed") && (
                   <div className="mt-1 flex flex-wrap gap-3">

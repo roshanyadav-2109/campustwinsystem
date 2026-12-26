@@ -46,7 +46,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
 
   return (
     <div>
-      {cameFrom && <p className="no-print mb-2 text-[13px]"><Link href={cameFrom} className="text-cx-link hover:underline">&larr; {backLabel(cameFrom)}</Link></p>}
+      {cameFrom && <p className="no-print mb-2 text-[13px]"><Link href={cameFrom} className="text-cx-link hover:underline">{backLabel(cameFrom)}</Link></p>}
       <style>{`@media print { header, nav, aside, .no-print { display: none !important; } body { background: #fff; } }`}</style>
       <PageHeader title="Reports" sub={asOn ? `As on ${fmtDate(p.to)}` : `${fmtDate(p.from)} to ${fmtDate(p.to)}`}>
         {!failed && report.rows.length > 0 && (

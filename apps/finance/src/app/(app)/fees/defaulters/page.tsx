@@ -4,7 +4,7 @@ import { loose } from "@/lib/loose";
 import { amt, fmtDate, todayIST } from "@/lib/format";
 import { PageHeader, Section, Table, td, Empty, inputBase, btnGhost, linkCls } from "@/components/ui";
 
-export const metadata = { title: "Defaulters" };
+export const metadata = { title: "Unpaid fees" };
 const PAGE = 100;
 
 export default async function Defaulters({ searchParams }: { searchParams: Promise<{ asof?: string; days?: string; cls?: string; page?: string }> }) {
@@ -23,7 +23,7 @@ export default async function Defaulters({ searchParams }: { searchParams: Promi
   const qs = (p: number) => new URLSearchParams({ asof: asOf, days: String(days), ...(cls ? { cls } : {}), page: String(p) }).toString();
   return (
     <div>
-      <PageHeader title="Defaulters" sub={`Overdue on ${fmtDate(asOf)}: ${total} payers`}>
+      <PageHeader title="Unpaid fees" sub={`Overdue on ${fmtDate(asOf)}: ${total} students`}>
         <Link href={`/fees/reminders?${new URLSearchParams({ asof: asOf, ...(cls ? { cls } : {}) })}`} className={btnGhost}>Print reminder letters</Link>
         <Link href={`/fees/defaulters/csv?${qs(1)}`} className={btnGhost}>Download CSV</Link>
       </PageHeader>
@@ -36,7 +36,7 @@ export default async function Defaulters({ searchParams }: { searchParams: Promi
       </form>
       <Section flush>
         {rows.length ? (
-          <Table head={[{ label: "Payer" }, { label: "Class" }, { label: "Phone" }, { label: "Oldest due" }, { label: "0-30", right: true }, { label: "31-60", right: true }, { label: "61-90", right: true }, { label: "Over 90", right: true }, { label: "Overdue", right: true }]}>
+          <Table head={[{ label: "Student" }, { label: "Class" }, { label: "Phone" }, { label: "Oldest due" }, { label: "0-30", right: true }, { label: "31-60", right: true }, { label: "61-90", right: true }, { label: "Over 90", right: true }, { label: "Overdue", right: true }]}>
             {rows.map((r) => (
               <tr key={r.payer_id}><td className={td}><Link href={`/fees/payers/${r.payer_id}`} className={linkCls}>{r.name}</Link> <span className="text-cx-faint">{r.admission_no}</span></td><td className={td}>{r.class_key}{r.section ? ` ${r.section}` : ""}</td><td className={td}>{r.phone ? <a href={`tel:${r.phone}`} className={linkCls}>{r.phone}</a> : ""}</td>
                 <td className={td}>{fmtDate(r.oldest_due)} ({r.days_overdue} d)</td>

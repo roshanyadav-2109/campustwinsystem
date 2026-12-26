@@ -7,7 +7,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { TickTotals } from "@/components/select-all";
 import { autoMatch, matchManual, unmatch, ignoreLine, lineVoucher } from "../actions";
 
-export const metadata = { title: "Match statement" };
+export const metadata = { title: "Match with bank" };
 type Line = { id: number; txn_date: string; description: string; reference: string | null; debit: number; credit: number; status: string; note: string | null };
 type Book = { gl_id: number; date: string; voucher_id: number; number: string | null; kind: string; reference: string | null; party: string | null; narration: string | null; debit: number; credit: number };
 
@@ -17,7 +17,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
   const l = loose(ctx.db);
   const { data: accts } = await l.from("bank_account").select("id, label").eq("org_id", ctx.org.id).eq("active", true).order("label");
   const list = (accts ?? []) as { id: number; label: string }[];
-  if (!list.length) return <div><PageHeader title="Match statement" /><Empty>Add a bank account first.</Empty></div>;
+  if (!list.length) return <div><PageHeader title="Match with bank" /><Empty>Add a bank account first.</Empty></div>;
   const pick = list.find((a) => String(a.id) === sp.acct) ?? list[0];
   const day = (s?: string) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null);
   const from = day(sp.from), to = day(sp.to);
@@ -44,7 +44,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
 
   return (
     <div>
-      <PageHeader phoneHide title="Match statement" sub="Statement credit = book debit (money in). Statement debit = book credit (money out). Tick what belongs together.">
+      <PageHeader phoneHide title="Match with bank" sub="Statement credit = book debit (money in). Statement debit = book credit (money out). Tick what belongs together.">
         {ctx.manage && (
           <ActionForm action={autoMatch} className="flex items-center gap-2">
             <input type="hidden" name="bank" value={pick.id} />
@@ -128,7 +128,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
                   </tr>
                 ))}
               </Table>
-            ) : <Empty>Every book entry of this bank account is matched.</Empty>}
+            ) : <Empty>Every entry in the books is matched.</Empty>}
           </Section>
         </div>
         {ctx.manage && (

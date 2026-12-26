@@ -65,7 +65,7 @@ export default async function ApiGuide() {
           <p>
             Each message is a POST of JSON <span className="font-mono">{`{"id", "type", "created_at", "org_id", "data"}`}</span> with headers <span className="font-mono">X-Eternity-Event, X-Eternity-Delivery, X-Eternity-Timestamp</span> and <span className="font-mono">X-Eternity-Signature: v1=&lt;hex&gt;</span>,
             the HMAC-SHA256 of <span className="font-mono">timestamp + &quot;.&quot; + raw body</span> with your address&apos;s secret. Answer with any 2xx within 8 seconds. Otherwise it is retried after 1 minute, 5 minutes, 15 minutes, 1 hour, 3 hours, 6 hours and 12 hours
-            (the same event id each time, so deduplicate on <span className="font-mono">id</span>), then marked failed. Ten failures in a row switch the address off. Use &quot;Send test event&quot; on the Developer page to try your receiver.
+            (the same event id each time, so deduplicate on <span className="font-mono">id</span>), then marked failed. Ten failures in a row switch the address off. Use &quot;Send test event&quot; under API keys and webhooks to try your receiver.
           </p>
           <pre className={code}>{VERIFY}</pre>
           <Table head={[{ label: "Event" }, { label: "When" }]}>

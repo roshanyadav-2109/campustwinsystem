@@ -6,7 +6,7 @@ import { PageHeader, Section, Table, td, Empty, inputBase, inputCls, labelCls, b
 import { ActionForm, Submit } from "@/components/action-form";
 import { addPayer, importPayers, syncPayers } from "../actions";
 
-export const metadata = { title: "Payers" };
+export const metadata = { title: "Students" };
 const PAGE = 50;
 const id = (s?: string) => (/^\d+$/.test(s ?? "") ? Number(s) : null);
 
@@ -61,7 +61,7 @@ export default async function Payers({ searchParams }: { searchParams: Promise<{
 
   return (
     <div>
-      <PageHeader title="Payers" />
+      <PageHeader title="Students" />
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div>
           <form className="mb-3 flex flex-wrap items-center gap-2">
@@ -108,7 +108,7 @@ export default async function Payers({ searchParams }: { searchParams: Promise<{
                   );
                 })}
               </Table>
-            ) : <Empty>{q || classId || clsText || year ? "Nobody matches." : "No payers yet."}</Empty>}
+            ) : <Empty>{q || classId || clsText || year ? "Nobody matches." : "No students yet."}</Empty>}
           </Section>
           {pages > 1 && (
             <p className="mt-3 flex items-center gap-3 text-[13px] text-cx-muted">
@@ -136,7 +136,7 @@ export default async function Payers({ searchParams }: { searchParams: Promise<{
                 )}
               </Section>
             )}
-            <Section title="Add a payer" desc={campuses.length ? "For someone who is not a student in CampusTwin." : undefined}>
+            <Section title="Add a student" desc={campuses.length ? "For someone who is not in CampusTwin." : undefined}>
               <ActionForm action={addPayer} reset className="grid gap-3">
                 <div><label className={labelCls} htmlFor="a-adm">Admission number</label><input id="a-adm" name="admission_no" className={inputCls} required /></div>
                 <div><label className={labelCls} htmlFor="a-name">Name</label><input id="a-name" name="name" className={inputCls} required /></div>
@@ -149,8 +149,8 @@ export default async function Payers({ searchParams }: { searchParams: Promise<{
                   <div><label className={labelCls} htmlFor="a-ph">Phone</label><input id="a-ph" name="phone" className={inputCls} /></div>
                   <div><label className={labelCls} htmlFor="a-em">Email</label><input id="a-em" name="email" type="email" className={inputCls} /></div>
                 </div>
-                <div><label className={labelCls} htmlFor="a-cat">Category</label><input id="a-cat" name="category" className={inputCls} placeholder="General, staff ward ..." /></div>
-                <div><Submit className={btnPrimary} pending="Adding">Add payer</Submit></div>
+                <div><label className={labelCls} htmlFor="a-cat">Category</label><input id="a-cat" name="category" className={inputCls} placeholder="General, staff ward" /></div>
+                <div><Submit className={btnPrimary} pending="Adding">Add student</Submit></div>
               </ActionForm>
             </Section>
             {!campuses.length && (

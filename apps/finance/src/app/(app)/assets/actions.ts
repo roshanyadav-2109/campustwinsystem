@@ -15,7 +15,7 @@ export async function setupAssets(): Promise<ActionResult> {
 export async function saveClass(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canWrite, readOnly } = await getCtx();
   if (readOnly) return { error: READ_ONLY };
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const life = num(str(f, "life_years")), rate = num(str(f, "book_rate")), tax = str(f, "tax_rate") === "" ? null : Number(str(f, "tax_rate"));
   const resid = Number(str(f, "residual_pct") || "5");
   const name = str(f, "name");
@@ -39,7 +39,7 @@ export async function saveClass(_: ActionResult, f: FormData): Promise<ActionRes
 export async function addAsset(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canWrite, readOnly } = await getCtx();
   if (readOnly) return { error: READ_ONLY };
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const cost = money(str(f, "cost")), resid = str(f, "residual") === "" ? 0 : money(str(f, "residual")), opening = str(f, "opening_accum") === "" ? 0 : money(str(f, "opening_accum"));
   const from = str(f, "in_use_from"), bought = str(f, "purchase_date");
   const life = num(str(f, "life_years")), rate = num(str(f, "book_rate"));
@@ -86,7 +86,7 @@ export async function disposeAsset(_: ActionResult, f: FormData): Promise<Action
 export async function verifyAssets(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canWrite, readOnly } = await getCtx();
   if (readOnly) return { error: READ_ONLY };
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const ids = f.getAll("ids").map((v) => idOf(String(v))).filter((v): v is number => !!v);
   if (!ids.length) return { error: "Tick the assets you checked." };
   const day = str(f, "date");

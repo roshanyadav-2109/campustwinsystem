@@ -4,7 +4,7 @@ import { loose } from "@/lib/loose";
 import { EVENTS, ENDPOINTS } from "@/lib/api-spec";
 import { DeveloperConsole, type ConsoleData, type Product } from "./console";
 
-export const metadata = { title: "Developer" };
+export const metadata = { title: "API keys and webhooks" };
 export const dynamic = "force-dynamic";
 
 const FEATURES: Product["features"] = [

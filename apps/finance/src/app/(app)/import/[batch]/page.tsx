@@ -40,7 +40,7 @@ export default async function ImportReview({ params }: { params: Promise<{ batch
 
   return (
     <div className="space-y-4">
-      <PageHeader title={tally ? "Tally import" : "Import review"} sub={`${bt.file_name ?? ""}${bt.company ? ` · company ${bt.company}` : ""} · ${bt.status === "staged" ? "waiting for your confirmation" : bt.status}`}>
+      <PageHeader title={tally ? "Tally import" : "Import review"} sub={`${bt.file_name ?? ""}${bt.company ? `, company ${bt.company}` : ""}, ${bt.status === "staged" ? "waiting for your confirmation" : bt.status}`}>
         <Link href="/import" className={btnGhost}>All imports</Link>
       </PageHeader>
       <div className={kpiStrip}>

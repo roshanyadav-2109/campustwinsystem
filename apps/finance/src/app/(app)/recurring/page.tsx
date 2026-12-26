@@ -6,7 +6,7 @@ import { PageHeader, Section, Empty, Status, btnPrimary, btnQuiet, inputBase, la
 import { ActionForm, Submit } from "@/components/action-form";
 import { makeRecurring, runRecurring, toggleRecurring } from "./actions";
 
-export const metadata = { title: "Recurring invoices and bills" };
+export const metadata = { title: "Repeating invoices and bills" };
 type Rec = { id: number; title: string; kind: string; frequency: string; next_date: string; end_date: string | null; active: boolean; runs: number; last_run: string | null; doc: { items?: { qty: number; rate: number; tax_rate: number }[] }; party_id: number | null };
 const FREQ: Record<string, string> = { weekly: "Every week", monthly: "Every month", quarterly: "Every quarter", yearly: "Every year" };
 
@@ -24,7 +24,7 @@ export default async function Recurring({ searchParams }: { searchParams: Promis
   const total = (r: Rec) => (r.doc.items ?? []).reduce((s, i) => s + Number(i.qty) * Number(i.rate) * (1 + Number(i.tax_rate) / 100), 0);
   return (
     <div>
-      <PageHeader title="Recurring invoices and bills" sub="Drafts are made every night. A person always posts them.">
+      <PageHeader title="Repeating invoices and bills" sub="Drafts are made every night. A person always posts them.">
         {canWrite && due > 0 && <ActionForm action={runRecurring}><Submit className={btnPrimary} pending="Making drafts">Make {due} due draft{due === 1 ? "" : "s"} now</Submit></ActionForm>}
       </PageHeader>
       {canWrite && (doc || list.length === 0) && (

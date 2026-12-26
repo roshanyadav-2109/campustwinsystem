@@ -17,7 +17,7 @@ export default async function Adjustments() {
   return (
     <div>
       <PageHeader title="Refunds and waivers" sub="Each needs a second person to approve" />
-      <Section title="Waiting" desc={caps.approve ? "Open Approvals to decide. Once approved, the person who asked repeats the action from the payer page." : "Approved requests are completed by the person who asked, from the payer page."} flush>
+      <Section title="Waiting" desc={caps.approve ? "Open Approvals to decide. Once approved, the person who asked repeats the action from the student page." : "Approved requests are completed by the person who asked, from the student page."} flush>
         {(waiting.data ?? []).length ? (
           <Table head={[{ label: "Request" }, { label: "Amount", right: true }, { label: "Status" }]}>
             {(waiting.data as { id: number; kind: string; summary: string | null; amount: number | null; status: string }[]).map((a) => (
@@ -30,7 +30,7 @@ export default async function Adjustments() {
       <div className="mt-4">
         <Section title="Done" flush>
           {(done.data ?? []).length ? (
-            <Table head={[{ label: "Date" }, { label: "What" }, { label: "Payer" }, { label: "Reason" }, { label: "Amount", right: true }]}>
+            <Table head={[{ label: "Date" }, { label: "What" }, { label: "Student" }, { label: "Reason" }, { label: "Amount", right: true }]}>
               {(done.data as { id: number; kind: string; amount: number; reason: string; created_at: string; payer: { id: number; name: string; admission_no: string } }[]).map((a) => (
                 <tr key={a.id}><td className={td}>{fmtDate(a.created_at.slice(0, 10))}</td><td className={td}>{KIND[a.kind]}</td>
                   <td className={td}><Link href={`/fees/payers/${a.payer.id}`} className={linkCls}>{a.payer.name}</Link> <span className="text-cx-faint">{a.payer.admission_no}</span></td><td className={td}>{a.reason}</td><td className={`${td} text-right tabular-nums`}>{amt(a.amount, true)}</td></tr>

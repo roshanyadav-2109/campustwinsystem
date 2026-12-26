@@ -3,11 +3,11 @@ import { loose } from "@/lib/loose";
 import { STATES, fmtDate } from "@/lib/format";
 import { Section, inputCls, labelCls, btnPrimary } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { saveSettings, supportAccess } from "../actions";
+import { saveSettings, supportAccess } from "../../actions";
 
-export const metadata = { title: "Settings" };
+export const metadata = { title: "Name and GST details" };
 
-export default async function Settings() {
+export default async function Details() {
   const { db, org, isOwner } = await requireOwnerOrHead();
   const { data: s } = await db.from("settings").select("legal_name, gstin, state_code, books_locked_until").eq("org_id", org.id).single();
   const { data: grant } = await loose(db).from("support_grant").select("until, reason").eq("org_id", org.id).gt("until", new Date().toISOString()).maybeSingle();
@@ -15,7 +15,7 @@ export default async function Settings() {
   return (
     <div>
       <div className="grid max-w-[760px] items-start gap-4">
-        <Section title="Organisation and GST">
+        <Section title="Name and GST details">
           <ActionForm action={saveSettings} className="space-y-4">
             <div><label htmlFor="legal_name" className={labelCls}>Legal name (on invoices)</label><input id="legal_name" name="legal_name" maxLength={200} defaultValue={s?.legal_name ?? ""} className={inputCls} /></div>
             <div className="grid gap-4 sm:grid-cols-2">

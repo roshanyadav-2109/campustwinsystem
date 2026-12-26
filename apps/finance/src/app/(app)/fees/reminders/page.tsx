@@ -26,8 +26,8 @@ export default async function Reminders({ searchParams }: { searchParams: Promis
   const overdueN = rows.filter((r) => r.status === "overdue").length;
   return (
     <div>
-      <PageHeader title="Fee reminders" sub={`${total} payers overdue or due within ${ahead} days of ${fmtDate(asOf)}. Letters are printed; nothing is sent by email or SMS.`}>
-        <Link href={`/fees/defaulters?asof=${asOf}`} className={btnGhost}>Defaulters with ageing</Link>
+      <PageHeader title="Fee reminders" sub={`${total} students overdue or due within ${ahead} days of ${fmtDate(asOf)}. Letters are printed; nothing is sent by email or SMS.`}>
+        <Link href={`/fees/defaulters?asof=${asOf}`} className={btnGhost}>Unpaid fees by age</Link>
       </PageHeader>
       <form className="mb-3 flex flex-wrap items-center gap-2">
         <input type="date" name="asof" defaultValue={asOf} aria-label="As of" className={`${inputBase} w-auto`} />
@@ -39,9 +39,9 @@ export default async function Reminders({ searchParams }: { searchParams: Promis
       </form>
       <form action="/print/fee-reminders" method="get">
         <input type="hidden" name="asof" value={asOf} /><input type="hidden" name="ahead" value={ahead} />
-        <Section flush right={rows.length ? <button className={btnPrimary}>Print letters for the ticked payers</button> : undefined}>
+        <Section flush right={rows.length ? <button className={btnPrimary}>Print letters for the ticked students</button> : undefined}>
           {rows.length ? (
-            <Table head={[{ label: "" }, { label: "Payer" }, { label: "Class" }, { label: "Phone" }, { label: "Overdue", right: true }, { label: "Due soon", right: true }, { label: "Oldest due" }, { label: "Letters sent" }]}>
+            <Table head={[{ label: "" }, { label: "Student" }, { label: "Class" }, { label: "Phone" }, { label: "Overdue", right: true }, { label: "Due soon", right: true }, { label: "Oldest due" }, { label: "Letters sent" }]}>
               {rows.map((r) => (
                 <tr key={r.payer_id}>
                   <td className={td}><input type="checkbox" name="p" value={r.payer_id} defaultChecked={r.status === "overdue"} aria-label={`Print a letter for ${r.name}`} /></td>

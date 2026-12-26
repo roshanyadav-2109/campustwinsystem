@@ -12,7 +12,7 @@ type Res<T = unknown> = { ok?: string; error?: string; data?: T };
 async function call<T>(fn: string, args: Record<string, unknown>): Promise<Res<T>> {
   const { db, readOnly, canWrite } = await getCtx();
   if (readOnly) return { error: READ_ONLY };
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const { data, error } = await loose(db).rpc(fn, args);
   if (error) return { error: friendly(error.message) };
   return { data: data as T };
@@ -32,7 +32,7 @@ export async function commitCsv(_: ActionResult, f: FormData): Promise<ActionRes
   if (!b) return { error: "Unknown import." };
   const r = await call<string>("import_csv_commit", { p_batch: b });
   if (r.error) return { error: r.error };
-  if (isPending(r.data)) return done("Opening balances wait for approval. Ask the checker, then press Import again.", `/import/${b}`);
+  if (isPending(r.data)) return done("Opening balances wait for approval. Ask the approver, then press Import again.", `/import/${b}`);
   return done(r.data && r.data !== "ok" ? `Imported. Opening voucher ${r.data}.` : "Imported.", `/import/${b}`);
 }
 

@@ -12,8 +12,8 @@ const day = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.p
 
 async function run(fn: string, args: Record<string, unknown>, ok: string): Promise<ActionResult> {
   const ctx = await poBillCtx();
-  if (ctx.readOnly) return { error: "Your plan has ended; this is read only." };
-  if (!ctx.caps.setup) return { error: "You have view-only access." };
+  if (ctx.readOnly) return { error: "Your plan has ended, so nothing can be changed. See Plan and billing in Settings." };
+  if (!ctx.caps.setup) return { error: "You can look at this but not change it." };
   const { error } = await loose(ctx.db).rpc(fn, { p_org: ctx.org.id, ...args });
   if (error) return { error: friendly(error.message) };
   revalidatePath("/purchase-bills", "layout");

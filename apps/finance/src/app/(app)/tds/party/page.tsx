@@ -6,7 +6,7 @@ import { PageHeader, Section, Table, td, Empty, inputBase, inputCls, labelCls, b
 import { ActionForm, Submit } from "@/components/action-form";
 import { savePartyTax } from "@/app/(app)/tax-actions";
 
-export const metadata = { title: "PAN of vendors" };
+export const metadata = { title: "Vendor PAN" };
 
 type PT = { party_id: number; pan: string | null; pan_status: string | null; gst_registration: string | null; tds_section: string | null; lower_cert_no: string | null; lower_rate: number | null; lower_from: string | null; lower_to: string | null; lower_limit: number | null; no_deduction_until: string | null };
 
@@ -25,7 +25,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   const selName = (parties ?? []).find((p) => p.id === sel)?.name;
   return (
     <div className="space-y-6">
-      <PageHeader title="PAN of vendors" sub="Tax is deducted at a higher rate when a vendor has no valid PAN. Also keep any lower-deduction certificate or declaration here.">
+      <PageHeader title="Vendor PAN" sub="Tax is deducted at a higher rate when a vendor has no valid PAN. Also keep any lower-deduction certificate or declaration here.">
         <form className="flex items-center gap-2">
           <select name="party" defaultValue={sel ? String(sel) : ""} aria-label="Person" className={`${inputBase} w-64`}><option value="">Choose a person</option>{(parties ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
           <button className={btnGhost}>Open</button>

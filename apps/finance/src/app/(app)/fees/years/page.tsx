@@ -6,7 +6,7 @@ import { PageHeader, Section, Table, td, Empty, inputBase, inputCls, labelCls, b
 import { ActionForm, Submit } from "@/components/action-form";
 import { setYearPlan, presetYearPlan, addCampusStructures, copyYear, copyYearFy } from "../actions";
 
-export const metadata = { title: "Years and plans" };
+export const metadata = { title: "Fee years and instalments" };
 const id = (s?: string) => (/^\d+$/.test(s ?? "") ? Number(s) : null);
 
 type PlanRow = { no: number; label: string; due_date: string; percent: number };
@@ -25,8 +25,8 @@ export default async function Years({ searchParams }: { searchParams: Promise<{ 
     const fys = [...new Set(((data ?? []) as { fy: string }[]).map((x) => x.fy))];
     return (
       <div>
-        <PageHeader title="Years and plans"><Link href="/fees/structures" className={btnGhost}>Fee structures</Link></PageHeader>
-        <Section title="Copy a year's structures forward" desc="Every structure of the year, with its heads, amounts and instalments, is copied to the new year. Structures that already exist there are left alone.">
+        <PageHeader title="Fee years and instalments"><Link href="/fees/structures" className={btnGhost}>Fee heads and structures</Link></PageHeader>
+        <Section title="Copy a year to the next year" desc="Copies every fee structure with its heads, amounts and instalments. Structures already in the new year are not changed.">
           {fys.length ? (
             <ActionForm action={copyYearFy} className="grid gap-3 sm:grid-cols-5">
               <div><label className={labelCls} htmlFor="y-from">From</label><select required id="y-from" name="from" className={inputCls}>{fys.map((y) => <option key={y} value={y}>{y}</option>)}</select></div>
@@ -35,7 +35,7 @@ export default async function Years({ searchParams }: { searchParams: Promise<{ 
               <div><label className={labelCls} htmlFor="y-round">Round to</label><select required id="y-round" name="round" className={inputCls}><option value="1">1 rupee</option><option value="10">10 rupees</option><option value="100">100 rupees</option></select></div>
               <div className="flex items-end"><Submit className={btnPrimary} pending="Copying">Copy</Submit></div>
             </ActionForm>
-          ) : <Empty>No structures yet. Add them under Fee structures.</Empty>}
+          ) : <Empty>No structures yet. Add them under Fee heads and structures.</Empty>}
         </Section>
       </div>
     );
@@ -54,7 +54,7 @@ export default async function Years({ searchParams }: { searchParams: Promise<{ 
     </form>
   );
   if (!year) {
-    return <div><PageHeader title="Years and plans" />{head}<Section><Empty>This campus has no academic year in CampusTwin yet.</Empty></Section></div>;
+    return <div><PageHeader title="Fee years and instalments" />{head}<Section><Empty>This campus has no academic year in CampusTwin yet.</Empty></Section></div>;
   }
 
   const [planR, stR, allR] = await Promise.all([
@@ -75,7 +75,7 @@ export default async function Years({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <div>
-      <PageHeader title="Years and plans"><Link href="/fees/structures" className={btnGhost}>Fee heads</Link></PageHeader>
+      <PageHeader title="Fee years and instalments"><Link href="/fees/structures" className={btnGhost}>Fee heads</Link></PageHeader>
       {head}
       <div className="grid items-start gap-4 xl:grid-cols-2">
         <Section title="Instalment plan" desc={`Every ${classWord(he).toLowerCase()}'s structure for ${year.name} follows this plan. An instalment already billed keeps its share.`}>
@@ -97,7 +97,7 @@ export default async function Years({ searchParams }: { searchParams: Promise<{ 
           {!readOnly && (
             <ActionForm action={presetYearPlan} className="mt-4 flex flex-wrap items-end gap-2">
               {hidden}
-              <div><label className={labelCls} htmlFor="pp">Start from a pattern</label>
+              <div><label className={labelCls} htmlFor="pp">Fill in a usual plan</label>
                 <select required id="pp" name="preset" className={`${inputBase} w-auto`}>
                   {he && <option value="semesters">By semester</option>}
                   <option value="annual">Once a year</option><option value="terms2">Two terms</option><option value="terms3">Three terms</option>

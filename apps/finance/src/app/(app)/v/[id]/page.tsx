@@ -25,7 +25,7 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
   const spx = await searchParams;
   const problem = (spx.problem ?? "").slice(0, 300);
   const cameFrom = safeBack(spx.back);
-  const backLink = cameFrom ? <p className="no-print mb-2 text-[13px]"><Link href={cameFrom} className="text-cx-link hover:underline">&larr; {backLabel(cameFrom)}</Link></p> : null;
+  const backLink = cameFrom ? <p className="no-print mb-2 text-[13px]"><Link href={cameFrom} className="text-cx-link hover:underline">{backLabel(cameFrom)}</Link></p> : null;
   const { data: v, error: loadError } = await db.from("voucher").select("*, party:party!voucher_org_id_party_id_fkey(id, name, gstin, state_code, address)").eq("org_id", org.id).eq("id", id).maybeSingle();
   if (loadError) throw new Error("Could not load this document: " + loadError.message);
   if (!v) notFound();

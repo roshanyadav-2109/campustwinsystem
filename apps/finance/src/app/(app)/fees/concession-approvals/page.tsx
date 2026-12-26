@@ -23,7 +23,7 @@ export default async function ConcessionApprovals({ searchParams }: { searchPara
   return (
     <div>
       <PageHeader title="Concession approvals" sub={`${rows.length} concessions between ${fmtDate(from)} and ${fmtDate(to)}`}>
-        <Link href="/fees/rules" className={btnGhost}>Concessions and fines</Link>
+        <Link href="/fees/rules" className={btnGhost}>Concession rules</Link>
       </PageHeader>
       <form className="mb-3 flex flex-wrap items-center gap-2">
         <input type="date" name="from" defaultValue={from} aria-label="From" className={`${inputBase} w-auto`} />
@@ -32,7 +32,7 @@ export default async function ConcessionApprovals({ searchParams }: { searchPara
       </form>
       <Section flush>
         {rows.length ? (
-          <Table head={[{ label: "Asked" }, { label: "Payer" }, { label: "Concession" }, { label: "State" }, { label: "Approval" }, { label: "Asked by" }, { label: "Decided by" }, { label: "Note" }]}>
+          <Table head={[{ label: "Asked" }, { label: "Student" }, { label: "Concession" }, { label: "State" }, { label: "Approval" }, { label: "Asked by" }, { label: "Decided by" }, { label: "Note" }]}>
             {rows.map((r, i) => (
               <tr key={i}><td className={td}>{fmtDate(r.asked_on)}</td>
                 <td className={td}><Link href={`/fees/payers/${r.payer_id}`} className={linkCls}>{r.payer}</Link> <span className="text-cx-faint">{r.class_key}</span></td>

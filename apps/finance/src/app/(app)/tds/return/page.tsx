@@ -3,7 +3,7 @@ import { loose } from "@/lib/loose";
 import { tyNow, tyLabel, QUARTER_LABEL } from "@/lib/tax";
 import { PageHeader, Section, inputBase, inputCls, labelCls, btnGhost, btnPrimary } from "@/components/ui";
 
-export const metadata = { title: "TDS quarterly return" };
+export const metadata = { title: "TDS return" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ ty?: string; q?: string; token?: string; check?: string }> }) {
   const { db, org } = await requireBooks();

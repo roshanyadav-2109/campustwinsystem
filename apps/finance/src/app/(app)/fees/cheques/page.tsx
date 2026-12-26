@@ -7,7 +7,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { chequeMove, chequeBounce, chequeMoveMany } from "../actions";
 import { SelectAll } from "@/components/select-all";
 
-export const metadata = { title: "Cheque register" };
+export const metadata = { title: "Cheques received" };
 
 type Row = { id: number; cheque_no: string; bank: string | null; cheque_date: string | null; status: string; deposited_on: string | null; cleared_on: string | null; bounced_on: string | null; bounce_reason: string | null;
   receipt: { id: number; number: string; amount: number; payer: { name: string; admission_no: string } } };
@@ -25,7 +25,7 @@ export default async function Cheques({ searchParams }: { searchParams: Promise<
   const open = rows.filter((r) => r.status === "received" || r.status === "deposited").length;
   return (
     <div>
-      <PageHeader title="Cheque register">
+      <PageHeader title="Cheques received">
         <form className="flex items-center gap-2">
           <label htmlFor="cs" className="sr-only">Status</label>
           <select id="cs" name="s" defaultValue={status} className={`${inputBase} w-auto`}><option value="">All</option><option value="received">Received</option><option value="deposited">Deposited</option><option value="cleared">Cleared</option><option value="bounced">Bounced</option></select>
@@ -42,7 +42,7 @@ export default async function Cheques({ searchParams }: { searchParams: Promise<
       )}
       <Section flush>
         {rows.length ? (
-          <Table head={[{ label: "Cheque" }, { label: "Payer" }, { label: "Receipt" }, { label: "Amount", right: true }, { label: "Status" }, { label: "" }]}>
+          <Table head={[{ label: "Cheque" }, { label: "Student" }, { label: "Receipt" }, { label: "Amount", right: true }, { label: "Status" }, { label: "" }]}>
             {rows.map((r) => (
               <tr key={r.id}>
                 <td className={td}>{open > 1 && (r.status === "received" || r.status === "deposited") && <input type="checkbox" name="pick" value={r.id} form="bulk-cheque" aria-label={`Tick cheque ${r.cheque_no}`} className="mr-2 h-4 w-4 align-middle" />}{r.cheque_no}<div className="text-[12px] text-cx-muted">{r.bank}{r.cheque_date ? `, dated ${fmtDate(r.cheque_date)}` : ""}</div></td>
@@ -72,7 +72,7 @@ export default async function Cheques({ searchParams }: { searchParams: Promise<
           </Table>
         ) : <Empty>No cheques.</Empty>}
       </Section>
-      <p className="mt-3 text-[12.5px] text-cx-faint">A bounce cancels the receipt (its number is kept), puts the dues back and can add a charge.</p>
+      <p className="mt-3 text-[12.5px] text-cx-faint">Marking a cheque bounced cancels its receipt (the number is kept) and puts the dues back.</p>
     </div>
   );
 }

@@ -6,12 +6,12 @@ import { PageHeader, Section, Table, td, Empty, inputBase, btnGhost, linkCls } f
 import { ActionForm, Submit } from "@/components/action-form";
 import { setOpsHead, setCtHead } from "../extras-actions";
 
-export const metadata = { title: "Transport and hostel" };
+export const metadata = { title: "Transport and hostel fees" };
 
 type Extra = { id: number; payer_id: number; kind: string; label: string; period: string; amount: number; from_date: string; to_date: string | null;
   payer: { name: string; admission_no: string } | null };
 const KINDS: [string, string, string][] = [
-  ["transport", "Transport", "Route amounts set in Operations, split over the instalments of each demand run."],
+  ["transport", "Transport", "Route amounts set in Operations, split over the instalments of each billing run."],
   ["hostel", "Hostel", "Hostel rent set in Operations (a year or a month), split over the instalments."],
   ["mess", "Mess", "Mess bills from Operations, billed as one-off charges."],
 ];
@@ -57,7 +57,7 @@ export default async function Extras() {
   const extras = (exR.data ?? []) as Extra[];
   return (
     <div>
-      <PageHeader title="Transport and hostel" sub="Amounts come from Operations; Finance bills them" />
+      <PageHeader title="Transport and hostel fees" sub="Amounts come from Operations; Finance bills them" />
       <div className="grid items-start gap-4 xl:grid-cols-3">
         {KINDS.map(([k, label, desc]) => (
           <Section key={k} title={label} desc={desc}>
@@ -69,7 +69,7 @@ export default async function Extras() {
               </select>
               {!readOnly && <Submit className={btnGhost} pending="Saving">Save</Submit>}
             </ActionForm>
-            {!map.get(k) && <p className="mt-2 text-[13px] text-cx-bad">Choose a head: until then demand runs with {label.toLowerCase()} amounts stop and ask for it.</p>}
+            {!map.get(k) && <p className="mt-2 text-[13px] text-cx-bad">Choose a head: until then billing runs with {label.toLowerCase()} amounts stop and ask for it.</p>}
           </Section>
         ))}
       </div>
@@ -100,10 +100,10 @@ export default async function Extras() {
       <div className="mt-4">
         <Section title="Current amounts" desc="Set and changed in Operations. A new route or hostel place ends the old one the day before." flush>
           {extras.length ? (
-            <Table head={[{ label: "Payer" }, { label: "What" }, { label: "Amount", right: true }, { label: "From" }, { label: "To" }]}>
+            <Table head={[{ label: "Student" }, { label: "What" }, { label: "Amount", right: true }, { label: "From" }, { label: "To" }]}>
               {extras.map((e) => (
                 <tr key={e.id}>
-                  <td className={td}><Link href={`/fees/payers/${e.payer_id}`} className={linkCls}>{e.payer?.name ?? "Payer"}</Link> <span className="text-cx-faint">{e.payer?.admission_no}</span></td>
+                  <td className={td}><Link href={`/fees/payers/${e.payer_id}`} className={linkCls}>{e.payer?.name ?? "Student"}</Link> <span className="text-cx-faint">{e.payer?.admission_no}</span></td>
                   <td className={td}>{e.kind === "transport" ? "Transport" : "Hostel"}, {e.label}</td>
                   <td className={`${td} text-right tabular-nums`}>{amt(e.amount)} {e.period === "monthly" ? "a month" : "a year"}</td>
                   <td className={td}>{fmtDate(e.from_date)}</td><td className={td}>{e.to_date ? fmtDate(e.to_date) : ""}</td>

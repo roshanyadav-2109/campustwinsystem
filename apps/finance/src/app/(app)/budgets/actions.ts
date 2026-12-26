@@ -10,7 +10,7 @@ import type { ActionResult } from "@/components/action-form";
 export async function createBudget(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canWrite, readOnly } = await getCtx();
   if (readOnly) return { error: READ_ONLY };
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const fy = str(f, "fy"), name = str(f, "name");
   if (!/^\d{4}-\d{2}$/.test(fy)) return { error: "Financial year looks like 2026-27." };
   if (!name) return { error: "Give the budget a name." };
@@ -39,7 +39,7 @@ export async function setBudgetLine(_: ActionResult, f: FormData): Promise<Actio
 export async function removeBudgetLine(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canWrite, readOnly } = await getCtx();
   if (readOnly) return { error: READ_ONLY };
-  if (!canWrite) return { error: "You have view-only access." };
+  if (!canWrite) return { error: "You can look at this but not change it." };
   const budget = idOf(str(f, "budget_id")), account = idOf(str(f, "account_id"));
   if (!budget || !account) return { error: "Unknown line." };
   let q = loose(db).from("budget_line").delete().eq("org_id", org.id).eq("budget_id", budget).eq("account_id", account);

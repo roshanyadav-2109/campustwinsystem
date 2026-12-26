@@ -18,7 +18,7 @@ export function TallySteps({ batch, defaultFy, masters, hasVouchers }: { batch: 
         add(r.error ? `Ledgers: ${r.error}` : `Ledgers done: ${r.data?.accounts} accounts, ${r.data?.parties} customers and vendors, ${r.data?.errors} could not be placed (see the list below).`);
       } else if (step === "openings") {
         const r = await tallyOpenings(batch, fy);
-        add(r.error ? `Opening balances: ${r.error}` : r.data?.startsWith("pending:") ? "Opening balances wait for approval. Ask the checker, then press this again." : `Opening balances posted as ${r.data}.`);
+        add(r.error ? `Opening balances: ${r.error}` : r.data?.startsWith("pending:") ? "Opening balances wait for approval. Ask the approver, then press this again." : `Opening balances posted as ${r.data}.`);
       } else {
         let posted = 0, errors = 0, waiting = 0;
         for (let i = 0; i < 2000; i++) {

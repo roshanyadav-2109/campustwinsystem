@@ -9,7 +9,7 @@ import { assignConcession, endConcession, addCharge, waive, refund, cancelReceip
 import { PayerLastSections } from "./last-sections";
 import { PayerExtraSections } from "./extra-sections";
 
-export const metadata = { title: "Payer" };
+export const metadata = { title: "Student" };
 
 type Line = { id: number; due_date: string; balance: number; paid: number; refunded: number; demand: { id: number; label: string; kind: string; status: string }; head: { name: string; kind: string } };
 
@@ -49,7 +49,7 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
   return (
     <div>
       <PageHeader title={p.name} sub={`${p.status === "left" ? "Left. " : ""}${p.admission_no}${p.class_key ? `, ${campus?.higher_ed ? "batch" : "class"} ${p.class_key}${p.section ? " " + p.section : ""}` : ""}${campus ? `, ${campus.name}` : ""}${p.guardian_name ? `, ${p.guardian_name}` : ""}${p.phone ? `, ${p.phone}` : ""}`}>
-        <Link href="/fees/payers" className={btnGhost}>All payers</Link>
+        <Link href="/fees/payers" className={btnGhost}>All students</Link>
         {caps.all && <Link href={`/print/fee-statement/${id}`} className={btnGhost}>Print statement</Link>}
         {caps.collect && <Link href={`/fees/collect?payer=${id}`} className={btnPrimary}>Collect</Link>}
       </PageHeader>
@@ -60,7 +60,7 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
       <div className="grid items-start gap-4 xl:grid-cols-2">
         <Section title="Open dues" flush>
           {open.length ? (
-            <Table head={[{ label: "Demand" }, { label: "Head" }, { label: "Due" }, { label: "Balance", right: true }]}>
+            <Table head={[{ label: "Bill" }, { label: "Head" }, { label: "Due" }, { label: "Balance", right: true }]}>
               {open.map((x) => <tr key={x.id}><td className={td}>{x.demand.label}</td><td className={td}>{x.head.name}</td><td className={td}>{fmtDate(x.due_date)}</td><td className={`${td} text-right tabular-nums`}>{amt(x.balance)}</td></tr>)}
             </Table>
           ) : <Empty>Nothing is due.</Empty>}
@@ -99,7 +99,7 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
               </ul>
               <ActionForm action={assignConcession} reset className="grid gap-2">
                 <input type="hidden" name="payer_id" value={id} />
-                <label className={labelCls} htmlFor="pc-rule">Give a concession (applies to demands raised after approval)</label>
+                <label className={labelCls} htmlFor="pc-rule">Give a concession (applies to bills made after approval)</label>
                 <select id="pc-rule" name="rule_id" className={inputCls} required><option value="">Choose</option>{((rules.data ?? []) as { id: number; name: string }[]).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
                 <input name="note" placeholder="Note" className={inputCls} />
                 <div><Submit className={btnPrimary} pending="Saving">Give</Submit></div>
@@ -109,7 +109,7 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
           {caps.setup && demandIds.length > 0 && (
             <Section title="Waive an amount" desc="A second person must approve. Then do this again to finish.">
               <ActionForm action={waive} reset className="grid gap-2">
-                <select name="demand_id" aria-label="Demand" className={inputCls} required>{demandIds.map(([i, label]) => <option key={i} value={i}>{label}</option>)}</select>
+                <select name="demand_id" aria-label="Bill" className={inputCls} required>{demandIds.map(([i, label]) => <option key={i} value={i}>{label}</option>)}</select>
                 <input name="amount" inputMode="decimal" placeholder="Amount" className={inputCls} required />
                 <input name="reason" placeholder="Reason" className={inputCls} required />
                 <div><Submit className={btnPrimary} pending="Sending">Waive</Submit></div>

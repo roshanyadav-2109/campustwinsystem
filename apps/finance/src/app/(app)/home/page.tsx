@@ -29,7 +29,7 @@ export default async function Home() {
     return (
       <div>
         <PageHeader title="Home" sub={org.name} />
-        <Section><p className="text-[14px] leading-6 text-cx-text-2">There is nothing for your role here yet. Ask your finance head for access.</p></Section>
+        <Section><p className="text-[14px] leading-6 text-cx-text-2">Your role has no pages here yet. Ask your finance head for access.</p></Section>
       </div>
     );
   }
@@ -40,8 +40,8 @@ export default async function Home() {
         <Section>
           <p className="text-[14px] leading-6 text-cx-text-2">
             {isAdmin
-              ? "Set up the books once: choose your state and GST number, and a ready chart of accounts for Indian institutions and businesses is created. You can change and add accounts afterwards."
-              : "The books for this organisation have not been set up yet. Ask your finance admin to set them up."}
+              ? "Choose your state and GST number. A ready chart of accounts is made, and you can change it later."
+              : "The books are not set up yet. Ask your finance head to set them up."}
           </p>
           {isAdmin && <Link href="/setup" className={`${btnPrimary} mt-4`}>Set up the books</Link>}
         </Section>
@@ -161,7 +161,7 @@ export default async function Home() {
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <h1 className="sr-only">Overview</h1>
         <div className="ml-auto flex flex-wrap gap-2">
-          {canWrite && <Link href="/receipts/new" className={btnGhost}>Record a receipt</Link>}
+          {canWrite && <Link href="/receipts/new" className={btnGhost}>Add receipt</Link>}
           {canWrite && <Link href="/invoices/new" className={btnPrimary}>New invoice</Link>}
         </div>
       </div>
@@ -180,7 +180,7 @@ export default async function Home() {
         <p role="alert" className="mb-3 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text">
           Some fee collections from CampusTwin could not be posted:{" "}
           {(syncErr as { paid_on: string; message: string }[]).map((e) => `${e.paid_on === "1900-01-01" ? "all days" : fmtDate(e.paid_on)} (${e.message})`).join("; ")}.
-          Fix the cause (for example an inactive fee account). It tries again tonight.
+          Fix the reason shown. It is tried again tonight.
         </p>
       ) : null}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -202,7 +202,7 @@ export default async function Home() {
           {spokes.length >= 3
             ? <Radar label="Where the money is" fmt={m.tiny} axes={spokes} />
             : cash.length ? <ul className="space-y-3">{cash.map((r) => <li key={r.account_id} className="flex justify-between text-[14px]"><span>{r.name}</span><span className="font-medium tabular-nums">{m.fig(r.closing)}</span></li>)}</ul>
-            : <p className="text-[14px] text-cx-muted">No bank or cash accounts</p>}
+            : <p className="text-[14px] text-cx-muted">No bank or cash account yet</p>}
         </Card>
       </div>
 
@@ -249,7 +249,7 @@ export default async function Home() {
                 </tr>
               ))}
             </Table>
-          ) : <p className="text-[14px] text-cx-muted">Nothing posted yet</p>}
+          ) : <p className="text-[14px] text-cx-muted">No entries yet</p>}
           {draftCount > 0 && <p className="mt-3 text-[13px]"><Link href={`${draftPath}?status=draft`} className={linkCls}>{draftCount} draft{draftCount === 1 ? "" : "s"} not posted yet</Link></p>}
         </section>
       </div>

@@ -40,7 +40,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
           <button className={btnGhost}>Show</button>
         </form>
       </PageHeader>
-      {!prof && !rows.length && !sumTax(out) && !sumTax(inn) && <p className="mb-3 rounded-md border border-cx-line bg-cx-raised px-4 py-2.5 text-[13px] text-cx-text-2">Tax is not set up yet. Open GST settings to set it up.</p>}
+      {!prof && !rows.length && !sumTax(out) && !sumTax(inn) && <p className="mb-3 rounded-md border border-cx-line bg-cx-raised px-4 py-2.5 text-[13px] text-cx-text-2">GST is not set up yet. A finance head sets it up under Settings, GST settings.</p>}
       <div className={kpiStrip}>
         <Kpi label="Output tax in the ledger" value={`₹${amt(sumTax(out))}`} />
         <Kpi label="Input credit in the ledger" value={`₹${amt(-sumTax(inn))}`} />

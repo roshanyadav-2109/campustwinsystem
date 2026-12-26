@@ -71,14 +71,14 @@ export function RequestsInbox({ data, view, page, base, productName }: { data: R
                 <div className="min-w-0 max-w-[560px]">
                   <Link href={`${base}/${r.id}`} className={`${linkCls} text-[13.5px]`}>{r.subject}</Link>
                   <p className="mt-0.5 text-[12.5px] text-cx-muted">
-                    {r.ref} · {r.requester}{r.requester_kind ? ` (${r.requester_kind})` : ""}{r.type ? ` · ${r.type}` : ""}{r.team ? ` · ${r.team}` : ""}
+                    {r.ref}, {r.requester}{r.requester_kind ? ` (${r.requester_kind})` : ""}{r.type ? `, ${r.type}` : ""}{r.team ? `, ${r.team}` : ""}
                   </p>
                 </div>
                 <div className="text-right">
                   <Status tone={r.needs_attention && r.status !== "resolved" && r.status !== "closed" ? "warn" : tone(r.status)}>
                     {r.needs_attention && r.status !== "resolved" && r.status !== "closed" ? "Needs a reply" : REQ_STATUS[r.status] ?? r.status}
                   </Status>
-                  <p className="mt-0.5 text-[12px] text-cx-muted">{when(r.last_at)}{r.due ? ` · due ${when(r.due)}` : ""}</p>
+                  <p className="mt-0.5 text-[12px] text-cx-muted">{when(r.last_at)}{r.due ? `, due ${when(r.due)}` : ""}</p>
                 </div>
               </li>
             ))}
@@ -99,7 +99,7 @@ export function RequestView({ t, reply, idem }: { t: ReqTicket; reply: Act; idem
   const done = t.status === "resolved" || t.status === "closed";
   return (
     <div className="grid max-w-[860px] gap-4">
-      <Section title={t.subject} desc={`${t.ref} · from ${t.requester}${t.requester_kind ? ` (${t.requester_kind})` : ""} · ${when(t.created_at)}`}
+      <Section title={t.subject} desc={`${t.ref}, from ${t.requester}${t.requester_kind ? ` (${t.requester_kind})` : ""}, ${when(t.created_at)}`}
         right={<Status tone={tone(t.status)}>{REQ_STATUS[t.status] ?? t.status}</Status>}>
         <div className="grid gap-3 px-5 py-4 text-[13.5px]">
           <p className="text-[12.5px] text-cx-muted">{[t.type, t.team, t.priority !== "normal" ? `${t.priority} priority` : null, t.due ? `due ${when(t.due)}` : null].filter(Boolean).join(" · ")}</p>
@@ -116,11 +116,11 @@ export function RequestView({ t, reply, idem }: { t: ReqTicket; reply: Act; idem
       <Section flush title="Conversation" desc="Internal Desk notes are not shown here.">
         <ul className="divide-y divide-cx-line">
           {t.description && (
-            <li className="px-5 py-3"><p className="text-[12.5px] text-cx-muted">{t.requester} · {when(t.created_at)}</p><p className="mt-1 whitespace-pre-wrap text-[13.5px] text-cx-text">{t.description}</p></li>
+            <li className="px-5 py-3"><p className="text-[12.5px] text-cx-muted">{t.requester}, {when(t.created_at)}</p><p className="mt-1 whitespace-pre-wrap text-[13.5px] text-cx-text">{t.description}</p></li>
           )}
           {t.messages.map((m) => (
             <li key={m.id} className={`px-5 py-3 ${m.from === "agent" ? "bg-cx-raised/40" : ""}`}>
-              <p className="text-[12.5px] text-cx-muted">{m.name}{m.from === "agent" ? " · reply" : ""} · {when(m.at)}{m.files ? ` · ${m.files} file${m.files === 1 ? "" : "s"}` : ""}</p>
+              <p className="text-[12.5px] text-cx-muted">{m.name}{m.from === "agent" ? ", reply" : ""}, {when(m.at)}{m.files ? `, ${m.files} file${m.files === 1 ? "" : "s"}` : ""}</p>
               <p className="mt-1 whitespace-pre-wrap text-[13.5px] text-cx-text">{m.body}</p>
             </li>
           ))}

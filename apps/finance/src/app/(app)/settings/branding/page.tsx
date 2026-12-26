@@ -4,7 +4,7 @@ import { Section, inputCls, labelCls, btnPrimary } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveBranding } from "./actions";
 
-export const metadata = { title: "Branding" };
+export const metadata = { title: "Name on screen" };
 export const dynamic = "force-dynamic";
 
 export default async function Branding() {
@@ -13,7 +13,7 @@ export default async function Branding() {
   const canEdit = ctx.isOwner || ctx.isHead;
   return (
     <div className="grid max-w-[760px] gap-4">
-      <Section title="Name" desc="The name shown at the top of every page for everyone in your organisation. The legal name on invoices is under Organisation and GST.">
+      <Section title="Name" desc="The name shown at the top of every page for everyone in your organisation. The legal name on invoices is under Name and GST details.">
         {canEdit ? (
           <ActionForm action={saveBranding} className="space-y-4">
             <div>

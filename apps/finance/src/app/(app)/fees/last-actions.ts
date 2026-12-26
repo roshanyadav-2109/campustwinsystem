@@ -10,7 +10,7 @@ const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const idOf = (s: string) => (/^\d{1,15}$/.test(s) ? Number(s) : null);
 const done = (ok: string, go?: string): ActionResult => { revalidatePath("/", "layout"); return { ok, go }; };
 const waiting = (id: number): ActionResult => done(`Sent for approval (request ${id}). Another person approves it under Approvals; then do this again to complete it.`);
-const rs = "Your plan has ended; the books are read only.";
+const rs = "Your plan has ended, so nothing can be changed. See Plan and billing in Settings.";
 
 async function call(need: keyof FeeCaps, fn: string, args: Record<string, unknown>) {
   const ctx = await feeCtx(need);
@@ -21,7 +21,7 @@ async function call(need: keyof FeeCaps, fn: string, args: Record<string, unknow
 
 export async function updatePayer(_: ActionResult, f: FormData): Promise<ActionResult> {
   const id = idOf(str(f, "payer_id"));
-  if (!id) return { error: "Unknown payer." };
+  if (!id) return { error: "Unknown student." };
   const doc: Record<string, string> = {};
   for (const k of ["name", "admission_no", "class_key", "section", "category", "guardian_name", "phone", "email"]) doc[k] = str(f, k);
   const r = await call("setup", "payer_update", { p_payer: id, p_doc: doc });
@@ -37,24 +37,24 @@ export async function transferPayer(_: ActionResult, f: FormData): Promise<Actio
   const j = r.data as { pending?: number; cancelled?: number; cancelled_amount?: number; billed?: number; credit_not_paid?: number };
   if (j.pending) return waiting(j.pending);
   const extra = Number(j.credit_not_paid) > 0 ? ` The new structure is cheaper by ${j.credit_not_paid} for the rest of the term; nothing was paid back automatically, use Refund or Waive if it is due.` : "";
-  return done(`Moved. ${j.cancelled} old demand(s) cancelled (${j.cancelled_amount}), ${j.billed} billed under the new structure.${extra}`);
+  return done(`Moved. ${j.cancelled} old bill(s) cancelled (${j.cancelled_amount}), ${j.billed} billed under the new structure.${extra}`);
 }
 
 export async function markLeft(_: ActionResult, f: FormData): Promise<ActionResult> {
   const id = idOf(str(f, "payer_id")), on = str(f, "left_on");
-  if (!id) return { error: "Unknown payer." };
+  if (!id) return { error: "Unknown student." };
   if (!isDay(on)) return { error: "Choose the last day." };
   const r = await call("setup", "payer_mark_left", { p_payer: id, p_date: on, p_reason: str(f, "reason") });
   if (r.error) return { error: r.error };
   const j = r.data as { cancelled: number; cancelled_amount: number };
-  return done(`Marked as left. ${j.cancelled} future demand(s) cancelled (${j.cancelled_amount}). Settle the balance below.`);
+  return done(`Marked as left. ${j.cancelled} future bill(s) cancelled (${j.cancelled_amount}). Settle the balance below.`);
 }
 
 export async function reactivatePayer(_: ActionResult, f: FormData): Promise<ActionResult> {
   const id = idOf(str(f, "payer_id"));
-  if (!id) return { error: "Unknown payer." };
+  if (!id) return { error: "Unknown student." };
   const r = await call("setup", "payer_reactivate", { p_payer: id });
-  return r.error ? { error: r.error } : done("The payer is active again.");
+  return r.error ? { error: r.error } : done("The student is active again.");
 }
 
 export async function settleLeft(_: ActionResult, f: FormData): Promise<ActionResult> {
