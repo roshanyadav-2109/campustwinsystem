@@ -1,7 +1,7 @@
 -- 1085 Proof of an offline payment (bank transfer, UPI, cheque, cash deposit) uploaded by a student or parent in CampusTwin,
 -- approved or refused by accounts staff in Eternity Finance. Approving records the money through the existing functions only
 -- (public.fee_pay_bills where CampusTwin keeps the fees, fin.collect_fee where Finance keeps them).
--- While a proof is waiting, no late fee is added to its dues. Additive. Self-test: supabase/tests/1085_selftest.sql
+-- While a proof is waiting, no late fee is added to its dues. Additive. Self-test: scripts/test-1085.sql
 begin;
 
 create table if not exists fees.payment_proof (

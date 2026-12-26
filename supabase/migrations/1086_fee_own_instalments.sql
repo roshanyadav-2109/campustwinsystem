@@ -1,6 +1,6 @@
 -- 1086 Own instalment dates for one student: accounts staff split what is still owed on one due into parts with their own dates,
 -- with a reason and who approved. The due's date follows the earliest unpaid part, so overdue lists, late fee and reminders
--- follow the new dates. No money is written. Additive. Self-test: supabase/tests/1086_selftest.sql
+-- follow the new dates. No money is written. Additive. Self-test: scripts/test-1086.sql
 begin;
 
 create table if not exists fees.own_instalment (
