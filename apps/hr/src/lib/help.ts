@@ -174,6 +174,11 @@ export const TOPICS: Topic[] = [
     steps: ["HR starts the checklist from a template when a person joins.", "Each task has an owner and a due date. Tick it off when done."],
   },
   {
+    id: "policies", title: "Staff policies", paths: ["/policies"],
+    intro: "Rules and policies every member of staff reads and confirms.",
+    steps: ["HR writes a policy and publishes it.", "Each person reads it and confirms.", "HR sees who has not read it. A changed text is read again."],
+  },
+  {
     id: "probation", title: "Probation", paths: ["/probation"],
     intro: "Reviews of people whose probation is ending.",
     steps: ["The head recommends: confirm, extend or do not confirm.", "HR decides. Confirming or extending is written to the service book."],
