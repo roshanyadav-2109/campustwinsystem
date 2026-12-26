@@ -64,7 +64,7 @@ export default async function PaymentProofs({ searchParams }: { searchParams: Pr
                     <Submit className={btnDanger} pending="Refusing">Refuse</Submit>
                   </ActionForm>
                 </div>
-              ) : <p className="mt-4 text-[13px] text-cx-muted">Approved by the accounts office of {r.campus}.</p>)}
+              ) : <p className="mt-4 text-[13px] text-cx-muted">Only the accounts office of {r.campus} can approve this.</p>)}
             </Section>
           ))}
         </div>

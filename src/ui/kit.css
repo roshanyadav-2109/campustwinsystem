@@ -155,6 +155,9 @@
 /* ---------------------------------------------------------------- fields */
 :root:root:root .ct main :is(.kc-in, .ct-input, .ct-select) { border: 0; border-radius: 8px; background-color: var(--k-in); color: var(--k-ink); transition: background-color .15s; }
 :root:root:root .ct main :is(.kc-in, .ct-input, .ct-select):hover { background-color: var(--k-in2); }
+/* a file box: its button and the file name sit in the middle of the box */
+:root:root:root .ct main .ct-input[type="file"] { padding-block: 9px; line-height: 28px; }
+:root:root:root .ct main .ct-input[type="file"]::file-selector-button { margin-right: 10px; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; cursor: pointer; }
 :root:root:root .ct main :is(.kc-in, .ct-input, .ct-select):is(:focus, :focus-visible) { outline: 2px solid var(--k-ink); outline-offset: 0; box-shadow: none; background-color: var(--k-in2); }
 :root:root:root .ct main :is(.kc-in, .ct-input)::placeholder { color: var(--k-off); opacity: 1; }
 :root:root:root .ct main :is(.kc-in, .ct-input, .ct-select):disabled { color: var(--k-off); }
