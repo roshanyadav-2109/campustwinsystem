@@ -6,6 +6,8 @@ import { useI18n } from "@/i18n/provider";
 import { intlTag } from "@/i18n/index";
 import { IconBtn } from "@/ui/parts";
 import { SidePanel } from "@/ui/kit";
+import type { SignUps } from "@/app/dashboard/calendar/sign-up-actions";
+import { EventSignUp, signUpWord } from "./event-sign-up";
 import { Facts, Records, usePanelOpen } from "@/components/student/record-list";
 
 export type CalendarEvent = { id: number; title: string; kind: string; from: string; to: string; about: string | null };
@@ -13,7 +15,7 @@ const KIND: Record<string, string> = { holiday: "Holiday", exam: "Exam", ptm: "P
 const word = (k: string) => KIND[k] ?? "Other";
 const pad = (n: number) => String(n).padStart(2, "0");
 
-export function StudentCalendar({ events, today }: { events: CalendarEvent[]; /** yyyy-mm-dd */ today: string }) {
+export function StudentCalendar({ events, today, signUps = {}, openId }: { events: CalendarEvent[]; /** yyyy-mm-dd */ today: string; /** by event, for those with a sign-up */ signUps?: SignUps; /** open this event straight away */ openId?: number | null }) {
   const { t, locale } = useI18n();
   const [ty, tm] = today.split("-").map(Number);
   const [cur, setCur] = useState({ y: ty, m: tm - 1 });
@@ -28,6 +30,7 @@ export function StudentCalendar({ events, today }: { events: CalendarEvent[]; /*
 
   const coming = events.filter((e) => e.to >= today), past = events.filter((e) => e.to < today).reverse();
   const list = [...coming, ...past];
+  const joins = events.some((e) => signUps[e.id]);
   const kinds = [...new Set(events.map((e) => word(e.kind)))];
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[332px_minmax(0,1fr)]">
@@ -53,19 +56,19 @@ export function StudentCalendar({ events, today }: { events: CalendarEvent[]; /*
         </div>
       </section>
 
-      <Records art="no-events" label={t("nav.calendar")} none="No events in the calendar yet." size={12}
-        columns={[{ label: "Date", width: "24%" }, { label: "Event" }, { label: "Kind", width: "24%" }]}
+      <Records art="no-events" label={t("nav.calendar")} none="No events in the calendar yet." size={12} startOpen={openId && events.some((e) => e.id === openId) ? openId : null}
+        columns={[{ label: "Date", width: "24%" }, { label: "Event" }, { label: "Kind", width: "24%" }, ...(joins ? [{ label: "Sign-up", width: "16%" }] : [])]}
         filters={[
           { key: "when", label: "Show", start: coming.length ? "coming" : "", options: [{ value: "coming", label: "Coming up" }, { value: "past", label: "Over" }, { value: "", label: "All" }] },
           ...(kinds.length > 1 ? [{ key: "kind", label: "Kind", options: [{ value: "", label: "All" }, ...kinds.map((k) => ({ value: k, label: k }))] }] : []),
         ]}
         rows={list.map((e) => ({
-          id: e.id, name: e.title, cells: [long(e.from), e.title, word(e.kind)], tags: { when: e.to >= today ? "coming" : "past", kind: word(e.kind) },
-          body: <EventFacts e={e} long={long} />,
+          id: e.id, name: e.title, cells: [long(e.from), e.title, word(e.kind), ...(joins ? [signUpWord(signUps[e.id])] : [])], tags: { when: e.to >= today ? "coming" : "past", kind: word(e.kind) },
+          body: <><EventFacts e={e} long={long} />{signUps[e.id] && <EventSignUp id={e.id} s={signUps[e.id]} />}</>,
         }))} />
 
       <SidePanel open={opened.length > 0} onClose={() => setDay(null)} title={day ? long(day) : ""}>
-        <div className="space-y-6">{opened.map((e) => <section key={e.id} className="space-y-2"><h3 className="t-h3 text-ink-900">{e.title}</h3><EventFacts e={e} long={long} /></section>)}</div>
+        <div className="space-y-6">{opened.map((e) => <section key={e.id} className="space-y-2"><h3 className="t-h3 text-ink-900">{e.title}</h3><EventFacts e={e} long={long} />{signUps[e.id] && <EventSignUp id={e.id} s={signUps[e.id]} />}</section>)}</div>
       </SidePanel>
     </div>
   );

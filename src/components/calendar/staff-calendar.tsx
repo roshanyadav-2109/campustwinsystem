@@ -6,6 +6,8 @@ import { useI18n, useInst } from "@/i18n/provider";
 import { intlTag } from "@/i18n/index";
 import { higherWords } from "@/i18n/translate";
 import { addNationalHolidays, deleteEvent, saveEvent, type EventKind } from "@/app/dashboard/calendar/actions";
+import type { SignUps } from "@/app/dashboard/calendar/sign-up-actions";
+import { EventSignUp, SignUpSetup } from "./event-sign-up";
 import { PickOne } from "@/components/lead/pick";
 import { Facts, usePanelOpen } from "@/components/student/record-list";
 import { Notice, Records, useAct } from "@/components/student/records";
@@ -22,13 +24,13 @@ const word = (k: string) => KIND[k as EventKind] ?? "Other";
 const pad = (n: number) => String(n).padStart(2, "0");
 const blank = { id: null as number | null, title: "", kind: "holiday" as EventKind, from: "", to: "", target: "school", description: "" };
 
-export function StaffCalendar({ title, events, today, classes }: { title: string; events: StaffEvent[]; /** yyyy-mm-dd */ today: string; /** given: this person keeps the calendar */ classes: ClassOpt[] | null }) {
+export function StaffCalendar({ title, events, today, classes, signUps = {}, openId, staff = [], college = false }: { signUps?: SignUps; /** open this event straight away */ openId?: number | null; /** who can run an event */ staff?: { id: number; name: string }[]; college?: boolean; title: string; events: StaffEvent[]; /** yyyy-mm-dd */ today: string; /** given: this person keeps the calendar */ classes: ClassOpt[] | null }) {
   const { t, locale } = useI18n();
   const inst = useInst(), everyone = higherWords("Whole school", inst), edit = !!classes;
   const [ty, tm] = today.split("-").map(Number);
   const [cur, setCur] = useState({ y: ty, m: tm - 1 });
   const [view, setView] = useState("month");
-  const [open, setOpen] = usePanelOpen<string>(null);           // "d:<day>", "e:<event>" or "form"
+  const [open, setOpen] = usePanelOpen<string>(openId && events.some((e) => e.id === openId) ? `e:${openId}` : null);           // "d:<day>", "e:<event>" or "form"
   const [f, setF] = useState(blank);
   const [gone, setGone] = useState<StaffEvent | null>(null);
   const { pending, run, problem, setProblem, said, hush } = useAct();
@@ -101,10 +103,12 @@ export function StaffCalendar({ title, events, today, classes }: { title: string
         ) : <div className="space-y-6">{shown.map((e) => (
           <section key={e.key} className="space-y-3">{day && <h3 className="text-[16px] font-semibold">{e.title}</h3>}
             <Facts facts={[[e.to > e.from ? "From" : "Date", long(e.from)], ["To", e.to > e.from && long(e.to)], ["Kind", word(e.kind)], ["For", about(e)], ["About", e.about && <span key="a" className="whitespace-pre-wrap">{e.about}</span>], ["Kept in", e.fromHr && "Eternity HR, change it there"]]} />
+            {e.id != null && signUps[e.id] && <EventSignUp id={e.id} s={signUps[e.id]} />}
+            {edit && e.id != null && !e.fromHr && e.kind !== "holiday" && <SignUpSetup key={`${e.id}${signUps[e.id] ? "s" : ""}`} id={e.id} s={signUps[e.id]} last={e.to} staff={staff} college={college} />}
             {edit && e.id != null && !e.fromHr && <BtnRow align="start"><Btn icon="edit" disabled={pending} onClick={() => change(e)}>Edit</Btn><Btn kind="danger" disabled={pending} onClick={() => { setProblem(null); setGone(e); }}>Remove</Btn></BtnRow>}</section>
         ))}</div>}
       </SidePanel>
-      <ConfirmDialog open={!!gone} onClose={() => setGone(null)} title={`Remove ${gone?.title ?? ""} from the calendar?`} confirm="Remove" busy={pending} error={problem} onConfirm={() => gone?.id != null && run(() => deleteEvent(gone.id!), () => { setGone(null); setOpen(null); }, "Removed.")} />
+      <ConfirmDialog open={!!gone} onClose={() => setGone(null)} title={`Remove ${gone?.title ?? ""} from the calendar?`} confirm="Remove" busy={pending} error={problem} onConfirm={() => gone?.id != null && run(() => deleteEvent(gone.id!), () => { setGone(null); setOpen(null); }, "Removed.")}>{gone?.id != null && signUps[gone.id]?.taken ? `${signUps[gone.id].taken} signed up. Their names and the report of the event go too.` : null}</ConfirmDialog>
       <Notice said={said} onClose={hush} />
     </div>
   );
