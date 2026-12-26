@@ -71,7 +71,9 @@ export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [
           ))}
         </FilterBar>
       ))}
-      {rows.length === 0 ? <EmptyState size={96} art={art} title={title} hint={none} /> : (
+      {rows.length === 0 ? <EmptyState size={96} art={art} title={title} hint={none} /> : !shown.length ? (
+        <EmptyState size={96} art="no-results" title="Nothing matches these filters" hint="Try another filter." />
+      ) : (
         <>
           <div className="hidden overflow-x-auto lg:block">
             <table className="kc-table w-full text-left">
@@ -90,7 +92,6 @@ export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [
                     {onOpen && <td className="kc-go"><OpenButton label={`Details, ${name(r)}`} open={open === rowKey(r)} onClick={() => onOpen(rowKey(r))} /></td>}
                   </tr>
                 ))}
-                {shown.length === 0 && <tr><td colSpan={cols.length + (act ? 1 : 0) + (onOpen ? 1 : 0) + (can.length ? 1 : 0)}>Nothing matches these filters.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -113,7 +114,6 @@ export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [
                 </li>
               );
             })}
-            {shown.length === 0 && <li>Nothing matches these filters.</li>}
           </ul>
           {list.length > shown.length && <button type="button" className="kc-btn kc-btn-subtle kc-btn-md mt-4" onClick={() => setMore((n) => n + 1)}>Show more</button>}
         </>

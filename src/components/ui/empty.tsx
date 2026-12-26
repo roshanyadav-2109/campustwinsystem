@@ -26,7 +26,7 @@ export function EmptyState({
     <div className={cn("kc-empty w-full min-w-0 flex flex-col items-center justify-center px-3 py-4 text-center", className)}>
       <Illustration name={art} size={size} className="mb-2 max-w-full" />
       <p className="text-[15px] font-semibold text-ink-900">{title}</p>
-      {hint && <p className="mt-1 max-w-sm text-[13px] text-ink-500">{hint}</p>}
+      {hint && <div className="mt-1 max-w-sm text-[13px] text-ink-500">{hint}</div>}
       {children && <div className="mt-4">{children}</div>}
     </div>
   );

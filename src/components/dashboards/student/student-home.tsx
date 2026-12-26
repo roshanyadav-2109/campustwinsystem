@@ -183,21 +183,14 @@ function FeesDue({ due, by }: { due: number; by: string | null }) {
 }
 
 // ---------------------------------------------------------------- cards
-function Off({ art, title, note }: { art: string; title: string; note?: string }) {
-  return (
-    <div className={s.off}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- small fixed picture, already sized */}
-      <img src={`/art/home/${art}.webp`} alt="" width={120} height={120} /><h3>{title}</h3>{note && <p>{note}</p>}
-    </div>
-  );
-}
+
 
 async function Classes({ he }: { he: boolean }) {
   const [{ failed, today }, holiday] = await Promise.all([readToday(), holidayToday()]);
-  if (holiday) return <Off art="holiday" title={holiday} note="No classes" />;
+  if (holiday) return <EmptyState size={96} art="holiday" title={holiday} hint="No classes today." />;
   if (failed) return <Failed />;
   if (!today) return <Plain>{he ? "Your classes show here once you are in a class section." : "Your classes show here once you are in a class."}</Plain>;
-  if (!today.periods.length) return <Off art="no-classes" title="No classes today" />;
+  if (!today.periods.length) return <EmptyState size={96} art="no-classes-today" title="No classes today" hint="Your timetable shows the rest of the week." />;
   return <ClassesToday periods={today.periods} now={minutesIST()} />;
 }
 

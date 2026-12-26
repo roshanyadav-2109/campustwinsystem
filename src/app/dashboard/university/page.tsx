@@ -64,7 +64,7 @@ export default async function UniversityPage({ searchParams }: { searchParams: S
     return page(several && <PanelButton label="Common exam"><CommonExam campuses={names} /></PanelButton>, <>
       <Figures items={[{ title: "Scripts not decoded", value: sum("scripts_pending"), bad: sum("scripts_pending") > 0 }, { title: "Revaluations open", value: sum("revaluations_open"), bad: sum("revaluations_open") > 0 }, { title: "Supplementary waiting", value: sum("supplementary_waiting"), bad: sum("supplementary_waiting") > 0 }, { title: "Malpractice open", value: sum("malpractice_open"), bad: sum("malpractice_open") > 0 }]} />
       <Records art="no-exams" label="Exam cells" columns={[{ label: "Campus" }, { label: "Exams this year", align: "right", width: "14%" }, { label: "Results published", align: "right", width: "15%" }, { label: "Scripts not decoded", align: "right", width: "15%" }, { label: "Revaluations", align: "right", width: "12%" }, { label: "Supplementary", align: "right", width: "13%" }, { label: "Malpractice", align: "right", width: "11%" }]}
-        none={<None art="no-exams">No exams at any campus yet.</None>} rows={exams.map((e) => ({ id: e.campus_id, name: e.campus, cells: [e.campus, e.exams_this_year, e.results_published, waits(e.scripts_pending), waits(e.revaluations_open), waits(e.supplementary_waiting), waits(e.malpractice_open)] }))} />
+        none="No exams at any campus yet." rows={exams.map((e) => ({ id: e.campus_id, name: e.campus, cells: [e.campus, e.exams_this_year, e.results_published, waits(e.scripts_pending), waits(e.revaluations_open), waits(e.supplementary_waiting), waits(e.malpractice_open)] }))} />
       {activeCampusId ? <CentralValuation campusId={activeCampusId} exams={common} /> : null}
     </>);
   }

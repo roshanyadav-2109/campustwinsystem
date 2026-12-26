@@ -51,7 +51,7 @@ const VIEWS = [
 type ViewKey = (typeof VIEWS)[number]["key"];
 
 function Plain({ title, next }: { title: string; next?: string }) {
-  return <div><PageHead title="Fees" /><None>{title}.{next && ` ${next}`}</None></div>;
+  return <div><PageHead title="Fees" /><None art={next ? "not-set-up" : "no-access"} title={title}>{next ?? "Contact the office about fees."}</None></div>;
 }
 
 // Fees taken each day over the last 30 days, net of refunds (the same read as Home's fee chart).

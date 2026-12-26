@@ -123,7 +123,9 @@ export function Records({ label, title, right, columns, rows, filters = [], sear
           {filters.map((f) => <Filter key={f.key} label={f.label} options={f.options} value={chosen(f)} changed={chosen(f) !== (f.start ?? "")} onChange={(v) => { setPicked((p) => ({ ...p, [f.key]: v })); setShown(size); }} />)}
         </FilterBar>
       ) : right && !title && <div className="mb-4 flex justify-end gap-2">{right}</div>}
-      {rows.length === 0 ? <None art={art} title={label}>{none}</None> : (
+      {rows.length === 0 ? <None art={art} title={label}>{none}</None> : !page.length ? (
+        <None art="no-results" title="Nothing matches">Try another search or clear the filters.</None>
+      ) : (
         <>
           <div className="hidden overflow-x-auto lg:block">
             <table className="w-full" aria-label={label}>
@@ -134,7 +136,6 @@ export function Records({ label, title, right, columns, rows, filters = [], sear
                 </tr>
               </thead>
               <tbody>
-                {page.length === 0 && <tr><td colSpan={columns.length + (opens ? 1 : 0)}>Nothing matches.</td></tr>}
                 {page.map((r, i) => {
                   const same = !!r.group && page[i - 1]?.group === r.group;
                   return (
@@ -151,7 +152,6 @@ export function Records({ label, title, right, columns, rows, filters = [], sear
           </div>
           {/* phones: a block for each row */}
           <ul className="space-y-2 lg:hidden">
-            {page.length === 0 && <li><None>Nothing matches.</None></li>}
             {page.map((r) => (
               <li key={r.id} className="relative flex items-center gap-3 rounded-[8px] bg-panel px-4 py-3">
                 <div className="min-w-0 flex-1 space-y-1 text-[14px] text-ink-900">
