@@ -65,4 +65,6 @@ export const TWIN_CSS = `
 @keyframes twd-bar{0%,100%{height:7px}50%{height:34px}}
 .twd-pill .words{font-size:18px;line-height:1.35}
 @media (prefers-reduced-motion: reduce){.twd-live .twd-cell,.twd-live .twd-cell i,.twd-wave i,.twd-step.active .tk,.twd-pill{animation:none !important}.twd-wave i{height:16px}}
+/* phones: the two buttons are their pictures only, so the top bar fits (the words stay for screen readers) */
+@media (max-width:640px){.twd-btns.top,.twd-btns.bar{gap:0;margin-right:0}.twd-btns.top .twd-btn,.twd-btns.bar .twd-btn{font-size:0;gap:0;width:36px;height:36px;padding:0;justify-content:center;flex:none}}
 `;
