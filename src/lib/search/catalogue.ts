@@ -144,7 +144,7 @@ export function buildIndex(who: SearchWho, pages: SearchPageItem[]): SearchEntry
     "id card|icard|identity card|print id|student cards", "identification-card", "Students");
   add(writes && office && can("students/manage"), "udise", "UDISE+ and APAAR details", "students/manage?view=files",
     "udise|udise plus|apaar|apaar id|cbse data|student data download", "download-simple", "Students");
-  add(writes && office && can("students/manage"), "certificate", he ? "Certificates and TC" : "Issue a certificate or TC", "students/manage?view=left",
+  add(writes && office && can("students/manage"), "certificate", "TC and certificates", "students/manage?view=left",
     "certificate|issue certificate|tc|transfer certificate|lc|slc|leaving certificate|school leaving certificate|cc|character certificate|bonafide|migration certificate|student leaving|student left", "certificate", "Students");
 
   // fees
