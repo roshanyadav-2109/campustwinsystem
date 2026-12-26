@@ -5,6 +5,7 @@ import { Columns } from "@/ui/charts";
 export type AttendanceDay = { date: string; present: number; total: number };
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const dayWord = (iso: string) => `${Number(iso.slice(8, 10))} ${MON[Number(iso.slice(5, 7)) - 1]}`;
+const weekday = (iso: string) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date(`${iso}T00:00:00Z`).getUTCDay()];
 const share = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
 
 export function RosterSummary({ total, genders, marked, present, days, missing, incomplete }: {
@@ -23,7 +24,7 @@ export function RosterSummary({ total, genders, marked, present, days, missing, 
         <h2>Attendance today</h2>
         <p className="ct-rs-big">{marked ? `${share(present, marked)}%` : "Not marked"}</p>
         <Columns label="Present each day" values height={150} format={(n) => `${Math.round(n)}%`} empty="No attendance yet"
-          items={days.map((d) => ({ key: d.date, label: dayWord(d.date), value: share(d.present, d.total), tip: `${dayWord(d.date)}: ${d.present} /${d.total} present` }))} />
+          items={days.map((d) => ({ key: d.date, label: weekday(d.date), value: share(d.present, d.total), tip: `${weekday(d.date)} ${dayWord(d.date)}: ${d.present} /${d.total} present` }))} />
       </section>
       {missing.length > 0 && (
         <section>
