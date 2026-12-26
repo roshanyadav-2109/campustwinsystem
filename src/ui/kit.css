@@ -699,3 +699,12 @@
 :root:root:root:root:root .ct main details[open] > .ct-filter { border-color: #14161a; }
 :root:root:root:root .ct main .ct-period > button { height: 32px; border: 1px solid #dadce0; border-radius: 8px; background: #fff; font-weight: 500; }
 :root:root:root:root .ct main .ct-period > button:hover { border-color: #b8bbbf; background: #fff; }
+/* What is chosen shows in blue (owner, 26 Dec 2026): the picked figure, an active heading, ticks in the menus. */
+:root:root:root:root .ct main .ct-st-quick > button[aria-pressed="true"] { box-shadow: inset 0 -2px 0 #0b57d0; }
+:root:root:root:root .ct main .ct-st-quick > button[aria-pressed="true"] > span, :root:root:root:root .ct main .ct-st-quick > button[aria-pressed="true"] > b { color: #0b57d0; }
+:root:root:root:root .ct main .ct-st-th[data-on] > button { color: #0b57d0; }
+:root:root:root:root .ct main .ct-st-th[data-drop] { box-shadow: inset 2px 0 0 #0b57d0; }
+:root:root:root:root .ct main .ct-st-menu input[type="checkbox"] { accent-color: #0b57d0; }
+:root:root:root:root .ct main .ct-st-menu > button[data-on] { color: #0b57d0; }
+:root:root:root:root .ct main .ct-period > ul [aria-selected="true"] button { color: #0b57d0; }
+:root:root:root:root:root:root .ct main .ct-filter.is-changed, :root:root:root:root:root:root .ct main details[open] > .ct-filter { border-color: #0b57d0; }

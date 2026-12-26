@@ -15,7 +15,7 @@ import { roleCanOpen } from "@/lib/access";
 import { isScopedLead } from "@/lib/roles";
 import { DepartmentPanel } from "@/components/dashboards/department-panel";
 import { getFacultyDay } from "@/components/dashboards/higher-ed/data";
-import { EmergencyCardButton } from "@/components/medical/emergency-card";
+import { CarePlansTable } from "@/components/medical/care-plans-table";
 import { currentOrNext, type MyDay } from "@/components/dashboards/home-panels";
 import { minutesIST, readEvents, readNotices, shortDate, todayIST } from "@/components/dashboards/student/home-data";
 import { NoticesList } from "@/components/dashboards/student/notices-list";
@@ -291,20 +291,17 @@ async function Duties() {
 async function CarePlans() {
   const rows = await getClassCarePlans();
   if (!rows.length) return null;
+  // pictures and gender come from the student record (the care-plan list does not carry them)
+  const supabase = await createClient();
+  const { data: who } = await supabase.from("student").select("id, photo_path, gender").in("id", rows.map((r) => r.student_id));
+  const pic = new Map(((who ?? []) as { id: number; photo_path: string | null; gender: string | null }[]).map((w) => [w.id, w]));
   return (
     <section className="mb-8">
       <h2 className="ct-h2 mb-3">Care plans</h2>
-      <table className={`w-full text-left ${tb.table}`}>
-        <thead><tr><th>Student</th><th>What to do</th><th className="max-lg:hidden">Allergies</th><th className="max-lg:hidden">Blood group</th><th><span className="sr-only">Emergency card</span></th></tr></thead>
-        <tbody>{rows.map((r) => (
-          <tr key={r.student_id}>
-            <th scope="row" className="font-normal">{r.student_name}</th>
-            <td>{r.plans.map((p, i) => <span key={i} className="block"><b className="font-semibold">{p.name}</b>{p.instruction ? `: ${p.instruction}` : ""}</span>)}{r.allergies && <span className="block lg:hidden">Allergies: {r.allergies}</span>}</td>
-            <td className="max-lg:hidden">{r.allergies ?? ""}</td><td className="max-lg:hidden">{r.blood_group ?? ""}</td>
-            <td><EmergencyCardButton studentId={r.student_id} label="Emergency card" /></td>
-          </tr>
-        ))}</tbody>
-      </table>
+      <CarePlansTable tableClass={tb.table} rows={rows.map((r) => ({
+        id: r.student_id, name: r.student_name, photo: pic.get(r.student_id)?.photo_path ?? null, gender: pic.get(r.student_id)?.gender ?? null,
+        plans: r.plans.map((p) => ({ name: p.name, instruction: p.instruction ?? null })), allergies: r.allergies ?? null, blood: r.blood_group ?? null,
+      }))} />
     </section>
   );
 }
