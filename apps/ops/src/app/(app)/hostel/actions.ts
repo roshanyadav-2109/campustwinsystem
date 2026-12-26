@@ -129,3 +129,7 @@ export async function complaintStep(_: ActionResult, f: FormData): Promise<Actio
   return call("ops_hostel_complaint_step", { p_id: id(f, "id"), p_step: step, p_note: str(f, "note") || null, p_staff: id(f, "staff") },
     step === "assign" ? "Assigned; they are told." : step === "resolve" ? "Resolved." : "Saved.", "Could not save.");
 }
+
+export async function setParentGate(_: ActionResult, f: FormData): Promise<ActionResult> {
+  return call("ops_hostel_parent_gate", { p_hostel: id(f, "hostel"), p_mode: str(f, "mode") }, "Saved.", "Not saved. Try again.");
+}
