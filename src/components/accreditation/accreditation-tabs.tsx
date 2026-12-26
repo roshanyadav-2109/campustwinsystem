@@ -6,6 +6,7 @@ import { saveAccreditationSettings } from "@/app/dashboard/accreditation/actions
 import { saveObeSettings } from "@/app/dashboard/accreditation/obe-actions";
 import { ProgrammeObe } from "@/components/accreditation/programme-obe";
 import { DataTable, NaacExport, type DataRow, type ObeSummary } from "@/components/accreditation/naac-export";
+import { VisionMission } from "@/components/accreditation/vision-mission";
 import { Notice, useAct } from "@/components/student/records";
 import { Btn, Fld, Input, Note } from "@/ui/parts";
 import { Checkbox } from "@/ui/kit";
@@ -96,6 +97,7 @@ export function AccreditationTabs({ summary, obe, programmes, courses, canSwitch
   if (tab === "nba") return <ProgrammeObe programmes={programmes} canEdit={summary.can_edit} weight={Number(obe?.direct_weight ?? 80)} />;
   if (tab === "nirf") return <DataTable rows={nirfRows(summary)} file="NIRF data sheet.csv" title="NIRF data sheet" />;
   if (tab === "outcomes") return <CourseOutcomes courses={courses} canDeleteActions={summary.can_edit} />;
+  if (tab === "vision") return <VisionMission />;
   if (tab === "settings" && summary.can_edit) return <Settings s={summary} canSwitch={canSwitch} switchNote={switchNote} obe={obe} />;
   return <NaacExport summary={summary} obe={obe} criteria={naacRows(summary)} />;
 }

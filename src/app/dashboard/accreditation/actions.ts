@@ -1,4 +1,5 @@
 "use server";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { attachRows, exam } from "@/lib/exam-db";
 import { getSession } from "@/lib/session";
@@ -132,4 +133,26 @@ export async function saveAccreditationSettings(registrar: boolean, target: numb
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_accreditation_settings" as never, { p_registrar: registrar, p_target: target } as never);
   return error ? { ok: false, error: clean(error, "Could not save the settings.") } : { ok: true, message: "Saved. A Registrar sees the change at their next page load." };
+}
+
+// vision and mission of the institution and its departments (1105): everyone may read; the database decides who writes
+export type VisionRow = { department_id: number | null; name: string; vision: string | null; mission: string | null; can: boolean };
+export async function visions(): Promise<VisionRow[]> {
+  const s = await getSession();
+  if (!s?.school.higherEd) return [];
+  const supabase = await createClient();
+  const [{ data: v }, { data: d }] = await Promise.all([
+    supabase.schema("acad" as never).from("vision_mission" as never).select("department_id, vision, mission"),
+    supabase.from("department").select("id, name").order("name")]);
+  const was = new Map(((v ?? []) as unknown as { department_id: number | null; vision: string; mission: string }[]).map((x) => [x.department_id, x]));
+  const places = [{ id: null as number | null, name: s.school.name }, ...((d ?? []) as { id: number; name: string }[])];
+  const all = (await supabase.rpc("can_write_vision" as never, { p_department: null } as never)).data as unknown as boolean;
+  const can = all ? places.map(() => true) : await Promise.all(places.map(async (p) => p.id != null && (await supabase.rpc("can_write_vision" as never, { p_department: p.id } as never)).data === true));
+  return places.map((p, i) => ({ department_id: p.id, name: p.name, vision: was.get(p.id)?.vision ?? null, mission: was.get(p.id)?.mission ?? null, can: can[i] }));
+}
+export async function saveVision(departmentId: number | null, vision: string, mission: string): Promise<{ ok: true; message?: string } | { ok: false; error: string }> {
+  const { error } = await (await createClient()).rpc("save_vision" as never, { p_department: departmentId, p_vision: vision, p_mission: mission } as never);
+  if (error) return { ok: false, error: error.message.length < 140 ? error.message : "Could not save. Try again." };
+  revalidatePath("/dashboard/accreditation"); revalidatePath("/dashboard/outcomes");
+  return { ok: true, message: "Saved." };
 }

@@ -4,7 +4,9 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { addLessonFile, logLesson, materialLink, pinMaterial, removeMaterial, saveSyllabus, signLessonUpload } from "@/app/dashboard/lessons/actions";
-import type { FeedRow, ProgressRow } from "@/components/lessons/lessons";
+import type { CoOption, FeedRow, PlanRow, ProgressRow, TopicOutcome } from "@/components/lessons/lessons";
+import { PlanForm } from "@/components/lessons/plan-form";
+import { TopicOutcomeForm } from "@/components/lessons/topic-outcome";
 import { Btn, Empty, Filter, FilterBar, Fld, IconBtn, Input, Note, PageHead, Textarea } from "@/ui/parts";
 import { Bar, Checkbox, ConfirmDialog, FactsTable, Insight, InsightRow, OpenButton, SidePanel, Sign, StateButton } from "@/ui/kit";
 import { onControl } from "./go-row";
@@ -37,14 +39,15 @@ function FileLink({ m, open }: { m: { id: number; title: string; url: string | n
   return m.url ? <a href={m.url} target="_blank" rel="noopener noreferrer" className={cls}>{m.title}</a> : <button type="button" className={cls} onClick={() => open(m)}>{m.title}</button>;
 }
 
-export function LessonsTeacher({ classes, subjects, sectionId, subjectId, classId, feed, progress, resources, today, otherSections, higherEd }: {
+export function LessonsTeacher({ classes, subjects, sectionId, subjectId, classId, feed, progress, resources, plans, outcomes, cos, today, otherSections, higherEd }: {
   classes: { href: string; label: string; active: boolean }[]; subjects?: { href: string; label: string; active: boolean }[]; sectionId: number; subjectId: number; classId: number | null;
-  feed: FeedRow[]; progress: ProgressRow[]; resources: Res[]; today: string; otherSections: { id: number; label: string }[]; higherEd: boolean;
+  feed: FeedRow[]; progress: ProgressRow[]; resources: Res[]; plans: PlanRow[]; outcomes: TopicOutcome[]; cos: CoOption[]; today: string; otherSections: { id: number; label: string }[]; higherEd: boolean;
 }) {
   const us = useMemo(() => units(progress), [progress]);
   const topics = us.flatMap((u) => u.topics), done = topics.filter((t) => t.covered).length, next = topics.find((t) => !t.covered);
   const [view, setView] = useState("lessons");
-  const [panel, setPanel] = useState<"log" | "syllabus" | number | null>(null);
+  const [panel, setPanel] = useState<"log" | "syllabus" | "plan" | `plan${number}` | `topic${number}` | number | null>(null);
+  const [from, setFrom] = useState<PlanRow | null>(null); // the plan a lesson is logged from
   const [msg, setMsg] = useState<Msg>(null);
   const [gone, setGone] = useState<{ id: number; title: string } | null>(null); // the file asked to be removed
   const [pending, start] = useTransition();
@@ -64,25 +67,31 @@ export function LessonsTeacher({ classes, subjects, sectionId, subjectId, classI
   });
   const pinned = new Set(resources.map((r) => r.id));
   const lesson = typeof panel === "number" ? feed.find((l) => l.id === panel) : undefined;
-  const taught = (l: FeedRow) => l.topics.map((t) => t.title).join(", ") || l.summary || "";
+  const planned = typeof panel === "string" && panel.startsWith("plan") ? plans.find((p) => `plan${p.id}` === panel) ?? null : null;
+  const topic = typeof panel === "string" && panel.startsWith("topic") ? topics.find((t) => `topic${t.id}` === panel) : undefined;
+  const reach = new Map(outcomes.map((o) => [o.topic_id, o]));
+  const coming = plans.find((p) => p.on_date >= today);
+  const taught = (l: Pick<FeedRow, "topics" | "summary">) => l.topics.map((t) => t.title).join(", ") || l.summary || "";
 
   return (
     <div>
       <PageHead title="Lessons">
         <Btn onClick={() => show("syllabus")}>{us.length ? "Change syllabus" : "Add syllabus"}</Btn>
-        <Btn kind="primary" icon="new" onClick={() => show("log")}>Log a lesson</Btn>
+        <Btn onClick={() => show("plan")}>Plan a lesson</Btn>
+        <Btn kind="primary" icon="new" onClick={() => { setFrom(null); show("log"); }}>Log a lesson</Btn>
       </PageHead>
       {topics.length > 0 && (
         <InsightRow className="[&>section]:min-h-0!">
           <Insight title="Syllabus covered" figure={`${Math.round((done / topics.length) * 100)}%`} word={`${done}/${topics.length} topics`}><Bar pct={(done / topics.length) * 100} label={`${done} of ${topics.length} topics covered`} /></Insight>
           <Insight title="Next topic" word={next?.title ?? "All topics covered"} />
+          {coming && <Insight title="Next planned" word={`${day(coming.on_date)}${coming.topics.length ? `, ${coming.topics.map((t) => t.title).join(", ")}` : ""}`} />}
           <Insight title="Lessons logged" figure={feed.length} word={feed[0] ? `last ${day(feed[0].on_date)}` : undefined} />
         </InsightRow>
       )}
       <FilterBar label="Lessons filters">
         <Filter label={higherEd && !subjects ? "Course" : "Class"} items={classes} />
         {subjects && <Filter label={higherEd ? "Course" : "Subject"} items={subjects} />}
-        <Filter label="Show" value={view} onChange={setView} options={[{ value: "lessons", label: "Lessons" }, { value: "syllabus", label: "Syllabus" }, ...(resources.length ? [{ value: "files", label: "Pinned files" }] : [])]} />
+        <Filter label="Show" value={view} onChange={setView} options={[{ value: "lessons", label: "Lessons" }, { value: "plans", label: "Planned" }, { value: "syllabus", label: "Syllabus" }, ...(resources.length ? [{ value: "files", label: "Pinned files" }] : [])]} />
       </FilterBar>
       {msg && panel === null && <div className="mb-3"><Note ok={msg.ok}>{msg.text}</Note></div>}
 
@@ -94,12 +103,26 @@ export function LessonsTeacher({ classes, subjects, sectionId, subjectId, classI
               <td><Btn size={28} disabled={pending} onClick={() => act(() => pinMaterial(m.id, false))}>Unpin</Btn></td></tr>
           ))}</tbody>
         </table>
+      ) : view === "plans" ? (
+        plans.length === 0 ? <Empty icon="classes" title="No lessons planned" /> : (
+          <table className={`kc-stick w-full text-left ${tb.table}`}>
+            <thead><tr><th className="whitespace-nowrap">Date</th><th className="max-lg:hidden">Period</th><th>Topics</th><th className="max-lg:hidden">Read before class</th><th className="w-[150px]"><span className="sr-only">Log it</span></th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
+            <tbody>{plans.map((p) => (
+              <tr key={p.id} data-row="" onClick={(e) => { if (!onControl(e)) show(`plan${p.id}`); }}>
+                <th scope="row" className="whitespace-nowrap font-normal">{day(p.on_date)}</th><td className="tabular-nums max-lg:hidden">{p.period ?? ""}</td>
+                <td><span className="line-clamp-2">{p.topics.map((t) => t.title).join(", ") || p.note}</span></td><td className="max-lg:hidden"><span className="line-clamp-2">{p.read_first || [...p.links, ...p.files].map((x) => x.title).join(", ")}</span></td>
+                <td>{p.on_date <= today && <Btn size={28} onClick={() => { setFrom(p); show("log"); }}>Log as taught</Btn>}</td>
+                <td className="kc-go"><OpenButton label={`Open the plan of ${day(p.on_date)}`} open={panel === `plan${p.id}`} onClick={() => show(`plan${p.id}`)} /></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        )
       ) : view === "syllabus" ? (
         topics.length === 0 ? <Empty icon="classes" title="No syllabus yet" /> : (
           <table className={`w-full text-left ${tb.table}`}>
-            <thead><tr><th>Topic</th><th>Unit</th><th className="lg:w-[220px]">Covered</th></tr></thead>
+            <thead><tr><th>Topic</th><th>Unit</th>{higherEd && <th>After it, students can</th>}<th className="lg:w-[180px]">Covered</th>{higherEd && <th className="kc-go"><span className="sr-only">Open</span></th>}</tr></thead>
             <tbody>{us.flatMap((u, i) => u.topics.map((t) => (
-              <tr key={t.id}><th scope="row" className="font-normal">{t.title}</th><td>{u.title || `Unit ${i + 1}`}</td><td className="whitespace-nowrap">{t.covered ? <span className="flex items-center gap-2"><Sign kind="ok" size={18} />{day(t.covered)}</span> : "Not yet"}</td></tr>
+              <tr key={t.id}><th scope="row" className="font-normal">{t.title}</th><td>{u.title || `Unit ${i + 1}`}</td>{higherEd && <td><span className="line-clamp-2">{[reach.get(t.id)?.co_code, reach.get(t.id)?.outcome].filter(Boolean).join(": ")}</span></td>}<td className="whitespace-nowrap">{t.covered ? <span className="flex items-center gap-2"><Sign kind="ok" size={18} />{day(t.covered)}</span> : "Not yet"}</td>{higherEd && <td className="kc-go"><OpenButton label={`Outcome of ${t.title}`} open={panel === `topic${t.id}`} onClick={() => show(`topic${t.id}`)} /></td>}</tr>
             )))}</tbody>
           </table>
         )
@@ -146,7 +169,13 @@ export function LessonsTeacher({ classes, subjects, sectionId, subjectId, classI
       <ConfirmDialog open={!!gone} onClose={() => setGone(null)} title={`Remove ${gone?.title ?? ""}?`} confirm="Remove" busy={pending} error={msg && !msg.ok ? msg.text : null}
         onConfirm={() => gone && start(async () => { const r = await removeMaterial(gone.id); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); if (r.ok) setGone(null); router.refresh(); })} />
       <SidePanel open={panel === "log"} onClose={() => show(null)} title="Log a lesson">
-        <LogForm us={us} today={today} sectionId={sectionId} subjectId={subjectId} others={otherSections} />
+        <LogForm key={from?.id ?? 0} from={from} us={us} today={today} sectionId={sectionId} subjectId={subjectId} others={otherSections} />
+      </SidePanel>
+      <SidePanel open={panel === "plan" || !!planned} onClose={() => show(null)} title={planned ? `Plan for ${day(planned.on_date)}` : "Plan a lesson"}>
+        {(panel === "plan" || planned) && <PlanForm key={planned?.id ?? 0} plan={planned} us={us} today={today} sectionId={sectionId} subjectId={subjectId} onGone={() => show(null)} onSaved={(id) => { setView("plans"); setPanel(`plan${id}`); }} />}
+      </SidePanel>
+      <SidePanel open={!!topic} onClose={() => show(null)} title={topic?.title ?? ""}>
+        {topic && <TopicOutcomeForm key={topic.id} topicId={topic.id} now={reach.get(topic.id)} cos={cos} onDone={() => show(null)} />}
       </SidePanel>
       <SidePanel open={panel === "syllabus"} onClose={() => show(null)} title="Syllabus">
         <SyllabusForm us={us} subjectId={subjectId} classId={classId} />
@@ -155,10 +184,10 @@ export function LessonsTeacher({ classes, subjects, sectionId, subjectId, classI
   );
 }
 
-function LogForm({ us, today, sectionId, subjectId, others }: { us: Unit[]; today: string; sectionId: number; subjectId: number; others: { id: number; label: string }[] }) {
-  const [f, setF] = useState({ date: today, period: "", summary: "" });
-  const [picked, setPicked] = useState<number[]>([]);
-  const [links, setLinks] = useState([{ title: "", url: "" }]);
+function LogForm({ from, us, today, sectionId, subjectId, others }: { from: PlanRow | null; us: Unit[]; today: string; sectionId: number; subjectId: number; others: { id: number; label: string }[] }) {
+  const [f, setF] = useState({ date: from?.on_date ?? today, period: from?.period ? String(from.period) : "", summary: "" });
+  const [picked, setPicked] = useState<number[]>(from?.topics.map((t) => t.id) ?? []);
+  const [links, setLinks] = useState(from?.links.length ? from.links : [{ title: "", url: "" }]);
   const [also, setAlso] = useState<number[]>([]);
   const [msg, setMsg] = useState<Msg>(null);
   const [pending, start] = useTransition();

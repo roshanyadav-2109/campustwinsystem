@@ -1,12 +1,13 @@
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
-import { Empty, PageHead } from "@/ui/parts";
+import { VisionMission } from "@/components/accreditation/vision-mission";
+import { Empty, PageHead, Tabs } from "@/ui/parts";
 import { createClient } from "@/lib/supabase/server";
 import { CourseOutcomes } from "@/components/accreditation/course-outcomes";
 
 // Course outcomes for a teacher (0270): the COs of the courses they teach this year, the CO-PO mapping,
 // which tests measure each CO, and attainment from the marks they already entered.
-export default async function OutcomesPage() {
+export default async function OutcomesPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const denied = await guardTab("/dashboard/outcomes");
   if (denied) return denied;
   const session = await getSession();
@@ -22,10 +23,12 @@ export default async function OutcomesPage() {
   const { data: crs } = courseIds.length ? await supabase.schema("acad" as never).from("course" as never).select("id, code, name").in("id", courseIds) : { data: [] };
   const byId = new Map(((crs ?? []) as unknown as { id: number; code: string; name: string }[]).map((c) => [c.id, c]));
   const courses = courseIds.map((id) => byId.get(id)).filter((c): c is { id: number; code: string; name: string } => !!c).map((c) => ({ id: c.id, label: `${c.code} ${c.name}` }));
+  const vision = (await searchParams).tab === "vision";
   return (
     <div>
       <PageHead title="Course outcomes" />
-      <CourseOutcomes courses={courses} />
+      <Tabs label="Course outcomes" items={[{ href: "?", label: "Course outcomes", active: !vision }, { href: "?tab=vision", label: "Vision and mission", active: vision }]} />
+      {vision ? <VisionMission /> : <CourseOutcomes courses={courses} />}
     </div>
   );
 }

@@ -30,7 +30,7 @@ export default async function AccreditationPage({ searchParams }: { searchParams
   const figures = pc?.on && pc.orgs?.length && pc.year ? await placementFigures(pc.orgs, pc.year) : null;
   if (!summary) return <><PageHead title="Accreditation" /><Empty art="no-access" icon="chart-bar" title="You do not have access to this page" line="Only the IQAC coordinator can open this. Ask the head to give you the IQAC title." /></>;
   const can = (summary as unknown as Summary).can_edit;
-  const tabs = [["naac", "NAAC"], ["nba", "NBA"], ["nirf", "NIRF"], ["outcomes", "Course outcomes"], ...(can ? [["settings", "Settings"]] : [])];
+  const tabs = [["naac", "NAAC"], ["nba", "NBA"], ["nirf", "NIRF"], ["outcomes", "Course outcomes"], ["vision", "Vision and mission"], ...(can ? [["settings", "Settings"]] : [])];
   const tab = tabs.some(([k]) => k === sp.tab) ? sp.tab! : "naac";
   return (
     <div>

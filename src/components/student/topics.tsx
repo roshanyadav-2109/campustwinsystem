@@ -5,14 +5,14 @@ import { useState } from "react";
 import { BarList, Filter, FilterBar } from "@/ui/parts";
 import { AttendanceMark, FactsRow, FactsTable, Insight, InsightRow, SidePanel } from "@/ui/kit";
 import { BlockTicks } from "@/ui/block-ticks";
-import { materialLink } from "@/app/dashboard/lessons/actions";
-import type { FeedRow, ProgressRow } from "@/components/lessons/lessons";
+import { materialLink, planFileLink } from "@/app/dashboard/lessons/actions";
+import type { FeedRow, PlanRow, ProgressRow, TopicOutcome } from "@/components/lessons/lessons";
 import { day, Notice, openLink, Records, State, useAct } from "./records";
 
 type Item = { href: string; label: string; active: boolean };
 type Material = { id: number; title: string; url: string | null };
 
-export function StudentTopics({ students, subjects, feed, progress, pinned }: { /** a parent's children, when there are several */ students: Item[]; subjects: Item[]; feed: FeedRow[]; progress: ProgressRow[]; pinned: (Material & { on_date: string })[] }) {
+export function StudentTopics({ students, subjects, feed, progress, pinned, plans, outcomes }: { /** a parent's children, when there are several */ students: Item[]; subjects: Item[]; feed: FeedRow[]; progress: ProgressRow[]; pinned: (Material & { on_date: string })[]; /** lessons planned ahead */ plans: PlanRow[]; outcomes: TopicOutcome[] }) {
   const act = useAct();
   const [open, setOpen] = useState<string | null>(null);
   const [covered, setCovered] = useState<string[]>([]);
@@ -31,6 +31,8 @@ export function StudentTopics({ students, subjects, feed, progress, pinned }: { 
   // a link opens at once; a file is asked for first, and opens in a new tab
   const file = (m: Material) => m.url ? <a href={m.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-[3px]">{m.title}</a>
     : <button type="button" className="text-left underline underline-offset-[3px]" disabled={act.pending} onClick={() => act.make(() => openLink(() => materialLink(m.id)))}>{m.title}</button>;
+  const reach = new Map(outcomes.map((o) => [o.topic_id, o.outcome]));
+  const plan = open?.startsWith("p") ? plans.find((p) => `p${p.id}` === open) : undefined;
   const lesson = open?.startsWith("l") ? feed.find((l) => `l${l.id}` === open) : undefined;
   const withTopics = units.filter((u) => u.n > 0);
 
@@ -57,7 +59,14 @@ export function StudentTopics({ students, subjects, feed, progress, pinned }: { 
       {subjects.length === 0 ? <p>No subjects found for this year yet</p> : (
         <>
           {insights.length > 1 ? <InsightRow>{insights}</InsightRow> : <FactsRow facts={[["Subject", subjects.length === 1 && subjects[0].label], ["Syllabus covered", topics.length > 0 && `${done}/${topics.length} topics`], ["Materials", pinned.length > 0 && <span className="flex flex-wrap gap-x-4">{pinned.map((m) => <span key={m.id}>{file(m)}</span>)}</span>]]} />}
-          <Records title="Classes" rows={feed} rowKey={(l) => `l${l.id}`} name={(l) => `${day(l.on_date)}${l.period ? `, period ${l.period}` : ""}`} page={16} none="No classes recorded yet" open={open} onOpen={setOpen}
+          {plans.length > 0 && <Records title="Coming classes" named rows={plans} rowKey={(p) => `p${p.id}`} name={(p) => `${day(p.on_date)}${p.period ? `, period ${p.period}` : ""}`} page={8} none="" open={open} onOpen={setOpen}
+            cols={[
+              { head: "Date", cell: (p) => <span className="whitespace-nowrap">{day(p.on_date)}</span>, width: "13%" },
+              { head: "Period", cell: (p) => p.period, width: "9%" },
+              { head: "Topic", cell: (p) => <span className="line-clamp-2">{p.topics.map((x) => x.title).join(", ")}</span>, lead: true },
+              { head: "Read before class", cell: (p) => <span className="line-clamp-2">{p.read_first || [...p.links, ...p.files].map((x) => x.title).join(", ")}</span>, width: "40%" },
+            ]} />}
+          <Records title="Classes" named={plans.length > 0} rows={feed} rowKey={(l) => `l${l.id}`} name={(l) => `${day(l.on_date)}${l.period ? `, period ${l.period}` : ""}`} page={16} none="No classes recorded yet" open={open} onOpen={setOpen}
             cols={[
               { head: "Date", cell: (l) => <span className="whitespace-nowrap">{day(l.on_date)}</span>, width: "13%" },
               { head: "Period", cell: (l) => l.period, width: "9%" },
@@ -73,16 +82,21 @@ export function StudentTopics({ students, subjects, feed, progress, pinned }: { 
               cols={[
                 { head: "Unit", cell: (r) => r.unit, width: "30%" },
                 { head: "Topic", cell: (r) => r.topic, lead: true },
+                ...(outcomes.some((o) => o.outcome) ? [{ head: "After it, you can", cell: (r: ProgressRow) => (r.topic_id ? reach.get(r.topic_id) : null) }] : []),
                 { head: "Covered on", cell: (r) => r.covered_on && <span className="whitespace-nowrap">{day(r.covered_on)}</span>, width: "18%" },
               ]} />
           )}
         </>
       )}
-      <SidePanel open={!!lesson || open === "pinned"} title={lesson ? day(lesson.on_date) : "Materials"} onClose={() => setOpen(null)}>
+      <SidePanel open={!!lesson || !!plan || open === "pinned"} title={lesson || plan ? day((lesson ?? plan)!.on_date) : "Materials"} onClose={() => setOpen(null)}>
         {lesson ? (
           <FactsTable facts={[["Period", lesson.period], ["Teacher", lesson.teacher], ["For", lesson.course_wide && "All sections"], ["Unit", [...new Set(lesson.topics.map((x) => x.unit))].join(", ")], ["Topic", lesson.topics.map((x) => x.title).join(", ")],
             ["About", lesson.summary && <span className="whitespace-pre-line">{lesson.summary}</span>], ["Attendance", mark(lesson.attended, true)],
             ["Materials", lesson.materials.length > 0 && <ul className="space-y-1">{lesson.materials.map((m) => <li key={m.id}>{file(m)}</li>)}</ul>]]} />
+        ) : plan ? (
+          <FactsTable facts={[["Period", plan.period], ["Teacher", plan.teacher], ["Topic", plan.topics.map((x) => x.title).join(", ")], ["Read before class", plan.read_first && <span className="whitespace-pre-line">{plan.read_first}</span>],
+            ["Links and files", plan.links.length + plan.files.length > 0 && <ul className="space-y-1">{plan.links.map((l, i) => <li key={`l${i}`}><a href={l.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-[3px]">{l.title}</a></li>)}
+              {plan.files.map((x) => <li key={x.id}><button type="button" className="text-left underline underline-offset-[3px]" disabled={act.pending} onClick={() => act.make(() => openLink(() => planFileLink(x.id)))}>{x.title}</button></li>)}</ul>]]} />
         ) : open === "pinned" && <FactsTable facts={pinned.map((m) => [day(m.on_date), file(m)])} />}
       </SidePanel>
       <Notice said={act.said} onClose={act.hush} />

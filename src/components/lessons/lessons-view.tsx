@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { chosenChildCookie } from "@/lib/chosen-child-server";
 import { getMyChildren } from "@/lib/data/analytics";
-import type { FeedRow, ProgressRow } from "@/components/lessons/lessons";
+import type { CoOption, FeedRow, PlanRow, ProgressRow, TopicOutcome } from "@/components/lessons/lessons";
 import { LessonsTeacher } from "@/components/teacher/lessons-teacher";
 import { StudentTopics } from "@/components/student/topics";
 import { Empty, PageHead } from "@/ui/parts";
@@ -11,6 +11,15 @@ import { istToday } from "@/lib/clock";
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 type Pair = { section_id: number; subject_id: number; label: string; section: string; subject: string; class_id: number | null };
+
+// the course outcomes a topic can serve
+async function courseOutcomes(supabase: Awaited<ReturnType<typeof createClient>>, subjectId: number): Promise<CoOption[]> {
+  const { data: s } = await supabase.from("subject").select("course_id" as "id").eq("id", subjectId).maybeSingle();
+  const course = (s as unknown as { course_id: number | null } | null)?.course_id;
+  if (!course) return [];
+  const { data } = await supabase.schema("acad" as never).from("course_outcome" as never).select("id, code, statement").eq("course_id", course).order("sort").order("code");
+  return (data ?? []) as unknown as CoOption[];
+}
 
 // Lessons: for each subject, what every lecture covered, the material shared, and how far the syllabus has got.
 // Teachers log lessons and keep the syllabus; students and parents follow along.
@@ -40,13 +49,18 @@ export async function LessonsView({ sp, embedded = false }: { sp: Record<string,
   const uniq = [...new Map(pairs.map((p) => [`${p.section_id}:${p.subject_id}`, p])).values()].sort((a, b) => a.label.localeCompare(b.label));
   const key = one(sp.p);
   const cur = uniq.find((p) => `${p.section_id}:${p.subject_id}` === key) ?? uniq[0];
-  const [{ data: feed }, { data: prog }, { data: res }] = cur
+  const he = !!session.school.higherEd;
+  const [{ data: feed }, { data: prog }, { data: res }, { data: plan }, { data: out }, cos] = cur
     ? await Promise.all([
         supabase.rpc("lesson_feed" as never, { p_section: cur.section_id, p_subject: cur.subject_id, p_student: student } as never),
         supabase.rpc("syllabus_progress" as never, { p_section: cur.section_id, p_subject: cur.subject_id } as never),
         supabase.rpc("lesson_resources" as never, { p_section: cur.section_id, p_subject: cur.subject_id } as never),
+        supabase.rpc("lesson_plans" as never, { p_section: cur.section_id, p_subject: cur.subject_id } as never),
+        he ? supabase.rpc("topic_outcomes" as never, { p_section: cur.section_id, p_subject: cur.subject_id } as never) : { data: [] },
+        he && isStaff ? courseOutcomes(supabase, cur.subject_id) : ([] as CoOption[]),
       ])
-    : [{ data: [] }, { data: [] }, { data: [] }];
+    : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, [] as CoOption[]];
+  const plans = (plan ?? []) as unknown as PlanRow[], outcomes = (out ?? []) as unknown as TopicOutcome[];
   const resources = (res ?? []) as unknown as { id: number; title: string; url: string | null; file: boolean; on_date: string }[];
   const today = istToday();
   const qs = (p: Pair) => `?${embedded ? "tab=topics&" : ""}p=${p.section_id}:${p.subject_id}${student && session.role === "guardian" ? `&child=${student}` : ""}`;
@@ -58,7 +72,7 @@ export async function LessonsView({ sp, embedded = false }: { sp: Record<string,
       <LessonsTeacher key={`${cur.section_id}:${cur.subject_id}`} sectionId={cur.section_id} subjectId={cur.subject_id} classId={cur.class_id}
         classes={session.seesAll ? sections.map((p) => ({ href: qs(uniq.find((x) => x.section_id === p.section_id && x.subject_id === cur.subject_id) ?? p), label: p.section, active: p.section_id === cur.section_id })) : uniq.map((p) => ({ href: qs(p), label: p.label, active: p === cur }))}
         subjects={session.seesAll ? uniq.filter((p) => p.section_id === cur.section_id).map((p) => ({ href: qs(p), label: p.subject, active: p === cur })) : undefined}
-        feed={(feed ?? []) as unknown as FeedRow[]} progress={(prog ?? []) as unknown as ProgressRow[]} resources={resources} today={today} higherEd={!!session.school.higherEd}
+        feed={(feed ?? []) as unknown as FeedRow[]} progress={(prog ?? []) as unknown as ProgressRow[]} resources={resources} plans={plans} outcomes={outcomes} cos={cos} today={today} higherEd={!!session.school.higherEd}
         otherSections={session.isAdminScope ? [] : uniq.filter((p) => p.subject_id === cur.subject_id && p.section_id !== cur.section_id).map((p) => ({ id: p.section_id, label: p.label }))} />
     );
   }
@@ -67,7 +81,7 @@ export async function LessonsView({ sp, embedded = false }: { sp: Record<string,
     <div>
       {!embedded && <PageHeader title="Lessons" />}
       <StudentTopics key={`${student}:${cur?.section_id}:${cur?.subject_id}`} students={kids.map((k) => ({ href: `?${embedded ? "tab=topics&" : ""}child=${k.id}`, label: k.name, active: k.id === student }))} subjects={uniq.map((p) => ({ href: qs(p), label: p.label, active: p === cur }))}
-        feed={(feed ?? []) as unknown as FeedRow[]} progress={(prog ?? []) as unknown as ProgressRow[]} pinned={resources} />
+        feed={(feed ?? []) as unknown as FeedRow[]} progress={(prog ?? []) as unknown as ProgressRow[]} pinned={resources} plans={plans} outcomes={outcomes} />
     </div>
   );
 }
