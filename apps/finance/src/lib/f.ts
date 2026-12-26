@@ -16,7 +16,7 @@ export const money = (s: string) => {
 };
 export const isDay = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s + "T00:00:00Z"));
 export const done = (ok: string, go?: string): ActionResult => { revalidatePath("/", "layout"); return { ok, go }; };
-export const READ_ONLY = "Your plan has ended, so nothing can be changed. See Plan and billing in Settings.";
+export const READ_ONLY = "Your plan has ended, so nothing can be changed. The owner or finance head chooses a plan under Settings.";
 
 // Run one database function as the person. `ok` may look at the result ('pending:<id>' means a second person must approve).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

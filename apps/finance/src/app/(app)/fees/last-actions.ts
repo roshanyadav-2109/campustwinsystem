@@ -10,7 +10,7 @@ const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const idOf = (s: string) => (/^\d{1,15}$/.test(s) ? Number(s) : null);
 const done = (ok: string, go?: string): ActionResult => { revalidatePath("/", "layout"); return { ok, go }; };
 const waiting = (id: number): ActionResult => done(`Sent for approval (request ${id}). Another person approves it under Approvals; then do this again to complete it.`);
-const rs = "Your plan has ended, so nothing can be changed. See Plan and billing in Settings.";
+const rs = "Your plan has ended, so nothing can be changed. The owner or finance head chooses a plan under Settings.";
 
 async function call(need: keyof FeeCaps, fn: string, args: Record<string, unknown>) {
   const ctx = await feeCtx(need);

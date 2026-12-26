@@ -50,7 +50,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<{
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Search" sub="Voucher, invoice, bill or receipt number, reference, customer or vendor, payer or admission number" />
+      <PageHeader title="Search" sub="Voucher, invoice, bill or receipt number, reference, customer, vendor, student or admission number" />
       <form className="flex flex-wrap items-center gap-2">
         <label htmlFor="sq" className="sr-only">Search</label>
         <input id="sq" name="q" type="search" defaultValue={raw} autoFocus className={`${inputBase} w-full sm:w-80`} />
@@ -97,7 +97,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<{
             </Section>
           )}
           {payers.length > 0 && (
-            <Section title="Payers" flush>
+            <Section title="Students" flush>
               <Table head={[{ label: "Admission no" }, { label: "Name" }, { label: "Class" }, { label: "" }]}>
                 {payers.map((x) => (
                   <tr key={x.id}><td className={td}>{x.admission_no}</td><td className={td}><Link href={`/fees/payers/${x.id}`} className={linkCls}>{x.name}</Link></td><td className={td}>{x.class_key ?? ""}</td>

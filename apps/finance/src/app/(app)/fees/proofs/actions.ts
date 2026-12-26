@@ -11,7 +11,7 @@ const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
 export async function approveProof(_: ActionResult, f: FormData): Promise<ActionResult> {
   const ctx = await feeCtx("collect");
-  if (ctx.readOnly) return { error: "Your plan has ended, so nothing can be changed. See Plan and billing in Settings." };
+  if (ctx.readOnly) return { error: "Your plan has ended, so nothing can be changed. The owner or finance head chooses a plan under Settings." };
   const amount = Number(str(f, "amount").replace(/,/g, ""));
   if (!(amount > 0)) return { error: "Enter the amount you see on the proof." };
   const { data, error } = await loose(ctx.db).rpc("proof_approve", { p_org: ctx.org.id, p_id: Number(str(f, "id")), p_amount: amount });

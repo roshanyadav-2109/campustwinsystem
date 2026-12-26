@@ -15,7 +15,7 @@ const idOf = (v: unknown) => (/^\d{1,15}$/.test(String(v ?? "")) ? Number(v) : n
 
 export async function saveHook(_: ActionResult, f: FormData): Promise<ActionResult> {
   const ctx = await feeCtx("setup");
-  if (ctx.readOnly) return { error: "Your plan has ended, so nothing can be changed. See Plan and billing in Settings." };
+  if (ctx.readOnly) return { error: "Your plan has ended, so nothing can be changed. The owner or finance head chooses a plan under Settings." };
   const { error } = await loose(ctx.db).rpc("gateway_hook_set", { p_org: ctx.org.id, p_gateway: idOf(f.get("id")), p_post_unmatched: f.get("post_unmatched") === "on", p_email: String(f.get("email") ?? "").slice(0, 200) });
   if (error) return { error: friendly(error.message) };
   revalidatePath("/", "layout");
@@ -55,7 +55,7 @@ export async function syncStep(gateway: number, cursor: Cursor | null): Promise<
 
 export async function reviewPayment(_: ActionResult, f: FormData): Promise<ActionResult> {
   const ctx = await feeCtx("setup");
-  if (ctx.readOnly) return { error: "Your plan has ended, so nothing can be changed. See Plan and billing in Settings." };
+  if (ctx.readOnly) return { error: "Your plan has ended, so nothing can be changed. The owner or finance head chooses a plan under Settings." };
   const action = String(f.get("do") ?? "");
   const admission = String(f.get("admission") ?? "").trim();
   if (action === "student" && !admission) return { error: "Enter the admission number." };

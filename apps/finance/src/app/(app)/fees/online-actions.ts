@@ -15,7 +15,7 @@ import type { ActionResult } from "@/components/action-form";
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const idOf = (s: string) => (/^\d{1,15}$/.test(s) ? Number(s) : null);
 const done = (ok: string, go?: string): ActionResult => { revalidatePath("/", "layout"); return { ok, go }; };
-const rs = "Your plan has ended, so nothing can be changed. See Plan and billing in Settings.";
+const rs = "Your plan has ended, so nothing can be changed. The owner or finance head chooses a plan under Settings.";
 
 async function keyCtx() {
   const ctx = await feeCtx("read");

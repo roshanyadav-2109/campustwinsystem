@@ -14,7 +14,7 @@ const num = (s: string) => {
   return Number.isFinite(n) && Math.abs(Math.round(n * 100) - n * 100) < 1e-6 ? Math.round(n * 100) / 100 : NaN;
 };
 const done = (ok: string, go?: string): ActionResult => { revalidatePath("/", "layout"); return { ok, go }; };
-const rs = "Your plan has ended, so nothing can be changed. See Plan and billing in Settings.";
+const rs = "Your plan has ended, so nothing can be changed. The owner or finance head chooses a plan under Settings.";
 
 async function call(need: keyof FeeCaps, fn: string, args: Record<string, unknown>) {
   const ctx = await feeCtx(need);

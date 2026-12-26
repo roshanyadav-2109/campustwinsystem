@@ -16,7 +16,7 @@ type Res = { error?: string; batch?: number; done?: boolean; count?: number };
 async function headCtx() {
   const ctx = await feeCtx("setup");
   if (!ctx.hasAny(["owner", "finance_head"])) return { ctx, error: "Only the account owner or a Finance Head can import gateway payments." };
-  if (ctx.readOnly) return { ctx, error: "Your plan has ended, so nothing can be changed. See Plan and billing in Settings." };
+  if (ctx.readOnly) return { ctx, error: "Your plan has ended, so nothing can be changed. The owner or finance head chooses a plan under Settings." };
   return { ctx, error: null as string | null };
 }
 async function call<T>(fn: string, args: Record<string, unknown>): Promise<{ data?: T; error?: string }> {
