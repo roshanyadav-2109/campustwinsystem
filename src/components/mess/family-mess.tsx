@@ -11,6 +11,7 @@ import { AskButton } from "@/components/student/ask-button";
 import { Facts, None, PanelButton, Records } from "@/components/student/record-list";
 import { Btn, Card, Fld, Input, Note, Select } from "@/ui/parts";
 import { Icon, Sign, StateButton } from "@/ui/kit";
+import { RateMeal, type RatedMeal } from "@/components/mess/rate-meal";
 
 export type MyMess = {
   plan: { mess_id: number; mess: string; from: string; to: string | null; meals: number } | null;
@@ -29,8 +30,8 @@ const SICK: Record<string, string> = { requested: "Waiting", accepted: "Accepted
 const SERVICE: Record<string, string> = { room_delivery: "Meals to the room", light_diet: "Light diet", both: "Light diet, to the room" };
 const COUPON: Record<string, string> = { locked: "Opens at 12 AM", used: "Used", void: "Skipped, or the mess is closed", expired: "Expired", open: "Valid today" };
 
-export function FamilyMess({ studentId, today, from, week, mess, menu, sick, coupons, childQ }: {
-  studentId: number; today: string; from: string; week: number; mess: MyMess; menu: MenuRow[]; sick: SickRow[]; coupons: CouponView | null; childQ: string;
+export function FamilyMess({ studentId, today, from, week, mess, menu, sick, coupons, childQ, rated }: {
+  studentId: number; today: string; from: string; week: number; mess: MyMess; menu: MenuRow[]; sick: SickRow[]; coupons: CouponView | null; childQ: string; rated: RatedMeal[] | null;
 }) {
   const router = useRouter();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -80,6 +81,7 @@ export function FamilyMess({ studentId, today, from, week, mess, menu, sick, cou
 
       <section>
         <div className="mb-3 flex min-h-9 flex-wrap items-center gap-2"><h2 className="t-h2 mr-auto text-ink-900">{week === 0 ? "Menu this week" : `Menu from ${dayName(from)}`}</h2>
+          {rated && <PanelButton kind="primary" size={28} label="Rate a meal"><RateMeal studentId={studentId} meals={rated} /></PanelButton>}
           {week > 0 && <Btn size={28} href={`?tab=mess${childQ}&week=${week - 1}`}>Earlier week</Btn>}{week < 3 && <Btn size={28} href={`?tab=mess${childQ}&week=${week + 1}`}>Next week</Btn>}</div>
         {msg && <div className="mb-3"><Note ok={msg.ok}>{msg.text}</Note></div>}
         <div className="overflow-x-auto">

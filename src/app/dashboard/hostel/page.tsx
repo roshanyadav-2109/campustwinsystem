@@ -7,6 +7,7 @@ import { getMyChildren } from "@/lib/data/analytics";
 import { HostelDesk, type HostelView } from "@/components/operations/operations";
 import { WardenPasses, RollCall, Wardens, LateReturns, type PassRow, type LateRow } from "@/components/hostel/passes";
 import { FamilyMess, type MyMess, type MenuRow, type SickRow } from "@/components/mess/family-mess";
+import type { RatedMeal } from "@/components/mess/rate-meal";
 import { FamilyComplaints, FamilyPasses, type ComplaintRow } from "@/components/hostel/family";
 import { StaffPasses, StaffRoll, StaffRooms, StaffWardens } from "@/components/hostel/hostel-staff";
 import { None } from "@/components/student/record-list";
@@ -54,17 +55,18 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
       const week = Math.min(3, Math.max(0, Math.trunc(Number(one(sp.week)) || 0)));
       const t = today();
       const from = new Date(Date.parse(`${t}T00:00:00Z`) + week * 7 * 86400000).toISOString().slice(0, 10);
-      const [{ data: m }, { data: sick }, { data: cp }] = await Promise.all([
+      const [{ data: m }, { data: sick }, { data: cp }, { data: rated }] = await Promise.all([
         supabase.rpc("my_mess" as never, { p_student: child.id } as never),
         supabase.schema("ops").from("mess_sick_meal" as never).select("id, from_date, to_date, meals, service, status, created_at").eq("student_id" as never, child.id as never)
           .order("created_at", { ascending: false }).limit(20),
         supabase.rpc("my_mess_coupons" as never, { p_student: child.id } as never),
+        session.role === "student" ? supabase.rpc("my_mess_feedback" as never, { p_student: child.id } as never) : Promise.resolve({ data: null }),
       ]);
       const mess = { skips: [], bills: [], plan: null, diet: null, month: null, ...((m ?? {}) as Partial<MyMess>) } as MyMess;
       const { data: menu } = mess.plan ? await supabase.rpc("mess_week_menu" as never, { p_mess: mess.plan.mess_id, p_from: from } as never) : { data: [] };
       if (mess.plan) {
         const coupons = (cp ?? { mess: null }) as unknown as CouponView;
-        body = <FamilyMess key={child.id} studentId={child.id} today={t} from={from} week={week} mess={mess} menu={(menu ?? []) as unknown as MenuRow[]} sick={(sick ?? []) as unknown as SickRow[]} coupons={coupons.mess ? coupons : null} childQ={childQ} />;
+        body = <FamilyMess key={child.id} studentId={child.id} today={t} from={from} week={week} mess={mess} menu={(menu ?? []) as unknown as MenuRow[]} sick={(sick ?? []) as unknown as SickRow[]} coupons={coupons.mess ? coupons : null} childQ={childQ} rated={(rated ?? null) as unknown as RatedMeal[] | null} />;
       } else {
         const { data: opts } = await supabase.rpc("my_mess_options" as never, { p_student: child.id } as never);
         body = <MessJoin key={`j-${child.id}`} studentId={child.id} today={t} options={(opts ?? { messes: [], request: null }) as unknown as MessOptions} />;

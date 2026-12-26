@@ -3,7 +3,7 @@ import type { MessScope } from "@/lib/mess/data";
 
 // Mess page frame: which mess, and its sections. Links keep ?m=.
 const SECTIONS = [
-  ["", "Overview"], ["/menu", "Menu"], ["/meals", "Meals"], ["/counts", "Counts"], ["/members", "Members"], ["/coupons", "Coupons"], ["/closures", "Closures"], ["/sick", "Sick meals"], ["/stock", "Stock"], ["/bills", "Bills"], ["/caterer", "Caterer"],
+  ["", "Overview"], ["/menu", "Menu"], ["/meals", "Meals"], ["/feedback", "Feedback"], ["/counts", "Counts"], ["/members", "Members"], ["/coupons", "Coupons"], ["/closures", "Closures"], ["/sick", "Sick meals"], ["/stock", "Stock"], ["/bills", "Bills"], ["/caterer", "Caterer"],
 ] as const;
 
 export function MessFrame({ s, at }: { s: MessScope; at: (typeof SECTIONS)[number][0] }) {
