@@ -166,4 +166,10 @@ select w.edition, w.product, w.role_key, w.label, w.note, w.email, w.host, w.pat
 from wanted w
 where w.email is not null and exists (select 1 from auth.users u where lower(u.email) = lower(w.email));
 
+-- Placement and Alumni on the one-click page too (sandbox.demo_login), the college ones of the switcher
+delete from sandbox.demo_login where role in ('Placement officer', 'Alumni office');
+insert into sandbox.demo_login (sort, role, label, email, host, path)
+select case d.role_key when 'tpo' then 96 else 97 end, d.label,
+       case d.role_key when 'tpo' then 'Vidyanidhi College of Commerce, Jaipur: drives, companies, offers' else 'Vidyanidhi College of Commerce, Jaipur: members, events, giving' end, d.email, d.host, d.path
+from sandbox.demo_switch d where d.edition = 'college' and d.role_key in ('tpo', 'alumni_office') and d.email <> '';
 commit;
