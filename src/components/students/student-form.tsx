@@ -22,6 +22,7 @@ export type FormStudent = {
   classSection: string | null;
   rollNo: number | null;
   guardian: { id: number; fullName: string; relation: string | null; phone: string | null; email: string | null; occupation?: string | null; organisation?: string | null; incomeBand?: string | null } | null;
+  guardians?: { id: number; fullName: string; relation: string | null; phone: string | null; email: string | null }[];
 };
 
 const RELATIONS = ["Father", "Mother", "Guardian", "Grandparent", "Uncle", "Aunt", "Brother", "Sister"];

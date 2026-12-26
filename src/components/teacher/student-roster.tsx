@@ -4,7 +4,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Btn, Chip, Face, Note, fmtNum } from "@/ui/parts";
-import { FactsRow, FactsTable, OpenButton, SidePanel } from "@/ui/kit";
+import { FactsRow, OpenButton, SidePanel } from "@/ui/kit";
+import { ContactCard, type ContactRow } from "@/ui/contact-card";
 import { Dialog, StudentForm, type FormStudent } from "@/components/students/student-form";
 import { saveStudent, updateStudentDetails } from "@/app/dashboard/students/manage/actions";
 import type { SectionRef } from "@/app/dashboard/students/manage/rules";
@@ -76,17 +77,35 @@ export function StudentRoster({ roster, records, sectionId, yearId, canEdit, off
         <Btn href={`/dashboard/students/${s.id}`}>Full profile</Btn>
         {canEdit && rec && <Btn icon="edit" onClick={() => { setOpenId(null); setEditing(rec); }}>Edit</Btn>}
       </>}>
-        {s && <>
-          <div className="mb-5"><Face name={s.name} photo={s.photo} gender={s.gender} official={false} size={72} /></div>
-          <FactsTable facts={[
-            ["Roll", s.roll], ["Admission no", s.admissionNo],
-            ["Parent", g ? `${g.fullName}${g.relation ? ` (${g.relation})` : ""}` : null],
-            ["Parent phone", g?.phone ? <a href={`tel:${g.phone}`}>{g.phone}</a> : null], ["Parent email", g?.email],
-            ["Student phone", rec?.phone ? <a href={`tel:${rec.phone}`}>{rec.phone}</a> : null], ["Student email", rec?.email],
-            ["Date of birth", rec?.dob ? longDay(rec.dob) : null], ["Gender", rec?.gender ? sex(rec.gender) : null],
-            ["Photo", s.photo ? null : "No photo"],
-          ]} />
-        </>}
+        {s && (() => {
+          // like a phone contact (owner, 26 Dec 2026): picture, name, class line, quick actions, then the details in groups;
+          // each parent on their own (Father, Mother, Guardian), never one "Parent"
+          const ps = rec?.guardians?.length ? rec.guardians : g ? [g] : [];
+          const word = (rel: string | null, i: number) => (rel ? rel.charAt(0).toUpperCase() + rel.slice(1) : i === 0 ? "Parent" : "Guardian");
+          const main = ps.find((x) => x.phone) ?? null, mail = ps.find((x) => x.email) ?? null;
+          return (
+            <ContactCard name={s.name} photo={s.photo} gender={s.gender}
+              sub={[s.roll != null ? `Roll ${s.roll}` : null, s.admissionNo].filter(Boolean).join(", ")}
+              actions={[
+                main?.phone ? { icon: "phone", label: "Call", href: `tel:${main.phone}` } : null,
+                main?.phone ? { icon: "chat-text", label: "Message", href: `sms:${main.phone}` } : null,
+                mail?.email ? { icon: "envelope-simple", label: "Email", href: `mailto:${mail.email}` } : null,
+              ]}
+              groups={[
+                ...ps.map((x, i) => [
+                  [word(x.relation, i), x.fullName],
+                  ["Phone", x.phone ? <a href={`tel:${x.phone}`}>{x.phone}</a> : null],
+                  ["Email", x.email ? <a href={`mailto:${x.email}`}>{x.email}</a> : null],
+                ] as ContactRow[]),
+                [
+                  ["Date of birth", rec?.dob ? longDay(rec.dob) : null],
+                  ["Gender", rec?.gender ? sex(rec.gender) : null],
+                  ["Student phone", rec?.phone ? <a href={`tel:${rec.phone}`}>{rec.phone}</a> : null],
+                  ["Student email", rec?.email],
+                ],
+              ]} />
+          );
+        })()}
       </SidePanel>
 
       {editing && (

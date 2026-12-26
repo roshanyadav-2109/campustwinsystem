@@ -466,8 +466,7 @@
   :root:root:root .ct main table:not(.kc-plain, .print-area *) > tbody > tr:has(> .kc-ckc input:checked) > * { background: var(--k-on); }
 }
 /* the open side panel takes its room from the page, where there is room to give */
-@media (min-width: 1280px) { :root:root:root[data-ct-beside] .ct main { padding-right: 438px; } }
-@media (min-width: 1341px) { :root:root:root[data-ct-beside] .ct main { padding-right: 476px; } }
+/* the side panel lays OVER the page; nothing underneath moves (owner, 26 Dec 2026) */
 }
 
 @media screen and (prefers-reduced-motion: reduce) {
@@ -590,3 +589,52 @@
   :root:root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > thead > tr > :is(th, td) { font-weight: 400; }
   :root:root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > :is(tbody, tfoot) > tr > :is(th, td) { font-weight: 600; }
 }
+
+/* ---------------------------------------------------------------- side panel system (owner, 26 Dec 2026: "nothing aligned,
+   no size order"). One measure for every panel: 28px sides everywhere; title 20/28 semibold; section titles 14/20 semibold
+   with 24px above; details as label-and-value rows (label 13 grey, value 14 medium), no boxes or lines; actions in one row
+   at the foot, equal widths, 40 high. */
+:root:root:root:root:root .ct main .kc-panel > header { padding: 24px 76px 0 28px; }
+:root:root:root:root:root .ct main .kc-panel > div { padding: 20px 28px 24px; }
+:root:root:root:root:root .ct main .kc-panel > footer { display: flex; gap: 8px; padding: 14px 28px 20px; background: #fff; box-shadow: 0 -10px 18px -14px rgb(16 24 40 / .18); }
+:root:root:root:root:root .ct main .kc-panel > footer > :is(.kc-btn, .ct-btn) { flex: 1 1 0; height: 40px; min-width: 0; padding: 0 12px; justify-content: center; }
+:root:root:root:root:root .ct main :is(.kc-panel, .kc-dialog) h2 { font-size: 20px; font-weight: 600; line-height: 28px; letter-spacing: -.01em; }
+:root:root:root:root:root .ct main .kc-panel-x { right: 20px; top: 20px; width: 36px; height: 36px; padding: 0; justify-content: center; gap: 0; font-size: 0; border-radius: 50%; background: var(--k-sec, #f7f7f8); }
+:root:root:root:root:root .ct main .kc-panel-x > svg { width: 16px; height: 16px; }
+:root:root:root:root:root .ct main .kc-panel > div :is(h3, .ct-h3, .t-h3) { margin: 24px 0 8px; font-size: 14px; font-weight: 600; line-height: 20px; }
+:root:root:root:root:root .ct main .kc-panel > div > :first-child:is(h3, .ct-h3, .t-h3) { margin-top: 0; }
+/* the person's picture at the top: a 64 circle */
+:root:root:root:root:root .ct main .kc-panel > div > .mb-5:has(> .ct-face) { margin-bottom: 16px; }
+:root:root:root:root:root .ct main .kc-panel > div > .mb-5 > :is(.ct-face, .ct-face-sm .ct-face) { width: 64px !important; height: 64px !important; border-radius: 50%; }
+/* details tables become label-and-value rows */
+:root:root:root:root:root .ct main .kc-panel table.kc-table { display: block; width: 100%; outline: 0; border: 0; }
+:root:root:root:root:root .ct main .kc-panel table.kc-table > tbody { display: block; }
+:root:root:root:root:root .ct main .kc-panel table.kc-table > tbody > tr { display: grid; grid-template-columns: 128px minmax(0, 1fr); column-gap: 16px; padding: 8px 0; background: none; }
+:root:root:root:root:root .ct main .kc-panel table.kc-table > tbody > tr > :is(th, td) { display: block; width: auto; height: auto; padding: 0; border: 0; background: none; box-shadow: none; text-align: left; }
+:root:root:root:root:root .ct main .kc-panel table.kc-table > tbody > tr > th { font-size: 13px; font-weight: 400; line-height: 20px; color: var(--k-muted, #5f6368); }
+:root:root:root:root:root .ct main .kc-panel table.kc-table > tbody > tr > td { font-size: 14px; font-weight: 500; line-height: 20px; color: var(--k-ink, #14161a); overflow-wrap: anywhere; }
+@media (min-width: 1024px) {
+  :root:root:root:root:root .ct main .kc-panel > header { padding: 26px 80px 0 32px; }
+  :root:root:root:root:root .ct main .kc-panel > div { padding: 20px 32px 24px; }
+  :root:root:root:root:root .ct main .kc-panel > footer { padding: 14px 32px 22px; }
+  :root:root:root:root:root .ct main .kc-panel-x { right: 24px; top: 22px; }
+}
+
+/* A person's details like a phone contact (owner, 26 Dec 2026). The panel's own title hides: the name sits under the picture. */
+:root:root:root:root:root .ct main .kc-panel:has(> div > .ct-contact) > header { display: none; }
+:root:root:root:root:root .ct main .kc-panel > div:has(> .ct-contact) { padding-top: 28px; }
+:root:root:root .ct main .ct-contact { display: flex; flex-direction: column; gap: 16px; }
+:root:root:root .ct main .ct-contact-top { display: flex; flex-direction: column; align-items: center; text-align: center; }
+:root:root:root .ct main .ct-contact-top > :is(img, .ct-face, button, span) { width: 96px; height: 96px; border-radius: 50%; overflow: hidden; }
+:root:root:root .ct main .ct-contact-top > h3 { margin: 14px 0 0; font-size: 22px; font-weight: 600; line-height: 28px; letter-spacing: -.01em; }
+:root:root:root .ct main .ct-contact-top > p { margin: 2px 0 0; font-size: 14px; line-height: 20px; color: var(--k-muted, #5f6368); }
+:root:root:root .ct main .ct-contact-acts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+:root:root:root .ct main .ct-contact-acts > a { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px 10px; border-radius: 12px; background: var(--k-sec, #f7f7f8); font-size: 12.5px; font-weight: 500; color: var(--k-ink, #14161a); text-decoration: none; }
+:root:root:root .ct main .ct-contact-acts > a > span { display: flex; color: #E01A12; }
+:root:root:root .ct main .ct-contact-acts > a:hover { background: #eef0f2; }
+:root:root:root .ct main .ct-contact-group { margin: 0; padding: 4px 16px; border-radius: 12px; background: var(--k-sec, #f7f7f8); }
+:root:root:root .ct main .ct-contact-group > div { padding: 10px 0; }
+:root:root:root .ct main .ct-contact-group > div + div { box-shadow: 0 -1px 0 rgb(16 24 40 / .07); }
+:root:root:root .ct main .ct-contact-group dt { font-size: 12.5px; line-height: 18px; color: var(--k-muted, #5f6368); }
+:root:root:root .ct main .ct-contact-group dd { margin: 1px 0 0; font-size: 15px; font-weight: 500; line-height: 21px; color: var(--k-ink, #14161a); overflow-wrap: anywhere; }
+:root:root:root .ct main .ct-contact-group dd a { color: #0b57d0; text-decoration: none; }

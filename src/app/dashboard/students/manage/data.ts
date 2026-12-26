@@ -18,6 +18,8 @@ export type StudentRecord = {
   rollNo: number | null;
   left: boolean;
   guardian: { id: number; fullName: string; relation: string | null; phone: string | null; email: string | null; occupation: string | null; organisation: string | null; incomeBand: string | null } | null;
+  /** every parent and guardian (father, mother, guardian), main one first */
+  guardians: { id: number; fullName: string; relation: string | null; phone: string | null; email: string | null }[];
 };
 
 export type StudentList = { rows: StudentRecord[]; total: number; page: number; pageSize: number };
@@ -56,6 +58,7 @@ function toRecord(r: Raw): StudentRecord {
     rollNo: e?.roll_no ?? null,
     left: e?.status === "transferred",
     guardian: g ? { id: g.id, fullName: g.full_name, relation: g.relation, phone: g.phone, email: g.email, occupation: g.occupation, organisation: g.organisation, incomeBand: g.income_band } : null,
+    guardians: links.flatMap((l) => (l.guardian ? [{ id: l.guardian.id, fullName: l.guardian.full_name, relation: l.guardian.relation, phone: l.guardian.phone, email: l.guardian.email }] : [])),
   };
 }
 
