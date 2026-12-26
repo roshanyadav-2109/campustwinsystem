@@ -10,7 +10,10 @@ export function talkLabelOf(host: string | null | undefined): string | null {
   if (!host) return null;
   const h = host.split(":")[0].toLowerCase();
   if (!h.endsWith("." + BASE_DOMAIN)) return null;
-  const label = h.slice(0, -(BASE_DOMAIN.length + 1));
+  let label = h.slice(0, -(BASE_DOMAIN.length + 1));
+  // the demo's addresses carry an ending (talkvnu-sbx); the database knows the TALK by its plain name
+  const end = process.env.NEXT_PUBLIC_HOST_SUFFIX || "";
+  if (end && label.endsWith(end)) label = label.slice(0, -end.length);
   return /^talk[a-z0-9-]{1,36}$/.test(label) ? label : null;
 }
 
