@@ -3,6 +3,8 @@
 import { Facts, PanelButton, Records } from "@/components/student/record-list";
 import { BarList, Btn } from "@/ui/parts";
 import { Bar, Icon } from "@/ui/kit";
+import { getSession } from "@/lib/session";
+import { roleCanOpen } from "@/lib/access";
 import { Figures, Lines, Plain, Row, Section, Tile, Wait, num, pct, rupees } from "@/components/lead/parts";
 import {
   getAffairsSummary, getDepartmentDetail, getDepartmentSummary, getFinanceSummary, getHeadSummary,
@@ -79,12 +81,14 @@ function Share({ value, minimum }: { value: number | null; minimum: number }) {
 
 // ---------------------------------------------------------------- registrar
 export async function RegistrarPanel() {
-  const s = await getRegistrarSummary();
+  const [s, me] = await Promise.all([getRegistrarSummary(), getSession()]);
   if (!s) return null;
+  // transcripts are the exam cell's work in colleges: the figure shows only to someone who can open the list
+  const transcripts = !!me && roleCanOpen(me.navRole, `${D}/transcripts`, me.school.modules, me.school.edition, me.accessTypes);
   return (
     <Figures title="Requests and records" items={[
       { title: "Letters to issue", value: num(s.letters_pending), bad: s.letters_pending > 0, href: `${D}/fees` },
-      { title: "Transcripts asked for", value: num(s.transcripts_pending), bad: s.transcripts_pending > 0, href: `${D}/transcripts` },
+      ...(transcripts ? [{ title: "Transcripts asked for", value: num(s.transcripts_pending), bad: s.transcripts_pending > 0, href: `${D}/transcripts` }] : []),
       { title: "Transfers", value: num(s.transfers_out + s.transfers_in), word: `${num(s.transfers_out)} out, ${num(s.transfers_in)} in`, href: `${D}/students` },
       { title: "Certificates this month", value: num(s.certificates_month), href: `${D}/students` },
     ]} />

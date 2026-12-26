@@ -48,7 +48,8 @@ export default async function Home() {
   const daily = ctx.readOnly ? [] : DAILY.filter(([need]) => open.has(need));
   const { data: counts } = ctx.readOnly ? { data: null } : await loose(ctx.db).rpc("ops_my_today");
   const c = (counts ?? {}) as Record<string, number>;
-  const needs = TODAY.filter(([k]) => Number(c[k]) > 0);
+  // only work whose page this person can open: the area's page must be in their menu; early pick-up is a school page
+  const needs = TODAY.filter(([k, href]) => Number(c[k]) > 0 && (!/^\/(hostel|front-desk)/.test(href) || open.has(`/${href.split("/")[1]}`)) && (k !== "gate_passes" || !ctx.school.higherEd));
   return (
     <>
       <PageHeader title={`Hello, ${ctx.staff.name.split(" ")[0] || "there"}`} sub={opsRoleLine(ctx.roles)} />

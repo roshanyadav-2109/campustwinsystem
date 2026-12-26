@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { topicById, TOPICS } from "@/lib/help";
+import { getCtx } from "@/lib/context";
+import { menuFor, settingsGroups } from "@/lib/nav";
 import { PageHeader, Section } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -14,11 +16,15 @@ export default async function HelpTopic({ params }: { params: Promise<{ topic: s
   const { topic } = await params;
   const t = topicById(topic);
   if (!t) notFound();
-  const here = t.paths[0];
+  // the link shows only when the page is in this person's own menu or settings
+  const ctx = await getCtx(), menu = menuFor(ctx);
+  const mine = new Set([...menu.areas, ...menu.groups.flatMap((g) => g.areas)].flatMap((a) => a.pages).concat(settingsGroups(ctx).flatMap((g) => g.pages)).map((p) => p.href));
+  if (ctx.isAdmin) mine.add("/settings");
+  const here = t.paths.find((p) => mine.has(p));
   return (
     <div className="max-w-[760px] space-y-4">
       <PageHeader title={t.title} sub={<Link href="/help" className="text-cx-link hover:underline">All help</Link>}>
-        <Link href={here} className="text-[13px] font-medium text-cx-link hover:underline">Go to this page</Link>
+        {here && <Link href={here} className="text-[13px] font-medium text-cx-link hover:underline">Go to this page</Link>}
       </PageHeader>
       <Section>
         <p className="text-[14.5px] text-cx-text">{t.intro}</p>

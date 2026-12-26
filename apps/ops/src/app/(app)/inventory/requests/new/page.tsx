@@ -2,7 +2,8 @@
 import { redirect } from "next/navigation";
 import { purCtx } from "@/lib/purchase/data";
 import { PageHeader, Section } from "@/components/ui";
-import { RequestForm, newRequest } from "@/lib/purchase/forms";
+import { RequestForm } from "@/lib/purchase/forms";
+import { newRequest } from "@/lib/purchase/request-init";
 
 export const metadata = { title: "New purchase request" };
 

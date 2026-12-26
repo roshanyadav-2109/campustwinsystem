@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { blank, type Line, type RequestInit } from "./request-init";
 import { ActionForm, Submit } from "@/components/action-form";
 import { btnGhost, btnPrimary, btnQuiet, inputCls, labelCls } from "@/components/ui";
 import { purCall } from "@/app/(app)/inventory/purchase-actions";
@@ -32,10 +33,7 @@ export function CallForm({ fn, fields, go, ok, submit, className, children, kind
 
 type Opt = { id: number; name: string };
 type Item = { id: number; store_unit_id: number | null; name: string; unit: string; category: string | null };
-type Line = { itemId: string; description: string; unit: string; category: string; qty: string; rate: string };
-const blank = (): Line => ({ itemId: "", description: "", unit: "piece", category: "", qty: "", rate: "" });
-export type RequestInit = { id?: number; storeId: string; deptId: string; deptName: string; purpose: string; neededBy: string; lines: Line[] };
-export const newRequest = (storeId = ""): RequestInit => ({ storeId, deptId: "", deptName: "", purpose: "", neededBy: "", lines: [blank()] });
+
 
 /** Raise or edit a request. A store request has a store (stock list of that store); a department request has a department or a section name. */
 export function RequestForm({ init, stores, departments, items, sectionWord }: { init: RequestInit; stores: Opt[]; departments: Opt[]; items: Item[]; sectionWord: string }) {

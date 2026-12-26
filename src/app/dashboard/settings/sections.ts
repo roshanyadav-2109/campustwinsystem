@@ -2,12 +2,15 @@ import { cache } from "react";
 import { openableRoutes } from "@/core/routes";
 import { ROUTES } from "@/editions/registry";
 import type { Session } from "@/lib/session";
+import { canOpen } from "@/lib/nav";
 
 // The Settings sections this person may open here, in registry order. Only Settings pages: the IT pages share the "settings"
 // menu group but have their own menu entry (they showed as "IT" four times in the Settings list).
 export function settingsSections(session: Session) {
   return openableRoutes(ROUTES, session.navRole, session.school.modules, session.school.edition, session.accessTypes)
-    .filter((r) => r.group === "settings" && r.href.startsWith("/dashboard/settings/"));
+    .filter((r) => r.group === "settings" && r.href.startsWith("/dashboard/settings/"))
+    // the same rule as the page itself: exam settings belong to the exam cell in colleges
+    .filter((r) => canOpen(session.navRole, r.href, session.school.modules, session.school.edition, session.accessTypes));
 }
 
 // Plain headings for the Settings home, so 20-odd sections read as five groups.
