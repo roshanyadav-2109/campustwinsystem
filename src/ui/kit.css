@@ -524,3 +524,12 @@
 :root:root:root:root .ct main :is(.kc-btn, .ct-btn, .ct-btn-xs, .ct-btn-sec):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-ghost, .ct-btn-quiet) { background: linear-gradient(180deg, #ffffff 0%, #e9eaee 100%); box-shadow: none; border-radius: 999px; color: #14161a; }
 :root:root:root:root .ct main :is(.kc-btn, .ct-btn, .ct-btn-xs, .ct-btn-sec):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-ghost, .ct-btn-quiet) > svg { color: #14161a; }
 :root:root:root:root .ct main :is(.kc-btn, .ct-btn, .ct-btn-xs, .ct-btn-sec):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-ghost, .ct-btn-quiet):is(:hover, [aria-expanded="true"]) { background: linear-gradient(180deg, #f7f8fa 0%, #dfe1e6 100%); color: #14161a; }
+
+/* Class cards (teacher home "Other classes you teach"; owner, 26 Dec 2026): one grey card per class instead of a table.
+   Big class name, subjects in one muted line, the two actions at the foot. */
+:root:root:root .ct main .ct-classcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+:root:root:root .ct main .ct-classcard { display: flex; flex-direction: column; gap: 4px; padding: 18px 20px; border-radius: 12px; background: var(--k-panel, #f4f4f5); min-width: 0; }
+:root:root:root .ct main .ct-classcard > b { font-family: var(--ct-title); font-size: 24px; font-weight: 400; line-height: 30px; color: var(--k-ink, #14161a); }
+:root:root:root .ct main .ct-classcard > span { font-size: 13px; color: var(--k-muted, #5f6368); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root:root:root .ct main .ct-classcard > p { display: flex; gap: 8px; margin: 14px 0 0; }
+:root:root:root .ct main .ct-classcards-more[open] > .ct-classcards { margin-top: 12px; }

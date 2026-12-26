@@ -2,7 +2,6 @@
 // classes with Take attendance, and the work waiting, come first; then the class teacher's own class, the other classes, care
 // plans, leave, notices and events. The reads are the ones this page always had; every block fills in on its own.
 import { EmptyState, type ArtName } from "@/components/ui/empty";
-import { MoreRows } from "@/components/teacher/more-rows";
 import { Suspense, cache } from "react";
 import Link from "@/components/ui/hover-link";
 import { type Session } from "@/lib/session";
@@ -251,22 +250,28 @@ async function Bands({ section, yearId }: { section: SectionMeta; yearId: number
 
 // ---------------------------------------------------------------- the other classes, duties, care plans: tables on the page
 function OtherClasses({ title, sections, yr, higherEd }: { title: string; sections: SectionMeta[]; yr: number | string; higherEd: boolean }) {
+  // one card per class (owner, 26 Dec 2026: the table looked bad); past 8, the rest open under "Show all"
+  const card = (m: SectionMeta) => (
+    <li key={m.id} className="ct-classcard">
+      <b>{m.label}</b>
+      <span title={m.subjects.map((x) => x.name).join(", ")}>{m.subjects.map((x) => x.name).join(", ") || (higherEd ? "No courses" : "No subjects")}</span>
+      <p>
+        <Btn size={28} href={`${D}/marks?section=${m.id}`}>Marks</Btn>
+        <Btn size={28} href={`${D}/progress?section=${m.id}&year=${yr}${m.subjects[0] ? `&subject=${m.subjects[0].id}` : ""}`}>Progress</Btn>
+      </p>
+    </li>
+  );
+  const first = sections.slice(0, 8), rest = sections.slice(8);
   return (
     <section className="mb-8">
       <h2 className="ct-h2 mb-3">{title}</h2>
-      <table className={`w-full text-left ${tb.table}`}>
-        <thead><tr><th>{higherEd ? "Section" : "Class"}</th><th>{higherEd ? "Courses" : "Subjects"}</th><th className="lg:w-[260px]"><span className="sr-only">Open</span></th></tr></thead>
-        <MoreRows cols={3}>{sections.map((m) => (
-          <tr key={m.id}>
-            <th scope="row" className="whitespace-nowrap font-semibold">{m.label}</th>
-            <td>{m.subjects.map((x) => x.name).join(", ") || "No subjects"}</td>
-            <td><span className="flex flex-wrap gap-2">
-              <Btn size={28} href={`${D}/marks?section=${m.id}`}>Marks</Btn>
-              <Btn size={28} href={`${D}/progress?section=${m.id}&year=${yr}${m.subjects[0] ? `&subject=${m.subjects[0].id}` : ""}`}>Progress</Btn>
-            </span></td>
-          </tr>
-        ))}</MoreRows>
-      </table>
+      <ul className="ct-classcards">{first.map(card)}</ul>
+      {rest.length > 0 && (
+        <details className="ct-bl-more ct-classcards-more">
+          <summary>Show all {sections.length}</summary>
+          <ul className="ct-classcards">{rest.map(card)}</ul>
+        </details>
+      )}
     </section>
   );
 }
