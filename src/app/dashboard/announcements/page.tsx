@@ -51,17 +51,17 @@ export default async function AnnouncementsPage() {
 
   // urgent notices stay on top; otherwise newest first
   const ordered = [...items].sort((a, b) => Number(extras[b.id]?.label === "urgent") - Number(extras[a.id]?.label === "urgent"));
-  const notices = ordered.map((a) => ({ id: a.id, from: t(posterKey[a.staff?.role ?? "subject_teacher"] ?? "announce.byOffice"), date: istDate(a.published_at), time: istTime(a.published_at),
+  const notices = ordered.map((a) => ({ id: a.id, month: istDay(new Date(a.published_at)).slice(0, 7), from: t(posterKey[a.staff?.role ?? "subject_teacher"] ?? "announce.byOffice"), date: istDate(a.published_at), time: istTime(a.published_at),
     title: a.title, body: a.body, audience: audience(a), imageUrl: a.image_url, files: a.files, extra: extras[a.id] ?? null }));
   if (!isStaff || !scope) {
     // students and parents: what is new, urgent and due, then one table
     const today = istDay(new Date());
     return (
       <StudentNotices title={t("announce.title")}
-        items={notices}
+        items={notices} today={today}
         deadlines={deadlines.map((d) => {
           const days = Math.round((Date.parse(`${d.due}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
-          return { ...d, day: new Date(`${d.due}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }), left: days <= 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days` };
+          return { ...d, days, day: new Date(`${d.due}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }), left: days <= 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days` };
         })} />
     );
   }

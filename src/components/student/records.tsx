@@ -71,8 +71,8 @@ export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [
           ))}
         </FilterBar>
       ))}
-      {rows.length === 0 ? <EmptyState size={150} art={art} title={title} hint={none} /> : !shown.length ? (
-        <EmptyState size={150} art="no-results" title="Nothing matches these filters" hint="Try another filter." />
+      {rows.length === 0 ? <EmptyState size={150} art={art} title={none || title} /> : !shown.length ? (
+        <EmptyState size={150} art="no-results" title="Nothing matches these filters" />
       ) : (
         <>
           <div className="hidden overflow-x-auto lg:block">

@@ -53,7 +53,7 @@ export function ProjectWithoutGroup({ o, many }: { o: Offering; many: boolean })
       {msg && <div className="mb-4"><Say msg={msg} /></div>}
       <div className="space-y-9">
         {!forming ? <None>{o.status === "closed" ? "This project is closed." : "Your head of department puts students in groups. You will see your group here."}</None> : (
-          <Records label="Groups" title="Groups you can join" none="No group yet. Start one, and others ask to join it." search={o.groups.length > 10 ? "Group, title or a member" : undefined}
+          <Records label="Groups" title="Groups you can join" none="No group yet." search={o.groups.length > 10 ? "Group, title or a member" : undefined}
             columns={[{ label: "Group", width: "18%" }, { label: "Title" }, { label: "Members", width: "32%" }, { label: "Size", width: "10%", wide: true }, { label: "Join", width: "16%", wide: true }]}
             rows={o.groups.map((g) => {
               const full = g.size >= s.max_size, names = (g.members ?? []).map((m) => m.name).join(", ");

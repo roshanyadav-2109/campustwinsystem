@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/field";
-import { BarList, Filter, FilterBar } from "@/ui/parts";
+import { BarList, Columns, Filter, FilterBar } from "@/ui/parts";
 import { ConfirmDialog, FactsTable, FileName, Icon, Insight, InsightRow, SidePanel, StateButton } from "@/ui/kit";
 import { submitHomework } from "@/app/dashboard/homework/actions";
 import { deleteHomeworkFile } from "@/app/dashboard/homework/file-actions";
@@ -67,11 +67,8 @@ export function StudentHomework({ title, higherEd, parent, studentId, family, no
           {items.length > 0 && (
             <InsightRow>
               <Insight title="To do" figure={todo.length}>{todo[0] && <><p>Next, {day(todo[0].dueDate)}</p><p className="truncate" title={todo[0].title}>{todo[0].title}</p></>}</Insight>
-              <Insight title="Submitted" figure={sent.length + checked.length} word={`of ${items.length}`}>
-                <div className="space-y-1">
-                  <p className="flex justify-between gap-3"><span>Checked</span><b className="tabular">{checked.length}</b></p>
-                  <p className="flex justify-between gap-3"><span>Waiting to be checked</span><b className="tabular">{sent.length}</b></p>
-                </div>
+              <Insight title="Submitted" figure={sent.length + checked.length} word={`/${items.length}`}>
+                <Columns label="Submitted work" values height={76} format={(n) => (Number.isInteger(n) ? String(n) : "")} items={[{ key: "ok", label: "Checked", value: checked.length }, { key: "wait", label: "Waiting", value: sent.length }, { key: "left", label: "Not sent", value: Math.max(0, items.length - sent.length - checked.length) }]} />
               </Insight>
               {average.length > 0 && <Insight title="Average marks"><div className="[&_.ct-bl-row]:min-h-5!"><BarList label="Average marks by subject" max={100} limit={6} items={average.map((a) => ({ key: a.name, label: a.name, value: a.pct, text: `${Math.round(a.pct)}%`, note: `${a.name}: ${Math.round(a.pct)}%, ${a.n} checked` }))} /></div></Insight>}
               {missed.length > 0 && <Insight title="Overdue" bad figure={missed.length}><p>{missed[0].subject}</p><p className="truncate" title={missed[0].title}>{missed[0].title}, {day(missed[0].dueDate)}</p></Insight>}

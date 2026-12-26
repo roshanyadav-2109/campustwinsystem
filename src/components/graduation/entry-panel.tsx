@@ -18,7 +18,7 @@ export function EntryPanel({ programmes, courses, head }: { programmes: Opt[]; c
   const [panel, setPanel] = useState<Panel>(null);
   const show = (p: Panel) => { setMsg(null); setPanel(p); };
   const close = () => setPanel(null);
-  if (!programmes.length) return <>{head()}<Empty title="No programmes yet" line="Add them in Settings, Programmes and courses." /></>;
+  if (!programmes.length) return <>{head()}<Empty title="No programmes yet. Add them in Settings, Programmes and courses." /></>;
   const auto = (sem: number) => num(data?.auto[sem] ?? 0);
   return (
     <>

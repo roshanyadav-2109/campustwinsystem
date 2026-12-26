@@ -33,7 +33,7 @@ export function PromotionRun({ classes, runs, fromYear, toYear, initialClass }: 
   const read = async (id: number) => { const r = await loadRun(id); if (!r.ok) return r.error; setRows(r.rows); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (run) make(() => read(run.id)); }, [run?.id]);
-  if (!classes.length) return <Empty icon="classes" title="No programme years yet" line="Classes need a programme and a year number, in Settings, Programmes and courses." />;
+  if (!classes.length) return <Empty icon="classes" title="No programme years yet. Classes need a programme and a year number, in Settings, Programmes and courses." />;
 
   const n = (o: Outcome) => rows?.filter((r) => r.outcome === o).length ?? 0;
   const waiting = rows?.filter((r) => !r.applied).length ?? 0, review = rows?.filter((r) => r.recheck === "now_fails").length ?? 0;

@@ -70,7 +70,7 @@ function Threads({ board, boards, choose }: { board: Board; boards: Board[]; cho
       </FilterBar>
       {err && <div className="mb-4"><Note ok={false}>{err}</Note></div>}
       {loading && rows.length === 0 ? <Wait>Loading</Wait> : (
-        <Records art="no-results" label={`${board.code} ${board.name}`} size={100000} none={changed ? "Nothing matches." : "No threads yet. Ask the first doubt about this course."}
+        <Records art="no-results" label={`${board.code} ${board.name}`} size={100000} none={changed ? "Nothing matches." : "No threads yet."}
           columns={[{ label: "Thread" }, { label: "Kind", width: "13%", wide: true }, { label: "By", width: "15%", wide: true }, { label: "Replies", width: "8%", align: "right" }, { label: "Helpful", width: "8%", align: "right", wide: true }, { label: "Last change", width: "14%" }, { label: "Status", width: "17%" }]}
           rows={rows.map((t) => ({
             id: t.id, name: t.title, href: `${BASE}?thread=${t.id}`,

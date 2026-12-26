@@ -1,7 +1,7 @@
 // CampusTwin shared parts, one place for every area, in the approved design (24 Dec 2026). What each is for: ./README.md.
 // Styles: ct.css, and kit.css for the dashboard's look. Server and client safe. Newer pieces: ./kit.tsx.
 import Link from "@/components/ui/hover-link";
-import { Illustration, type ArtName } from "@/components/ui/empty";
+import { Illustration, tellsMore, type ArtName } from "@/components/ui/empty";
 import { Icon, type IconName } from "./icon";
 import { Bar, Sign } from "./marks";
 import { fade } from "./charts";
@@ -244,15 +244,16 @@ function Portrait({ name, size, kind }: { name: string; size: number; kind: Face
 
 // ------------------------------------------------------------------ states
 const ART: Partial<Record<IconName, ArtName>> = { exams: "no-marks", calendar: "no-school-year", transport: "no-bus", classes: "no-students", notebook: "no-homework", fees: "no-bills", announcements: "no-notices", library: "library-empty" };
-// Nothing here yet: a picture, a 2 to 4 word title, at most one short line, one action. art picks another picture (public/art).
+// Nothing here yet: a picture, one plain line, one action (`line` shows only where the page is blocked or not set up). art picks another picture (public/art).
 export function Empty({ icon = "overview", art, title, line, action, className = "" }: {
   icon?: IconName; art?: ArtName; tone?: Tone; title: string; line?: React.ReactNode; action?: React.ReactNode; className?: string;
 }) {
+  const pic = art ?? ART[icon] ?? "nothing-yet";
   return (
     <div className={`ct-empty ${className}`}>
-      <Illustration name={art ?? ART[icon] ?? "nothing-yet"} size={170} className="mb-2" />
+      <Illustration name={pic} size={170} className="mb-2" />
       <h3>{title}</h3>
-      {line && <div className="ct-meta max-w-[360px]">{line}</div>}
+      {line && tellsMore(pic) && <div className="ct-meta max-w-[360px]">{line}</div>}
       {action && <div className="mt-3">{action}</div>}
     </div>
   );

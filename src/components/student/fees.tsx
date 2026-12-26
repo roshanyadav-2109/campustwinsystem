@@ -150,7 +150,7 @@ export function StudentFees({ parent, student, family, bills, payments, letters,
           act={{ head: "Download", cell: receiptButton, width: "12%" }} />
       )}
       {letters && (
-        <Records title="Fee letters" named rows={letters} rowKey={(l) => `l${l.id}`} name={(l) => PURPOSE_LABEL[l.purpose]} open={open} onOpen={show} none="For a loan, visa or employer. None asked for yet."
+        <Records title="Fee letters" named rows={letters} rowKey={(l) => `l${l.id}`} name={(l) => PURPOSE_LABEL[l.purpose]} open={open} onOpen={show} none="No fee letters yet."
           right={!waiting && <Button size="sm" variant="subtle" aria-expanded={open === "ask"} onClick={() => show("ask")}>Ask for a fee letter</Button>}
           cols={[
             { head: "For", cell: (l) => PURPOSE_LABEL[l.purpose], lead: true },

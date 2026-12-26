@@ -75,7 +75,7 @@ function BusForm({ b, act }: { b?: BusRow; act: Act }) {
 // ------------------------------------------------------------------ routes and stops
 function Routes({ routes, act, onStops }: { routes: RouteRow[]; act: Act; onStops: (id: number) => void }) {
   return (
-    <Records label="Routes" none="No routes yet. Add a route, then its stops." onOpen={() => act.setProblem(null)} right={<PanelButton label="Add a route" icon="plus"><RouteForm act={act} onStops={onStops} /></PanelButton>}
+    <Records label="Routes" none="No routes yet." onOpen={() => act.setProblem(null)} right={<PanelButton label="Add a route" icon="plus"><RouteForm act={act} onStops={onStops} /></PanelButton>}
       columns={[{ label: "Route", width: "36%" }, { label: "Stops", align: "right" }, { label: "Fee for the year", align: "right" }, { label: "In use", align: "center" }]}
       rows={routes.map((r) => ({ id: r.id, name: `${r.code} ${r.name}`, cells: [`${r.code} ${r.name}`, r.stops.length || <State key="s" kind="act" word="None yet" />, r.annualFee ? money(r.annualFee) : "", r.active ? <State key="u" kind="ok" word="In use" /> : "Not in use"],
         body: <RouteForm r={r} act={act} onStops={onStops} /> }))} />

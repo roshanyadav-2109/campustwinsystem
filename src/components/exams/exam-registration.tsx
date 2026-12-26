@@ -30,7 +30,7 @@ export function ExamRegistrationSettings(p: Props) {
   const open = (x: "rules" | "one") => { setMsg(null); setPanel(x); };
   return (
     <section aria-label="Exam registration">
-      {!on ? <Empty icon="exams" title="Registration is off" line="Every student sits this exam" action={<Btn onClick={() => open("rules")}>Registration rules</Btn>} /> : <>
+      {!on ? <Empty icon="exams" title="Registration is off, so every student sits this exam" action={<Btn onClick={() => open("rules")}>Registration rules</Btn>} /> : <>
         {rows && rows.length > 0 && (
           <InsightRow>
             <Insight title="Registered" figure={num(t.g)} word={`/${num(t.e)} students`}><Bar pct={t.e ? (t.g / t.e) * 100 : 0} label={`${t.g} of ${t.e} registered`} /></Insight>

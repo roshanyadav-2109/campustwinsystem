@@ -1,4 +1,5 @@
 "use client";
+import { None } from "@/components/student/record-list";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -13,7 +14,7 @@ export function StudentSurveys({ surveys }: { surveys: MySurvey[] }) {
   const [open, setOpen] = useState<StudentSurvey | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
-  if (!surveys.length && !open) return <p className="text-[13px] text-ink-500">No surveys for you now.</p>;
+  if (!surveys.length && !open) return <None art="no-forms">No surveys for you now.</None>;
   return (
     <div className="space-y-4">
       {msg && <p role={msg.ok ? "status" : "alert"} className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</p>}

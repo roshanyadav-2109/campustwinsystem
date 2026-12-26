@@ -217,9 +217,9 @@
 
 /* ---------------------------------------------------------------- facts and insights */
 :root:root:root .ct main .kc-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 20px; }
-:root:root:root .ct main .kc-facts > div { min-width: 0; padding: 0; background: none; } /* small facts sit on the page, no grey tile (owner, 25 Dec 2026) */
-:root:root:root .ct main .kc-facts dt { font-size: 13.5px; font-weight: 450; line-height: 18px; }
-:root:root:root .ct main .kc-facts dd { margin: 1px 0 0; font-size: 15.5px; font-weight: 600; line-height: 22px; letter-spacing: -.011em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+:root:root:root .ct main .kc-facts > div { min-width: 0; padding: 18px 22px 20px; border-radius: 8px; background: var(--k-sec, #f7f7f8); } /* a section block each (owner, 27 Dec 2026) */
+:root:root:root .ct main .kc-facts dt { font-size: 15px; font-weight: 400; line-height: 22px; }
+:root:root:root .ct main .kc-facts dd { margin: 6px 0 0; font-size: 24px; font-weight: 500; line-height: 32px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 :root:root:root .ct main .kc-ins { display: grid; gap: 12px; margin-bottom: 24px; }
 :root:root:root .ct main .kc-ins > * { display: flex; flex-direction: column; min-width: 0; padding: 22px 24px; border-radius: 8px; background: var(--k-in); }
 :root:root:root .ct main .kc-ins a > h2:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -231,7 +231,7 @@
 :root:root:root .ct main .kc-ins-b:has(> .kc-bar:only-child) { padding-top: 10px; line-height: 0; } /* a thin bar under the figure adds no empty height (owner, 26 Dec) */
 :root:root:root .ct main .kc-ins-b > .kc-bar { display: block; }
 @media (min-width: 1024px) {
-  :root:root:root .ct main .kc-facts { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 28px; }
+  :root:root:root .ct main .kc-facts { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin-bottom: 28px; }
   :root:root:root .ct main .kc-ins { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 16px; margin-bottom: 36px; }
   :root:root:root .ct main .kc-ins:has(.kc-ins-b svg) > * { min-height: 166px; }
 }
@@ -717,12 +717,11 @@
 :root:root:root .ct main .ct-st-ticks > label { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; font-weight: 500; color: var(--k-ink, #14161a); cursor: pointer; }
 :root:root:root .ct main .ct-st-ticks input { width: 17px; height: 17px; margin: 0; accent-color: #0b57d0; cursor: pointer; }
 
-/* Tables read from the middle (owner, 26 Dec 2026): headings and cells centred. A person with a picture sits in a centred
-   block of one width, so the pictures still line up down the column. */
+/* Tables read from the left (owner, 27 Dec 2026, in place of the middle): headings, words, figures and marks. Only a cell that
+   runs across several columns (Lunch in a timetable) stays in the middle. */
 @media screen and (min-width: 1024px) {
-  :root:root:root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *, .kc-panel *, .kc-dialog *) > * > tr > :is(th, td):not(.kc-go, .kc-ckc) { text-align: center; vertical-align: middle; }
-  :root:root:root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *, .kc-panel *, .kc-dialog *) > * > tr > :is(th, td):not(.kc-go, .kc-ckc) > :is(.flex, .inline-flex) { justify-content: center; }
-  :root:root:root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *, .kc-panel *, .kc-dialog *) > tbody > tr > :is(th, td) > .flex:has(.ct-face, .ct-face-sm) { justify-content: flex-start; width: 100%; max-width: 172px; margin-inline: auto; text-align: left; }
+  :root:root:root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *, .kc-panel *, .kc-dialog *) > * > tr > :is(th, td):not(.kc-go, .kc-ckc, [colspan]) { text-align: left; vertical-align: middle; }
+  :root:root:root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *, .kc-panel *, .kc-dialog *) > * > tr > :is(th, td):not(.kc-go, .kc-ckc, [colspan]) > :is(.flex, .inline-flex) { justify-content: flex-start; }
 }
 /* slim bars with air between them (owner, 26 Dec 2026: the attendance graph looked congested) */
 :root:root:root:root .ct main .ct-rs .ct-bar-stack { width: 24px; max-width: 24px; margin-inline: auto; }
@@ -792,3 +791,30 @@ a.ct-phone:hover > span { text-decoration: underline; text-underline-offset: 3px
 :root:root:root .ct main .ct-card-body .ct-bt { padding-top: 16px; }
 /* parts of a whole: the list goes to the foot of a taller card, its rows together */
 :root:root:root .ct main .ct-card-body .ct-chart.kc-whole > .ct-legend.is-rows { flex: none; margin-top: auto; }
+
+/* Facts inside a section or the side panel stay small and plain: no block inside a block. */
+:root:root:root:root .ct main :is(.ct-card, .kc-card, .kc-sec, .kc-panel, .kc-dialog, .ct-rs) .kc-facts > div { padding: 0; background: none; }
+:root:root:root:root .ct main :is(.ct-card, .kc-card, .kc-sec, .kc-panel, .kc-dialog, .ct-rs) .kc-facts dt { font-size: 13.5px; line-height: 18px; }
+:root:root:root:root .ct main :is(.ct-card, .kc-card, .kc-sec, .kc-panel, .kc-dialog, .ct-rs) .kc-facts dd { margin-top: 1px; font-size: 15.5px; font-weight: 600; line-height: 22px; letter-spacing: -.011em; }
+
+/* The next deadline (notice-summary.tsx): the days left, what it is, and three weeks with the day in red. */
+:root:root:root .ct main .ct-due-name { margin: 2px 0 0; font-size: 14.5px; font-weight: 500; line-height: 21px; color: var(--k-ink); }
+:root:root:root .ct main .ct-due-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+:root:root:root .ct main .ct-due { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; row-gap: 4px; margin-top: auto; padding-top: 18px; font-size: 13.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+:root:root:root .ct main .ct-due > i { font-style: normal; font-size: 12px; font-weight: 400; line-height: 20px; color: var(--k-muted, #5f6368); }
+:root:root:root .ct main .ct-due > span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; }
+:root:root:root .ct main .ct-due > [data-past] { color: #9aa0a6; }
+:root:root:root .ct main .ct-due > [data-today] { background: #dce8ff; color: #0a49b8; }
+:root:root:root .ct main .ct-due > [data-due] { background: linear-gradient(180deg, #FF4A3D, #E31B13); color: #fff; font-weight: 600; }
+
+/* A block's title with its own menu at the end, a settled state in green, and small facts beside their names (27 Dec 2026). */
+:root:root:root .ct main .kc-ins-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; margin: -3px 0; }
+:root:root:root .ct main .kc-ins-top > .ct-period { position: relative; inset: auto; }
+:root:root:root .ct main .kc-ins-f .kc-ins-say { display: inline-flex; align-items: center; gap: 10px; font-size: 28px; line-height: 40px; }
+:root:root:root .ct main .kc-ins-f:has(.kc-ins-say) { align-items: center; }
+:root:root:root .ct main .kc-ins-f.is-good, :root:root:root .ct main .kc-ins-f.is-good > b { color: #12803c; }
+:root:root:root .ct main .kc-ins-f.is-good > span { font-weight: 600; }
+:root:root:root .ct main .kc-pairs { display: grid; gap: 6px; margin: 0; }
+:root:root:root .ct main .kc-pairs > div { display: flex; flex-wrap: wrap; gap: 0 8px; }
+:root:root:root .ct main .kc-pairs :is(dt, dd) { margin: 0; font-size: 14px; line-height: 20px; }
+:root:root:root .ct main .kc-pairs dd { font-weight: 600; font-variant-numeric: tabular-nums; }

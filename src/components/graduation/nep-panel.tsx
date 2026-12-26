@@ -119,7 +119,7 @@ function Rules({ programmes, courses, head, choice }: { programmes: Opt[]; cours
   const [panel, setPanel] = useState<"options" | "level" | "newMinor" | number | null>(null);
   const show = (p: typeof panel) => { setMsg(null); setPanel(p); };
   const close = () => setPanel(null);
-  if (!programmes.length) return <>{head()}{choice}<Empty title="No programmes yet" line="Add them in Settings, Programmes and courses." /></>;
+  if (!programmes.length) return <>{head()}{choice}<Empty title="No programmes yet. Add them in Settings, Programmes and courses." /></>;
   const s = data?.setting, minor = typeof panel === "number" ? data?.minors.find((m) => m.id === panel) : undefined;
   const dept = (id: number | null) => data?.departments.find((d) => d.id === id)?.name ?? "";
   return (

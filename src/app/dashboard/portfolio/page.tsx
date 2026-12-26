@@ -67,7 +67,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
       <div>
         <PageHead title={st.full_name} back={back}><Btn icon="printer" href={`/dashboard/portfolio/print?student=${st.id}`}>Print view</Btn></PageHead>
         <FactBlocks facts={[["Admission number", st.admission_no], ["Items kept private", "Not shown here"]]} />
-        <Items items={(items ?? []) as unknown as PortfolioItem[]} higherEd={session.school.higherEd} verify none="Nothing to show. The student has added nothing or keeps it private." />
+        <Items items={(items ?? []) as unknown as PortfolioItem[]} higherEd={session.school.higherEd} verify none="Nothing to show." />
       </div>
     );
   }

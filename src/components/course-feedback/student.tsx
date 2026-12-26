@@ -49,7 +49,7 @@ function RateTeacher({ w, item }: { w: CfbMyWindow; item: CfbMyItem }) {
 }
 
 export function StudentCourseFeedback({ mine }: { mine: CfbMine }) {
-  if (!mine.windows.length) return <None>No course feedback is open for you now.</None>;
+  if (!mine.windows.length) return <None art="no-forms">No course feedback is open for you now.</None>;
   const several = mine.windows.length > 1;
   return (
     <div className="space-y-9">

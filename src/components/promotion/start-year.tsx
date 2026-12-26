@@ -72,7 +72,7 @@ function rows(c: YearSwitchCheck): Row[] {
 
 /** The checklist: what must be finished first, then what to look at, then what is ready. */
 export function YearSwitchChecklist({ check, canStart, back }: { check: YearSwitchCheck; canStart: boolean; back: { href: string; label: string } }) {
-  if (check.state !== "ready" || !check.to || !check.from || !check.facts) return <><PageHead title="Start the new year" back={back} /><Empty art="no-school-year" icon="calendar" title="No next year yet" line="Create it on the Promotion page first." /></>;
+  if (check.state !== "ready" || !check.to || !check.from || !check.facts) return <><PageHead title="Start the new year" back={back} /><Empty art="no-school-year" icon="calendar" title="No next year yet. Create it on the Promotion page first." /></>;
   const list = rows(check), of = (s: Row["state"]) => list.filter((r) => r.state === s);
   const blocked = of("block").length > 0, warns = of("warn").length;
   return (

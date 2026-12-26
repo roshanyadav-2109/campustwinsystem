@@ -4,7 +4,7 @@
 // or changes data. PanelButton is the page's main button when its form opens in the same side panel.
 import { createContext, useCallback, useContext, useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
-import { EmptyState, type ArtName } from "@/components/ui/empty";
+import { EmptyState, tellsMore, type ArtName } from "@/components/ui/empty";
 import { Btn, Filter, FilterBar, Input, type BtnKind } from "@/ui/parts";
 import { FactsRow, FactsTable, Icon, OpenButton, SidePanel, type IconName } from "@/ui/kit";
 
@@ -48,7 +48,7 @@ export function Facts({ facts }: { facts: [label: string, value: React.ReactNode
   return <FactsTable facts={facts} className="text-left max-lg:[&_td]:py-2 max-lg:[&_th]:py-2 max-lg:[&_th]:pr-3 max-lg:[&_th]:align-top max-lg:[&_th]:font-normal" />;
 }
 
-const WIDE = ["", "lg:max-w-[300px]", "lg:max-w-[620px]", "lg:max-w-[940px]"];
+const WIDE = ["", "lg:max-w-[340px]", "lg:max-w-[700px]"];
 /** The shared facts under a title, in blocks only as wide as so few need: two facts do not stretch over the whole page. */
 export function FactBlocks({ facts }: { facts: [label: string, value: React.ReactNode][] }) {
   const shown = facts.filter(([, v]) => v != null && v !== "" && v !== false);
@@ -57,7 +57,7 @@ export function FactBlocks({ facts }: { facts: [label: string, value: React.Reac
 
 /** Nothing here: one plain thing, small. */
 export function None({ art, title, children }: { art?: ArtName; title?: string; children: React.ReactNode }) {
-  if (art) return <EmptyState size={150} art={art} title={title ?? children} hint={title ? children : undefined} />;
+  if (art) return tellsMore(art) ? <EmptyState size={150} art={art} title={title ?? children} hint={title ? children : undefined} /> : <EmptyState size={150} art={art} title={children || title} />;
   return <p className="text-[14px] text-[var(--ct-muted)]">{children}</p>;
 }
 
@@ -124,7 +124,7 @@ export function Records({ label, title, right, columns, rows, filters = [], sear
         </FilterBar>
       ) : right && !title && <div className="mb-4 flex justify-end gap-2">{right}</div>}
       {rows.length === 0 ? <None art={art} title={label}>{none}</None> : !page.length ? (
-        <None art="no-results" title="Nothing matches">Try another search or clear the filters.</None>
+        <None art="no-results">Nothing matches.</None>
       ) : (
         <>
           <div className="hidden overflow-x-auto lg:block">

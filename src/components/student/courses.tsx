@@ -6,8 +6,9 @@ import { useState } from "react";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
-import { BarList, Card, Filter, FilterBar } from "@/ui/parts";
-import { Choices, ConfirmDialog, FactsRow, FactsTable, Icon, Insight, InsightRow, SidePanel, StateButton } from "@/ui/kit";
+import { BarList, Card, Columns, Filter, FilterBar } from "@/ui/parts";
+import { PickMenu } from "@/ui/pick-menu";
+import { Choices, ConfirmDialog, FactsRow, FactsTable, Icon, Insight, InsightRow, Pairs, SidePanel, Sign, StateButton } from "@/ui/kit";
 import { chooseCourse, dropCourse } from "@/app/dashboard/courses/actions";
 import { savePreferences } from "@/app/dashboard/courses/options-actions";
 import { registerForSemester } from "@/app/dashboard/courses/semester-actions";
@@ -31,7 +32,7 @@ const left = (c: MyCourse) => (c.seats == null ? null : Math.max(c.seats - c.use
 export type StudentCoursesProps = {
   title: string; semesterId: number; semesterNo: number | null; studentId: number; /** a parent with several children */ family: { id: number; name: string }[]; parent: boolean; today: string;
   reg: MyReg | null; courses: MyCourse[]; mode: "choose" | "preference"; prefs: Record<string, number[]>; allotted: boolean; rejected: { course: string; reason: string | null }[];
-  changes: CourseChanges | null; waits: MyWait[]; outside: MyOutside | null; external: MyExternal[]; summary: CreditSummary;
+  changes: CourseChanges | null; waits: MyWait[]; outside: MyOutside | null; external: MyExternal[]; summary: CreditSummary; /** credits of the semesters whose results are out */ past: { no: number; earned: number; registered: number }[];
   attendance: { name: string; pct: number; attended: number; held: number; short: boolean }[]; work: { due: number; next: string | null; day: string | null } | null;
 };
 
@@ -39,6 +40,7 @@ export function StudentCourses(p: StudentCoursesProps) {
   const { semesterId, studentId, reg, changes, outside } = p;
   const act = useAct();
   const [open, setOpen] = useState<string | null>(null);
+  const [term, setTerm] = useState("now"); // the semester picked in the credits block
   const [why, setWhy] = useState("");
   const [retake, setRetake] = useState<CourseChanges["options"][number] | null>(null);
   const [pick, setPick] = useState(0);
@@ -204,17 +206,24 @@ export function StudentCourses(p: StudentCoursesProps) {
   })();
 
   const late = !!reg?.closes && p.today > reg.closes;
-  const facts = (rows: [string, React.ReactNode][]) => <div className="space-y-1">{rows.filter(([, v]) => v != null && v !== "" && v !== false).map(([k, v]) => <p key={k} className="flex justify-between gap-3"><span>{k}</span><b className="text-right tabular">{v}</b></p>)}</div>;
+  // credits by semester: what each finished semester gave, and what this one carries until its results are out
+  const terms = [...p.past.filter((x) => x.no !== p.semesterNo).map((x) => ({ key: String(x.no), n: x.earned, of: x.registered, now: false })), ...(credits > 0 ? [{ key: "now", n: credits, of: credits, now: true }] : [])];
+  const chosenTerm = terms.find((x) => x.key === term);
+  const termName = (k: string) => (k === "now" ? (p.semesterNo ? `Semester ${p.semesterNo}` : "This semester") : `Semester ${k}`);
   const insights = toRegister ? [] : [
     (reg || credits > 0) && (
-      <Insight key="credits" title={p.semesterNo ? `Credits in semester ${p.semesterNo}` : "Credits this semester"} figure={num(credits)}>
-        {facts([["Earned here", p.summary && num(p.summary.earned)], ["Earned outside", p.summary && Number(p.summary.external) > 0 && num(p.summary.external)]])}
+      <Insight key="credits" title="Credits" figure={num(chosenTerm ? chosenTerm.n : p.summary?.total ?? credits)}
+        word={!chosenTerm ? "earned so far" : chosenTerm.now ? "being studied" : chosenTerm.n < chosenTerm.of ? `earned, ${num(chosenTerm.of - chosenTerm.n)} still to clear` : "earned"}
+        right={terms.length > 1 && <PickMenu label="Semester" value={chosenTerm ? term : "all"} onChange={setTerm} options={[...[...terms].reverse().map((x) => ({ value: x.key, label: termName(x.key) })), { value: "all", label: "All semesters" }]} />}>
+        {terms.length > 1 && <Columns label="Credits by semester" values height={76} format={(n) => (Number.isInteger(n) ? String(n) : n.toFixed(1))} highlight={chosenTerm?.key}
+          items={terms.map((x) => ({ key: x.key, label: x.now ? String(p.semesterNo ?? "Now") : x.key, value: x.n, tip: `${termName(x.key)}: ${num(x.n)} ${x.now ? "being studied" : `of ${num(x.of)} earned`}` }))} />}
+        {p.summary && Number(p.summary.external) > 0 && !chosenTerm && <p>{num(p.summary.external)} of these from outside courses</p>}
       </Insight>
     ),
     reg && (
-      <Insight key="reg" title="Registration">
-        {facts([["Registered", day(reg.registered_at)], ["Late fee", reg.late && reg.late_fine ? `${money(reg.late_fine)}${reg.fine_charged ? ", in Fees" : ""}` : null], [reg.status === "approved" ? "Approved" : "Approval", reg.status === "approved" ? day(reg.approved_at) : "Waiting"], ["By", reg.approved_by],
-          ["Electives", groups.length > 0 && `${chosen}/${groups.length}`], ["Change until", !locked && groups.length > 0 && day(reg.add_drop_until)]])}
+      <Insight key="reg" title="Registration" good={locked} figure={<span className="kc-ins-say">{locked && <Sign kind="ok" size={26} />}{locked ? "Approved" : "Waiting"}</span>} word={locked ? day(reg.approved_at) : "for approval"}>
+        <Pairs rows={[["Registered", day(reg.registered_at)], ["Late fee", reg.late && reg.late_fine ? `${money(reg.late_fine)}${reg.fine_charged ? ", in Fees" : ""}` : null], ["By", reg.approved_by],
+          ["Electives", groups.length > 0 && `${chosen}/${groups.length}`], ["Change until", !locked && groups.length > 0 && day(reg.add_drop_until)]]} />
       </Insight>
     ),
     p.attendance.length > 0 && (

@@ -37,7 +37,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
   const supabase = await createClient();
   const { data: semData } = await supabase.from("semester" as never).select("id, kind, starts_on, ends_on").eq("is_current", true).maybeSingle();
   const sem = semData as unknown as { id: number; kind: string; starts_on: string; ends_on: string } | null;
-  if (!session || !year || !sem) return (<div className="space-y-4"><PageHeader title={session?.role === "student" ? "Attendance and topics" : "Lectures"} /><EmptyState art="nothing-yet" title="No current semester" hint="Ask the office to set the current semester." /></div>);
+  if (!session || !year || !sem) return (<div className="space-y-4"><PageHeader title={session?.role === "student" ? "Attendance and topics" : "Lectures"} /><EmptyState art="not-set-up" title="No current semester" hint="Ask the office to set the current semester." /></div>);
   const { data: sch } = await supabase.from("school").select("attendance_minimum, attendance_lock_mode, attendance_edit_days" as "id").eq("id", session.schoolId).maybeSingle();
   const rules = sch as unknown as { attendance_minimum: number; attendance_lock_mode: string; attendance_edit_days: number } | null;
   const minimum = Number(rules?.attendance_minimum ?? 75);

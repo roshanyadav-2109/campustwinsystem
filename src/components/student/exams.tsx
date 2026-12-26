@@ -15,6 +15,7 @@ import { studentPhotos } from "@/app/dashboard/photos-action";
 import { applyBacklog, askLateRegistration, registerMe, type ExamWindow, type Offer } from "@/app/dashboard/exam-timetable/registration-actions";
 import { askExamAbsence, signAbsenceProof, type MyAbsence } from "@/app/dashboard/exam-cell/absence-actions";
 import type { PaperView, SessionView } from "@/components/exams/exams-desk";
+import { None } from "./record-list";
 import { FilePick } from "./file-pick";
 import { day, Line, money, Notice, Records, State, useAct } from "./records";
 
@@ -151,7 +152,7 @@ export function StudentExams({ higherEd, parent, family, kid, sessions, papers, 
             ...(barred.size ? [{ head: "Allowed", cell: (p: PaperView) => barred.has(p.subject_id) ? <State kind="no" word="Debarred" full /> : <State kind="ok" word="Allowed" />, align: "c" as const, width: "14%" }] : []),
             { head: "Maximum marks", cell: (p) => p.max_marks, align: "c", width: oneMax.length === 1 ? "15%" : "16%" },
           ]} />
-      ) : <p>{higherEd ? "No exam timetable has been published yet." : "No date sheet has been published yet."}</p>}
+      ) : <None art="no-exams">{higherEd ? "No exam timetable has been published yet." : "No date sheet has been published yet."}</None>}
 
       {kid && periods.filter((s) => s.kind !== "regular").map((s) => {
         const all = offers.filter((o) => o.session_id === s.session_id), yours = all.filter((o) => o.mine);

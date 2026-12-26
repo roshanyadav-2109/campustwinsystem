@@ -31,7 +31,7 @@ async function PhoneHome({ session }: { session: Session }) {
     return (
       <div className="flex flex-col gap-5">
         <h1 className="sr-only">Home</h1>
-        <Empty art="no-students" icon="students" title="No children linked" line="Ask the school office to link them." className="py-14" />
+        <Empty art="no-students" icon="students" title="No children linked. Ask the school office to link them." className="py-14" />
       </div>
     );
   }

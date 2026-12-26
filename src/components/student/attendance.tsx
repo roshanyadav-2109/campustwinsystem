@@ -4,7 +4,7 @@
 // more classes are needed where it is short; then every class or day in one table by signs, where a wrong absence is corrected.
 import { useState } from "react";
 import Link from "@/components/ui/hover-link";
-import { AreaTrend, BarList, Filter, FilterBar, Tabs } from "@/ui/parts";
+import { AreaTrend, BarList, Columns, Filter, FilterBar, Tabs } from "@/ui/parts";
 import { BlockTicks } from "@/ui/block-ticks";
 import { AttendanceMark, Bar, ConfirmDialog, FactsRow, FactsTable, Icon, Insight, InsightRow, SidePanel, StateButton } from "@/ui/kit";
 import { PageHeader } from "@/components/ui/page-header";
@@ -160,7 +160,7 @@ export function StudentAttendance({ title, data, parent, family = [], higherEd, 
       {weeks.length > 1 && <BlockTicks label="Attendance" options={[{ key: "present", label: t("attendance.present") }, { key: "absent", label: t("attendance.absent") }]} value={signs} onChange={setSigns} />}
     </Insight>,
     <Insight key="present" title={t("attendance.present")} figure={present} word={`/${held} ${unit}`}>
-      {whole && <><p className="flex justify-between gap-3"><span>{t("attendance.absent")}</span><b className="tabular">{absent}</b></p><p className="flex justify-between gap-3"><span>{t("attendance.leave")}</span><b className="tabular">{leave}</b></p></>}
+      {whole && <Columns label="Classes by mark" values height={76} format={(n) => (Number.isInteger(n) ? String(n) : "")} items={[{ key: "p", label: t("attendance.present"), value: present }, { key: "a", label: t("attendance.absent"), value: absent }, { key: "l", label: t("attendance.leave"), value: leave }]} />}
     </Insight>,
     subjects.length > 1 ? (
       <Insight key="by" title="By subject"><ul>{ranked.slice(0, 6).map(subjectRow)}</ul>{ranked.length > 6 && <button type="button" className="mt-1 underline underline-offset-[3px]" onClick={() => show("subjects")}>All {ranked.length} subjects</button>}</Insight>

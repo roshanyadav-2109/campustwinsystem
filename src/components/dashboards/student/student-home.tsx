@@ -65,7 +65,7 @@ const activityRows = cache((c: Ctx) => readActivity(c.id, {
 
 // ---------------------------------------------------------------- which cards stand where
 type Full = { notices: boolean; todo: boolean; attendance: boolean; activity: boolean; results: boolean };
-const EMPTY: [keyof Full, string][] = [["notices", "No notices yet"], ["todo", "Nothing to hand in"], ["attendance", "No attendance marked yet"], ["activity", "Nothing yet"], ["results", "No results published yet"]];
+const EMPTY: [keyof Full, string][] = [["notices", "No notices yet"], ["todo", "Nothing to hand in"], ["attendance", "No attendance marked yet"], ["activity", "No activity yet"], ["results", "No results published yet"]];
 async function Filled({ c, work, results }: { c: Ctx; work: boolean; results: string }) {
   const some = <T,>(p: Promise<T[] | null>) => p.then((l) => !l || l.length > 0, () => true); // a read that failed keeps its card, which says so
   const [notices, todo, attendance, activity, marks] = await Promise.all([
@@ -107,7 +107,7 @@ const homeArt: Record<string, ArtName> = {
 };
 export const NoneLine = ({ section, name, href, words }: { section: string; name: string; href?: string; words: string }) => (
   <EmptyState size={150} art={words === "Could not be loaded" ? "error" : homeArt[section] ?? "nothing-yet"}
-    title={href ? <Link prefetch={false} href={href}>{name}</Link> : name} hint={words} />
+    title={((line) => (href ? <Link prefetch={false} href={href}>{line}</Link> : line))(words === "Could not be loaded" ? `${name} could not be loaded` : words)} />
 );
 /** A wide card beside a narrow one, the second row the other way round; what is left over takes the width it needs. */
 export function arrange(wide: Block[], narrow: Block[], lines: React.ReactNode[], tile: (b: Block, size: string) => React.ReactNode) {
@@ -189,10 +189,10 @@ function FeesDue({ due, by }: { due: number; by: string | null }) {
 
 async function Classes({ he }: { he: boolean }) {
   const [{ failed, today }, holiday] = await Promise.all([readToday(), holidayToday()]);
-  if (holiday) return <EmptyState size={150} art="holiday" title={holiday} hint="No classes today." />;
+  if (holiday) return <EmptyState size={150} art="holiday" title={holiday} />;
   if (failed) return <Failed />;
   if (!today) return <Plain>{he ? "Your classes show here once you are in a class section." : "Your classes show here once you are in a class."}</Plain>;
-  if (!today.periods.length) return <EmptyState size={150} art="no-classes-today" title="No classes today" hint="Your timetable shows the rest of the week." />;
+  if (!today.periods.length) return <EmptyState size={150} art="no-classes-today" title="No classes today" />;
   return <ClassesToday periods={today.periods} now={minutesIST()} />;
 }
 

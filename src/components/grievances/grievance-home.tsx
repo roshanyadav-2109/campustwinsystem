@@ -22,7 +22,7 @@ export function GrievanceHome({ types, first, closed, kids, rows }: { types: Ask
       </PageHead>
       {priv && <PrivateLink number={priv.ref} link={priv.link} />}
       {closed && <div className="mb-4"><None>Grievances cannot be sent just now. Please try again later.</None></div>}
-      <Records art="no-requests" label="My grievances" none="No grievances yet. One sent without your name is not listed here: follow it with its private link."
+      <Records art="no-requests" label="My grievances" none="No grievances sent under your name yet."
         columns={[{ label: "Grievance" }, { label: "About", width: "20%" }, { label: "Number", width: "14%", wide: true }, { label: "Sent", width: "13%" }, { label: "Last change", width: "13%", wide: true }, { label: "Status", width: "16%" }]}
         rows={rows.map((r) => ({
           id: r.ref, name: r.name, href: `/dashboard/grievances/${encodeURIComponent(r.ref)}`,

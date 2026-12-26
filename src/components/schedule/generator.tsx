@@ -107,7 +107,7 @@ function Loads({ data, canEdit, onDirty }: Part) {
         <Filter label="Class" value={String(classId)} onChange={(v) => (dirty ? setNext(Number(v)) : open(Number(v)))} options={data.classes.map((c) => ({ value: String(c.id), label: c.name }))} />
       </FilterBar>
       <FactsRow facts={[["Periods set", <span key="t" className={total > capacity ? "text-[var(--k-alert)]" : ""}>{total}</span>], ["Periods in the week", capacity], ["Too many", total > capacity ? total - capacity : null], ["In combined or split lessons", inGroups || null]]} />
-      {!cls.subjects.length ? <Empty icon="classes" title="This class has no subjects yet" line="Add them in Settings, Classes and subjects" /> : (
+      {!cls.subjects.length ? <Empty icon="classes" title="This class has no subjects yet. Add them in Settings, Classes and subjects" /> : (
         <table className={`w-full text-left ${tb.table}`}>
           <thead><tr><th>Subject</th><th className="w-[150px]">Periods a week</th><th className="w-[150px]">Most in a day</th><th className="w-[150px] text-center">Double periods</th><th className="w-[260px]">Room or lab</th></tr></thead>
           <tbody>{cls.subjects.map((s) => {
@@ -153,7 +153,7 @@ function Groups({ data, canEdit }: { data: GenData; canEdit: boolean }) {
   });
   return (
     <section aria-label="Combined and split lessons">
-      <Records label="Combined and split lessons" none="No lessons are combined or split. Use this for games, a second language or optional subjects." rows={rows}
+      <Records label="Combined and split lessons" none="No lessons are combined or split." rows={rows}
         right={canEdit && <Btn kind="primary" icon="new" onClick={() => setAdding(true)}>Add a lesson</Btn>}
         columns={[{ label: "Lesson", width: "16%" }, { label: "Kind", width: "10%" }, { label: "Sections", width: "20%" }, { label: "Subjects and teachers" }, { label: "Periods a week", align: "right", width: "130px" }, { label: "Double periods", width: "130px", wide: true }, { label: "Room", width: "12%", wide: true }]} />
       <SidePanel open={adding} onClose={() => setAdding(false)} title="Add a combined or split lesson"><GroupForm data={data} subjects={subjects} first={NEW_GROUP} /></SidePanel>

@@ -33,7 +33,7 @@ export function AccessAdmin({ rows, staff, sections, domains, higherEd }: { rows
       <SettingsHead title="Logins and access" actions={<PanelButton label="Give access" title="Give someone access" icon="plus"><GiveAccess act={act} staff={staff} sections={sections} /></PanelButton>} />
       <Views label="Logins and access" items={[
         { id: "people", label: "People who can sign in", body: (
-          <Records label="People who can sign in" search="Name, email or phone" none="Nobody can sign in yet. Give the first person access." onOpen={() => act.setProblem(null)}
+          <Records label="People who can sign in" search="Name, email or phone" none="Nobody can sign in yet." onOpen={() => act.setProblem(null)}
             filters={[{ key: "kind", label: "Who", options: [{ value: "", label: "Everyone" }, { value: "staff", label: "Staff" }, { value: "guardian", label: "Parents" }, { value: "student", label: "Students" }] },
               { key: "in", label: "Signed in", options: [{ value: "", label: "Yes or not yet" }, { value: "yes", label: "Yes" }, { value: "no", label: "Not yet" }] }]}
             columns={[{ label: "Name", width: "22%" }, { label: "Opens" }, { label: "Email" }, { label: "Phone", wide: true }, { label: "Signed in", align: "center" }]}

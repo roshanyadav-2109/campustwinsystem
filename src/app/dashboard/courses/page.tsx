@@ -35,7 +35,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
   const supabase = await createClient();
   const { data: sem } = await supabase.from("semester" as never).select("id, kind, starts_on, ends_on, elective_mode, electives_allotted_at").eq("is_current", true).maybeSingle();
   const s = sem as unknown as { id: number; kind: string; starts_on: string; ends_on: string; elective_mode: "choose" | "preference"; electives_allotted_at: string | null } | null;
-  if (!s) return (<div><PageHead title="Courses" /><Empty icon="calendar" title="No current semester" line="Ask the office to set the semester." /></div>);
+  if (!s) return (<div><PageHead title="Courses" /><Empty art="not-set-up" icon="calendar" title="No current semester" line="Ask the office to set the semester." /></div>);
   const kindWord = s.kind === "odd" ? "Odd" : s.kind === "even" ? "Even" : "Summer";
 
   // parents: a child's semester registration (they may register for them); electives are the student's
@@ -47,7 +47,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
       supabase.rpc("course_changes" as never, { p_student: kid.id, p_semester: s.id } as never),
     ]) : [{ data: null }, { data: null }];
     const reg = (r ?? null) as unknown as MyReg | null;
-    return <StudentCourses key={kid?.id ?? 0} title="Semester registration" parent semesterId={s.id} semesterNo={reg?.semester_no ?? null} studentId={kid?.id ?? 0} family={kids.map((k) => ({ id: k.id, name: k.full_name }))} today={istToday()}
+    return <StudentCourses past={[]} key={kid?.id ?? 0} title="Semester registration" parent semesterId={s.id} semesterNo={reg?.semester_no ?? null} studentId={kid?.id ?? 0} family={kids.map((k) => ({ id: k.id, name: k.full_name }))} today={istToday()}
       reg={reg} courses={[]} mode="choose" prefs={{}} allotted={false} rejected={[]} changes={(ch ?? null) as unknown as CourseChanges | null} waits={[]} outside={null} external={[]} summary={null} attendance={[]} work={null} />;
   }
   if (session?.role === "student" && session.studentId) {
@@ -111,11 +111,14 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
     });
     const mode = s.elective_mode ?? "choose";
     // attendance and work of these subjects, as on their own pages
-    const [{ data: attData }, set] = await Promise.all([supabase.rpc("course_attendance" as never, { p_section: null, p_student: sid } as never), readWork(sid).catch(() => null)]);
+    const [{ data: attData }, set, pastRes] = await Promise.all([supabase.rpc("course_attendance" as never, { p_section: null, p_student: sid } as never), readWork(sid).catch(() => null),
+      supabase.schema("exam" as never).from("semester_result" as never).select("semester_no, credits_earned, credits_registered, published_at").eq("student_id", sid).not("sgpa", "is", null).not("semester_no", "is", null).order("published_at").limit(30)]);
+    // a semester whose result came out again (a supplementary) counts once, as it stands now
+    const past = [...new Map(((pastRes.data ?? []) as unknown as { semester_no: number; credits_earned: number; credits_registered: number }[]).map((r) => [r.semester_no, { no: r.semester_no, earned: Number(r.credits_earned), registered: Number(r.credits_registered) }])).values()].sort((a, b) => a.no - b.no);
     const today = istToday();
     const due = (set ?? []).filter((w) => !w.submittedAt && w.due >= today).sort((a, b) => a.due.localeCompare(b.due));
     return <StudentCourses title="Courses" parent={false} semesterId={s.id} semesterNo={st.semester_no} studentId={sid} family={[]} today={today} reg={semReg} courses={courses} mode={mode} prefs={prefs} allotted={!!s.electives_allotted_at} rejected={rejected}
-      changes={changes} waits={waits} outside={outside} external={external} summary={creditSummary}
+      changes={changes} waits={waits} outside={outside} external={external} summary={creditSummary} past={past}
       attendance={((attData ?? []) as unknown as { subject: string; held: number; attended: number; percent: number; short: boolean; condoned: boolean }[]).filter((a) => a.held > 0).map((a) => ({ name: a.subject, pct: Number(a.percent), attended: a.attended, held: a.held, short: a.short && !a.condoned }))}
       work={set && { due: due.length, next: due[0]?.title ?? null, day: due[0]?.due ?? null }} />;
   }

@@ -85,7 +85,7 @@ export function Catalogue({ family, f, facets, list, fresh, searching }: {
         { name: "sort", label: "Order", value: f.sort, options: [{ value: "title", label: "Title A to Z" }, { value: "new", label: "Newest first" }, { value: "year", label: "Year of publication" }] },
       ]} />
       <Records art="no-results" label="Titles" title={searching ? `${plural(list.total, "title", "titles")} found` : `All ${plural(list.total, "title", "titles")}`} size={OPAC_PAGE}
-        none={searching ? "No title matches that. Try fewer words, or clear a filter." : "The catalogue is empty. Titles show here once the library adds them."}
+        none={searching ? "No title matches that." : "The catalogue is empty."}
         columns={[{ label: "Title" }, { label: "Author", width: "20%" }, { label: "Subject", width: "16%", wide: true }, { label: "Type", width: "11%", wide: true }, { label: "Where", width: "17%" }, { label: "Copies", width: "13%" }]}
         rows={list.rows.map((r) => ({ id: r.id, name: r.title, href: to(r.id, child), cells: [r.title, r.author, r.subject || r.category, OPAC_TYPE[r.type] ?? r.type, where(r) || "Ask at the library", <span key="c">{inWords(r)}</span>] }))} />
       <Pager f={f} total={list.total} size={OPAC_PAGE} base={PAGE.search} extra={{ child }} />
@@ -148,7 +148,7 @@ export function ELibrary({ family, items, any, subjects, q, kind, subject }: { f
         { name: "kind", label: "Kind", value: kind, options: all("All kinds", KIND_ORDER, (k) => KIND_LABEL[k]) },
         ...(subjects.length > 0 ? [{ name: "subject", label: "Subject", value: subject, options: all("All subjects", subjects) }] : []),
       ]} />}
-      <Records art="no-results" label="E-library" none={any ? "Nothing matches that. Try fewer words, or clear a filter." : "No e-resources yet. The library lists e-books, journals and databases here."}
+      <Records art="no-results" label="E-library" none={any ? "Nothing matches that." : "No e-resources yet."}
         columns={[{ label: "Kind", width: "13%", wide: true }, { label: "Title" }, { label: "Provider", width: "17%" }, { label: "Subject", width: "15%", wide: true }, { label: "How to get in", width: "20%" }, { label: "Link", width: "9%", wide: true }]}
         rows={KIND_ORDER.flatMap((k) => items.filter((r) => r.kind === k)).map((r) => ({
           id: r.id, name: r.title, group: r.kind, cells: [KIND_LABEL[r.kind] ?? r.kind, r.title, r.provider ?? "", r.subject ?? "", ACCESS_LABEL[r.access] ?? r.access, <span key="o">{open(r, 28)}</span>],

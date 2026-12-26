@@ -63,7 +63,7 @@ export function StudentRecords({ rows, total, page, pageSize, sections, edition 
   return (
     <>
       <Records<AdminRow> art={asked ? "no-results" : "no-students"} title="Students" rows={rows} page={pageSize} rowKey={(r) => String(r.id)} name={(r) => r.fullName} open={open} onOpen={(k) => { setProblem(null); show(k); }}
-        none={asked ? "No students match" : "No students yet. Add one, or upload a list from Excel."}
+        none={asked ? "No students match" : "No students yet."}
         bar={<FilterBar label="Students filters" clear={asked ? () => { setQ(""); go({ q: "", section: "", show: "" }); } : null}>
           <form role="search" onSubmit={(e) => { e.preventDefault(); go({ q: q.trim() }); }}><Input type="search" className="sm:w-64!" aria-label="Search students" placeholder="Name or admission no" value={q} onChange={(e) => setQ(e.target.value)} /></form>
           <Filter label="Class" value={section} changed={!!section} onChange={(v) => go({ section: v, q: q.trim() })} options={[{ value: "", label: "Every class" }, ...sections.map((s) => ({ value: String(s.id), label: s.label }))]} />

@@ -28,7 +28,7 @@ export function StudentCertCourses({ available, mine, certs, mooc, verifyBase }:
       <PageHead title="Certification courses"><Btn href="/dashboard/courses">Report an outside course</Btn></PageHead>
       <FactBlocks facts={[["Open for you", available.length], ["My courses", mine.length + mooc.length], ["Certificates", certs.length + outside.length]]} />
       <div className="space-y-9">
-        <Records label="Open for you" title="Open for you" none="No course is open for you right now. Finished a SWAYAM, NPTEL or other online course? Report it with your certificate and score."
+        <Records label="Open for you" title="Open for you" none="No course is open for you right now."
           columns={[{ label: "Course" }, { label: "Dates", width: "19%" }, { label: "Hours", width: "9%", wide: true }, { label: "Fee", width: "10%" }, { label: "Seats", width: "10%" }, { label: "Apply by", width: "11%" }, { label: "Join", width: "17%", wide: true }]}
           rows={available.map((c) => ({
             id: c.id, name: c.title,
@@ -73,7 +73,7 @@ export function StudentCertCourses({ available, mine, certs, mooc, verifyBase }:
               ...outside.map((m) => ({ id: `m${m.id}`, name: m.course_name, cells: [m.course_name, `${m.platform}, added by you`, "", dmy(m.completed_on), <Uploaded key="o" id={m.id} />],
                 body: <Facts facts={[["Platform", m.platform], ["Completed", dmy(m.completed_on)], ["Added by", "You"]]} />, foot: <Uploaded id={m.id} main /> })),
             ]} />
-        ) : <section><h2 className="t-h2 mb-3 text-ink-900">Certificates</h2><None>No certificate yet.</None></section>}
+        ) : <section><h2 className="t-h2 mb-3 text-ink-900">Certificates</h2><None art="no-certificates">No certificate yet.</None></section>}
       </div>
     </div>
   );

@@ -73,7 +73,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
       )}
       {refused ? <None>You cannot see this person&apos;s activity.</None> : (
         <ActivityList key={person ?? "me"} person={person} first={history}
-          none={person ? "Nothing yet. Their sign-ins and actions will show here." : "Nothing yet. Your sign-ins and actions will show here."} />
+          none={person ? "Nothing yet." : "Nothing yet."} />
       )}
     </div>
   );

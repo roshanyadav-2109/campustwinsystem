@@ -33,7 +33,7 @@ export default async function ReportCardsPage({ searchParams }: { searchParams: 
     return (
       <div>
         <PageHeader title="Report cards" />
-        <FamilyCards chosen={chosen} none={higherWords("No report cards yet. You will be told when the school publishes one.", session.school.edition)}
+        <FamilyCards chosen={chosen} none={higherWords("No report cards yet.", session.school.edition)}
           cards={cards.map((c) => ({ id: c.id, studentId: c.student_id, snapshot: c.snapshot, token: c.verify_token, publishedAt: c.published_at }))} />
       </div>
     );

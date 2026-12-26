@@ -7,33 +7,37 @@ import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/field";
 import Link from "@/components/ui/hover-link";
+import { NoticeSummary, fitsTicks, type NoticeMark, type NoticeTicks } from "./notice-summary";
 import type { Deadline, NoticeExtra } from "@/lib/notice-types";
 import {
   addNoticeComment, getNoticeComments, markNoticeRead, reactToNotice, voteInNotice, type NoticeComment,
 } from "@/app/dashboard/announcements/notice-actions";
 import { PageHead } from "@/ui/parts";
 import { Bar, Choices, Icon } from "@/ui/kit";
-import { FactBlocks, Facts, PanelButton, Records, type RecordRow } from "@/components/student/record-list";
+import { Facts, PanelButton, Records, type RecordRow } from "@/components/student/record-list";
 
-export type StudentNotice = { id: number; from: string; date: string; time: string; title: string; body: string; audience: string; imageUrl?: string | null; files?: NoticeUpload[]; extra: NoticeExtra | null };
-type DueLine = Deadline & { day: string; left: string };
+export type StudentNotice = { id: number; from: string; date: string; time: string; /** the month it was sent, 2026-12 */ month?: string; title: string; body: string; audience: string; imageUrl?: string | null; files?: NoticeUpload[]; extra: NoticeExtra | null };
+type DueLine = Deadline & { day: string; left: string; days: number };
 const KIND: Record<Deadline["kind"], string> = { fee: "Fee", homework: "Homework", exam: "Exam form", window: "Window" };
 const LABEL = { urgent: "Urgent", important: "Important" } as const;
 const canVote = (e: NoticeExtra | null) => !!e?.poll && e.can && !e.poll.voted.length && !e.poll.closed;
 const Warn = ({ children }: { children: React.ReactNode }) => <p role="alert" className="kc-warn"><Icon name="warning-circle" size={18} />{children}</p>;
 
-export function StudentNotices({ title, items, deadlines }: { title: string; items: StudentNotice[]; deadlines: DueLine[] }) {
+export function StudentNotices({ title, items, deadlines, today }: { title: string; items: StudentNotice[]; deadlines: DueLine[]; today: string }) {
   // what the person does in an open notice (a like, a vote, a comment) shows in the table straight away
   const [live, setLive] = useState<Record<number, Partial<NoticeExtra>>>({});
   const all = items.map((a) => (a.extra ? { ...a, extra: { ...a.extra, ...live[a.id] } } : a));
-  const fresh = all.filter((a) => a.extra && !a.extra.read), urgent = all.filter((a) => a.extra?.label === "urgent"), polls = all.filter((a) => canVote(a.extra));
+  const [ticks, setTicks] = useState<NoticeTicks>({ read: [], kind: [] });
+  const markOf = (a: StudentNotice): NoticeMark => {
+    const kinds = [a.extra?.label, a.extra?.poll && "poll"].filter(Boolean) as string[];
+    return { month: a.month ?? "", read: a.extra && !a.extra.read ? "new" : "read", kinds: kinds.length ? kinds : ["other"] };
+  };
   const marked = all.some((a) => a.extra?.label || a.extra?.poll);
 
-  const rows: RecordRow[] = all.map((a) => {
+  const rows: RecordRow[] = all.filter((a) => fitsTicks(markOf(a), ticks)).map((a) => {
     const e = a.extra, isNew = !!e && !e.read;
     return {
       id: a.id, name: a.title, group: a.date, find: `${a.body} ${a.from} ${a.audience}`,
-      tags: { show: [isNew && "new", e?.label, e?.poll && "polls"].filter(Boolean).join("|") },
       cells: [a.date, <TitleWithClip key="t" title={a.title} n={attachmentsOf(a).length} bold={isNew} />, a.from, a.audience,
         ...(marked ? [e?.label === "urgent" ? <span key="l" className="kc-word"><Icon name="warning-circle" size={18} />Urgent</span> : e?.label ? LABEL[e.label] : e?.poll ? "Poll" : ""] : []),
         isNew ? <b key="n" className="font-semibold">New</b> : e ? "Read" : ""],
@@ -53,18 +57,9 @@ export function StudentNotices({ title, items, deadlines }: { title: string; ite
       <PageHead title={title}>
         {deadlines.length > 0 && <PanelButton kind="secondary" label="Deadlines" title="Due in the next 30 days"><ul className="space-y-2">{deadlines.map((d, i) => <li key={i}><Due d={d} /></li>)}</ul></PanelButton>}
       </PageHead>
-      {(items.length > 0 || deadlines.length > 0) && (
-        <FactBlocks facts={[
-          ["New", fresh.length],
-          ["Urgent", urgent.length > 0 && <span key="u" className="inline-flex items-center gap-2"><span className="text-down"><Icon name="warning-circle" size={18} /></span>{urgent.length}</span>],
-          ["Polls to answer", polls.length || null],
-          ["Next deadline", deadlines[0] ? <Link key="d" href={deadlines[0].link} className="underline underline-offset-3">{deadlines[0].title}, {deadlines[0].left}</Link> : "None in the next 30 days"],
-        ]} />
-      )}
-      <Records art="no-notices" label={title} rows={rows} search="Search announcements" none="No announcements yet."
-        columns={[{ label: "Date", width: "13%" }, { label: "Announcement" }, { label: "From", width: "17%" }, { label: "For", width: "18%", wide: true }, ...(marked ? [{ label: "Label", width: "12%" }] : []), { label: "Status", width: "9%" }]}
-        filters={[{ key: "show", label: "Show", options: [{ value: "", label: "All" }, { value: "new", label: "New" }, ...(urgent.length ? [{ value: "urgent", label: "Urgent" }] : []),
-          ...(all.some((a) => a.extra?.label === "important") ? [{ value: "important", label: "Important" }] : []), ...(all.some((a) => a.extra?.poll) ? [{ value: "polls", label: "Polls" }] : [])] }]} />
+      <NoticeSummary marks={all.map(markOf)} ticks={ticks} onTicks={setTicks} deadlines={deadlines} today={today} />
+      <Records art="no-notices" label={title} rows={rows} search="Search announcements" none={items.length ? "No announcements match these ticks." : "No announcements yet."}
+        columns={[{ label: "Date", width: "13%" }, { label: "Announcement" }, { label: "From", width: "17%" }, { label: "For", width: "18%", wide: true }, ...(marked ? [{ label: "Label", width: "12%" }] : []), { label: "Status", width: "9%" }]} />
     </div>
   );
 }

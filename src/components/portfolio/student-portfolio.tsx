@@ -33,7 +33,7 @@ export function StudentPortfolio({ studentId, items, shares, shareBase, higherEd
         <PanelButton label="Add to portfolio" icon="plus"><ItemForm studentId={studentId} higherEd={higherEd} /></PanelButton>
       </PageHead>
       {items.length > 0 && <FactBlocks facts={[["In the portfolio", items.length], ["Verified by the institution", items.filter((i) => i.verified_at).length], ["On share links", shared]]} />}
-      <Items items={items} higherEd={higherEd} own none="Your portfolio is empty. Add your first project, certificate, club, internship or skill." />
+      <Items items={items} higherEd={higherEd} own none="Your portfolio is empty." />
     </div>
   );
 }

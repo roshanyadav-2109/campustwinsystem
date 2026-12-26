@@ -316,7 +316,7 @@ async function adminScreen(session: Session, sp: SP) {
     };
     return frame(
       <DuesBlock key={`${classId}-${sectionId}-${overBy}`} rows={rows} label={label} yearName={year.name} office={isOffice}
-        clear={classId || sectionId || overBy ? href({}) : null} none={overBy ? `Nobody in ${label} is over ${overBy} days late.` : `No dues here. Everyone in ${label} has paid.`}>
+        clear={classId || sectionId || overBy ? href({}) : null} none={overBy ? `Nobody in ${label} is over ${overBy} days late.` : `No dues here.`}>
         <Filter label="Class" items={[{ href: href({ over: overBy }), label: "All", active: !classId && !sectionId },
           ...scope.classes.map((c) => ({ href: href({ class: c.id, over: overBy }), label: c.name, active: c.id === classId }))]} />
         <Filter label="Section" items={[{ href: href({ class: classId, over: overBy }), label: "All", active: !sectionId },

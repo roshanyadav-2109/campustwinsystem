@@ -224,7 +224,7 @@ export function StudentResults({ cards, family, studentId, now, held, byUniversi
   const insights = [
     cgpa != null && (
       <Insight key="cgpa" title="CGPA" figure={num(cgpa)} change={step ? { by: Math.abs(step).toFixed(2), up: step > 0 } : undefined} word={step && before?.semester_no ? `since semester ${before.semester_no}` : undefined}>
-        <p className="flex justify-between gap-3"><span>Credits earned</span><b className="tabular">{num(standing?.credits_earned ?? bySem.reduce((a, c) => a + c.credits_earned, 0))}</b></p>
+        <p>{num(standing?.credits_earned ?? bySem.reduce((a, c) => a + c.credits_earned, 0))} credits earned</p>
       </Insight>
     ),
     bySem.filter((c) => c.sgpa != null).length > 1 && (
