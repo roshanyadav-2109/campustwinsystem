@@ -5,7 +5,8 @@ import { loose } from "@/lib/loose";
 import { fmtDate, todayIST, addDays } from "@/lib/format";
 import { PageHeader, Section, Empty, Table, td, Kpi, kpiStrip, btnGhost, btnPrimary, inputBase, labelCls, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { setCategoryPerson } from "./actions";
+import { setCategoryPerson, addField, removeField } from "./actions";
+import { SHOW, assetQuery, ownFields } from "@/lib/facilities/asset-list";
 import { AssetForm } from "@/lib/facilities/asset-form";
 import { assetStatusLabel, money } from "@/lib/facilities/labels";
 import { withPeople, staffLink } from "@/lib/attach-people";
@@ -15,28 +16,16 @@ export const metadata = { title: "Assets" };
 type Row = { id: number; unit_id: number; code: string; name: string; category: string | null; sub_category: string | null; status: string; warranty_to: string | null; amc_to: string | null; amc_vendor: string | null;
   purchase_value: number | null; facility: { name: string } | null; holder: { full_name: string } | null };
 
-const SHOW: [string, string][] = [["all", "In the register"], ["warranty", "Warranty ending (60 days)"], ["amc", "AMC ending or lapsed"], ["repair", "Under repair"], ["insurance", "Insurance ending or ended"], ["gone", "Written off, disposed, lost"]];
-
 // The asset register: what the campus owns, where it is, who has it, and when warranty and AMC run out.
-export default async function Assets({ searchParams }: { searchParams: Promise<{ show?: string; q?: string; unit?: string; add?: string; people?: string }> }) {
+export default async function Assets({ searchParams }: { searchParams: Promise<{ show?: string; q?: string; unit?: string; add?: string; people?: string; fields?: string }> }) {
   const ctx = await getOpsCtx();
   if (!seesArea(ctx, "assets") && !seesArea(ctx, "facilities")) redirect("/home");
   const sp = await searchParams;
-  const show = SHOW.some(([k]) => k === sp.show) ? sp.show! : "all";
   const units = ctx.units.filter((u) => (u.kind === "asset_store" || u.kind === "facility_zone") && u.active);
   const writable = ctx.readOnly ? [] : units.filter((u) => u.myRole !== "viewer");
   const today = todayIST();
   const db = loose(ctx.db);
-  let q = db.schema("ops").from("asset").select("id, unit_id, code, name, category, sub_category, status, warranty_to, amc_to, amc_vendor, purchase_value, assigned_staff_id, facility:facility!facility_id(name)");
-  const gone = "(written_off,disposed,lost)";
-  if (show === "gone") q = q.in("status", ["written_off", "disposed", "lost"]); else q = q.not("status", "in", gone);
-  if (show === "warranty") q = q.gte("warranty_to", today).lte("warranty_to", addDays(today, 60));
-  if (show === "amc") q = q.not("amc_to", "is", null).lte("amc_to", addDays(today, 60)).gte("amc_to", addDays(today, -365));
-  if (show === "repair") q = q.eq("status", "under_repair");
-  if (show === "insurance") q = q.not("insured_to", "is", null).lte("insured_to", addDays(today, 60));
-  if (Number(sp.unit)) q = q.eq("unit_id", Number(sp.unit));
-  const term = (sp.q ?? "").trim().slice(0, 60).replace(/[%,()*]/g, " ");
-  if (term) q = q.or(`code.ilike.%${term}%,name.ilike.%${term}%,serial_no.ilike.%${term}%,category.ilike.%${term}%,sub_category.ilike.%${term}%`);
+  const { q, show, term } = assetQuery(db, "id, unit_id, code, name, category, sub_category, status, warranty_to, amc_to, amc_vendor, purchase_value, assigned_staff_id, facility:facility!facility_id(name)", sp);
   const adding = !!sp.add && writable.length > 0;
   const [{ data }, { data: sum }, facRes, staffRes, { data: peopleData }] = await Promise.all([
     withPeople(db, q.order("code").limit(500), [staffLink("assigned_staff_id", "holder")]),
@@ -46,8 +35,15 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
     // only the office and the head of facilities get an answer (1130)
     db.rpc("ops_asset_category_people"),
   ]);
+  const [fields, { data: waiting }] = await Promise.all([
+    ownFields(db),
+    withPeople(db, db.schema("ops").from("asset_return").select("id, staff_id, created_at, asset:asset!asset_id(id, code, name)").eq("status", "asked").order("id").limit(200), [staffLink("staff_id", "staff")]),
+  ]);
+  const returns = ((waiting ?? []) as { id: number; created_at: string; asset: { id: number; code: string; name: string } | null; staff: { full_name: string } | null }[]).filter((r) => r.asset);
   const cat = (peopleData ?? null) as { people: { category: string; staff_id: number; name: string }[]; categories: string[]; staff: { id: number; name: string }[] } | null;
   const people = !!sp.people && !!cat && !ctx.readOnly;
+  const managing = !!sp.fields && !!cat && !ctx.readOnly;
+  const download = `/assets/export?${new URLSearchParams(Object.entries({ show, q: sp.q ?? "", unit: sp.unit ?? "" }).filter(([, v]) => v))}`;
   const rows = (data ?? []) as Row[];
   // a scanned or typed tag that matches one asset exactly opens it
   const exact = term ? rows.filter((r) => r.code.toLowerCase() === term.toLowerCase()) : [];
@@ -60,6 +56,8 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
     <>
       <PageHeader title="Assets" sub="Everything the campus owns that needs looking after: where it is, who has it, warranty and AMC.">
         {cat && !ctx.readOnly && !people && <Link className={btnGhost} href="?people=1">Who looks after what</Link>}
+        {cat && !ctx.readOnly && !managing && <Link className={btnGhost} href="?fields=1">Extra fields</Link>}
+        <a className={btnGhost} href={download}>Download list</a>
         {writable.length > 0 && !adding && <Link className={btnGhost} href="?add=1">Add an asset</Link>}
       </PageHeader>
       <div className={kpiStrip}>
@@ -68,6 +66,40 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
         <Kpi label="AMC ends in 30 days" value={s.amc_30d ?? 0} />
         <Kpi label="AMC lapsed (90 days)" value={s.amc_lapsed ?? 0} />
       </div>
+      {returns.length > 0 && (
+        <div className="mb-4">
+          <Section title="Returns waiting" flush>
+            <Table head={[{ label: "Asset" }, { label: "From" }, { label: "Asked on" }]}>
+              {returns.map((r) => (
+                <tr key={r.id}><td className={td}><Link className="text-cx-text hover:underline" href={`/assets/${r.asset!.id}`}>{r.asset!.code} {r.asset!.name}</Link></td>
+                  <td className={td}>{r.staff?.full_name}</td><td className={td}>{fmtDate(r.created_at.slice(0, 10))}</td></tr>
+              ))}
+            </Table>
+          </Section>
+        </div>
+      )}
+      {managing && cat && (
+        <div className="mb-4">
+          <Section title="Extra fields" right={<Link className="text-[13px] text-cx-link hover:underline" href="/assets">Close</Link>} flush>
+            {fields.length > 0 && (
+              <Table head={[{ label: "Category" }, { label: "Field" }, { label: "Kind" }, { label: "" }]}>
+                {fields.map((x) => (
+                  <tr key={x.id}><td className={td}>{x.category}</td><td className={td}>{x.name}{x.required && " (needed)"}</td><td className={td}>{x.kind === "yesno" ? "Yes or no" : x.kind === "number" ? "Number" : x.kind === "date" ? "Date" : "Text"}</td>
+                    <td className={`${td} text-right`}><ActionForm action={removeField}><input type="hidden" name="id" value={x.id} /><Submit className={btnGhost} pending="Removing">Remove</Submit></ActionForm></td></tr>
+                ))}
+              </Table>
+            )}
+            <ActionForm action={addField} className="flex flex-wrap items-end gap-2 px-5 py-4" reset>
+              <div><label className={labelCls} htmlFor="fcat">Category</label><input id="fcat" name="category" list="fcats" required maxLength={60} className={inputBase} />
+                <datalist id="fcats">{cat.categories.map((c) => <option key={c} value={c} />)}</datalist></div>
+              <div><label className={labelCls} htmlFor="fname">Field name</label><input id="fname" name="name" required maxLength={40} className={inputBase} /></div>
+              <div><label className={labelCls} htmlFor="fkind">Kind</label><select id="fkind" name="kind" defaultValue="text" className={inputBase}><option value="text">Text</option><option value="number">Number</option><option value="date">Date</option><option value="yesno">Yes or no</option></select></div>
+              <label className="flex items-center gap-1.5 py-1.5 text-[13px]"><input type="checkbox" name="required" /> Needed</label>
+              <Submit className={btnPrimary} pending="Saving">Add field</Submit>
+            </ActionForm>
+          </Section>
+        </div>
+      )}
       {people && cat && (
         <div className="mb-4">
           <Section title="Who looks after what" right={<Link className="text-[13px] text-cx-link hover:underline" href="/assets">Close</Link>} flush>
@@ -116,7 +148,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
         {adding && (
           <section className="rounded-[10px] border border-cx-line bg-cx-card p-5">
             <div className="mb-3 flex items-center justify-between"><h2 className="text-[16px] font-semibold">Add an asset</h2><Link className="text-[13px] text-cx-link hover:underline" href="/assets">Close</Link></div>
-            <AssetForm units={writable.map((u) => ({ id: u.id, name: u.name }))} facilities={(facRes.data ?? []) as { id: number; name: string }[]}
+            <AssetForm fields={fields} units={writable.map((u) => ({ id: u.id, name: u.name }))} facilities={(facRes.data ?? []) as { id: number; name: string }[]}
               staff={((staffRes.data ?? []) as { id: number; full_name: string }[]).map((x) => ({ id: x.id, name: x.full_name }))} />
           </section>
         )}

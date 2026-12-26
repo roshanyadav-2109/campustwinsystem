@@ -29,6 +29,12 @@ export async function saveAsset(_: ActionResult, f: FormData): Promise<ActionRes
     amc_cost: amc, amc_visits_per_year: intOrNull(str(f, "amc_visits")), status, assigned_staff_id: intOrNull(str(f, "assigned")), notes: t("notes", 1000),
   };
   if (row.amc_from && row.amc_to && row.amc_to < row.amc_from) return { error: "The AMC ends before it starts." };
+  // the institution's own fields (1139): sent only by a form that shows them; the database checks them
+  if (str(f, "own_fields")) {
+    const extra: Record<string, string> = {};
+    for (const [k, v] of f.entries()) if (/^x_\d+$/.test(k) && typeof v === "string" && v.trim()) extra[k.slice(2)] = v.trim().slice(0, 200);
+    Object.assign(row, { extra });
+  }
   if (id) {
     const { error, count } = await a.ldb.schema("ops").from("asset").update(row, { count: "exact" }).eq("id", id);
     if (error) return { error: /duplicate|unique/i.test(error.message ?? "") ? "Another asset already has that code." : dbError(error) };
@@ -83,4 +89,31 @@ export async function setCategoryPerson(_: ActionResult, f: FormData): Promise<A
   const { error } = await a.ldb.rpc("ops_asset_category_set", { p_category: category, p_staff: staff, p_on: str(f, "on") !== "0" });
   if (error) return { error: dbError(error) };
   return done(str(f, "on") === "0" ? "Removed." : "Saved.");
+}
+
+// own fields of a category (1139): the office or the head of facilities
+export async function addField(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const a = await actor();
+  const { error } = await a.ldb.rpc("ops_asset_field_add", { p_category: str(f, "category"), p_name: str(f, "name"), p_kind: str(f, "kind"), p_required: f.get("required") === "on" });
+  if (error) return { error: dbError(error) };
+  return done("Field added.");
+}
+export async function removeField(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const a = await actor();
+  const id = intOrNull(str(f, "id"));
+  if (!id) return { error: "Not found." };
+  const { error } = await a.ldb.rpc("ops_asset_field_remove", { p_id: id });
+  if (error) return { error: dbError(error) };
+  return done("Field removed.");
+}
+
+// a holder's request to return (1140): the person in charge accepts it or sends it back
+export async function decideReturn(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const a = await actor();
+  const id = intOrNull(str(f, "id"));
+  const accept = str(f, "decision") === "accept";
+  if (!id) return { error: "Not found." };
+  const { error } = await a.ldb.rpc("ops_asset_return_decide", { p_id: id, p_accept: accept, p_condition: accept ? str(f, "condition") || null : null, p_reply: str(f, "reply").slice(0, 300) || null });
+  if (error) return { error: dbError(error) };
+  return done(accept ? "Accepted. It is free again." : "Sent back.");
 }

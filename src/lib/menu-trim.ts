@@ -46,8 +46,22 @@ function opsHidden(session: Session): string[] {
   return h;
 }
 
+const holds = new Map<string, { at: number; value: Promise<boolean> }>();
+function holdsThings(key: string, supabase: Rpc): Promise<boolean> {
+  const hit = holds.get(key);
+  if (hit && Date.now() - hit.at < 60_000) return hit.value;
+  const value = Promise.resolve(supabase.rpc("ops_has_things")).then(({ data, error }) => !error && data === true).catch(() => false);
+  holds.set(key, { at: Date.now(), value });
+  if (holds.size > 500) holds.delete(holds.keys().next().value as string);
+  return value;
+}
+
 export async function menuTrim(session: Session, supabase: Rpc): Promise<MenuTrim> {
-  const ops = [...opsHidden(session), ...(await linkdHidden(session, supabase as never))];
+  let ops = [...opsHidden(session), ...(await linkdHidden(session, supabase as never))];
+  // "Things given to me" sits on My requests: the line stays for staff who hold something, even without the Desk link
+  if (session.role === "staff" && ops.includes("/dashboard/my-requests") && (await holdsThings(`${session.userId}:${session.schoolId}`, supabase))) {
+    ops = ops.filter((h) => h !== "/dashboard/my-requests");
+  }
   // the institution overview (LINK-E): management and the head only (not someone holding only a deputy head position)
   if (!seesOverview(session)) ops.push("/dashboard/overview");
   // the Promotion page takes a class teacher only for their own class this year: no class, no menu line

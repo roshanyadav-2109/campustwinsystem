@@ -62,3 +62,10 @@ export async function requestStep(id: number, action: "close" | "reopen" | "with
   return rpc("close_maintenance", { p_request: id, p_action: action, p_note: String(note ?? "").slice(0, 1000) || null },
     action === "close" ? "Thanks; closed." : action === "reopen" ? "Reopened; the facilities team is told." : "Withdrawn.", "Could not save.");
 }
+
+// a short message on one's own booking (1138)
+export async function sendBookingMessage(id: number, body: string): Promise<R> {
+  const text = String(body ?? "").trim().slice(0, 600);
+  if (!isId(id) || !text) return { ok: false, error: "Write the message first." };
+  return rpc("ops_booking_message_add", { p_booking: id, p_body: text }, "Sent.", "Could not send.");
+}

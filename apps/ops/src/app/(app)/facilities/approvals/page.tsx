@@ -6,6 +6,7 @@ import { PageHeader, Section, Empty, inputBase, btnPrimary, btnGhost } from "@/c
 import { ActionForm, Submit } from "@/components/action-form";
 import { FacilityTabs } from "@/lib/facilities/tabs";
 import { decideBooking } from "../actions";
+import { bookingMessages, Messages } from "@/lib/facilities/messages";
 import { withPeople, staffLink } from "@/lib/attach-people";
 
 export const metadata = { title: "Booking approvals" };
@@ -27,6 +28,7 @@ export default async function Approvals() {
   // a weekly series shows once (its first waiting date), with "all N dates"
   const seen = new Set<string>();
   const list = rows.filter((r) => (seen.has(r.series_id) ? false : (seen.add(r.series_id), true)));
+  const messages = await bookingMessages(loose(ctx.db), list.map((r) => r.id));
 
   return (
     <>
@@ -58,6 +60,7 @@ export default async function Approvals() {
                       <Submit className={btnGhost} pending="Saving">Decline</Submit>
                     </ActionForm>
                   </div>
+                  <div className="mt-2"><Messages id={r.id} list={messages.get(r.id) ?? []} open /></div>
                 </li>
               );
             })}
