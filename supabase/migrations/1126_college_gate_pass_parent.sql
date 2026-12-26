@@ -4,33 +4,25 @@
 -- pass a student asks for always needs a parent's OK. A parent can also say no now (the pass is declined).
 alter table ops.hostel add column if not exists parent_gate text not null default 'none' check (parent_gate in ('none', 'told', 'approve'));
 
-create or replace function app.ops_hostel_pass_rules() returns trigger
-language plpgsql security definer set search_path = '' as $$
-declare v_higher boolean; v_mode text; v_vars jsonb;
-begin
-  if tg_op = 'INSERT' then
-    new.parent_ok_at := null; new.parent_ok_by := null; new.overdue_told_at := null;
-    v_higher := public.is_higher_ed(new.school_id);
-    select h.parent_gate into v_mode from ops.hostel h where h.id = new.hostel_id;
-    -- a night away asked for by the student: a school always needs the parent; a college only if the hostel says so
-    new.needs_parent := new.kind = 'home' and new.status = 'pending' and app.my_guardian_id() is null and (not v_higher or v_mode = 'approve');
-    v_vars := jsonb_build_object('out', to_char(new.out_at at time zone 'Asia/Kolkata', 'DD Mon HH24:MI'), 'back', to_char(new.back_by at time zone 'Asia/Kolkata', 'DD Mon HH24:MI'));
-    if new.needs_parent then
-      perform public.notify_family(new.school_id, 'announcement', 'hpass:' || new.id || ':ask_parent', new.student_id, v_vars,
-        'Home pass needs your OK', 'A home pass from {out} to {back} was asked for. Say yes or no in Hostel.', '/dashboard/hostel?tab=passes');
-    elsif v_higher and v_mode = 'told' and new.kind = 'home' and new.status = 'pending' and app.my_guardian_id() is null then
-      perform public.notify_family(new.school_id, 'announcement', 'hpass:' || new.id || ':told', new.student_id, v_vars,
-        'Home pass asked for', 'A home pass from {out} to {back} was asked for.', '/dashboard/hostel?tab=passes');
+-- the trigger keeps every line it had (schools are unchanged); only the college case is added before the message
+do $$
+declare d text := replace(pg_get_functiondef('app.ops_hostel_pass_rules()'::regprocedure), E'\r', '');
+  a text := 'if new.needs_parent then';
+  add text := $new$-- 1126: a college hostel's own choice (schools are decided by the line above)
+    if new.kind = 'home' and new.status = 'pending' and app.my_guardian_id() is null and public.is_higher_ed(new.school_id) then
+      new.needs_parent := coalesce((select h.parent_gate = 'approve' from ops.hostel h where h.id = new.hostel_id), false);
+      if coalesce((select h.parent_gate = 'told' from ops.hostel h where h.id = new.hostel_id), false) then
+        perform public.notify_family(new.school_id, 'announcement', 'hpass:' || new.id || ':told', new.student_id,
+          jsonb_build_object('out', to_char(new.out_at at time zone 'Asia/Kolkata', 'DD Mon HH24:MI'), 'back', to_char(new.back_by at time zone 'Asia/Kolkata', 'DD Mon HH24:MI')),
+          'Home pass asked for', 'A home pass from {out} to {back} was asked for.', '/dashboard/hostel?tab=passes');
+      end if;
     end if;
-    return new;
-  end if;
-  new.needs_parent := old.needs_parent;
-  if old.status = 'pending' and new.status = 'approved' and old.needs_parent and new.parent_ok_at is null then
-    raise exception 'Waiting for a parent''s OK. The parent is asked in CampusTwin; or the parent can ask for the pass themselves.';
-  end if;
-  return new;
+    $new$;
+begin
+  if position('parent_gate' in d) > 0 then return; end if;
+  if (length(d) - length(replace(d, a, ''))) / length(a) <> 1 then raise exception 'anchor not found once'; end if;
+  execute replace(d, a, add || a);
 end $$;
-revoke all on function app.ops_hostel_pass_rules() from public, anon;
 
 -- the parent can say no as well
 do $$

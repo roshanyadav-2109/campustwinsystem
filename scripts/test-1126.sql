@@ -34,6 +34,16 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', v_pu, 'role', 'authenticated')::text, true);
   perform public.hostel_pass_step(v_pass, 'parent_no');
   if (select status from ops.hostel_pass where id = v_pass) <> 'declined' then raise exception 'FAIL not declined'; end if;
+  -- a school is as before: a home pass always needs the parent, whatever the hostel column says; an outing never does
+  perform set_config('request.jwt.claims', '', true);
+  update ops.hostel set parent_gate = 'none' where id = v_hostel;
+  update public.school set university_id = null, institution_type = 'school' where id = v_school;
+  if public.is_higher_ed(v_school) then raise exception 'FAIL setup: still a college'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_su, 'role', 'authenticated')::text, true);
+  v_pass := public.ask_hostel_pass(v_stu, 'home', 'QA school', now() + interval '20 days', now() + interval '21 days');
+  if not (select needs_parent from ops.hostel_pass where id = v_pass) then raise exception 'FAIL school home pass lost the parent rule'; end if;
+  v_pass := public.ask_hostel_pass(v_stu, 'outing', 'QA outing', date_trunc('day', now()) + interval '30 days 5 hours', date_trunc('day', now()) + interval '30 days 7 hours');
+  if (select needs_parent from ops.hostel_pass where id = v_pass) then raise exception 'FAIL school outing needs a parent'; end if;
   raise notice 'test-1126 OK';
 end $$;
 rollback;
