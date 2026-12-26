@@ -27,6 +27,7 @@ import { ModeDonut, ModeTable, OverviewView, shortMoney, toReceipt } from "@/com
 import { BillsList, DayFilter, ReceiptsList } from "@/components/fees/fees-lists";
 import { DuesBlock } from "@/components/fees/fees-ticks";
 import { StudentFees } from "@/components/student/fees";
+import type { FeeProof, Part } from "@/components/student/fee-proof";
 import { Face, Btn, Filter, FilterBar, Input, PageHead, Tabs } from "@/ui/parts";
 import { Bar, Insight, InsightRow } from "@/ui/kit";
 import { FactBlocks, None, PanelButton, Records } from "@/components/student/record-list";
@@ -134,9 +135,16 @@ async function ownerScreen(session: Session, sp: SP) {
   const groups = new Map<number, PaymentView[]>(); // lines of one combined receipt (0801), so its download prints the whole payment
   for (const p of payments) if (p.groupId && p.kind === "payment") groups.set(p.groupId, [...(groups.get(p.groupId) ?? []), p]);
 
+  // payment proofs (1085) and own instalment dates (1086)
+  const [{ data: proofs }, { data: schedules }] = await Promise.all([
+    sb.rpc("my_fee_proofs" as never, { p_student: student.id } as never),
+    sb.rpc("my_fee_schedules" as never, { p_student: student.id } as never),
+  ]);
+
   return <StudentFees key={student.id} parent={session.role === "guardian"} student={{ id: student.id, name: student.name }} family={children.map((c) => ({ id: c.id, name: c.full_name }))} bills={invoices} frozen={frozen}
     payments={payments.map((p) => ({ id: p.id, invoiceId: p.invoiceId, invoiceTitle: p.invoiceTitle, receiptNo: p.receiptNo, groupNo: p.groupNo, paidOn: p.paidOn, amount: p.amount, mode: p.mode, reference: p.reference, note: p.note, isRefund: p.isRefund, kind: p.kind, status: p.status, chequeStatus: p.chequeStatus,
       receipt: toReceipt(p, p.groupId ? groups.get(p.groupId) : undefined) }))}
+    proofs={(proofs as { can: boolean; rows: FeeProof[] } | null) ?? { can: false, rows: [] }} schedules={(schedules as Record<string, Part[]> | null) ?? {}}
     letters={session.school.higherEd ? letters : null} online={online && { test: online.mode === "test" }} />;
 }
 
