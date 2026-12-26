@@ -638,3 +638,7 @@
 :root:root:root .ct main .ct-contact-group dt { font-size: 12.5px; line-height: 18px; color: var(--k-muted, #5f6368); }
 :root:root:root .ct main .ct-contact-group dd { margin: 1px 0 0; font-size: 15px; font-weight: 500; line-height: 21px; color: var(--k-ink, #14161a); overflow-wrap: anywhere; }
 :root:root:root .ct main .ct-contact-group dd a { color: #0b57d0; text-decoration: none; }
+/* No column lines anywhere in a table, heading row included (owner, 26 Dec 2026). */
+@media screen and (min-width: 1024px) {
+  :root:root:root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > * > tr > :is(th, td) + :is(th, td) { border-left: 0; }
+}
