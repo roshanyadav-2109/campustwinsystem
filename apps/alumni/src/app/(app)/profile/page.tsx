@@ -8,7 +8,8 @@ import { PageHeader, Section, Empty, inputCls, labelCls, btnPrimary, btnGhost, b
 import { ActionForm, Submit } from "@/components/action-form";
 import { ProfileFields, ProfileExtra } from "@/components/profile-fields";
 import { UploadBox } from "@/components/upload-box";
-import { addCareer, addStudy, confirmProfile, removeCareer, removePhoto, removeStudy, saveProfile, savePhoto, savePrivacy } from "./actions";
+import { HELP_KINDS } from "@/lib/help";
+import { addCareer, addStudy, confirmProfile, removeCareer, removePhoto, removeStudy, saveHelp, saveProfile, savePhoto, savePrivacy } from "./actions";
 
 export const metadata = { title: "My profile" };
 
@@ -20,15 +21,17 @@ export default async function Profile() {
   const { db, memberId, memberStatus } = ctx;
   if (!memberId) redirect(memberStatus ? "/profile/status" : "/home");
   const ldb = loose(db);
-  const [{ data: m }, { data: gifts }, { data: career }, { data: study }, { data: priv }] = await Promise.all([
+  const [{ data: m }, { data: gifts }, { data: career }, { data: study }, { data: priv }, { data: help }] = await Promise.all([
     ldb.from("member").select("*").eq("id", memberId).single(),
     db.from("donation").select("id, amount, donated_on, receipt_number, status").eq("member_id", memberId).order("donated_on", { ascending: false }).limit(20),
     ldb.from("career").select("*").eq("member_id", memberId).order("is_current", { ascending: false }).order("from_date", { ascending: false, nullsFirst: false }),
     ldb.from("study").select("*").eq("member_id", memberId).order("year", { ascending: false, nullsFirst: false }),
     ldb.from("privacy").select("field, visible_to").eq("member_id", memberId),
+    ldb.rpc("help_mine", { p_org: ctx.org.id }),
   ]);
   if (!m) redirect("/home");
   const chosen = Object.fromEntries(((priv ?? []) as { field: string; visible_to: string }[]).map((p) => [p.field, p.visible_to]));
+  const helping = (help ?? { kinds: [], note: null }) as { kinds: string[]; note: string | null };
   const stale = !m.last_confirmed_at || m.last_confirmed_at < new Date(new Date().getTime() - 365 * 864e5).toISOString();
 
   return (
@@ -104,6 +107,18 @@ export default async function Profile() {
         </div>
 
         <div className="space-y-4">
+          <Section title="How I can help" keep desc="Only the alumni office sees this.">
+            <ActionForm action={saveHelp} className="space-y-3">
+              <div className="grid gap-2 sm:grid-cols-2">
+                {HELP_KINDS.map(([code, label]) => (
+                  <label key={code} className="flex items-center gap-2 text-[13.5px] text-cx-text-2"><input type="checkbox" name="help" value={code} defaultChecked={helping.kinds.includes(code)} className="h-4 w-4 accent-cx-text" /> {label}</label>
+                ))}
+              </div>
+              <div><label htmlFor="help_note" className={labelCls}>Anything the office should know</label><input id="help_note" name="note" maxLength={500} defaultValue={helping.note ?? ""} className={inputCls} /></div>
+              <Submit className={btnGhost} pending="Saving">Save</Submit>
+            </ActionForm>
+          </Section>
+
           <Section title="Photo">
             <div className="flex items-center gap-4">
               {m.photo_key

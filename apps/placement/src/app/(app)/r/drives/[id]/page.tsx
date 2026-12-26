@@ -6,6 +6,8 @@ import { APP_STATUS, ROUND_KIND, ROUND_MODE, RESULT_LABEL, appTone, istShort } f
 import { FIELD_LABEL, fieldText, type Applicant } from "@/lib/recruiter";
 import { PageHeader, Section, Empty, Status, Table, td, linkCls, inputBase, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { DriveFeedback, type Feedback } from "@/components/drive-feedback";
+import { saveDriveFeedback } from "@/lib/feedback-actions";
 import { FillBlank, SelectAll } from "@/components/bulk";
 import { postResults, proposeSlot, shortlist } from "../../actions";
 
@@ -31,6 +33,7 @@ export default async function RecruiterDrive({ params, searchParams }: { params:
     L.rpc("r_home", { p_org: c.org.id }),
   ]);
   if (apps.error) notFound();
+  const feedback = await L.rpc("drive_feedback_get", { p_org: c.org.id, p_drive: drive });
   const fields = ((apps.data?.fields ?? []) as string[]).filter((f) => f !== "resume");
   const rows = (apps.data?.rows ?? []) as Applicant[];
   const rs = (rounds.data ?? []) as Round[];
@@ -108,6 +111,7 @@ export default async function RecruiterDrive({ params, searchParams }: { params:
           )}
         </Section>
       ))}
+      {!feedback.error && <DriveFeedback drive={drive} value={(feedback.data ?? null) as Feedback} save={saveDriveFeedback} editable />}
     </div>
   );
 }

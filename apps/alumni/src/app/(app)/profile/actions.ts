@@ -40,7 +40,10 @@ export async function saveProfile(_: ActionResult, f: FormData): Promise<ActionR
     lat: pt?.lat ?? null, lng: pt?.lng ?? null,
     show_in_directory: f.get("show_in_directory") === "on", map_pin: f.get("map_pin") === "on" && !!pt,
   } as never).eq("org_id", org.id).eq("id", memberId);
-  return error ? { error: friendly(error.message) } : done("Profile saved.");
+  if (error) return { error: friendly(error.message) };
+  // saving your own details counts as confirming them (1103)
+  await loose(db).rpc("confirm_profile", { p_org: org.id });
+  return done("Profile saved.");
 }
 
 export async function addCareer(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -128,4 +131,11 @@ export async function addProof(key: string, mime: string, size: number, kind: st
   if (error) return bad(friendly(error.message));
   void mime; void size;
   return done("Document sent to the alumni office.");
+}
+
+export async function saveHelp(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { db, org } = await getCtx();
+  const kinds = f.getAll("help").map(String);
+  const { error } = await loose(db).rpc("help_save", { p_org: org.id, p_kinds: kinds, p_note: str(f, "note") || null });
+  return error ? { error: friendly(error.message) } : done(kinds.length ? "Saved. The alumni office can see this." : "Saved. You are not on the list.");
 }

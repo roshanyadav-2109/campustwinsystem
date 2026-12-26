@@ -158,3 +158,13 @@ export async function shortlistSheet(_: SheetState, f: FormData): Promise<SheetS
   if (apply) revalidatePath(`/office/jobs/${Number(f.get("job"))}`);
   return { ...(data as SheetPreview), applied_now: apply };
 }
+
+// TPO head or a coordinator for that company, once a day per job; the database decides (1102).
+export async function remindEligible(_: Prev, f: FormData): Promise<ActionResult> {
+  const { db, org } = await getCtx();
+  const id = Number(f.get("id"));
+  const { data, error } = await loose(db).rpc("job_remind", { p_org: org.id, p_job: id });
+  if (error) return { error: friendly(error.message) };
+  revalidatePath(`/office/jobs/${id}`);
+  return { ok: `Reminder sent to ${data} student${data === 1 ? "" : "s"}.` };
+}
