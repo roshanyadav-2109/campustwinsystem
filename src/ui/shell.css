@@ -140,21 +140,13 @@
   .sh-top .sh-drop { animation: none; }
 }
 
-/* Brand bars (owner, 26 Dec 2026; checked for readability): left and top bars in BRIGHT CampusTwin red #E31E17 (owner: no dark red) with white
-   icons and text: the brightest red that still gives white text 4.7:1, so the bright red main buttons stay the
-   brightest red on screen. The open section is a darker red tile with a white marker (no white block); the search box is a
-   light tint; the second menu's marker is black, not blue. */
+/* Bars (owner, 26 Dec 2026, after trying red: it hurt the eyes): premium black with a soft white sheen, white icons and text.
+   The open section is a light tile with a white marker; the second menu's marker is black, not blue. Buttons stay bright red. */
 @media (min-width: 1024px) {
-  .sh-rail { background: linear-gradient(180deg, #E8231C 0%, #E31E17 100%); }
-  .sh-top { background: #E31E17; }
-  .sh-rail, .sh-rail nav > :is(a, button), .sh-rail nav span, .sh-logo, .sh-top, .sh-top :is(a, button, summary), .sh-uni, .sh-uni span, .sh-top .twd-btn { color: #fff; }
-  .sh-rail nav svg, .sh-top svg { color: #fff; opacity: 1; }
-  .sh-rail nav > :is(a, button):hover, .sh-top :is(.sh-ib, .sh-me > summary, .sh-uni summary):hover, .sh-top details[open] > summary { background: rgb(0 0 0 / .14); color: #fff; }
-  .sh-rail nav > [aria-current], .sh-rail nav > [aria-current]:hover { background: rgb(0 0 0 / .22); color: #fff; }
+  .sh-rail { background: linear-gradient(180deg, #2a2c31 0%, #1a1b1f 38%, #121316 100%); box-shadow: inset -1px 0 0 rgb(255 255 255 / .06); }
+  .sh-top { background: linear-gradient(180deg, #2a2c31 0%, #17181b 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), inset 0 -1px 0 rgb(255 255 255 / .05); }
+  .sh-rail nav > :is(a, button):hover { background: rgb(255 255 255 / .07); }
+  .sh-rail nav > [aria-current], .sh-rail nav > [aria-current]:hover { background: rgb(255 255 255 / .1); }
   .sh-rail nav > [aria-current]::before { background: #fff; }
-  .sh-find > .sh-field { background: rgb(255 255 255 / .16); }
-  .sh-find > .sh-field:focus-within { background: rgb(255 255 255 / .24); }
-  .sh-find > .sh-field input::placeholder, .sh-find kbd { color: rgb(255 255 255 / .85); }
-  .sh-top .sh-dot { border-color: #E31E17; background: #ffb020; }
   .sh-menu a[aria-current]::before { background: #14161a; }
 }
