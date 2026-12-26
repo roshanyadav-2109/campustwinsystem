@@ -143,8 +143,8 @@
 /* Bars (owner, 26 Dec 2026, after trying red: it hurt the eyes): premium black with a soft white sheen, white icons and text.
    The open section is a light tile with a white marker; the second menu's marker is black, not blue. Buttons stay bright red. */
 @media (min-width: 1024px) {
-  .sh-rail { background: linear-gradient(180deg, #2a2c31 0%, #1a1b1f 38%, #121316 100%); box-shadow: inset -1px 0 0 rgb(255 255 255 / .06); }
-  .sh-top { background: linear-gradient(180deg, #2a2c31 0%, #17181b 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), inset 0 -1px 0 rgb(255 255 255 / .05); }
+  .sh-rail { background: linear-gradient(180deg, #141518 0%, #111214 100%); box-shadow: none; }
+  .sh-top { background: linear-gradient(180deg, #1d1e22 0%, #141518 100%); box-shadow: none; } /* deep black, a faint sheen at the very top only; no lines, and it meets the left bar without a seam */
   .sh-rail nav > :is(a, button):hover { background: rgb(255 255 255 / .07); }
   .sh-rail nav > [aria-current], .sh-rail nav > [aria-current]:hover { background: rgb(255 255 255 / .1); }
   .sh-rail nav > [aria-current]::before { background: #fff; }
