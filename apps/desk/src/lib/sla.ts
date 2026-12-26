@@ -26,6 +26,10 @@ export const NOTIFICATION_TEXT: Record<string, string> = {
   task_due_soon: "A task is due soon",
   task_overdue: "A task is overdue",
   task_comment: "New comment on a task",
+  meeting_called: "You are called to a meeting",
+  meeting_changed: "A meeting's time or place changed",
+  meeting_cancelled: "A meeting was cancelled",
+  meeting_minutes: "Minutes were approved",
 };
 export const notificationText = (kind: string) => NOTIFICATION_TEXT[kind] ?? kind.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 

@@ -19,6 +19,7 @@ export type TaskView = {
   items: { id: number; label: string; done: boolean }[];
   comments: { id: number; author_name: string; body: string; created_at: string }[];
   file: { id: number; file_no: string; subject: string } | null; ticket: { id: number; ref: string; subject: string } | null;
+  meeting: { id: number; title: string; held_on: string } | null;
   can_edit: boolean; can_status: boolean; can_comment: boolean; can_assign_others: boolean;
 };
 export type TaskReport = {
