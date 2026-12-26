@@ -14,6 +14,7 @@ const NOT_NOW = "That did not work. Try again.";
 const PAGE = 30;
 type Like = { id: number; title: string; answered: boolean; reply_count: number };
 const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
+const when = (iso: string) => { const a = ago(iso); return a === "now" ? "just now" : /^\d+[mhd]$/.test(a) ? `${a} ago` : `on ${a}`; };
 const staffRole = (r: string | undefined) => r === "teacher" || r === "lead" || r === "admin";
 
 export function Doubts({ sp }: { sp: SpaceView }) {
@@ -53,7 +54,7 @@ export function Doubts({ sp }: { sp: SpaceView }) {
         <div className="dbts">{rows.map((t) => (
           <L key={t.id} to={{ v: "doubt", id: t.id }} className="dbt">
             <Av n={t.author} s={32} />
-            <span className="dbt-t"><b>{t.title}</b><span>{t.author} asked {ago(t.created_at)}{t.section_only ? ", for one section" : ""}</span></span>
+            <span className="dbt-t"><b>{t.title}</b><span>{t.author} asked {when(t.created_at)}{t.section_only ? ", for one section" : ""}</span></span>
             <span className="dbt-s"><State t={t} /></span>
             <span className="dbt-n">{t.reply_count ? many(t.reply_count, "reply", "replies") : ""}</span>
           </L>
