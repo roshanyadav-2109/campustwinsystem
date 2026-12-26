@@ -8,6 +8,7 @@ import { downloadPdfBook } from "@/lib/pdf";
 import { gradeCardPdf } from "@/components/courses/grade-card-pdf";
 import { tabulationPdf, tabulationSheet } from "@/components/lead/tabulation";
 import { holdResult, publishResults, rankList, sectionGradeCards, studentNumbers } from "@/app/dashboard/results/actions";
+import { CutOffs } from "@/components/lead/cut-offs";
 import { Face, Btn, Filter, FilterBar, Fld, Input, Note, PageHead, Select } from "@/ui/parts";
 import { Insight, InsightRow, SidePanel } from "@/ui/kit";
 
@@ -18,28 +19,31 @@ type Person = { id: number; photo?: string | null; gender?: string | null; name:
 type Rank = { rank: number; student_name: string; admission_no: string; programme: string; sgpa: number; semester_no: number | null };
 type Pick = { href: string; label: string; active: boolean }[];
 
+/** no grade yet: marks missing, no scheme, or relative grading whose cut-offs are not fixed (1083) */
+const UNGRADED = new Set(["incomplete", "no_scheme", "no_cut"]);
 const people = (rows: PreviewRow[], published: Record<number, Published>): Person[] => [...new Set(rows.map((r) => r.student_id))].map((id) => {
   const list = rows.filter((r) => r.student_id === id), credits = list.reduce((a, r) => a + Number(r.credits), 0);
-  const whole = !list.some((r) => r.status === "incomplete" || r.status === "no_scheme");
+  const whole = !list.some((r) => UNGRADED.has(r.status));
   return { id, photo: list[0].photo, gender: list[0].gender, name: list[0].student_name, roll: list[0].roll_no, list, pub: published[id], missing: list.filter((r) => r.status === "incomplete").length,
     failed: list.filter((r) => r.status === "fail" || r.status === "absent"), sgpa: whole && credits ? list.reduce((a, r) => a + Number(r.credits) * Number(r.point ?? 0), 0) / credits : null };
 });
 const stateOf = (p: Person) => (p.pub?.withheld_reason ? "held" : p.pub ? "out" : p.missing ? "missing" : "wait");
 const outOf = (v: number | null, max: number | null) => (v == null ? "" : `${num(v)}/${num(max)}`);
 
-export function ResultsDesk({ semesterId, sectionId, semesters, sections, rows, published, canPublish, viewOnly, note, verifyBase, signers }: {
+export function ResultsDesk({ semesterId, sectionId, semesters, sections, rows, published, canPublish, viewOnly, note, verifyBase, signers, relative }: {
   semesterId: number; sectionId: number; semesters: Pick; sections: Pick; rows: PreviewRow[]; published: Record<number, Published>;
-  canPublish: boolean; /** sees published results only */ viewOnly: boolean; /** who runs or publishes these exams, when it is not this person */ note?: React.ReactNode; verifyBase: string; signers: string[];
+  canPublish: boolean; /** sees published results only */ viewOnly: boolean; /** who runs or publishes these exams, when it is not this person */ note?: React.ReactNode; verifyBase: string; signers: string[]; /** some grading here goes by the spread of the class (1083) */ relative?: boolean;
 }) {
   const { pending, run, make, problem, setProblem, said, hush } = useAct();
   const [open, setOpen] = usePanelOpen<string>(null);
-  const [side, setSide] = usePanelOpen<"revise" | "rank" | "tab">(null);
+  const [side, setSide] = usePanelOpen<"revise" | "rank" | "tab" | "cuts">(null);
   const [show, setShow] = useState("");
   const [reason, setReason] = useState("");
   const all = people(rows, published), out = Object.keys(published).length > 0;
   const failed = all.filter((p) => p.failed.length).length, held = all.filter((p) => p.pub?.withheld_reason).length, missing = all.filter((p) => p.missing).length;
   const list = all.filter((p) => !show || (show === "failed" ? p.failed.length > 0 : stateOf(p) === show));
   const now = all.find((p) => String(p.id) === open) ?? null;
+  const waiting = [...new Set(rows.filter((r) => r.status === "no_cut").map((r) => r.course_code))];
   const noScheme = rows.some((r) => r.status === "no_scheme");
   const tabulate = (as: "pdf" | "sheet") => make(async () => {
     const no = await studentNumbers(all.map((p) => p.id));
@@ -53,6 +57,7 @@ export function ResultsDesk({ semesterId, sectionId, semesters, sections, rows, 
       <PageHead title="Results">
         <Btn onClick={() => setSide("rank")}>Rank list</Btn>
         {all.length > 0 && <Btn onClick={() => { setProblem(null); setSide("tab"); }}>Tabulation register</Btn>}
+        {relative && canPublish && <Btn onClick={() => setSide("cuts")}>Grade cut-offs</Btn>}
         <Btn icon="download" disabled={pending || !out} onClick={() => make(async () => {
           const r = await sectionGradeCards(semesterId, sectionId);
           if (!r.ok) return r.error;
@@ -65,6 +70,7 @@ export function ResultsDesk({ semesterId, sectionId, semesters, sections, rows, 
       {problem && !now && side === null && <div className="mb-4"><Note ok={false}>{problem}</Note></div>}
       {note && <p className="mb-4">{note}</p>}
       {noScheme && <div className="mb-4"><Note ok={false}>No evaluation scheme. Choose one in Settings, Evaluation and grading.</Note></div>}
+      {waiting.length > 0 && <div className="mb-4"><Note ok={false}>{`Grade cut-offs are not fixed for ${waiting.join(", ")}, so the results of these students cannot be published yet.`}</Note></div>}
       {all.length > 0 && <InsightRow>
         <Insight title="Students" figure={all.length} />
         <Insight title="Failed in a course" figure={failed} bad={failed > 0} word={`/${all.length}`} />
@@ -123,6 +129,7 @@ export function ResultsDesk({ semesterId, sectionId, semesters, sections, rows, 
           <div className="flex flex-wrap gap-2"><Btn kind="primary" icon="printer" disabled={pending} onClick={() => tabulate("pdf")}>{pending ? "Making" : "Print"}</Btn><Btn icon="download" disabled={pending} onClick={() => tabulate("sheet")}>Excel</Btn></div>
         </div>
       </SidePanel>
+      <SidePanel open={side === "cuts"} onClose={() => setSide(null)} title="Grade cut-offs">{side === "cuts" && <CutOffs key={semesterId} semesterId={semesterId} />}</SidePanel>
       <SidePanel open={side === "rank"} onClose={() => setSide(null)} title="Rank list">{side === "rank" && <Ranks key={semesterId} semesterId={semesterId} />}</SidePanel>
       <Notice said={said} onClose={hush} />
     </>

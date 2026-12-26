@@ -54,6 +54,15 @@ export async function saveScheme(id: number, input: { passPercent: string; eseMi
   return { ok: true, message: "Saved. Results already published stay as they were." };
 }
 
+// grades by the spread of the class instead of fixed limits (1083)
+export async function setRelative(id: number, on: boolean): Promise<R> {
+  if (!(await office())) return { ok: false, error: "Only the office can change evaluation." };
+  const { error } = await (await createClient()).rpc("relative_set" as never, { p_scheme: id, p_on: on } as never);
+  if (error) return { ok: false, error: error.message.length < 140 ? error.message : "Could not save." };
+  revalidatePath(PATH); revalidatePath("/dashboard/results");
+  return { ok: true, message: "Saved." };
+}
+
 export async function assignScheme(programmeId: number, schemeId: number | null): Promise<R> {
   if (!(await office())) return { ok: false, error: "Only the office can change evaluation." };
   const supabase = await createClient();

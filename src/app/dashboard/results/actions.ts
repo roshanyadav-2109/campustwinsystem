@@ -51,6 +51,26 @@ export async function studentNumbers(ids: number[]): Promise<Record<number, stri
   return Object.fromEntries(((data ?? []) as unknown as { id: number; admission_no: string; university_reg_no: string | null }[]).map((r) => [r.id, r.university_reg_no || r.admission_no]));
 }
 
+// relative grading (1083): the database lets only the exam cell read these and only the Controller of Examinations fix them
+export type CutCourse = { course_id: number; scheme_id: number; code: string; name: string; scheme: string; students: number; fixed_at: string | null; cuts: { grade: string; min: number }[] | null; published: number };
+export type CutMarks = { percents: number[]; missing: number; failed: number; pass: number; grades: { grade: string; point: number; min: number }[] };
+const said = (m: string, other: string) => (m.length < 140 ? m : other);
+export async function cutCourses(semesterId: number): Promise<{ ok: true; rows: CutCourse[] } | { ok: false; error: string }> {
+  const { data, error } = await (await createClient()).rpc("relative_courses" as never, { p_semester: semesterId } as never);
+  return error ? { ok: false, error: said(error.message, "Could not open the cut-offs.") } : { ok: true, rows: (data ?? []) as unknown as CutCourse[] };
+}
+export async function cutMarks(semesterId: number, courseId: number, schemeId: number): Promise<{ ok: true; marks: CutMarks } | { ok: false; error: string }> {
+  const { data, error } = await (await createClient()).rpc("relative_marks" as never, { p_semester: semesterId, p_course: courseId, p_scheme: schemeId } as never);
+  return error ? { ok: false, error: said(error.message, "Could not read the marks.") } : { ok: true, marks: data as unknown as CutMarks };
+}
+export async function fixCuts(semesterId: number, courseId: number, schemeId: number, mins: number[], reason: string): Promise<R> {
+  if (!mins.length || mins.length > 20 || mins.some((m) => !Number.isFinite(m) || m < 0 || m > 100)) return { ok: false, error: "Each limit is a percentage from 0 to 100." };
+  const { error } = await (await createClient()).rpc("relative_fix" as never, { p_semester: semesterId, p_course: courseId, p_scheme: schemeId, p_mins: mins, p_reason: reason.trim() || null } as never);
+  if (error) return { ok: false, error: said(error.message, "Could not fix the cut-offs.") };
+  revalidatePath("/dashboard/results");
+  return { ok: true, message: "Cut-offs fixed." };
+}
+
 export async function requestRevaluation(resultId: number, kind: "revaluation" | "retotalling" | "photocopy"): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("request_revaluation" as never, { p_result: resultId, p_kind: kind } as never);

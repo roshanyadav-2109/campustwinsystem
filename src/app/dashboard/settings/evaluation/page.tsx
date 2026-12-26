@@ -12,7 +12,7 @@ export default async function EvaluationPage() {
   const session = await getSession();
   const supabase = await createClient();
   const [s, c, g, p, r, m] = await Promise.all([
-    exam(supabase).from("eval_scheme" as never).select("id, name, pass_percent, ese_min_percent, grace_per_course, grace_total, supp_max_point").order("name"),
+    exam(supabase).from("eval_scheme" as never).select("id, name, pass_percent, ese_min_percent, grace_per_course, grace_total, supp_max_point, relative_since").order("name"),
     exam(supabase).from("eval_component" as never).select("id, scheme_id, part, name, rule, best_n, weight").order("part"),
     exam(supabase).from("eval_grade" as never).select("scheme_id, min_percent, grade, point").order("min_percent", { ascending: false }),
     supabase.from("programme" as never).select("id, code, name, eval_scheme_id").order("code"),
@@ -22,7 +22,7 @@ export default async function EvaluationPage() {
   const mode = m.data as unknown as { mode: "own" | "university" | "mixed"; university_programmes: number[]; can_edit: boolean } | null;
   const comps = (c.data ?? []) as unknown as { id: number; scheme_id: number; part: string; name: string; rule: string; best_n: number | null; weight: number }[];
   const grades = (g.data ?? []) as unknown as { scheme_id: number; min_percent: number; grade: string; point: number }[];
-  const schemes: SchemeRow[] = ((s.data ?? []) as unknown as { id: number; name: string; pass_percent: number; ese_min_percent: number | null; grace_per_course: number | null; grace_total: number | null; supp_max_point: number | null }[])
+  const schemes: SchemeRow[] = ((s.data ?? []) as unknown as { id: number; name: string; pass_percent: number; ese_min_percent: number | null; grace_per_course: number | null; grace_total: number | null; supp_max_point: number | null; relative_since: string | null }[])
     .map((x) => ({ ...x, components: comps.filter((k) => k.scheme_id === x.id), grades: grades.filter((k) => k.scheme_id === x.id) }));
   return (
     <Evaluation schemes={schemes} programmes={(p.data ?? []) as unknown as { id: number; code: string; name: string; eval_scheme_id: number | null }[]} canEdit={isExamsLead(session)}

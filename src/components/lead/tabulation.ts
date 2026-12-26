@@ -13,11 +13,12 @@ const COLS = 7; // at most this many courses across one landscape page
 function outcome(s: TabStudent) {
   if (s.pub?.withheld_reason) return "Held back";
   if (s.list.some((r) => r.status === "incomplete" || r.status === "no_scheme")) return "Marks missing";
+  if (s.list.some((r) => r.status === "no_cut")) return "Grade cut-offs not fixed";
   const f = s.list.filter((r) => r.status === "fail" || r.status === "absent");
   return f.length ? `Fail (${f.length})` : "Pass";
 }
 const total = (r: PreviewRow) => (r.cia == null && r.ese == null ? null : Number(r.cia ?? 0) + Number(r.ese ?? 0));
-const word = (r: PreviewRow) => (r.status === "absent" ? "Ab" : r.status === "withdrawn" ? "W" : r.status === "incomplete" || r.status === "no_scheme" ? "" : r.grade ?? "");
+const word = (r: PreviewRow) => (r.status === "absent" ? "Ab" : r.status === "withdrawn" ? "W" : r.status === "incomplete" || r.status === "no_scheme" || r.status === "no_cut" ? "" : r.grade ?? "");
 
 export function coursesOf(students: TabStudent[]) {
   const m = new Map<number, PreviewRow>();

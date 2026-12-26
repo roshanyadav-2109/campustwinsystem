@@ -8,11 +8,11 @@ import { Field, Input, Select } from "@/components/ui/field";
 import { ConfirmDialog, Icon, Radio } from "@/ui/kit";
 import { None } from "@/components/student/record-list";
 import { Line, Notice, useAct } from "@/components/student/records";
-import { createStandardScheme, saveScheme, assignScheme, saveExamRules, setExamMode, setProgrammeExamsByUniversity } from "@/app/dashboard/settings/evaluation/actions";
+import { createStandardScheme, saveScheme, setRelative, assignScheme, saveExamRules, setExamMode, setProgrammeExamsByUniversity } from "@/app/dashboard/settings/evaluation/actions";
 import { setOwnTeacherEvaluation, setPhotocopyFee } from "@/app/dashboard/exam-cell/actions";
 import { FormGroup, LiveSwitch, Problem, SaveBar, SettingRow, SettingRows, SettingsHead, useDraft, Views, Whole } from "./kit";
 
-export type SchemeRow = { id: number; name: string; pass_percent: number; ese_min_percent: number | null; grace_per_course?: number | null; grace_total?: number | null; supp_max_point?: number | null;
+export type SchemeRow = { id: number; name: string; pass_percent: number; ese_min_percent: number | null; grace_per_course?: number | null; grace_total?: number | null; supp_max_point?: number | null; relative_since?: string | null;
   components: { id: number; part: string; name: string; rule: string; best_n: number | null; weight: number }[];
   grades: { min_percent: number; grade: string; point: number }[] };
 export type Mode = "own" | "university" | "mixed";
@@ -81,6 +81,12 @@ function Scheme({ s, act: page, canEdit }: { s: SchemeRow; act: Act; canEdit: bo
           </table>
         )}
       </div>
+      <SettingRows title="How grades are given">
+        <SettingRow label="By the spread of the class" help="The Controller of Examinations fixes the marks for each grade, course by course, in Results. The pass mark stays the same.">
+          <LiveSwitch checked={!!s.relative_since} disabled={!canEdit} label={`Grades by the spread of the class in ${s.name}`} save={(on) => setRelative(s.id, on)}
+            askOff={{ title: "Go back to fixed grades?", text: "Courses not published yet get the grades in the table above. Published results stay as they are.", confirm: "Go back" }} />
+        </SettingRow>
+      </SettingRows>
       <FormGroup title="To pass">
         {field("passPercent", "Pass mark overall, %", true)}
         {field("eseMin", "Least in the end-semester exam, %")}

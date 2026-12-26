@@ -93,9 +93,10 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
   // colleges and universities (1004): the head, the office, Deans and HoDs see published results only, never the exam cell's
   // working preview of unpublished marks
   const viewOnly = examOutsider(session);
-  const [{ data: prev, error }, { data: byUni }] = await Promise.all([
+  const [{ data: prev, error }, { data: byUni }, { data: rel }] = await Promise.all([
     viewOnly ? publishedRows(supabase, semId, section.id) : supabase.rpc("compute_course_results" as never, { p_semester: semId, p_section: section.id } as never),
-    supabase.rpc("section_exams_by_university" as never, { p_section: section.id } as never)]);
+    supabase.rpc("section_exams_by_university" as never, { p_section: section.id } as never),
+    exam(supabase).from("eval_scheme" as never).select("id").not("relative_since", "is", null).limit(1)]);
   const universityRuns = byUni === true;
   const ids = [...new Set(((prev ?? []) as unknown as PreviewRow[]).map((r) => r.student_id))];
   const { data: pub } = ids.length
@@ -110,7 +111,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
       note={universityRuns
         ? <>The university runs this programme&apos;s exams, so its results come from <Link href="/dashboard/university" className="font-semibold underline">University</Link>.</>
         : mayPublish !== true && !viewOnly && (session.staffRole === "office" || isExams(session)) ? (coeTitle ? `The ${coeTitle} publishes results.` : "The office or the head publishes results.") : undefined}
-      published={Object.fromEntries(published)} canPublish={mayPublish === true && !universityRuns && !viewOnly} verifyBase={verifyBase} signers={signers} />
+      published={Object.fromEntries(published)} canPublish={mayPublish === true && !universityRuns && !viewOnly} verifyBase={verifyBase} signers={signers} relative={!!rel?.length} />
   );
 }
 
