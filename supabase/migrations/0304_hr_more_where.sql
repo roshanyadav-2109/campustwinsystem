@@ -48,34 +48,34 @@ CREATE OR REPLACE FUNCTION hr.allocate_challan_month(p_challan bigint, p_month d
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
-AS $function$
-declare c hr.challan; m1 date := date_trunc('month', p_month)::date; q1 date; v_cap numeric; v_need numeric; v_n int; v_ded date;
-begin
-  select * into c from hr.challan where id = p_challan for update;
-  if not found or not hr._challan_ok(c.org_id) then raise exception 'Challan not found'; end if;
-  if c.kind <> 'tds' then raise exception 'Only a TDS challan is allocated to people'; end if;
-  if c.void_at is not null then raise exception 'A cancelled challan cannot be changed'; end if;
-  if exists (select 1 from hr.tds_filing f where f.org_id = c.org_id and f.fy_start = c.fy_start and f.quarter = c.quarter) then
-    raise exception 'The return for this quarter is filed (its token number is recorded). Clear the token first if it has to be corrected.'; end if;
-  q1 := (c.fy_start + make_interval(months => (c.quarter - 1) * 3))::date;
-  if m1 < q1 or m1 >= (q1 + interval '3 months')::date then raise exception 'That month is outside the quarter this challan belongs to'; end if;
-  v_ded := (m1 + interval '1 month' - interval '1 day')::date;
-  select c.tax_amt - coalesce(sum(amount), 0) into v_cap from hr.challan_alloc where challan_id = p_challan;
-  create temp table if not exists _alloc_need (employee_id bigint, need numeric) on commit drop;
-  delete from _alloc_need where true;
-  insert into _alloc_need
-    select l.employee_id, l.tds - coalesce((select sum(a.amount) from hr.challan_alloc a where a.org_id = l.org_id and a.employee_id = l.employee_id and a.month = l.month), 0)
-    from hr.stat_ledger l
-    where l.org_id = c.org_id and l.month = m1 and l.tds > 0 and (p_employees is null or l.employee_id = any (p_employees));
-  delete from _alloc_need where need <= 0;
-  select coalesce(sum(need), 0), count(*) into v_need, v_n from _alloc_need;
-  if v_n = 0 then return jsonb_build_object('people', 0, 'amount', 0); end if;
-  if v_need > v_cap then
-    raise exception 'This challan has room for % but % of tax for that month is not yet on a challan. Raise the challan amount, or choose people one by one.', v_cap, v_need;
-  end if;
-  insert into hr.challan_alloc (org_id, challan_id, employee_id, month, amount, deducted_on)
-    select c.org_id, p_challan, n.employee_id, m1, n.need, v_ded from _alloc_need n
-  on conflict (challan_id, employee_id, month) do update set amount = hr.challan_alloc.amount + excluded.amount;
-  return jsonb_build_object('people', v_n, 'amount', v_need);
+AS $function$
+declare c hr.challan; m1 date := date_trunc('month', p_month)::date; q1 date; v_cap numeric; v_need numeric; v_n int; v_ded date;
+begin
+  select * into c from hr.challan where id = p_challan for update;
+  if not found or not hr._challan_ok(c.org_id) then raise exception 'Challan not found'; end if;
+  if c.kind <> 'tds' then raise exception 'Only a TDS challan is allocated to people'; end if;
+  if c.void_at is not null then raise exception 'A cancelled challan cannot be changed'; end if;
+  if exists (select 1 from hr.tds_filing f where f.org_id = c.org_id and f.fy_start = c.fy_start and f.quarter = c.quarter) then
+    raise exception 'The return for this quarter is filed (its token number is recorded). Clear the token first if it has to be corrected.'; end if;
+  q1 := (c.fy_start + make_interval(months => (c.quarter - 1) * 3))::date;
+  if m1 < q1 or m1 >= (q1 + interval '3 months')::date then raise exception 'That month is outside the quarter this challan belongs to'; end if;
+  v_ded := (m1 + interval '1 month' - interval '1 day')::date;
+  select c.tax_amt - coalesce(sum(amount), 0) into v_cap from hr.challan_alloc where challan_id = p_challan;
+  create temp table if not exists _alloc_need (employee_id bigint, need numeric) on commit drop;
+  delete from _alloc_need where true;
+  insert into _alloc_need
+    select l.employee_id, l.tds - coalesce((select sum(a.amount) from hr.challan_alloc a where a.org_id = l.org_id and a.employee_id = l.employee_id and a.month = l.month), 0)
+    from hr.stat_ledger l
+    where l.org_id = c.org_id and l.month = m1 and l.tds > 0 and (p_employees is null or l.employee_id = any (p_employees));
+  delete from _alloc_need where need <= 0;
+  select coalesce(sum(need), 0), count(*) into v_need, v_n from _alloc_need;
+  if v_n = 0 then return jsonb_build_object('people', 0, 'amount', 0); end if;
+  if v_need > v_cap then
+    raise exception 'This challan has room for % but % of tax for that month is not yet on a challan. Raise the challan amount, or choose people one by one.', v_cap, v_need;
+  end if;
+  insert into hr.challan_alloc (org_id, challan_id, employee_id, month, amount, deducted_on)
+    select c.org_id, p_challan, n.employee_id, m1, n.need, v_ded from _alloc_need n
+  on conflict (challan_id, employee_id, month) do update set amount = hr.challan_alloc.amount + excluded.amount;
+  return jsonb_build_object('people', v_n, 'amount', v_need);
 end $function$
 ;

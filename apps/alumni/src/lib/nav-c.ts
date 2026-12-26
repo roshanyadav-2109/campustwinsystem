@@ -17,5 +17,5 @@ export const navC: NavEntry[] = [
   { href: "/office/jobs", icon: "briefcase", label: "Job posts", group: "Alumni office", show: moderate },
   { href: "/office/business", icon: "institution", label: "Business approvals", group: "Alumni office", show: moderate },
   { href: "/office/mentoring", icon: "guardians", label: "Mentoring programme", group: "Alumni office", show: office },
-  { href: "/office/help", icon: "staff", label: "Offers of help", group: "Alumni office", show: admin },
+  { href: "/office/help", icon: "staff", label: "Offers of help", group: "Alumni office", show: (c) => c.setUp && c.isOfficeAdmin },
 ];
