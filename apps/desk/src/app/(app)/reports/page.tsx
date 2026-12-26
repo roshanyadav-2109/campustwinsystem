@@ -115,7 +115,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
 
         <Section title="Reply time limits" right={<a className={linkCls + " text-[13px]"} href={q("sla")}>Download CSV</a>} flush>
           {sl.length ? (
-            <Table head={[{ label: "Limit" }, { label: "On time", right: true }, { label: "Late", right: true }, { label: "Still open", right: true }, { label: "On time", right: true }]}>
+            <Table head={[{ label: "Limit" }, { label: "On time", right: true }, { label: "Late", right: true }, { label: "Still open", right: true }, { label: "On time, %", right: true }]}>
               {sl.map((r) => <tr key={String(r.clock)}><td className={td}>{r.clock}</td><td className={`${td} text-right tabular-nums`}>{r.met}</td><td className={`${td} text-right tabular-nums`}>{r.breached}</td><td className={`${td} text-right tabular-nums`}>{r.running}</td><td className={`${td} text-right tabular-nums`}>{r.attainment == null ? "" : `${r.attainment}%`}</td></tr>)}
             </Table>
           ) : <Empty>No data.</Empty>}

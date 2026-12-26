@@ -80,7 +80,7 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
   const items: Item[] = [
     ...messages.map((m) => ({ at: m.created_at, key: `m${m.id}`, node: (
       <div className={`rounded-[10px] border p-4 ${m.internal ? "border-dashed border-cx-warn/60 bg-cx-warn/[0.05]" : m.formal ? "border-cx-text bg-cx-card" : m.author_kind === "agent" ? "border-cx-line-strong bg-cx-raised" : "border-cx-line bg-cx-card"}`}>
-        <p className="text-[12.5px] text-cx-muted">{m.internal ? "Internal note by " : m.formal ? "Formal notice by " : ""}{m.author_name}{m.author_kind === "requester" ? `${m.via === "email" ? " (by email)" : ""}` : ""}, {fmtWhen(m.created_at)}</p>
+        <p className="text-[12.5px] text-cx-muted">{m.internal ? "Internal note by " : m.formal ? "Formal notice by " : ""}{m.author_name}{m.author_kind === "requester" ? m.via === "email" ? " (who asked, by email)" : " (who asked)" : ""}, {fmtWhen(m.created_at)}</p>
         <p className="mt-1 whitespace-pre-line text-[14px] leading-6 text-cx-text">{m.body}</p>
         <Files list={fileList(m.id)} />
       </div>) })),
