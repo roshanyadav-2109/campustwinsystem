@@ -212,8 +212,8 @@ with wanted (sort, role, label, email, host, path) as (values
         join auth.users u on u.id = p.id where g.role = 'ops_head' order by (u.email not like '%.test'), u.email limit 1), 'ops', '/'),
   (91, 'Guard tablet', 'Opens the gate tablet: get its one-time code from Operations > Tablets (Operations head)', '', 'ops', '/device'),
   (95, 'Desk agent', 'Requests, grievances and certificates', 'office@qa-vps-jaipur.qa.campustwin.test', 'desk', '/'),
-  (99, 'IT coordinator', 'Settings, sign-in help and issues across products (no data)',
-      (select u.email from core.it_coordinator c join auth.users u on u.id = c.user_id order by c.granted_at limit 1), 'qa-vnu-jaipur', '/dashboard')
+  (99, 'IT coordinator', 'Settings, sign-in help and issues across products (no data; opens in Finance)',
+      (select u.email from core.it_coordinator c join auth.users u on u.id = c.user_id order by c.granted_at limit 1), 'finance', '/it')
 )
 insert into sandbox.demo_login (sort, role, label, email, host, path)
 select w.sort, w.role, w.label, coalesce(w.email, ''), w.host, w.path

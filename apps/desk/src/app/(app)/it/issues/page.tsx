@@ -6,6 +6,19 @@ import { PageHeader, Section, Empty, btnGhost } from "@/components/ui";
 export const metadata = { title: "Problems" };
 export const dynamic = "force-dynamic";
 
+// Who should fix it, in words. The database sends { kind, role | product | id }, never text.
+const ROLE_WORD: Record<string, string> = { head: "Head of the institution", exams: "Exam cell", office: "Office", accounts: "Accounts", hr: "HR" };
+function whoFixes(o: unknown): string | null {
+  if (typeof o === "string") return o;
+  if (!o || typeof o !== "object") return null;
+  const { kind, role, product } = o as { kind?: string; role?: string; product?: string };
+  if (kind === "main_admin") return "Main admin";
+  if (kind === "staff") return "The teacher";
+  if (kind === "product" && product) return `${PRODUCT_NAME[product] ?? product} team`;
+  if (kind === "role" && role) return ROLE_WORD[role] ?? role.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+  return null;
+}
+
 // Current problems across the institution's Eternity products (public.it_issues, 0971). Each row can be raised to Eternity
 // as a ticket, the form filled in from the row.
 export default async function Issues() {
@@ -28,7 +41,7 @@ export default async function Issues() {
                     <span className="min-w-[2.5rem] text-[18px] font-semibold tabular-nums text-cx-text">{i.count}</span>
                     <div className="min-w-0 flex-1">
                       <p className="text-[14px] font-medium text-cx-text">{i.title}</p>
-                      <p className="text-[12.5px] text-cx-muted">{PRODUCT_NAME[i.product] ?? i.product}{i.owner ? `, ${i.owner}` : ""}</p>
+                      <p className="text-[12.5px] text-cx-muted">{PRODUCT_NAME[i.product] ?? i.product}{whoFixes(i.owner) ? `, ${whoFixes(i.owner)}` : ""}</p>
                       {i.detail && <p className="mt-0.5 text-[13px] text-cx-text-2">{i.detail}</p>}
                     </div>
                     <Link href={`/it/tickets/new?${q.toString()}`} className={btnGhost}>Ask Eternity</Link>
