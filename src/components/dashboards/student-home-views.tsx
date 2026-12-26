@@ -2,7 +2,8 @@
 // (student-dashboard.tsx) feeds them real reads; the design page (/design/student) feeds them sample data, so the
 // owner can design both school and college homes without the live backend (owner, 5 Dec).
 import Link from "@/components/ui/hover-link";
-import { Card, EmptyArt, Face, Kv, Metric } from "@/ui/parts";
+import { Card, Delta, EmptyArt, Face, Kv, NA } from "@/ui/parts";
+import { FigBlock, FigBlocks } from "@/ui/fig-blocks";
 import { Icon } from "@/ui/icon";
 import { Qr } from "@/components/students/digital-id-card";
 import type { TwinItem } from "@/components/attendance/twin-insight";
@@ -255,16 +256,19 @@ export function LibraryView({ books, today }: { books: LibraryBook[]; today: str
 export function MarksTop({ he, standing, grade, prevAvg }: { he: boolean; standing: Standing; grade?: string | null; prevAvg?: number | null }) {
   const pct = (n: number | null) => (n == null ? null : `${Math.round(n * 10) / 10}%`);
   return (
-    <div className="ct-metrics mb-6">
+    <FigBlocks>
       {/* green up / red down: the percent change of the average since the last exam (owner, 6 Dec) */}
-      <Metric label="Average" value={pct(standing.studentAvg)} kind="neutral"
-        delta={standing.studentAvg != null && prevAvg ? Math.round(((standing.studentAvg - prevAvg) / prevAvg) * 1000) / 10 : null} />
-      <Metric label="Section rank" value={standing.sectionRank ? `${standing.sectionRank}/${standing.sectionSize}` : null} kind="neutral"
-        note={standing.sectionRank && standing.sectionSize ? <RankTrack rank={standing.sectionRank} size={standing.sectionSize} /> : undefined} />
-      <Metric label={he ? "Year rank" : "Class rank"} value={standing.classRank ? `${standing.classRank}/${standing.classSize}` : null} kind="neutral"
-        note={standing.classRank && standing.classSize ? <RankTrack rank={standing.classRank} size={standing.classSize} /> : undefined} />
-      {grade && <Metric label="Grade" value={grade} kind="neutral" />}
-    </div>
+      <FigBlock label="Average" value={pct(standing.studentAvg) ?? <NA size={28} />}>
+        {standing.studentAvg != null && prevAvg ? <Delta pct={Math.round(((standing.studentAvg - prevAvg) / prevAvg) * 1000) / 10} /> : null}
+      </FigBlock>
+      <FigBlock label="Section rank" value={standing.sectionRank || <NA size={28} />}>
+        {standing.sectionRank && standing.sectionSize ? <><small>/{standing.sectionSize}</small><span className="w-full"><RankTrack rank={standing.sectionRank} size={standing.sectionSize} /></span></> : null}
+      </FigBlock>
+      <FigBlock label={he ? "Year rank" : "Class rank"} value={standing.classRank || <NA size={28} />}>
+        {standing.classRank && standing.classSize ? <><small>/{standing.classSize}</small><span className="w-full"><RankTrack rank={standing.classRank} size={standing.classSize} /></span></> : null}
+      </FigBlock>
+      {grade && <FigBlock label="Grade" value={grade} />}
+    </FigBlocks>
   );
 }
 

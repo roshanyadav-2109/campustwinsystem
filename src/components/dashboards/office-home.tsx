@@ -10,6 +10,7 @@ import { getFleetSummary } from "@/lib/data/transport";
 import { transportOn } from "@/lib/transport-on";
 import { AreaTrend, BarList, Btn, Columns, Delta, Donut, fmtPct } from "@/ui/parts";
 import { Bar } from "@/ui/kit";
+import { FigBlock, FigBlocks } from "@/ui/fig-blocks";
 import { getAttendanceOverview } from "@/lib/data/attendance";
 import { StudentsDrill } from "@/components/dashboards/students-drill";
 import { getAttendanceDaily, getClassGender, getSectionGender, getFeeYear, dayLabel } from "@/lib/data/charts";
@@ -103,11 +104,6 @@ async function FrontOffice() {
   );
 }
 
-// A figure as a small white block inside the card: its label on top, the figure under it (owner, 26 Dec 2026).
-const Fig = ({ value, words, children }: { value: string; words: string; children?: React.ReactNode }) => (
-  <div className="ct-figblock"><span>{words}</span><p><b>{value}</b>{children}</p></div>
-);
-
 // ---------------------------------------------------------------- fees: this month against the same days last month, then 30 days
 async function Fees() {
   const supabase = await createClient();
@@ -134,7 +130,7 @@ async function Fees() {
 
   return (
     <>
-      <div className="ct-figblocks"><Fig value={inr(mtd)} words="This month"><Delta pct={change} /></Fig><Fig value={inr(thirty)} words="Last 30 days" /></div>
+      <FigBlocks><FigBlock label="This month" value={inr(mtd)}><Delta pct={change} /></FigBlock><FigBlock label="Last 30 days" value={inr(thirty)} /></FigBlocks>
       <Columns label="Fees collected each day, last 30 days" height={150} format={inr} empty="No fees yet"
         items={thirty === 0 ? [] : days.map((k, i) => ({ key: k, label: i === 0 || i === 14 || i === 29 ? shortDate(k) : "", value: vals[i], tip: `${shortDate(k)} ${inr(vals[i])}` }))} />
     </>
@@ -160,7 +156,7 @@ async function AttendanceTrend({ yearId }: { yearId: number }) {
   const avg = total ? Math.round((present / total) * 1000) / 10 : 0;
   return (
     <>
-      {days.length > 0 && <div className="ct-figblocks"><Fig value={fmtPct(last.pct)} words={`Latest, ${dayLabel(last.date)}`} /><Fig value={fmtPct(avg)} words="Average, 30 days" /></div>}
+      {days.length > 0 && <FigBlocks><FigBlock label={`Latest, ${dayLabel(last.date)}`} value={fmtPct(last.pct)} /><FigBlock label="Average, 30 days" value={fmtPct(avg)} /></FigBlocks>}
       <AreaTrend label="Present each day" format={(n) => `${Math.round(n)}%`} cap={100} height={170} empty="No attendance yet"
         points={days.map((d) => ({ label: dayLabel(d.date), value: d.pct, tip: `${dayLabel(d.date)} ${fmtPct(d.pct)} (${num(d.present)}/${num(d.total)})` }))} />
     </>

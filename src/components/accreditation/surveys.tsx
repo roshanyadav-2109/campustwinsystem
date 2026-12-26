@@ -10,6 +10,7 @@ import { Records, State, day } from "@/components/student/records";
 import { FilePick } from "@/components/student/file-pick";
 import { Btn, BtnRow, Columns, FilterBar, Fld, Input, Note, Select, Textarea } from "@/ui/parts";
 import { Choices, ConfirmDialog, SidePanel } from "@/ui/kit";
+import { FigBlock, FigBlocks } from "@/ui/fig-blocks";
 
 const KIND: Record<SurveyKind, string> = { course_exit: "Course exit", programme_exit: "Programme exit", alumni: "Alumni", employer: "Employer" };
 const WHO: Record<SurveyKind, string> = {
@@ -118,7 +119,7 @@ function Detail({ s, onChange }: { s: SurveyRow; onChange: () => Promise<void> }
         {s.kind === "alumni" && <AlumniSend survey={s.id} open={s.status === "open"} />}</section>}
       <section className="space-y-3"><div className="flex min-h-8 items-center gap-3"><h3 className="mr-auto text-[16px] font-semibold">Results</h3>{results.length > 0 && <Btn size={28} icon="download" onClick={() => saveCsv(`Survey results - ${s.title}.csv`, ["Outcome", "Answers", "Average", "Level (0-3)", ...Array.from({ length: s.scale_max }, (_, i) => `Rated ${i + 1}`)], results.map((r) => [r.prompt, r.answers, r.average ?? "", r.level ?? "", ...r.spread]))}>Download</Btn>}</div>
         {!results.some((r) => r.answers) && <p>No answers yet.</p>}
-        {results.map((r) => <div key={r.item_id} className="rounded-[8px] bg-panel p-4"><p className="font-semibold">{r.prompt}</p>{r.answers > 0 && <><p className="mb-2">{r.answers} answer{r.answers === 1 ? "" : "s"}, average {lv(r.average)}, level {lv(r.level)}</p><Columns label="Answers" height={70} values items={r.spread.map((n, i) => ({ key: String(i), label: String(i + 1), value: n }))} /></>}</div>)}</section>
+        {results.map((r) => <div key={r.item_id} className="rounded-[8px] bg-panel p-4"><p className="font-semibold">{r.prompt}</p>{r.answers > 0 && <><div className="mt-3"><FigBlocks><FigBlock label="Answers" value={r.answers} /><FigBlock label="Average" value={lv(r.average)} /><FigBlock label="Level, 0 to 3" value={lv(r.level)} /></FigBlocks></div><Columns label="Answers" height={70} values items={r.spread.map((n, i) => ({ key: String(i), label: String(i + 1), value: n }))} /></>}</div>)}</section>
       {s.can_edit && <details><summary className="cursor-pointer font-semibold">Answers collected elsewhere</summary>
         <div className="mt-4 space-y-4"><p>A table with a header row: Name and Organisation if you have them, then {codes.join(", ")} with 1 to {s.scale_max}. Empty cells are left out.</p>
           <BtnRow align="start"><Btn icon="download" onClick={() => saveCsv(`Template - ${s.title}.csv`, ["Name", "Organisation", ...codes], [])}>Download the template</Btn></BtnRow>

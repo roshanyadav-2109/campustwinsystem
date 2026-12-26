@@ -10,6 +10,7 @@ import { Records } from "@/components/student/records";
 import { sheet } from "@/components/tests/staff";
 import { BarList, Btn, Filter, FilterBar, PageHead } from "@/ui/parts";
 import { SidePanel } from "@/ui/kit";
+import { FigBlock, FigBlocks } from "@/ui/fig-blocks";
 import type { OpenForm } from "./types";
 
 type ResQ = { id: number; kind: OpenForm["questions"][number]["kind"]; prompt: string; options: string[]; config: OpenForm["questions"][number]["config"]; answered: number; counts: (number | number[])[] | null; average: number | null; texts: string[] | null };
@@ -69,7 +70,14 @@ function Answers({ q, n }: { q: ResQ; n: number }) {
   return (
     <section aria-label={`Question ${n}`} className={`rounded-[8px] bg-panel p-5 ${q.kind === "grid" ? "lg:col-span-2" : ""}`}>
       <h2 className="text-[16px] font-semibold">{n}. {q.prompt}</h2>
-      <p className="mb-4 mt-1 tabular-nums">{q.answered} answered{q.average != null ? `, average ${q.average}` : ""}</p>
+      {bars ? (
+        <div className="mt-3">
+          <FigBlocks>
+            <FigBlock label="Answered" value={q.answered} />
+            {q.average != null && <FigBlock label="Average" value={q.average} />}
+          </FigBlocks>
+        </div>
+      ) : <p className="mb-4 mt-1 tabular-nums">{q.answered} answered{q.average != null ? `, average ${q.average}` : ""}</p>}
       {bars && <BarList label={q.prompt} items={bars} max={q.answered || 1} format={share} empty="No answers yet" />}
       {q.counts && q.kind === "grid" && <div className="overflow-x-auto"><table className="kc-table w-full"><thead><tr><th><span className="sr-only">Row</span></th>{q.options.map((o, c) => <th key={c} className="text-right">{o}</th>)}</tr></thead>
         <tbody>{(q.counts as number[][]).map((row, r) => <tr key={r}><th scope="row" className="font-normal">{q.config.rows?.[r]}</th>{row.map((x, c) => <td key={c} className="text-right tabular-nums">{x}</td>)}</tr>)}</tbody></table></div>}

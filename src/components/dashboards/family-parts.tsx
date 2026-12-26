@@ -2,6 +2,7 @@
 // Owner rules: one hue per section, big areas light and small marks full colour, nothing beside titles,
 // numbers readable without hover, no lines between rows.
 import Link from "@/components/ui/hover-link";
+import { FigBlock, FigBlocks } from "@/ui/fig-blocks";
 import { Card, Metric, Chip, Clear, Delta, EmptyArt, RowBlock, Btn, CAT, inr, shade } from "@/ui/parts";
 import { TwinPanel, type TwinItem } from "@/components/attendance/twin-insight";
 import { ReceiptButton } from "@/components/fees/fees-downloads";
@@ -161,11 +162,11 @@ export function DaysCard({ days, href }: { days: DayMark[]; href: string }) {
               ))}
             </div>
           </div>
-          <div className="flex min-w-[220px] flex-1 flex-col gap-5">
-            <div className="ct-metrics">
-              <div className="min-w-0"><div className="ct-mlabel">Present</div><div className="mt-2"><span className="ct-fig" style={{ fontSize: 28, color: "#171a22" }}>{present}/{counted.length}</span></div></div>
-              <div className="min-w-0"><div className="ct-mlabel">Absent</div><div className="mt-2"><span className="ct-fig" style={{ fontSize: 28, color: "#171a22" }}>{absent}</span></div></div>
-            </div>
+          <div className="flex min-w-[220px] flex-1 flex-col">
+            <FigBlocks>
+              <FigBlock label="Days present" value={present}><small>/{counted.length}</small></FigBlock>
+              <FigBlock label="Days absent" value={absent} />
+            </FigBlocks>
             {/* the split of school days: present, late, absent */}
             <div className="ct-split" role="img" aria-label={`${present} present, ${absent} absent`}>
               <i style={{ width: pct(present), background: "var(--ct-present)" }} />

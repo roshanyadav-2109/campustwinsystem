@@ -19,6 +19,7 @@ import { NoticesList } from "./notices-list";
 import { TodoList } from "./todo-list";
 import { Change, SignMark, UrgentMark } from "./signs";
 import s from "./home.module.css";
+import { FigBlock, FigBlocks } from "@/ui/fig-blocks";
 
 const D = "/dashboard";
 export const greeting = () => { const m = minutesIST(); return m < 720 ? "Good morning" : m < 1020 ? "Good afternoon" : "Good evening"; };
@@ -225,7 +226,7 @@ export async function Attendance({ c }: { c: Ctx }) {
   const unit = c.he ? "classes" : "days";
   return (
     <>
-      <p className={s.fig}><b>{shown}%</b><span>{a.present}/{a.total} {unit}</span></p>
+      <FigBlocks><FigBlock label={c.he ? "Attendance, this semester" : "Attendance, this year"} value={`${shown}%`}><small>{a.present}/{a.total} {unit}</small></FigBlock></FigBlocks>
       {a.weeks.length > 1 && (
         <div className={s.weeks}>
           <AreaTrend limit={a.minimum} label="Attendance by week" height={186} min={min} max={100} format={(n) => `${Math.round(n)}%`}
@@ -266,7 +267,7 @@ export async function Sgpa({ id }: { id: number }) {
   const last = sems[sems.length - 1], was = sems[sems.length - 2];
   return (
     <>
-      <p className={s.fig}><b>{last.sgpa.toFixed(1)}</b><span>SGPA in {last.name}</span>{was && <Change by={Math.round((last.sgpa - was.sgpa) * 10) / 10} from={was.name} />}</p>
+      <FigBlocks><FigBlock label={`SGPA in ${last.name}`} value={last.sgpa.toFixed(1)}>{was && <Change by={Math.round((last.sgpa - was.sgpa) * 10) / 10} from={was.name} />}</FigBlock></FigBlocks>
       <Columns label="SGPA by semester" values height={200} format={(n) => (Number.isInteger(n) ? String(n) : n.toFixed(1))}
         items={sems.map((x, i) => ({ key: String(i), label: x.name, value: x.sgpa, tip: `${x.name}: SGPA ${x.sgpa.toFixed(2)}` }))} />
     </>
@@ -279,7 +280,7 @@ export async function SchoolMarks({ id }: { id: number }) {
   if (!x.marks.length || x.avg == null) return <Plain art="results-not-published">No results published yet</Plain>;
   return (
     <>
-      <p className={s.fig}><b>{x.avg}%</b><span>average in {x.exam}</span>{x.prevAvg != null && x.prevExam && <Change by={x.avg - x.prevAvg} unit=" points" from={x.prevExam} />}</p>
+      <FigBlocks><FigBlock label={`Average in ${x.exam}`} value={`${x.avg}%`}>{x.prevAvg != null && x.prevExam && <Change by={x.avg - x.prevAvg} unit=" points" from={x.prevExam} />}</FigBlock></FigBlocks>
       <Columns label={`Marks in ${x.exam}`} values height={200} format={(n) => `${Math.round(n)}%`}
         items={x.marks.map((m) => ({ key: m.key, label: x.marks.length > 8 ? m.code : m.subject, value: m.pct, tip: `${m.subject}: ${m.pct}%` }))} />
     </>

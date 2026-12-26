@@ -109,13 +109,10 @@
 .row > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row em { font-style: normal; white-space: nowrap; }
 
-/* a figure, its change, and what it is of */
-.fig { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; margin-bottom: 20px; }
-.fig > b { font-size: 28px; font-weight: 620; line-height: 34px; letter-spacing: -.02em; }
-.fig :is(.up, .dn) { display: inline-flex; align-items: center; gap: 4px; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
-.fig :is(.up, .dn) + span { margin-left: -8px; }
-.fig svg { width: 17px; height: 17px; }
-.fig > b + span { margin-left: -6px; } /* "76% average in Half-Yearly Examination": the words say what the figure is */
+/* the change beside a figure in its block (FigBlocks) */
+.up, .dn { display: inline-flex; align-items: center; gap: 4px; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.up + span, .dn + span { font-size: 13px; line-height: 18px; color: var(--k-muted, #5f6368); }
+.up svg, .dn svg { width: 17px; height: 17px; }
 .up { color: var(--good); }
 .dn { color: var(--bad); }
 

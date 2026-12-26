@@ -9,6 +9,7 @@ import { Notice, Records, State, num, useAct } from "@/components/student/record
 import { Figures } from "@/components/lead/figures";
 import { Btn, Columns, Empty, Input, Note } from "@/ui/parts";
 import { Bar, SidePanel, Sign } from "@/ui/kit";
+import { FigBlock, FigBlocks } from "@/ui/fig-blocks";
 
 /** Seconds, minutes or the day since something was last seen. */
 export const ago = (iso: string | null) => { if (!iso) return ""; const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000)); return s < 60 ? `${s} seconds ago` : s < 3600 ? `${Math.floor(s / 60)} min ago` : new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
@@ -154,7 +155,13 @@ export function TestSummary({ testId, survey = false }: { testId: number; survey
         {s.questions.map((q, i) => (
           <section key={q.id} className="rounded-[8px] bg-panel p-5">
             <h2 className="font-semibold">{i + 1}. {q.prompt}</h2>
-            <p className="mb-4 mt-1">{survey || Number(q.marks) === 0 ? `${q.answered}/${q.seen} answered` : q.kind === "short" ? `${q.answered}/${q.seen} answered. Average ${q.average ?? "not known"}/${num(q.marks)}` : `${q.full}/${q.seen} got full marks`}</p>
+            {q.choices && q.kind !== "grid" ? (
+              <div className="mt-3">
+                <FigBlocks>
+                  {survey || Number(q.marks) === 0 ? <FigBlock label="Answered" value={q.answered}><small>/{q.seen}</small></FigBlock> : <FigBlock label="Got full marks" value={q.full}><small>/{q.seen}</small></FigBlock>}
+                </FigBlocks>
+              </div>
+            ) : <p className="mb-4 mt-1">{survey || Number(q.marks) === 0 ? `${q.answered}/${q.seen} answered` : q.kind === "short" ? `${q.answered}/${q.seen} answered. Average ${q.average ?? "not known"}/${num(q.marks)}` : `${q.full}/${q.seen} got full marks`}</p>}
             <Taken q={q} />
             {!!q.common?.length && <><h3 className="mb-2 mt-4 font-semibold">Most common answers</h3><ul className="space-y-1">{q.common.map(([a, n]) => <li key={a} className="flex justify-between gap-4"><span className="min-w-0 break-words">{a}</span><span className="tabular-nums">{n}</span></li>)}</ul></>}
           </section>

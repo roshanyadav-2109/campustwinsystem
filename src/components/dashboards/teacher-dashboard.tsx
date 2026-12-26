@@ -24,6 +24,7 @@ import { AreaTrend, Btn, Card, Chip, Columns, Track, fmtPct } from "@/ui/parts";
 import { FactsTable, Sign } from "@/ui/kit";
 import { Icon } from "@/ui/icon";
 import s from "@/components/dashboards/student/home.module.css";
+import { FigBlock, FigBlocks } from "@/ui/fig-blocks";
 import tb from "@/components/teacher/teacher.module.css";
 
 const D = "/dashboard";
@@ -214,7 +215,10 @@ async function ClassAttendance({ section, yearId }: { section: SectionMeta; year
   if (!total) return <Plain art="attendance-not-marked">No attendance marked yet</Plain>;
   return (
     <>
-      <p className={s.fig}><b>{fmtPct(Math.round((present / total) * 1000) / 10)}</b><span>present, last {days.length} days</span>{!!low && <span><b className="font-semibold text-[var(--k-alert)]">{num(low)}</b> below 75% this year</span>}</p>
+      <FigBlocks>
+        <FigBlock label={`Present, last ${days.length} days`} value={fmtPct(Math.round((present / total) * 1000) / 10)} />
+        {!!low && <FigBlock label="Below 75% this year" value={num(low)} bad><small>{low === 1 ? "student" : "students"}</small></FigBlock>}
+      </FigBlocks>
       <AreaTrend label={`${section.label} present each day`} height={150} cap={100} format={(n) => `${Math.round(n)}%`}
         points={days.map((x) => ({ label: shortDate(x.date), value: x.pct, tip: `${shortDate(x.date)}: ${num(x.present)}/${num(x.total)}` }))} />
     </>

@@ -5,6 +5,7 @@ import type { Session } from "@/lib/session";
 import { getManagementOverview, getOwnerSettings } from "@/lib/data/management";
 import { BarList, Columns } from "@/ui/parts";
 import { Bar } from "@/ui/kit";
+import { FigBlock, FigBlocks } from "@/ui/fig-blocks";
 import { Figures, LeadHome, News, Plain, Row, Section, Tile, Wait, num, pct, rupees } from "@/components/lead/parts";
 import { Facts, Records } from "@/components/student/record-list";
 
@@ -40,16 +41,16 @@ async function Overview() {
       ]} />
       <Row>
         <Tile title="Fees still to come" size="c7">
-          <dl className="mb-4 flex flex-wrap gap-x-10 gap-y-2">
-            <div><dt>Overdue</dt><dd className={`text-[25px] font-semibold leading-8 ${overdue > 0 ? "text-[var(--k-alert)]" : ""}`}>{rupees(overdue)}</dd></div>
-            <div><dt>Collected this month</dt><dd className="text-[25px] font-semibold leading-8">{rupees(fees.collected_month)}</dd></div>
-          </dl>
+          <FigBlocks>
+            <FigBlock label="Overdue" value={rupees(overdue)} bad={overdue > 0} />
+            <FigBlock label="Collected this month" value={rupees(fees.collected_month)} />
+          </FigBlocks>
           <BarList label="Fees still to come, by how late" empty="Nothing to come" format={rupees} items={[
             { key: "n", label: "Not yet due", value: Number(a.not_due) }, { key: "30", label: "Up to 30 days late", value: Number(a.d0_30) }, { key: "60", label: "31 to 60 days late", value: Number(a.d31_60) },
             { key: "90", label: "61 to 90 days late", value: Number(a.d61_90) }, { key: "more", label: "Over 90 days late", value: Number(a.d90_plus) }]} />
         </Tile>
         <Tile title="Admission enquiries" size="c5">
-          <p className="mb-4 text-[25px] font-semibold leading-8">{num(all)}</p>
+          <FigBlocks><FigBlock label="Enquiries in all" value={num(all)} /></FigBlocks>
           {all > 0 ? <BarList label="Enquiries by stage" items={enquiries} /> : <Plain>No enquiries yet</Plain>}
         </Tile>
       </Row>
