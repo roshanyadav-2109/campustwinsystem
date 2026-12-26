@@ -229,3 +229,17 @@ export async function checkSubmission(input: { submissionId: number; marks?: num
   revalidatePath("/dashboard/homework");
   return { ok: true };
 }
+
+// Marks of one homework into the marks register; the database checks who may, that all work is checked, and the locks on marks.
+export async function sendHomeworkMarks(i: { id: number; type: number; term: number; max: number; name: string; missing: "leave" | "zero" | "absent" }): Promise<{ ok: true; message: string } | { ok: false; error: string }> {
+  if (!(await teacherSession())) return { ok: false, error: "Only a teacher can send marks." };
+  if (!posInt(i?.id) || !posInt(i.type) || !posInt(i.term)) return { ok: false, error: "Fill in the kind of assessment and the term." };
+  if (!Number.isFinite(i.max) || i.max <= 0 || i.max > 1000) return { ok: false, error: "Give the maximum marks (1 to 1000)." };
+  const db = await untyped();
+  const { data, error } = await db.rpc("homework_send_marks", { p_homework: i.id, p_type: i.type, p_term: i.term, p_max: i.max, p_name: text(i.name) || null, p_missing: i.missing });
+  if (error) return { ok: false, error: dbMessage(error) };
+  revalidatePath("/dashboard/homework");
+  revalidatePath("/dashboard/marks");
+  const n = (data as { changed: number }).changed;
+  return { ok: true, message: n ? `${n} ${n === 1 ? "mark" : "marks"} saved in the marks register.` : "The marks register already has these marks." };
+}

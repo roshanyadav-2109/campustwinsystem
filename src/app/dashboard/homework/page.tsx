@@ -6,13 +6,14 @@ import { Bar } from "@/ui/kit";
 import { Empty, PageHead } from "@/ui/parts";
 import { getStaffScope, getSectionStudents } from "@/lib/data/scope";
 import { getMyChildren } from "@/lib/data/analytics";
-import { getNames, getStudentSection } from "@/lib/data/schedule";
+import { getNames, getStudentSection, untyped } from "@/lib/data/schedule";
 import {
   listHomework, getHomework, getSubmissionCounts, getSectionSizes, getHomeworkSubmissions, getStudentSubmissions,
   schoolTodayISO, type HomeworkRow,
 } from "@/lib/data/homework";
 import { HomeworkFilters } from "@/components/homework/homework-filters";
 import { HomeworkForm, HomeworkOwnerActions, type FormSection } from "@/components/homework/homework-form";
+import { SendHomeworkMarks, type MarksForm } from "@/components/homework/send-marks";
 import { SubmissionRoster, type RosterEntry } from "@/components/homework/submission-roster";
 import { StudentHomework, type HomeworkItem } from "@/components/student/homework";
 import { fmtDay, fmtMarks } from "@/components/homework/shared";
@@ -150,6 +151,8 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
     const checkedCount = entries.filter((e) => e.submission?.checked_at).length;
     const canCheck = mayCheck(hw);
     const isMine = !isAdmin && hw.created_by === session.staffId;
+    const marksForm = canCheck && hw.max_marks !== null && hw.due_date < today && entries.length > 0
+      ? ((await (await untyped()).rpc("homework_marks_form", { p_homework: hw.id })).data as MarksForm | null) : null;
     const late = entries.filter((e) => e.submission?.is_late).length, waiting = submitted - checkedCount, passed = hw.due_date < today;
     return (
       <div>
@@ -166,6 +169,9 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
             </PanelButton>
           )}
           {isMine && <HomeworkOwnerActions hw={hw} afterDeleteHref={listHref} />}
+          {marksForm && <PanelButton kind={marksForm.sent_at ? "secondary" : "primary"} label={marksForm.sent_at ? "Send marks again" : "Send to marks"} title="Send to the marks register">
+            <SendHomeworkMarks id={hw.id} title={hw.title} form={marksForm} higherEd={session.school.higherEd} notHandedIn={entries.filter((e) => !e.submission).length} />
+          </PanelButton>}
         </PageHead>
         <FactBlocks facts={[["Section", names.section.get(hw.section_id) ?? sectionLabel.get(hw.section_id)], [session.school.higherEd ? "Course" : "Subject", names.subject.get(hw.subject_id)], [passed ? "Was due" : "Due", fmtDay(hw.due_date)]]} />
         {entries.length > 0 && <Figures items={[
