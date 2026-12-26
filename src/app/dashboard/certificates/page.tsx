@@ -4,6 +4,8 @@ import { Btn, PageHead } from "@/ui/parts";
 import { Icon, Sign } from "@/ui/kit";
 import { Facts, None, PanelButton, Records } from "@/components/student/record-list";
 import { day } from "@/components/linkd/request-views";
+import { NoDues, type MyNoDues } from "@/components/certificates/no-dues";
+import { getSession } from "@/lib/session";
 import { CertRequestForm, DownloadButton, WithdrawButton } from "@/components/certificates/cert-request";
 
 type Cert = { id: number; student: string; kind: string; label: string; number: string | null; issued_on: string; has_file: boolean; token: string };
@@ -21,7 +23,10 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
   const denied = await guardTab("/dashboard/certificates");
   if (denied) return denied;
   const asking = (await searchParams).add === "1"; // "Ask for a certificate" in the top search
-  const { data } = await (await createClient()).rpc("cert_home" as never);
+  const session = await getSession();
+  const college = session?.role === "student" && session.school.higherEd; // no dues at any time (1110)
+  const supabase = await createClient();
+  const [{ data }, { data: dues }] = await Promise.all([supabase.rpc("cert_home" as never), college ? supabase.rpc("my_no_dues" as never) : Promise.resolve({ data: null })]);
   const d = (data ?? { can: false }) as unknown as Home;
   const many = (d.students ?? []).length > 1;
   if (!d.can) {
@@ -62,6 +67,7 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
               </div>
             ) : undefined,
           }))} />
+        {college && <NoDues list={(dues ?? []) as unknown as MyNoDues[]} />}
       </div>
     </div>
   );

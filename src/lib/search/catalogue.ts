@@ -80,7 +80,7 @@ const PAGE_WORDS: Record<string, string> = {
   requests: "request inbox|applications|certificate requests",
   "my-requests": "request|application|ask the office",
   grievances: "grievance|complaint|problem|shikayat",
-  certificates: "certificate|bonafide|tc|transfer certificate|lc|slc|leaving certificate|school leaving certificate|cc|character certificate|migration certificate|fee certificate",
+  certificates: "certificate|bonafide|tc|transfer certificate|lc|slc|leaving certificate|school leaving certificate|cc|character certificate|migration certificate|fee certificate|no dues|clearance",
   "report-cards": "report card|marksheet|mark sheet|result|marks|parinam|cbse|grade card",
   it: "it issues|tickets|support|login problem",
   settings: "setup|set up|configuration",
