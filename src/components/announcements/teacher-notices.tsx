@@ -20,7 +20,7 @@ import { Bar, Checkbox, Choices, ConfirmDialog, Icon, SidePanel, StateButton } f
 const LABEL = { urgent: "Urgent", important: "Important" } as const;
 type Msg = { ok: boolean; text: string } | null;
 
-export function TeacherNotices({ title, items, sections, courses, parents, colleges }: { title: string; items: StudentNotice[]; sections: SectionOpt[]; courses: AnnounceCourse[]; parents: boolean; colleges: boolean }) {
+export function TeacherNotices({ toOne, title, items, sections, courses, parents, colleges }: { /** the button that writes to one student */ toOne?: React.ReactNode; title: string; items: StudentNotice[]; sections: SectionOpt[]; courses: AnnounceCourse[]; parents: boolean; colleges: boolean }) {
   const [live, setLive] = useState<Record<number, Partial<NoticeExtra>>>({});
   const [write, setWrite] = usePanelOpen<boolean>(null);
   // "Post a notice" on Home opens the form
@@ -49,7 +49,7 @@ export function TeacherNotices({ title, items, sections, courses, parents, colle
   const has = (f: (e: NoticeExtra) => boolean) => all.some((a) => a.extra && f(a.extra));
   return (
     <div id="new-notice">
-      <PageHead title={title}>{(sections.length > 0 || courses.length > 0) && <Btn kind="primary" icon="new" onClick={() => setWrite(true)}>New announcement</Btn>}</PageHead>
+      <PageHead title={title}>{toOne}{(sections.length > 0 || courses.length > 0) && <Btn kind="primary" icon="new" onClick={() => setWrite(true)}>New announcement</Btn>}</PageHead>
       <Records art="no-notices" label={title} rows={rows} none="No announcements yet." search={rows.length > 10 ? "Search announcements" : undefined}
         columns={[{ label: "Date", width: "13%" }, { label: "Announcement" }, { label: "From", width: "16%" }, { label: "For", width: "20%", wide: true }, ...(marked ? [{ label: "Label", width: "12%" }] : []), { label: "Status", width: "12%" }]}
         filters={[{ key: "show", label: "Show", options: [{ value: "", label: "All" }, ...(has(is.new) ? [{ value: "new", label: "New" }] : []), ...(has((e) => e.sender) ? [{ value: "mine", label: "Sent by me" }] : []),
