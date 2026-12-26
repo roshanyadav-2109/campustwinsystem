@@ -645,3 +645,12 @@
 @media screen and (min-width: 1024px) {
   :root:root:root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > * > tr > :is(th, td) + :is(th, td) { border-left: 0; }
 }
+
+/* "Show all" sits at the top-right corner of its section, level with the title (owner, 26 Dec 2026), not under the list.
+   In a card that also has a time-span menu, it sits just left of that menu. */
+:root:root:root .ct main section.relative > .ct-classcards-more > summary,
+:root:root:root .ct main .ct-card .ct-bl-more > summary { position: absolute; z-index: 2; top: 0; right: 0; margin: 0; line-height: 28px; }
+:root:root:root .ct main .ct-card .ct-bl-more > summary { top: 18px; right: 24px; }
+:root:root:root .ct main .ct-card:has(.ct-card-head .ct-period) .ct-bl-more > summary { right: 170px; }
+:root:root:root .ct main .ct-card:has(.ct-bl-more) .ct-card-body, :root:root:root .ct main .ct-card:has(.ct-bl-more) .ct-chart { position: static; }
+:root:root:root .ct main .ct-bl-more[open] > summary { order: 0; margin-top: 0; }

@@ -258,7 +258,7 @@ function OtherClasses({ title, sections, yr, higherEd }: { title: string; sectio
   );
   const first = sections.slice(0, 8), rest = sections.slice(8);
   return (
-    <section className="mb-8">
+    <section className="relative mb-8">
       <h2 className="ct-h2 mb-3">{title}</h2>
       <ul className="ct-classcards">{first.map(card)}</ul>
       {rest.length > 0 && (
