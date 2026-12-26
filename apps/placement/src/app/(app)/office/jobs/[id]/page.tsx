@@ -58,7 +58,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
   // who could apply and has not (1102): only for someone who may act for this company, and only while the job takes applications
   const { data: wait } = can && j.status === "open" ? await L.rpc("job_waiting", { p_org: c.org.id, p_job: id }) : { data: null };
   const w = wait as { open: boolean; eligible: number; applied: number; waiting: number; no_login: number; last_at: string | null } | null;
-  const reminded = !!w?.last_at && Date.now() - Date.parse(w.last_at) < 24 * 3600e3;
+  const reminded = !!w?.last_at && new Date().getTime() - Date.parse(w.last_at) < 24 * 3600e3;
   const coName = co.data?.name ?? "";
   const driveOpts = ((drives.data ?? []) as { id: number; title: string | null; company_id: number; starts_on: string | null }[])
     .map((d) => ({ id: d.id, company_id: d.company_id, label: `${d.title ?? coName}${d.starts_on ? ` (${d.starts_on})` : ""}` }));
