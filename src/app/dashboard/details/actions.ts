@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { phoneProblem, savedPhone } from "@/lib/phone";
 import { getCurrentYear, getSession } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { tenantPrefixForSchool, studentPhotoKey, presignPut, publicUrl, urlUnderPrefix, deleteObject } from "@/lib/r2";
@@ -32,7 +33,6 @@ export type SaveInput = { phone: string; apaarId: string; parents: { id: number;
 export type Result = { ok: true } | { ok: false; error: string };
 
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_OK = /^[+\d][\d\s-]{6,19}$/;
 const tidy = (s: string) => s.replace(/\s+/g, " ").trim();
 
 export async function loadMyDetails(): Promise<MyDetails | null> {
@@ -129,7 +129,8 @@ export async function saveMyDetails(input: SaveInput): Promise<Result> {
   const admin = createAdminClient();
 
   const phone = tidy(input.phone);
-  if (phone && !PHONE_OK.test(phone)) return { ok: false, error: "Your phone number does not look right." };
+  const badPhone = phoneProblem(phone, "Your phone number");
+  if (badPhone) return { ok: false, error: badPhone };
   const apaar = (input.apaarId ?? "").replace(/[\s-]/g, "");
   if (apaar && !/^[0-9]{12}$/.test(apaar)) return { ok: false, error: "The APAAR ID should be 12 digits. You can find it in DigiLocker or on your APAAR card." };
 
@@ -139,7 +140,8 @@ export async function saveMyDetails(input: SaveInput): Promise<Result> {
   for (const p of input.parents) {
     if (!mine.has(p.id)) return { ok: false, error: "You can only change your own parents' details." };
     const ph = tidy(p.phone), em = tidy(p.email).toLowerCase();
-    if (ph && !PHONE_OK.test(ph)) return { ok: false, error: "A parent's phone number does not look right." };
+    const bad = phoneProblem(ph, "The parent's phone number");
+    if (bad) return { ok: false, error: bad };
     if (em && !EMAIL_OK.test(em)) return { ok: false, error: "A parent's email does not look right." };
     if (em) {
       // One email = one person's sign-in, so it can't already belong to someone else.
@@ -153,7 +155,7 @@ export async function saveMyDetails(input: SaveInput): Promise<Result> {
     }
   }
 
-  const { error } = await admin.from("student").update({ phone: phone || null }).eq("id", session.studentId);
+  const { error } = await admin.from("student").update({ phone: savedPhone(phone) }).eq("id", session.studentId);
   if (error) return { ok: false, error: "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
   // APAAR: the student's own entry (the office can also record or correct it). Leaving the box empty keeps what is there.
   if (apaar) {
@@ -168,7 +170,7 @@ export async function saveMyDetails(input: SaveInput): Promise<Result> {
   }
   for (const p of input.parents) {
     const { error: gErr } = await admin.from("guardian")
-      .update({ phone: tidy(p.phone) || null, email: tidy(p.email).toLowerCase() || null }).eq("id", p.id);
+      .update({ phone: savedPhone(p.phone), email: tidy(p.email).toLowerCase() || null }).eq("id", p.id);
     if (gErr) return { ok: false, error: "Your phone was saved, but a parent's details could not be. Try again." };
   }
   revalidatePath("/dashboard/details");

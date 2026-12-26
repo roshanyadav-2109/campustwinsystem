@@ -1,5 +1,6 @@
 "use client";
 import { useId, useState, useTransition } from "react";
+import { PhoneInput } from "@/ui/phone-input";
 import { useInst } from "@/i18n/provider";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -126,7 +127,7 @@ export function EditProfileButton({ studentId, profile, higherEd = false }: { st
               <div className="sm:col-span-2"><Field label="Allergies" htmlFor={`${uid}-al`}><Textarea id={`${uid}-al`} rows={2} maxLength={300} value={v("allergies")} onChange={set("allergies")} /></Field></div>
               <div className="sm:col-span-2"><Field label="Medical notes" htmlFor={`${uid}-mn`}><Textarea id={`${uid}-mn`} rows={2} maxLength={500} value={v("medical_notes")} onChange={set("medical_notes")} /></Field></div>
               {input("emergency_name", "Emergency contact", { maxLength: 80 })}
-              {input("emergency_phone", "Emergency phone", { inputMode: "tel", maxLength: 20 })}
+              <Field label="Emergency phone" htmlFor={`${uid}-emergency_phone`}><PhoneInput id={`${uid}-emergency_phone`} value={v("emergency_phone")} onChange={(x) => set("emergency_phone")({ target: { value: x } } as React.ChangeEvent<HTMLInputElement>)} /></Field>
             </fieldset>
           </div>
           {error && <p role="alert" className="mt-3 text-left text-[13px] text-down">{error}</p>}

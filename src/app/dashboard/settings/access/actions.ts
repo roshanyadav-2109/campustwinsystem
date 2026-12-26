@@ -1,5 +1,6 @@
 "use server";
 import { hw } from "@/lib/words";
+import { phoneProblem, savedPhone } from "@/lib/phone";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentYear, getSession } from "@/lib/session";
@@ -31,7 +32,6 @@ export type GiveAccessInput = {
 };
 
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_OK = /^[+\d][\d\s-]{6,19}$/;
 const STAFF_DASHBOARDS: Dashboard[] = ["principal", "office", "subject_teacher", "class_teacher", "transport"];
 
 async function officeOnly() {
@@ -63,9 +63,10 @@ export async function giveAccess(input: GiveAccessInput): Promise<Result> {
   const email = input.email.trim().toLowerCase();
   if (!EMAIL_OK.test(email)) return { ok: false, error: "Please type a proper email address, like name@gmail.com." };
   const phone = input.phone.replace(/\s+/g, " ").trim();
-  if (phone && !PHONE_OK.test(phone)) return { ok: false, error: "The phone number does not look right." };
+  const badPhone = phoneProblem(phone);
+  if (badPhone) return { ok: false, error: badPhone };
   // A blank phone never wipes one already on the record.
-  const withPhone = phone ? { phone } : {};
+  const withPhone = phone ? { phone: savedPhone(phone) } : {};
   const supabase = await createClient();
 
   const taken = await emailTakenBy(supabase, email);

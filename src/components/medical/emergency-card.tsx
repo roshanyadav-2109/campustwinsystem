@@ -1,5 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
+import { showPhone } from "@/lib/phone";
+import { Phone } from "@/ui/phone";
 import { downloadPdf, type PdfDoc } from "@/lib/pdf";
 import { usePanelOpen } from "@/components/student/record-list";
 import { Btn, Note } from "@/ui/parts";
@@ -19,8 +21,8 @@ export function emergencyPdf(c: EmergencyCard): PdfDoc {
       { kind: "table", heading: "Conditions and what to do", headers: ["Condition", "In an emergency"],
         rows: c.conditions.length ? c.conditions.map((x) => [x.name, x.instruction || "Call the school nurse"]) : [["None recorded", ""]] },
       { kind: "table", heading: "Who to call", headers: ["Name", "Relation", "Phone"],
-        rows: [...(c.emergency_name || c.emergency_phone ? [[c.emergency_name || "Emergency contact", "Emergency contact", c.emergency_phone || ""]] : []),
-               ...c.guardians.map((g) => [g.name, g.relation || "Guardian", g.phone || ""])] },
+        rows: [...(c.emergency_name || c.emergency_phone ? [[c.emergency_name || "Emergency contact", "Emergency contact", showPhone(c.emergency_phone)]] : []),
+               ...c.guardians.map((g) => [g.name, g.relation || "Guardian", showPhone(g.phone)])] },
     ],
   };
 }
@@ -60,7 +62,7 @@ function CardFacts({ c }: { c: EmergencyCard }) {
       <section><h3 className="mb-3 text-[15.5px] font-semibold">Who to call</h3>
         {people.length ? <ul className="space-y-2">{people.map((g, i) => (
           <li key={i} className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] bg-panel px-4 py-3"><span><b className="block font-semibold">{g.name}</b>{g.relation || "Guardian"}</span>
-            {g.phone ? <a href={`tel:${g.phone}`} className="text-[16px] font-semibold tabular-nums underline underline-offset-3">{g.phone}</a> : "No phone"}</li>))}</ul> : <p>Nobody recorded.</p>}</section>
+            {g.phone ? <span className="text-[16px] font-semibold"><Phone value={g.phone} /></span> : "No phone"}</li>))}</ul> : <p>Nobody recorded.</p>}</section>
     </div>
   );
 }

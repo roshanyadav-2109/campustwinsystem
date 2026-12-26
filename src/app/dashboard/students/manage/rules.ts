@@ -3,6 +3,7 @@
 // access here, so the browser preview and the server agree on every check.
 
 import { GENDER_WORDS, isGender, parseGender, type Gender } from "@/lib/gender";
+import { phoneProblem } from "@/lib/phone";
 
 export { parseGender };
 export type { Gender };
@@ -38,8 +39,9 @@ export type StudentInput = {
   sectionId: number | null;
   rollNo: string;       // "" or a whole number
   studentEmail: string; // "" or the student's own email (for Google sign-in)
-  studentPhone: string; // "" or the student's own phone
+  studentPhone: string; // "" or the primary phone
   guardian: GuardianInput;
+  second?: GuardianInput; // the other parent
 };
 
 // One row of a bulk upload after reading and checking it.
@@ -141,7 +143,6 @@ export function parseRoll(raw: string): number | null | "bad" {
   return n >= 1 && n <= 9999 ? n : "bad";
 }
 
-const PHONE_OK = /^[+\d][\d\s-]{6,19}$/;
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const tidy = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").trim();
@@ -158,12 +159,19 @@ export function checkStudentInput(v: StudentInput, limited = false): string | nu
   if (!isGender(v.gender)) return "Choose the student's gender.";
   if (v.rollNo && parseRoll(v.rollNo) === "bad") return "Roll no should be a whole number, like 12.";
   if (tidy(v.studentEmail) && !EMAIL_OK.test(tidy(v.studentEmail))) return "The student's email does not look right.";
-  if (tidy(v.studentPhone) && !PHONE_OK.test(tidy(v.studentPhone))) return "The student's phone number does not look right.";
+  const own = phoneProblem(v.studentPhone, "The primary phone");
+  if (own) return own;
   const g = v.guardian;
-  const anyParent = tidy(g.fullName) || tidy(g.relation) || tidy(g.phone) || tidy(g.email);
-  if (anyParent && !tidy(g.fullName)) return "Enter the parent's name.";
-  if (tidy(g.phone) && !PHONE_OK.test(tidy(g.phone))) return "The parent's phone number does not look right.";
-  if (tidy(g.email) && !EMAIL_OK.test(tidy(g.email))) return "The parent's email does not look right.";
+  for (const x of [g, v.second]) {
+    if (!x) continue;
+    const who = tidy(x.relation) ? `The ${tidy(x.relation).toLowerCase()}'s` : "The parent's";
+    if ((tidy(x.phone) || tidy(x.email)) && !tidy(x.fullName)) return `${who} name is missing.`;
+    const bad = phoneProblem(x.phone, `${who} phone`);
+    if (bad) return bad;
+    if (tidy(x.email) && !EMAIL_OK.test(tidy(x.email))) return `${who} email does not look right.`;
+  }
+  // one number at least: the primary one, or either parent's
+  if (![v.studentPhone, g.phone, v.second?.phone].some((x) => tidy(x))) return "Enter at least one phone number.";
   if (tidy(g.occupation ?? "").length > 80 || tidy(g.organisation ?? "").length > 120 || tidy(g.incomeBand ?? "").length > 40) return "The parent's occupation, organisation or income is too long.";
   return null;
 }
@@ -263,12 +271,14 @@ export function readImport(cells: string[][], sections: SectionRef[]): ReadResul
     const phone = get("phone");
     const email = get("email");
     if (!parentName && (phone || email || get("relation"))) errors.push("Parent name is missing");
-    if (phone && !PHONE_OK.test(phone)) errors.push(`Phone "${phone}" does not look right`);
+    const badPhone = phoneProblem(phone, `Phone "${phone}"`);
+    if (badPhone) errors.push(badPhone.replace(/\.$/, ""));
     if (email && !EMAIL_OK.test(email)) errors.push(`Email "${email}" does not look right`);
     const studentEmail = get("studentEmail");
     if (studentEmail && !EMAIL_OK.test(studentEmail)) errors.push(`Student email "${studentEmail}" does not look right`);
     const studentPhone = get("studentPhone");
-    if (studentPhone && !PHONE_OK.test(studentPhone)) errors.push(`Student phone "${studentPhone}" does not look right`);
+    const badOwn = phoneProblem(studentPhone, `Student phone "${studentPhone}"`);
+    if (badOwn) errors.push(badOwn.replace(/\.$/, ""));
     rows.push({
       line, fullName, admissionNo,
       dob: dob === "bad" ? null : dob,

@@ -5,6 +5,7 @@
 // a wider one wraps into rows inside one outlined box under its parent, and a branch that would be squeezed becomes
 // an indented list with the full width. Nothing scrolls sideways.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { telHref } from "@/lib/phone";
 import type { OrgCard, OrgNode } from "@/lib/org-tree";
 import { Btn, Face, Input } from "@/ui/parts";
 
@@ -35,7 +36,7 @@ function Card({ c, title }: { c: OrgCard; title?: string }) {
         {sub && <p className="text-[12.5px] leading-[18px] text-[var(--ct-muted,#6b7078)]">{sub}</p>}
         {c.also && <p className="text-[12px] leading-[17px] text-[var(--ct-muted,#6b7078)]">Also: {c.also}</p>}
       </div>
-      {c.phone && <a href={`tel:${c.phone.replace(/[^0-9+]/g, "")}`} className="shrink-0 text-[12.5px] underline underline-offset-2" aria-label={`Call ${c.name}`}>Call</a>}
+      {c.phone && <a href={telHref(c.phone)} className="shrink-0 text-[12.5px] underline underline-offset-2" aria-label={`Call ${c.name}`}>Call</a>}
     </div>
   );
 }

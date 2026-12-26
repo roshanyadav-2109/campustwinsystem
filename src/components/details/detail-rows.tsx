@@ -1,6 +1,7 @@
 // Personal details as rows: section, detail, what is on record. The office holds most of them; the few a student may change
 // have a small form in their side panel. What was one card per subject is now one table with a filter.
 import { Icon } from "@/ui/kit";
+import { showPhone } from "@/lib/phone";
 import { Btn, Face } from "@/ui/parts";
 import { PhotoUpload } from "@/components/photo-upload";
 import { genderLabel } from "@/lib/gender";
@@ -68,13 +69,13 @@ export function detailRows({ p, d, higherEd, fix, yearWord }: { p: MyProfile | n
     { section: A, label: "Programme of admission", value: pr?.admission_programme },
   );
   lines.push(
-    { section: C, label: "Phone", value: d ? d.phone : p?.phone, need: "phone number", edit: d ? { kind: "phone" } : undefined },
+    { section: C, label: "Phone", value: showPhone(d ? d.phone : p?.phone), need: "phone number", edit: d ? { kind: "phone" } : undefined },
     { section: C, label: d ? "Email, used to sign in" : "Email", value: d ? d.email : p?.email, need: "email" },
   );
   if (p) lines.push(
     { section: C, label: "Current address", value: address, need: ["address", "pincode", "city"].find((m) => missing.has(m)) ?? "address" },
     { section: C, label: "Permanent address", value: perm, need: "permanent address" },
-    { section: C, label: "Emergency contact", value: [pr?.emergency_name, pr?.emergency_phone].filter(Boolean).join(", "), need: "emergency contact" },
+    { section: C, label: "Emergency contact", value: [pr?.emergency_name, showPhone(pr?.emergency_phone)].filter(Boolean).join(", "), need: "emergency contact" },
     { section: G, label: "Father's name", value: pr?.father_name, need: "father's name" },
     { section: G, label: "Mother's name", value: pr?.mother_name, need: "mother's name" },
   );
@@ -85,7 +86,7 @@ export function detailRows({ p, d, higherEd, fix, yearWord }: { p: MyProfile | n
     const name = mine?.name ?? held?.name ?? "Parent", relation = cap(mine?.relation ?? held?.relation);
     lines.push(
       { section: G, label: relation ? `${relation} on record` : "Parent on record", value: name },
-      { section: G, label: `Phone, ${name}`, value: mine ? mine.phone : held?.phone, need: "a parent's phone number", edit: mine ? { kind: "parent", id: gid, key: "phone" } : undefined },
+      { section: G, label: `Phone, ${name}`, value: showPhone(mine ? mine.phone : held?.phone), need: "a parent's phone number", edit: mine ? { kind: "parent", id: gid, key: "phone" } : undefined },
       { section: G, label: `Email, ${name}`, value: mine ? mine.email : held?.email, edit: mine ? { kind: "parent", id: gid, key: "email" } : undefined },
     );
     if (held) lines.push({ section: G, label: `Work, ${name}`, value: [held.occupation, held.organisation, held.income_band && `Annual income ${held.income_band}`].filter(Boolean).join(", "), need: "a parent's occupation" });

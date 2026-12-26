@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { savedPhone } from "@/lib/phone";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
 import { higherWords } from "@/i18n/translate";
@@ -16,7 +17,7 @@ export async function addVisitor(input: { name: string; phone: string; purpose: 
   if (!s) return { ok: false, error: "Only the office can keep the visitor log." };
   if (!input.name.trim()) return { ok: false, error: "Enter the visitor's name." };
   const supabase = await createClient();
-  const { error } = await supabase.schema("ops").from("visitor" as never).insert({ name: t(input.name, 80), phone: t(input.phone, 16) || null, purpose: t(input.purpose, 120) || null,
+  const { error } = await supabase.schema("ops").from("visitor" as never).insert({ name: t(input.name, 80), phone: savedPhone(t(input.phone, 20)), purpose: t(input.purpose, 120) || null,
     meeting: t(input.meeting, 80) || null, id_proof: t(input.idProof, 60) || null, vehicle: t(input.vehicle, 20) || null, badge_no: t(input.badge, 20) || null, created_by: s.staffId } as never);
   if (error) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath(PATH);
@@ -39,7 +40,7 @@ export async function requestGatePass(input: { studentId: number; reason: string
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(input.leaveAt)) return { ok: false, error: "Choose the date and time." };
   const supabase = await createClient();
   const { error } = await supabase.schema("ops").from("gate_pass" as never).insert({ student_id: input.studentId, reason: t(input.reason, 200), pickup_name: t(input.pickupName, 80),
-    pickup_relation: t(input.relation, 40) || null, pickup_phone: t(input.phone, 16) || null, leave_at: `${input.leaveAt}:00+05:30` } as never);
+    pickup_relation: t(input.relation, 40) || null, pickup_phone: savedPhone(t(input.phone, 20)), leave_at: `${input.leaveAt}:00+05:30` } as never);
   if (error) return { ok: false, error: "Could not send the request." };
   revalidatePath(PATH);
   return { ok: true, message: higherWords("Sent to the school office.", s.school.edition) };

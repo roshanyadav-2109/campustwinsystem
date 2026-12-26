@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { PhoneInput } from "@/ui/phone-input";
 import { Btn, Note } from "@/ui/parts";
 import { Field, Input, Label, Select } from "@/components/ui/field";
 import { SidePanel, StateButton } from "@/ui/kit";
@@ -30,11 +31,14 @@ const RELATIONS = ["Father", "Mother", "Guardian", "Grandparent", "Uncle", "Aunt
 function blank(sectionId: number | null): StudentInput {
   return {
     id: null, fullName: "", admissionNo: "", dob: "", gender: "", sectionId, rollNo: "", studentEmail: "", studentPhone: "",
-    guardian: { id: null, fullName: "", relation: "", phone: "", email: "", occupation: "", organisation: "", incomeBand: "" },
+    guardian: { id: null, fullName: "", relation: "Father", phone: "", email: "", occupation: "", organisation: "", incomeBand: "" },
+    second: { id: null, fullName: "", relation: "Mother", phone: "", email: "" },
   };
 }
 
 function fromStudent(s: FormStudent): StudentInput {
+  const other = s.guardians?.find((x) => x.id !== s.guardian?.id);
+  const main = s.guardian?.relation?.trim().toLowerCase();
   return {
     id: s.id,
     fullName: s.fullName,
@@ -48,13 +52,14 @@ function fromStudent(s: FormStudent): StudentInput {
     guardian: {
       id: s.guardian?.id ?? null,
       fullName: s.guardian?.fullName ?? "",
-      relation: s.guardian?.relation ?? "",
+      relation: s.guardian?.relation ?? (s.guardian ? "" : "Father"),
       phone: s.guardian?.phone ?? "",
       email: s.guardian?.email ?? "",
       occupation: s.guardian?.occupation ?? "",
       organisation: s.guardian?.organisation ?? "",
       incomeBand: s.guardian?.incomeBand ?? "",
     },
+    second: { id: other?.id ?? null, fullName: other?.fullName ?? "", relation: other ? other.relation ?? "" : main === "mother" ? "Father" : "Mother", phone: other?.phone ?? "", email: other?.email ?? "" },
   };
 }
 
@@ -90,6 +95,7 @@ export function StudentForm({
 
   const set = <K extends keyof StudentInput>(k: K, val: StudentInput[K]) => setV((p) => ({ ...p, [k]: val }));
   const setG = (k: "fullName" | "relation" | "phone" | "email" | "occupation" | "organisation" | "incomeBand", val: string) => setV((p) => ({ ...p, guardian: { ...p.guardian, [k]: val } }));
+  const setS = (k: "fullName" | "relation" | "phone" | "email", val: string) => setV((p) => ({ ...p, second: { ...p.second!, [k]: val } }));
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -148,19 +154,18 @@ export function StudentForm({
           <Input id={`${id}-semail`} type="email" value={v.studentEmail} maxLength={120}
             onChange={(e) => set("studentEmail", e.target.value)} />
         </Field></div>
-        <Field label="Student's phone" htmlFor={`${id}-sphone`}>
-          <Input id={`${id}-sphone`} type="tel" inputMode="tel" value={v.studentPhone} maxLength={20}
-            onChange={(e) => set("studentPhone", e.target.value)} />
-        </Field>
+        <div className="sm:col-span-2"><Field label="Primary phone" htmlFor={`${id}-sphone`} hint="The number to call first. At least one of the three numbers is needed.">
+          <PhoneInput id={`${id}-sphone`} required={!v.guardian.phone && !v.second?.phone} value={v.studentPhone} onChange={(x) => set("studentPhone", x)} />
+        </Field></div>
       </div>
 
-      <h3 className="t-h2 mt-9 text-ink-900">Parent or guardian</h3>
+      <h3 className="t-h2 mt-9 text-ink-900">{v.guardian.relation.trim() || "Parent or guardian"}</h3>
       {parentLocked && (
         <p className="mt-2">No parent on record. Ask the office.</p>
       )}
       <div className="mt-4 grid gap-x-3 gap-y-5 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <Label htmlFor={`${id}-pname`}>Name{(v.guardian.relation.trim() || v.guardian.phone.trim() || v.guardian.email.trim()) && !parentLocked ? <span className="text-down"> *</span> : null}</Label>
+          <Label htmlFor={`${id}-pname`}>Name{(v.guardian.phone.trim() || v.guardian.email.trim()) && !parentLocked ? <span className="text-down"> *</span> : null}</Label>
           <Input id={`${id}-pname`} value={v.guardian.fullName} disabled={parentLocked} maxLength={120}
             onChange={(e) => setG("fullName", e.target.value)} />
         </div>
@@ -171,10 +176,9 @@ export function StudentForm({
             {RELATIONS.map((r) => <option key={r} value={r} />)}
           </datalist>
         </Field>
-        <Field label="Phone" htmlFor={`${id}-phone`}>
-          <Input id={`${id}-phone`} type="tel" inputMode="tel" value={v.guardian.phone} disabled={parentLocked} maxLength={20}
-            onChange={(e) => setG("phone", e.target.value)} />
-        </Field>
+        <div className="sm:col-span-2"><Field label="Phone" htmlFor={`${id}-phone`}>
+          <PhoneInput id={`${id}-phone`} value={v.guardian.phone} disabled={parentLocked} onChange={(x) => setG("phone", x)} />
+        </Field></div>
         <div className="sm:col-span-2"><Field label="Email" htmlFor={`${id}-email`}>
           <Input id={`${id}-email`} type="email" value={v.guardian.email} disabled={parentLocked} maxLength={120}
             onChange={(e) => setG("email", e.target.value)} />
@@ -194,6 +198,20 @@ export function StudentForm({
           <datalist id={`${id}-inc-list`}>{INCOME_BANDS.map((o) => <option key={o} value={o} />)}</datalist>
         </Field>
       </div>
+
+      {(() => {
+        const g = v.second!, off = limited && !g.id; // a class teacher corrects a parent on record; the office adds one
+        if (off) return null;
+        return <>
+          <h3 className="t-h2 mt-9 text-ink-900">{g.relation.trim() || "Other parent"}</h3>
+          <div className="mt-4 grid gap-x-3 gap-y-5 sm:grid-cols-2">
+            <div className="sm:col-span-2"><Field label="Name" htmlFor={`${id}-p2name`}><Input id={`${id}-p2name`} required={!!(g.phone || g.email.trim())} value={g.fullName} maxLength={120} onChange={(e) => setS("fullName", e.target.value)} /></Field></div>
+            <div className="sm:col-span-2"><Field label="Relation" htmlFor={`${id}-p2rel`}><Input id={`${id}-p2rel`} list={`${id}-rel-list`} value={g.relation} maxLength={40} onChange={(e) => setS("relation", e.target.value)} /></Field></div>
+            <div className="sm:col-span-2"><Field label="Phone" htmlFor={`${id}-p2phone`}><PhoneInput id={`${id}-p2phone`} value={g.phone} onChange={(x) => setS("phone", x)} /></Field></div>
+            <div className="sm:col-span-2"><Field label="Email" htmlFor={`${id}-p2email`}><Input id={`${id}-p2email`} type="email" value={g.email} maxLength={120} onChange={(e) => setS("email", e.target.value)} /></Field></div>
+          </div>
+        </>;
+      })()}
 
       {error && <div className="mt-5"><Note ok={false}>{error}</Note></div>}
       <div className="mt-7 flex flex-wrap gap-2">

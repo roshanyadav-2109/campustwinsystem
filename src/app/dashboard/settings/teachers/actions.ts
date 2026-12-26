@@ -1,5 +1,6 @@
 "use server";
 import { hw } from "@/lib/words";
+import { savedPhone } from "@/lib/phone";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentYear, getSession } from "@/lib/session";
@@ -76,7 +77,7 @@ function cleanStaff(input: StaffInput) {
       role: input.role,
       employee_code: input.employeeCode.trim() || null,
       email: email || null,
-      phone: input.phone.trim() || null,
+      phone: savedPhone(input.phone),
       ...(input.qualification !== undefined ? { qualification: QUALS.includes(input.qualification) ? input.qualification : null } : {}),
       ...(input.appointment !== undefined ? { appointment: APPTS.includes(input.appointment) ? input.appointment : null } : {}),
       ...(input.joinedOn !== undefined ? { joined_on: /^\d{4}-\d{2}-\d{2}$/.test(input.joinedOn) ? input.joinedOn : null } : {}),

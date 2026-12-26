@@ -1,6 +1,7 @@
 "use client";
 // The institution's own details, printed on certificates and receipts. Three groups; Save stands at the foot while something is changed.
 import { useId } from "react";
+import { PhoneInput } from "@/ui/phone-input";
 import { Field, Input, Select } from "@/components/ui/field";
 import { FactsRow } from "@/ui/kit";
 import { Notice, useAct } from "@/components/student/records";
@@ -22,7 +23,7 @@ export function InstitutionForm({ initial, name, higherEd }: { initial: Institut
       <FactsRow facts={[["Name", name], ["To change the name, logo or colours", "Ask CampusTwin support"]]} className="lg:max-w-[760px]" />
       <FormGroup title="Contact">
         <Whole>{field("address", "Full address", { maxLength: 300 })}</Whole>
-        {field("phone", "Phone", { inputMode: "tel", maxLength: 40 })}
+        <Field label="Phone" htmlFor={`${uid}-phone`}><PhoneInput id={`${uid}-phone`} value={f.phone} onChange={(phone) => draft.set({ ...f, phone })} /></Field>
         {field("email", "Email", { type: "email", maxLength: 120 })}
         {field("website", "Website", { maxLength: 120, placeholder: "www.example.edu.in" })}
       </FormGroup>

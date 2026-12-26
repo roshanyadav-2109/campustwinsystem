@@ -1,4 +1,6 @@
 import { AccessBeacon } from "@/components/access-beacon";
+import { showPhone } from "@/lib/phone";
+import { Phone } from "@/ui/phone";
 import { isFinance } from "@/lib/roles";
 import { notFound } from "next/navigation";
 import { getSession, getCurrentYear } from "@/lib/session";
@@ -61,8 +63,8 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
   const status = LEFT_LABEL[s.status] ? `${LEFT_LABEL[s.status]}${s.leftOn ? ` on ${fmtDay(s.leftOn)}` : ""}${s.exitRemark ? `: ${s.exitRemark}` : ""}`
     : s.status === "suspended" ? `Suspended${susp?.suspended_until ? ` until ${fmtDay(susp.suspended_until)}` : ""}` : s.status === "completed_pending" ? "Studies over, result pending" : null;
   const blocks: [string, [string, React.ReactNode][]][] = [
-    ["Medical and emergency", [["Blood group", p.blood_group], ["Allergies", p.allergies], ["Medical notes", p.medical_notes], ["Emergency contact", p.emergency_name], ["Emergency phone", p.emergency_phone]]],
-    ["Address and contact", [["Current address", address], ["Permanent address", p.perm_same !== false ? (address ? "Same as current" : null) : permAddress], ["Student phone", s.phone], ["Student email", s.email]]],
+    ["Medical and emergency", [["Blood group", p.blood_group], ["Allergies", p.allergies], ["Medical notes", p.medical_notes], ["Emergency contact", p.emergency_name], ["Emergency phone", showPhone(p.emergency_phone)]]],
+    ["Address and contact", [["Current address", address], ["Permanent address", p.perm_same !== false ? (address ? "Same as current" : null) : permAddress], ["Primary phone", showPhone(s.phone)], ["Student email", s.email]]],
     ["Admission and personal", [["Date of admission", p.admission_date ? fmtDay(p.admission_date) : null], ["Class at admission", p.admitted_class], ["Previous school", p.previous_school],
       ["Place of birth", p.place_of_birth], ["Nationality", p.nationality], ["Mother tongue", p.mother_tongue], ["House", p.house], ["Admission quota", p.admission_quota], ["Programme", p.admission_programme]]],
     ["Qualifying exam", [["Exam", qual], ["Marks", qualMarks]]],
@@ -94,7 +96,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
             <thead><tr><th>Name</th><th>Relation</th><th>Phone</th><th className="max-lg:hidden">Email</th></tr></thead>
             <tbody>{s.guardians.map((g) => (
               <tr key={g.id}><th scope="row" className="font-normal"><span className="flex items-center gap-3"><Face name={g.name} gender={relationGender(g.relation)} official={false} size={28} />{g.name}</span>{canHelp && g.email && <span className="mt-1 block"><SignInHelp kind="guardian" id={g.id} name={g.name} compact /></span>}</th>
-                <td>{g.relation ?? ""}</td><td className="whitespace-nowrap tabular-nums">{g.phone ? <a href={`tel:${g.phone}`}>{g.phone}</a> : "No phone"}</td><td className="max-lg:hidden">{g.email ?? ""}</td></tr>
+                <td>{g.relation ?? ""}</td><td className="whitespace-nowrap tabular-nums">{g.phone ? <Phone value={g.phone} /> : "No phone"}</td><td className="max-lg:hidden">{g.email ?? ""}</td></tr>
             ))}</tbody>
           </table>
         ) : <p>No parent linked</p>}

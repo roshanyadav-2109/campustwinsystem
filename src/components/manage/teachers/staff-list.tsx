@@ -3,6 +3,8 @@
 // A login is a separate step. canGrantManagement: false once the institution has a head (Management) and the viewer is not that
 // head; the database refuses the change anyway. transportTick and coordinatorTick: schools choose these people here, colleges by post.
 import { useState } from "react";
+import { Phone } from "@/ui/phone";
+import { PhoneInput } from "@/ui/phone-input";
 import { Field, Input, Select } from "@/components/ui/field";
 import { Icon, Sign } from "@/ui/kit";
 import { Facts, Records } from "@/components/student/record-list";
@@ -47,7 +49,7 @@ export function StaffList({ staff, act, teaches, canGrantManagement = true, tran
       columns={[{ label: "Name", width: "22%" }, { label: "Role" }, { label: "Post" }, { label: "Employee code", wide: true }, { label: "Phone" }, { label: "Login", align: "center" }]}
       rows={staff.map((s) => ({
         id: s.id, name: s.fullName, find: `${s.employeeCode} ${s.email} ${s.phone}`, tags: { role: s.role, login: s.hasLogin ? "yes" : "no" },
-        cells: [<span key="n" className="flex items-center gap-3"><Face name={s.fullName} photo={s.photoUrl} gender={s.gender} size={28} />{s.fullName}</span>, roleWord(s.role), [duties(s), s.leftOn && `Left ${day(s.leftOn)}`].filter(Boolean).join("; "), s.employeeCode, s.phone, s.hasLogin ? <Sign key="l" kind="ok" label="Has a login" /> : "Not yet"],
+        cells: [<span key="n" className="flex items-center gap-3"><Face name={s.fullName} photo={s.photoUrl} gender={s.gender} size={28} />{s.fullName}</span>, roleWord(s.role), [duties(s), s.leftOn && `Left ${day(s.leftOn)}`].filter(Boolean).join("; "), s.employeeCode, <Phone key="p" value={s.phone} />, s.hasLogin ? <Sign key="l" kind="ok" label="Has a login" /> : "Not yet"],
         body: (
           <>
             <PhotoUpload url={s.photoUrl} name={s.fullName} gender={s.gender} sign={(ct) => signStaffPhotoUpload(s.id, ct)} save={(url) => saveStaffPhoto(s.id, url)} remove={() => removeStaffPhoto(s.id)} />
@@ -107,7 +109,7 @@ export function StaffForm({ initial, act, save, onSave, canGrantManagement = tru
       </Field>
       {text("email", "Email", { type: "email", maxLength: 120 })}
       <div className="grid grid-cols-2 gap-x-3 gap-y-5">
-        {text("phone", "Phone", { type: "tel", maxLength: 20, readOnly: hr })}
+        <div className="col-span-2"><Field label="Phone" htmlFor={id("phone")}><PhoneInput id={id("phone")} value={f.phone} readOnly={hr} onChange={(phone) => setF({ ...f, phone })} /></Field></div>
         {text("employeeCode", "Employee code", { maxLength: 40 })}
         {pick("gender", "Gender", GENDER_OPTIONS, true)}
         {pick("qualification", "Highest qualification", QUALIFICATIONS)}

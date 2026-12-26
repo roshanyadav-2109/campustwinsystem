@@ -1,5 +1,6 @@
 "use server";
 import { headers } from "next/headers";
+import { phoneProblem, savedPhone } from "@/lib/phone";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { coreClient } from "@/lib/auth/core-client";
 import { currentPerson } from "@/lib/auth/second-step";
@@ -41,7 +42,8 @@ export async function joinWithPassword(input: { code: string; name: string; rela
   const phone = String(input.phone ?? "").trim().slice(0, 20);
   if (!name) return { ok: false, error: "Enter your name." };
   if (!EMAIL_OK.test(email)) return { ok: false, error: "Enter your email address." };
-  if (phone && !/^[+\d][\d\s-]{6,19}$/.test(phone)) return { ok: false, error: "The phone number does not look right." };
+  const badPhone = phoneProblem(phone);
+  if (badPhone) return { ok: false, error: badPhone };
   const ip = clientIp(await headers());
   const check = await checkParentCode(code, ip);
   if (!check.ok) return { ok: false, error: reasonText(check.reason) };
@@ -58,7 +60,7 @@ export async function joinWithPassword(input: { code: string; name: string; rela
     return { ok: false, error: "Your login couldn't be made. Try again, or sign in with Google or Microsoft." };
   }
   const userId = created.user.id;
-  const r = await redeemParentCode(code, ip, userId, "password", { name, relation, phone });
+  const r = await redeemParentCode(code, ip, userId, "password", { name, relation, phone: savedPhone(phone) ?? "" });
   if (!r.ok) {
     await admin.auth.admin.deleteUser(userId);
     return { ok: false, error: reasonText(r.reason) };

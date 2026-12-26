@@ -1,4 +1,6 @@
 import { Card as CtCard, Face } from "@/ui/parts";
+import { showPhone, telHref } from "@/lib/phone";
+import { Phone } from "@/ui/phone";
 import { Icon } from "@/ui/icon";
 import { createClient } from "@/lib/supabase/server";
 
@@ -37,7 +39,7 @@ function MailMark({ app }: { app: MailApp }) {
 import type { Session } from "@/lib/session";
 import { getContacts, getInstitutionOffice, topContacts, type Contact } from "@/lib/data/contacts";
 
-const tel = (p: string) => `tel:${p.replace(/[^0-9+]/g, "")}`;
+const tel = telHref;
 
 // One person: role, what they handle, name, and only the details they chose to show.
 export function ContactLine({ c }: { c: Contact }) {
@@ -49,7 +51,7 @@ export function ContactLine({ c }: { c: Contact }) {
       <div className="mt-0.5 text-[13px] text-ink-900">{c.person}</div>
       {(c.work_email || c.work_phone) && (
         <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[12.5px]">
-          {c.work_phone && <a href={tel(c.work_phone)} className="text-[#2a5ee0] hover:underline">{c.work_phone}</a>}
+          {c.work_phone && <Phone value={c.work_phone} />}
           {c.work_email && <a href={`mailto:${c.work_email}`} className="break-all text-[#2a5ee0] hover:underline">{c.work_email}</a>}
         </div>
       )}
@@ -77,7 +79,7 @@ export async function WhoToContactCard({ session }: { session: Session }) {
                   <span className="block truncate text-[13px] text-[var(--ct-muted)]">{c.role}</span>
                 </span>
                 <span className="flex shrink-0 gap-1">
-                  {c.work_phone && <a href={tel(c.work_phone)} className="ct-icon-btn" aria-label={`Call ${c.person}, ${c.work_phone}`} title={c.work_phone}><Icon name="phone" size={18} /></a>}
+                  {c.work_phone && <a href={tel(c.work_phone)} className="ct-icon-btn" aria-label={`Call ${c.person}, ${c.work_phone}`} title={showPhone(c.work_phone)}><Icon name="phone" size={18} /></a>}
                   {c.work_email && (() => { const a = mailAppFor(c.work_email, app); return (
                     <a href={mailHref(a, c.work_email)} target={a === "mail" ? undefined : "_blank"} rel="noopener" className="ct-icon-btn"
                       aria-label={`Email ${c.person}, ${c.work_email}${a === "gmail" ? ", opens Gmail" : a === "outlook" ? ", opens Outlook" : ""}`} title={c.work_email}><MailMark app={a} /></a>
@@ -90,7 +92,7 @@ export async function WhoToContactCard({ session }: { session: Session }) {
         {office?.phone && (
           <div className={`${top.length ? "mt-4" : ""} flex items-center gap-3 text-[14px]`}>
             <span className="font-medium">Institution office</span>
-            <a href={tel(office.phone)} className="ct-icon-btn" aria-label={`Call the office, ${office.phone}`} title={office.phone}><Icon name="phone" size={18} /></a>
+            <a href={tel(office.phone)} className="ct-icon-btn" aria-label={`Call the office, ${office.phone}`} title={showPhone(office.phone)}><Icon name="phone" size={18} /></a>
             {office.email && (() => { const a = mailAppFor(office.email, app); return (
               <a href={mailHref(a, office.email)} target={a === "mail" ? undefined : "_blank"} rel="noopener" className="ct-icon-btn" aria-label={`Email the office, ${office.email}`} title={office.email}><MailMark app={a} /></a>
             ); })()}

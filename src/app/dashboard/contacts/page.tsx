@@ -1,4 +1,5 @@
 import { getSession } from "@/lib/session";
+import { Phone } from "@/ui/phone";
 import { getChart, getContacts, getFacultyDirectory, getFacultyDirectoryEnabled, getInstitutionOffice, getMyCard, getTree } from "@/lib/data/contacts";
 import { MyCardEditor } from "@/components/contacts/my-card-editor";
 import { DirectorySwitch } from "@/components/contacts/staff-contacts";
@@ -38,7 +39,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
     <div>
       <PageHead title="Who to contact">{staff && card && <PanelButton kind="secondary" icon="edit" label="My contact card"><MyCardEditor card={card} higherEd={he} /></PanelButton>}</PageHead>
       {(office?.phone || office?.email) && (
-        <FactBlocks facts={[["Institution office", office.phone && <a key="p" href={`tel:${office.phone.replace(/[^0-9+]/g, "")}`} className="underline underline-offset-3">{office.phone}</a>],
+        <FactBlocks facts={[["Institution office", office.phone && <Phone key="p" value={office.phone} />],
           ["Office email", office.email && <a key="e" href={`mailto:${office.email}`} className="underline underline-offset-3">{office.email}</a>]]} />
       )}
       <Tabs label="Who to contact" items={views.map(([v, label]) => ({ href: v ? `/dashboard/contacts?view=${v}` : "/dashboard/contacts", label, active: v === (tree ? "tree" : chart ? "chart" : faculty ? "faculty" : "") }))} />

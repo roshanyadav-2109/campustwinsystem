@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { savedPhone } from "@/lib/phone";
 import { createClient } from "@/lib/supabase/server";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { getStaffScope } from "@/lib/data/scope";
@@ -42,11 +43,11 @@ async function officeContext(withPrincipal = false) {
 const nullIfBlank = (s: string) => (tidy(s) ? tidy(s) : null);
 
 // Saves (or creates) the student's primary parent and links them.
-async function saveGuardian(supabase: Supa, studentId: number, g: StudentInput["guardian"]): Promise<string | null> {
+async function saveGuardian(supabase: Supa, studentId: number, g: StudentInput["guardian"], primary = true): Promise<string | null> {
   const fields = {
     full_name: tidy(g.fullName),
     relation: nullIfBlank(g.relation),
-    phone: nullIfBlank(g.phone),
+    phone: savedPhone(g.phone),
     email: nullIfBlank(g.email)?.toLowerCase() ?? null,
     // occupation, organisation and income are written only when the screen sent them (a bulk upload leaves them alone)
     ...(g.occupation !== undefined ? { occupation: nullIfBlank(g.occupation) } : {}),
@@ -64,7 +65,7 @@ async function saveGuardian(supabase: Supa, studentId: number, g: StudentInput["
   if (error || !created) return "The parent could not be added.";
   const { error: linkErr } = await supabase
     .from("guardian_student")
-    .insert({ guardian_id: created.id, student_id: studentId, is_primary: true });
+    .insert({ guardian_id: created.id, student_id: studentId, is_primary: primary });
   if (linkErr) {
     await supabase.from("guardian").delete().eq("id", created.id);
     return "The parent could not be added.";
@@ -90,7 +91,7 @@ export async function saveStudent(input: StudentInput): Promise<Result> {
     dob,
     gender: input.gender as Gender, // checkStudentInput has made sure one is chosen
     email: nullIfBlank(input.studentEmail)?.toLowerCase() ?? null,
-    phone: nullIfBlank(input.studentPhone),
+    phone: savedPhone(input.studentPhone),
   };
 
   // Admission numbers are unique across the whole school, every year.
@@ -110,7 +111,7 @@ export async function saveStudent(input: StudentInput): Promise<Result> {
         { onConflict: "student_id,academic_year_id" },
       );
     if (enrErr) return { ok: false, error: "The details were saved, but the class could not be changed." };
-    const gErr = await saveGuardian(supabase, input.id, input.guardian);
+    const gErr = (await saveGuardian(supabase, input.id, input.guardian)) ?? (input.second ? await saveGuardian(supabase, input.id, input.second, !input.guardian.id && !tidy(input.guardian.fullName)) : null);
     if (gErr) return { ok: false, error: gErr };
     refresh();
     return { ok: true };
@@ -128,7 +129,7 @@ export async function saveStudent(input: StudentInput): Promise<Result> {
     await supabase.from("student").delete().eq("id", created.id);
     return { ok: false, error: TRY_AGAIN };
   }
-  const gErr = await saveGuardian(supabase, created.id, { ...input.guardian, id: null });
+  const gErr = (await saveGuardian(supabase, created.id, { ...input.guardian, id: null })) ?? (input.second ? await saveGuardian(supabase, created.id, { ...input.second, id: null }, !tidy(input.guardian.fullName)) : null);
   refresh();
   if (gErr) return { ok: false, error: `The student was added, but ${gErr.charAt(0).toLowerCase()}${gErr.slice(1)} Open Edit to try again.` };
   return { ok: true };
@@ -278,7 +279,7 @@ export async function importStudents(rows: ImportRow[]): Promise<ImportResult> {
     if (r.dob) rec.dob = r.dob;
     if (r.gender) rec.gender = r.gender;
     if (tidy(r.studentEmail)) rec.email = tidy(r.studentEmail).toLowerCase();
-    if (tidy(r.studentPhone)) rec.phone = tidy(r.studentPhone);
+    if (tidy(r.studentPhone)) rec.phone = savedPhone(r.studentPhone);
     const key = Object.keys(rec).join(",");
     groups.set(key, [...(groups.get(key) ?? []), rec]);
   }
@@ -322,7 +323,7 @@ export async function importStudents(rows: ImportRow[]): Promise<ImportResult> {
     const { error } = await supabase.rpc("import_student_parents" as never, {
       p_rows: parentRows.map((r) => ({
         student_id: idByAdm.get(tidy(r.admissionNo).toUpperCase())!,
-        full_name: tidy(r.parentName), relation: tidy(r.relation), phone: tidy(r.phone), email: tidy(r.email),
+        full_name: tidy(r.parentName), relation: tidy(r.relation), phone: savedPhone(r.phone) ?? "", email: tidy(r.email),
       })),
     } as never);
     if (error) {
@@ -369,7 +370,7 @@ export async function updateStudentDetails(input: StudentInput): Promise<Result>
       dob: input.dob ? (parseDate(input.dob) as string) : null,
       gender: input.gender as Gender,
       email: nullIfBlank(input.studentEmail)?.toLowerCase() ?? null,
-      phone: nullIfBlank(input.studentPhone),
+      phone: savedPhone(input.studentPhone),
     })
     .eq("id", input.id)
     .select("id");
@@ -388,6 +389,11 @@ export async function updateStudentDetails(input: StudentInput): Promise<Result>
     // Adding a brand-new parent record is the office's job.
     if (!isOffice) return { ok: false, error: "The details were saved. This student has no parent on record yet — ask the office to add one." };
     const gErr = await saveGuardian(supabase, input.id, g);
+    if (gErr) return { ok: false, error: gErr };
+  }
+  const g2 = input.second;
+  if (g2 && (g2.id || (isOffice && tidy(g2.fullName)))) {
+    const gErr = await saveGuardian(supabase, input.id, g2, false);
     if (gErr) return { ok: false, error: gErr };
   }
   refresh();

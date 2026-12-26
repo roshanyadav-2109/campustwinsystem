@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Btn, Chip, Face, Note } from "@/ui/parts";
 import { OpenButton, SidePanel } from "@/ui/kit";
+import { Phone } from "@/ui/phone";
 import { SmartTable } from "@/ui/smart-table";
 import { RosterSummary, pickPupils, type Marks, type Ticks } from "./roster-summary";
 import { ContactCard } from "@/ui/contact-card";
@@ -30,7 +31,7 @@ export function StudentRoster({ roster, records, sectionId, yearId, canEdit, off
   const [editing, setEditing] = useState<FormStudent | null>(null);
   const [saved, setSaved] = useState(false);
   const byId = new Map(records.map((r) => [r.id, r]));
-  const phoneOf = (r?: FormStudent) => r?.guardian?.phone || r?.phone || null;
+  const phoneOf = (r?: FormStudent) => r?.phone || r?.guardians?.find((x) => x.phone)?.phone || r?.guardian?.phone || null;
   const sex = (g: string | null | undefined) => (g === "female" ? (higherEd ? "Female" : "Girl") : g === "male" ? (higherEd ? "Male" : "Boy") : genderLabel(g));
   const noPhone = records.filter((r) => !phoneOf(r)).length;
   const mark = (m?: string) => (m === "present" ? "Present" : m === "absent" ? "Absent" : m === "late" ? "Late" : m === "leave" ? "On leave" : m ? m.charAt(0).toUpperCase() + m.slice(1) : "Not marked");
@@ -64,7 +65,7 @@ export function StudentRoster({ roster, records, sectionId, yearId, canEdit, off
             { key: "dob", label: "Date of birth", text: (r: Item) => { const d = byId.get(r.id)?.dob; return d ? longDay(d) : ""; }, sortBy: (r: Item) => byId.get(r.id)?.dob ?? "", cell: (r: Item) => { const d = byId.get(r.id)?.dob; return d ? longDay(d) : ""; }, className: "whitespace-nowrap tabular-nums max-lg:hidden", noFilter: true },
             { key: "age", label: "Age", text: (r: Item) => { const d = byId.get(r.id)?.dob; return d ? `${age(d)} years` : ""; }, sortBy: (r: Item) => { const d = byId.get(r.id)?.dob; return d ? age(d) : 0; }, cell: (r: Item) => { const d = byId.get(r.id)?.dob; return d ? `${age(d)} years` : ""; }, className: "whitespace-nowrap tabular-nums max-lg:hidden" },
             { key: "parent", label: "Parent", text: (r: Item) => byId.get(r.id)?.guardian?.fullName ?? "", cell: (r: Item) => byId.get(r.id)?.guardian?.fullName ?? "", className: "max-lg:hidden", noFilter: true },
-            { key: "phone", label: "Phone", text: (r: Item) => phoneOf(byId.get(r.id)) ?? "", cell: (r: Item) => phoneOf(byId.get(r.id)) ?? (somePhone ? <Chip tone="bad">No phone</Chip> : ""), className: "whitespace-nowrap tabular-nums max-lg:hidden", noFilter: true },
+            { key: "phone", label: "Phone", text: (r: Item) => phoneOf(byId.get(r.id)) ?? "", cell: (r: Item) => phoneOf(byId.get(r.id)) ? <Phone value={phoneOf(byId.get(r.id))} /> : (somePhone ? <Chip tone="bad">No phone</Chip> : ""), className: "whitespace-nowrap tabular-nums max-lg:hidden", noFilter: true },
           ] : []),
         ]}
         tail={(r) => <OpenButton label={`Open ${r.name}`} open={openId === r.id} onClick={() => { setSaved(false); setOpenId(r.id); }} />} />
@@ -84,13 +85,13 @@ export function StudentRoster({ roster, records, sectionId, yearId, canEdit, off
               sub={[rec?.classSection, s.roll != null ? `Roll ${s.roll}` : null].filter(Boolean).join(", ")}
               people={ps.map((x, i) => ({
                 name: x.fullName, role: word(x.relation, i),
-                lines: [x.phone ? <a href={`tel:${x.phone}`}>{x.phone}</a> : null, x.email ? <a href={`mailto:${x.email}`}>{x.email}</a> : null],
+                lines: [x.phone ? <Phone value={x.phone} /> : null, x.email ? <a href={`mailto:${x.email}`}>{x.email}</a> : null],
               }))}
               sections={[{ title: "Student", rows: [
                 ["Admission no", s.admissionNo],
                 ["Date of birth", rec?.dob ? `${longDay(rec.dob)} (${age(rec.dob)} years)` : null],
                 ["Gender", rec?.gender ? sex(rec.gender) : null],
-                ["Phone", rec?.phone ? <a href={`tel:${rec.phone}`}>{rec.phone}</a> : null],
+                ["Primary phone", rec?.phone ? <Phone value={rec.phone} /> : null],
                 ["Email", rec?.email],
               ] }]} />
           );

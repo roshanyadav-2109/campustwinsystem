@@ -1,6 +1,7 @@
 "use client";
 // The office's fee lists: one table each, and a row's details with its steps in the side panel.
 import { useRouter } from "next/navigation";
+import { Phone } from "@/ui/phone";
 import { Face, Btn, FilterDate } from "@/ui/parts";
 import { Icon, Sign } from "@/ui/kit";
 import { Facts, Records } from "@/components/student/record-list";
@@ -18,7 +19,7 @@ const Fine = ({ children }: { children: React.ReactNode }) => <span className="k
 // Dues: who owes, how much and for how long; the bills in the side panel
 // ---------------------------------------------------------------------------
 export function DuesList({ rows, none, office }: { rows: DueRow[]; none: string; /** may collect */ office: boolean }) {
-  const phone = (r: DueRow) => r.parentPhone && <a href={`tel:${r.parentPhone.replace(/[^\d+]/g, "")}`} className="whitespace-nowrap underline underline-offset-[3px]">{r.parentPhone}</a>;
+  const phone = (r: DueRow) => r.parentPhone && <Phone value={r.parentPhone} />;
   const anyPhone = rows.some((r) => r.parentPhone);
   return (
     <Records label="Students with dues" none={none}

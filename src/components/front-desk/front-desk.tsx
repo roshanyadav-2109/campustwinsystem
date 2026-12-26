@@ -1,5 +1,8 @@
 "use client";
 import { useId, useState, useTransition } from "react";
+import { showPhone } from "@/lib/phone";
+import { Phone } from "@/ui/phone";
+import { PhoneInput } from "@/ui/phone-input";
 import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -58,7 +61,7 @@ export function VisitorsDesk({ today, stillIn }: { today: VisitorRow[]; stillIn:
         <CardHeader title="Sign a visitor in" action={<Msg m={msg} />} />
         <CardBody className="grid items-end gap-2 sm:grid-cols-4 xl:grid-cols-8">
           {([["name", "Name"], ["phone", "Phone"], ["purpose", "Purpose"], ["meeting", "To meet"], ["idProof", "ID shown"], ["vehicle", "Vehicle"], ["badge", "Badge no."]] as const).map(([k, l]) => (
-            <Field key={k} label={l} htmlFor={`${uid}-${k}`}><Input id={`${uid}-${k}`} required={k === "name"} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></Field>
+            <Field key={k} label={l} htmlFor={`${uid}-${k}`}>{k === "phone" ? <PhoneInput id={`${uid}-phone`} value={v.phone} onChange={(phone) => setV({ ...v, phone })} /> : <Input id={`${uid}-${k}`} required={k === "name"} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} />}</Field>
           ))}
           <Button disabled={pending} onClick={() => run(() => addVisitor(v), () => setV(blank))}>Sign in</Button>
         </CardBody>
@@ -81,7 +84,7 @@ export function VisitorsDesk({ today, stillIn }: { today: VisitorRow[]; stillIn:
         <CardHeader title={`Today (${today.length})`} />
         <CardBody className="p-0">
           <table className="w-full text-[13px]"><tbody>{today.map((x) => (
-            <tr key={x.id} className="border-t border-hair first:border-t-0"><td className="px-4 py-1.5 font-medium">{x.name}</td><td className="px-4 py-1.5">{x.phone}</td><td className="px-4 py-1.5">{x.purpose}</td>
+            <tr key={x.id} className="border-t border-hair first:border-t-0"><td className="px-4 py-1.5 font-medium">{x.name}</td><td className="px-4 py-1.5"><Phone value={x.phone} /></td><td className="px-4 py-1.5">{x.purpose}</td>
               <td className="px-4 py-1.5 tabular">{time(x.in_at)}</td><td className="px-4 py-1.5 tabular">{x.out_at ? time(x.out_at) : <span className="text-down">inside</span>}</td></tr>))}
           </tbody></table>
         </CardBody>
@@ -105,7 +108,7 @@ function PassForm() {
         <Field label="Reason" htmlFor={`${uid}-r`}><Input id={`${uid}-r`} required value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
         <Field label="Picked up by" htmlFor={`${uid}-p`}><Input id={`${uid}-p`} required value={f.pickupName} onChange={(e) => setF({ ...f, pickupName: e.target.value })} /></Field>
         <Field label="Relation" htmlFor={`${uid}-rel`}><Input id={`${uid}-rel`} value={f.relation} onChange={(e) => setF({ ...f, relation: e.target.value })} /></Field>
-        <Field label="Their phone" htmlFor={`${uid}-ph`}><Input id={`${uid}-ph`} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
+        <Field label="Their phone" htmlFor={`${uid}-ph`}><PhoneInput id={`${uid}-ph`} value={f.phone} onChange={(phone) => setF({ ...f, phone })} /></Field>
         <Field label="Leaving at" htmlFor={`${uid}-t`}><Input id={`${uid}-t`} required type="datetime-local" value={f.leaveAt} onChange={(e) => setF({ ...f, leaveAt: e.target.value })} /></Field>
         <Button disabled={pending || !student} onClick={() => run(() => requestGatePass({ studentId: student!.id, ...f }), () => setF({ reason: "", pickupName: "", relation: "", phone: "", leaveAt: "" }))}>Raise</Button>
       </CardBody>
@@ -128,7 +131,7 @@ export function GatePassDesk({ passes }: { passes: PassRow[] }) {
               <li key={p.id} className="flex flex-wrap items-center gap-2 border-b border-hair px-4 py-2 text-[13px] last:border-b-0">
                 <span className="flex w-44 items-center gap-3 font-medium"><Face name={p.student?.full_name ?? ""} photo={p.student?.photo_path} gender={p.student?.gender} size={28} />{p.student?.full_name}</span>
                 <span className="w-36 tabular text-ink-700">{time(p.leave_at)}</span>
-                <span className="min-w-[220px] flex-1 text-ink-700">{p.reason}; with {p.pickup_name}{p.pickup_relation ? ` (${p.pickup_relation})` : ""}{p.pickup_phone ? `, ${p.pickup_phone}` : ""}{p.pickup_check === "not_listed" && <span className="ml-1 font-medium text-down">Not on the pick-up list: check ID and call a parent</span>}</span>
+                <span className="min-w-[220px] flex-1 text-ink-700">{p.reason}; with {p.pickup_name}{p.pickup_relation ? ` (${p.pickup_relation})` : ""}{p.pickup_phone ? `, ${showPhone(p.pickup_phone)}` : ""}{p.pickup_check === "not_listed" && <span className="ml-1 font-medium text-down">Not on the pick-up list: check ID and call a parent</span>}</span>
                 <span className={p.status === "requested" ? "text-down" : p.status === "rejected" ? "text-down" : "text-up"}>{higherWords(STATUS[p.status], inst)}{p.left_at ? ` ${time(p.left_at)}` : ""}</span>
                 {p.status === "requested" && <>
                   <Input className="h-8 w-44 text-[12px]" aria-label="Note to the parents" placeholder="Note (optional)" value={note[p.id] ?? ""} onChange={(e) => setNote({ ...note, [p.id]: e.target.value })} />

@@ -1,5 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
+import { PhoneInput } from "@/ui/phone-input";
 import { useRouter } from "next/navigation";
 import { Btn, Fld, Input, Note, Textarea } from "@/ui/parts";
 import { Checkbox } from "@/ui/kit";
@@ -29,7 +30,7 @@ export function MyCardEditor({ card, higherEd }: { card: Card; higherEd: boolean
     }}>
       <p>{higherEd ? "Your institution sees this, and students in the faculty directory. " : "Everyone at your institution sees this. "}Leave a field empty to hide it.</p>
       <Fld label="Work email" htmlFor="card-email"><Input id="card-email" type="email" value={f.email} onChange={set("email")} /></Fld>
-      <Fld label="Work phone" htmlFor="card-phone"><Input id="card-phone" inputMode="tel" value={f.phone} onChange={set("phone")} /></Fld>
+      <Fld label="Work phone" htmlFor="card-phone"><PhoneInput id="card-phone" value={f.phone} onChange={(phone) => setF({ ...f, phone })} /></Fld>
       {higherEd && <Checkbox label="Show my work phone to students" checked={f.showPhone} disabled={!f.phone.trim()} onChange={(e) => setF({ ...f, showPhone: e.target.checked })} />}
       <Fld label={higherEd ? "Cabin or office" : "Office or room"} htmlFor="card-room"><Input id="card-room" placeholder={higherEd ? "Block B, cabin 4" : "Admin block, room 4"} value={f.room} onChange={set("room")} /></Fld>
       <Fld label={higherEd ? "Office hours" : "Available hours"} htmlFor="card-hours"><Input id="card-hours" placeholder="Mon to Sat, 9:00 to 2:00" value={f.hours} onChange={set("hours")} /></Fld>

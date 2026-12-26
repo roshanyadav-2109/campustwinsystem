@@ -2,6 +2,8 @@
 // Pick-up and medicines as a parent uses them (schools): asking for an early pick-up on the page, beside who else may pick the child
 // up; under them what was asked, the medicines at school and the health room visits. The office's side is front-desk.tsx.
 import { useState, useTransition } from "react";
+import { showPhone } from "@/lib/phone";
+import { PhoneInput } from "@/ui/phone-input";
 import { useRouter } from "next/navigation";
 import { useChosenChild } from "@/lib/chosen-child";
 import { useInst } from "@/i18n/provider";
@@ -52,7 +54,7 @@ export function FamilyDesk({ kids, passes, visits, pickups, active, doses }: { k
             {pickups.length > 0 && (
               <ul className="mt-4 space-y-2">{pickups.map((r) => (
                 <li key={r.id} className="flex items-center gap-3 rounded-[8px] bg-white px-4 py-2.5">
-                  <span className="min-w-0 flex-1"><b className="block font-semibold">{r.name}</b>{[r.relation, r.phone, many && `for ${nameOf(r.student_id)}`].filter(Boolean).join(", ")}</span>
+                  <span className="min-w-0 flex-1"><b className="block font-semibold">{r.name}</b>{[r.relation, showPhone(r.phone), many && `for ${nameOf(r.student_id)}`].filter(Boolean).join(", ")}</span>
                   <AskButton size={28} kind="danger" icon="trash" label="Remove" name={`Remove ${r.name}`} ask={`Remove ${r.name}?`} act={() => removePickup(r.id)}>They will be stopped at the gate.</AskButton>
                 </li>))}</ul>
             )}
@@ -63,7 +65,7 @@ export function FamilyDesk({ kids, passes, visits, pickups, active, doses }: { k
         <Records label="Early pick-ups" title="Early pick-ups" none="No early pick-ups yet." size={10}
           columns={[{ label: "Leaving", width: "17%" }, ...child({ label: "Child", width: "18%" }), { label: "Reason" }, { label: "Picked up by", width: "20%", wide: true }, { label: "Status", width: "20%" }]}
           rows={passes.map((p) => ({ id: p.id, name: `${p.student?.full_name ?? "Pick-up"}, ${when(p.leave_at)}`, cells: [when(p.leave_at), ...child(p.student ? <span key="p" className="flex items-center gap-3"><Face name={p.student.full_name} photo={p.student.photo_path} gender={p.student.gender} size={28} />{p.student.full_name}</span> : ""), p.reason, p.pickup_name, <span key="s">{state(p)}</span>],
-            body: <Facts facts={[["Status", state(p)], ["Note", p.decision_note], ["Leaving", when(p.leave_at)], ["Reason", p.reason], ["Picked up by", [p.pickup_name, p.pickup_relation, p.pickup_phone].filter(Boolean).join(", ")], ["Left at", when(p.left_at)]]} />,
+            body: <Facts facts={[["Status", state(p)], ["Note", p.decision_note], ["Leaving", when(p.leave_at)], ["Reason", p.reason], ["Picked up by", [p.pickup_name, p.pickup_relation, showPhone(p.pickup_phone)].filter(Boolean).join(", ")], ["Left at", when(p.left_at)]]} />,
             foot: p.status === "requested" ? <AskButton label="Cancel this request" ask="Cancel this pick-up?" confirm="Cancel the pick-up" act={() => decideGatePass(p.id, "cancelled", "")} /> : undefined }))} />
         {parent && (
           <Records label="Medicines at school" title="Medicines at school" none="No medicine is being given." size={10} right={<PanelButton kind="secondary" size={28} label="Ask for a medicine"><AskMedicine kids={kids} /></PanelButton>}
@@ -109,7 +111,7 @@ function AskPickup({ kids }: { kids: Kid[] }) {
       <Fld label="Picked up by" htmlFor="ep-who"><Input id="ep-who" required placeholder="Full name" value={f.pickupName} onChange={set("pickupName")} /></Fld>
       <div className="grid grid-cols-2 gap-3">
         <Fld label="Relation" htmlFor="ep-rel"><Input id="ep-rel" value={f.relation} onChange={set("relation")} /></Fld>
-        <Fld label="Their phone" htmlFor="ep-ph"><Input id="ep-ph" type="tel" value={f.phone} onChange={set("phone")} /></Fld>
+        <Fld label="Their phone" htmlFor="ep-ph"><PhoneInput id="ep-ph" value={f.phone} onChange={(phone) => setF({ ...f, phone })} /></Fld>
       </div>
       <StateButton type="submit" state={pending ? "working" : "ready"} ready="Send to the office" working="Sending" done="Sent" disabled={!kid.id} />
       <Say m={msg} />
@@ -126,7 +128,7 @@ function AddPerson({ kids }: { kids: Kid[] }) {
       {kids.length > 1 && <Child id="pp-kid" kids={kids} value={kid.id} onChange={kid.set} />}
       <Fld label="Full name" htmlFor="pp-name"><Input id="pp-name" required minLength={2} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Fld>
       <Fld label="Relation" htmlFor="pp-rel"><Input id="pp-rel" placeholder="Driver" value={f.relation} onChange={(e) => setF({ ...f, relation: e.target.value })} /></Fld>
-      <Fld label="Phone" htmlFor="pp-ph"><Input id="pp-ph" type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Fld>
+      <Fld label="Phone" htmlFor="pp-ph"><PhoneInput id="pp-ph" value={f.phone} onChange={(phone) => setF({ ...f, phone })} /></Fld>
       <StateButton type="submit" state={pending ? "working" : "ready"} ready="Add" working="Saving" done="Added" disabled={!kid.id || f.name.trim().length < 2} />
       <Say m={msg} />
     </form>

@@ -1,4 +1,5 @@
 "use client";
+import { PhoneInput } from "@/ui/phone-input";
 import { useState } from "react";
 import { inputCls, plainCls, primaryCls } from "@/components/auth/classes";
 import { joinSignedIn, joinWithPassword, lookupCode } from "./actions";
@@ -85,7 +86,7 @@ export function ParentJoin({ initial, signedIn, signedInEmail }: { initial: stri
         <form onSubmit={withPassword} className="mt-4 space-y-2">
           <input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Your full name" autoComplete="name" className={inputCls} />
           <input value={f.relation} onChange={(e) => setF({ ...f, relation: e.target.value })} placeholder="Relation (Mother, Father, Guardian)" className={inputCls} />
-          <input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="Mobile number (optional)" autoComplete="tel" className={inputCls} />
+          <PhoneInput value={f.phone} onChange={(phone) => setF({ ...f, phone })} label="Mobile number (optional)" />
           <input required type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="Your email (you sign in with it)" autoComplete="email" className={inputCls} />
           <p className="text-[12.5px] leading-5 text-cx-muted">Next you choose a 6-digit PIN.</p>
           {error && <p role="alert" className="text-[13px] text-cx-bad">{error}</p>}

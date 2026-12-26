@@ -3,6 +3,7 @@
 // record at a time as tables, each with its own "Add" at the side. A parent (family) reads the same record and can only add documents.
 // The database released everything shown.
 import { useState, useTransition } from "react";
+import { showPhone } from "@/lib/phone";
 import { useRouter } from "next/navigation";
 import type { MedicalRecord } from "@/lib/data/medical";
 import { addCheckup, addCondition, addDocument, addNote, addVaccination, documentLink, setConditionActive, setFitness, signMedicalUpload } from "@/app/dashboard/health-room/actions";
@@ -50,7 +51,7 @@ export function MedicalDesk({ record, family }: { record: MedicalRecord; family?
       {family ? <><PageHead title="Health record"><EmergencyCardButton studentId={s.id} size="md" /><PanelButton label="Add a document" icon="new"><AddFile sid={s.id} /></PanelButton></PageHead>{family.kids}</>
         : <PageHead title={s.name} back={{ href: "/dashboard/health-room", label: "Health room" }}><EmergencyCardButton studentId={s.id} size="md" /></PageHead>}
       <FactBlocks facts={[[family ? "Child" : "Class", family ? [s.name, s.class].filter(Boolean).join(", ") : s.class], ["Blood group", s.blood_group || "Not recorded"], ["Allergies", s.allergies ? <span key="a" className="kc-word"><Icon name="warning-circle" size={18} />{s.allergies}</span> : "None recorded"],
-        ["In an emergency", [s.emergency_name, s.emergency_phone].filter(Boolean).join(", ") || "No contact yet"]]} />
+        ["In an emergency", [s.emergency_name, showPhone(s.emergency_phone)].filter(Boolean).join(", ") || "No contact yet"]]} />
       {s.medical_notes && <p className="kc-warn mb-5"><Icon name="warning-circle" size={18} />{s.medical_notes}</p>}
       <div className="mb-6"><Choices label="Part of the record" value={part} onChange={([v]) => setPart(v)} options={PARTS.map(([value, label]) => ({ value, label }))} /></div>
       <div className="space-y-9">

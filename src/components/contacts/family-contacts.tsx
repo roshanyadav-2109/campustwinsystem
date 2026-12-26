@@ -2,13 +2,15 @@
 // "Who to contact" as a student or parent uses it: three views, each one table with the phone number in the row and the way to
 // call or write in the side panel. Staff see the same three views, with their own card and the switch from staff-contacts.tsx.
 import { useState } from "react";
+import { showPhone, telHref } from "@/lib/phone";
+import { Phone } from "@/ui/phone";
 import type { ChartNode, Contact, FacultyRow } from "@/lib/data/contacts";
 import { Btn, Face } from "@/ui/parts";
 import { Facts, None, Records, type RecordFilter } from "@/components/student/record-list";
 
 const GROUPS = ["For you", "Leadership", "Offices", "Administration", "Exams", "Academic", "Campus life", "Transport", "Health"];
 const rank = (g: string) => { const i = GROUPS.indexOf(g); return i < 0 ? 99 : i; };
-const tel = (p: string) => `tel:${p.replace(/[^0-9+]/g, "")}`;
+const tel = telHref;
 const NOBODY = "No one is listed yet. Contact the institution office.";
 const pick = (label: string, key: string, values: string[]): RecordFilter[] => (values.length > 1 ? [{ key, label, options: [{ value: "", label: "All" }, ...values.map((v) => ({ value: v, label: v }))] }] : []);
 
@@ -24,9 +26,9 @@ function Copyable({ value, href }: { value: string; href: string }) {
 
 type Reach = { work_phone: string | null; work_email: string | null };
 const reachFacts = (c: Reach & { office_room: string | null; hours: string | null }, office: string | null): [string, React.ReactNode][] => [
-  ["Phone", c.work_phone && <Copyable key="p" value={c.work_phone} href={tel(c.work_phone)} />], ["Email", c.work_email && <Copyable key="e" value={c.work_email} href={`mailto:${c.work_email}`} />],
+  ["Phone", c.work_phone && <Copyable key="p" value={showPhone(c.work_phone)} href={tel(c.work_phone)} />], ["Email", c.work_email && <Copyable key="e" value={c.work_email} href={`mailto:${c.work_email}`} />],
   ["Room", c.office_room], ["Hours", c.hours],
-  ["Reach them", !c.work_phone && !c.work_email && (office ? <a key="o" href={tel(office)} className="underline underline-offset-3">Through the office, {office}</a> : "Through the institution office")],
+  ["Reach them", !c.work_phone && !c.work_email && (office ? <a key="o" href={tel(office)} className="underline underline-offset-3">Through the office, {showPhone(office)}</a> : "Through the institution office")],
 ];
 const reachFoot = (c: Reach) => (c.work_phone || c.work_email) && (
   <div className="flex gap-2">
@@ -34,7 +36,7 @@ const reachFoot = (c: Reach) => (c.work_phone || c.work_email) && (
     {c.work_email && <a href={`mailto:${c.work_email}`} className={`kc-btn kc-btn-md flex-1 ${c.work_phone ? "kc-btn-subtle" : "kc-btn-primary"}`}>Write an email</a>}
   </div>
 );
-const phone = (c: Reach) => (c.work_phone ? <a key="p" href={tel(c.work_phone)} className="whitespace-nowrap underline underline-offset-3">{c.work_phone}</a> : "Through the office");
+const phone = (c: Reach) => (c.work_phone ? <Phone key="p" value={c.work_phone} /> : "Through the office");
 
 export function ForYou({ contacts, office }: { contacts: Contact[]; office: string | null }) {
   const kids = [...new Map(contacts.filter((c) => c.for_student != null).map((c) => [String(c.for_student), c.student_name ?? "Child"])).entries()];

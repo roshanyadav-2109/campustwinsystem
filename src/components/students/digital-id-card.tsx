@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- photos and logos come from the school's own storage */
 import { useMemo } from "react";
+import { Phone } from "@/ui/phone";
 import qrcode from "qrcode-generator";
 
 export type FamilyCard = {
@@ -58,7 +59,7 @@ export function DigitalIdCard({ c, verifyBase }: { c: FamilyCard; verifyBase: st
           <div className="flex gap-1"><dt className="text-ink-500">Adm. no.</dt><dd className="text-ink-900">{c.admission_no}</dd></div>
           {c.profile?.blood_group && <div className="flex gap-1"><dt className="text-ink-500">Blood group</dt><dd className="text-ink-900">{c.profile.blood_group}</dd></div>}
           {c.dob && <div className="flex gap-1"><dt className="text-ink-500">Born</dt><dd className="text-ink-900">{dmy(c.dob)}</dd></div>}
-          {c.school.phone && <div className="flex gap-1"><dt className="text-ink-500">School</dt><dd className="text-ink-900">{c.school.phone}</dd></div>}
+          {c.school.phone && <div className="flex gap-1"><dt className="text-ink-500">School</dt><dd className="text-ink-900"><Phone value={c.school.phone} /></dd></div>}
         </dl>
         <div className="shrink-0 self-end"><Qr data={url} size={92} /></div>
       </div>

@@ -2,6 +2,8 @@
 // Logins and access: everyone who can sign in, in one table; the panel of a person takes the access away again. "Give access" asks
 // what the person opens, who they are and their email. The second part limits which emails may sign in at all.
 import { useEffect, useState } from "react";
+import { Phone } from "@/ui/phone";
+import { PhoneInput } from "@/ui/phone-input";
 import { Face, Btn } from "@/ui/parts";
 import { Field, Input, Select } from "@/components/ui/field";
 import { Choices, ConfirmDialog, Icon, Sign } from "@/ui/kit";
@@ -37,7 +39,7 @@ export function AccessAdmin({ rows, staff, sections, domains, higherEd }: { rows
             columns={[{ label: "Name", width: "22%" }, { label: "Opens" }, { label: "Email" }, { label: "Phone", wide: true }, { label: "Signed in", align: "center" }]}
             rows={rows.map((r) => ({
               id: `${r.kind}-${r.id}`, name: r.name, find: `${r.email} ${r.phone ?? ""} ${r.dashboard}`, tags: { kind: r.kind, in: r.signedIn ? "yes" : "no" },
-              cells: [r.kind === "student" ? <span key="n" className="flex items-center gap-3"><Face name={r.name} photo={r.photo} gender={r.gender} size={28} />{r.name}</span> : r.name, r.dashboard, <span key="e" className="[overflow-wrap:anywhere]">{r.email}</span>, r.phone, r.signedIn ? <Sign key="s" kind="ok" label="Has signed in" /> : "Not yet"],
+              cells: [r.kind === "student" ? <span key="n" className="flex items-center gap-3"><Face name={r.name} photo={r.photo} gender={r.gender} size={28} />{r.name}</span> : r.name, r.dashboard, <span key="e" className="[overflow-wrap:anywhere]">{r.email}</span>, <Phone key="p" value={r.phone} />, r.signedIn ? <Sign key="s" kind="ok" label="Has signed in" /> : "Not yet"],
               body: <PersonPanel r={r} act={act} />,
             }))} />
         ) },
@@ -53,7 +55,7 @@ function PersonPanel({ r, act }: { r: AccessRow; act: Act }) {
   const close = useClosePanel();
   return (
     <>
-      <Facts facts={[["Opens", r.dashboard], ["Email", r.email], ["Phone", r.phone], ["Signed in", r.signedIn ? "Yes" : "Not yet"]]} />
+      <Facts facts={[["Opens", r.dashboard], ["Email", r.email], ["Phone", <Phone key="p" value={r.phone} />], ["Signed in", r.signedIn ? "Yes" : "Not yet"]]} />
       <Btn kind="danger" icon="trash" disabled={act.pending} onClick={() => setAsking(true)}>Remove access</Btn>
       <ConfirmDialog open={asking} onClose={() => { act.setProblem(null); setAsking(false); }} title={`Remove access for ${r.name}?`} confirm="Remove access" busy={act.pending} error={act.problem}
         onConfirm={() => act.run(() => removeAccess(r.kind, r.id), () => { setAsking(false); close(); }, `${r.name} no longer has access`)}>
@@ -109,7 +111,7 @@ function GiveAccess({ act, staff, sections }: { act: Act; staff: StaffOption[]; 
       )}
       <Field label="Email" htmlFor="acc-email" hint="They choose Continue with Google and use this email."><Input id="acc-email" required type="email" value={email} maxLength={120} placeholder="name@gmail.com" onChange={(e) => setEmail(e.target.value)} /></Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Phone" htmlFor="acc-phone"><Input id="acc-phone" type="tel" inputMode="tel" value={phone} maxLength={20} placeholder="98765 43210" onChange={(e) => setPhone(e.target.value)} /></Field>
+        <Field label="Phone" htmlFor="acc-phone"><PhoneInput id="acc-phone" value={phone} onChange={setPhone} /></Field>
         {parent && who === "new" && <Field label="Relation" htmlFor="acc-rel"><Select id="acc-rel" value={relation} onChange={(e) => setRelation(e.target.value)}><option value="">Choose</option>{RELATIONS.map((r) => <option key={r} value={r}>{r}</option>)}</Select></Field>}
       </div>
     </PanelForm>
