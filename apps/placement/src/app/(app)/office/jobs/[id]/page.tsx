@@ -3,16 +3,16 @@ import { notFound } from "next/navigation";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { fmtDate } from "@/lib/format";
-import { APP_STATUS, JOB_KIND, JOB_STATUS, RESULT_LABEL, WORK_MODE, appTone, ctcText, jobTone } from "@/lib/drive";
+import { APP_STATUS, JOB_KIND, JOB_STATUS, RESULT_LABEL, WORK_MODE, appTone, ctcText, istShort, jobTone } from "@/lib/drive";
 import { describeRules, type Rules } from "@/lib/eligibility";
-import { PageHeader, Section, Empty, Status, Table, td, linkCls, inputBase, inputCls, labelCls, btnGhost, btnPrimary, btnDanger } from "@/components/ui";
+import { PageHeader, Section, Empty, Status, Table, td, linkCls, inputBase, inputCls, labelCls, btnGhost, btnPrimary, btnDanger, Kpi, kpiStrip } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { DriveJobForm, type JobRow } from "@/components/drive-job-form";
 import { DriveEligibility } from "@/components/drive-eligibility";
 import { RoundSheet } from "@/components/round-sheet";
 import { SelectAll } from "@/components/bulk";
 import { todayIST } from "@/lib/format";
-import { deleteJob, officeRegister, previewRules, saveJob, saveRules, setAppStatus, setJobStatus, setOverride, shortlistSheet } from "../actions";
+import { deleteJob, officeRegister, previewRules, remindEligible, saveJob, saveRules, setAppStatus, setJobStatus, setOverride, shortlistSheet } from "../actions";
 
 export const metadata = { title: "Job" };
 export const dynamic = "force-dynamic";
@@ -55,6 +55,10 @@ export default async function JobPage({ params, searchParams }: { params: Promis
     ovNames = new Map(((s ?? []) as { id: number; roll_number: string; full_name: string }[]).map((x) => [x.id, `${x.roll_number} ${x.full_name}`]));
   }
   const can = c.isStaff;
+  // who could apply and has not (1102): only for someone who may act for this company, and only while the job takes applications
+  const { data: wait } = can && j.status === "open" ? await L.rpc("job_waiting", { p_org: c.org.id, p_job: id }) : { data: null };
+  const w = wait as { open: boolean; eligible: number; applied: number; waiting: number; no_login: number; last_at: string | null } | null;
+  const reminded = !!w?.last_at && Date.now() - Date.parse(w.last_at) < 24 * 3600e3;
   const coName = co.data?.name ?? "";
   const driveOpts = ((drives.data ?? []) as { id: number; title: string | null; company_id: number; starts_on: string | null }[])
     .map((d) => ({ id: d.id, company_id: d.company_id, label: `${d.title ?? coName}${d.starts_on ? ` (${d.starts_on})` : ""}` }));
@@ -90,6 +94,18 @@ export default async function JobPage({ params, searchParams }: { params: Promis
               <div className="sm:col-span-2"><label className={labelCls}>Reason</label><input name="reason" maxLength={500} className={inputCls} /></div>
               <div className="sm:col-span-4"><Submit className={btnPrimary}>Save exception</Submit></div>
             </ActionForm>
+          )}
+        </Section>
+      )}
+
+      {w?.open && (
+        <Section title="Not applied yet">
+          <div className={kpiStrip}>
+            <Kpi label="Eligible" value={w.eligible} /><Kpi label="Applied" value={w.applied} /><Kpi label="Not applied" value={w.waiting} />
+            {w.no_login > 0 && <Kpi label="Never signed in" value={w.no_login} />}
+          </div>
+          {reminded ? <p className="text-[13px] text-cx-muted">Reminded {istShort(w.last_at!)}</p> : w.waiting > 0 && (
+            <ActionForm action={remindEligible}><input type="hidden" name="id" value={id} /><Submit className={btnGhost} pending="Sending">Send a reminder</Submit></ActionForm>
           )}
         </Section>
       )}
