@@ -620,24 +620,27 @@
   :root:root:root:root:root .ct main .kc-panel-x { right: 24px; top: 22px; }
 }
 
-/* A person's details like a phone contact (owner, 26 Dec 2026). The panel's own title hides: the name sits under the picture. */
+/* A person's details in the side panel (owner, 26 Dec 2026): white panel, no grey boxes, no lines. Picture and name side by
+   side at the top; sections spaced apart, each a small grey title; label-and-value rows; people one per line. */
 :root:root:root:root:root .ct main .kc-panel:has(> div > .ct-contact) > header { display: none; }
 :root:root:root:root:root .ct main .kc-panel > div:has(> .ct-contact) { padding-top: 28px; }
-:root:root:root .ct main .ct-contact { display: flex; flex-direction: column; gap: 16px; }
-:root:root:root .ct main .ct-contact-top { display: flex; flex-direction: column; align-items: center; text-align: center; }
-:root:root:root .ct main .ct-contact-top > :is(img, .ct-face, button, span) { width: 96px; height: 96px; border-radius: 50%; overflow: hidden; }
-:root:root:root:root:root:root .ct main .kc-panel .ct-contact-top > h3, :root:root:root .ct main .ct-contact-top > h3 { margin: 14px 0 0; font-size: 22px; font-weight: 600; line-height: 28px; letter-spacing: -.01em; }
-:root:root:root .ct main .ct-contact-top > p { margin: 2px 0 0; font-size: 14px; line-height: 20px; color: var(--k-muted, #5f6368); }
-:root:root:root .ct main .ct-contact-acts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
-:root:root:root .ct main .ct-contact-acts > a { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px 10px; border-radius: 12px; background: var(--k-sec, #f7f7f8); font-size: 12.5px; font-weight: 500; color: var(--k-ink, #14161a); text-decoration: none; }
-:root:root:root .ct main .ct-contact-acts > a > span { display: flex; color: #E01A12; }
-:root:root:root .ct main .ct-contact-acts > a:hover { background: #eef0f2; }
-:root:root:root .ct main .ct-contact-group { margin: 0; padding: 4px 16px; border-radius: 12px; background: var(--k-sec, #f7f7f8); }
-:root:root:root .ct main .ct-contact-group > div { padding: 10px 0; }
-:root:root:root .ct main .ct-contact-group > div + div { box-shadow: 0 -1px 0 rgb(16 24 40 / .07); }
-:root:root:root .ct main .ct-contact-group dt { font-size: 12.5px; line-height: 18px; color: var(--k-muted, #5f6368); }
-:root:root:root .ct main .ct-contact-group dd { margin: 1px 0 0; font-size: 15px; font-weight: 500; line-height: 21px; color: var(--k-ink, #14161a); overflow-wrap: anywhere; }
-:root:root:root .ct main .ct-contact-group dd a { color: #0b57d0; text-decoration: none; }
+:root:root:root .ct main .ct-contact { display: flex; flex-direction: column; gap: 28px; }
+:root:root:root .ct main .ct-contact-top { display: flex; align-items: center; gap: 16px; padding-right: 48px; }
+:root:root:root .ct main .ct-contact-top > :is(img, .ct-face, button, span) { flex: none; width: 64px; height: 64px; border-radius: 50%; overflow: hidden; }
+:root:root:root:root:root:root .ct main .kc-panel .ct-contact-top h3, :root:root:root .ct main .ct-contact-top h3 { margin: 0; font-size: 20px; font-weight: 600; line-height: 26px; letter-spacing: -.01em; }
+:root:root:root .ct main .ct-contact-top p { margin: 2px 0 0; font-size: 14px; line-height: 20px; color: var(--k-muted, #5f6368); }
+:root:root:root:root:root:root .ct main .kc-panel .ct-contact h4, :root:root:root .ct main .ct-contact h4 { margin: 0 0 10px; font-size: 12.5px; font-weight: 500; line-height: 16px; color: var(--k-muted, #5f6368); }
+:root:root:root .ct main .ct-contact-people { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; list-style: none; }
+:root:root:root .ct main .ct-contact-people > li { display: flex; flex-direction: column; }
+:root:root:root .ct main .ct-contact-people b { font-size: 15px; font-weight: 600; line-height: 22px; }
+:root:root:root .ct main .ct-contact-people b > small { margin-left: 8px; font-size: 13px; font-weight: 400; color: var(--k-muted, #5f6368); }
+:root:root:root .ct main .ct-contact-people span { font-size: 14px; line-height: 21px; overflow-wrap: anywhere; }
+:root:root:root .ct main .ct-contact-rows { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+:root:root:root .ct main .ct-contact-rows > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); column-gap: 16px; }
+:root:root:root .ct main .ct-contact-rows dt { font-size: 14px; line-height: 21px; color: var(--k-muted, #5f6368); }
+:root:root:root .ct main .ct-contact-rows dd { margin: 0; font-size: 14px; font-weight: 500; line-height: 21px; overflow-wrap: anywhere; }
+:root:root:root .ct main .ct-contact a { color: var(--k-ink, #14161a); text-decoration: none; }
+:root:root:root .ct main .ct-contact a:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* No column lines anywhere in a table, heading row included (owner, 26 Dec 2026). */
 @media screen and (min-width: 1024px) {
   :root:root:root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > * > tr > :is(th, td) + :is(th, td) { border-left: 0; }
