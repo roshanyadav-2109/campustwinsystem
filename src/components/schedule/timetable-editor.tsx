@@ -4,7 +4,7 @@
 import { roomName } from "@/lib/room-name";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { DAYS, cellKey, fmtRange, fmtTime, type Named, type Period, type SlotRow } from "@/components/schedule/shared";
+import { DAYS, cellKey, fmtRange, fmtTime, subjectTones, type Named, type Period, type SlotRow } from "@/components/schedule/shared";
 import { DayHeads, TimeHead } from "@/components/schedule/week-grid";
 import { saveTimetable, loadSectionForCopy, type CellInput } from "@/app/dashboard/schedule/actions";
 import { UnsavedGuard } from "@/components/marks/unsaved-guard";
@@ -123,11 +123,13 @@ export function TimetableEditor({ sectionId, sectionLabel, yearId, periods, slot
     const k = cellKey(d, p.period_no), w = words(k);
     return (
       <button type="button" aria-expanded={open === k} onClick={() => { setMsg(null); setOpen(k); }} aria-label={`${DAYS[d - 1].long}, ${p.label}: ${w ? `${w.title}, ${w.sub}` : "free"}${changed.includes(k) ? ", changed" : ""}`}
-        className={`block min-h-[66px] w-full rounded-none! px-3.5 py-2.5 text-left hover:bg-[#ececec] aria-expanded:bg-[#e2e2e2] max-lg:rounded-[8px]! max-lg:bg-panel ${changed.includes(k) ? "bg-[var(--k-on)]" : ""}`}>
+        data-tone={w ? tone(w.title) : "free"} data-changed={changed.includes(k) || undefined}
+        className={`kc-tt-c max-lg:block max-lg:min-h-[66px] max-lg:w-full max-lg:rounded-[8px]! max-lg:px-3.5 max-lg:py-2.5 max-lg:text-left ${changed.includes(k) ? "max-lg:bg-[var(--k-on)]" : "max-lg:bg-panel"}`}>
         {w ? <><span className="line-clamp-2 font-semibold">{w.title}</span><span className="block truncate text-[13px]">{w.sub}</span>{w.room && <span className="block truncate text-[13px]">{roomName(w.room)}</span>}</> : <span className="lg:hidden">Free</span>}
       </button>
     );
   };
+  const tone = subjectTones(Object.fromEntries(Object.keys(cells).flatMap((k) => { const w = words(k); return w ? [[k, { title: w.title }]] : []; })));
   const c = (open && cells[open]) || EMPTY;
   const allotted = allottedFor(c.subjectId), others = allStaff.filter((s) => !allotted.some((a) => a.id === s.id));
 
@@ -136,7 +138,7 @@ export function TimetableEditor({ sectionId, sectionLabel, yearId, periods, slot
       <UnsavedGuard dirty={changed.length > 0 && !pending} what="timetable changes" />
       {otherSections.length > 0 && <div className="mb-4 flex justify-end"><Btn size={28} aria-expanded={open === "copy"} onClick={() => { setMsg(null); setOpen("copy"); }}>Copy another class</Btn></div>}
       <div className="hidden overflow-x-auto lg:block">
-        <table className="kc-dense w-full table-fixed" aria-label={`Timetable, ${sectionLabel}`}>
+        <table className="kc-plain kc-tt w-full table-fixed" aria-label={`Timetable, ${sectionLabel}`}>
           <DayHeads days={DAYS} />
           <tbody>{periods.map((p) => (
             <tr key={p.period_no}>
