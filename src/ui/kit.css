@@ -500,3 +500,9 @@
 :root:root:root .ct main .ct-figblock > span { font-size: 13px; line-height: 18px; color: var(--k-muted, #5f6368); }
 :root:root:root .ct main .ct-figblock > p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0; }
 :root:root:root .ct main .ct-figblock > p > b { font-size: 28px; font-weight: 500; line-height: 34px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+/* Every card fills top to bottom (owner, 26 Dec 2026): no empty space above or below the content; when a card is taller than
+   its content, the extra space goes in the middle. Tables and forms keep their normal flow. */
+:root:root:root .ct main .ct-card-body:not(:has(> table, > form, > .overflow-x-auto)) { justify-content: space-between; }
+:root:root:root .ct main .ct-card-body .ct-chart:not(:has(> .ct-plotwrap)) { justify-content: space-between; }
+:root:root:root .ct main .ct-card-body .ct-chart .ct-legend.is-rows { display: flex; flex-direction: column; justify-content: space-between; }
+:root:root:root .ct main .ct-card-body > :is(ul, ol):only-child { display: flex; flex-direction: column; justify-content: space-between; flex: 1 1 auto; }
