@@ -510,3 +510,11 @@
 :root:root:root .ct main .ct-figblock > p > small { font-size: 13px; line-height: 18px; color: var(--k-muted, #5f6368); }
 :root:root:root .ct main .ct-figblock :is(.ct-rank) { margin-top: 2px; }
 @media (max-width: 419px) { :root:root:root .ct main .ct-figblocks:not(:has(> :only-child)) { grid-template-columns: minmax(0, 1fr); } }
+
+/* On a grey section block the main button is premium black with a soft white sheen from the top (as YouTube and District);
+   red stays the main button on the white page (owner, 26 Dec 2026). */
+:root:root:root .ct main :is(.ct-card, .kc-card, .kc-sec, .bg-panel) :is(.kc-btn-primary, .ct-btn-primary)::before { background: linear-gradient(180deg, #4a4d54 0%, #25272c 48%, #141518 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), inset 0 -1px 0 rgb(0 0 0 / .4); }
+:root:root:root .ct main :is(.ct-card, .kc-card, .kc-sec, .bg-panel) :is(.kc-btn-primary, .ct-btn-primary):hover::before { background: linear-gradient(180deg, #5a5e66 0%, #2f3238 48%, #1b1c20 100%); }
+:root:root:root .ct main :is(.ct-card, .kc-card, .kc-sec, .bg-panel) :is(.kc-btn-primary, .ct-btn-primary):active::before { background: linear-gradient(180deg, #2f3238 0%, #1b1c20 100%); }
+/* Every field on a grey block is white, including plain text areas that had no fill (owner found an invisible Reason box) */
+:root:root:root .ct main :is(.ct-card, .kc-card, .kc-sec, .bg-panel) :is(textarea, select, input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="hidden"], [type="submit"], [type="button"])):not([readonly]) { background-color: #fff; }
