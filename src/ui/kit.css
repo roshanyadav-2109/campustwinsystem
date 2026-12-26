@@ -221,14 +221,14 @@
 :root:root:root .ct main .kc-facts dt { font-size: 13.5px; font-weight: 450; line-height: 18px; }
 :root:root:root .ct main .kc-facts dd { margin: 1px 0 0; font-size: 15.5px; font-weight: 600; line-height: 22px; letter-spacing: -.011em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 :root:root:root .ct main .kc-ins { display: grid; gap: 12px; margin-bottom: 24px; }
-:root:root:root .ct main .kc-ins > * { display: flex; flex-direction: column; min-width: 0; padding: 16px 20px 18px; border-radius: 8px; background: var(--k-in); }
+:root:root:root .ct main .kc-ins > * { display: flex; flex-direction: column; min-width: 0; padding: 22px 24px; border-radius: 8px; background: var(--k-in); }
 :root:root:root .ct main .kc-ins a > h2:hover { text-decoration: underline; text-underline-offset: 3px; }
-:root:root:root .ct main .kc-ins h2 { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 400; line-height: 20px; letter-spacing: 0; } /* owner 26 Dec (Digii reference): title in regular weight, the figure large and filling the card */
-:root:root:root .ct main .kc-ins-f { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-top: 6px; }
-:root:root:root .ct main .kc-ins-f > b { font-size: 40px; font-weight: 500; line-height: 46px; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+:root:root:root .ct main .kc-ins h2 { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 400; line-height: 22px; letter-spacing: 0; } /* owner 26 Dec (Digii reference): title in regular weight, the figure large and filling the card */
+:root:root:root .ct main .kc-ins-f { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-top: 10px; }
+:root:root:root .ct main .kc-ins-f > b { font-size: 52px; font-weight: 500; line-height: 58px; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
 :root:root:root .ct main .kc-ins-f.is-bad > b { color: var(--k-alert); }
 :root:root:root .ct main .kc-ins-b { margin-top: auto; padding-top: 12px; }
-:root:root:root .ct main .kc-ins-b:has(> .kc-bar:only-child) { padding-top: 6px; line-height: 0; } /* a thin bar under the figure adds no empty height (owner, 26 Dec) */
+:root:root:root .ct main .kc-ins-b:has(> .kc-bar:only-child) { padding-top: 10px; line-height: 0; } /* a thin bar under the figure adds no empty height (owner, 26 Dec) */
 :root:root:root .ct main .kc-ins-b > .kc-bar { display: block; }
 @media (min-width: 1024px) {
   :root:root:root .ct main .kc-facts { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 28px; }
