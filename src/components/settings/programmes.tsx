@@ -10,6 +10,7 @@ import { ConfirmDialog } from "@/ui/kit";
 import { Facts, PanelButton, Records, useClosePanel } from "@/components/student/record-list";
 import { Notice, State, useAct } from "@/components/student/records";
 import { PanelForm, Problem, SettingsHead, Views } from "./kit";
+import { CourseGroups, Specialisations, type GroupRules, type Specialisation } from "./course-groups";
 import { addCourse, addDepartment, addPrerequisite, addProgramme, addSemester, removeFromProgramme, removePrerequisite, setClassProgramme, setCurrentSemester, setIntake, setTermsPerYear, setSharedSeats } from "@/app/dashboard/settings/programmes/actions";
 import { setBacklogMode, type BacklogMode, type ModeRow } from "@/app/dashboard/courses/backlog-actions";
 
@@ -36,8 +37,9 @@ const creditsIn = (p: ProgrammeView, sem: number) => {
   return list.filter((c) => !c.elective_group).reduce((n, c) => n + Number(c.course?.credits ?? 0), 0) + [...groups.values()].reduce((a, b) => a + b, 0);
 };
 
-export function ProgrammesPage({ departments, programmes, semesters, courses, prereqs, classes, modes, canEdit, terms = 2 }: {
+export function ProgrammesPage({ departments, programmes, semesters, courses, prereqs, classes, modes, canEdit, terms = 2, specialisations = [], groups = null, sections = [] }: {
   departments: DeptView[]; programmes: ProgrammeView[]; semesters: SemesterView[]; courses: CourseOpt[]; prereqs: Prereq[]; classes: ClassYearRow[]; modes: ModeRow[]; canEdit: boolean; terms?: number;
+  specialisations?: Specialisation[]; /** the rules for course groups; null: this person may not see them */ groups?: GroupRules | null; sections?: { id: number; name: string; programme_id: number | null; year_no: number | null }[];
 }) {
   const act = useAct();
   return (
@@ -49,6 +51,8 @@ export function ProgrammesPage({ departments, programmes, semesters, courses, pr
       <Views label="Programmes and courses" items={[
         { id: "programmes", label: "Programmes", body: <Programmes act={act} departments={departments} programmes={programmes} canEdit={canEdit} /> },
         { id: "courses", label: "Courses", body: <Courses act={act} {...{ programmes, courses, prereqs, modes, canEdit }} /> },
+        { id: "specialisations", label: "Specialisations", body: <Specialisations act={act} programmes={programmes} list={specialisations} canEdit={canEdit} /> },
+        ...(groups ? [{ id: "groups", label: "Course groups", body: <CourseGroups act={act} programmes={programmes} sections={sections} specialisations={specialisations} data={groups} /> }] : []),
         { id: "year", label: "Semesters and classes", body: <div className="space-y-12"><Semesters act={act} semesters={semesters} canEdit={canEdit} terms={terms} /><Classes act={act} classes={classes} programmes={programmes} canEdit={canEdit} /></div> },
       ]} />
       <Notice said={act.said} onClose={act.hush} />

@@ -31,7 +31,7 @@ export type ConsolidatedRow = { semester_id: number; semester_no: number | null;
 export type ExternalCreditRow = { platform: string; course_name: string; provider: string | null; course_code: string | null; credits: number; grade: string | null; completed_on: string };
 
 // All semesters, the counted attempt of every course; SGPA per semester from those grades.
-export function consolidatedPdf(student: { name: string; admission_no: string; programme: string | null; school: string }, rows: ConsolidatedRow[],
+export function consolidatedPdf(student: { name: string; admission_no: string; programme: string | null; /** 1120 */ specialisation?: string | null; school: string }, rows: ConsolidatedRow[],
   standing: { cgpa: number | null; credits_earned: number; backlogs: number } | null, percent: number | null, transcript?: { verifyUrl: string; signers: string[]; serial?: string | null }, external: ExternalCreditRow[] = []): PdfDoc {
   const extCredits = external.reduce((a, e) => a + Number(e.credits), 0);
   const sems = [...new Set(rows.map((r) => r.semester_no ?? 0))].sort((a, b) => a - b);
@@ -39,7 +39,7 @@ export function consolidatedPdf(student: { name: string; admission_no: string; p
   return {
     filename: `${transcript ? "Transcript" : "Consolidated marksheet"} ${student.name}`, title: transcript ? "Transcript" : "Consolidated marksheet", meta: [student.programme ?? "", transcript?.serial ? `No. ${transcript.serial}` : ""].filter(Boolean), school: student.school,
     blocks: [
-      { kind: "facts", items: [["Student", student.name], ["Admission no.", student.admission_no], ["Programme", student.programme ?? "-"]] },
+      { kind: "facts", items: [["Student", student.name], ["Admission no.", student.admission_no], ["Programme", student.programme ?? "-"], ...(student.specialisation ? [["Specialisation", student.specialisation] as [string, string]] : [])] },
       { kind: "grouped", heading: "Courses (the attempt that counts)", headers: ["Code", "Course", "Credits", "Grade", "Points", "Attempt"], right: [2, 4, 5],
         groups: sems.map((no) => ({ label: `Semester ${no || "-"}${sg(no) != null ? `, SGPA ${sg(no)!.toFixed(2)}` : ""}`,
           rows: rows.filter((r) => (r.semester_no ?? 0) === no).map((r) => [r.course_code, r.campus ? `${r.course_name} (at ${r.campus})` : r.course_name, n(r.credits), r.passed ? r.grade : { text: r.grade, low: true }, points(r), r.attempt > 1 ? `${r.attempt} (${r.kind})` : "1"]) })) },

@@ -1,4 +1,5 @@
 import { termName } from "@/lib/terms";
+import { CourseChoices, type MyLanguage, type MySpecialisation } from "@/components/student/course-choices";
 import { chosenChildCookie } from "@/lib/chosen-child-server";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
@@ -57,14 +58,20 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
     const st = ((mine ?? []) as unknown as { programme_id: number; semester_no: number }[])[0];
     if (!st) return (<div><PageHead title="Courses" /><p>Your programme is not set up yet. Ask the office to add you to one.</p></div>);
     const acad = () => supabase.schema("acad" as never);
-    const [pcs, regs, { data: regData }] = await Promise.all([
+    const [pcs, regs, { data: regData }, { data: spec }, { data: lang }] = await Promise.all([
       acad().from("programme_course" as never).select("id, elective_group, seat_limit, course:course_id(id, code, name, kind, credits, shared_seat_limit)").eq("programme_id", st.programme_id).eq("semester_no", st.semester_no),
       acad().from("course_registration" as never).select("programme_course_id, status").eq("semester_id", s.id).eq("student_id", sid).neq("status", "dropped"),
       supabase.rpc("my_semester_registration" as never, { p_student: sid, p_semester: s.id } as never),
+      // 1120, 1121: the student's specialisation and language
+      supabase.rpc("my_specialisation" as never, { p_student: sid } as never),
+      supabase.rpc("my_language" as never, { p_student: sid } as never),
     ]);
+    const specialisation = (spec ?? null) as unknown as MySpecialisation | null, language = (lang ?? null) as unknown as MyLanguage | null;
+    const notMine = new Set(specialisation?.not_mine ?? []);
     const semReg = (regData ?? null) as unknown as MyReg | null;
     const reg = new Map(((regs.data ?? []) as unknown as { programme_course_id: number; status: string }[]).map((r) => [r.programme_course_id, r.status]));
-    const pcRows = (pcs.data ?? []) as unknown as { id: number; elective_group: string | null; seat_limit: number | null; course: { id: number; code: string; name: string; kind: string; credits: number; shared_seat_limit: number | null } }[];
+    const pcRows = ((pcs.data ?? []) as unknown as { id: number; elective_group: string | null; seat_limit: number | null; course: { id: number; code: string; name: string; kind: string; credits: number; shared_seat_limit: number | null } }[])
+      .filter((x) => !notMine.has(x.id) || reg.has(x.id));   // courses only for another specialisation
     // the slip needs only the courses and the registration
     if (one(sp.slip) && semReg && (semReg.status === "registered" || semReg.status === "approved")) {
       const onSlip: MyCourse[] = pcRows.filter((x) => reg.get(x.id)).map((x) => ({ id: x.id, group: x.elective_group, seats: null, used: 0, status: reg.get(x.id) ?? null, code: x.course.code, name: x.course.name, kind: x.course.kind, credits: x.course.credits }));
@@ -118,7 +125,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
     const past = [...new Map(((pastRes.data ?? []) as unknown as { semester_no: number; credits_earned: number; credits_registered: number }[]).map((r) => [r.semester_no, { no: r.semester_no, earned: Number(r.credits_earned), registered: Number(r.credits_registered) }])).values()].sort((a, b) => a.no - b.no);
     const today = istToday();
     const due = (set ?? []).filter((w) => !w.submittedAt && w.due >= today).sort((a, b) => a.due.localeCompare(b.due));
-    return <StudentCourses title="Courses" parent={false} semesterId={s.id} semesterNo={st.semester_no} studentId={sid} family={[]} today={today} reg={semReg} courses={courses} mode={mode} prefs={prefs} allotted={!!s.electives_allotted_at} rejected={rejected}
+    return <StudentCourses choices={specialisation || language ? <CourseChoices key={`${specialisation?.id}${language?.language}`} studentId={sid} specialisation={specialisation} language={language} /> : null} title="Courses" parent={false} semesterId={s.id} semesterNo={st.semester_no} studentId={sid} family={[]} today={today} reg={semReg} courses={courses} mode={mode} prefs={prefs} allotted={!!s.electives_allotted_at} rejected={rejected}
       changes={changes} waits={waits} outside={outside} external={external} summary={creditSummary} past={past}
       attendance={((attData ?? []) as unknown as { subject: string; held: number; attended: number; percent: number; short: boolean; condoned: boolean }[]).filter((a) => a.held > 0).map((a) => ({ name: a.subject, pct: Number(a.percent), attended: a.attended, held: a.held, short: a.short && !a.condoned }))}
       work={set && { due: due.length, next: due[0]?.title ?? null, day: due[0]?.due ?? null }} />;

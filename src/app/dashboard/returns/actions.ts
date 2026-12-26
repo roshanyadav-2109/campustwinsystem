@@ -14,22 +14,23 @@ export async function issueTranscript(admissionNo: string) {
   if (!st) return { ok: false as const, error: "No student with that admission number." };
   const { data: token, error } = await supabase.rpc("issue_transcript" as never, { p_student: st.id } as never);
   if (error) return { ok: false as const, error: clean(error, "Could not issue the transcript.") };
-  const { data: t } = await exam(supabase).from("transcript_issue" as never).select("serial").eq("verify_token", String(token)).maybeSingle();
+  const { data: t } = await exam(supabase).from("transcript_issue" as never).select("serial, snapshot").eq("verify_token", String(token)).maybeSingle();
   const d = await consolidatedData(st.id);
+  const issued = t as unknown as { serial: string | null; snapshot: { specialisation?: string | null } | null } | null;
   revalidatePath("/dashboard/transcripts");
-  return { ok: true as const, token: String(token), serial: (t as unknown as { serial: string | null } | null)?.serial ?? null, ...d };
+  return { ok: true as const, token: String(token), serial: issued?.serial ?? null, ...d, student: { ...d.student, specialisation: issued?.snapshot?.specialisation ?? null } };
 }
 
 // The issued record again (same serial and QR), for a lost or extra copy.
 export async function reprintTranscript(id: number) {
   const supabase = await createClient();
   const { data } = await exam(supabase).from("transcript_issue" as never).select("verify_token, serial, cgpa, credits, snapshot, student_id, revoked_at").eq("id", id).maybeSingle();
-  const t = data as unknown as { verify_token: string; serial: string | null; cgpa: number | null; credits: number | null; snapshot: { rows?: unknown[] } | null; student_id: number; revoked_at: string | null } | null;
+  const t = data as unknown as { verify_token: string; serial: string | null; cgpa: number | null; credits: number | null; snapshot: { rows?: unknown[]; /** 1120 */ specialisation?: string | null } | null; student_id: number; revoked_at: string | null } | null;
   if (!t) return { ok: false as const, error: "Not found." };
   if (t.revoked_at) return { ok: false as const, error: "This transcript was withdrawn." };
   const d = await consolidatedData(t.student_id);
   const rows = (t.snapshot?.rows ?? d.rows) as typeof d.rows;
-  return { ok: true as const, token: t.verify_token, serial: t.serial, student: d.student, rows, standing: { cgpa: t.cgpa, credits_earned: Number(t.credits ?? 0), backlogs: d.standing?.backlogs ?? 0 }, percent: d.percent, external: d.external };
+  return { ok: true as const, token: t.verify_token, serial: t.serial, student: { ...d.student, specialisation: t.snapshot?.specialisation ?? null }, rows, standing: { cgpa: t.cgpa, credits_earned: Number(t.credits ?? 0), backlogs: d.standing?.backlogs ?? 0 }, percent: d.percent, external: d.external };
 }
 
 export async function revokeTranscript(id: number): Promise<R> {

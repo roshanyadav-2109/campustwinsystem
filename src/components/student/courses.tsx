@@ -30,6 +30,7 @@ const WAIT: Record<string, string> = { promoted: "Got a seat", left: "You left",
 const left = (c: MyCourse) => (c.seats == null ? null : Math.max(c.seats - c.used, 0));
 
 export type StudentCoursesProps = {
+  /** specialisation and language, where the programme has them */ choices?: React.ReactNode;
   title: string; semesterId: number; semesterNo: number | null; studentId: number; /** a parent with several children */ family: { id: number; name: string }[]; parent: boolean; today: string;
   reg: MyReg | null; courses: MyCourse[]; mode: "choose" | "preference"; prefs: Record<string, number[]>; allotted: boolean; rejected: { course: string; reason: string | null }[];
   changes: CourseChanges | null; waits: MyWait[]; outside: MyOutside | null; external: MyExternal[]; summary: CreditSummary; /** credits of the semesters whose results are out */ past: { no: number; earned: number; registered: number }[];
@@ -259,6 +260,7 @@ export function StudentCourses(p: StudentCoursesProps) {
           </Card>
         </div>
       )}
+      {p.choices}
       {insights.length > 1 ? <InsightRow>{insights}</InsightRow> : !toRegister && (reg || credits > 0) && <FactsRow facts={[["Semester", reg?.semester_no ?? p.semesterNo], ["Credits", credits > 0 && num(credits)], ["Registered", reg && day(reg.registered_at)], ["Approval", reg && (locked ? <State kind="ok" word="Approved" full /> : "Waiting")], ["Late fee", reg?.late && reg.late_fine ? money(reg.late_fine) : null], ["Earned here", p.summary && num(p.summary.earned)]]} />}
       {!open && !toRegister && act.problem && <Line bad>{act.problem}</Line>}
 
