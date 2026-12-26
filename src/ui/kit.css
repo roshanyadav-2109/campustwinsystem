@@ -705,7 +705,7 @@
 :root:root:root .ct main .ct-rs-big { margin: 6px 0 0; font-size: 36px; font-weight: 500; line-height: 44px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 /* many columns: tighter sides, so the table stays inside the page; long names wrap before it would run over */
 @media screen and (min-width: 1024px) { :root:root:root:root:root .ct main table.ct-st.w-full > * > tr > :is(th, td):not(.kc-go) { padding-left: 12px; padding-right: 10px; } }
-:root:root:root .ct main .ct-rs > section > .ct-chart { margin-top: auto; padding-top: 28px; }
+:root:root:root .ct main .ct-rs > section > .ct-chart { margin-top: auto; padding-top: 40px; }
 
 /* Filter fields are flat grey, like the search box (owner, 26 Dec 2026): no edge, no fade; a picked one is blue. Inside a grey
    section the time-span menu stays white, or it would vanish. */
@@ -726,3 +726,6 @@
   :root:root:root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *, .kc-panel *, .kc-dialog *) > * > tr > :is(th, td):not(.kc-go, .kc-ckc) > :is(.flex, .inline-flex) { justify-content: center; }
   :root:root:root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *, .kc-panel *, .kc-dialog *) > tbody > tr > :is(th, td) > .flex:has(.ct-face, .ct-face-sm) { justify-content: flex-start; width: 100%; max-width: 172px; margin-inline: auto; text-align: left; }
 }
+/* slim bars with air between them (owner, 26 Dec 2026: the attendance graph looked congested) */
+:root:root:root:root .ct main .ct-rs .ct-bar-stack { width: 24px; max-width: 24px; margin-inline: auto; }
+:root:root:root:root .ct main .ct-rs .ct-bar-stack > em { padding: 0 4px; background: var(--k-sec, #f7f7f8); line-height: 16px; }
