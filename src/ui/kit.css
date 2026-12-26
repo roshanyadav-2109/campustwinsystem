@@ -108,9 +108,9 @@
 :root:root:root .ct main :is(.kc-btn, .ct-btn):active { transform: scale(.97); transition-duration: .12s, .2s, .15s; }
 /* the main step: the red lies on its own layer, so a change of state is one short fade */
 :root:root:root .ct main :is(.kc-btn-primary, .ct-btn-primary) { color: #fff; box-shadow: none; }
-:root:root:root .ct main :is(.kc-btn-primary, .ct-btn-primary)::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: linear-gradient(180deg, #da1b2d, #c60a1c 52%, #b20014); box-shadow: inset 0 1px 0 rgb(255 255 255 / .42); transition: opacity .2s; }
-:root:root:root .ct main :is(.kc-btn-primary, .ct-btn-primary):hover::before { background: linear-gradient(180deg, #c20d1f, #ae0012 52%, #9b000e); }
-:root:root:root .ct main :is(.kc-btn-primary, .ct-btn-primary):active::before { background: linear-gradient(180deg, #a90010, #98000d 52%, #87000a); }
+:root:root:root .ct main :is(.kc-btn-primary, .ct-btn-primary)::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: linear-gradient(180deg, #FF4A3D 0%, #F2231B 46%, #E31B13 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .38), inset 0 -1px 0 rgb(140 10 4 / .25), 0 1px 2px rgb(160 20 10 / .22); transition: opacity .2s; } /* bright CampusTwin red with a soft light fade (owner, 26 Dec; Digii red as reference) */
+:root:root:root .ct main :is(.kc-btn-primary, .ct-btn-primary):hover::before { background: linear-gradient(180deg, #F2392C 0%, #DE1D15 46%, #CC160F 100%); }
+:root:root:root .ct main :is(.kc-btn-primary, .ct-btn-primary):active::before { background: linear-gradient(180deg, #D21A12 0%, #BC140D 100%); }
 :root:root:root .ct main :is(.kc-btn-primary, .ct-btn-primary):is(:disabled, [aria-disabled="true"], [data-state="working"], [data-state="done"], [data-state="failed"])::before { opacity: 0; }
 :root:root:root .ct main :is(.kc-btn, .ct-btn):is([data-state="working"], [data-state="done"], [data-state="failed"]) { color: var(--k-ink); }
 :root:root:root .ct main :is(.kc-btn, .ct-btn):is(:disabled, [aria-disabled="true"]) { color: var(--k-off); opacity: 1; pointer-events: none; }
@@ -511,11 +511,7 @@
 :root:root:root .ct main .ct-figblock :is(.ct-rank) { margin-top: 2px; }
 @media (max-width: 419px) { :root:root:root .ct main .ct-figblocks:not(:has(> :only-child)) { grid-template-columns: minmax(0, 1fr); } }
 
-/* On a grey section block the main button is premium black with a soft white sheen from the top (as YouTube and District);
-   red stays the main button on the white page (owner, 26 Dec 2026). */
-:root:root:root .ct main :is(.ct-card, .kc-card, .kc-sec, .bg-panel) :is(.kc-btn-primary, .ct-btn-primary)::before { background: linear-gradient(180deg, #4a4d54 0%, #25272c 48%, #141518 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), inset 0 -1px 0 rgb(0 0 0 / .4); }
-:root:root:root .ct main :is(.ct-card, .kc-card, .kc-sec, .bg-panel) :is(.kc-btn-primary, .ct-btn-primary):hover::before { background: linear-gradient(180deg, #5a5e66 0%, #2f3238 48%, #1b1c20 100%); }
-:root:root:root .ct main :is(.ct-card, .kc-card, .kc-sec, .bg-panel) :is(.kc-btn-primary, .ct-btn-primary):active::before { background: linear-gradient(180deg, #2f3238 0%, #1b1c20 100%); }
+/* Main buttons are the same bright red everywhere, on the white page and on grey blocks (owner, 26 Dec 2026). */
 /* Every field on a grey block is white, including plain text areas that had no fill (owner found an invisible Reason box) */
 :root:root:root .ct main :is(.ct-card, .kc-card, .kc-sec, .bg-panel) :is(textarea, select, input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="hidden"], [type="submit"], [type="button"])):not([readonly]) { background-color: #fff; }
 
