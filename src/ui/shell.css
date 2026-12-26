@@ -140,14 +140,22 @@
   .sh-top .sh-drop { animation: none; }
 }
 
-/* Brand balance (owner, 26 Dec 2026): the left bar in CampusTwin red, the top bar stays black as the calm anchor; the open
-   section is a white tile with a red icon (a thin line is not seen on red); the second menu's marker is black, not blue. */
+/* Brand bars (owner, 26 Dec 2026): the left bar and the top bar in CampusTwin red, with dark icons and text (white on red did
+   not look good); the open section is a slightly darker red tile with a black marker (no white block); the search box is white
+   with dark text; the second menu's marker is black, not blue. */
 @media (min-width: 1024px) {
-  .sh-rail { background: linear-gradient(180deg, #F2231B 0%, #D9180F 100%); }
-  .sh-rail nav > :is(a, button) { color: #fff; }
-  .sh-rail nav > :is(a, button):hover { background: rgb(0 0 0 / .12); }
-  .sh-rail nav > [aria-current], .sh-rail nav > [aria-current]:hover { background: #fff; color: #D9180F; box-shadow: 0 1px 3px rgb(80 0 0 / .25); }
-  .sh-rail nav > [aria-current] svg { color: #D9180F; opacity: 1; }
-  .sh-rail nav > [aria-current]::before { display: none; }
+  .sh-rail { background: linear-gradient(180deg, #F2231B 0%, #E01A12 100%); }
+  .sh-top { background: #EC2018; }
+  .sh-rail, .sh-rail nav > :is(a, button), .sh-rail nav span, .sh-logo, .sh-top, .sh-top :is(a, button, summary), .sh-uni, .sh-uni span, .sh-top .twd-btn { color: #14161a; }
+  .sh-rail nav svg, .sh-top svg { color: #14161a; opacity: 1; }
+  .sh-rail nav > :is(a, button):hover, .sh-top :is(.sh-ib, .sh-me > summary, .sh-uni summary):hover, .sh-top details[open] > summary { background: rgb(0 0 0 / .1); color: #14161a; }
+  .sh-rail nav > [aria-current], .sh-rail nav > [aria-current]:hover { background: rgb(0 0 0 / .16); color: #14161a; }
+  .sh-rail nav > [aria-current]::before { background: #14161a; }
+  .sh-find > .sh-field { background: #fff; color: #14161a; }
+  .sh-find > .sh-field:focus-within { background: #fff; outline: 2px solid #14161a; }
+  .sh-find > .sh-field input { color: #14161a; }
+  .sh-find > .sh-field input::placeholder, .sh-find kbd { color: #5f6368; }
+  .sh-top .sh-dot { border-color: #EC2018; background: #14161a; }
+  :is(.sh-rail, .sh-top) :is(a, button, summary):focus-visible { outline-color: #14161a; }
   .sh-menu a[aria-current]::before { background: #14161a; }
 }
