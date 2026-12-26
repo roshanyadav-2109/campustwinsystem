@@ -7,6 +7,8 @@ import { fmtDate } from "@/lib/format";
 import { APP_STATUS, DRIVE_KIND, DRIVE_STATUS, JOB_STATUS, MEET_LABEL, PUBLIC_MODE, RESULT_LABEL, ROUND_KIND, ROUND_MODE, appTone, ctcText, driveTone, istShort, istValue, jobTone } from "@/lib/drive";
 import { PageHeader, Section, Empty, Status, Table, td, linkCls, inputBase, inputCls, labelCls, btnGhost, btnPrimary, btnDanger, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { DriveFeedback, type Feedback } from "@/components/drive-feedback";
+import { saveDriveFeedback } from "@/lib/feedback-actions";
 import { DriveForm, type DriveRow } from "@/components/drive-form";
 import { RoundForm, type RoundRow } from "@/components/round-form";
 import { RoundSheet } from "@/components/round-sheet";
@@ -54,6 +56,8 @@ export default async function DrivePage({ params }: { params: Promise<{ id: stri
     c.isStaff && d.public_mode === "open" ? L.from("external_registrant").select("id, full_name, email, phone, college, programme, batch_year, cgpa, status").eq("drive_id", id).order("created_at").limit(1000) : Promise.resolve({ data: [] }),
   ]);
   const can = c.isStaff;
+  const feedback = await L.rpc("drive_feedback_get", { p_org: c.org.id, p_drive: id });
+  const fb = (feedback.data ?? null) as Feedback;
   const coName = co.data?.name ?? "";
   const applicants = (apps.data ?? []) as App[];
   const live = applicants.filter((a) => a.status === "registered" || a.status === "shortlisted");
@@ -258,6 +262,7 @@ export default async function DrivePage({ params }: { params: Promise<{ id: stri
       {can && !closed && (
         <Section title="Drive details"><DriveForm action={saveDrive} d={d as DriveRow} submit="Save" /></Section>
       )}
+      {!feedback.error && d.status !== "cancelled" && d.status !== "planned" && <DriveFeedback drive={id} value={fb} save={saveDriveFeedback} editable={can && !fb?.from_company} />}
       {can && !closed && (
         <Section title="Cancel this drive" desc="Cancels every round and slot. Students are told in the app.">
           <ActionForm action={setDriveStatus} className="flex flex-wrap items-end gap-3">
