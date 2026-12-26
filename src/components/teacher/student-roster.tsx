@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Btn, Chip, Face, Note } from "@/ui/parts";
 import { OpenButton, SidePanel } from "@/ui/kit";
 import { SmartTable } from "@/ui/smart-table";
+import { RosterSummary } from "./roster-summary";
 import { ContactCard } from "@/ui/contact-card";
 import { Dialog, StudentForm, type FormStudent } from "@/components/students/student-form";
 import { saveStudent, updateStudentDetails } from "@/app/dashboard/students/manage/actions";
@@ -31,6 +32,9 @@ export function StudentRoster({ roster, records, sectionId, yearId, canEdit, off
   const sex = (g: string | null | undefined) => (g === "female" ? (higherEd ? "Female" : "Girl") : g === "male" ? (higherEd ? "Male" : "Boy") : genderLabel(g));
   const noPhone = records.filter((r) => !phoneOf(r)).length;
   const mark = (m?: string) => (m === "present" ? "Present" : m === "absent" ? "Absent" : m === "late" ? "Late" : m === "leave" ? "On leave" : m ? m.charAt(0).toUpperCase() + m.slice(1) : "Not marked");
+  const girls = records.filter((r) => r.gender === "female").length, boys = records.filter((r) => r.gender === "male").length;
+  const marks = roster.map((r) => today[r.id]).filter(Boolean), marked = marks.length;
+  const present = marks.filter((m) => m === "present" || m === "late").length, absent = marks.filter((m) => m === "absent").length;
   // a gap every student shares is said once above the table, not on every row
   const somePhone = noPhone < records.length;
   const s = roster.find((r) => r.id === openId), rec = s && byId.get(s.id), g = rec?.guardian;
@@ -39,18 +43,20 @@ export function StudentRoster({ roster, records, sectionId, yearId, canEdit, off
     <>
       {filters}
       {saved && <div className="mb-3"><Note ok>Changes saved</Note></div>}
-      {/* a sheet-like table (owner, 26 Dec 2026): figures above filter the rows, every heading sorts and filters, headings drag */}
+      <RosterSummary total={roster.length} girls={girls} boys={boys} words={higherEd ? ["Female", "Male"] : ["Girls", "Boys"]} marked={marked} present={present} absent={absent} photos={roster.filter((r) => r.photo).length} phones={records.length ? records.length - noPhone : null} />
+      {/* a sheet-like table (owner, 26 Dec 2026): dropdowns above filter the rows, every heading sorts and filters, headings drag */}
       <SmartTable id={`students-${office ? "office" : "staff"}`} rows={roster} rowKey={(r) => r.id} className={tb.table}
         onOpen={(r) => { setSaved(false); setOpenId(r.id); }}
-        quick={[
-          { key: "f", label: higherEd ? "Female" : "Girls", test: (r) => byId.get(r.id)?.gender === "female" },
-          { key: "m", label: higherEd ? "Male" : "Boys", test: (r) => byId.get(r.id)?.gender === "male" },
-          ...(Object.keys(today).length ? [
+        picks={[
+          ...(records.length ? [{ key: "gender", label: "Gender", options: [
+            { key: "m", label: higherEd ? "Male" : "Boys", test: (r: Item) => byId.get(r.id)?.gender === "male" },
+            { key: "f", label: higherEd ? "Female" : "Girls", test: (r: Item) => byId.get(r.id)?.gender === "female" },
+          ] }] : []),
+          { key: "today", label: "Attendance", options: [
             { key: "p", label: "Present", test: (r: Item) => today[r.id] === "present" || today[r.id] === "late" },
-            { key: "a", label: "Absent", test: (r: Item) => today[r.id] === "absent", bad: true },
-          ] : []),
-          { key: "nophoto", label: "No photo", test: (r) => !r.photo },
-          ...(records.length ? [{ key: "nophone", label: "No phone", test: (r: Item) => !phoneOf(byId.get(r.id)), bad: true }] : []),
+            { key: "a", label: "Absent", test: (r: Item) => today[r.id] === "absent" },
+            { key: "n", label: "Not marked", test: (r: Item) => !today[r.id] },
+          ] },
         ]}
         cols={[
           { key: "roll", label: "Roll", text: (r) => (r.roll ?? "").toString(), sortBy: (r) => r.roll ?? 9999, cell: (r) => r.roll ?? "", className: "w-px whitespace-nowrap tabular-nums" },

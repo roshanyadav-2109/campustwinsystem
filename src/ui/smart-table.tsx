@@ -4,8 +4,7 @@ import { Icon } from "@/ui/icon";
 
 // A table that works like a sheet (owner, 26 Dec 2026): every column heading opens a menu to sort and to tick which
 // values to show (with a search), headings can be dragged left or right, and the order and filters are remembered on this
-// device for this table. Optional quick filters above the table are its figures ("Girls 6", "Present 12"): click one to
-// show only those rows, click again for all.
+// device for this table. Optional pickers above it are dropdown fields ("Gender: All"): nothing chosen means everyone.
 export type SmartCol<T> = {
   key: string; label: string;
   /** the words used to filter and sort ("" when empty) */
@@ -15,19 +14,19 @@ export type SmartCol<T> = {
   cell: (r: T) => React.ReactNode;
   className?: string; head?: boolean; noFilter?: boolean;
 };
-export type SmartQuick<T> = { key: string; label: string; test: (r: T) => boolean; bad?: boolean };
+export type SmartPick<T> = { key: string; label: string; options: { key: string; label: string; test: (r: T) => boolean }[] };
 
-type Saved = { order?: string[]; filters?: Record<string, string[]>; sort?: { key: string; dir: 1 | -1 } | null; quick?: string | null };
+type Saved = { order?: string[]; filters?: Record<string, string[]>; sort?: { key: string; dir: 1 | -1 } | null; picks?: Record<string, string> };
 const load = (id: string): Saved => { try { return JSON.parse(localStorage.getItem(`ct-table-${id}`) ?? "{}") as Saved; } catch { return {}; } };
 
-export function SmartTable<T>({ id, rows, cols, rowKey, onOpen, quick = [], tail, className = "" }: {
+export function SmartTable<T>({ id, rows, cols, rowKey, onOpen, picks = [], tail, className = "" }: {
   id: string; rows: T[]; cols: SmartCol<T>[]; rowKey: (r: T) => string | number;
-  onOpen?: (r: T) => void; quick?: SmartQuick<T>[]; tail?: (r: T) => React.ReactNode; className?: string;
+  onOpen?: (r: T) => void; picks?: SmartPick<T>[]; tail?: (r: T) => React.ReactNode; className?: string;
 }) {
   const [order, setOrder] = useState<string[]>(cols.map((c) => c.key));
   const [filters, setFilters] = useState<Record<string, string[]>>({});
   const [sort, setSort] = useState<Saved["sort"]>(null);
-  const [q, setQ] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<Record<string, string>>({});
   const [menu, setMenu] = useState<string | null>(null);
   const [drag, setDrag] = useState<string | null>(null);
   const ready = useRef(false);
@@ -38,16 +37,16 @@ export function SmartTable<T>({ id, rows, cols, rowKey, onOpen, quick = [], tail
     if (s.order) setOrder([...s.order.filter((k) => keys.includes(k)), ...keys.filter((k) => !s.order!.includes(k))]);
     if (s.filters) setFilters(s.filters);
     if (s.sort !== undefined) setSort(s.sort);
-    if (s.quick !== undefined) setQ(s.quick);
+    if (s.picks) setChosen(s.picks);
     ready.current = true;
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (ready.current) localStorage.setItem(`ct-table-${id}`, JSON.stringify({ order, filters, sort, quick: q })); }, [id, order, filters, sort, q]);
+  useEffect(() => { if (ready.current) localStorage.setItem(`ct-table-${id}`, JSON.stringify({ order, filters, sort, picks: chosen })); }, [id, order, filters, sort, chosen]);
 
   const byKey = new Map(cols.map((c) => [c.key, c]));
   const shown = order.map((k) => byKey.get(k)).filter(Boolean) as SmartCol<T>[];
-  const quickOn = quick.find((x) => x.key === q);
+  const tests = picks.map((p) => p.options.find((o) => o.key === chosen[p.key])?.test).filter(Boolean) as ((r: T) => boolean)[];
   const visible = useMemo(() => {
-    let out = rows.filter((r) => (!quickOn || quickOn.test(r)) && Object.entries(filters).every(([k, vals]) => {
+    let out = rows.filter((r) => tests.every((f) => f(r)) && Object.entries(filters).every(([k, vals]) => {
       const c = byKey.get(k); return !c || !vals.length || vals.includes(c.text(r));
     }));
     if (sort) {
@@ -58,25 +57,17 @@ export function SmartTable<T>({ id, rows, cols, rowKey, onOpen, quick = [], tail
       });
     }
     return out;
-  }, [rows, filters, sort, quickOn]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rows, filters, sort, chosen]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const active = !!q || !!sort || Object.values(filters).some((v) => v.length);
+  const active = tests.length > 0 || !!sort || Object.values(filters).some((v) => v.length);
   const move = (from: string, to: string) => setOrder((o) => { const n = o.filter((k) => k !== from); n.splice(n.indexOf(to), 0, from); return n; });
 
   return (
     <>
-      {(quick.length > 0 || active) && (
+      {(picks.length > 0 || active) && (
         <div className="ct-st-bar">
-          {quick.length > 0 && (
-            <div className="ct-st-quick" role="group" aria-label="Show only">
-              <button type="button" aria-pressed={!q} onClick={() => setQ(null)}><span>All</span><b>{rows.length}</b></button>
-              {quick.map((x) => {
-                const n = rows.filter(x.test).length;
-                return <button key={x.key} type="button" aria-pressed={q === x.key} data-bad={x.bad && n > 0 ? "" : undefined} onClick={() => setQ(q === x.key ? null : x.key)}><span>{x.label}</span><b>{n}</b></button>;
-              })}
-            </div>
-          )}
-          {active && <button type="button" className="ct-textlink ct-st-clear" onClick={() => { setQ(null); setFilters({}); setSort(null); }}>Clear filters</button>}
+          {picks.map((p) => <Pick key={p.key} pick={p} value={chosen[p.key] ?? null} onChange={(v) => setChosen((c) => { const n = { ...c }; if (v) n[p.key] = v; else delete n[p.key]; return n; })} />)}
+          {active && <button type="button" className="ct-textlink" onClick={() => { setChosen({}); setFilters({}); setSort(null); }}>Clear filters</button>}
         </div>
       )}
       <table className={`kc-stick w-full text-left ${className}`}>
@@ -111,6 +102,34 @@ export function SmartTable<T>({ id, rows, cols, rowKey, onOpen, quick = [], tail
         </tbody>
       </table>
     </>
+  );
+}
+
+// one dropdown field: "Gender" with All first; the choice shows in the field
+function Pick<T>({ pick, value, onChange }: { pick: SmartPick<T>; value: string | null; onChange: (v: string | null) => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", away); document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  const on = pick.options.find((o) => o.key === value);
+  const set = (v: string | null) => { onChange(v); setOpen(false); };
+  return (
+    <div ref={box} className="ct-st-pick" data-on={on ? "" : undefined}>
+      <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((x) => !x)}>
+        <span>{pick.label}</span>{on?.label ?? "All"}<Icon name="chevron-down" size={12} />
+      </button>
+      {open && (
+        <ul role="listbox" aria-label={pick.label}>
+          <li role="option" aria-selected={!on}><button type="button" onClick={() => set(null)}>All</button></li>
+          {pick.options.map((o) => <li key={o.key} role="option" aria-selected={o.key === value}><button type="button" onClick={() => set(o.key)}>{o.label}</button></li>)}
+        </ul>
+      )}
+    </div>
   );
 }
 

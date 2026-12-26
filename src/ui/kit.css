@@ -656,18 +656,8 @@
 :root:root:root .ct main .ct-bl-more[open] > summary { order: 0; margin-top: 0; }
 
 
-/* Sheet-like tables (owner, 26 Dec 2026). The figures above are the quick filters: label over count, the chosen one in ink
-   with a line under it. Headings are buttons that open a white menu (sort, search, tick values); they also drag. */
-:root:root:root .ct main .ct-st-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 4px 0 16px; }
-:root:root:root .ct main .ct-st-quick { display: flex; flex-wrap: wrap; gap: 6px 32px; }
-:root:root:root .ct main .ct-st-quick > button { display: flex; flex-direction: column; align-items: flex-start; padding: 0 0 6px; border: 0; background: none; box-shadow: inset 0 -2px 0 transparent; cursor: pointer; color: var(--k-ink, #14161a); }
-:root:root:root .ct main .ct-st-quick > button > span { font-size: 13px; line-height: 18px; color: var(--k-muted, #5f6368); }
-:root:root:root .ct main .ct-st-quick > button > b { font-size: 20px; font-weight: 600; line-height: 28px; font-variant-numeric: tabular-nums; }
-:root:root:root .ct main .ct-st-quick > button[data-bad] > b { color: var(--k-alert, #d93025); }
-:root:root:root .ct main .ct-st-quick > button:hover > span { color: var(--k-ink, #14161a); }
-:root:root:root .ct main .ct-st-quick > button[aria-pressed="true"] { box-shadow: inset 0 -2px 0 var(--k-ink, #14161a); }
-:root:root:root .ct main .ct-st-quick > button[aria-pressed="true"] > span { color: var(--k-ink, #14161a); }
-:root:root:root .ct main .ct-st-clear { margin: 0 0 8px; }
+/* Sheet-like tables (owner, 26 Dec 2026). Dropdown fields above filter the rows. Headings are buttons that open a white menu (sort, search, tick values); they also drag. */
+:root:root:root .ct main .ct-st-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 16px; }
 :root:root:root .ct main .ct-st-th { position: relative; }
 :root:root:root .ct main .ct-st-th > button { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
 :root:root:root .ct main .ct-st-th > button > svg { opacity: .45; }
@@ -700,11 +690,40 @@
 :root:root:root:root .ct main .ct-period > button { height: 32px; border: 1px solid #dadce0; border-radius: 8px; background: #fff; font-weight: 500; }
 :root:root:root:root .ct main .ct-period > button:hover { border-color: #b8bbbf; background: #fff; }
 /* What is chosen shows in blue (owner, 26 Dec 2026): the picked figure, an active heading, ticks in the menus. */
-:root:root:root:root .ct main .ct-st-quick > button[aria-pressed="true"] { box-shadow: inset 0 -2px 0 #0b57d0; }
-:root:root:root:root .ct main .ct-st-quick > button[aria-pressed="true"] > span, :root:root:root:root .ct main .ct-st-quick > button[aria-pressed="true"] > b { color: #0b57d0; }
 :root:root:root:root .ct main .ct-st-th[data-on] > button { color: #0b57d0; }
 :root:root:root:root .ct main .ct-st-th[data-drop] { box-shadow: inset 2px 0 0 #0b57d0; }
 :root:root:root:root .ct main .ct-st-menu input[type="checkbox"] { accent-color: #0b57d0; }
 :root:root:root:root .ct main .ct-st-menu > button[data-on] { color: #0b57d0; }
 :root:root:root:root .ct main .ct-period > ul [aria-selected="true"] button { color: #0b57d0; }
 :root:root:root:root:root:root .ct main .ct-filter.is-changed, :root:root:root:root:root:root .ct main details[open] > .ct-filter { border-color: #0b57d0; }
+
+/* Dropdown fields above a table (owner, 26 Dec 2026): the same white field as Year and Section; All until one is picked. */
+:root:root:root .ct main .ct-st-pick { position: relative; }
+:root:root:root .ct main .ct-st-pick > button { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px; border: 1px solid #dadce0; border-radius: 8px; background: #fff; font-size: 13.5px; font-weight: 500; color: var(--k-ink, #14161a); cursor: pointer; }
+:root:root:root .ct main .ct-st-pick > button > span { font-weight: 400; color: var(--k-muted, #5f6368); }
+:root:root:root .ct main .ct-st-pick > button > svg { margin-left: 2px; opacity: .6; }
+:root:root:root .ct main .ct-st-pick > button:hover { border-color: #b8bbbf; }
+:root:root:root .ct main .ct-st-pick:is([data-on], :has(> ul)) > button { border-color: #0b57d0; }
+:root:root:root .ct main .ct-st-pick[data-on] > button { color: #0b57d0; }
+:root:root:root .ct main .ct-st-pick > ul { position: absolute; z-index: 41; left: 0; top: calc(100% + 6px); min-width: 170px; margin: 0; padding: 6px; list-style: none; border-radius: 12px; background: #fff; box-shadow: 0 10px 30px rgb(16 24 40 / .16), 0 0 0 1px rgb(16 24 40 / .06); }
+:root:root:root .ct main .ct-st-pick > ul button { display: block; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: none; text-align: left; font-size: 13.5px; color: var(--k-ink, #14161a); cursor: pointer; }
+:root:root:root .ct main .ct-st-pick > ul button:hover { background: #f1f3f4; }
+:root:root:root .ct main .ct-st-pick > ul [aria-selected="true"] button { font-weight: 600; color: #0b57d0; }
+
+/* The class at a glance: three section blocks above the students list, each with its figure and bar. */
+:root:root:root .ct main .ct-rs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 0 0 20px; }
+:root:root:root .ct main .ct-rs > section { display: flex; flex-direction: column; min-width: 0; padding: 20px 24px; border-radius: 8px; background: var(--k-sec, #f7f7f8); }
+:root:root:root .ct main .ct-rs h2 { margin: 0; font-size: 15px; font-weight: 400; line-height: 22px; }
+:root:root:root .ct main .ct-rs-big { margin: 6px 0 0; font-size: 36px; font-weight: 500; line-height: 44px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+:root:root:root .ct main .ct-rs-bar { display: flex; gap: 2px; height: 10px; margin-top: 14px; }
+:root:root:root .ct main .ct-rs-bar > i { flex: 0 1 0; border-radius: 2px; }
+:root:root:root .ct main .ct-rs ul { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 13.5px; line-height: 20px; }
+:root:root:root .ct main .ct-rs li { display: inline-flex; align-items: center; gap: 7px; }
+:root:root:root .ct main .ct-rs li > i { width: 9px; height: 9px; border-radius: 2px; }
+:root:root:root .ct main .ct-rs li > b { font-weight: 600; font-variant-numeric: tabular-nums; }
+:root:root:root .ct main .ct-rs-none { margin: auto; font-size: 13.5px; color: var(--k-muted, #5f6368); }
+:root:root:root .ct main .ct-rs dl { display: flex; flex: 1; flex-direction: column; justify-content: space-evenly; gap: 14px; margin: 10px 0 0; }
+:root:root:root .ct main .ct-rs dl > div { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 13.5px; line-height: 20px; }
+:root:root:root .ct main .ct-rs dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+:root:root:root .ct main .ct-rs-line { grid-column: 1 / -1; height: 10px; border-radius: 2px; background: #d6e4fd; overflow: hidden; }
+:root:root:root .ct main .ct-rs-line > i { display: block; height: 100%; background: #0b57d0; }
