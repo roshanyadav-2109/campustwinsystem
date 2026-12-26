@@ -372,3 +372,13 @@ export async function pullArrived(trip: number): Promise<{ arrived?: number[]; r
   ]);
   return { arrived: (data ?? []).map((e: any) => Number(e.route_stop_id)), running: tr?.status === "running" };
 }
+
+// a student's (or school parent's) request for the bus (1127); accepting makes the rider row, once
+export async function answerBusRequest(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const t = await writer(); if (!t) return NO;
+  const id = intOrNull(str(f, "id")); const step = str(f, "step");
+  if (!id || (step !== "accept" && step !== "decline")) return null;
+  const { error } = await t.ldb.rpc("ops_transport_request_step", { p_id: id, p_step: step, p_note: str(f, "note") || null });
+  if (error) return { error: dbError(error) };
+  return ok(step === "accept" ? "Added to the bus." : "Declined.");
+}

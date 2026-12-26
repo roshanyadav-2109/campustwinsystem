@@ -24,7 +24,10 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
   const a = data as AssetRow & { facility: { name: string } | null; holder: { full_name: string } | null };
   const unit = ctx.units.find((u) => u.id === a.unit_id);
   const units = ctx.units.filter((u) => (u.kind === "asset_store" || u.kind === "facility_zone") && u.active);
-  const canEdit = !ctx.readOnly && !!unit && unit.myRole !== "viewer";
+  // a person named for this category (1130) may change it wherever it is kept
+  const { data: mine } = await db.rpc("ops_my_asset_categories");
+  const byCategory = ((mine ?? []) as string[]).includes((a.category ?? "").trim().toLowerCase());
+  const canEdit = !ctx.readOnly && ((!!unit && unit.myRole !== "viewer") || byCategory);
   const editing = canEdit && !!sp.edit;
   const [{ data: ev }, { data: wos }, { data: reqs }, facRes, staffRes, { data: finData }] = await Promise.all([
     withPeople(db, db.schema("ops").from("asset_event").select("id, kind, on_date, cost, note, work_order_id, from_unit_id, to_unit_id, by_staff_id").eq("asset_id", id).order("on_date", { ascending: false }).order("id", { ascending: false }).limit(200), [staffLink("by_staff_id", "by")]),
@@ -53,13 +56,15 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
         <div className="space-y-4">
           {editing ? (
             <Section title="Edit asset" right={<Link className={linkCls} href={`/assets/${id}`}>Cancel</Link>}>
-              <AssetForm a={a} units={units.filter((u) => u.myRole !== "viewer").map((u) => ({ id: u.id, name: u.name }))} facilities={(facRes.data ?? []) as { id: number; name: string }[]} staff={staff} />
+              <AssetForm a={a} units={[...units.filter((u) => u.myRole !== "viewer" || u.id === a.unit_id).map((u) => ({ id: u.id, name: u.name })), ...(units.some((u) => u.id === a.unit_id) ? [] : [{ id: a.unit_id, name: unit?.name ?? "Where it is now" }])]} facilities={(facRes.data ?? []) as { id: number; name: string }[]} staff={staff} />
             </Section>
           ) : (
             <Section title="Details">
               <dl className="grid grid-cols-[140px_1fr] gap-x-3 gap-y-1.5 text-[13.5px]">
                 {(a.make || a.model) && <><dt className="text-cx-muted">Make and model</dt><dd>{[a.make, a.model].filter(Boolean).join(" ")}</dd></>}
                 {a.serial_no && <><dt className="text-cx-muted">Serial no.</dt><dd>{a.serial_no}</dd></>}
+                {a.sub_category && <><dt className="text-cx-muted">Sub-category</dt><dd>{a.sub_category}</dd></>}
+                {(a.insurer || a.insured_to) && <><dt className="text-cx-muted">Insurance</dt><dd>{a.insured_to ? <Status tone={a.insured_to < today ? "bad" : a.insured_to <= addDays(today, 30) ? "warn" : "ok"}>{a.insured_to < today ? "Ended " : "Until "}{fmtDate(a.insured_to)}</Status> : "No end date"}<span className="block text-cx-text-2">{[a.insurer, a.policy_no && `policy ${a.policy_no}`].filter(Boolean).join(", ")}</span></dd></>}
                 <dt className="text-cx-muted">Bought</dt><dd>{[fmtDate(a.purchase_date), money(a.purchase_value), a.supplier, a.invoice_no && `invoice ${a.invoice_no}`].filter(Boolean).join(" · ") || "Not recorded"}</dd>
                 <dt className="text-cx-muted">Warranty</dt><dd>{a.warranty_to ? <Status tone={a.warranty_to < today ? "off" : a.warranty_to <= addDays(today, 30) ? "warn" : "ok"}>{a.warranty_to < today ? "Ended " : "Until "}{fmtDate(a.warranty_to)}</Status> : "None recorded"}</dd>
                 <dt className="text-cx-muted">AMC</dt><dd>{a.amc_to ? <><Status tone={amcTone}>{fmtDate(a.amc_from)} to {fmtDate(a.amc_to)}{a.amc_to < today ? " (lapsed)" : ""}</Status>

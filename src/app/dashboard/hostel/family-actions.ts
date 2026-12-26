@@ -71,3 +71,10 @@ export async function applyHostel(studentId: number, windowId: number, choices: 
 }
 export const withdrawHostel = async (id: number): Promise<R> =>
   isId(id) ? rpc("hostel_booking_withdraw", { p_app: id }, "Application withdrawn.", "Could not withdraw.") : { ok: false, error: "Not found." };
+
+// rating a meal (1128): the boarder, today or yesterday, once
+export async function rateMeal(studentId: number, day: string, meal: string, rating: number, note: string): Promise<R> {
+  if (!isId(studentId) || !isDay(day) || !MEALS.includes(meal) || !Number.isInteger(rating) || rating < 1 || rating > 5) return { ok: false, error: "Choose the meal and a rating." };
+  return rpc("mess_feedback_send", { p_student: studentId, p_day: day, p_meal: meal, p_rating: rating, p_note: String(note ?? "").trim().slice(0, 200) || null },
+    "Thank you. The mess office sees it, without your name.", "Could not send it.");
+}

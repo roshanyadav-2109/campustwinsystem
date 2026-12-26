@@ -3,7 +3,8 @@ import Link from "next/link";
 import { ActionForm, Submit } from "@/components/action-form";
 import { Empty, PageHeader, Section, Table, btnGhost, btnPrimary, inputBase, labelCls, td, linkCls } from "@/components/ui";
 import { requireDesk, fleet } from "@/lib/transport/data";
-import { allotRider, removeRider } from "../actions";
+import { allotRider, removeRider, answerBusRequest } from "../actions";
+import { fmtDate } from "@/lib/format";
 import { Btn } from "../_ui/forms";
 
 export const metadata = { title: "Riders" };
@@ -23,11 +24,13 @@ export default async function RidersPage({ searchParams }: { searchParams: SP })
   const f = await fleet(t);
   const r = route ? f.routes.find((x) => x.id === route) ?? null : null;
   const writeR = !!r && t.writeGroups.some((g) => g.id === r.ops_unit_id);
-  const [{ data: rows, error }, { data: stops }, { data: found }] = await Promise.all([
+  const [{ data: rows, error }, { data: stops }, { data: found }, { data: asked }] = await Promise.all([
     t.ldb.rpc("ops_transport_riders", { p_route: route, p_q: q || null, p_limit: PAGE, p_offset: page * PAGE }),
     r ? t.ldb.schema("ops").from("route_stop").select("id, seq, name").eq("route_id", r.id).order("seq") : Promise.resolve({ data: [] }),
     writeR && find.length >= 2 ? t.ldb.rpc("ops_transport_student_search", { p_q: find }) : Promise.resolve({ data: [] }),
+    t.ldb.rpc("ops_transport_requests"),
   ]);
+  const requests = (asked ?? []) as any[];
   const list = (rows ?? []) as any[];
   const total = Number(list[0]?.total ?? 0);
   const href = (p: Record<string, string | number | null>) => {
@@ -51,6 +54,32 @@ export default async function RidersPage({ searchParams }: { searchParams: SP })
         <button className={btnGhost}>Show</button>
       </form>
 
+      {requests.length > 0 && (
+        <div className="mb-4">
+          <Section title="Asked for the bus" flush>
+            <Table head={[{ label: "Student" }, { label: "Route" }, { label: "Boards at" }, { label: "Gets off at" }, { label: "Asked on" }, { label: "" }]}>
+              {requests.map((q) => (
+                <tr key={q.id}>
+                  <td className={td}><span className="text-cx-text">{q.student_name}</span> <span className="text-cx-muted">{q.admission_no}</span></td>
+                  <td className={td}>{q.route}</td>
+                  <td className={td}>{q.pickup}</td>
+                  <td className={td}>{q.dropping}</td>
+                  <td className={td}>{fmtDate(q.asked_on)}</td>
+                  <td className={td}>
+                    {q.status !== "pending" ? <span className="text-cx-muted">{q.status === "accepted" ? "Accepted" : `Declined: ${q.reason ?? ""}`}</span> : q.can_decide && (
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        <ActionForm action={answerBusRequest}><input type="hidden" name="id" value={q.id} /><input type="hidden" name="step" value="accept" /><Submit className={btnPrimary} pending="Saving">Accept</Submit></ActionForm>
+                        <ActionForm action={answerBusRequest} className="flex items-center gap-1.5"><input type="hidden" name="id" value={q.id} /><input type="hidden" name="step" value="decline" />
+                          <input name="note" required maxLength={300} placeholder="Why not" aria-label="Why not" className={`${inputBase} w-36`} /><Submit className={btnGhost} pending="Saving">Decline</Submit></ActionForm>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          </Section>
+        </div>
+      )}
       <Section title="On the bus" flush>
         {error ? <Empty>The riders could not be loaded.</Empty> : list.length === 0 ? <Empty>No riders match.</Empty> : (
           <Table head={[{ label: "Pupil" }, { label: "Class" }, { label: "Route" }, { label: "Boards at" }, { label: "Gets off at" }, { label: "Pass" }, { label: "" }]}>

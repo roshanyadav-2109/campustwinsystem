@@ -1,6 +1,6 @@
 "use server";
 import { actor, done, dbError, str, isDay, intOrNull } from "@/lib/act";
-import { FACILITY_KINDS, istIso, isHm } from "@/lib/facilities/labels";
+import { FACILITY_KINDS, EQUIPMENT, istIso, isHm } from "@/lib/facilities/labels";
 import type { ActionResult } from "@/components/action-form";
 
 // Rooms and halls, and their bookings (0320). Row rules and the database functions decide who may do what:
@@ -12,13 +12,17 @@ export async function saveFacility(_: ActionResult, f: FormData): Promise<Action
   const name = str(f, "name");
   if (!name || name.length > 120) return { error: "Give the room a name of up to 120 letters." };
   const kind = str(f, "kind");
-  if (!FACILITY_KINDS.some(([k]) => k === kind)) return { error: "Choose what kind of room it is." };
+  const equipment = kind === EQUIPMENT[0];
+  if (!equipment && !FACILITY_KINDS.some(([k]) => k === kind)) return { error: "Choose what kind of room it is." };
   const unit = intOrNull(str(f, "zone"));
   if (!unit) return { error: "Choose the zone it belongs to." };
   const cap = str(f, "capacity");
   if (cap && !/^\d{1,6}$/.test(cap)) return { error: "Capacity is a number of people." };
+  const from = str(f, "open_from"), to = str(f, "open_to");
+  if ((from || to) && !(isHm(from) && isHm(to) && to > from)) return { error: "Give both opening times, the closing one later." };
   const row = {
-    zone_unit_id: unit, name, kind, code: str(f, "code").slice(0, 30) || null, building: str(f, "building").slice(0, 120) || null,
+    is_equipment: equipment, open_from: from || null, open_to: to || null,
+    zone_unit_id: unit, name, kind: equipment ? "other" : kind, code: str(f, "code").slice(0, 30) || null, building: str(f, "building").slice(0, 120) || null,
     floor: str(f, "floor").slice(0, 30) || null, capacity: cap ? Number(cap) : null, features: str(f, "features").slice(0, 500) || null,
     bookable: f.get("bookable") === "on", needs_approval: f.get("needs_approval") === "on", active: str(f, "active") !== "off",
   };
@@ -78,4 +82,15 @@ export async function cancelBookingOps(_: ActionResult, f: FormData): Promise<Ac
   const { data, error } = await a.ldb.rpc("cancel_booking", { p_booking: id, p_series: str(f, "series") === "on" });
   if (error) return { error: dbError(error) };
   return done(`Cancelled${Number(data) > 1 ? ` (${data} dates)` : ""}.`);
+}
+
+// equipment (1129): given out and taken back, with a note
+export async function moveEquipment(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const a = await actor();
+  const id = intOrNull(str(f, "id"));
+  const step = str(f, "step");
+  if (!id || (step !== "issue" && step !== "return")) return { error: "Not found." };
+  const { error } = await a.ldb.rpc(step === "issue" ? "ops_booking_issue" : "ops_booking_return", { p_id: id, p_note: str(f, "note").slice(0, 300) || null });
+  if (error) return { error: dbError(error) };
+  return done(step === "issue" ? "Given out." : "Taken back.");
 }

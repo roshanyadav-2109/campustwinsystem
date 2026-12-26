@@ -55,7 +55,7 @@ export default async function FacilitiesPage({ searchParams }: { searchParams: S
   }
   if (!session.staffId) return <Empty art="no-access" icon="access" title="Facilities is for staff and hostel students" />;
 
-  const { data: fac } = await supabase.schema("ops").from("facility" as never).select("id, name, kind, capacity, needs_approval, building, bookable")
+  const { data: fac } = await supabase.schema("ops").from("facility" as never).select("id, name, kind, capacity, needs_approval, building, bookable, is_equipment, open_from, open_to")
     .eq("active" as never, true as never).order("name").limit(1000);
   const all = (fac ?? []) as unknown as (FacilityOpt & { bookable: boolean })[];
   const bookable = all.filter((f) => f.bookable);
@@ -74,7 +74,7 @@ export default async function FacilitiesPage({ searchParams }: { searchParams: S
     <div>
       <PageHead title="Facilities">
         <PanelButton kind="secondary" label="Report a problem"><StaffReport facilities={all} /></PanelButton>
-        <PanelButton label="Book a room" icon="new" startOpen={facilityId > 0}><BookRoom facilities={bookable} facilityId={facilityId} day={day} busy={(busyRes.data ?? []) as unknown as Busy[]} /></PanelButton>
+        <PanelButton label={bookable.some((f) => f.is_equipment) ? "Book a room or equipment" : "Book a room"} icon="new" startOpen={facilityId > 0}><BookRoom facilities={bookable} facilityId={facilityId} day={day} busy={(busyRes.data ?? []) as unknown as Busy[]} /></PanelButton>
       </PageHead>
       <div className="space-y-9">
         <MyBookings rows={(mine.data ?? []) as unknown as MyBooking[]} />

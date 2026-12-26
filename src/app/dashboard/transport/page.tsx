@@ -14,6 +14,8 @@ import { BusPassCard, type BusPass } from "@/components/transport/bus-pass-card"
 import { createClient } from "@/lib/supabase/server";
 import { Filter, FilterBar, PageHead } from "@/ui/parts";
 import { PanelButton } from "@/components/student/record-list";
+import { BusRequest, type BusOptions } from "@/components/transport/bus-request";
+import { getMyChildren } from "@/lib/data/analytics";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const istToday = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
@@ -78,11 +80,16 @@ export default async function TransportPage({ searchParams }: { searchParams: SP
 
   // ---- Families: the bus their own child rides ----
   if (session.role === "student" || session.role === "guardian") {
-    const rides = await getMyRides();
+    const [rides, kids] = await Promise.all([getMyRides(),
+      session.role === "guardian" ? getMyChildren().then((c) => c.map((k) => ({ id: k.id, name: k.full_name })))
+        : Promise.resolve(session.studentId ? [{ id: session.studentId, name: session.fullName }] : [])]);
     // Siblings switch the whole tracker rather than stacking two maps, the same
     // way attendance switches child.
     const wanted = numParam(sp.child);
-    const ride = rides.find((r) => r.studentId === wanted) ?? rides[0];
+    const childId = kids.find((k) => k.id === wanted)?.id ?? rides[0]?.studentId ?? kids[0]?.id;
+    const ride = rides.find((r) => r.studentId === childId);
+    // not on the bus: a college student, or a school parent, may ask for a route and stop (1127)
+    const options = !ride && childId ? ((await (await createClient()).rpc("my_transport_request" as never, { p_student: childId } as never)).data ?? null) as unknown as BusOptions | null : null;
     // the rider's bus pass for this year (issued by the transport desk in Eternity Operations; 0317 lets the family read it)
     const todayIST = istToday();
     const year = await getCurrentYear();
@@ -94,14 +101,12 @@ export default async function TransportPage({ searchParams }: { searchParams: SP
         <PageHead title={t("transport.title")}>
           {ride && pass && (!pass.valid_to || pass.valid_to >= todayIST) && <PanelButton key={`p${ride.studentId}`} label="Bus pass"><BusPassCard pass={pass} name={ride.studentName} /></PanelButton>}
         </PageHead>
-        {!ride ? <p>{t("transport.noTransport")}. {t("transport.noTransportHint")}</p> : (
-          <>
-            {rides.length > 1 && (
-              <FilterBar label="Child"><Filter label="Student" items={rides.map((r) => ({ href: `/dashboard/transport?child=${r.studentId}`, label: r.studentName, active: r.studentId === ride.studentId }))} /></FilterBar>
-            )}
-            <RideTracker key={ride.studentId} ride={ride} labels={rideLabels} serverNow={serverNow} />
-          </>
+        {kids.length > 1 && (
+          <FilterBar label="Child"><Filter label="Student" items={kids.map((k) => ({ href: `/dashboard/transport?child=${k.id}`, label: k.name, active: k.id === childId }))} /></FilterBar>
         )}
+        {ride ? <RideTracker key={ride.studentId} ride={ride} labels={rideLabels} serverNow={serverNow} />
+          : options?.allowed && !options.riding && childId ? <BusRequest key={childId} studentId={childId} options={options} />
+          : <p>{t("transport.noTransport")}. {t("transport.noTransportHint")}</p>}
       </div>
     );
   }

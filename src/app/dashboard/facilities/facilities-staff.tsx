@@ -40,11 +40,12 @@ export function BookRoom({ facilities, facilityId, day, busy }: { facilities: Fa
         if (r.ok) { setF({ ...f, purpose: "", weeks: 0, people: "" }); router.refresh(); }
       });
     }}>
-      <Fld label="Room or hall" htmlFor="bk-room"><Select required id="bk-room" value={facilityId || ""} onChange={(e) => go(Number(e.target.value), day)}>
-        <option value="">Choose</option>{facilities.map((x) => <option key={x.id} value={x.id}>{x.name}, {(KIND[x.kind] ?? x.kind).toLowerCase()}{x.capacity ? `, ${x.capacity} seats` : ""}</option>)}</Select></Fld>
+      <Fld label={facilities.some((x) => x.is_equipment) ? "Room or equipment" : "Room or hall"} htmlFor="bk-room"><Select required id="bk-room" value={facilityId || ""} onChange={(e) => go(Number(e.target.value), day)}>
+        <option value="">Choose</option>{facilities.map((x) => <option key={x.id} value={x.id}>{x.name}, {x.is_equipment ? "equipment" : (KIND[x.kind] ?? x.kind).toLowerCase()}{x.capacity ? `, ${x.capacity} seats` : ""}</option>)}</Select></Fld>
       <Fld label="Day" htmlFor="bk-day"><Input required id="bk-day" type="date" value={day} onChange={(e) => e.target.value && go(facilityId, e.target.value)} /></Fld>
       {fac && (
         <>
+          {fac.open_from && <p>Open {fac.open_from.slice(0, 5)} to {fac.open_to?.slice(0, 5)}</p>}
           {busy.length === 0 ? <p className="kc-fine"><Sign kind="ok" size={18} />Free all day</p> : (
             <Facts facts={busy.map((b) => [`${time(b.starts_at)} to ${time(b.ends_at)}`, `${b.mine ? `You, ${b.purpose ?? ""}` : b.purpose ? `${b.booked_for ?? ""}, ${b.purpose}` : "Taken"}${b.status === "requested" ? " (waiting for approval)" : ""}`])} />
           )}

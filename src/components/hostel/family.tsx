@@ -38,6 +38,7 @@ export function FamilyPasses({ kids, passes, isParent }: { kids: { id: number; n
     : p.status === "approved" ? <span className="kc-word"><Sign kind="ok" size={18} />Approved</span> : p.status === "declined" ? <span className="kc-word"><Sign kind="no" size={18} />Declined</span> : PASS[p.status] ?? p.status);
   const now = passes.filter((p) => ["out", "approved", "pending"].includes(p.status) && (p.status === "out" || new Date(p.back_by).getTime() > nowMs())).slice(0, 3);
   const give = (p: PassRow) => start(async () => { const r = await passStep(p.id, "parent_ok"); setMsg(r.ok ? { ok: true, text: "Your OK is sent to the warden" } : { ok: false, text: r.error }); router.refresh(); });
+  const refuse = (p: PassRow) => <AskButton label="Say no" ask="Say no to this pass?" confirm="Say no" act={() => passStep(p.id, "parent_no")} />;
   return (
     <div>
       <div className={TWO}>
@@ -60,7 +61,7 @@ export function FamilyPasses({ kids, passes, isParent }: { kids: { id: number; n
             <ul className="space-y-2">{now.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-3 rounded-[8px] bg-white px-4 py-3">
                 <span className="min-w-0 flex-1"><b className="block font-semibold">{kindOf(p)}{many && p.student ? `, ${p.student.full_name}` : ""}</b>{when(p.out_at)} to {when(p.back_by)}</span>
-                {isParent && needsOk(p) ? <Btn disabled={pending} onClick={() => give(p)}>Give your OK</Btn> : state(p)}
+                {isParent && needsOk(p) ? <span className="flex flex-wrap items-center gap-2"><Btn disabled={pending} onClick={() => give(p)}>Give your OK</Btn>{refuse(p)}</span> : state(p)}
               </li>))}</ul>
           </Card>
         )}
@@ -69,7 +70,7 @@ export function FamilyPasses({ kids, passes, isParent }: { kids: { id: number; n
         columns={[{ label: "Leaving", width: "17%" }, { label: "Back by", width: "17%" }, ...(many ? [{ label: "Student", width: "16%" }] : []), { label: "Kind", width: "14%" }, { label: "Reason" }, { label: "Status", width: "21%" }]}
         rows={passes.map((p) => ({ id: p.id, name: `${kindOf(p)}, ${when(p.out_at)}`, cells: [when(p.out_at), when(p.back_by), ...(many ? [p.student ? <span key="p" className="flex items-center gap-3"><Face name={p.student.full_name} photo={p.student.photo_path} gender={p.student.gender} size={28} />{p.student.full_name}</span> : ""] : []), kindOf(p), p.reason, <span key="s">{state(p)}</span>],
           body: <><Facts facts={[["Status", state(p)], ["Warden's note", p.decision_note], ["Student", many && p.student?.full_name], ["Leaving", when(p.out_at)], ["Back by", when(p.back_by)], ["Reason", p.reason], ["Left", p.left_at && when(p.left_at)], ["Came back", p.returned_at && when(p.returned_at)]]} />
-            {isParent && needsOk(p) && <div><Btn kind="primary" disabled={pending} onClick={() => give(p)}>Give your OK</Btn></div>}</>,
+            {isParent && needsOk(p) && <div className="flex flex-wrap items-center gap-2"><Btn kind="primary" disabled={pending} onClick={() => give(p)}>Give your OK</Btn>{refuse(p)}</div>}</>,
           foot: ["pending", "approved"].includes(p.status) ? <AskButton label="Cancel this pass" ask="Cancel this pass?" confirm="Cancel the pass" act={() => passStep(p.id, "cancel")} /> : undefined }))} />
     </div>
   );
