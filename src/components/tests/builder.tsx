@@ -8,7 +8,7 @@ import { BankPicker } from "@/components/tests/bank";
 import { InvigilatorPicker } from "@/components/tests/university-tests";
 import { usePanelOpen } from "@/components/student/record-list";
 import { bankFromTest, type BankQ } from "@/app/dashboard/tests/proctor-actions";
-import { saveTest, publishTest, copyTest, signTestImage, setTestRoom, type QuestionIn, type TestIn, type Kind, type QConfig } from "@/app/dashboard/tests/actions";
+import { saveTest, publishTest, copyTest, signTestImage, setTestRoom, setTestPractice, type QuestionIn, type TestIn, type Kind, type QConfig } from "@/app/dashboard/tests/actions";
 import { Btn, Fld, IconBtn, Input, Note, PageHead, Select, Textarea } from "@/ui/parts";
 import { Checkbox, Choices, Icon, SidePanel } from "@/ui/kit";
 
@@ -58,7 +58,7 @@ function gridKeysForRows(before: string, after: string, keys: number[]): number[
 }
 
 export function TestBuilder({ pairs, initial, survey = false, zones = [], staff = [] }: { pairs: Pair[]; initial?: (Initial & { kind?: string; anonymous?: boolean; location_mode?: string; zone_ids?: number[]; invigilators?: number[];
-    exam_paper_id?: number | null; pool_picks?: Record<string, number>; room?: boolean }) | null;
+    exam_paper_id?: number | null; pool_picks?: Record<string, number>; room?: boolean; practice?: boolean; practice_limit?: number | null }) | null;
   survey?: boolean; zones?: { id: number; name: string; radius_m: number }[]; staff?: { id: number; name: string }[] }) {
   const subjects = [...new Map(pairs.map((p) => [p.subject_id, p.subject])).entries()];
   const now = new Date();
@@ -73,6 +73,10 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
     location_mode: (initial?.location_mode ?? "off") as "off" | "record" | "inside", zone_ids: initial?.zone_ids ?? [] as number[],
   });
   const isSurvey = f.kind === "survey";
+  // 1142: a practice test. The database holds its rules; the page only hides what does not apply.
+  const [prac, setPrac] = useState(!!initial?.practice);
+  const [tries, setTries] = useState(initial?.practice_limit != null ? String(initial.practice_limit) : "");
+  const practice = prac && !isSurvey;
   const [invig, setInvig] = useState<number[]>(initial?.invigilators ?? []);
   const [room, setRoom] = useState(!!initial?.room);   // 0845: the exam room
   const [qs, setQs] = useState<QDraft[]>(initial?.questions?.length ? initial.questions.map(fromSaved) : [blankQ()]);
@@ -130,12 +134,19 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
   const save = () => start(async () => {
     const badNum = isSurvey ? -1 : qs.findIndex((q) => q.kind === "number" && (q.num.trim() === "" || !Number.isFinite(Number(q.num)) || !Number.isFinite(Number(q.tol || "0"))));
     if (badNum >= 0) { setMsg({ ok: false, text: `Question ${badNum + 1}: the answer and the give-or-take must be plain numbers (like 3.14 or 1000).` }); return; }
+    if (practice && qs.some((q) => ["short", "long", "file"].includes(q.kind))) { setMsg({ ok: false, text: "A practice test marks itself: remove the questions you would have to mark." }); return; }
+    // turning practice off comes before saving (the practice rules would undo the settings); turning it on comes after
+    if (initial?.practice && !practice) { const off = await setTestPractice(initial.id, false, null); if (!off.ok) { setMsg({ ok: false, text: off.error }); return; } }
     const r = await saveTest(initial?.id ?? null, { subject_id: f.subject_id, section_ids: f.section_ids, title: f.title, instructions: f.instructions, opens_at: fromLocal(f.opens), closes_at: fromLocal(f.closes),
-      minutes: Number(f.minutes), attempts: Number(f.attempts) || 1, shuffle: f.shuffle, show_answers: f.show_answers, questions: build(),
+      minutes: Number(f.minutes), attempts: practice ? 1 : Number(f.attempts) || 1, shuffle: f.shuffle, show_answers: f.show_answers, questions: build(),
       shuffle_options: f.shuffle_options, one_per_page: f.one_per_page, no_back: f.one_per_page && f.no_back, access_code: f.access_code.trim() || null,
       max_leaves: num(f.max_leaves), pass_marks: isSurvey ? null : num(f.pass_marks), pick_count: num(f.pick_count), done_message: f.done_message,
-      kind: f.kind, anonymous: isSurvey && f.anonymous, location_mode: f.location_mode, zone_ids: f.zone_ids, ...rulesOut(rules),
+      kind: f.kind, anonymous: isSurvey && f.anonymous, location_mode: practice ? "off" : f.location_mode, zone_ids: f.zone_ids, ...rulesOut(rules),
       pool_picks: Object.fromEntries(pools.filter((p) => Number(picks[p]) > 0).map((p) => [p, Number(picks[p])])) });
+    if (r.ok && practice) {
+      const set = await setTestPractice(r.data, true, num(tries));
+      if (!set.ok) { setMsg({ ok: false, text: `Saved as an ordinary test. ${set.error}` }); if (!initial) router.push(`/dashboard/tests?edit=${r.data}`); return; }
+    }
     setMsg(r.ok ? { ok: true, text: `${r.message}${initial?.published ? "" : " Publish it when ready."}` } : { ok: false, text: r.error });
     if (r.ok && !initial) router.push(`/dashboard/tests?edit=${r.data}`); else if (r.ok) router.refresh();
   });
@@ -143,14 +154,14 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
   const word = isSurvey ? "survey" : "test", marked = !isSurvey;
   const on = (...x: (string | false | null | undefined)[]) => x.filter(Boolean).join(", ");
   const say = (r: { ok: true; message?: string } | { ok: false; error: string }) => setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error });
-  const settings: { key: Panel; title: string; now: string }[] = [
+  const settings: { key: Panel; title: string; now: string }[] = ([
     { key: "taking", title: "How it is taken", now: on(f.shuffle && "Questions shuffled", f.shuffle_options && "Choices shuffled", f.one_per_page && "One question at a time", f.pick_count && `${f.pick_count} questions each`, f.access_code && "Access code") || "All questions, in order" },
     { key: "rules", title: marked ? "Results and proctoring" : "Rules and proctoring", now: on(marked && (rules.results_mode === "manual" ? "Results held" : "Results at once"), rules.proctor && "Proctored", rules.allowed_ips.trim() && "Chosen networks") || "Not proctored" },
     { key: "place", title: "Where it is taken", now: f.location_mode === "off" ? "Anywhere" : f.location_mode === "record" ? "Anywhere, location recorded" : "Inside the exam areas" },
     ...(pools.length ? [{ key: "pools" as const, title: "Question pools", now: pools.join(", ") }] : []),
     ...(initial ? [{ key: "people" as const, title: "Invigilators", now: invig.length ? `${invig.length} chosen` : "None yet" }] : []),
     ...(initial && !survey ? [{ key: "room" as const, title: "Exam room", now: room ? "On, for a large exam" : "Off" }] : []),
-  ];
+  ] as { key: Panel; title: string; now: string }[]).filter((x) => !practice || x.key === "taking" || x.key === "pools");
   return (
     <div>
       <PageHead title={initial ? (isSurvey ? "Edit survey" : "Edit test") : isSurvey ? "New survey" : "New test"} back={{ href: "/dashboard/tests", label: "Tests" }}>
@@ -166,6 +177,7 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
             <Fld label={isSurvey ? "Survey title" : "Test title"} htmlFor="tb-title"><Input required id="tb-title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Fld>
             <Fld label="Instructions for students" htmlFor="tb-inst"><Textarea id="tb-inst" rows={2} value={f.instructions} onChange={(e) => setF({ ...f, instructions: e.target.value })} /></Fld>
             {!locked && <Choices label="Kind" value={f.kind} onChange={([v]) => setF({ ...f, kind: v as "test" | "survey" })} options={[{ value: "test", label: "Test or quiz, with marks" }, { value: "survey", label: "Survey, without marks" }]} />}
+            {!isSurvey && !initial?.exam_paper_id && <Checkbox label="Practice test" help="Students can try it again and again and see the right answers. It does not count for marks." checked={prac} disabled={locked} onChange={(e) => setPrac(e.target.checked)} />}
             {isSurvey && <Checkbox label="Anonymous" help="Staff see who responded, never who answered what." checked={f.anonymous} disabled={locked} onChange={(e) => setF({ ...f, anonymous: e.target.checked })} />}
           </section>
           <section className="space-y-5 rounded-[8px] bg-panel p-5">
@@ -176,7 +188,8 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
               <Fld label="Opens" htmlFor="tb-open"><Input required id="tb-open" type="datetime-local" value={f.opens} onChange={(e) => setF({ ...f, opens: e.target.value })} /></Fld>
               <Fld label="Closes" htmlFor="tb-close"><Input required id="tb-close" type="datetime-local" value={f.closes} onChange={(e) => setF({ ...f, closes: e.target.value })} /></Fld>
               <Fld label="Time limit in minutes" hint="Starts when the student opens it" htmlFor="tb-min"><Input required id="tb-min" inputMode="numeric" value={f.minutes} onChange={(e) => setF({ ...f, minutes: e.target.value })} /></Fld>
-              <Fld label="Attempts" htmlFor="tb-att"><Input id="tb-att" inputMode="numeric" value={f.attempts} onChange={(e) => setF({ ...f, attempts: e.target.value })} /></Fld>
+              {practice ? <Fld label="Tries allowed" hint="Empty: any number" htmlFor="tb-tries"><Input id="tb-tries" inputMode="numeric" value={tries} onChange={(e) => setTries(e.target.value)} /></Fld>
+                : <Fld label="Attempts" htmlFor="tb-att"><Input id="tb-att" inputMode="numeric" value={f.attempts} onChange={(e) => setF({ ...f, attempts: e.target.value })} /></Fld>}
             </div>
           </section>
 
@@ -212,9 +225,9 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
           </div>
           <Fld label="Questions for each student" hint="Picked at random. Empty: all of them" htmlFor="tb-pick"><Input id="tb-pick" inputMode="numeric" value={f.pick_count} onChange={(e) => setF({ ...f, pick_count: e.target.value })} /></Fld>
           <Fld label="Access code" hint="Asked before the test opens" htmlFor="tb-code"><Input id="tb-code" value={f.access_code} onChange={(e) => setF({ ...f, access_code: e.target.value })} /></Fld>
-          <Fld label="Submit after leaving the page this many times" hint="Every change of tab or app is counted. Empty: never" htmlFor="tb-leave"><Input id="tb-leave" inputMode="numeric" value={f.max_leaves} onChange={(e) => setF({ ...f, max_leaves: e.target.value })} /></Fld>
+          {!practice && <Fld label="Submit after leaving the page this many times" hint="Every change of tab or app is counted. Empty: never" htmlFor="tb-leave"><Input id="tb-leave" inputMode="numeric" value={f.max_leaves} onChange={(e) => setF({ ...f, max_leaves: e.target.value })} /></Fld>}
           {marked && <Fld label="Pass marks" hint={f.pick_count ? "Of the marks each student is given" : `Of ${total}`} htmlFor="tb-pass"><Input id="tb-pass" inputMode="decimal" value={f.pass_marks} onChange={(e) => setF({ ...f, pass_marks: e.target.value })} /></Fld>}
-          {marked && <Fld label="Correct answers are shown"><Choices label="Correct answers are shown" value={f.show_answers} onChange={([v]) => setF({ ...f, show_answers: v })} options={[{ value: "after_close", label: "After the test closes" }, { value: "after_submit", label: "Right after submitting" }, { value: "never", label: "Never" }]} /></Fld>}
+          {marked && !practice && <Fld label="Correct answers are shown"><Choices label="Correct answers are shown" value={f.show_answers} onChange={([v]) => setF({ ...f, show_answers: v })} options={[{ value: "after_close", label: "After the test closes" }, { value: "after_submit", label: "Right after submitting" }, { value: "never", label: "Never" }]} /></Fld>}
           <Fld label="Message after submitting" htmlFor="tb-done"><Input id="tb-done" value={f.done_message} onChange={(e) => setF({ ...f, done_message: e.target.value })} /></Fld>
         </div>
       </SidePanel>

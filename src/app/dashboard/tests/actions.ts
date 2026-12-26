@@ -44,6 +44,14 @@ export async function publishTest(id: number, publish: boolean): Promise<R> {
   revalidatePath(PATH);
   return { ok: true, message: publish ? "Published: students can see it." : "Hidden from students." };
 }
+// 1142: a practice test (taken again and again, never goes to marks)
+export async function setTestPractice(id: number, on: boolean, limit: number | null): Promise<R> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_test_practice" as never, { p_id: id, p_on: on, p_limit: limit } as never);
+  if (error) return { ok: false, error: clean(error, "Could not change it.") };
+  revalidatePath(PATH);
+  return { ok: true };
+}
 export type TakeQ = { id: number; kind: Kind; prompt: string; options: string[]; order: number[] | null; marks: number; negative: number; hint: string | null; required: boolean; section_title: string | null; section_note: string | null; image_url: string | null; config?: QConfig };
 export type Started = { attempt: number; deadline: string; now?: string; title: string; instructions: string | null; answers: Record<string, unknown>; one_per_page: boolean; no_back: boolean;
   max_leaves: number | null; leaves: number; pos: number; count?: number; done_message: string | null; total: number; location_mode?: "off" | "record" | "inside"; questions: TakeQ[];

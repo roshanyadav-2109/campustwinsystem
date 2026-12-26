@@ -72,6 +72,20 @@ const said = (q: Q, v: unknown): string => {
   return q.kind === "text" && Array.isArray(v) ? (v as string[]).join(" or ") : String(v);
 };
 
+export type PracticeRow = { student_id: number; student_name: string; section: string | null; tries: number; best: number | null; last: number | null; total: number | null; last_at: string | null };
+/** 1142: a practice test: who tried, how often, the best and the last score. */
+export function PracticeResults({ rows }: { rows: PracticeRow[] }) {
+  const of = (v: number | null, total: number | null) => (v == null ? "" : `${num(v)}/${num(total ?? 0)}`);
+  return (
+    <>
+      <Figures items={[{ title: "Students who tried", value: rows.length }, { title: "Tries", value: rows.reduce((n, r) => n + r.tries, 0) }]} />
+      <Records title="Students" rows={rows} rowKey={(r) => String(r.student_id)} name={(r) => r.student_name} none="Nobody has tried it yet" page={60}
+        cols={[{ head: "Student", cell: (r) => r.student_name, lead: true }, { head: "Section", cell: (r) => r.section, width: "16%" }, { head: "Tries", cell: (r) => r.tries, align: "r", width: "10%" },
+          { head: "Best", cell: (r) => of(r.best, r.total), align: "r", width: "12%" }, { head: "Last", cell: (r) => of(r.last, r.total), align: "r", width: "12%" }]} />
+    </>
+  );
+}
+
 /** One student's answers; written ones are given marks here. */
 export function Answers({ attemptId }: { attemptId: number }) {
   const [r, setR] = useState<Reviewed | null | undefined>(undefined);
