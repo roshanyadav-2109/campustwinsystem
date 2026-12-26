@@ -27,7 +27,7 @@ export default async function GeneratePage() {
   async function all<T>(table: string, cols: string, filter: (q: ReturnType<ReturnType<typeof db.from>["select"]>) => ReturnType<ReturnType<typeof db.from>["select"]>, order: string): Promise<T[]> {
     const out: T[] = [];
     for (let from = 0; from < 50000; from += 1000) {
-      const { data } = await filter((table === "teacher_allotment" ? db : db.schema("acad" as never)).from(table).select(cols)).order(order).range(from, from + 999);
+      const { data } = await filter((table === "teacher_allotment" || table === "subject" ? db : db.schema("acad" as never)).from(table).select(cols)).order(order).range(from, from + 999);
       const page = (data ?? []) as unknown as T[];
       out.push(...page);
       if (page.length < 1000) break;
@@ -47,7 +47,16 @@ export default async function GeneratePage() {
   ]);
   const r = rules.data as unknown as { tt_days: number[]; tt_teacher_max_day: number; tt_class_teacher_first: boolean; tt_day_periods: Record<string, number>; tt_blocked: { day: number; period: number }[]; tt_max_consecutive: number } | null;
   const { data: drafts } = await db.schema("acad" as never).from("timetable_draft" as never).select("id, name, section_ids, rows, created_at").eq("academic_year_id", y).order("created_at", { ascending: false }).limit(20);
+  // colleges and universities: the hours each course has in the curriculum (L-T-P), to fill the periods of a week from
+  const hours: GenData["hours"] = {};
+  if (session.school.higherEd) {
+    const subjects = await all<{ id: number; course_id: number | null }>("subject", "id, course_id", (q) => q.not("course_id", "is", null), "id");
+    const courses = await all<{ id: number; lecture: number; tutorial: number; practical: number }>("course", "id, lecture, tutorial, practical", (q) => q, "id");
+    const by = new Map(courses.map((c) => [c.id, c]));
+    for (const s of subjects) { const c = by.get(s.course_id ?? 0); if (c) hours[s.id] = { taught: c.lecture + c.tutorial, lab: c.practical }; }
+  }
   const data: GenData = {
+    hours,
     yearId: year.id, yearName: year.name,
     periods: bell.periods.map((p) => ({ no: p.period_no, label: p.label, isBreak: p.is_break, start: p.start_time })),
     classes: scope.classes.map((c) => ({ id: c.id, name: c.name, subjects: (scope.subjectsByClass[c.id] ?? []).map((s) => ({ id: s.id, name: s.name, code: s.code })) })),

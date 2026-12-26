@@ -16,6 +16,7 @@ import { Btn, Card, Empty, Filter, FilterBar, Fld, IconBtn, Input, Note as Said,
 import { Bar, Checkbox, Choices, ConfirmDialog, FactsRow, FactsTable, Icon, Insight, InsightRow, MarkCell, SidePanel } from "@/ui/kit";
 
 export type GenData = {
+  /** hours a week from the curriculum, by subject; empty in schools */ hours: Record<number, { taught: number; lab: number }>;
   yearId: number; yearName: string;
   periods: { no: number; label: string; isBreak: boolean; start: string }[];
   classes: { id: number; name: string; subjects: { id: number; name: string; code: string }[] }[];
@@ -100,10 +101,15 @@ function Loads({ data, canEdit, onDirty }: Part) {
     if (out.some((o) => Number.isNaN(o.periods) || (o.maxPerDay != null && Number.isNaN(o.maxPerDay)))) { setMsg({ ok: false, text: "Use whole numbers." }); return; }
     const r = await saveLoads(data.yearId, classId, out); setMsg(answer(r)); if (r.ok) { mark(false); router.refresh(); }
   });
+  const fromCourses = cls?.subjects.some((s) => data.hours[s.id]) ?? false;
+  const fill = () => { if (!cls) return; setMsg(null); mark(true); setRows(Object.fromEntries(cls.subjects.map((s) => {
+    const h = data.hours[s.id], was = rows[s.id] ?? { periods: "", double: false, max: "", room: "" };
+    return [s.id, h && h.taught + h.lab > 0 ? { ...was, periods: String(h.taught + h.lab), double: h.taught === 0 && h.lab >= 2 } : was];
+  }))); };
   if (!cls) return <Empty art="no-students" icon="classes" title="No classes yet" />;
   return (
     <section aria-label="Periods a week">
-      <FilterBar right={canEdit && cls.subjects.length > 0 && data.classes.length > 1 && <Btn size={28} disabled={dirty} title={dirty ? "Save first" : undefined} onClick={() => { setMsg(null); setCopying(true); }}>Copy to other classes</Btn>}>
+      <FilterBar right={canEdit && cls.subjects.length > 0 && <div className="flex gap-2">{fromCourses && <Btn size={28} onClick={fill}>Fill from course hours</Btn>}{data.classes.length > 1 && <Btn size={28} disabled={dirty} title={dirty ? "Save first" : undefined} onClick={() => { setMsg(null); setCopying(true); }}>Copy to other classes</Btn>}</div>}>
         <Filter label="Class" value={String(classId)} onChange={(v) => (dirty ? setNext(Number(v)) : open(Number(v)))} options={data.classes.map((c) => ({ value: String(c.id), label: c.name }))} />
       </FilterBar>
       <FactsRow facts={[["Periods set", <span key="t" className={total > capacity ? "text-[var(--k-alert)]" : ""}>{total}</span>], ["Periods in the week", capacity], ["Too many", total > capacity ? total - capacity : null], ["In combined or split lessons", inGroups || null]]} />
