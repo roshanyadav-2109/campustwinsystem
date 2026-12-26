@@ -1,3 +1,4 @@
+import { MarkBar } from "@/components/desk-mark";
 import Link from "next/link";
 import { LoginForm } from "./login-form";
 
@@ -11,8 +12,8 @@ const ERRORS: Record<string, string> = {
   microsoft_cancelled: "Microsoft sign-in was cancelled.",
   microsoft_expired: "That Microsoft sign-in took too long. Please try again.",
   microsoft_unverified: "Microsoft could not confirm that email address belongs to you. Use the work or school account on that address, or another way to sign in.",
-  microsoft_not_registered: "This Microsoft account is not linked to any organisation yet. Ask your administrator to add your email.",
-  google_not_registered: "This Google account is not linked to any organisation yet. Ask your desk administrator to add your email.",
+  microsoft_not_registered: "This Microsoft account is not linked to any institution yet. Ask your administrator to add your email.",
+  google_not_registered: "This Google account is not linked to any institution yet. Ask your desk administrator to add your email.",
 };
 
 // Google sign-in goes through the shared sign-in service, which signs people in
@@ -46,10 +47,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const justSet = sp.set === "1";
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex h-12 items-center bg-cx-bar px-4 text-white">
-        <span className="text-[15px] font-semibold tracking-[-0.01em]">Eternity</span>
-        <span className="ml-2 text-[15px] text-white/70">Desk</span>
-      </header>
+      <MarkBar />
       <main className="flex flex-1 items-start justify-center px-4 pt-[12vh]">
         <div className="w-full max-w-[380px]">
           <h1 className="text-[24px] font-semibold leading-8 text-cx-text">Sign in</h1>

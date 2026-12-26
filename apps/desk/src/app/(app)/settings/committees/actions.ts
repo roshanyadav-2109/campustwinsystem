@@ -37,7 +37,7 @@ export async function addCommitteeMember(_: ActionResult, f: FormData): Promise<
   if (user) {
     const { data: people } = await loose(ctx.db).rpc("committee_people", { p_org: ctx.org.id });
     const p = ((people ?? []) as { user_id: string; email: string }[]).find((x) => x.user_id === user);
-    if (!p) return { error: "That person has no access to this help desk. Give them a role under People and roles first." };
+    if (!p) return { error: "That person has no access to this help desk. First give them a role in People and roles." };
     name = name || p.email;
   }
   if (!name) return { error: "Give the member a name." };

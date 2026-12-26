@@ -37,7 +37,7 @@ export default async function NewRequest({ params, searchParams }: { params: Pro
         <Link href={`/help/${code}`} className="text-[13px] text-cx-link hover:underline">Back</Link>
         <h1 className="mt-2 text-[22px] font-semibold leading-8 text-cx-text">{ty?.name ?? "Send us a request"}</h1>
         {ty?.description && <p className="mt-0.5 hidden text-[13.5px] text-cx-muted sm:block">{ty.description}</p>}
-        {!pi.form_open ? <p className="mt-4 text-[14px] text-cx-text-2">Requests are closed right now.</p> : (
+        {!pi.form_open ? <p className="mt-4 text-[14px] text-cx-text-2">This page is not taking requests now. Please contact the office.</p> : (
           <ActionForm action={submitTicket} className="mt-4 space-y-3 rounded-[10px] border border-cx-line bg-cx-card p-5">
             <input type="hidden" name="code" value={code} />
             {ty && <input type="hidden" name="type_id" value={ty.id} />}
@@ -46,7 +46,7 @@ export default async function NewRequest({ params, searchParams }: { params: Pro
             {ty?.anonymous_allowed && (
               <label className="flex items-start gap-2 rounded-md border border-cx-line bg-cx-raised p-3 text-[13.5px] text-cx-text-2">
                 <input type="checkbox" name="anonymous" className="mt-0.5 accent-cx-text" />
-                <span><b className="font-medium text-cx-text">File anonymously.</b> We do not record your name or contact. You can follow it only through your private link.</span>
+                <span><b className="font-medium text-cx-text">Send without your name.</b> We do not record your name or contact. You can follow it only through your private link.</span>
               </label>
             )}
             <div className="grid gap-3 sm:grid-cols-2">
@@ -67,7 +67,7 @@ export default async function NewRequest({ params, searchParams }: { params: Pro
             <div><label htmlFor="description" className={labelCls}>Details</label><textarea id="description" name="description" required rows={5} maxLength={8000} className={inputCls} /></div>
             {storageReady() && <AttachmentPicker presign={presignPortal.bind(null, code, ty?.id ?? null)} media={!!ty?.allow_media} />}
             <Submit className={`${btnPrimary} w-full`} pending="Sending">Send</Submit>
-            <p className="text-[12px] leading-5 text-cx-faint">You get a reference number and a private link. Anyone with the link can see this conversation, so keep it safe.</p>
+            <p className="text-[12px] leading-5 text-cx-faint">You get a private link to follow it. Anyone with the link can read it, so keep it safe.</p>
           </ActionForm>
         )}
       </main>

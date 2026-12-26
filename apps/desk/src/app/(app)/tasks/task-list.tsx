@@ -5,7 +5,7 @@ import { fmtDate, PRIORITY_LABEL } from "@/lib/format";
 import { TASK_STATUS_LABEL, TASK_STATUS_TONE, RECUR_LABEL, type TaskRow } from "@/lib/tasks";
 import { Section, Empty, Table, td, Status, linkCls } from "@/components/ui";
 
-const EMPTY: Record<string, string> = { mine: "Nothing is waiting for you.", made: "You have not given out any open tasks.", overdue: "Nothing is overdue.", done: "No task was finished in the last 30 days." };
+const EMPTY: Record<string, string> = { mine: "You have no open tasks.", made: "You have not given out any open tasks.", overdue: "No task is overdue.", done: "No task was finished in the last 30 days." };
 
 // A list of tasks. The database returns only the tasks this person may open.
 export async function TaskList({ view, who }: { view: string; who?: string }) {
@@ -30,7 +30,7 @@ export async function TaskList({ view, who }: { view: string; who?: string }) {
             </tr>
           ))}
         </Table>
-      ) : <Empty>{EMPTY[view] ?? "Nothing here."}</Empty>}
+      ) : <Empty>{EMPTY[view] ?? "No tasks."}</Empty>}
     </Section>
   );
 }

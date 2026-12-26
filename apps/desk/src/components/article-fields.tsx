@@ -2,7 +2,7 @@ import { inputCls, labelCls } from "@/components/ui";
 
 type A = { title?: string; body?: string; category_id?: number | null; published?: boolean; audience?: string; slug?: string };
 
-export const AUDIENCE_LABEL: Record<string, string> = { public: "Everyone (public help page)", requesters: "Requesters only (tracker and API)", agents: "Agents only (inside the desk)" };
+export const AUDIENCE_LABEL: Record<string, string> = { public: "Everyone (public help page)", requesters: "People with a request", agents: "Staff only" };
 
 export function ArticleFields({ v = {}, cats }: { v?: A; cats: { id: number; name: string }[] }) {
   return (

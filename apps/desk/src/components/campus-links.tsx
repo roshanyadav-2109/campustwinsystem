@@ -43,11 +43,11 @@ export function CampusLinks({ data, base }: { data: CampusLinksData | null; base
   return (
     <div className="space-y-4">
       <p className="text-[13px] text-cx-muted">
-        Which organisation of each product belongs to each campus. Requests, staff, graduates and postings follow these links.
+        Choose which campus each product belongs to.
         A campus that is not linked goes to the institution&apos;s first organisation of that product. Operations runs on the campus itself, so it needs no link.
         {open > 0 && ` ${open} not linked yet.`}
-        {main ? " You are the main admin of the institution: your changes apply at once, and you approve the changes others propose."
-              : " Only the main admin of the institution decides. Your changes are sent to them for approval."}
+        {main ? " You are the main admin. Your changes apply at once."
+              : " Your changes go to the main admin for approval."}
       </p>
       {reqs.length > 0 && (
         <Section flush title={`Waiting for approval (${reqs.length})`}>
@@ -56,7 +56,7 @@ export function CampusLinks({ data, base }: { data: CampusLinksData | null; base
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-[13.5px]">
                 <span className="text-cx-text">
                   {r.place}: {label(r.product)} {r.to ? <>to {r.to}</> : <>link removed</>}
-                  <span className="block text-[12px] text-cx-muted">Proposed by {r.by ?? "someone"} on {new Date(r.at).toLocaleDateString("en-IN")}</span>
+                  <span className="block text-[12px] text-cx-muted">Asked by {r.by ?? "someone"} on {new Date(r.at).toLocaleDateString("en-IN")}</span>
                 </span>
                 {main && (
                   <span className="flex items-center gap-2">

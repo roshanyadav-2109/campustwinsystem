@@ -3,7 +3,7 @@ import { useActionState, useState } from "react";
 import { helpPerson, type HelpResult } from "./actions";
 import { btnQuiet } from "@/components/ui";
 
-// Set-password link (no password yet) and 2-step reset for one login. The link is shown once, to copy and hand over.
+// Password link (no password yet) and 2-step reset for one login. The link is shown once, to copy and hand over.
 export function HelpButtons({ userId, hasPassword, steps }: { userId: string; hasPassword: boolean; steps: number }) {
   const [res, run, pending] = useActionState((prev: HelpResult, f: FormData) => helpPerson(prev, f), null);
   const [copied, setCopied] = useState(false);
@@ -11,7 +11,7 @@ export function HelpButtons({ userId, hasPassword, steps }: { userId: string; ha
     <form action={run}>
       <input type="hidden" name="user_id" value={userId} />
       <div className="flex flex-wrap gap-x-3">
-        {!hasPassword && <button type="submit" name="action" value="set_password_link" disabled={pending} className={btnQuiet}>Set-password link</button>}
+        {!hasPassword && <button type="submit" name="action" value="set_password_link" disabled={pending} className={btnQuiet}>Password link</button>}
         {steps > 0 && <button type="submit" name="action" value="reset_2step" disabled={pending} className={btnQuiet}>Reset 2-step</button>}
       </div>
       {res?.error && <p role="alert" className="mt-1 text-[12.5px] text-cx-bad">{res.error}</p>}

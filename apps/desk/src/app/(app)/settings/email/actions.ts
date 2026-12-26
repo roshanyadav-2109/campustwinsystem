@@ -185,7 +185,7 @@ export async function removeSuppression(_: ActionResult, f: FormData): Promise<A
 export async function installTemplates(_: ActionResult): Promise<ActionResult> {
   const ctx = await admin(); if (!ctx) return NOPE;
   const { error } = await loose(ctx.db).rpc("install_templates", { p_org: ctx.org.id });
-  return error ? { error: friendly(error.message) } : done("Templates are ready to edit.");
+  return error ? { error: friendly(error.message) } : done("You can change the emails now.");
 }
 
 export async function saveTemplate(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -194,7 +194,7 @@ export async function saveTemplate(_: ActionResult, f: FormData): Promise<Action
     p_org: ctx.org.id, p_key: String(f.get("key")), p_subject: String(f.get("subject") ?? ""), p_heading: String(f.get("heading") ?? ""), p_body: String(f.get("body") ?? ""),
     p_button: String(f.get("button_label") ?? ""), p_timeline: f.get("show_timeline") === "on", p_enabled: f.get("enabled") === "on",
   });
-  return error ? { error: friendly(error.message) } : done("Template saved.");
+  return error ? { error: friendly(error.message) } : done("Saved.");
 }
 
 export async function resetTemplate(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -232,7 +232,7 @@ export async function sendTestTemplate(_: ActionResult, f: FormData): Promise<Ac
   if (!ctx.email) return { error: "Your login has no email address." };
   const sb = serviceClient("desk") as any;
   const { data: creds } = await sb.rpc("mail_provider_creds", { p_org: ctx.org.id });
-  if (!creds?.enabled) return { error: "Sending is off. Turn it on under Sending first; until then a test cannot be sent." };
+  if (!creds?.enabled) return { error: "Sending is off. Switch it on in Sending first." };
   const pv = await previewTemplate(f);
   if ("error" in pv) return { error: pv.error };
   const r = await send(creds as ProviderCreds, { from: { name: creds.from_name, address: creds.from_address }, to: ctx.email, subject: "[Test] " + pv.subject, html: pv.html, text: pv.text, headers: { "Auto-Submitted": "auto-generated" } });

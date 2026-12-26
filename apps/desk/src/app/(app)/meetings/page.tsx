@@ -5,6 +5,8 @@ import { fmtDate } from "@/lib/format";
 import { PageHeader, Section, Empty, Table, Status, td, linkCls, inputBase, btnGhost, btnPrimary } from "@/components/ui";
 import { pickYear, yearLabel, yearRange, yearOf, today, timeText, meetingState, type MeetingRow, type MeetingCommittee } from "@/lib/meetings";
 
+import { Tabs } from "@/components/tabs";
+
 export const metadata = { title: "Meetings" };
 export const dynamic = "force-dynamic";
 
@@ -33,6 +35,7 @@ export default async function Meetings({ searchParams }: { searchParams: Promise
         <a href={`/api/meeting-register?${query}`} target="_blank" rel="noopener" className={btnGhost}>Print the year</a>
         {committees.some((c) => c.can_call) && <Link href="/meetings/new" className={btnPrimary}>Call a meeting</Link>}
       </PageHeader>
+      <Tabs items={[{ href: "/meetings", label: "Meetings" }, { href: "/committees", label: "Members" }]} />
       <form method="get" className="mb-4 flex flex-wrap items-center gap-2">
         <select name="year" defaultValue={year} aria-label="Year" className={inputBase}>{years.map((y) => <option key={y} value={y}>{yearLabel(y)}</option>)}</select>
         <select name="committee" defaultValue={committee ?? ""} aria-label="Committee" className={inputBase}>
@@ -58,7 +61,7 @@ export default async function Meetings({ searchParams }: { searchParams: Promise
               );
             })}
           </Table>
-        ) : <Empty>No meetings in {yearLabel(year)}.</Empty>}
+        ) : <Empty>No meetings in {yearLabel(year)}. {committees.some((c) => c.can_call) && <Link href="/meetings/new" className={linkCls}>Call a meeting</Link>}</Empty>}
       </Section>
     </div>
   );

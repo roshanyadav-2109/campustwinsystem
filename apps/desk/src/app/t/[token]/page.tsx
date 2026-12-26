@@ -24,14 +24,14 @@ type View = {
   stages: { name: string; status: string; due_at: string | null; done_at?: string | null; outcome?: string | null; notice?: string | null }[]; messages: Msg[]; files: File[];
 };
 
-const STEPS = ["Received", "Assigned", "In progress", "Waiting on you", "Resolved", "Closed"];
+const STEPS = ["Received", "Taken up", "In progress", "Waiting for you", "Resolved", "Closed"];
 function steps(v: View) {
   const reached = new Map<string, string>();
   for (const e of v.timeline) {
-    const label = e.kind === "created" ? "Received" : e.kind === "assigned" ? "Assigned" : e.kind === "status" || e.kind === "reopened" ? ({ in_progress: "In progress", waiting: "Waiting on you", resolved: "Resolved", closed: "Closed" } as Record<string, string>)[e.to ?? ""] : undefined;
+    const label = e.kind === "created" ? "Received" : e.kind === "assigned" ? "Taken up" : e.kind === "status" || e.kind === "reopened" ? ({ in_progress: "In progress", waiting: "Waiting for you", resolved: "Resolved", closed: "Closed" } as Record<string, string>)[e.to ?? ""] : undefined;
     if (label && !reached.has(label)) reached.set(label, e.at);
   }
-  return STEPS.filter((s) => reached.has(s) || (s === "Waiting on you" ? v.status === "waiting" : false)).map((s) => ({ label: s, at: reached.get(s) ?? null, now: STATUS_LABEL[v.status] && (s === "Received" && v.status === "open") }));
+  return STEPS.filter((s) => reached.has(s) || (s === "Waiting for you" ? v.status === "waiting" : false)).map((s) => ({ label: s, at: reached.get(s) ?? null, now: STATUS_LABEL[v.status] && (s === "Received" && v.status === "open") }));
 }
 
 function Files({ token, files }: { token: string; files: File[] }) {
@@ -72,7 +72,7 @@ export default async function Track({ params, searchParams }: { params: Promise<
       <main className={`mx-auto w-full max-w-[760px] px-4 pb-16 ${embed ? "pt-4" : "pt-8"}`}>
         {fresh && (
           <p role="status" className="mb-4 rounded-md border border-cx-line bg-cx-card px-4 py-3 text-[14px] text-cx-text-2">
-            <b className="font-semibold text-cx-text">Request sent. Your reference is {v.ref}.</b> Bookmark this page or print the slip below. It is your private link.
+            <b className="font-semibold text-cx-text">Request sent. Your request number is {v.ref}.</b> Bookmark this page or print the slip below. It is your private link.
           </p>
         )}
         <h1 className="text-[22px] font-semibold leading-8 text-cx-text text-balance">{v.subject}</h1>
@@ -95,7 +95,7 @@ export default async function Track({ params, searchParams }: { params: Promise<
               {v.stages.map((s, i) => (
                 <li key={i}>
                   <div className="flex justify-between gap-3"><span className={s.status === "current" ? "font-medium text-cx-text" : "text-cx-text-2"}>{s.name}</span>
-                    <span className="text-cx-muted">{s.status === "done" ? `Done ${fmtDate(s.done_at)}` : s.status === "current" ? `In progress${s.due_at ? `, due ${fmtDate(s.due_at)}` : ""}` : "Upcoming"}</span></div>
+                    <span className="text-cx-muted">{s.status === "done" ? `Done ${fmtDate(s.done_at)}` : s.status === "current" ? `In progress${s.due_at ? `, due ${fmtDate(s.due_at)}` : ""}` : "Later"}</span></div>
                   {s.outcome && <p className="mt-0.5 text-cx-text-2">Outcome: {s.outcome}{s.notice ? `. ${s.notice}` : ""}</p>}
                 </li>
               ))}
@@ -152,8 +152,8 @@ export default async function Track({ params, searchParams }: { params: Promise<
         {done && <div className="mt-5 print:hidden"><Csat token={token} /></div>}
 
         <section className="mt-8 rounded-[10px] border border-dashed border-cx-line-strong p-4 print:border-solid">
-          <h2 className="text-[14px] font-semibold text-cx-text">Your request slip</h2>
-          <p className="mt-1 text-[13px] text-cx-text-2">Reference <b className="font-mono text-cx-text">{v.ref}</b>. Quote it when you contact us.</p>
+          <h2 className="text-[14px] font-semibold text-cx-text">Save this</h2>
+          <p className="mt-1 text-[13px] text-cx-text-2">Request number <b className="font-mono text-cx-text">{v.ref}</b>. Quote it when you contact us.</p>
           <p className="mt-1 break-all text-[12.5px] text-cx-muted">Private link: {origin}/t/{token}</p>
           <p className="mt-1 text-[12px] text-cx-faint">Anyone with this link can see this conversation. Do not share it.</p>
           <div className="mt-2 flex flex-wrap items-center gap-3"><PrintButton className={btnGhost} />{v.org.code && !embed && <a href={`/help/${v.org.code}`} className="text-[13px] font-medium text-cx-link hover:underline print:hidden">Raise another request</a>}</div>

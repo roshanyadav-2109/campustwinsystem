@@ -24,7 +24,7 @@ export default async function PublicCommittees({ params }: { params: Promise<{ c
       <main className="mx-auto w-full max-w-[860px] space-y-5 px-4 pb-16 pt-8">
         <h1 className="text-[24px] font-semibold leading-8 text-cx-text">Where to take a grievance</h1>
         <p className="text-[14px] text-cx-text-2">Raise a complaint on the <a className="font-medium text-cx-link hover:underline" href={`/help/${code}`}>help page</a>. Where the law requires it, complaints are handled in confidence. You can follow yours with the link you get.</p>
-        {list.length === 0 && <p className="text-[14px] text-cx-muted">No committees listed.</p>}
+        {list.length === 0 && <p className="text-[14px] text-cx-muted">No committees are shown here yet. Please ask the office.</p>}
         {list.map((c) => (
           <section key={c.name} className="rounded-[10px] border border-cx-line bg-cx-card p-5">
             <h2 className="text-[17px] font-semibold text-cx-text">{c.name}</h2>
@@ -34,7 +34,7 @@ export default async function PublicCommittees({ params }: { params: Promise<{ c
             {c.process && c.process.length > 0 && (
               <div className="mt-3"><h3 className="text-[14px] font-medium text-cx-text">How a complaint is handled</h3>
                 <ol className="mt-1 list-decimal space-y-0.5 pl-5 text-[14px] text-cx-text-2">{c.process.map((p) => <li key={p.step}>{p.step}{p.days != null ? `: within ${ruleText(p.days, p.kind)}` : ""}</li>)}</ol>
-                <p className="mt-1 text-[12px] text-cx-faint">Timelines as of {fmtDate(c.process[0]?.as_of)}.</p></div>
+                <p className="mt-1 text-[12px] text-cx-faint">Time limits as of {fmtDate(c.process[0]?.as_of)}.</p></div>
             )}
           </section>
         ))}

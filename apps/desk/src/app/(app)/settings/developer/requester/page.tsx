@@ -6,7 +6,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { RevealForm } from "../dev-forms";
 import { createRequesterKey, revokeRequesterKey, saveEmbed } from "../../config-actions";
 
-export const metadata = { title: "Requester API" };
+export const metadata = { title: "Requests from your own app" };
 type K = { id: number; name: string; key_hint: string; ip_allow: string[] | null; expires_at: string | null; revoked_at: string | null; rate_limit: number; last_used_at: string | null; last_ip: string | null };
 const code = "overflow-x-auto rounded-md border border-cx-line bg-cx-raised p-3 text-[12.5px] leading-5 text-cx-text";
 
@@ -18,8 +18,8 @@ export default async function RequesterApi() {
   const [{ data: keys }, { data: s }] = await Promise.all([db.rpc("requester_key_list", { p_org: ctx.org.id }), db.from("settings").select("portal_origins, reopen_days").eq("org_id", ctx.org.id).single()]);
   return (
     <div className="space-y-4">
-      <Section title="Requester keys" desc="Shown once when made. Each call is signed, so a copied request cannot be replayed or changed.">
-        {((keys ?? []) as K[]).length === 0 ? <Empty>No keys yet.</Empty> : (
+      <Section title="Keys" desc="A key is shown only once, when you make it.">
+        {((keys ?? []) as K[]).length === 0 ? <Empty>No keys yet. Create one below.</Empty> : (
           <Table head={[{ label: "Name" }, { label: "Limits" }, { label: "Last used" }, { label: "" }]}>
             {((keys ?? []) as K[]).map((k) => {
               const dead = !!k.revoked_at || (k.expires_at && new Date(k.expires_at) < new Date());
@@ -42,10 +42,10 @@ export default async function RequesterApi() {
         </RevealForm>
       </Section>
 
-      <Section title="Reopening and embedding" desc="How long after resolving a request can still be reopened, and which of your websites may show the tracking page inside a frame (none by default).">
+      <Section title="Reopening, and showing requests on your website" desc="Which of your websites may show the request page inside them.">
         <ActionForm action={saveEmbed} className="grid gap-3 sm:grid-cols-3">
-          <div><label htmlFor="reopen_days" className={labelCls}>Reopen window (days, 0 = off)</label><input id="reopen_days" name="reopen_days" type="number" min={0} max={90} defaultValue={s?.reopen_days ?? 7} className={inputCls} /></div>
-          <div className="sm:col-span-2"><label htmlFor="origins" className={labelCls}>Websites allowed to embed (one per line, https only)</label><textarea id="origins" name="origins" rows={2} defaultValue={((s?.portal_origins ?? []) as string[]).join("\n")} className={inputCls} /></div>
+          <div><label htmlFor="reopen_days" className={labelCls}>Days a resolved request can be opened again (0 = never)</label><input id="reopen_days" name="reopen_days" type="number" min={0} max={90} defaultValue={s?.reopen_days ?? 7} className={inputCls} /></div>
+          <div className="sm:col-span-2"><label htmlFor="origins" className={labelCls}>Websites, one on each line (https only)</label><textarea id="origins" name="origins" rows={2} defaultValue={((s?.portal_origins ?? []) as string[]).join("\n")} className={inputCls} /></div>
           <div><Submit className={btnGhost}>Save</Submit></div>
         </ActionForm>
       </Section>

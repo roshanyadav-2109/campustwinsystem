@@ -13,7 +13,7 @@ export async function OfficialDomains({ db, orgId }: { db: any; orgId: string | 
   if (!d) return null;
   const list = d.domains ?? [];
   return (
-    <Section title="Official email domains" desc="Your own mail domains, for example college.edu. Office staff, wardens, owners and the IT coordinator must sign in with an address on one of them (office@college.edu, accounts@college.edu), never a personal email. Shared by every Eternity product. Gmail, Yahoo, Outlook and other public domains cannot be added.">
+    <Section title="Official email domains" desc="Office staff, wardens, owners and the IT coordinator must sign in with an address on one of these (office@college.edu), never a personal email. This covers every Eternity product. Gmail, Yahoo, Outlook and other public domains cannot be added.">
       {d.can_edit ? (
         <ActionForm action={setOfficialDomains} className="space-y-2">
           <div><label htmlFor="official-domains" className={labelCls}>Domains, one on each line <span className="text-red-600">*</span></label>

@@ -30,7 +30,7 @@ export default async function Customers() {
         <Table head={[{ label: "Organisation" }, { label: "Status" }, { label: "Plan" }, { label: "People", right: true }, { label: "Actions" }]}>
           {rows.map((r) => (
             <tr key={r.org_id} className="align-top">
-              <td className={td}><span className="text-cx-text">{r.name}</span><span className="block text-[12.5px] text-cx-muted">{[r.kind, r.state].filter(Boolean).join(" · ")}{r.owner_email ? ` · ${r.owner_email}` : ""}</span><span className="block text-[12px] text-cx-faint">Joined {fmtDate(r.created_at.slice(0, 10))}</span></td>
+              <td className={td}><span className="text-cx-text">{r.name}</span><span className="block text-[12.5px] text-cx-muted">{[r.kind, r.state].filter(Boolean).join(", ")}{r.owner_email ? `, ${r.owner_email}` : ""}</span><span className="block text-[12px] text-cx-faint">Joined {fmtDate(r.created_at.slice(0, 10))}</span></td>
               <td className={td}>
                 <Status tone={r.status === "paused" ? "bad" : !r.writable ? "warn" : r.status === "active" ? "ok" : "off"}>
                   {r.status === "trial" ? `Trial to ${fmtDate(r.trial_ends_at?.slice(0, 10))}` : r.status === "active" ? `Paid to ${fmtDate(r.paid_until?.slice(0, 10))}` : r.status === "paused" ? "Suspended" : r.status}

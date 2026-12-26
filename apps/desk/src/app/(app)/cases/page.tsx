@@ -25,11 +25,11 @@ export default async function Cases() {
 
   return (
     <div>
-      <PageHeader title="Cases" sub="Statutory grievances and confidential cases you are on." />
+      <PageHeader title="Cases" />
       {counts && Number(counts.hidden) > 0 && (
         <p className="mb-4 rounded-md border border-cx-line bg-cx-raised px-4 py-2.5 text-[13.5px] text-cx-text-2">
-          {counts.hidden} confidential case{Number(counts.hidden) === 1 ? " is" : "s are"} open that you are not named on. Their details stay with the case team.
-          {Number(counts.unrouted) > 0 && isAdmin && <> {counts.unrouted} not yet sent to a committee: <Link href="/cases/unrouted" className={linkCls}>send them</Link>.</>}
+          {counts.hidden} confidential case{Number(counts.hidden) === 1 ? " is" : "s are"} open that you are not on. Only the case team can read them.
+          {Number(counts.unrouted) > 0 && isAdmin && <> {counts.unrouted} still to be sent to a committee: <Link href="/cases/unrouted" className={linkCls}>send them</Link>.</>}
         </p>
       )}
       <Section title="Open" flush>

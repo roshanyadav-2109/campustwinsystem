@@ -21,7 +21,7 @@ export async function createFile(_: ActionResult, f: FormData): Promise<ActionRe
   if (typed) {
     const ref = normalizeRef(typed);
     const { data: t } = ref ? await l.from("ticket").select("id").eq("org_id", ctx.org.id).eq("ref", ref).maybeSingle() : { data: null };
-    if (!t) return fail("No request has this reference number. Check it, or leave it empty.");
+    if (!t) return fail("No request has this number. Check it, or leave it empty.");
     ticket = t.id as number;
   }
   const { data, error } = await l.rpc("eo_file_create", {

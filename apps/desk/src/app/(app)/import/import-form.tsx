@@ -39,10 +39,10 @@ export function ImportForm() {
           for (const [k, v] of Object.entries(o)) { const kk = headerKey(k); if ((IMPORT_FIELDS as readonly string[]).includes(kk) || kk === "answers") out[kk] = v; else if (!ignored.includes(k)) ignored.push(k); }
           return out;
         });
-      } catch { return setMsg({ tone: "bad", text: "That file is not a list of tickets in JSON." }); }
+      } catch { return setMsg({ tone: "bad", text: "That file is not a list of requests in JSON." }); }
     } else {
       const grid = parseCsv(text);
-      if (grid.length < 2) return setMsg({ tone: "bad", text: "The file needs a header row and at least one ticket." });
+      if (grid.length < 2) return setMsg({ tone: "bad", text: "The file needs a header row and at least one request." });
       const keys = grid[0].map(headerKey);
       ignored = grid[0].filter((_, i) => !(IMPORT_FIELDS as readonly string[]).includes(keys[i])).filter(Boolean);
       rows = grid.slice(1).map((r) => {
@@ -51,8 +51,8 @@ export function ImportForm() {
         return o;
       });
     }
-    if (rows.length === 0) return setMsg({ tone: "bad", text: "No tickets found in the file." });
-    if (rows.length > 5000) return setMsg({ tone: "bad", text: "At most 5,000 tickets in one import. Split the file." });
+    if (rows.length === 0) return setMsg({ tone: "bad", text: "No requests found in the file." });
+    if (rows.length > 5000) return setMsg({ tone: "bad", text: "At most 5,000 requests in one import. Split the file." });
     setFile({ name: f.name, rows, ignored });
   }
 
@@ -93,7 +93,7 @@ export function ImportForm() {
     const s = await call({ action: "summary", batch });
     setBusy(null);
     if (s.ok) setSum(s.data as unknown as Summary);
-    setMsg({ tone: "ok", text: `Imported ${done} ticket${done === 1 ? "" : "s"}.` });
+    setMsg({ tone: "ok", text: `Imported ${done} request${done === 1 ? "" : "s"}.` });
   }
 
   async function cancel() {
@@ -107,9 +107,9 @@ export function ImportForm() {
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label htmlFor="imp-src" className={labelCls}>Where the tickets come from</label>
+          <label htmlFor="imp-src" className={labelCls}>Where they come from</label>
           <input id="imp-src" value={source} onChange={(e) => setSource(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 30))} className={inputCls} placeholder="old-helpdesk" />
-          <p className="mt-1 text-[12px] text-cx-muted">A short name (small letters, numbers, dashes). Together with each ticket&apos;s own reference it stops the same ticket being imported twice.</p>
+          <p className="mt-1 text-[12px] text-cx-muted">A short name (small letters, numbers, dashes). With each request&apos;s own number it stops the same one being imported twice.</p>
         </div>
         <div>
           <label htmlFor="imp-file" className={labelCls}>File (.csv or .json)</label>
@@ -120,7 +120,7 @@ export function ImportForm() {
 
       {file && (
         <div className="rounded-md border border-cx-line bg-cx-raised p-3 text-[13px] text-cx-text-2">
-          <p><span className="font-medium text-cx-text">{file.name}</span>: {file.rows.length} ticket{file.rows.length === 1 ? "" : "s"} found.</p>
+          <p><span className="font-medium text-cx-text">{file.name}</span>: {file.rows.length} request{file.rows.length === 1 ? "" : "s"} found.</p>
           {file.ignored.length > 0 && <p className="mt-1 text-cx-muted">Columns not used: {file.ignored.slice(0, 12).join(", ")}.</p>}
           {!batch && <div className="mt-3"><button type="button" onClick={() => void check()} disabled={!!busy || !source} className={btnGhost}>{busy ?? "Check the file"}</button></div>}
         </div>
@@ -128,7 +128,7 @@ export function ImportForm() {
 
       {sum && (
         <div className="rounded-md border border-cx-line p-3 text-[13px] text-cx-text-2">
-          <p className="font-medium text-cx-text">Check result</p>
+          <p className="font-medium text-cx-text">Result of the check</p>
           <ul className="mt-1 space-y-0.5">
             <li>{ready} ready to import</li>
             {(sum.counts.duplicate ?? 0) > 0 && <li>{sum.counts.duplicate} already imported before (skipped)</li>}
@@ -142,10 +142,10 @@ export function ImportForm() {
             </ul>
           )}
           <div className="mt-3 flex gap-2">
-            {ready > 0 && <button type="button" onClick={() => void run()} disabled={!!busy} className={btnPrimary}>{busy ?? `Import ${ready} ticket${ready === 1 ? "" : "s"}`}</button>}
+            {ready > 0 && <button type="button" onClick={() => void run()} disabled={!!busy} className={btnPrimary}>{busy ?? `Import ${ready} request${ready === 1 ? "" : "s"}`}</button>}
             <button type="button" onClick={() => void cancel()} disabled={!!busy} className={btnGhost}>{ready > 0 ? "Cancel" : "Close"}</button>
           </div>
-          <p className="mt-2 text-[12px] text-cx-muted">Imported tickets send no emails or webhooks and keep their original dates and status. Open ones count their response time from the original date, so they may show as overdue at once. An import cannot be undone from here.</p>
+          <p className="mt-2 text-[12px] text-cx-muted">No emails are sent. Old dates and status are kept, so open ones may show as overdue at once. An import cannot be undone.</p>
         </div>
       )}
       {msg && <p role="status" className={`text-[13px] ${msg.tone === "bad" ? "text-cx-bad" : "text-cx-text-2"}`}>{msg.text}</p>}

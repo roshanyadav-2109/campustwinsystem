@@ -49,7 +49,7 @@ export function SetupForm({ next }: { next: string }) {
     <div className="space-y-5">
       <div>
         <p className="text-[14px] font-medium text-cx-text">Set up your authenticator app</p>
-        <p className="mt-1 text-[13px] leading-5 text-cx-muted">Each sign-in with your password also asks for a 6-digit code from an authenticator app. You get backup codes in case you lose your phone.</p>
+        <p className="mt-1 text-[13px] leading-5 text-cx-muted">Each time you sign in, the app gives you a 6-digit code to type.</p>
         {!totp ? (
           <button type="button" onClick={startTotp} disabled={busy} className={`${btnPrimary} mt-2 w-full`}>Set up authenticator app</button>
         ) : (

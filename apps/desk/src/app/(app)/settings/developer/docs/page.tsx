@@ -20,7 +20,7 @@ export default async function ApiGuide() {
   await requireConfig();
   return (
     <div className="space-y-6">
-      <p className="text-[13px] text-cx-text-2"><a className={linkCls} href="/settings/developer">Back to API tokens</a> · <a className={linkCls} href="/api/v1/openapi.json">OpenAPI file</a></p>
+      <p className="text-[13px] text-cx-text-2"><a className={linkCls} href="/settings/developer">Back to API tokens</a> <a className={`${linkCls} ml-4`} href="/api/v1/openapi.json">OpenAPI file</a></p>
       <Section title="Basics">
         <div className="space-y-2 text-[13.5px] text-cx-text-2">
           <p>Base address: your Eternity Desk address followed by <span className="font-mono">/api/v1</span>. Send the key as <span className="font-mono">Authorization: Bearer edk_...</span>. Everything is JSON.</p>
@@ -28,7 +28,7 @@ export default async function ApiGuide() {
           <p>Errors look like <span className="font-mono">{`{"error": {"code": "missing_scope", "message": "..."}}`}</span> with status 400, 401, 402, 403, 404, 409, 422 or 429. Each key may make 300 calls a minute unless you set another limit; answers carry <span className="font-mono">X-RateLimit-Remaining</span> and, when over, <span className="font-mono">Retry-After</span>.</p>
           <p>Writes accept an <span className="font-mono">Idempotency-Key</span> header (up to 80 characters): the same key with the same body returns the first answer for 24 hours. You can also send <span className="font-mono">external_ref</span> (your own number): a second ticket with the same one (and the same <span className="font-mono">source_product</span>) is refused with 409 and the first ticket&apos;s id.</p>
           <p>Writes only <strong>create tickets</strong>. A key cannot change a status, assign, reply as an agent, close or delete, and cannot create a confidential type (statutory and confidential cases are raised in the app). Internal notes, attachments and the requester&apos;s phone number are never available; the requester&apos;s name and email need the <span className="font-mono">requesters:read</span> access and are never shown for anonymous tickets or confidential cases.</p>
-          <p>Keys can be limited to your server&apos;s IP addresses, expire after up to 2 years, and are stored here only as a fingerprint. Every call appears in the audit trail as <span className="font-mono">API key: name</span>.</p>
+          <p>Keys can be limited to your server&apos;s IP addresses, expire after up to 2 years, and are stored here only as a fingerprint. Every call appears in the change history as <span className="font-mono">API key: name</span>.</p>
           <pre className={code}>{`curl -H "Authorization: Bearer edk_..." "https://<your-address>/api/v1/tickets?status=open&limit=50"`}</pre>
         </div>
       </Section>
@@ -55,7 +55,7 @@ export default async function ApiGuide() {
           <p>
             Each message is a POST of JSON <span className="font-mono">{`{"id", "type", "created_at", "org_id", "data"}`}</span> with headers <span className="font-mono">X-Eternity-Event, X-Eternity-Delivery, X-Eternity-Timestamp</span> and <span className="font-mono">X-Eternity-Signature: v1=&lt;hex&gt;</span>,
             the HMAC-SHA256 of <span className="font-mono">timestamp + &quot;.&quot; + raw body</span> with your address&apos;s secret. Answer with any 2xx within 8 seconds. Otherwise it is retried after 1 minute, 5 minutes, 15 minutes, 1 hour, 3 hours, 6 hours and 12 hours
-            (the same event id each time, so deduplicate on <span className="font-mono">id</span>), then marked failed. Ten failures in a row switch the address off. Use &quot;Send test event&quot; on the Developer page to try your receiver. Events about confidential cases carry only the ticket id and its type, never a subject, text or person.
+            (the same event id each time, so deduplicate on <span className="font-mono">id</span>), then marked failed. Ten failures in a row switch the address off. Use &quot;Send test event&quot; in Connect other software to try your receiver. Events about confidential cases carry only the ticket id and its type, never a subject, text or person.
           </p>
           <pre className={code}>{VERIFY}</pre>
           <Table head={[{ label: "Event" }, { label: "When" }]}>

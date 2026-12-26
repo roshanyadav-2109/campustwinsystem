@@ -32,7 +32,7 @@ export async function installStarter(): Promise<ActionResult> {
     const { data, error } = await db.rpc("install_starter", { p_org: ctx.org.id });
     if (error) return { error: friendly(error.message) };
     const r = data as { teams: number; types: number };
-    return ok(r.types || r.teams ? `Added ${r.types} request types and ${r.teams} teams.` : "The starter set was already installed.");
+    return ok(r.types || r.teams ? `Added ${r.types} request types and ${r.teams} teams.` : "The usual types are already here.");
   });
 }
 
@@ -71,9 +71,9 @@ export async function addField(_: ActionResult, f: FormData): Promise<ActionResu
     const kind = str(f, "kind");
     const options = str(f, "options").split("\n").map((s) => s.trim()).filter(Boolean).slice(0, 50);
     const sk = str(f, "show_key"), sv = str(f, "show_eq");
-    if (["select", "multiselect"].includes(kind) && options.length < 2) return { error: "Give at least two options, one per line." };
+    if (["select", "multiselect"].includes(kind) && options.length < 2) return { error: "Give at least two choices, one on each line." };
     const key = str(f, "key").toLowerCase();
-    if (!/^[a-z][a-z0-9_]{0,39}$/.test(key)) return { error: "The key is letters, digits and underscores, starting with a letter." };
+    if (!/^[a-z][a-z0-9_]{0,39}$/.test(key)) return { error: "The short code has only letters, numbers and _, and starts with a letter." };
     const { error } = await db.from("form_field").insert({
       org_id: ctx.org.id, form_id: num(str(f, "form_id")), key, label: str(f, "label"), kind, required: f.get("required") === "on", options,
       show_if: sk && sv ? { key: sk, eq: sv } : null, help: str(f, "help") || null, sort: Number(str(f, "sort")) || 100,
@@ -135,7 +135,7 @@ export async function saveRule(_: ActionResult, f: FormData): Promise<ActionResu
     const { error } = await db.from("assign_rule").insert({
       org_id: ctx.org.id, name: str(f, "name"), sort: Number(str(f, "sort")) || 100, match, action, team_id: num(str(f, "team_id")), user_id: action === "user" && /^[0-9a-f-]{36}$/i.test(user) ? user : null,
     });
-    return error ? { error: /check constraint/.test(error.message) ? "A team is needed (or a person, for assign-to-person)." : friendly(error.message) } : ok("Rule added. Rules run in order; the first match wins.");
+    return error ? { error: /check constraint/.test(error.message) ? "Choose a team, or a person." : friendly(error.message) } : ok("Rule added. The first rule that fits is used.");
   });
 }
 export async function removeRule(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -152,7 +152,7 @@ export async function saveCanned(_: ActionResult, f: FormData): Promise<ActionRe
     const { ctx, db } = await member();
     const scope = str(f, "scope") || "personal";
     const { error } = await db.from("canned").insert({ org_id: ctx.org.id, name: str(f, "name"), body: str(f, "body"), scope, team_id: scope === "team" ? num(str(f, "team_id")) : null, owner_id: ctx.userId });
-    return error ? { error: friendly(error.message) } : ok("Canned reply saved.");
+    return error ? { error: friendly(error.message) } : ok("Ready reply added.");
   });
 }
 export async function removeCanned(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -171,7 +171,7 @@ export async function saveMacro(_: ActionResult, f: FormData): Promise<ActionRes
       set_priority: str(f, "set_priority") || null, assign_team_id: num(str(f, "assign_team_id")), assign_me: f.get("assign_me") === "on",
       add_tags: str(f, "add_tags").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean).slice(0, 5), scope, owner_id: ctx.userId,
     });
-    return error ? { error: /check constraint/.test(error.message) ? "A macro needs at least one action." : friendly(error.message) } : ok("Macro saved.");
+    return error ? { error: /check constraint/.test(error.message) ? "Choose at least one thing for it to do." : friendly(error.message) } : ok("One-click step added.");
   });
 }
 export async function removeMacro(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -191,7 +191,7 @@ export async function createRequesterKey(_: RevealResult, f: FormData): Promise<
     const { data, error } = await db.rpc("requester_key_create", { p_org: ctx.org.id, p_name: str(f, "name"), p_ip_allow: ips, p_expires: days > 0 ? new Date(Date.now() + days * 864e5).toISOString() : null, p_rate: Number.isFinite(rate) ? Math.round(rate) : 120 });
     if (error) return { error: friendly(error.message) };
     revalidatePath("/", "layout");
-    return { ok: "Key created", reveal: { label: "Your new requester key (keep it on your server)", value: String((data as { key: string }).key) } };
+    return { ok: "Key created", reveal: { label: "Your new key (keep it on your server)", value: String((data as { key: string }).key) } };
   } catch (e) { return { error: friendly(e instanceof Error ? e.message : null) }; }
 }
 export async function revokeRequesterKey(_: ActionResult, f: FormData): Promise<ActionResult> {

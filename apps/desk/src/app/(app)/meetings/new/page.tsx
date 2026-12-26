@@ -13,7 +13,7 @@ export default async function NewMeeting({ searchParams }: { searchParams: Promi
   const sp = await searchParams;
   const { data } = await loose(ctx.db).rpc("meeting_committees", { p_org: ctx.org.id });
   const list = ((data ?? []) as MeetingCommittee[]).filter((c) => c.can_call);
-  if (!list.length) return <Section flush><Empty>Only a committee&apos;s chair, its secretary or the office can call a meeting.</Empty></Section>;
+  if (!list.length) return <Section flush><Empty>Only the committee&apos;s chair, its secretary or the office can call a meeting.</Empty></Section>;
   return (
     <Section title="Call a meeting">
       <ActionForm action={callMeeting} className="grid max-w-3xl gap-4 sm:grid-cols-2">

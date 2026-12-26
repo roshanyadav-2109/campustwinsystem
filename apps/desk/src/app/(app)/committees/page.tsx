@@ -6,6 +6,8 @@ import { KIND_LABEL, ROLE_LABEL } from "@/lib/statute";
 import { PageHeader, Section, Empty, linkCls } from "@/components/ui";
 import type { MeetingCommittee } from "@/lib/meetings";
 
+import { Tabs } from "@/components/tabs";
+
 export const metadata = { title: "Committees" };
 export const dynamic = "force-dynamic";
 
@@ -25,7 +27,8 @@ export default async function Committees() {
   const members = (ms ?? []) as M[];
   return (
     <div>
-      <PageHeader title="Committees" sub="Who sits on each committee. Members of a committee read the cases routed to it." />
+      <PageHeader title="Committees" />
+      <Tabs items={[{ href: "/meetings", label: "Meetings" }, { href: "/committees", label: "Members" }]} />
       <div className="grid gap-4 lg:grid-cols-2">
         {list.map((c) => (
           <Section key={c.id} title={c.name} desc={`${KIND_LABEL[c.kind] ?? "Committee"}, quorum ${c.quorum}${c.term_to ? `, term to ${fmtDate(c.term_to)}` : ""}`}>
@@ -37,7 +40,7 @@ export default async function Committees() {
             {meets.has(c.id) && <p className="mt-3"><Link href={`/meetings?committee=${c.id}`} className={`${linkCls} text-[13px]`}>Meetings</Link></p>}
           </Section>
         ))}
-        {!list.length && <Empty>No committees yet. A desk admin adds them under Settings, Committees.</Empty>}
+        {!list.length && <Empty>No committees yet. A desk admin adds them in Settings.</Empty>}
       </div>
     </div>
   );

@@ -111,7 +111,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
           <Section title="Notes and notices" flush>
             <ul className="divide-y divide-cx-line">
               {((msgs ?? []) as Msg[]).map((m) => (
-                <li key={m.id} className="px-5 py-3"><p className="text-[12.5px] text-cx-muted">{m.formal ? "Notice to the requester" : m.internal ? "Internal note" : "Message"} by {m.author_name}, {fmtWhen(m.created_at)}</p>
+                <li key={m.id} className="px-5 py-3"><p className="text-[12.5px] text-cx-muted">{m.formal ? "Notice to the person" : m.internal ? "Internal note" : "Message"} by {m.author_name}, {fmtWhen(m.created_at)}</p>
                   <p className="mt-1 whitespace-pre-line text-[14px] text-cx-text">{m.body}</p></li>
               ))}
             </ul>
@@ -119,7 +119,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
               <input type="hidden" name="ticket" value={id} />
               <label className="text-[12.5px] text-cx-muted" htmlFor="body">Note</label>
               <textarea id="body" name="body" required rows={3} placeholder="Write a note for the case team" className={inputCls} />
-              <label className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" name="formal" className="h-4 w-4 accent-cx-text" />Send as a formal notice the requester can see</label>
+              <label className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" name="formal" className="h-4 w-4 accent-cx-text" />Send as a formal notice. The person will see it.</label>
               <Submit className={btnGhost}>Add</Submit>
             </ActionForm>
           </Section>
@@ -132,11 +132,11 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
                 <li key={m.user_id} className="flex items-center justify-between gap-2"><span className="min-w-0 truncate">{m.email}, {m.capacity.replace("_", " ")}</span>
                   <ActionForm action={removeMember}><input type="hidden" name="ticket" value={id} /><input type="hidden" name="user" value={m.user_id} /><Submit className={btnQuiet}>Remove</Submit></ActionForm></li>
               ))}
-              {!team.length && <li className="text-cx-muted">No one is named individually. The committee has access.</li>}
+              {!team.length && <li className="text-cx-muted">No one is added by name. The committee can open it.</li>}
             </ul>
             <ActionForm action={addMember} reset className="mt-3 space-y-2 border-t border-cx-line pt-3">
               <input type="hidden" name="ticket" value={id} />
-              <label className={labelCls} htmlFor="user">Name a person (chair or presiding member)</label>
+              <label className={labelCls} htmlFor="user">Add a person (chair or presiding member)</label>
               <select id="user" name="user" required className={inputCls}>{((people ?? []) as { user_id: string; email: string }[]).map((p) => <option key={p.user_id} value={p.user_id}>{p.email}</option>)}</select>
               <select name="capacity" className={inputCls} aria-label="Capacity">{CAPACITY.map((c) => <option key={c} value={c}>{c}</option>)}</select>
               <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Reason <input name="reason" required minLength={10} placeholder="Reason (logged)" className={inputCls} aria-label="Reason" /></label>

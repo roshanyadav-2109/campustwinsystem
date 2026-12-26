@@ -29,14 +29,14 @@ export function LinkedProducts({ panel, setLink, attach }: { panel: LinkPanel; s
   const offers = panel.offers ?? [];
   return (
     <div className="grid max-w-[820px] items-start gap-4">
-      <Section title="Your institution" desc="Every Eternity product your institution uses belongs to one account. Each product works on its own. A link runs only when both products are here and you switch it on.">
+      <Section title="Your institution" desc="The Eternity products you use.">
         <p className="text-[13.5px] text-cx-text">{panel.account?.name}</p>
         <p className="mt-1 text-[13px] text-cx-muted">Products: {(panel.products ?? []).map((p) => PRODUCT_NAME[p] ?? p).join(", ") || "none"}</p>
       </Section>
 
-      <Section flush title="Links" desc="Switching a link off stops new data flowing at once. Nothing already copied is removed, and each product keeps working.">
+      <Section flush title="Links" desc="Switching a link off stops new data at once. What was already copied stays.">
         {links.length === 0 ? (
-          <Empty>No product links are available yet. They appear here as they are released.</Empty>
+          <Empty>No links yet.</Empty>
         ) : (
           <ul className="divide-y divide-cx-line">
             {links.map((l) => (
@@ -44,7 +44,7 @@ export function LinkedProducts({ panel, setLink, attach }: { panel: LinkPanel; s
                 <div className="min-w-0 max-w-[520px]">
                   <p className="text-[13.5px] font-medium text-cx-text">{l.name}</p>
                   {l.description && <p className="mt-0.5 text-[13px] text-cx-muted">{l.description}</p>}
-                  <p className="mt-1 text-[12px] text-cx-muted">With {l.other_name}{l.updated_by ? ` · changed by ${l.updated_by} on ${when(l.updated_at)}` : ""}</p>
+                  <p className="mt-1 text-[12px] text-cx-muted">With {l.other_name}{l.updated_by ? `, changed by ${l.updated_by} on ${when(l.updated_at)}` : ""}</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <Status tone={l.on ? "ok" : l.enabled ? "warn" : "off"}>{l.on ? "On" : l.enabled ? "Waiting" : "Off"}</Status>
@@ -65,7 +65,7 @@ export function LinkedProducts({ panel, setLink, attach }: { panel: LinkPanel; s
       </Section>
 
       {offers.length > 0 && (
-        <Section flush title="Join your other account" desc="You also run another Eternity account. Joining puts this organisation in that account, so its products can be linked. Each product keeps its own data and settings.">
+        <Section flush title="Join your other account" desc="You have another Eternity account. Join them so that their products can be linked. Data and settings stay as they are.">
           <ul className="divide-y divide-cx-line">
             {offers.map((o) => (
               <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">

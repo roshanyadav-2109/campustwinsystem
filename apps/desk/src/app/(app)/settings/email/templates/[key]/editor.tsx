@@ -52,7 +52,7 @@ export function TemplateEditor({ t, label }: { t: T; label: string }) {
           <ActionForm action={sendTestTemplate}>{hidden}<Submit className={btnGhost} pending="Sending">Send a test to me</Submit></ActionForm>
           <ActionForm action={resetTemplate}><input type="hidden" name="key" value={t.key} /><Submit className={btnGhost} pending="Resetting">Back to standard wording</Submit></ActionForm>
         </div>
-        <p className="mt-3 text-[12.5px] text-cx-muted">Words you can insert: {VARS.map((x) => `{{${x}}}`).join("  ")}. Nothing else is allowed. Text is always shown as plain text, never as code. A test is sent only when sending is on.</p>
+        <p className="mt-3 text-[12.5px] text-cx-muted">These fill themselves in: {VARS.map((x) => `{{${x}}}`).join("  ")}. A test is sent only when sending is on.</p>
       </div>
       <div>
         <p className="mb-1 text-[12.5px] font-medium text-cx-text-2">Preview: {label}</p>

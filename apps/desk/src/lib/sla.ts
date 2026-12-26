@@ -2,19 +2,19 @@
 export const DAYS = [["mon", "Monday"], ["tue", "Tuesday"], ["wed", "Wednesday"], ["thu", "Thursday"], ["fri", "Friday"], ["sat", "Saturday"], ["sun", "Sunday"]] as const;
 export type Weekly = Partial<Record<(typeof DAYS)[number][0], [string, string][]>>;
 
-export const PAUSE_STATUSES: [string, string][] = [["waiting", "Waiting for requester"], ["on_hold", "On hold"]];
+export const PAUSE_STATUSES: [string, string][] = [["waiting", "Waiting for their reply"], ["on_hold", "On hold"]];
 export const PRIORITY_LABEL: Record<string, string> = { low: "Low", normal: "Normal", high: "High", urgent: "Urgent" };
 
 export const NOTIFICATION_TEXT: Record<string, string> = {
-  respond_breached: "No first reply in time",
+  respond_breached: "First reply is late",
   resolve_breached: "Not resolved in time",
-  escalated: "Escalated to you",
+  escalated: "A late request came to you",
   low_csat: "Low satisfaction rating",
-  assigned: "Assigned to you",
-  new_in_queue: "New request in your team's queue",
-  requester_replied: "The requester replied",
+  assigned: "Given to you",
+  new_in_queue: "New request for your team",
+  requester_replied: "You have a new reply",
   watched_reply: "A request you follow has a reply",
-  mentioned: "You were mentioned",
+  mentioned: "Someone wrote your name in a note",
   stage_overdue: "A case stage is overdue",
   grievance_moved_up: "A grievance moved up to your team",
   grievance_overdue: "A grievance is overdue",
@@ -45,7 +45,7 @@ export function weeklyText(w: Weekly | null | undefined): string {
   if (!w) return "";
   const on = DAYS.filter(([k]) => (w[k] ?? []).length > 0);
   if (!on.length) return "No working days";
-  return on.map(([k, label]) => `${label.slice(0, 3)} ${(w[k] ?? []).map(([a, b]) => `${a}-${b}`).join(", ")}`).join(" · ");
+  return on.map(([k, label]) => `${label.slice(0, 3)} ${(w[k] ?? []).map(([a, b]) => `${a}-${b}`).join(", ")}`).join(", ");
 }
 
 const HM = /^([01]\d|2[0-3]):[0-5]\d$/;

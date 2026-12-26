@@ -1,60 +1,92 @@
 import type { Ctx } from "@/lib/context";
 import type { IconName } from "@/components/icons";
-import { navB } from "@/lib/nav-b";
-import { navC } from "@/lib/nav-c";
-import { navD } from "@/lib/nav-d";
-import { navE } from "@/lib/nav-e";
-import { navF } from "@/lib/nav-f";
-import { navG } from "@/lib/nav-g";
 
-// The sidebar. Package A owns this file; every other package puts its own lines in src/lib/nav-<pkg>.ts (an array of
-// NavEntry, empty until the package adds lines). A line shows when `show` says so for the signed-in person.
-// `group` decides the heading; order inside a group is the order here (A's lines first, then B, C, D, E, F, then A's tail).
-// The same href listed twice shows once (the first wins), so a package can take over a line A listed.
-export type NavGroup = "Requests" | "Cases" | "Files and tasks" | "Help centre" | "Reports" | "Organisation" | "IT";
-export type NavEntry = { href: string; icon: IconName; label: string; group: NavGroup; exact?: boolean; show: (c: Ctx) => boolean };
+// The side menu: one line per kind of work, most used first, never a line the person cannot use. Everything that is set up
+// once lives on the Settings page (SETTINGS below), so the menu stays short.
+// `also`: other pages of the same area, so the line stays selected there.
+export type NavEntry = { href: string; icon: IconName; label: string; exact?: boolean; also?: string[]; show: (c: Ctx) => boolean };
 
-export const GROUP_ORDER: NavGroup[] = ["Requests", "Cases", "Files and tasks", "Help centre", "Reports", "Organisation", "IT"];
+const has = (c: Ctx, roles: string[]) => c.setUp && c.hasAny(roles);
+// the office staff of the desk; a person who only sits on a committee is not one of them
+const STAFF = ["owner", "desk_admin", "team_lead", "agent", "viewer"];
+const staff = (c: Ctx) => c.setUp && (c.isAdmin || c.hasAny(STAFF));
+const everyRole = [...STAFF, "committee_member", "ombudsperson"];
+const admin = (c: Ctx) => c.setUp && (c.isOwner || c.isDeskAdmin || c.isAdmin);
+const anyAdmin = (c: Ctx) => c.isOwner || c.isDeskAdmin || c.isAdmin;
+const itSetUp = (c: Ctx) => c.it && c.setUp;
 
-// Anyone with a role in the organisation (the database decides what each row shows).
-const anyRole = (c: Ctx) => c.setUp && (c.isAdmin || c.hasAny(["owner", "desk_admin", "team_lead", "agent", "committee_member", "ombudsperson", "viewer"]));
-
-const coreNav: NavEntry[] = [
-  { href: "/tickets", icon: "announcements", label: "All requests", group: "Requests", show: anyRole },
-  { href: "/tickets/new", icon: "new", label: "Log a request", group: "Requests", exact: true, show: (c) => c.setUp && c.canWork },
-  { href: "/articles", icon: "library", label: "Articles", group: "Help centre", show: anyRole },
-  { href: "/reports", icon: "overview", label: "Reports", group: "Reports", show: anyRole },
-  // Head office group view (0878): only people who may see a trust group's figures
-  { href: "/group", icon: "campuses", label: "Group", group: "Reports", show: (c) => c.groups.length > 0 },
+export const NAV: NavEntry[] = [
+  { href: "/home", icon: "home", label: "Home", exact: true, show: (c) => !c.itOnly },
+  { href: "/it", icon: "home", label: "Home", exact: true, show: (c) => c.itOnly },
+  { href: "/tickets", icon: "announcements", label: "Requests", also: ["/queues", "/canned", "/mail"], show: staff },
+  // Certificates asked for in CampusTwin, issued here; the register (0946)
+  { href: "/certificates", icon: "classes", label: "Certificates", show: (c) => has(c, STAFF) },
+  { href: "/cases", icon: "access", label: "Cases", show: (c) => has(c, everyRole) },
+  // committee meetings (1090): each person sees only the meetings of their committees
+  { href: "/meetings", icon: "team", label: "Meetings", also: ["/committees"], show: (c) => has(c, everyRole) },
+  { href: "/files", icon: "briefcase", label: "Files", show: staff },
+  // committee members get actions from meetings (1091), so they need their tasks too
+  { href: "/tasks", icon: "attendance", label: "Tasks", show: (c) => staff(c) || has(c, ["committee_member", "ombudsperson"]) },
+  { href: "/articles", icon: "library", label: "Help articles", show: staff },
+  { href: "/reports", icon: "overview", label: "Reports", also: ["/group"], show: (c) => staff(c) || c.groups.length > 0 },
+  // The IT coordinator with no Desk role (0976): settings and fixes, never data
+  { href: "/it/sign-in-help", icon: "access", label: "Sign-in help", show: (c) => c.itOnly },
+  { href: "/it/issues", icon: "alert", label: "Problems", show: (c) => c.itOnly },
+  { href: "/it/tickets", icon: "announcements", label: "Ask Eternity", show: (c) => c.itOnly },
+  { href: "/settings", icon: "settings", label: "Settings", also: ["/audit", "/import", "/console"], show: (c) => anyAdmin(c) || c.it },
+  // Eternity's own team, when they hold no Desk role here and so have no Settings line
+  { href: "/console", icon: "briefcase", label: "Eternity console", show: (c) => c.billing.platformOwner && !anyAdmin(c) && !c.it },
 ];
 
-// Package A's own lines (audit trail, devices, settings, console) come last in their group.
-const tailNav: NavEntry[] = [
-  { href: "/audit", icon: "access", label: "Audit trail", group: "Organisation", show: (c) => c.isAdmin || c.isOwner },
-  { href: "/devices", icon: "pulse", label: "My devices", group: "Organisation", show: () => true },
-  { href: "/settings", icon: "settings", label: "Settings", group: "Organisation", show: (c) => c.isAdmin || c.isOwner },
-  { href: "/console", icon: "pulse", label: "Eternity console", group: "Organisation", show: (c) => c.billing.platformOwner },
+// The Settings page: every set-up page once, under plain headings. The label is also the title of the page it opens
+// (components/settings-title.tsx), so the two can never differ. `show` says who sees the line; each page still guards itself.
+export type SettingsItem = { href: string; label: string; what: string; show: (c: Ctx) => boolean };
+export const SETTINGS: { title: string; items: SettingsItem[] }[] = [
+  { title: "Requests", items: [
+    { href: "/settings/types", label: "Request types", what: "What people can ask for", show: (c) => admin(c) || itSetUp(c) },
+    { href: "/settings/forms", label: "Forms", what: "Extra questions for a request type", show: (c) => admin(c) || itSetUp(c) },
+    { href: "/settings/teams", label: "Teams", what: "Offices and who works in them", show: (c) => admin(c) || itSetUp(c) },
+    { href: "/settings/rules", label: "Who gets what", what: "Send new requests to the right team or person", show: admin },
+    { href: "/settings/sla", label: "Reply time limits", what: "Deadlines, reminders, working hours, holidays", show: (c) => admin(c) || itSetUp(c) },
+    { href: "/settings/help-page", label: "Help page", what: "The public page where people ask", show: admin },
+    { href: "/settings/email", label: "Email", what: "Addresses, sorting, sending, wording", show: (c) => admin(c) || itSetUp(c) },
+  ] },
+  { title: "Cases and committees", items: [
+    { href: "/settings/statutory", label: "Case steps", what: "Steps and legal deadlines for each kind of case", show: admin },
+    { href: "/settings/committees", label: "Committees", what: "Members, terms and what the public sees", show: admin },
+    { href: "/settings/grievances", label: "Grievances", what: "Where complaints from CampusTwin go", show: admin },
+  ] },
+  { title: "People", items: [
+    { href: "/settings/roles", label: "People and roles", what: "Who can do what in Desk", show: (c) => anyAdmin(c) || c.it },
+    { href: "/settings/admins", label: "Main admin", what: "Who runs the institution's account", show: anyAdmin },
+    { href: "/files/settings", label: "File posts", what: "Office posts that receive files", show: (c) => c.setUp && (c.isAdmin || c.isDeskAdmin) },
+  ] },
+  { title: "Institution", items: [
+    { href: "/settings/branding", label: "Name and colour", what: "How the help page and emails look", show: anyAdmin },
+    { href: "/settings/billing", label: "Plan and bills", what: "Your plan, invoices and payments", show: anyAdmin },
+    { href: "/settings/campuses", label: "Campus links", what: "Which help desk serves each campus", show: (c) => anyAdmin(c) || c.it },
+    { href: "/settings/group", label: "Group of campuses", what: "One head office for several campuses", show: anyAdmin },
+  ] },
+  { title: "Other software", items: [
+    { href: "/settings/linked", label: "Linked products", what: "What Desk shares with other Eternity products", show: anyAdmin },
+    { href: "/settings/developer", label: "Connect other software", what: "Keys and automatic messages for your own software", show: (c) => admin(c) || itSetUp(c) },
+    { href: "/import", label: "Import old requests", what: "From a spreadsheet", show: admin },
+  ] },
+  { title: "Records", items: [
+    { href: "/audit", label: "Change history", what: "Who changed what, and when", show: (c) => c.isAdmin || c.isOwner },
+    { href: "/settings/access-log", label: "Who opened what", what: "Confidential requests, downloads and exports", show: anyAdmin },
+  ] },
+  // Problems and questions to Eternity also open for the owner; sign-in help is the IT coordinator's
+  { title: "IT help", items: [
+    { href: "/it", label: "IT summary", what: "Problems and open questions at a glance", show: (c) => (c.it || c.isOwner) && !c.itOnly },
+    { href: "/it/sign-in-help", label: "Sign-in help", what: "Help a person who cannot sign in", show: (c) => c.it && !c.itOnly },
+    { href: "/it/issues", label: "Problems", what: "What is not working now", show: (c) => (c.it || c.isOwner) && !c.itOnly },
+    { href: "/it/tickets", label: "Ask Eternity", what: "Questions to Eternity's support team", show: (c) => (c.it || c.isOwner) && !c.itOnly },
+  ] },
+  { title: "Eternity", items: [
+    { href: "/console", label: "Eternity console", what: "Desk customers, plans and invoices", show: (c) => c.billing.platformOwner },
+  ] },
 ];
 
-// The IT coordinator (0976): settings and fixes, never data. Someone who also has a real role sees these under their normal
-// menu; lines they already have elsewhere show once (the first wins). Issues and tickets to Eternity also open for the owner.
-const it = (c: Ctx) => c.it;
-const itNav: NavEntry[] = [
-  { href: "/it", icon: "settings", label: "IT home", group: "IT", exact: true, show: (c) => (c.it || c.isOwner) && !c.itOnly },
-  { href: "/settings/roles", icon: "team", label: "Roles", group: "IT", show: it },
-  { href: "/it/sign-in-help", icon: "access", label: "Sign-in help", group: "IT", show: it },
-  { href: "/settings/email", icon: "announcements", label: "Email", group: "IT", show: (c) => c.it && c.setUp },
-  { href: "/settings/types", icon: "settings", label: "Request types", group: "IT", show: (c) => c.it && c.setUp },
-  { href: "/settings/forms", icon: "settings", label: "Forms", group: "IT", show: (c) => c.it && c.setUp },
-  { href: "/settings/teams", icon: "team", label: "Teams", group: "IT", show: (c) => c.it && c.setUp },
-  { href: "/settings/sla", icon: "settings", label: "Service levels and hours", group: "IT", show: (c) => c.it && c.setUp },
-  { href: "/settings/developer", icon: "briefcase", label: "API keys and webhooks", group: "IT", show: (c) => c.it && c.setUp },
-  { href: "/settings/campuses", icon: "campuses", label: "Campus links", group: "IT", show: it },
-  { href: "/it/issues", icon: "pulse", label: "Issues", group: "IT", show: (c) => c.it || c.isOwner },
-  { href: "/it/tickets", icon: "announcements", label: "Tickets to Eternity", group: "IT", show: (c) => c.it || c.isOwner },
-];
-
-export const NAV: NavEntry[] = (() => {
-  const seen = new Set<string>();
-  return [...coreNav, ...navB, ...navC, ...navD, ...navE, ...navF, ...navG, ...tailNav, ...itNav].filter((e) => !seen.has(e.href) && !!seen.add(e.href));
-})();
+/** Page titles under Settings, from the same list the Settings page shows. */
+export const SETTINGS_TITLES: Record<string, string> = Object.fromEntries(SETTINGS.flatMap((g) => g.items.map((i) => [i.href, i.label])));

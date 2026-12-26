@@ -4,18 +4,18 @@ import { loose } from "@/lib/webhooks";
 import { EVENTS, ENDPOINTS } from "@/lib/api-spec";
 import { DeveloperConsole, type ConsoleData, type Product } from "./console";
 
-export const metadata = { title: "Developer" };
+export const metadata = { title: "Connect other software" };
 export const dynamic = "force-dynamic";
 
 const FEATURES: Product["features"] = [
-  {label: "Tickets", read: "tickets:read", write: "tickets:write"},
-  {label: "Requester details", read: "requesters:read"},
-  {label: "Knowledge base", read: "articles:read"},
+  {label: "Requests", read: "tickets:read", write: "tickets:write"},
+  {label: "Who asked", read: "requesters:read"},
+  {label: "Help articles", read: "articles:read"},
 ];
 const TEMPLATES: Product["templates"] = [
   {name: "Read all", about: "Read on every feature", scopes: ["tickets:read","requesters:read","articles:read"]},
-  {name: "Website form", about: "Tickets read and write", scopes: ["tickets:read","tickets:write"]},
-  {name: "Help centre", about: "Knowledge base read", scopes: ["articles:read"]},
+  {name: "Website form", about: "Requests read and write", scopes: ["tickets:read","tickets:write"]},
+  {name: "Help articles page", about: "Help articles read", scopes: ["articles:read"]},
 ];
 
 async function origin() {
@@ -33,8 +33,8 @@ export default async function Developer() {
   const product: Product = {
     name: "Desk", features: FEATURES, templates: TEMPLATES, events: EVENTS, endpoints: ENDPOINTS,
     origin: await origin(), rate: { editable: true, default: 300 }, sweep: true,
-    links: [{"href":"/settings/developer/docs","label":"API guide"},{"href":"/settings/developer/requester","label":"Requester API"}],
+    links: [{"href":"/settings/developer/docs","label":"API guide"},{"href":"/settings/developer/requester","label":"Requests from your own app"}],
   };
-  if (error) return <p role="alert" className="text-[13.5px] text-cx-bad">You cannot manage API tokens here, or they could not be loaded.</p>;
+  if (error) return <p role="alert" className="text-[13.5px] text-cx-bad">API tokens could not be loaded, or you are not allowed to manage them.</p>;
   return <DeveloperConsole product={product} data={data} now={now} />;
 }

@@ -1,7 +1,7 @@
 import { requireConfig } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { agentMap } from "@/lib/agents";
-import { PageHeader, Section, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
+import { Section, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveTeam, addTeamPerson, removeTeamPerson, saveQueueRules } from "../config-actions";
 
@@ -27,10 +27,9 @@ export default async function Teams() {
   const m = (members ?? []) as { team_id: number; user_id: string }[];
   return (
     <div className="space-y-4">
-      <PageHeader title="Teams" />
       <Section title="Who sees requests" desc="Confidential cases are always seen only by their case team.">
         <ActionForm action={saveQueueRules} className="grid gap-3 sm:grid-cols-3">
-          <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2 sm:col-span-2"><input type="checkbox" name="team_scoped" defaultChecked={qs.team_scoped} className="accent-cx-text" /> Agents see only their teams&apos; requests, ones given to them, and ones with no team. Admins, leads and viewers see all.</label>
+          <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2 sm:col-span-2"><input type="checkbox" name="team_scoped" defaultChecked={qs.team_scoped} className="accent-cx-text" /> Staff see only their own teams&apos; requests, those given to them, and those with no team. Admins, leads and viewers see all.</label>
           <div><label htmlFor="close_after_days" className={labelCls}>Close resolved requests after (days, 0 = never)</label><input id="close_after_days" name="close_after_days" type="number" min={0} max={90} defaultValue={qs.close_after_days} className={inputCls} /></div>
           <div><Submit className={btnGhost}>Save</Submit></div>
         </ActionForm>
@@ -68,10 +67,10 @@ export default async function Teams() {
           <p className="text-[12.5px] font-medium text-cx-text-2">Members</p>
           <ul className="mt-1 flex flex-wrap gap-2 text-[13.5px]">
             {m.filter((y) => y.team_id === x.id).map((y) => (
-              <li key={y.user_id} className="flex items-center gap-2 rounded-md border border-cx-line px-2 py-1">{agents.names.get(y.user_id) ?? "Agent"}
+              <li key={y.user_id} className="flex items-center gap-2 rounded-md border border-cx-line px-2 py-1">{agents.names.get(y.user_id) ?? "Staff"}
                 <ActionForm action={removeTeamPerson} className="inline"><input type="hidden" name="team_id" value={x.id} /><input type="hidden" name="user_id" value={y.user_id} /><button className={btnQuiet}>Remove</button></ActionForm></li>
             ))}
-            {!m.some((y) => y.team_id === x.id) && <li className="text-cx-muted">Nobody yet.</li>}
+            {!m.some((y) => y.team_id === x.id) && <li className="text-cx-muted">Nobody in this team yet.</li>}
           </ul>
           <ActionForm action={addTeamPerson} className="mt-3 flex gap-2">
             <input type="hidden" name="team_id" value={x.id} />

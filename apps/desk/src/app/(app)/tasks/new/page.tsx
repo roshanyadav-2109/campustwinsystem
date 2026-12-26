@@ -26,7 +26,7 @@ export default async function NewTask({ searchParams }: { searchParams: Promise<
   const f = file.data as { id: number; file_no: string; subject: string } | null;
   const t = ticket.data as { id: number; ref: string; subject: string } | null;
   return (
-    <Section title="New task" desc={lead ? "Give it to one or more people on the team." : "You can give a task to yourself. Team leads give tasks to others."}>
+    <Section title="New task" desc={lead ? "" : "You can give a task to yourself. Team leads give tasks to others."}>
       <ActionForm action={createTask} className="grid max-w-3xl gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2"><label htmlFor="title" className={labelCls}>Title</label><input id="title" name="title" required maxLength={200} className={inputCls} /></div>
         <div className="sm:col-span-2"><label htmlFor="description" className={labelCls}>Description (optional)</label><textarea id="description" name="description" rows={3} maxLength={4000} className={inputCls} /></div>
@@ -43,11 +43,11 @@ export default async function NewTask({ searchParams }: { searchParams: Promise<
             {people.map((a) => <label key={a.id} className="flex items-center gap-2 text-[13.5px] text-cx-text-2"><input type="checkbox" name="assignee" value={a.id} defaultChecked={a.id === ctx.userId} className="accent-cx-text" />{a.name}{a.id === ctx.userId ? " (you)" : ""}</label>)}
           </div>
         </fieldset>
-        <div className="sm:col-span-2"><label htmlFor="items" className={labelCls}>Checklist (one item per line, optional)</label><textarea id="items" name="items" rows={3} className={inputCls} /></div>
+        <div className="sm:col-span-2"><label htmlFor="items" className={labelCls}>Steps, one on each line (optional)</label><textarea id="items" name="items" rows={3} className={inputCls} /></div>
         <div className="sm:col-span-2">
           {f ? <><input type="hidden" name="file" value={f.id} /><p className="text-[13.5px] text-cx-text-2">Linked file: {f.file_no}, {f.subject}</p></> : null}
           {t ? <><input type="hidden" name="ticket" value={t.id} /><p className="text-[13.5px] text-cx-text-2">Linked request: {t.ref}, {t.subject}</p></> : null}
-          {!t && <div className="mt-2"><label htmlFor="request_ref" className={labelCls}>Linked request (reference number, optional)</label><input id="request_ref" name="request_ref" maxLength={40} className={inputCls} /></div>}
+          {!t && <div className="mt-2"><label htmlFor="request_ref" className={labelCls}>Request number (optional)</label><input id="request_ref" name="request_ref" maxLength={40} className={inputCls} /></div>}
         </div>
         <div className="sm:col-span-2"><Submit className={btnPrimary} pending="Creating">Create task</Submit></div>
       </ActionForm>

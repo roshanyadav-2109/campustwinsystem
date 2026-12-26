@@ -5,7 +5,7 @@
    only for status. */
 @theme {
   --color-cx-bar: #0a0a0a;
-  --color-cx-bg: #f6f6f7;
+  --color-cx-bg: #ffffff;
   --color-cx-side: #f3f3f4;
   --color-cx-hover: #e9e9eb;
   --color-cx-sel: #e2e2e5;
@@ -19,11 +19,14 @@
   --color-cx-faint: #a1a1aa;
   --color-cx-link: #0b57d0;
   --color-cx-brand: #c8102e;
+  /* Desk's own colour, the violet of its icon in the product switcher (#7c5cff), a shade darker so words read well */
+  --color-cx-desk: #6546e6;
+  --color-cx-desk-soft: #f0edff;
   --color-cx-ok: #16a34a;
   --color-cx-warn: #d97706;
   --color-cx-bad: #dc2626;
 
-  --font-sans: var(--font-body), "Segoe UI", system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", var(--font-body), system-ui, sans-serif;
 }
 
 html, body { background: var(--color-cx-bg); color: var(--color-cx-text); }
@@ -56,3 +59,15 @@ form:has(select[name="action"]):not(:has(select[name="action"] option[value="use
 }
 .req-day { display: none; }
 tr:has(input[type="checkbox"][name^="on_"]:checked) .req-day { display: inline; }
+
+/* Tables (owner, 25 Dec 2026, as in HR and Finance): a light header row and thin lines. The box around the table is the
+   outer line, so it is never drawn twice. On phones request rows are cards, so the cells carry no lines there. */
+main table { border-collapse: collapse; }
+main table thead :is(th, td) { background: #f6f7f9; color: var(--color-cx-text); }
+@media (min-width: 640px) {
+  main table :is(th, td) { border: 1px solid var(--color-cx-line); }
+  main .cx-box table tr > :first-child { border-left: 0; }
+  main .cx-box table tr > :last-child { border-right: 0; }
+  main .cx-box table > :first-child > tr:first-child > * { border-top: 0; }
+  main .cx-box table > :last-child > tr:last-child > * { border-bottom: 0; }
+}

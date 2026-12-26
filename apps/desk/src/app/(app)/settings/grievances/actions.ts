@@ -24,7 +24,7 @@ export async function installGrievances(): Promise<ActionResult> {
     const { data, error } = await db.rpc("grievance_install", { p_org: ctx.org.id });
     if (error) return { error: friendly(error.message) };
     const r = data as { teams: number; committees: number; types: number };
-    return done(r.types || r.teams || r.committees ? `Added ${r.types} grievance types, ${r.teams} teams and ${r.committees} committees.` : "Everything in the ready-made set is already here.");
+    return done(r.types || r.teams || r.committees ? `Added ${r.types} grievance types, ${r.teams} teams and ${r.committees} committees.` : "The usual kinds are already here.");
   });
 }
 

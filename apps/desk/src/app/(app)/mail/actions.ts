@@ -11,11 +11,11 @@ export async function decideMail(_: ActionResult, f: FormData): Promise<ActionRe
   const ctx = await getCtx();
   if (!ctx.canWork) return { error: "You cannot work on requests here." };
   const decision = String(f.get("decision"));
-  if (!DECISIONS.includes(decision)) return { error: "Unknown choice." };
+  if (!DECISIONS.includes(decision)) return { error: "Choose what to do with the mail." };
   const { error } = await loose(ctx.db).rpc("mail_review_decide", { p_review: Number(f.get("id")), p_decision: decision, p_note: String(f.get("note") ?? "") || null });
   if (error) return { error: friendly(error.message) };
   revalidatePath("/mail");
-  return { ok: { approve: "Added to the request.", block_sender: "Sender blocked.", block_domain: "Domain blocked.", dismiss: "Dismissed." }[decision] };
+  return { ok: { approve: "Added to the request.", block_sender: "Sender blocked.", block_domain: "Domain blocked.", dismiss: "Set aside." }[decision] };
 }
 
 export async function setSenderVerified(_: ActionResult, f: FormData): Promise<ActionResult> {

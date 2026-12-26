@@ -1,114 +1,113 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { ProductSwitcher } from "@/components/product-switcher";
 import type { Ctx } from "@/lib/context";
-import { NavLink } from "@/components/nav-link";
+import { SideNav, MobileNav, type MenuItem } from "@/components/nav-link";
+import { DeskMark } from "@/components/desk-mark";
 import { Icon } from "@/components/icons";
+import { Bell, BellLink } from "@/components/bell";
 import { switchOrg } from "@/app/(app)/actions";
 import { Toaster, ActionForm } from "@/components/action-form";
-import { NAV, GROUP_ORDER } from "@/lib/nav";
-
-function Group({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="lg:pt-4">
-      <p className="hidden px-3 pb-1 text-[12px] text-cx-muted lg:block">{label}</p>
-      <div className="flex gap-1 lg:block lg:space-y-0.5">{children}</div>
-    </div>
-  );
-}
-
+import { NAV } from "@/lib/nav";
 import { ROLE_NAME } from "@/lib/roles";
-function roleLabel(ctx: Ctx) {
+
+function roleText(ctx: Ctx) {
   const names = ["owner", "desk_admin", "team_lead", "agent", "committee_member", "ombudsperson", "viewer"].filter((r) => ctx.roles.includes(r)).map((r) => ROLE_NAME[r]);
   if (ctx.it) names.push("IT coordinator");
-  return names.length ? names.join(", ") : ctx.role === "admin" ? "Desk admin" : "Agent";
+  return names.length ? names.join(", ") : ctx.role === "admin" ? ROLE_NAME.desk_admin : ROLE_NAME.agent;
 }
 
-// Black product bar, this product's own short sidebar, and the work area.
-export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }) {
-  const visible = NAV.filter((e) => e.show(ctx));
-  const nav = (
-    <>
-      <div className="flex gap-1 lg:block"><NavLink href={ctx.itOnly ? "/it" : "/home"} icon="home" label="Home" exact /></div>
-      {GROUP_ORDER.map((g) => {
-        const items = visible.filter((e) => e.group === g);
-        if (!items.length) return null;
-        return (
-          <Group key={g} label={g}>
-            {items.map((e) => <NavLink key={e.href} href={e.href} icon={e.icon} label={e.label} exact={e.exact} />)}
-          </Group>
-        );
-      })}
-    </>
-  );
-
+// The person's own things: role, computers they are signed in on, sign out.
+function Account({ ctx, up }: { ctx: Ctx; up?: boolean }) {
+  const office = /^(office|accounts|admin|hr|finance|cashier|principal|exam|help|support)[@.]/i.test(ctx.email ?? "");
   return (
-    <div className="min-h-dvh">
-      <header className="sticky top-0 z-30 flex h-12 items-center gap-3 bg-cx-bar px-4 text-white">
-        <Link href="/home" className="flex items-baseline gap-2">
-          <span className="text-[15px] font-semibold tracking-[-0.01em]">Eternity</span>
-          <span className="text-[15px] text-white/70">Desk</span>
-        </Link>
-        {ctx.setUp && (
-          <form action="/tickets" role="search" className="ml-2 hidden min-w-0 md:block">
-            <input type="hidden" name="view" value="all" />
-            <label htmlFor="find" className="sr-only">Find a request</label>
-            <input id="find" name="q" placeholder="Find a request: reference, name, email, phone" className="h-8 w-[300px] rounded-md border border-white/20 bg-white/10 px-2.5 text-[13px] text-white outline-none placeholder:text-white/55 focus:border-white/50" />
-          </form>
-        )}
-        <div className="ml-auto flex min-w-0 items-center gap-3">
-          {ctx.orgs.length > 1 ? (
-            <ActionForm action={switchOrg} className="flex items-center gap-2">
-              <label htmlFor="org" className="sr-only">Organisation</label>
-              <select id="org" name="org" defaultValue={ctx.org.id} className="max-w-[220px] truncate rounded-md border border-white/20 bg-white/10 px-2 py-1 text-[13px] text-white">
-                {ctx.orgs.map((o) => <option key={o.id} value={o.id} className="text-cx-text">{o.name}</option>)}
-              </select>
-              <button className="rounded-md border border-white/20 px-2 py-1 text-[12.5px] text-white/85 hover:bg-white/10">Open</button>
-            </ActionForm>
-          ) : (
-            <span className="truncate text-[13px] text-white/80">{ctx.org.name}</span>
-          )}
-          <ProductSwitcher current="desk" currentOrg={ctx.org.id} />
-          <details className="relative">
-            <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-2 py-1 text-[13px] text-white/85 hover:bg-white/10">
-              <span className="max-w-[180px] truncate">{ctx.email ?? "Account"}</span>
-              <Icon name="chevron-down" size={14} />
-            </summary>
-            <div className="absolute right-0 mt-1 w-52 overflow-hidden rounded-md border border-cx-line bg-cx-card py-1 text-cx-text shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
-              <p className="px-3 py-2 text-[12px] text-cx-muted">Your role: {roleLabel(ctx)}</p>
-              <form action="/auth/signout" method="post">
-                <button className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised">
-                  <Icon name="sign-out" size={16} /> Sign out
-                </button>
-              </form>
-            </div>
-          </details>
-        </div>
-      </header>
+    <details className="relative">
+      <summary className="flex cursor-pointer list-none items-center gap-2.5 rounded-[10px] p-2 hover:bg-[#f3f4f6] max-lg:p-1 [&::-webkit-details-marker]:hidden" title={ctx.email ?? "Account"} aria-label="Your account">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={office ? "/avatars/official.svg" : "/avatars/person.svg"} alt="" width={36} height={36} className="h-9 w-9 shrink-0 rounded-[10px] max-lg:h-7 max-lg:w-7" />
+        {up && <><span className="min-w-0 flex-1 truncate text-[13px]">{ctx.email ?? "Account"}</span><Icon name="chevron-down" size={14} /></>}
+      </summary>
+      <div className={`absolute z-40 w-60 overflow-hidden rounded-[10px] border border-cx-line bg-white py-1 shadow-[0_12px_32px_rgba(0,0,0,0.12)] ${up ? "bottom-full left-0 mb-1" : "right-0 mt-1"}`}>
+        <p className="truncate px-3 pt-1 text-[13px] text-cx-text">{ctx.email ?? "Account"}</p>
+        <p className="px-3 pb-2 text-[12.5px] text-cx-muted">{roleText(ctx)}</p>
+        <Link href="/devices" className="block px-3 py-2 text-[13px] hover:bg-cx-raised">My devices</Link>
+        <form action="/auth/signout" method="post">
+          <button className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised"><Icon name="sign-out" size={16} /> Sign out</button>
+        </form>
+      </div>
+    </details>
+  );
+}
 
-      <div className="lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
-        <div className="hidden border-r border-cx-line bg-cx-side lg:block">
-          <aside className="sticky top-12 h-[calc(100dvh-3rem)] overflow-y-auto px-2 pb-6 pt-3">
-            <p className="mb-1 truncate px-3 text-[13px] font-semibold text-cx-text" title={ctx.org.name}>{ctx.org.name}</p>
-            <nav>{nav}</nav>
-          </aside>
-        </div>
-        <nav className="sticky top-12 z-20 flex gap-1 overflow-x-auto border-b border-cx-line bg-cx-side px-2 py-1.5 lg:hidden">{nav}</nav>
-        <main className="mx-auto w-full max-w-[1280px] min-w-0 px-4 pb-12 pt-5 sm:px-6">
-          {ctx.readOnly && (
-            <p role="status" className="mb-4 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text-2">
-              <b className="font-semibold text-cx-text">This desk is read-only.</b> The trial or plan has ended. Everything can be read and nothing has been deleted.{" "}
-              {(ctx.isOwner || ctx.isDeskAdmin) ? <Link href="/settings/billing" className="font-medium text-cx-link hover:underline">See billing</Link> : "Ask the account owner to pay the open invoice."}
-            </p>
+// White side menu and white top bar, the same shell as HR and Finance (owner, 25 Dec 2026).
+export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }) {
+  const items: MenuItem[] = NAV.filter((n) => n.show(ctx)).map(({ href, icon, label, exact, also }) => ({ href, icon, label, exact, also }));
+  const requests = items.some((i) => i.href === "/tickets");
+  const home = ctx.itOnly ? "/it" : "/home";
+  return (
+    <div className="min-h-dvh bg-white">
+      <div className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col bg-white print:hidden lg:flex">
+        <Link href={home} className="flex h-16 shrink-0 items-center px-6"><DeskMark /></Link>
+        <aside className="min-h-0 flex-1 overflow-y-auto px-3 pb-6 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"><SideNav items={items} /></aside>
+        <div className="shrink-0 px-3 py-2"><Account ctx={ctx} up /></div>
+      </div>
+
+      <div className="flex min-h-dvh min-w-0 flex-col lg:pl-[248px] print:pl-0">
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-[#e8eaee] bg-white px-4 print:hidden sm:gap-3 sm:px-6 max-lg:z-30 max-lg:h-14">
+          <Link href={home} className="shrink-0 max-sm:hidden lg:hidden"><DeskMark /></Link>
+          {ctx.orgs.length > 1 ? (
+            <details className="relative min-w-0">
+              <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-[9px] px-2 py-1.5 text-[14px] font-medium hover:bg-cx-raised [&::-webkit-details-marker]:hidden">
+                <span className="max-w-[260px] truncate">{ctx.org.name}</span><Icon name="chevron-down" size={14} className="shrink-0" />
+              </summary>
+              <div className="absolute left-0 z-40 mt-1 max-h-[60vh] w-72 overflow-y-auto rounded-[10px] border border-cx-line bg-white py-1 shadow-[0_12px_32px_rgba(0,0,0,0.12)]">
+                {ctx.orgs.map((o) => (
+                  <ActionForm key={o.id} action={switchOrg}>
+                    <input type="hidden" name="org" value={o.id} />
+                    <button className={`flex w-full px-3 py-2 text-left text-[13.5px] hover:bg-cx-raised ${o.id === ctx.org.id ? "font-semibold text-cx-desk" : ""}`} aria-current={o.id === ctx.org.id ? "true" : undefined}><span className="truncate">{o.name}</span></button>
+                  </ActionForm>
+                ))}
+              </div>
+            </details>
+          ) : <span className="min-w-0 truncate px-2 text-[14px] font-medium lg:max-w-[260px]">{ctx.org.name}</span>}
+          {requests && (
+            <form action="/tickets" role="search" className="hidden min-w-0 flex-1 sm:max-w-[420px] md:block">
+              <input type="hidden" name="view" value="all" />
+              <label htmlFor="find" className="sr-only">Find a request by number, name, email or phone</label>
+              <input id="find" name="q" type="search" maxLength={80} placeholder="Find a request: number, name, email or phone"
+                className="h-9 w-full rounded-[10px] border border-cx-line bg-[#f6f7f9] px-3 text-[13px] text-cx-text outline-none placeholder:text-cx-muted focus:border-cx-desk focus:bg-white" />
+            </form>
           )}
-          {!ctx.readOnly && ctx.billing.status === "trial" && ctx.billing.trialDaysLeft !== null && ctx.billing.trialDaysLeft <= 5 && (ctx.isOwner || ctx.isDeskAdmin) && (
-            <p role="status" className="mb-4 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text-2">
-              Your free trial ends in {ctx.billing.trialDaysLeft} {ctx.billing.trialDaysLeft === 1 ? "day" : "days"}. <Link href="/settings/billing" className="font-medium text-cx-link hover:underline">Choose a plan</Link>
-            </p>
-          )}
-          {children}
-        </main>
+          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+            {ctx.setUp && !ctx.itOnly && <Suspense fallback={<BellLink />}><Bell ctx={ctx} /></Suspense>}
+            <ProductSwitcher current="desk" currentOrg={ctx.org.id} />
+            <div className="lg:hidden"><Account ctx={ctx} /></div>
+          </div>
+        </header>
+        <MobileNav items={items} />
+        <Banner ctx={ctx} />
+        <main className="w-full min-w-0 max-w-[1440px] flex-1 px-4 pb-12 pt-6 sm:px-8">{children}</main>
+        <footer className="px-4 pb-20 text-center text-[12px] text-cx-faint print:hidden sm:px-6 lg:pb-5">Powered by Eternity</footer>
       </div>
       <Toaster />
     </div>
   );
+}
+
+// Trial and read-only notices; billing links only for those who can act on them.
+function Banner({ ctx }: { ctx: Ctx }) {
+  const b = ctx.billing, canBill = ctx.isOwner || ctx.isDeskAdmin;
+  const cls = "border-b border-cx-line bg-white px-4 py-2.5 text-[13px] text-cx-text-2 print:hidden sm:px-8";
+  if (ctx.readOnly) return (
+    <div role="status" className={cls}>
+      <b className="font-semibold text-cx-text">The trial or plan has ended, so Desk is read-only.</b> Nothing has been deleted.{" "}
+      {canBill ? <Link href="/settings/billing" className="font-medium text-cx-link hover:underline">See bills</Link> : "Ask the account owner to pay the open invoice."}
+    </div>
+  );
+  if (b.status === "trial" && b.trialDaysLeft !== null && b.trialDaysLeft <= 5 && canBill) return (
+    <div role="status" className={cls}>
+      Your free trial ends in {b.trialDaysLeft} {b.trialDaysLeft === 1 ? "day" : "days"}. <Link href="/settings/billing" className="font-medium text-cx-link hover:underline">Choose a plan</Link>
+    </div>
+  );
+  return null;
 }

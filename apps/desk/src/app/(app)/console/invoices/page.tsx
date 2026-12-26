@@ -32,11 +32,11 @@ export default async function ConsoleInvoices() {
         <Table head={[{ label: "Invoice" }, { label: "Organisation" }, { label: "Amount", right: true }, { label: "Status" }, { label: "Record payment" }]}>
           {rows.map((r) => (
             <tr key={r.id} className="align-top">
-              <td className={td}><span className="text-cx-text">{r.number}</span><span className="block text-[12.5px] text-cx-muted">{fmtDate(r.period_start)} · {r.quantity} people</span></td>
+              <td className={td}><span className="text-cx-text">{r.number}</span><span className="block text-[12.5px] text-cx-muted">{fmtDate(r.period_start)}, {r.quantity} people</span></td>
               <td className={td}>{names.get(r.org_id) ?? "Unknown"}</td>
               <td className={`${td} text-right tabular-nums`}>{rupees(r.amount_paise)}</td>
               <td className={td}><Status tone={r.status === "paid" ? "ok" : r.status === "open" ? (r.due_on < today ? "bad" : "warn") : "off"}>{r.status === "paid" ? `Paid ${fmtDate(r.paid_at?.slice(0, 10))}` : r.status === "open" ? `Due ${fmtDate(r.due_on)}` : "Cancelled"}</Status>
-                {r.status === "paid" && <span className="block text-[12px] text-cx-faint">{String(r.payment_method).replace("_", " ")}{r.payment_ref ? ` · ${r.payment_ref}` : ""}</span>}</td>
+                {r.status === "paid" && <span className="block text-[12px] text-cx-faint">{String(r.payment_method).replace("_", " ")}{r.payment_ref ? `, ${r.payment_ref}` : ""}</span>}</td>
               <td className={td}>
                 {r.status === "open" && (
                   <div className="flex flex-wrap items-center gap-2">

@@ -16,10 +16,10 @@ export function PersonAccess({ userId, hasPassword, steps, viaProvider }: { user
     <form action={run} className="mt-1">
       <input type="hidden" name="user_id" value={userId} />
       <p className="text-[12px] text-cx-faint">
-        {hasPassword ? "Has a password" : "No password yet"} · {steps > 0 ? "2-step set up" : "no 2-step yet"}
+        {hasPassword ? "Has a password" : "No password yet"}, {steps > 0 ? "2-step set up" : "no 2-step yet"}
       </p>
       <div className="mt-0.5 flex flex-wrap gap-x-3">
-        {!hasPassword && act("set_password_link", "Make a set-password link")}
+        {!hasPassword && act("set_password_link", "Make a password link")}
         {steps > 0 && act("reset_2step", "Reset 2-step")}
       </div>
       {res?.error && <p role="alert" className="mt-1 text-[12.5px] text-cx-bad">{res.error}</p>}

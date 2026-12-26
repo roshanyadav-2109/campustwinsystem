@@ -1,6 +1,6 @@
 import { requireConfig } from "@/lib/context";
 import { loose } from "@/lib/loose";
-import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
+import { Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { addForm, addField, toggleField } from "../config-actions";
 
@@ -21,12 +21,11 @@ export default async function Forms() {
   for (const t of (types ?? []) as { name: string; form_id: number | null }[]) if (t.form_id) used.set(t.form_id, [...(used.get(t.form_id) ?? []), t.name]);
   return (
     <div className="space-y-4">
-      <PageHeader title="Forms" sub="Questions asked on top of subject and details" />
       <Section title="Add a form"><ActionForm action={addForm} reset className="flex gap-2"><label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Form name <input name="name" required maxLength={120} placeholder="Form name" className={inputCls} /></label><Submit className={btnPrimary}>Add</Submit></ActionForm></Section>
       {((forms ?? []) as { id: number; name: string }[]).map((f) => (
-        <Section key={f.id} title={f.name} desc={used.get(f.id)?.length ? `Used by: ${used.get(f.id)!.join(", ")}` : "Not used by any request type yet"} flush>
+        <Section key={f.id} title={f.name} desc={used.get(f.id)?.length ? `Used by: ${used.get(f.id)!.join(", ")}` : "Not used yet. Choose it in Request types."} flush>
           {fl.filter((x) => x.form_id === f.id).length === 0 ? <Empty>No questions yet.</Empty> : (
-            <Table head={[{ label: "Question" }, { label: "Key" }, { label: "Kind" }, { label: "Rules" }, { label: "" }]}>
+            <Table head={[{ label: "Question" }, { label: "Short code" }, { label: "Answer" }, { label: "Rules" }, { label: "" }]}>
               {fl.filter((x) => x.form_id === f.id).map((x) => (
                 <tr key={x.id} className={x.active ? "" : "opacity-60"}>
                   <td className={td}>{x.label}{x.required ? " *" : ""}</td><td className={`${td} font-mono text-[12px]`}>{x.key}</td>
@@ -40,12 +39,12 @@ export default async function Forms() {
           <ActionForm action={addField} reset className="grid gap-3 border-t border-cx-line p-5 sm:grid-cols-2 lg:grid-cols-4">
             <input type="hidden" name="form_id" value={f.id} />
             <div><label className={labelCls} htmlFor={`l${f.id}`}>Question</label><input id={`l${f.id}`} name="label" required maxLength={120} className={inputCls} /></div>
-            <div><label className={labelCls} htmlFor={`k${f.id}`}>Key (no spaces)</label><input id={`k${f.id}`} name="key" required maxLength={40} pattern="[a-z][a-z0-9_]*" className={inputCls} /></div>
+            <div><label className={labelCls} htmlFor={`k${f.id}`}>Short code (no spaces)</label><input id={`k${f.id}`} name="key" required maxLength={40} pattern="[a-z][a-z0-9_]*" className={inputCls} /></div>
             <div><label className={labelCls} htmlFor={`t${f.id}`}>Kind</label><select id={`t${f.id}`} name="kind" className={inputCls}><option value="text">Short text</option><option value="longtext">Long text</option><option value="select">Choose one</option><option value="multiselect">Choose several</option><option value="date">Date</option><option value="number">Number</option><option value="student_ref">Student ID</option></select></div>
             <div><label className={labelCls} htmlFor={`s${f.id}`}>Order</label><input id={`s${f.id}`} name="sort" type="number" defaultValue={100} className={inputCls} /></div>
-            <div className="sm:col-span-2"><label className={labelCls} htmlFor={`o${f.id}`}>Options (one per line, for the choose kinds)</label><textarea id={`o${f.id}`} name="options" rows={2} className={inputCls} /></div>
-            <div><label className={labelCls} htmlFor={`sk${f.id}`}>Show only when key</label><input id={`sk${f.id}`} name="show_key" className={inputCls} placeholder="optional" /></div>
-            <div><label className={labelCls} htmlFor={`se${f.id}`}>equals</label><input id={`se${f.id}`} name="show_eq" className={inputCls} /></div>
+            <div className="sm:col-span-2"><label className={labelCls} htmlFor={`o${f.id}`}>Choices, one on each line</label><textarea id={`o${f.id}`} name="options" rows={2} className={inputCls} /></div>
+            <div><label className={labelCls} htmlFor={`sk${f.id}`}>Show only when (short code)</label><input id={`sk${f.id}`} name="show_key" className={inputCls} placeholder="optional" /></div>
+            <div><label className={labelCls} htmlFor={`se${f.id}`}>is</label><input id={`se${f.id}`} name="show_eq" className={inputCls} /></div>
             <div className="sm:col-span-2"><label className={labelCls} htmlFor={`h${f.id}`}>Help text</label><input id={`h${f.id}`} name="help" maxLength={300} className={inputCls} /></div>
             <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2"><input type="checkbox" name="required" className="accent-cx-text" /> Required</label>
             <div><Submit className={btnGhost}>Add question</Submit></div>

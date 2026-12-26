@@ -20,7 +20,7 @@ const STATUSES = ["open", "in_progress", "waiting", "resolved", "closed"];
 export async function switchOrg(_: ActionResult, form: FormData): Promise<ActionResult> {
   const ctx = await getCtx();
   const id = str(form, "org");
-  if (!ctx.orgs.some((o) => o.id === id)) return { error: "You cannot open that organisation." };
+  if (!ctx.orgs.some((o) => o.id === id)) return { error: "You cannot open that institution." };
   (await cookies()).set(ORG_COOKIE, id, { httpOnly: true, sameSite: "lax", secure: true, path: "/", maxAge: 60 * 60 * 24 * 365 });
   return { go: "/home" };
 }
@@ -59,9 +59,9 @@ export async function updateTicket(_: ActionResult, f: FormData): Promise<Action
   const id = intOrNull(str(f, "id"));
   const status = str(f, "status"), priority = str(f, "priority"), kind = str(f, "kind");
   const assignee = str(f, "assignee_id") || null;
-  if (!id) return { error: "Not found." };
+  if (!id) return { error: "This request is no longer here." };
   if (!STATUSES.includes(status) || !PRIORITIES.includes(priority) || !KINDS.includes(kind)) return { error: "Check the status, priority and type." };
-  if (assignee && !/^[0-9a-f-]{36}$/.test(assignee)) return { error: "Choose who it is assigned to." };
+  if (assignee && !/^[0-9a-f-]{36}$/.test(assignee)) return { error: "Choose who should have it." };
   const { error } = await db.from("ticket").update({ status, priority, kind, assignee_id: assignee, category_id: intOrNull(str(f, "category_id")) }).eq("org_id", org.id).eq("id", id);
   return error ? { error: friendly(error.message) } : done("Saved.");
 }
@@ -72,7 +72,7 @@ export async function replyTicket(_: ActionResult, f: FormData): Promise<ActionR
   const body = str(f, "body");
   const internal = str(f, "mode") === "note";
   const then = str(f, "then");
-  if (!id) return { error: "Not found." };
+  if (!id) return { error: "This request is no longer here." };
   if (!body) return { error: internal ? "Write the note." : "Write the reply." };
   if (body.length > 8000) return { error: "Keep it under 8,000 characters." };
   const { error } = await db.from("message").insert({ org_id: org.id, ticket_id: id, author_kind: "agent", author_user_id: userId, author_name: await agentName(email), body, internal });
@@ -105,28 +105,28 @@ export async function saveSettings(_: ActionResult, f: FormData): Promise<Action
   const hours: Record<string, number> = {};
   for (const k of ["respond_urgent", "respond_high", "respond_normal", "respond_low", "resolve_urgent", "resolve_high", "resolve_normal", "resolve_low"]) {
     const v = Number(str(f, k));
-    if (!Number.isInteger(v) || v < 1 || v > (k.startsWith("respond") ? 720 : 2160)) return { error: "Deadlines are whole numbers of hours." };
+    if (!Number.isInteger(v) || v < 1 || v > (k.startsWith("respond") ? 720 : 2160)) return { error: "Time limits are whole hours." };
     hours[k] = v;
   }
   for (const p of ["urgent", "high", "normal", "low"]) {
-    if (hours[`resolve_${p}`] < hours[`respond_${p}`]) return { error: `For ${p} requests, the resolution time cannot be shorter than the response time.` };
+    if (hours[`resolve_${p}`] < hours[`respond_${p}`]) return { error: `For ${p} requests, the time to resolve cannot be shorter than the time to reply.` };
   }
   const { error } = await db.from("settings").update({ ...hours, display_name: str(f, "display_name") || null, form_open: f.get("form_open") === "on", updated_at: new Date().toISOString() }).eq("org_id", org.id);
-  return error ? { error: friendly(error.message) } : done("Settings saved. New deadlines apply to new requests and priority changes.");
+  return error ? { error: friendly(error.message) } : done("Saved. New requests get these time limits.");
 }
 
 export async function addCategory(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only a desk admin can change categories." };
+  if (!isAdmin) return { error: "Only a desk admin can change subjects." };
   const name = str(f, "name");
   if (!name || name.length > 80) return { error: "Add a name (up to 80 characters)." };
   const { error } = await db.from("category").insert({ org_id: org.id, name });
-  return error ? { error: friendly(error.message) } : done("Category added.");
+  return error ? { error: friendly(error.message) } : done("Added.");
 }
 
 export async function toggleCategory(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only a desk admin can change categories." };
+  if (!isAdmin) return { error: "Only a desk admin can change subjects." };
   const { error } = await db.from("category").update({ active: str(f, "active") === "1" }).eq("org_id", org.id).eq("id", intOrNull(str(f, "id")) ?? -1);
   return error ? { error: friendly(error.message) } : done("Saved.");
 }
@@ -145,7 +145,7 @@ async function loginForEmail(email: string): Promise<string | null> {
 
 export async function addTeamMember(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only a desk admin can add agents." };
+  if (!isAdmin) return { error: "Only a desk admin can add people." };
   const email = str(f, "email").toLowerCase();
   const role = str(f, "role");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "Enter a valid email." };
@@ -153,12 +153,12 @@ export async function addTeamMember(_: ActionResult, f: FormData): Promise<Actio
   const userId = await loginForEmail(email);
   if (!userId) return { error: "Could not set up a login for this email." };
   const { error } = await db.from("team").upsert({ org_id: org.id, user_id: userId, role }, { onConflict: "org_id,user_id" });
-  return error ? { error: friendly(error.message) } : done(`${email} can now sign in with Google or Microsoft, or with a set-password link you make in Settings.`);
+  return error ? { error: friendly(error.message) } : done(`${email} can now sign in with Google or Microsoft, or with a password link you make in Settings.`);
 }
 
 export async function removeTeamMember(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin, userId } = await getCtx();
-  if (!isAdmin) return { error: "Only a desk admin can remove agents." };
+  if (!isAdmin) return { error: "Only a desk admin can remove people." };
   const who = str(f, "user_id");
   if (who === userId) return { error: "You cannot remove yourself." };
   const { error } = await db.from("team").delete().eq("org_id", org.id).eq("user_id", who);

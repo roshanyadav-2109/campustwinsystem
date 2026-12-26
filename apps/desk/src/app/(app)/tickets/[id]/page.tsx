@@ -80,29 +80,29 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
   const items: Item[] = [
     ...messages.map((m) => ({ at: m.created_at, key: `m${m.id}`, node: (
       <div className={`rounded-[10px] border p-4 ${m.internal ? "border-dashed border-cx-warn/60 bg-cx-warn/[0.05]" : m.formal ? "border-cx-text bg-cx-card" : m.author_kind === "agent" ? "border-cx-line-strong bg-cx-raised" : "border-cx-line bg-cx-card"}`}>
-        <p className="text-[12.5px] text-cx-muted">{m.internal ? "Internal note by " : m.formal ? "Formal notice by " : ""}{m.author_name}{m.author_kind === "requester" ? ` (requester${m.via === "email" ? ", by email" : ""})` : ""}, {fmtWhen(m.created_at)}</p>
+        <p className="text-[12.5px] text-cx-muted">{m.internal ? "Internal note by " : m.formal ? "Formal notice by " : ""}{m.author_name}{m.author_kind === "requester" ? `${m.via === "email" ? " (by email)" : ""}` : ""}, {fmtWhen(m.created_at)}</p>
         <p className="mt-1 whitespace-pre-line text-[14px] leading-6 text-cx-text">{m.body}</p>
         <Files list={fileList(m.id)} />
       </div>) })),
     ...events.map((e) => ({ at: e.created_at, key: `e${e.id}`, node: (
       <p className="px-1 text-[12.5px] text-cx-muted">
         {e.kind === "status" || e.kind === "reopened" ? `${e.kind === "reopened" ? "Reopened: " : "Status: "}${STATUS_LABEL[String(e.data.from)] ?? e.data.from} to ${STATUS_LABEL[String(e.data.to)] ?? e.data.to}`
-          : e.kind === "assigned" ? `Assigned to ${lk.agents.names.get(String(e.data.to)) ?? "nobody"}` : e.kind === "team" ? `Moved to ${lk.teamNames.get(Number(e.data.to)) ?? "no team"}`
+          : e.kind === "assigned" ? `Given to ${lk.agents.names.get(String(e.data.to)) ?? "nobody"}` : e.kind === "team" ? `Moved to ${lk.teamNames.get(Number(e.data.to)) ?? "no team"}`
           : e.kind === "priority" ? `Priority: ${e.data.from} to ${e.data.to}` : e.kind === "type" ? `Type changed to ${lk.typeNames.get(Number(e.data.to)) ?? "none"}`
-          : e.kind === "merged" ? "Merged into another request" : e.kind === "macro" ? (e.data.macro ? `Macro "${e.data.macro}" applied` : "Reassigned") : e.kind}
-        {e.actor_user ? `, by ${lk.agents.names.get(e.actor_user) ?? "an agent"}` : ""}{e.reason ? `. Reason: ${e.reason}` : ""}, {fmtWhen(e.created_at)}
+          : e.kind === "merged" ? "Joined to another request" : e.kind === "macro" ? (e.data.macro ? `One-click step "${e.data.macro}" used` : "Given to someone else") : e.kind}
+        {e.actor_user ? `, by ${lk.agents.names.get(e.actor_user) ?? "the desk"}` : ""}{e.reason ? `. Reason: ${e.reason}` : ""}, {fmtWhen(e.created_at)}
       </p>) })),
   ].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
 
   return (
     <div>
-      <PageHeader title={t.subject} sub={<span className="flex flex-wrap items-center gap-x-3"><span className="font-mono">{t.ref}</span><span>{lk.typeNames.get(t.type_id) ?? KIND_LABEL[t.kind]}</span><Status tone={STATUS_TONE[t.status] ?? "off"}>{STATUS_LABEL[t.status] ?? t.status}</Status>{t.confidential && <span>Confidential</span>}{t.merged_into && <span>Merged</span>}</span>}>
-        <ActionForm action={watchRequest} className="inline"><input type="hidden" name="id" value={id} /><input type="hidden" name="on" value={watching ? "0" : "1"} /><Submit className={btnGhost} pending="Saving">{watching ? "Stop watching" : "Watch"}</Submit></ActionForm>
+      <PageHeader back={{ href: `/tickets?view=${from}`, label: "Requests" }} title={t.subject} sub={<span className="flex flex-wrap items-center gap-x-3"><span className="font-mono">{t.ref}</span><span>{lk.typeNames.get(t.type_id) ?? KIND_LABEL[t.kind]}</span><Status tone={STATUS_TONE[t.status] ?? "off"}>{STATUS_LABEL[t.status] ?? t.status}</Status>{t.confidential && <span>Confidential</span>}{t.merged_into && <span>Joined to another request</span>}</span>}>
+        <ActionForm action={watchRequest} className="inline"><input type="hidden" name="id" value={id} /><input type="hidden" name="on" value={watching ? "0" : "1"} /><Submit className={btnGhost} pending="Saving">{watching ? "Stop following" : "Follow"}</Submit></ActionForm>
         {ctx.canWork && !t.merged_into && !t.workflow_id && (done
           ? <ActionForm action={quickStatus} className="inline"><input type="hidden" name="id" value={id} /><input type="hidden" name="status" value="open" /><Submit className={btnGhost} pending="Reopening">Reopen</Submit></ActionForm>
           : <ActionForm action={quickStatus} className="inline"><input type="hidden" name="id" value={id} /><input type="hidden" name="status" value="resolved" /><Submit className={btnGhost} pending="Resolving">Resolve</Submit></ActionForm>)}
-        {!t.assignee_id && ctx.canWork && <ActionForm action={claimRequest} className="inline"><input type="hidden" name="id" value={id} /><Submit className={btnPrimary} pending="Claiming">Claim</Submit></ActionForm>}
-        <a href={`/tickets/next?from=${from}&after=${id}`} className={btnGhost} title="The next request in the same queue">Next request</a>
+        {!t.assignee_id && ctx.canWork && <ActionForm action={claimRequest} className="inline"><input type="hidden" name="id" value={id} /><Submit className={btnPrimary} pending="Taking">Take</Submit></ActionForm>}
+        <a href={`/tickets/next?from=${from}&after=${id}`} className={btnGhost} title="The next request in the same list">Next</a>
       </PageHeader>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-3">
@@ -116,15 +116,15 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
             )}
             <Files list={fileList(null)} />
           </div>
-          {((merged.data ?? []) as { id: number }[]).length > 0 && <p className="text-[13px] text-cx-muted">Merged in: {((merged.data ?? []) as { id: number; ref: string }[]).map((m, i) => <span key={m.id}>{i ? ", " : ""}<Link href={`/tickets/${m.id}`} className="text-cx-link hover:underline">{m.ref}</Link></span>)}</p>}
+          {((merged.data ?? []) as { id: number }[]).length > 0 && <p className="text-[13px] text-cx-muted">Joined to this one: {((merged.data ?? []) as { id: number; ref: string }[]).map((m, i) => <span key={m.id}>{i ? ", " : ""}<Link href={`/tickets/${m.id}`} className="text-cx-link hover:underline">{m.ref}</Link></span>)}</p>}
           {items.map((i) => <div key={i.key}>{i.node}</div>)}
-          {t.merged_into ? <p className="text-[13.5px] text-cx-muted">Merged into another request. Continue there.</p> : ctx.canWork ? (
+          {t.merged_into ? <p className="text-[13.5px] text-cx-muted">Joined to another request. Continue there.</p> : ctx.canWork ? (
             <Section title="Reply">
               <ReplyBox action={replyRequest} ticketId={id} firstName={first} canned={cannedList} agents={lk.agents.list.filter((a) => a.id !== ctx.userId).map((a) => ({ id: a.id, name: a.name }))}
                 presign={presignAgent} confidential={!!t.confidential} storage={storageReady()}
                 saveCanned={saveCanned} places={{ "{requester}": t.requester_name, "{number}": t.ref, "{agent}": agentName, "{org}": ctx.org.name }} />
             </Section>
-          ) : <p className="text-[13.5px] text-cx-muted">You can read this request, not reply.</p>}
+          ) : <p className="text-[13.5px] text-cx-muted">You can read this request but not reply.</p>}
         </div>
 
         <div className="space-y-4">
@@ -138,9 +138,9 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
                   <div><label htmlFor="priority" className={labelCls}>Priority</label>
                     <select id="priority" name="priority" defaultValue={t.priority} className={inputCls}><option value="urgent">Urgent</option><option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option></select></div>
                   <div><label htmlFor="type_id" className={labelCls}>Type</label>
-                    <select id="type_id" name="type_id" defaultValue={t.type_id ?? ""} className={inputCls}><option value="">Not typed</option>{lk.types.filter((x) => x.active || x.id === t.type_id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
+                    <select id="type_id" name="type_id" defaultValue={t.type_id ?? ""} className={inputCls}><option value="">No type</option>{lk.types.filter((x) => x.active || x.id === t.type_id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
                 </div>
-                <div><label htmlFor="category_id" className={labelCls}>About</label>
+                <div><label htmlFor="category_id" className={labelCls}>Subject area</label>
                   <select id="category_id" name="category_id" defaultValue={t.category_id ?? ""} className={inputCls}><option value="">Not set</option>{((cats.data ?? []) as { id: number; name: string; active: boolean }[]).filter((c) => c.active || c.id === t.category_id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
                 <div><label htmlFor="tags" className={labelCls}>Tags</label><input id="tags" name="tags" defaultValue={(t.tags ?? []).join(", ")} className={inputCls} /></div>
                 <Submit className={btnGhost}>Save</Submit>
@@ -148,45 +148,45 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
             </Section>
           )}
           {ctx.canWork && (
-            <Section title="Assignment" desc={t.assigned_at ? `Since ${fmtWhen(t.assigned_at)}` : undefined}>
+            <Section title="Who has it" desc={t.assigned_at ? `Since ${fmtWhen(t.assigned_at)}` : undefined}>
               <ActionForm action={assignRequest} className="space-y-3">
                 <input type="hidden" name="id" value={id} />
                 <div><label htmlFor="team_id" className={labelCls}>Team</label>
                   <select id="team_id" name="team_id" defaultValue={t.team_id ?? ""} className={inputCls}><option value="">No team</option>{lk.teams.filter((x) => x.active || x.id === t.team_id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
-                <div><label htmlFor="assignee_id" className={labelCls}>Assigned to</label>
+                <div><label htmlFor="assignee_id" className={labelCls}>Person</label>
                   <select id="assignee_id" name="assignee_id" defaultValue={t.assignee_id ?? ""} className={inputCls}><option value="">Nobody</option>{lk.agents.list.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
-                {(lead || !mine) && t.assignee_id && !mine && <div><label htmlFor="reason" className={labelCls}>Reason for the change</label><input id="reason" name="reason" maxLength={300} className={inputCls} /></div>}
-                {(mine || lead || !t.assignee_id) ? <Submit className={btnGhost}>Reassign</Submit> : <p className="text-[12.5px] text-cx-muted">Only the assignee or a team lead can reassign.</p>}
+                {(lead || !mine) && t.assignee_id && !mine && <div><label htmlFor="reason" className={labelCls}>Why it is moving</label><input id="reason" name="reason" maxLength={300} className={inputCls} /></div>}
+                {(mine || lead || !t.assignee_id) ? <Submit className={btnGhost}>Save</Submit> : <p className="text-[12.5px] text-cx-muted">Only the person who has it or a team lead can change this.</p>}
               </ActionForm>
             </Section>
           )}
           {ctx.canWork && ((macros.data ?? []) as { id: number; name: string }[]).length > 0 && (
-            <Section title="Macros">
+            <Section title="One-click steps">
               <ActionForm action={runMacro} className="flex gap-2">
                 <input type="hidden" name="id" value={id} />
-                <select name="macro_id" aria-label="Macro" className={inputCls}>{((macros.data ?? []) as { id: number; name: string }[]).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
-                <Submit className={btnGhost} pending="Applying">Apply</Submit>
+                <select name="macro_id" aria-label="One-click step" className={inputCls}>{((macros.data ?? []) as { id: number; name: string }[]).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
+                <Submit className={btnGhost} pending="Working">Do it</Submit>
               </ActionForm>
             </Section>
           )}
-          <Section title="Deadlines">
+          <Section title="Reply time limits">
             <dl className="space-y-2 text-[13.5px]">
               <div><dt className="text-cx-muted">First reply</dt><dd className={reply?.late ? "font-medium text-cx-bad" : "text-cx-text"}>{t.first_response_at ? `Replied ${fmtWhen(t.first_response_at)}` : reply ? `By ${fmtWhen(t.respond_due ?? t.respond_by)}, ${reply.text}` : ""}</dd></div>
-              <div><dt className="text-cx-muted">Resolution</dt><dd className={resolve?.late ? "font-medium text-cx-bad" : "text-cx-text"}>{t.resolved_at ? `Resolved ${fmtWhen(t.resolved_at)}` : resolve ? `By ${fmtWhen(t.resolve_due ?? t.resolve_by)}, ${resolve.text}` : ""}</dd></div>
+              <div><dt className="text-cx-muted">Resolve</dt><dd className={resolve?.late ? "font-medium text-cx-bad" : "text-cx-text"}>{t.resolved_at ? `Resolved ${fmtWhen(t.resolved_at)}` : resolve ? `By ${fmtWhen(t.resolve_due ?? t.resolve_by)}, ${resolve.text}` : ""}</dd></div>
               {grv && !done && (
                 <div><dt className="text-cx-muted">Grievance, level {grv.level}</dt>
                   <dd className={grv.overdue_at ? "font-medium text-cx-bad" : "text-cx-text"}>
-                    {grv.paused_at ? "Clock stopped while waiting on the requester" : grv.overdue_at ? `Overdue since ${fmtWhen(grv.overdue_at)}` : grv.stage_due ? `${t.confidential || t.committee_id ? (grv.level <= 1 ? "Committee chair told" : "Head of the institution told (no details)") : "Moves up"} on ${fmtWhen(grv.stage_due)} if not resolved` : ""}
+                    {grv.paused_at ? "Not counting while you wait for their reply" : grv.overdue_at ? `Overdue since ${fmtWhen(grv.overdue_at)}` : grv.stage_due ? `${t.confidential || t.committee_id ? (grv.level <= 1 ? "Committee chair told" : "Head of the institution told (no details)") : "Moves up"} on ${fmtWhen(grv.stage_due)} if not resolved` : ""}
                   </dd></div>
               )}
             </dl>
           </Section>
-          <Section title="Requester">
+          <Section title="From">
             <p className="text-[14px] text-cx-text">{t.requester_name}{t.anonymous ? " (filed anonymously)" : ""}</p>
-            {t.requester_email && <p className="text-[13.5px] text-cx-text-2">{t.requester_email}{t.requester_verified ? "" : " (unverified)"}</p>}
+            {t.requester_email && <p className="text-[13.5px] text-cx-text-2">{t.requester_email}{t.requester_verified ? "" : " (not checked)"}</p>}
             {t.requester_phone && <p className="text-[13.5px] text-cx-text-2">{t.requester_phone}</p>}
             {t.requester_kind && <p className="text-[13px] text-cx-muted">{t.requester_kind}{t.requester_person_ref ? `, id ${t.requester_person_ref}` : ""}</p>}
-            <p className="mt-2 break-all text-[12px] text-cx-faint">Tracking link: /t/{t.public_token}</p>
+            <p className="mt-2 break-all text-[12px] text-cx-faint">Their private link: /t/{t.public_token}</p>
           </Section>
           {t.source === "email" && t.mail_to && (
             <Section title="Email">
@@ -195,13 +195,13 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
             </Section>
           )}
           {ctx.canWork && !t.merged_into && (
-            <Section title="Related">
+            <Section title="Related requests">
               {((linkRows ?? []) as { id: number; ref: string; subject: string }[]).map((l) => <p key={l.id} className="text-[13px]"><Link href={`/tickets/${l.id}`} className="text-cx-link hover:underline">{l.ref}</Link> <span className="text-cx-muted">{l.subject}</span></p>)}
-              <ActionForm action={linkRequest} reset className="mt-2 flex gap-2"><input type="hidden" name="id" value={id} /><RefPicker name="other" not={id} placeholder="Link to: reference, subject or name" className={inputCls} /><Submit className={btnGhost}>Link</Submit></ActionForm>
+              <ActionForm action={linkRequest} reset className="mt-2 flex gap-2"><input type="hidden" name="id" value={id} /><RefPicker name="other" not={id} placeholder="Number, subject or name" className={inputCls} /><Submit className={btnGhost}>Link</Submit></ActionForm>
               {!t.confidential && <ActionForm action={mergeRequest} className="mt-3 space-y-2">
                 <input type="hidden" name="id" value={id} />
-                <RefPicker name="into" not={id} placeholder="Merge into: reference, subject or name" className={inputCls} /><input name="reason" placeholder="Reason (optional)" maxLength={200} className={inputCls} />
-                <Submit className={btnGhost}>Merge</Submit>
+                <RefPicker name="into" not={id} placeholder="Same as: number, subject or name" className={inputCls} /><input name="reason" placeholder="Reason (optional)" maxLength={200} className={inputCls} />
+                <Submit className={btnGhost}>Join the two</Submit>
               </ActionForm>}
             </Section>
           )}

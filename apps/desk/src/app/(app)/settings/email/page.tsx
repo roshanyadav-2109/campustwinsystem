@@ -23,7 +23,7 @@ function ForwardSteps({ from, to }: { from: string | null; to: string }) {
           <li>Google Admin console, Apps, Google Workspace, Gmail, Routing, Add another rule.</li>
           <li>Envelope recipient: {from || "your address"}. Add more recipients: {to}. Save.</li>
           <li>Or, for one mailbox: Gmail, Settings, Forwarding and POP/IMAP, add {to}, and keep Gmail&apos;s copy.</li>
-          <li>Google mails a confirmation code to {to}. It appears in Mail review: open it and copy the code.</li>
+          <li>Google mails a confirmation code to {to}. It appears in Mail to sort: open it and copy the code.</li>
         </ol>
       </details>
       <details className="rounded-md border border-cx-line p-3">
@@ -59,21 +59,21 @@ export default async function EmailSettings() {
 
   return (
     <div className="grid max-w-[900px] gap-4">
-      <Section title="Where your email arrives" desc="Mail forwarded to these addresses becomes a request. Only people who write in can add to their own request; replies from anyone else are held for review.">
+      <Section title="Where your email arrives" desc="Mail forwarded to these addresses becomes a request.">
         <dl className="grid gap-2 text-[13.5px]">
           <div className="flex flex-wrap items-center gap-2"><dt className="w-40 text-cx-muted">Main address</dt><dd>{main ? <CopyText text={main} label="main address" /> : "Set up the help desk first."}</dd></div>
           <div className="flex flex-wrap items-center gap-2"><dt className="w-40 text-cx-muted">Last mail received</dt><dd className="text-cx-text-2">{s.last_received_at ? fmtWhen(s.last_received_at) : "Nothing yet. Forward a test email once forwarding is set up."}</dd></div>
         </dl>
       </Section>
 
-      <Section title="Addresses by purpose" desc="Each address has its own queue, request type, priority and visibility, so mail is sorted before anyone opens it. Your institution keeps its own addresses (finance@yourcollege.edu) and forwards them to the matching address here." flush>
+      <Section title="Office addresses" desc="Keep your own addresses (finance@yourcollege.edu) and forward each one to its address here." flush>
         {canEdit && (
           <div className="flex flex-wrap items-center gap-3 border-b border-cx-line px-5 py-3">
-            <ActionForm action={setupStandard}><Submit className={standardCount ? btnGhost : btnPrimary} pending="Setting up">{standardCount ? "Add any missing standard addresses" : "Set up standard addresses"}</Submit></ActionForm>
-            <span className="text-[12.5px] text-cx-muted">Creates support, academic, administration, finance, HR, IT, exams, admissions, hostel, transport, library, registrar and the confidential grievance, Internal Committee, anti-ragging and SC/ST addresses, with their queues, request types and keyword rules. Nothing is sent. Safe to run again.</span>
+            <ActionForm action={setupStandard}><Submit className={standardCount ? btnGhost : btnPrimary} pending="Setting up">{standardCount ? "Add missing addresses" : "Add the usual addresses"}</Submit></ActionForm>
+            <span className="text-[12.5px] text-cx-muted">Adds support, academic, administration, finance, HR, IT, exams, admissions, hostel, transport, library and registrar, and the confidential grievance, Internal Committee, anti-ragging and SC/ST addresses, each with its team. No email is sent.</span>
           </div>
         )}
-        {(aliases ?? []).length === 0 ? <Empty>No addresses yet. The main address above works on its own.</Empty> : (
+        {(aliases ?? []).length === 0 ? <Empty>No office addresses yet. The main address above already works.</Empty> : (
           <ul className="divide-y divide-cx-line">
             {(aliases ?? []).map((a: any) => {
               const to = `${a.local_part}@${DOMAIN}`;
@@ -83,9 +83,9 @@ export default async function EmailSettings() {
                     <summary className="flex cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-[13.5px] hover:bg-cx-raised">
                       <span className="min-w-[260px] font-medium text-cx-text">{to}</span>
                       <span className="text-cx-text-2">{a.label || "-"}</span>
-                      <span className="text-cx-muted">{a.team_id ? teamName.get(a.team_id) ?? "" : "No queue"}{a.type_id ? `, ${typeName.get(a.type_id) ?? ""}` : ""}</span>
+                      <span className="text-cx-muted">{a.team_id ? teamName.get(a.team_id) ?? "" : "No team"}{a.type_id ? `, ${typeName.get(a.type_id) ?? ""}` : ""}</span>
                       {a.confidential && <span className="text-[12.5px] text-cx-muted">confidential</span>}
-                      {a.smart && <span className="text-[12.5px] text-cx-muted">sorted by keywords</span>}
+                      {a.smart && <span className="text-[12.5px] text-cx-muted">uses sorting rules</span>}
                       <span className="ml-auto"><Status tone={a.enabled ? "ok" : "off"}>{a.enabled ? "On" : "Off"}</Status></span>
                     </summary>
                     <div className="grid gap-4 border-t border-cx-line bg-cx-raised/40 px-5 py-4">
@@ -97,18 +97,18 @@ export default async function EmailSettings() {
                             <input type="hidden" name="id" value={a.id} />
                             <div><label className={labelCls}>Office name</label><input name="label" defaultValue={a.label ?? ""} maxLength={120} className={inputCls} /></div>
                             <div><label className={labelCls}>Address name (before the @)</label><input name="local_part" defaultValue={a.local_part} required maxLength={40} className={inputCls} /></div>
-                            <div><label className={labelCls}>Owner queue</label>
-                              <select name="team_id" defaultValue={a.team_id ?? ""} className={inputCls}><option value="">Default routing</option>{(teams ?? []).map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
+                            <div><label className={labelCls}>Team</label>
+                              <select name="team_id" defaultValue={a.team_id ?? ""} className={inputCls}><option value="">Use the sorting rules</option>{(teams ?? []).map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
                             <div><label className={labelCls}>Request type</label>
                               <select name="type_id" defaultValue={a.type_id ?? ""} className={inputCls}><option value="">No type</option>{(types ?? []).map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
                             <div><label className={labelCls}>Request type when a staff member writes</label>
                               <select name="staff_type_id" defaultValue={a.staff_type_id ?? ""} className={inputCls}><option value="">Same as above</option>{(types ?? []).map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
-                            <div><label className={labelCls}>Default priority</label>
+                            <div><label className={labelCls}>Usual priority</label>
                               <select name="default_priority" defaultValue={a.default_priority ?? ""} className={inputCls}><option value="">From the request type</option><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></div>
                             <div className="sm:col-span-2"><label className={labelCls}>Your own address that forwards here (optional, used in the steps above)</label><input name="forward_from" type="email" defaultValue={a.forward_from ?? ""} maxLength={254} placeholder="finance@yourcollege.edu" className={inputCls} /></div>
                             {a.confidential
-                              ? <p className="text-[12.5px] text-cx-muted sm:col-span-2">Confidential address: every mail becomes a confidential case, visible only to the people named on it. It is never sorted by keywords.</p>
-                              : <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2 sm:col-span-2"><input type="checkbox" name="smart" defaultChecked={a.smart} className="h-4 w-4" /> Sort mail on this address by the keyword rules (for a general address)</label>}
+                              ? <p className="text-[12.5px] text-cx-muted sm:col-span-2">Confidential address: every mail becomes a confidential case, visible only to the people named on it. The sorting rules never apply.</p>
+                              : <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2 sm:col-span-2"><input type="checkbox" name="smart" defaultChecked={a.smart} className="h-4 w-4" /> Use the sorting rules for this address (good for a general address)</label>}
                             <div className="flex items-center gap-4 sm:col-span-2"><Submit className={btnPrimary} pending="Saving">Save address</Submit></div>
                           </ActionForm>
                           <div className="flex items-center gap-4">
@@ -129,11 +129,11 @@ export default async function EmailSettings() {
             <p className="text-[13.5px] font-medium text-cx-text sm:col-span-2">Add your own address</p>
             <div><label htmlFor="local_part" className={labelCls}>Address name</label><input id="local_part" name="local_part" required maxLength={40} placeholder="scholarships" className={inputCls} /></div>
             <div><label htmlFor="label" className={labelCls}>Office</label><input id="label" name="label" maxLength={120} placeholder="Scholarship office" className={inputCls} /></div>
-            <div><label htmlFor="team_id" className={labelCls}>Send to queue</label>
-              <select id="team_id" name="team_id" className={inputCls} defaultValue=""><option value="">Default routing</option>{(teams ?? []).map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
+            <div><label htmlFor="team_id" className={labelCls}>Team</label>
+              <select id="team_id" name="team_id" className={inputCls} defaultValue=""><option value="">Use the sorting rules</option>{(teams ?? []).map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
             <div><label htmlFor="type_id" className={labelCls}>Request type</label>
               <select id="type_id" name="type_id" className={inputCls} defaultValue=""><option value="">No type</option>{(types ?? []).map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
-            <div><label htmlFor="default_priority" className={labelCls}>Default priority</label>
+            <div><label htmlFor="default_priority" className={labelCls}>Usual priority</label>
               <select id="default_priority" name="default_priority" className={inputCls} defaultValue=""><option value="">From the request type</option><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></div>
             <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2 sm:self-end sm:pb-2"><input type="checkbox" name="confidential" className="h-4 w-4" /> Confidential address (committee or cell)</label>
             <div className="sm:col-span-2"><Submit className={btnPrimary} pending="Adding">Add address</Submit></div>
@@ -149,7 +149,7 @@ export default async function EmailSettings() {
               <li>Open the Google Admin console, then Apps, Google Workspace, Gmail, Routing.</li>
               <li>Add a setting for mail to support@ your domain (use the address your people write to), and choose to also deliver to the Eternity address shown above.</li>
               <li>Or, for one mailbox: Gmail, Settings, Forwarding and POP/IMAP, add the Eternity address and choose to keep Gmail&apos;s copy.</li>
-              <li>Google sends a confirmation email to the Eternity address. It shows up under Mail review or as a new request: open it and copy the confirmation code or link.</li>
+              <li>Google sends a confirmation email to the Eternity address. It comes to Mail to sort or as a new request: open it and copy the confirmation code or link.</li>
             </ol>
           </details>
           <details className="rounded-md border border-cx-line p-3">
@@ -169,7 +169,7 @@ export default async function EmailSettings() {
         </div>
       </Section>
 
-      <Section title="Official email domains" desc="Your own mail domains, for example college.edu and students.college.edu. When an email request comes from an exact address on one of these, the person sees it under My requests in CampusTwin once they sign in with that address. Gmail, Yahoo, Outlook and other public domains cannot be added: those requests stay here, and the sender gets normal email replies. This is the institution's one list, shared by every Eternity product: office staff and wardens must sign in with an address on it.">
+      <Section title="Official email domains" desc="Your own mail domains, for example college.edu and students.college.edu. Office staff and wardens must sign in to every Eternity product with an address on this list. People who write from one see their request in CampusTwin too. Gmail, Yahoo, Outlook and other public domains cannot be added.">
         {canEdit ? (
           <ActionForm action={saveOfficialDomains} className="grid gap-3">
             <div><label htmlFor="domains" className={labelCls}>Domains, one on each line <span className="text-red-600">*</span></label>
@@ -183,12 +183,12 @@ export default async function EmailSettings() {
         {canEdit ? (
           <ActionForm action={saveMailSettings} className="grid gap-3 sm:grid-cols-3">
             <div><label htmlFor="hourly_cap" className={labelCls}>Mails per sender per hour</label><input id="hourly_cap" name="hourly_cap" type="number" min={1} max={500} defaultValue={s.hourly_cap} className={inputCls} /></div>
-            <div><label htmlFor="keep_raw_days" className={labelCls}>Keep original emails (days)</label><input id="keep_raw_days" name="keep_raw_days" type="number" min={7} max={365} defaultValue={s.keep_raw_days} className={inputCls} /></div>
-            <label className="flex items-end gap-2 pb-2 text-[13.5px] text-cx-text-2"><input type="checkbox" name="send_ack" defaultChecked={s.send_ack} className="h-4 w-4" /> Send an acknowledgement</label>
+            <div><label htmlFor="keep_raw_days" className={labelCls}>Keep the original emails (days)</label><input id="keep_raw_days" name="keep_raw_days" type="number" min={7} max={365} defaultValue={s.keep_raw_days} className={inputCls} /></div>
+            <label className="flex items-end gap-2 pb-2 text-[13.5px] text-cx-text-2"><input type="checkbox" name="send_ack" defaultChecked={s.send_ack} className="h-4 w-4" /> Tell people their mail was received</label>
             <div className="sm:col-span-3"><Submit className={btnPrimary} pending="Saving">Save</Submit></div>
           </ActionForm>
         ) : <p className="text-[13.5px] text-cx-text-2">Only the account owner or a desk admin can change these.</p>}
-        <p className="mt-3 text-[12.5px] text-cx-muted">Mail from machines (automatic replies, bounces, newsletters) is ignored. Mail that fails the sender checks, looks forged, is spam or comes too often is held in Mail review, never deleted.</p>
+        <p className="mt-3 text-[12.5px] text-cx-muted">Mail from machines (automatic replies, bounces, newsletters) is ignored. Mail that fails the sender checks, looks forged, is spam or comes too often is held in Mail to sort, never deleted.</p>
       </Section>
 
       {/* people's email addresses: not for the IT coordinator alone (0976) */}

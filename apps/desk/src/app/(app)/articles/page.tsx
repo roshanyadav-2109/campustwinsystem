@@ -7,7 +7,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { ArticleFields, AUDIENCE_LABEL } from "@/components/article-fields";
 import { saveArticle, setEditor } from "./actions";
 
-export const metadata = { title: "Articles" };
+export const metadata = { title: "Help articles" };
 
 type Row = { id: number; title: string; slug: string; audience: string; published: boolean; version: number; updated_at: string };
 type Stat = { article_id: number; views: number; yes: number; no: number; deflected: number };
@@ -37,8 +37,8 @@ export default async function Articles() {
   const code = ctx.publicCode;
   return (
     <div>
-      <PageHeader title="Articles">
-        {code && <a href={`/help/${code}/kb`} target="_blank" rel="noreferrer" className={linkCls}>Open the public help articles</a>}
+      <PageHeader title="Help articles">
+        {code && <a href={`/help/${code}/kb`} target="_blank" rel="noreferrer" className={linkCls}>See the public page</a>}
       </PageHeader>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
         <Section flush>
@@ -48,7 +48,7 @@ export default async function Articles() {
                 const s = st.get(a.id);
                 return (
                   <tr key={a.id}>
-                    <td className={td}><Link href={`/articles/${a.id}`} className={linkCls}>{a.title}</Link><div className="text-[12px] text-cx-muted">{a.published ? "Published" : "Not published"} · version {a.version}</div></td>
+                    <td className={td}><Link href={`/articles/${a.id}`} className={linkCls}>{a.title}</Link><div className="text-[12px] text-cx-muted">{a.published ? "Published" : "Not published"}, version {a.version}</div></td>
                     <td className={td}><span className="text-[12.5px]">{AUDIENCE_LABEL[a.audience]?.split(" (")[0] ?? a.audience}</span></td>
                     <td className={td}><span className="text-[12.5px]">{s ? `${s.yes} yes, ${s.no} no` : "None yet"}</span>{s && s.deflected > 0 && <div className="text-[12px] text-cx-muted">{s.deflected} solved without asking</div>}</td>
                     <td className={td}>{s ? s.views : 0}</td>
@@ -61,16 +61,16 @@ export default async function Articles() {
         </Section>
         <div className="space-y-4">
           {canEdit ? (
-            <Section title="New article">
+            <Section title="Add an article">
               <ActionForm action={saveArticle} className="space-y-3">
                 <ArticleFields cats={cats ?? []} />
                 <Submit className={btnPrimary} pending="Saving">Add article</Submit>
               </ActionForm>
             </Section>
-          ) : <p className="rounded-[10px] border border-cx-line bg-cx-card p-4 text-[13px] text-cx-muted">You can read articles, not edit them. Ask a desk admin.</p>}
+          ) : <p className="rounded-[10px] border border-cx-line bg-cx-card p-4 text-[13px] text-cx-muted">You can read articles but not edit them. Ask a desk admin.</p>}
           {admin && (
-            <Section title="Who can edit articles" desc="Owners and desk admins always can.">
-              {editors.length === 0 ? <p className="text-[13px] text-cx-muted">No agents yet.</p> : (
+            <Section title="Who can edit" desc="Owners and desk admins always can.">
+              {editors.length === 0 ? <p className="text-[13px] text-cx-muted">No other staff yet.</p> : (
                 <ul className="divide-y divide-cx-line">
                   {editors.map((e) => (
                     <li key={e.user_id} className="flex items-center justify-between gap-3 py-2 text-[13.5px]">

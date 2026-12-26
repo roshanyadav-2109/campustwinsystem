@@ -12,7 +12,7 @@ const NO: ActionResult = { error: "Only a desk admin can change this." };
 export async function installTemplate(_: ActionResult, f: FormData): Promise<ActionResult> {
   const ctx = await getCtx(); if (!ctx.isAdmin) return NO;
   const { error } = await loose(ctx.db).rpc("install_template", { p_org: ctx.org.id, p_key: str(f, "key") });
-  return error ? { error: friendly(error.message) } : done("Workflow installed. Link it to a request type under Settings, Request types.");
+  return error ? { error: friendly(error.message) } : done("Steps added. Now choose them for a request type in Request types.");
 }
 
 export async function saveRule(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -22,11 +22,11 @@ export async function saveRule(_: ActionResult, f: FormData): Promise<ActionResu
     p_org: ctx.org.id, p_template: str(f, "template"), p_step: str(f, "step"), p_days: /^\d+$/.test(days) ? Number(days) : null,
     p_kind: str(f, "kind") || "calendar", p_verified: f.get("verified") === "on", p_enabled: f.get("enabled") === "on", p_source: str(f, "source") || null,
   });
-  return error ? { error: friendly(error.message) } : done("Timeline saved. It applies to cases that reach this step from now on.");
+  return error ? { error: friendly(error.message) } : done("Saved. It applies to cases that reach this step from now on.");
 }
 
 export async function saveRetention(_: ActionResult, f: FormData): Promise<ActionResult> {
   const ctx = await getCtx(); if (!ctx.isAdmin) return NO;
   const { error } = await loose(ctx.db).rpc("case_setting_set", { p_org: ctx.org.id, p_retention: Number(str(f, "years")) });
-  return error ? { error: friendly(error.message) } : done("Retention saved.");
+  return error ? { error: friendly(error.message) } : done("Saved.");
 }

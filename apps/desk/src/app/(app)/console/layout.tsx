@@ -7,7 +7,7 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
   await requireOperator();
   return (
     <div>
-      <PageHeader title="Eternity console" sub="Desk customers, trials, plans and invoices" />
+      <PageHeader title="Eternity console" back={{ href: "/settings", label: "Settings" }} />
       <Tabs items={[{ href: "/console", label: "Customers", exact: true }, { href: "/console/invoices", label: "Invoices" }]} />
       {children}
     </div>

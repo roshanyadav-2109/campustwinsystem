@@ -32,7 +32,7 @@ async function body(f: FormData, ctx: Awaited<ReturnType<typeof getCtx>>, forUpd
   if (typed) {
     const ref = normalizeRef(typed);
     const { data: t } = ref ? await l.from("ticket").select("id").eq("org_id", ctx.org.id).eq("ref", ref).maybeSingle() : { data: null };
-    if (!t) return { error: "No request has this reference number. Check it, or leave it empty." };
+    if (!t) return { error: "No request has this number. Check it, or leave it empty." };
     o.ticket_id = t.id;
   }
   return { in: o };

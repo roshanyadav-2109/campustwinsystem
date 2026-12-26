@@ -46,8 +46,8 @@ export default async function Certificates({ searchParams }: { searchParams: Pro
   const kinds = [...new Set(campuses.flatMap((c) => c.kinds))];
   return (
     <div>
-      <PageHeader title="Certificates" sub="Asked for by students and parents in CampusTwin. Issue them here; they get them in CampusTwin." />
-      {q.campuses === 0 && <p className="mb-4 text-[13.5px] text-cx-muted">This help desk is not linked to a campus yet. The main admin links it in Settings, Campus links; students can then ask for certificates.</p>}
+      <PageHeader title="Certificates" />
+      {q.campuses === 0 && <p className="mb-4 text-[13.5px] text-cx-muted">This help desk is not linked to a campus yet. The main admin does this in Settings, Campus links. Then students can ask for certificates.</p>}
       <div className="mb-4 flex flex-wrap gap-1.5">
         <Link href="/certificates" className={tab(at === "open")}>Requests{q.open ? ` (${q.open})` : ""}</Link>
         <Link href="/certificates?tab=done" className={tab(at === "done")}>Done</Link>
@@ -55,7 +55,7 @@ export default async function Certificates({ searchParams }: { searchParams: Pro
       </div>
 
       {at !== "register" ? (
-        q.rows.length === 0 ? <Section><Empty>{at === "open" ? "No requests waiting." : "Nothing done yet."}</Empty></Section> : (
+        q.rows.length === 0 ? <Section><Empty>{at === "open" ? "No certificates to issue." : "Nothing done yet."}</Empty></Section> : (
           <div className="space-y-3">
             {q.rows.map((r) => (
               <Section key={r.id} title={`${r.label}${r.copies > 1 ? `, ${r.copies} copies` : ""}`}
@@ -74,11 +74,11 @@ export default async function Certificates({ searchParams }: { searchParams: Pro
                         <p className="text-[13px] font-medium text-cx-text">Issue</p>
                         {r.has_tc && <p className="text-[12.5px] text-cx-muted">This student already has a TC from here: type the duplicate&apos;s number and date.</p>}
                         <div className="grid gap-3 sm:grid-cols-2">
-                          <div><label htmlFor={`n-${r.id}`} className={labelCls}>Number (empty: the next in the register)</label><input id={`n-${r.id}`} name="number" maxLength={40} className={inputCls} /></div>
-                          <div><label htmlFor={`d-${r.id}`} className={labelCls}>Date of issue (with your own number)</label><input id={`d-${r.id}`} name="issued_on" type="date" className={inputCls} /></div>
+                          <div><label htmlFor={`n-${r.id}`} className={labelCls}>Number (leave empty for the next one)</label><input id={`n-${r.id}`} name="number" maxLength={40} className={inputCls} /></div>
+                          <div><label htmlFor={`d-${r.id}`} className={labelCls}>Date of issue (if you typed a number)</label><input id={`d-${r.id}`} name="issued_on" type="date" className={inputCls} /></div>
                         </div>
                         {upload ? <div><p className={labelCls}>The certificate (PDF, JPG or PNG)</p><AttachmentPicker presign={presignCertificate} max={1} /></div>
-                          : <p className="text-[12.5px] text-cx-muted">File uploads are not switched on: the student collects it from the office.</p>}
+                          : <p className="text-[12.5px] text-cx-muted">Files cannot be uploaded yet. The student collects it from the office.</p>}
                         <div><label htmlFor={`m-${r.id}`} className={labelCls}>Message to the student (optional)</label><input id={`m-${r.id}`} name="note" maxLength={300} placeholder="Collect the signed copy from the office" className={inputCls} /></div>
                         <Submit className={btnPrimary} pending="Issuing">Issue</Submit>
                       </ActionForm>
@@ -90,12 +90,12 @@ export default async function Certificates({ searchParams }: { searchParams: Pro
                           <ActionForm action={billFee} className="flex flex-wrap items-end gap-2 rounded-md border border-cx-line p-3">
                             <input type="hidden" name="id" value={r.id} />
                             <div className="w-36"><label htmlFor={`f-${r.id}`} className={labelCls}>Fee (₹)</label><input id={`f-${r.id}`} name="amount" inputMode="decimal" required className={inputCls} /></div>
-                            <Submit className={btnGhost} pending="Billing">Bill the fee</Submit>
+                            <Submit className={btnGhost} pending="Billing">Add the fee</Submit>
                           </ActionForm>
                         )}
                         <ActionForm action={rejectRequest} className="flex flex-wrap items-end gap-2 rounded-md border border-cx-line p-3">
                           <input type="hidden" name="id" value={r.id} />
-                          <div className="min-w-56 flex-1"><label htmlFor={`r-${r.id}`} className={labelCls}>Cannot issue: why</label><input id={`r-${r.id}`} name="reason" required maxLength={300} className={inputCls} /></div>
+                          <div className="min-w-56 flex-1"><label htmlFor={`r-${r.id}`} className={labelCls}>Why it cannot be issued</label><input id={`r-${r.id}`} name="reason" required maxLength={300} className={inputCls} /></div>
                           <Submit className={btnGhost} pending="Saving">Close without issuing</Submit>
                         </ActionForm>
                       </div>
@@ -143,7 +143,7 @@ export default async function Certificates({ searchParams }: { searchParams: Pro
           </div>
           {work && campuses.length > 0 && (
             <div className="space-y-4">
-              <Section title="Record a certificate" desc="One issued earlier or outside: its number, date and file.">
+              <Section title="Add an older certificate" desc="For one issued earlier or outside Desk.">
                 <ActionForm action={recordCertificate} className="space-y-3">
                   {campuses.length > 1 ? (
                     <div><label htmlFor="rc-campus" className={labelCls}>Campus</label>
@@ -157,18 +157,18 @@ export default async function Certificates({ searchParams }: { searchParams: Pro
                     <div><label htmlFor="rc-on" className={labelCls}>Date of issue</label><input id="rc-on" name="issued_on" type="date" required className={inputCls} /></div>
                   </div>
                   {upload && <AttachmentPicker presign={presignCertificate} max={1} />}
-                  <Submit className={btnPrimary} pending="Saving">Record</Submit>
+                  <Submit className={btnPrimary} pending="Saving">Add</Submit>
                 </ActionForm>
               </Section>
-              <Section title="Import the old register" desc="One certificate a line: admission number, kind, number, date. Kinds: transfer, bonafide, character, conduct, fee, migration, provisional degree, medium of instruction.">
+              <Section title="Add the old register" desc="One on each line: admission number, kind, number, date. Kinds: transfer, bonafide, character, conduct, fee, migration, provisional degree, medium of instruction.">
                 <ActionForm action={importRegister} className="space-y-3">
                   {campuses.length > 1 ? (
                     <div><label htmlFor="im-campus" className={labelCls}>Campus</label>
                       <select id="im-campus" name="campus" required defaultValue="" className={inputCls}><option value="" disabled>Choose</option>{campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
                   ) : <input type="hidden" name="campus" value={campuses[0].id} />}
-                  <div><label htmlFor="im-rows" className={labelCls}>Rows</label>
+                  <div><label htmlFor="im-rows" className={labelCls}>Certificates</label>
                     <textarea id="im-rows" name="rows" required rows={6} placeholder={"GFP260001, transfer, TC/2024/0012, 31-03-2024"} className={`${inputCls} h-auto py-2`} /></div>
-                  <Submit className={btnGhost} pending="Importing">Import</Submit>
+                  <Submit className={btnGhost} pending="Importing">Add all</Submit>
                 </ActionForm>
               </Section>
             </div>

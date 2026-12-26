@@ -36,19 +36,19 @@ export function dueText(by: string | null, done: boolean): { text: string; late:
 }
 
 export const STATUS_LABEL: Record<string, string> = {
-  open: "Open", in_progress: "In progress", waiting: "Waiting for requester", resolved: "Resolved", closed: "Closed",
+  open: "Open", in_progress: "In progress", waiting: "Waiting for their reply", on_hold: "On hold", resolved: "Resolved", closed: "Closed",
 };
 export const STATUS_TONE: Record<string, "ok" | "warn" | "bad" | "off"> = {
-  open: "warn", in_progress: "warn", waiting: "off", resolved: "ok", closed: "off",
+  open: "warn", in_progress: "warn", waiting: "off", on_hold: "off", resolved: "ok", closed: "off",
 };
 export const PRIORITY_LABEL: Record<string, string> = { urgent: "Urgent", high: "High", normal: "Normal", low: "Low" };
-export const KIND_LABEL: Record<string, string> = { request: "Request", complaint: "Complaint", grievance: "Grievance" };
+export const KIND_LABEL: Record<string, string> = { request: "Request", complaint: "Complaint", grievance: "Grievance", incident: "Incident" };
 export const DONE = ["resolved", "closed"];
 
 export function friendly(message: string | undefined | null): string {
   if (!message) return "Something went wrong. Try again.";
-  if (/category_org_id_name_key/.test(message)) return "A category with this name already exists.";
-  if (/row-level security|permission denied/.test(message)) return "You cannot do this. Ask the office.";
+  if (/category_org_id_name_key/.test(message)) return "This subject is already in the list.";
+  if (/row-level security|permission denied/.test(message)) return "You are not allowed to do this. Ask a desk admin.";
   if (/violates check constraint/.test(message)) return "Check the details and try again.";
   return message.length < 200 ? message : "Something went wrong. Try again.";
 }
