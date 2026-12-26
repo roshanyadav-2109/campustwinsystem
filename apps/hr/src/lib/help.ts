@@ -176,7 +176,7 @@ export const TOPICS: Topic[] = [
   {
     id: "appraisal", title: "Appraisal", paths: ["/appraisal"],
     intro: "Yearly or half-yearly reviews.",
-    steps: ["HR opens a cycle. Everyone sets goals.", "Each person reviews themselves, then their manager reviews them, and a second reviewer can add a view.", "HR calibrates and issues the final letters."],
+    steps: ["HR can write an appraisal form (teaching, results, research) and choose it for a cycle.", "HR opens a cycle. Everyone sets goals.", "Each person reviews themselves, then their manager reviews them, and a second reviewer can add a view.", "HR calibrates and issues the final letters."],
   },
   {
     id: "promotion", title: "Promotion files", paths: ["/promotion"],

@@ -9,7 +9,7 @@ import { deleteGoal, saveGoal, saveManagerReview } from "../../../actions";
 
 export const metadata = { title: "Review" };
 
-type Goal = { id: number; title: string; detail: string | null; target: string | null; weight: number; self_score: number | null; self_comment: string | null };
+type Goal = { id: number; title: string; detail: string | null; target: string | null; weight: number; self_score: number | null; self_comment: string | null; form_item_id: number | null };
 
 // A manager's review of one person. Row security lets only the person's reviewers (and HR) open it.
 export default async function ReviewPage({ params }: { params: Promise<{ id: string; rid: string }> }) {
@@ -22,7 +22,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   const [{ data: c }, { data: e }, { data: goals }, { data: ratings }] = await Promise.all([
     db.from("review_cycle").select("*").eq("id", r.cycle_id).maybeSingle(),
     db.from("employee").select("full_name, code").eq("id", r.employee_id).maybeSingle(),
-    db.from("goal").select("id, title, detail, target, weight, self_score, self_comment").eq("cycle_id", r.cycle_id).eq("employee_id", r.employee_id).order("id"),
+    db.from("goal").select("id, title, detail, target, weight, self_score, self_comment, form_item_id").eq("cycle_id", r.cycle_id).eq("employee_id", r.employee_id).order("id"),
     db.from("goal_rating").select("goal_id, manager_score, manager_comment"),
   ]);
   if (!c) notFound();
@@ -47,10 +47,11 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
                 <li key={g.id} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                   <div className="min-w-0">
                     <p className="text-[14px] font-medium text-cx-text">{g.title} <span className="font-normal text-cx-muted">· weight {g.weight}</span></p>
+                    {g.detail && <p className="text-[12.5px] text-cx-muted">{g.detail}</p>}
                     {g.target && <p className="text-[12.5px] text-cx-muted">Target: {g.target}</p>}
                     {g.self_score != null && <p className="text-[12.5px] text-cx-text-2">Self: {g.self_score}{g.self_comment ? `. ${g.self_comment}` : ""}</p>}
                   </div>
-                  {c.stage === "goals" && first && <ActionForm action={deleteGoal}><input type="hidden" name="id" value={g.id} /><Submit className={btnQuiet} pending="Removing">Remove</Submit></ActionForm>}
+                  {c.stage === "goals" && first && !g.form_item_id && <ActionForm action={deleteGoal}><input type="hidden" name="id" value={g.id} /><Submit className={btnQuiet} pending="Removing">Remove</Submit></ActionForm>}
                 </li>
               ))}
             </ul>

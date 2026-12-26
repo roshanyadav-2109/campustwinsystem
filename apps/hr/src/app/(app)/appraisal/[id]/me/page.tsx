@@ -10,7 +10,7 @@ import { deleteGoal, saveGoal, saveSelfReview } from "../../actions";
 
 export const metadata = { title: "My appraisal" };
 
-type Goal = { id: number; title: string; detail: string | null; target: string | null; weight: number; self_score: number | null; self_comment: string | null };
+type Goal = { id: number; title: string; detail: string | null; target: string | null; weight: number; self_score: number | null; self_comment: string | null; form_item_id: number | null };
 
 export default async function MyAppraisal({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -24,7 +24,7 @@ export default async function MyAppraisal({ params }: { params: Promise<{ id: st
     mgr_rating: number | null; mgr_comment: string | null; letter_id: number | null }[]).find((x) => x.cycle_id === Number(id));
   if (!m) notFound();
   const [{ data: goals }, { data: ratings }] = await Promise.all([
-    db.from("goal").select("id, title, detail, target, weight, self_score, self_comment").eq("cycle_id", m.cycle_id).eq("employee_id", ctx.employeeId).order("id"),
+    db.from("goal").select("id, title, detail, target, weight, self_score, self_comment, form_item_id").eq("cycle_id", m.cycle_id).eq("employee_id", ctx.employeeId).order("id"),
     m.final ? db.from("goal_rating").select("goal_id, manager_score, manager_comment") : Promise.resolve({ data: [] }),
   ]);
   const gs = (goals ?? []) as Goal[];
@@ -59,7 +59,7 @@ export default async function MyAppraisal({ params }: { params: Promise<{ id: st
                     {(g.detail || g.target) && <p className="text-[12.5px] text-cx-muted">{[g.detail, g.target ? `Target: ${g.target}` : null].filter(Boolean).join(" · ")}</p>}
                     {m.final && rt.get(g.id) && <p className="text-[12.5px] text-cx-text-2">Manager: {rt.get(g.id)?.manager_score ?? "-"}{rt.get(g.id)?.manager_comment ? `. ${rt.get(g.id)?.manager_comment}` : ""}</p>}
                   </div>
-                  {m.stage === "goals" && <ActionForm action={deleteGoal}><input type="hidden" name="id" value={g.id} /><Submit className={btnQuiet} pending="Removing">Remove</Submit></ActionForm>}
+                  {m.stage === "goals" && !g.form_item_id && <ActionForm action={deleteGoal}><input type="hidden" name="id" value={g.id} /><Submit className={btnQuiet} pending="Removing">Remove</Submit></ActionForm>}
                 </li>
               ))}
             </ul>
@@ -81,7 +81,7 @@ export default async function MyAppraisal({ params }: { params: Promise<{ id: st
               <input type="hidden" name="cycle_id" value={m.cycle_id} />
               {gs.map((g) => (
                 <div key={g.id} className="grid gap-2 sm:grid-cols-[1fr_120px]">
-                  <div className="sm:col-span-2 text-[13.5px] font-medium text-cx-text">{g.title}</div>
+                  <div className="sm:col-span-2"><p className="text-[13.5px] font-medium text-cx-text">{g.title}</p>{g.detail && <p className="text-[12.5px] text-cx-muted">{g.detail}</p>}</div>
                   <div><label htmlFor={`sc-${g.id}`} className={labelCls}>Your comment</label><input id={`sc-${g.id}`} name={`comment_${g.id}`} maxLength={1000} defaultValue={g.self_comment ?? ""} disabled={submitted} className={inputCls} /></div>
                   <div><label htmlFor={`ss-${g.id}`} className={labelCls}>Score</label>
                     <select id={`ss-${g.id}`} name={`score_${g.id}`} defaultValue={g.self_score ?? ""} disabled={submitted} className={inputCls}><option value="">-</option>{scale.map((n) => <option key={n} value={n}>{n}</option>)}</select></div>

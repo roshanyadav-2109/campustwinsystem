@@ -22,10 +22,11 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
   const db = loose(ctx.db);
   const { data: c } = await db.from("review_cycle").select("*").eq("org_id", ctx.org.id).eq("id", Number(id)).maybeSingle();
   if (!c) notFound();
-  const [{ data }, { data: people }, { data: tpl }] = await Promise.all([
+  const [{ data }, { data: people }, { data: tpl }, { data: forms }] = await Promise.all([
     db.from("review").select("*").eq("cycle_id", c.id).order("id").limit(2000),
     db.from("employee").select("id, full_name, code").eq("org_id", ctx.org.id).order("full_name").limit(2500),
     db.from("letter_template").select("id, name").eq("org_id", ctx.org.id).eq("kind", "appraisal").eq("active", true),
+    db.from("appraisal_form").select("id, name").eq("org_id", ctx.org.id).order("name").limit(100),
   ]);
   const { data: notes } = await db.from("review_calibration").select("review_id, note").eq("cycle_id", c.id);
   const noteOf = new Map<number, string | null>(((notes ?? []) as { review_id: number; note: string | null }[]).map((n) => [n.review_id, n.note]));
@@ -132,7 +133,7 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
       )}
 
       {c.stage !== "closed" && (
-        <div className="mt-4"><Section title="Cycle settings"><CycleForm c={c} /></Section></div>
+        <div className="mt-4"><Section title="Cycle settings"><CycleForm c={c} forms={(forms ?? []) as { id: number; name: string }[]} /></Section></div>
       )}
     </div>
   );
