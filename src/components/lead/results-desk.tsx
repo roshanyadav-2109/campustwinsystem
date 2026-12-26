@@ -64,7 +64,7 @@ export function ResultsDesk({ semesterId, sectionId, semesters, sections, rows, 
         {!viewOnly && <Insight title="Published" figure={all.filter((p) => p.pub).length} word={`/${all.length}`} />}
         {(viewOnly || !missing) ? <Insight title="Held back" figure={held} bad={held > 0} /> : <Insight title="Marks missing" figure={missing} bad word={`/${all.length}`} />}
       </InsightRow>}
-      <Records art="no-results"<Person> title="Results" rows={list} page={70} rowKey={(p) => String(p.id)} name={(p) => p.name} open={open} onOpen={openRow}
+      <Records<Person> art="no-results" title="Results" rows={list} page={70} rowKey={(p) => String(p.id)} name={(p) => p.name} open={open} onOpen={openRow}
         none={all.length ? "Nothing matches these filters." : viewOnly ? "No published results for this section yet" : "No registrations in this section"}
         bar={<FilterBar clear={show ? () => setShow("") : null}>
           <Filter label="Semester" items={semesters} /><Filter label="Section" items={sections} />

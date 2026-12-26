@@ -61,7 +61,7 @@ export function StudentRecords({ rows, total, page, pageSize, sections, edition 
   const back = (s: AdminRow) => start(async () => { setProblem(null); const r = await setStudentLeft(s.id, false); if (r.ok) done(`${s.fullName} is back on the list of current students.`); else setProblem(r.error); });
   return (
     <>
-      <Records art="no-results"<AdminRow> title="Students" rows={rows} page={pageSize} rowKey={(r) => String(r.id)} name={(r) => r.fullName} open={open} onOpen={(k) => { setProblem(null); show(k); }}
+      <Records<AdminRow> art={asked ? "no-results" : "no-students"} title="Students" rows={rows} page={pageSize} rowKey={(r) => String(r.id)} name={(r) => r.fullName} open={open} onOpen={(k) => { setProblem(null); show(k); }}
         none={asked ? "No students match" : "No students yet. Add one, or upload a list from Excel."}
         bar={<FilterBar label="Students filters" clear={asked ? () => { setQ(""); go({ q: "", section: "", show: "" }); } : null}>
           <form role="search" onSubmit={(e) => { e.preventDefault(); go({ q: q.trim() }); }}><Input type="search" className="sm:w-64!" aria-label="Search students" placeholder="Name or admission no" value={q} onChange={(e) => setQ(e.target.value)} /></form>
