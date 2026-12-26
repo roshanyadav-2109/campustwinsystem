@@ -22,11 +22,12 @@ import { createClient } from "@/lib/supabase/server";
 import { sendTo } from "@/lib/product-redirect";
 import { CollectCard, FeeApprovals, RaiseFeesForm, StudentCredit } from "@/components/fees/fees-office";
 import { OfficeFeeLetters } from "@/components/fees/fees-letters";
-import { CopyNumbersButton, DemandNoticesButton, DuesExcelButton, TuitionCertificateForm } from "@/components/fees/fees-downloads";
+import { TuitionCertificateForm } from "@/components/fees/fees-downloads";
 import { ModeDonut, ModeTable, OverviewView, shortMoney, toReceipt } from "@/components/fees/fees-views";
-import { BillsList, DayFilter, DuesList, ReceiptsList } from "@/components/fees/fees-lists";
+import { BillsList, DayFilter, ReceiptsList } from "@/components/fees/fees-lists";
+import { DuesBlock } from "@/components/fees/fees-ticks";
 import { StudentFees } from "@/components/student/fees";
-import { Face, BarList, Btn, Filter, FilterBar, Input, PageHead, Tabs } from "@/ui/parts";
+import { Face, Btn, Filter, FilterBar, Input, PageHead, Tabs } from "@/ui/parts";
 import { Bar, Insight, InsightRow } from "@/ui/kit";
 import { FactBlocks, None, PanelButton, Records } from "@/components/student/record-list";
 import { createClient as createSupabase } from "@/lib/supabase/server";
@@ -55,18 +56,20 @@ function Plain({ title, next }: { title: string; next?: string }) {
 }
 
 // Fees taken each day over the last 30 days, net of refunds (the same read as Home's fee chart).
-async function lastThirtyDays(): Promise<{ day: string; amount: number }[]> {
+async function lastThirtyDays(): Promise<{ day: string; amount: number; cash: number }[]> {
   const today = schoolTodayISO();
   const addDays = (iso: string, d: number) => { const x = new Date(`${iso}T00:00:00Z`); x.setUTCDate(x.getUTCDate() + d); return x.toISOString().slice(0, 10); };
   const from = addDays(today, -29);
   const supabase = await createClient();
   const { data } = await supabase.schema("fees" as never).from("fee_payment" as never)
-    .select("amount, is_refund, paid_on").gte("paid_on", from).lte("paid_on", today).eq("is_test", false).limit(5000);
-  const byDay = new Map<string, number>();
-  for (const r of (data ?? []) as { amount: number; is_refund: boolean | null; paid_on: string }[]) {
-    byDay.set(r.paid_on, (byDay.get(r.paid_on) ?? 0) + (r.is_refund ? -1 : 1) * Number(r.amount));
+    .select("amount, is_refund, paid_on, mode").gte("paid_on", from).lte("paid_on", today).eq("is_test", false).limit(5000);
+  const byDay = new Map<string, number>(), cashDay = new Map<string, number>();
+  for (const r of (data ?? []) as { amount: number; is_refund: boolean | null; paid_on: string; mode: string }[]) {
+    const signed = (r.is_refund ? -1 : 1) * Number(r.amount);
+    byDay.set(r.paid_on, (byDay.get(r.paid_on) ?? 0) + signed);
+    if (r.mode === "cash") cashDay.set(r.paid_on, (cashDay.get(r.paid_on) ?? 0) + signed);
   }
-  return Array.from({ length: 30 }, (_, i) => { const day = addDays(from, i); return { day, amount: byDay.get(day) ?? 0 }; });
+  return Array.from({ length: 30 }, (_, i) => { const day = addDays(from, i); return { day, amount: byDay.get(day) ?? 0, cash: cashDay.get(day) ?? 0 }; });
 }
 
 // Net money by mode for a list of receipts (refunds come off the mode they went back by).
@@ -303,14 +306,6 @@ async function adminScreen(session: Session, sp: SP) {
     const rows = (await getDues(year.id, ids)).filter((r) => r.daysOverdue >= overBy && (overBy === 0 || r.overdue));
     const sec = scope.sections.find((s) => s.id === sectionId);
     const label = sec ? `${sec.class_name}-${sec.name}` : classId ? `Class ${scope.classes.find((c) => c.id === classId)?.name ?? ""}` : higherWords("Whole school", session.school.edition);
-    const total = rows.reduce((n, r) => n + r.pending, 0);
-    const age = (lo: number, hi: number) => rows.filter((r) => (lo === 0 ? !r.overdue : r.overdue && r.daysOverdue >= lo && r.daysOverdue <= hi)).reduce((n, r) => n + r.pending, 0);
-    const ages = [
-      { key: "0", label: "Not late yet", value: age(0, 0) },
-      { key: "1", label: "Up to 30 days", value: age(1, 30) },
-      { key: "31", label: "31 to 90 days", value: age(31, 90) },
-      { key: "90", label: "Over 90 days", value: age(91, Infinity) },
-    ].map((a) => ({ ...a, text: fmtMoney(a.value) }));
     // filters are links: choosing a class clears the section, so the two never disagree
     const href = (p: { class?: number | null; section?: number | null; over?: number }) => {
       const u = new URLSearchParams({ view: "dues" });
@@ -320,23 +315,14 @@ async function adminScreen(session: Session, sp: SP) {
       return `${BASE}?${u}`;
     };
     return frame(
-      <>
-        {rows.length > 0 && (
-          <InsightRow>
-            <Insight title="To collect" figure={fmtMoney(total)} word={`${rows.length} ${rows.length === 1 ? "student" : "students"} in ${label}`} />
-            <Insight title="How late"><BarList label="Dues by how late" items={ages} color="var(--ct-bad)" format={fmtMoney} empty="No dues" /></Insight>
-          </InsightRow>
-        )}
-        <FilterBar label="Dues filters" clear={classId || sectionId || overBy ? href({}) : null}
-          right={rows.length > 0 && <><CopyNumbersButton rows={rows} /><DemandNoticesButton rows={rows} label={`${label} ${year.name}`} /><DuesExcelButton rows={rows} label={`${label} ${year.name}`} /></>}>
-          <Filter label="Class" items={[{ href: href({ over: overBy }), label: "All", active: !classId && !sectionId },
-            ...scope.classes.map((c) => ({ href: href({ class: c.id, over: overBy }), label: c.name, active: c.id === classId }))]} />
-          <Filter label="Section" items={[{ href: href({ class: classId, over: overBy }), label: "All", active: !sectionId },
-            ...scope.sections.map((s) => ({ href: href({ section: s.id, over: overBy }), label: `${s.class_name}-${s.name}`, active: s.id === sectionId }))]} />
-          <Filter label="Late by" items={[0, 30, 60, 90].map((d) => ({ href: href({ class: classId, section: sectionId, over: d }), label: d ? `Over ${d} days` : "Any", active: d === overBy }))} />
-        </FilterBar>
-        <DuesList key={`${classId}-${sectionId}-${overBy}`} rows={rows} office={isOffice} none={overBy ? `Nobody in ${label} is over ${overBy} days late.` : `No dues here. Everyone in ${label} has paid.`} />
-      </>,
+      <DuesBlock key={`${classId}-${sectionId}-${overBy}`} rows={rows} label={label} yearName={year.name} office={isOffice}
+        clear={classId || sectionId || overBy ? href({}) : null} none={overBy ? `Nobody in ${label} is over ${overBy} days late.` : `No dues here. Everyone in ${label} has paid.`}>
+        <Filter label="Class" items={[{ href: href({ over: overBy }), label: "All", active: !classId && !sectionId },
+          ...scope.classes.map((c) => ({ href: href({ class: c.id, over: overBy }), label: c.name, active: c.id === classId }))]} />
+        <Filter label="Section" items={[{ href: href({ class: classId, over: overBy }), label: "All", active: !sectionId },
+          ...scope.sections.map((s) => ({ href: href({ section: s.id, over: overBy }), label: `${s.class_name}-${s.name}`, active: s.id === sectionId }))]} />
+        <Filter label="Late by" items={[0, 30, 60, 90].map((d) => ({ href: href({ class: classId, section: sectionId, over: d }), label: d ? `Over ${d} days` : "Any", active: d === overBy }))} />
+      </DuesBlock>,
     );
   }
 

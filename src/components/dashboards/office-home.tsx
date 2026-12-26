@@ -8,7 +8,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getOfficeStats } from "@/lib/data/dashboard";
 import { getFleetSummary } from "@/lib/data/transport";
 import { transportOn } from "@/lib/transport-on";
-import { AreaTrend, BarList, Btn, Columns, Delta, Donut, fmtPct } from "@/ui/parts";
+import { BarList, Btn, Donut, fmtPct } from "@/ui/parts";
+import { ShareTrend } from "@/components/attendance/share-trend";
+import { FeeCollected, type FeeSide } from "@/components/fees/fees-ticks";
 import { Bar } from "@/ui/kit";
 import { FigBlock, FigBlocks } from "@/ui/fig-blocks";
 import { PeriodMenu } from "@/ui/period-menu";
@@ -118,28 +120,28 @@ async function Fees({ span }: { span: Span }) {
   const from29 = span.from;
   const from = lastMonthStart < from29 ? lastMonthStart : from29;
   const { data: rows } = await supabase.schema("fees" as never).from("fee_payment" as never)
-    .select("amount, is_refund, paid_on").gte("paid_on", from).lte("paid_on", today).eq("is_test", false).limit(5000);
-  const byDay = new Map<string, number>();
-  for (const r of (rows ?? []) as { amount: number; is_refund: boolean | null; paid_on: string }[]) {
-    byDay.set(r.paid_on, (byDay.get(r.paid_on) ?? 0) + (r.is_refund ? -1 : 1) * Number(r.amount));
-  }
-  const sum = (a: string, b: string) => [...byDay].reduce((s, [k, v]) => (k >= a && k <= b ? s + v : s), 0);
+    .select("amount, is_refund, paid_on, mode").gte("paid_on", from).lte("paid_on", today).eq("is_test", false).limit(5000);
+  const paid = (rows ?? []) as { amount: number; is_refund: boolean | null; paid_on: string; mode: string }[];
   const dayOfMonth = Number(today.slice(8, 10));
   const sameDayLast = addDays(lastMonthStart, dayOfMonth - 1);
-  const mtd = sum(monthStart, today);
-  const lastMtd = sum(lastMonthStart, sameDayLast < monthStart ? sameDayLast : addDays(monthStart, -1));
-  const change = lastMtd > 0 ? Math.round(((mtd - lastMtd) / lastMtd) * 1000) / 10 : null;
   const days = Array.from({ length: span.days }, (_, i) => addDays(from29, i));
-  const vals = days.map((k) => Math.max(0, byDay.get(k) ?? 0));
-  const thirty = vals.reduce((a, b) => a + b, 0);
+  // the same figures for all the money, for cash, and for the other ways, so a tick redraws them
+  const side = (keep: (mode: string) => boolean): FeeSide => {
+    const byDay = new Map<string, number>();
+    for (const r of paid) if (keep(r.mode)) byDay.set(r.paid_on, (byDay.get(r.paid_on) ?? 0) + (r.is_refund ? -1 : 1) * Number(r.amount));
+    const sum = (a: string, b: string) => [...byDay].reduce((s, [k, v]) => (k >= a && k <= b ? s + v : s), 0);
+    const mtd = sum(monthStart, today);
+    const lastMtd = sum(lastMonthStart, sameDayLast < monthStart ? sameDayLast : addDays(monthStart, -1));
+    const change = lastMtd > 0 ? Math.round(((mtd - lastMtd) / lastMtd) * 1000) / 10 : null;
+    const vals = days.map((k) => Math.max(0, byDay.get(k) ?? 0));
+    return { mtd, change, total: vals.reduce((a, b) => a + b, 0), vals };
+  };
   const mid = Math.floor((days.length - 1) / 2), lastI = days.length - 1;
 
   return (
-    <>
-      <FigBlocks><FigBlock label="This month" value={inr(mtd)}><Delta pct={change} /></FigBlock><FigBlock label={span.label} value={inr(thirty)} /></FigBlocks>
-      {!isOneDay(span) && <Columns label="Fees collected each day" height={150} format={inr} empty="No fees yet"
-        items={thirty === 0 ? [] : days.map((k, i) => ({ key: k, label: i === 0 || i === mid || i === lastI ? shortDate(k) : "", value: vals[i], tip: `${shortDate(k)} ${inr(vals[i])}` }))} />}
-    </>
+    <FeeCollected all={side(() => true)} cash={side((m) => m === "cash")} other={side((m) => m !== "cash")} spanLabel={span.label} graph={!isOneDay(span)}
+      split={paid.some((r) => r.mode === "cash") && paid.some((r) => r.mode !== "cash")}
+      days={days.map((k, i) => ({ key: k, label: i === 0 || i === mid || i === lastI ? shortDate(k) : "", name: shortDate(k) }))} />
   );
 }
 
@@ -163,15 +165,9 @@ async function AttendanceTrend({ yearId, span }: { yearId: number; span: Span })
     const d = days[0];
     return d ? <FigBlocks><FigBlock label="Present" value={fmtPct(d.pct)}><small>{num(d.present)} /{num(d.total)}</small></FigBlock></FigBlocks> : <p className="py-6 text-center text-[13.5px] text-[var(--k-muted)]">Not marked {span.label.toLowerCase()}</p>;
   }
-  const last = days[days.length - 1];
-  const present = days.reduce((a, d) => a + d.present, 0), total = days.reduce((a, d) => a + d.total, 0);
-  const avg = total ? Math.round((present / total) * 1000) / 10 : 0;
   return (
-    <>
-      {days.length > 0 && <FigBlocks><FigBlock label={`Latest, ${dayLabel(last.date)}`} value={fmtPct(last.pct)} /><FigBlock label="Average" value={fmtPct(avg)} /></FigBlocks>}
-      <AreaTrend label="Present each day" format={(n) => `${Math.round(n)}%`} cap={100} height={170} empty="No attendance yet"
-        points={days.map((d) => ({ label: dayLabel(d.date), value: d.pct, tip: `${dayLabel(d.date)} ${fmtPct(d.pct)} (${num(d.present)}/${num(d.total)})` }))} />
-    </>
+    <ShareTrend label="Present each day" height={170} latest
+      days={days.map((d) => ({ key: d.date, label: dayLabel(d.date), tip: dayLabel(d.date), ok: d.present, n: d.total }))} />
   );
 }
 // The classes' average over the same days, in order (I to XII); below 75% in red.

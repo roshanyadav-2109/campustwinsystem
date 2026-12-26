@@ -2,7 +2,8 @@
 import Link from "@/components/ui/hover-link";
 import { higherWords } from "@/i18n/translate";
 import { None } from "@/components/student/record-list";
-import { CAT, Card, Columns, Donut, shade } from "@/ui/parts";
+import { CAT, Card, Donut, shade } from "@/ui/parts";
+import { CollectionTicks } from "@/components/fees/fees-ticks";
 import { Bar, Insight, InsightRow } from "@/ui/kit";
 import {
   MODE_LABEL, fmtMoney,
@@ -33,20 +34,11 @@ export function ModeDonut({ modes, label, center, size = 136 }: { modes: { mode:
   return <Donut label={label} parts={parts} center={center} size={size} empty="No fees yet" />;
 }
 
-// Fees collected each day as columns (net of refunds). `days` oldest first.
-export function CollectionColumns({ days, height = 150 }: { days: { day: string; amount: number }[]; height?: number }) {
-  const label = (iso: string) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
-  return (
-    <Columns label="Fees collected each day" format={shortMoney} height={height} color={FEE_HUE} empty="No fees yet"
-      items={days.map((d) => ({ key: d.day, label: String(Number(d.day.slice(8, 10))), value: Math.max(0, d.amount), tip: `${label(d.day)} ${fmtMoney(d.amount)}` }))} />
-  );
-}
-
 /** One figure's graph: how much of the whole it is. */
 const part = (n: number, of: number) => (of > 0 ? Math.round((n / of) * 100) : 0);
 
 // The year: what came in, what is still to come and what is late, the last 30 days, how it was paid, and each class.
-export function OverviewView({ data, yearName, edition, days, office }: { data: FeeOverview; yearName: string; edition?: string; days: { day: string; amount: number }[]; /** opens Day end and Raise fees */ office: boolean }) {
+export function OverviewView({ data, yearName, edition, days, office }: { data: FeeOverview; yearName: string; edition?: string; days: { day: string; amount: number; cash: number }[]; /** opens Day end and Raise fees */ office: boolean }) {
   const modeTotal = data.byMode.reduce((n, m) => n + m.amount, 0);
   const collected = data.byClass.reduce((n, c) => n + c.collected, 0);
   const pct = part(data.collected, data.billed), left = part(data.pending, data.billed), late = part(data.overdueAmount, data.billed);
@@ -65,7 +57,7 @@ export function OverviewView({ data, yearName, edition, days, office }: { data: 
       </InsightRow>
 
       <div className="mb-9 grid gap-4 lg:grid-cols-12">
-        <Card title="Last 30 days" href={office ? "/dashboard/fees?view=dayend" : undefined} className="min-w-0 lg:col-span-8"><CollectionColumns days={days} /></Card>
+        <Card title="Last 30 days" href={office ? "/dashboard/fees?view=dayend" : undefined} className="min-w-0 lg:col-span-8"><CollectionTicks days={days} /></Card>
         <Card title="How it was paid" className="min-w-0 lg:col-span-4">
           <ModeDonut label="Payments by mode this year" modes={data.byMode} center={modeTotal > 0 ? { value: shortMoney(modeTotal), label: "in all" } : undefined} />
         </Card>

@@ -5,7 +5,8 @@ import { EmptyState, type ArtName } from "@/components/ui/empty";
 import { cache, Suspense } from "react";
 import Link from "@/components/ui/hover-link";
 import { Icon } from "./icon";
-import { AreaTrend, Btn, Card, Columns, inr } from "@/ui/parts";
+import { Btn, Card, Columns, inr } from "@/ui/parts";
+import { ShareTrend } from "@/components/attendance/share-trend";
 import { roleCanOpen } from "@/lib/access";
 import { menuTrim } from "@/lib/menu-trim";
 import { createClient } from "@/lib/supabase/server";
@@ -226,13 +227,9 @@ export async function Attendance({ c }: { c: Ctx }) {
   const unit = c.he ? "classes" : "days";
   return (
     <>
-      <FigBlocks><FigBlock label={c.he ? "Attendance, this semester" : "Attendance, this year"} value={`${shown}%`}/></FigBlocks>
-      {a.weeks.length > 1 && (
-        <div className={s.weeks}>
-          <AreaTrend limit={a.minimum} label="Attendance by week" height={186} min={min} max={100} format={(n) => `${Math.round(n)}%`}
-            points={a.weeks.map((w) => ({ label: shortDate(w.start), value: w.pct, tip: `Week of ${shortDate(w.start)}: ${w.pct}%, ${w.ok}/${w.n} ${unit}` }))} />
-        </div>
-      )}
+      <ShareTrend label="Attendance by week" height={186} limit={a.minimum} min={min} unit={unit} className={s.weeks}
+        whole={{ title: c.he ? "Attendance, this semester" : "Attendance, this year", value: `${shown}%`, ok: a.present, n: a.total }}
+        days={a.weeks.map((w) => ({ key: w.start, label: shortDate(w.start), tip: `Week of ${shortDate(w.start)}:`, ok: w.ok, n: w.n }))} />
     </>
   );
 }

@@ -1,8 +1,9 @@
 import { getDashT } from "@/i18n/server";
-import { AreaTrend, BarList } from "@/ui/parts";
 import { Bar } from "@/ui/kit";
-import { Records, type RecordRow } from "@/components/student/record-list";
-import { Body, Figures, Row, Tile, num, pct } from "@/components/lead/parts";
+import { type RecordRow } from "@/components/student/record-list";
+import { Figures, num, pct } from "@/components/lead/parts";
+import { ShareTrend } from "./share-trend";
+import { AttendanceClasses } from "./attendance-classes";
 import { dayLabel, type AttDay } from "@/lib/data/charts";
 
 type Overview = Awaited<ReturnType<typeof import("@/lib/data/attendance").getAttendanceOverview>>;
@@ -41,17 +42,10 @@ export async function AttendanceOverview({ overview, label, period, hrefForSecti
         marked.length > 0 && { title: `Classes below ${NEED}%`, value: num(low), bad: low > 0, word: `/${num(marked.length)}` },
         { title: "Sections not marked", value: num(open), bad: period === "day" && open > 0, word: `/${num(sections.length)}` },
       ]} />
-      {(!!trend?.length || marked.length > 0) && <Body><Row>
-        {!!trend?.length && <Tile title="Last 30 days" size={marked.length ? "c7" : ""}>
-          <AreaTrend label="Present each day" format={(n) => `${Math.round(n)}%`} cap={100} limit={NEED} height={Math.max(220, Math.min(420, marked.length * 30 - 30))}
-            points={trend.map((d) => ({ label: dayLabel(d.date), value: d.pct, tip: `${dayLabel(d.date)} ${pct(d.pct)} (${num(d.present)}/${num(d.total)})` }))} />
-        </Tile>}
-        {marked.length > 0 && <Tile title="By class" size={trend?.length ? "c5" : ""}>
-          <BarList label={`Attendance by class, ${label}`} max={100} format={(n) => `${Math.round(n * 10) / 10}%`}
-            items={marked.map((c) => ({ key: String(c.id), label: c.name, value: Number(c.pct) }))} />
-        </Tile>}
-      </Row></Body>}
-      <Records art="no-students" label={`${t("attendance.title")}, ${label}`} size={60} none="No sections yet"
+      <AttendanceClasses need={NEED}
+        trend={trend?.length ? <ShareTrend label="Present each day" limit={NEED} height={Math.max(220, Math.min(420, marked.length * 30 - 30))}
+          days={trend.map((d) => ({ key: d.date, label: dayLabel(d.date), tip: dayLabel(d.date), ok: d.present, n: d.total }))} /> : null}
+        classes={marked.map((c) => ({ key: String(c.id), label: c.name, value: Number(c.pct) }))} barLabel={`Attendance by class, ${label}`} listLabel={`${t("attendance.title")}, ${label}`}
         columns={[{ label: t("common.class"), width: "18%" }, { label: "Section", width: "14%" }, { label: "Attendance", width: "30%" }, { label: "Whole class", wide: true }, { label: "Attended in the class", wide: true }]}
         filters={[
           { key: "cls", label: t("common.class"), options: [{ value: "", label: "Every class" }, ...overview.classes.map((c) => ({ value: String(c.id), label: c.name }))] },
