@@ -585,3 +585,8 @@
   :root:root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > :is(tbody, tfoot) > tr > :is(th, td) + :is(th, td) { border-left: 0; }
   :root:root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > :is(tbody, tfoot) > tr > :is(th, td) { border-top: 0; border-bottom: 0; box-shadow: none; }
 }
+/* Table type (owner, 26 Dec 2026): heading row regular, cells semi-bold. */
+@media screen and (min-width: 1024px) {
+  :root:root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > thead > tr > :is(th, td) { font-weight: 400; }
+  :root:root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > :is(tbody, tfoot) > tr > :is(th, td) { font-weight: 600; }
+}
