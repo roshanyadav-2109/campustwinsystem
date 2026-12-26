@@ -576,3 +576,12 @@
 :root:root:root .ct main .ct-redlink { display: inline; padding: 0; border: 0; background: none; box-shadow: none; font-size: 13.5px; font-weight: 500; color: #E01A12; cursor: pointer; white-space: nowrap; }
 :root:root:root .ct main .ct-redlink:hover { text-decoration: underline; text-underline-offset: 3px; }
 :root:root:root .ct main .ct-redlink:disabled { opacity: .6; cursor: default; }
+
+/* Tables (owner, 26 Dec 2026): white first column like every other cell; no separator lines in the body and no outer
+   frame; the only lines are in the heading row (the grey row on top, with its column dividers). */
+@media screen and (min-width: 1024px) {
+  :root:root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) { outline: 0; }
+  :root:root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > tbody > tr > :first-child:not([colspan]) { background: #fff; }
+  :root:root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > :is(tbody, tfoot) > tr > :is(th, td) + :is(th, td) { border-left: 0; }
+  :root:root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > :is(tbody, tfoot) > tr > :is(th, td) { border-top: 0; border-bottom: 0; box-shadow: none; }
+}
