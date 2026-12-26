@@ -9,9 +9,10 @@ import { resolvePayment } from "@/app/dashboard/settings/payments/actions";
 import { PanelForm, SettingsHead, Views } from "./kit";
 import { AddGateway, PaymentGateways, type GatewayRow } from "./payment-gateways";
 import { ForTheGateway, PolicyDetails, type PaymentProfile } from "./gateway-application";
+import { Face } from "@/ui/parts";
 
 export type OrderRow = { id: number; created_at: string; amount: number; status: string; mode: string; provider: string; failure_reason: string | null;
-  refund_due: number; refunded_amount: number; method: string | null; student: { full_name: string } | null; fee_payment: { receipt_no: string } | null };
+  refund_due: number; refunded_amount: number; method: string | null; student: { full_name: string; photo_path?: string | null; gender?: string | null } | null; fee_payment: { receipt_no: string } | null };
 type Act = ReturnType<typeof useAct>;
 const STATUS: Record<string, string> = { created: "Started", pending: "Bank is working on it", paid: "Paid", failed: "Failed", expired: "Not finished", review: "Needs checking" };
 const when = (d: string) => new Date(d).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -54,7 +55,7 @@ function Orders({ act, title, orders, canResolve, attention }: { act: Act; title
       columns={[{ label: "Student", width: "24%" }, { label: "When" }, { label: "Amount", align: "right" }, ...(attention ? [{ label: "What is wrong" }] : [{ label: "Status" }, { label: "Receipt", wide: true }, { label: "Gateway", wide: true }])]}
       rows={orders.map((o) => ({
         id: o.id, name: o.student?.full_name ?? "Payment", find: o.fee_payment?.receipt_no ?? "", tags: { status: o.status },
-        cells: [o.student?.full_name, when(o.created_at), money(Number(o.amount)), ...(attention ? [<State key="w" kind="act" word={due(o) ? `Give back ${money(Number(o.refund_due))}` : o.failure_reason ?? "Check this payment"} />] : [status(o), o.fee_payment?.receipt_no, `${o.provider}${o.mode === "test" ? ", test" : ""}`])],
+        cells: [o.student ? <span key="p" className="flex items-center gap-3"><Face name={o.student.full_name} photo={o.student.photo_path} gender={o.student.gender} size={28} />{o.student.full_name}</span> : null, when(o.created_at), money(Number(o.amount)), ...(attention ? [<State key="w" kind="act" word={due(o) ? `Give back ${money(Number(o.refund_due))}` : o.failure_reason ?? "Check this payment"} />] : [status(o), o.fee_payment?.receipt_no, `${o.provider}${o.mode === "test" ? ", test" : ""}`])],
         body: (
           <div className="space-y-7">
             <Facts facts={[["When", when(o.created_at)], ["Amount", money(Number(o.amount))], ["Status", status(o, true)], ["Reason", o.failure_reason], ["To give back", due(o) && money(Number(o.refund_due))], ["Given back", Number(o.refunded_amount) > 0 && money(Number(o.refunded_amount))],

@@ -29,7 +29,7 @@ export const PURPOSE_LABEL: Record<FeeLetterPurpose, string> = {
   education_loan: "Education loan", visa: "Visa or passport", scholarship: "Scholarship", employer: "Employer reimbursement", other: "Something else",
 };
 export type FeeLetterRequest = {
-  id: number; studentId: number; studentName: string; classLabel: string; purpose: FeeLetterPurpose; addressedTo: string | null; note: string | null;
+  id: number; studentId: number; studentName: string; photo?: string | null; gender?: string | null; classLabel: string; purpose: FeeLetterPurpose; addressedTo: string | null; note: string | null;
   requestedName: string | null; status: "pending" | "issued" | "declined"; officeNote: string | null; letterNo: string | null;
   content: FeeLetterContent | null; createdAt: string; decidedAt: string | null;
 };
@@ -76,7 +76,7 @@ export type ReceiptData = {
 };
 
 export type PaymentKind = "payment" | "refund" | "cancel" | "bounce" | "credit_in" | "credit_out";
-export type PaymentView = ReceiptData & {
+export type PaymentView = ReceiptData & { photo?: string | null; gender?: string | null;
   id: number; invoiceId: number; studentId: number;
   kind: PaymentKind; status: "valid" | "cancelled" | "bounced"; chequeStatus: "received" | "cleared" | "bounced" | null;
   groupId: number | null; groupNo: string | null;
@@ -89,9 +89,9 @@ export type FeeApproval = {
   makerUid: string | null; createdAt: string; checkerNote: string | null;
 };
 
-export type StudentBrief = { id: number; name: string; admissionNo: string; classLabel: string };
+export type StudentBrief = { id: number; name: string; admissionNo: string; classLabel: string; photo?: string | null; gender?: string | null; };
 
-export type DueRow = {
+export type DueRow = { photo?: string | null; gender?: string | null;
   studentId: number;
   name: string;
   admissionNo: string;

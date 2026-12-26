@@ -26,7 +26,7 @@ import { CopyNumbersButton, DemandNoticesButton, DuesExcelButton, TuitionCertifi
 import { ModeDonut, ModeTable, OverviewView, shortMoney, toReceipt } from "@/components/fees/fees-views";
 import { BillsList, DayFilter, DuesList, ReceiptsList } from "@/components/fees/fees-lists";
 import { StudentFees } from "@/components/student/fees";
-import { BarList, Btn, Filter, FilterBar, Input, PageHead, Tabs } from "@/ui/parts";
+import { Face, BarList, Btn, Filter, FilterBar, Input, PageHead, Tabs } from "@/ui/parts";
 import { Bar, Insight, InsightRow } from "@/ui/kit";
 import { FactBlocks, None, PanelButton, Records } from "@/components/student/record-list";
 import { createClient as createSupabase } from "@/lib/supabase/server";
@@ -244,7 +244,7 @@ async function adminScreen(session: Session, sp: SP) {
             <div className="mb-9">
               {q && matches.length > 0
                 ? <Records label="Students found" title="Students found" columns={[{ label: "Student", width: "40%" }, { label: "Class" }, { label: "Admission number" }]}
-                    rows={matches.map((m) => ({ id: m.id, name: m.name, cells: [m.name, m.classLabel, m.admissionNo], href: `${BASE}?view=collect&student=${m.id}` }))} />
+                    rows={matches.map((m) => ({ id: m.id, name: m.name, cells: [<span key="n" className="flex items-center gap-3"><Face name={m.name} photo={m.photo} gender={m.gender} size={28} />{m.name}</span>, m.classLabel, m.admissionNo], href: `${BASE}?view=collect&student=${m.id}` }))} />
                 : <None art="no-results">No student found. Try two letters of the name, or the admission number.</None>}
             </div>
           )}
@@ -269,7 +269,7 @@ async function adminScreen(session: Session, sp: SP) {
       <div key={student.id}>
         {search}
         <div className="mb-4 flex min-h-9 flex-wrap items-center gap-2">
-          <h2 className="t-h2 mr-auto text-ink-900">{student.name}</h2>
+          <h2 className="t-h2 mr-auto flex items-center gap-3 text-ink-900"><Face name={student.name} photo={student.photo} gender={student.gender} size={28} />{student.name}</h2>
           {(types.length > 0 || granted.length > 0) && <PanelButton label="Concessions" kind="secondary"><StudentConcessions studentId={student.id} granted={granted} types={types} /></PanelButton>}
           {(shares.length > 0 || openBills) && <PanelButton label="Sponsor or scholarship" kind="secondary"><SponsorShares shares={shares} invoices={ledger.invoices} /></PanelButton>}
           {/* the form is open when the student owes something: collecting is what the counter is for */}

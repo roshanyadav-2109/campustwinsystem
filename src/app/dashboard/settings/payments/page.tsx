@@ -35,9 +35,9 @@ export default async function PaymentSettingsPage() {
   type RawOrder = Omit<OrderRow, "student"> & { student_id: number | null };
   const rawOrders = (ordRes.data ?? []) as unknown as RawOrder[], rawAttention = (attRes.data ?? []) as unknown as RawOrder[];
   const sids = [...new Set([...rawOrders, ...rawAttention].map((o) => o.student_id).filter((x): x is number => x != null))];
-  const { data: names } = sids.length ? await supabase.from("student").select("id, full_name").in("id", sids) : { data: [] };
-  const nameOf = new Map(((names ?? []) as { id: number; full_name: string }[]).map((n) => [n.id, n.full_name]));
-  const withStudent = (o: RawOrder) => ({ ...o, student: o.student_id != null && nameOf.has(o.student_id) ? { full_name: nameOf.get(o.student_id)! } : null }) as unknown as OrderRow;
+  const { data: names } = sids.length ? await supabase.from("student").select("id, full_name, photo_path, gender").in("id", sids) : { data: [] };
+  const studentOf = new Map(((names ?? []) as { id: number; full_name: string; photo_path: string | null; gender: string | null }[]).map((n) => [n.id, n]));
+  const withStudent = (o: RawOrder) => ({ ...o, student: (o.student_id != null ? studentOf.get(o.student_id) : undefined) ?? null }) as unknown as OrderRow;
   const orders = rawOrders.map(withStudent);
   const attention = rawAttention.map(withStudent);
   const note = owner.payments ? null : owner.finance_here ? `Your finance head${owner.finance_names ? `, ${owner.finance_names},` : ""} looks after payment settings. See Who to contact.` : "The office looks after payment settings.";

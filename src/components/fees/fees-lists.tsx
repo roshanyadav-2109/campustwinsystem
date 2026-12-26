@@ -1,7 +1,7 @@
 "use client";
 // The office's fee lists: one table each, and a row's details with its steps in the side panel.
 import { useRouter } from "next/navigation";
-import { Btn, FilterDate } from "@/ui/parts";
+import { Face, Btn, FilterDate } from "@/ui/parts";
 import { Icon, Sign } from "@/ui/kit";
 import { Facts, Records } from "@/components/student/record-list";
 import { ReceiptButton } from "@/components/fees/fees-downloads";
@@ -26,7 +26,7 @@ export function DuesList({ rows, none, office }: { rows: DueRow[]; none: string;
         { label: "Bills", align: "right" as const }, { label: "Late" }, { label: "Due", align: "right" as const }, ...(office ? [{ label: "Payment", wide: true, width: "120px" }] : [])]}
       rows={rows.map((r) => ({
         id: r.studentId, name: r.name,
-        cells: [r.name, r.classLabel, r.admissionNo, ...(anyPhone ? [phone(r)] : []), r.invoices, r.overdue ? <Late key="l">{daysLate(r.daysOverdue)}</Late> : "Not late yet", <b key="d" className="font-semibold">{fmtMoney(r.pending)}</b>,
+        cells: [<span key="n" className="flex items-center gap-3"><Face name={r.name} photo={r.photo} gender={r.gender} size={28} />{r.name}</span>, r.classLabel, r.admissionNo, ...(anyPhone ? [phone(r)] : []), r.invoices, r.overdue ? <Late key="l">{daysLate(r.daysOverdue)}</Late> : "Not late yet", <b key="d" className="font-semibold">{fmtMoney(r.pending)}</b>,
           ...(office ? [<Btn key="c" size={28} href={counter(r.studentId)} aria-label={`Collect from ${r.name}`}>Collect</Btn>] : [])],
         body: (
           <>
@@ -96,7 +96,7 @@ export function ReceiptsList({ payments, title, right, none, showStudent, openSt
         const off = p.status !== "valid";
         return {
           id: p.id, name: showStudent ? p.studentName : `Receipt ${p.receiptNo}`, tags: { mode: p.mode }, find: `${p.receiptNo} ${p.groupNo ?? ""} ${p.admissionNo} ${p.invoiceTitle}`,
-          cells: [...(showStudent ? [p.studentName] : []), <span key="r" className="whitespace-nowrap">{p.receiptNo}</span>, p.invoiceTitle, ...(showStudent ? [p.classLabel] : []), MODE_LABEL[p.mode] ?? p.mode, fmtDay(p.paidOn),
+          cells: [...(showStudent ? [<span key="n" className="flex items-center gap-3"><Face name={p.studentName} photo={p.photo} gender={p.gender} size={28} />{p.studentName}</span>] : []), <span key="r" className="whitespace-nowrap">{p.receiptNo}</span>, p.invoiceTitle, ...(showStudent ? [p.classLabel] : []), MODE_LABEL[p.mode] ?? p.mode, fmtDay(p.paidOn),
             ...(states ? [<span key="s">{payState(p)}</span>] : []), <span key="a" className={off ? "line-through" : "font-semibold"}>{signed(p)}</span>],
           body: (
             <>

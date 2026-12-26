@@ -1,6 +1,6 @@
 "use client";
 import { useId, useState, useTransition } from "react";
-import { Btn, Fld, Input, Note } from "@/ui/parts";
+import { Face, Btn, Fld, Input, Note } from "@/ui/parts";
 import { Sign } from "@/ui/kit";
 import { Facts, Records } from "@/components/student/record-list";
 import { downloadPdf } from "@/lib/pdf";
@@ -86,7 +86,7 @@ export function OfficeFeeLetters({ letters }: { letters: FeeLetterRequest[] }) {
       columns={[{ label: "Student", width: "22%" }, { label: "Class" }, { label: "What for" }, { label: "Addressed to", width: "20%", wide: true }, { label: "Date" }, { label: "Status" }]}
       rows={all.map((l) => ({
         id: l.id, name: l.studentName, find: l.classLabel, tags: { status: l.status === "pending" || l.status === "issued" ? l.status : "declined" },
-        cells: [l.studentName, l.classLabel, PURPOSE_LABEL[l.purpose], l.addressedTo ?? "", day(l.status === "pending" ? l.createdAt : l.decidedAt ?? l.createdAt), <span key="s">{status(l)}</span>],
+        cells: [<span key="n" className="flex items-center gap-3"><Face name={l.studentName} photo={l.photo} gender={l.gender} size={28} />{l.studentName}</span>, l.classLabel, PURPOSE_LABEL[l.purpose], l.addressedTo ?? "", day(l.status === "pending" ? l.createdAt : l.decidedAt ?? l.createdAt), <span key="s">{status(l)}</span>],
         body: (
           <>
             <Facts facts={[["Class", l.classLabel], ["What for", PURPOSE_LABEL[l.purpose]], ["Addressed to", l.addressedTo], ["Asked by", l.requestedName ?? "The family"], ["Asked on", day(l.createdAt)], ["Family's note", l.note],

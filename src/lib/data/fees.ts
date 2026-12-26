@@ -179,8 +179,8 @@ async function toPaymentViews(rows: PaymentRow[], known?: StudentBrief): Promise
   const studentIds = known ? [] : rows.map((r) => r.student_id);
   const [lines, students, names] = await Promise.all([
     getLines(rows.map((r) => r.invoice_id)),
-    inChunks<{ id: number; full_name: string; admission_no: string }>(studentIds, (chunk) =>
-      supabase.from("student").select("id, full_name, admission_no").in("id", chunk)),
+    inChunks<{ id: number; full_name: string; admission_no: string; photo_path: string | null; gender: string | null }>(studentIds, (chunk) =>
+      supabase.from("student").select("id, full_name, admission_no, photo_path, gender").in("id", chunk)),
     getNames({ sectionIds: rows.map((r) => r.fee_invoice?.section_id ?? null) }),
   ]);
   const byStudent = new Map(students.map((s) => [s.id, s]));
@@ -191,6 +191,7 @@ async function toPaymentViews(rows: PaymentRow[], known?: StudentBrief): Promise
       id: r.id, invoiceId: r.invoice_id, studentId: r.student_id,
       receiptNo: r.receipt_no, paidOn: r.paid_on,
       studentName: known?.name ?? s?.full_name ?? "Student",
+      photo: known?.photo ?? s?.photo_path ?? null, gender: known?.gender ?? s?.gender ?? null,
       admissionNo: known?.admissionNo ?? s?.admission_no ?? "",
       classLabel: (secId ? names.section.get(secId) : undefined) ?? known?.classLabel ?? "",
       invoiceTitle: r.fee_invoice?.title ?? "Fees",
@@ -226,13 +227,13 @@ export async function getPaymentsOn(day: string): Promise<PaymentView[]> {
 export async function getStudentBrief(studentId: number, yearId: number): Promise<StudentBrief | null> {
   const supabase = await createClient();
   const [{ data: s }, { data: enr }] = await Promise.all([
-    supabase.from("student").select("id, full_name, admission_no").eq("id", studentId).maybeSingle(),
+    supabase.from("student").select("id, full_name, admission_no, photo_path, gender").eq("id", studentId).maybeSingle(),
     supabase.from("student_enrollment").select("section:section_id(name, class:class_id(name))")
       .eq("student_id", studentId).eq("academic_year_id", yearId).maybeSingle(),
   ]);
   if (!s) return null;
   const sec = enr?.section as unknown as { name: string; class: { name: string } | null } | null;
-  return { id: s.id, name: s.full_name, admissionNo: s.admission_no, classLabel: sec ? (sec.class ? `${sec.class.name}-${sec.name}` : sec.name) : "" };
+  return { id: s.id, name: s.full_name, photo: s.photo_path, gender: s.gender, admissionNo: s.admission_no, classLabel: sec ? (sec.class ? `${sec.class.name}-${sec.name}` : sec.name) : "" };
 }
 
 export async function getStudentLedger(student: StudentBrief, opts: { includeCancelled: boolean }): Promise<{ invoices: InvoiceView[]; payments: PaymentView[] }> {
@@ -259,7 +260,7 @@ export async function searchStudents(query: string, yearId: number): Promise<Stu
   const q = query.replace(/[^\p{L}\p{N} .'/-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 60);
   if (q.length < 2) return [];
   const supabase = await createClient();
-  const { data } = await supabase.from("student").select("id, full_name, admission_no")
+  const { data } = await supabase.from("student").select("id, full_name, admission_no, photo_path, gender")
     .or(`full_name.ilike.%${q}%,admission_no.ilike.%${q}%`).order("full_name").limit(25);
   const students = data ?? [];
   if (!students.length) return [];
@@ -271,7 +272,7 @@ export async function searchStudents(query: string, yearId: number): Promise<Stu
     const sec = e.section as unknown as { name: string; class: { name: string } | null } | null;
     if (sec) label.set(e.student_id, sec.class ? `${sec.class.name}-${sec.name}` : sec.name);
   }
-  return students.map((s) => ({ id: s.id, name: s.full_name, admissionNo: s.admission_no, classLabel: label.get(s.id) ?? "" }));
+  return students.map((s) => ({ id: s.id, name: s.full_name, photo: s.photo_path, gender: s.gender, admissionNo: s.admission_no, classLabel: label.get(s.id) ?? "" }));
 }
 
 // ---------------------------------------------------------------------------
@@ -358,8 +359,8 @@ export async function getDues(yearId: number, sectionIds: number[] | null): Prom
 
   const ids = [...agg.keys()];
   const [students, names, parents] = await Promise.all([
-    inChunks<{ id: number; full_name: string; admission_no: string }>(ids, (chunk) =>
-      supabase.from("student").select("id, full_name, admission_no").in("id", chunk)),
+    inChunks<{ id: number; full_name: string; admission_no: string; photo_path: string | null; gender: string | null }>(ids, (chunk) =>
+      supabase.from("student").select("id, full_name, admission_no, photo_path, gender").in("id", chunk)),
     getNames({ sectionIds: [...agg.values()].map((a) => a.sectionId) }),
     // the primary parent's phone, read with the viewer's own row rules: a role that can't see parent contacts gets none
     inChunks<{ student_id: number; guardian: { phone: string | null } | null }>(ids, (chunk) =>
@@ -373,7 +374,7 @@ export async function getDues(yearId: number, sectionIds: number[] | null): Prom
     const a = agg.get(id)!;
     const s = byId.get(id);
     return {
-      studentId: id, name: s?.full_name ?? "Student", admissionNo: s?.admission_no ?? "",
+      studentId: id, name: s?.full_name ?? "Student", photo: s?.photo_path ?? null, gender: s?.gender ?? null, admissionNo: s?.admission_no ?? "",
       classLabel: (a.sectionId ? names.section.get(a.sectionId) : undefined) ?? "",
       invoices: a.invoices, pending: round2(a.pending), oldestDue: a.oldest, overdue: a.oldest < today,
       daysOverdue: a.oldest < today ? Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${a.oldest}T00:00:00Z`)) / 86_400_000) : 0,
@@ -386,7 +387,7 @@ export async function getDues(yearId: number, sectionIds: number[] | null): Prom
 type LetterRow = {
   id: number; student_id: number; purpose: FeeLetterPurpose; addressed_to: string | null; note: string | null; requested_name: string | null;
   status: FeeLetterRequest["status"]; office_note: string | null; letter_no: string | null; content: FeeLetterContent | null; created_at: string; decided_at: string | null;
-  student: { full_name: string } | null;
+  student: { full_name: string; photo_path: string | null; gender: string | null } | null;
 };
 // Fee letter requests: the office sees the school's; a family sees its own (row rules).
 export async function getFeeLetters(opts: { studentId?: number; limit?: number } = {}): Promise<FeeLetterRequest[]> {
@@ -402,15 +403,15 @@ export async function getFeeLetters(opts: { studentId?: number; limit?: number }
   const [{ data: en }, { data: st }] = rows.length
     ? await Promise.all([
       db.from("student_enrollment").select("student_id, section(name, class(name))").in("student_id", sids).neq("status", "transferred"),
-      db.from("student").select("id, full_name").in("id", sids),
+      db.from("student").select("id, full_name, photo_path, gender").in("id", sids),
     ])
     : [{ data: [] }, { data: [] }];
-  const nameOf = new Map(((st ?? []) as { id: number; full_name: string }[]).map((x) => [x.id, x.full_name]));
-  for (const r of rows) r.student = nameOf.has(r.student_id) ? { full_name: nameOf.get(r.student_id)! } : null;
+  const studentOf = new Map(((st ?? []) as { id: number; full_name: string; photo_path: string | null; gender: string | null }[]).map((x) => [x.id, x]));
+  for (const r of rows) r.student = studentOf.get(r.student_id) ?? null;
   const cls = new Map(((en ?? []) as unknown as { student_id: number; section: { name: string; class: { name: string } | null } | null }[])
     .map((e) => [e.student_id, e.section ? `${e.section.class?.name ?? ""}-${e.section.name}` : ""]));
   return rows.map((r) => ({
-    id: r.id, studentId: r.student_id, studentName: r.student?.full_name ?? "Student", classLabel: cls.get(r.student_id) ?? "",
+    id: r.id, studentId: r.student_id, studentName: r.student?.full_name ?? "Student", photo: r.student?.photo_path ?? null, gender: r.student?.gender ?? null, classLabel: cls.get(r.student_id) ?? "",
     purpose: r.purpose, addressedTo: r.addressed_to, note: r.note, requestedName: r.requested_name, status: r.status,
     officeNote: r.office_note, letterNo: r.letter_no, content: r.content, createdAt: r.created_at, decidedAt: r.decided_at,
   }));
