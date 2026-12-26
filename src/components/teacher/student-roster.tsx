@@ -46,7 +46,7 @@ export function StudentRoster({ roster, records, sectionId, yearId, canEdit, off
         <thead>
           <tr>
             <th className="w-px whitespace-nowrap">Roll</th><th>Student</th><th className="max-lg:hidden">Admission no</th>
-            {records.length > 0 && <><th className="max-lg:hidden">{higherEd ? "Gender and age" : "Girl or boy, age"}</th><th className="max-lg:hidden">Parent</th><th className="max-lg:hidden">Phone</th></>}
+            {records.length > 0 && <><th className="max-lg:hidden">Gender</th><th className="max-lg:hidden">Age</th><th className="max-lg:hidden">Parent</th><th className="max-lg:hidden">Phone</th></>}
             <th className="kc-go"><span className="sr-only">Open</span></th>
           </tr>
         </thead>
@@ -59,7 +59,8 @@ export function StudentRoster({ roster, records, sectionId, yearId, canEdit, off
                 <th scope="row" className="font-normal"><span className="flex min-w-0 items-center gap-3"><Face name={r.name} photo={r.photo} gender={r.gender} official={false} size={30} /><span className="min-w-0">{r.name}</span></span></th>
                 <td className="whitespace-nowrap max-lg:hidden">{r.admissionNo}</td>
                 {records.length > 0 && <>
-                  <td className="whitespace-nowrap max-lg:hidden">{[sex(x?.gender), x?.dob ? `${age(x.dob)} years` : ""].filter(Boolean).join(", ")}</td>
+                  <td className="whitespace-nowrap max-lg:hidden">{sex(x?.gender)}</td>
+                  <td className="whitespace-nowrap tabular-nums max-lg:hidden">{x?.dob ? `${age(x.dob)} years` : ""}</td>
                   <td className="max-lg:hidden">{x?.guardian?.fullName ?? ""}</td>
                   <td className="whitespace-nowrap tabular-nums max-lg:hidden">{phone ?? (somePhone && x ? <Chip tone="bad">No phone</Chip> : "")}</td>
                 </>}
