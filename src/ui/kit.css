@@ -573,8 +573,8 @@
 :root:root:root .ct main .ct-day .ct-day-ok { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 
 /* A quiet action as red text (owner, 26 Dec 2026: "Emergency card" is red words, not a button). */
-:root:root:root .ct main .ct-redlink { display: inline; padding: 0; border: 0; background: none; box-shadow: none; font-size: 13.5px; font-weight: 500; color: #E01A12; cursor: pointer; white-space: nowrap; }
-:root:root:root .ct main .ct-redlink:hover { text-decoration: underline; text-underline-offset: 3px; }
+:root:root:root .ct main .ct-redlink { display: inline; padding: 0; border: 0; background: none; box-shadow: none; font-size: 13.5px; font-weight: 500; color: #E01A12; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(224 26 18 / .45); cursor: pointer; white-space: nowrap; }
+:root:root:root .ct main .ct-redlink:hover { text-decoration-color: currentColor; }
 :root:root:root .ct main .ct-redlink:disabled { opacity: .6; cursor: default; }
 
 /* Tables (owner, 26 Dec 2026): white first column like every other cell; no separator lines in the body and no outer
