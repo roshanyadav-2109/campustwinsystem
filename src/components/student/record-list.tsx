@@ -4,6 +4,7 @@
 // or changes data. PanelButton is the page's main button when its form opens in the same side panel.
 import { createContext, useCallback, useContext, useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
+import { EmptyState, type ArtName } from "@/components/ui/empty";
 import { Btn, Filter, FilterBar, Input, type BtnKind } from "@/ui/parts";
 import { FactsRow, FactsTable, Icon, OpenButton, SidePanel, type IconName } from "@/ui/kit";
 
@@ -55,7 +56,8 @@ export function FactBlocks({ facts }: { facts: [label: string, value: React.Reac
 }
 
 /** Nothing here: one plain thing, small. */
-export function None({ children }: { children: React.ReactNode }) {
+export function None({ art, title, children }: { art?: ArtName; title?: string; children: React.ReactNode }) {
+  if (art) return <EmptyState size={96} art={art} title={title ?? children} hint={title ? children : undefined} />;
   return <p className="text-[14px] text-[var(--ct-muted)]">{children}</p>;
 }
 
@@ -84,13 +86,13 @@ const side = (a?: "center" | "right") => (a === "center" ? "text-center" : a ===
 /** a short word ("Not yet", "Employee code") never breaks over two lines */
 const short = (c: React.ReactNode) => (typeof c === "string" && c.length <= 14 ? " whitespace-nowrap" : "");
 
-export function Records({ label, title, right, columns, rows, filters = [], search, none = "Nothing here yet.", size = 25, startOpen = null, onOpen }: {
+export function Records({ label, title, right, columns, rows, filters = [], search, art = "nothing-yet", none = "Nothing here yet.", size = 25, startOpen = null, onOpen }: {
   /** names the table for a screen reader */ label: string;
   /** a heading, only where a page has more than one list */ title?: string;
   /** at the right end: in the filters' row, else beside the title */ right?: React.ReactNode;
   columns: RecordColumn[]; rows: RecordRow[]; filters?: RecordFilter[];
   /** the words in the search box; left out: no search */ search?: string;
-  none?: React.ReactNode; size?: number; startOpen?: string | number | null; onOpen?: (id: string | number) => void;
+  art?: ArtName; none?: React.ReactNode; size?: number; startOpen?: string | number | null; onOpen?: (id: string | number) => void;
 }) {
   const router = useRouter();
   const [open, show] = usePanelOpen<string | number>(startOpen);
@@ -121,7 +123,7 @@ export function Records({ label, title, right, columns, rows, filters = [], sear
           {filters.map((f) => <Filter key={f.key} label={f.label} options={f.options} value={chosen(f)} changed={chosen(f) !== (f.start ?? "")} onChange={(v) => { setPicked((p) => ({ ...p, [f.key]: v })); setShown(size); }} />)}
         </FilterBar>
       ) : right && !title && <div className="mb-4 flex justify-end gap-2">{right}</div>}
-      {rows.length === 0 ? <None>{none}</None> : (
+      {rows.length === 0 ? <None art={art} title={label}>{none}</None> : (
         <>
           <div className="hidden overflow-x-auto lg:block">
             <table className="w-full" aria-label={label}>

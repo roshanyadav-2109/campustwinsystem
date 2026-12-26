@@ -173,7 +173,7 @@ export function MarksEntry({
       {relErr && <p role="alert" className="kc-warn mb-5"><Icon name="warning-circle" size={18} />{relErr}</p>}
       {approval === "returned" && approvalNote && !published && <p className="kc-warn mb-5"><Icon name="warning-circle" size={18} />Principal&apos;s note: {approvalNote}</p>}
 
-      {roster.length === 0 ? <Empty icon="students" title="No students yet" /> : (
+      {roster.length === 0 ? <Empty art="no-students" icon="students" title="No students yet" /> : (
         <table className={`kc-stick w-full text-left ${tb.table}`}>
           <thead>
             <tr>

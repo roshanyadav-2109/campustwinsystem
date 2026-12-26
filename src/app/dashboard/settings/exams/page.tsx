@@ -41,7 +41,7 @@ async function loadAssessments(supabase: Awaited<ReturnType<typeof createClient>
 async function ManageExamsPageBody() {
   const supabase = await createClient();
   const year = await getCurrentYear();
-  if (!year) return <><SettingsHead title="Exams" /><None>{await hw("No current school year is set")}. Ask the person who set up the portal to choose this year.</None></>;
+  if (!year) return <><SettingsHead title="Exams" /><None art="no-school-year">{await hw("No current school year is set")}. Ask the person who set up the portal to choose this year.</None></>;
 
   const [classRes, sectionRes, subjectRes, csRes, assessments] = await Promise.all([
     supabase.from("class").select("id, name, level").order("level"),

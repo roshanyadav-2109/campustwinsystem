@@ -51,7 +51,7 @@ export async function AttendanceOverview({ overview, label, period, hrefForSecti
             items={marked.map((c) => ({ key: String(c.id), label: c.name, value: Number(c.pct) }))} />
         </Tile>}
       </Row></Body>}
-      <Records label={`${t("attendance.title")}, ${label}`} size={60} none="No sections yet"
+      <Records art="no-students" label={`${t("attendance.title")}, ${label}`} size={60} none="No sections yet"
         columns={[{ label: t("common.class"), width: "18%" }, { label: "Section", width: "14%" }, { label: "Attendance", width: "30%" }, { label: "Whole class", wide: true }, { label: "Attended in the class", wide: true }]}
         filters={[
           { key: "cls", label: t("common.class"), options: [{ value: "", label: "Every class" }, ...overview.classes.map((c) => ({ value: String(c.id), label: c.name }))] },

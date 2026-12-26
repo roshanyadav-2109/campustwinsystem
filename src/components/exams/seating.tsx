@@ -84,9 +84,9 @@ export function SeatingDesk({ rooms, sessions, sessionId, sessionName, seated, d
         {onLeave.length > 0 && <Filter label="Invigilators" value={who} changed={!!who} onChange={setWho} options={[{ value: "", label: "All" }, { value: "leave", label: "On leave" }]} />}
       </FilterBar>
 
-      {!sessionId ? <Empty icon="exams" title="No exams this year yet" action={<Btn href="/dashboard/exam-timetable">Exam timetable</Btn>} />
-        : !duties.length ? <Empty icon="exams" title={seated ? "No duties yet" : "Seating not planned"} />
-        : !list.length ? <Empty icon="exams" title="No duties match" /> : (
+      {!sessionId ? <Empty art="no-exams" icon="exams" title="No exams this year yet" action={<Btn href="/dashboard/exam-timetable">Exam timetable</Btn>} />
+        : !duties.length ? <Empty art="no-exams" icon="exams" title={seated ? "No duties yet" : "Seating not planned"} />
+        : !list.length ? <Empty art="no-results" icon="exams" title="No duties match" /> : (
         <table className={`kc-stick w-full text-left ${tb.table}`}>
           <thead><tr>{(!on || who === "leave") && <th>Date</th>}<th>Time</th><th>Room</th><th>Invigilator</th><th className="max-lg:hidden">Duty</th><th className="max-lg:hidden">Leave</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
           <tbody>{list.map((d) => (

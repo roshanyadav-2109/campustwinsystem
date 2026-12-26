@@ -62,7 +62,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
       supabase.schema("acad" as never).from("portfolio_item" as never).select(COLS).eq("student_id", studentId).order("section").order("ended_on", { ascending: false, nullsFirst: true }),
     ]);
     const back = { href: "/dashboard/portfolio", label: "Student portfolios" };
-    if (!st) return <div><PageHead title="Portfolio" back={back} /><None>Student not found. Pick the student again from the list.</None></div>;
+    if (!st) return <div><PageHead title="Portfolio" back={back} /><None art="not-found">Student not found. Pick the student again from the list.</None></div>;
     return (
       <div>
         <PageHead title={st.full_name} back={back}><Btn icon="printer" href={`/dashboard/portfolio/print?student=${st.id}`}>Print view</Btn></PageHead>
@@ -89,12 +89,12 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
       </FilterBar>
       {q && (
         <div className="mb-9">
-          <Records label="Students found" title="Students found" none="No student found that you can open."
+          <Records art="no-results" label="Students found" title="Students found" none="No student found that you can open."
             columns={[{ label: "Student", width: "50%" }, { label: "Admission number" }]}
             rows={students.map((x) => ({ id: x.id, name: x.full_name, cells: [x.full_name, x.admission_no], href: `/dashboard/portfolio?student=${x.id}` }))} />
         </div>
       )}
-      <Records label="Waiting to be verified" title="Waiting to be verified" none="Nothing waiting"
+      <Records art="all-done" label="Waiting to be verified" title="Waiting to be verified" none="Nothing waiting"
         columns={[{ label: "Student", width: "22%" }, { label: "Admission number", wide: true }, { label: "Item", width: "26%" }, { label: "Section" }, { label: "Organisation", wide: true }, { label: "Changed on" }]}
         rows={waiting.map((w) => ({ id: w.id, name: `${w.full_name}, ${w.title}`, cells: [w.full_name, w.admission_no, w.title, sectionLabel[w.section] ?? w.section, w.organisation ?? "", day(w.updated_at)], href: `/dashboard/portfolio?student=${w.student_id}` }))} />
     </div>

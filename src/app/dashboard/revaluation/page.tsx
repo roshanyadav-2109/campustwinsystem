@@ -14,7 +14,7 @@ export default async function RevaluationPage() {
   const denied = await guardTab("/dashboard/revaluation");
   if (denied) return denied;
   const session = await getSession();
-  if (!session || !isExams(session)) return <EmptyState art="no-results" title="For the exam cell" />;
+  if (!session || !isExams(session)) return <EmptyState art="no-access" title="For the exam cell" />;
   const supabase = await createClient();
   const [{ data }, { data: pub }, { data: modeInfo }] = await Promise.all([
     exam(supabase).from("reval_request" as never)

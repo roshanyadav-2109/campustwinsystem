@@ -1,6 +1,7 @@
 // The student's Overview on a computer (owner, 24 Dec: approved design). A greeting with the two main jobs, eight quick
 // links, then the cards. Every figure is the student's own record. The page and the card titles come first; each card
 // fills in on its own and keeps its height, so nothing moves. Phones keep their own home (student-dashboard.tsx).
+import { EmptyState, type ArtName } from "@/components/ui/empty";
 import { cache, Suspense } from "react";
 import Link from "@/components/ui/hover-link";
 import { Icon } from "./icon";
@@ -92,13 +93,20 @@ function Cards({ c, work, results, full }: { c: Ctx; work: boolean; results: str
   const none = EMPTY.filter(([k]) => !has(k) && (k !== "todo" || work));
   const lines = none.map(([k, words]) => {
     const [name, href] = link[k];
-    return <NoneLine key={k} name={name} href={href} words={words} />;
+    return <NoneLine section={k} key={k} name={name} href={href} words={words} />;
   });
   return arrange(wide, narrow, lines, tile);
 }
 export type Block = { key: string; row: string; node: React.ReactNode };
 /** A card with nothing in it, as one short line. */
-export const NoneLine = ({ name, href, words }: { name: string; href?: string; words: string }) => <p className={s.line}>{href ? <Link prefetch={false} href={href}>{name}</Link> : <b>{name}</b>}<span>{words}</span></p>;
+const homeArt: Record<string, ArtName> = {
+  notices: "no-notices", todo: "no-homework", attendance: "attendance-not-marked",
+  results: "results-not-published", needs: "all-done", events: "no-events", fees: "nothing-due",
+};
+export const NoneLine = ({ section, name, href, words }: { section: string; name: string; href?: string; words: string }) => (
+  <EmptyState size={96} art={words === "Could not be loaded" ? "error" : homeArt[section] ?? "nothing-yet"}
+    title={href ? <Link prefetch={false} href={href}>{name}</Link> : name} hint={words} />
+);
 /** A wide card beside a narrow one, the second row the other way round; what is left over takes the width it needs. */
 export function arrange(wide: Block[], narrow: Block[], lines: React.ReactNode[], tile: (b: Block, size: string) => React.ReactNode) {
   const out: React.ReactNode[] = [];
@@ -122,7 +130,7 @@ export function Tile({ title, href, size, children }: { title: string; href?: st
     </Card>
   );
 }
-const Plain = ({ children }: { children: React.ReactNode }) => <p className={s.none}>{children}</p>;
+const Plain = ({ children, art = "nothing-yet" }: { children: React.ReactNode; art?: ArtName }) => <EmptyState size={96} art={art} title={children} />;
 export const Failed = () => <p className={s.none} role="status">This could not be loaded. Reload the page to try again.</p>;
 
 // ---------------------------------------------------------------- quick links
@@ -199,7 +207,7 @@ async function Notices({ c }: { c: Ctx }) {
   const alerts = short.length > 2 ? [{ text: `Attendance short in ${short.length} courses`, href: c.attendance }]
     : short.map((x) => ({ text: `Attendance short in ${x}`, href: c.attendance }));
   if (!c.he && att?.pct != null && att.pct < att.minimum) alerts.push({ text: `Attendance below ${att.minimum}%`, href: c.attendance });
-  if (!items.length && !alerts.length) return <Plain>No notices yet</Plain>;
+  if (!items.length && !alerts.length) return <Plain art="no-notices">No notices yet</Plain>;
   return <NoticesList items={items} alerts={alerts} href={`${D}/announcements`} />;
 }
 
@@ -218,7 +226,7 @@ export async function Todo({ c }: { c: Ctx }) {
 export async function Attendance({ c }: { c: Ctx }) {
   const a = await readAttendance(c.id, c.schoolId, c.he);
   if (!a) return <Failed />;
-  if (a.pct == null) return <Plain>No attendance marked yet</Plain>;
+  if (a.pct == null) return <Plain art="attendance-not-marked">No attendance marked yet</Plain>;
   const whole = Math.round(a.pct), shown = a.pct < a.minimum && whole >= a.minimum ? a.pct.toFixed(1) : String(whole); // 74.6% is not shown as 75%
   const low = Math.min(a.minimum, ...a.weeks.map((w) => w.pct)), min = low > 50 ? 50 : 0;
   const unit = c.he ? "classes" : "days";
@@ -262,7 +270,7 @@ export async function Calendar({ c }: { c: Ctx }) {
 export async function Sgpa({ id }: { id: number }) {
   const sems = await sgpaRows(id);
   if (!sems) return <Failed />;
-  if (!sems.length) return <Plain>No results published yet</Plain>;
+  if (!sems.length) return <Plain art="results-not-published">No results published yet</Plain>;
   const last = sems[sems.length - 1], was = sems[sems.length - 2];
   return (
     <>
@@ -276,7 +284,7 @@ export async function Sgpa({ id }: { id: number }) {
 // Schools have no SGPA: the latest exam's marks by subject, as on My progress.
 export async function SchoolMarks({ id }: { id: number }) {
   const x = await readSchoolYear(id);
-  if (!x.marks.length || x.avg == null) return <Plain>No results published yet</Plain>;
+  if (!x.marks.length || x.avg == null) return <Plain art="results-not-published">No results published yet</Plain>;
   return (
     <>
       <p className={s.fig}><b>{x.avg}%</b><span>average in {x.exam}</span>{x.prevAvg != null && x.prevExam && <Change by={x.avg - x.prevAvg} unit=" points" from={x.prevExam} />}</p>

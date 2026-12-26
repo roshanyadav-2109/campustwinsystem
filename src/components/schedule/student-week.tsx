@@ -23,7 +23,7 @@ export function WeekDownload({ periods, cells, title }: { periods: Period[]; cel
 export function StudentWeek({ periods, cells, today, section }: { periods: Period[]; cells: GridCells; /** 1 = Monday .. 7 = Sunday */ today: number; section: string }) {
   const [open, setOpen] = useState<string | null>(null);
   const [day, setDay] = useState(today >= 1 && today <= 6 ? today : 1);
-  if (!Object.keys(cells).length) return <><FactBlocks facts={[["Class", section]]} /><None>No classes are in the timetable yet.</None></>;
+  if (!Object.keys(cells).length) return <><FactBlocks facts={[["Class", section]]} /><None art="no-students">No classes are in the timetable yet.</None></>;
 
   const teaching = periods.filter((p) => !p.is_break);
   const days = DAYS.filter((d) => d.n <= 5 || teaching.some((p) => cells[cellKey(d.n, p.period_no)]));
@@ -75,7 +75,7 @@ export function StudentWeek({ periods, cells, today, section }: { periods: Perio
           {days.map((d) => <button key={d.n} type="button" aria-pressed={d.n === day} onClick={() => setDay(d.n)}>{d.short}</button>)}
         </div>
         <ul className="space-y-2">
-          {on(day).length === 0 && <li><None>No classes on {DAYS.find((d) => d.n === day)?.long}.</None></li>}
+          {on(day).length === 0 && <li><None art="no-students">No classes on {DAYS.find((d) => d.n === day)?.long}.</None></li>}
           {on(day).map((p) => {
             const k = cellKey(day, p.period_no), c = cells[k];
             return (

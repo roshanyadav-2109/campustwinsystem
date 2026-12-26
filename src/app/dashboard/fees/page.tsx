@@ -169,7 +169,7 @@ async function adminScreen(session: Session, sp: SP) {
     </div>
   );
   if (!year) return frame(
-    <None>No year open yet. <Link href="/dashboard/promotion" className="underline underline-offset-[3px]">Start the new year</Link></None>,
+    <None art="no-school-year">No year open yet. <Link href="/dashboard/promotion" className="underline underline-offset-[3px]">Start the new year</Link></None>,
   );
 
   if (view === "overview") {
@@ -245,7 +245,7 @@ async function adminScreen(session: Session, sp: SP) {
               {q && matches.length > 0
                 ? <Records label="Students found" title="Students found" columns={[{ label: "Student", width: "40%" }, { label: "Class" }, { label: "Admission number" }]}
                     rows={matches.map((m) => ({ id: m.id, name: m.name, cells: [m.name, m.classLabel, m.admissionNo], href: `${BASE}?view=collect&student=${m.id}` }))} />
-                : <None>No student found. Try two letters of the name, or the admission number.</None>}
+                : <None art="no-results">No student found. Try two letters of the name, or the admission number.</None>}
             </div>
           )}
           {today.length > 0 && (
@@ -357,7 +357,7 @@ async function adminScreen(session: Session, sp: SP) {
     return frame(
       <>
         <FilterBar label="Day"><DayFilter day={day} today={schoolTodayISO()} /></FilterBar>
-        {rows.length === 0 ? <div className="mb-9"><None>{isToday ? "No fees taken today yet" : `No fees taken on ${fmtDay(day)}`}</None></div> : (
+        {rows.length === 0 ? <div className="mb-9"><None art="no-payments">{isToday ? "No fees taken today yet" : `No fees taken on ${fmtDay(day)}`}</None></div> : (
           <>
             <InsightRow>
               <Insight title={isToday ? "Taken today" : `Taken on ${fmtDay(day)}`} figure={fmtMoney(net)} word={`${rows.length} ${rows.length === 1 ? "receipt" : "receipts"}${totalOut ? `, ${fmtMoney(totalOut)} refunded` : ""}`} />

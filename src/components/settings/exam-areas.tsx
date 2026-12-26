@@ -23,7 +23,7 @@ export function ExamAreas({ zones, canEdit }: { zones: Zone[]; canEdit: boolean 
   return (
     <div>
       <SettingsHead title="Exam areas" actions={canEdit && <PanelButton label="Add an area" icon="plus"><AreaForm act={act} /></PanelButton>} />
-      <Records label="Exam areas" none="No exam areas yet. Add a place where students must be for an online test." onOpen={() => act.setProblem(null)}
+      <Records art="no-exams" label="Exam areas" none="No exam areas yet. Add a place where students must be for an online test." onOpen={() => act.setProblem(null)}
         columns={[{ label: "Area", width: "40%" }, { label: "Middle of the area" }, { label: "Up to", align: "right" }]}
         rows={zones.map((z) => ({
           id: z.id, name: z.name, cells: [z.name, `${z.lat.toFixed(5)}, ${z.lng.toFixed(5)}`, far(z.radius_m)],

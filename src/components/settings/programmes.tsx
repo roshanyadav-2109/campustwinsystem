@@ -293,7 +293,7 @@ function SemesterForm({ act }: { act: Act }) {
 function Classes({ act, classes, programmes, canEdit }: { act: Act; classes: ClassYearRow[]; programmes: ProgrammeView[]; canEdit: boolean }) {
   const nameOf = new Map(programmes.map((p) => [p.id, p.name]));
   return (
-    <Records label="Programme and year of each class" title="Programme and year of each class" none="No classes yet. Add them under Classes and subjects." onOpen={() => act.setProblem(null)}
+    <Records art="no-students" label="Programme and year of each class" title="Programme and year of each class" none="No classes yet. Add them under Classes and subjects." onOpen={() => act.setProblem(null)}
       columns={[{ label: "Class", width: "30%" }, { label: "Programme" }, { label: "Year" }]}
       rows={classes.map((c) => ({
         id: c.id, name: c.name, cells: [c.name, c.programme_id ? nameOf.get(c.programme_id) : <State key="p" kind="act" word="Not set" />, c.year_no && `Year ${c.year_no}`],

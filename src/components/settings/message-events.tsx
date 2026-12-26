@@ -55,7 +55,7 @@ function Where({ act, events, templates, live, parents }: { act: Act; events: Ev
           </SettingRow>
         </SettingRows>
       )}
-      {events.length === 0 ? <None>No messages yet.</None> : (
+      {events.length === 0 ? <None art="no-messages">No messages yet.</None> : (
         <div className="overflow-x-auto">
           <table className="kc-table w-full text-left" aria-label="Which message goes where">
             <thead><tr><th scope="col" style={{ width: "40%" }}>Message</th><th scope="col" className="text-center">In the app</th>{CH.map((c) => <th key={c.key} scope="col" className="text-center">{c.label}{!live[c.key] && <small className="block font-normal">off now</small>}</th>)}<th className="kc-go"><span className="sr-only">Change the words</span></th></tr></thead>

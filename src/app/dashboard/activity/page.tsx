@@ -60,7 +60,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
           </form>
           {(q || g) && (
             <div className="mt-4">
-              <Records label="People" none="Nobody matches."
+              <Records art="no-results" label="People" none="Nobody matches."
                 columns={[{ label: "Name" }, { label: "Class or department", width: "30%" }, { label: "Role", width: "16%" }]}
                 rows={found.map((x) => ({ id: x.user_id, name: x.name, href: `/dashboard/activity?p=${x.user_id}${q ? `&q=${encodeURIComponent(q)}` : ""}${g ? `&g=${encodeURIComponent(g)}` : ""}`,
                   cells: [x.name, x.grp_label, WHO[x.who] ?? ""] }))} />

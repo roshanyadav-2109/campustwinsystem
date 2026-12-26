@@ -19,7 +19,7 @@ export default async function CourseFeedbackPage({ searchParams }: { searchParam
   if (denied) return denied;
   const [session, sp] = await Promise.all([getSession(), searchParams]);
   if (!session) return null;
-  if (!session.school.higherEd) return <div><PageHead title="Course feedback" /><None>Course feedback is for colleges and universities.</None></div>;
+  if (!session.school.higherEd) return <div><PageHead title="Course feedback" /><None art="no-access">Course feedback is for colleges and universities.</None></div>;
 
   if (session.role === "student") {
     const mine = await getMyCourseFeedback();

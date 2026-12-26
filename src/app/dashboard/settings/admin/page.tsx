@@ -118,7 +118,7 @@ async function Activity({ who, what }: { who?: string; what?: string }) {
   return (
     <>
       <ChangeFilters base={BASE} who={who ?? ""} what={what ?? ""} people={people} kinds={kinds} />
-      <Records label="Changes" none={who || what ? "No changes match." : "No changes yet."}
+      <Records art="no-results" label="Changes" none={who || what ? "No changes match." : "No changes yet."}
         columns={[{ label: "Who", width: "22%" }, { label: "Did" }, { label: "Record" }, { label: "Parts changed", wide: true }, { label: "When" }]}
         rows={rows.map((r, i) => ({ id: i, name: did(r), cells: [r.actor_name, did(r), r.label, r.fields.length > 3 ? `${r.fields.slice(0, 3).map(words).join(", ")} and ${r.fields.length - 3} more` : r.fields.map(words).join(", "), when(r.at)],
           body: <Facts facts={[["Who", r.actor_name], ["Did", did(r)], ["Record", r.label], ["Parts changed", r.fields.map(words).join(", ")], ["When", when(r.at)]]} /> }))} />

@@ -13,7 +13,7 @@ export default async function TalkSettingsPage() {
   if (denied) return denied;
   const session = await getSession();
   if (!session) return null;
-  if (!session.school.higherEd) return <><SettingsHead title="TALK" /><None>TALK is for colleges and universities.</None></>;
+  if (!session.school.higherEd) return <><SettingsHead title="TALK" /><None art="no-access">TALK is for colleges and universities.</None></>;
   const to = talkRedirect((await headers()).get("host"), session.school.talkHost, "/settings");
   if (to) redirect(to);
   return <TalkSettings title={session.school.talkName ?? "TALK"} />;

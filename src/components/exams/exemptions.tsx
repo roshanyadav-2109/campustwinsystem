@@ -59,7 +59,7 @@ function Requests({ rows, mine, label, openId, onOpen }: { rows: RelaxRow[]; min
   const [limit, setLimit] = useState(50);
   const [all, setAll] = useState<Kind | null>(null);
   const { msg, setMsg, pending, run, note } = useAct();
-  if (!rows.length) return <Empty icon="chat-text" title="No requests yet" />;
+  if (!rows.length) return <Empty art="no-requests" icon="chat-text" title="No requests yet" />;
   const isMine = (r: RelaxRow) => mine.includes(r.id);
   const rank = (r: RelaxRow) => (isMine(r) ? 0 : r.status === "pending" ? 1 : 2);
   const list = rows.filter((r) => (!kind || r.kind === kind) && (!status || (status === "mine" ? isMine(r) : r.status === status)))
@@ -74,7 +74,7 @@ function Requests({ rows, mine, label, openId, onOpen }: { rows: RelaxRow[]; min
         {many.map((k) => <Btn key={k} onClick={() => { setMsg(null); setAll(k); }}>{`Approve all ${waiting(k).length} ${MANY[k]}`}</Btn>)}
       </FilterBar>
       {!all && msg && <div className="mb-4">{note}</div>}
-      {!list.length ? <Empty icon="chat-text" title="No requests match" /> : (
+      {!list.length ? <Empty art="no-results" icon="chat-text" title="No requests match" /> : (
         <table className={`kc-stick w-full text-left ${tb.table}`}>
           <thead><tr><th>For</th><th className="max-lg:hidden">Type</th><th className="max-lg:hidden">About</th><th className="max-lg:hidden">Reason</th><th className="max-lg:hidden">Asked on</th><th>Status</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
           <tbody>{list.slice(0, limit).map((r) => (

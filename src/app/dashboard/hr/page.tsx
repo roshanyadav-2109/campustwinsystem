@@ -122,7 +122,7 @@ async function Requests({ staffId, yearId, types, status }: { staffId: number; y
       )}>
         <Filter label="Status" changed={filter !== "pending"} items={FILTERS.map((f) => ({ href: `${BASE}?view=requests&status=${f.key}`, label: f.label, active: f.key === filter }))} />
       </FilterBar>
-      <Records key={filter} label="Leave requests" size={100} none={filter === "pending" ? "No requests are waiting." : "No requests to show."}
+      <Records art="no-requests" key={filter} label="Leave requests" size={100} none={filter === "pending" ? "No requests are waiting." : "No requests to show."}
         columns={[{ label: "Name", width: "20%" }, { label: "Kind", width: "14%" }, { label: "Dates", width: "22%" }, { label: "Days", width: "9%" }, { label: "Left this year", width: "11%", wide: true }, { label: "Status" }, ...(ticks ? [{ label: "Several at once", width: "128px" }] : [])]}
         rows={requests.map((l) => {
           const person = staffById.get(l.staff_id), type = typeById.get(l.leave_type_id), waits = l.status === "pending" && l.step && l.step !== "final";

@@ -15,7 +15,7 @@ export default async function ReportCardSettingsPage() {
   const denied = await guardTab("/dashboard/settings/report-cards");
   if (denied) return denied;
   const year = await getCurrentYear();
-  if (!year) return <><SettingsHead title="Report cards" /><None>{await hw("No current school year is set")}.</None></>;
+  if (!year) return <><SettingsHead title="Report cards" /><None art="no-school-year">{await hw("No current school year is set")}.</None></>;
   const supabase = await createClient();
   const q = (t: string, cols: string) => exam(supabase).from(t as never).select(cols);
   const [schemes, terms, comps, bands, areas, subjs, assign, types, subjects, classes, sections] = await Promise.all([

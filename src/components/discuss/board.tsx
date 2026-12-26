@@ -57,7 +57,7 @@ function Waiting({ boards, choose }: { boards: Board[]; choose: (key: string) =>
     <>
       <FilterBar><CoursePick boards={boards} value="" choose={choose} staff /></FilterBar>
       {err ? <Note ok={false}>{err}</Note> : !rows ? <Wait>Loading</Wait> : (
-        <Records label="Waiting for an answer" none="Nothing is waiting for you."
+        <Records art="all-done" label="Waiting for an answer" none="Nothing is waiting for you."
           columns={[{ label: "Thread" }, { label: "Course", width: "18%" }, { label: "Why", width: "18%" }, { label: "Asked", width: "16%" }]}
           rows={rows.map((r, i) => ({ id: `${r.thread_id}-${r.why}-${i}`, name: r.title, href: `${BASE}?thread=${r.thread_id}`,
             cells: [r.title, r.course_code, r.why === "reported" ? <span key="w" className="kc-word"><Icon name="warning-circle" size={16} />Reported</span> : "Unanswered", istShort(r.created_at)] }))} />
@@ -98,7 +98,7 @@ function Threads({ board, boards, choose, staff }: { board: Board; boards: Board
       </FilterBar>
       {err && <div className="mb-4"><Note ok={false}>{err}</Note></div>}
       {loading && !rows.length ? <Wait>Loading</Wait> : (
-        <Records label={`${board.code} ${board.name}`} size={100000} none={changed ? "Nothing matches." : "No threads yet."}
+        <Records art="no-results" label={`${board.code} ${board.name}`} size={100000} none={changed ? "Nothing matches." : "No threads yet."}
           columns={[{ label: "Thread" }, { label: "Kind", width: "13%", wide: true }, { label: "By", width: "15%", wide: true }, { label: "Replies", width: "8%", align: "right" }, { label: "Helpful", width: "8%", align: "right", wide: true }, { label: "Last change", width: "14%" }, { label: "Status", width: "17%" }]}
           rows={rows.map((t) => ({ id: t.id, name: t.title, href: `${BASE}?thread=${t.id}`,
             cells: [<span key="t">{t.pinned && <span className="font-semibold">Pinned: </span>}{t.title}</span>, `${KIND[t.kind] ?? t.kind}${t.week ? `, week ${t.week}` : ""}`, `${t.author}${t.section_only ? ", one section" : ""}`, t.reply_count, t.upvotes, istShort(t.last_activity_at), <span key="s">{status(t)}</span>] }))} />

@@ -15,7 +15,7 @@ export default async function InstalmentsPage() {
   // a school whose fees are kept in Eternity Finance sets them there (0867)
   sendTo("finance", await getSession(), "fee_setup", "/fees/years");
   const year = await getCurrentYear();
-  if (!year) return <><FeesHead at="/instalments" /><None>{await hw("No school year is open yet")}. The office starts each new year on the Promotion page. CampusTwin support opens a new institution's first year.</None></>;
+  if (!year) return <><FeesHead at="/instalments" /><None art="no-school-year">{await hw("No school year is open yet")}. The office starts each new year on the Promotion page. CampusTwin support opens a new institution's first year.</None></>;
   const supabase = await createClient();
   const [instalments, { data: yr }] = await Promise.all([
     getInstalments(year.id),

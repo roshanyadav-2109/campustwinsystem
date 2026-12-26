@@ -49,7 +49,7 @@ export function SupplementaryPage({ semesters, sessions, exam, courses, courseId
         {supp && <Btn kind={rows.length ? "secondary" : "primary"} disabled={pending} onClick={() => { setMsg(null); setAsk("register"); }}>Register backlogs</Btn>}
         {semesters.length > 0 && <Btn kind={exam ? "secondary" : "primary"} icon="plus" onClick={() => show("new")}>New exam</Btn>}
       </PageHead>
-      {!exam ? <Empty icon="exams" title="No supplementary exam yet" line={semesters.length ? undefined : "You can make one once a semester's results are published."} /> : <>
+      {!exam ? <Empty art="no-exams" icon="exams" title="No supplementary exam yet" line={semesters.length ? undefined : "You can make one once a semester's results are published."} /> : <>
         <FilterBar>
           <ExamFilter sessions={sessions} sessionId={exam.id} />
           {courses.length > 1 && <Filter label="Course" value={String(courseId)} changed={courseId !== courses[0].id} onChange={(v) => navigate(`?session=${exam.id}&course=${v}`)} options={courses.map((c) => ({ value: String(c.id), label: c.name ? `${c.code} ${c.name}` : c.code }))} />}

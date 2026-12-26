@@ -116,7 +116,7 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
       ) : view === "shortage" && cur && shortRule ? <ExamShortage key={shortRule} sessionId={cur.id} rule={shortRule} />
         : view === "requests" ? (((lateQ ?? []) as unknown[]).length + ((absQ ?? []) as unknown[]).length > 0
           ? <ExamRequests incidents={[]} late={(lateQ ?? []) as unknown as LateRequest[]} absences={(absQ ?? []) as unknown as AbsenceRow[]} canDecide={false} />
-          : <Empty icon="exams" title="No requests yet" />)
+          : <Empty art="no-requests" icon="exams" title="No requests yet" />)
         : null}
     </ExamsDesk>
   );

@@ -22,8 +22,8 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 const TITLE = "Schedule";
 
 function NotSetUp({ family }: { family?: boolean }) {
-  if (family) return <div><PageHead title={TITLE} /><None>The timetable is not set up yet.</None></div>;
-  return <div><PageHead title={TITLE} /><Empty icon="calendar" title="The timetable is not set up yet" line="The office will set it up." /></div>;
+  if (family) return <div><PageHead title={TITLE} /><None art="not-set-up">The timetable is not set up yet.</None></div>;
+  return <div><PageHead title={TITLE} /><Empty art="not-set-up" icon="calendar" title="The timetable is not set up yet" line="The office will set it up." /></div>;
 }
 
 export default async function SchedulePage({ searchParams }: { searchParams: SP }) {
@@ -34,8 +34,8 @@ export default async function SchedulePage({ searchParams }: { searchParams: SP 
   if (!session) return null;
   const family = session.role === "student" || session.role === "guardian";
   if (bell.missing) return <NotSetUp family={family} />;
-  if (!year && family) return <div><PageHead title={TITLE} /><None>{higherWords("No school year is open yet.", session.school.edition)}</None></div>;
-  if (!year) return <div><PageHead title={TITLE} /><Empty icon="calendar" title={higherWords("No school year is open yet", session.school.edition)} line="The office starts the new year on the Promotion page." /></div>;
+  if (!year && family) return <div><PageHead title={TITLE} /><None art="no-school-year">{higherWords("No school year is open yet.", session.school.edition)}</None></div>;
+  if (!year) return <div><PageHead title={TITLE} /><Empty art="no-school-year" icon="calendar" title={higherWords("No school year is open yet", session.school.edition)} line="The office starts the new year on the Promotion page." /></div>;
 
   const periods = bell.periods;
   const today = schoolToday();
@@ -82,7 +82,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: SP 
     const here = section ? `?section=${section.id}` : "";
     if (bellOpen) return <div><PageHead title="Bell times" back={periods.length ? { href: `/dashboard/schedule${here}`, label: TITLE } : undefined} /><BellScheduleForm periods={periods} /></div>;
     const setUp = isOffice && <><Btn href={`/dashboard/schedule?bell=1${section ? `&section=${section.id}` : ""}`}>Bell times</Btn><Btn href="/dashboard/schedule/generate">Make the timetable</Btn></>;
-    if (!sections.length) return <div><PageHead title={TITLE}>{setUp}</PageHead><Empty icon="classes" title="No classes found" /></div>;
+    if (!sections.length) return <div><PageHead title={TITLE}>{setUp}</PageHead><Empty art="no-students" icon="classes" title="No classes found" /></div>;
 
     const slots = mode === "section" ? await getSectionSlots(section.id, year.id) : [];
     if (editing) {

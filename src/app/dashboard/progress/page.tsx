@@ -55,7 +55,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: SP 
   // ---- Staff view: section / class analytics, scoped by allotment -------------
   const scope = await getStaffScope();
   if (!scope.sections.length || !scope.currentYearId) {
-    return <div><PageHead title={t("progress.title")} /><Empty icon="exams" title={scope.isAdmin ? t("progress.noMarks") : "No classes yet"} line={scope.isAdmin ? t("x.progNoSections") : "They show once the office gives you a class."} /></div>;
+    return <div><PageHead title={t("progress.title")} /><Empty art="no-students" icon="exams" title={scope.isAdmin ? t("progress.noMarks") : "No classes yet"} line={scope.isAdmin ? t("x.progNoSections") : "They show once the office gives you a class."} /></div>;
   }
 
   const yearId = num(sp.year) ?? scope.currentYearId;

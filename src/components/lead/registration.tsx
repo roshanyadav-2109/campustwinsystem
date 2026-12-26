@@ -75,7 +75,7 @@ export function RegistrationDesk({ semesterId, sections, runs, override = false 
       {problem && !now && <div className="mb-4"><Note ok={false}>{problem}</Note></div>}
       {!data || data.sec !== sec ? <>{bar}<p role="status">Opening the section</p></> : data.failed ? <Note ok={false}>The list could not be loaded. Refresh the page.</Note> : (
         <>
-          {rows.length > 0 && !shown.length ? <>{bar}<p>Nobody here.</p></> : <Records title="Slips" rows={shown} rowKey={(r) => String(r.student_id)} name={(r) => r.student_name} none="No students in this section" page={60} open={open} onOpen={setOpen} tick={{ can, on, set: setOn }} bar={bar}
+          {rows.length > 0 && !shown.length ? <>{bar}<p>Nobody here.</p></> : <Records art="no-students" title="Slips" rows={shown} rowKey={(r) => String(r.student_id)} name={(r) => r.student_name} none="No students in this section" page={60} open={open} onOpen={setOpen} tick={{ can, on, set: setOn }} bar={bar}
             cols={[{ head: "Student", cell: (r) => r.student_name, lead: true }, { head: "Admission no.", cell: (r) => r.admission_no, width: "16%" }, { head: "Status", cell: (r) => (r.status === "approved" ? <State kind="ok" word="Approved" /> : <State kind="word" word={WORD[r.status] ?? r.status} />), width: "13%" },
               { head: "Credits", cell: (r) => <span className={isShort(r) ? "text-down" : ""}>{num(r.credits)}</span>, align: "r", width: "9%" }, { head: "What is wrong", cell: (r) => (wrong(r)[0] ? <>{wrong(r)[0]}{wrong(r).length > 1 ? ` and ${wrong(r).length - 1} more` : ""}</> : ""), width: "34%" }]} />}
         </>
@@ -322,7 +322,7 @@ export function RegistrationReports({ rows, courses, semesterId, scoped }: { row
       </FilterBar>
       {view === "sections" && <>
         {by !== "section" && sums.length > 1 && sums.length <= 14 && <section className="mb-5 rounded-[8px] bg-panel p-5"><h2 className="mb-3 text-[16px] font-semibold">Approved, in per cent of students</h2><Columns label="Approved" height={150} values format={(n) => `${n}%`} items={sums.map((r) => ({ key: key(r), label: label(r), value: done(r) }))} /></section>}
-        <Records title="Registration" rows={sums} rowKey={key} name={label} none="No sections on registration yet" page={60} cols={[{ head: by === "department" ? "Department" : by === "programme" ? "Programme" : "Section", cell: label, lead: true }, ...(by === "section" ? [{ head: "Programme", cell: (r: ReportRow) => r.programme, width: "16%" }] : []),
+        <Records art="no-students" title="Registration" rows={sums} rowKey={key} name={label} none="No sections on registration yet" page={60} cols={[{ head: by === "department" ? "Department" : by === "programme" ? "Programme" : "Section", cell: label, lead: true }, ...(by === "section" ? [{ head: "Programme", cell: (r: ReportRow) => r.programme, width: "16%" }] : []),
           { head: "Students", cell: (r) => r.total, align: "r", width: "10%" }, { head: "Not registered", cell: (r) => r.open || "", align: "r", width: "12%" }, { head: "On hold", cell: (r) => r.held || "", align: "r", width: "9%" }, { head: "Waiting", cell: (r) => r.registered || "", align: "r", width: "9%" }, { head: "Electives open", cell: (r) => r.electives_open || "", align: "r", width: "12%" },
           { head: "Approved", cell: (r) => <Bar pct={done(r)} label={`${done(r)}% approved`} />, width: "14%" }]} />
       </>}

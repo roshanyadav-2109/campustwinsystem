@@ -54,7 +54,7 @@ export function ConvocationPanel({ convocations, batches, admin, head }: { convo
           <FactsRow facts={[["Date", day(conv.held_on)], ["Venue", conv.venue], ["Roll", ROLL[conv.status]], ["Students choose until", conv.choice_until && day(conv.choice_until)], ["On the roll", fmtNum(rows.length)], ["In person", fmtNum(rows.filter((r) => r.attendance === "in_person").length)],
             ["In absentia", fmtNum(rows.filter((r) => r.attendance === "in_absentia").length)], ["Medals", fmtNum(rows.filter((r) => r.medal).length)]]} />
           {msg && !panel && !ask && <div className="mb-4">{note}</div>}
-          {!shown.length ? <Empty icon="students" title={rows.length ? "Nobody matches" : "Nobody on the roll yet"} /> : (
+          {!shown.length ? <Empty art="no-results" icon="students" title={rows.length ? "Nobody matches" : "Nobody on the roll yet"} /> : (
             <table className={`kc-stick w-full text-left ${tb.table}`}>
               <thead><tr><th className="w-16 text-center">Seat</th><th>Student</th><th className="max-lg:hidden">Admission no</th><th className="max-lg:hidden">Degree</th><th className="max-lg:hidden">Class</th><th className="text-center max-lg:hidden">CGPA</th><th className="text-center max-lg:hidden">Rank</th><th className="max-lg:hidden">Medal</th><th>Attendance</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
               <tbody>{shown.map((r) => (

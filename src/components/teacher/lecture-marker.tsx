@@ -111,7 +111,7 @@ export function LectureRegister({ sectionId, subjects, roster, lockNote, electiv
         <Filter label="Period" value={period} onChange={(v) => { move(); setPeriod(v); }} options={Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))} />
       </FilterBar>
 
-      {shown.length === 0 ? <Empty icon="students" title="No students here yet" /> : (
+      {shown.length === 0 ? <Empty art="no-students" icon="students" title="No students here yet" /> : (
         <table className={`kc-stick w-full text-left ${tb.table}`}>
           <thead><tr>
             <th className="w-px whitespace-nowrap max-lg:hidden">Roll</th><th>Student</th>{electiveSubject && <th className="max-lg:hidden">Section</th>}
@@ -148,7 +148,7 @@ export function LectureRegister({ sectionId, subjects, roster, lockNote, electiv
 // Students below the minimum, per course, with the request to relax it.
 export function ShortageTable({ rows, minimum, waiting }: { rows: AttRow[]; minimum: number; waiting: string[] }) {
   const short = rows.filter((r) => r.short).sort((a, b) => Number(a.condoned) - Number(b.condoned) || Number(a.percent) - Number(b.percent));
-  if (!short.length) return <Empty icon="attendance" title={rows.length ? "Nobody is short" : "No lectures marked yet"} />;
+  if (!short.length) return <Empty art="nobody-absent" icon="attendance" title={rows.length ? "Nobody is short" : "No lectures marked yet"} />;
   return (
     <table className={`kc-stick w-full text-left ${tb.table}`}>
       <thead><tr><th>Student</th><th>Course</th><th className="max-lg:hidden">Attended</th><th>Attendance</th><th className="max-lg:hidden">Needs</th><th>Relaxation</th></tr></thead>

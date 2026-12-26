@@ -111,7 +111,7 @@ export function MarksGrid({ cols, roster, initial, about, back, sheet, filters }
       {filters}
       <FactsRow facts={[...about, ["Students", roster.length], ["Marks entered", `${filled}/${total}`], ["Released", `${released}/${cols.length}`]]} />
 
-      {roster.length === 0 ? <Empty icon="students" title="No students yet" /> : (
+      {roster.length === 0 ? <Empty art="no-students" icon="students" title="No students yet" /> : (
         <div className="overflow-x-auto">
           <table className={`w-full text-left ${tb.table}`}>
             <thead>

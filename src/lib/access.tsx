@@ -21,7 +21,7 @@ export async function guardTab(href: string): Promise<React.ReactNode | null> {
   if (session) { const { logAccess } = await import("@/lib/access-log"); await logAccess("refused", "Page", href); }
   return (
     <EmptyState
-      art="no-results"
+      art="no-access"
       title="You don't have access to this page"
       hint="This link is for a different role. Ask the person who shared it, or use the menu to find your own pages."
     />

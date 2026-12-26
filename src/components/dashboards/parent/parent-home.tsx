@@ -116,7 +116,7 @@ async function Cards({ c, child, due, by }: { c: Ctx; child: ChildHome; due: num
     needs: ["Needs you"], notices: ["Notices", `${D}/announcements`], todo: ["Homework", `${D}/homework${q}`], attendance: ["Attendance", c.attendance], results: c.he ? ["SGPA by semester", `${D}/results${q}`] : ["Results", `${D}/progress${q}`], calendar: ["Calendar", `${D}/calendar`],
   };
   const wide: Block[] = [], narrow: Block[] = [], lines: React.ReactNode[] = [];
-  const none = (k: string, words: string) => lines.push(<NoneLine key={k} name={titles[k][0]} href={titles[k][1]} words={words} />);
+  const none = (k: string, words: string) => lines.push(<NoneLine section={k} key={k} name={titles[k][0]} href={titles[k][1]} words={words} />);
   if (needs.length) wide.push({ key: "needs", row: "", node: <Needs list={needs} /> }); else none("needs", "Nothing just now");
   if (notices?.length) narrow.push({ key: "notices", row: "", node: <NoticesList items={notices} alerts={[]} href={`${D}/announcements`} /> }); else none("notices", notices ? "No notices yet" : "Could not be loaded");
   if (!att || att.pct != null) wide.push({ key: "attendance", row: "row2", node: <Attendance c={c} /> }); else none("attendance", "No attendance marked yet");

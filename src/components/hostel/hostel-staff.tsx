@@ -72,7 +72,7 @@ export function StaffRoll({ hostelId, day, rows }: { hostelId: number; day: stri
   const [absent, setAbsent] = useState<Set<number>>(new Set(rows.filter((r) => r.status === "absent").map((r) => r.student_id)));
   const [msg, setMsg] = useState<Msg>(null);
   const [pending, start] = useTransition();
-  if (!rows.length) return <None>No students in this hostel.</None>;
+  if (!rows.length) return <None art="no-students">No students in this hostel.</None>;
   const flip = (id: number) => setAbsent((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const rooms = new Map<string, typeof rows>();
   for (const r of rows) rooms.set(r.room, [...(rooms.get(r.room) ?? []), r]);
@@ -104,7 +104,7 @@ export function StaffRooms({ hostels }: { hostels: HostelView[] }) {
   return (
     <div>
       <FactBlocks facts={[["Beds taken", `${beds - free}/${beds}`], ["Free beds", free], ["Rooms", rooms.length]]} />
-      <Records label="Rooms" none="No rooms yet. The office adds them." search={rooms.length > 10 ? "Student or room" : undefined}
+      <Records art="hostel-empty" label="Rooms" none="No rooms yet. The office adds them." search={rooms.length > 10 ? "Student or room" : undefined}
         filters={rooms.length ? [...(hostels.length > 1 ? [{ key: "hostel", label: "Hostel", options: [{ value: "", label: "All" }, ...hostels.map((h) => ({ value: String(h.id), label: h.name }))] }] : []), { key: "free", label: "Beds", options: [{ value: "", label: "All" }, { value: "free", label: "With a free bed" }] }] : []}
         columns={[{ label: "Room", width: "13%" }, { label: "Hostel", width: "20%" }, { label: "Beds taken", width: "12%", align: "right" }, { label: "Free", width: "9%", align: "right" }, { label: "Students" }]}
         rows={rooms.map(({ h, r, free: f }) => ({ id: r.id, name: `${h.name}, room ${r.name}`, find: r.beds_taken.map((b) => `${b.name} ${b.adm}`).join(" "), tags: { hostel: String(h.id), free: f > 0 ? "free" : "full" },
@@ -117,7 +117,7 @@ export function StaffRooms({ hostels }: { hostels: HostelView[] }) {
 export function StaffWardens({ hostels, staff }: { hostels: { id: number; name: string; warden_staff_id: number | null }[]; staff: { id: number; name: string }[] }) {
   const name = (id: number | null) => staff.find((s) => s.id === id)?.name ?? "Nobody yet";
   return (
-    <Records label="Wardens" none="No hostels yet." columns={[{ label: "Hostel", width: "40%" }, { label: "Warden" }]}
+    <Records art="hostel-empty" label="Wardens" none="No hostels yet." columns={[{ label: "Hostel", width: "40%" }, { label: "Warden" }]}
       rows={hostels.map((h) => ({ id: h.id, name: h.name, cells: [h.name, name(h.warden_staff_id)], body: <NameWarden h={h} staff={staff} /> }))} />
   );
 }

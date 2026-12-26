@@ -28,7 +28,7 @@ export function CorrectionsPanel({ rows, course = "Subject" }: { rows: (Correcti
       <SidePanel open={open} onClose={() => setOpen(false)} title="Corrections asked">
         <div className="flex flex-col gap-8">
           {msg && <Note ok={msg.ok}>{msg.text}</Note>}
-          {!rows.length && <Empty icon="attendance" title="Nothing waiting" />}
+          {!rows.length && <Empty art="all-done" icon="attendance" title="Nothing waiting" />}
           {rows.map((c) => (
             <section key={c.id} aria-label={c.student}>
               <h3 className="mb-3 text-[15.5px] font-semibold">{c.student}</h3>

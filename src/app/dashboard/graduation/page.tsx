@@ -18,7 +18,7 @@ export default async function GraduationPage({ searchParams }: { searchParams: P
   if (denied) return denied;
   const session = await getSession();
   if (!session) return null;
-  if (!session.school.higherEd) return <EmptyState art="no-results" title="Graduation is for colleges and universities" hint="Schools promote and issue leaving certificates from Promotion." />;
+  if (!session.school.higherEd) return <EmptyState art="no-access" title="Graduation is for colleges and universities" hint="Schools promote and issue leaving certificates from Promotion." />;
   const supabase = await createClient();
 
   if (session.role === "student" && session.studentId) {

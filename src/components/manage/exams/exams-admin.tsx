@@ -28,7 +28,7 @@ export function ExamsAdmin({ yearName, exams, classes, allSubjects }: { yearName
   return (
     <div>
       <SettingsHead title={`Exams, ${yearName}`} actions={<PanelButton label="Create an exam" icon="plus"><CreateForm act={act} classes={classes} allSubjects={allSubjects} /></PanelButton>} />
-      <Records label="Exams this year" search="Exam" none="No exams this year yet. Create the first one." onOpen={() => act.setProblem(null)}
+      <Records art="no-exams" label="Exams this year" search="Exam" none="No exams this year yet. Create the first one." onOpen={() => act.setProblem(null)}
         filters={[{ key: "class", label: "Class", options: [{ value: "", label: "All" }, ...classes.map((c) => ({ value: String(c.id), label: c.name }))] }]}
         columns={[{ label: "Exam", width: "24%" }, { label: "Class" }, { label: "Term", align: "center" }, { label: "Date" }, { label: "Out of", align: "right" }, { label: "Subjects", align: "right" }, { label: "Papers with marks", align: "right" }]}
         rows={exams.map((e) => ({

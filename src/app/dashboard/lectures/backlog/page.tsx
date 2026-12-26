@@ -13,7 +13,7 @@ export default async function BacklogClassesPage({ searchParams }: { searchParam
   const denied = await guardTab("/dashboard/lectures");
   if (denied) return denied;
   const session = await getSession();
-  if (!session || session.role !== "staff") return <Empty icon="staff" title="For staff" />;
+  if (!session || session.role !== "staff") return <Empty art="no-access" icon="staff" title="For staff" />;
   const supabase = await createClient();
   const { data: semData } = await supabase.from("semester" as never).select("id").eq("is_current", true).maybeSingle();
   const sem = semData as unknown as { id: number } | null;

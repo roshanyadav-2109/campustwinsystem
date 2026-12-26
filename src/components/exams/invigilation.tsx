@@ -33,7 +33,7 @@ export function InvigilationDesk({ duties, today }: { duties: Duty[]; today: str
     setSeats(r); setBook(Object.fromEntries(r.map((x) => [x.seat_id, bookOf(x)]))); setAbsent(new Set(r.filter((x) => x.present === false).map((x) => x.seat_id))); setLoaded(keyOf(d));
   };
   useEffect(() => { if (first) start(() => load(first)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!duty) return <Empty icon="exams" title="No exam duties coming up" />;
+  if (!duty) return <Empty art="no-exams" icon="exams" title="No exam duties coming up" />;
 
   const booked = (x: RosterRow) => { const v = book[x.seat_id], o = bookOf(x); return !!v && (v.b !== o.b || v.e !== o.e || v.late !== o.late); };
   const moved = (x: RosterRow) => (x.present === false) !== absent.has(x.seat_id);
@@ -72,7 +72,7 @@ export function InvigilationDesk({ duties, today }: { duties: Duty[]; today: str
         ? <div className="mb-5"><Choices label="Duty" value={key} onChange={([v]) => choose(v)} options={options} /></div>
         : <FilterBar><Filter label="Duty" value={key} onChange={choose} options={options} /></FilterBar>)}
       <FactsRow facts={[["Room", duty.room?.name], ["Date", day(duty.exam_date)], ["Time", hm(duty.starts_at)], ["Exam", duty.session?.name], ["Students", ready ? num(seats.length) : null], ["Absent", ready ? num(absent.size) : null]]} />
-      {!ready ? <p role="status">Loading the room</p> : !seats.length ? <Empty icon="exams" title="No students seated here" /> : <>
+      {!ready ? <p role="status">Loading the room</p> : !seats.length ? <Empty art="no-students" icon="exams" title="No students seated here" /> : <>
         <table className={`kc-stick w-full text-left ${tb.table}`}>
           <thead><tr><th className="w-px whitespace-nowrap">Seat</th><th>Student</th><th className="lg:w-[210px]">Attendance</th><th className="text-center max-lg:hidden lg:w-[150px]">Booklet number</th><th className="text-center max-lg:hidden lg:w-[110px]">Extra sheets</th><th className="text-center max-lg:hidden lg:w-[80px]">Late</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
           <tbody>{seats.map((x) => { const v = book[x.seat_id] ?? bookOf(x); return (

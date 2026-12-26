@@ -37,7 +37,7 @@ export default async function ScriptsPage({ searchParams }: { searchParams: SP }
       {own.length > 0 && <MyScripts rows={own} titled={confidential} />}
       {confidential && (sessionId
         ? <ScriptsDesk key={sessionId} rows={progress} staff={staff} titled={own.length > 0} filter={<ExamFilter sessions={sessions} sessionId={sessionId} />} />
-        : <Empty icon="exams" title="No exams this year yet" action={<Btn href="/dashboard/exam-timetable">Exam timetable</Btn>} />)}
+        : <Empty art="no-exams" icon="exams" title="No exams this year yet" action={<Btn href="/dashboard/exam-timetable">Exam timetable</Btn>} />)}
       {!confidential && own.length === 0 && <Empty icon="exams" title="No scripts to mark" />}
     </div>
   );

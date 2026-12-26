@@ -12,7 +12,7 @@ export default async function TalkThreadPage({ params }: { params: Promise<{ id:
   if (denied) return denied;
   const [session, { id }] = await Promise.all([getSession(), params]);
   if (!session) return null;
-  if (!session.school.higherEd) return <EmptyState art="nothing-yet" title="For colleges and universities" />;
+  if (!session.school.higherEd) return <EmptyState art="no-access" title="For colleges and universities" />;
   const n = Number(id);
   if (!Number.isInteger(n) || n <= 0) notFound();
   // notification links land here; TALK has its own address

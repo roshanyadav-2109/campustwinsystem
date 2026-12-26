@@ -15,7 +15,7 @@ export default async function SeatingPage({ searchParams }: { searchParams: SP }
   const denied = await guardTab("/dashboard/seating");
   if (denied) return denied;
   const [session, year, sp] = await Promise.all([getSession(), getCurrentYear(), searchParams]);
-  if (!session || !isExams(session) || !year) return <EmptyState art="no-results" title="For the exam cell" />;
+  if (!session || !isExams(session) || !year) return <EmptyState art="no-access" title="For the exam cell" />;
   const supabase = await createClient();
   const [{ data: rooms }, { data: ses }] = await Promise.all([
     exam(supabase).from("exam_room" as never).select("id, name, capacity, active, special").order("sort").order("name"),

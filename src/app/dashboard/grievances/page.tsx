@@ -22,7 +22,7 @@ export default async function GrievancesPage({ searchParams }: { searchParams: P
     return (
       <div>
         <PageHead title="Grievance" />
-        <None>{!d.can ? "Only students and parents can raise grievances here." : d.reason === "parents" ? "Your institution takes grievances from students only." : "Your institution has not set up grievances yet."}</None>
+        <None art="not-set-up">{!d.can ? "Only students and parents can raise grievances here." : d.reason === "parents" ? "Your institution takes grievances from students only." : "Your institution has not set up grievances yet."}</None>
       </div>
     );
   }

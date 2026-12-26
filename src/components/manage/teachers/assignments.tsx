@@ -31,7 +31,7 @@ export function Assignments({ act, staff, sections, subjects, classSubjects, row
   // the class's own subjects; a class with none ticked yet offers every subject
   const own = (classId: number) => { const ids = new Set(classSubjects.filter(([c]) => c === classId).map(([, s]) => s)); return subjects.filter((s) => ids.has(s.id)); };
   return (
-    <Records label="Who teaches what" size={40} none="No sections yet. Add them under Classes and subjects first." onOpen={() => act.setProblem(null)}
+    <Records art="no-students" label="Who teaches what" size={40} none="No sections yet. Add them under Classes and subjects first." onOpen={() => act.setProblem(null)}
       filters={[
         { key: "class", label: "Class", options: [{ value: "", label: "All classes" }, ...classes.map(([id, name]) => ({ value: String(id), label: `Class ${name}` }))] },
         { key: "teacher", label: "Teacher", options: [{ value: "", label: "All teachers" }, ...taughtBy.map((t) => ({ value: String(t.id), label: t.fullName }))] },

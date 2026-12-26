@@ -4,6 +4,7 @@
 // which row is open; the table only reports the press. Under 1024px the same rows stand as blocks, one under another.
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { EmptyState, type ArtName } from "@/components/ui/empty";
 import { Filter, FilterBar } from "@/ui/parts";
 import { Checkbox, Icon, OpenButton, Sign } from "@/ui/kit";
 
@@ -35,11 +36,11 @@ export type RowFilter<T> = { key: string; label: string; all: string; options: {
 const short = (c: React.ReactNode) => (typeof c === "string" && c.length <= 14 ? "whitespace-nowrap" : "");
 const side = { c: "text-center", r: "text-right" } as const;
 
-export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [], page = 12, none, open, onOpen, tick, bar, right, act }: {
+export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [], page = 12, art = "nothing-yet", none, open, onOpen, tick, bar, right, act }: {
   /** The name of the table. Shown above it only when `named`: the page's first table is named by the page. */
   title: string; named?: boolean; rows: T[]; rowKey: (row: T) => string; name: (row: T) => string; cols: Col<T>[]; filters?: RowFilter<T>[]; page?: number;
   /** One plain line when there is nothing at all. */
-  none: string;
+  art?: ArtName; none: string;
   /** What can be done with this table as a whole, at the right end of its title. */
   right?: React.ReactNode;
   /** The one thing done with a row from the list itself, as a button: "Choose", "Submit". Cells hold no buttons of their own. */
@@ -70,7 +71,7 @@ export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [
           ))}
         </FilterBar>
       ))}
-      {rows.length === 0 ? <p>{none}</p> : (
+      {rows.length === 0 ? <EmptyState size={96} art={art} title={title} hint={none} /> : (
         <>
           <div className="hidden overflow-x-auto lg:block">
             <table className="kc-table w-full text-left">

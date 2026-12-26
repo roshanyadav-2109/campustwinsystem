@@ -75,7 +75,7 @@ export function ProctorPanel({ testId }: { testId: number }) {
   return (
     <>
       <Figures items={[{ title: "Writing now", value: count("writing"), word: `/${rows.length}` }, { title: "High suspicion", value: high, bad: high > 0 }, { title: "To review", value: count("review"), bad: count("review") > 0 }, { title: "Asking to change device", value: asking, bad: asking > 0 }]} />
-      <Records title="Students" rows={rows} rowKey={(r) => String(r.student_id)} name={(r) => r.student_name} none="No students in this test" page={60} open={open} onOpen={setOpen}
+      <Records art="no-students" title="Students" rows={rows} rowKey={(r) => String(r.student_id)} name={(r) => r.student_name} none="No students in this test" page={60} open={open} onOpen={setOpen}
         filters={[{ key: "show", label: "Show", all: `Everyone (${rows.length})`, options: groups.map(([k, l]) => ({ value: k, label: `${l} (${count(k)})` })), test: (r, x) => groups.find((g) => g[0] === x)![2](r) }]}
         right={<PanelButton kind="secondary" label="Rules of this test"><Facts facts={[["Proctored", r0.proctor ? (r0.fullscreen ? "Yes, in full screen" : "Yes") : "No"], ["Allowed networks", r0.allowed_ips.length ? r0.allowed_ips.join(", ") : "Any"], ["Entry closes", r0.late_minutes != null ? `${r0.late_minutes} min after the start` : null],
           ["Review from", `${r0.review} points`], ["High from", `${r0.high} points`], ["Submitted automatically at", r0.end ? `${r0.end} points` : null], ["Results", r0.results_mode === "manual" ? (r0.released_at ? "Released" : "Held") : "Shown at once"]]} />

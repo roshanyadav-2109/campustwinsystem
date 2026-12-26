@@ -15,7 +15,7 @@ export default async function SupplementaryPage({ searchParams }: { searchParams
   const denied = await guardTab("/dashboard/supplementary");
   if (denied) return denied;
   const [session, sp] = await Promise.all([getSession(), searchParams]);
-  if (!session || !isExams(session)) return <EmptyState art="no-results" title="For the exam cell" />;
+  if (!session || !isExams(session)) return <EmptyState art="no-access" title="For the exam cell" />;
   const supabase = await createClient();
   const [{ data: sessData }, { data: semData }, { data: pub }, { data: regData }] = await Promise.all([
     exam(supabase).from("exam_session" as never).select("id, name, kind, for_semester_id, fee_per_course, registration_closes, created_at").in("kind", ["supplementary", "improvement"]).order("created_at", { ascending: false }).limit(30),

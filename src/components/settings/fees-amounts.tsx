@@ -97,7 +97,7 @@ function Amounts({ classes, heads, saved, yearName }: { classes: { id: number; n
     if (entries.some((e) => !Number.isFinite(e.amount) || e.amount < 0)) { act.setProblem("Enter each amount as a number, zero or more."); return; }
     act.run(() => saveFeeStructure(entries), () => setValues({}), "Saved");
   };
-  if (!heads.length || !classes.length) return <None>{classes.length ? "Add a fee first. The amount for each class goes here." : "No classes yet. Add them under Classes and subjects."}</None>;
+  if (!heads.length || !classes.length) return <None art="no-students">{classes.length ? "Add a fee first. The amount for each class goes here." : "No classes yet. Add them under Classes and subjects."}</None>;
   return (
     <section aria-label={`Amounts for ${yearName}`}>
       <div className="mb-3 flex min-h-11 flex-wrap items-center gap-3"><h2 className="t-h2 mr-auto text-ink-900">What each class pays in {yearName}, in ₹</h2><Btn disabled={act.pending} onClick={fill}>Fill from last year</Btn></div>

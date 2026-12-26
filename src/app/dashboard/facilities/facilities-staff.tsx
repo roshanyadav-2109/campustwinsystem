@@ -71,7 +71,7 @@ export function MyBookings({ rows }: { rows: MyBooking[] }) {
   const series = new Map<string, number>();
   rows.forEach((b) => series.set(b.series_id, (series.get(b.series_id) ?? 0) + 1));
   return (
-    <Records label="My bookings" title="My bookings" none="No rooms booked."
+    <Records art="hostel-empty" label="My bookings" title="My bookings" none="No rooms booked."
       columns={[{ label: "Room", width: "22%" }, { label: "Day", width: "15%" }, { label: "Time", width: "18%" }, { label: "For" }, { label: "Status", width: "19%" }]}
       rows={rows.map((b) => ({
         id: b.id, name: b.facility?.name ?? "Room", cells: [b.facility?.name ?? "Room", dayOf(b.starts_at), `${time(b.starts_at)} to ${time(b.ends_at)}`, b.purpose, <span key="s">{BOOKED(b)}</span>],

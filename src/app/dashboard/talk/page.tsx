@@ -13,7 +13,7 @@ export default async function TalkPage() {
   if (denied) return denied;
   const session = await getSession();
   if (!session) return null;
-  if (!session.school.higherEd) return <div><PageHead title="TALK" /><None>For colleges and universities</None></div>;
+  if (!session.school.higherEd) return <div><PageHead title="TALK" /><None art="no-access">For colleges and universities</None></div>;
   // TALK has its own address (talk<short>.campustwin.org)
   const to = talkRedirect((await headers()).get("host"), session.school.talkHost, "/");
   if (to) redirect(to);

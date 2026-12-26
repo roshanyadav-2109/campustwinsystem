@@ -60,7 +60,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
     const { data: scoped } = await supabase.rpc("my_scope_sections" as never);
     for (const x of (scoped ?? []) as unknown as { id: number; label: string }[]) if (!sections.some((o) => o.id === x.id)) sections.push({ id: x.id, label: x.label, subjects: [] });
   }
-  if (!sections.length) return (<div><PageHead title="Lectures"><Btn href="/dashboard/lectures/backlog">Backlog classes</Btn></PageHead><Empty icon="classes" title="No sections to show" line="They show once the office gives you courses." /></div>);
+  if (!sections.length) return (<div><PageHead title="Lectures"><Btn href="/dashboard/lectures/backlog">Backlog classes</Btn></PageHead><Empty art="no-students" icon="classes" title="No sections to show" line="They show once the office gives you courses." /></div>);
   // electives this teacher takes across sections: one roster for the whole course
   const { data: elData } = await supabase.rpc("my_elective_courses" as never);
   const electives = (elData ?? []) as unknown as { subject_id: number; subject_name: string; sections: number }[];

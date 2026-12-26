@@ -20,7 +20,7 @@ export default async function ReportCardsPage({ searchParams }: { searchParams: 
   const denied = await guardTab(BASE_PATH);
   if (denied) return denied;
   const [session, year, sp] = await Promise.all([getSession(), getCurrentYear(), searchParams]);
-  if (!session || !year) return <EmptyState art="error" title={higherWords("No school year is open yet", session?.school.edition)} hint="The office starts the new year on the Promotion page." />;
+  if (!session || !year) return <EmptyState art="no-school-year" title={higherWords("No school year is open yet", session?.school.edition)} hint="The office starts the new year on the Promotion page." />;
   const supabase = await createClient();
 
   // ---------- parents and students: published cards ----------
@@ -45,14 +45,14 @@ export default async function ReportCardsPage({ searchParams }: { searchParams: 
     ? scope.sections.map((s) => ({ id: s.id, label: `${s.class_name}-${s.name}`, level: s.class_level }))
     : scope.sectionMeta.filter((m) => m.isClassTeacher).map((m) => ({ id: m.id, label: m.label, level: m.classLevel }));
   sections.sort((a, b) => a.level - b.level || a.label.localeCompare(b.label));
-  if (!sections.length) return (<div><PageHead title="Report cards" /><Empty icon="classes" title="No sections to show" line="Class teachers and the office prepare report cards." /></div>);
+  if (!sections.length) return (<div><PageHead title="Report cards" /><Empty art="no-students" icon="classes" title="No sections to show" line="Class teachers and the office prepare report cards." /></div>);
   const sectionId = Number(one(sp.section)) || sections[0].id;
   const section = sections.find((s) => s.id === sectionId) ?? sections[0];
 
   const { data: schemeId } = await supabase.rpc("report_scheme_for" as never, { p_section: section.id, p_year: year.id } as never);
   const bare = (body: React.ReactNode) => <div><PageHead title="Report cards" /><PlacePicker sections={sections} sectionId={section.id} terms={[]} term={0} />{body}</div>;
   if (!schemeId) {
-    return bare(<Empty icon="exams" title={`No report card scheme for ${section.label} yet`} line={session.staffRole === "office" ? undefined : "Ask the office to choose a scheme for this class."}
+    return bare(<Empty art="not-set-up" icon="exams" title={`No report card scheme for ${section.label} yet`} line={session.staffRole === "office" ? undefined : "Ask the office to choose a scheme for this class."}
       action={session.staffRole === "office" ? <Btn kind="primary" href="/dashboard/settings/report-cards">Choose a scheme</Btn> : undefined} />);
   }
 

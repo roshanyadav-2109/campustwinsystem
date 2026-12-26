@@ -43,8 +43,8 @@ export default async function QuestionPapersPage({ searchParams }: { searchParam
       {my.length > 0 && <MyQuestionPapers rows={my} titled={runs} />}
       {runs && (sessionId
         ? <SessionQuestionPapers key={sessionId} rows={rows} staff={staff} today={istToday()} titled={my.length > 0} filter={<ExamFilter sessions={sessions} sessionId={sessionId} />} />
-        : <Empty icon="exams" title="No exams this year yet" action={<Btn href="/dashboard/exam-timetable">Exam timetable</Btn>} />)}
-      {!runs && my.length === 0 && <Empty icon="exams" title="No papers to set or moderate" />}
+        : <Empty art="no-exams" icon="exams" title="No exams this year yet" action={<Btn href="/dashboard/exam-timetable">Exam timetable</Btn>} />)}
+      {!runs && my.length === 0 && <Empty art="no-exams" icon="exams" title="No papers to set or moderate" />}
     </div>
   );
 }

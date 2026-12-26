@@ -108,7 +108,7 @@ export function FeedbackWindow({ w, data, report }: { w: CfbWindow; data: CfbWin
       <div className="mt-6">
         {(views || byQ) && <FilterBar>{views}{byQ}</FilterBar>}
         {view === "sections" ? (
-          <Records title="By section" rows={report.sections} rowKey={(s) => s.section} name={(s) => s.section} none="No sections" page={50}
+          <Records art="no-students" title="By section" rows={report.sections} rowKey={(s) => s.section} name={(s) => s.section} none="No sections" page={50}
             cols={[{ head: "Section", cell: (s) => s.section, lead: true }, { head: "Students", cell: (s) => s.students, align: "r", width: "16%" }, { head: "Finished", cell: (s) => s.finished, align: "r", width: "16%" }, { head: "Rate", cell: (s) => <><span className="tabular-nums">{pct(s.finished, s.students)}%</span><Bar pct={pct(s.finished, s.students)} label={`${pct(s.finished, s.students)}% finished`} /></>, width: "26%" }]} />
         ) : (
           <Records title="Teachers" rows={report.rows} rowKey={key} name={(r) => r.teacher} none="Nobody to show yet" page={30} open={open} onOpen={setOpen}

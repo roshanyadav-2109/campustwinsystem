@@ -28,7 +28,7 @@ export function RequestList({ data, view, page }: { data: ReqList; view: string;
     <>
       <FactBlocks facts={[["Open", data.counts?.open ?? 0], ["Needs a reply", data.counts?.attention ?? 0], ["Queues", teams.join(", ")]]} />
       <Tabs label="Requests" items={[["open", "Open"], ["attention", "Needs a reply"], ["done", "Resolved"]].map(([k, label]) => ({ href: `/dashboard/requests?view=${k}`, label, active: view === k }))} />
-      <Records key={`${view}-${page}`} label="Requests" size={50} none={view === "done" ? "No resolved requests yet." : "Nothing is waiting."}
+      <Records art="all-done" key={`${view}-${page}`} label="Requests" size={50} none={view === "done" ? "No resolved requests yet." : "Nothing is waiting."}
         columns={[{ label: "Request" }, { label: "From", width: "18%" }, { label: "Type", width: "14%", wide: true }, { label: "Queue", width: "12%", wide: true }, { label: "Last change", width: "13%" }, { label: "Due", width: "13%" }, { label: "Status", width: "14%" }]}
         rows={rows.map((r) => ({ id: r.id, name: r.subject, href: `/dashboard/requests/${r.id}`,
           cells: [r.subject, `${r.requester}${r.requester_kind ? `, ${r.requester_kind}` : ""}`, r.type ?? "", r.team ?? "", when(r.last_at), when(r.due), <span key="s">{reqStatus({ status: r.status, attention: r.needs_attention && !over(r) })}</span>] }))} />

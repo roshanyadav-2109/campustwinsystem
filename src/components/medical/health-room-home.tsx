@@ -19,7 +19,7 @@ export async function HealthRoomHome({ page, bare, children }: { /** the health 
       {t.fitness_expiring > 0 && <p className="kc-warn mb-5"><Icon name="warning-circle" size={18} />Sports fitness ends soon for {t.fitness_expiring} {t.fitness_expiring === 1 ? "student" : "students"}</p>}
       <div className="space-y-9">
         {children}
-        <Records label="Visits today" title="Visits today" none="No visits yet today."
+        <Records art="no-health-visits" label="Visits today" title="Visits today" none="No visits yet today."
           columns={[{ label: "Time", width: "11%" }, { label: "Student", width: "22%" }, { label: "Class", width: "12%" }, { label: "What was wrong" }, { label: "What was done", width: "24%" }, { label: "Went", width: "13%" }]}
           rows={t.today.map((v, i) => ({ id: i, name: v.name, href: `/dashboard/health-room/${v.student_id}`, cells: [hhmm(v.at), v.name, v.class, v.complaint, v.action ?? "", v.sent_home ? <span key="h" className="kc-word"><Icon name="home" size={16} />Home</span> : "Back to class"] }))} />
         <Records label="Children with a care plan" title="Children with a care plan" none="No care plans yet." size={10} search={t.plans.length > 10 ? "Name or condition" : undefined}

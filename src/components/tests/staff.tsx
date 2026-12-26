@@ -207,7 +207,7 @@ export function TestMonitor({ testId, title, live, locationMode, survey = false 
   return (
     <>
       <Figures items={[{ title: "Submitted", value: count("submitted"), word: `/${rows.length}` }, live && { title: "Writing now", value: count("in_progress") }, { title: "Not started", value: count("not_started") }, { title: "Left the page", value: count("left"), bad: count("left") > 0 }]} />
-      <Records title="Students" rows={rows} rowKey={(r) => String(r.student_id)} name={(r) => r.student_name} none="No students in this test" page={60} open={open} onOpen={setOpen} right={<Btn icon="download" disabled={!rows.length} onClick={csv}>Download</Btn>}
+      <Records art="no-students" title="Students" rows={rows} rowKey={(r) => String(r.student_id)} name={(r) => r.student_name} none="No students in this test" page={60} open={open} onOpen={setOpen} right={<Btn icon="download" disabled={!rows.length} onClick={csv}>Download</Btn>}
         filters={[{ key: "show", label: "Show", all: `Everyone (${rows.length})`, options: groups.map(([k, l]) => ({ value: k, label: `${l} (${count(k)})` })), test: (r, v) => groups.find((g) => g[0] === v)![2](r) }]}
         cols={[
           { head: "Student", cell: (r) => r.student_name, lead: true }, { head: "Roll", cell: (r) => r.roll_no, align: "r", width: "7%" }, { head: "Status", cell: (r) => <Now r={r} />, width: "19%" },

@@ -41,14 +41,14 @@ export default async function CertificatesPage() {
       </PageHead>
       {!open && <div className="mb-6"><None>{!d.on ? "Your institution does not take certificate requests here yet. Please ask the office." : "Requests cannot be sent just now. Please try again later."}</None></div>}
       <div className="space-y-9">
-        <Records label="My certificates" title="My certificates" none="No certificates yet."
+        <Records art="no-certificates" label="My certificates" title="My certificates" none="No certificates yet."
           columns={[{ label: "Certificate" }, ...child, { label: "Number", width: "20%" }, { label: "Issued", width: "16%" }, { label: "File", width: "18%" }]}
           rows={certs.map((c) => ({
             id: c.id, name: c.label, cells: [c.label, ...(many ? [c.student] : []), c.number ?? "", day(c.issued_on), c.has_file ? <DownloadButton key="d" id={c.id} /> : "Collect it from the office"],
             body: <Facts facts={[["Student", many && c.student], ["Number", c.number], ["Issued", day(c.issued_on)], ["File", !c.has_file && "Collect it from the office"], ["Check", <a key="v" href={`/verify/${c.token}`} className="underline underline-offset-3">See that it is genuine</a>]]} />,
             foot: c.has_file ? <DownloadButton id={c.id} main /> : undefined,
           }))} />
-        <Records label="My requests" title="My requests" none="No requests yet."
+        <Records art="no-requests" label="My requests" title="My requests" none="No requests yet."
           columns={[{ label: "Certificate" }, ...child, { label: "Asked", width: "20%" }, { label: "Fee", width: "16%" }, { label: "Status", width: "18%" }]}
           rows={reqs.map((r) => ({
             id: r.id, name: r.label,

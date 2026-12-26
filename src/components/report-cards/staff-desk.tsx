@@ -108,7 +108,7 @@ export function ReportCardsDesk({ place, termLocked, canUnlock, rows, areas, isF
         {termLocked && readyNew.length > 0 && <Btn kind="primary" disabled={pending} onClick={() => askFor("publish")}>{`Publish ${cards(readyNew.length)}`}</Btn>}
       </PageHead>
       <PlacePicker {...place} />
-      {!rows.length ? <Empty icon="students" title="No students in this section" /> : <>
+      {!rows.length ? <Empty art="no-students" icon="students" title="No students in this section" /> : <>
         <InsightRow className="[&>section]:min-h-0!">
           <Insight title="Marks complete" figure={rows.length - incomplete.length} word={`/${students(rows.length)}`}><Bar pct={share(rows.length - incomplete.length)} label={`${rows.length - incomplete.length} of ${rows.length} students have all their marks`} /></Insight>
           <Insight title="Marks" figure={termLocked ? "Locked" : "Open"} word={termLocked ? undefined : isFinal ? "Lock every term first" : "Lock them when they are final"} />

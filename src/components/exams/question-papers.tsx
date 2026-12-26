@@ -122,7 +122,7 @@ export function SessionQuestionPapers({ rows, staff, today, filter, titled }: { 
         {filter}
         {rows.length > 0 && <Filter label="Status" value={state} changed={!!state} onChange={setState} options={[{ value: "", label: "All" }, { value: "none", label: "No setter" }, ...Object.entries(STATUS).map(([value, label]) => ({ value, label }))]} />}
       </FilterBar>
-      {!list.length ? <Empty icon="exams" title={rows.length ? "No papers match" : "No papers in this exam yet"} /> : (
+      {!list.length ? <Empty art="no-results" icon="exams" title={rows.length ? "No papers match" : "No papers in this exam yet"} /> : (
         <table className={`kc-stick w-full text-left ${tb.table}`}>
           <thead><tr><th>Subject</th><th className="max-lg:hidden">Class</th><th>Exam date</th><th className="max-lg:hidden">Time</th><th className="max-lg:hidden">Setter</th><th className="max-lg:hidden">Moderator</th><th>Status</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
           <tbody>{list.map((r) => {

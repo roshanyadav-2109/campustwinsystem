@@ -170,7 +170,7 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
         {pairs.length > 0 && <Btn kind="primary" icon="new" href="?new=1">New test</Btn>}
       </PageHead>
       {tests.length > 0 && <Figures items={[{ title: "Open now", value: openNow }, { title: "Written answers to mark", value: toMark, bad: toMark > 0 }, { title: "Drafts", value: drafts }, { title: "Tests and surveys", value: tests.length }]} />}
-      <Records label="Tests" search="Find a test" none="No tests yet"
+      <Records art="no-exams" label="Tests" search="Find a test" none="No tests yet"
         filters={[{ key: "stage", label: "Status", options: [{ value: "", label: "Any" }, ...Object.entries(word).map(([value, label]) => ({ value, label }))] }, { key: "kind", label: "Kind", options: [{ value: "", label: "Tests and surveys" }, { value: "test", label: "Tests" }, { value: "survey", label: "Surveys" }] }]}
         columns={[{ label: "Title" }, { label: "Subject", width: "16%", wide: true }, { label: "For", width: "16%", wide: true }, { label: "Closes", width: "15%" }, { label: "Status", width: "10%" }, { label: "Submitted", width: "10%", align: "right" }, { label: "To mark", width: "9%", align: "right" }]}
         rows={tests.map((t): RecordRow => {

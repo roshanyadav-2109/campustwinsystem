@@ -1,6 +1,7 @@
 // The teacher's Home (class and subject teachers, schools and colleges), on the patterns of the student's Overview: today's
 // classes with Take attendance, and the work waiting, come first; then the class teacher's own class, the other classes, care
 // plans, leave, notices and events. The reads are the ones this page always had; every block fills in on its own.
+import { EmptyState, type ArtName } from "@/components/ui/empty";
 import { MoreRows } from "@/components/teacher/more-rows";
 import { Suspense, cache } from "react";
 import Link from "@/components/ui/hover-link";
@@ -139,7 +140,7 @@ function Tile({ title, href, size, children }: { title: string; href?: string; s
     </Card>
   );
 }
-const Plain = ({ children }: { children: React.ReactNode }) => <p className={s.none}>{children}</p>;
+const Plain = ({ children, art = "nothing-yet" }: { children: React.ReactNode; art?: ArtName }) => <EmptyState size={96} art={art} title={children} />;
 const Go = () => <span className={s.rd} aria-hidden><Icon name="chevron-right" size={13} /></span>;
 
 // ---------------------------------------------------------------- today
@@ -147,7 +148,7 @@ const Go = () => <span className={s.rd} aria-hidden><Icon name="chevron-right" s
 // opens with that class, course and period already chosen.
 async function Today({ sections, higherEd, canTake }: { sections: SectionMeta[]; higherEd: boolean; canTake: boolean }) {
   const [d, f] = await Promise.all([myDay(), higherEd ? getFacultyDay() : null]);
-  if (!d && !f) return <Plain>No timetable yet</Plain>;
+  if (!d && !f) return <Plain art="no-timetable">No timetable yet</Plain>;
   type Line = { key: string; period: number; label: string; start: string | null; end: string | null; subject: string | null; section?: string; room?: string | null; cover?: boolean; marked?: boolean };
   const time = new Map((d?.periods ?? []).map((p) => [p.period, p]));
   const own: Line[] = f
@@ -155,7 +156,7 @@ async function Today({ sections, higherEd, canTake }: { sections: SectionMeta[];
     : (d?.periods ?? []).map((p) => ({ ...p, key: `p${p.period}${p.section ?? ""}` }));
   const cover: Line[] = (d?.substitutions ?? []).map((p) => ({ ...p, key: `c${p.period}${p.section ?? ""}`, cover: true }));
   const all = [...own, ...cover].sort((a, b) => a.period - b.period);
-  if (!all.length) return <Plain>{higherEd ? "No lectures today" : "No classes today"}</Plain>;
+  if (!all.length) return <Plain art="no-classes-today">{higherEd ? "No lectures today" : "No classes today"}</Plain>;
   const { now, next } = currentOrNext(all.map((p) => ({ period: p.period, label: p.label, start: p.start, end: p.end, subject: p.subject })));
   return (
     <ul className={s.list}>
@@ -198,7 +199,7 @@ async function ToDo({ myClass, higherEd, yearId }: { myClass: SectionMeta | null
   add("board", "Student questions to answer", f?.board_unanswered, `${D}/discuss`);
   add("leave", "Leave to decide", c?.leave_pending, `${D}/leave`);
   add("risk", "Students at risk", c?.at_risk, `${D}/progress?section=${myClass?.id ?? ""}&year=${yearId ?? ""}`);
-  if (!items.length) return <Plain>All caught up</Plain>;
+  if (!items.length) return <Plain art="all-done">All caught up</Plain>;
   return (
     <ul className={s.list}>{items.map((i) => (
       <li key={i.key}><Link prefetch={false} href={i.href} className={s.row}><span title={i.label}>{i.label}</span><em className="font-semibold">{i.word}</em><Go /></Link></li>
@@ -210,7 +211,7 @@ async function ToDo({ myClass, higherEd, yearId }: { myClass: SectionMeta | null
 async function ClassAttendance({ section, yearId }: { section: SectionMeta; yearId: number | null }) {
   const [days, low] = await Promise.all([classDaily(section.id), yearId ? below75(section.id, yearId) : null]);
   const present = days.reduce((a, x) => a + x.present, 0), total = days.reduce((a, x) => a + x.total, 0);
-  if (!total) return <Plain>No attendance marked yet</Plain>;
+  if (!total) return <Plain art="attendance-not-marked">No attendance marked yet</Plain>;
   return (
     <>
       <p className={s.fig}><b>{fmtPct(Math.round((present / total) * 1000) / 10)}</b><span>present, last {days.length} days</span>{!!low && <span><b className="font-semibold text-[var(--k-alert)]">{num(low)}</b> below 75% this year</span>}</p>
@@ -233,7 +234,7 @@ async function ClassToday({ section }: { section: SectionMeta }) {
 }
 async function Bands({ section, yearId }: { section: SectionMeta; yearId: number | null }) {
   const bands = yearId ? await classBands(section.id, yearId) : [];
-  if (!bands.some((b) => b.n)) return <Plain>No marks yet</Plain>;
+  if (!bands.some((b) => b.n)) return <Plain art="no-marks">No marks yet</Plain>;
   return <Columns label={`${section.label} marks by grade`} values height={170} items={bands.map((b) => ({ key: b.band, label: b.band, value: b.n }))} />;
 }
 
@@ -314,7 +315,7 @@ async function Leave() {
 }
 async function Notices() {
   const items = await readNotices();
-  return items.length ? <NoticesList items={items} alerts={[]} href={`${D}/announcements`} /> : <Plain>No notices yet</Plain>;
+  return items.length ? <NoticesList items={items} alerts={[]} href={`${D}/announcements`} /> : <Plain art="no-notices">No notices yet</Plain>;
 }
 async function Events() {
   const today = todayIST(), rows = (await readEvents())?.filter((e) => e.to >= today).slice(0, 4);

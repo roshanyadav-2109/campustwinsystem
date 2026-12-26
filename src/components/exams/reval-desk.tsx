@@ -33,7 +33,7 @@ export function RevaluationDesk({ rows, canDecide, mode }: { rows: RevalRow[]; c
   const [state, setState] = useState(""), [kind, setKind] = useState("");
   const [limit, setLimit] = useState(50);
   const [openId, setOpenId] = useState<number | null>(null);
-  if (!rows.length) return <Empty icon="exams" title="No requests yet" />;
+  if (!rows.length) return <Empty art="no-requests" icon="exams" title="No requests yet" />;
   const of = (s: State) => rows.filter((r) => stateOf(r) === s).length;
   const share = (k: number) => (k / rows.length) * 100;
   const list = rows.filter((r) => (!state || stateOf(r) === state) && (!kind || r.kind === kind))
@@ -50,7 +50,7 @@ export function RevaluationDesk({ rows, canDecide, mode }: { rows: RevalRow[]; c
         <Filter label="Status" value={state} changed={!!state} onChange={setState} options={[{ value: "", label: "All" }, ...shownStates.map((s) => ({ value: s, label: LABEL[s] }))]} />
         <Filter label="Asked for" value={kind} changed={!!kind} onChange={setKind} options={[{ value: "", label: "All" }, ...[...new Set(rows.map((r) => r.kind))].map((k) => ({ value: k, label: kindOf(k) }))]} />
       </FilterBar>
-      {!list.length ? <Empty icon="exams" title="No requests match" /> : (
+      {!list.length ? <Empty art="no-results" icon="exams" title="No requests match" /> : (
         <table className={`kc-stick w-full text-left ${tb.table}`}>
           <thead><tr><th>Student</th><th className="max-lg:hidden">Admission no</th><th>Course</th><th className="max-lg:hidden">Asked for</th><th className="max-lg:hidden">Asked on</th><th className="text-center max-lg:hidden">Marks</th><th className="text-center max-lg:hidden">Grade</th><th>Status</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
           <tbody>{list.slice(0, limit).map((r) => (

@@ -13,7 +13,7 @@ import type { OpenForm } from "@/components/forms/types";
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const back = { href: "/dashboard/forms", label: "Forms" };
-const Gone = ({ title }: { title: string }) => <div><PageHead title={title} back={back} /><None>This form is gone.</None></div>;
+const Gone = ({ title }: { title: string }) => <div><PageHead title={title} back={back} /><None art="not-found">This form is gone.</None></div>;
 
 // Forms and surveys: everyone fills the ones sent to them; the office, principal, examinations department, Deans,
 // Heads of Department and class teachers make them for their groups.
@@ -63,7 +63,7 @@ export default async function FormsPage({ searchParams }: { searchParams: SP }) 
       {filling ? <ToFill list={mine} /> : (
         <>
           {years.length > 1 && <FilterBar><Filter label="Year" changed={year !== years.find((y) => y.is_current)?.id} items={years.map((y) => ({ href: `/dashboard/forms?year=${y.id}`, label: y.name, active: y.id === year }))} /></FilterBar>}
-          <Records label="Forms you run" none="No forms yet." search={made.length > 8 ? "Search forms" : undefined}
+          <Records art="no-forms" label="Forms you run" none="No forms yet." search={made.length > 8 ? "Search forms" : undefined}
             columns={[{ label: "Form" }, { label: "Sent to", width: "24%", wide: true }, { label: "Closes", width: "17%" }, { label: "Responses", width: "11%", align: "right" }, { label: "Status", width: "12%" }]}
             rows={made.map((f): RecordRow => ({
               id: f.id, name: f.title, cells: [f.title, f.audience, f.closes_at ? when(f.closes_at) : "", f.responses, word(f)],
@@ -79,7 +79,7 @@ export default async function FormsPage({ searchParams }: { searchParams: SP }) 
 // ---------------------------------------------------------------- filling
 async function Fill({ id, child }: { id: number; child: number | null }) {
   const { data, error } = await (await createClient()).rpc("open_form" as never, { p_id: id, p_student: child } as never);
-  if (error || !data) return <div><PageHead title="Form" back={{ href: "/dashboard/forms", label: "Forms" }} /><None>This form is not for you or is gone.</None></div>;
+  if (error || !data) return <div><PageHead title="Form" back={{ href: "/dashboard/forms", label: "Forms" }} /><None art="no-access">This form is not for you or is gone.</None></div>;
   return <StudentFill key={`${id}-${child ?? 0}`} form={data as unknown as OpenForm} />;
 }
 
@@ -110,7 +110,7 @@ function ToFill({ list }: { list: Mine[] }) {
     };
   });
   return (
-      <Records label="Forms and surveys" none="Nothing to fill." rows={rows}
+      <Records art="no-forms" label="Forms and surveys" none="Nothing to fill." rows={rows}
         columns={[{ label: "Form" }, ...(many ? [{ label: "Child", width: "17%" }] : []), { label: "Closes", width: "17%" }, { label: "Your name", width: "13%", wide: true }, { label: "Status", width: "24%" }]}
         filters={rows.length > 5 ? [{ key: "show", label: "Show", options: [{ value: "", label: "All" }, { value: "todo", label: "To fill" }] }] : []} />
   );

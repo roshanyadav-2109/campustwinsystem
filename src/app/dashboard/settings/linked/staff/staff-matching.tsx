@@ -24,7 +24,7 @@ export function StaffMatching({ panel, maySync }: { panel: StaffPanel; maySync: 
   const act = useAct();
   const top = useAct();
   const [ending, setEnding] = useState<Linked | null>(null);
-  if (!panel.can_manage) return <><SettingsHead title="Match staff with HR" back={BACK} /><None>Only the office, the head or the IT coordinator can match staff.</None></>;
+  if (!panel.can_manage) return <><SettingsHead title="Match staff with HR" back={BACK} /><None art="no-results">Only the office, the head or the IT coordinator can match staff.</None></>;
   if (!panel.on) return <><SettingsHead title="Match staff with HR" back={BACK} /><None>The link that brings staff from HR is off. Turn it on under Linked products.</None></>;
   const linked = panel.linked ?? [], offers = panel.offers ?? [], free = panel.free ?? [];
   return (

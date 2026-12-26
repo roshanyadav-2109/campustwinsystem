@@ -26,7 +26,7 @@ export default async function ExamsZone({ params, searchParams }: { params: Prom
     return (
       <div>
         <ZoneHeader title="Exams and marks" />
-        <EmptyState icon={<Icon name="exams" size={22} />} title="No academic year set" body="Exams are grouped by session. Once the school sets its current academic year, assessments show here." />
+        <EmptyState art="no-school-year" icon={<Icon name="exams" size={22} />} title="No academic year set" body="Exams are grouped by session. Once the school sets its current academic year, assessments show here." />
       </div>
     );
   }

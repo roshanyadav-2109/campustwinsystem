@@ -86,7 +86,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
               );
             })}</tbody>
           </table>
-        ) : <Empty icon="students" title={t("transport.noResults")} line="Try the admission number" />}
+        ) : <Empty art="no-results" icon="students" title={t("transport.noResults")} line="Try the admission number" />}
       </div>
     );
   }
@@ -112,7 +112,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
     <div>
       <PageHead title={t("nav.students")}>{actions}</PageHead>
       {roster.length ? <StudentRoster key={`${section.id}-${yearId}`} roster={roster} records={records} sectionId={section.id} yearId={yearId} canEdit={mode !== "none"} office={mode === "office"} higherEd={!!session?.school.higherEd} sections={sectionRefs} filters={filters} />
-        : <>{filters}<Empty icon="students" title="No students yet" action={canEditRecords ? <Btn href="/dashboard/students/manage?add=1">Add students</Btn> : undefined} /></>}
+        : <>{filters}<Empty art="no-students" icon="students" title="No students yet" action={canEditRecords ? <Btn href="/dashboard/students/manage?add=1">Add students</Btn> : undefined} /></>}
     </div>
   );
 }

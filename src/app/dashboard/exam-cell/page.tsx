@@ -46,7 +46,7 @@ export default async function ExamCellPage() {
     exam(supabase).from("exam_paper" as never).select("id, session_id, class_id, subject_id, exam_date, starts_at, ends_at").gte("exam_date", today).order("exam_date").order("starts_at").limit(1000),
   ]);
   const o = data as unknown as Overview | null;
-  if (!session || !o) return (<div><PageHead title="Exam cell" /><EmptyState art="no-results" title="For the exam cell" /></div>);
+  if (!session || !o) return (<div><PageHead title="Exam cell" /><EmptyState art="no-access" title="For the exam cell" /></div>);
   const upcoming = (next ?? []) as unknown as Paper[];
   const onDay = upcoming.filter((p) => p.exam_date === upcoming[0].exam_date);
   await Promise.all([attachRows(supabase, inc ?? [], "student_id", "student", "student", "full_name, admission_no"),

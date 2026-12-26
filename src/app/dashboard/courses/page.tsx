@@ -209,6 +209,6 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
         : summer ? pending.length > 0 && <p>In the summer semester courses are approved one by one, below.</p>
         : runs && <Empty icon="calendar" title="Registration is not open" action={<Btn kind="primary" href="?tab=setup">Open registration</Btn>} />}
       {pending.length > 0 && <ChoiceApprovals semesterId={s.id} pending={pending} canApprove={office || isScopedLead(session)} more={pending.length >= 500} />}
-      {pending.length === 0 && sectionCounts.length === 0 && (!runs || summer) && <Empty icon="exams" title="Nothing to approve" line="Registration has not opened, or none of your sections is on it." />}
+      {pending.length === 0 && sectionCounts.length === 0 && (!runs || summer) && <Empty art="marks-being-checked" icon="exams" title="Nothing to approve" line="Registration has not opened, or none of your sections is on it." />}
     </>);
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useT } from "@/i18n/provider";
+import { EmptyState } from "@/components/ui/empty";
 import { SchoolEmblem } from "@/components/brand";
 import type { Brand } from "@/lib/brand-server";
 import { passwordSignIn, pinSignIn } from "@/app/two-step/actions";
@@ -158,7 +159,9 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
       )}
       <h1 className={H1}>Sign in</h1>
       {pinSet && !message && <p role="status" className="mt-4 rounded-[8px] bg-[#e9f9ee] px-4 py-3 text-[14px] font-medium text-[#17181b]">Your PIN is set. Sign in with your email and PIN.</p>}
-      {message && (
+      {message && !error && errorCode === "expired" ? (
+        <div role="alert"><EmptyState art="session-expired" size={120} title="Sign-in expired" hint={message} /></div>
+      ) : message && (
         <div role="alert" className="mt-4 rounded-[8px] bg-[#ffe8e8] px-4 py-3 text-[14px] font-medium text-[#b00012]">
           <p>{message}</p>
           {retry && (

@@ -42,7 +42,7 @@ export function StaffList({ staff, act, teaches, canGrantManagement = true, tran
   const roles = [...new Set(staff.map((s) => s.role))];
   const duties = (s: StaffRow) => [s.titles, s.fromHr && [s.fromHr.designation, s.fromHr.department].filter(Boolean).join(", "), s.transportHead && "Transport in-charge", s.medicalOfficer && "School nurse", s.erpCoordinator && "IT coordinator"].filter(Boolean).join("; ");
   return (
-    <Records label="Staff" search="Name, code, email or phone" none="No staff yet. Add the first person, or upload a list." onOpen={() => act.setProblem(null)}
+    <Records art="no-staff" label="Staff" search="Name, code, email or phone" none="No staff yet. Add the first person, or upload a list." onOpen={() => act.setProblem(null)}
       filters={roles.length > 1 ? [{ key: "role", label: "Role", options: [{ value: "", label: "Everyone" }, ...roles.map((r) => ({ value: r, label: roleWord(r) }))] }, { key: "login", label: "Login", options: [{ value: "", label: "With or without a login" }, { value: "yes", label: "Has a login" }, { value: "no", label: "No login yet" }] }] : []}
       columns={[{ label: "Name", width: "22%" }, { label: "Role" }, { label: "Post" }, { label: "Employee code", wide: true }, { label: "Phone" }, { label: "Login", align: "center" }]}
       rows={staff.map((s) => ({

@@ -14,7 +14,7 @@ export default async function AccreditationPage({ searchParams }: { searchParams
   if (denied) return denied;
   const session = await getSession();
   if (!session) return null;
-  if (!session.school.higherEd) return <><PageHead title="Accreditation" /><Empty icon="chart-bar" title="Accreditation is for colleges and universities" line="Schools do not need NAAC, NBA or NIRF reports." /></>;
+  if (!session.school.higherEd) return <><PageHead title="Accreditation" /><Empty art="no-access" icon="chart-bar" title="Accreditation is for colleges and universities" line="Schools do not need NAAC, NBA or NIRF reports." /></>;
   const supabase = await createClient();
   const [{ data: summary }, { data: obe }, { data: progs }, { data: courses }, sp, roles, { data: examM }] = await Promise.all([
     supabase.rpc("accreditation_summary" as never),

@@ -66,7 +66,7 @@ export function ClearancePanel({ batch, admin, head, picker }: { batch: Batch; a
           <Input type="search" aria-label="Find a student" placeholder="Name or number" className="w-56!" value={q} onChange={(e) => setQ(e.target.value)} />
         </FilterBar>
         {msg && !panel && !ask && <div className="mb-4">{note}</div>}
-        {!shown.length ? <Empty icon="students" title={rows.length ? "Nobody matches" : "No students in this batch"} /> : (
+        {!shown.length ? <Empty art="no-results" icon="students" title={rows.length ? "Nobody matches" : "No students in this batch"} /> : (
           <table className={`kc-stick w-full text-left ${tb.table}`}>
             <thead><tr>
               {ticks && <th className="w-10"><input type="checkbox" aria-label="Tick everyone shown" checked={shown.every((r) => picked.has(r.student_id))} onChange={(e) => setPicked(e.target.checked ? new Set(shown.map((r) => r.student_id)) : new Set())} /></th>}

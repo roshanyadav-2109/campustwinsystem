@@ -12,7 +12,7 @@ export default async function CourseSurveysPage() {
   if (denied) return denied;
   const session = await getSession();
   if (!session) return null;
-  if (!session.school.higherEd) return <EmptyState art="no-results" title="Course surveys are for colleges and universities" hint="Schools don't run outcome surveys." />;
+  if (!session.school.higherEd) return <EmptyState art="no-access" title="Course surveys are for colleges and universities" hint="Schools don't run outcome surveys." />;
   const supabase = await createClient();
   const { data } = await supabase.rpc("obe_my_surveys" as never);
   return (

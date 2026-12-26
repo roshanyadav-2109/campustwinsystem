@@ -36,7 +36,7 @@ export function WebAddressCard({ view, target }: { view: WebAddressView; target:
     return () => clearInterval(id);
   }, [waiting, router]);
 
-  if (!view.allowed) return <None>An address of your own is for colleges and universities. Ask CampusTwin to switch it on for your school.</None>;
+  if (!view.allowed) return <None art="no-access">An address of your own is for colleges and universities. Ask CampusTwin to switch it on for your school.</None>;
   const edit = view.me_main && !act.pending && !choice.pending;
   return (
     <div>

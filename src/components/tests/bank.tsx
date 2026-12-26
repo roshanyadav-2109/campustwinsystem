@@ -78,7 +78,7 @@ export function BankManager({ subjects }: { subjects: { id: number; name: string
           <Filter label="Show" value={archived ? "1" : ""} changed={archived} onChange={(v) => setArchived(!!v)} options={[{ value: "", label: "In use" }, { value: "1", label: "Put away too" }]} />
         </FilterBar>
         {rows === undefined ? <p role="status">Opening the bank</p> : rows === null ? <Note ok={false}>The bank could not be opened. Refresh the page.</Note> : (
-          <Records title="Questions" rows={list} rowKey={(r) => String(r.id)} name={(r) => r.prompt} none={rows.length ? "Nothing matches" : "No questions yet"} page={40} open={open} onOpen={setOpen} cols={[
+          <Records art="no-results" title="Questions" rows={list} rowKey={(r) => String(r.id)} name={(r) => r.prompt} none={rows.length ? "Nothing matches" : "No questions yet"} page={40} open={open} onOpen={setOpen} cols={[
             { head: "Question", cell: (r) => <span className="line-clamp-2">{r.prompt}</span>, lead: true }, { head: "Kind", cell: (r) => BANK_KIND[r.kind] ?? r.kind, width: "16%" }, { head: "Topic", cell: (r) => r.topic, width: "14%" },
             { head: "Difficulty", cell: (r) => (r.difficulty ? LEVEL[r.difficulty] ?? r.difficulty : ""), width: "11%" }, { head: "Marks", cell: (r) => num(r.marks), align: "r", width: "8%" }, { head: "Used in tests", cell: (r) => r.used || "", align: "r", width: "12%" },
           ]} />)}

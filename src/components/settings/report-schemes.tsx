@@ -37,7 +37,7 @@ export function ReportSchemesAdmin({ yearName, schemes, examTypes, subjects, cla
       <SettingsHead title="Report cards" actions={<Btn kind="primary" icon="plus" onClick={() => edit(blank())}>New report card</Btn>} />
       <Views label="Report cards" items={[
         { id: "cards", label: "Report cards", body: (
-          <Records label="Report cards" none={`No report cards yet. Make one for each board or pattern your ${inst} follows.`} onOpen={() => act.setProblem(null)}
+          <Records art="no-report-card" label="Report cards" none={`No report cards yet. Make one for each board or pattern your ${inst} follows.`} onOpen={() => act.setProblem(null)}
             columns={[{ label: "Report card", width: "32%" }, { label: "Board" }, { label: "Terms" }, { label: `Used by, ${yearName}` }]}
             rows={schemes.map((s) => ({
               id: s.id, name: s.name, cells: [s.name, s.board, s.terms.map((t) => t.name).join(", "), used(s.id).join(", ") || "Nobody yet"],
@@ -71,7 +71,7 @@ function Panel({ s, act, used, onEdit }: { s: SchemeView; act: Act; used: string
 }
 
 function Uses({ act, classes, schemes }: { act: Act; classes: ClassOpt[]; schemes: SchemeView[] }) {
-  if (!classes.length) return <None>No classes yet.</None>;
+  if (!classes.length) return <None art="no-students">No classes yet.</None>;
   if (!schemes.length) return <None>Make a report card first.</None>;
   const assign = (classId: number, sectionId: number | null, value: string) => act.run(() => setAssignment({ classId, sectionId, schemeId: value ? Number(value) : null }), undefined, "Saved");
   const options = schemes.map((s) => <option key={s.id} value={s.id}>{s.name}</option>);

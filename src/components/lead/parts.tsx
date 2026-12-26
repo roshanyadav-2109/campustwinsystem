@@ -1,6 +1,7 @@
 // The home of the people who lead the academic side (principal, dean, head of department, management): the pieces every one of
 // them shares. A home answers, in this order: what waits for my decision, what is going wrong, how we are doing.
 // Same grid and lists as the student's and the teacher's home (home.module.css); below 760px everything stands in one column.
+import { EmptyState, type ArtName } from "@/components/ui/empty";
 import { Suspense } from "react";
 import Link from "@/components/ui/hover-link";
 import { getDashT } from "@/i18n/server";
@@ -44,7 +45,7 @@ export function Tile({ title, href, size = "", children }: { title: string; href
     </Card>
   );
 }
-export const Plain = ({ children }: { children: React.ReactNode }) => <p className={s.none}>{children}</p>;
+export const Plain = ({ children, art = "nothing-yet" }: { children: React.ReactNode; art?: ArtName }) => <EmptyState size={96} art={art} title={children} />;
 
 /** One line of work or one problem: words, a figure, and the page that holds the list. Zero is not a line. */
 export type Line = { key: string; label: string; n: number | string | null | undefined; bad?: boolean; href?: string };
@@ -92,7 +93,7 @@ export async function News() {
 }
 async function Notices() {
   const items = await readNotices();
-  return items.length ? <NoticesList items={items} alerts={[]} href={`${D}/announcements`} /> : <Plain>No notices yet</Plain>;
+  return items.length ? <NoticesList items={items} alerts={[]} href={`${D}/announcements`} /> : <Plain art="no-notices">No notices yet</Plain>;
 }
 async function Events() {
   const today = todayIST(), rows = (await readEvents())?.filter((e) => e.to >= today).slice(0, 4);

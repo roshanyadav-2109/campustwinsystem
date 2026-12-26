@@ -53,7 +53,7 @@ export function ExamRequests({ incidents, late, absences, canDecide }: { inciden
         {kinds.length > 1 && <Filter label="Type" value={kind} changed={!!kind} onChange={setKind} options={[{ value: "", label: "All" }, ...kinds.map((k) => ({ value: k, label: KIND[k] }))]} />}
         <Filter label="Status" value={state} changed={state !== start} onChange={(v) => { setPicked(v); setAll(false); }} options={[{ value: "waiting", label: "Waiting" }, { value: "decided", label: "Decided" }, { value: "", label: "All" }]} />
       </TableHead>
-      {!list.length ? <Empty icon="exams" title={state === "waiting" ? "Nothing waiting" : "Nothing here"} /> : (
+      {!list.length ? <Empty art="all-done" icon="exams" title={state === "waiting" ? "Nothing waiting" : "Nothing here"} /> : (
         <table className={`w-full text-left ${tb.table}`}>
           <thead><tr><th>Student</th><th>Type</th><th className="max-lg:hidden">Exam</th><th className="max-lg:hidden">Date</th><th className="max-lg:hidden">Reason</th><th>Status</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
           <tbody>{shown.map((r) => (

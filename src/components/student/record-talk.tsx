@@ -25,7 +25,7 @@ export function RecordTalk({ title, back, facts, first, messages, answers, steps
       <FactBlocks facts={facts} />
       <div className={aside ? "grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]" : ""}>
         <section className="space-y-5" aria-label="Conversation">
-          {posts.length ? <Thread posts={posts} /> : <None>No messages yet.</None>}
+          {posts.length ? <Thread posts={posts} /> : <None art="no-messages">No messages yet.</None>}
           {reply && <ReplyBox {...reply} />}
         </section>
         {aside && (

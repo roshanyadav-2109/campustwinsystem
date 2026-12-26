@@ -172,11 +172,11 @@ export function AttendanceBoard({
       </AttendanceFilters>
 
       {roster.length === 0 ? (
-        <Empty icon="students" title="No students yet" line="The office adds them on Students." />
+        <Empty art="no-students" icon="students" title="No students yet" line="The office adds them on Students." />
       ) : dayOff ? (
         <Empty art="holiday" title={holidayName ?? t("attendance.holiday")} />
       ) : list.length === 0 ? (
-        <Empty art="all-done" title={show === "below" ? `All at ${fmtPct(minimum)} or more` : "Nobody absent"} />
+        <Empty art="nobody-absent" title={show === "below" ? `All at ${fmtPct(minimum)} or more` : "Nobody absent"} />
       ) : (
         <table ref={table} className={`kc-stick w-full text-left ${tb.table}`}>
           <thead>

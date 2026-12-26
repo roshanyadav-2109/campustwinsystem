@@ -61,7 +61,7 @@ export function StudentNotices({ title, items, deadlines }: { title: string; ite
           ["Next deadline", deadlines[0] ? <Link key="d" href={deadlines[0].link} className="underline underline-offset-3">{deadlines[0].title}, {deadlines[0].left}</Link> : "None in the next 30 days"],
         ]} />
       )}
-      <Records label={title} rows={rows} search="Search announcements" none="No announcements yet."
+      <Records art="no-notices" label={title} rows={rows} search="Search announcements" none="No announcements yet."
         columns={[{ label: "Date", width: "13%" }, { label: "Announcement" }, { label: "From", width: "17%" }, { label: "For", width: "18%", wide: true }, ...(marked ? [{ label: "Label", width: "12%" }] : []), { label: "Status", width: "9%" }]}
         filters={[{ key: "show", label: "Show", options: [{ value: "", label: "All" }, { value: "new", label: "New" }, ...(urgent.length ? [{ value: "urgent", label: "Urgent" }] : []),
           ...(all.some((a) => a.extra?.label === "important") ? [{ value: "important", label: "Important" }] : []), ...(all.some((a) => a.extra?.poll) ? [{ value: "polls", label: "Polls" }] : [])] }]} />

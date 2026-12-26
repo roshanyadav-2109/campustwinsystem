@@ -13,7 +13,7 @@ export default async function ProjectsPage() {
   if (denied) return denied;
   const { data } = await (await createClient()).rpc("project_home" as never);
   const d = (data ?? { on: false }) as unknown as ProjectHome;
-  if (!d.on) return <div><PageHead title="Projects" /><None>Projects are for colleges and universities. Schools run class projects under Homework.</None></div>;
+  if (!d.on) return <div><PageHead title="Projects" /><None art="no-access">Projects are for colleges and universities. Schools run class projects under Homework.</None></div>;
   const list = d.offerings ?? [];
   // a student with one project goes straight to it
   if (d.student && !d.staff && list.length === 1) redirect(`/dashboard/projects/${list[0].id}`);

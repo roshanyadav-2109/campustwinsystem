@@ -61,7 +61,7 @@ export async function HeadPanel({ schoolId, money }: { schoolId: number; money: 
         )}
       </Section>
       <Section title={x ? `Exams, ${x.session}` : "Exams"} right={<Btn size={28} href={`${D}/results`}>Results</Btn>}>
-        {!x ? <Plain>No exam session this year.</Plain> : (
+        {!x ? <Plain art="no-exams">No exam session this year.</Plain> : (
           <div className="overflow-x-auto"><table className="w-full text-left">
             <thead><tr><th>Registered</th><th>Hall tickets</th><th>Papers ready</th><th>Papers held</th><th>Answer scripts marked</th><th>Results</th></tr></thead>
             <tbody><tr><td className="tabular-nums">{num(x.registrations)}</td><td className="tabular-nums">{num(x.admit_cards)}</td><td className="tabular-nums">{of(x.papers_ready, x.papers)}</td><td className="tabular-nums">{of(x.papers_held, x.papers)}</td>
@@ -208,7 +208,7 @@ export async function DepartmentNumbers({ dean, sections = [] }: { dean: boolean
           rows={(s?.courses ?? []).map((c, i) => ({ id: i, name: c.label, cells: [c.label, c.attendance != null ? <Flag key="a" on={c.attendance < min}>{pct(c.attendance)}</Flag> : "Not marked", num(c.short), pct(c.pass_pct) ?? "No results", pct(c.coverage) ?? "Not logged"] }))} />
       </div>
       <div className="mb-9" id="faculty">
-        <Records label="Teachers" title="Teachers" size={8} none="No teachers allotted yet." right={<Btn size={28} href={`${D}/workload`}>Workload</Btn>}
+        <Records art="no-staff" label="Teachers" title="Teachers" size={8} none="No teachers allotted yet." right={<Btn size={28} href={`${D}/workload`}>Workload</Btn>}
           columns={[{ label: "Teacher", width: "22%" }, { label: "Teaches", wide: true }, { label: "Periods a week", width: "13%", align: "right" }, { label: "Passed", width: "11%", align: "right" }, { label: "Scripts to mark", width: "13%", align: "right" }]}
           rows={faculty.map((f, i) => ({ id: i, name: f.name, cells: [f.name, <span key="t" className="line-clamp-2" title={teaches(f.name)}>{teaches(f.name)}</span>, f.periods == null ? "" : <Flag key="p" on={f.periods > OVER}>{f.periods}</Flag>, pct(f.pass) ?? "No results", f.scripts == null ? "" : num(f.scripts)],
             body: <Facts facts={[["Teaches", <span key="t" className="block whitespace-pre-line">{twice.has(f.name) ? "Two teachers have this name" : (taught.get(f.name) ?? []).join("\n")}</span>], ["Periods a week", f.periods == null ? null : f.periods > OVER ? `${f.periods}, more than ${OVER}` : String(f.periods)], ["Passed", pct(f.pass)], ["Scripts to mark", f.scripts == null ? null : num(f.scripts)]]} /> }))} />

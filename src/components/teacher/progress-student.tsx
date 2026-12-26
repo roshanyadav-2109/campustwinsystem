@@ -26,7 +26,7 @@ export function ProgressStudent({ data, standing, back, profile, higherEd }: { d
   return (
     <div>
       <PageHead title={data.student?.full_name ?? "Student"} back={back}>{profile && <Btn href={profile}>Full profile</Btn>}</PageHead>
-      {!data.hasData ? <Empty icon="exams" title="No marks yet" /> : <>
+      {!data.hasData ? <Empty art="no-marks" icon="exams" title="No marks yet" /> : <>
         <FactsRow facts={[
           ["Average", one(data.currentAvg)],
           ["Rank in section", standing?.sectionRank && standing.sectionSize ? `${standing.sectionRank}/${standing.sectionSize}` : null], ["Section average", one(standing?.sectionAvg)],

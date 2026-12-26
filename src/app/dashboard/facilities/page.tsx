@@ -53,7 +53,7 @@ export default async function FacilitiesPage({ searchParams }: { searchParams: S
       </div>
     );
   }
-  if (!session.staffId) return <Empty icon="access" title="Facilities is for staff and hostel students" />;
+  if (!session.staffId) return <Empty art="no-access" icon="access" title="Facilities is for staff and hostel students" />;
 
   const { data: fac } = await supabase.schema("ops").from("facility" as never).select("id, name, kind, capacity, needs_approval, building, bookable")
     .eq("active" as never, true as never).order("name").limit(1000);

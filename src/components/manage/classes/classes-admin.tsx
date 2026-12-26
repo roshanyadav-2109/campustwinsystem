@@ -32,7 +32,7 @@ export function ClassesAdmin({ classes, yearName }: { classes: ClassRow[]; yearN
   return (
     <>
       <SettingsHead title="Classes and subjects" actions={<Btn kind="primary" icon="plus" disabled={!free.length} aria-expanded={open === "add"} onClick={() => show("add")}>Add class</Btn>} />
-      <Records title="Classes and sections" rows={classes} rowKey={(c) => String(c.level)} name={(c) => `Class ${c.name}`} page={20} none="No classes yet. Add the first one."
+      <Records art="no-students" title="Classes and sections" rows={classes} rowKey={(c) => String(c.level)} name={(c) => `Class ${c.name}`} page={20} none="No classes yet. Add the first one."
         open={cls ? open : null} onOpen={show}
         cols={[
           { head: "Class", cell: (c) => c.name, lead: true, width: "14%" },

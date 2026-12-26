@@ -20,7 +20,7 @@ export function OnlineExams({ rows, today }: { rows: OnlinePaper[]; today: strin
   const [exam, setExam] = useState(""), [state, setState] = useState("");
   const [limit, setLimit] = useState(50);
   const [openId, setOpenId] = useState<number | null>(null);
-  if (!rows.length) return <Empty icon="exams" title="No papers in the exam timetable" action={<Btn href="/dashboard/exam-timetable">Exam timetable</Btn>} />;
+  if (!rows.length) return <Empty art="no-exams" icon="exams" title="No papers in the exam timetable" action={<Btn href="/dashboard/exam-timetable">Exam timetable</Btn>} />;
   const list = rows.filter((r) => (!exam || r.session === exam) && (!state || (state === "on") === (r.test_id != null)))
     // the papers still to come first, the nearest on top; then the ones that are over, the last on top
     .sort((a, b) => Number(a.exam_date < today) - Number(b.exam_date < today) || (a.exam_date < today ? b.exam_date.localeCompare(a.exam_date) : a.exam_date.localeCompare(b.exam_date)) || (a.starts_at ?? "").localeCompare(b.starts_at ?? ""));
@@ -31,7 +31,7 @@ export function OnlineExams({ rows, today }: { rows: OnlinePaper[]; today: strin
         <Filter label="Exam" value={exam} changed={!!exam} onChange={setExam} options={[{ value: "", label: "All" }, ...[...new Set(rows.map((r) => r.session))].map((x) => ({ value: x, label: x }))]} />
         <Filter label="Online" value={state} changed={!!state} onChange={setState} options={[{ value: "", label: "All" }, { value: "on", label: "Online" }, { value: "off", label: "Not online" }]} />
       </FilterBar>
-      {!list.length ? <Empty icon="exams" title="No papers match" /> : (
+      {!list.length ? <Empty art="no-results" icon="exams" title="No papers match" /> : (
         <table className={`w-full text-left ${tb.table}`}>
           <thead><tr><th>Paper</th><th>Class</th><th className="max-lg:hidden">Exam</th><th>Date</th><th className="max-lg:hidden">Time</th><th className="text-center max-lg:hidden">Questions</th><th className="text-center max-lg:hidden">Submitted</th><th className="max-lg:hidden">Status</th><th><span className="sr-only">Open</span></th></tr></thead>
           <tbody>{list.slice(0, limit).map((r) => (

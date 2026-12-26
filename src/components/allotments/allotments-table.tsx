@@ -28,7 +28,7 @@ export function AllotmentsTable({ rows, initialTeacher = "", editHref }: { rows:
           <Filter label={t("roles.teacher")} value={teacher} changed={!!teacher} options={opts(teachers)} onChange={setTeacher} />
         </FilterBar>
       )}
-      <Records<AllotRow> key={`${cls}|${section}|${teacher}`} title={t("nav.allotments")} rows={shown} page={50} none={rows.length ? "Nothing matches these filters." : "No teachers are allotted this year yet."} rowKey={(r) => String(r.id)} name={(r) => r.staffName}
+      <Records art="no-results"<AllotRow> key={`${cls}|${section}|${teacher}`} title={t("nav.allotments")} rows={shown} page={50} none={rows.length ? "Nothing matches these filters." : "No teachers are allotted this year yet."} rowKey={(r) => String(r.id)} name={(r) => r.staffName}
         cols={[
           { head: t("common.section"), width: "20%", cell: (r) => r.sectionLabel }, { head: t("common.subject"), cell: (r) => (r.isCt && !r.subject ? "" : r.subject ?? "") },
           { head: t("roles.teacher"), lead: true, width: "30%", cell: (r) => <span className="flex min-w-0 items-center gap-3"><Face name={r.staffName} photo={r.staffPhoto} gender={r.staffGender} size={28} />{r.staffName}</span> }, { head: t("roles.class_teacher"), width: "150px", cell: (r) => (r.isCt ? "Yes" : "") },

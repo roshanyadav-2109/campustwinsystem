@@ -22,7 +22,7 @@ export function LabBatches({ sectionId, roster, batches }: { sectionId: number; 
     setMember(Object.fromEntries(Object.entries(member).map(([id, l]) => [id, l && l === labels[i] ? v : l]))); // the students stay in a batch that gets a new name
     setLabels(labels.map((x, j) => (j === i ? v : x)));
   };
-  if (!roster.length) return <Empty icon="students" title="No students yet" />;
+  if (!roster.length) return <Empty art="no-students" icon="students" title="No students yet" />;
   return (
     <>
       <UnsavedGuard dirty={dirty} what="lab batches" />

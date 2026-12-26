@@ -27,7 +27,7 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 const BASE = "/dashboard/homework";
 const TITLE_SCHOOL = "Homework";
 
-const notSetUp = <div><PageHead title={TITLE_SCHOOL} /><Empty icon="calendar" title="Homework is not set up yet" line="The office is still setting this up." /></div>;
+const notSetUp = <div><PageHead title={TITLE_SCHOOL} /><Empty art="not-set-up" icon="calendar" title="Homework is not set up yet" line="The office is still setting this up." /></div>;
 
 export default async function HomeworkPage({ searchParams }: { searchParams: SP }) {
   const denied = await guardTab(BASE);
@@ -92,7 +92,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
   const yearId = scope.currentYearId ?? year?.id ?? null;
   const isAdmin = scope.isAdmin; // principal / office: read only
   if (!yearId || !scope.sections.length) {
-    return <div><PageHead title={TITLE} /><Empty icon="classes" title={session.school.higherEd ? "No class sections to show" : "No classes to show"} line={isAdmin ? (session.school.higherEd ? "No programmes or sections set up this year." : "No classes or sections set up this year.") : "No class or subject allotted to you. Ask the office."} /></div>;
+    return <div><PageHead title={TITLE} /><Empty art="no-students" icon="classes" title={session.school.higherEd ? "No class sections to show" : "No classes to show"} line={isAdmin ? (session.school.higherEd ? "No programmes or sections set up this year." : "No classes or sections set up this year.") : "No class or subject allotted to you. Ask the office."} /></div>;
   }
 
   const sectionLabel = new Map(scope.sectionMeta.map((m) => [m.id, m.label]));
@@ -124,7 +124,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
   if (openId) {
     const hw = await getHomework(openId);
     if (!hw) {
-      return <div><PageHead title={TITLE} back={{ href: listHref, label: TITLE }} /><Empty icon="search" title="This homework is not available" line="It was deleted, or it is for a class you don't teach." /></div>;
+      return <div><PageHead title={TITLE} back={{ href: listHref, label: TITLE }} /><Empty art="no-homework" icon="search" title="This homework is not available" line="It was deleted, or it is for a class you don't teach." /></div>;
     }
     const [roster, subs, names, files, policy] = await Promise.all([
       getSectionStudents(hw.section_id, hw.academic_year_id),
@@ -173,7 +173,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
           { title: "Not handed in", value: entries.length - submitted, bad: passed && entries.length > submitted },
           { title: "To be checked", value: waiting, bad: canCheck && waiting > 0 }, { title: "Late", value: late },
         ]} />}
-        {entries.length ? <SubmissionRoster key={hw.id} entries={entries} maxMarks={hw.max_marks} canCheck={canCheck} /> : <Empty icon="students" title="No students in this section" />}
+        {entries.length ? <SubmissionRoster key={hw.id} entries={entries} maxMarks={hw.max_marks} canCheck={canCheck} /> : <Empty art="no-students" icon="students" title="No students in this section" />}
       </div>
     );
   }
@@ -214,7 +214,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
       ]} />}
       <HomeworkFilters higherEd={!!session.school.higherEd} classes={isAdmin ? scope.classes.map((c) => ({ id: c.id, label: c.name })) : undefined}
         sections={sectionPool.map((m) => ({ id: m.id, label: m.label }))} subjects={subjectPool.map((s) => ({ id: s.id, label: s.name }))} classId={classId} sectionId={sectionId} subjectId={subjectId} />
-      <Records label={TITLE} none={session.school.higherEd ? "No assignments yet" : "No homework yet"}
+      <Records art="no-homework" label={TITLE} none={session.school.higherEd ? "No assignments yet" : "No homework yet"}
         columns={[{ label: "Title", width: "26%" }, { label: "Section", width: "12%" }, { label: session.school.higherEd ? "Course" : "Subject" }, { label: "Due", width: "13%" }, { label: "Handed in", width: "13%" }, { label: "Checked", width: "10%", align: "right" }, ...(isAdmin ? [{ label: "Set by", width: "15%", wide: true }] : [])]}
         rows={all.map(({ h, c, total }): RecordRow => ({ id: h.id, name: h.title, href: openHref(h.id),
           cells: [h.title, sectionLabel.get(h.section_id) ?? "", names.subject.get(h.subject_id) ?? "", fmtDay(h.due_date), total ? `${c.submitted}/${total}` : c.submitted, c.checked, ...(isAdmin ? [names.staffName.get(h.created_by) ?? ""] : [])] }))} />

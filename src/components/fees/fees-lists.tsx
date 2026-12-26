@@ -50,7 +50,7 @@ const billState = (i: InvoiceView) => (i.status === "paid" ? <Fine>Paid</Fine> :
 
 export function BillsList({ invoices, student, loans, right }: { invoices: InvoiceView[]; student: StudentBrief; loans: boolean; right?: React.ReactNode }) {
   return (
-    <Records label="Bills" title="Bills" right={right} none="No bills yet"
+    <Records art="no-bills" label="Bills" title="Bills" right={right} none="No bills yet"
       columns={[{ label: "Bill", width: "26%" }, { label: "Due by" }, { label: "Amount", align: "right" }, { label: "Paid", align: "right" }, { label: "Due", align: "right" }, { label: "Status" }]}
       rows={invoices.map((i) => ({
         id: i.id, name: i.title,

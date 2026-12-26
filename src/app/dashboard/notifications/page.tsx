@@ -38,7 +38,7 @@ export default async function NotificationsPage() {
         <PageHead title="Notifications">
           {prefs.length > 0 && <PanelButton kind="secondary" label="How I am told"><PrefsPanel prefs={prefs} /></PanelButton>}
         </PageHead>
-        <Records label="Notifications" none="No notifications yet." right={unread.length > 0 ? <MarkAllRead ids={unread} /> : undefined}
+        <Records art="no-notifications" label="Notifications" none="No notifications yet." right={unread.length > 0 ? <MarkAllRead ids={unread} /> : undefined}
           columns={[{ label: "Date", width: "13%" }, { label: "About", width: "28%" }, { label: "Message", wide: true }, { label: "Status", width: "10%" }]}
           filters={unread.length > 0 ? [{ key: "show", label: "Show", options: [{ value: "", label: "All" }, { value: "new", label: "New" }] }] : []}
           rows={rows.map((r) => {
@@ -66,7 +66,7 @@ export default async function NotificationsPage() {
       <PageHeader title="Notifications" />
       <NotificationPrefs prefs={prefs} />
       {rows.length === 0 ? (
-        <EmptyState art="all-done" title="No notifications yet" />
+        <EmptyState art="no-notifications" title="No notifications yet" />
       ) : (
         <>
           {unread.length > 0 && <MarkAllRead ids={unread} />}

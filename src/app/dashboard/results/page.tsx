@@ -87,7 +87,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
   // Heads of Department, Deans and coordinators: their department's sections too
   const { data: scoped } = scope.isAdmin ? { data: [] } : await supabase.rpc("my_scope_sections" as never);
   const sections = [...own, ...((scoped ?? []) as unknown as { id: number; label: string }[]).filter((x) => !own.some((o) => o.id === x.id))];
-  if (!sections.length) return (<div><PageHead title="Results" /><Empty icon="classes" title="No sections to show" line="Your own class shows here, or your department's if you head it." /></div>);
+  if (!sections.length) return (<div><PageHead title="Results" /><Empty art="no-students" icon="classes" title="No sections to show" line="Your own class shows here, or your department's if you head it." /></div>);
   const sectionId = Number(one(sp.section)) || sections[0].id;
   const section = sections.find((s) => s.id === sectionId) ?? sections[0];
   // colleges and universities (1004): the head, the office, Deans and HoDs see published results only, never the exam cell's
@@ -103,7 +103,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
     : { data: [] };
   const published = new Map(((pub ?? []) as unknown as { student_id: number; sgpa: number | null; cgpa: number | null; withheld_reason: string | null }[]).map((p) => [p.student_id, p]));
   const link = (q: Record<string, number>) => `?${new URLSearchParams({ semester: String(semId), section: String(section.id), ...Object.fromEntries(Object.entries(q).map(([k, v]) => [k, String(v)])) })}`;
-  return (error ? <div><PageHead title="Results" /><Empty icon="exams" title="Could not prepare the results" line={error.message} /></div> :
+  return (error ? <div><PageHead title="Results" /><Empty art="error" icon="exams" title="Could not prepare the results" line={error.message} /></div> :
     <ResultsDesk key={`${semId}-${section.id}`} semesterId={semId} sectionId={section.id} rows={(prev ?? []) as unknown as PreviewRow[]} viewOnly={viewOnly}
       semesters={sems.map((s) => ({ href: link({ semester: s.id }), label: `${s.kind === "odd" ? "Odd" : "Even"} semester ${s.starts_on.slice(0, 4)}${s.is_current ? " (current)" : ""}`, active: s.id === semId }))}
       sections={sections.map((s) => ({ href: link({ section: s.id }), label: s.label, active: s.id === section.id }))}

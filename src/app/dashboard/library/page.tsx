@@ -72,7 +72,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: SP }
   const settings = await getSettings();
   if (!settings) {
     return (
-      <EmptyState art="coming-soon" title="The library is being set up"
+      <EmptyState art="not-set-up" title="The library is being set up"
         hint="Check again later." className="min-h-[60vh]" />
     );
   }

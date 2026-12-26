@@ -99,7 +99,7 @@ function Students({ s }: { s: Stats }) {
   return (
     <>
       <TableHead title="Enrolment" />
-      {!s.by_programme.length ? <Empty icon="students" title="No students yet" /> : (
+      {!s.by_programme.length ? <Empty art="no-students" icon="students" title="No students yet" /> : (
         <table className={`w-full text-left ${tb.table}`}>
           <thead><tr><th>Programme</th><th className="text-center">Year</th><th className="text-right">Students</th><th className="text-right">Female</th>{cols.map((c) => <th key={c} className="text-right max-lg:hidden">{c === "pwd" ? "With disability" : c.toUpperCase()}</th>)}</tr></thead>
           <tbody>{s.by_programme.map((p, i) => <tr key={i}><th scope="row">{p.programme}</th><td className="text-center tabular-nums">{p.year}</td><td className="text-right tabular-nums">{num(p.students)}</td><td className="text-right tabular-nums">{num(p.female)}</td>{cols.map((c) => <td key={c} className="text-right tabular-nums max-lg:hidden">{p[c] == null ? "" : num(p[c])}</td>)}</tr>)}</tbody>
@@ -155,7 +155,7 @@ function PassTable({ title, first, rows }: { title: string; first: string; rows:
 }
 function ResultCounts({ s }: { s: Stats }) {
   const none = !s.pass_rates.length && !s.final_year?.length && !s.outgoing?.length;
-  if (none) return <div className="mt-6"><Empty icon="exams" title="No results yet" /></div>;
+  if (none) return <div className="mt-6"><Empty art="results-not-published" icon="exams" title="No results yet" /></div>;
   return (
     <>
       <PassTable title="Passed everything" first="Semester" rows={s.pass_rates.map((p) => ({ key: p.semester, name: word(p.semester), appeared: p.students, passed: p.all_passed }))} />

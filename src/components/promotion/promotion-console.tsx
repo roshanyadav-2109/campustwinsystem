@@ -43,7 +43,7 @@ export function PromotionConsole({ fromYear, toYear, className, roster, sameSect
     <>
       <Figures items={[{ title: WORD[up], value: n(up) }, { title: "Keep back", value: n("retained") }, { title: "Leaving", value: n("transferred") }]} />
       {problem && <div className="mb-4"><Note ok={false}>{problem}</Note></div>}
-      <Records title={className} rows={roster} rowKey={(r) => String(r.id)} name={(r) => r.name} none="No students in this class" page={70} open={open} onOpen={setOpen} tick={{ can: () => true, on, set: setOn }}
+      <Records art="no-students" title={className} rows={roster} rowKey={(r) => String(r.id)} name={(r) => r.name} none="No students in this class" page={70} open={open} onOpen={setOpen} tick={{ can: () => true, on, set: setOn }}
         bar={on.size ? (
           <div role="group" aria-label="For the chosen ones" className="mb-4 flex min-h-[44px] flex-wrap items-center gap-2"><span className="mr-1 font-semibold">{on.size} chosen</span>
             {options.map((o) => <Btn key={o} size={28} onClick={() => { setMany(roster.filter((r) => on.has(String(r.id))), o); setOn(new Set()); }}>{WORD[o]}</Btn>)}<Btn kind="quiet" size={28} onClick={() => setOn(new Set())}>Clear</Btn></div>

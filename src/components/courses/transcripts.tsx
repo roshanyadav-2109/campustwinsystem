@@ -48,7 +48,7 @@ export function Transcripts({ issued, signers, verifyBase, requests = [], fee = 
         <Input type="search" aria-label="Find a student" placeholder="Name or admission number" className="w-64!" value={q} onChange={(e) => setQ(e.target.value)} />
         {view === "requests" && <Filter label="Status" value={status} changed={!!status} onChange={setStatus} options={[{ value: "", label: "All" }, ...[...new Set(requests.map((r) => r.status))].map((s) => ({ value: s, label: s === "requested" ? "Waiting" : cap(s) }))]} />}
       </FilterBar>}
-      {view === "requests" ? !list.length ? <Empty icon="exams" title={requests.length ? "No requests match" : "No requests yet"} /> : (
+      {view === "requests" ? !list.length ? <Empty art="no-results" icon="exams" title={requests.length ? "No requests match" : "No requests yet"} /> : (
         <table className={`kc-stick w-full text-left ${tb.table}`}>
           <thead><tr><th>Student</th><th className="max-lg:hidden">Admission no</th><th className="text-center max-lg:hidden">Copies</th><th className="max-lg:hidden">For</th><th className="max-lg:hidden">Delivery</th><th className="max-lg:hidden">Asked on</th><th>Status</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
           <tbody>{list.map((r) => (
@@ -58,7 +58,7 @@ export function Transcripts({ issued, signers, verifyBase, requests = [], fee = 
               <td className="kc-go"><OpenButton label={`Request of ${r.student?.full_name}`} open={req?.id === r.id} onClick={() => setPanel({ kind: "request", id: r.id })} /></td>
             </tr>))}</tbody>
         </table>
-      ) : !papers.length ? <Empty icon="exams" title={issued.length ? "No transcripts match" : "No transcripts issued yet"} /> : (
+      ) : !papers.length ? <Empty art="no-results" icon="exams" title={issued.length ? "No transcripts match" : "No transcripts issued yet"} /> : (
         <table className={`kc-stick w-full text-left ${tb.table}`}>
           <thead><tr><th>Student</th><th className="max-lg:hidden">Admission no</th><th>Transcript no</th><th className="text-center max-lg:hidden">CGPA</th><th className="max-lg:hidden">Issued on</th><th className="max-lg:hidden">Status</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
           <tbody>{papers.map((t) => (

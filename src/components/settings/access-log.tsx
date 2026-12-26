@@ -130,7 +130,7 @@ export function AccessLog({ me }: { me: AccessMe }) {
         <label className="flex items-center gap-2 text-[13.5px]">to<Input type="date" aria-label="To" min={f.from || undefined} value={f.to} onChange={(e) => set("to", e.target.value)} className="h-9 w-40!" /></label>
       </FilterBar>
       {err && <Line bad>{err}</Line>}
-      {rows.length === 0 ? (busy ? <p role="status">Loading</p> : !err && <None>{changed ? "Nothing matches." : "Nothing recorded yet."}</None>) : (
+      {rows.length === 0 ? (busy ? <p role="status">Loading</p> : !err && <None art="no-results">{changed ? "Nothing matches." : "Nothing recorded yet."}</None>) : (
         <div className="overflow-x-auto">
           <table className="kc-table w-full text-left">
             <thead><tr><th scope="col">When</th>{central && <th scope="col">Campus</th>}<th scope="col">Person</th><th scope="col">Did</th><th scope="col">Record</th><th scope="col">Device</th><th className="kc-go"><span className="sr-only">Details</span></th></tr></thead>

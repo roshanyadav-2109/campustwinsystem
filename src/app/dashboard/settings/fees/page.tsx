@@ -16,7 +16,7 @@ export default async function FeeStructurePage() {
   // a school whose fees are kept in Eternity Finance sets them there (0867)
   sendTo("finance", await getSession(), "fee_setup", "/fees/structures");
   const [year, scope] = await Promise.all([getCurrentYear(), getStaffScope()]);
-  if (!year) return <><FeesHead at="" /><None>{await hw("No school year is open yet")}. The office starts each new year on the Promotion page. CampusTwin support opens a new institution's first year.</None></>;
+  if (!year) return <><FeesHead at="" /><None art="no-school-year">{await hw("No school year is open yet")}. The office starts each new year on the Promotion page. CampusTwin support opens a new institution's first year.</None></>;
   const supabase = await createClient();
   const [heads, structure, { count: paidRoutes }] = await Promise.all([
     getFeeHeads(), getFeeStructure(year.id),

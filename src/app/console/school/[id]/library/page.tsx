@@ -34,7 +34,7 @@ export default async function LibraryZone({ params }: { params: Promise<{ id: st
       <div>
         <ZoneHeader title="Library" />
         {!on && <ModuleNotice module="library" schoolId={s.id} />}
-        <EmptyState
+        <EmptyState art="library-empty"
           icon={<Icon name="library" size={22} />}
           title="No books catalogued yet"
           body={`${s.name} hasn't added its catalogue. Once the librarian adds titles and starts issuing books, stock and loans show here.`}

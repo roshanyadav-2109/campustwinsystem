@@ -78,7 +78,7 @@ export function FamilyDesk({ kids, passes, visits, pickups, active, doses }: { k
             columns={[{ label: "Day", width: "16%" }, { label: "Time", width: "12%" }, { label: "Medicine" }, { label: "Status", width: "16%" }, { label: "Note", width: "28%" }]}
             rows={doses.slice(0, 20).map((d) => { const m = active.find((x) => x.id === d.medicine_id)?.medicine ?? "Medicine", st = <span className="kc-word"><Sign kind={d.status === "given" ? "ok" : "no"} size={18} />{DOSE[d.status] ?? d.status}</span>; return { id: d.id, name: m, cells: [dmy(d.due_on), hm(d.due_at), m, st, d.note ?? ""], body: <Facts facts={[["Status", st], ["Day", dmy(d.due_on)], ["Time", hm(d.due_at)], ["Note", d.note]]} /> }; })} />
         )}
-        <Records label="Health room visits" title="Health room visits" none="No visits." size={10}
+        <Records art="no-health-visits" label="Health room visits" title="Health room visits" none="No visits." size={10}
           columns={[{ label: "When", width: "17%" }, ...child({ label: "Child", width: "18%" }), { label: "What was wrong" }, { label: "What was done", width: "32%" }]}
           rows={visits.map((v) => ({ id: v.id, name: v.complaint, cells: [when(v.visited_at), ...child(v.student?.full_name ?? ""), v.complaint, v.action_taken ?? ""],
             body: <Facts facts={[["Child", v.student?.full_name], ["When", when(v.visited_at)], ["What was done", v.action_taken], ["Went", v.sent_home ? "Home" : "Back to class"]]} /> }))} />

@@ -17,7 +17,7 @@ export default async function GeneratePage() {
   if (denied) return denied;
   const [session, year, bell] = await Promise.all([getSession(), getCurrentYear(), getPeriods()]);
   if (!session?.isAdminScope) return <Empty icon="access" title={higherWords("The timetable is made by the school office", session?.school.edition)} />;
-  if (!year) return <Empty icon="calendar" title={higherWords("No school year is open yet", session.school.edition)} line="The office starts the new year on the Promotion page." />;
+  if (!year) return <Empty art="no-school-year" icon="calendar" title={higherWords("No school year is open yet", session.school.edition)} line="The office starts the new year on the Promotion page." />;
   if (bell.missing || !bell.periods.length) return (
     <div><PageHead title="Make the timetable" back={BACK} /><Empty icon="calendar" title="Set the bell times first" action={<Btn href="/dashboard/schedule?bell=1">Bell times</Btn>} /></div>
   );

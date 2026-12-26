@@ -82,9 +82,9 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
           options={[{ value: "", label: "All" }, ...(byCourse ? [{ value: "0", label: "By course" }] : []), ...classes.map((c) => ({ value: String(c.id), label: c.name }))]} />}
       </FilterBar>}
       {panel === null && note && <div className="mb-4">{note}</div>}
-      {children ?? (!s ? <Empty icon="exams" title="No exams yet" action={canEdit && <Btn onClick={() => show({ kind: "new" })}>New exam</Btn>} /> : <>
+      {children ?? (!s ? <Empty art="no-exams" icon="exams" title="No exams yet" action={canEdit && <Btn onClick={() => show({ kind: "new" })}>New exam</Btn>} /> : <>
         <FactsRow facts={[["Status", s.published_at ? "Published" : "Draft, families cannot see it"], ["Dates", first ? first === last ? day(first) : `${day(first)} to ${day(last)}` : null], ["Papers", num(all.length)], ["Exam type", types.find((t) => t.id === s.assessment_type_id)?.name], ["Term", s.term]]} />
-        {!list.length ? <Empty icon="exams" title={picked ? "No papers for this class yet" : "No papers yet"} /> : (
+        {!list.length ? <Empty art="no-exams" icon="exams" title={picked ? "No papers for this class yet" : "No papers yet"} /> : (
           <table className={`kc-stick w-full text-left ${tb.table}`}>
             <thead><tr><th>Date</th><th>Time</th><th className="max-lg:hidden">Class</th><th>Subject</th><th className="max-lg:hidden">Paper</th><th className="text-right max-lg:hidden">Marks</th><th className="max-lg:hidden">Note</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
             <tbody>{list.map((p, i) => {

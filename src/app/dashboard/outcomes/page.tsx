@@ -11,7 +11,7 @@ export default async function OutcomesPage() {
   if (denied) return denied;
   const session = await getSession();
   if (!session) return null;
-  if (!session.school.higherEd) return <><PageHead title="Course outcomes" /><Empty icon="exams" title="Course outcomes are for colleges and universities" /></>;
+  if (!session.school.higherEd) return <><PageHead title="Course outcomes" /><Empty art="no-access" icon="exams" title="Course outcomes are for colleges and universities" /></>;
   const supabase = await createClient();
   const { data: year } = await supabase.from("academic_year").select("id").eq("is_current", true).maybeSingle();
   const { data: allot } = year && session.staffId

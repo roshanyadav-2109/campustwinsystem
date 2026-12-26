@@ -24,7 +24,7 @@ export default async function ItTicketsPage() {
     <div>
       <ItHead at="/tickets" actions={<Btn kind="primary" icon="plus" href="/dashboard/it/tickets/new">New ticket</Btn>} />
       {d.error ? <Line bad>{d.error}</Line> : (
-        <Records label="Tickets to Eternity" none="No tickets yet." search="Title or number"
+        <Records art="no-tickets" label="Tickets to Eternity" none="No tickets yet." search="Title or number"
           filters={[{ key: "status", label: "Status", options: [{ value: "", label: "All" }, ...Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label }))] }]}
           columns={[{ label: "Ticket", width: "34%" }, { label: "Number", wide: true }, { label: "About" }, { label: "Priority", wide: true }, { label: "Asked by", wide: true }, { label: "Replies", align: "right" }, { label: "Last change" }, { label: "Status" }]}
           rows={rows.map((r) => ({ id: r.id, name: r.title, find: r.ref, href: `/dashboard/it/tickets/${r.id}`, tags: { status: r.status }, cells: [r.title, r.ref, PRODUCT_LABEL[r.product] ?? r.product, PRIORITY[r.priority] ?? r.priority, r.created_by, r.replies, day(r.updated_at), state(r)] }))} />

@@ -27,7 +27,7 @@ export function QuestionMarks({ tests, picker }: { tests: Test[]; picker: React.
   const { pending, start, run } = useRun(() => load(), setMsg);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { start(() => load(testId)); }, [testId]);
-  if (!tests.length) return <><FilterBar label="Question marks">{picker}</FilterBar><Empty icon="exams" title="No tests for this course this year yet" /></>;
+  if (!tests.length) return <><FilterBar label="Question marks">{picker}</FilterBar><Empty art="no-exams" icon="exams" title="No tests for this course this year yet" /></>;
   const saved = sheet?.parts ?? [], edit = !!sheet?.can_edit;
   const coOf = (id: number | null) => sheet?.cos.find((c) => c.id === id)?.code ?? "";
   const saveMarks = () => {

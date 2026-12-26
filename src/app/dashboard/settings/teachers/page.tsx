@@ -34,7 +34,7 @@ async function loadAllotments(supabase: Awaited<ReturnType<typeof createClient>>
 async function ManageTeachersPageBody() {
   const supabase = await createClient();
   const year = await getCurrentYear();
-  if (!year) return <><SettingsHead title="Teachers and assignments" /><None>{await hw("No current school year is set")}. Ask CampusTwin support to open it.</None></>;
+  if (!year) return <><SettingsHead title="Teachers and assignments" /><None art="no-school-year">{await hw("No current school year is set")}. Ask CampusTwin support to open it.</None></>;
 
   const [staffRes, loginRes, sectionRes, subjectRes, classSubjectRes, allotRes] = await Promise.all([
     supabase.from("staff").select("id, full_name, role, employee_code, email, phone, photo_path, gender, qualification, appointment, joined_on, left_on, transport_head, medical_officer, erp_coordinator" as "id, full_name, role, employee_code, email, phone, photo_path").order("full_name"),

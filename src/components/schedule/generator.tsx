@@ -100,7 +100,7 @@ function Loads({ data, canEdit, onDirty }: Part) {
     if (out.some((o) => Number.isNaN(o.periods) || (o.maxPerDay != null && Number.isNaN(o.maxPerDay)))) { setMsg({ ok: false, text: "Use whole numbers." }); return; }
     const r = await saveLoads(data.yearId, classId, out); setMsg(answer(r)); if (r.ok) { mark(false); router.refresh(); }
   });
-  if (!cls) return <Empty icon="classes" title="No classes yet" />;
+  if (!cls) return <Empty art="no-students" icon="classes" title="No classes yet" />;
   return (
     <section aria-label="Periods a week">
       <FilterBar right={canEdit && cls.subjects.length > 0 && data.classes.length > 1 && <Btn size={28} disabled={dirty} title={dirty ? "Save first" : undefined} onClick={() => { setMsg(null); setCopying(true); }}>Copy to other classes</Btn>}>
@@ -219,7 +219,7 @@ function Availability({ data, canEdit, onDirty }: Part) {
     const cells = [...off].map((k) => { const [d, p] = k.split("-").map(Number); return { day: d, period: p }; });
     const r = await saveUnavailable(staffId, cells); setMsg(answer(r)); if (r.ok) { mark(false); router.refresh(); }
   });
-  if (!data.teachers.length) return <Empty icon="staff" title="No teachers yet" />;
+  if (!data.teachers.length) return <Empty art="no-staff" icon="staff" title="No teachers yet" />;
   return (
     <section aria-label="Periods a teacher cannot take">
       <FilterBar><Filter label="Teacher" value={String(staffId)} onChange={(v) => (dirty ? setNext(Number(v)) : open(Number(v)))} options={teacherOptions(data)} /></FilterBar>

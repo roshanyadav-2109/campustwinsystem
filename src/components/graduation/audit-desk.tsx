@@ -32,7 +32,7 @@ export function AuditDesk({ batch, admin, head, picker, addBatch, adding, onPane
   return (
     <>
       {head(<>{rows.length > 0 && <Btn icon="download-simple" onClick={csv}>Download CSV</Btn>}<Btn disabled={pending} onClick={reload}>{pending && data ? "Checking…" : "Check again"}</Btn>{addBatch}</>)}
-      {error ? <>{picker}<Note ok={false}>{error}</Note></> : !data ? <>{picker}<Loading /></> : !rows.length ? <>{picker}<Empty icon="students" title="No students in this batch" line="Check the class and year of the batch." /></> : <>
+      {error ? <>{picker}<Note ok={false}>{error}</Note></> : !data ? <>{picker}<Loading /></> : !rows.length ? <>{picker}<Empty art="no-students" icon="students" title="No students in this batch" line="Check the class and year of the batch." /></> : <>
         <InsightRow className="[&>section]:min-h-0!">
           <Insight title="Eligible" figure={fmtNum(eligible)} word={`/${fmtNum(rows.length)} students`}><Bar pct={(eligible / rows.length) * 100} label={`${eligible} of ${rows.length} students are eligible`} /></Insight>
           <Insight title="Not yet" figure={fmtNum(rows.length - eligible)} />
@@ -45,7 +45,7 @@ export function AuditDesk({ batch, admin, head, picker, addBatch, adding, onPane
           <Input type="search" aria-label="Find a student" placeholder="Name or number" className="w-56!" value={q} onChange={(e) => setQ(e.target.value)} />
         </FilterBar>
         {msg?.ok && !panel && <div className="mb-4">{note}</div>}
-        {!shown.length ? <Empty icon="students" title="Nobody matches" /> : (
+        {!shown.length ? <Empty art="no-results" icon="students" title="Nobody matches" /> : (
           <table className={`kc-stick w-full text-left ${tb.table}`}>
             <thead><tr>
               {ticks && <th className="w-10"><input type="checkbox" aria-label="Tick everyone shown" checked={shown.every((r) => picked.has(r.student_id))} onChange={(e) => setPicked(e.target.checked ? new Set(shown.map((r) => r.student_id)) : new Set())} /></th>}

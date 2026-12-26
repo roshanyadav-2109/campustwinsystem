@@ -29,7 +29,7 @@ export default async function ManageStudentsPage({ searchParams }: { searchParam
   if (denied) return denied;
   const sp = await searchParams;
   const [year, scope, session] = await Promise.all([getCurrentYear(), getStaffScope(), getSession()]);
-  if (!year) return <div><PageHead title="Student records" /><Empty icon="calendar" title="No academic year is set up yet" line="The office starts each new year on the Promotion page. CampusTwin support opens a new institution's first year." /></div>;
+  if (!year) return <div><PageHead title="Student records" /><Empty art="no-school-year" icon="calendar" title="No academic year is set up yet" line="The office starts each new year on the Promotion page. CampusTwin support opens a new institution's first year." /></div>;
 
   // the IT coordinator (and CampusTwin Support working as one, 0273) adds students to any section
   const secList = !scope.isAdmin && session?.erpCoordinator

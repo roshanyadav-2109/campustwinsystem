@@ -88,7 +88,7 @@ function BatchWork({ b, types, view, filters }: { b: Batch; types: { id: number;
             <tbody>{detail.lectures.map((l) => <tr key={`${l.on_date}-${l.hour}`}><th scope="row" className="font-normal">{day(l.on_date)}</th><td className="tabular-nums">{String(l.hour).padStart(2, "0")}:00</td><td className="tabular-nums">{l.present}</td><td className="tabular-nums">{l.absent}</td></tr>)}</tbody>
           </table>
         )
-      ) : roster.length === 0 ? <Empty icon="students" title="No students in this class yet" /> : view === "attendance" ? (
+      ) : roster.length === 0 ? <Empty art="no-students" icon="students" title="No students in this class yet" /> : view === "attendance" ? (
         <>
           <table className={`kc-stick w-full text-left ${tb.table}`}>
             <thead><tr><th>Student</th><th className="max-lg:hidden">Admission no</th><th className="max-lg:hidden">Section</th><th className="lg:w-[260px]">Attendance</th><th className="max-lg:hidden">Attended here</th></tr></thead>

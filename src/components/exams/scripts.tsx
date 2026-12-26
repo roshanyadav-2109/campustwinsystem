@@ -44,7 +44,7 @@ export function ScriptsDesk({ rows, staff, filter, titled }: { rows: PaperProgre
         {filter}
         {rows.length > 0 && <Filter label="Next step" value={step} changed={!!step} onChange={setStep} options={[{ value: "", label: "All" }, ...(Object.keys(STEP) as Step[]).map((k) => ({ value: k, label: STEP[k] }))]} />}
       </FilterBar>
-      {!list.length ? <Empty icon="exams" title={rows.length ? "No papers match" : "No papers in this exam yet"} /> : (
+      {!list.length ? <Empty art="no-results" icon="exams" title={rows.length ? "No papers match" : "No papers in this exam yet"} /> : (
         <table className={`kc-stick w-full text-left ${tb.table}`}>
           <thead><tr><th>Paper</th><th className="max-lg:hidden">Class</th><th className="max-lg:hidden">Exam date</th><th className="text-center max-lg:hidden">Coded</th><th className="text-center max-lg:hidden">Allotted</th><th className="text-center max-lg:hidden">To decode</th><th className="text-center max-lg:hidden">Decoded</th><th>Next step</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
           <tbody>{list.map((r) => {

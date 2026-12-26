@@ -102,7 +102,7 @@ function Board({ home }: { home: Home }) {
       </FilterBar>
       {msg && <div className="mb-4"><Note ok={msg.ok}>{msg.text}</Note></div>}
       {rows.length === 0 && loading ? <p role="status">Opening</p> : (
-        <Records label="Threads" size={100000} none={changed ? "Nothing matches" : home.me.can_post ? "No threads yet. Ask a question or share something with everyone." : "No threads yet"}
+        <Records art="no-results" label="Threads" size={100000} none={changed ? "Nothing matches" : home.me.can_post ? "No threads yet. Ask a question or share something with everyone." : "No threads yet"}
           columns={[{ label: "Thread", width: "40%" }, { label: "Category" }, { label: "Started by", width: "18%" }, { label: "Replies", align: "right" }, { label: "Upvotes", align: "right", wide: true }, { label: "Last post" }]}
           rows={rows.map((t) => ({
             id: t.id, name: t.title, href: talkPath.thread(t.id),

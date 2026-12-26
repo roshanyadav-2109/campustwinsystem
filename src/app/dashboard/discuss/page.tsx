@@ -13,7 +13,7 @@ export default async function DiscussPage({ searchParams }: { searchParams: SP }
   if (denied) return denied;
   const [session, sp] = await Promise.all([getSession(), searchParams]);
   if (!session) return null;
-  if (!session.school.higherEd) return <Empty icon="team" title="For colleges and universities" />;
+  if (!session.school.higherEd) return <Empty art="no-access" icon="team" title="For colleges and universities" />;
   const thread = Number(one(sp.thread)) || null, start = one(sp.board) ?? "";
   if (session.role === "student") return thread ? <StudentThread key={thread} id={thread} /> : <StudentBoards start={start} />;
   return thread ? <StaffThread key={thread} id={thread} /> : <StaffBoards key={start} start={start} />;

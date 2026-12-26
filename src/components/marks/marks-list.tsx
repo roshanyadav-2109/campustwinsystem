@@ -102,7 +102,7 @@ export function MarksList({ rows, years, yearId, sections, sectionId, oneSection
             ...(school ? [{ value: "submitted", label: WORD.submitted }, { value: "returned", label: WORD.returned }] : []), { value: "released", label: WORD.released }]} />
       </FilterBar>
       {shown.length === 0 ? (
-        rows.length === 0 ? <Empty icon="exams" title="No exams yet" /> : <Empty icon="exams" title="No exams match" action={<Btn size={28} onClick={() => choose({ subject: "", state: "", ...(oneSection ? {} : { section: "" }) })}>Clear filters</Btn>} />
+        rows.length === 0 ? <Empty art="no-exams" icon="exams" title="No exams yet" /> : <Empty art="no-results" icon="exams" title="No exams match" action={<Btn size={28} onClick={() => choose({ subject: "", state: "", ...(oneSection ? {} : { section: "" }) })}>Clear filters</Btn>} />
       ) : (
         <table className={`w-full text-left ${tb.table}`}>
           <thead>

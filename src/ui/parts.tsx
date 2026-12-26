@@ -241,14 +241,14 @@ function Portrait({ name, size, kind }: { name: string; size: number; kind: Face
 }
 
 // ------------------------------------------------------------------ states
-const ART: Partial<Record<IconName, ArtName>> = { exams: "no-marks", calendar: "holiday", transport: "no-bus", classes: "no-sections" };
+const ART: Partial<Record<IconName, ArtName>> = { exams: "no-marks", calendar: "no-school-year", transport: "no-bus", classes: "no-students", notebook: "no-homework", fees: "no-bills", announcements: "no-notices", library: "library-empty" };
 // Nothing here yet: a picture, a 2 to 4 word title, at most one short line, one action. art picks another picture (public/art).
 export function Empty({ icon = "overview", art, title, line, action, className = "" }: {
   icon?: IconName; art?: ArtName; tone?: Tone; title: string; line?: React.ReactNode; action?: React.ReactNode; className?: string;
 }) {
   return (
     <div className={`ct-empty ${className}`}>
-      <Illustration name={art ?? ART[icon] ?? "nothing-yet"} size={84} className="mb-2" />
+      <Illustration name={art ?? ART[icon] ?? "nothing-yet"} size={120} className="mb-2" />
       <h3>{title}</h3>
       {line && <div className="ct-meta max-w-[360px]">{line}</div>}
       {action && <div className="mt-3">{action}</div>}
@@ -258,15 +258,7 @@ export function Empty({ icon = "overview", art, title, line, action, className =
 
 // All clear: a green tick and the words.
 export function Clear({ title, line }: { title: string; line?: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-3">
-      <Sign kind="ok" size={24} />
-      <div>
-        <div className="text-[14px] font-semibold">{title}</div>
-        {line && <div className="ct-meta mt-0.5">{line}</div>}
-      </div>
-    </div>
-  );
+  return <Empty art="all-done" title={title} line={line} />;
 }
 
 // ------------------------------------------------------------------ navigation

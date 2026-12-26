@@ -51,7 +51,7 @@ export function ProgressClass({ subjectAverages, distribution, termTrend = [], s
         </InsightRow>
       )}
       {filters}
-      {!marks && <div className="mb-6"><Empty icon="exams" title="No marks yet" /></div>}
+      {!marks && <div className="mb-6"><Empty art="no-marks" icon="exams" title="No marks yet" /></div>}
       {roster.length > 0 && marks && (
         <FilterBar label="Students shown">
           <Filter label="Students" value={show} onChange={setShow} options={[{ value: "help", label: `Need extra help (${help.length})` }, { value: "top", label: "Top students" }, { value: "all", label: `All (${roster.length})` }]} />
@@ -64,7 +64,7 @@ export function ProgressClass({ subjectAverages, distribution, termTrend = [], s
             <GoRow key={s.id} href={href(s.id)}><td className="tabular-nums">{s.roll ?? ""}</td><th scope="row" className="font-normal">{s.name}</th><td className="kc-go"><OpenButton label={`Open ${s.name}`} href={href(s.id)} /></td></GoRow>
           ))}</tbody>
         </table>
-      ) : (show === "help" ? help : top).length === 0 ? <Empty art="all-done" title={show === "help" ? "Nobody needs extra help" : "No marks yet"} /> : show === "help" ? (
+      ) : (show === "help" ? help : top).length === 0 ? <Empty art="no-marks" title={show === "help" ? "Nobody needs extra help" : "No marks yet"} /> : show === "help" ? (
         <table className={`kc-stick w-full text-left ${tb.table}`}>
           <thead><tr><th>Student</th>{withSection && <th className="max-lg:hidden">Section</th>}<th>Average</th><th className="max-lg:hidden">Recent change</th><th className="max-lg:hidden">Why</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
           <tbody>{help.map((s) => {
@@ -116,7 +116,7 @@ export function ProgressExam({ examName, subjectName, average, count, distributi
         </InsightRow>
       )}
       {filters}
-      {!count ? <Empty icon="exams" title="No marks yet" /> : <>
+      {!count ? <Empty art="no-marks" icon="exams" title="No marks yet" /> : <>
         <h2 className="ct-h2 mb-3">Top students</h2>
         <TopTable rows={top} />
         <Graphs subjects={[]} bands={distribution} terms={[]} sections={sectionComparison} words={{ subjects: higherEd ? "Average by course" : "Average by subject" }} />
