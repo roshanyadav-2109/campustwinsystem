@@ -103,8 +103,9 @@ async function FrontOffice() {
   );
 }
 
+// A figure as a small white block inside the card: its label on top, the figure under it (owner, 26 Dec 2026).
 const Fig = ({ value, words, children }: { value: string; words: string; children?: React.ReactNode }) => (
-  <p className="flex flex-wrap items-baseline gap-x-2"><b className="text-[24px] font-[620] leading-[30px] tracking-[-0.02em] tabular-nums">{value}</b>{children}<span>{words}</span></p>
+  <div className="ct-figblock"><span>{words}</span><p><b>{value}</b>{children}</p></div>
 );
 
 // ---------------------------------------------------------------- fees: this month against the same days last month, then 30 days
@@ -133,7 +134,7 @@ async function Fees() {
 
   return (
     <>
-      <div className="mb-5 flex flex-wrap gap-x-10 gap-y-2"><Fig value={inr(mtd)} words="this month"><Delta pct={change} /></Fig><Fig value={inr(thirty)} words="last 30 days" /></div>
+      <div className="ct-figblocks"><Fig value={inr(mtd)} words="This month"><Delta pct={change} /></Fig><Fig value={inr(thirty)} words="Last 30 days" /></div>
       <Columns label="Fees collected each day, last 30 days" height={150} format={inr} empty="No fees yet"
         items={thirty === 0 ? [] : days.map((k, i) => ({ key: k, label: i === 0 || i === 14 || i === 29 ? shortDate(k) : "", value: vals[i], tip: `${shortDate(k)} ${inr(vals[i])}` }))} />
     </>
@@ -159,7 +160,7 @@ async function AttendanceTrend({ yearId }: { yearId: number }) {
   const avg = total ? Math.round((present / total) * 1000) / 10 : 0;
   return (
     <>
-      {days.length > 0 && <div className="mb-5 flex flex-wrap gap-x-10 gap-y-2"><Fig value={fmtPct(last.pct)} words={`on ${dayLabel(last.date)}`} /><Fig value={fmtPct(avg)} words="average" /></div>}
+      {days.length > 0 && <div className="ct-figblocks"><Fig value={fmtPct(last.pct)} words={`Latest, ${dayLabel(last.date)}`} /><Fig value={fmtPct(avg)} words="Average, 30 days" /></div>}
       <AreaTrend label="Present each day" format={(n) => `${Math.round(n)}%`} cap={100} height={170} empty="No attendance yet"
         points={days.map((d) => ({ label: dayLabel(d.date), value: d.pct, tip: `${dayLabel(d.date)} ${fmtPct(d.pct)} (${num(d.present)}/${num(d.total)})` }))} />
     </>

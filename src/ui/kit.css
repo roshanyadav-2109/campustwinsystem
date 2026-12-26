@@ -494,3 +494,9 @@
 :root:root:root .ct main .ct-bl-more[open] > summary { font-size: 0; }
 :root:root:root .ct main .ct-bl-more[open] > summary::before { font-size: 13.5px; }
 :root:root:root .ct main .ct-bl-more > .ct-barlist { margin-top: 0; }
+/* Figures inside a card as small white blocks, side by side with space between, then room before the graph (owner, 26 Dec) */
+:root:root:root .ct main .ct-figblocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+:root:root:root .ct main .ct-figblock { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px 16px; border-radius: 10px; background: #fff; }
+:root:root:root .ct main .ct-figblock > span { font-size: 13px; line-height: 18px; color: var(--k-muted, #5f6368); }
+:root:root:root .ct main .ct-figblock > p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0; }
+:root:root:root .ct main .ct-figblock > p > b { font-size: 28px; font-weight: 500; line-height: 34px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
