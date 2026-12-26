@@ -256,8 +256,8 @@ function OtherClasses({ title, sections, yr, higherEd }: { title: string; sectio
       <b>{m.label}</b>
       <span title={m.subjects.map((x) => x.name).join(", ")}>{m.subjects.map((x) => x.name).join(", ") || (higherEd ? "No courses" : "No subjects")}</span>
       <p>
-        <Btn size={28} href={`${D}/marks?section=${m.id}`}>Marks</Btn>
-        <Btn size={28} href={`${D}/progress?section=${m.id}&year=${yr}${m.subjects[0] ? `&subject=${m.subjects[0].id}` : ""}`}>Progress</Btn>
+        <Btn kind="primary" size={28} href={`${D}/marks?section=${m.id}`}>Marks</Btn>
+        <Btn kind="primary" size={28} href={`${D}/progress?section=${m.id}&year=${yr}${m.subjects[0] ? `&subject=${m.subjects[0].id}` : ""}`}>Progress</Btn>
       </p>
     </li>
   );
