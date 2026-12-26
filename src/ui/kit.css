@@ -663,8 +663,6 @@
 :root:root:root .ct main .ct-st-th > button > svg { opacity: .45; }
 :root:root:root .ct main .ct-st-th:hover > button > svg, :root:root:root .ct main .ct-st-th[data-on] > button > svg { opacity: 1; }
 :root:root:root .ct main .ct-st-th[data-on] > button { font-weight: 600; }
-:root:root:root .ct main .ct-st-th[draggable] { cursor: grab; }
-:root:root:root .ct main .ct-st-th[data-drop] { box-shadow: inset 2px 0 0 var(--k-ink, #14161a); }
 :root:root:root .ct main .ct-st-menu { position: absolute; z-index: 40; left: 8px; top: calc(100% + 4px); width: 240px; padding: 6px; border-radius: 12px; background: #fff; box-shadow: 0 10px 30px rgb(16 24 40 / .16), 0 0 0 1px rgb(16 24 40 / .06); font-size: 13.5px; font-weight: 400; text-align: left; cursor: default; }
 :root:root:root .ct main .ct-st-menu > button { display: block; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: none; text-align: left; color: var(--k-ink, #14161a); cursor: pointer; }
 :root:root:root .ct main .ct-st-menu > button:hover { background: #f1f3f4; }
@@ -691,7 +689,6 @@
 :root:root:root:root .ct main .ct-period > button:hover { border-color: #b8bbbf; background: #fff; }
 /* What is chosen shows in blue (owner, 26 Dec 2026): the picked figure, an active heading, ticks in the menus. */
 :root:root:root:root .ct main .ct-st-th[data-on] > button { color: #0b57d0; }
-:root:root:root:root .ct main .ct-st-th[data-drop] { box-shadow: inset 2px 0 0 #0b57d0; }
 :root:root:root:root .ct main .ct-st-menu input[type="checkbox"] { accent-color: #0b57d0; }
 :root:root:root:root .ct main .ct-st-menu > button[data-on] { color: #0b57d0; }
 :root:root:root:root .ct main .ct-period > ul [aria-selected="true"] button { color: #0b57d0; }
@@ -741,3 +738,17 @@
 :root:root:root .ct main .ct-st-grip { display: inline-flex; margin-right: 9px; vertical-align: -2px; color: #8a8f96; cursor: grab; }
 :root:root:root .ct main .ct-st-th:hover > .ct-st-grip { color: #3c4043; }
 :root:root:root .ct main .ct-st-th:active > .ct-st-grip { cursor: grabbing; }
+
+/* A column being dragged (ui/column-drag.ts): it lifts off the table as one white sheet; the rest slide aside. */
+:root:root:root .ct main .ct-st-th { cursor: grab; user-select: none; touch-action: pan-y; } :root:root:root .ct main .ct-st-grip { touch-action: none; }
+:root:root:root:root:root:root .ct main table.ct-st[data-moving], :root:root:root:root:root:root .ct main table.ct-st[data-moving] * { cursor: grabbing !important; user-select: none; }
+:root:root:root:root:root:root .ct main table.ct-st[data-moving] tbody [data-lift] { position: relative; }
+:root:root:root:root:root:root .ct main table.ct-st[data-moving] [data-lift] { z-index: 6; background: #fff; will-change: transform; }
+:root:root:root:root:root:root .ct main table.ct-st[data-moving] thead [data-lift] { background: #d6d9dd; border-radius: 8px 8px 0 0; }
+:root:root:root:root:root:root .ct main table.ct-st[data-moving] [data-lift="end"] { border-radius: 0 0 8px 8px; box-shadow: 0 14px 18px -10px rgb(16 24 40 / .22); }
+:root:root:root:root:root:root .ct main table.ct-st[data-moving] tbody tr:hover > :not([data-lift]) { background: none; }
+:root:root:root:root:root:root .ct main table.ct-st[data-moving] > thead > tr { background: var(--k-th); }
+/* one even shadow down both sides, not one per cell */
+:root:root:root:root:root:root .ct main table.ct-st[data-moving] [data-lift]::before, :root:root:root:root:root:root .ct main table.ct-st[data-moving] [data-lift]::after { content: ""; position: absolute; top: 0; bottom: 0; width: 16px; pointer-events: none; }
+:root:root:root:root:root:root .ct main table.ct-st[data-moving] [data-lift]::before { right: 100%; background: linear-gradient(to left, rgb(16 24 40 / .13), transparent); }
+:root:root:root:root:root:root .ct main table.ct-st[data-moving] [data-lift]::after { left: 100%; background: linear-gradient(to right, rgb(16 24 40 / .13), transparent); }

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/ui/icon";
+import { useColumnDrag } from "@/ui/column-drag";
 
 // A table that works like a sheet (owner, 26 Dec 2026): every column heading opens a menu to sort and to tick which
 // values to show (with a search), headings can be dragged left or right, and the order and filters are remembered on this
@@ -28,7 +29,6 @@ export function SmartTable<T>({ id, rows, cols, rowKey, onOpen, picks = [], tail
   const [sort, setSort] = useState<Saved["sort"]>(null);
   const [chosen, setChosen] = useState<Record<string, string[]>>({});
   const [menu, setMenu] = useState<string | null>(null);
-  const [drag, setDrag] = useState<string | null>(null);
   const ready = useRef(false);
 
   // the person's last view of this table
@@ -61,7 +61,9 @@ export function SmartTable<T>({ id, rows, cols, rowKey, onOpen, picks = [], tail
   }, [rows, filters, sort, chosen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const active = tests.length > 0 || !!sort || Object.values(filters).some((v) => v.length);
-  const move = (from: string, to: string) => setOrder((o) => { const n = o.filter((k) => k !== from); n.splice(n.indexOf(to), 0, from); return n; });
+  // a move is between two shown columns; one that is not on the page today keeps its place at the end
+  const move = (from: number, to: number) => { const keys = shown.map((c) => c.key), [k] = keys.splice(from, 1); keys.splice(to, 0, k); setOrder((o) => [...keys, ...o.filter((x) => !byKey.has(x))]); };
+  const drag = useColumnDrag(shown.length, move);
 
   return (
     <>
@@ -79,24 +81,24 @@ export function SmartTable<T>({ id, rows, cols, rowKey, onOpen, picks = [], tail
           {active && <button type="button" className="ct-textlink" onClick={() => { setChosen({}); setFilters({}); setSort(null); }}>Clear filters</button>}
         </div>
       )}
-      <table className={`kc-stick ct-st w-full text-left ${className}`}>
+      <table ref={drag.table} className={`kc-stick ct-st w-full text-left ${className}`}>
         <thead>
           <tr>
-            {shown.map((c) => {
+            {shown.map((c, i) => {
               const on = (filters[c.key]?.length ?? 0) > 0 || sort?.key === c.key;
               return (
-                <th key={c.key} className={`${c.className ?? ""} ct-st-th`} data-on={on ? "" : undefined} data-drop={drag && drag !== c.key ? "" : undefined}
-                  draggable onDragStart={(e) => { setDrag(c.key); e.dataTransfer.effectAllowed = "move"; }} onDragEnd={() => setDrag(null)}
-                  onDragOver={(e) => { if (drag) e.preventDefault(); }} onDrop={(e) => { e.preventDefault(); if (drag && drag !== c.key) move(drag, c.key); setDrag(null); }}>
+                <th key={c.key} className={`${c.className ?? ""} ct-st-th`} data-on={on ? "" : undefined}
+                  onPointerDown={(e) => drag.start(e, i)}>
                   <span className="ct-st-grip" title="Drag to move this column" aria-hidden>
                     <svg width="8" height="14" viewBox="0 0 8 14" fill="currentColor"><circle cx="1.6" cy="2" r="1.3" /><circle cx="6.4" cy="2" r="1.3" /><circle cx="1.6" cy="7" r="1.3" /><circle cx="6.4" cy="7" r="1.3" /><circle cx="1.6" cy="12" r="1.3" /><circle cx="6.4" cy="12" r="1.3" /></svg>
                   </span>
-                  <button type="button" aria-haspopup="dialog" aria-expanded={menu === c.key} onClick={() => setMenu(menu === c.key ? null : c.key)}>
+                  <button type="button" aria-haspopup="dialog" aria-expanded={menu === c.key} onClick={() => { if (!drag.wasDrag()) setMenu(menu === c.key ? null : c.key); }}>
                     {c.label}{sort?.key === c.key ? <span aria-hidden>{sort.dir === 1 ? " ↑" : " ↓"}</span> : null}<Icon name="chevron-down" size={13} />
                   </button>
                   {menu === c.key && <ColMenu col={c} rows={rows} picked={filters[c.key] ?? []} sort={sort?.key === c.key ? sort.dir : 0}
                     onSort={(dir) => { setSort(dir ? { key: c.key, dir } : null); setMenu(null); }}
-                    onPick={(vals) => setFilters((f) => ({ ...f, [c.key]: vals }))} onClose={() => setMenu(null)} />}
+                    onPick={(vals) => setFilters((f) => ({ ...f, [c.key]: vals }))} onClose={() => setMenu(null)}
+                    onLeft={i > 0 ? () => { move(i, i - 1); setMenu(null); } : undefined} onRight={i < shown.length - 1 ? () => { move(i, i + 1); setMenu(null); } : undefined} />}
                 </th>
               );
             })}
@@ -117,8 +119,8 @@ export function SmartTable<T>({ id, rows, cols, rowKey, onOpen, picks = [], tail
   );
 }
 
-function ColMenu<T>({ col, rows, picked, sort, onSort, onPick, onClose }: {
-  col: SmartCol<T>; rows: T[]; picked: string[]; sort: number; onSort: (dir: 1 | -1 | 0) => void; onPick: (vals: string[]) => void; onClose: () => void;
+function ColMenu<T>({ col, rows, picked, sort, onSort, onPick, onClose, onLeft, onRight }: {
+  col: SmartCol<T>; rows: T[]; picked: string[]; sort: number; onSort: (dir: 1 | -1 | 0) => void; onPick: (vals: string[]) => void; onClose: () => void; onLeft?: () => void; onRight?: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [find, setFind] = useState("");
@@ -142,6 +144,8 @@ function ColMenu<T>({ col, rows, picked, sort, onSort, onPick, onClose }: {
     <div ref={box} className="ct-st-menu" role="dialog" aria-label={`${col.label}: sort and filter`} onClick={(e) => e.stopPropagation()}>
       <button type="button" data-on={sort === 1 ? "" : undefined} onClick={() => onSort(sort === 1 ? 0 : 1)}>Sort A to Z</button>
       <button type="button" data-on={sort === -1 ? "" : undefined} onClick={() => onSort(sort === -1 ? 0 : -1)}>Sort Z to A</button>
+      {onLeft && <button type="button" onClick={onLeft}>Move left</button>}
+      {onRight && <button type="button" onClick={onRight}>Move right</button>}
       {!col.noFilter && <>
         <input type="search" placeholder="Search" value={find} onChange={(e) => setFind(e.target.value)} aria-label={`Search ${col.label}`} />
         <label className="ct-st-all"><input type="checkbox" checked={all} onChange={() => onPick([])} />Select all</label>
