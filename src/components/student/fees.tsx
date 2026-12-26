@@ -13,12 +13,16 @@ import { requestFeeLetter } from "@/app/dashboard/fees/actions";
 import { financialYears, tuitionCertificate } from "@/components/fees/fees-downloads";
 import { KIND_LABEL, MODE_LABEL, PURPOSE_LABEL, feeLetterPdf, receiptPdf, type FeeLetterPurpose, type FeeLetterRequest, type InvoiceView, type PaymentView, type ReceiptData } from "@/components/fees/shared";
 import { day, Line, money, Notice, Records, State, useAct } from "./records";
+import { ProofForm, PROOF_METHOD, type FeeProof, type Part } from "./fee-proof";
+import { proofFileLink, withdrawProof } from "@/app/dashboard/fees/proof-actions";
 
 export type FamilyPayment = Pick<PaymentView, "id" | "invoiceId" | "invoiceTitle" | "receiptNo" | "groupNo" | "paidOn" | "amount" | "mode" | "reference" | "note" | "isRefund" | "kind" | "status" | "chequeStatus"> & { receipt: ReceiptData };
 
-export function StudentFees({ parent, student, family, bills, payments, letters, online, frozen }: {
+export function StudentFees({ parent, student, family, bills, payments, letters, online, frozen, proofs, schedules }: {
   parent: boolean; student: { id: number; name: string }; /** a parent with several children */ family: { id: number; name: string }[]; bills: InvoiceView[]; payments: FamilyPayment[];
   /** colleges and universities; null in schools */ letters: FeeLetterRequest[] | null; online: { test: boolean } | null; frozen: boolean;
+  /** proof of payments made outside the app */ proofs: { can: boolean; rows: FeeProof[] };
+  /** a due paid in this student's own parts, by bill */ schedules: Record<string, Part[]>;
 }) {
   const act = useAct();
   const [open, setOpen] = useState<string | null>(null);
@@ -52,12 +56,40 @@ export function StudentFees({ parent, student, family, bills, payments, letters,
   });
   const payButton = (b: InvoiceView) => online && b.balance > 0 ? <Button size="sm" variant="subtle" disabled={act.pending} onClick={() => pay(b)}>Pay {money(b.balance)}</Button> : null;
   const receiptButton = (p: FamilyPayment) => <Button size="sm" variant="subtle" disabled={act.pending} aria-label={`Download receipt ${p.receiptNo}`} onClick={() => getReceipt(p)}><Icon name="download-simple" size={16} />Receipt</Button>;
+  // dues that a proof can be sent for: something left to pay and no proof already waiting on it
+  const held = new Set(proofs.rows.filter((p) => p.status === "waiting").flatMap((p) => p.bills));
+  const provable = unpaid.filter((b) => !held.has(b.id));
+  const proofState = (p: FeeProof, full?: boolean) => p.status === "approved" ? <State kind="ok" word="Approved" full={full} /> : p.status === "refused" ? <State kind="no" word="Refused" full /> : <State kind="word" word="Waiting" />;
+  const openProof = (p: FeeProof) => act.make(async () => { const r = await proofFileLink(p.id); if (!r.ok) return r.error; window.location.assign(r.url); });
   const problem = act.problem && <p role="alert" className="kc-warn mt-5"><Icon name="warning-circle" size={18} />{act.problem}</p>;
   const state = act.pending ? "working" as const : act.problem ? "failed" as const : "ready" as const;
 
   const panel = (() => {
     if (!open) return null;
     const id = Number(open.slice(1));
+    if (open === "proof") return {
+      title: "Upload payment proof",
+      body: <ProofForm studentId={student.id} dues={provable} act={act} onSent={() => setOpen(null)} />,
+    };
+    if (open[0] === "q") {
+      const p = proofs.rows.find((x) => x.id === id);
+      if (!p) return null;
+      const receipt = p.receipt_no ? payments.find((x) => x.groupNo === p.receipt_no || x.receiptNo === p.receipt_no) : undefined;
+      return {
+        title: "Payment proof",
+        body: (
+          <>
+            <FactsTable facts={[["For", p.titles.join(", ")], ["Amount", <b key="a">{money(p.amount)}</b>], ["Paid on", day(p.paid_on)], ["Mode", PROOF_METHOD[p.method]], ["Reference", p.reference], ["Sent on", day(p.submitted_at)], ["Status", proofState(p, true)], ["Why refused", p.reason], ["Receipt", p.receipt_no]]} />
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Button size="sm" variant="subtle" disabled={act.pending} onClick={() => openProof(p)}>View proof</Button>
+              {receipt && receiptButton(receipt)}
+              {p.status === "waiting" && <Button size="sm" variant="subtle" disabled={act.pending} onClick={() => act.run(() => withdrawProof(p.id), () => setOpen(null), "Taken back.")}>Take back</Button>}
+            </div>
+            {problem}
+          </>
+        ),
+      };
+    }
     if (open === "certificate") return {
       title: "Fee certificate",
       body: <><p className="mb-5">The fees paid in a financial year, for income tax.</p><Choices label="Financial year" options={years.map((y) => ({ value: String(y), label: `April ${y} to March ${y + 1}` }))} value={String(fy)} onChange={([v]) => setFy(Number(v))} />{problem}</>,
@@ -84,6 +116,7 @@ export function StudentFees({ parent, student, family, bills, payments, letters,
         body: (
           <>
             <FactsTable facts={[...b.lines.map((l): [string, React.ReactNode] => [l.name, l.amount < 0 ? `-${money(-l.amount)}` : money(l.amount)]), ["Total", <b key="t">{money(b.amount)}</b>], ["Paid", money(b.paid)], ["Still to pay", b.balance > 0 && <b key="s">{money(b.balance)}</b>], ["Due by", day(b.dueDate)], ["Status", billState(b, true)]]} />
+            {schedules[b.id] && <><h3 className="mb-3 mt-8 text-[16px] font-semibold">Your instalment dates</h3><FactsTable facts={schedules[b.id].map((x) => [day(x.date), <span key={x.date}>{money(x.amount)} {x.paid >= x.amount ? <State kind="ok" word="Paid" full /> : x.paid > 0 ? <State kind="word" word={`${money(x.paid)} paid`} /> : null}</span>])} /></>}
             {got.length > 0 && <><h3 className="mb-3 mt-8 text-[16px] font-semibold">Payments</h3><FactsTable facts={got.map((p) => [`${day(p.paidOn)}, ${signed(p)}`, receiptButton(p)])} /></>}
             {problem}
           </>
@@ -111,6 +144,7 @@ export function StudentFees({ parent, student, family, bills, payments, letters,
   return (
     <div>
       <PageHeader title="Fees" actions={<>
+        {proofs.can && !frozen && provable.length > 0 && <Button variant="subtle" aria-expanded={open === "proof"} onClick={() => show("proof")}>Upload payment proof</Button>}
         <Button variant="subtle" aria-expanded={open === "certificate"} onClick={() => show("certificate")}>Fee certificate</Button>
         {online && next && <Button disabled={act.pending} onClick={() => pay(next)}>Pay {money(next.balance)}</Button>}
       </>} />
@@ -148,6 +182,16 @@ export function StudentFees({ parent, student, family, bills, payments, letters,
             { head: "Status", cell: (p) => payState(p), align: "c", width: "12%" },
           ]}
           act={{ head: "Download", cell: receiptButton, width: "12%" }} />
+      )}
+      {proofs.rows.length > 0 && (
+        <Records title="Payment proofs" named rows={proofs.rows} rowKey={(p) => `q${p.id}`} name={(p) => `payment proof ${p.reference}`} none="" page={8} open={open} onOpen={show}
+          cols={[
+            { head: "Paid on", cell: (p) => day(p.paid_on), width: "17%" },
+            { head: "For", cell: (p) => p.titles.join(", "), lead: true },
+            { head: "Reference", cell: (p) => p.reference, width: "18%" },
+            { head: "Amount", cell: (p) => money(p.amount), align: "r", width: "12%" },
+            { head: "Status", cell: (p) => proofState(p), align: "c", width: "14%" },
+          ]} />
       )}
       {letters && (
         <Records title="Fee letters" named rows={letters} rowKey={(l) => `l${l.id}`} name={(l) => PURPOSE_LABEL[l.purpose]} open={open} onOpen={show} none="No fee letters yet."

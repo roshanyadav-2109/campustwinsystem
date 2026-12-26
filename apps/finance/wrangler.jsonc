@@ -25,6 +25,9 @@
     { "name": "RL_DEVICE", "namespace_id": "1004", "simple": { "limit": 240, "period": 60 } }
   ],
   "observability": { "enabled": true },
+  // Payment proofs uploaded in CampusTwin (1085): the Worker only reads them, from CampusTwin's private folder of the one files bucket.
+  "r2_buckets": [{ "binding": "FILES_PRIVATE", "bucket_name": "eternity-files" }],
+  "vars": { "FILES_SHARED": "1" },
   // The DEMO environment (deploy/eternity-db/README.md, "The demo environment"): `wrangler deploy --env sandbox`, only from
   // .github/workflows/deploy-sandbox.yml. Its own Worker and address on the demo database; no R2 bucket, queue or service
   // binding of live's (uploads and live signals are off there); its own rate-limit counters (90xx).
@@ -34,6 +37,8 @@
       "workers_dev": false,
       // the demo never calls a real gateway on a schedule
       "triggers": { "crons": [] },
+      "r2_buckets": [{ "binding": "FILES_PRIVATE", "bucket_name": "eternity-sandbox-files" }],
+      "vars": { "FILES_SHARED": "1" },
       "routes": [{ "pattern": "finance-sbx.campustwin.org/*", "zone_name": "campustwin.org" }],
       "ratelimits": [
         { "name": "RL_SIGNIN", "namespace_id": "9001", "simple": { "limit": 1200, "period": 60 } },

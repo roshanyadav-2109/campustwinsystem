@@ -23,5 +23,8 @@ export default async function FeesLayout({ children }: { children: React.ReactNo
     if (caps.setup) tabs.push(["/fees/gateways", "Payment gateways"]);
     if (caps.all) tabs.push(["/fees/reports", "Reports"]);
   }
+  // 1085, 1086: also where CampusTwin still keeps the fees and these books have no fee set-up of their own
+  if (caps.all || caps.collect) tabs.splice(1, 0, ["/fees/proofs", "Payment proofs"]);
+  if (caps.all || caps.setup || caps.approve) tabs.push(["/fees/own-dates", "Own instalment dates"]);
   return <div><FeeTabs tabs={tabs} />{children}</div>;
 }
