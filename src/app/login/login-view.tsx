@@ -18,7 +18,7 @@ import { pinKnown } from "@/app/pin/actions";
 // console, the CampusTwin team.
 function errorText(code: string, office: string, owner: boolean): string | null {
   // the hand-back from our sign-in address to the institution's own address (0901) failed or came too late
-  if (code === "handoff") return "That sign-in took too long or was opened in another browser. Try again.";
+  if (code === "handoff" || code === "expired") return "That sign-in took too long or was opened in another browser. Try again.";
   if (code === "own_address") return "Sign-in isn't ready on this address yet. Use your institution's campustwin.org address for now.";
   // a new browser after a right PIN could not be confirmed with Google / Microsoft (1062)
   if (/_device_unconfirmed$/.test(code)) return "We couldn't confirm this device. Ask your office for help.";
@@ -159,7 +159,7 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
       )}
       <h1 className={H1}>Sign in</h1>
       {pinSet && !message && <p role="status" className="mt-4 rounded-[8px] bg-[#e9f9ee] px-4 py-3 text-[14px] font-medium text-[#17181b]">Your PIN is set. Sign in with your email and PIN.</p>}
-      {message && !error && errorCode === "expired" ? (
+      {message && !error && /^(expired|handoff|(?:google|microsoft)_expired)$/.test(errorCode ?? "") ? (
         <div role="alert"><EmptyState art="session-expired" size={120} title="Sign-in expired" hint={message} /></div>
       ) : message && (
         <div role="alert" className="mt-4 rounded-[8px] bg-[#ffe8e8] px-4 py-3 text-[14px] font-medium text-[#b00012]">
