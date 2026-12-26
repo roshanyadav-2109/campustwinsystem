@@ -30,6 +30,7 @@ const WAIT: Record<string, string> = { promoted: "Got a seat", left: "You left",
 const left = (c: MyCourse) => (c.seats == null ? null : Math.max(c.seats - c.used, 0));
 
 export type StudentCoursesProps = {
+  /** specialisation and language, where the programme has them */ choices?: React.ReactNode;
   title: string; semesterId: number; semesterNo: number | null; studentId: number; /** a parent with several children */ family: { id: number; name: string }[]; parent: boolean; today: string;
   reg: MyReg | null; courses: MyCourse[]; mode: "choose" | "preference"; prefs: Record<string, number[]>; allotted: boolean; rejected: { course: string; reason: string | null }[];
   changes: CourseChanges | null; waits: MyWait[]; outside: MyOutside | null; external: MyExternal[]; summary: CreditSummary; /** credits of the semesters whose results are out */ past: { no: number; earned: number; registered: number }[];
@@ -259,6 +260,7 @@ export function StudentCourses(p: StudentCoursesProps) {
           </Card>
         </div>
       )}
+      {p.choices}
       {insights.length > 1 ? <InsightRow>{insights}</InsightRow> : !toRegister && (reg || credits > 0) && <FactsRow facts={[["Semester", reg?.semester_no ?? p.semesterNo], ["Credits", credits > 0 && num(credits)], ["Registered", reg && day(reg.registered_at)], ["Approval", reg && (locked ? <State kind="ok" word="Approved" full /> : "Waiting")], ["Late fee", reg?.late && reg.late_fine ? money(reg.late_fine) : null], ["Earned here", p.summary && num(p.summary.earned)]]} />}
       {!open && !toRegister && act.problem && <Line bad>{act.problem}</Line>}
 
@@ -304,7 +306,7 @@ export function StudentCourses(p: StudentCoursesProps) {
             { head: "Last grade", cell: (o) => <b className="text-down">{o.grade === "W" ? "Withdrawn" : o.grade === "Ab" ? "Absent" : o.grade}</b>, align: "c", width: "12%" },
             { head: changes.max_attempts ? `Attempts, at most ${changes.max_attempts}` : "Attempts", cell: (o) => o.attempts, align: "c", width: "14%" },
           ]}
-          act={{ head: "Take it again", width: "24%", cell: (o) => o.in_supp ? "In a supplementary exam" : !o.this_half ? `Taught in ${changes.kind === "odd" ? "even" : "odd"} semesters` : <Button size="sm" variant="subtle" disabled={act.pending} onClick={() => setRetake(o)}>Retake</Button> }} />
+          act={{ head: "Take it again", width: "24%", cell: (o) => o.in_supp ? "In a supplementary exam" : !o.this_half ? changes.kind === "odd" ? "Taught in even semesters" : changes.kind === "even" || changes.kind === "summer" ? "Taught in odd semesters" : "Not taught now" : <Button size="sm" variant="subtle" disabled={act.pending} onClick={() => setRetake(o)}>Retake</Button> }} />
       )}
       {outside && (outside.rule !== "report" || outside.mine.length > 0) && (
         <Records title="Outside courses" named rows={outside.mine} rowKey={(m) => `o${m.id}`} name={(m) => m.course_name} none={outside.rule === "all" ? "No compulsory outside courses yet" : "None registered yet"} open={open} onOpen={show}

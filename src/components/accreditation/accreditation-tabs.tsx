@@ -10,11 +10,13 @@ import { VisionMission } from "@/components/accreditation/vision-mission";
 import { Notice, useAct } from "@/components/student/records";
 import { Btn, Fld, Input, Note } from "@/ui/parts";
 import { Checkbox } from "@/ui/kit";
+import { researchLine, type ResearchTotals } from "@/components/research/totals";
 
 export type Summary = Stats & { phd_students: number; library_books: number; programmes_with_pos: number; courses: number; courses_with_cos: number; courses_tagged: number;
   obe_target_percent: number; registrar_does: boolean; can_edit: boolean;
   /** LINK-D (0591): placement figures from Eternity Placement when that link is on. */
   placement?: { source: string; placed: string; higher: string; exams: string; nirf: string } | null;
+  /** 1117: confirmed research records of the last five years */ research?: ResearchTotals;
   exam?: { exams_counted: number; avg_days_to_result: number | null; appeared: number; grievance_students: number; grievance_requests: number } | null };
 type Opt = { id: number; label: string };
 type Row = DataRow;
@@ -39,7 +41,7 @@ function naacRows(s: Summary): Row[] {
     ["2 Teaching-learning", "Courses measuring CO attainment", `${s.courses_tagged}/${s.courses}`, s.courses_tagged < s.courses ? "Missing: tag tests with COs" : "CampusTwin"],
     ["2 Teaching-learning", "Latest semester pass rate", lastPass ? `${pct(lastPass.all_passed, lastPass.students)} (${lastPass.semester})` : "-", lastPass ? "CampusTwin" : "Missing: no published results yet"],
     ["3 Research", "PhD scholars enrolled", s.phd_students, "CampusTwin"],
-    ["3 Research", "Publications, patents, funded projects", "-", "Not kept in CampusTwin: collect from departments"],
+    ["3 Research", "Publications, patents, funded projects", researchLine(s.research) || "-", s.research ? "CampusTwin (Research, confirmed records)" : "Missing: no confirmed research records yet (Research)"],
     ["4 Infrastructure", "Library books", s.library_books, "CampusTwin (library)"],
     ["4 Infrastructure", "Classrooms, labs, ICT", "-", "Not kept in CampusTwin: from the estate office"],
     ["5 Student support", "Outgoing students passed", outgoing.ap ? `${outgoing.pa}/${outgoing.ap}` : "-", "CampusTwin"],
@@ -64,7 +66,7 @@ function nirfRows(s: Summary): Row[] {
     ["TLR Teaching, learning, resources", "PhD scholars", s.phd_students, "CampusTwin"],
     ["TLR Teaching, learning, resources", "Faculty / faculty with PhD", `${s.staff} / ${phdStaff}`, "CampusTwin"],
     ["TLR Teaching, learning, resources", "Financial resources (capital, operational spend)", "-", "From the Finance product"],
-    ["RP Research and professional practice", "Publications, citations, IPR, projects", "-", "Not kept in CampusTwin"],
+    ["RP Research and professional practice", "Publications, citations, IPR, projects", researchLine(s.research) || "-", s.research ? "CampusTwin (Research); NIRF takes citations from Scopus and Web of Science" : "Missing: no confirmed research records yet (Research)"],
     ["GO Graduation outcomes", "Final-year students passed", fy.ap ? `${fy.pa}/${fy.ap} (${pct(fy.pa, fy.ap)})` : "-", "CampusTwin"],
     ["GO Graduation outcomes", "Median salary, placed, higher studies", s.placement?.nirf ?? "-", s.placement?.source ?? "Comes from the Placement product (link it in Settings, Linked products)"],
     ["OI Outreach and inclusivity", "Female students", `${female} (${pct(female, s.students)})`, "CampusTwin"],

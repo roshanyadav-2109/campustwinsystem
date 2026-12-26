@@ -1,4 +1,5 @@
 "use server";
+import { termKinds } from "@/lib/terms";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
@@ -34,15 +35,16 @@ export async function addProgramme(input: { departmentId: number | null; code: s
 
 export async function addCourse(input: { programmeId: number; semester: string; code: string; name: string; kind: string; l: string; t: string; p: string; credits: string; group: string; seats?: string }): Promise<R> {
   if (!(await office())) return { ok: false, error: "Only the office can change programmes." };
-  if (!input.code.trim() || !input.name.trim() || !/^\d{1,2}(\.\d)?$/.test(input.credits) || !/^\d{1,2}$/.test(input.semester)) return { ok: false, error: "Give code, name, credits and semester." };
+  if (!input.code.trim() || !input.name.trim() || (input.kind !== "audit" && !/^\d{1,2}(\.\d)?$/.test(input.credits)) || !/^\d{1,2}$/.test(input.semester)) return { ok: false, error: "Give code, name, credits and semester." };
+  const audit = input.kind === "audit";   // attended only: the database keeps its credits at 0
   const supabase = await createClient();
   const { data: prog } = await supabase.from("programme" as never).select("department_id").eq("id", input.programmeId).maybeSingle();
   // a course code already in use is the same course offered to this programme too (a shared elective)
   const code = input.code.trim().toUpperCase().slice(0, 16);
   const { data: existing } = await supabase.schema("acad" as never).from("course" as never).select("id").eq("code", code).maybeSingle();
   const { data: c, error } = existing ? { data: existing, error: null } : await supabase.schema("acad" as never).from("course" as never).insert({ department_id: (prog as { department_id: number | null } | null)?.department_id ?? null,
-    code, name: input.name.trim().slice(0, 120), kind: input.kind,
-    lecture: Number(input.l) || 0, tutorial: Number(input.t) || 0, practical: Number(input.p) || 0, credits: Number(input.credits) } as never).select("id").single();
+    code, name: input.name.trim().slice(0, 120), kind: audit ? "core" : input.kind, ...(audit ? { audit: true } : {}),
+    lecture: Number(input.l) || 0, tutorial: Number(input.t) || 0, practical: Number(input.p) || 0, credits: audit ? 0 : Number(input.credits) } as never).select("id").single();
   if (error || !c) return { ok: false, error: msg(error, "Could not add the course.") };
   const seats = input.seats && /^\d{1,4}$/.test(input.seats) ? Number(input.seats) : null;
   const { error: e2 } = await supabase.schema("acad" as never).from("programme_course" as never).insert({ programme_id: input.programmeId, course_id: (c as { id: number }).id, semester_no: Number(input.semester), elective_group: input.group.trim().slice(0, 30) || null, seat_limit: seats } as never);
@@ -73,7 +75,7 @@ export async function setCurrentSemester(id: number): Promise<R> {
 
 export async function addSemester(kind: string, startsOn: string, endsOn: string, closes = ""): Promise<R> {
   if (!(await office())) return { ok: false, error: "Only the office can change the semester." };
-  if (!["odd", "even", "summer"].includes(kind) || !/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || !/^\d{4}-\d{2}-\d{2}$/.test(endsOn) || endsOn <= startsOn) return { ok: false, error: "Give the kind and both dates." };
+  if (!["odd", "even", "summer", ...termKinds(3), ...termKinds(4)].includes(kind) || !/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || !/^\d{4}-\d{2}-\d{2}$/.test(endsOn) || endsOn <= startsOn) return { ok: false, error: "Give the kind and both dates." };
   const { getCurrentYear } = await import("@/lib/session");
   const year = await getCurrentYear();
   if (!year) return { ok: false, error: "No current year." };
@@ -81,6 +83,15 @@ export async function addSemester(kind: string, startsOn: string, endsOn: string
   const { error } = await supabase.from("semester" as never).insert({ academic_year_id: year.id, kind, starts_on: startsOn, ends_on: endsOn, registration_closes: /^\d{4}-\d{2}-\d{2}$/.test(closes) ? closes : null } as never);
   if (error) return { ok: false, error: msg(error, "Could not add.") };
   revalidatePath(PATH); return { ok: true, message: "Semester added." };
+}
+
+// Semesters, trimesters or quarters: refused by the database once students are registered.
+export async function setTermsPerYear(terms: number): Promise<R> {
+  if (!(await office())) return { ok: false, error: "Only the office can change this." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_terms_per_year" as never, { p_terms: terms } as never);
+  if (error) return { ok: false, error: msg(error, "Could not change it.") };
+  revalidatePath(PATH); return { ok: true, message: "Changed." };
 }
 
 // Sanctioned intake (seats a year), for NAAC and AISHE returns.

@@ -39,6 +39,7 @@ export async function tabulationPdf(o: { students: TabStudent[]; semester: strin
         rows: o.students.map((s): PdfCell[] => [s.roll, s.number, s.name, ...cs.map((c): PdfCell => {
           const r = s.list.find((x) => x.course_id === c.course_id);
           if (!r) return "";
+          if (r.grade?.startsWith("Audit")) return r.grade;
           const t = total(r);
           return `${n(r.cia)} + ${r.status === "absent" ? "Ab" : n(r.ese)}${t == null ? "" : ` = ${n(t)}`}\n${word(r)}`;
         }), ...(i === parts.length - 1 ? [fixed(s.pub?.sgpa ?? s.sgpa), fixed(s.pub?.cgpa), outcome(s)] : [])]) })),

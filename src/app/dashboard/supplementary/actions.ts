@@ -1,4 +1,5 @@
 "use server";
+import { termNo } from "@/lib/terms";
 import { revalidatePath } from "next/cache";
 import { exam } from "@/lib/exam-db";
 import { createClient } from "@/lib/supabase/server";
@@ -31,7 +32,7 @@ export async function createSupplementary(input: { semesterId: number; name: str
   const { data: t } = await exam(supabase).from("assessment_type").select("id").eq("code", "annual").maybeSingle();
   if (!t) return { ok: false, error: "The end-semester exam type is missing (Settings, Exams)." };
   const { data, error } = await exam(supabase).from("exam_session" as never).insert({
-    academic_year_id: year.id, paper_max: input.paperMax?.trim() ? Number(input.paperMax) : 100, name, term: semRow.kind === "even" ? 2 : 1, assessment_type_id: t.id, kind: input.kind === "improvement" ? "improvement" : "supplementary",
+    academic_year_id: year.id, paper_max: input.paperMax?.trim() ? Number(input.paperMax) : 100, name, term: semRow.kind === "summer" ? 1 : termNo(semRow.kind), assessment_type_id: t.id, kind: input.kind === "improvement" ? "improvement" : "supplementary",
     for_semester_id: allSems ? null : input.semesterId, fee_per_course: input.fee.trim() ? Number(input.fee) : null, registration_closes: input.closes || null,
   } as never).select("id").single();
   if (error) return { ok: false, error: error.message.includes("duplicate") ? "An exam with this name already exists this year." : clean(error, "Could not create it.") };

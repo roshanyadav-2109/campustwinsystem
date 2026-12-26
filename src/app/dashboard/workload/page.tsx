@@ -1,3 +1,4 @@
+import { termName } from "@/lib/terms";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { None } from "@/components/student/record-list";
@@ -23,7 +24,7 @@ export default async function WorkloadPage() {
   const l = lim as unknown as { workload_max_hours: number; workload_min_hours: number } | null;
   const min = l?.workload_min_hours ?? 8, max = l?.workload_max_hours ?? 18;
   return (
-    <WorkloadTable rows={rows} min={min} max={max} semester={`${s.kind === "odd" ? "Odd" : "Even"} semester ${s.starts_on.slice(0, 4)}`} file={`Workload ${s.kind} ${s.starts_on.slice(0, 4)}.csv`}
+    <WorkloadTable rows={rows} min={min} max={max} semester={`${termName(s.kind === "summer" ? "even" : s.kind)} ${s.starts_on.slice(0, 4)}`} file={`Workload ${s.kind} ${s.starts_on.slice(0, 4)}.csv`}
       canSet={session.staffRole === "office" || session.staffRole === "principal"} />
   );
 }

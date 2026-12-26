@@ -43,6 +43,8 @@ export const SHARED_ROUTES: RouteDef[] = [
   // accreditation (0270): the IQAC, the head, a Registrar where the head ticked it; teachers write their courses' outcomes
   { href: "/dashboard/accreditation", icon: ReportIcon, labelKey: "nav.accreditation", roles: ["principal"], group: "academics", editions: ["college", "university"], types: ["accreditation"] },
   { href: "/dashboard/outcomes", icon: ReportIcon, labelKey: "nav.courseOutcomes", roles: ["subject_teacher", "class_teacher"], group: "academics", editions: ["college", "university"] },
+  // research records (1117): teachers keep their own; HoD, dean, the research cell and the IQAC confirm and count them
+  { href: "/dashboard/research", icon: ReportIcon, labelKey: "nav.research", roles: ["subject_teacher", "class_teacher", "principal"], group: "academics", editions: ["college", "university"], types: ["accreditation", "dept_head", "dean", "head", "deputy_head"] },
   // course-exit and programme-exit surveys students answer (0491)
   { href: "/dashboard/outcomes/surveys", icon: ReportIcon, labelKey: "nav.courseSurveys", roles: ["student"], group: "academics", editions: ["college", "university"] },
   // course feedback on teachers (0982): students rate each teacher of each registered course; teachers, HoDs and the IQAC read results

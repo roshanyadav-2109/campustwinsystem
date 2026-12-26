@@ -1,4 +1,5 @@
 "use server";
+import { termsPerYear } from "@/lib/terms-server";
 import { hw } from "@/lib/words";
 import { revalidatePath } from "next/cache";
 import { exam } from "@/lib/exam-db";
@@ -54,7 +55,7 @@ export async function createExam(input: {
   const name = input.name.trim();
   if (!input.classId) return { ok: false, error: "Please choose a class." };
   if (!name) return { ok: false, error: "Please type the exam name, for example “Periodic Test 1”." };
-  if (input.term !== 1 && input.term !== 2) return { ok: false, error: "Please choose Term 1 or Term 2." };
+  if (input.term !== 1 && input.term !== 2 && !(Number.isInteger(input.term) && input.term > 2 && input.term <= (await termsPerYear()))) return { ok: false, error: "Please choose the term." };
   if (!Number.isFinite(input.max) || input.max < 1 || input.max > 100) return { ok: false, error: "Maximum marks must be between 1 and 100." };
   if (!isDate(input.date)) return { ok: false, error: "Please choose the exam date." };
   const subjectIds = [...new Set(input.subjectIds)].filter((id) => id > 0);

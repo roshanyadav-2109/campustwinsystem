@@ -1,6 +1,7 @@
 "use client";
 // One project for the staff who run it, guide in it or review it: the groups, who guides them, the topics on offer and the reviews.
 // Everything about one of them opens at the side; a group and a marks sheet have pages of their own.
+import { termName } from "@/lib/terms";
 import { useState } from "react";
 import { day } from "@/components/graduation/bits";
 import { Figures } from "@/components/lead/figures";
@@ -38,7 +39,7 @@ export function OfferingWorkspace({ o, tab }: { o: Offering; tab: string }) {
       <div className="mt-6"><Tabs label="Project" items={([["groups", "Groups"], ["guides", "Guides"], ["topics", "Topics on offer"], ["reviews", "Reviews and marks"]] as const).map(([k, label]) => ({ href: k === "groups" ? base : `${base}?tab=${k}`, label, active: now === k, needs: k === "groups" && mgr ? c?.requests : 0 }))} /></div>
       {now === "groups" ? <Groups o={o} act={act} /> : now === "guides" ? <Guides o={o} act={act} /> : now === "topics" ? <Topics o={o} act={act} /> : <Reviews o={o} act={act} />}
       <SidePanel open={open === "about"} onClose={() => setOpen(null)} title="About this project">
-        <Facts facts={[["Course", `${o.course.code} ${o.course.name}`], ["Credits", o.course.credits], ["Semester", `${o.semester.year} ${o.semester.kind}`], ["Department", o.department?.name], ["Coordinator", o.coordinator?.name ?? "Not chosen yet"], ["Status", o.status === "open" ? "Open" : "Closed"],
+        <Facts facts={[["Course", `${o.course.code} ${o.course.name}`], ["Credits", o.course.credits], ["Semester", `${o.semester.year} ${o.semester.kind in { odd: 1, even: 1, summer: 1 } ? o.semester.kind : termName(o.semester.kind).toLowerCase()}`], ["Department", o.department?.name], ["Coordinator", o.coordinator?.name ?? "Not chosen yet"], ["Status", o.status === "open" ? "Open" : "Closed"],
           ["Group size", `${o.settings.min_size} to ${o.settings.max_size}`], ["Groups per guide", o.settings.guide_capacity], ["Similarity limit", `${o.settings.similarity_limit}%`], ["Groups formed by", day(o.settings.groups_by)], ["Topics sent by", day(o.settings.topics_by)], ["Guide choices by", day(o.settings.prefs_by)]]} />
       </SidePanel>
       <SidePanel open={open === "settings" && mgr} onClose={() => setOpen(null)} title="Project settings"><SettingsForm o={o} act={act} done={() => setOpen(null)} /></SidePanel>

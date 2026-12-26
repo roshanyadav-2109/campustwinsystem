@@ -36,6 +36,8 @@ type Mark = GradeCard["courses"][number] & { sem: number | null; semId: number; 
 const KINDS = { revaluation: "Revaluation", retotalling: "Retotalling", photocopy: "Photocopy of the script" } as const;
 type Kind = keyof typeof KINDS;
 const kindWord = (k: string) => KINDS[k as Kind] ?? k;
+/** an audit course: attended, no marks or grade (1119) */
+const isAudit = (g: string) => g.startsWith("Audit");
 const gradeWord = (g: string) => (g === "Ab" ? "Absent" : g === "W" ? "Withdrawn" : g);
 const Grade = ({ g, ok }: { g: string; ok: boolean }) => <b className={ok ? undefined : "text-down"}>{gradeWord(g)}</b>;
 const DELIVERY: [string, string][] = [["collect", "Collect it"], ["post", "Post"], ["courier", "Courier"], ["email", "Email"]];
@@ -137,7 +139,7 @@ export function StudentResults({ cards, family, studentId, now, held, byUniversi
       const mine = asked.filter((r) => r.result_id === m.result_id);
       const until = new Date(m.published).getTime() + (windowDays + 1) * 86_400_000;
       const kinds = (Object.keys(KINDS) as Kind[]).filter((k) => !mine.some((r) => r.kind === k));
-      const canAsk = now < until && m.grade !== "Ab" && m.grade !== "W" && !requests.some((r) => r.result_id === m.result_id && r.status === "requested") && kinds.length > 0;
+      const canAsk = now < until && m.grade !== "Ab" && m.grade !== "W" && !isAudit(m.grade) && !requests.some((r) => r.result_id === m.result_id && r.status === "requested") && kinds.length > 0;
       const improve = sessions.find((o) => o.kind === "improvement" && o.for_semester_id === m.semId);
       const improved = applied.find((a) => a.course_id === m.course_id && a.status === "registered" && !backlogs.some((b) => b.course_id === m.course_id));
       return {
@@ -145,9 +147,9 @@ export function StudentResults({ cards, family, studentId, now, held, byUniversi
         body: (
           <>
             <FactsTable facts={[["Code", m.code], ["Semester", m.sem], ["Credits", num(m.credits)], ["Internal", outOf(m.cia, m.cia_max)], ["External", outOf(m.ese, m.ese_max)], ["Total", outOf(total(m), totalMax(m))],
-              ["Grade", <Grade key="g" g={m.grade} ok={m.passed} />], ["Grade point", num(m.point)], ["Grace marks", m.grace ? num(m.grace) : null], ...mine.map((r): [string, React.ReactNode] => [kindWord(r.kind), reqState(r, true)]),
+              ["Grade", <Grade key="g" g={m.grade} ok={m.passed} />], ["Grade point", isAudit(m.grade) ? null : num(m.point)], ["Grace marks", m.grace ? num(m.grace) : null], ...mine.map((r): [string, React.ReactNode] => [kindWord(r.kind), reqState(r, true)]),
               ["Improvement", improved && `Applied, ${improved.session_name}`]]} />
-            {improve && m.passed && !improved && <Button variant="subtle" className="mt-6" disabled={act.pending} onClick={() => setImproving({ session: improve, mark: m })}>Improve this grade</Button>}
+            {improve && m.passed && !isAudit(m.grade) && !improved && <Button variant="subtle" className="mt-6" disabled={act.pending} onClick={() => setImproving({ session: improve, mark: m })}>Improve this grade</Button>}
             {canAsk && (
               <div className="mt-7">
                 <p className="kc-label mb-2">Ask the exam cell for</p>

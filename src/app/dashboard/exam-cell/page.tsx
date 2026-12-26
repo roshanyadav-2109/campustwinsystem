@@ -1,3 +1,4 @@
+import { termName } from "@/lib/terms";
 import Link from "@/components/ui/hover-link";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
@@ -28,7 +29,7 @@ type Paper = { id: number; session_id: number; exam_date: string; starts_at: str
 const stageOf = (x: ExamSession) => !x.papers ? "Setting papers" : !x.published ? "Draft" : !x.tickets ? "Hall tickets not issued" : !x.seated ? "Seating not planned"
   : x.kind !== "regular" && x.marks_missing ? "Marks being entered" : "Ready";
 const openExam = (x: ExamSession) => (x.kind === "regular" ? `${D}/exam-timetable?exam=${x.id}` : `${D}/supplementary?session=${x.id}`);
-const semesterName = (m: { kind: string; starts_on: string }) => `${m.kind === "odd" ? "Odd" : "Even"} semester ${m.starts_on.slice(0, 4)}`;
+const semesterName = (m: { kind: string; starts_on: string }) => `${termName(m.kind)} ${m.starts_on.slice(0, 4)}`;
 
 // The exam cell's home: what is on today, what is late or waiting, then the requests to decide, the year's exams and its results.
 export default async function ExamCellPage() {

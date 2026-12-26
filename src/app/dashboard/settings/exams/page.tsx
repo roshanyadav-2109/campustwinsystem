@@ -1,3 +1,4 @@
+import { termsPerYear } from "@/lib/terms-server";
 import { guardTab } from "@/lib/access";
 import { hw } from "@/lib/words";
 import { exam } from "@/lib/exam-db";
@@ -116,7 +117,7 @@ async function ManageExamsPageBody() {
   });
   const allSubjects = (subjectRes.data ?? []).map((s) => ({ id: s.id, name: s.name }));
 
-  return <ExamsAdmin yearName={year.name} exams={exams} classes={classes} allSubjects={allSubjects} />;
+  return <ExamsAdmin terms={await termsPerYear()} yearName={year.name} exams={exams} classes={classes} allSubjects={allSubjects} />;
 }
 
 // Guarded on its own address, so a shared link cannot open it for the wrong role.

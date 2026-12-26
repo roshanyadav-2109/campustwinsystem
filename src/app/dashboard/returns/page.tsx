@@ -1,3 +1,4 @@
+import { termName } from "@/lib/terms";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
@@ -15,7 +16,7 @@ export default async function ReturnsPage() {
   const supabase = await createClient();
   const [{ data: stats }, { data: semData }, { data: aff }, scope, { data: mayImport }] = await Promise.all([
     supabase.rpc("institution_statistics" as never),
-    supabase.from("semester" as never).select("id, kind, starts_on").in("kind", ["odd", "even"]).order("starts_on", { ascending: false }).limit(12),
+    supabase.from("semester" as never).select("id, kind, starts_on").neq("kind", "summer").order("starts_on", { ascending: false }).limit(12),
     supabase.from("school").select("affiliation_board, board_school_code").eq("id", session.schoolId).maybeSingle(),
     getStaffScope(), supabase.rpc("can_publish_results" as never)]);
   // exam-cell staff without office rights: every section
@@ -25,6 +26,6 @@ export default async function ReturnsPage() {
   const a = aff as { affiliation_board: string | null; board_school_code: string | null } | null;
   return (
     <Returns board={a?.affiliation_board ?? ""} collegeCode={a?.board_school_code ?? ""} stats={stats as unknown as Stats | null} sections={sectionOpts} canImport={!!mayImport && isExamsLead(session)}
-      semesters={((semData ?? []) as unknown as { id: number; kind: string; starts_on: string }[]).map((s) => ({ id: s.id, label: `${s.kind === "odd" ? "Odd" : "Even"} ${s.starts_on.slice(0, 4)}` }))} />
+      semesters={((semData ?? []) as unknown as { id: number; kind: string; starts_on: string }[]).map((s) => ({ id: s.id, label: `${termName(s.kind).replace(" semester", "")} ${s.starts_on.slice(0, 4)}` }))} />
   );
 }

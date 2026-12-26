@@ -33,7 +33,7 @@ const GROUPS: Record<string, string> = {};
 const heading = (name: string, pages: string) => { HEADINGS.push(name); for (const p of pages.split(" ")) GROUPS[`/dashboard/${p}`] = name; };
 heading("Classroom", "attendance schedule lessons homework lectures discuss courses projects certification-courses");
 heading("Exams", "exam-timetable tests marks results report-cards exam-cell seating scripts question-papers invigilation revaluation supplementary relaxations returns transcripts graduation");
-heading("Insights", "progress reports accreditation outcomes outcomes/surveys course-feedback");
+heading("Insights", "progress reports accreditation outcomes outcomes/surveys course-feedback research");
 heading("Records", "students students/manage details portfolio id-card");
 heading("Admissions", "admissions admissions/meritto front-desk promotion");
 heading("Care", "leave discipline health health-room");

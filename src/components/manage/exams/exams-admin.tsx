@@ -23,11 +23,11 @@ const today = () => new Date().toISOString().slice(0, 10);
 const when = (e: ExamGroup) => (e.dateFrom === e.dateTo ? fmt(e.dateFrom) : `${fmt(e.dateFrom)} to ${fmt(e.dateTo)}`);
 const sectionsOf = (e: ExamGroup) => `${e.sections.join(", ")}${e.sections.length < e.sectionTotal ? ` (${e.sections.length}/${e.sectionTotal})` : ""}`;
 
-export function ExamsAdmin({ yearName, exams, classes, allSubjects }: { yearName: string; exams: ExamGroup[]; classes: ClassOpt[]; allSubjects: { id: number; name: string }[] }) {
+export function ExamsAdmin({ yearName, exams, classes, allSubjects, terms = 2 }: { terms?: number; yearName: string; exams: ExamGroup[]; classes: ClassOpt[]; allSubjects: { id: number; name: string }[] }) {
   const act = useAct();
   return (
     <div>
-      <SettingsHead title={`Exams, ${yearName}`} actions={<PanelButton label="Create an exam" icon="plus"><CreateForm act={act} classes={classes} allSubjects={allSubjects} /></PanelButton>} />
+      <SettingsHead title={`Exams, ${yearName}`} actions={<PanelButton label="Create an exam" icon="plus"><CreateForm terms={terms} act={act} classes={classes} allSubjects={allSubjects} /></PanelButton>} />
       <Records art="no-exams" label="Exams this year" search="Exam" none="No exams this year yet." onOpen={() => act.setProblem(null)}
         filters={[{ key: "class", label: "Class", options: [{ value: "", label: "All" }, ...classes.map((c) => ({ value: String(c.id), label: c.name }))] }]}
         columns={[{ label: "Exam", width: "24%" }, { label: "Class" }, { label: "Term", align: "center" }, { label: "Date" }, { label: "Out of", align: "right" }, { label: "Subjects", align: "right" }, { label: "Papers with marks", align: "right" }]}
@@ -69,7 +69,7 @@ function ExamPanel({ e, act }: { e: ExamGroup; act: Act }) {
   );
 }
 
-function CreateForm({ act, classes, allSubjects }: { act: Act; classes: ClassOpt[]; allSubjects: { id: number; name: string }[] }) {
+function CreateForm({ act, classes, allSubjects, terms }: { act: Act; terms: number; classes: ClassOpt[]; allSubjects: { id: number; name: string }[] }) {
   const close = useClosePanel();
   const [classId, setClassId] = useState(classes[0]?.id ?? 0);
   const [name, setName] = useState("");
@@ -97,7 +97,7 @@ function CreateForm({ act, classes, allSubjects }: { act: Act; classes: ClassOpt
         </Select>
       </Field>
       <Field label="Exam name" htmlFor="new-name"><Input id="new-name" required value={name} maxLength={60} placeholder="Periodic Test 1" onChange={(e) => setName(e.target.value)} /></Field>
-      <div><p className="kc-label mb-2 font-semibold">Term</p><Choices label="Term" value={term} onChange={([v]) => setTerm(v)} options={[{ value: "1", label: "Term 1" }, { value: "2", label: "Term 2" }]} /></div>
+      <div><p className="kc-label mb-2 font-semibold">Term</p><Choices label="Term" value={term} onChange={([v]) => setTerm(v)} options={Array.from({ length: terms }, (_, i) => ({ value: String(i + 1), label: `Term ${i + 1}` }))} /></div>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Date" htmlFor="new-date"><Input id="new-date" required type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
         <Field label="Out of" htmlFor="new-max"><Input id="new-max" required type="number" min={1} max={100} value={max} onChange={(e) => setMax(e.target.value)} /></Field>

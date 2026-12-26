@@ -3,17 +3,19 @@
 // seats shared between programmes, how a failed course is cleared), and the semesters of the year with the classes. Each row opens at
 // the side; adding uses the same place.
 import { useState } from "react";
+import { termInText, termKinds, termName } from "@/lib/terms";
 import { Btn } from "@/ui/parts";
 import { Field, Input, Select } from "@/components/ui/field";
 import { ConfirmDialog } from "@/ui/kit";
 import { Facts, PanelButton, Records, useClosePanel } from "@/components/student/record-list";
 import { Notice, State, useAct } from "@/components/student/records";
 import { PanelForm, Problem, SettingsHead, Views } from "./kit";
-import { addCourse, addDepartment, addPrerequisite, addProgramme, addSemester, removeFromProgramme, removePrerequisite, setClassProgramme, setCurrentSemester, setIntake, setSharedSeats } from "@/app/dashboard/settings/programmes/actions";
+import { CourseGroups, Specialisations, type GroupRules, type Specialisation } from "./course-groups";
+import { addCourse, addDepartment, addPrerequisite, addProgramme, addSemester, removeFromProgramme, removePrerequisite, setClassProgramme, setCurrentSemester, setIntake, setTermsPerYear, setSharedSeats } from "@/app/dashboard/settings/programmes/actions";
 import { setBacklogMode, type BacklogMode, type ModeRow } from "@/app/dashboard/courses/backlog-actions";
 
 export type DeptView = { id: number; code: string; name: string };
-type CourseIn = { id: number; semester_no: number; elective_group: string | null; course: { code: string; name: string; kind: string; lecture: number; tutorial: number; practical: number; credits: number } | null };
+type CourseIn = { id: number; semester_no: number; elective_group: string | null; course: { code: string; name: string; kind: string; lecture: number; tutorial: number; practical: number; credits: number; /** attended only: no credits, marks or grade (1119) */ audit?: boolean } | null };
 export type ProgrammeView = { intake?: number | null; id: number; department_id: number | null; code: string; name: string; level: string; regulation: string; years: number; semesters: number; total_credits: number | null; courses: CourseIn[] };
 export type SemesterView = { id: number; kind: string; starts_on: string; ends_on: string; is_current: boolean };
 export type CourseOpt = { id: number; code: string; name: string; shared_seat_limit: number | null; programmes: string[] };
@@ -23,7 +25,6 @@ type Act = ReturnType<typeof useAct>;
 
 const LEVEL: Record<string, string> = { diploma: "Diploma", ug: "UG", pg: "PG", phd: "PhD" };
 const KIND: Record<string, string> = { core: "Core", elective: "Elective", lab: "Lab", project: "Project", aec: "Ability enhancement (AEC)", sec: "Skill enhancement (SEC)", vac: "Value added (VAC)" };
-const SEM: Record<string, string> = { odd: "Odd", even: "Even", summer: "Summer" };
 const BACKLOG: { v: BacklogMode; l: string }[] = [{ v: "with_juniors", l: "Classes with a junior section" }, { v: "separate", l: "A class of its own" }, { v: "exam_only", l: "Only the supplementary exam" }];
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const dmy = (d: string) => { const [y, m, n] = d.slice(0, 10).split("-").map(Number); return `${n} ${MON[m - 1]} ${y}`; };
@@ -36,8 +37,9 @@ const creditsIn = (p: ProgrammeView, sem: number) => {
   return list.filter((c) => !c.elective_group).reduce((n, c) => n + Number(c.course?.credits ?? 0), 0) + [...groups.values()].reduce((a, b) => a + b, 0);
 };
 
-export function ProgrammesPage({ departments, programmes, semesters, courses, prereqs, classes, modes, canEdit }: {
-  departments: DeptView[]; programmes: ProgrammeView[]; semesters: SemesterView[]; courses: CourseOpt[]; prereqs: Prereq[]; classes: ClassYearRow[]; modes: ModeRow[]; canEdit: boolean;
+export function ProgrammesPage({ departments, programmes, semesters, courses, prereqs, classes, modes, canEdit, terms = 2, specialisations = [], groups = null, sections = [] }: {
+  departments: DeptView[]; programmes: ProgrammeView[]; semesters: SemesterView[]; courses: CourseOpt[]; prereqs: Prereq[]; classes: ClassYearRow[]; modes: ModeRow[]; canEdit: boolean; terms?: number;
+  specialisations?: Specialisation[]; /** the rules for course groups; null: this person may not see them */ groups?: GroupRules | null; sections?: { id: number; name: string; programme_id: number | null; year_no: number | null }[];
 }) {
   const act = useAct();
   return (
@@ -49,7 +51,9 @@ export function ProgrammesPage({ departments, programmes, semesters, courses, pr
       <Views label="Programmes and courses" items={[
         { id: "programmes", label: "Programmes", body: <Programmes act={act} departments={departments} programmes={programmes} canEdit={canEdit} /> },
         { id: "courses", label: "Courses", body: <Courses act={act} {...{ programmes, courses, prereqs, modes, canEdit }} /> },
-        { id: "year", label: "Semesters and classes", body: <div className="space-y-12"><Semesters act={act} semesters={semesters} canEdit={canEdit} /><Classes act={act} classes={classes} programmes={programmes} canEdit={canEdit} /></div> },
+        { id: "specialisations", label: "Specialisations", body: <Specialisations act={act} programmes={programmes} list={specialisations} canEdit={canEdit} /> },
+        ...(groups ? [{ id: "groups", label: "Course groups", body: <CourseGroups act={act} programmes={programmes} sections={sections} specialisations={specialisations} data={groups} /> }] : []),
+        { id: "year", label: "Semesters and classes", body: <div className="space-y-12"><Semesters act={act} semesters={semesters} canEdit={canEdit} terms={terms} /><Classes act={act} classes={classes} programmes={programmes} canEdit={canEdit} /></div> },
       ]} />
       <Notice said={act.said} onClose={act.hush} />
     </div>
@@ -134,7 +138,7 @@ function Courses({ act, programmes, courses, prereqs, modes, canEdit }: { act: A
   const needs = (c?: CourseOpt) => prereqs.filter((x) => x.course_id === c?.id);
   const rules = (c?: CourseOpt) => c && <CourseRules act={act} course={c} courses={courses} needs={needs(c)} byId={byId} mode={modeOf.get(c.id)} canEdit={canEdit} />;
   const rows = programmes.flatMap((p) => [...p.courses].sort((a, b) => a.semester_no - b.semester_no || (a.course?.code ?? "").localeCompare(b.course?.code ?? "")).map((x) => {
-    const c = byCode.get(x.course?.code ?? ""), k = KIND[x.course?.kind ?? ""] ?? x.course?.kind;
+    const c = byCode.get(x.course?.code ?? ""), k = x.course?.audit ? "Audit" : KIND[x.course?.kind ?? ""] ?? x.course?.kind;
     return {
       id: x.id, name: x.course?.name ?? "", find: `${x.course?.code ?? ""} ${x.elective_group ?? ""}`, tags: { prog: String(p.id), sem: String(x.semester_no) },
       cells: [x.course?.name, x.course?.code, ...(many ? [p.code] : []), x.semester_no, k, Number(x.course?.credits ?? 0), needs(c).map((n) => byId.get(n.needs_course_id)?.code).filter(Boolean).join(", ")],
@@ -234,53 +238,68 @@ function CourseForm({ act, programmes }: { act: Act; programmes: ProgrammeView[]
   );
   // The panel stays open: a semester's courses are usually added one after another.
   return (
-    <PanelForm act={act} save="Add the course" ready={!!c.code.trim() && !!c.name.trim() && !!c.credits.trim()} onSave={() => act.run(() => addCourse({ programmeId: p.id, ...c }), () => setC({ ...blank, semester: c.semester }), `${c.name.trim()} added. Add the next one, or close.`)}>
+    <PanelForm act={act} save="Add the course" ready={!!c.code.trim() && !!c.name.trim() && (c.kind === "audit" || !!c.credits.trim())} onSave={() => act.run(() => addCourse({ programmeId: p.id, ...c }), () => setC({ ...blank, semester: c.semester }), `${c.name.trim()} added. Add the next one, or close.`)}>
       <Field label="Programme" htmlFor="co-prog"><Select id="co-prog" required value={p.id} onChange={(e) => { setProgrammeId(Number(e.target.value)); setC({ ...c, semester: "1" }); }}>{programmes.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
       {text("name", "Course name", true)}
       <div className="grid grid-cols-2 items-start gap-x-3 gap-y-5">
         {text("code", "Code", true)}
         <Field label="Semester" htmlFor="co-sem"><Select id="co-sem" required value={c.semester} onChange={(e) => setC({ ...c, semester: e.target.value })}>{upTo(p.semesters).map((s) => <option key={s} value={s}>{s}</option>)}</Select></Field>
-        <Field label="Type" htmlFor="co-kind"><Select id="co-kind" required value={c.kind} onChange={(e) => setC({ ...c, kind: e.target.value })}>{Object.entries(KIND).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
-        {text("credits", "Credits", true)}
+        <Field label="Type" htmlFor="co-kind"><Select id="co-kind" required value={c.kind} onChange={(e) => setC({ ...c, kind: e.target.value })}>{Object.entries(KIND).map(([v, l]) => <option key={v} value={v}>{l}</option>)}<option value="audit">Audit, attendance only</option></Select></Field>
+        {c.kind !== "audit" && text("credits", "Credits", true)}
       </div>
       <div className="grid grid-cols-3 items-start gap-3">{text("l", "Lecture hours")}{text("t", "Tutorial hours")}{text("p", "Practical hours")}</div>
       <div className="grid grid-cols-2 items-start gap-3">
         {text("group", "Choice group", false, "Elective 1", "Electives with the same name: students take one.")}
         {text("seats", "Seats", false, "No limit")}
       </div>
+      {c.kind === "audit" && <p>Students attend it and get no credits, marks or grade. The grade card says Audit.</p>}
     </PanelForm>
   );
 }
 
 // ------------------------------------------------------------------ semesters and classes
-function Semesters({ act, semesters, canEdit }: { act: Act; semesters: SemesterView[]; canEdit: boolean }) {
+function Semesters({ act, semesters, canEdit, terms }: { act: Act; semesters: SemesterView[]; canEdit: boolean; terms: number }) {
   return (
     <Records label="Semesters this year" title="Semesters this year" none="No semesters yet. Add the one that runs now." onOpen={() => act.setProblem(null)}
-      right={canEdit && <PanelButton label="Add a semester" kind="secondary" icon="plus"><SemesterForm act={act} /></PanelButton>}
+      right={canEdit && <div className="flex flex-wrap gap-2">
+        <PanelButton label="Terms in a year" kind="secondary"><TermsForm key={terms} act={act} terms={terms} /></PanelButton>
+        <PanelButton label="Add a semester" kind="secondary" icon="plus"><SemesterForm key={terms} act={act} terms={terms} /></PanelButton>
+      </div>}
       columns={[{ label: "Semester", width: "30%" }, { label: "Starts" }, { label: "Ends" }, { label: "Runs now", align: "center" }]}
       rows={semesters.map((s) => ({
-        id: s.id, name: `${SEM[s.kind] ?? s.kind} semester`, cells: [SEM[s.kind] ?? s.kind, dmy(s.starts_on), dmy(s.ends_on), s.is_current && <State key="s" kind="ok" word="Runs now" />],
+        id: s.id, name: termName(s.kind), cells: [termName(s.kind).replace(" semester", ""), dmy(s.starts_on), dmy(s.ends_on), s.is_current && <State key="s" kind="ok" word="Runs now" />],
         body: <div className="space-y-7"><Facts facts={[["Starts", dmy(s.starts_on)], ["Ends", dmy(s.ends_on)], ["Runs now", s.is_current ? "Yes" : "No"]]} />{canEdit && !s.is_current && <MakeCurrent act={act} s={s} />}</div>,
       }))} />
   );
 }
 function MakeCurrent({ act, s }: { act: Act; s: SemesterView }) {
   const [asking, setAsking] = useState(false);
-  const name = `${(SEM[s.kind] ?? s.kind).toLowerCase()} semester`;
+  const name = termInText(s.kind);
   return (
     <>
       <Btn onClick={() => { act.setProblem(null); setAsking(true); }}>Make this the current semester</Btn>
-      <ConfirmDialog open={asking} onClose={() => { act.setProblem(null); setAsking(false); }} title={`Make the ${name} the current one?`} confirm="Make it current" busy={act.pending} error={act.problem}
-        onConfirm={() => act.run(() => setCurrentSemester(s.id), () => setAsking(false), `The ${name} is now the current one`)}>Everyone then sees the courses and attendance of this semester.</ConfirmDialog>
+      <ConfirmDialog open={asking} onClose={() => { act.setProblem(null); setAsking(false); }} title={`Make ${name} the current one?`} confirm="Make it current" busy={act.pending} error={act.problem}
+        onConfirm={() => act.run(() => setCurrentSemester(s.id), () => setAsking(false), `${name.charAt(0).toUpperCase()}${name.slice(1)} is now the current one`)}>Everyone then sees the courses and attendance of this semester.</ConfirmDialog>
     </>
   );
 }
-function SemesterForm({ act }: { act: Act }) {
+function TermsForm({ act, terms }: { act: Act; terms: number }) {
   const close = useClosePanel();
-  const [f, setF] = useState({ kind: "even", startsOn: "", endsOn: "", closes: "" });
+  const [n, setN] = useState(String(terms));
+  return (
+    <PanelForm act={act} save="Save" ready={Number(n) !== terms} onSave={() => act.run(() => setTermsPerYear(Number(n)), close, "Terms in a year saved")}>
+      <Field label="Terms in a year" htmlFor="terms-n" hint="It cannot change after students are registered for courses.">
+        <Select id="terms-n" required value={n} onChange={(e) => setN(e.target.value)}><option value="2">2 semesters, odd and even</option><option value="3">3 trimesters</option><option value="4">4 quarters</option></Select>
+      </Field>
+    </PanelForm>
+  );
+}
+function SemesterForm({ act, terms }: { act: Act; terms: number }) {
+  const close = useClosePanel();
+  const [f, setF] = useState({ kind: terms === 2 ? "even" : termKinds(terms)[0], startsOn: "", endsOn: "", closes: "" });
   return (
     <PanelForm act={act} save="Add the semester" ready={!!f.startsOn && !!f.endsOn} onSave={() => act.run(() => addSemester(f.kind, f.startsOn, f.endsOn, f.closes), close, "Semester added")}>
-      <Field label="Semester" htmlFor="sem-kind"><Select id="sem-kind" required value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>{Object.entries(SEM).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
+      <Field label="Semester" htmlFor="sem-kind"><Select id="sem-kind" required value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>{termKinds(terms).map((v) => <option key={v} value={v}>{termName(v).replace(" semester", "")}</option>)}</Select></Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Starts" htmlFor="sem-s"><Input id="sem-s" required type="date" value={f.startsOn} onChange={(e) => setF({ ...f, startsOn: e.target.value })} /></Field>
         <Field label="Ends" htmlFor="sem-e"><Input id="sem-e" required type="date" min={f.startsOn || undefined} value={f.endsOn} onChange={(e) => setF({ ...f, endsOn: e.target.value })} /></Field>

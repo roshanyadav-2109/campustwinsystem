@@ -1,4 +1,5 @@
 "use client";
+import { termName } from "@/lib/terms";
 import { PageHeader } from "@/components/ui/page-header";
 import { Icon } from "@/ui/kit";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,7 @@ export function RegistrationSlip({ school, student, semester, reg, courses }: { 
       <div className="border-b border-ink-900 pb-2 text-center"><p className="text-[18px] font-semibold">{school}</p><p className="text-[14px]">Semester registration slip</p></div>
       <table className="w-full"><tbody>
         <tr><td className="w-40 py-0.5 text-ink-700">Student</td><td className="font-medium">{student.name}</td></tr>
-        <tr><td className="py-0.5 text-ink-700">Semester</td><td>Semester {semester.no} ({semester.kind}), {dmy(semester.starts_on)} to {dmy(semester.ends_on)}</td></tr>
+        <tr><td className="py-0.5 text-ink-700">Semester</td><td>Semester {semester.no} ({semester.kind in { odd: 1, even: 1, summer: 1 } ? semester.kind : termName(semester.kind).toLowerCase()}), {dmy(semester.starts_on)} to {dmy(semester.ends_on)}</td></tr>
         <tr><td className="py-0.5 text-ink-700">Registered</td><td>{dmy(reg.registered_at)}{reg.late ? ` (late${reg.late_fine ? `, fee Rs ${Number(reg.late_fine)}` : ""})` : ""}</td></tr>
         <tr><td className="py-0.5 text-ink-700">Status</td><td>{reg.status === "approved" ? `Approved ${dmy(reg.approved_at)}${reg.approved_by ? ` by ${reg.approved_by}` : ""}` : "Waiting for approval"}</td></tr>
       </tbody></table>

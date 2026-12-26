@@ -37,6 +37,7 @@ const PAGE_WORDS: Record<string, string> = {
   "certification-courses": "certificate course|value added course|add on course",
   accreditation: "naac|nirf|nba|iqac|ssr|aqar",
   outcomes: "course outcomes|co po|obe",
+  research: "publications|papers|journal|patent|funded project|consultancy|phd scholar|doi|award",
   "outcomes/surveys": "exit survey|course survey",
   "course-feedback": "teacher rating|faculty feedback",
   returns: "aishe|university returns|reports to university",

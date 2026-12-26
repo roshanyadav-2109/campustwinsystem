@@ -1,4 +1,5 @@
 "use client";
+import { markTerms } from "@/lib/terms";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Btn, Fld, Note, Select } from "@/ui/parts";
@@ -13,8 +14,8 @@ import tb from "@/components/teacher/teacher.module.css";
 // Marks for a whole section and term in one Excel sheet: download, fill in, upload.
 // Colleges and universities say semester, not term (tester issue 16): term 1 = the odd semester, term 2 = the even one.
 // sections: the classes to choose from (one on a marks sheet, the teacher's own on the list).
-export function MarksSheet({ sections, sectionId: first, yearId, higherEd = false }: { sections: { id: number; label: string }[]; sectionId: number; yearId: number; higherEd?: boolean }) {
-  const choices: [number, string][] = higherEd ? [[1, "Odd semester"], [2, "Even semester"]] : [1, 2, 3, 4].map((n) => [n, `Term ${n}`]);
+export function MarksSheet({ sections, sectionId: first, yearId, higherEd = false, terms = 2 }: { sections: { id: number; label: string }[]; sectionId: number; yearId: number; higherEd?: boolean; terms?: number }) {
+  const choices: [number, string][] = higherEd ? markTerms(terms).map((name, i) => [i + 1, name]) : [1, 2, 3, 4].map((n) => [n, `Term ${n}`]);
   const [open, setOpen] = useState(false);
   const [sectionId, setSectionId] = useState(first);
   const sectionLabel = sections.find((s) => s.id === sectionId)?.label ?? "";
@@ -46,7 +47,7 @@ export function MarksSheet({ sections, sectionId: first, yearId, higherEd = fals
               setMsg(null); setProblems([]);
               const r = await marksSheet({ sectionId, yearId, term });
               if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
-              downloadXlsx(`Marks ${sectionLabel} ${higherEd ? (term === 1 ? "odd semester" : "even semester") : `term ${term}`}`, r.headers, r.rows, "Marks");
+              downloadXlsx(`Marks ${sectionLabel} ${higherEd ? markTerms(terms)[term - 1]?.toLowerCase() : `term ${term}`}`, r.headers, r.rows, "Marks");
             })}>Download</Btn>
             <label className={`ct-btn cursor-pointer focus-within:outline-2 focus-within:outline-[var(--ct-ink)] ${pending ? "opacity-50" : ""}`}>
               <Icon name="upload-simple" size={18} />{pending ? "Working" : "Upload"}
