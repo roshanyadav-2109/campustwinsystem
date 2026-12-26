@@ -72,7 +72,9 @@ do $$ declare t text; begin
     execute format('alter table acad.%I enable row level security', t);
     execute format('revoke all on acad.%I from public, anon, authenticated', t);
     execute format('grant all on acad.%I to service_role', t);
+    execute format('drop policy if exists tenant_isolation on acad.%I', t);
     execute format('create policy tenant_isolation on acad.%I as restrictive for all using (school_id = (select public.current_school_id())) with check (school_id = (select public.current_school_id()))', t);
+    execute format('drop policy if exists device_block on acad.%I', t);
     execute format('create policy device_block on acad.%I as restrictive for all using ((select app.not_device())) with check ((select app.not_device()))', t);
   end loop;
 end $$;

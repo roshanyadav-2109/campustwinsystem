@@ -228,6 +228,7 @@ begin
   if n <> 1 then raise exception '%: % functions of that name', p_fn, n; end if;
   d := replace(pg_get_functiondef(o), E'\r', '');
   n := (length(d) - length(replace(d, p_old, ''))) / length(p_old);
+  if position(p_new in d) > 0 and (n = 0 or position(p_old in p_new) > 0) then return; end if;   -- run again: already exchanged
   if n <> p_times then raise exception '%: found % times, expected %: %', p_fn, n, p_times, p_old; end if;
   execute replace(d, p_old, p_new);
 end $$;

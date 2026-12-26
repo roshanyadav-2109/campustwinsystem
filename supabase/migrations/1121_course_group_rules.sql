@@ -237,6 +237,7 @@ grant execute on function public.group_rules(), public.group_rule_save(bigint, j
 do $$
 declare d text := replace(pg_get_functiondef('public.register_for_semester'::regproc), E'\r', ''); a text := 'get diagnostics n = row_count;';
 begin
+  if position('app.group_rules_apply(s.id, array[p_student])' in d) > 0 then return; end if;   -- run again: already there
   if (length(d) - length(replace(d, a, ''))) / length(a) <> 1 then raise exception 'register_for_semester is not as expected'; end if;
   execute replace(d, a, a || E'\n  perform app.group_rules_apply(s.id, array[p_student]);   -- 1121: course groups by rule');
 end $$;
