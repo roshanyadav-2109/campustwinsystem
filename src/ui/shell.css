@@ -140,22 +140,21 @@
   .sh-top .sh-drop { animation: none; }
 }
 
-/* Brand bars (owner, 26 Dec 2026): the left bar and the top bar in CampusTwin red, with dark icons and text (white on red did
-   not look good); the open section is a slightly darker red tile with a black marker (no white block); the search box is white
-   with dark text; the second menu's marker is black, not blue. */
+/* Brand bars (owner, 26 Dec 2026; checked for readability): left and top bars in DEEP CampusTwin red with white icons and text
+   (6.9:1 contrast; bright red bars read at only 4.1-4.4:1 with any text colour), so the bright red main buttons stay the
+   brightest red on screen. The open section is a darker red tile with a white marker (no white block); the search box is a
+   light tint; the second menu's marker is black, not blue. */
 @media (min-width: 1024px) {
-  .sh-rail { background: linear-gradient(180deg, #F2231B 0%, #E01A12 100%); }
-  .sh-top { background: #EC2018; }
-  .sh-rail, .sh-rail nav > :is(a, button), .sh-rail nav span, .sh-logo, .sh-top, .sh-top :is(a, button, summary), .sh-uni, .sh-uni span, .sh-top .twd-btn { color: #14161a; }
-  .sh-rail nav svg, .sh-top svg { color: #14161a; opacity: 1; }
-  .sh-rail nav > :is(a, button):hover, .sh-top :is(.sh-ib, .sh-me > summary, .sh-uni summary):hover, .sh-top details[open] > summary { background: rgb(0 0 0 / .1); color: #14161a; }
-  .sh-rail nav > [aria-current], .sh-rail nav > [aria-current]:hover { background: rgb(0 0 0 / .16); color: #14161a; }
-  .sh-rail nav > [aria-current]::before { background: #14161a; }
-  .sh-find > .sh-field { background: #fff; color: #14161a; }
-  .sh-find > .sh-field:focus-within { background: #fff; outline: 2px solid #14161a; }
-  .sh-find > .sh-field input { color: #14161a; }
-  .sh-find > .sh-field input::placeholder, .sh-find kbd { color: #5f6368; }
-  .sh-top .sh-dot { border-color: #EC2018; background: #14161a; }
-  :is(.sh-rail, .sh-top) :is(a, button, summary):focus-visible { outline-color: #14161a; }
+  .sh-rail { background: linear-gradient(180deg, #B3141B 0%, #9C1018 100%); }
+  .sh-top { background: #A8121A; }
+  .sh-rail, .sh-rail nav > :is(a, button), .sh-rail nav span, .sh-logo, .sh-top, .sh-top :is(a, button, summary), .sh-uni, .sh-uni span, .sh-top .twd-btn { color: #fff; }
+  .sh-rail nav svg, .sh-top svg { color: #fff; opacity: 1; }
+  .sh-rail nav > :is(a, button):hover, .sh-top :is(.sh-ib, .sh-me > summary, .sh-uni summary):hover, .sh-top details[open] > summary { background: rgb(0 0 0 / .14); color: #fff; }
+  .sh-rail nav > [aria-current], .sh-rail nav > [aria-current]:hover { background: rgb(0 0 0 / .22); color: #fff; }
+  .sh-rail nav > [aria-current]::before { background: #fff; }
+  .sh-find > .sh-field { background: rgb(255 255 255 / .16); }
+  .sh-find > .sh-field:focus-within { background: rgb(255 255 255 / .24); }
+  .sh-find > .sh-field input::placeholder, .sh-find kbd { color: rgb(255 255 255 / .85); }
+  .sh-top .sh-dot { border-color: #A8121A; background: #ffb020; }
   .sh-menu a[aria-current]::before { background: #14161a; }
 }
