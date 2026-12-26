@@ -47,7 +47,7 @@ export function StudentRoster({ roster, records, sectionId, yearId, canEdit, off
         <thead>
           <tr>
             <th className="w-px whitespace-nowrap">Roll</th><th>Student</th><th className="max-lg:hidden">Admission no</th>
-            {records.length > 0 && <><th className="max-lg:hidden">Gender</th><th className="max-lg:hidden">Age</th><th className="max-lg:hidden">Parent</th><th className="max-lg:hidden">Phone</th></>}
+            {records.length > 0 && <><th className="max-lg:hidden">Gender</th><th className="max-lg:hidden">Date of birth</th><th className="max-lg:hidden">Age</th><th className="max-lg:hidden">Parent</th><th className="max-lg:hidden">Phone</th></>}
             <th className="kc-go"><span className="sr-only">Open</span></th>
           </tr>
         </thead>
@@ -61,6 +61,7 @@ export function StudentRoster({ roster, records, sectionId, yearId, canEdit, off
                 <td className="whitespace-nowrap max-lg:hidden">{r.admissionNo}</td>
                 {records.length > 0 && <>
                   <td className="whitespace-nowrap max-lg:hidden">{sex(x?.gender)}</td>
+                  <td className="whitespace-nowrap tabular-nums max-lg:hidden">{x?.dob ? longDay(x.dob) : ""}</td>
                   <td className="whitespace-nowrap tabular-nums max-lg:hidden">{x?.dob ? `${age(x.dob)} years` : ""}</td>
                   <td className="max-lg:hidden">{x?.guardian?.fullName ?? ""}</td>
                   <td className="whitespace-nowrap tabular-nums max-lg:hidden">{phone ?? (somePhone && x ? <Chip tone="bad">No phone</Chip> : "")}</td>

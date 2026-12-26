@@ -626,7 +626,7 @@
 :root:root:root .ct main .ct-contact { display: flex; flex-direction: column; gap: 16px; }
 :root:root:root .ct main .ct-contact-top { display: flex; flex-direction: column; align-items: center; text-align: center; }
 :root:root:root .ct main .ct-contact-top > :is(img, .ct-face, button, span) { width: 96px; height: 96px; border-radius: 50%; overflow: hidden; }
-:root:root:root .ct main .ct-contact-top > h3 { margin: 14px 0 0; font-size: 22px; font-weight: 600; line-height: 28px; letter-spacing: -.01em; }
+:root:root:root:root:root:root .ct main .kc-panel .ct-contact-top > h3, :root:root:root .ct main .ct-contact-top > h3 { margin: 14px 0 0; font-size: 22px; font-weight: 600; line-height: 28px; letter-spacing: -.01em; }
 :root:root:root .ct main .ct-contact-top > p { margin: 2px 0 0; font-size: 14px; line-height: 20px; color: var(--k-muted, #5f6368); }
 :root:root:root .ct main .ct-contact-acts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 :root:root:root .ct main .ct-contact-acts > a { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px 10px; border-radius: 12px; background: var(--k-sec, #f7f7f8); font-size: 12.5px; font-weight: 500; color: var(--k-ink, #14161a); text-decoration: none; }
