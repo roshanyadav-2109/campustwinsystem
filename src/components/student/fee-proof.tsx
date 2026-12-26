@@ -52,12 +52,12 @@ export function ProofForm({ studentId, dues, act, onSent }: { studentId: number;
           ))}
         </div>
       </fieldset>
-      <Field label="Amount paid *" htmlFor="pp-amount"><Input id="pp-amount" inputMode="decimal" required value={amount} onChange={(e) => setTyped(e.target.value.replace(/[^\d.]/g, ""))} /></Field>
-      <Field label="Paid on *" htmlFor="pp-date"><Input id="pp-date" type="date" required max={todayIST()} value={paidOn} onChange={(e) => setPaidOn(e.target.value)} /></Field>
+      <Field label="Amount paid" htmlFor="pp-amount"><Input id="pp-amount" inputMode="decimal" required value={amount} onChange={(e) => setTyped(e.target.value.replace(/[^\d.]/g, ""))} /></Field>
+      <Field label="Paid on" htmlFor="pp-date"><Input id="pp-date" type="date" required max={todayIST()} value={paidOn} onChange={(e) => setPaidOn(e.target.value)} /></Field>
       <Field label="How you paid *" htmlFor="pp-method"><Select id="pp-method" value={method} onChange={(e) => setMethod(e.target.value)}>{Object.entries(PROOF_METHOD).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
-      <Field label={method === "cheque" ? "Cheque number *" : method === "cash_deposit" ? "Deposit slip number *" : "Transaction reference number *"} htmlFor="pp-ref"><Input id="pp-ref" required maxLength={40} value={reference} onChange={(e) => setReference(e.target.value)} /></Field>
-      {needsBank && <Field label="Bank *" htmlFor="pp-bank"><Input id="pp-bank" required maxLength={80} value={bank} onChange={(e) => setBank(e.target.value)} /></Field>}
-      <Field label="Picture or PDF of the proof *" htmlFor="pp-file"><Input id="pp-file" type="file" required accept="application/pdf,image/jpeg,image/png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></Field>
+      <Field label={method === "cheque" ? "Cheque number" : method === "cash_deposit" ? "Deposit slip number" : "Transaction reference number"} htmlFor="pp-ref"><Input id="pp-ref" required maxLength={40} value={reference} onChange={(e) => setReference(e.target.value)} /></Field>
+      {needsBank && <Field label="Bank" htmlFor="pp-bank"><Input id="pp-bank" required maxLength={80} value={bank} onChange={(e) => setBank(e.target.value)} /></Field>}
+      <Field label="Picture or PDF of the proof" htmlFor="pp-file"><Input id="pp-file" type="file" required accept="application/pdf,image/jpeg,image/png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></Field>
       {act.problem && <p role="alert" className="kc-warn"><Icon name="warning-circle" size={18} />{act.problem}</p>}
       <StateButton state={act.pending ? "working" : act.problem ? "failed" : "ready"} ready="Send to the office" working="Sending" done="Sent" disabled={!ready || act.pending} onClick={send} />
     </div>
