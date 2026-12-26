@@ -1,9 +1,10 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
 import { UnsavedGuard } from "@/components/marks/unsaved-guard";
-import { Btn, Chip, Columns, Empty, Face, PageHead } from "@/ui/parts";
+import { Btn, Chip, Columns, Empty, Face, faceKind, PageHead } from "@/ui/parts";
 import { FactsRow, Icon, Insight, InsightRow, MarkCell, StateButton } from "@/ui/kit";
 import { FullWidth } from "@/ui/full-width";
+import { BlockTicks } from "@/ui/block-ticks";
 import { MarkStateWord } from "@/components/marks/marks-list";
 import { markState } from "@/components/marks/state";
 import tb from "@/components/teacher/teacher.module.css";
@@ -25,7 +26,7 @@ const BANDS = ["A1", "A2", "B1", "B2", "C1", "C2", "D", "E"] as const;
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 export function MarksEntry({
-  assessmentId, assessmentName, maxMarks, roster, initial, published, approval = null, approvalNote = null, about, back, sheet, filters,
+  assessmentId, assessmentName, maxMarks, roster, initial, published, approval = null, approvalNote = null, about, back, sheet, filters, higherEd = false,
 }: {
   assessmentId: number;
   assessmentName: string;
@@ -43,6 +44,7 @@ export function MarksEntry({
   /** the Excel sheet button, left of the main step */
   sheet?: React.ReactNode;
   filters?: React.ReactNode; // the other exams of the class and subject
+  higherEd?: boolean;
 }) {
   const t = useT();
   const [releasing, startRelease] = useTransition();
@@ -95,10 +97,14 @@ export function MarksEntry({
   const scores = roster.map((r) => entries[r.id].marks).filter((m): m is number => m != null);
   const avg = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
   const pctOf = (m: number) => Math.round((m / maxMarks) * 100);
+  // girls or boys, ticked under the grades: both graphs are drawn for them (the sheet itself keeps every student)
+  const [genders, setGenders] = useState<string[]>([]);
+  const kinds = [{ key: "female", label: higherEd ? "Female" : "Girls" }, { key: "male", label: higherEd ? "Male" : "Boys" }].filter((k) => roster.some((r) => faceKind(r.gender) === k.key));
+  const graphed = genders.length ? roster.filter((r) => genders.includes(faceKind(r.gender))).map((r) => entries[r.id].marks).filter((m): m is number => m != null) : scores;
   // students per band (A1 to E) and per tenth of the paper (0-9% to 90-100%), for the two charts
-  const bands = BANDS.map((b) => ({ key: b, label: b, value: scores.filter((m) => band(pctOf(m)) === b).length }));
+  const bands = BANDS.map((b) => ({ key: b, label: b, value: graphed.filter((m) => band(pctOf(m)) === b).length }));
   const spread = Array.from({ length: 10 }, (_, i) => {
-    const n = scores.filter((m) => Math.min(9, Math.floor(((m / maxMarks) * 100) / 10)) === i).length;
+    const n = graphed.filter((m) => Math.min(9, Math.floor(((m / maxMarks) * 100) / 10)) === i).length;
     return { key: String(i), label: `${i * 10}%`, value: n, tip: `${i * 10} to ${i === 9 ? 100 : i * 10 + 9}%: ${n}` };
   });
 
@@ -241,9 +247,10 @@ export function MarksEntry({
         <InsightRow className="mt-9">
           <Insight title="Grades">
             <Columns label="Students by grade" items={bands} values height={120} />
+            {kinds.length > 1 && <BlockTicks label="Gender" options={kinds} value={genders} onChange={setGenders} />}
           </Insight>
           <Insight title="Scores">
-            <Columns label={`Students by score, in tenths of the paper; highest ${fmt(Math.max(...scores))}, lowest ${fmt(Math.min(...scores))}`} items={spread} values height={120} />
+            <Columns label={`Students by score, in tenths of the paper; highest ${fmt(Math.max(0, ...graphed))}, lowest ${fmt(graphed.length ? Math.min(...graphed) : 0)}`} items={spread} values height={120} />
           </Insight>
         </InsightRow>
       )}

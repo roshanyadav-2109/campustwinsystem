@@ -10,7 +10,8 @@ import { UniversityChart, type UniChart } from "@/components/university/universi
 import { CopyCatalogue, TransferStudent, type ExamRow, type TransferRow } from "@/components/university/central-tools";
 import { Figures } from "@/components/lead/figures";
 import { Facts, None, PanelButton, Records } from "@/components/student/record-list";
-import { Btn, Columns, Empty, PageHead, Tabs } from "@/ui/parts";
+import { Btn, Empty, PageHead, Tabs } from "@/ui/parts";
+import { CampusStudents } from "@/components/university/campus-students";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
@@ -72,6 +73,7 @@ export default async function UniversityPage({ searchParams }: { searchParams: S
   const [{ data: uniStats }, { data: uniChart }] = await Promise.all([supabase.rpc("university_statistics" as never), supabase.rpc("university_org_chart" as never)]);
   const stats = (uniStats ?? []) as unknown as { campus: string; stats: { students: number; by_gender: Record<string, number>; by_category?: Record<string, number>; pwd?: number; staff: number; programmes: number; departments: number } }[];
   const female = (g: Record<string, number>) => Object.entries(g).filter(([k]) => ["f", "female"].includes(k.toLowerCase())).reduce((a, [, v]) => a + v, 0);
+  const male = (g: Record<string, number>) => Object.entries(g).filter(([k]) => ["m", "male"].includes(k.toLowerCase())).reduce((a, [, v]) => a + v, 0);
   const of = new Map(stats.map((c) => [c.campus, c.stats])), chart = uniChart as unknown as UniChart | null;
   const total = (k: "students" | "staff") => campuses.reduce((n, c) => n + c[k], 0);
   return page(<>
@@ -79,7 +81,7 @@ export default async function UniversityPage({ searchParams }: { searchParams: S
     {several && <PanelButton kind="secondary" label="Copy courses to a campus"><CopyCatalogue campuses={names} /></PanelButton>}
   </>, campuses.length === 0 ? <Empty icon="campuses" title="No campuses yet" /> : <>
     <Figures items={[{ title: "Campuses", value: campuses.length }, { title: "Students", value: total("students").toLocaleString("en-IN") }, { title: "Staff", value: total("staff").toLocaleString("en-IN") }]} />
-    {campuses.length > 1 && total("students") > 0 && <section className="mb-6 rounded-[8px] bg-panel p-5"><h2 className="mb-3 text-[16px] font-semibold">Students at each campus</h2><Columns label="Students" height={150} values items={campuses.map((c) => ({ key: String(c.id), label: c.name, value: c.students }))} /></section>}
+    {campuses.length > 1 && total("students") > 0 && <section className="mb-6 rounded-[8px] bg-panel p-5"><h2 className="mb-3 text-[16px] font-semibold">Students at each campus</h2><CampusStudents campuses={campuses.map((c) => { const g = of.get(c.name)?.by_gender ?? {}; return { key: String(c.id), label: c.name, all: c.students, female: female(g), male: male(g) }; })} /></section>}
     <Records label="Campuses" right={stats.length > 0 && <CsvButton filename={`${university.name} campus statistics.csv`} label="Download counts for NAAC and AISHE" headers={["Campus", "Students", "Female", "SC", "ST", "OBC", "EWS", "PwD", "Teaching staff", "Programmes", "Departments"]}
       rows={stats.map((c) => [c.campus, c.stats.students, female(c.stats.by_gender), c.stats.by_category?.sc ?? 0, c.stats.by_category?.st ?? 0, c.stats.by_category?.obc ?? 0, c.stats.by_category?.ews ?? 0, c.stats.pwd ?? 0, c.stats.staff, c.stats.programmes, c.stats.departments])} />}
       columns={[{ label: "Campus" }, { label: "Students", align: "right", width: "14%" }, { label: "Staff", align: "right", width: "12%" }, { label: "Programmes", align: "right", width: "13%" }, { label: "Departments", align: "right", width: "13%" }, { label: "State", width: "16%" }]}

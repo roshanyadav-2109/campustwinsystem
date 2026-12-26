@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { BarList, Filter, FilterBar } from "@/ui/parts";
 import { AttendanceMark, FactsRow, FactsTable, Insight, InsightRow, SidePanel } from "@/ui/kit";
+import { BlockTicks } from "@/ui/block-ticks";
 import { materialLink } from "@/app/dashboard/lessons/actions";
 import type { FeedRow, ProgressRow } from "@/components/lessons/lessons";
 import { day, Notice, openLink, Records, State, useAct } from "./records";
@@ -14,12 +15,16 @@ type Material = { id: number; title: string; url: string | null };
 export function StudentTopics({ students, subjects, feed, progress, pinned }: { /** a parent's children, when there are several */ students: Item[]; subjects: Item[]; feed: FeedRow[]; progress: ProgressRow[]; pinned: (Material & { on_date: string })[] }) {
   const act = useAct();
   const [open, setOpen] = useState<string | null>(null);
+  const [covered, setCovered] = useState<string[]>([]);
   const units = [...new Map(progress.map((r) => [r.unit_id, r.unit])).entries()].map(([id, name]) => {
     const topics = progress.filter((r) => r.unit_id === id && r.topic_id);
     return { id, name, n: topics.length, done: topics.filter((r) => r.covered_on).length };
   });
   const topics = progress.filter((r) => r.topic_id);
   const done = topics.filter((r) => r.covered_on).length;
+  // ticked under the units: only "Still to come" draws what is left, and a single tick narrows the syllabus list
+  const only = covered.length === 1 ? covered[0] : null, left = only === "left";
+  const syllabus = only ? topics.filter((r) => !!r.covered_on === (only === "done")) : topics.length ? topics : progress;
   const taught = (l: FeedRow) => l.topics.map((x) => x.title).join(", ") || l.summary || "";
   const mark = (s: string | null, word?: boolean) => (!s ? null : s === "present" || s === "absent" || s === "leave" ? <AttendanceMark status={s} word={word} />
     : s === "late" ? <State kind="ok" word="Late" full={word} /> : <State kind="word" word={{ half_day: "Half day", excused: "Excused", holiday: "Holiday" }[s] ?? s} />);
@@ -32,7 +37,8 @@ export function StudentTopics({ students, subjects, feed, progress, pinned }: { 
   const insights = [
     topics.length > 0 && <Insight key="done" title="Syllabus covered" figure={`${Math.round((done / topics.length) * 100)}%`} word={`${done}/${topics.length} topics`} />,
     withTopics.length > 1 && (
-      <Insight key="units" title="By unit"><div className="[&_.ct-bl-row]:min-h-5!"><BarList label="Syllabus covered by unit" max={100} limit={6} empty="Not started" items={withTopics.map((u) => ({ key: String(u.id), label: u.name, value: (u.done / u.n) * 100, text: `${u.done}/${u.n}`, note: `${u.name}: ${u.done}/${u.n} topics` }))} /></div></Insight>
+      <Insight key="units" title="By unit"><div className="[&_.ct-bl-row]:min-h-5!"><BarList label={left ? "Syllabus still to come by unit" : "Syllabus covered by unit"} max={100} limit={6} empty={left ? "All covered" : "Not started"} items={withTopics.map((u) => { const k = left ? u.n - u.done : u.done; return { key: String(u.id), label: u.name, value: (k / u.n) * 100, text: `${k}/${u.n}`, note: `${u.name}: ${k}/${u.n} topics` }; })} /></div>
+        {done > 0 && done < topics.length && <BlockTicks label="Topics" options={[{ key: "done", label: "Covered" }, { key: "left", label: "Still to come" }]} value={covered} onChange={setCovered} />}</Insight>
     ),
     pinned.length > 0 && (
       <Insight key="pinned" title="Materials"><ul className="space-y-1">{pinned.slice(0, 4).map((m) => <li key={m.id} className="truncate" title={m.title}>{file(m)}</li>)}</ul>
@@ -61,7 +67,7 @@ export function StudentTopics({ students, subjects, feed, progress, pinned }: { 
               { head: "Attendance", cell: (l) => mark(l.attended), align: "c", width: "12%" },
             ]} />
           {progress.length > 0 && (
-            <Records title="Syllabus" named rows={topics.length ? topics : progress} rowKey={(r) => `${r.unit_id}-${r.topic_id ?? 0}`} name={(r) => r.topic ?? r.unit} page={16} none=""
+            <Records title="Syllabus" named rows={syllabus} rowKey={(r) => `${r.unit_id}-${r.topic_id ?? 0}`} name={(r) => r.topic ?? r.unit} page={16} none=""
               filters={[{ key: "u", label: "Unit", all: "All units", options: units.map((u) => ({ value: String(u.id), label: u.name })), test: (r, v) => String(r.unit_id) === v },
                 { key: "c", label: "Covered", all: "All topics", options: [{ value: "yes", label: "Covered" }, { value: "no", label: "Still to come" }], test: (r, v) => !!r.covered_on === (v === "yes") }]}
               cols={[

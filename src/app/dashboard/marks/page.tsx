@@ -146,7 +146,7 @@ export default async function MarksPage({ searchParams }: { searchParams: SP }) 
         <MarksGrid filters={filters} key={`${section.id}-${subjectId}`} roster={roster} initial={gridInitial} about={about} back={back} sheet={sheet}
           cols={assessments.map((a) => ({ id: a.id, name: a.name, max: a.max_marks, date: a.assessed_on, state: markState(a.is_published, school ? a.approval : null) }))} />
       ) : assessment && (
-        <MarksEntry filters={filters} key={assessment.id} assessmentId={assessment.id} assessmentName={assessment.name} maxMarks={assessment.max_marks} roster={roster} initial={initial} published={assessment.is_published}
+        <MarksEntry filters={filters} higherEd={higherEd} key={assessment.id} assessmentId={assessment.id} assessmentName={assessment.name} maxMarks={assessment.max_marks} roster={roster} initial={initial} published={assessment.is_published}
           approval={school ? assessment.approval : null} approvalNote={assessment.approval_note} back={back} sheet={sheet}
           about={[...about, [t("attendance.date"), fmtDate(locale, assessment.assessed_on, { day: "numeric", month: "short", year: "numeric" })]]} />
       )}

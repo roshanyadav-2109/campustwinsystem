@@ -17,6 +17,7 @@ import { Facts, PanelButton, usePanelOpen } from "@/components/student/record-li
 import { Notice, Records, State, day, num, openLink, useAct } from "@/components/student/records";
 import { Face, Btn, BtnRow, Columns, Filter, FilterBar, Fld, Input, Note, Select } from "@/ui/parts";
 import { Bar, Choices, SidePanel } from "@/ui/kit";
+import { BlockTicks } from "@/ui/block-ticks";
 import { Decisions } from "./decisions";
 import { Figures } from "./figures";
 import { PickOne } from "./pick";
@@ -310,6 +311,15 @@ export function RegistrationReports({ rows, courses, semesterId, scoped }: { row
   // a row for each section, or its programmes or departments added up
   const key = (r: ReportRow) => (by === "department" ? r.department : by === "programme" ? r.programme : String(r.section_id));
   const sums = [...rows.reduce((m, r) => { const x = m.get(key(r)); m.set(key(r), x ? { ...x, total: x.total + r.total, open: x.open + r.open, held: x.held + r.held, registered: x.registered + r.registered, approved: x.approved + r.approved, electives_open: x.electives_open + r.electives_open } : { ...r }); return m; }, new Map<string, ReportRow>()).values()];
+  // the graph shows the approved share; ticks under it pick other states, add them up, and narrow the list to them
+  const [states, setStates] = useState<string[]>([]);
+  const STATES = [{ key: "approved", label: "Approved" }, { key: "registered", label: "Waiting" }, { key: "open", label: "Not registered" }, { key: "held", label: "On hold" }] as const;
+  const some = STATES.filter((x) => rows.some((r) => r[x.key] > 0));
+  const picked = STATES.filter((x) => states.includes(x.key));
+  const counted = (r: ReportRow) => (picked.length ? picked : STATES.slice(0, 1)).reduce((n, x) => n + r[x.key], 0);
+  const pctOf = (r: ReportRow) => (r.total ? Math.round((100 * counted(r)) / r.total) : 0);
+  const graphed = by !== "section" && sums.length > 1 && sums.length <= 14;
+  const listed = graphed && picked.length ? sums.filter((r) => counted(r) > 0) : sums;
   const label = (r: ReportRow) => (by === "department" ? r.department : by === "programme" ? r.programme : r.section), done = (r: ReportRow) => (r.total ? Math.round((100 * r.approved) / r.total) : 0);
   const files = view === "sections" ? <Download name="registration-by-section" head={["Department", "Programme", "Section", "Students", "Not registered", "On hold", "Waiting", "Approved", "Electives not chosen"]} rows={rows.map((r) => [r.department, r.programme, r.section, r.total, r.open, r.held, r.registered, r.approved, r.electives_open])} />
     : view === "courses" ? <Download name="registration-by-course" head={["Code", "Course", "Department", "Programmes", "Registered", "Approved", "Seats"]} rows={courses.map((c) => [c.code, c.name, c.department, c.programmes, c.registered, c.approved, c.seat_limit == null ? "" : `${c.seat_limit}${c.shared ? " (shared)" : ""}`])} /> : undefined;
@@ -321,8 +331,9 @@ export function RegistrationReports({ rows, courses, semesterId, scoped }: { row
         {view === "sections" && <Filter label="By" value={by} onChange={setBy} options={[{ value: "section", label: "Section" }, { value: "programme", label: "Programme" }, { value: "department", label: "Department" }]} />}
       </FilterBar>
       {view === "sections" && <>
-        {by !== "section" && sums.length > 1 && sums.length <= 14 && <section className="mb-5 rounded-[8px] bg-panel p-5"><h2 className="mb-3 text-[16px] font-semibold">Approved, in per cent of students</h2><Columns label="Approved" height={150} values format={(n) => `${n}%`} items={sums.map((r) => ({ key: key(r), label: label(r), value: done(r) }))} /></section>}
-        <Records art="no-students" title="Registration" rows={sums} rowKey={key} name={label} none="No sections on registration yet" page={60} cols={[{ head: by === "department" ? "Department" : by === "programme" ? "Programme" : "Section", cell: label, lead: true }, ...(by === "section" ? [{ head: "Programme", cell: (r: ReportRow) => r.programme, width: "16%" }] : []),
+        {graphed && <section className="mb-5 rounded-[8px] bg-panel p-5"><h2 className="mb-3 text-[16px] font-semibold">{picked.length ? picked.map((x) => x.label).join(" or ") : "Approved"}, in per cent of students</h2><Columns label="Students" height={150} values format={(n) => `${n}%`} items={sums.map((r) => ({ key: key(r), label: label(r), value: pctOf(r) }))} />
+          {some.length > 1 && <BlockTicks label="Registration state" options={some.map((x) => ({ key: x.key, label: x.label }))} value={states} onChange={setStates} />}</section>}
+        <Records art="no-students" title="Registration" rows={listed} rowKey={key} name={label} none="No sections on registration yet" page={60} cols={[{ head: by === "department" ? "Department" : by === "programme" ? "Programme" : "Section", cell: label, lead: true }, ...(by === "section" ? [{ head: "Programme", cell: (r: ReportRow) => r.programme, width: "16%" }] : []),
           { head: "Students", cell: (r) => r.total, align: "r", width: "10%" }, { head: "Not registered", cell: (r) => r.open || "", align: "r", width: "12%" }, { head: "On hold", cell: (r) => r.held || "", align: "r", width: "9%" }, { head: "Waiting", cell: (r) => r.registered || "", align: "r", width: "9%" }, { head: "Electives open", cell: (r) => r.electives_open || "", align: "r", width: "12%" },
           { head: "Approved", cell: (r) => <Bar pct={done(r)} label={`${done(r)}% approved`} />, width: "14%" }]} />
       </>}

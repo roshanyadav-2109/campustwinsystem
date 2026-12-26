@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
 import { BarList, Columns, Filter, FilterBar } from "@/ui/parts";
+import { BlockTicks } from "@/ui/block-ticks";
 import { Checkbox, Choices, ConfirmDialog, FactsRow, FactsTable, Icon, Insight, InsightRow, SidePanel, StateButton } from "@/ui/kit";
 import { downloadPdf, downloadPdfBook } from "@/lib/pdf";
 import { consolidatedPdf, gradeCardPdf, suppMemoPdf } from "@/components/courses/grade-card-pdf";
@@ -51,6 +52,7 @@ export function StudentResults({ cards, family, studentId, now, held, byUniversi
   const act = useAct();
   const [open, setOpen] = useState<string | null>(null);
   const [ask, setAsk] = useState<Kind | "">("");
+  const [paper, setPaper] = useState<string[]>([]);
   const [improving, setImproving] = useState<{ session: OpenSession; mark: Mark } | null>(null);
   const [tr, setTr] = useState({ copies: "1", purpose: "", sealed: false, delivery: "collect", address: "" });
   const show = (k: string | null) => { if (act.pending) return; act.setProblem(null); setAsk(""); setOpen(k); };
@@ -212,6 +214,12 @@ export function StudentResults({ cards, family, studentId, now, held, byUniversi
   const step = cgpa != null && last?.cgpa != null && before?.cgpa != null && Number(cgpa) === Number(last.cgpa) ? Math.round((Number(cgpa) - Number(before.cgpa)) * 100) / 100 : 0;
   const lastMarks = last ? marks.filter((m) => m.semId === last.semester_id && total(m) != null && totalMax(m)) : [];
   const failed = backlogs.map((b) => b.course_name);
+  // internal or external, ticked under the marks of the last semester: the bars are drawn for that part alone
+  const only = paper.length === 1 ? (paper[0] as "cia" | "ese") : null;
+  const scored = (m: Mark) => (only === "cia" ? m.cia : only === "ese" ? m.ese : total(m));
+  const scoredMax = (m: Mark) => (only === "cia" ? m.cia_max : only === "ese" ? m.ese_max : totalMax(m));
+  const lastBars = lastMarks.filter((m) => scored(m) != null && scoredMax(m));
+  const twoParts = lastMarks.some((m) => m.cia != null && m.cia_max) && lastMarks.some((m) => m.ese != null && m.ese_max);
   const promoted = promotion && (promotion.outcome === "year_back" ? `Repeating the year in ${promotion.to_year}` : `${promotion.outcome === "provisional" ? "Promoted for now to" : "Promoted to"} ${promotion.class_name ?? promotion.to_year}`);
   const insights = [
     cgpa != null && (
@@ -226,7 +234,8 @@ export function StudentResults({ cards, family, studentId, now, held, byUniversi
     ),
     lastMarks.length > 0 && (
       <Insight key="last" title={`Marks in semester ${last.semester_no ?? ""}`}>
-        <div className="[&_.ct-bl-row]:min-h-5!"><BarList label={`Marks in semester ${last.semester_no ?? ""}`} max={100} limit={6} items={lastMarks.map((m) => ({ key: m.code, label: m.name, value: (total(m)! / totalMax(m)!) * 100, text: num(total(m)), note: `${m.name}: ${outOf(total(m), totalMax(m))}` }))} /></div>
+        <div className="[&_.ct-bl-row]:min-h-5!"><BarList label={`Marks in semester ${last.semester_no ?? ""}`} max={100} limit={6} items={lastBars.map((m) => ({ key: m.code, label: m.name, value: (Number(scored(m)) / Number(scoredMax(m))) * 100, text: num(Number(scored(m))), note: `${m.name}: ${outOf(Number(scored(m)), Number(scoredMax(m)))}` }))} /></div>
+        {twoParts && <BlockTicks label="Part of the marks" options={[{ key: "cia", label: "Internal" }, { key: "ese", label: "External" }]} value={paper} onChange={setPaper} />}
       </Insight>
     ),
     backlogs.length > 0 && <Insight key="back" title={backlogs.length === 1 ? "Backlog" : "Backlogs"} figure={backlogs.length} bad>{failed.slice(0, 2).map((f) => <p key={f} className="truncate" title={f}>{f}</p>)}</Insight>,

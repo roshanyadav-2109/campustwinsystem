@@ -5,6 +5,7 @@ import { useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useT } from "@/i18n/provider";
 import { supportReason } from "@/components/progress/insight";
+import { BlockTicks } from "@/ui/block-ticks";
 import { Face, AreaTrend, BarList, Card, Columns, Empty, Filter, FilterBar, PageHead, fmtNum, fmtPct } from "@/ui/parts";
 import { Change, Insight, InsightRow, OpenButton } from "@/ui/kit";
 import { GoRow } from "./go-row";
@@ -15,12 +16,14 @@ type Top = { student_id?: number; student_name: string; /** where the rows were 
 type Bands = { band: string; n: number }[];
 const one = (n: number) => fmtPct(Math.round(Number(n) * 10) / 10);
 
-function Graphs({ subjects, bands, terms, sections, words }: { subjects: { subject: string; avg: number }[]; bands: Bands; terms: { term: string; avg: number }[]; sections: { name: string; avg: number }[]; words: { subjects: string } }) {
+function Graphs({ subjects, bands, terms, sections, words, ticks }: { subjects: { subject: string; avg: number }[]; bands: Bands; terms: { term: string; avg: number }[]; sections: { name: string; avg: number }[]; words: { subjects: string };
+  /** ticks under the sections compared: they narrow the students who need help */ ticks?: { value: string[]; onChange: (v: string[]) => void } }) {
   const tiles = [
     subjects.length > 1 && <Card key="s" title={words.subjects}><BarList label={words.subjects} max={100} items={subjects.map((s) => ({ key: s.subject, label: s.subject, value: s.avg, text: one(s.avg), color: s.avg < 40 ? "var(--k-alert)" : undefined }))} /></Card>,
     bands.some((b) => b.n) && <Card key="b" title="How many got each grade"><Columns label="Students by grade" values height={180} items={bands.map((b) => ({ key: b.band, label: b.band, value: b.n }))} /></Card>,
     terms.length > 1 && <Card key="t" title="Term by term"><AreaTrend label="Average by term" height={180} cap={100} format={(n) => `${Math.round(n)}%`} points={terms.map((x) => ({ label: x.term, value: x.avg }))} /></Card>,
-    sections.length > 1 && <Card key="c" title="Sections compared"><BarList label="Average by section" max={100} items={sections.map((s) => ({ key: s.name, label: s.name, value: s.avg, text: one(s.avg) }))} /></Card>,
+    sections.length > 1 && <Card key="c" title="Sections compared"><BarList label="Average by section" max={100} items={sections.map((s) => ({ key: s.name, label: s.name, value: s.avg, text: one(s.avg), color: ticks?.value.length && !ticks.value.includes(s.name) ? "color-mix(in srgb, var(--ct-c1) 30%, white)" : undefined }))} />
+      {ticks && <BlockTicks label="Sections" options={sections.map((s) => ({ key: s.name, label: s.name }))} value={ticks.value} onChange={ticks.onChange} />}</Card>,
   ].filter(Boolean);
   if (!tiles.length) return null;
   return <div className={`mt-10 grid items-start gap-4 ${tiles.length > 1 ? "lg:grid-cols-2" : ""}`}>{tiles}</div>;
@@ -33,6 +36,10 @@ export function ProgressClass({ subjectAverages, distribution, termTrend = [], s
   const t = useT();
   const path = usePathname(), params = useSearchParams();
   const [show, setShow] = useState(help.length ? "help" : "all");
+  const [picked, setPicked] = useState<string[]>([]);
+  const needing = picked.length ? help.filter((h) => picked.includes(h.section_name ?? "")) : help;
+  // ticks only where there are two to four sections and the list can be told apart by them
+  const tickable = sectionComparison.length > 1 && sectionComparison.length <= 4 && help.some((h) => h.section_name);
   const href = (id: number) => { const n = new URLSearchParams(params.toString()); n.set("studentId", String(id)); return `${path}?${n.toString()}`; };
   const graded = distribution.reduce((a, b) => a + b.n, 0), low = distribution.filter((b) => b.band === "E").reduce((a, b) => a + b.n, 0);
   const best = subjectAverages[0], weak = subjectAverages[subjectAverages.length - 1], mine = subjectName ? subjectAverages.find((s) => s.subject === subjectName) : undefined;
@@ -64,10 +71,10 @@ export function ProgressClass({ subjectAverages, distribution, termTrend = [], s
             <GoRow key={s.id} href={href(s.id)}><td className="tabular-nums">{s.roll ?? ""}</td><th scope="row" className="font-normal"><span className="flex items-center gap-3"><Face name={s.name} photo={s.photo} gender={s.gender} size={28} />{s.name}</span></th><td className="kc-go"><OpenButton label={`Open ${s.name}`} href={href(s.id)} /></td></GoRow>
           ))}</tbody>
         </table>
-      ) : (show === "help" ? help : top).length === 0 ? <Empty art="no-marks" title={show === "help" ? "Nobody needs extra help" : "No marks yet"} /> : show === "help" ? (
+      ) : (show === "help" ? needing : top).length === 0 ? <Empty art="no-marks" title={show === "help" ? "Nobody needs extra help" : "No marks yet"} /> : show === "help" ? (
         <table className={`kc-stick w-full text-left ${tb.table}`}>
           <thead><tr><th>Student</th>{withSection && <th className="max-lg:hidden">Section</th>}<th>Average</th><th className="max-lg:hidden">Recent change</th><th className="max-lg:hidden">Why</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
-          <tbody>{help.map((s) => {
+          <tbody>{needing.map((s) => {
             const move = Math.round(Number(s.recent_trend));
             return (
               <GoRow key={s.student_id} href={href(s.student_id)}>
@@ -80,7 +87,8 @@ export function ProgressClass({ subjectAverages, distribution, termTrend = [], s
           })}</tbody>
         </table>
       ) : <TopTable rows={top} href={href} />}
-      <Graphs subjects={subjectAverages} bands={distribution} terms={termTrend} sections={sectionComparison} words={{ subjects: higherEd ? "Average by course" : "Average by subject" }} />
+      <Graphs subjects={subjectAverages} bands={distribution} terms={termTrend} sections={sectionComparison} words={{ subjects: higherEd ? "Average by course" : "Average by subject" }}
+        ticks={tickable ? { value: picked, onChange: setPicked } : undefined} />
     </div>
   );
 }

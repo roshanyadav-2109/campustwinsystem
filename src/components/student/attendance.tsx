@@ -5,6 +5,7 @@
 import { useState } from "react";
 import Link from "@/components/ui/hover-link";
 import { AreaTrend, BarList, Filter, FilterBar, Tabs } from "@/ui/parts";
+import { BlockTicks } from "@/ui/block-ticks";
 import { AttendanceMark, Bar, ConfirmDialog, FactsRow, FactsTable, Icon, Insight, InsightRow, SidePanel, StateButton } from "@/ui/kit";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
@@ -29,12 +30,12 @@ const needed = (attended: number, held: number, minimum: number) => (minimum >= 
 const missing = (x: AttSubject) => Math.max(needed(x.attended, x.held, x.minimum ?? 0), x.parts.filter((p) => p.short).reduce((a, p) => a + needed(p.attended, p.held, p.minimum), 0));
 
 type Group = { key: string; ok: number; n: number };
-function gather(rows: { date: string; status: string }[], by: (d: string) => string): Group[] {
+function gather(rows: { date: string; status: string }[], by: (d: string) => string, hit: (s: string) => boolean = here): Group[] {
   const m = new Map<string, Group>();
   for (const r of rows) {
     if (r.status === "holiday") continue;
     const key = by(r.date), g = m.get(key) ?? { key, ok: 0, n: 0 };
-    g.n += 1; if (here(r.status)) g.ok += 1;
+    g.n += 1; if (hit(r.status)) g.ok += 1;
     m.set(key, g);
   }
   return [...m.values()].sort((a, b) => a.key.localeCompare(b.key));
@@ -57,6 +58,7 @@ export function StudentAttendance({ title, data, parent, family = [], higherEd, 
   const [open, setOpen] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [leaving, setLeaving] = useState<{ to: string | null } | null>(null);
+  const [signs, setSigns] = useState<string[]>([]);
   const { minimum, subjects, sent, punches } = data;
 
   // ---- the rows
@@ -76,7 +78,12 @@ export function StudentAttendance({ title, data, parent, family = [], higherEd, 
   const low = pct != null && pct < minimum;
   const whole = counted.length === held; // every one of them is in the list, so absences and leave can be counted
   const absent = counted.filter((x) => x.status === "absent").length, leave = counted.filter((x) => x.status === "leave").length;
-  const weeks = gather(counted, mondayOf).slice(data.cut && byClass ? 1 : 0).slice(-10), months = gather(counted, (x) => x.slice(0, 7)).slice(-6);
+  // ticks under the graph: only Absent ticked draws the absent share; a tick also narrows the tables below
+  const away = signs.length === 1 && signs[0] === "absent";
+  const hit = away ? (s: string) => s === "absent" : here;
+  const weeks = gather(counted, mondayOf, hit).slice(data.cut && byClass ? 1 : 0).slice(-10), months = gather(counted, (x) => x.slice(0, 7), hit).slice(-6);
+  const ticked = (i: Item) => !signs.length || signs.some((k) => (k === "present" ? here(i.status) : i.status === "absent"));
+  const word = away ? "absent" : undefined;
   const ranked = [...subjects].sort((a, b) => Number(b.short) - Number(a.short) || a.pct - b.pct);
   const behind = ranked.filter((x) => x.short);
   const daysNeeded = !byClass && low ? needed(present, held, minimum) : 0;
@@ -147,9 +154,10 @@ export function StudentAttendance({ title, data, parent, family = [], higherEd, 
 
   // ---- the blocks at the top
   const insights = pct == null ? [] : [
-    <Insight key="all" title={byClass ? "Overall attendance" : "Attendance this year"} figure={`${share(pct, minimum)}%`} bad={low} word={low ? `Minimum ${minimum}%` : undefined}>
-      {weeks.length > 1 && <AreaTrend limit={minimum} label="Attendance by week" height={84} min={Math.min(minimum, ...weeks.map((w) => (w.ok / w.n) * 100)) > 50 ? 50 : 0} max={100} format={(n) => `${Math.round(n)}%`}
-        points={weeks.map((w) => ({ label: short(w.key), value: (w.ok / w.n) * 100, tip: `Week of ${short(w.key)}: ${Math.round((w.ok / w.n) * 100)}%, ${w.ok}/${w.n} ${unit}` }))} />}
+    <Insight key="all" title={byClass ? "Overall attendance" : "Attendance this year"} figure={away && whole ? `${Math.round((absent / held) * 100)}%` : `${share(pct, minimum)}%`} bad={low && !away} word={away && whole ? word : low ? `Minimum ${minimum}%` : undefined}>
+      {weeks.length > 1 && <AreaTrend limit={away ? undefined : minimum} label={away ? "Absence by week" : "Attendance by week"} height={84} min={!away && Math.min(minimum, ...weeks.map((w) => (w.ok / w.n) * 100)) > 50 ? 50 : 0} max={100} format={(n) => `${Math.round(n)}%`}
+        points={weeks.map((w) => ({ label: short(w.key), value: (w.ok / w.n) * 100, tip: `Week of ${short(w.key)}: ${Math.round((w.ok / w.n) * 100)}%, ${w.ok}/${w.n} ${unit}${away ? " absent" : ""}` }))} />}
+      {weeks.length > 1 && <BlockTicks label="Attendance" options={[{ key: "present", label: t("attendance.present") }, { key: "absent", label: t("attendance.absent") }]} value={signs} onChange={setSigns} />}
     </Insight>,
     <Insight key="present" title={t("attendance.present")} figure={present} word={`/${held} ${unit}`}>
       {whole && <><p className="flex justify-between gap-3"><span>{t("attendance.absent")}</span><b className="tabular">{absent}</b></p><p className="flex justify-between gap-3"><span>{t("attendance.leave")}</span><b className="tabular">{leave}</b></p></>}
@@ -157,7 +165,7 @@ export function StudentAttendance({ title, data, parent, family = [], higherEd, 
     subjects.length > 1 ? (
       <Insight key="by" title="By subject"><ul>{ranked.slice(0, 6).map(subjectRow)}</ul>{ranked.length > 6 && <button type="button" className="mt-1 underline underline-offset-[3px]" onClick={() => show("subjects")}>All {ranked.length} subjects</button>}</Insight>
     ) : months.length > 1 && (
-      <Insight key="by" title="By month"><div className="[&_.ct-bl-row]:min-h-5!"><BarList label="Attendance by month" max={100} items={[...months].reverse().map((m) => ({ key: m.key, label: monthName(m.key).split(" ")[0].slice(0, locale === "en" ? 3 : undefined), value: (m.ok / m.n) * 100, text: `${Math.round((m.ok / m.n) * 100)}%`, note: `${m.ok}/${m.n} ${unit}` }))} /></div></Insight>
+      <Insight key="by" title="By month"><div className="[&_.ct-bl-row]:min-h-5!"><BarList label={away ? "Absence by month" : "Attendance by month"} max={100} items={[...months].reverse().map((m) => ({ key: m.key, label: monthName(m.key).split(" ")[0].slice(0, locale === "en" ? 3 : undefined), value: (m.ok / m.n) * 100, text: `${Math.round((m.ok / m.n) * 100)}%`, note: `${m.ok}/${m.n} ${unit}` }))} /></div></Insight>
     ),
     behind.length === 1 ? (
       <Insight key="short" title={behind[0].name} figure={`${share(behind[0].pct, behind[0].minimum)}%`} bad word={`Minimum ${behind[0].minimum}%`}>
@@ -177,7 +185,7 @@ export function StudentAttendance({ title, data, parent, family = [], higherEd, 
   const ask = (rows: Item[]) => (rows.some((r) => canFix(r) || waiting.has(same(r))) ? { head: "Correction", width: "14%", cell: (r: Item) => (canFix(r) ? <Button size="sm" variant="subtle" onClick={() => show(r.key)}>{was}</Button> : waiting.has(same(r)) && r.status === "absent" ? "Waiting" : null) } : undefined);
 
   const classTable = (named: boolean) => (
-    <Records key="classes" title="Class by class" named={named} rows={classes} rowKey={(r) => r.key} name={(r) => `${r.what}, ${d(r.date)}`} page={16} none="No classes marked yet" open={open} onOpen={show} act={ask(classes)}
+    <Records key="classes" title="Class by class" named={named} rows={classes.filter(ticked)} rowKey={(r) => r.key} name={(r) => `${r.what}, ${d(r.date)}`} page={16} none="No classes marked yet" open={open} onOpen={show} act={ask(classes)}
       filters={[{ key: "s", label: "Subject", all: "All subjects", options: [...new Map(classes.map((r) => [String(r.subjectId), r.c!.subject])).entries()].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)), test: (r, v) => String(r.subjectId) === v }, monthFilter(classes), signFilter]}
       cols={[
         { head: "Date", cell: (r) => <span className="whitespace-nowrap">{d(r.date)}</span>, width: "13%" },
@@ -188,7 +196,7 @@ export function StudentAttendance({ title, data, parent, family = [], higherEd, 
       ]} />
   );
   const dayTable = (named: boolean) => (
-    <Records key="days" title="Day by day" named={named} rows={days} rowKey={(r) => r.key} name={(r) => d(r.date)} page={16} none="No days marked yet" open={open} onOpen={show} act={ask(days)}
+    <Records key="days" title="Day by day" named={named} rows={days.filter(ticked)} rowKey={(r) => r.key} name={(r) => d(r.date)} page={16} none="No days marked yet" open={open} onOpen={show} act={ask(days)}
       filters={[monthFilter(days), signFilter]}
       cols={[{ head: "Date", cell: (r) => <span className="whitespace-nowrap">{d(r.date)}</span>, lead: true }, { head: "Attendance", cell: (r) => mark(r.status), align: "c", width: "40%" }]} />
   );
