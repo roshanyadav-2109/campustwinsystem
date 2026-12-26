@@ -228,6 +228,8 @@
 :root:root:root .ct main .kc-ins-f > b { font-size: 40px; font-weight: 500; line-height: 46px; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
 :root:root:root .ct main .kc-ins-f.is-bad > b { color: var(--k-alert); }
 :root:root:root .ct main .kc-ins-b { margin-top: auto; padding-top: 12px; }
+:root:root:root .ct main .kc-ins-b:has(> .kc-bar:only-child) { padding-top: 6px; line-height: 0; } /* a thin bar under the figure adds no empty height (owner, 26 Dec) */
+:root:root:root .ct main .kc-ins-b > .kc-bar { display: block; }
 @media (min-width: 1024px) {
   :root:root:root .ct main .kc-facts { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 28px; }
   :root:root:root .ct main .kc-ins { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 16px; margin-bottom: 36px; }
