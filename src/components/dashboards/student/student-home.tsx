@@ -226,7 +226,7 @@ export async function Attendance({ c }: { c: Ctx }) {
   const unit = c.he ? "classes" : "days";
   return (
     <>
-      <FigBlocks><FigBlock label={c.he ? "Attendance, this semester" : "Attendance, this year"} value={`${shown}%`}><small>{a.present}/{a.total} {unit}</small></FigBlock></FigBlocks>
+      <FigBlocks><FigBlock label={c.he ? "Attendance, this semester" : "Attendance, this year"} value={`${shown}%`}/></FigBlocks>
       {a.weeks.length > 1 && (
         <div className={s.weeks}>
           <AreaTrend limit={a.minimum} label="Attendance by week" height={186} min={min} max={100} format={(n) => `${Math.round(n)}%`}
