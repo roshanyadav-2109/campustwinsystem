@@ -9,6 +9,7 @@ const clean = (e: { message?: string; code?: string }, fallback: string) => (e.c
 
 export async function makeQuiz(p: { subjectId: number; sections: number[]; title: string; seconds: number; questions: number[] }): Promise<R> {
   if (!p.sections.length) return { ok: false, error: "Choose a class." };
+  if (p.sections.length > 20) return { ok: false, error: "Choose up to 20 classes." };
   const { data, error } = await (await createClient()).rpc("live_quiz_make" as never, { p_subject: p.subjectId, p_sections: p.sections, p_title: p.title, p_seconds: p.seconds, p_questions: p.questions } as never);
   if (error) return { ok: false, error: clean(error, "Could not make the quiz. Try again.") };
   revalidatePath("/dashboard/tests");
