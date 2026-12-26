@@ -10,7 +10,7 @@ export const metadata = { title: "Notifications" };
 
 const WHERE: Record<string, (ref: string) => string> = {
   announcement: () => "/news", newsletter: () => "/news", survey: (r) => `/surveys/${r}`, message: (r) => `/messages/${r}`, election: (r) => `/elections/${r}`,
-  achievement_approved: () => "/news", achievement_rejected: () => "/news", mentor_paired: () => "/mentoring", election_nomination: () => "/elections",
+  achievement_approved: () => "/news", achievement_rejected: () => "/news", mentor_paired: () => "/mentoring", confirm_details: () => "/profile", election_nomination: () => "/elections",
 };
 
 export default async function Notifications() {
