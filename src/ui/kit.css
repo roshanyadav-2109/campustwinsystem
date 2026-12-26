@@ -776,3 +776,19 @@ a.ct-phone:hover > span { text-decoration: underline; text-underline-offset: 3px
 :root:root:root:root .ct-phin-list li > button[aria-current] { color: #0b57d0; font-weight: 600; }
 :root:root:root:root .ct-phin-list li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root:root:root:root .ct-phin-list li small { font-size: 13px; color: #5f6368; }
+
+/* Seen on the real pages, 26 Dec 2026 */
+/* tick boxes that filter: a clear grey edge and a white box, on the white page and on a grey section alike */
+:root:root:root:root .ct main :is(.ct-bt, .ct-st-ticks, .ct-st-menu) input[type="checkbox"]:not(:checked) { background: #fff; box-shadow: inset 0 0 0 1.5px #80868b; }
+:root:root:root:root .ct main :is(.ct-bt, .ct-st-ticks, .ct-st-menu) input[type="checkbox"]:not(:checked):hover { box-shadow: inset 0 0 0 1.5px #0b57d0; }
+/* few dates under many slim bars: show each whole, and keep the first and last inside the graph */
+:root:root:root .ct main .ct-collabels:has(> span:empty) > span { display: flex; justify-content: center; overflow: visible; }
+:root:root:root .ct main .ct-collabels:has(> span:empty) > span:first-child { justify-content: flex-start; } :root:root:root .ct main .ct-collabels:has(> span:empty) > span:last-child { justify-content: flex-end; }
+/* a block without ticks beside blocks with them keeps its graph on the same line */
+:root:root:root .ct main .ct-rs:has(.ct-bt) > section:not(:has(.ct-bt)) > .ct-chart { margin-bottom: 40px; }
+/* the open or pointed-at row is one colour from its first cell */
+@media screen and (min-width: 1024px) { :root:root:root:root:root .ct main table:is(.w-full, .ct-table, .kc-table):not(.border-collapse, .kc-plain, .kc-plain *, .print-area *) > tbody > tr:is([data-row], .cursor-pointer):is(:hover, :has(.kc-rd[aria-expanded="true"])) > :first-child:not([colspan]) { background: var(--k-row); } }
+/* ticks in a home card keep their distance from the dates above them */
+:root:root:root .ct main .ct-card-body .ct-bt { padding-top: 16px; }
+/* parts of a whole: the list goes to the foot of a taller card, its rows together */
+:root:root:root .ct main .ct-card-body .ct-chart.kc-whole > .ct-legend.is-rows { flex: none; margin-top: auto; }
