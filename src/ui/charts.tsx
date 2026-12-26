@@ -227,7 +227,7 @@ export function BarList({ items, label, max, format = n0, color, empty = "No dat
       </ul>
       {rest.length > 0 && (
         <details className="ct-bl-more">
-          <summary>Show all {shown.length}</summary>
+          <summary>Show all</summary>
           <ul className="ct-barlist">{rest.map((b, i) => row(b, i + FIRST))}</ul>
         </details>
       )}

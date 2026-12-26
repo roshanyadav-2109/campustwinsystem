@@ -268,7 +268,7 @@ function OtherClasses({ title, sections, yr, higherEd }: { title: string; sectio
       <ul className="ct-classcards">{first.map(card)}</ul>
       {rest.length > 0 && (
         <details className="ct-bl-more ct-classcards-more">
-          <summary>Show all {sections.length}</summary>
+          <summary>Show all</summary>
           <ul className="ct-classcards">{rest.map(card)}</ul>
         </details>
       )}

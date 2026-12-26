@@ -533,3 +533,8 @@
 :root:root:root .ct main .ct-classcard > span { font-size: 13px; color: var(--k-muted, #5f6368); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :root:root:root .ct main .ct-classcard > p { display: flex; gap: 8px; margin: 14px 0 0; }
 :root:root:root .ct main .ct-classcards-more[open] > .ct-classcards { margin-top: 12px; }
+
+/* "Show all" is plain inline text, never a button or block, and never carries a count (owner, 26 Dec 2026). */
+:root:root:root .ct main :is(.ct-bl-more > summary, .ct-textlink) { display: inline; width: auto; height: auto; padding: 0; margin-top: 10px; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: 13.5px; font-weight: 500; color: var(--k-link, #0b57d0); cursor: pointer; }
+:root:root:root .ct main :is(.ct-bl-more > summary, .ct-textlink):hover { text-decoration: underline; text-underline-offset: 3px; background: none; }
+:root:root:root .ct main .ct-bl-more[open] > summary { align-self: flex-start; margin-top: 12px; }
