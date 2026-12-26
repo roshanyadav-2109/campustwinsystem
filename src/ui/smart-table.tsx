@@ -69,7 +69,7 @@ export function SmartTable<T>({ id, rows, cols, rowKey, onOpen, picks = [], tail
         <div className="ct-st-bar">
           {picks.map((p) => (
             <fieldset key={p.key} className="ct-st-ticks">
-              <legend>{p.label}</legend>
+              <legend className="sr-only">{p.label}</legend>
               {p.options.map((o) => (
                 <label key={o.key}><input type="checkbox" checked={chosen[p.key]?.includes(o.key) ?? false}
                   onChange={(e) => { const add = e.target.checked; setChosen((c) => ({ ...c, [p.key]: add ? [...(c[p.key] ?? []), o.key] : (c[p.key] ?? []).filter((k) => k !== o.key) })); }} />{o.label}</label>

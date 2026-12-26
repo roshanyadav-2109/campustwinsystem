@@ -106,10 +106,11 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
   const records = mode === "none" ? [] : [...(await getStudentRecords(roster.map((s) => s.id), yearId)).values()];
   // today's marks, for the Today column and the Present / Absent filters (this year only)
   const today = yearId === scope.currentYearId ? Object.fromEntries(await getDateAttendance(section.id, new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10))) : {};
-  // the last seven marked days, for the attendance graph
-  const { data: daily } = await (await createClient()).rpc("section_attendance_daily" as never, { p_section: section.id, p_days: 7 } as never);
-  const days = yearId === scope.currentYearId && Array.isArray(daily)
-    ? (daily as { on_date: string; present: number; total: number }[]).map((d) => ({ date: d.on_date, present: Number(d.present), total: Number(d.total) })) : [];
+  // every student's mark on the last five marked days, so the attendance graph can follow the ticks
+  const supabase = await createClient();
+  const { data: daily } = yearId === scope.currentYearId ? await supabase.rpc("section_attendance_daily" as never, { p_section: section.id, p_days: 5 } as never) : { data: null };
+  const dates = Array.isArray(daily) ? (daily as { on_date: string }[]).map((d) => d.on_date).slice(-5) : [];
+  const marks = Object.fromEntries(await Promise.all(dates.map(async (d) => [d, Object.fromEntries(await getDateAttendance(section.id, d))] as const)));
   const sectionRefs = scope.sections.map((s) => ({
     id: s.id, label: `${s.class_name}-${s.name}`, className: s.class_name, sectionName: s.name, classLevel: s.class_level,
   }));
@@ -118,7 +119,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
   return (
     <div>
       <PageHead title={t("nav.students")}>{actions}</PageHead>
-      {roster.length ? <StudentRoster key={`${section.id}-${yearId}`} roster={roster} records={records} sectionId={section.id} yearId={yearId} canEdit={mode !== "none"} office={mode === "office"} higherEd={!!session?.school.higherEd} sections={sectionRefs} filters={filters} today={today} days={days} />
+      {roster.length ? <StudentRoster key={`${section.id}-${yearId}`} roster={roster} records={records} sectionId={section.id} yearId={yearId} canEdit={mode !== "none"} office={mode === "office"} higherEd={!!session?.school.higherEd} sections={sectionRefs} filters={filters} today={today} marks={marks} />
         : <>{filters}<Empty art="no-students" icon="students" title="No students yet" action={canEditRecords ? <Btn href="/dashboard/students/manage?add=1">Add students</Btn> : undefined} /></>}
     </div>
   );
