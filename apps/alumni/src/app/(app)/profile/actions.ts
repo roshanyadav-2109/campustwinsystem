@@ -129,3 +129,10 @@ export async function addProof(key: string, mime: string, size: number, kind: st
   void mime; void size;
   return done("Document sent to the alumni office.");
 }
+
+export async function saveHelp(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { db, org } = await getCtx();
+  const kinds = f.getAll("help").map(String);
+  const { error } = await loose(db).rpc("help_save", { p_org: org.id, p_kinds: kinds, p_note: str(f, "note") || null });
+  return error ? { error: friendly(error.message) } : done(kinds.length ? "Saved. The alumni office can see this." : "Saved. You are not on the list.");
+}
