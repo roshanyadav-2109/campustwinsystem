@@ -25,7 +25,7 @@ export async function runCheck(kind: string, personKind: string, personId: numbe
   return data as unknown as CheckResult;
 }
 
-export type Person = { id: number; name: string; sub: string };
+export type Person = { id: number; name: string; sub: string; /** students only */ face?: { photo: string | null; gender: string | null } };
 export async function findPeople(personKind: "student" | "guardian" | "staff", q: string): Promise<{ ok: true; rows: Person[] } | Fail> {
   const ctx = await getItContext();
   if (!ctx) return { ok: false, error: "Not allowed." };
@@ -34,9 +34,9 @@ export async function findPeople(personKind: "student" | "guardian" | "staff", q
   const db = await createClient();
   const school = ctx.session.schoolId;
   if (personKind === "student") {
-    const { data } = await db.from("student").select("id, full_name, admission_no").eq("school_id", school)
+    const { data } = await db.from("student").select("id, full_name, admission_no, photo_path, gender").eq("school_id", school)
       .or(`full_name.ilike.%${term}%,admission_no.ilike.%${term}%`).order("full_name").limit(10);
-    return { ok: true, rows: ((data ?? []) as { id: number; full_name: string; admission_no: string | null }[]).map((r) => ({ id: r.id, name: r.full_name, sub: r.admission_no ?? "" })) };
+    return { ok: true, rows: ((data ?? []) as { id: number; full_name: string; admission_no: string | null; photo_path: string | null; gender: string | null }[]).map((r) => ({ id: r.id, name: r.full_name, sub: r.admission_no ?? "", face: { photo: r.photo_path, gender: r.gender } })) };
   }
   if (personKind === "guardian") {
     const { data } = await db.from("guardian").select("id, full_name, phone").eq("school_id", school).ilike("full_name", `%${term}%`).order("full_name").limit(10);
@@ -50,9 +50,9 @@ export async function findPeople(personKind: "student" | "guardian" | "staff", q
 export async function childrenOf(guardianId: number): Promise<Person[]> {
   if (!(await getItContext())) return [];
   const db = await createClient();
-  const { data } = await db.from("guardian_student").select("student:student_id(id, full_name, admission_no)" as never).eq("guardian_id", guardianId);
-  return ((data ?? []) as unknown as { student: { id: number; full_name: string; admission_no: string | null } | null }[])
-    .filter((r) => r.student).map((r) => ({ id: r.student!.id, name: r.student!.full_name, sub: r.student!.admission_no ?? "" }));
+  const { data } = await db.from("guardian_student").select("student:student_id(id, full_name, admission_no, photo_path, gender)" as never).eq("guardian_id", guardianId);
+  return ((data ?? []) as unknown as { student: { id: number; full_name: string; admission_no: string | null; photo_path: string | null; gender: string | null } | null }[])
+    .filter((r) => r.student).map((r) => ({ id: r.student!.id, name: r.student!.full_name, sub: r.student!.admission_no ?? "", face: { photo: r.student!.photo_path, gender: r.student!.gender } }));
 }
 
 export async function subjectsHere(): Promise<{ id: number; name: string }[]> {

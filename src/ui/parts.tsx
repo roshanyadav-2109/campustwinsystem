@@ -225,13 +225,15 @@ export const faceKind = (gender?: string | null): FaceKind => {
 };
 /** True for a sender that is an office or a post rather than a person. */
 export const isOfficial = (name: string) => /\b(office|desk|cell|department|accounts|administration|admin|principal'?s|management|committee|school|college|university|institute)\b/i.test(name);
-export function Face({ name, photo, size = 32, gender, official }: { name: string; photo?: string | null; size?: number; gender?: string | null; official?: boolean }) {
+export function Face({ name, photo, size = 32, gender, official, still }: { name: string; photo?: string | null; size?: number; gender?: string | null; official?: boolean; /** no click to zoom: for a face inside a button */ still?: boolean }) {
   const kind: FaceKind = official ?? isOfficial(name) ? "official" : faceKind(gender);
   // small faces (in lists, threads, tags, stacks) are circles; bigger profile and ID photos stay square (owner, 5 Dec)
-  if (size <= 32) return <span className="ct-face-sm">{faceOf(name, photo, size, kind)}</span>;
-  return faceOf(name, photo, size, kind);
+  if (size <= 32) return <span className="ct-face-sm">{faceOf(name, photo, size, kind, still)}</span>;
+  return faceOf(name, photo, size, kind, still);
 }
-function faceOf(name: string, photo: string | null | undefined, size: number, kind: FaceKind) {
+function faceOf(name: string, photo: string | null | undefined, size: number, kind: FaceKind, still?: boolean) {
+  // eslint-disable-next-line @next/next/no-img-element -- small stored photo, sized here
+  if (photo && still && kind !== "official") return <img src={photo} alt="" width={size} height={size} loading="lazy" className="ct-face" style={{ width: size, height: size }} />;
   if (photo && kind !== "official") return <FaceZoom src={photo} name={name} size={size} />; // click for a big view
   return <Portrait name={name} size={size} kind={kind} />;
 }
@@ -367,15 +369,15 @@ export function Chip({ tone = "neutral", title, children }: { tone?: "ok" | "bad
 // One person or item as a block (rule 9): a round photo or initials, the name in bold, a mono code line, chips,
 // figures on the right, 28px icon actions at the far right. 64px tall. With `href` the whole row opens it;
 // actions stay clickable above the row link. `lead` sits before the photo (e.g. a roll number).
-export function RowBlock({ name, title, photo, face = true, faceSize = 40, code, chips, aside, actions, href, lead, className = "" }: {
-  name: string; title?: React.ReactNode; photo?: string | null; face?: boolean; faceSize?: number; code?: React.ReactNode; chips?: React.ReactNode;
+export function RowBlock({ name, title, photo, gender, face = true, faceSize = 40, code, chips, aside, actions, href, lead, className = "" }: {
+  name: string; title?: React.ReactNode; photo?: string | null; gender?: string | null; face?: boolean; faceSize?: number; code?: React.ReactNode; chips?: React.ReactNode;
   aside?: React.ReactNode; actions?: React.ReactNode; href?: string; lead?: React.ReactNode; className?: string;
 }) {
   const shown = title ?? name;
   return (
     <div className={`ct-row${href ? " is-link" : ""} ${className}`}>
       {lead && <div className="ct-row-lead">{lead}</div>}
-      {face && <Face name={name} photo={photo} size={faceSize} />}
+      {face && <Face name={name} photo={photo} gender={gender} size={faceSize} />}
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           {href ? <Link prefetch={false} href={href} className="ct-row-name ct-row-hit">{shown}</Link> : <span className="ct-row-name">{shown}</span>}

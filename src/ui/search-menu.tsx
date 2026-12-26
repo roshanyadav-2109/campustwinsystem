@@ -6,9 +6,10 @@ import "@/ui/search-menu.css";
 import { useEffect, useId, useRef, useState } from "react";
 import { Icon, type IconName } from "@/ui/icon";
 import { marks } from "@/lib/search/match";
+import { Face } from "./parts";
 
 export type MenuTone = "do" | "go" | "student" | "staff" | "class" | "notice" | "plain";
-export type MenuRow = { id: string; title: string; hint?: string; icon?: IconName; tone?: MenuTone; disabled?: boolean; onPick?: () => void };
+export type MenuRow = { id: string; title: string; /** a student: their picture instead of the icon tile */ face?: { photo?: string | null; gender?: string | null }; hint?: string; icon?: IconName; tone?: MenuTone; disabled?: boolean; onPick?: () => void };
 export type MenuGroup = { key: string; label?: string; rows: MenuRow[]; action?: { label: string; onClick: () => void } };
 
 export const rowsOf = (groups: MenuGroup[]) => groups.flatMap((g) => g.rows).filter((r) => !r.disabled);
@@ -41,7 +42,7 @@ export function SearchMenu({ id, groups, query, active, setActive, loading, empt
             return (
               <button key={r.id} id={`${id}-${r.id}`} type="button" role="option" aria-selected={on} disabled={r.disabled} tabIndex={-1} className="sm-row"
                 onMouseMove={() => { if (!on && !r.disabled) setActive(rows.findIndex((x) => x.id === r.id)); }} onClick={() => r.onPick?.()}>
-                {r.icon && <span className="sm-tile" data-tone={r.tone ?? "plain"}><Icon name={r.icon} size={17} /></span>}
+                {r.face ? <Face name={r.title} photo={r.face.photo} gender={r.face.gender} size={32} still /> : r.icon && <span className="sm-tile" data-tone={r.tone ?? "plain"}><Icon name={r.icon} size={17} /></span>}
                 <span className="sm-text">
                   <span className="sm-title">{marks(r.title, query).map((m, i) => (m.hit ? <b key={i}>{m.text}</b> : m.text))}</span>
                   {r.hint && <span className="sm-hint">{r.hint}</span>}

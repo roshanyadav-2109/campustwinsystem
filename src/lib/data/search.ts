@@ -8,7 +8,7 @@ import { untyped } from "@/lib/comms-db";
 // the database's own rules (RLS) already limit students, sections and notices
 // to the person's scope, and staff-only groups are skipped for families.
 
-export type SearchHit = { href: string | null; title: string; detail?: string };
+export type SearchHit = { href: string | null; title: string; detail?: string; /** students only */ face?: { photo: string | null; gender: string | null } };
 export type SearchGroup = { key: "students" | "staff" | "sections" | "notices"; label: string; hits: SearchHit[] };
 
 const STAFF_ROLES: NavRole[] = ["principal", "office", "class_teacher", "subject_teacher"];
@@ -31,7 +31,7 @@ export async function searchEverything(rawQuery: string, perGroup = 6): Promise<
   const year = await getCurrentYear();
 
   const [studentsRes, staffRes, sectionsRes, noticesRes] = await Promise.all([
-    supabase.from("student").select("id, full_name, admission_no")
+    supabase.from("student").select("id, full_name, admission_no, photo_path, gender")
       .or(`full_name.ilike.%${q}%,admission_no.ilike.%${q}%,university_reg_no.ilike.%${q}%`).order("full_name").limit(perGroup),
     isStaff
       ? supabase.from("staff").select("id, full_name, role, employee_code")
@@ -52,7 +52,7 @@ export async function searchEverything(rawQuery: string, perGroup = 6): Promise<
       .eq("academic_year_id", year.id).eq("roll_no", Number(q)).limit(perGroup);
     const extra = (byRoll ?? []).map((r) => r.student_id).filter((id) => !studentRows.some((s) => s.id === id));
     if (extra.length) {
-      const { data: more } = await supabase.from("student").select("id, full_name, admission_no").in("id", extra).order("full_name");
+      const { data: more } = await supabase.from("student").select("id, full_name, admission_no, photo_path, gender").in("id", extra).order("full_name");
       studentRows.push(...(more ?? []).slice(0, perGroup - studentRows.length));
     }
   }
@@ -74,7 +74,7 @@ export async function searchEverything(rawQuery: string, perGroup = 6): Promise<
       : can("/dashboard/progress")
         ? (e && year ? `/dashboard/progress?studentId=${s.id}&section=${e.section_id}&year=${year.id}` : `/dashboard/progress?studentId=${s.id}`)
         : can("/dashboard/students") ? `/dashboard/students/${s.id}` : null;   // the office has no Progress page: its student record
-    return { href, title: s.full_name, detail: bits.join(" ") };
+    return { href, title: s.full_name, detail: bits.join(" "), face: { photo: s.photo_path, gender: s.gender } };
   });
 
   // Staff, with what they teach this year (an admin sees everyone's; a teacher

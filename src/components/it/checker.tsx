@@ -1,7 +1,7 @@
 "use client";
 // "Why can't they see it": who, and what they cannot see; then every reason, with those that stop it first.
 import { useEffect, useState, useTransition } from "react";
-import { Btn } from "@/ui/parts";
+import { Face, Btn } from "@/ui/parts";
 import { Choices, StateButton } from "@/ui/kit";
 import { Field, Input, Select } from "@/components/ui/field";
 import { PanelButton } from "@/components/student/record-list";
@@ -67,11 +67,11 @@ export function Checker({ kinds, subjects }: { kinds: CheckKind[]; subjects: { i
           <Whole><Choices label="Who" required value={personKind} onChange={([v]) => { setPersonKind(v as PersonKind); setKind(""); reset(); }} options={(["student", "guardian", "staff"] as PersonKind[]).map((k) => ({ value: k, label: PERSON_LABEL[k] }))} /></Whole>
           <Field label={personKind === "student" ? "Name or admission number" : "Name"} htmlFor="ck-q">
             {person ? (
-              <div className="flex min-h-10 items-center gap-3 rounded-[8px] bg-panel pl-3.5 pr-1.5"><span className="min-w-0 flex-1 truncate">{person.name}{person.sub ? `, ${person.sub}` : ""}</span><Btn kind="quiet" size={28} onClick={reset}>Change</Btn></div>
+              <div className="flex min-h-10 items-center gap-3 rounded-[8px] bg-panel pl-3.5 pr-1.5">{person.face && <Face name={person.name} photo={person.face.photo} gender={person.face.gender} size={28} />}<span className="min-w-0 flex-1 truncate">{person.name}{person.sub ? `, ${person.sub}` : ""}</span><Btn kind="quiet" size={28} onClick={reset}>Change</Btn></div>
             ) : (
               <PickerSearch id="ck-q" required value={q} placeholder="At least 2 letters" className="kc-in" empty="Nobody found" loading={searching}
                 onChange={(v) => { setQ(v); if (v.trim().length < 2) setFound([]); }}
-                rows={found.map((p) => ({ id: String(p.id), title: p.name, hint: p.sub ?? undefined, icon: personKind === "student" ? "student" : personKind === "staff" ? "identification-card" : "users", tone: personKind === "student" ? "student" : "staff", onPick: () => pick(p) }))} />
+                rows={found.map((p) => ({ id: String(p.id), title: p.name, face: p.face, hint: p.sub ?? undefined, icon: personKind === "student" ? "student" : personKind === "staff" ? "identification-card" : "users", tone: personKind === "student" ? "student" : "staff", onPick: () => pick(p) }))} />
             )}
           </Field>
           {personKind === "guardian" && person && (

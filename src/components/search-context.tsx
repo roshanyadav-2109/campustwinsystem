@@ -22,7 +22,7 @@ const RECORD: Record<SearchGroup["key"], { icon: MenuRow["icon"]; tone: MenuTone
 };
 export const hitRow = (key: SearchGroup["key"], h: SearchHit, i: number, open: (t: Target) => void): MenuRow => {
   const id = `${key}-${i}`;
-  return { id, title: h.title, hint: h.detail, ...RECORD[key], disabled: !h.href,
+  return { id, title: h.title, hint: h.detail, face: h.face, ...RECORD[key], disabled: !h.href,
     onPick: h.href ? () => open({ id: `r:${h.href}:${h.title}`, title: h.title, hint: h.detail ?? "", href: h.href!, ...RECORD[key] }) : undefined };
 };
 
