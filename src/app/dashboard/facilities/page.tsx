@@ -1,7 +1,7 @@
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import type { Busy, FacilityOpt, MyBooking, MyRequest } from "./shared";
+import type { BookingMsg, Busy, FacilityOpt, MyBooking, MyRequest } from "./shared";
 import { BookRoom, MyBookings, MyReports as StaffReports, ReportProblem as StaffReport } from "./facilities-staff";
 import { Facts, None, PanelButton } from "@/components/student/record-list";
 import { Card, Empty, PageHead } from "@/ui/parts";
@@ -70,6 +70,10 @@ export default async function FacilitiesPage({ searchParams }: { searchParams: S
       .eq("by_staff_id" as never, session.staffId as never).gte("ends_at" as never, since as never).order("starts_at").limit(100),
     myReports(),
   ]);
+  // messages with the facilities desk on my bookings (1138)
+  const bookings = (mine.data ?? []) as unknown as MyBooking[];
+  const { data: msgs } = bookings.length ? await supabase.rpc("ops_booking_messages" as never, { p_ids: bookings.map((b) => b.id) } as never) : { data: [] };
+  const rows = bookings.map((b) => ({ ...b, messages: ((msgs ?? []) as unknown as BookingMsg[]).filter((m) => m.booking_id === b.id) }));
   return (
     <div>
       <PageHead title="Facilities">
@@ -77,7 +81,7 @@ export default async function FacilitiesPage({ searchParams }: { searchParams: S
         <PanelButton label={bookable.some((f) => f.is_equipment) ? "Book a room or equipment" : "Book a room"} icon="new" startOpen={facilityId > 0}><BookRoom facilities={bookable} facilityId={facilityId} day={day} busy={(busyRes.data ?? []) as unknown as Busy[]} /></PanelButton>
       </PageHead>
       <div className="space-y-9">
-        <MyBookings rows={(mine.data ?? []) as unknown as MyBooking[]} />
+        <MyBookings rows={rows} />
         <StaffReports rows={reports} />
       </div>
     </div>

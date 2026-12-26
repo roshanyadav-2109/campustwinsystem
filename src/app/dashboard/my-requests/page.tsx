@@ -6,6 +6,7 @@ import { Icon } from "@/ui/kit";
 import { FactBlocks, None, PanelButton, Records } from "@/components/student/record-list";
 import { AskPanel } from "@/components/student/ask-form";
 import { createMyRequest } from "./actions";
+import { MyThings, type Thing } from "./things";
 
 type FieldDef = { key: string; label: string; kind: string; required: boolean; options: string[] | null; help: string | null };
 type MyType = { id: number; name: string; description: string | null; confidential: boolean; fields: FieldDef[] };
@@ -18,9 +19,19 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
   if (denied) return denied;
   const sp = await searchParams;
   const typeId = Number(sp.type) || null;
-  const { data } = await (await createClient()).rpc("desk_my_requests" as never, { p_product: "campustwin", p_org: null } as never);
+  const supabase = await createClient();
+  const [{ data }, { data: things }] = await Promise.all([
+    supabase.rpc("desk_my_requests" as never, { p_product: "campustwin", p_org: null } as never),
+    supabase.rpc("ops_my_things" as never), // null for students
+  ]);
   const d = (data ?? { can: false }) as unknown as MyList;
-  return <Requests d={d} typeId={typeId} asking={sp.add === "1"} />;
+  const held = (things ?? []) as unknown as Thing[];
+  return (
+    <>
+      <Requests d={d} typeId={typeId} asking={sp.add === "1"} />
+      {held.length > 0 && <div className="mt-9"><MyThings rows={held} /></div>}
+    </>
+  );
 }
 
 // The requests: what is waiting on them first in view, one table, and the form in the side panel.

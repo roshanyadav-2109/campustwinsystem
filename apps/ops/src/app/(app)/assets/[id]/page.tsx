@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getOpsCtx } from "@/lib/context";
@@ -7,7 +8,9 @@ import { PageHeader, Section, Empty, inputCls, inputBase, labelCls, btnPrimary, 
 import { ActionForm, Submit } from "@/components/action-form";
 import { AssetForm, type AssetRow } from "@/lib/facilities/asset-form";
 import { ASSET_EVENTS, ASSET_STATUS, assetStatusLabel, eventLabel, money, WO_STATUS, REQ_STATUS, fmtWhen } from "@/lib/facilities/labels";
-import { addEvent } from "../actions";
+import { addEvent, decideReturn } from "../actions";
+import { ownFields, ownValue } from "@/lib/facilities/asset-list";
+import { presignGetNamed, storageReady } from "@/lib/r2";
 import { withPeople, staffLink } from "@/lib/attach-people";
 
 export const metadata = { title: "Asset" };
@@ -38,6 +41,14 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
     // Finance's part of this asset (cost, depreciation), when the institution links Operations and Finance (0584)
     db.rpc("ops_asset_finance", { p_asset: id }),
   ]);
+  const [fields, { data: retData }] = await Promise.all([
+    ownFields(db),
+    // requests to return it (1140): the database shows them to the person in charge and to viewers of the place
+    withPeople(db, db.schema("ops").from("asset_return").select("id, staff_id, note, photos, status, condition, reply, created_at").eq("asset_id", id).order("id", { ascending: false }).limit(20), [staffLink("staff_id", "staff")]),
+  ]);
+  const returns = await Promise.all(((retData ?? []) as { id: number; note: string | null; photos: string[]; status: string; condition: string | null; reply: string | null; created_at: string; staff: { full_name: string } | null }[])
+    .map(async (r) => ({ ...r, links: storageReady() ? await Promise.all(r.photos.map((k, i) => presignGetNamed(k, `return-${r.id}-${i + 1}.${k.split(".").pop()}`).catch(() => null))) : [] })));
+  const mineFields = fields.filter((f) => f.category.trim().toLowerCase() === (a.category ?? "").trim().toLowerCase());
   const fin = finData as { status: string; books: string; tag: string | null; cost: number | null; depreciation: number | null } | null;
   const staff = ((staffRes.data ?? []) as { id: number; full_name: string }[]).map((x) => ({ id: x.id, name: x.full_name }));
   const unitName = new Map(ctx.units.map((u) => [u.id, u.name]));
@@ -56,13 +67,14 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
         <div className="space-y-4">
           {editing ? (
             <Section title="Edit asset" right={<Link className={linkCls} href={`/assets/${id}`}>Cancel</Link>}>
-              <AssetForm a={a} units={[...units.filter((u) => u.myRole !== "viewer" || u.id === a.unit_id).map((u) => ({ id: u.id, name: u.name })), ...(units.some((u) => u.id === a.unit_id) ? [] : [{ id: a.unit_id, name: unit?.name ?? "Where it is now" }])]} facilities={(facRes.data ?? []) as { id: number; name: string }[]} staff={staff} />
+              <AssetForm a={a} units={[...units.filter((u) => u.myRole !== "viewer" || u.id === a.unit_id).map((u) => ({ id: u.id, name: u.name })), ...(units.some((u) => u.id === a.unit_id) ? [] : [{ id: a.unit_id, name: unit?.name ?? "Where it is now" }])]} facilities={(facRes.data ?? []) as { id: number; name: string }[]} staff={staff} fields={fields} />
             </Section>
           ) : (
             <Section title="Details">
               <dl className="grid grid-cols-[140px_1fr] gap-x-3 gap-y-1.5 text-[13.5px]">
                 {(a.make || a.model) && <><dt className="text-cx-muted">Make and model</dt><dd>{[a.make, a.model].filter(Boolean).join(" ")}</dd></>}
                 {a.serial_no && <><dt className="text-cx-muted">Serial no.</dt><dd>{a.serial_no}</dd></>}
+                {mineFields.map((f) => a.extra?.[String(f.id)] && <Fragment key={f.id}><dt className="text-cx-muted">{f.name}</dt><dd>{f.kind === "date" ? fmtDate(a.extra[String(f.id)]) : ownValue(f, a.extra[String(f.id)])}</dd></Fragment>)}
                 {a.sub_category && <><dt className="text-cx-muted">Sub-category</dt><dd>{a.sub_category}</dd></>}
                 {(a.insurer || a.insured_to) && <><dt className="text-cx-muted">Insurance</dt><dd>{a.insured_to ? <Status tone={a.insured_to < today ? "bad" : a.insured_to <= addDays(today, 30) ? "warn" : "ok"}>{a.insured_to < today ? "Ended " : "Until "}{fmtDate(a.insured_to)}</Status> : "No end date"}<span className="block text-cx-text-2">{[a.insurer, a.policy_no && `policy ${a.policy_no}`].filter(Boolean).join(", ")}</span></dd></>}
                 <dt className="text-cx-muted">Bought</dt><dd>{[fmtDate(a.purchase_date), money(a.purchase_value), a.supplier, a.invoice_no && `invoice ${a.invoice_no}`].filter(Boolean).join(" · ") || "Not recorded"}</dd>
@@ -75,6 +87,36 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
                 <dt className="text-cx-muted">Spent on it</dt><dd>{money(spent)} <span className="text-cx-muted">(service and repairs recorded)</span></dd>
                 {a.notes && <><dt className="text-cx-muted">Notes</dt><dd className="whitespace-pre-line">{a.notes}</dd></>}
               </dl>
+            </Section>
+          )}
+          {returns.length > 0 && (
+            <Section title="Return requests" flush>
+              <ul className="divide-y divide-cx-line text-[13px]">
+                {returns.map((r) => (
+                  <li key={r.id} className="space-y-1.5 px-5 py-3 text-cx-text-2">
+                    <p><b className="font-medium text-cx-text">{r.staff?.full_name}</b> <span className="text-cx-muted">{fmtWhen(r.created_at)}</span>{" "}
+                      <Status tone={r.status === "asked" ? "warn" : r.status === "accepted" ? "ok" : "off"}>{r.status === "asked" ? "Waiting" : r.status === "accepted" ? "Accepted" : r.status === "sent_back" ? "Sent back" : "Closed"}</Status></p>
+                    {r.note && <p className="whitespace-pre-line">{r.note}</p>}
+                    {r.links.length > 0 && <p className="flex gap-3">{r.links.map((l, i) => l && <a key={i} href={l} target="_blank" rel="noreferrer" className={linkCls}>Picture {i + 1}</a>)}</p>}
+                    {(r.condition || r.reply) && <p className="text-cx-muted">{[r.condition && `Condition: ${r.condition === "not_working" ? "not working" : r.condition}`, r.reply].filter(Boolean).join(". ")}</p>}
+                    {r.status === "asked" && canEdit && (
+                      <div className="flex flex-wrap items-center gap-3 pt-1">
+                        <ActionForm action={decideReturn} className="flex flex-wrap items-center gap-2">
+                          <input type="hidden" name="id" value={r.id} /><input type="hidden" name="decision" value="accept" />
+                          <select name="condition" required defaultValue="" aria-label="Condition" className={inputBase}><option value="" disabled>Condition</option><option value="good">Good</option><option value="damaged">Damaged</option><option value="not_working">Not working</option></select>
+                          <input name="reply" maxLength={300} placeholder="Note" aria-label="Note" className={inputBase} />
+                          <Submit className={btnPrimary} pending="Saving">Accept return</Submit>
+                        </ActionForm>
+                        <ActionForm action={decideReturn} className="flex flex-wrap items-center gap-2">
+                          <input type="hidden" name="id" value={r.id} /><input type="hidden" name="decision" value="back" />
+                          <input name="reply" required minLength={3} maxLength={300} placeholder="Why it is sent back" aria-label="Why it is sent back" className={inputBase} />
+                          <Submit className={btnGhost} pending="Saving">Send back</Submit>
+                        </ActionForm>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
             </Section>
           )}
           <Section title="History" flush>

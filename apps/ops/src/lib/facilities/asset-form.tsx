@@ -2,18 +2,19 @@ import { inputCls, labelCls, btnPrimary } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveAsset } from "@/app/(app)/assets/actions";
 import { ASSET_STATUS } from "@/lib/facilities/labels";
+import { OwnFields, type OwnField } from "@/lib/facilities/own-fields";
 
 export type AssetRow = { id: number; unit_id: number; facility_id: number | null; code: string; name: string; category: string | null; make: string | null; model: string | null;
   serial_no: string | null; purchase_date: string | null; purchase_value: number | null; supplier: string | null; invoice_no: string | null; warranty_to: string | null;
   amc_vendor: string | null; amc_contact: string | null; amc_from: string | null; amc_to: string | null; amc_cost: number | null; amc_visits_per_year: number | null;
   status: string; assigned_staff_id: number | null; notes: string | null;
-  sub_category: string | null; insurer: string | null; policy_no: string | null; insured_to: string | null };
+  sub_category: string | null; insurer: string | null; policy_no: string | null; insured_to: string | null; extra?: Record<string, string> | null };
 
 type Opt = { id: number; name: string };
 const F = ({ id, label, children }: { id: string; label: string; children: React.ReactNode }) => <div><label htmlFor={id} className={labelCls}>{label}</label>{children}</div>;
 
 // Add or change an asset: what it is, where it is, purchase, warranty and AMC.
-export function AssetForm({ a, units, facilities, staff }: { a?: AssetRow; units: Opt[]; facilities: Opt[]; staff: Opt[] }) {
+export function AssetForm({ a, units, facilities, staff, fields = [] }: { a?: AssetRow; units: Opt[]; facilities: Opt[]; staff: Opt[]; fields?: OwnField[] }) {
   return (
     <ActionForm action={saveAsset} className="space-y-3" key={a?.id ?? "new"}>
       {a && <input type="hidden" name="id" value={a.id} />}
@@ -26,6 +27,7 @@ export function AssetForm({ a, units, facilities, staff }: { a?: AssetRow; units
         <F id="sub_category" label="Sub-category (optional)"><input id="sub_category" name="sub_category" maxLength={60} defaultValue={a?.sub_category ?? ""} className={inputCls} /></F>
         <F id="status" label="Status"><select id="status" name="status" defaultValue={a?.status ?? "in_use"} className={inputCls}>{ASSET_STATUS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></F>
       </div>
+      {fields.length > 0 && <OwnFields fields={fields} category={a?.category ?? ""} values={a?.extra ?? {}} />}
       <F id="unit" label="Registered in"><select id="unit" name="unit" required defaultValue={a?.unit_id ?? units[0]?.id} className={inputCls}>{units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></F>
       <F id="facility" label="Room (optional)"><select id="facility" name="facility" defaultValue={a?.facility_id ?? ""} className={inputCls}><option value="">None</option>{facilities.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></F>
       <div className="grid grid-cols-3 gap-2">

@@ -1,0 +1,104 @@
+-- Self-test for 1140 (asset returns). Rolled back; raises on failure.
+begin;
+do $$
+declare v_school bigint; v_su uuid; v_office uuid; v_zone bigint; v_ok boolean; v_n int; v_id bigint; v_id2 bigint; v_asset bigint; v_j jsonb;
+  t_u uuid[]; t_s bigint[];
+  v_outschool uuid; v_key text;
+begin
+  select s.school_id, ps.id into v_school, v_su from public.student s join public.profile ps on ps.student_id = s.id and ps.role = 'student' where s.id = 3736 limit 1;
+  select p.id into v_office from public.profile p join public.staff sf on sf.id = p.staff_id where sf.school_id = v_school and sf.role = 'office' and sf.left_on is null order by p.id limit 1;
+  -- four teachers with no Operations work at all
+  select array_agg(q.pid), array_agg(q.sid) into t_u, t_s from (select distinct on (sf.id) p.id pid, sf.id sid from public.profile p join public.staff sf on sf.id = p.staff_id
+     where sf.school_id = v_school and sf.role = 'subject_teacher' and sf.left_on is null
+       and not exists (select 1 from ops.ops_unit_staff u where u.staff_id = sf.id) and not exists (select 1 from ops.ops_role_grant g where g.staff_id = sf.id)
+       and not exists (select 1 from ops.asset_category_staff c where c.staff_id = sf.id)
+     order by sf.id, p.id limit 4) q;
+  select id into v_zone from ops.ops_unit where school_id = v_school and kind = 'facility_zone' and active order by id limit 1;
+  if cardinality(t_u) < 4 or v_office is null or v_zone is null or v_su is null then raise exception 'FAIL setup'; end if;
+  insert into ops.ops_unit_staff (school_id, unit_id, staff_id, unit_role) values (v_school, v_zone, t_s[2], 'staff'), (v_school, v_zone, t_s[4], 'viewer');
+  insert into ops.asset (school_id, unit_id, code, name, category, assigned_staff_id) values (v_school, v_zone, 'QA1140', 'QA laptop', 'QA1140', t_s[1]) returning id into v_asset;
+  v_key := 'ops/' || v_school || '/returns/' || v_zone || '/abc-1.jpg';
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub', t_u[3], 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  v_ok := false; begin perform public.ops_asset_return_ask(v_asset, 'x'); exception when others then v_ok := sqlerrm like 'Only the person who holds%'; if not v_ok then raise; end if; end;
+  if not v_ok then raise exception 'FAIL outsider asks'; end if;
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub', t_u[2], 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  v_ok := false; begin perform public.ops_asset_return_ask(v_asset, 'x'); exception when others then v_ok := sqlerrm like 'Only the person who holds%'; if not v_ok then raise; end if; end;
+  if not v_ok then raise exception 'FAIL desk (not the holder) asks'; end if;
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub', v_su, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  v_ok := false; begin perform public.ops_asset_return_ask(v_asset, 'x'); exception when others then v_ok := sqlerrm like 'Only the person who holds%'; if not v_ok then raise; end if; end;
+  if not v_ok then raise exception 'FAIL student asks'; end if;
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub', t_u[1], 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  select public.ops_my_things() into v_j;
+  if not v_j @> json_build_array(json_build_object('id', v_asset))::jsonb or not public.ops_has_things() then raise exception 'FAIL holder does not see the thing'; end if;
+  v_ok := false; begin perform public.ops_asset_return_ask(v_asset, 'x', array['ops/0/returns/1/a.jpg']); exception when others then v_ok := sqlerrm like '%does not belong here'; if not v_ok then raise; end if; end;
+  if not v_ok then raise exception 'FAIL picture of another place'; end if;
+  v_id := public.ops_asset_return_ask(v_asset, 'Screen is fine', array[v_key]);
+  v_ok := false; begin perform public.ops_asset_return_ask(v_asset, 'again'); exception when others then v_ok := sqlerrm like 'You have already asked%'; if not v_ok then raise; end if; end;
+  if not v_ok then raise exception 'FAIL asked twice'; end if;
+  v_ok := false; begin perform public.ops_asset_return_decide(v_id, true, 'good'); exception when others then v_ok := sqlerrm like 'Only the person in charge%'; if not v_ok then raise; end if; end;
+  if not v_ok then raise exception 'FAIL holder accepts own'; end if;
+  v_ok := false; begin update ops.asset_return set status = 'accepted' where id = v_id; exception when others then v_ok := sqlerrm like '%permission denied%'; if not v_ok then raise; end if; end;
+  if not v_ok then raise exception 'FAIL direct write'; end if;
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub', t_u[3], 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  select count(*) into v_n from ops.asset_return where id = v_id;
+  if v_n <> 0 then raise exception 'FAIL outsider sees the request'; end if;
+  v_ok := false; begin perform public.ops_asset_return_decide(v_id, true, 'good'); exception when others then v_ok := sqlerrm like 'Only the person in charge%'; if not v_ok then raise; end if; end;
+  if not v_ok then raise exception 'FAIL outsider decides'; end if;
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub', v_su, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  select count(*) into v_n from ops.asset_return where id = v_id;
+  if v_n <> 0 then raise exception 'FAIL student sees the request'; end if;
+  v_ok := false; begin perform public.ops_asset_return_decide(v_id, true, 'good'); exception when others then v_ok := sqlerrm like 'Only the person in charge%'; if not v_ok then raise; end if; end;
+  if not v_ok then raise exception 'FAIL student decides'; end if;
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub', t_u[4], 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  select count(*) into v_n from ops.asset_return where id = v_id;
+  if v_n <> 1 then raise exception 'FAIL viewer does not see it'; end if;
+  v_ok := false; begin perform public.ops_asset_return_decide(v_id, true, 'good'); exception when others then v_ok := sqlerrm like 'Only the person in charge%'; if not v_ok then raise; end if; end;
+  if not v_ok then raise exception 'FAIL viewer decides'; end if;
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub', t_u[2], 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  v_ok := false; begin perform public.ops_asset_return_decide(v_id, false); exception when others then v_ok := sqlerrm like 'Say why%'; if not v_ok then raise; end if; end;
+  if not v_ok then raise exception 'FAIL sent back with no reason'; end if;
+  perform public.ops_asset_return_decide(v_id, false, null, 'Bring the charger too');
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub', t_u[1], 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  v_id := public.ops_asset_return_ask(v_asset, 'With charger');
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub', t_u[2], 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  perform public.ops_asset_return_decide(v_id, true, 'damaged', 'Small dent');
+  select count(*) into v_n from ops.asset where id = v_asset and assigned_staff_id is null and status = 'in_store';
+  if v_n <> 1 then raise exception 'FAIL asset not free'; end if;
+  select count(*) into v_n from ops.asset_event where asset_id = v_asset and kind = 'return' and note like '%Condition: damaged%With charger%';
+  if v_n <> 1 then raise exception 'FAIL history'; end if;
+  -- taken back the old way closes a waiting request
+  update ops.asset set assigned_staff_id = t_s[1] where id = v_asset;
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub', t_u[1], 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  v_id := public.ops_asset_return_ask(v_asset);
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub', t_u[2], 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  update ops.asset set assigned_staff_id = null where id = v_asset;
+  select count(*) into v_n from ops.asset_return where id = v_id and status = 'closed';
+  if v_n <> 1 then raise exception 'FAIL stale request left open'; end if;
+  execute 'reset role';
+  raise notice 'test-1140 OK';
+end $$;
+rollback;

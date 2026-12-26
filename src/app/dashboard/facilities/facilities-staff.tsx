@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Btn, Fld, Input, Note, Select, Textarea } from "@/ui/parts";
 import { ConfirmDialog, Icon, Sign, StateButton } from "@/ui/kit";
 import { Facts, Records } from "@/components/student/record-list";
-import { bookRoom, cancelBooking, reportProblem, requestStep } from "./actions";
+import { bookRoom, cancelBooking, reportProblem, requestStep, sendBookingMessage } from "./actions";
 import { CATEGORIES, PHOTO_MAX, PHOTO_TYPES, type Busy, type FacilityOpt, type MyBooking, type MyRequest } from "./shared";
 
 type Msg = { ok: boolean; text: string } | null;
@@ -76,9 +76,34 @@ export function MyBookings({ rows }: { rows: MyBooking[] }) {
       columns={[{ label: "Room", width: "22%" }, { label: "Day", width: "15%" }, { label: "Time", width: "18%" }, { label: "For" }, { label: "Status", width: "19%" }]}
       rows={rows.map((b) => ({
         id: b.id, name: b.facility?.name ?? "Room", cells: [b.facility?.name ?? "Room", dayOf(b.starts_at), `${time(b.starts_at)} to ${time(b.ends_at)}`, b.purpose, <span key="s">{BOOKED(b)}</span>],
-        body: <Facts facts={[["Status", BOOKED(b)], ["Day", dayOf(b.starts_at)], ["Time", `${time(b.starts_at)} to ${time(b.ends_at)}`], ["For", b.purpose], ["Note", b.decision_note]]} />,
+        body: <><Facts facts={[["Status", BOOKED(b)], ["Day", dayOf(b.starts_at)], ["Time", `${time(b.starts_at)} to ${time(b.ends_at)}`], ["For", b.purpose], ["Note", b.decision_note]]} />
+          <BookingMessages b={b} /></>,
         foot: ["requested", "approved"].includes(b.status) && notOver(b.ends_at) ? <CancelBooking id={b.id} many={(series.get(b.series_id) ?? 0) > 1} /> : undefined,
       }))} />
+  );
+}
+// short messages with the facilities desk, until the booking is over (1138)
+function BookingMessages({ b }: { b: MyBooking }) {
+  const router = useRouter();
+  const [text, setText] = useState("");
+  const [msg, setMsg] = useState<Msg>(null);
+  const [pending, start] = useTransition();
+  const open = ["requested", "approved"].includes(b.status) && notOver(b.ends_at);
+  const list = b.messages ?? [];
+  if (!open && !list.length) return null;
+  const send = () => start(async () => { const r = await sendBookingMessage(b.id, text); setMsg(r.ok ? null : { ok: false, text: r.error }); if (r.ok) { setText(""); router.refresh(); } });
+  return (
+    <div>
+      <h3 className="mb-3 text-[15.5px] font-semibold">Messages with the facilities desk</h3>
+      {list.length > 0 && <ul className="mb-3 space-y-2">{list.map((m) => <li key={m.id} className="rounded-[8px] bg-panel px-4 py-2.5"><span className="block font-semibold">{m.mine ? "You" : m.name}, {when(m.at)}</span><span className="whitespace-pre-line">{m.body}</span></li>)}</ul>}
+      {open && (
+        <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (text.trim()) send(); }}>
+          <Fld label="Message" htmlFor={`bm-${b.id}`}><Textarea id={`bm-${b.id}`} rows={2} maxLength={600} value={text} onChange={(e) => setText(e.target.value)} /></Fld>
+          <Btn type="submit" className="self-start" disabled={pending || !text.trim()}>Send</Btn>
+        </form>
+      )}
+      <Say m={msg} />
+    </div>
   );
 }
 function CancelBooking({ id, many }: { id: number; many: boolean }) {

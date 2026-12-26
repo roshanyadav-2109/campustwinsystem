@@ -94,3 +94,14 @@ export async function moveEquipment(_: ActionResult, f: FormData): Promise<Actio
   if (error) return { error: dbError(error) };
   return done(step === "issue" ? "Given out." : "Taken back.");
 }
+
+// a short message on a booking (1138): the person who asked and the facilities desk
+export async function messageBooking(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const a = await actor();
+  const id = intOrNull(str(f, "id"));
+  const body = str(f, "body").slice(0, 600);
+  if (!id || !body) return { error: "Write the message first." };
+  const { error } = await a.ldb.rpc("ops_booking_message_add", { p_booking: id, p_body: body });
+  if (error) return { error: dbError(error) };
+  return done("Sent.");
+}

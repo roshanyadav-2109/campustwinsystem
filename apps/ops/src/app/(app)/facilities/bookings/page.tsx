@@ -8,6 +8,7 @@ import { FacilityTabs } from "@/lib/facilities/tabs";
 import { BOOK_STATUS, isPast } from "@/lib/facilities/labels";
 import { bookFor, cancelBookingOps, moveEquipment } from "../actions";
 import { withPeople, staffLink } from "@/lib/attach-people";
+import { bookingMessages, Messages } from "@/lib/facilities/messages";
 
 export const metadata = { title: "Bookings" };
 
@@ -39,6 +40,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
   const byFac = facilities.filter((f) => !fid || f.id === fid).map((f) => ({ f, list: bookings.filter((b) => b.facility_id === f.id) })).filter((g) => g.list.length || fid);
   const staff = (staffRes.data ?? []) as { id: number; full_name: string }[];
   const given = (out ?? []) as { id: number; facility_id: number; ends_at: string; staff: { full_name: string } | null }[];
+  const messages = desk ? await bookingMessages(db, bookings.map((b) => b.id)) : new Map<number, never[]>();
   const nav = (d: string) => `?day=${d}${fid ? `&facility=${fid}` : ""}`;
 
   return (
@@ -88,6 +90,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
                           {desk && !isPast(b.ends_at) && !b.issued_at && (
                             <ActionForm action={cancelBookingOps}><input type="hidden" name="id" value={b.id} /><Submit className={btnQuiet} pending="Cancelling">Cancel</Submit></ActionForm>
                           )}
+                          {desk && zones.some((z) => z.id === f.zone_unit_id && z.myRole !== "viewer") && <Messages id={b.id} list={messages.get(b.id) ?? []} open={!isPast(b.ends_at)} />}
                         </li>
                       ))}
                     </ul>
