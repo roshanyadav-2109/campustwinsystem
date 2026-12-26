@@ -32,6 +32,7 @@ const PAGE_WORDS: Record<string, string> = {
   "question-papers": "paper setting|question bank",
   invigilation: "exam duty",
   transcripts: "grade card|consolidated marksheet|degree",
+  certificates: "no dues|no due|clearance|tc|transfer certificate|bonafide|migration",
   graduation: "convocation|degree|no dues|clearance|migration certificate",
   projects: "final year project|viva|dissertation|thesis|guide",
   "certification-courses": "certificate course|value added course|add on course",

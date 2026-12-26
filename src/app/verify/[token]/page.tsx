@@ -13,6 +13,7 @@ type Grade = { valid: boolean; student_name: string; programme: string | null; s
 type Transcript = { valid: boolean; serial: string | null; semesters: string | null; student_name: string; programme: string | null; cgpa: number | null; credits: number | null; school_name: string; issued_on: string };
 type CertCourse = { valid: boolean; number: string; student_name: string; course: string; hours: number; school_name: string; issued_on: string };
 type Degree = { valid: boolean; number: string; student_name: string; title: string; division: string | null; held_on: string; school_name: string };
+type NoDues = { valid: boolean; number: string; student_name: string; programme: string | null; issued_on: string; school_name: string };
 type Cert = { kind: string; number: string | null; student_name: string; admission_no: string; issued_on: string; school_name: string; school_place: string | null; status: string };
 
 function Facts({ rows }: { rows: [string, string][] }) {
@@ -29,11 +30,13 @@ export default async function VerifyPage({ params }: { params: Promise<{ token: 
   const { token } = await params;
   const ok = /^[a-f0-9]{32,64}$/.test(token);
   const anon = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
-  const [{ data: cardData }, { data: certData }, { data: repData }, { data: admData }, { data: gcData }, { data: trData }, { data: ccData }, { data: dgData }] = ok
+  const [{ data: cardData }, { data: certData }, { data: repData }, { data: admData }, { data: gcData }, { data: trData }, { data: ccData }, { data: dgData }, { data: ndData }] = ok
     ? await Promise.all([anon.rpc("verify_id_card" as never, { p_token: token } as never), anon.rpc("verify_certificate" as never, { p_token: token } as never),
         anon.rpc("verify_report_card" as never, { p_token: token } as never), anon.rpc("verify_admit_card" as never, { p_token: token } as never), anon.rpc("verify_grade_card" as never, { p_token: token } as never),
-        anon.rpc("verify_transcript" as never, { p_token: token } as never), anon.rpc("verify_cert_course" as never, { p_token: token } as never), anon.rpc("verify_degree" as never, { p_token: token } as never)])
-    : [{ data: null }, { data: null }, { data: null }, { data: null }, { data: null }, { data: null }, { data: null }, { data: null }];
+        anon.rpc("verify_transcript" as never, { p_token: token } as never), anon.rpc("verify_cert_course" as never, { p_token: token } as never), anon.rpc("verify_degree" as never, { p_token: token } as never),
+        anon.rpc("verify_no_dues" as never, { p_token: token } as never)])
+    : [{ data: null }, { data: null }, { data: null }, { data: null }, { data: null }, { data: null }, { data: null }, { data: null }, { data: null }];
+  const noDues = ((ndData ?? []) as NoDues[])[0];
   const degree = ((dgData ?? []) as Degree[])[0];
   const courseCert = ((ccData ?? []) as CertCourse[])[0];
   const transcript = ((trData ?? []) as Transcript[])[0];
@@ -60,6 +63,12 @@ export default async function VerifyPage({ params }: { params: Promise<{ token: 
           <h1 className={`mt-2 text-[22px] font-semibold ${degree.valid ? "text-up" : "text-down"}`}>{degree.valid ? "Degree on record" : "This degree certificate is not valid"}</h1>
           <Facts rows={[["Number", degree.number], ["Student", degree.student_name], ["Awarded", degree.title], ...(degree.division ? [["Class", degree.division] as [string, string]] : []), ["Convocation", day(degree.held_on)], ["Institution", degree.school_name]]} />
           <p className="mt-4 text-[12px] text-ink-500">Compare the number, name and title with the printed certificate.</p>
+        </>
+      ) : noDues ? (
+        <>
+          <h1 className={`mt-2 text-[22px] font-semibold ${noDues.valid ? "text-up" : "text-down"}`}>{noDues.valid ? "No dues certificate on record" : "This no dues certificate has been cancelled"}</h1>
+          <Facts rows={[["Number", noDues.number], ["Student", noDues.student_name], ...(noDues.programme ? [["Programme", noDues.programme] as [string, string]] : []), ["Institution", noDues.school_name], ["Date", day(noDues.issued_on)]]} />
+          <p className="mt-4 text-[12px] text-ink-500">Compare the number and name with the printed certificate. It shows the dues as on this date.</p>
         </>
       ) : courseCert ? (
         <>

@@ -1,8 +1,9 @@
 "use client";
 // Graduation for the Registrar, the exam cell and the head: degree audit, clearance, convocation, and the rules behind them.
-// Every tab puts its own buttons in the one title row (head). Departments that only mark clearance see that tab alone.
+// Every tab puts its own buttons in the one title row (head). Departments that only mark clearance see that tab and the no dues requests.
 import { useState } from "react";
 import { AuditDesk } from "@/components/graduation/audit-desk";
+import { NoDuesPanel } from "@/components/graduation/no-dues-panel";
 import { ClearancePanel } from "@/components/graduation/clearance-panel";
 import { ConvocationPanel, type Convocation } from "@/components/graduation/convocation-panel";
 import { RulesPanel } from "@/components/graduation/rules-panel";
@@ -18,15 +19,15 @@ export type Batch = { id: number; name: string; programme_id: number; programme:
 export type Opt = { id: number; label: string };
 export type ClassOpt = { id: number; label: string; programme_id: number };
 
-const TABS = [["audit", "Degree audit"], ["clearance", "Clearance"], ["convocation", "Convocation"], ["rules", "Rules"], ["entry", "Lateral entry"], ["nep", "NEP options"]] as const;
+const TABS = [["audit", "Degree audit"], ["clearance", "Clearance"], ["nodues", "No dues requests"], ["convocation", "Convocation"], ["rules", "Rules"], ["entry", "Lateral entry"], ["nep", "NEP options"]] as const;
 type Tab = (typeof TABS)[number][0];
 
 export function StaffGraduation(props: {
-  admin: boolean; reader: boolean; batches: Batch[]; programmes: Opt[]; classes: ClassOpt[]; years: Opt[]; currentYear: number | null;
+  admin: boolean; reader: boolean; /** marks at least one department here */ marks: boolean; batches: Batch[]; programmes: Opt[]; classes: ClassOpt[]; years: Opt[]; currentYear: number | null;
   courses: Opt[]; convocations: Convocation[]; initialTab?: string; initialBatch?: number;
 }) {
   const { admin, reader, batches, programmes, courses, years } = props;
-  const visible = reader ? TABS.filter(([k]) => (k !== "rules" && k !== "entry") || admin) : TABS.filter(([k]) => k === "clearance");
+  const visible = reader ? TABS.filter(([k]) => (k !== "rules" && k !== "entry") || admin) : TABS.filter(([k]) => k === "clearance" || k === "nodues");
   const [tab, setTab] = useState<Tab>(visible.find(([k]) => k === props.initialTab)?.[0] ?? visible[0][0]);
   const [batchId, setBatchId] = useState<number | null>(batches.find((b) => b.id === props.initialBatch)?.id ?? batches[0]?.id ?? null);
   const [adding, setAdding] = useState(false);
@@ -45,6 +46,7 @@ export function StaffGraduation(props: {
       {tab === "audit" && (batch ? <AuditDesk key={batch.id} batch={batch} admin={admin} head={head} picker={picker} addBatch={add} adding={adding} onPanel={() => setAdding(false)} onRules={() => setTab("rules")} />
         : <>{head(add)}<Empty icon="students" title="No batches yet" line="A batch is the final-year class of a programme in a year." /></>)}
       {tab === "clearance" && (batch ? <ClearancePanel key={batch.id} batch={batch} admin={admin} head={head} picker={picker} /> : <>{head()}<Empty icon="students" title="No batch to clear yet" line="The Registrar adds batches in Degree audit." /></>)}
+      {tab === "nodues" && <NoDuesPanel admin={admin} marks={props.marks} head={head} />}
       {tab === "convocation" && <ConvocationPanel convocations={props.convocations} batches={batches} admin={admin} head={head} />}
       {tab === "rules" && admin && <RulesPanel programmes={programmes} courses={courses} head={head} />}
       {tab === "entry" && admin && <EntryPanel programmes={programmes} courses={courses} head={head} />}
