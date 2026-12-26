@@ -21,7 +21,7 @@ import { currentOrNext, type MyDay } from "@/components/dashboards/home-panels";
 import { minutesIST, readEvents, readNotices, shortDate, todayIST } from "@/components/dashboards/student/home-data";
 import { NoticesList } from "@/components/dashboards/student/notices-list";
 import { AreaTrend, Btn, Card, Chip, Columns, Track, fmtPct } from "@/ui/parts";
-import { FactsTable, Sign } from "@/ui/kit";
+import { Sign } from "@/ui/kit";
 import { Icon } from "@/ui/icon";
 import s from "@/components/dashboards/student/home.module.css";
 import { FigBlock, FigBlocks } from "@/ui/fig-blocks";
@@ -227,13 +227,20 @@ async function ClassAttendance({ section, yearId }: { section: SectionMeta; year
 async function ClassToday({ section }: { section: SectionMeta }) {
   const c = await classSummary(section.id);
   if (!c) return <Plain>Nothing to show</Plain>;
+  // the same rows as To do (label left, figure right), not a boxed table (owner, 26 Dec 2026)
+  const rows: { key: string; label: string; word: string; href?: string }[] = [
+    { key: "present", label: "Present", word: c.marked ? `${num(Math.max(0, c.size - c.absent.length))} /${num(c.size)}` : "Not marked", href: `${D}/attendance?section=${section.id}` },
+  ];
+  if (c.marked) rows.push({ key: "absent", label: "Absent", word: c.absent.length ? c.absent.join(", ") : "Nobody" });
+  if (c.fee_defaulters) rows.push({ key: "fees", label: "Fees overdue", word: `${num(c.fee_defaulters)} ${c.fee_defaulters === 1 ? "student" : "students"}` });
+  if (c.birthdays.length) rows.push({ key: "bday", label: "Birthdays", word: c.birthdays.map((b) => `${b.name}, ${shortDate(b.on)}`).join("; ") });
   return (
-    <FactsTable facts={[
-      ["Present", c.marked ? `${num(Math.max(0, c.size - c.absent.length))}/${num(c.size)}` : "Not marked"],
-      ["Absent", c.marked ? c.absent.join(", ") || "Nobody" : null],
-      ["Fees overdue", c.fee_defaulters ? `${num(c.fee_defaulters)} ${c.fee_defaulters === 1 ? "student" : "students"}` : null],
-      ["Birthdays", c.birthdays.map((b) => `${b.name}, ${shortDate(b.on)}`).join("; ")],
-    ]} />
+    <ul className={s.list}>{rows.map((r) => (
+      <li key={r.key}>{r.href
+        ? <Link prefetch={false} href={r.href} className={s.row}><span>{r.label}</span><em className="font-semibold" title={r.word}>{r.word}</em><Go /></Link>
+        : <div className={s.row}><span>{r.label}</span><em className="font-semibold" title={r.word}>{r.word}</em></div>}
+      </li>
+    ))}</ul>
   );
 }
 async function Bands({ section, yearId }: { section: SectionMeta; yearId: number | null }) {
