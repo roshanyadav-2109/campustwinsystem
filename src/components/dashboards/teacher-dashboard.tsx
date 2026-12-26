@@ -19,11 +19,15 @@ import { EmergencyCardButton } from "@/components/medical/emergency-card";
 import { currentOrNext, type MyDay } from "@/components/dashboards/home-panels";
 import { minutesIST, readEvents, readNotices, shortDate, todayIST } from "@/components/dashboards/student/home-data";
 import { NoticesList } from "@/components/dashboards/student/notices-list";
-import { AreaTrend, Btn, Card, Chip, Columns, Track, fmtPct } from "@/ui/parts";
+import { AreaTrend, Btn, Card, Columns, Track, fmtPct } from "@/ui/parts";
 import { Sign } from "@/ui/kit";
 import { Icon } from "@/ui/icon";
 import s from "@/components/dashboards/student/home.module.css";
 import { FigBlock, FigBlocks } from "@/ui/fig-blocks";
+import { PeriodMenu } from "@/ui/period-menu";
+import { readPeriod } from "@/lib/period-server";
+import { isOneDay } from "@/lib/periods";
+type Span = Awaited<ReturnType<typeof readPeriod>>;
 import tb from "@/components/teacher/teacher.module.css";
 
 const D = "/dashboard";
@@ -54,9 +58,9 @@ const below75 = cache(async (sectionId: number, yearId: number) => {
   return rows.filter((r) => r.total > 0 && (r.pct ?? 0) < 75).length;
 });
 // The class's present share on each of its last 30 marked days (migration 0825; empty until it is applied).
-const classDaily = cache(async (sectionId: number) => {
+const classDaily = cache(async (sectionId: number, nDays = 30) => {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("section_attendance_daily" as never, { p_section: sectionId, p_days: 30 } as never);
+  const { data, error } = await supabase.rpc("section_attendance_daily" as never, { p_section: sectionId, p_days: nDays } as never);
   if (error || !Array.isArray(data)) return [];
   return (data as { on_date: string; present: number; total: number }[]).map((r) => {
     const present = Number(r.present), total = Number(r.total);
@@ -80,6 +84,7 @@ export async function TeacherDashboard({ session, lead }: { session: Session; le
   const scope = await getStaffScope();
   const higherEd = !!session.school.higherEd;
   const myClass = scope.sectionMeta.find((m) => m.isClassTeacher) ?? null;
+  const attSpan = await readPeriod("class-att");
   const headLeads = higherEd && isScopedLead(session);
   const others = scope.sectionMeta.filter((m) => !m.isClassTeacher);
   const can = (href: string) => roleCanOpen(session.navRole, href, session.school.modules, session.school.edition, session.accessTypes);
@@ -113,7 +118,7 @@ export async function TeacherDashboard({ session, lead }: { session: Session; le
         <Tile title={higherEd ? "Lectures today" : "Classes today"} href={`${D}/schedule`} size="c7"><Today sections={scope.sectionMeta} higherEd={higherEd} canTake={!!take} /></Tile>
         <Tile title="To do" size="c5"><ToDo myClass={myClass} higherEd={higherEd} yearId={scope.currentYearId} /></Tile>
         {/* the class teacher's own class: the trend across the page; today's facts sit in To do (owner, 26 Dec 2026) */}
-        {myClass && <Tile title={`${myClass.label} attendance`} href={`${D}/attendance?section=${myClass.id}`} size=""><ClassAttendance section={myClass} yearId={scope.currentYearId} /></Tile>}
+        {myClass && <Tile title={`${myClass.label} attendance`} href={`${D}/attendance?section=${myClass.id}`} size="" right={<PeriodMenu card="class-att" value={attSpan.key} />}><ClassAttendance section={myClass} yearId={scope.currentYearId} span={attSpan} /></Tile>}
       </div>
 
       {!headLeads && lead}
@@ -133,9 +138,9 @@ export async function TeacherDashboard({ session, lead }: { session: Session; le
   );
 }
 
-function Tile({ title, href, size, children }: { title: string; href?: string; size: "c7" | "c5" | ""; children: React.ReactNode }) {
+function Tile({ title, href, size, right, children }: { title: string; href?: string; size: "c7" | "c5" | ""; right?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <Card title={title} href={href} className={`${s.tile} ${size ? s[size] : ""}`}>
+    <Card title={title} href={href} right={right} className={`${s.tile} ${size ? s[size] : ""}`}>
       <Suspense fallback={<div className="h-40"><span className="sr-only">Loading</span></div>}>{children}</Suspense>
     </Card>
   );
@@ -158,27 +163,32 @@ async function Today({ sections, higherEd, canTake }: { sections: SectionMeta[];
   const all = [...own, ...cover].sort((a, b) => a.period - b.period);
   if (!all.length) return <Plain art="no-classes-today">{higherEd ? "No lectures today" : "No classes today"}</Plain>;
   const { now, next } = currentOrNext(all.map((p) => ({ period: p.period, label: p.label, start: p.start, end: p.end, subject: p.subject })));
+  // the day as a timeline (owner, 26 Dec 2026: the plain list looked bad): time on the left, a rail with a dot per class
+  // (done, now, to come), the class and room large, the subject under it; classes already over are quieter
+  const nowMin = minutesIST();
+  const mins = (t: string | null) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : null);
   return (
-    <ul className={s.list}>
+    <ol className="ct-day">
       {all.map((p) => {
         const meta = sections.find((m) => m.label === p.section), subject = meta?.subjects.find((x) => x.name === p.subject);
         const word = now?.period === p.period ? "Now" : next?.period === p.period ? "Next" : null;
+        const end = mins(p.end), done = word !== "Now" && end != null && end <= nowMin;
         return (
-          <li key={p.key} className={`flex min-h-[52px] items-center gap-4 rounded-[5px] px-3 py-1.5 ${word === "Now" ? "bg-[var(--k-on)]" : ""}`}>
-            <span className="w-28 flex-none whitespace-nowrap tabular-nums">{p.start ? `${p.start}${p.end ? ` to ${p.end}` : ""}` : p.label}</span>
-            <span className="min-w-0 flex-1">
-              <span className="font-semibold">{p.subject ?? "Free period"}</span>
-              {(p.section || p.room) && <span className="block">{p.section}{p.room ? `, ${p.room}` : ""}</span>}
-            </span>
-            {p.cover && <Chip>Cover</Chip>}
-            {word && <span className="font-semibold">{word}</span>}
+          <li key={p.key} data-state={word === "Now" ? "now" : done ? "done" : "next"}>
+            <time>{p.start ? <><b>{p.start}</b>{p.end && <small>{p.end}</small>}</> : <b>{p.label}</b>}</time>
+            <i aria-hidden />
+            <div>
+              <b>{p.section ?? p.subject ?? "Free period"}{p.room ? <small>{p.room}</small> : null}</b>
+              <span>{p.section ? (p.subject ?? "Free period") : ""}{p.cover ? " (cover)" : ""}</span>
+            </div>
+            {word && <em>{word}</em>}
             {p.marked != null && (p.marked
-              ? <span className="flex items-center gap-1.5"><Sign kind="ok" size={18} />Marked</span>
-              : canTake && meta && <Btn size={28} href={`${D}/lectures?section=${meta.id}${subject ? `&subject=${subject.id}` : ""}&period=${p.period}`}>Take attendance</Btn>)}
+              ? <span className="ct-day-ok"><Sign kind="ok" size={16} />Marked</span>
+              : canTake && meta && <Btn kind="primary" size={28} href={`${D}/lectures?section=${meta.id}${subject ? `&subject=${subject.id}` : ""}&period=${p.period}`}>Take attendance</Btn>)}
           </li>
         );
       })}
-    </ul>
+    </ol>
   );
 }
 
@@ -209,14 +219,17 @@ async function ToDo({ myClass, higherEd, yearId }: { myClass: SectionMeta | null
 }
 
 // ---------------------------------------------------------------- the class teacher's own class
-async function ClassAttendance({ section, yearId }: { section: SectionMeta; yearId: number | null }) {
-  const [days, low] = await Promise.all([classDaily(section.id), yearId ? below75(section.id, yearId) : null]);
+async function ClassAttendance({ section, yearId, span }: { section: SectionMeta; yearId: number | null; span: Span }) {
+  const one = isOneDay(span);
+  const [all, low] = await Promise.all([classDaily(section.id, one ? 2 : span.days), yearId ? below75(section.id, yearId) : null]);
+  const days = one ? all.filter((x) => x.date === span.from) : all;
   const present = days.reduce((a, x) => a + x.present, 0), total = days.reduce((a, x) => a + x.total, 0);
-  if (!total) return <Plain art="attendance-not-marked">No attendance marked yet</Plain>;
+  if (!total) return <Plain art="attendance-not-marked">{one ? `Not marked ${span.label.toLowerCase()}` : "No attendance marked yet"}</Plain>;
+  if (one) return <FigBlocks><FigBlock label="Present" value={`${num(present)} /${num(total)}`} />{!!low && <FigBlock label="Below 75% this year" value={num(low)} bad><small>{low === 1 ? "student" : "students"}</small></FigBlock>}</FigBlocks>;
   return (
     <>
       <FigBlocks>
-        <FigBlock label={`Present, last ${days.length} days`} value={fmtPct(Math.round((present / total) * 1000) / 10)} />
+        <FigBlock label="Present" value={fmtPct(Math.round((present / total) * 1000) / 10)} />
         {!!low && <FigBlock label="Below 75% this year" value={num(low)} bad><small>{low === 1 ? "student" : "students"}</small></FigBlock>}
       </FigBlocks>
       <AreaTrend label={`${section.label} present each day`} height={150} cap={100} format={(n) => `${Math.round(n)}%`}

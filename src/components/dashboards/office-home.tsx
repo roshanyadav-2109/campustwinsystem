@@ -11,6 +11,10 @@ import { transportOn } from "@/lib/transport-on";
 import { AreaTrend, BarList, Btn, Columns, Delta, Donut, fmtPct } from "@/ui/parts";
 import { Bar } from "@/ui/kit";
 import { FigBlock, FigBlocks } from "@/ui/fig-blocks";
+import { PeriodMenu } from "@/ui/period-menu";
+import { readPeriod } from "@/lib/period-server";
+import { isOneDay } from "@/lib/periods";
+type Span = Awaited<ReturnType<typeof readPeriod>>;
 import { getAttendanceOverview } from "@/lib/data/attendance";
 import { StudentsDrill } from "@/components/dashboards/students-drill";
 import { getAttendanceDaily, getClassGender, getSectionGender, getFeeYear, dayLabel } from "@/lib/data/charts";
@@ -29,6 +33,7 @@ export async function OfficeHome({ session, lead }: { session: Session; lead?: R
   const { t } = await getT(session.school.edition);
   const higherEd = !!session.school.higherEd;
   const year = await getCurrentYear();
+  const [attSpan, classSpan, feeSpan] = await Promise.all([readPeriod("office-att"), readPeriod("office-att-class"), readPeriod("office-fees")]);
   // once this school's fees are kept in Eternity Finance (0867), the counter and the fee figures are Finance's: the button opens Finance
   // and the CampusTwin fee figures (its archive) are not shown
   const showFees = !higherEd && !staffIn(session, "finance", "fees");
@@ -46,13 +51,13 @@ export async function OfficeHome({ session, lead }: { session: Session; lead?: R
       <Suspense fallback={<Wait />}><Today yearId={year?.id ?? null} higherEd={higherEd} fees={showFees} t={t} /></Suspense>
       {!higherEd && year && (
         <Row>
-          <Tile title="Attendance, last 30 days" href={`${D}/attendance`} size="c7"><AttendanceTrend yearId={year.id} /></Tile>
-          <Tile title="Attendance by class" href={`${D}/attendance?period=month`} size="c5"><ClassAttendance yearId={year.id} /></Tile>
+          <Tile title="Attendance" href={`${D}/attendance`} size="c7" right={<PeriodMenu card="office-att" value={attSpan.key} />}><AttendanceTrend yearId={year.id} span={attSpan} /></Tile>
+          <Tile title="Attendance by class" href={`${D}/attendance?period=month`} size="c5" right={<PeriodMenu card="office-att-class" value={classSpan.key} />}><ClassAttendance yearId={year.id} span={classSpan} /></Tile>
         </Row>
       )}
       {!higherEd && (showFees || year) && (
         <Row>
-          {showFees && <Tile title="Fee collection" href={`${D}/fees?view=dayend`} size={year ? "c7" : ""}><Fees /></Tile>}
+          {showFees && <Tile title="Fee collection" href={`${D}/fees?view=dayend`} size={year ? "c7" : ""} right={<PeriodMenu card="office-fees" value={feeSpan.key} />}><Fees span={feeSpan} /></Tile>}
           {year && <Tile title="Fees this year" href={`${D}/fees?view=overview`} size={showFees ? "c5" : ""}><FeesYear yearId={year.id} /></Tile>}
         </Row>
       )}
@@ -105,12 +110,12 @@ async function FrontOffice() {
 }
 
 // ---------------------------------------------------------------- fees: this month against the same days last month, then 30 days
-async function Fees() {
+async function Fees({ span }: { span: Span }) {
   const supabase = await createClient();
   const today = todayIST();
   const monthStart = `${today.slice(0, 8)}01`;
   const lastMonthStart = (() => { const d = new Date(`${monthStart}T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 10); })();
-  const from29 = addDays(today, -29);
+  const from29 = span.from;
   const from = lastMonthStart < from29 ? lastMonthStart : from29;
   const { data: rows } = await supabase.schema("fees" as never).from("fee_payment" as never)
     .select("amount, is_refund, paid_on").gte("paid_on", from).lte("paid_on", today).eq("is_test", false).limit(5000);
@@ -124,15 +129,16 @@ async function Fees() {
   const mtd = sum(monthStart, today);
   const lastMtd = sum(lastMonthStart, sameDayLast < monthStart ? sameDayLast : addDays(monthStart, -1));
   const change = lastMtd > 0 ? Math.round(((mtd - lastMtd) / lastMtd) * 1000) / 10 : null;
-  const days = Array.from({ length: 30 }, (_, i) => addDays(from29, i));
+  const days = Array.from({ length: span.days }, (_, i) => addDays(from29, i));
   const vals = days.map((k) => Math.max(0, byDay.get(k) ?? 0));
   const thirty = vals.reduce((a, b) => a + b, 0);
+  const mid = Math.floor((days.length - 1) / 2), lastI = days.length - 1;
 
   return (
     <>
-      <FigBlocks><FigBlock label="This month" value={inr(mtd)}><Delta pct={change} /></FigBlock><FigBlock label="Last 30 days" value={inr(thirty)} /></FigBlocks>
-      <Columns label="Fees collected each day, last 30 days" height={150} format={inr} empty="No fees yet"
-        items={thirty === 0 ? [] : days.map((k, i) => ({ key: k, label: i === 0 || i === 14 || i === 29 ? shortDate(k) : "", value: vals[i], tip: `${shortDate(k)} ${inr(vals[i])}` }))} />
+      <FigBlocks><FigBlock label="This month" value={inr(mtd)}><Delta pct={change} /></FigBlock><FigBlock label={span.label} value={inr(thirty)} /></FigBlocks>
+      {!isOneDay(span) && <Columns label="Fees collected each day" height={150} format={inr} empty="No fees yet"
+        items={thirty === 0 ? [] : days.map((k, i) => ({ key: k, label: i === 0 || i === mid || i === lastI ? shortDate(k) : "", value: vals[i], tip: `${shortDate(k)} ${inr(vals[i])}` }))} />}
     </>
   );
 }
@@ -149,26 +155,34 @@ async function FeesYear({ yearId }: { yearId: number }) {
 
 // ---------------------------------------------------------------- attendance
 // Present share each day over the last 30 days that have attendance (the latest earlier year when this one has none).
-async function AttendanceTrend({ yearId }: { yearId: number }) {
-  const { days } = await getAttendanceDaily(yearId, 30);
+async function AttendanceTrend({ yearId, span }: { yearId: number; span: Span }) {
+  const one = isOneDay(span);
+  const { days: got } = await getAttendanceDaily(yearId, one ? 2 : span.days);
+  const days = one ? got.filter((d) => d.date === span.from) : got;
+  if (one) {
+    const d = days[0];
+    return d ? <FigBlocks><FigBlock label="Present" value={fmtPct(d.pct)}><small>{num(d.present)} /{num(d.total)}</small></FigBlock></FigBlocks> : <p className="py-6 text-center text-[13.5px] text-[var(--k-muted)]">Not marked {span.label.toLowerCase()}</p>;
+  }
   const last = days[days.length - 1];
   const present = days.reduce((a, d) => a + d.present, 0), total = days.reduce((a, d) => a + d.total, 0);
   const avg = total ? Math.round((present / total) * 1000) / 10 : 0;
   return (
     <>
-      {days.length > 0 && <FigBlocks><FigBlock label={`Latest, ${dayLabel(last.date)}`} value={fmtPct(last.pct)} /><FigBlock label="Average, 30 days" value={fmtPct(avg)} /></FigBlocks>}
+      {days.length > 0 && <FigBlocks><FigBlock label={`Latest, ${dayLabel(last.date)}`} value={fmtPct(last.pct)} /><FigBlock label="Average" value={fmtPct(avg)} /></FigBlocks>}
       <AreaTrend label="Present each day" format={(n) => `${Math.round(n)}%`} cap={100} height={170} empty="No attendance yet"
         points={days.map((d) => ({ label: dayLabel(d.date), value: d.pct, tip: `${dayLabel(d.date)} ${fmtPct(d.pct)} (${num(d.present)}/${num(d.total)})` }))} />
     </>
   );
 }
 // The classes' average over the same days, in order (I to XII); below 75% in red.
-async function ClassAttendance({ yearId }: { yearId: number }) {
-  const { yearId: y, days } = await getAttendanceDaily(yearId, 30);
+async function ClassAttendance({ yearId, span }: { yearId: number; span: Span }) {
+  const one = isOneDay(span);
+  const { yearId: y, days: got } = await getAttendanceDaily(yearId, one ? 2 : span.days);
+  const days = one ? got.filter((d) => d.date === span.from) : got;
   const ov = days.length && y ? await getAttendanceOverview(days[0].date, days[days.length - 1].date, y) : null;
   const classes = (ov?.classes ?? []).filter((c) => c.pct != null);
   return (
-    <BarList label="Attendance by class, average of the last 30 days marked" max={100} empty="No attendance yet"
+    <BarList label="Attendance by class" max={100} empty="No attendance yet"
       items={classes.map((c) => ({ key: String(c.id), label: c.name, value: c.pct ?? 0, text: fmtPct(c.pct ?? 0), color: (c.pct ?? 0) < 75 ? "var(--k-alert)" : undefined, note: `${c.name}: ${num(c.present)}/${num(c.total)}` }))} />
   );
 }
