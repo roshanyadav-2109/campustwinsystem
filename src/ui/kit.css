@@ -705,7 +705,7 @@
 :root:root:root .ct main .ct-rs h2 { margin: 0; font-size: 15px; font-weight: 400; line-height: 22px; }
 :root:root:root .ct main .ct-rs-big { margin: 6px 0 0; font-size: 36px; font-weight: 500; line-height: 44px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 /* many columns: tighter sides, so the table stays inside the page; long names wrap before it would run over */
-@media screen and (min-width: 1024px) { :root:root:root:root:root .ct main table.ct-st.w-full > * > tr > :is(th, td):not(.kc-go) { padding-left: 12px; padding-right: 10px; } }
+@media screen and (min-width: 1024px) { :root:root:root:root:root .ct main table.ct-st.w-full > * > tr > :is(th, td):not(.kc-go) { padding-left: 8px; padding-right: 8px; } }
 :root:root:root .ct main .ct-rs > section > .ct-chart { margin-top: auto; padding-top: 40px; }
 
 /* Filter fields are flat grey, like the search box (owner, 26 Dec 2026): no edge, no fade; a picked one is blue. Inside a grey
@@ -738,6 +738,6 @@
 
 /* The six dots on the left of a heading: this column can be dragged (owner, 26 Dec 2026). */
 :root:root:root .ct main .ct-st-th { white-space: nowrap; }
-:root:root:root .ct main .ct-st-grip { position: absolute; left: 2px; top: 50%; display: inline-flex; transform: translateY(-50%); color: #8a8f96; cursor: grab; }
+:root:root:root .ct main .ct-st-grip { display: inline-flex; margin-right: 9px; vertical-align: -2px; color: #8a8f96; cursor: grab; }
 :root:root:root .ct main .ct-st-th:hover > .ct-st-grip { color: #3c4043; }
 :root:root:root .ct main .ct-st-th:active > .ct-st-grip { cursor: grabbing; }
