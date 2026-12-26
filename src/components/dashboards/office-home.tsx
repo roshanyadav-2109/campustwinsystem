@@ -92,7 +92,7 @@ async function Today({ yearId, higherEd, fees, t }: { yearId: number | null; hig
   return (
     <Figures items={[
       { title: t("common.students"), value: num(s?.students), href: `${D}/students` },
-      !higherEd && { title: t("roles.staff"), value: num(s?.staff), href: `${D}/staff` },
+      !higherEd && { title: t("roles.staff"), value: num(s?.staff), href: `${D}/settings/teachers` },
       { title: "Sections marked today", value: att.sunday && !att.done ? "Sunday" : num(att.done), word: att.sunday && !att.done ? undefined : `/${num(att.total)}`, href: `${D}/attendance`, graph: att.total > 0 && <Bar pct={att.pct} label={`${att.done} of ${att.total} sections marked`} /> },
       fees && { title: "Fees today", value: inr(d?.collected_today), href: `${D}/fees?view=dayend` },
     ]} />
@@ -104,7 +104,7 @@ async function FrontOffice() {
   return (
     <Lines none="Quiet today" items={[
       { key: "v", label: "Visitors", n: d?.visitors_today, href: `${D}/front-desk` },
-      { key: "id", label: "ID cards to print", n: d?.id_cards_to_print, href: `${D}/id-card` },
+      { key: "id", label: "ID cards to print", n: d?.id_cards_to_print, href: `${D}/students/manage?view=files` },
       { key: "c", label: "Certificates this month", n: d?.certificates_month, href: `${D}/students` },
       { key: "b", label: "Buses running", n: f?.buses ? `${num(f.running)}/${num(f.buses)}` : null, href: `${D}/transport` },
     ]} />
