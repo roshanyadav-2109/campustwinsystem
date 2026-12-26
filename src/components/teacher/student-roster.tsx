@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Btn, Chip, Face, Note } from "@/ui/parts";
 import { OpenButton, SidePanel } from "@/ui/kit";
 import { SmartTable } from "@/ui/smart-table";
-import { RosterSummary } from "./roster-summary";
+import { RosterSummary, type AttendanceDay } from "./roster-summary";
 import { ContactCard } from "@/ui/contact-card";
 import { Dialog, StudentForm, type FormStudent } from "@/components/students/student-form";
 import { saveStudent, updateStudentDetails } from "@/app/dashboard/students/manage/actions";
@@ -18,7 +18,9 @@ type Item = { id: number; name: string; admissionNo: string; roll: number | null
 const age = (dob: string) => { const d = new Date(dob), n = new Date(); return n.getFullYear() - d.getFullYear() - (n < new Date(n.getFullYear(), d.getMonth(), d.getDate()) ? 1 : 0); };
 const longDay = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
-export function StudentRoster({ roster, records, sectionId, yearId, canEdit, office, higherEd, sections, filters, today = {} }: {
+export function StudentRoster({ roster, records, sectionId, yearId, canEdit, office, higherEd, sections, filters, today = {}, days = [] }: {
+  /** present and total on the last marked days, oldest first */
+  days?: AttendanceDay[];
   /** today's mark for each student (present, absent, late, leave); empty before attendance is taken */
   today?: Record<number, string>;
   roster: Item[]; records: FormStudent[]; sectionId: number; yearId: number; canEdit: boolean; /** the office and the principal edit the whole record, a class teacher the limited form */ office?: boolean; higherEd: boolean; sections: SectionRef[]; filters: React.ReactNode;
@@ -33,8 +35,12 @@ export function StudentRoster({ roster, records, sectionId, yearId, canEdit, off
   const noPhone = records.filter((r) => !phoneOf(r)).length;
   const mark = (m?: string) => (m === "present" ? "Present" : m === "absent" ? "Absent" : m === "late" ? "Late" : m === "leave" ? "On leave" : m ? m.charAt(0).toUpperCase() + m.slice(1) : "Not marked");
   const girls = records.filter((r) => r.gender === "female").length, boys = records.filter((r) => r.gender === "male").length;
-  const marks = roster.map((r) => today[r.id]).filter(Boolean), marked = marks.length;
-  const present = marks.filter((m) => m === "present" || m === "late").length, absent = marks.filter((m) => m === "absent").length;
+  const marks = roster.map((r) => today[r.id]).filter(Boolean);
+  const present = marks.filter((m) => m === "present" || m === "late").length;
+  const pics = new Set(roster.filter((r) => r.photo).map((r) => r.id));
+  const gaps: { label: string; no: (r: FormStudent) => boolean }[] = [
+    { label: "Photo", no: (r) => !pics.has(r.id) }, { label: "Phone", no: (r) => !phoneOf(r) }, { label: "Parent", no: (r) => !r.guardian }, { label: "Birth date", no: (r) => !r.dob },
+  ];
   // a gap every student shares is said once above the table, not on every row
   const somePhone = noPhone < records.length;
   const s = roster.find((r) => r.id === openId), rec = s && byId.get(s.id), g = rec?.guardian;
@@ -43,8 +49,10 @@ export function StudentRoster({ roster, records, sectionId, yearId, canEdit, off
     <>
       {filters}
       {saved && <div className="mb-3"><Note ok>Changes saved</Note></div>}
-      <RosterSummary total={roster.length} girls={girls} boys={boys} words={higherEd ? ["Female", "Male"] : ["Girls", "Boys"]} marked={marked} present={present} absent={absent} photos={roster.filter((r) => r.photo).length} phones={records.length ? records.length - noPhone : null} />
-      {/* a sheet-like table (owner, 26 Dec 2026): dropdowns above filter the rows, every heading sorts and filters, headings drag */}
+      <RosterSummary total={roster.length} marked={marks.length} present={present} days={days} incomplete={records.filter((r) => gaps.some((x) => x.no(r))).length}
+        genders={[{ label: higherEd ? "Female" : "Girls", n: girls }, { label: higherEd ? "Male" : "Boys", n: boys }, { label: "Other", n: records.filter((r) => r.gender && r.gender !== "female" && r.gender !== "male").length }]}
+        missing={records.length ? gaps.map((x) => ({ label: x.label, n: records.filter(x.no).length })) : []} />
+      {/* a sheet-like table (owner, 26 Dec 2026): tick boxes above filter the rows, every heading sorts and filters, headings drag */}
       <SmartTable id={`students-${office ? "office" : "staff"}`} rows={roster} rowKey={(r) => r.id} className={tb.table}
         onOpen={(r) => { setSaved(false); setOpenId(r.id); }}
         picks={[

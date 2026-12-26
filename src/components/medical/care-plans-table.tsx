@@ -16,7 +16,7 @@ export function CarePlansTable({ rows, tableClass }: { rows: CareRow[]; tableCla
       picks={[
         { key: "allergy", label: "Allergy", options: [...new Set(rows.map((r) => r.allergies).filter(Boolean) as string[])].sort().map((a) => ({ key: a, label: a, test: (r: CareRow) => r.allergies === a })) },
         { key: "blood", label: "Blood group", options: [...new Set(rows.map((r) => r.blood).filter(Boolean) as string[])].sort().map((a) => ({ key: a, label: a, test: (r: CareRow) => r.blood === a })) },
-      ]}
+      ].filter((p) => p.options.length > 1 && p.options.length <= 6)}
       cols={[
         { key: "name", label: "Student", head: true, text: (r) => r.name, noFilter: true,
           cell: (r) => <span className="flex min-w-0 items-center gap-3"><Face name={r.name} photo={r.photo} gender={r.gender} official={false} size={28} /><span className="min-w-0">{r.name}</span></span> },
