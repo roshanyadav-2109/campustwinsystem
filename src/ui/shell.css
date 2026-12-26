@@ -146,9 +146,11 @@
   .sh-rail { background: #141518; box-shadow: none; }
   .sh-top { background: #141518; box-shadow: none; } /* same deep black as the left bar, so there is no seam at the top-left corner */
   .sh-rail nav > :is(a, button):hover { background: rgb(255 255 255 / .07); }
-  .sh-rail nav > [aria-current], .sh-rail nav > [aria-current]:hover { background: transparent; color: #fff; } /* no block: the white marker line and full-white label show the open section */
+  .sh-rail nav > [aria-current], .sh-rail nav > [aria-current]:hover { background: transparent; color: #fff; } /* no block: the red marker line and full-white label show the open section */
   .sh-rail nav > :is(a, button):not([aria-current]) { color: rgb(255 255 255 / .62); }
   .sh-rail nav > :is(a, button):not([aria-current]):hover { color: #fff; }
-  .sh-rail nav > [aria-current]::before { background: #fff; }
-  .sh-menu a[aria-current]::before { background: #14161a; }
+  /* the open section: red line in the black bar; the open page: the blue light in the second menu (owner, 26 Dec 2026) */
+  .sh-rail nav > [aria-current]::before { background: linear-gradient(180deg, #ff4a3d, #e31b13); }
+  .sh-menu a[aria-current], .sh-menu a[aria-current]:hover { background: linear-gradient(90deg, rgb(26 107 255 / .2), rgb(26 107 255 / .09) 52%, rgb(26 107 255 / 0)); color: #0a49b8; }
+  .sh-menu a[aria-current]::before { background: linear-gradient(180deg, #4c8dff, #0b57d0); }
 }
