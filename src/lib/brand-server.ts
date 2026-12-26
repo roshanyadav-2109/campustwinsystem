@@ -51,7 +51,7 @@ function toBrand(r: Row): Brand {
     slug: r.slug,
     name,
     place,
-    fullName: place ? `${name}, ${place}` : name,
+    fullName: place && !name.toLowerCase().includes(place.toLowerCase()) ? `${name}, ${place}` : name, // "College, Udaipur" already says where it is
     shortName: (r.short_name && r.short_name.trim()) || name,
     monogram: ((r.monogram && r.monogram.trim()) || name).slice(0, 2).toUpperCase(),
     // "none": the institution shows no logo (its monogram instead)

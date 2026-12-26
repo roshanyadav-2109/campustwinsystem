@@ -28,7 +28,7 @@ export const SCHOOL = {
   /** Sub-line under the name, e.g. "IIT Kharagpur". May be "". */
   place,
   /** "Name, Place" — letterheads, report cards, sign-in. */
-  fullName: place ? `${name}, ${place}` : name,
+  fullName: place && !name.toLowerCase().includes(place.toLowerCase()) ? `${name}, ${place}` : name, // "College, Udaipur" already says where it is
   /** Compact label for the browser title bar. */
   shortName: pick(process.env.NEXT_PUBLIC_SCHOOL_SHORT_NAME, "CampusTwin"),
   /** Shown when the logo file is missing. */

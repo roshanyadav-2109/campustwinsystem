@@ -62,7 +62,7 @@ export function ResearchForm({ item, setup, act, onSaved }: { item: Item | null;
       {kind === "publication" && <>
         {f.sub !== "book" && box("doi", "DOI", { maxLength: 200, placeholder: "10.1000/182" })}
         <div className="grid gap-3 sm:grid-cols-2">{(f.sub === "journal" || f.sub === "conference" || !f.sub) && box("issn", "ISSN", { maxLength: 20 })}{f.sub !== "journal" && box("isbn", "ISBN", { maxLength: 20 })}</div>
-        <fieldset><legend className="kc-label mb-1">Indexed in</legend>{Object.entries(INDEX).map(([k, v]) => <Checkbox key={k} label={v} checked={indexing.includes(k)} onChange={(e) => setIndexing(e.target.checked ? [...indexing, k] : indexing.filter((x) => x !== k))} />)}</fieldset>
+        <fieldset><legend className="kc-label mb-1">Indexed in</legend><div className="grid grid-cols-2 gap-x-4 gap-y-2">{Object.entries(INDEX).map(([k, v]) => <Checkbox key={k} label={v} checked={indexing.includes(k)} onChange={(e) => setIndexing(e.target.checked ? [...indexing, k] : indexing.filter((x) => x !== k))} />)}</div></fieldset>
       </>}
       {NUMBER[kind] && box("number", NUMBER[kind], { maxLength: 80 })}
       {kind === "award" && pick("level", "Level", Object.keys(LEVEL), LEVEL, false)}

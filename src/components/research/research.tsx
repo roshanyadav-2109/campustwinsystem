@@ -35,19 +35,16 @@ export function Research({ setup, mine, others, calendar, academic }: { setup: S
       rows.map((r) => [r.kind === "publication" ? typeOf(r) : `${KIND[r.kind]}${r.sub ? `, ${SUB[r.sub]}` : ""}`, r.title, r.scholar_name, people(r), r.department, r.place, r.on_date, r.ends_on, r.status && STATUS[r.status], r.doi, r.issn, r.isbn, r.indexing.map((x) => INDEX[x]).join("; "), r.number, r.level && LEVEL[r.level], r.link,
         ...(cash ? [r.money ? r.amount : ""] : []), { waiting: "Waiting", confirmed: "Confirmed", returned: "Sent back" }[r.state]]));
   };
+  const whose = others ? <Filter label="Show" value={view} onChange={(v) => { show(null); setTick(new Set()); setView(v as View); }} options={[{ value: "mine", label: "Mine" }, { value: "others", label: `${setup.all ? "Everyone" : "My department"}${waiting ? ` (${waiting} to confirm)` : ""}` }, { value: "counts", label: "Counts by year" }]} /> : undefined;
   return (
     <div>
       <PageHead title="Research">
         {setup.can_cell && <Btn onClick={() => show("cell")}>Research cell</Btn>}
         <Btn kind="primary" icon="new" onClick={() => show("add")}>Add research</Btn>
       </PageHead>
-      {others && (
-        <FilterBar label="Whose research">
-          <Filter label="Show" value={view} onChange={(v) => { show(null); setTick(new Set()); setView(v as View); }} options={[{ value: "mine", label: "Mine" }, { value: "others", label: `${setup.all ? "Everyone" : "My department"}${waiting ? ` (${waiting} to confirm)` : ""}` }, { value: "counts", label: "Counts by year" }]} />
-        </FilterBar>
-      )}
-      {view === "counts" ? <Counts calendar={calendar} academic={academic} cash={setup.money} /> : (
+      {view === "counts" ? <Counts calendar={calendar} academic={academic} cash={setup.money} whose={whose} /> : (
         <Records key={view} title={view === "mine" ? "My research" : "Research"} rows={rows} rowKey={(r) => String(r.id)} name={nameOf} page={25} none={view === "mine" ? "You have not added any research yet" : "No research records yet"} open={open} onOpen={show}
+          first={whose}
           right={rows.length > 0 && <Btn icon="download" onClick={download}>Download</Btn>}
           filters={[
             { key: "k", label: "Type", all: "All types", options: (Object.keys(KIND) as Kind[]).filter((k) => rows.some((r) => r.kind === k)).map((k) => ({ value: k, label: KIND[k] })), test: (r, v) => r.kind === v },
@@ -116,7 +113,7 @@ export function Research({ setup, mine, others, calendar, academic }: { setup: S
 }
 
 /** Confirmed records by year and department. */
-function Counts({ calendar, academic, cash }: { calendar: Count[]; academic: Count[]; cash: boolean }) {
+function Counts({ calendar, academic, cash, whose }: { calendar: Count[]; academic: Count[]; cash: boolean; whose?: React.ReactNode }) {
   const [by, setBy] = useState("calendar");
   const list = by === "calendar" ? calendar : academic;
   const years = [...new Set(list.map((r) => r.year))].sort().reverse().slice(0, 5);
@@ -126,7 +123,7 @@ function Counts({ calendar, academic, cash }: { calendar: Count[]; academic: Cou
   const n = (k: Kind, test: (r: Count) => boolean = () => true) => rows.filter((r) => r.kind === k && test(r)).reduce((a, r) => a + r.records, 0);
   const sum = (k: Kind) => rows.filter((r) => r.kind === k).reduce((a, r) => a + Number(r.amount ?? 0), 0);
   const what = (r: Count) => (r.kind === "publication" && r.sub ? SUB[r.sub] : r.sub ? `${KIND[r.kind]}, ${(SUB[r.sub] ?? STATUS[r.sub] ?? r.sub).toLowerCase()}` : KIND[r.kind]);
-  if (!calendar.length) return <p>Nothing is confirmed yet. Only confirmed records are counted.</p>;
+  if (!calendar.length) return <div><FilterBar label="Counts">{whose}</FilterBar><p>Nothing is confirmed yet. Only confirmed records are counted.</p></div>;
   return (
     <div className="space-y-6">
       <InsightRow>
@@ -137,6 +134,7 @@ function Counts({ calendar, academic, cash }: { calendar: Count[]; academic: Cou
       </InsightRow>
       <FilterBar label="Counts" clear={year || by !== "calendar" ? () => { setYear(""); setBy("calendar"); } : null}
         right={<Btn icon="download" onClick={() => saveCsv(`Research counts by ${by} year.csv`, ["Year", "Type", "Department", "Records", "Scopus, Web of Science or UGC-CARE", ...(cash ? ["Amount"] : [])], rows.map((r) => [r.year, what(r), r.department, r.records, r.kind === "publication" ? r.indexed : "", ...(cash ? [r.amount] : [])]))}>Download</Btn>}>
+        {whose}
         <Filter label="Count by" value={by} changed={by !== "calendar"} onChange={(v) => { setBy(v); setYear(""); }} options={[{ value: "calendar", label: "Calendar year" }, { value: "academic", label: "Academic year" }]} />
         <Filter label="Year" value={year} changed={!!year} onChange={setYear} options={[{ value: "", label: "All years" }, ...years.map((y) => ({ value: y, label: y }))]} />
       </FilterBar>

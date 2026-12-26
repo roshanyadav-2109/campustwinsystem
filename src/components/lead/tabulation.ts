@@ -41,7 +41,7 @@ export async function tabulationPdf(o: { students: TabStudent[]; semester: strin
           if (!r) return "";
           if (r.grade?.startsWith("Audit")) return r.grade;
           const t = total(r);
-          return `${n(r.cia)} + ${r.status === "absent" ? "Ab" : n(r.ese)}${t == null ? "" : ` = ${n(t)}`}\n${word(r)}`;
+          return `${n(r.cia)} + ${r.status === "absent" ? "Ab" : n(r.ese)}${t == null || (r.ese == null && r.status !== "absent") ? "" : ` = ${n(t)}`}\n${word(r)}`;
         }), ...(i === parts.length - 1 ? [fixed(s.pub?.sgpa ?? s.sgpa), fixed(s.pub?.cgpa), outcome(s)] : [])]) })),
       { kind: "table", heading: "Courses", headers: ["Code", "Course", "Credits", "Internal out of", "End-semester out of"], right: [2, 3, 4], compact: true,
         rows: courses.map((c) => { const all = o.students.flatMap((s) => s.list.filter((r) => r.course_id === c.course_id)); return [c.course_code, c.course_name, n(c.credits), n(all.find((r) => r.cia_max != null)?.cia_max ?? null), n(all.find((r) => r.ese_max != null)?.ese_max ?? null)]; }) },
