@@ -518,3 +518,10 @@
 /* Type (owner, 26 Dec 2026): every title in Questrial (one weight, so no fake bold); text in Jost regular; figures stay Jost */
 :root:root:root .ct :is(h1, h2, h3, .ct-h1, .ct-h2, .t-h2, .t-h3) { font-family: var(--ct-title); font-weight: 400; letter-spacing: 0; }
 :root:root:root .ct { font-family: var(--ct-ui); }
+
+/* Second buttons are FILLED, never just an outline (owner, 26 Dec 2026): soft grey with a faint top light on the white page;
+   white with a soft shadow on grey blocks, where grey on grey would vanish. Dark text. */
+:root:root:root:root .ct main :is(.kc-btn, .ct-btn, .ct-btn-xs, .ct-btn-sec):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-ghost, .ct-btn-quiet) { background: linear-gradient(180deg, #f3f4f6, #e9ebee); box-shadow: inset 0 1px 0 rgb(255 255 255 / .8), 0 1px 1px rgb(0 0 0 / .04); color: #14161a; }
+:root:root:root:root .ct main :is(.kc-btn, .ct-btn, .ct-btn-xs, .ct-btn-sec):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-ghost, .ct-btn-quiet):is(:hover, [aria-expanded="true"]) { background: #e1e4e8; }
+:root:root:root:root .ct main :is(.ct-card, .kc-card, .kc-sec, .bg-panel) :is(.kc-btn, .ct-btn, .ct-btn-xs, .ct-btn-sec):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-ghost, .ct-btn-quiet) { background: #fff; box-shadow: 0 1px 2px rgb(16 24 40 / .08), 0 2px 6px rgb(16 24 40 / .05); }
+:root:root:root:root .ct main :is(.ct-card, .kc-card, .kc-sec, .bg-panel) :is(.kc-btn, .ct-btn, .ct-btn-xs, .ct-btn-sec):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-ghost, .ct-btn-quiet):hover { background: #f7f8fa; }
