@@ -8,7 +8,7 @@ export type MobileEntry = { href: string; icon: IconName; label: string; exact?:
 
 // Phones and small tablets: up to four tabs at the bottom for the daily pages, and a Menu tab that
 // opens every other page in three short groups (Me, Team, Office). Desktop keeps the sidebar.
-const TEAM = new Set(["/approvals", "/employees", "/register", "/leave/team", "/leave/calendar", "/recruitment", "/documents/expiring", "/requests"]);
+const TEAM = new Set(["/approvals", "/employees", "/register", "/leave/team", "/leave/calendar", "/recruitment", "/documents/expiring", "/probation", "/requests"]);
 const OFFICE = new Set(["/organisation", "/leave/policy", "/letters", "/attendance/shifts", "/payroll", "/payroll/accounting", "/statutory", "/statutory/options",
   "/statutory/challans", "/opening", "/archive", "/reports", "/settings", "/console"]);
 const TAB_ORDER = ["/home", "/attendance", "/approvals", "/leave", "/payslips", "/payroll", "/employees"];

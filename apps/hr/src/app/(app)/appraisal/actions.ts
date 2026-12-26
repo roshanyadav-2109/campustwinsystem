@@ -11,7 +11,7 @@ function cycleFields(f: FormData) {
   return {
     name: str(f, "name"), period_start: str(f, "period_start"), period_end: str(f, "period_end"), scale_max: scale,
     rating_labels: labels.length ? labels : scale === 5 ? DEFAULT_RATING_LABELS : null,
-    use_reviewer: f.get("use_reviewer") === "on", calibrate: f.get("calibrate") === "on", staff_category: str(f, "staff_category") || null,
+    use_reviewer: f.get("use_reviewer") === "on", form_id: intOrNull(str(f, "form_id")), calibrate: f.get("calibrate") === "on", staff_category: str(f, "staff_category") || null,
   };
 }
 
@@ -132,4 +132,24 @@ export async function issueAppraisalLetters(_: ActionResult, f: FormData): Promi
   if (!cycle || !tpl) return { error: "Choose a letter." };
   const { data, error } = await ldb.rpc("issue_appraisal_letters", { p_cycle: cycle, p_template: tpl });
   return error ? { error: friendly(error.message) } : done(data ? `${data} letters made${data >= 150 ? ". Run it again for the rest." : "."}` : "There are no more letters to make.");
+}
+
+export async function saveForm(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { ldb, org, isHr } = await actor();
+  if (!isHr) return { error: "Only HR can set up an appraisal form." };
+  const titles = f.getAll("item_title").map((x) => String(x).trim());
+  const details = f.getAll("item_detail").map((x) => String(x).trim());
+  const weights = f.getAll("item_weight").map((x) => String(x).trim());
+  const items: { title: string; detail: string; weight: number }[] = [];
+  for (let i = 0; i < titles.length; i++) {
+    if (!titles[i] && !weights[i]) continue;
+    const weight = numOrNull(weights[i]);
+    if (!titles[i] || weight === null) return { error: `Item ${i + 1} needs both a title and a weight.` };
+    items.push({ title: titles[i], detail: details[i] ?? "", weight });
+  }
+  if (!items.length) return { error: "Add at least one item." };
+  const { error } = await ldb.rpc("save_appraisal_form", { p_org: org.id, p_id: intOrNull(str(f, "id")), p_name: str(f, "name"), p_items: items });
+  if (error) return { error: friendly(error.message) };
+  revalidatePath("/", "layout");
+  return { go: "/appraisal/forms" };
 }

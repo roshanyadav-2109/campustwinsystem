@@ -21,10 +21,11 @@ export default async function Appraisal() {
   const hr = hrFlag === true;
   if (!hr && !ctx.employeeId) redirect("/home");
 
-  const [{ data: mineRaw }, { data: cycles }, { data: team }] = await Promise.all([
+  const [{ data: mineRaw }, { data: cycles }, { data: team }, { data: forms }] = await Promise.all([
     ctx.employeeId ? db.rpc("my_reviews", { p_org: ctx.org.id }) : Promise.resolve({ data: [] }),
     db.from("review_cycle").select("*").eq("org_id", ctx.org.id).order("period_end", { ascending: false }).limit(50),
-    ctx.employeeId && !hr ? db.from("review").select("id, cycle_id, employee_id, status, self_at, mgr_at, reviewer_id, reviewer2_id").or(`reviewer_id.eq.${ctx.employeeId},reviewer2_id.eq.${ctx.employeeId}`).limit(500) : Promise.resolve({ data: [] }),
+    ctx.employeeId ? db.from("review").select("id, cycle_id, employee_id, status, self_at, mgr_at, reviewer_id, reviewer2_id").or(`reviewer_id.eq.${ctx.employeeId},reviewer2_id.eq.${ctx.employeeId}`).limit(500) : Promise.resolve({ data: [] }),
+    hr ? db.from("appraisal_form").select("id, name").eq("org_id", ctx.org.id).order("name").limit(100) : Promise.resolve({ data: [] }),
   ]);
   const mine = (mineRaw ?? []) as Mine[];
   type Cy = { id: number; name: string; period_start: string; period_end: string; stage: string; scale_max: number; rating_labels: string[] | null; use_reviewer: boolean; calibrate: boolean; staff_category: string | null };
@@ -37,7 +38,7 @@ export default async function Appraisal() {
 
   return (
     <div className="max-w-[960px]">
-      <PageHeader title="Appraisal" />
+      <PageHeader title="Appraisal">{hr && <Link href="/appraisal/forms" className={btnGhost}>Appraisal forms</Link>}</PageHeader>
       <div className="space-y-4">
         {mine.length > 0 && (
           <Section title="My appraisals" flush>
@@ -83,7 +84,7 @@ export default async function Appraisal() {
                 </Table>
               ) : <Empty>No appraisal cycle yet.</Empty>}
             </Section>
-            <Section title="New cycle"><CycleForm /></Section>
+            <Section title="New cycle"><CycleForm forms={(forms ?? []) as { id: number; name: string }[]} /></Section>
           </>
         )}
         {!hr && !mine.length && !teamRows.length && <Section><Empty>No appraisal cycle includes you right now.</Empty></Section>}
