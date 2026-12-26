@@ -3,6 +3,8 @@ export const FACILITY_KINDS: [string, string][] = [
   ["classroom", "Classroom"], ["lab", "Lab"], ["hall", "Hall"], ["auditorium", "Auditorium"], ["seminar", "Seminar room"], ["meeting", "Meeting room"],
   ["sports", "Sports"], ["library", "Library"], ["office", "Office"], ["hostel", "Hostel"], ["other", "Other"],
 ];
+// equipment (1129) is kept as kind "other" with its own mark, so the database kinds stay as they were
+export const EQUIPMENT: [string, string] = ["equipment", "Equipment"];
 export const kindLabel = (k: string) => FACILITY_KINDS.find(([v]) => v === k)?.[1] ?? k;
 
 export const CATEGORIES: [string, string][] = [

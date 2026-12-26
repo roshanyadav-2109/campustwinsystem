@@ -3,5 +3,5 @@ import { seesArea } from "@/lib/context";
 
 // Menu lines for facilities (package E): the register and bookings.
 export const nav: NavEntry[] = [
-  { href: "/facilities", icon: "institution", label: "Rooms and halls", group: "Facilities", order: 10, show: (c) => seesArea(c, "facilities") },
+  { href: "/facilities", icon: "institution", label: "Rooms and equipment", group: "Facilities", order: 10, show: (c) => seesArea(c, "facilities") },
 ];
