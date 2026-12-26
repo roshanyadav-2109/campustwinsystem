@@ -8,12 +8,13 @@ import { addVisitor, visitorOut, requestGatePass, decideGatePass, addHealthVisit
 import { PickerSearch } from "@/ui/search-menu";
 import { useInst } from "@/i18n/provider";
 import { higherWords } from "@/i18n/translate";
+import { Face } from "@/ui/parts";
 
 export type VisitorRow = { id: number; name: string; phone: string | null; purpose: string | null; meeting: string | null; badge_no: string | null; in_at: string; out_at: string | null };
 export type PassRow = { id: number; student_id: number; reason: string; pickup_name: string; pickup_relation: string | null; pickup_phone: string | null; leave_at: string; status: string;
-  decision_note: string | null; left_at: string | null; created_at: string; pickup_check?: string | null; student: { full_name: string; admission_no?: string } | null };
+  decision_note: string | null; left_at: string | null; created_at: string; pickup_check?: string | null; student: { full_name: string; admission_no?: string; photo_path?: string | null; gender?: string | null } | null };
 export type PickupRow = { id: number; student_id: number; name: string; relation: string | null; phone: string | null };
-export type HealthRow = { id: number; student_id: number; visited_at: string; complaint: string; action_taken: string | null; sent_home: boolean; student: { full_name: string } | null };
+export type HealthRow = { id: number; student_id: number; visited_at: string; complaint: string; action_taken: string | null; sent_home: boolean; student: { full_name: string; photo_path?: string | null; gender?: string | null } | null };
 
 const time = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "-");
 function Msg({ m }: { m: { ok: boolean; text: string } | null }) {
@@ -34,14 +35,14 @@ function useAct() {
 
 function StudentPicker({ onPick, label, required }: { onPick: (s: { id: number; name: string } | null) => void; label: string; required?: boolean }) {
   const [q, setQ] = useState("");
-  const [hits, setHits] = useState<{ id: number; name: string; admission_no: string }[]>([]);
+  const [hits, setHits] = useState<{ id: number; name: string; admission_no: string; photo: string | null; gender: string | null }[]>([]);
   const [picked, setPicked] = useState<{ id: number; name: string } | null>(null);
   const [looking, start] = useTransition();
   if (picked) return <div className="flex items-center gap-2 text-[13px]">{required && <input required readOnly tabIndex={-1} aria-hidden="true" className="sr-only" value={picked.name} />}<span className="font-medium">{picked.name}</span><Button size="sm" variant="ghost" onClick={() => { setPicked(null); onPick(null); }}>Change</Button></div>;
   return (
     <PickerSearch required={required} label={label} placeholder="Name or admission number" className="kc-in" value={q} loading={looking}
       onChange={(v) => { setQ(v); start(async () => setHits(await findStudents(v))); }}
-      rows={hits.map((h) => ({ id: String(h.id), title: h.name, hint: h.admission_no, icon: "student", tone: "student", onPick: () => { setPicked({ id: h.id, name: h.name }); onPick({ id: h.id, name: h.name }); setHits([]); } }))} />
+      rows={hits.map((h) => ({ id: String(h.id), title: h.name, hint: h.admission_no, face: h, icon: "student", tone: "student", onPick: () => { setPicked({ id: h.id, name: h.name }); onPick({ id: h.id, name: h.name }); setHits([]); } }))} />
   );
 }
 
@@ -125,7 +126,7 @@ export function GatePassDesk({ passes }: { passes: PassRow[] }) {
           {passes.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No gate passes.</p> : (
             <ul>{passes.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-2 border-b border-hair px-4 py-2 text-[13px] last:border-b-0">
-                <span className="w-44 font-medium">{p.student?.full_name}</span>
+                <span className="flex w-44 items-center gap-3 font-medium"><Face name={p.student?.full_name ?? ""} photo={p.student?.photo_path} gender={p.student?.gender} size={28} />{p.student?.full_name}</span>
                 <span className="w-36 tabular text-ink-700">{time(p.leave_at)}</span>
                 <span className="min-w-[220px] flex-1 text-ink-700">{p.reason}; with {p.pickup_name}{p.pickup_relation ? ` (${p.pickup_relation})` : ""}{p.pickup_phone ? `, ${p.pickup_phone}` : ""}{p.pickup_check === "not_listed" && <span className="ml-1 font-medium text-down">Not on the pick-up list: check ID and call a parent</span>}</span>
                 <span className={p.status === "requested" ? "text-down" : p.status === "rejected" ? "text-down" : "text-up"}>{higherWords(STATUS[p.status], inst)}{p.left_at ? ` ${time(p.left_at)}` : ""}</span>
@@ -175,7 +176,7 @@ export function HealthDesk({ visits }: { visits: HealthRow[] }) {
         <CardHeader title="Last 30 days" />
         <CardBody className="p-0">
           <table className="w-full text-[13px]"><tbody>{visits.map((v) => (
-            <tr key={v.id} className="border-t border-hair first:border-t-0"><td className="px-4 py-1.5 tabular">{time(v.visited_at)}</td><td className="px-4 py-1.5 font-medium">{v.student?.full_name}</td>
+            <tr key={v.id} className="border-t border-hair first:border-t-0"><td className="px-4 py-1.5 tabular">{time(v.visited_at)}</td><td className="px-4 py-1.5 font-medium"><span className="flex items-center gap-3"><Face name={v.student?.full_name ?? ""} photo={v.student?.photo_path} gender={v.student?.gender} size={28} />{v.student?.full_name}</span></td>
               <td className="px-4 py-1.5">{v.complaint}</td><td className="px-4 py-1.5 text-ink-700">{v.action_taken}</td><td className="px-4 py-1.5">{v.sent_home ? "Sent home" : ""}</td></tr>))}
           </tbody></table>
         </CardBody>

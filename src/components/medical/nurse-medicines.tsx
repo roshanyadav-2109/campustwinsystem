@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { addMedicine, recordDose, stopMedicine } from "@/app/dashboard/front-desk/medicine-actions";
 import type { DueDose, MedicineRow } from "@/components/front-desk/medicines";
 import { Facts, PanelButton, Records } from "@/components/student/record-list";
-import { Btn, Fld, Input, Note } from "@/ui/parts";
+import { Face, Btn, Fld, Input, Note } from "@/ui/parts";
 import { Checkbox, Icon, Sign, StateButton } from "@/ui/kit";
 import { istToday } from "@/lib/clock";
 
@@ -34,7 +34,7 @@ export function NurseMedicines({ due, active }: { due: DueDose[]; active: Medici
       {active.length > 0 && (
         <Records label="Being given now" title="Being given now" size={10}
           columns={[{ label: "Student", width: "22%" }, { label: "Medicine" }, { label: "Times", width: "16%" }, { label: "From", width: "13%", wide: true }, { label: "Until", width: "13%" }, { label: "Doctor", width: "15%", wide: true }]}
-          rows={active.map((m) => ({ id: m.id, name: m.student?.full_name ?? "Student", cells: [m.student?.full_name ?? "", `${m.medicine}, ${m.dose}`, m.times.map(hm).join(", "), dmy(m.from_date), dmy(m.to_date), m.doctor ?? ""],
+          rows={active.map((m) => ({ id: m.id, name: m.student?.full_name ?? "Student", cells: [<span key="n" className="flex items-center gap-3"><Face name={m.student?.full_name ?? "Student"} photo={m.student?.photo_path} gender={m.student?.gender} size={28} />{m.student?.full_name ?? ""}</span>, `${m.medicine}, ${m.dose}`, m.times.map(hm).join(", "), dmy(m.from_date), dmy(m.to_date), m.doctor ?? ""],
             body: <Facts facts={[["Medicine", m.medicine], ["Dose", m.dose], ["Times", m.times.map(hm).join(", ")], ["From", dmy(m.from_date)], ["Until", dmy(m.to_date)], ["How", m.instructions], ["Doctor", m.doctor]]} />, foot: <Stop id={m.id} /> }))} />
       )}
     </div>

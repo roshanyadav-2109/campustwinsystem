@@ -13,7 +13,7 @@ import type { HealthRow, PassRow, PickupRow } from "@/components/front-desk/fron
 import type { DoseRow, MedicineRow } from "@/components/front-desk/medicines";
 import { AskButton } from "@/components/student/ask-button";
 import { Facts, PanelButton, Records } from "@/components/student/record-list";
-import { Card, Fld, Input, Note, PageHead, Select } from "@/ui/parts";
+import { Face, Card, Fld, Input, Note, PageHead, Select } from "@/ui/parts";
 import { Checkbox, Sign, StateButton } from "@/ui/kit";
 
 type Kid = { id: number; name: string };
@@ -62,7 +62,7 @@ export function FamilyDesk({ kids, passes, visits, pickups, active, doses }: { k
       <div className="space-y-9">
         <Records label="Early pick-ups" title="Early pick-ups" none="No early pick-ups yet." size={10}
           columns={[{ label: "Leaving", width: "17%" }, ...child({ label: "Child", width: "18%" }), { label: "Reason" }, { label: "Picked up by", width: "20%", wide: true }, { label: "Status", width: "20%" }]}
-          rows={passes.map((p) => ({ id: p.id, name: `${p.student?.full_name ?? "Pick-up"}, ${when(p.leave_at)}`, cells: [when(p.leave_at), ...child(p.student?.full_name ?? ""), p.reason, p.pickup_name, <span key="s">{state(p)}</span>],
+          rows={passes.map((p) => ({ id: p.id, name: `${p.student?.full_name ?? "Pick-up"}, ${when(p.leave_at)}`, cells: [when(p.leave_at), ...child(p.student ? <span key="p" className="flex items-center gap-3"><Face name={p.student.full_name} photo={p.student.photo_path} gender={p.student.gender} size={28} />{p.student.full_name}</span> : ""), p.reason, p.pickup_name, <span key="s">{state(p)}</span>],
             body: <Facts facts={[["Status", state(p)], ["Note", p.decision_note], ["Leaving", when(p.leave_at)], ["Reason", p.reason], ["Picked up by", [p.pickup_name, p.pickup_relation, p.pickup_phone].filter(Boolean).join(", ")], ["Left at", when(p.left_at)]]} />,
             foot: p.status === "requested" ? <AskButton label="Cancel this request" ask="Cancel this pick-up?" confirm="Cancel the pick-up" act={() => decideGatePass(p.id, "cancelled", "")} /> : undefined }))} />
         {parent && (
@@ -80,7 +80,7 @@ export function FamilyDesk({ kids, passes, visits, pickups, active, doses }: { k
         )}
         <Records art="no-health-visits" label="Health room visits" title="Health room visits" none="No visits." size={10}
           columns={[{ label: "When", width: "17%" }, ...child({ label: "Child", width: "18%" }), { label: "What was wrong" }, { label: "What was done", width: "32%" }]}
-          rows={visits.map((v) => ({ id: v.id, name: v.complaint, cells: [when(v.visited_at), ...child(v.student?.full_name ?? ""), v.complaint, v.action_taken ?? ""],
+          rows={visits.map((v) => ({ id: v.id, name: v.complaint, cells: [when(v.visited_at), ...child(v.student ? <span key="p" className="flex items-center gap-3"><Face name={v.student.full_name} photo={v.student.photo_path} gender={v.student.gender} size={28} />{v.student.full_name}</span> : ""), v.complaint, v.action_taken ?? ""],
             body: <Facts facts={[["Child", v.student?.full_name], ["When", when(v.visited_at)], ["What was done", v.action_taken], ["Went", v.sent_home ? "Home" : "Back to class"]]} /> }))} />
       </div>
     </div>

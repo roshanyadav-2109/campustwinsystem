@@ -22,7 +22,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const today = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 const PASS_COLS = "id, student_id, kind, reason, out_at, back_by, status, decision_note, left_at, returned_at, needs_parent, parent_ok_at";
 // hostel passes and allocations are in ops; the student (public) is attached after the read, not embedded
-const STUDENT_NAME: PersonLink[] = [{ col: "student_id", as: "student", table: "student", cols: "full_name" }];
+const STUDENT_NAME: PersonLink[] = [{ col: "student_id", as: "student", table: "student", cols: "full_name, photo_path, gender" }];
 
 // Hostel: rooms and beds (office); passes and the nightly roll (warden and office); passes for students and families.
 export default async function HostelPage({ searchParams }: { searchParams: SP }) {
@@ -129,13 +129,13 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
     const [r, a] = await Promise.all([
       supabase.schema("ops").from("hostel_room" as never).select("id, hostel_id, name, beds").order("name").limit(2000),
       supabase.schema("ops").from("hostel_allocation" as never).select("id, room_id, bed_no, student_id").is("to_date", null).limit(5000)
-        .then(async (x) => ({ data: await attachPeople(supabase, (x.data ?? []) as Record<string, unknown>[], [{ col: "student_id", as: "student", table: "student", cols: "full_name, admission_no" }]) })),
+        .then(async (x) => ({ data: await attachPeople(supabase, (x.data ?? []) as Record<string, unknown>[], [{ col: "student_id", as: "student", table: "student", cols: "full_name, admission_no, photo_path, gender" }]) })),
     ]);
     const rooms = (r.data ?? []) as unknown as { id: number; hostel_id: number; name: string; beds: number }[];
-    const allocs = (a.data ?? []) as unknown as { id: number; room_id: number; bed_no: number; student: { full_name: string; admission_no: string } | null }[];
+    const allocs = (a.data ?? []) as unknown as { id: number; room_id: number; bed_no: number; student: { full_name: string; admission_no: string; photo_path?: string | null; gender?: string | null } | null }[];
     const hostels: HostelView[] = allHostels.map((x) => ({
       id: x.id, name: x.name, kind: x.kind, warden: x.warden,
-      rooms: rooms.filter((rm) => rm.hostel_id === x.id).map((rm) => ({ ...rm, beds_taken: allocs.filter((al) => al.room_id === rm.id).map((al) => ({ id: al.id, bed: al.bed_no, name: al.student?.full_name ?? "", adm: al.student?.admission_no ?? "" })) })),
+      rooms: rooms.filter((rm) => rm.hostel_id === x.id).map((rm) => ({ ...rm, beds_taken: allocs.filter((al) => al.room_id === rm.id).map((al) => ({ id: al.id, bed: al.bed_no, name: al.student?.full_name ?? "", adm: al.student?.admission_no ?? "", photo: al.student?.photo_path ?? null, gender: al.student?.gender ?? null })) })),
     }));
     if (!office) body = <StaffRooms hostels={hostels} />;
     else body = <><p className="text-[13px] text-ink-700">{allocs.length}/{rooms.reduce((n, x) => n + x.beds, 0)} beds taken. A bed cannot be given twice; hostel fees are charged in Fees as a fee head.</p><HostelDesk hostels={hostels} canEdit /></>;

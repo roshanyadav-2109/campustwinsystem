@@ -13,6 +13,7 @@ import {
 } from "@/app/dashboard/transport/actions";
 import type { RiderAdmin as RiderAdminData, RouteWithStops } from "@/lib/data/transport";
 import { useNavigate } from "@/components/nav-progress";
+import { Face } from "@/ui/parts";
 
 // The office's allotment desk: who rides a bus, and where they board. Nothing
 // here decides authorisation — every mutation goes through the server actions
@@ -129,7 +130,7 @@ export function RiderAdmin({ data }: { data: RiderAdminData }) {
                     <li key={r.id} className="py-3 first:pt-0">
                       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                         <div className="min-w-0 flex-1">
-                          <div className="truncate text-[14px] font-medium text-ink-900">{r.studentName}</div>
+                          <div className="flex items-center gap-3 text-[14px] font-medium text-ink-900"><Face name={r.studentName} photo={r.photo} gender={r.gender} size={28} /><span className="truncate">{r.studentName}</span></div>
                           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-ink-500">
                             <span className="tabular">{r.admissionNo}</span>
                             <span aria-hidden>·</span>
@@ -221,7 +222,7 @@ export function RiderAdmin({ data }: { data: RiderAdminData }) {
                     <li key={p.studentId} className="py-2.5">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="truncate text-[14px] text-ink-900">{p.studentName}</div>
+                          <div className="flex items-center gap-3 text-[14px] text-ink-900"><Face name={p.studentName} photo={p.photo} gender={p.gender} size={28} /><span className="truncate">{p.studentName}</span></div>
                           <div className="text-[12px] tabular text-ink-500">
                             {p.classSection ?? "—"} {t("transport.admissionNo")} {p.admissionNo}
                           </div>

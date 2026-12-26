@@ -126,7 +126,7 @@ export async function searchMembers(q: string): Promise<ActionResult<{ members: 
   const supabase = await createClient();
   const v = `"%${term}%"`;
   const [students, staff] = await Promise.all([
-    supabase.from("student").select("id, full_name, admission_no")
+    supabase.from("student").select("id, full_name, admission_no, photo_path, gender")
       .or(`full_name.ilike.${v},admission_no.ilike.${v}`).order("full_name").limit(10),
     supabase.from("staff").select("id, full_name, role").ilike("full_name", `%${term}%`).order("full_name").limit(6),
   ]);
@@ -135,7 +135,7 @@ export async function searchMembers(q: string): Promise<ActionResult<{ members: 
   const labels = await sectionLabels((students.data ?? []).map((s) => s.id));
   const members: Member[] = [
     ...(students.data ?? []).map((s) => ({
-      kind: "student" as const, id: s.id, name: s.full_name,
+      kind: "student" as const, id: s.id, name: s.full_name, face: { photo: s.photo_path, gender: s.gender },
       detail: [`Adm. no ${s.admission_no}`, labels.get(s.id)].filter(Boolean).join(" "),
     })),
     ...(staff.data ?? []).map((s) => ({

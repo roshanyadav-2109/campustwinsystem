@@ -104,7 +104,7 @@ const LOAN_COLS =
   "book:library_book!book_id(accession_no, title, author)";
 // student and staff stay in public, so they are attached by toLoans (attachPeople), not embedded.
 const LOAN_PEOPLE: PersonLink[] = [
-  { col: "student_id", as: "student", table: "student", cols: "full_name, admission_no" },
+  { col: "student_id", as: "student", table: "student", cols: "full_name, admission_no, photo_path, gender" },
   { col: "staff_id", as: "staff", table: "staff", cols: "full_name" },
 ];
 
@@ -120,7 +120,7 @@ type RawLoan = {
   fine_paid: boolean;
   note: string | null;
   book: { accession_no: string; title: string; author: string } | null;
-  student: { full_name: string; admission_no: string } | null;
+  student: { full_name: string; admission_no: string; photo_path: string | null; gender: string | null } | null;
   staff: { full_name: string } | null;
 };
 
@@ -184,6 +184,7 @@ async function toLoans(rawRows: RawLoan[], finePerDay: number, withSections: boo
       member_kind: isStudent ? "student" : "staff",
       member_id: (isStudent ? r.student_id : r.staff_id) ?? 0,
       member_name: (isStudent ? r.student?.full_name : r.staff?.full_name) ?? "—",
+      face: isStudent && r.student ? { photo: r.student.photo_path, gender: r.student.gender } : undefined,
       admission_no: r.student?.admission_no ?? null,
       class_section: isStudent ? labels.get(r.student_id as number) ?? null : null,
       issued_on: r.issued_on,

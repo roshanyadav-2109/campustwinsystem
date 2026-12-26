@@ -6,9 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { addMedicine, stopMedicine, recordDose } from "@/app/dashboard/front-desk/medicine-actions";
 import { istToday } from "@/lib/clock";
+import { Face } from "@/ui/parts";
 
 export type DueDose = { medicine_id: number; student_id: number; student_name: string; class_label: string | null; medicine: string; dose: string; due_at: string; instructions: string | null; allergies: string | null; status: string | null; given_by: string | null; note: string | null };
-export type MedicineRow = { id: number; student_id: number; medicine: string; dose: string; times: string[]; from_date: string; to_date: string; instructions: string | null; doctor: string | null; status: string; student?: { full_name: string } | null };
+export type MedicineRow = { id: number; student_id: number; medicine: string; dose: string; times: string[]; from_date: string; to_date: string; instructions: string | null; doctor: string | null; status: string; student?: { full_name: string; photo_path?: string | null; gender?: string | null } | null };
 export type DoseRow = { id: number; medicine_id: number; due_on: string; due_at: string; status: string; note: string | null; given_at: string };
 const hm = (t: string) => t.slice(0, 5);
 const dmy = (d: string) => d.split("-").reverse().join("/");
@@ -74,7 +75,7 @@ export function MedicineDesk({ due, active }: { due: DueDose[]; active: Medicine
       {active.length > 0 && <Card>
         <CardHeader title="Medicines being given" />
         <CardBody className="space-y-1 text-[13px]">{active.map((m) => (
-          <p key={m.id} className="flex flex-wrap items-center gap-2"><b>{m.student?.full_name ?? ""}</b> {m.medicine}, {m.dose} at {m.times.map(hm).join(", ")}, {dmy(m.from_date)} to {dmy(m.to_date)}{m.doctor ? `, ${m.doctor}` : ""}
+          <p key={m.id} className="flex flex-wrap items-center gap-2"><span className="flex items-center gap-3"><Face name={m.student?.full_name ?? ""} photo={m.student?.photo_path} gender={m.student?.gender} size={28} /><b>{m.student?.full_name ?? ""}</b></span> {m.medicine}, {m.dose} at {m.times.map(hm).join(", ")}, {dmy(m.from_date)} to {dmy(m.to_date)}{m.doctor ? `, ${m.doctor}` : ""}
             <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => { const r = await stopMedicine(m.id); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); router.refresh(); })}>Stop</Button></p>))}</CardBody>
       </Card>}
     </div>

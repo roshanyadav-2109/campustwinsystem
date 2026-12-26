@@ -40,7 +40,7 @@ export type MemberKind = "student" | "staff";
 // Who a book is lent to. A guardian view can pass its child's studentId.
 export type MemberRef = { kind: MemberKind; id: number };
 
-export type Member = MemberRef & { name: string; detail: string };
+export type Member = MemberRef & { name: string; detail: string; /** students only */ face?: { photo: string | null; gender: string | null } };
 
 export type Loan = {
   id: number;
@@ -51,6 +51,7 @@ export type Loan = {
   member_kind: MemberKind;
   member_id: number;
   member_name: string;
+  /** students only */ face?: { photo: string | null; gender: string | null };
   admission_no: string | null;
   class_section: string | null;
   issued_on: string;

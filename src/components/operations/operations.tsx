@@ -8,8 +8,9 @@ import { downloadXlsx } from "@/lib/xlsx";
 import { addHostel, addRoom, allocate, moveOut, addItem, moveStock } from "@/app/dashboard/hostel/actions";
 import { PickerSearch } from "@/ui/search-menu";
 import { findStudents } from "@/app/dashboard/front-desk/actions";
+import { Face } from "@/ui/parts";
 
-export type HostelView = { id: number; name: string; kind: string; warden: string | null; rooms: { id: number; name: string; beds: number; beds_taken: { id: number; bed: number; name: string; adm: string }[] }[] };
+export type HostelView = { id: number; name: string; kind: string; warden: string | null; rooms: { id: number; name: string; beds: number; beds_taken: { id: number; bed: number; name: string; adm: string; photo?: string | null; gender?: string | null }[] }[] };
 export type ItemRow = { id: number; name: string; category: string | null; unit: string; min_stock: number; stock: number };
 export type MoveRow = { id: number; kind: string; qty: number; person: string | null; note: string | null; at: string; item: { name: string; unit: string } | null };
 
@@ -27,9 +28,9 @@ function Msg({ m }: { m: { ok: boolean; text: string } | null }) {
   return <span role={m.ok ? "status" : "alert"} className={`text-[12px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</span>;
 }
 
-function Bed({ roomId, bed, taken, canEdit }: { roomId: number; bed: number; taken?: { id: number; name: string; adm: string }; canEdit: boolean }) {
+function Bed({ roomId, bed, taken, canEdit }: { roomId: number; bed: number; taken?: { id: number; name: string; adm: string; photo?: string | null; gender?: string | null }; canEdit: boolean }) {
   const [q, setQ] = useState("");
-  const [hits, setHits] = useState<{ id: number; name: string; admission_no: string }[]>([]);
+  const [hits, setHits] = useState<{ id: number; name: string; admission_no: string; photo: string | null; gender: string | null }[]>([]);
   const [open, setOpen] = useState(false);
   const [looking, startS] = useTransition();
   const { msg, pending, run } = useAct();
@@ -38,7 +39,7 @@ function Bed({ roomId, bed, taken, canEdit }: { roomId: number; bed: number; tak
       <p className="font-semibold text-ink-900">Bed {bed}</p>
       {taken ? (
         <>
-          <p className="truncate">{taken.name}</p><p className="text-ink-500">{taken.adm}</p>
+          <p className="flex items-center gap-3"><Face name={taken.name} photo={taken.photo} gender={taken.gender} size={28} /><span className="truncate">{taken.name}</span></p><p className="text-ink-500">{taken.adm}</p>
           {canEdit && <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => moveOut(taken.id))}>Move out</Button>}
         </>
       ) : canEdit ? (
@@ -46,7 +47,7 @@ function Bed({ roomId, bed, taken, canEdit }: { roomId: number; bed: number; tak
           <div className="mt-1">
             <PickerSearch label={`Student for bed ${bed}`} placeholder="Name or adm. no." className="kc-in" inputClassName="h-7 text-[12px]" value={q} loading={looking}
               onChange={(v) => { setQ(v); startS(async () => setHits(await findStudents(v))); }}
-              rows={hits.map((h) => ({ id: String(h.id), title: h.name, hint: h.admission_no, icon: "student", tone: "student", disabled: pending, onPick: () => run(() => allocate(roomId, bed, h.id)) }))} />
+              rows={hits.map((h) => ({ id: String(h.id), title: h.name, hint: h.admission_no, face: h, icon: "student", tone: "student", disabled: pending, onPick: () => run(() => allocate(roomId, bed, h.id)) }))} />
           </div>
         ) : <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>Assign</Button>
       ) : <p className="text-ink-500">Free</p>}

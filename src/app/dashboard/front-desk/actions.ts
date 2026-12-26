@@ -90,12 +90,12 @@ export async function studentHealth(studentId: number): Promise<{ blood_group: s
   return p ? { blood_group: p.blood_group, allergies: p.allergies, medical_notes: p.medical_notes, emergency: [p.emergency_name, p.emergency_phone].filter(Boolean).join(", ") || null } : null;
 }
 
-export async function findStudents(q: string): Promise<{ id: number; name: string; admission_no: string }[]> {
+export async function findStudents(q: string): Promise<{ id: number; name: string; admission_no: string; photo: string | null; gender: string | null }[]> {
   if (!(await staffOnly()) || q.trim().length < 2) return [];
   const supabase = await createClient();
   const like = `%${q.trim().replace(/[%_]/g, "")}%`;
-  const { data } = await supabase.from("student").select("id, full_name, admission_no").eq("status", "active").or(`full_name.ilike.${like},admission_no.ilike.${like}`).limit(10);
-  return (data ?? []).map((s) => ({ id: s.id, name: s.full_name, admission_no: s.admission_no }));
+  const { data } = await supabase.from("student").select("id, full_name, admission_no, photo_path, gender").eq("status", "active").or(`full_name.ilike.${like},admission_no.ilike.${like}`).limit(10);
+  return (data ?? []).map((s) => ({ id: s.id, name: s.full_name, admission_no: s.admission_no, photo: s.photo_path, gender: s.gender }));
 }
 
 // 0652: the pick-up list (a parent for their own child, or the office). The database checks who may.

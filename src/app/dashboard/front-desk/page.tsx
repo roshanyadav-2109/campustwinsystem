@@ -24,8 +24,8 @@ export default async function FrontDeskPage({ searchParams }: { searchParams: SP
   const supabase = await createClient();
   const passSel = "id, student_id, reason, pickup_name, pickup_relation, pickup_phone, leave_at, status, decision_note, left_at, created_at, pickup_check";
   // gate passes are in ops; the student (public) is attached after the read, not embedded
-  const withStudent = (r: { data: unknown }) => attachPeople(supabase, (r.data ?? []) as Record<string, unknown>[], [{ col: "student_id", as: "student", table: "student", cols: "full_name, admission_no" }]).then((data) => ({ data }));
-  const healthSel = "id, student_id, visited_at, complaint, action_taken, sent_home, student:student_id(full_name)";
+  const withStudent = (r: { data: unknown }) => attachPeople(supabase, (r.data ?? []) as Record<string, unknown>[], [{ col: "student_id", as: "student", table: "student", cols: "full_name, admission_no, photo_path, gender" }]).then((data) => ({ data }));
+  const healthSel = "id, student_id, visited_at, complaint, action_taken, sent_home, student:student_id(full_name, photo_path, gender)";
 
   if (session?.role === "guardian" || session?.role === "student") {
     const kids = session.role === "guardian" ? (await getMyChildren()).map((k) => ({ id: k.id, name: k.full_name })) : [];
@@ -59,7 +59,7 @@ export default async function FrontDeskPage({ searchParams }: { searchParams: SP
   } else if (view === "medicines") {
     const [{ data: due }, { data: active }] = await Promise.all([
       supabase.rpc("medicine_due" as never),
-      supabase.from("student_medicine" as never).select("id, student_id, medicine, dose, times, from_date, to_date, instructions, doctor, status, student:student_id(full_name)").eq("status", "active").gte("to_date", istToday()).order("to_date").limit(300),
+      supabase.from("student_medicine" as never).select("id, student_id, medicine, dose, times, from_date, to_date, instructions, doctor, status, student:student_id(full_name, photo_path, gender)").eq("status", "active").gte("to_date", istToday()).order("to_date").limit(300),
     ]);
     body = <MedicineDesk due={(due ?? []) as unknown as DueDose[]} active={(active ?? []) as unknown as MedicineRow[]} />;
   } else if (view === "health") {

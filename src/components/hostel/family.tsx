@@ -11,7 +11,7 @@ import { raiseComplaint } from "@/app/dashboard/hostel/family-actions";
 import type { PassRow } from "@/components/hostel/passes";
 import { AskButton } from "@/components/student/ask-button";
 import { Facts, Records } from "@/components/student/record-list";
-import { Btn, Card, Fld, Input, Note, Select, Textarea } from "@/ui/parts";
+import { Face, Btn, Card, Fld, Input, Note, Select, Textarea } from "@/ui/parts";
 import { Choices, Icon, Sign, StateButton } from "@/ui/kit";
 
 type Msg = { ok: boolean; text: string } | null;
@@ -67,7 +67,7 @@ export function FamilyPasses({ kids, passes, isParent }: { kids: { id: number; n
       </div>
       <Records label="Passes" title="Passes" none="No passes yet." size={10}
         columns={[{ label: "Leaving", width: "17%" }, { label: "Back by", width: "17%" }, ...(many ? [{ label: "Student", width: "16%" }] : []), { label: "Kind", width: "14%" }, { label: "Reason" }, { label: "Status", width: "21%" }]}
-        rows={passes.map((p) => ({ id: p.id, name: `${kindOf(p)}, ${when(p.out_at)}`, cells: [when(p.out_at), when(p.back_by), ...(many ? [p.student?.full_name ?? ""] : []), kindOf(p), p.reason, <span key="s">{state(p)}</span>],
+        rows={passes.map((p) => ({ id: p.id, name: `${kindOf(p)}, ${when(p.out_at)}`, cells: [when(p.out_at), when(p.back_by), ...(many ? [p.student ? <span key="p" className="flex items-center gap-3"><Face name={p.student.full_name} photo={p.student.photo_path} gender={p.student.gender} size={28} />{p.student.full_name}</span> : ""] : []), kindOf(p), p.reason, <span key="s">{state(p)}</span>],
           body: <><Facts facts={[["Status", state(p)], ["Warden's note", p.decision_note], ["Student", many && p.student?.full_name], ["Leaving", when(p.out_at)], ["Back by", when(p.back_by)], ["Reason", p.reason], ["Left", p.left_at && when(p.left_at)], ["Came back", p.returned_at && when(p.returned_at)]]} />
             {isParent && needsOk(p) && <div><Btn kind="primary" disabled={pending} onClick={() => give(p)}>Give your OK</Btn></div>}</>,
           foot: ["pending", "approved"].includes(p.status) ? <AskButton label="Cancel this pass" ask="Cancel this pass?" confirm="Cancel the pass" act={() => passStep(p.id, "cancel")} /> : undefined }))} />

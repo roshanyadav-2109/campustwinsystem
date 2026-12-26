@@ -8,7 +8,7 @@ import { Card, CardBody } from "@/components/ui/card";
 import { StatusPill, type Status } from "@/components/ui/status";
 import { FeedbackForm } from "@/components/feedback/feedback-ui";
 import { FeedbackList } from "@/components/feedback/feedback-staff";
-import { PageHead } from "@/ui/parts";
+import { Face, PageHead } from "@/ui/parts";
 import { getMyChildren } from "@/lib/data/analytics";
 import { guardTab } from "@/lib/access";
 import { untyped } from "@/lib/comms-db";
@@ -30,18 +30,17 @@ export default async function FeedbackPage() {
     .order("created_at", { ascending: false });
   const fb = (fbData ?? []) as { id: number; subject: string; body: string; status: string; response: string | null; created_at: string; student_id: number | null }[];
   const studentIds = [...new Set(fb.map((f) => f.student_id).filter((x): x is number => x != null))];
-  const { data: stData } = studentIds.length ? await supabase.from("student").select("id, full_name").in("id", studentIds) : { data: [] };
-  const studentName = new Map((stData ?? []).map((s) => [s.id, s.full_name]));
+  const { data: stData } = studentIds.length ? await supabase.from("student").select("id, full_name, photo_path, gender").in("id", studentIds) : { data: [] };
+  const studentOf = new Map((stData ?? []).map((s) => [s.id, s]));
   const rows = fb.map(({ student_id, ...f }) => {
-    const full_name = student_id != null ? studentName.get(student_id) : undefined;
-    return { ...f, student: full_name ? { full_name } : null };
+    return { ...f, student: (student_id != null ? studentOf.get(student_id) : undefined) ?? null };
   });
 
   if (!isGuardian) {
     return (
       <div>
         <PageHead title={t("feedback.title")} />
-        <FeedbackList rows={rows.map((f) => ({ id: f.id, subject: f.subject, body: f.body, status: f.status, response: f.response, at: fmtDate(locale, f.created_at), student: f.student?.full_name ?? "" }))} />
+        <FeedbackList rows={rows.map((f) => ({ id: f.id, subject: f.subject, body: f.body, status: f.status, response: f.response, at: fmtDate(locale, f.created_at), student: f.student?.full_name ?? "", photo: f.student?.photo_path ?? null, gender: f.student?.gender ?? null }))} />
       </div>
     );
   }
@@ -54,14 +53,14 @@ export default async function FeedbackPage() {
         <div className="space-y-3">
           {rows && rows.length ? (
             rows.map((f) => {
-              const name = (f.student as unknown as { full_name: string } | null)?.full_name ?? "—";
+              const name = f.student?.full_name ?? "—";
               return (
                 <Card key={f.id}>
                   <CardBody>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="text-[14px] font-semibold text-ink-900">{f.subject}</div>
-                        <div className="text-[12px] text-muted">{name} {fmtDate(locale, f.created_at)}</div>
+                        <div className="flex items-center gap-3 text-[12px] text-muted">{f.student && <Face name={name} photo={f.student.photo_path} gender={f.student.gender} size={28} />}{name} {fmtDate(locale, f.created_at)}</div>
                       </div>
                       <StatusPill status={st[f.status]}>{t(`feedback.${f.status}`)}</StatusPill>
                     </div>

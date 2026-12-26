@@ -73,7 +73,7 @@ export async function getMyRides(): Promise<RiderView[]> {
     .eq("academic_year_id", year.id)
     .eq("is_active", true);
   if (!allotRows?.length) return [];
-  const allots = await attachPeople(supabase, allotRows, [{ col: "student_id", as: "student", table: "student", cols: "full_name" }]);
+  const allots = await attachPeople(supabase, allotRows, [{ col: "student_id", as: "student", table: "student", cols: "full_name, photo_path, gender" }]);
 
   const routeIds = [...new Set(allots.map((a) => a.route_id))];
 
@@ -324,7 +324,7 @@ export async function getRideSummaries(studentIds?: number[]): Promise<RideSumma
   if (studentIds) q = q.in("student_id", studentIds);
   const { data: allotRows } = await q;
   if (!allotRows?.length) return [];
-  const allots = await attachPeople(supabase, allotRows, [{ col: "student_id", as: "student", table: "student", cols: "full_name" }]);
+  const allots = await attachPeople(supabase, allotRows, [{ col: "student_id", as: "student", table: "student", cols: "full_name, photo_path, gender" }]);
 
   const routeIds = [...new Set(allots.map((a) => a.route_id))];
   const [{ data: assigns }, { data: stopRows }] = await Promise.all([
@@ -429,7 +429,7 @@ export async function getFleetSummary(): Promise<FleetSummary> {
 
 export type RouteWithStops = { id: number; code: string; name: string; stops: Stop[] };
 
-export type RiderRow = {
+export type RiderRow = { photo?: string | null; gender?: string | null;
   /** student_transport.id — what updateTransport and removeTransport take. */
   id: number;
   studentId: number;
@@ -445,7 +445,7 @@ export type RiderRow = {
   dropStopName: string;
 };
 
-export type UnassignedPupil = {
+export type UnassignedPupil = { photo?: string | null; gender?: string | null;
   studentId: number;
   studentName: string;
   admissionNo: string;
@@ -566,7 +566,7 @@ export async function getRiderAdmin(
   // than branching on an empty page.
   ridersQ = ridersQ.in("student_id", pageIdsOrdered.length ? pageIdsOrdered : [-1]);
   const { data: riderRaw } = await ridersQ;
-  const riderRows = await attachPeople(supabase, riderRaw ?? [], [{ col: "student_id", as: "student", table: "student", cols: "full_name, admission_no" }]);
+  const riderRows = await attachPeople(supabase, riderRaw ?? [], [{ col: "student_id", as: "student", table: "student", cols: "full_name, admission_no, photo_path, gender" }]);
 
   const stopName = (id: number) => {
     for (const list of stopsByRoute.values()) {
@@ -591,12 +591,14 @@ export async function getRiderAdmin(
 
   const riders: RiderRow[] = (riderRows ?? [])
     .map((r) => {
-      const student = r.student as unknown as { full_name: string; admission_no: string } | null;
+      const student = r.student as unknown as { full_name: string; admission_no: string; photo_path: string | null; gender: string | null } | null;
       const route = r.route as unknown as { code: string; name: string } | null;
       return {
         id: r.id,
         studentId: r.student_id,
         studentName: student?.full_name ?? "",
+        photo: student?.photo_path ?? null,
+        gender: student?.gender ?? null,
         admissionNo: student?.admission_no ?? "",
         classSection: labels.get(r.student_id) ?? null,
         routeId: r.route_id,
@@ -628,7 +630,7 @@ export async function getRiderAdmin(
   for (let from = 0; ; from += SCAN_CHUNK) {
     let enrQ = supabase
       .from("student_enrollment")
-      .select("student_id, student:student_id(full_name, admission_no), section:section_id(name, class:class_id(name))")
+      .select("student_id, student:student_id(full_name, admission_no, photo_path, gender), section:section_id(name, class:class_id(name))")
       .eq("academic_year_id", year.id)
       .eq("status", "active");
     if (matchIds) enrQ = enrQ.in("student_id", matchIds);
@@ -639,10 +641,12 @@ export async function getRiderAdmin(
       unassignedTotal++;
       const from_ = unassignedPage * UNASSIGNED_CAP;
       if (index < from_ || index >= from_ + UNASSIGNED_CAP) continue;
-      const student = e.student as unknown as { full_name: string; admission_no: string } | null;
+      const student = e.student as unknown as { full_name: string; admission_no: string; photo_path: string | null; gender: string | null } | null;
       unassigned.push({
         studentId: e.student_id,
         studentName: student?.full_name ?? "",
+        photo: student?.photo_path ?? null,
+        gender: student?.gender ?? null,
         admissionNo: student?.admission_no ?? "",
         classSection: sectionLabel(e.section),
       });

@@ -8,7 +8,7 @@ import { markRoll, passStep, setWarden } from "@/app/dashboard/hostel/pass-actio
 import type { HostelView } from "@/components/operations/operations";
 import type { LateRow, PassRow } from "@/components/hostel/passes";
 import { FactBlocks, Facts, None, Records } from "@/components/student/record-list";
-import { Btn, Fld, Input, Note, Select } from "@/ui/parts";
+import { Face, Btn, Fld, Input, Note, Select } from "@/ui/parts";
 import { Icon, Sign, StateButton } from "@/ui/kit";
 
 type Msg = { ok: boolean; text: string } | null;
@@ -108,7 +108,7 @@ export function StaffRooms({ hostels }: { hostels: HostelView[] }) {
         filters={rooms.length ? [...(hostels.length > 1 ? [{ key: "hostel", label: "Hostel", options: [{ value: "", label: "All" }, ...hostels.map((h) => ({ value: String(h.id), label: h.name }))] }] : []), { key: "free", label: "Beds", options: [{ value: "", label: "All" }, { value: "free", label: "With a free bed" }] }] : []}
         columns={[{ label: "Room", width: "13%" }, { label: "Hostel", width: "20%" }, { label: "Beds taken", width: "12%", align: "right" }, { label: "Free", width: "9%", align: "right" }, { label: "Students" }]}
         rows={rooms.map(({ h, r, free: f }) => ({ id: r.id, name: `${h.name}, room ${r.name}`, find: r.beds_taken.map((b) => `${b.name} ${b.adm}`).join(" "), tags: { hostel: String(h.id), free: f > 0 ? "free" : "full" },
-          cells: [r.name, h.name, `${r.beds_taken.length}/${r.beds}`, f, <span key="n" className="line-clamp-1">{r.beds_taken.map((b) => b.name).join(", ")}</span>],
+          cells: [r.name, h.name, `${r.beds_taken.length}/${r.beds}`, f, <span key="n" className="flex flex-wrap items-center gap-x-4 gap-y-1">{r.beds_taken.map((b) => <span key={b.id} className="flex items-center gap-3"><Face name={b.name} photo={b.photo} gender={b.gender} size={28} />{b.name}</span>)}</span>],
           body: <Facts facts={[["Hostel", `${h.name}, ${(KIND[h.kind] ?? h.kind).toLowerCase()}`], ["Warden", h.warden], ...Array.from({ length: r.beds }, (_, i): [string, string] => { const b = r.beds_taken.find((x) => x.bed === i + 1); return [`Bed ${i + 1}`, b ? `${b.name}, ${b.adm}` : "Free"]; })]} /> }))} />
     </div>
   );

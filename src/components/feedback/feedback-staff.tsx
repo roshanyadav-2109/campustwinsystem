@@ -3,12 +3,12 @@
 import { useState, useTransition } from "react";
 import { useT } from "@/i18n/provider";
 import { respondFeedback } from "@/app/dashboard/feedback/actions";
-import { Btn, Fld, Note, Textarea } from "@/ui/parts";
+import { Face, Btn, Fld, Note, Textarea } from "@/ui/parts";
 import { Sign } from "@/ui/kit";
 import { Facts, Records } from "@/components/student/record-list";
 import { Thread } from "@/components/student/thread";
 
-export type FeedbackItem = { id: number; subject: string; body: string; status: string; response: string | null; at: string; student: string };
+export type FeedbackItem = { id: number; subject: string; body: string; status: string; response: string | null; at: string; student: string; photo: string | null; gender: string | null };
 
 export function FeedbackList({ rows }: { rows: FeedbackItem[] }) {
   const t = useT();
@@ -18,7 +18,7 @@ export function FeedbackList({ rows }: { rows: FeedbackItem[] }) {
       filters={rows.length ? [{ key: "show", label: "Show", options: [{ value: "", label: "All" }, { value: "wait", label: "Not answered" }, { value: "done", label: "Answered" }] }] : []}
       columns={[{ label: t("feedback.subject") }, { label: t("common.student"), width: "24%" }, { label: "Sent", width: "16%" }, { label: "Status", width: "16%" }]}
       rows={rows.map((f) => ({
-        id: f.id, name: f.subject, tags: { show: f.response ? "done" : "wait" }, cells: [f.subject, f.student, f.at, <span key="s">{state(f)}</span>],
+        id: f.id, name: f.subject, tags: { show: f.response ? "done" : "wait" }, cells: [f.subject, f.student ? <span key="p" className="flex items-center gap-3"><Face name={f.student} photo={f.photo} gender={f.gender} size={28} />{f.student}</span> : "", f.at, <span key="s">{state(f)}</span>],
         body: (
           <>
             <Facts facts={[[t("common.student"), f.student], ["Status", state(f)]]} />

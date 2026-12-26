@@ -11,7 +11,7 @@ type Msg = { ok: boolean; text: string } | null;
 const Note = ({ m }: { m: Msg }) => (m ? <p role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</p> : null);
 const when = (s: string) => new Date(s).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const STATUS: Record<string, string> = { pending: "Waiting", approved: "Approved", declined: "Declined", cancelled: "Cancelled", out: "Out now", back: "Back" };
-export type PassRow = { id: number; student_id: number; kind: string; reason: string; out_at: string; back_by: string; status: string; decision_note: string | null; left_at: string | null; returned_at: string | null; needs_parent?: boolean; parent_ok_at?: string | null; student?: { full_name: string } | null };
+export type PassRow = { id: number; student_id: number; kind: string; reason: string; out_at: string; back_by: string; status: string; decision_note: string | null; left_at: string | null; returned_at: string | null; needs_parent?: boolean; parent_ok_at?: string | null; student?: { full_name: string; photo_path?: string | null; gender?: string | null } | null };
 
 // The warden (or office): passes to approve, students to mark out and back.
 export function WardenPasses({ passes }: { passes: PassRow[] }) {

@@ -6,6 +6,7 @@ import { StatusPill } from "@/components/ui/status";
 import { cn } from "@/lib/utils";
 import { FinePaidButton, ReturnControls } from "./library-ui";
 import { fmtDay, fmtMoney, plural, tabCls, tdCls, thCls, type Loan } from "./shared";
+import { Face } from "@/ui/parts";
 
 // Server-rendered pieces of the Library tab. Searching and paging live in the
 // address bar, so these are plain forms and links.
@@ -85,7 +86,7 @@ export function StatTile({ label, value, hint }: { label: string; value: string;
 function MemberCell({ l }: { l: Loan }) {
   return (
     <td className={tdCls}>
-      <div className="font-medium">{l.member_name}</div>
+      <div className="flex items-center gap-3 font-medium">{l.face && <Face name={l.member_name} photo={l.face.photo} gender={l.face.gender} size={28} />}{l.member_name}</div>
       <div className="text-[12px] text-ink-500">
         {l.member_kind === "student"
           ? [l.class_section, l.admission_no ? `Adm. no ${l.admission_no}` : null].filter(Boolean).join(" ") || "Student"
@@ -196,7 +197,7 @@ export function OverdueTable({ loans }: { loans: Loan[] }) {
           {loans.map((l) => (
             <tr key={l.id} className="border-b border-hair last:border-b-0">
               <td className={tdCls}>
-                <div className="font-medium">{l.member_name}</div>
+                <div className="flex items-center gap-3 font-medium">{l.face && <Face name={l.member_name} photo={l.face.photo} gender={l.face.gender} size={28} />}{l.member_name}</div>
                 <div className="text-[12px] text-ink-500">{l.member_kind === "student" ? (l.admission_no ? `Adm. no ${l.admission_no}` : "Student") : "Staff"}</div>
               </td>
               <td className={cn(tdCls, "whitespace-nowrap")}>{l.class_section ?? "—"}</td>
