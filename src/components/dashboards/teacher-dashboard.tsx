@@ -112,8 +112,8 @@ export async function TeacherDashboard({ session, lead }: { session: Session; le
       <div className={`${s.grid} mb-4`}>
         <Tile title={higherEd ? "Lectures today" : "Classes today"} href={`${D}/schedule`} size="c7"><Today sections={scope.sectionMeta} higherEd={higherEd} canTake={!!take} /></Tile>
         <Tile title="To do" size="c5"><ToDo myClass={myClass} higherEd={higherEd} yearId={scope.currentYearId} /></Tile>
-        {myClass && <Tile title={`${myClass.label} attendance`} href={`${D}/attendance?section=${myClass.id}`} size="c7"><ClassAttendance section={myClass} yearId={scope.currentYearId} /></Tile>}
-        {myClass && <Tile title={`${myClass.label} today`} size="c5"><ClassToday section={myClass} /></Tile>}
+        {/* the class teacher's own class: the trend across the page; today's facts sit in To do (owner, 26 Dec 2026) */}
+        {myClass && <Tile title={`${myClass.label} attendance`} href={`${D}/attendance?section=${myClass.id}`} size=""><ClassAttendance section={myClass} yearId={scope.currentYearId} /></Tile>}
       </div>
 
       {!headLeads && lead}
@@ -199,6 +199,7 @@ async function ToDo({ myClass, higherEd, yearId }: { myClass: SectionMeta | null
   add("board", "Student questions to answer", f?.board_unanswered, `${D}/discuss`);
   add("leave", "Leave to decide", c?.leave_pending, `${D}/leave`);
   add("risk", "Students at risk", c?.at_risk, `${D}/progress?section=${myClass?.id ?? ""}&year=${yearId ?? ""}`);
+  if (c?.fee_defaulters) items.push({ key: "fees", label: `${c.label} students with fees overdue`, word: num(c.fee_defaulters), href: `${D}/students?section=${myClass!.id}` });
   if (!items.length) return <Plain art="all-done">All caught up</Plain>;
   return (
     <ul className={s.list}>{items.map((i) => (
@@ -221,25 +222,6 @@ async function ClassAttendance({ section, yearId }: { section: SectionMeta; year
       <AreaTrend label={`${section.label} present each day`} height={150} cap={100} format={(n) => `${Math.round(n)}%`}
         points={days.map((x) => ({ label: shortDate(x.date), value: x.pct, tip: `${shortDate(x.date)}: ${num(x.present)}/${num(x.total)}` }))} />
     </>
-  );
-}
-async function ClassToday({ section }: { section: SectionMeta }) {
-  const c = await classSummary(section.id);
-  if (!c) return <Plain>Nothing to show</Plain>;
-  // the same rows as To do (label left, figure right), not a boxed table (owner, 26 Dec 2026)
-  const rows: { key: string; label: string; word: string; href?: string }[] = [
-    { key: "present", label: "Present", word: c.marked ? `${num(Math.max(0, c.size - c.absent.length))} /${num(c.size)}` : "Not marked", href: `${D}/attendance?section=${section.id}` },
-  ];
-  if (c.marked) rows.push({ key: "absent", label: "Absent", word: c.absent.length ? c.absent.join(", ") : "Nobody" });
-  if (c.fee_defaulters) rows.push({ key: "fees", label: "Fees overdue", word: `${num(c.fee_defaulters)} ${c.fee_defaulters === 1 ? "student" : "students"}` });
-  if (c.birthdays.length) rows.push({ key: "bday", label: "Birthdays", word: c.birthdays.map((b) => `${b.name}, ${shortDate(b.on)}`).join("; ") });
-  return (
-    <ul className={s.list}>{rows.map((r) => (
-      <li key={r.key}>{r.href
-        ? <Link prefetch={false} href={r.href} className={s.row}><span>{r.label}</span><em className="font-semibold" title={r.word}>{r.word}</em><Go /></Link>
-        : <div className={s.row}><span>{r.label}</span><em className="font-semibold" title={r.word}>{r.word}</em></div>}
-      </li>
-    ))}</ul>
   );
 }
 async function Bands({ section, yearId }: { section: SectionMeta; yearId: number | null }) {
