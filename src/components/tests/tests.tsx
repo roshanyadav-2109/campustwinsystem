@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import Link from "@/components/ui/hover-link";
 import { Input, Select, Textarea } from "@/components/ui/field";
 import { liveSave, livePing, liveLeave, liveNext } from "@/lib/test-live";
 import { setExamRoom } from "@/lib/exam-room";
@@ -21,9 +22,9 @@ const getPos = () => new Promise<Where>((res) => {
   navigator.geolocation.getCurrentPosition((p) => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }), () => res(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
 });
 
-export function TakeTest({ testId, needsCode = false, location = "off", rules, resume = false, survey = false }: { testId: number; needsCode?: boolean; location?: "off" | "record" | "inside"; rules?: Rules | null; resume?: boolean; survey?: boolean }) {
+export function TakeTest({ testId, needsCode = false, location = "off", rules, resume = false, survey = false, practice = false }: { /** 1142: no location asked, and the answers can be seen at once */ practice?: boolean; testId: number; needsCode?: boolean; location?: "off" | "record" | "inside"; rules?: Rules | null; resume?: boolean; survey?: boolean }) {
   // 0820: every test needs the device's precise location (surveys only when the survey asks for it)
-  const useLoc = !survey || location !== "off";
+  const useLoc = !(survey || practice) || location !== "off";
   // a proctored test (or one limited to allowed networks): the server checks the network and device first; a proctored
   // test first says what is recorded and asks for agreement
   const proctored = !!rules && (rules.proctor || rules.ip_rules);
@@ -62,7 +63,7 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
   useEffect(() => { alive.current = true; return () => { alive.current = false; setExamRoom(false); }; }, []);
   const open = (c?: string, ack = false) => start(async () => {
     if (useLoc) pos.current = (await getPos()) ?? pos.current;
-    if (!survey && !pos.current) { setNeedLoc(true); setErr("Allow location to start this test."); return; }
+    if (!(survey || practice) && !pos.current) { setNeedLoc(true); setErr("Allow location to start this test."); return; }
     let r = await startTest(testId, c, pos.current, { ack });
     // 0845: a room exam's start waiting for its turn: asked again quietly, still showing "Opening the test…" (no message)
     while (!r.ok && "busy" in r && alive.current) {
@@ -205,11 +206,11 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
   if (err && !t) return <TestStep title="The test did not open" problem={err} />;
   if (!t) return <p role="status">Opening the test</p>;
   if (done) return (
-    <TestStep title="Submitted">
+    <TestStep title="Submitted" foot={practice ? <Link href={`?review=${t.attempt}`} className="kc-btn kc-btn-primary kc-btn-md">See the right answers</Link> : undefined}>
       {t.done_message && <p>{t.done_message}</p>}
       {done.ended != null && <p>Your invigilator ended this attempt{done.ended ? `: ${done.ended}` : ""}. Your answers up to then are kept.</p>}
       {done.flags && <p>The exam was submitted automatically because of activity during it. Your answers so far are kept.</p>}
-      {(t as { kind?: string }).kind !== "survey" && (done.score == null || done.held
+      {(t as { kind?: string }).kind !== "survey" && !(practice && done.score == null) && (done.score == null || done.held
         ? <p>Your answers are saved. The results are shown when your {rules?.exam ? "examinations department" : "teacher"} releases them.</p>
         : <p>Score so far: <b>{Number(done.score)}/{Number(t.total)}</b>.{done.to_mark ? ` ${done.to_mark} written answer${done.to_mark === 1 ? " is" : "s are"} still to be marked by the teacher.` : ""}</p>)}
     </TestStep>);

@@ -8,7 +8,10 @@ import { getSectionAnalytics, getClassAnalytics, getExamAnalytics, getScopeExams
 import { ProgressFilters } from "@/components/teacher/progress-filters";
 import { ProgressClass, ProgressExam } from "@/components/teacher/progress-class";
 import { ProgressStudent } from "@/components/teacher/progress-student";
-import { Empty, PageHead } from "@/ui/parts";
+import { Empty, PageHead, Tabs } from "@/ui/parts";
+import { ProgressRecent, type RecentRow } from "@/components/teacher/progress-recent";
+import { createClient } from "@/lib/supabase/server";
+import { isExams } from "@/lib/roles";
 import { numParam, strParam } from "@/lib/utils";
 import { guardTab, roleCanOpen } from "@/lib/access";
 
@@ -56,6 +59,26 @@ export default async function ProgressPage({ searchParams }: { searchParams: SP 
   const scope = await getStaffScope();
   if (!scope.sections.length || !scope.currentYearId) {
     return <div><PageHead title={t("progress.title")} /><Empty art="no-students" icon="exams" title={scope.isAdmin ? t("progress.noMarks") : "No classes yet"} line={scope.isAdmin ? t("x.progNoSections") : "They show once the office gives you a class."} /></div>;
+  }
+
+  // 1143: "Last 30 days": who is falling behind. For teachers, heads and the exams office; not for a finance head.
+  const mayRecent = !!session.seesAll || isExams(session) || scope.sectionMeta.some((s) => s.isClassTeacher || s.subjects.length > 0) && !scope.isAdmin;
+  const recent = mayRecent && sp.view === "recent";
+  const tabs = mayRecent && <Tabs label="Progress views" items={[{ href: "/dashboard/progress", label: "Marks", active: !recent }, { href: "/dashboard/progress?view=recent", label: "Last 30 days", active: recent }]} />;
+  if (recent) {
+    const sec = scope.sectionMeta.find((s) => s.id === num(sp.section)) ?? scope.sectionMeta.find((s) => !scope.isAdmin && s.id === scope.classSectionId) ?? scope.sectionMeta[0];
+    const whole = scope.isAdmin || sec.isClassTeacher;   // otherwise only their own subjects
+    const subject = sec.subjects.find((s) => s.id === num(sp.subject)) ?? (whole ? null : sec.subjects[0] ?? null);
+    const supabase = await createClient();
+    const { data, error } = whole || subject ? await supabase.rpc("class_activity" as never, { p_section: sec.id, p_subject: subject?.id ?? null } as never) : { data: [], error: null };
+    return (
+      <div>
+        <PageHead title={t("progress.title")} />
+        {tabs}
+        <ProgressRecent key={`${sec.id}-${subject?.id ?? 0}`} rows={(data ?? []) as unknown as RecentRow[]} failed={!!error} sectionId={sec.id} subjectId={subject?.id ?? null} whole={whole} higherEd={!!session.school.higherEd}
+          sections={scope.sectionMeta.map((s) => ({ id: s.id, name: s.label }))} subjects={sec.subjects.map((s) => ({ id: s.id, name: s.name }))} />
+      </div>
+    );
   }
 
   const yearId = num(sp.year) ?? scope.currentYearId;
@@ -109,16 +132,16 @@ export default async function ProgressPage({ searchParams }: { searchParams: SP 
   );
   if (examName) {
     const d = await getExamAnalytics(scopeSectionIds, subjectId, yearId, examName);
-    return <ProgressExam examName={examName} subjectName={subjectName} average={d.average} count={d.count} distribution={d.distribution} sectionComparison={d.sectionComparison} higherEd={higherEd} filters={bar}
-      top={d.sectionComparison.length > 1 ? d.topPerformers : d.topPerformers.map((x) => ({ student_name: x.student_name, photo: x.photo, gender: x.gender, avg_percent: x.avg_percent }))} />;
+    return <>{tabs}<ProgressExam examName={examName} subjectName={subjectName} average={d.average} count={d.count} distribution={d.distribution} sectionComparison={d.sectionComparison} higherEd={higherEd} filters={bar}
+      top={d.sectionComparison.length > 1 ? d.topPerformers : d.topPerformers.map((x) => ({ student_name: x.student_name, photo: x.photo, gender: x.gender, avg_percent: x.avg_percent }))} /></>;
   }
   const roster = scopeRoster.map((s) => ({ id: s.id, name: s.name, roll: s.roll, photo: s.photo, gender: s.gender }));
   const k = `${level}-${scopeId}-${subjectId ?? 0}-${yearId}`;
   if (level === "class" && cls) {
     const d = await getClassAnalytics(cls.id, scopeSectionIds, yearId, subjectId);
-    return <ProgressClass key={k} subjectAverages={d.subjectAverages} distribution={d.distribution} sectionComparison={d.sectionComparison} top={d.topPerformers} help={d.needsSupport} roster={roster} subjectName={subjectName} higherEd={higherEd} filters={bar} />;
+    return <>{tabs}<ProgressClass key={k} subjectAverages={d.subjectAverages} distribution={d.distribution} sectionComparison={d.sectionComparison} top={d.topPerformers} help={d.needsSupport} roster={roster} subjectName={subjectName} higherEd={higherEd} filters={bar} /></>;
   }
   const d = await getSectionAnalytics(section.id, section.class_id, yearId, subjectId);
-  return <ProgressClass key={k} subjectAverages={d.subjectAverages} distribution={d.distribution} termTrend={d.termTrend} top={d.topPerformers} help={d.needsSupport} roster={roster} subjectName={subjectName} higherEd={higherEd} filters={bar}
-    sectionComparison={d.sectionComparison.map((x) => ({ name: x.section_name, avg: Math.round(Number(x.avg_percent) * 10) / 10 }))} />;
+  return <>{tabs}<ProgressClass key={k} subjectAverages={d.subjectAverages} distribution={d.distribution} termTrend={d.termTrend} top={d.topPerformers} help={d.needsSupport} roster={roster} subjectName={subjectName} higherEd={higherEd} filters={bar}
+    sectionComparison={d.sectionComparison.map((x) => ({ name: x.section_name, avg: Math.round(Number(x.avg_percent) * 10) / 10 }))} /></>;
 }

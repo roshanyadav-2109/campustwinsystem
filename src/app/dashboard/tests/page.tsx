@@ -7,7 +7,7 @@ import { Btn, PageHead, Tabs } from "@/ui/parts";
 import { createClient } from "@/lib/supabase/server";
 import { TakeTest } from "@/components/tests/tests";
 import { TestBuilder, type Pair } from "@/components/tests/builder";
-import { Answers, Responses, ResultsCsv, TestMonitor, TestSummary, type ResultRow } from "@/components/tests/staff";
+import { Answers, PracticeResults, type PracticeRow, Responses, ResultsCsv, TestMonitor, TestSummary, type ResultRow } from "@/components/tests/staff";
 import { SendToCampuses, UniversitySummary, CampusCopySettings, InvigilatorPicker } from "@/components/tests/university-tests";
 import type { CampusRow, UniSummaryRow } from "@/app/dashboard/tests/university-actions";
 import { StudentReview, StudentTests, type StudentTest } from "@/components/student/tests";
@@ -37,11 +37,12 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
     const take = Number(one(sp.take)) || 0, review = Number(one(sp.review)) || 0;
     if (review) return <StudentReview attemptId={review} />;
     if (one(sp.live)) { const { data } = await supabase.rpc("live_quiz_now" as never); return <LiveJoin first={(data ?? null) as unknown as LiveView | null} />; }
-    const [{ data, error: testsError }, { data: rulesData }, { data: liveData }] = await Promise.all([supabase.rpc("my_tests" as never), supabase.rpc("my_test_rules" as never), supabase.rpc("live_quiz_now" as never)]);
+    const [{ data, error: testsError }, { data: rulesData }, { data: liveData }, { data: pracData }] = await Promise.all([supabase.rpc("my_tests" as never), supabase.rpc("my_test_rules" as never), supabase.rpc("live_quiz_now" as never), supabase.rpc("practice_tests" as never)]);
+    const prac = (pracData ?? {}) as unknown as Record<string, { limit: number | null; tries: number; best: number | null; last: number | null }>;
     const live = liveData as unknown as LiveView | null;
     const rules = (rulesData ?? {}) as unknown as Record<string, Rules>;
     const rows = (data ?? []) as unknown as { id: number; title: string; subject: string; opens_at: string; closes_at: string; minutes: number; attempts: number; used: number; open_attempt: number | null; best: number | null; total: number; to_mark: number; can_review: boolean; has_code: boolean; pass_marks: number | null; questions: number; kind: string; location_mode: string }[];
-    if (take) { const r = rows.find((x) => x.id === take); return <div><PageHead title={r?.title ?? "Test"} /><TakeTest testId={take} needsCode={!!r?.has_code && !r.open_attempt} location={(r?.location_mode ?? "off") as "off" | "record" | "inside"} rules={rules[String(take)] ?? null} resume={!!r?.open_attempt} survey={r?.kind === "survey"} /></div>; }
+    if (take) { const r = rows.find((x) => x.id === take); return <div><PageHead title={r?.title ?? "Test"} /><TakeTest testId={take} needsCode={!!r?.has_code && !r.open_attempt} location={(r?.location_mode ?? "off") as "off" | "record" | "inside"} rules={rules[String(take)] ?? null} resume={!!r?.open_attempt} survey={r?.kind === "survey"} practice={!!prac[String(take)]} /></div>; }
     const now = nowMs();
     const [{ data: lastAtt }, { data: retakeData }] = rows.length ? await Promise.all([supabase.rpc("my_test_attempts" as never),
       // a retake the invigilator allowed (0634): start_test lets this student start once more, even after the test closed
@@ -54,14 +55,16 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
       const rule = rules[String(t.id)], opens = new Date(t.opens_at).getTime();
       const open = now >= opens && now <= new Date(t.closes_at).getTime();
       const retake = retakes.has(t.id) && !t.open_attempt;
-      const canStart = (open && (t.open_attempt || t.used < t.attempts)) || retake || (!!t.open_attempt && retakeAttempts.has(t.open_attempt));
+      const p = prac[String(t.id)];   // 1142: practice has its own number of tries (none: any number)
+      const canStart = (open && (t.open_attempt || (p ? p.limit == null || t.used < p.limit : t.used < t.attempts))) || retake || (!!t.open_attempt && retakeAttempts.has(t.open_attempt));
       const survey = t.kind === "survey", last = lastOf.get(t.id);
       return {
         id: t.id, title: t.title, subject: t.subject, survey, opens: t.opens_at, closes: t.closes_at, minutes: t.minutes, questions: t.questions,
-        stage: canStart ? "open" : now < opens ? "coming" : "over", go: !canStart ? null : t.open_attempt ? "Continue" : retake ? "Retake" : "Start",
-        review: !canStart && now >= opens && last ? { attempt: last, answers: t.can_review } : null,
+        stage: canStart ? "open" : now < opens ? "coming" : "over", go: !canStart ? null : t.open_attempt ? "Continue" : retake ? "Retake" : p && p.tries > 0 ? "Try again" : "Start",
+        review: (p ? !t.open_attempt : !canStart && now >= opens) && last ? { attempt: last, answers: t.can_review } : null,
+        practice: p ? { tries: p.tries, limit: p.limit, last: p.last } : null,
         best: t.best, total: t.total, toMark: t.to_mark, passMarks: t.pass_marks, held: t.best == null && t.used > 0 && !t.open_attempt && !!rule?.held,
-        code: t.has_code, location: t.location_mode === "inside" ? "inside" : t.location_mode === "record" || !survey ? "record" : null, oneDevice: !survey,
+        code: t.has_code, location: t.location_mode === "inside" ? "inside" : t.location_mode === "record" || (!survey && !p) ? "record" : null, oneDevice: !survey,
         recorded: !!rule?.proctor, fullscreen: !!rule?.fullscreen, network: !!rule?.ip_rules, lateMinutes: rule?.late_minutes ?? null,
       };
     });
@@ -81,6 +84,8 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
   const edit = Number(one(sp.edit)) || 0, results = Number(one(sp.results)) || 0, attempt = Number(one(sp.attempt)) || 0;
   const [{ data: mine }, { data: uniData }, { data: originData }, { data: flagData }] = await Promise.all([
     supabase.rpc("my_set_tests" as never), supabase.rpc("university_tests" as never), supabase.rpc("campus_test_origins" as never), supabase.rpc("test_flags" as never)]);
+  const { data: pracData } = await supabase.rpc("practice_tests" as never);
+  const prac = (pracData ?? {}) as unknown as Record<string, { limit: number | null }>;
   const flags = (flagData ?? {}) as unknown as Record<string, { proctor: boolean; exam: boolean; results_mode: string; released: boolean; marks_sent: boolean; runs: boolean; act: boolean }>;
   // university-wide tests: those this person sends to campuses, and this campus's copies of them
   const uniIds = new Set(((uniData ?? []) as unknown as { id: number }[]).map((x) => x.id));
@@ -151,6 +156,17 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
   }
   if (attempt && !results) return <div><PageHead title="Answers" back={back} /><div><Answers attemptId={attempt} /></div></div>;
   if (results) {
+    if (prac[String(results)]) {
+      const [{ data: pr }, { data: meta }] = await Promise.all([supabase.rpc("practice_results" as never, { p_test: results } as never), supabase.rpc("test_for_teacher" as never, { p_id: results } as never)]);
+      const summary = one(sp.tab) === "summary";
+      return (
+        <div>
+          <PageHead title={(meta as unknown as { title?: string } | null)?.title ?? "Practice test"} back={back} />
+          <Tabs label="Results" items={[{ href: `?results=${results}`, label: "Students", active: !summary }, { href: `?results=${results}&tab=summary`, label: "Summary", active: summary }]} />
+          {summary ? <TestSummary testId={results} /> : <PracticeResults rows={(pr ?? []) as unknown as PracticeRow[]} />}
+        </div>
+      );
+    }
     const [{ data }, { data: meta }] = await Promise.all([supabase.rpc("test_results" as never, { p_test: results } as never), supabase.rpc("test_for_teacher" as never, { p_id: results } as never)]);
     const rows = (data ?? []) as unknown as ResultRow[];
     const title = (meta as unknown as { title?: string } | null)?.title ?? "Results", isSurvey = (meta as unknown as { kind?: string } | null)?.kind === "survey";
@@ -187,8 +203,8 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
           const o = origins.get(t.id), fl = flags[String(t.id)], setter = t.my_role === "setter", st = stage(t);
           return {
             id: t.id, name: t.title, find: `${t.subject} ${t.sections}`, tags: { stage: st, kind: t.kind === "survey" ? "survey" : "test" },
-            cells: [t.title, t.subject, t.sections, when(t.closes_at), word[st], t.attempts || "", t.to_mark ? <span key="m" className="font-semibold text-down">{t.to_mark}</span> : ""],
-            body: <Facts facts={[["Kind", t.kind === "survey" ? (t.anonymous ? "Survey, anonymous" : "Survey") : fl?.exam ? "Online exam" : "Test"], ["Subject", t.subject], ["For", t.sections], ["Opens", when(t.opens_at)], ["Closes", when(t.closes_at)], ["Submitted", t.attempts], ["To mark", t.to_mark || null],
+            cells: [prac[String(t.id)] ? `${t.title}, practice` : t.title, t.subject, t.sections, when(t.closes_at), word[st], t.attempts || "", t.to_mark ? <span key="m" className="font-semibold text-down">{t.to_mark}</span> : ""],
+            body: <Facts facts={[["Kind", t.kind === "survey" ? (t.anonymous ? "Survey, anonymous" : "Survey") : fl?.exam ? "Online exam" : prac[String(t.id)] ? "Practice test" : "Test"], ["Subject", t.subject], ["For", t.sections], ["Opens", when(t.opens_at)], ["Closes", when(t.closes_at)], ["Submitted", t.attempts], ["To mark", t.to_mark || null],
               ["Proctored", fl?.proctor ? "Yes" : null], ["Results", fl?.results_mode === "manual" ? (fl.released ? "Released" : "Held") : null], ["From", o ? o.university ?? o.from_campus : null], ["Sent to campuses", uniIds.has(t.id) ? "A university test" : null], ["Your part", t.my_role === "invigilator" ? "Invigilator" : null]]} />,
             foot: <div className="flex flex-wrap gap-2">
               {setter && <Btn kind="primary" href={`?results=${t.id}`}>Results</Btn>}

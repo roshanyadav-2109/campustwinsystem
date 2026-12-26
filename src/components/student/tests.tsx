@@ -12,8 +12,9 @@ import { Line, num, Records, State } from "./records";
 
 export type StudentTest = {
   id: number; title: string; subject: string; survey: boolean; opens: string; closes: string; minutes: number; questions: number;
-  /** open: can be started, continued or taken again now */ stage: "open" | "coming" | "over"; go: "Start" | "Continue" | "Retake" | null; review: { attempt: number; answers: boolean } | null;
+  /** open: can be started, continued or taken again now */ stage: "open" | "coming" | "over"; go: "Start" | "Continue" | "Retake" | "Try again" | null; review: { attempt: number; answers: boolean } | null;
   best: number | null; total: number; toMark: number; passMarks: number | null; held: boolean;
+  /** 1142: a practice test: taken again and again, no marks */ practice?: { tries: number; limit: number | null; last: number | null } | null;
   code: boolean; location: "inside" | "record" | null; oneDevice: boolean; recorded: boolean; fullscreen: boolean; network: boolean; lateMinutes: number | null;
 };
 const START = "kc-btn kc-btn-subtle kc-btn-sm", MAIN = "kc-btn kc-btn-primary kc-btn-md";
@@ -35,7 +36,7 @@ export function StudentTests({ live, tests, failed, higherEd }: { /** the name o
         <Records title="Tests" rows={rows} rowKey={(x) => String(x.id)} name={(x) => x.title} open={open} onOpen={setOpen} none={`No tests yet. They come here when your ${higherEd ? "faculty" : "teachers"} set them.`}
           filters={new Set(rows.map((x) => x.stage)).size > 1 && rows.length > 6 ? [{ key: "stage", label: "Show", all: "All tests", options: [{ value: "open", label: "Open now" }, { value: "coming", label: "Coming" }, { value: "over", label: "Over" }], test: (x, v) => x.stage === v }] : []}
           cols={[
-            { head: "Test", cell: (x) => (x.survey ? `${x.title}, survey` : x.title), lead: true },
+            { head: "Test", cell: (x) => (x.survey ? `${x.title}, survey` : x.practice ? `${x.title}, practice` : x.title), lead: true },
             { head: "Subject", cell: (x) => x.subject, width: "17%" },
             { head: "Opens", cell: (x) => when(x.opens), width: "12%" },
             { head: "Closes", cell: (x) => when(x.closes), width: "12%" },
@@ -46,10 +47,12 @@ export function StudentTests({ live, tests, failed, higherEd }: { /** the name o
           act={{ head: "Open", width: "10%", cell: (x) => x.go === "Continue" ? <Link href={`?take=${x.id}`} className={START}>Continue</Link> : x.go ? <button type="button" className={START} aria-expanded={open === String(x.id)} onClick={() => setOpen(String(x.id))}>{x.go}</button>
             : x.stage === "coming" ? "Not open yet" : x.review ? <Link href={`?review=${x.review.attempt}`} className={START}>{seeWord(x)}</Link> : "Closed" }} />
       )}
-      <SidePanel open={!!t} title={t?.title ?? ""} onClose={() => setOpen(null)} foot={t && (t.go ? <Link href={`?take=${t.id}`} className={MAIN}>{t.go === "Start" && t.survey ? "Start the survey" : t.go === "Start" ? "Start the test" : t.go}</Link> : t.review ? <Link href={`?review=${t.review.attempt}`} className="kc-btn kc-btn-subtle kc-btn-md">{seeWord(t)}</Link> : undefined)}>
+      <SidePanel open={!!t} title={t?.title ?? ""} onClose={() => setOpen(null)} foot={t && (t.go || t.review) ? <>{t.go && <Link href={`?take=${t.id}`} className={MAIN}>{t.go === "Start" && t.survey ? "Start the survey" : t.go === "Start" ? "Start the test" : t.go}</Link>}{t.review && (!t.go || t.practice) && <Link href={`?review=${t.review.attempt}`} className="kc-btn kc-btn-subtle kc-btn-md">{seeWord(t)}</Link>}</> : undefined}>
         {t && (
           <>
-            <FactsTable facts={[["Subject", t.subject], ["Questions", t.questions], ["Time", `${t.minutes} minutes`], ["Opens", when(t.opens)], ["Closes", when(t.closes)], ["Entry closes", t.lateMinutes != null && `${t.lateMinutes} minutes after opening`], ["Marks", score(t)], ["Pass marks", t.passMarks != null && num(t.passMarks)], ["Result", result(t, true)]]} />
+            <FactsTable facts={[["Subject", t.subject], ["Questions", t.questions], ["Time", `${t.minutes} minutes`], ["Opens", when(t.opens)], ["Closes", when(t.closes)], ["Entry closes", t.lateMinutes != null && `${t.lateMinutes} minutes after opening`], ["Marks", score(t)], ["Pass marks", t.passMarks != null && num(t.passMarks)], ["Result", result(t, true)],
+              ...(t.practice ? [["Tries so far", t.practice.limit ? `${t.practice.tries} of ${t.practice.limit}` : t.practice.tries], ["Last score", t.practice.last != null && `${num(t.practice.last)}/${num(t.total)}`]] as [string, React.ReactNode][] : [])]} />
+            {t.practice && <p className="mt-3">Practice: it does not count for marks.</p>}
             {t.stage !== "over" || t.go ? (
               <>
                 <h3 className="mb-3 mt-8 text-[16px] font-semibold">Before you start</h3>
