@@ -18,7 +18,7 @@ const PREVIEW = process.env.NEXT_PUBLIC_HR_PREVIEW === "1";
 
 const HR_GROUPS: { label: string; icon: IconName; hrefs: string[] }[] = [
   { label: "Me", icon: "staff", hrefs: ["/attendance", "/leave", "/profile", "/payslips", "/my-requests", "/interviews", "/declaration", "/archive"] },
-  { label: "People", icon: "team", hrefs: ["/employees", "/organisation", "/onboarding", "/exits", "/letters", "/documents/expiring", "/promotion", "/group"] },
+  { label: "People", icon: "team", hrefs: ["/employees", "/organisation", "/onboarding", "/probation", "/exits", "/letters", "/documents/expiring", "/promotion", "/group"] },
   { label: "Time and leave", icon: "attendance", hrefs: ["/register", "/leave/team", "/leave/policy", "/leave/calendar", "/attendance/shifts"] },
   { label: "Pay", icon: "fees", hrefs: ["/payroll", "/payroll/exam-pay", "/exam-pay", "/payroll/accounting", "/statutory", "/statutory/options", "/statutory/challans", "/claims", "/loans", "/opening"] },
   { label: "Hiring and growth", icon: "admissions", hrefs: ["/recruitment", "/jobs", "/appraisal", "/training"] },

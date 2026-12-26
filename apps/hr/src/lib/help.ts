@@ -174,6 +174,11 @@ export const TOPICS: Topic[] = [
     steps: ["HR starts the checklist from a template when a person joins.", "Each task has an owner and a due date. Tick it off when done."],
   },
   {
+    id: "probation", title: "Probation", paths: ["/probation"],
+    intro: "Reviews of people whose probation is ending.",
+    steps: ["The head recommends: confirm, extend or do not confirm.", "HR decides. Confirming or extending is written to the service book."],
+  },
+  {
     id: "appraisal", title: "Appraisal", paths: ["/appraisal"],
     intro: "Yearly or half-yearly reviews.",
     steps: ["HR can write an appraisal form (teaching, results, research) and choose it for a cycle.", "HR opens a cycle. Everyone sets goals.", "Each person reviews themselves, then their manager reviews them, and a second reviewer can add a view.", "HR calibrates and issues the final letters."],
