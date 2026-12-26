@@ -69,7 +69,7 @@ export async function searchEverything(rawQuery: string, perGroup = 6): Promise<
   const students: SearchHit[] = studentRows.map((s) => {
     const e = enrolment.get(s.id);
     const bits = [e?.label, e?.roll_no != null ? `${t("dashboard.rollNo")} ${e.roll_no}` : null, s.admission_no].filter(Boolean);
-    const href = !isStaff
+    const href = role === "student" || role === "guardian"
       ? `/dashboard/progress?child=${s.id}`
       : can("/dashboard/progress")
         ? (e && year ? `/dashboard/progress?studentId=${s.id}&section=${e.section_id}&year=${year.id}` : `/dashboard/progress?studentId=${s.id}`)
@@ -111,7 +111,7 @@ export async function searchEverything(rawQuery: string, perGroup = 6): Promise<
     .slice(0, perGroup)
     .map((s) => ({ href: can("/dashboard/students") ? `/dashboard/students?section=${s.id}` : null, title: s.label, detail: t("x.searchSection") }));
 
-  const notices: SearchHit[] = ((noticesRes.data ?? []) as { title: string }[]).map((a) => ({ href: "/dashboard/announcements", title: a.title, detail: t("announce.title") }));
+  const notices: SearchHit[] = ((noticesRes.data ?? []) as { title: string }[]).map((a) => ({ href: can("/dashboard/announcements") ? "/dashboard/announcements" : null, title: a.title, detail: t("announce.title") }));
 
   const groups: SearchGroup[] = [
     { key: "students", label: t("common.students"), hits: students },
