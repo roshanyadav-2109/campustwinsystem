@@ -12,7 +12,7 @@ import { Empty } from "@/ui/parts";
 import { reviewAttempt, type QConfig } from "@/app/dashboard/tests/actions";
 import { AnswerFileLink } from "@/components/proctor/proctor";
 import { when } from "@/lib/when";
-import { type Fact, TestArt, TestFacts } from "./test-art";
+import { type Fact, LiveArt, TestFacts } from "./test-art";
 import { Line, num, State } from "./records";
 
 export type StudentTest = {
@@ -42,16 +42,15 @@ function TestCard({ t, now }: { t: StudentTest; now: number }) {
   const soon = t.stage === "open" && Date.parse(t.closes) - now < 86_400_000;
   const word = t.toMark && over ? "Being marked" : p && score != null ? "Last score" : over && !t.survey && score == null ? (t.held ? "Result not released yet" : t.review ? "Being marked" : null) : null;
   const day = (d: string) => when(d).split(",")[0], hour = (d: string) => when(d).split(", ")[1];
+  // three at most, or the card looks crowded (owner, 28 Dec 2026); marks, tries and the rules stand on the start screen (ReadyStep)
   const facts: Fact[] = [
     t.stage === "open" ? { pic: { day: t.closes }, big: left(t.closes, now), small: "left", soon } : t.stage === "coming" ? { pic: { day: t.opens }, big: day(t.opens), small: `opens ${hour(t.opens)}` } : { pic: { day: t.closes }, big: day(t.closes), small: "closed" },
-    ...(over ? [] : [{ pic: { minutes: t.minutes }, big: `${t.minutes} min`, small: "to finish" }, { pic: "questions", big: t.questions, small: t.questions === 1 ? "question" : "questions" }] as Fact[]),
-    ...(!over && !t.survey && !p ? [{ pic: "marks", big: num(t.total), small: Number(t.total) === 1 ? "mark" : "marks" }] as Fact[] : []),
-    ...(p?.limit != null ? [{ pic: "tries", big: `${p.tries} of ${p.limit}`, small: "tries used" }] as Fact[] : []),
-    ...(t.lateMinutes != null && !over ? [{ pic: "entry", big: `${t.lateMinutes} min`, small: "late entry allowed" }] as Fact[] : []),
+    ...(over ? [] : [{ pic: { minutes: t.minutes }, big: `${t.minutes} min`, small: "to finish" }] as Fact[]),
+    // the third: a late entry limit must be known before the test opens; otherwise how many questions
+    ...((over ? [] : t.stage === "coming" && t.lateMinutes != null ? [{ pic: "entry", big: `${t.lateMinutes} min`, small: "late entry allowed" }] : [{ pic: "questions", big: t.questions, small: t.questions === 1 ? "question" : "questions" }]) as Fact[]),
   ];
   return (
     <li className="test-card">
-      <TestArt kind={t.survey ? "survey" : p ? "practice" : "test"} />
       <div className="test-what">
         <div className="test-head"><p className="test-sub">{t.subject}</p><h3>{t.title}</h3></div>
         <TestFacts facts={facts} />
@@ -83,7 +82,7 @@ export function StudentTests({ now, live, tests, failed, higherEd }: { /** the s
     <div>
       <PageHeader title="Tests" />
       <section className="live-card" data-on={live ? "" : undefined} aria-label="Live quiz">
-        <TestArt kind="live" />
+        <LiveArt />
         <div className="min-w-0 flex-1">{live ? <><p className="live-tag">LIVE</p><h2>{live}</h2></> : <><h2>Live quiz</h2><p>When your {higherEd ? "faculty" : "teacher"} starts a quiz in class, join it here.</p></>}</div>
         <Link href="?live=1" className={`kc-btn kc-btn-md ${live ? "kc-btn-go" : "kc-btn-subtle"}`}>{live ? "Join now" : "Join live quiz"}</Link>
       </section>

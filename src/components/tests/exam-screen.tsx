@@ -31,7 +31,7 @@ export function TestStep({ title, icon, problem, children, foot }: { title: stri
   );
 }
 
-export type TestAbout = { survey: boolean; practice: boolean; questions: number; minutes: number; total: number; passMarks: number | null; lateMinutes: number | null };
+export type TestAbout = { survey: boolean; practice: boolean; questions: number; minutes: number; total: number; passMarks: number | null; lateMinutes: number | null; /** practice: tries used and allowed */ tries?: { used: number; limit: number } | null };
 
 /** The first screen in the new tab. Browsers allow full screen only straight after a press, so the test starts from here. */
 export function ReadyStep({ about, resume, code, setCode, needsCode, location, busy, problem, onStart }: {
@@ -51,7 +51,8 @@ export function ReadyStep({ about, resume, code, setCode, needsCode, location, b
     <TestStep title={survey ? "Ready for the survey?" : resume ? "Continue your test" : "Ready to start?"} problem={problem}
       foot={<button type="button" className="kc-btn kc-btn-go kc-btn-md" disabled={!ready} onClick={onStart}>{busy ? "Opening" : resume ? "Continue" : survey ? "Start the survey" : "Start the test"}</button>}>
       <TestFacts facts={[{ pic: { minutes: about.minutes }, big: `${about.minutes} min`, small: "to finish" }, { pic: "questions", big: about.questions, small: about.questions === 1 ? "question" : "questions" },
-        ...(survey || practice ? [] : [{ pic: "marks", big: Number(about.total), small: Number(about.total) === 1 ? "mark" : "marks" }, ...(about.passMarks != null ? [{ pic: "pass", big: Number(about.passMarks), small: "to pass" }] : [])] as Fact[])]} />
+        ...(survey || practice ? [] : [{ pic: "marks", big: Number(about.total), small: Number(about.total) === 1 ? "mark" : "marks" }, ...(about.passMarks != null ? [{ pic: "pass", big: Number(about.passMarks), small: "to pass" }] : [])] as Fact[]),
+        ...(about.tries ? [{ pic: "tries", big: `${about.tries.used} of ${about.tries.limit}`, small: "tries used" }] as Fact[] : [])]} />
       <ul className="exam-rules">{rules.map(([i, line]) => <li key={line}><Icon name={i} size={20} />{line}</li>)}</ul>
       {needsCode && <label className="exam-code">Access code from your teacher<input required autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && ready) onStart(); }} /></label>}
     </TestStep>
