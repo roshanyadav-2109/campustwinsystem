@@ -3,7 +3,7 @@
 // has no tab.
 import { useState } from "react";
 import Link from "@/components/ui/hover-link";
-import { addPost, askToJoin, closeClub, clubReport, leaveClub, linkEvent, removePost, saveClub, saveTeachers, stayInClub } from "@/app/dashboard/clubs/actions";
+import { addPost, askToJoin, closeClub, clubReport, leaveClub, linkEvent, removePost, reopenClub, saveClub, saveTeachers, stayInClub } from "@/app/dashboard/clubs/actions";
 import { day, Line, Notice, useAct } from "@/components/student/records";
 import { downloadPdf } from "@/lib/pdf";
 import { Btn, Fld, IconBtn, Input, Note, PageHead, Select, Tabs, Textarea } from "@/ui/parts";
@@ -86,6 +86,7 @@ function About({ club, act }: { club: Club; act: Act }) {
           {club.can_manage && <Btn kind="danger" disabled={act.pending} onClick={() => setShut(true)}>Close club</Btn>}
         </div>
       )}
+      {club.closed && club.can_manage && <div><Btn disabled={act.pending} onClick={() => act.run(() => reopenClub(club.id))}>Open club again</Btn></div>}
       {(club.events.length > 0 || (club.pick_events?.length ?? 0) > 0) && (
         <section className="flex flex-col gap-2">
           <h2 className="t-h2">Events</h2>
@@ -113,7 +114,7 @@ function About({ club, act }: { club: Club; act: Act }) {
       )}
       {act.problem && !panel && !shut && <Note ok={false}>{act.problem}</Note>}
       <ConfirmDialog open={shut} title={`Close ${club.name}?`} confirm="Close club" busy={act.pending} error={act.problem} onClose={() => setShut(false)} onConfirm={() => act.run(() => closeClub(club.id), () => setShut(false))}>
-        <p>Its members, meetings and posts stay on record. It cannot be opened again.</p>
+        <p>Its members, meetings and posts stay on record. The office can open it again.</p>
       </ConfirmDialog>
       <SidePanel open={panel === "edit"} title="Edit club" onClose={() => show(null)}>{panel === "edit" && <Edit club={club} act={act} done={() => setPanel(null)} />}</SidePanel>
       <SidePanel open={panel === "teachers"} title="Change teacher" onClose={() => show(null)}>{panel === "teachers" && <Staff club={club} act={act} done={() => setPanel(null)} />}</SidePanel>

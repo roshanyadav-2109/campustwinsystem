@@ -19,6 +19,7 @@ export type Club = {
   kids: { name: string; title: string | null }[] | null; members: Member[] | null; requests: Request[] | null; not_stayed: number | null;
   meetings: Meeting[] | null; posts: Post[] | null; events: ClubEvent[]; pick_events: ClubEvent[] | null; years: Named[] | null;
 };
+export type Picker = { higher_ed: boolean; choices: Named[]; free: number | null; students: { id: number; name: string; cls: string | null }[] };
 export type Register = { id: number; name: string; class_label: string | null; present: boolean | null };
 export type Report = { name: string; year: string; teachers: string[]; members: { name: string; cls: string | null; title: string | null; state: string; came: number; held: number }[];
   meetings: { date: string; topic: string; present: number; total: number }[]; average: number | null; events: { date: string; title: string }[] };

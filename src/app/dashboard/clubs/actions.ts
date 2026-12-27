@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import type { Register, Report } from "@/components/clubs/types";
+import type { Picker, Register, Report } from "@/components/clubs/types";
 
 // Clubs (1147). The database takes the person from the session and decides who may do what.
 type R = { ok: true; message: string; id?: number } | { ok: false; error: string };
@@ -25,6 +25,12 @@ export async function saveClub(club: number, i: ClubInput): Promise<R> {
 export async function decideRequests(club: number, members: number[], accept: boolean, reason: string): Promise<R> {
   return call("club_decide", { p_club: club, p_members: members, p_accept: accept, p_reason: reason || null }, accept ? "Accepted" : "Refused");
 }
+export async function findStudents(club: number, choice: number | null, higherEd: boolean, q: string): Promise<{ ok: true; picker: Picker } | { ok: false; error: string }> {
+  const { data, error } = await (await createClient()).rpc("club_students" as never, { p_club: club, p_class: higherEd ? null : choice, p_programme: higherEd ? choice : null, p_q: q || null } as never);
+  return error || !data ? { ok: false, error: error ? said(error) : "That did not work. Try again." } : { ok: true, picker: data as unknown as Picker };
+}
+export async function addMembers(club: number, students: number[]): Promise<R> { return call("club_add_members", { p_club: club, p_students: students }, "Added"); }
+export async function reopenClub(club: number): Promise<R> { return call("club_reopen", { p_club: club }, "Club opened again"); }
 export async function removeMember(member: number, reason: string): Promise<R> { return call("club_remove", { p_member: member, p_reason: reason }, "Removed"); }
 export async function setTitle(member: number, title: string): Promise<R> { return call("club_title", { p_member: member, p_title: title || null }, "Saved"); }
 export async function saveMeeting(club: number, id: number | null, date: string, time: string, place: string, topic: string): Promise<R> {
