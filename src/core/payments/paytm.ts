@@ -1,7 +1,7 @@
 import "server-only";
 import { gwFetch } from "./relay";
 import { GATEWAY_FIELDS } from "./choices";
-import type { HostedGateway, Keys } from "./hosted";
+import type { HostedGateway, Keys, Verified } from "./hosted";
 import { ATTEMPTS, attemptId, orderOf, paytmChecksum, paytmRead, type Answer } from "./answers";
 
 // Paytm Payment Gateway, on the institution's own account.
@@ -66,7 +66,7 @@ export const paytm: HostedGateway = {
   },
   async verify(order, keys) {
     if (!keyOk(keys)) return { status: "unknown" };
-    let last: Answer = { status: "unknown" };
+    let last: Verified = { status: "unknown" };
     // attempts are made one after another, so the first one Paytm does not know ends the search
     for (let n = 1; n <= ATTEMPTS; n++) {
       const s = await status(order.mode, keys, attemptId(order.public_id, n, "_"), Number(order.amount));
@@ -74,7 +74,7 @@ export const paytm: HostedGateway = {
       last = s;
       if (s.status !== "failed") break;
     }
-    return last.status === "none" ? { status: "unknown" } : last;
+    return last;
   },
   noticeOrderId(raw) {
     return orderOf(new URLSearchParams(raw).get("ORDERID") ?? "");
