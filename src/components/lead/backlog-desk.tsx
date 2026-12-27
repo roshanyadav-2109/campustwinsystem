@@ -1,6 +1,7 @@
 "use client";
 // Backlog classes for whoever makes them (the office, the exam department, a head of department): every class in one table, its
 // students and teachers at the side. Attendance and marks are taken on the teachers' own screen, a view away.
+import { StudentName, StudentFace } from "@/ui/student-name";
 import { useState } from "react";
 import { deleteBatch, saveBatch, setMembers, type Batch, type Waiting } from "@/app/dashboard/courses/backlog-actions";
 import { PanelButton, usePanelOpen } from "@/components/student/record-list";
@@ -42,7 +43,7 @@ export function BacklogClasses({ semesterId, batches, waiting, staff }: { semest
         { head: "Students", cell: (x) => x.members, align: "r", width: "12%" }, { head: "Lectures", cell: (x) => x.lectures, align: "r", width: "12%" },
       ]} />
       {without.length > 0 && <Records title="Not in a class yet" named rows={without} rowKey={(w) => `${w.course_id}-${w.student_id}`} name={(w) => w.student_name} none="" cols={[
-        { head: "Student", cell: (w) => w.student_name, lead: true }, { head: "Section", cell: (w) => w.section_label, width: "25%" },
+        { head: "Student", cell: (w) => <StudentName id={w.student_id} name={w.student_name} />, lead: true }, { head: "Section", cell: (w) => w.section_label, width: "25%" },
         { head: "Course", cell: (w) => `${w.course_code} ${w.course_name}`, width: "40%" },
       ]} />}
       <SidePanel open={!!b} onClose={() => setOpen(null)} title={b?.name ?? ""}>
@@ -66,7 +67,7 @@ function Edit({ b, semesterId, waiting, staff, onGone }: { b: Batch; semesterId:
       <section>
         <h3 className="mb-2 text-[16px] font-semibold">Students</h3>
         {waiting.length ? <>
-          <div className="space-y-1">{waiting.map((w) => <Checkbox key={w.student_id} label={`${w.student_name}, ${w.section_label}${w.batch_id && w.batch_id !== b.id ? " (in another class)" : ""}`} checked={picked.has(w.student_id)} onChange={(e) => flip(w.student_id, e.target.checked)} />)}</div>
+          <div className="space-y-1">{waiting.map((w) => <span key={w.student_id} className="flex items-center gap-3"><StudentFace id={w.student_id} name={w.student_name} /><Checkbox label={`${w.student_name}, ${w.section_label}${w.batch_id && w.batch_id !== b.id ? " (in another class)" : ""}`} checked={picked.has(w.student_id)} onChange={(e) => flip(w.student_id, e.target.checked)} /></span>)}</div>
           <Btn kind="primary" className="mt-3" disabled={pending} onClick={() => run(() => setMembers(b.id, [...picked]), undefined, "Students saved.")}>Save students</Btn>
         </> : <p>Nobody is taking this course again.</p>}
       </section>

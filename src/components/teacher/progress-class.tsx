@@ -1,6 +1,7 @@
 "use client";
 // Progress of a section, a class, or one exam for a teacher: four figures, the filters, then the students who need help first.
 // What stands behind it (subjects, grades, terms, sections) follows as graphs.
+import { StudentName, StudentFace } from "@/ui/student-name";
 import { useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useT } from "@/i18n/provider";
@@ -78,7 +79,7 @@ export function ProgressClass({ subjectAverages, distribution, termTrend = [], s
             const move = Math.round(Number(s.recent_trend));
             return (
               <GoRow key={s.student_id} href={href(s.student_id)}>
-                <th scope="row" className="font-normal">{s.student_name}<span className="block text-[13px] lg:hidden">{supportReason(t, s)}</span></th>
+                <th scope="row" className="font-normal"><StudentName id={s.student_id} name={s.student_name}>{s.student_name}<span className="block text-[13px] lg:hidden">{supportReason(t, s)}</span></StudentName></th>
                 {withSection && <td className="max-lg:hidden">{s.section_name}</td>}
                 <td className="font-semibold tabular-nums">{one(s.avg_percent)}</td><td className="max-lg:hidden">{move ? <Change by={String(Math.abs(move))} up={move > 0} /> : ""}</td>
                 <td className="max-lg:hidden">{supportReason(t, s)}</td><td className="kc-go"><OpenButton label={`Open ${s.student_name}`} href={href(s.student_id)} /></td>
@@ -99,7 +100,7 @@ function TopTable({ rows, href }: { rows: Top[]; href?: (id: number) => string }
     <table className={`w-full text-left ${tb.table}`}>
       <thead><tr><th className="w-px whitespace-nowrap">Rank</th><th>Student</th>{section && <th>Section</th>}<th>Average</th>{open && <th className="kc-go"><span className="sr-only">Open</span></th>}</tr></thead>
       <tbody>{rows.map((s, i) => {
-        const cells = <><td className="tabular-nums">{i + 1}</td><th scope="row" className="font-normal"><span className="flex items-center gap-3">{s.photo !== undefined && <Face name={s.student_name} photo={s.photo} gender={s.gender} size={28} />}{s.student_name}</span></th>{section && <td>{s.section_name}</td>}<td className="font-semibold tabular-nums">{one(s.avg_percent)}</td></>;
+        const cells = <><td className="tabular-nums">{i + 1}</td><th scope="row" className="font-normal"><span className="flex items-center gap-3">{s.photo !== undefined ? <Face name={s.student_name} photo={s.photo} gender={s.gender} size={28} /> : <StudentFace id={s.student_id} name={s.student_name} />}{s.student_name}</span></th>{section && <td>{s.section_name}</td>}<td className="font-semibold tabular-nums">{one(s.avg_percent)}</td></>;
         return open ? <GoRow key={i} href={href!(s.student_id!)}>{cells}<td className="kc-go"><OpenButton label={`Open ${s.student_name}`} href={href!(s.student_id!)} /></td></GoRow> : <tr key={i}>{cells}</tr>;
       })}</tbody>
     </table>

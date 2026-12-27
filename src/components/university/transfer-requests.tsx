@@ -1,4 +1,5 @@
 "use client";
+import { StudentName } from "@/ui/student-name";
 import { useState } from "react";
 import { PickOne } from "@/components/lead/pick";
 import { Facts, usePanelOpen } from "@/components/student/record-list";
@@ -45,7 +46,7 @@ export function TransferRequests({ rows, campuses, university }: { rows: Transfe
   return (
     <>
       <Records title="Transfer requests" named rows={list} rowKey={(r) => String(r.id)} name={(r) => r.student?.full_name ?? "Student"} none="No campus has asked for a transfer" page={15} open={open} onOpen={show}
-        cols={[{ head: "Student", cell: (r) => r.student?.full_name ?? "Student", lead: true }, { head: "From", cell: (r) => name(r.from_school), width: "19%" }, { head: "To", cell: (r) => name(r.to_school), width: "19%" }, { head: "Asked", cell: (r) => day(r.created_at), width: "12%" },
+        cols={[{ head: "Student", cell: (r) => <StudentName id={r.student_id} name={r.student?.full_name ?? "Student"} />, lead: true }, { head: "From", cell: (r) => name(r.from_school), width: "19%" }, { head: "To", cell: (r) => name(r.to_school), width: "19%" }, { head: "Asked", cell: (r) => day(r.created_at), width: "12%" },
           { head: "Receiving campus", cell: (r) => (r.receiving_ok ? <State kind="ok" word="Agreed" /> : r.receiving_ok === false ? <State kind="no" word="Declined" /> : <State kind="word" word="No answer yet" />), align: "c", width: "15%" }, { head: "Status", cell: (r) => <State kind="word" word={STATUS[r.status] ?? r.status} />, width: "11%" }]} />
       <SidePanel open={!!now} onClose={() => setOpen(null)} title={now?.student?.full_name ?? "Transfer request"} foot={now && asked && data && <><Btn kind="primary" disabled={pending || !sec} onClick={() => approve(now)}>{pending ? "Saving" : "Approve and transfer"}</Btn><Btn disabled={pending} onClick={() => decline(now)}>Decline</Btn></>}>
         {now && <div className="space-y-6">

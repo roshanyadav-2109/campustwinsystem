@@ -1,6 +1,7 @@
 "use client";
 // Report cards of a school section for one term: how far the section is, every student's result, and the grades, remarks and days that
 // go on the card. The one main step moves along: lock the marks, then publish. The printed card itself is in ./pdf.ts.
+import { StudentName } from "@/ui/student-name";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { columnKeys } from "@/components/marks/keys";
@@ -129,7 +130,7 @@ export function ReportCardsDesk({ place, termLocked, canUnlock, rows, areas, isF
               return (
                 <tr key={row.studentId} data-row="" onClick={(e) => { if (!onControl(e) && !window.getSelection()?.toString()) setPanel(row.studentId); }}>
                   <td className="text-center tabular-nums max-lg:hidden">{r.student.roll_no}</td>
-                  <th scope="row">{r.student.name}{r.student.enrolment && r.student.enrolment !== "active" && <span className="font-normal capitalize"> ({r.student.enrolment.replaceAll("_", " ")})</span>}</th>
+                  <th scope="row"><StudentName id={row.studentId} name={r.student.name}>{r.student.name}{r.student.enrolment && r.student.enrolment !== "active" && <span className="font-normal capitalize"> ({r.student.enrolment.replaceAll("_", " ")})</span>}</StudentName></th>
                   <td className="whitespace-nowrap text-right tabular-nums max-lg:hidden">{r.max ? `${fmt(r.total)}/${fmt(r.max)}` : ""}</td><td className="text-right tabular-nums">{r.percent == null ? "" : `${fmt(r.percent)}%`}</td><td className="text-center max-lg:hidden">{r.grade}</td>
                   <td className="max-lg:hidden">{resultWord(r)}</td><td className="whitespace-nowrap text-center tabular-nums max-lg:hidden">{r.attendance ? `${r.attendance.present}/${r.attendance.working}` : ""}</td>
                   <td><Card row={row} /></td><td className="kc-go"><OpenButton label={r.student.name} open={panel === row.studentId} onClick={() => setPanel(row.studentId)} /></td>
@@ -143,7 +144,7 @@ export function ReportCardsDesk({ place, termLocked, canUnlock, rows, areas, isF
               const e = at(row.studentId), name = rep(row).student.name, id = row.studentId;
               return (
                 <tr key={id}>
-                  <th scope="row">{name}</th>
+                  <th scope="row"><StudentName id={id} name={name} /></th>
                   {areas.map((a) => <td key={a.id} className="max-lg:hidden"><GradeSelect label={`${name}: ${a.name}`} area={a} value={e.grades[a.id] ?? ""} onChange={(g) => set(id, { grades: { ...e.grades, [a.id]: g } })} /></td>)}
                   <td className="max-lg:hidden"><Input className="w-20!" aria-label={`${name}: days present`} inputMode="numeric" data-col="present" enterKeyHint="next" onKeyDown={columnKeys} value={e.present} onChange={(ev) => set(id, { present: ev.target.value })} /></td>
                   <td className="max-lg:hidden"><Input className="w-20!" aria-label={`${name}: working days`} inputMode="numeric" data-col="working" enterKeyHint="next" onKeyDown={columnKeys} value={e.working} onChange={(ev) => set(id, { working: ev.target.value })} /></td>

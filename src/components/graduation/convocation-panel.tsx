@@ -1,6 +1,7 @@
 "use client";
 // Convocations: the roll of degree takers with seat, class, rank and medal. The next step (add students, make the roll final, mark
 // everyone graduated) is the one main button; the rules of the day and new convocations open at the side.
+import { StudentName } from "@/ui/student-name";
 import { useState } from "react";
 import { downloadDegrees } from "@/components/graduation/degree-pdf";
 import { onControl } from "@/components/teacher/go-row";
@@ -70,7 +71,7 @@ export function ConvocationPanel({ convocations, batches, admin, head }: { convo
               <thead><tr><th className="w-16 text-center">Seat</th><th>Student</th><th className="max-lg:hidden">Admission no</th><th className="max-lg:hidden">Degree</th><th className="max-lg:hidden">Class</th><th className="text-center max-lg:hidden">CGPA</th><th className="text-center max-lg:hidden">Rank</th><th className="max-lg:hidden">Medal</th><th>Attendance</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
               <tbody>{shown.map((r) => (
                 <tr key={r.entry_id} data-row="" onClick={(e) => { if (!onControl(e) && !window.getSelection()?.toString()) show(r.entry_id); }}>
-                  <td className="text-center tabular-nums">{r.seat_no}</td><th scope="row">{r.full_name}</th><td className="whitespace-nowrap max-lg:hidden">{r.admission_no}</td><td className="max-lg:hidden">{r.degree_title}</td><td className="max-lg:hidden">{r.division}</td>
+                  <td className="text-center tabular-nums">{r.seat_no}</td><th scope="row"><StudentName id={r.student_id} name={r.full_name} /></th><td className="whitespace-nowrap max-lg:hidden">{r.admission_no}</td><td className="max-lg:hidden">{r.degree_title}</td><td className="max-lg:hidden">{r.division}</td>
                   <td className="text-center tabular-nums max-lg:hidden">{r.cgpa != null ? num(r.cgpa, 2) : ""}</td><td className="text-center tabular-nums max-lg:hidden">{r.rank}</td><td className="max-lg:hidden">{r.medal}</td>
                   <td>{r.attendance === "undecided" ? <Chip>Not chosen</Chip> : ATT[r.attendance]}</td><td className="kc-go"><OpenButton label={r.full_name} open={panel === r.entry_id} onClick={() => show(r.entry_id)} /></td>
                 </tr>))}</tbody>

@@ -1,5 +1,6 @@
 "use client";
 // How a class is doing over the last 30 days (1143): who needs attention first, and why, in words.
+import { StudentName } from "@/ui/student-name";
 import { usePathname } from "next/navigation";
 import { useNavigate } from "@/components/nav-progress";
 import { Empty, Filter, FilterBar, Note } from "@/ui/parts";
@@ -34,7 +35,7 @@ export function ProgressRecent({ rows, failed, sections, subjects, sectionId, su
   const of = (done: number, given: number) => (given ? `${done}/${given}` : "");
   const wide = "max-lg:hidden text-center";
   const cols: SmartCol<Row>[] = [
-    { key: "name", label: "Student", head: true, noFilter: true, text: (r) => r.full_name, cell: (r) => <>{r.full_name}{r.why.length > 0 && <span className="block text-[13px] lg:hidden">{r.why.join(", ")}</span>}</> },
+    { key: "name", label: "Student", head: true, noFilter: true, text: (r) => r.full_name, cell: (r) => <StudentName id={r.student_id} name={r.full_name}>{r.full_name}{r.why.length > 0 && <span className="block text-[13px] lg:hidden">{r.why.join(", ")}</span>}</StudentName> },
     { key: "why", label: "Needs attention", className: "max-lg:hidden", noFilter: true, text: (r) => r.why.join(", "), sortBy: (r) => -r.weight, cell: (r) => r.why.join(", ") },
     { key: "hw", label: "Homework handed in", className: wide, noFilter: true, text: (r) => of(r.homework_done, r.homework_given), sortBy: (r) => r.homework_done - r.homework_given, cell: (r) => of(r.homework_done, r.homework_given) },
     { key: "tests", label: "Tests taken", className: wide, noFilter: true, text: (r) => of(r.tests_taken, r.tests_given), sortBy: (r) => r.tests_taken - r.tests_given, cell: (r) => of(r.tests_taken, r.tests_given) },

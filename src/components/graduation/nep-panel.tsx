@@ -1,6 +1,7 @@
 "use client";
 // NEP options: minors, honours, honours with research, and leaving early with an award. What waits is first; awards already given
 // second; the programme's own rules (graduation admins only) third. Nothing applies to a programme until an option is switched on.
+import { StudentName } from "@/ui/student-name";
 import { useState } from "react";
 import { onControl } from "@/components/teacher/go-row";
 import tb from "@/components/teacher/teacher.module.css";
@@ -43,13 +44,13 @@ function Desk({ view, admin, years, head, choice }: { view: View; admin: boolean
       {error ? <Note ok={false}>{error}</Note> : !data ? <Loading /> : view === "requests" ? !data.requests.length ? <Empty art="no-requests" icon="exams" title={which === "pending" ? "Nothing waiting" : "No requests yet"} /> : (
         <table className={`kc-stick w-full text-left ${tb.table}`}>
           <thead><tr><th>Student</th><th className="max-lg:hidden">Admission no</th><th className="max-lg:hidden">Programme</th><th>Asked for</th><th className="text-center max-lg:hidden">CGPA</th><th className="max-lg:hidden">Asked on</th><th>Status</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
-          <tbody>{data.requests.map((r) => <tr key={r.id} data-row="" onClick={(e) => press(e, { req: r.id })}><th scope="row">{r.full_name}</th><td className="whitespace-nowrap max-lg:hidden">{r.admission_no}</td><td className="max-lg:hidden">{r.programme_code}{r.year_no ? `, year ${r.year_no}` : ""}</td><td>{what(r)}</td><td className="text-center tabular-nums max-lg:hidden">{r.gate_cgpa}</td><td className="whitespace-nowrap tabular-nums max-lg:hidden">{day(r.created_at)}</td><td><ReqState r={r} /></td>
+          <tbody>{data.requests.map((r) => <tr key={r.id} data-row="" onClick={(e) => press(e, { req: r.id })}><th scope="row"><StudentName id={r.student_id} name={r.full_name} /></th><td className="whitespace-nowrap max-lg:hidden">{r.admission_no}</td><td className="max-lg:hidden">{r.programme_code}{r.year_no ? `, year ${r.year_no}` : ""}</td><td>{what(r)}</td><td className="text-center tabular-nums max-lg:hidden">{r.gate_cgpa}</td><td className="whitespace-nowrap tabular-nums max-lg:hidden">{day(r.created_at)}</td><td><ReqState r={r} /></td>
             <td className="kc-go"><OpenButton label={`${what(r)}, ${r.full_name}`} open={req?.id === r.id} onClick={() => show({ req: r.id })} /></td></tr>)}</tbody>
         </table>
       ) : !data.awards.length ? <Empty icon="exams" title="No exit awards yet" /> : (
         <table className={`kc-stick w-full text-left ${tb.table}`}>
           <thead><tr><th>Student</th><th className="max-lg:hidden">Admission no</th><th className="max-lg:hidden">Programme</th><th>Award</th><th className="text-center max-lg:hidden">Credits</th><th className="text-center max-lg:hidden">CGPA</th><th className="max-lg:hidden">Given on</th><th className="max-lg:hidden">Coming back</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
-          <tbody>{data.awards.map((a) => <tr key={a.id} data-row="" onClick={(e) => press(e, { award: a.id })}><th scope="row">{a.full_name}</th><td className="whitespace-nowrap max-lg:hidden">{a.admission_no}</td><td className="max-lg:hidden">{a.programme_code}</td><td>{a.title}</td><td className="text-center tabular-nums max-lg:hidden">{num(a.credits)}</td><td className="text-center tabular-nums max-lg:hidden">{a.cgpa}</td><td className="whitespace-nowrap tabular-nums max-lg:hidden">{day(a.awarded_on)}</td>
+          <tbody>{data.awards.map((a) => <tr key={a.id} data-row="" onClick={(e) => press(e, { award: a.id })}><th scope="row"><StudentName id={a.student_id} name={a.full_name} /></th><td className="whitespace-nowrap max-lg:hidden">{a.admission_no}</td><td className="max-lg:hidden">{a.programme_code}</td><td>{a.title}</td><td className="text-center tabular-nums max-lg:hidden">{num(a.credits)}</td><td className="text-center tabular-nums max-lg:hidden">{a.cgpa}</td><td className="whitespace-nowrap tabular-nums max-lg:hidden">{day(a.awarded_on)}</td>
             <td className="whitespace-nowrap max-lg:hidden">{a.reentered_at ? <Chip tone="ok">{`Came back ${day(a.reentered_at)}`}</Chip> : a.reentry_until ? `Until ${day(a.reentry_until)}` : ""}</td><td className="kc-go"><OpenButton label={`${a.title}, ${a.full_name}`} open={award?.id === a.id} onClick={() => show({ award: a.id })} /></td></tr>)}</tbody>
         </table>
       )}

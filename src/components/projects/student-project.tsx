@@ -1,6 +1,7 @@
 "use client";
 // Projects as a student uses them (0980): the list, one project before there is a group, and the student's own group. Everything
 // the student sends opens in the side panel. Guides, the coordinator and the HoD keep offering.tsx and group.tsx.
+import { StudentName } from "@/ui/student-name";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -134,7 +135,7 @@ export function MyGroup({ g, many }: { g: Group; many: boolean }) {
         {g.settings.log_on && (
           <Records label="Weekly log" title="Weekly log" none="No entries yet." right={member && <PanelButton label="Write this week" kind="secondary" icon="pencil-simple"><LogForm g={g} /></PanelButton>}
             columns={[{ label: "Week of", width: "14%" }, { label: "Student", width: "18%" }, { label: "Done" }, { label: "Guide's comment", width: "26%" }]}
-            rows={g.logs.map((l) => ({ id: l.id, name: `Week of ${day(l.week_of)}, ${l.student}`, group: l.week_of, cells: [day(l.week_of), l.student, <span key="d" className="line-clamp-2">{l.done}</span>, l.comment ? <span key="c" className="line-clamp-2">{l.comment}</span> : ""],
+            rows={g.logs.map((l) => ({ id: l.id, name: `Week of ${day(l.week_of)}, ${l.student}`, group: l.week_of, cells: [day(l.week_of), <StudentName key="s" id={l.student_id} name={l.student} />, <span key="d" className="line-clamp-2">{l.done}</span>, l.comment ? <span key="c" className="line-clamp-2">{l.comment}</span> : ""],
               body: <Facts facts={[["Done", <span key="d" className="whitespace-pre-line">{l.done}</span>], ["Next", l.next], ["Guide", l.comment && `${l.comment}${l.comment_by ? ` (${l.comment_by})` : ""}`]]} /> }))} />
         )}
       </div>

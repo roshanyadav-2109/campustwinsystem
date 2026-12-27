@@ -1,6 +1,7 @@
 "use client";
 // One certification course for those who run it: who applied, the sessions with attendance, then marks and certificates. What the
 // course is, and changing it, opens at the side.
+import { StudentName, StudentFace } from "@/ui/student-name";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { downloadPdf } from "@/lib/pdf";
@@ -65,7 +66,7 @@ function Students({ d, act }: { d: CcDetail; act: Act }) {
       <Records title="Students" rows={d.rows} rowKey={(r) => String(r.id)} name={(r) => r.name} none="Nobody has applied yet" page={30} open={open} onOpen={show}
         right={d.manage && <Btn icon="new" onClick={() => show("add")}>Add a student</Btn>}
         filters={states.length > 1 ? [{ key: "status", label: "Show", all: "All", options: states.map((s) => ({ value: s, label: STATUS[s] })), test: (r, v) => r.status === v }] : []}
-        cols={[{ head: "Student", cell: (r) => r.name, lead: true }, { head: "Admission no", cell: (r) => r.admission_no, width: "20%" }, { head: "Applied", cell: (r) => dmy(r.applied_at), width: "18%" }, { head: "Status", cell: statusOf, width: "22%" }]} />
+        cols={[{ head: "Student", cell: (r) => <StudentName id={r.student_id} name={r.name} />, lead: true }, { head: "Admission no", cell: (r) => r.admission_no, width: "20%" }, { head: "Applied", cell: (r) => dmy(r.applied_at), width: "18%" }, { head: "Status", cell: statusOf, width: "22%" }]} />
       <SidePanel open={!!now} onClose={shut} title={now?.name ?? ""} foot={canDecide ? <><Btn disabled={pending || reason.trim().length < 3} onClick={() => now && run(() => decide(now.id, false, reason), shut)}>Refuse</Btn><Btn kind="primary" disabled={pending} onClick={() => now && run(() => decide(now.id, true, ""), shut)}>Accept</Btn></>
         : canLeave && <Btn kind="danger" disabled={pending} onClick={() => now && run(() => withdraw(now.id), shut)}>Take off the course</Btn>}>
         {now && <div className="space-y-6"><Facts facts={[["Admission no", now.admission_no], ["Status", STATUS[now.status] ?? now.status], ["Applied", dmy(now.applied_at)], ["Reason", now.status === "rejected" && now.note], ["Attended", !!now.held && `${now.present_count}/${now.held}`]]} />
@@ -102,8 +103,8 @@ function Sessions({ d, act, roll }: { d: CcDetail; act: Act; roll: Row[] }) {
       <SidePanel open={!!now} onClose={shut} title={now ? `${dmy(now.on_date)}${now.topic ? `, ${now.topic}` : ""}` : ""} foot={d.manage && <><Btn disabled={pending} onClick={() => { setProblem(null); setGone(true); }}>Remove the session</Btn>{canMark && <Btn kind="primary" disabled={pending} onClick={() => now && run(() => markAttendance(now.id, [...here]), shut)}>Save attendance</Btn>}</>}>
         {now && <div className="space-y-6"><Facts facts={[["Hours", now.hours && hrs(now.hours)], ["Attendance", now.taken ? `${now.present} present` : "Not marked"]]} />
           {canMark ? <><BtnRow align="start"><b className="mr-auto font-semibold">{here.size}/{roll.length} present</b><Btn size={28} onClick={() => setHere(new Set(here.size === roll.length ? [] : roll.map((r) => r.student_id)))}>{here.size === roll.length ? "None present" : "All present"}</Btn></BtnRow>
-            <ul className="space-y-1">{roll.map((r) => <li key={r.student_id}><Checkbox label={r.name} help={r.admission_no} checked={here.has(r.student_id)} onChange={(e) => { const next = new Set(here); if (e.target.checked) next.add(r.student_id); else next.delete(r.student_id); setHere(next); }} /></li>)}</ul></>
-            : d.manage ? <p>{roll.length === 0 ? "Nobody is in the course yet." : "Attendance opens on the day of the session."}</p> : now.taken && <ul className="space-y-1">{roll.filter((r) => r.ticks[String(now.id)]).map((r) => <li key={r.student_id}>{r.name}</li>)}</ul>}
+            <ul className="space-y-1">{roll.map((r) => <li key={r.student_id} className="flex items-center gap-3"><StudentFace id={r.student_id} name={r.name} /><Checkbox label={r.name} help={r.admission_no} checked={here.has(r.student_id)} onChange={(e) => { const next = new Set(here); if (e.target.checked) next.add(r.student_id); else next.delete(r.student_id); setHere(next); }} /></li>)}</ul></>
+            : d.manage ? <p>{roll.length === 0 ? "Nobody is in the course yet." : "Attendance opens on the day of the session."}</p> : now.taken && <ul className="space-y-1">{roll.filter((r) => r.ticks[String(now.id)]).map((r) => <li key={r.student_id}><StudentName id={r.student_id} name={r.name} /></li>)}</ul>}
           {problem && !gone && <Note ok={false}>{problem}</Note>}</div>}
       </SidePanel>
       <SidePanel open={open === "new" && d.manage} onClose={shut} title="Add a session">
@@ -134,7 +135,7 @@ function Result({ d, act, roll, pass, verifyBase }: { d: CcDetail; act: Act; rol
       {problem && !now && !finish && <div className="mb-4"><Note ok={false}>{problem}</Note></div>}
       <Records title="Marks and certificates" rows={roll} rowKey={(r) => String(r.id)} name={(r) => r.name} none="Nobody is in the course yet" page={200} open={open} onOpen={(k) => { setWhy(""); setProblem(null); setOpen(k); }}
         right={d.manage && roll.length > 0 && <>{scored && <Btn disabled={pending} onClick={() => run(() => saveMarks(c.id, roll.map((r) => ({ enrolment_id: r.id, marks: marks[r.id] ?? "" }))))}>Save marks</Btn>}<Btn kind="primary" disabled={pending} onClick={() => { setProblem(null); setFinish(true); }}>Finish the course</Btn></>}
-        cols={[{ head: "Student", cell: (r) => r.name, lead: true }, { head: "Attended", cell: (r) => (r.held ? `${r.present_count}/${r.held} (${Number(r.pct)}%)` : ""), align: "r", width: "17%" },
+        cols={[{ head: "Student", cell: (r) => <StudentName id={r.student_id} name={r.name} />, lead: true }, { head: "Attended", cell: (r) => (r.held ? `${r.present_count}/${r.held} (${Number(r.pct)}%)` : ""), align: "r", width: "17%" },
           ...(scored ? [{ head: `Marks /${Number(c.max_marks)}`, cell: (r: Row) => (d.manage ? <Input aria-label={`Marks of ${r.name}`} inputMode="decimal" className="ml-auto w-20! text-right" value={marks[r.id] ?? ""} onChange={(e) => setMarks({ ...marks, [r.id]: e.target.value })} /> : r.marks ?? ""), align: "r" as const, width: "15%" }] : []),
           { head: "Result", cell: result, width: "17%" }, { head: "Certificate", cell: (r) => (r.cert_revoked ? "Withdrawn" : r.cert_id ? r.cert_number : ""), width: "18%" }]} />
       <SidePanel open={!!now} onClose={() => setOpen(null)} title={now?.name ?? ""} foot={cert && <>{d.manage && <Btn disabled={pending || why.trim().length < 3} onClick={() => run(() => revokeCertificate(cert, why), () => setWhy(""))}>Withdraw it</Btn>}<Btn kind="primary" icon="download" disabled={pending} onClick={() => print(cert)}>Certificate</Btn></>}>

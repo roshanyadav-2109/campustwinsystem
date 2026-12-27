@@ -1,3 +1,4 @@
+import { StudentName } from "@/ui/student-name";
 import { headers } from "next/headers";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
@@ -96,7 +97,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
       )}
       <Records art="all-done" label="Waiting to be verified" title="Waiting to be verified" none="Nothing waiting"
         columns={[{ label: "Student", width: "22%" }, { label: "Admission number", wide: true }, { label: "Item", width: "26%" }, { label: "Section" }, { label: "Organisation", wide: true }, { label: "Changed on" }]}
-        rows={waiting.map((w) => ({ id: w.id, name: `${w.full_name}, ${w.title}`, cells: [w.full_name, w.admission_no, w.title, sectionLabel[w.section] ?? w.section, w.organisation ?? "", day(w.updated_at)], href: `/dashboard/portfolio?student=${w.student_id}` }))} />
+        rows={waiting.map((w) => ({ id: w.id, name: `${w.full_name}, ${w.title}`, cells: [<StudentName key="n" id={w.student_id} name={w.full_name} />, w.admission_no, w.title, sectionLabel[w.section] ?? w.section, w.organisation ?? "", day(w.updated_at)], href: `/dashboard/portfolio?student=${w.student_id}` }))} />
     </div>
   );
 }

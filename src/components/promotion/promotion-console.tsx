@@ -1,5 +1,6 @@
 "use client";
 // The office moves one class into the next year: everyone is set to go up; the few who do not are opened, or ticked together.
+import { StudentName } from "@/ui/student-name";
 import { useState } from "react";
 import { commitPromotion, type PromotionDecision } from "@/app/dashboard/promotion/actions";
 import type { PromRow, SectionOpt } from "@/lib/data/promotion";
@@ -52,7 +53,7 @@ export function PromotionConsole({ fromYear, toYear, className, roster, sameSect
             {!graduating && nextSections.length > 0 && <Filter label="New section" value={to} onChange={(v) => { setTo(v); setSection(roster, v); }} options={[{ value: "auto", label: "Same letter" }, ...nextSections.map((s) => ({ value: String(s.id), label: s.name }))]} />}
           </FilterBar>
         )}
-        cols={[{ head: "Roll", cell: (r) => r.roll ?? "", align: "r", width: "8%" }, { head: "Student", cell: (r) => r.name, lead: true }, { head: "Section now", cell: (r) => r.sectionName, width: "16%" }, { head: "Outcome", cell: (r) => WORD[drafts[r.id].outcome], width: "24%" }, { head: "New section", cell: section, width: "16%" }]} />
+        cols={[{ head: "Roll", cell: (r) => r.roll ?? "", align: "r", width: "8%" }, { head: "Student", cell: (r) => <StudentName id={r.id} name={r.name} />, lead: true }, { head: "Section now", cell: (r) => r.sectionName, width: "16%" }, { head: "Outcome", cell: (r) => WORD[drafts[r.id].outcome], width: "24%" }, { head: "New section", cell: section, width: "16%" }]} />
       {finalYear && <p className="mt-4 text-[13px] text-[var(--ct-muted)]">Final year students finish through Graduation. Mark here only those kept back or leaving.</p>}
       <SidePanel open={!!now} onClose={() => setOpen(null)} title={now?.name ?? ""} foot={now && <Btn kind="primary" onClick={() => setOpen(null)}>Keep</Btn>}>
         {now && <div className="space-y-5">

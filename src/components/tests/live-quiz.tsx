@@ -1,6 +1,7 @@
 "use client";
 // A live quiz in class (1136): the teacher shows one question at a time on the classroom screen, students answer on their phones.
 // The live signal says "something changed" and the screen re-reads; without the live service it asks every few seconds.
+import { StudentName } from "@/ui/student-name";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { bankList, type BankQ } from "@/app/dashboard/tests/proctor-actions";
@@ -167,7 +168,7 @@ function Result({ v }: { v: HostView }) {
       </section>
       <section aria-label="Students">
         <table className="kc-table w-full text-left"><thead><tr><th>Student</th><th className="w-[130px]">Right</th></tr></thead>
-          <tbody>{students.map((s) => <tr key={s.id}><td>{s.name}</td><td className="tabular-nums">{s.right} of {asked.length}</td></tr>)}</tbody></table>
+          <tbody>{students.map((s) => <tr key={s.id}><td><StudentName id={s.id} name={s.name} /></td><td className="tabular-nums">{s.right} of {asked.length}</td></tr>)}</tbody></table>
       </section>
     </div>
   );

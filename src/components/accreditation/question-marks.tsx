@@ -1,4 +1,5 @@
 "use client";
+import { StudentName } from "@/ui/student-name";
 import { useEffect, useState } from "react";
 import { loadSheet, saveParts, savePartMarks, type Sheet } from "@/app/dashboard/accreditation/obe-actions";
 import { type Msg, Said, useRun, parseCsv } from "@/components/accreditation/obe-ui";
@@ -66,7 +67,7 @@ export function QuestionMarks({ tests, picker }: { tests: Test[]; picker: React.
           <tbody>{sheet.students.map((s) => {
             const has = saved.some((p) => (grid[`${s.id}:${p.id}`] ?? "") !== ""), sum = saved.reduce((a, p) => a + (Number(grid[`${s.id}:${p.id}`]) || 0), 0);
             const off = has && s.total != null && Math.abs(sum - Number(s.total)) > 0.01;
-            return <tr key={s.id}><td className="tabular-nums">{s.roll ?? ""}</td><td>{s.name}</td>
+            return <tr key={s.id}><td className="tabular-nums">{s.roll ?? ""}</td><td><StudentName id={s.id} name={s.name} /></td>
               {saved.map((p) => <td key={p.id} className="text-center"><Input aria-label={`${s.name} ${p.label}`} inputMode="decimal" className="w-16! text-right" disabled={!edit || s.absent || s.exempt} value={grid[`${s.id}:${p.id}`] ?? ""} onChange={(e) => setGrid({ ...grid, [`${s.id}:${p.id}`]: e.target.value })} /></td>)}
               <td className={`text-right tabular-nums ${off ? "text-down" : ""}`} title={off ? "Differs from the total entered in Marks" : undefined}>{has ? sum : ""}</td><td className="text-right tabular-nums">{s.exempt ? "Exempt" : s.absent ? "Absent" : s.total ?? ""}</td></tr>;
           })}</tbody></table></div>

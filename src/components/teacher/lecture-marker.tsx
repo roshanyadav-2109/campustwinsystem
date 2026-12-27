@@ -2,6 +2,7 @@
 // Attendance of one lecture: the class, course and period on now are already chosen, everyone starts present, Save stays in view.
 // Rules as before: parts and batches the teacher takes, a clash or a Sunday asks once more, a saved lecture asks for a reason,
 // a locked day can be asked to be opened.
+import { StudentName, StudentFace } from "@/ui/student-name";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { machineSeen, markLecture, markCourseLecture, savedLecture } from "@/app/dashboard/lectures/actions";
@@ -128,7 +129,7 @@ export function LectureRegister({ sectionId, subjects, roster, lockNote, electiv
             return (
               <tr key={r.id}>
                 <td className="whitespace-nowrap tabular-nums max-lg:hidden">{r.roll ?? ""}</td>
-                <th scope="row" className="font-normal"><span className="flex items-center gap-3">{r.photo !== undefined && <Face name={r.name} photo={r.photo} gender={r.gender} size={28} />}<span>{r.name}<span className="block text-[12px] tabular-nums lg:hidden">{r.roll != null ? `Roll ${r.roll}` : ""}{r.section ? ` ${r.section}` : ""}</span></span></span></th>
+                <th scope="row" className="font-normal"><span className="flex items-center gap-3">{r.photo !== undefined ? <Face name={r.name} photo={r.photo} gender={r.gender} size={28} /> : <StudentFace id={r.id} name={r.name} />}<span>{r.name}<span className="block text-[12px] tabular-nums lg:hidden">{r.roll != null ? `Roll ${r.roll}` : ""}{r.section ? ` ${r.section}` : ""}</span></span></span></th>
                 {electiveSubject && <td className="max-lg:hidden">{r.section ?? ""}</td>}
                 <td className="whitespace-nowrap"><MarkSeg name={r.name} absent={absent.has(r.id)} onSet={(off) => set(r.id, off)} /></td>
                 <td className="tabular-nums max-lg:hidden">{c ? <>{c.attended}/{c.held}, <span className={c.short && !c.condoned ? "font-semibold text-[var(--k-alert)]" : ""}>{Number(c.percent)}%</span></> : ""}</td>
@@ -160,7 +161,7 @@ export function ShortageTable({ rows, minimum, waiting }: { rows: AttRow[]; mini
       <thead><tr><th>Student</th><th>Course</th><th className="max-lg:hidden">Attended</th><th>Attendance</th><th className="max-lg:hidden">Needs</th><th>Relaxation</th></tr></thead>
       <tbody>{short.map((r) => (
         <tr key={`${r.student_id}-${r.subject_id}`}>
-          <th scope="row" className="font-normal">{r.student_name}</th><td>{r.subject}</td>
+          <th scope="row" className="font-normal"><StudentName id={r.student_id} name={r.student_name} /></th><td>{r.subject}</td>
           <td className="tabular-nums max-lg:hidden">{r.attended}/{r.held}</td><td className="font-semibold tabular-nums text-[var(--k-alert)]">{Number(r.percent)}%</td>
           <td className="max-lg:hidden">{Number(r.needs ?? minimum)}%{r.why ? `, ${r.why}` : ""}</td>
           <td>{r.condoned ? "Relaxed" : waiting.includes(`${r.student_id}-${r.subject_id}`) ? "Waiting for approval"

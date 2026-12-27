@@ -1,6 +1,7 @@
 "use client";
 // Staff side of proctoring: the invigilator's live list (who is in, what was seen, how suspicious) with the actions at the side,
 // the rules of a test, and the release of results and marks.
+import { StudentName } from "@/ui/student-name";
 import { useEffect, useState } from "react";
 import { proctorMonitor, proctorEvents, proctorAction, grantRetake, releaseResults, sendMarks, type ProctorView, type ProctorRow, type ProctorEvent, type Place } from "@/app/dashboard/tests/proctor-actions";
 import { Facts, PanelButton, usePanelOpen } from "@/components/student/record-list";
@@ -81,7 +82,7 @@ export function ProctorPanel({ testId }: { testId: number }) {
           ["Review from", `${r0.review} points`], ["High from", `${r0.high} points`], ["Submitted automatically at", r0.end ? `${r0.end} points` : null], ["Results", r0.results_mode === "manual" ? (r0.released_at ? "Released" : "Held") : "Shown at once"]]} />
           <p className="mt-5">The points add up what the page and the server saw. They point the invigilator to a student; they are not proof. No camera is used, and students cannot remove or lower anything.</p></PanelButton>}
         cols={[
-          { head: "Student", cell: (r) => r.student_name, lead: true }, { head: "Roll", cell: (r) => r.roll_no, align: "r", width: "7%" }, { head: "Status", cell: (r) => <Status r={r} />, width: "17%" },
+          { head: "Student", cell: (r) => <StudentName id={r.student_id} name={r.student_name} />, lead: true }, { head: "Roll", cell: (r) => r.roll_no, align: "r", width: "7%" }, { head: "Status", cell: (r) => <Status r={r} />, width: "17%" },
           { head: "Suspicion", cell: (r) => (r.suspicion == null || !r.level ? "" : r.level === "high" || (r.level === "review" && !r.reviewed_at) ? <State kind="act" word={`${r.suspicion}, ${r.level === "high" ? "high" : "review"}`} /> : r.suspicion), align: "r", width: "13%" },
           { head: "What was seen", cell: (r) => (r.waiting && r.status === "in_progress" ? <State kind="act" word="Second device" /> : seen(r).length ? `${first(seen(r)[0])}${seen(r).length > 1 ? ` and ${seen(r).length - 1} more` : ""}` : ""), width: "24%" },
           { head: "Answered", cell: (r) => (r.attempt_id ? `${r.answered ?? 0}/${r.questions ?? 0}` : ""), align: "r", width: "11%" },

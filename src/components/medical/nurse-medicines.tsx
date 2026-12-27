@@ -1,5 +1,6 @@
 "use client";
 // Medicines in the health room: today's doses with "Given" in the row, and what is being given, with adding and stopping at the side.
+import { StudentName } from "@/ui/student-name";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { addMedicine, recordDose, stopMedicine } from "@/app/dashboard/front-desk/medicine-actions";
@@ -23,7 +24,7 @@ export function NurseMedicines({ due, active }: { due: DueDose[]; active: Medici
         columns={[{ label: "Time", width: "9%" }, { label: "Student", width: "20%" }, { label: "Class", width: "10%", wide: true }, { label: "Medicine" }, { label: "Allergies", width: "17%" }, { label: "Status", width: "13%" }, { label: "Done", width: "11%" }]}
         rows={[...due].sort((a, b) => Number(!!a.status) - Number(!!b.status) || a.due_at.localeCompare(b.due_at)).map((d) => ({
           id: `${d.medicine_id}|${d.due_at}`, name: d.student_name,
-          cells: [hm(d.due_at), d.student_name, d.class_label, `${d.medicine}, ${d.dose}`, d.allergies && <span key="a" className="kc-word"><Icon name="warning-circle" size={16} />{d.allergies}</span>, <span key="s">{state(d)}</span>, !d.status && <Given key="g" d={d} />],
+          cells: [hm(d.due_at), <StudentName key="n" id={d.student_id} name={d.student_name} />, d.class_label, `${d.medicine}, ${d.dose}`, d.allergies && <span key="a" className="kc-word"><Icon name="warning-circle" size={16} />{d.allergies}</span>, <span key="s">{state(d)}</span>, !d.status && <Given key="g" d={d} />],
           body: (
             <>
               <Facts facts={[["Status", state(d)], ["Time", hm(d.due_at)], ["Class", d.class_label], ["Medicine", d.medicine], ["Dose", d.dose], ["How", d.instructions], ["Allergies", d.allergies], ["Given by", d.given_by], ["Note", d.note]]} />

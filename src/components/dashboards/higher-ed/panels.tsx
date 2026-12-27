@@ -1,5 +1,6 @@
 // Home parts for college and university positions. Each is one database call (migration 0251) and streams in on its own: a row of
 // at most four figures that open their lists, then one table or graph where the figures need it.
+import { StudentName } from "@/ui/student-name";
 import { Facts, PanelButton, Records } from "@/components/student/record-list";
 import { BarList, Btn } from "@/ui/parts";
 import { Bar, Icon } from "@/ui/kit";
@@ -181,7 +182,7 @@ export async function DepartmentDetail() {
           <Records label={`Students below ${d.minimum}% attendance`} title={`Students below ${d.minimum}% attendance`} size={6}
             right={d.short_total > d.short.length && <Btn size={28} href={`${D}/lectures`}>See all {num(d.short_total)}</Btn>}
             columns={[{ label: "Student" }, { label: "Roll number", width: "24%" }, { label: "Section", width: "24%" }, { label: "Attendance", width: "130px", align: "right" }]}
-            rows={d.short.map((x) => ({ id: x.id, name: x.name, href: `${D}/progress?studentId=${x.id}`, cells: [x.name, x.roll ?? "", x.section ?? "", pct(x.pct)] }))} />
+            rows={d.short.map((x) => ({ id: x.id, name: x.name, href: `${D}/progress?studentId=${x.id}`, cells: [<StudentName key="n" id={x.id} name={x.name} />, x.roll ?? "", x.section ?? "", pct(x.pct)] }))} />
         </div>
       )}
     </>
@@ -231,7 +232,7 @@ export async function MenteesPanel() {
         columns={[{ label: "Student" }, { label: "Attendance", width: "12%", align: "right" }, { label: "Backlogs", width: "11%", align: "right" }, { label: "CGPA", width: "10%", align: "right" }, { label: "Fees overdue", width: "13%", align: "right" }, { label: "Last note", width: "28%", wide: true }]}
         rows={rows.map((m) => {
           const cg = m.cgpa.map((c) => Number(c).toFixed(2));
-          return { id: m.id, name: m.name, cells: [m.name, pct(m.attendance) ?? "", m.backlogs ?? "", cg.at(-1) ?? "", m.dues > 0 ? rupees(m.dues) : "", <span key="n" className="line-clamp-1">{m.last_note?.note ?? "No notes yet"}</span>],
+          return { id: m.id, name: m.name, cells: [<StudentName key="s" id={m.id} name={m.name} />, pct(m.attendance) ?? "", m.backlogs ?? "", cg.at(-1) ?? "", m.dues > 0 ? rupees(m.dues) : "", <span key="n" className="line-clamp-1">{m.last_note?.note ?? "No notes yet"}</span>],
             body: <div className="space-y-6"><Facts facts={[["Admission number", m.admission_no], ["Attendance", pct(m.attendance)], ["Backlogs", m.backlogs == null ? null : String(m.backlogs)], ["CGPA by semester", cg.join(", ")], ["Fees overdue", m.dues > 0 ? rupees(m.dues) : null], ["Last note", m.last_note?.note]]} /><MenteeNote studentId={m.id} /></div> };
         })} />
     </div>
