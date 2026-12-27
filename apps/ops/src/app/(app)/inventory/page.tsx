@@ -29,7 +29,7 @@ export default async function StoresHome({ searchParams }: { searchParams: Promi
           <Bars label="Items" max={Math.max(1, k.items ?? 0)} rows={[{ label: "All items", v: k.items ?? 0 }, { label: "At or below minimum", v: k.low ?? 0, late: true }, { label: "Out of stock", v: k.out_of_stock ?? 0, late: true }]} />
         </Card>
         <Card title="Purchase requests" href="/inventory/requests">
-          <Bars label="Purchase requests" rows={[{ label: "To approve", v: k.requests_waiting ?? 0 }, { label: "Approved, to order", v: Math.max(0, (k.requests_open ?? 0) - (k.requests_waiting ?? 0)) }]} />
+          <Bars label="Purchase requests" rows={[{ label: "To approve", v: k.requests_waiting ?? 0 }, { label: "Approved or on order", v: Math.max(0, (k.requests_open ?? 0) - (k.requests_waiting ?? 0)) }]} />
         </Card>
         <Kpi label="Stock entries today" value={k.moves_today ?? 0} href={`/inventory/moves${s.qs}`} />
       </div>

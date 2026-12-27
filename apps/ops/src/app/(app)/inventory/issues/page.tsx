@@ -63,7 +63,7 @@ export default async function Issues() {
                     <td className={td}>{r.to_name}<span className="block text-[12px] text-cx-muted">{r.dept_name}</span></td>
                     <td className={td}><Status tone={r.status === "issued" ? "warn" : r.status === "acknowledged" ? "ok" : "off"}>{WORD[r.status] ?? r.status}</Status>{r.ack_note ? <span className="block text-[12px] text-cx-muted">{r.ack_note}</span> : null}</td>
                     <td className={td}>
-                      <div className="flex flex-col items-end gap-1.5">
+                      <div className="flex flex-col items-start gap-1.5">
                         {desk && r.status === "issued" && r.to_staff_id == null && <CallForm fn="pur_issue_ack" fields={{ a_p_id: r.id, a_p_note: "Signed for on paper" }} ok="Recorded." submit="Signed on paper" />}
                         {desk && out > 0 && (
                           <CallForm fn="pur_issue_return" fields={{ a_p_id: r.id }} ok="Return recorded." submit="Take back" className="inline-flex flex-wrap items-end justify-end gap-1">

@@ -104,7 +104,7 @@ export default async function BookingWindowPage({ params, searchParams }: { para
                     </td>
                     <td className={td}>
                       {canAct && live && (
-                        <div className="flex flex-col items-end gap-1.5">
+                        <div className="flex flex-col items-start gap-1.5">
                           {a.status === "allotted" && <ActionForm action={confirmRooms}><input type="hidden" name="window" value={wid} /><input type="hidden" name="app" value={a.id} /><Submit className={btnGhost} pending="Confirming">Confirm</Submit></ActionForm>}
                           {a.status === "confirmed" && <ActionForm action={checkIn}><input type="hidden" name="app" value={a.id} /><Submit className={btnGhost} pending="Saving">Check in</Submit></ActionForm>}
                           {["submitted", "waitlisted", "allotted"].includes(a.status) && <Link href={`${base}?${status ? `status=${status}&` : ""}place=${a.id}`} className="text-[13px] text-cx-link hover:underline">{a.status === "allotted" ? "Change room" : "Give a room"}</Link>}

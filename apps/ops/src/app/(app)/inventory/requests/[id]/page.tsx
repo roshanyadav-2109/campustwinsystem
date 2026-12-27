@@ -141,7 +141,7 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
                       <tr><td className="px-3 py-2" />{totals.map((x) => (
                         <td key={x.id} className="px-3 py-2">
                           {x.id === r.chosen_quote_id ? <span className="text-[13px] font-medium text-cx-text">Chosen</span> : (
-                            <CallForm fn="pur_quote_choose" fields={{ a_p_request: id, a_p_quote: x.id }} ok="Quotation chosen." submit="Choose" className="inline-flex flex-col items-end gap-1.5">
+                            <CallForm fn="pur_quote_choose" fields={{ a_p_request: id, a_p_quote: x.id }} ok="Quotation chosen." submit="Choose" className="inline-flex flex-col items-start gap-1.5">
                               <input name="a_p_reason" maxLength={400} placeholder="Reason, if not L1" aria-label="Reason for choosing" className={`${inputCls} !w-44`} />
                             </CallForm>
                           )}
