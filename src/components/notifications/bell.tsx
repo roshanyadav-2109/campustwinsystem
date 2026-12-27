@@ -1,7 +1,7 @@
 "use client";
 // The bell at the top right. Notifications open in the side panel over whatever page the person is on (owner, 28 Dec 2026:
 // "in side panel, not screen"). Old links to /dashboard/notifications arrive as ?notifications=1 and open the same panel.
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "@/components/ui/hover-link";
@@ -15,12 +15,16 @@ import { inbox, type Inbox, type Note } from "@/app/dashboard/notifications/acti
 const ist = (d: string | number, o: Intl.DateTimeFormatOptions) => new Date(d).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", ...o });
 const dayOf = (d: string | number) => ist(d, { day: "numeric", month: "long", year: "numeric" });
 
+const never = () => () => { /* never changes */ };
+
 export function Bell({ unread, onRead }: { unread: number; onRead: () => void }) {
   const router = useRouter(), path = usePathname(), asked = useSearchParams().get("notifications") === "1";
   const [pressed, setPressed] = useState(false);
   const [box, setBox] = useState<Inbox | "failed" | null>(null);
   const [how, setHow] = useState(false);
-  const open = pressed || asked;
+  // the server draws no panel: one asked for by the address opens right after the first paint
+  const here = useSyncExternalStore(never, () => true, () => false);
+  const open = here && (pressed || asked);
   useEffect(() => {
     if (!open) return;
     let on = true;
@@ -46,7 +50,7 @@ export function Bell({ unread, onRead }: { unread: number; onRead: () => void })
         <ShellIcon name="bell" size={20} />
         {unread > 0 && <span className="sh-dot absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[var(--ct-crimson)] ring-2 ring-white" aria-hidden />}
       </button>
-      {open && typeof document !== "undefined" && createPortal(
+      {open && createPortal(
         <SidePanel open title={how ? "How I am told" : "Notifications"} onClose={close}
           foot={how ? <button type="button" className="kc-btn kc-btn-subtle kc-btn-md" onClick={() => setHow(false)}>Back to notifications</button>
             : list && list.prefs.length > 0 ? <button type="button" className="kc-btn kc-btn-subtle kc-btn-md" onClick={() => setHow(true)}>How I am told</button> : undefined}>
