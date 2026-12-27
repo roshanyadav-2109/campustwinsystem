@@ -165,9 +165,9 @@ export function Records({ label, title, right, columns, rows, filters = [], sear
             ))}
           </ul>
           {list.length > shown && (
-            <div className="mt-4 flex items-center gap-3">
-              <Btn size={28} onClick={() => setShown((n) => n + size)}>Show more</Btn>
+            <div className="more-row">
               <span className="text-[13px] tabular-nums text-ink-900">{page.length}/{list.length}</span>
+              <Btn size={28} onClick={() => setShown((n) => n + size)}>Show more</Btn>
             </div>
           )}
         </>

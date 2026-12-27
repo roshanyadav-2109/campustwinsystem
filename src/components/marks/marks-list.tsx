@@ -133,7 +133,7 @@ export function MarksList({ rows, years, yearId, sections, sectionId, oneSection
           </tbody>
         </table>
       )}
-      {shown.length > upTo && <p className="mt-3 flex items-center gap-3"><Btn size={28} onClick={() => setUpTo((n) => n + 50)}>Show more</Btn>{upTo}/{shown.length}</p>}
+      {shown.length > upTo && <p className="more-row">{upTo}/{shown.length}<Btn size={28} onClick={() => setUpTo((n) => n + 50)}>Show more</Btn></p>}
     </div>
   );
 }

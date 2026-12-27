@@ -92,7 +92,7 @@ export function StudentTests({ now, live, tests, failed, higherEd }: { /** the s
           <section key={stage} className="test-group" aria-labelledby={`tests-${stage}`}>
             <h2 id={`tests-${stage}`}>{GROUP[stage]}</h2>
             <ul className="test-cards">{shown.map((t) => <TestCard key={t.id} t={t} now={now} />)}</ul>
-            {shown.length < list.length && <p className="mt-5 text-center"><button type="button" className="kc-btn kc-btn-subtle kc-btn-md" onClick={() => setAll(true)}>Show all {list.length}</button></p>}
+            {shown.length < list.length && <p className="more-row"><button type="button" className="kc-btn kc-btn-subtle kc-btn-md" onClick={() => setAll(true)}>Show all {list.length}</button></p>}
           </section>
         );
       })}

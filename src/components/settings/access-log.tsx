@@ -150,7 +150,7 @@ export function AccessLog({ me }: { me: AccessMe }) {
           </table>
         </div>
       )}
-      {more && rows.length > 0 && <Btn className="mt-4" disabled={busy} onClick={() => void load(true, rows[rows.length - 1])}>Show older</Btn>}
+      {more && rows.length > 0 && <div className="more-row"><Btn disabled={busy} onClick={() => void load(true, rows[rows.length - 1])}>Show older</Btn></div>}
     </>
   );
   return (

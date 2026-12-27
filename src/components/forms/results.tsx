@@ -52,7 +52,7 @@ export function FormResults({ formId, title, data, anonymous }: { formId: number
           <>
             <Records title="Each response" rows={rows} rowKey={(r) => String(rows.indexOf(r))} name={(r) => r.name} none="Loading the responses" page={100} open={open} onOpen={setOpen}
               cols={[{ head: "Name", cell: (r) => r.name, lead: true }, { head: "Role", cell: one, width: "24%" }, { head: "Section", cell: (r) => r.section ?? "", width: "18%" }, { head: "Answered", cell: (r) => when(r.at), width: "20%" }]} />
-            {rows.length < total && <div className="mt-3"><Btn disabled={busy} onClick={() => { setBusy(true); void fetchRows(formId, rows.length, 200).then((more) => { setRows((x) => [...x, ...more]); setBusy(false); }); }}>Show more, {total - rows.length} left</Btn></div>}
+            {rows.length < total && <div className="more-row"><Btn disabled={busy} onClick={() => { setBusy(true); void fetchRows(formId, rows.length, 200).then((more) => { setRows((x) => [...x, ...more]); setBusy(false); }); }}>Show more, {total - rows.length} left</Btn></div>}
           </>
         ) : <div className="grid items-start gap-4 lg:grid-cols-2">{data.questions.map((q, i) => <Answers key={q.id} q={q} n={i + 1} />)}</div>}
       </div>

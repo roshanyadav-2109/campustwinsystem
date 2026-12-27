@@ -11,20 +11,30 @@ import { ACTIVITY_PAGE, dayOf, deviceOf, eventName, fieldWords, timeOf, whatHapp
 import { moreActivity } from "@/app/dashboard/activity/actions";
 
 type Sort = "sign" | "change" | "file" | "blocked";
-type Tone = "add" | "edit" | "bad" | "plain";
+type Tone = "add" | "edit" | "file" | "bad" | "plain";
 const SORTS: { value: Sort; label: string }[] = [{ value: "sign", label: "Sign-ins" }, { value: "change", label: "Changes" }, { value: "file", label: "Files" }, { value: "blocked", label: "No access" }];
 const sortOf = (r: ActivityRow): Sort => (r.kind.startsWith("sign_") ? "sign" : r.kind === "export" || r.kind === "download" ? "file" : r.kind === "refused" ? "blocked" : "change");
 const isBad = (r: ActivityRow) => r.kind === "refused" || r.kind === "sign_in_failed";
-function look(r: ActivityRow): [IconName, Tone] {
+// The thing it happened to, as a picture (owner, 28 Dec 2026): the first that fits the record's name.
+const THINGS: [RegExp, IconName][] = [
+  [/mark|result|grade|score/, "chart-bar"], [/test|exam|paper/, "exam"], [/homework|assignment|lesson|note/, "notebook"], [/library|book/, "books"],
+  [/fee|payment|invoice|concession|refund|salary/, "receipt"], [/leave|attendance|holiday|calendar|timetable|schedule/, "calendar-dots"], [/bus|transport|route/, "bus"],
+  [/certificate|degree|transcript/, "certificate"], [/login|account|password|identity|pass|visitor|gate/, "identification-card"], [/medic|health|clinic/, "first-aid"],
+  [/club|group|parent|staff|member|team/, "users"], [/student|enrol|registration|admission/, "student"], [/hostel|room|campus|school|building/, "buildings"],
+  [/message|notice|announce|talk|thread|reply|comment/, "chat-text"], [/photo|image|picture/, "image"], [/setting|config|role/, "gear"], [/subject|course|class|section/, "chalkboard"],
+];
+/** the thing, and what was done to it */
+function look(r: ActivityRow): { thing: IconName; done: IconName; tone: Tone } {
   switch (r.kind) {
-    case "sign_in": return ["user-check", "plain"];
-    case "sign_out": return ["sign-out", "plain"];
-    case "sign_in_failed": return ["warning-circle", "bad"];
-    case "refused": return ["lock", "bad"];
-    case "export": case "download": return ["download-simple", "plain"];
-    case "reveal": return ["eye", "edit"];
+    case "sign_in": return { thing: "user", done: "check", tone: "add" };
+    case "sign_out": return { thing: "user", done: "arrow-right", tone: "plain" };
+    case "sign_in_failed": return { thing: "user", done: "x", tone: "bad" };
+    case "refused": return { thing: "file-text", done: "lock", tone: "bad" };
   }
-  return r.action === "added" ? ["plus", "add"] : r.action === "removed" ? ["trash", "bad"] : ["pencil-simple", "edit"];
+  const name = (r.entity ?? "").toLowerCase().replace(/_/g, " "), thing = THINGS.find(([t]) => t.test(name))?.[1] ?? "file-text";
+  if (r.kind === "export" || r.kind === "download") return { thing, done: "arrow-down", tone: "file" };
+  if (r.kind === "reveal") return { thing, done: "eye", tone: "edit" };
+  return r.action === "added" ? { thing, done: "plus", tone: "add" } : r.action === "removed" ? { thing, done: "trash", tone: "bad" } : { thing, done: "pencil-simple", tone: "edit" };
 }
 
 type Line = { key: string; what: string; rows: ActivityRow[] };
@@ -44,7 +54,7 @@ function daysOf(rows: ActivityRow[]): Day[] {
 }
 
 function Event({ line }: { line: Line }) {
-  const r = line.rows[0], [icon, tone] = look(r), device = deviceOf(r), fields = fieldWords(r.fields, 20);
+  const r = line.rows[0], { thing, done, tone } = look(r), device = deviceOf(r), fields = fieldWords(r.fields, 20);
   const facts: [string, React.ReactNode][] = [
     ["Event", eventName(r)], ["Record", `#${r.id}`],
     [line.rows.length > 1 ? "Times" : "Time", `${dayOf(r.at)}, ${line.rows.map((x) => timeOf(x.at)).join(", ")} IST`],
@@ -57,7 +67,7 @@ function Event({ line }: { line: Line }) {
       <details>
         <summary>
           <time dateTime={r.at}>{timeOf(r.at)}</time>
-          <span className="log-node"><Icon name={icon} size={15} /></span>
+          <span className="log-node"><Icon name={thing} size={24} /><i><Icon name={done} size={11} weight={2.6} /></i></span>
           <span className="log-what"><b>{line.what}</b>{line.rows.length > 1 && <i>{line.rows.length} times</i>}{(device || r.ip) && <small>{device && <span>{device}</span>}{r.ip && <code>{r.ip}</code>}</small>}</span>
           <code className="log-name">{eventName(r)}</code>
           <Icon name="caret-down" size={14} className="log-caret" />
@@ -106,7 +116,7 @@ export function ActivityList({ person, first, none }: { person: string | null; f
           <ol>{d.lines.map((l) => <Event key={l.key} line={l} />)}</ol>
         </section>
       ))}
-      {!end && <div className="mt-6 text-center"><Btn onClick={more} disabled={busy}>{busy ? "Loading" : "Show older events"}</Btn></div>}
+      {!end && <div className="more-row"><Btn onClick={more} disabled={busy}>{busy ? "Loading" : "Show older events"}</Btn></div>}
     </div>
   );
 }

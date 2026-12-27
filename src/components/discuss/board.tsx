@@ -103,7 +103,7 @@ function Threads({ board, boards, choose, staff }: { board: Board; boards: Board
           rows={rows.map((t) => ({ id: t.id, name: t.title, href: `${BASE}?thread=${t.id}`,
             cells: [<span key="t">{t.pinned && <span className="font-semibold">Pinned: </span>}{t.title}</span>, `${KIND[t.kind] ?? t.kind}${t.week ? `, week ${t.week}` : ""}`, `${t.author}${t.section_only ? ", one section" : ""}`, t.reply_count, t.upvotes, istShort(t.last_activity_at), <span key="s">{status(t)}</span>] }))} />
       )}
-      {more && <div className="mt-4"><Btn size={28} disabled={loading} onClick={() => load(rows.length)}>{loading ? "Loading" : "Show more"}</Btn></div>}
+      {more && <div className="more-row"><Btn size={28} disabled={loading} onClick={() => load(rows.length)}>{loading ? "Loading" : "Show more"}</Btn></div>}
     </>
   );
 }

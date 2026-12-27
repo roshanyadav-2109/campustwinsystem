@@ -90,7 +90,7 @@ function Requests({ rows, mine, label, openId, onOpen }: { rows: RelaxRow[]; min
           </tbody>
         </table>
       )}
-      {list.length > limit && <Btn size={28} className="mt-3" onClick={() => setLimit(limit + 100)}>Show more</Btn>}
+      {list.length > limit && <div className="more-row"><Btn size={28} onClick={() => setLimit(limit + 100)}>Show more</Btn></div>}
       {all && <ConfirmDialog open onClose={() => { setAll(null); setMsg(null); }} busy={pending} error={msg && !msg.ok ? msg.text : null} title={`Approve all ${waiting(all).length} ${MANY[all]}?`} confirm="Approve all" keep="Not now"
         onConfirm={() => run(() => approveMany(waiting(all).map((r) => r.id)), () => setAll(null))}>{waiting(all).slice(0, 5).map(who).join(", ")}{waiting(all).length > 5 ? ` and ${waiting(all).length - 5} more` : ""}</ConfirmDialog>}
     </>

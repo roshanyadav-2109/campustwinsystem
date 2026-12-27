@@ -8,7 +8,7 @@ export function MoreRows({ children, cols, first = 8 }: { children: React.ReactN
   return (
     <tbody>
       {all ? rows : rows.slice(0, first)}
-      {!all && rows.length > first && <tr><td colSpan={cols}><button type="button" className="ct-textlink" onClick={() => setAll(true)}>Show all</button></td></tr>}
+      {!all && rows.length > first && <tr><td colSpan={cols} style={{ textAlign: "right" }}><button type="button" className="ct-textlink" onClick={() => setAll(true)}>Show all</button></td></tr>}
     </tbody>
   );
 }

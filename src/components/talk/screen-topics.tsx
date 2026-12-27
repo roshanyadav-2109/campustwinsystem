@@ -85,7 +85,7 @@ export function TopicsScreen({ mode }: { mode: "list" | "activity" | "bookmarks"
       : mode === "bookmarks" ? <Empty t="No bookmarks yet." sub="Save a topic with the bookmark on its page." />
       : mode === "mentions" ? <Empty t="No mentions yet." />
       : <Empty t="Nothing here yet." />)
-    : <>{shown.map((x) => <TopicRowView key={x.id} x={x} />)}{more && <div className="pad" style={{ paddingTop: 16 }}><button className="btn sm" onClick={() => load(rows!.length)}>Show more</button></div>}</>;
+    : <>{shown.map((x) => <TopicRowView key={x.id} x={x} />)}{more && <div className="pad" style={{ display: "flex", justifyContent: "flex-end", paddingTop: 16 }}><button className="btn sm" onClick={() => load(rows!.length)}>Show more</button></div>}</>;
 
   if (mode === "activity") return (
     <div className="in">

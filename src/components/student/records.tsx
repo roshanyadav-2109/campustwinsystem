@@ -118,7 +118,7 @@ export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [
               );
             })}
           </ul>
-          {list.length > shown.length && <button type="button" className="kc-btn kc-btn-subtle kc-btn-md mt-4" onClick={() => setMore((n) => n + 1)}>Show more</button>}
+          {list.length > shown.length && <div className="more-row"><button type="button" className="kc-btn kc-btn-subtle kc-btn-md" onClick={() => setMore((n) => n + 1)}>Show more</button></div>}
         </>
       )}
     </section>

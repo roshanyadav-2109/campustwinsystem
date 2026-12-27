@@ -66,7 +66,7 @@ export function RevaluationDesk({ rows, canDecide, mode }: { rows: RevalRow[]; c
           </tbody>
         </table>
       )}
-      {list.length > limit && <Btn size={28} className="mt-3" onClick={() => setLimit(limit + 100)}>Show more</Btn>}
+      {list.length > limit && <div className="more-row"><Btn size={28} onClick={() => setLimit(limit + 100)}>Show more</Btn></div>}
       <SidePanel open={!!cur} onClose={() => setOpenId(null)} title={cur?.student?.full_name ?? "Request"}>{cur && <Request key={cur.id} r={cur} canDecide={canDecide} mode={mode} />}</SidePanel>
     </>
   );
