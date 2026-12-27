@@ -60,3 +60,13 @@ export async function csmTransferMainAdmin(email: string, account: string, newEm
   if (error) return { error: error.message.slice(0, 240) };
   return (data ?? { error: "Not available." }) as { ok?: boolean; error?: string };
 }
+
+/** The institution's own email domains (0988). Set from the console for a new institution, which has no main admin yet to do it. */
+export async function csmDomains(account: string): Promise<string[]> {
+  const { data } = await core().from("official_domain").select("domain").eq("account_id", account).order("domain");
+  return ((data ?? []) as { domain: string }[]).map((d) => d.domain);
+}
+export async function csmSetDomains(email: string, account: string, domains: string[]): Promise<{ error?: string }> {
+  const { data, error } = await core().rpc("official_domains_console_set", { p_account: account, p_domains: domains, p_actor_email: email });
+  return error ? { error: "Could not save. Try again." } : data ? { error: String(data) } : {};
+}

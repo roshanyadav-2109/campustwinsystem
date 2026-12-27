@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { can, gate, getConsoleUser } from "@/lib/support";
-import { csmReply, csmSetStatus, csmTransferMainAdmin } from "@/lib/csm";
+import { csmHealth, csmReply, csmSetDomains, csmSetStatus, csmTransferMainAdmin } from "@/lib/csm";
 
 // Tickets from institutions (0972): the Eternity side answers and moves them. The database lets a platform owner answer
 // any ticket and a support officer only those of institutions assigned to them.
@@ -23,6 +23,21 @@ export async function moveTicket(id: number, status: string): Promise<{ ok: bool
   if (!u || !can(u, "tickets.all", "tickets.assigned")) return { ok: false, error: "Not allowed." };
   if (!STATUSES.includes(status)) return { ok: false, error: "Unknown status." };
   const r = await csmSetStatus(u.email, id, status);
+  if (r.error) return { ok: false, error: r.error };
+  revalidatePath("/console", "layout");
+  return { ok: true };
+}
+
+// The institution's own email domains, set from the console: a new institution has no main admin who could add them, and the main
+// admin can only be named on one of them. The institution must be one this person looks after (csm_account_health checks it).
+export async function saveInstitutionDomains(school: number, text: string): Promise<{ ok: boolean; error?: string }> {
+  const list = String(text ?? "").split(/[\s,;]+/).map((d) => d.trim()).filter(Boolean);
+  const u = await gate(["inst.all", "inst.assigned"], "institutions", "set email domains", String(school), { domains: list.slice(0, 50) });
+  if (!u) return { ok: false, error: "Not allowed." };
+  const h = await csmHealth(u.email, Number(school));
+  if (!h.account_id) return { ok: false, error: h.error ?? "Not available." };
+  if (!list.length) return { ok: false, error: "Enter at least one domain, like school.edu.in." };
+  const r = await csmSetDomains(u.email, h.account_id, list);
   if (r.error) return { ok: false, error: r.error };
   revalidatePath("/console", "layout");
   return { ok: true };
