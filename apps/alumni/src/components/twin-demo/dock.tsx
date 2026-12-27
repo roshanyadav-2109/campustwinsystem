@@ -28,7 +28,7 @@ const justHere = () => Date.now() - leftAt < 500;
 /** Hangs in the middle of the top edge, or of what is free beside an open side panel. */
 function Bar({ mood, kind, ring, pill, children }: { mood: Mood; kind: string; /** the typing field has the pill */ ring?: boolean; pill: ReactNode; children?: ReactNode }) {
   const [room, setRoom] = useState(0);
-  const [came] = useState(justHere);
+  const [came] = useState(() => kind !== "ask" || justHere()); // at work it is always already there, also when a new page loads
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const look = () => {

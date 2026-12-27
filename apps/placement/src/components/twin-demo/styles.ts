@@ -50,7 +50,7 @@ html[data-twin] .ctdemo{display:none} /* the demo's own pill would lie on the pa
 /* the bar: black like a caption, the jelly standing on it */
 /* as Skydive has it: the jelly on the top edge, a slim white pill with the words under it, small pills below that */
 .twk{position:fixed;z-index:9997;left:var(--mid,50%);top:0;display:flex;flex-direction:column;align-items:center;width:max-content;max-width:calc(var(--room,100vw) - 32px);transform:translateX(-50%);transition:left .4s var(--twd-ease);animation:twk-in .5s cubic-bezier(.25,1.25,.4,1);pointer-events:none}
-.twk.on{animation:none}
+.twk.on,.twk.on .twk-pill{animation:none}
 .twk.out{animation:twk-out .26s ease-in both}
 @keyframes twk-in{from{opacity:0;transform:translate(-50%,-90px)}}
 @keyframes twk-out{to{opacity:0;transform:translate(-50%,-90px)}}
