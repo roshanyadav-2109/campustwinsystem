@@ -962,3 +962,15 @@ html:has(.exam-screen) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .live-card .live-now i { animation: none; } }
 /* a page that has only one line to say puts it in the middle (owner, 28 Dec 2026: no message stuck at the left) */
 .ct main .kc-head + p:last-child { padding: 16vh 16px 0; text-align: center; font-size: 16px; line-height: 25px; }
+
+/* ---------------------------------------------------------------- notifications in the side panel */
+.note-day + .note-day { margin-top: 24px; }
+.note-day ul { display: grid; gap: 8px; }
+.note { display: block; padding: 14px 16px; border-radius: 10px; background: #f5f6f7; font-size: 14px; line-height: 21px; }
+a.note:hover { background: #eceef0; }
+.note-day li[data-new] .note { background: #e6f1ff; }
+.note-day li[data-new] a.note:hover { background: #d8e9ff; }
+.note-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.note-top b { font-weight: 600; }
+.note-top time { flex-shrink: 0; font-size: 13px; }
+.note-body { display: block; margin-top: 3px; white-space: pre-line; overflow-wrap: anywhere; }
