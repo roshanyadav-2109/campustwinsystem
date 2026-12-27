@@ -28,7 +28,9 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Import matching (no column of a file is lost)
-        run: node --experimental-strip-types scripts/test-import-match.mjs
+        run: |
+          node --experimental-strip-types scripts/test-import-match.mjs
+          node --experimental-strip-types scripts/test-product-import-columns.mjs
       - name: Table sorting and filters (reading of figures and dates, same tool in every product)
         run: node --experimental-strip-types scripts/test-table-values.mjs
       - name: Edition boundaries (school, college, university stay separate)

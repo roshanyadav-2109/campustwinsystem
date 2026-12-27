@@ -8,6 +8,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { assignConcession, endConcession, addCharge, waive, refund, cancelReceipt, applyAdvance, billJoiner, setFamily } from "../../actions";
 import { PayerLastSections } from "./last-sections";
 import { PayerExtraSections } from "./extra-sections";
+import { DetailsForm } from "@/components/import/details-form";
 
 export const metadata = { title: "Student" };
 
@@ -35,6 +36,9 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
     l.from("fee_demand").select("id").eq("payer_id", id).neq("status", "cancelled").limit(1),
   ]);
   const all = (lines.data ?? []) as Line[];
+  // what the earlier software held and we have no field for; row rules decide which of it this person sees
+  const { data: det } = await l.from("payer_detail").select("id, heading, value").eq("org_id", org.id).eq("payer_id", id).order("id").limit(400);
+  const details = (det ?? []) as { id: number; heading: string; value: string }[];
   const open = all.filter((x) => Number(x.balance) > 0 && x.demand.status === "open");
   const owed = open.reduce((s, x) => s + Number(x.balance), 0);
   const adv = ((recs.data ?? []) as { advance: number; status: string }[]).filter((r) => r.status === "posted").reduce((s, r) => s + Number(r.advance), 0);
@@ -85,6 +89,8 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
           ) : <Empty>No receipts yet.</Empty>}
         </Section>
       </div>
+
+      {details.length > 0 && <DetailsForm payerId={id} rows={details} canEdit={caps.setup && !ctx.readOnly} />}
 
       {(caps.setup || caps.collect) && (
         <div className="mt-4 grid items-start gap-4 xl:grid-cols-3">

@@ -13,6 +13,9 @@ export default async function ImportPage() {
   const { db, org, canWrite, hasAny } = await requireBooks();
   const { data } = await loose(db).from("import_batch").select("id, kind, file_name, status, created_at, counts").eq("org_id", org.id).order("id", { ascending: false }).limit(25);
   const list = (data ?? []) as B[];
+  const { data: maps } = await loose(db).from("import_map").select("kind, heading, target").eq("org_id", org.id).in("kind", ["chart", "parties", "opening"]).limit(2000);
+  const remembered = { chart: {} as Record<string, string>, parties: {} as Record<string, string>, opening: {} as Record<string, string> };
+  for (const m of (maps ?? []) as { kind: keyof typeof remembered; heading: string; target: string }[]) remembered[m.kind][m.heading] = m.target;
   return (
     <div className="space-y-4">
       <PageHeader title="Import from Tally or Excel" sub="Bring in books from Tally, or lists from a spreadsheet. Everything is checked first; you confirm before anything is posted.">
@@ -20,7 +23,7 @@ export default async function ImportPage() {
         <Link href="/import/vouchers" className={btnGhost}>Import vouchers from Busy, Marg or Zoho</Link>
       </PageHeader>
       {canWrite ? (
-        <div className="grid items-start gap-4 lg:grid-cols-2"><TallyUpload /><CsvUpload defaultFy={fyOf(todayIST()).label} /></div>
+        <div className="grid items-start gap-4 lg:grid-cols-2"><TallyUpload /><CsvUpload defaultFy={fyOf(todayIST()).label} remembered={remembered} /></div>
       ) : <p className="text-[13.5px] text-cx-muted">Only an accountant or the finance head can import.</p>}
       <Section flush title="Earlier imports">
         {list.length ? (

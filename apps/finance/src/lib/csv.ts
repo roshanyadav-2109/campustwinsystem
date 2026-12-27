@@ -32,6 +32,9 @@ export function rowsToObjects(rows: string[][]): Record<string, string>[] {
   });
 }
 
+// The other headings that mean the same field, for matching by hand or by itself.
+export const aliasesFor = (key: string) => Object.entries(SYN).filter(([, v]) => v === key).map(([k]) => k);
+
 export const CSV_TEMPLATES: Record<"chart" | "parties" | "opening", { head: string[]; sample: string[][] }> = {
   chart: { head: ["code", "name", "type", "parent", "account_type", "group"], sample: [["6100", "Library books", "expense", "5000", "", "no"]] },
   parties: { head: ["name", "kind", "gstin", "state", "email", "phone", "address"], sample: [["Sample Parent", "customer", "", "29", "parent@example.com", "9000000000", ""]] },

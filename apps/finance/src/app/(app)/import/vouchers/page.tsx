@@ -16,12 +16,15 @@ export default async function ImportVouchers() {
     l.from("account").select("id, code, name, root_type").eq("org_id", org.id).eq("active", true).eq("is_group", false).order("code").limit(1500),
   ]);
   const list = (batches ?? []) as B[];
+  const { data: maps } = await l.from("import_map").select("kind, heading, target").eq("org_id", org.id).like("kind", "vouchers:%").limit(2000);
+  const remembered: Record<string, Record<string, string>> = {};
+  for (const m of (maps ?? []) as { kind: string; heading: string; target: string }[]) (remembered[m.kind.slice(9)] ??= {})[m.heading] = m.target;
   return (
     <div className="space-y-4">
       <PageHeader title="Import vouchers" sub="Day books and registers from Busy, Marg or Zoho Books, or our template. Checked first; nothing is posted until you confirm.">
         <Link href="/import" className={btnGhost}>All imports</Link>
       </PageHeader>
-      {canWrite ? <VoucherUpload accounts={(accs ?? []) as { id: number; code: string; name: string; root_type: string }[]} />
+      {canWrite ? <VoucherUpload accounts={(accs ?? []) as { id: number; code: string; name: string; root_type: string }[]} remembered={remembered} />
         : <p className="text-[13.5px] text-cx-muted">Only an accountant or the finance head can import.</p>}
       <Section flush title="Earlier voucher imports">
         {list.length ? (
