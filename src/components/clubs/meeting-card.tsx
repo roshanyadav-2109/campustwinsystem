@@ -48,7 +48,7 @@ export function MeetingCard({ club, m, time, coming, rows, here, flip, mark }: {
             return <li key={r.id}>{flip ? <label>{inside}<input type="checkbox" checked={here.has(r.id)} onChange={() => flip(r.id)} aria-label={`${r.name} came`} /></label> : <div>{inside}</div>}</li>;
           })}</ul>
           {!found.length && <p>{rows.length ? "Nobody by that name." : "No members yet."}</p>}
-          {found.length > shown && <div className="more-row"><Btn size={36} onClick={() => setShown((n) => n + 40)}>Show more</Btn></div>}
+          {found.length > shown && <div className="more-row"><Btn onClick={() => setShown((n) => n + 40)}>Show more</Btn></div>}
         </section>
       )}
     </div>
