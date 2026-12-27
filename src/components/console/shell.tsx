@@ -1,3 +1,4 @@
+import { TableTools } from "@/ui/table-tools";
 import { RailLink } from "./nav-link";
 import { Icon } from "./icons";
 import { can, getConsoleUser } from "@/lib/support";
@@ -43,6 +44,7 @@ export function Shell({ panel, crumbs, children }: { panel: React.ReactNode; cru
       <div className="min-w-0 bg-cx-bg">
         <main className="cx-main mx-auto w-full max-w-[1440px] px-6 pb-10 pt-3">
           {crumbs}
+          <TableTools />
           {children}
         </main>
       </div>

@@ -17,6 +17,7 @@ import { setPdfSchool } from "@/lib/pdf";
 import Link from "@/components/ui/hover-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { SearchBox } from "@/components/search-box";
+import { TableTools } from "@/ui/table-tools";
 import { SearchContext } from "@/components/search-context";
 import { buildIndex } from "@/lib/search/catalogue";
 import { NavProgress } from "@/components/nav-progress";
@@ -474,6 +475,7 @@ export function AppShell({
           className={cn("sh-main ct-frame-main w-full flex-1 px-4 py-4", barItems.length > 0 && "pb-[calc(68px+env(safe-area-inset-bottom))]")}>
           {role === "guardian" && <Suspense fallback={null}><ChildFromUrl /></Suspense>}
           <PhoneBack trail={trail} />
+          <TableTools />
           {children}
         </main>
 

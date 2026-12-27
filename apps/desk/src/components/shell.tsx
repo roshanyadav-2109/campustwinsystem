@@ -8,6 +8,7 @@ import { Icon } from "@/components/icons";
 import { Bell, BellLink } from "@/components/bell";
 import { switchOrg } from "@/app/(app)/actions";
 import { Toaster, ActionForm } from "@/components/action-form";
+import { TableTools } from "@/components/table-tools";
 import { NAV } from "@/lib/nav";
 import { ROLE_NAME } from "@/lib/roles";
 
@@ -89,7 +90,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
         <main className="w-full min-w-0 max-w-[1440px] flex-1 px-4 pb-12 pt-6 sm:px-8">{children}</main>
         <footer className="px-4 pb-20 text-center text-[12px] text-cx-faint print:hidden sm:px-6 lg:pb-5">Powered by Eternity</footer>
       </div>
-      <Toaster />
+      <Toaster /><TableTools />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import type { OpsCtx } from "@/lib/context";
 import { NavLink } from "@/components/nav-link";
 import { Icon } from "@/components/icons";
 import { Toaster, ActionForm } from "@/components/action-form";
+import { TableTools } from "@/components/table-tools";
 import { navFor } from "@/lib/nav";
 import { Bell } from "@/components/bell";
 import { switchCampus, switchInstitution } from "@/app/(app)/actions";
@@ -97,7 +98,7 @@ export function Shell({ ctx, children }: { ctx: OpsCtx; children: React.ReactNod
           <footer className="px-4 pb-5 text-center text-[12px] text-cx-faint sm:px-6">Eternity Operations</footer>
         </div>
       </div>
-      <Toaster />
+      <Toaster /><TableTools />
     </div>
   );
 }

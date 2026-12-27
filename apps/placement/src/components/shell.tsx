@@ -7,6 +7,7 @@ import { NavLink } from "@/components/nav-link";
 import { Icon } from "@/components/icons";
 import { switchOrg } from "@/app/(app)/actions";
 import { Toaster, ActionForm } from "@/components/action-form";
+import { TableTools } from "@/components/table-tools";
 import { NAV, GROUP_ORDER } from "@/lib/nav";
 
 function Group({ label, children }: { label: string; children: React.ReactNode }) {
@@ -72,6 +73,8 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
           ) : (
             <span className="truncate text-[13px] text-white/80">{ctx.org.name}</span>
           )}
+          {/* Twin AI and Twin Agent in the top bar (demo builds, server-checked) */}
+          <Suspense fallback={null}><TwinDemoGate ctx={{ product: "placement", role: String(ctx.role) }} variant="top" /></Suspense>
           <ProductSwitcher current="placement" currentOrg={ctx.org.id} />
           <details className="relative">
             <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-2 py-1 text-[13px] text-white/85 hover:bg-white/10">
@@ -95,8 +98,6 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
           <aside className="sticky top-12 h-[calc(100dvh-3rem)] overflow-y-auto px-2 pb-6 pt-3">
             <p className="mb-1 truncate px-3 text-[13px] font-semibold text-cx-text" title={ctx.org.name}>{ctx.org.name}</p>
             <nav>{nav}</nav>
-            {/* investor demo only (server-checked): Twin AI and Twin Agent */}
-            <Suspense fallback={null}><TwinDemoGate ctx={{ product: "placement", role: String(ctx.role) }} /></Suspense>
           </aside>
         </div>
         <nav className="sticky top-12 z-20 flex gap-1 overflow-x-auto border-b border-cx-line bg-cx-side px-2 py-1.5 lg:hidden">{nav}</nav>
@@ -115,7 +116,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
           {children}
         </main>
       </div>
-      <Toaster />
+      <Toaster /><TableTools />
     </div>
   );
 }

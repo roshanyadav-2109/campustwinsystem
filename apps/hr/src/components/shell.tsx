@@ -9,6 +9,7 @@ import { MobileNav } from "@/components/mobile-nav";
 import { Icon } from "@/components/icons";
 import { switchOrg } from "@/app/(app)/actions";
 import { Toaster, ActionForm } from "@/components/action-form";
+import { TableTools } from "@/components/table-tools";
 import { menuFor } from "@/lib/nav";
 import { Bell } from "@/components/bell";
 import { HelpLink } from "@/components/help-link";
@@ -94,7 +95,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
         <main className="w-full min-w-0 flex-1 px-4 pb-12 pt-6 sm:px-8">{children}</main>
         <footer className="px-4 pb-20 text-center text-[12px] text-cx-faint sm:px-6 lg:pb-5">Powered by Eternity</footer>
       </div>
-      <Toaster />
+      <Toaster /><TableTools />
     </div>
   );
 }
