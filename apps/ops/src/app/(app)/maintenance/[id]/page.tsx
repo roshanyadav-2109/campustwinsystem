@@ -5,7 +5,6 @@ import { loose } from "@/lib/loose";
 import { presignGetNamed, storageReady } from "@/lib/r2";
 import { PageHeader, Section, inputCls, inputBase, labelCls, btnPrimary, btnGhost, linkCls, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { MaintenanceTabs } from "@/lib/facilities/tabs";
 import { drawItems, WorkPanel, type WorkOrder, type Part } from "@/lib/facilities/work-panel";
 import { CATEGORIES, PRIORITIES, REQ_STATUS, OPEN_REQ, catLabel, prioLabel, prioTone, reqTone, dueIn, fmtWhen } from "@/lib/facilities/labels";
 import { assignWork, triage, closeRequest } from "../actions";
@@ -46,16 +45,15 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
 
   return (
     <>
-      <PageHeader title={`#${r.id} ${r.title}`} sub={<>{catLabel(r.category)} · {r.facility?.name ?? r.location ?? ""}{zone ? ` · ${zone.name}` : ""}</>}>
+      <PageHeader show title={r.title} sub={<>Request {r.id}, {catLabel(r.category)}, {r.facility?.name ?? r.location ?? ""}{zone ? `, ${zone.name}` : ""}</>}>
         <Status tone={prioTone(r.priority)}>{prioLabel(r.priority)}</Status>
-        <Status tone={reqTone(r.status, r.sla_due_at)}>{REQ_STATUS[r.status]}{open ? ` · fix ${dueIn(r.sla_due_at)}` : ""}</Status>
+        <Status tone={reqTone(r.status, r.sla_due_at)}>{REQ_STATUS[r.status]}{open ? `, fix ${dueIn(r.sla_due_at)}` : ""}</Status>
       </PageHeader>
-      <MaintenanceTabs />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-4">
           <Section title="The problem">
             <dl className="grid grid-cols-[120px_1fr] gap-x-3 gap-y-1.5 text-[13.5px]">
-              <dt className="text-cx-muted">Reported by</dt><dd>{r.raised_staff?.full_name ?? r.raised_student?.full_name ?? "Someone at the campus"}{r.raised_student ? " (hostel student)" : ""} · {fmtWhen(r.created_at)}</dd>
+              <dt className="text-cx-muted">Reported by</dt><dd>{r.raised_staff?.full_name ?? r.raised_student?.full_name ?? "Someone at the campus"}{r.raised_student ? " (hostel student)" : ""}, {fmtWhen(r.created_at)}</dd>
               <dt className="text-cx-muted">Where</dt><dd>{[r.facility?.name, r.location].filter(Boolean).join(", ") || "Not given"}</dd>
               {r.asset && <><dt className="text-cx-muted">Asset</dt><dd><Link className={linkCls} href={`/assets/${r.asset.id}`}>{r.asset.code} {r.asset.name}</Link></dd></>}
               <dt className="text-cx-muted">Fix by</dt><dd>{fmtWhen(r.sla_due_at)}</dd>
@@ -67,10 +65,10 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
           {live ? <WorkPanel wo={live} parts={(parts ?? []) as Part[]} items={drawItems(itemsRes.data)} canWork={canWork} desk={desk} />
             : <Section><p className="text-[13.5px] text-cx-muted">No one is assigned yet.</p></Section>}
           <Section title="History" flush>
-            <ul className="divide-y divide-cx-line text-[13px]">
+            <ul className="text-[13px]">
               {((log ?? []) as { at: string; action: string; note: string | null; by_name: string | null }[]).map((l, i) => (
                 <li key={i} className="flex gap-3 px-5 py-2"><span className="w-32 shrink-0 text-cx-muted">{fmtWhen(l.at)}</span>
-                  <span className="text-cx-text-2"><b className="font-medium text-cx-text">{l.action}</b>{l.by_name ? ` · ${l.by_name}` : ""}{l.note ? <span className="block">{l.note}</span> : null}</span></li>
+                  <span className="text-cx-text-2"><b className="font-medium text-cx-text">{l.action}</b>{l.by_name ? `, ${l.by_name}` : ""}{l.note ? <span className="block">{l.note}</span> : null}</span></li>
               ))}
             </ul>
           </Section>

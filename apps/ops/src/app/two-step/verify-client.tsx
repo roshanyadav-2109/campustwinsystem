@@ -34,7 +34,7 @@ export function VerifyClient({ codes, next }: { codes: boolean; next: string }) 
   }
 
   return (
-    <div className="space-y-4 rounded-[10px] border border-cx-line bg-cx-card p-5">
+    <div className="space-y-4 rounded-[14px] bg-cx-block p-5">
       {mode === "main" ? (
         <>
           {(

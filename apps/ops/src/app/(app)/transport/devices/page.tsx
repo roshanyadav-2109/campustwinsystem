@@ -28,10 +28,10 @@ export default async function DevicesPage() {
 
   return (
     <div>
-      <PageHeader title="GPS trackers" sub="Optional. Buses without a tracker use the crew phone (Crew console)." />
+      <PageHeader title="GPS trackers" />
       <Section title="Trackers" flush>
         {devices.length === 0 ? <Empty>No trackers yet.</Empty> : (
-          <ul className="divide-y divide-cx-line">
+          <ul>
             {devices.map((d) => {
               const age = ageSec(d.last_seen_at);
               return (

@@ -4,7 +4,6 @@ import { loose } from "@/lib/loose";
 import { fmtDate, todayIST } from "@/lib/format";
 import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, linkCls, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { MaintenanceTabs } from "@/lib/facilities/tabs";
 import { CATEGORIES, catLabel } from "@/lib/facilities/labels";
 import { savePm, deletePm, runPmNow } from "../actions";
 import { withPeople, staffLink } from "@/lib/attach-people";
@@ -36,10 +35,9 @@ export default async function Preventive({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader title="Preventive maintenance" sub="Regular jobs (AC filters, generator service, fire extinguisher checks). A work order is made on each due date and the technician is told.">
+      <PageHeader title="Preventive maintenance" sub="On each due date a work order is made and the technician is told.">
         {headZones.length > 0 && <ActionForm action={runPmNow}><Submit className={btnGhost} pending="Working">Make due work orders now</Submit></ActionForm>}
       </PageHeader>
-      <MaintenanceTabs />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Section flush title={`${rows.length} schedule${rows.length === 1 ? "" : "s"}`}>
           {rows.length ? (
@@ -47,11 +45,11 @@ export default async function Preventive({ searchParams }: { searchParams: Promi
               {rows.map((r) => (
                 <tr key={r.id}>
                   <td className={td}><span className="font-medium text-cx-text">{r.title}</span>
-                    <span className="block text-[12px] text-cx-muted">{catLabel(r.category)}{r.asset ? ` · ${r.asset.code} ${r.asset.name}` : ""}{r.facility ? ` · ${r.facility.name}` : ""}</span></td>
+                    <span className="block text-[12px] text-cx-muted">{catLabel(r.category)}{r.asset ? `, ${r.asset.code} ${r.asset.name}` : ""}{r.facility ? `, ${r.facility.name}` : ""}</span></td>
                   <td className={td}>{every(r.every_n, r.every_unit)}{r.lead_days ? <span className="block text-[12px] text-cx-muted">made {r.lead_days} days early</span> : null}</td>
                   <td className={td}>{!r.active ? <Status tone="off">Paused</Status> : <Status tone={r.next_due <= today ? "warn" : "ok"}>{fmtDate(r.next_due)}</Status>}</td>
                   <td className={td}>{r.assignee?.full_name ?? ""}{r.vendor ? <span className="block text-[12px] text-cx-muted">{r.vendor}</span> : null}</td>
-                  <td className={`${td} whitespace-nowrap text-right`}>{headZones.some((z) => z.id === r.unit_id) && <>
+                  <td className={`${td} whitespace-nowrap`}>{headZones.some((z) => z.id === r.unit_id) && <>
                     <Link className={linkCls} href={`?edit=${r.id}`}>Edit</Link>
                     <ActionForm action={deletePm} className="ml-3 inline"><input type="hidden" name="id" value={r.id} /><Submit className={btnQuiet} pending="Removing">Remove</Submit></ActionForm>
                   </>}</td>

@@ -13,7 +13,7 @@ export function SecretForm({ action, children, button, className, url }: { actio
       <div className="grid items-end gap-2 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]">{children}<div><Submit className={className}>{button}</Submit></div></div>
       {state?.error && <p role="alert" className="text-[13px] text-cx-bad">{state.error}</p>}
       {state?.token && (
-        <div className="rounded-md border border-cx-line-strong bg-cx-raised p-3 text-[13px] text-cx-text-2">
+        <div className="rounded-[10px] bg-cx-soft p-3 text-[13px] text-cx-text-2">
           <p className="font-medium text-cx-text">{state.ok} Copy the secret now: it is not shown again.</p>
           <p className="mt-1 break-all font-mono text-[12.5px] text-cx-text select-all">{state.token}</p>
           <p className="mt-2">Tracker address: <span className="font-mono select-all">{url}</span> with the header <span className="font-mono">Authorization: Bearer &lt;secret&gt;</span>,

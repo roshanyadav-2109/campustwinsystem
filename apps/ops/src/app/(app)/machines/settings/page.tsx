@@ -25,7 +25,7 @@ export default async function MachineSettings() {
   const he = !!s.higher_ed;
   return (
     <div className="max-w-[860px]">
-      <PageHeader title="Machine settings" sub="How student punches from this campus's machines are used." />
+      <PageHeader title="Machine settings" />
       <SectionTabs items={MACHINE_TABS} at="/machines/settings" qs="" />
       <ActionForm action={saveMachineSettings} className="space-y-4">
         <Section title="Student attendance from machines">

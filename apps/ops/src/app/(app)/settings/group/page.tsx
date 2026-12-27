@@ -15,7 +15,7 @@ export default async function GroupSettingsPage({ searchParams }: { searchParams
   const { data } = await (ctx.db as any).schema("public").rpc("group_settings", { p_product: "ops", p_org: null, p_group: Number.isSafeInteger(g) && g > 0 ? g : null });
   return (
     <>
-      <PageHeader title="Group settings" sub="A head office and its campuses.">
+      <PageHeader title="Group settings">
         <Link href="/settings" className={btnGhost}>Settings</Link>
       </PageHeader>
       <GroupSettings data={(data ?? null) as GroupSettingsData | null} base="/settings/group" campusHref="/settings/campuses" />

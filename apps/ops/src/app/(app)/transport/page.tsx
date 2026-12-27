@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Kpi, PageHeader, Section, Status, Table, Empty, kpiStrip, td, linkCls } from "@/components/ui";
+import { PageHeader, Section, Status, Table, Empty, td, linkCls } from "@/components/ui";
+import { Bars, Card, Ring } from "@/components/charts";
 import { getTransport, fleet, ageSec, mins } from "@/lib/transport/data";
 import { AutoRefresh } from "./_ui/refresh";
 
@@ -27,26 +28,25 @@ export default async function TransportHome() {
       <AutoRefresh seconds={30} />
       <PageHeader title="Transport" sub={o.all ? "Every route group of the campus" : t.groups.map((g) => g.name).join(", ") || undefined} />
       {error && <p className="mb-4 text-[13px] text-cx-bad">Can&apos;t load this. Try again.</p>}
-      <div className={kpiStrip}>
-        <Kpi label="Buses on the road" value={`${o.running ?? 0} / ${o.buses ?? 0}`} sub={o.silent ? `${o.silent} not sending` : undefined} />
-        <Kpi label="Riders" value={o.riders ?? 0} sub={`${o.routes ?? 0} routes`} />
-        <Kpi label="Trips today" value={o.trips_today ?? 0} sub={o.substitutes_today ? `${o.substitutes_today} with relief crew` : undefined} />
-        <Kpi label="Papers expired" value={o.docs_expired ?? 0} sub={`${o.docs_due ?? 0} due in 30 days`} />
-        <Kpi label="Service due" value={o.service_due ?? 0} sub="within 7 days" />
+      <div className="mb-6 grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <Card title="Buses on the road" href="/transport/live">
+          <Ring part={Number(o.running ?? 0)} whole={Number(o.buses ?? 0)} label="Buses on the road" facts={[{ label: "Riders", v: o.riders ?? 0 }, { label: "Routes", v: o.routes ?? 0 }, { label: "Trips today", v: o.trips_today ?? 0 }]} />
+        </Card>
+        <Card title="Today">
+          <Bars label="Today" rows={[
+            { label: "Runs without a driver", v: Number(o.no_driver ?? 0), late: true, href: "/transport/buses" }, { label: "Runs without a conductor", v: Number(o.no_conductor ?? 0), href: "/transport/buses" },
+            { label: "Relief crew today", v: Number(o.substitutes_today ?? 0), href: "/transport/roster" }, { label: "Running but not sending", v: Number(o.silent ?? 0), late: true, href: "/transport/live" },
+          ]} />
+        </Card>
+        <Card title="Papers and service">
+          <Bars label="Papers and service" rows={[
+            { label: "Papers expired", v: Number(o.docs_expired ?? 0), late: true, href: "/transport/records" }, { label: "Papers due in 30 days", v: Number(o.docs_due ?? 0), href: "/transport/records" },
+            { label: "Service due in 7 days", v: Number(o.service_due ?? 0), href: "/transport/records" }, { label: "GPS trackers silent for a day", v: Number(o.devices_silent ?? 0) },
+          ]} />
+        </Card>
       </div>
 
-      {(o.no_conductor > 0 || o.no_driver > 0 || o.devices_silent > 0 || o.docs_expired > 0) && (
-        <Section title="Needs attention">
-          <ul className="space-y-1.5 text-[13.5px] text-cx-text-2">
-            {o.no_driver > 0 && <li><Status tone="bad">{o.no_driver} run{o.no_driver === 1 ? "" : "s"} without a driver</Status> <Link href="/transport/buses" className={linkCls}>Buses and crew</Link></li>}
-            {o.no_conductor > 0 && <li><Status tone="warn">{o.no_conductor} run{o.no_conductor === 1 ? "" : "s"} without a conductor</Status> <Link href="/transport/buses" className={linkCls}>Buses and crew</Link></li>}
-            {o.docs_expired > 0 && <li><Status tone="bad">{o.docs_expired} expired paper{o.docs_expired === 1 ? "" : "s"}</Status> <Link href="/transport/records" className={linkCls}>Papers</Link></li>}
-            {o.devices_silent > 0 && <li><Status tone="warn">{o.devices_silent} GPS tracker{o.devices_silent === 1 ? "" : "s"} silent for a day</Status></li>}
-          </ul>
-        </Section>
-      )}
-
-      <div className="mt-4">
+      <div>
         <Section title="On the road now" flush right={<Link href="/transport/live" className={linkCls}>Live buses</Link>}>
           {(lives ?? []).length === 0 ? <Empty>No bus is running right now.</Empty> : (
             <Table head={[{ label: "Bus" }, { label: "Route" }, { label: "Next stop" }, { label: "Arrives in" }, { label: "Last position" }]}>

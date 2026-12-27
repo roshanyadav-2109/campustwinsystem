@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
-import { libScope, LIB_TABS, COPY_STATUS } from "@/lib/library/data";
-import { UnitSwitch, SectionTabs } from "@/lib/library/ui";
+import { libScope, COPY_STATUS } from "@/lib/library/data";
+import { UnitSwitch } from "@/lib/library/ui";
 import { ActBtn } from "@/lib/library/buttons";
 import { PageHeader, Section, Empty, Table, td, inputCls, inputBase, labelCls, btnPrimary, btnGhost, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
@@ -60,9 +60,8 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
   const others = s.branches.filter((b) => b.id !== s.branch!.id);
   return (
     <>
-      <PageHeader title="Catalogue" sub="Copies out and free, by title." />
+      <PageHeader title="Catalogue" />
       <UnitSwitch units={s.branches} current={s.branch.id} base="/library/catalogue" label="Branch" />
-      <SectionTabs items={LIB_TABS} at="/library/catalogue" qs={s.qs} />
 
       <form className="mb-3 flex flex-wrap items-center gap-2" action="/library/catalogue">
         <input type="hidden" name="u" value={s.branch.id} />
@@ -73,7 +72,7 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
 
       {open && (
         <div className="mb-4">
-          <Section phone title={open.title} desc={`${open.accession_no} · ${open.copies_total} copies${open.is_active ? "" : " · withdrawn"}`} right={<Link href={base} className={btnGhost}>Close</Link>}>
+          <Section phone title={open.title} desc={`${open.accession_no}, ${open.copies_total} copies${open.is_active ? "" : ", withdrawn"}`} right={<Link href={base} className={btnGhost}>Close</Link>}>
             {s.canAct && (
               <ActionForm action={saveBook} className="space-y-3">
                 <input type="hidden" name="id" value={open.id} />
@@ -100,9 +99,9 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
               <Table head={[{ label: "Copy" }, { label: "Barcode" }, { label: "RFID tag" }, { label: "Status" }, { label: "" }]}>
                 {copies.map((c) => (
                   <tr key={c.id}>
-                    <td className={td}>{c.copy_no}</td><td className={td}>{c.barcode ?? "—"}</td><td className={`${td} font-mono text-[12.5px]`}>{c.rfid_tag ?? "—"}</td>
+                    <td className={td}>{c.copy_no}</td><td className={td}>{c.barcode ?? "n/a"}</td><td className={`${td} font-mono text-[12.5px]`}>{c.rfid_tag ?? "n/a"}</td>
                     <td className={td}><Status tone={c.status === "available" ? "ok" : c.status === "issued" ? "warn" : "off"}>{COPY_STATUS[c.status] ?? c.status}</Status>{c.note ? <span className="ml-1 text-[12px] text-cx-muted">{c.note}</span> : null}</td>
-                    <td className={`${td} text-right`}>
+                    <td className={td}>
                       {s.isHead && others.length > 0 && c.status !== "issued" && (
                         <ActionForm action={moveCopy} className="mb-1 inline-flex gap-1">
                           <input type="hidden" name="copy" value={c.id} />
@@ -164,21 +163,21 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
       )}
 
       <Section flush title={`${total} title${total === 1 ? "" : "s"}`}>
-        {!books.length ? <Empty>{q ? "Nothing matches." : "No books at this branch yet."}</Empty> : (
+        {!books.length ? <Empty>{q ? "Nothing matches." : <>No books at this branch yet. {s.canAct && <a href="#add" className={`${btnPrimary} ml-2`}>Add a book</a>}</>}</Empty> : (
           <Table head={[{ label: "Title" }, { label: "Accession" }, { label: "Shelf" }, { label: "Copies", right: true }, { label: "Out", right: true }, { label: "Free", right: true }, { label: "Tagged", right: true }]}>
             {books.map((b) => (
               <tr key={b.id} className={b.is_active ? "" : "opacity-60"}>
                 <td className={td}><Link href={`${base}&book=${b.id}${page ? `&p=${page}` : ""}`} className="font-medium text-cx-text hover:underline">{b.title}</Link>
-                  <span className="ml-1.5 text-[12.5px] text-cx-muted">{b.author} · {b.category}</span></td>
-                <td className={td}>{b.accession_no}</td><td className={td}>{b.shelf ?? "—"}</td>
-                <td className={`${td} text-right tabular-nums`}>{b.copies_total}</td><td className={`${td} text-right tabular-nums`}>{b.copies_out}</td>
-                <td className={`${td} text-right tabular-nums`}>{b.copies_free}</td><td className={`${td} text-right tabular-nums`}>{b.copies_tagged}</td>
+                  <span className="ml-1.5 text-[12.5px] text-cx-muted">{b.author}, {b.category}</span></td>
+                <td className={td}>{b.accession_no}</td><td className={td}>{b.shelf ?? "n/a"}</td>
+                <td className={`${td} tabular-nums`}>{b.copies_total}</td><td className={`${td} tabular-nums`}>{b.copies_out}</td>
+                <td className={`${td} tabular-nums`}>{b.copies_free}</td><td className={`${td} tabular-nums`}>{b.copies_tagged}</td>
               </tr>
             ))}
           </Table>
         )}
         {total > 50 && (
-          <div className="flex items-center justify-between border-t border-cx-line px-5 py-2.5 text-[13px] text-cx-muted">
+          <div className="flex items-center justify-between px-5 py-2.5 text-[13px] text-cx-muted">
             <span>Page {page + 1} of {Math.ceil(total / 50)}</span>
             <span className="flex gap-2">
               {page > 0 && <Link className={btnGhost} href={`${base}&p=${page - 1}`}>Previous</Link>}
@@ -189,7 +188,7 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
       </Section>
 
       {s.canAct && (
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <div id="add" className="mt-6 grid scroll-mt-20 gap-4 lg:grid-cols-2">
           <Section title="Add a book">
             <ActionForm action={saveBook} reset className="space-y-3">
               <input type="hidden" name="branch" value={s.branch.id} />

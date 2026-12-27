@@ -1,47 +1,29 @@
-import Link from "next/link";
 import type { HostelScope } from "@/lib/hostel/data";
 import { HOSTEL_KIND } from "@/lib/hostel/data";
+import { Empty, PickMenu } from "@/components/ui";
 
-// Hostel page frame: which hostel (and block), and the hostel's sections. Links keep ?h= and ?b=.
-const SECTIONS = [
-  ["", "Overview"], ["/rooms", "Rooms and beds"], ["/passes", "Passes"], ["/roll", "Roll call"], ["/desk", "Desk"], ["/complaints", "Complaints"], ["/booking", "Booking"],
-] as const;
+// Which hostel (and block) the page is about. The hostel's pages are tabs in the page frame (lib/nav.ts). Links keep ?h= and ?b=.
+type At = "" | "/rooms" | "/passes" | "/roll" | "/desk" | "/complaints" | "/booking";
 
-export function HostelFrame({ s, at }: { s: HostelScope; at: (typeof SECTIONS)[number][0] }) {
+export function HostelFrame({ s, at }: { s: HostelScope; at: At }) {
   if (!s.hostel) return null;
-  const base = (h: number, b?: number | null) => `?h=${h}${b ? `&b=${b}` : ""}`;
+  const here = s.hostel;
+  const base = (h: number, b?: number | null) => `/hostel${at}?h=${h}${b ? `&b=${b}` : ""}`;
+  const blocks = [
+    ...(here.my_level !== "block" ? [{ href: base(here.hostel_id), label: "Whole hostel", on: !s.block }] : []),
+    ...s.blocks.filter((b) => b.mine).map((b) => ({ href: base(here.hostel_id, b.unit_id), label: b.name, on: s.block === b.unit_id })),
+  ];
+  if (s.hostels.length < 2 && !s.blocks.length) return null;
   return (
-    <div className="mb-4 space-y-3">
-      {(s.hostels.length > 1 || s.blocks.length > 0) && (
-        <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
-          {s.hostels.map((h) => (
-            <Link key={h.hostel_id} href={`/hostel${at}${base(h.hostel_id)}`}
-              className={`rounded-md border px-2.5 py-1 ${h.hostel_id === s.hostel!.hostel_id ? "border-cx-text bg-cx-text text-white" : "border-cx-line-strong bg-cx-card text-cx-text-2 hover:bg-cx-raised"}`}>
-              {h.name} <span className="opacity-70">· {HOSTEL_KIND[h.kind] ?? h.kind}</span>
-            </Link>
-          ))}
-          {s.blocks.length > 0 && <span className="mx-1 text-cx-faint">|</span>}
-          {s.hostel.my_level !== "block" && s.blocks.length > 0 && (
-            <Link href={`/hostel${at}${base(s.hostel.hostel_id)}`} className={`rounded-md px-2 py-1 ${!s.block ? "bg-cx-raised font-medium text-cx-text" : "text-cx-text-2 hover:text-cx-text"}`}>Whole hostel</Link>
-          )}
-          {s.blocks.filter((b) => b.mine).map((b) => (
-            <Link key={b.unit_id} href={`/hostel${at}${base(s.hostel!.hostel_id, b.unit_id)}`}
-              className={`rounded-md px-2 py-1 ${s.block === b.unit_id ? "bg-cx-raised font-medium text-cx-text" : "text-cx-text-2 hover:text-cx-text"}`}>{b.name}</Link>
-          ))}
-        </div>
-      )}
-      <nav className="flex gap-1 overflow-x-auto border-b border-cx-line" aria-label="Hostel sections">
-        {SECTIONS.map(([href, label]) => (
-          <Link key={href} href={`/hostel${href}${s.qs}`} aria-current={href === at ? "page" : undefined}
-            className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-[13.5px] ${href === at ? "border-cx-text font-medium text-cx-text" : "border-transparent text-cx-text-2 hover:text-cx-text"}`}>{label}</Link>
-        ))}
-      </nav>
+    <div className="mb-4 flex flex-wrap items-center gap-2" role="navigation" aria-label="Hostel and block">
+      {s.hostels.length > 1 && <PickMenu label="Hostel" value={here.name} items={s.hostels.map((h) => ({ href: base(h.hostel_id), label: `${h.name} (${HOSTEL_KIND[h.kind] ?? h.kind})`, on: h.hostel_id === here.hostel_id }))} />}
+      {s.blocks.length > 0 && blocks.length > 0 && <PickMenu label="Block" value={blocks.find((b) => b.on)?.label ?? "Whole hostel"} items={blocks} />}
     </div>
   );
 }
 
 export function NoHostel() {
-  return <p className="rounded-[10px] border border-cx-line bg-cx-card px-5 py-10 text-center text-[13.5px] text-cx-muted">No hostel is assigned to you yet. The office or the hostel head adds you to a hostel or block under Units.</p>;
+  return <Empty>No hostel is assigned to you yet. The office or the hostel head adds you under Units.</Empty>;
 }
 
 export function Hidden({ name, value }: { name: string; value: string | number | null | undefined }) {

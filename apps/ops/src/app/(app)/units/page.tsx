@@ -28,14 +28,14 @@ export default async function Units({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <>
-      <PageHeader title="Units" sub="Staff see only their own unit. Heads see all units in their area.">
+      <PageHeader title="Units" sub="Staff see only their own unit. Heads see every unit of their area.">
         <Link href={sp.archived ? "/units" : "/units?archived=1"} className="text-[13px] font-medium text-cx-link hover:underline">{sp.archived ? "Hide archived" : "Show archived"}</Link>
       </PageHeader>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
           {byKind.length ? byKind.map(({ k, list }) => (
             <Section key={k} title={`${KIND_LABEL[k]}s`} desc={AREA_LABEL[KIND_AREA[k]]} flush>
-              <ul className="divide-y divide-cx-line">
+              <ul>
                 {list.filter((r) => !r.parent_id || !list.some((p) => p.id === r.parent_id)).map((r) => (
                   <UnitLine key={r.id} r={r} staff={staffCount.get(r.id) ?? 0} canEdit={canKind(r.kind)} sub={childrenOf(r.id)} counts={staffCount} />
                 ))}
@@ -71,7 +71,7 @@ function UnitLine({ r, staff, canEdit, sub, counts }: { r: Row; staff: number; c
     <li className="px-5 py-2.5">
       <div className="flex flex-wrap items-center gap-3">
         <Link href={`/units/${r.id}`} className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-cx-text hover:underline">
-          {r.name}{r.code ? <span className="ml-1.5 font-normal text-cx-muted">{r.code === "MAIN" ? "· main" : `· ${r.code}`}</span> : null}
+          {r.name}{r.code ? <span className="ml-1.5 font-normal text-cx-muted">{r.code === "MAIN" ? "main" : `${r.code}`}</span> : null}
         </Link>
         <span className="text-[12.5px] text-cx-muted">{staff ? `${staff} assigned` : "No one assigned"}</span>
         {!r.active && <Status tone="off">Archived</Status>}
@@ -80,7 +80,7 @@ function UnitLine({ r, staff, canEdit, sub, counts }: { r: Row; staff: number; c
         )}
       </div>
       {sub.length > 0 && (
-        <ul className="mt-1 space-y-1 border-l border-cx-line pl-3">
+        <ul className="mt-1 space-y-1 pl-4">
           {sub.map((c) => (
             <li key={c.id} className="flex items-center gap-3 text-[13px]">
               <Link href={`/units/${c.id}`} className="flex-1 truncate text-cx-text-2 hover:underline">{c.name}</Link>

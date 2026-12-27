@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getOpsCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { PageHeader, Section, Empty, Table, td } from "@/components/ui";
+import { Bars, Card } from "@/components/charts";
 
 export const metadata = { title: "All campuses" };
 
@@ -41,14 +42,19 @@ export default async function UniversityPage() {
   const cols = COLS.filter((c) => c.area.some((a) => o.areas.includes(a)));
   return (
     <>
-      <PageHeader title="All campuses" sub={`${o.university?.name ?? "University"}: figures for the areas you head. Read only; open a campus from the campus switch to work in it.`} />
+      <PageHeader title="All campuses" sub={`${o.university?.name ?? "University"}. Change the campus at the top to work in it.`} />
+      <div className="mb-6 grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {cols.filter((k) => o.campuses.some((c) => Number(c[k.key]) > 0)).map((k) => (
+          <Card key={k.key} title={k.label}><Bars label={k.label} rows={o.campuses.filter((c) => c[k.key] != null).map((c) => ({ label: c.name, v: Number(c[k.key]), late: k.key === "maintenance_late" }))} /></Card>
+        ))}
+      </div>
       <Section flush>
         <Table head={[{ label: "Campus" }, { label: "Units", right: true }, ...cols.map((c) => ({ label: c.label, right: true }))]}>
           {o.campuses.map((c) => (
             <tr key={c.id}>
               <td className={td}><span className="text-cx-text">{c.name}</span>{c.id === ctx.school.id && <span className="ml-1.5 text-[12px] text-cx-muted">this campus</span>}</td>
-              <td className={`${td} text-right tabular-nums`}>{c.units}</td>
-              {cols.map((k) => <td key={k.key} className={`${td} text-right tabular-nums ${k.key === "maintenance_late" && Number(c[k.key]) > 0 ? "text-cx-bad" : ""}`}>{c[k.key] ?? ""}</td>)}
+              <td className={`${td} tabular-nums`}>{c.units}</td>
+              {cols.map((k) => <td key={k.key} className={`${td} tabular-nums ${k.key === "maintenance_late" && Number(c[k.key]) > 0 ? "text-cx-bad" : ""}`}>{c[k.key] ?? ""}</td>)}
             </tr>
           ))}
         </Table>

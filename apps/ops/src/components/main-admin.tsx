@@ -29,7 +29,7 @@ export function MainAdmin({ data, base }: { data: MainAdminData | null; base: st
         </dl>
         <h3 className="mt-4 text-[12.5px] text-cx-muted">Co-admins</h3>
         {data.co_admins.length ? (
-          <ul className="mt-1 divide-y divide-cx-line text-[13.5px]">
+          <ul className="mt-1 text-[13.5px]">
             {data.co_admins.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-3 py-2">
                 <span className="text-cx-text">{p.name}{p.email && p.email !== p.name ? <span className="text-cx-muted"> ({p.email})</span> : null}</span>

@@ -24,7 +24,7 @@ export default async function Roll({ searchParams }: { searchParams: Promise<{ h
   const counts = { present: rows.filter((r) => r.status === "present").length, absent: rows.filter((r) => r.status === "absent").length, pass: rows.filter((r) => r.on_pass).length };
   return (
     <>
-      <PageHeader title="Roll call" phone sub={`${rows.length} residents${taken ? `, ${counts.absent} absent` : ", not taken yet"}${counts.pass ? `, ${counts.pass} on a pass` : ""}. Families of the absent are told.`}>
+      <PageHeader title="Roll call" sub={`${rows.length} residents${taken ? `, ${counts.absent} absent` : ", not taken yet"}${counts.pass ? `, ${counts.pass} on a pass` : ""}. Families of the absent are told.`}>
         <form action="/hostel/roll" className="flex items-center gap-2">
           <Hidden name="h" value={s.hostel.hostel_id} /><Hidden name="b" value={s.block} />
           <input type="date" name="day" defaultValue={day} max={today} aria-label="Day" className={`${inputBase} w-40`} />
@@ -32,16 +32,16 @@ export default async function Roll({ searchParams }: { searchParams: Promise<{ h
         </form>
       </PageHeader>
       <HostelFrame s={s} at="/roll" />
-      <div className="rounded-[10px] border border-cx-line bg-cx-card">
+      <div className="rounded-[14px] bg-cx-block">
         {rows.length ? (
           <ActionForm action={markRoll}>
             <Hidden name="hostel" value={s.hostel.hostel_id} /><Hidden name="block" value={s.block} /><Hidden name="day" value={day} />
-            <ul className="divide-y divide-cx-line">
+            <ul>
               {rows.map((r) => (
                 <li key={r.student_id}>
                   {/* the whole row is the tap target for the absent tick (phones) */}
                   {editable && !r.on_pass ? (
-                    <label className="flex cursor-pointer items-center gap-3 px-5 py-2.5 text-[13.5px] hover:bg-cx-raised has-[:checked]:bg-cx-raised">
+                    <label className="flex cursor-pointer items-center gap-3 px-5 py-2.5 text-[13.5px] hover:bg-cx-hover has-[:checked]:bg-cx-soft">
                       <span className="w-28 shrink-0 text-cx-muted">{r.room}</span>
                       <span className="min-w-0 flex-1 truncate text-cx-text">{r.student_name}</span>
                       <span className="flex items-center gap-1.5 text-[13px] text-cx-text-2">

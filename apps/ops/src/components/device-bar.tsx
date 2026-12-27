@@ -16,9 +16,9 @@ export function DeviceBar({ name, person, idle }: { name: string; person: string
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idle]);
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-cx-line bg-cx-card px-4 py-2 text-[14px] print:hidden">
-      <span className="truncate text-cx-text-2">{name} · <span className="font-medium text-cx-text">{person}</span></span>
-      <button type="button" disabled={busy} onClick={() => finish("shift")} className="h-10 shrink-0 rounded-md border border-cx-line-strong px-4 text-[14px] font-semibold disabled:opacity-60">End shift</button>
+    <div className="mb-4 flex items-center justify-between gap-3 rounded-[14px] bg-cx-block px-4 py-2 text-[14px] print:hidden">
+      <span className="truncate text-cx-text-2">{name}, <span className="font-medium text-cx-text">{person}</span></span>
+      <button type="button" disabled={busy} onClick={() => finish("shift")} className="h-10 shrink-0 rounded-[10px] border border-cx-line-strong bg-white px-4 text-[14px] font-semibold disabled:opacity-60">End shift</button>
     </div>
   );
 }

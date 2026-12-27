@@ -54,11 +54,11 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
 
   return (
     <>
-      <PageHeader title="Assets" sub="Everything the campus owns that needs looking after: where it is, who has it, warranty and AMC.">
+      <PageHeader title="Assets">
         {cat && !ctx.readOnly && !people && <Link className={btnGhost} href="?people=1">Who looks after what</Link>}
         {cat && !ctx.readOnly && !managing && <Link className={btnGhost} href="?fields=1">Extra fields</Link>}
         <a className={btnGhost} href={download}>Download list</a>
-        {writable.length > 0 && !adding && <Link className={btnGhost} href="?add=1">Add an asset</Link>}
+        {writable.length > 0 && !adding && <Link className={btnPrimary} href="?add=1">Add an asset</Link>}
       </PageHeader>
       <div className={kpiStrip}>
         <Kpi label="Assets" value={s.assets ?? 0} />
@@ -85,7 +85,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
               <Table head={[{ label: "Category" }, { label: "Field" }, { label: "Kind" }, { label: "" }]}>
                 {fields.map((x) => (
                   <tr key={x.id}><td className={td}>{x.category}</td><td className={td}>{x.name}{x.required && " (needed)"}</td><td className={td}>{x.kind === "yesno" ? "Yes or no" : x.kind === "number" ? "Number" : x.kind === "date" ? "Date" : "Text"}</td>
-                    <td className={`${td} text-right`}><ActionForm action={removeField}><input type="hidden" name="id" value={x.id} /><Submit className={btnGhost} pending="Removing">Remove</Submit></ActionForm></td></tr>
+                    <td className={td}><ActionForm action={removeField}><input type="hidden" name="id" value={x.id} /><Submit className={btnGhost} pending="Removing">Remove</Submit></ActionForm></td></tr>
                 ))}
               </Table>
             )}
@@ -107,7 +107,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
               <Table head={[{ label: "Category" }, { label: "Person" }, { label: "" }]}>
                 {cat.people.map((p) => (
                   <tr key={`${p.category}-${p.staff_id}`}><td className={td}>{p.category}</td><td className={td}>{p.name}</td>
-                    <td className={`${td} text-right`}><ActionForm action={setCategoryPerson}><input type="hidden" name="category" value={p.category} /><input type="hidden" name="staff" value={p.staff_id} /><input type="hidden" name="on" value="0" /><Submit className={btnGhost} pending="Removing">Remove</Submit></ActionForm></td></tr>
+                    <td className={td}><ActionForm action={setCategoryPerson}><input type="hidden" name="category" value={p.category} /><input type="hidden" name="staff" value={p.staff_id} /><input type="hidden" name="on" value="0" /><Submit className={btnGhost} pending="Removing">Remove</Submit></ActionForm></td></tr>
                 ))}
               </Table>
             )}
@@ -124,9 +124,9 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
       <div className={adding ? "grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : ""}>
         <Section flush title={`${rows.length}${rows.length === 500 ? "+" : ""} asset${rows.length === 1 ? "" : "s"}`} right={
           <form className="flex flex-wrap items-center gap-2 text-[13px]">
-            <input name="q" defaultValue={sp.q ?? ""} placeholder="Scan or type a tag, name, serial" aria-label="Search" autoComplete="off" className="w-40 rounded-md border border-cx-line-strong bg-cx-card px-2 py-1" />
-            <select name="show" defaultValue={show} aria-label="Show" className="rounded-md border border-cx-line-strong bg-cx-card px-2 py-1">{SHOW.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-            {units.length > 1 && <select name="unit" defaultValue={sp.unit ?? ""} aria-label="Where" className="rounded-md border border-cx-line-strong bg-cx-card px-2 py-1"><option value="">Everywhere</option>{units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>}
+            <input name="q" defaultValue={sp.q ?? ""} placeholder="Scan or type a tag, name, serial" aria-label="Search" autoComplete="off" className="w-40 h-9 rounded-[8px] border border-cx-line-strong bg-white px-2 text-[13px]" />
+            <select name="show" defaultValue={show} aria-label="Show" className="h-9 rounded-[8px] border border-cx-line-strong bg-white px-2 text-[13px]">{SHOW.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+            {units.length > 1 && <select name="unit" defaultValue={sp.unit ?? ""} aria-label="Where" className="h-9 rounded-[8px] border border-cx-line-strong bg-white px-2 text-[13px]"><option value="">Everywhere</option>{units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>}
             <button type="submit" className={btnGhost}>Show</button>
           </form>}>
           {rows.length ? (
@@ -139,14 +139,14 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
                   <td className={td}><Status tone={r.status === "in_use" || r.status === "in_store" ? "ok" : r.status === "under_repair" ? "warn" : "off"}>{assetStatusLabel(r.status)}</Status></td>
                   <td className={td}>{r.warranty_to ? <Status tone={r.warranty_to < today ? "off" : soon(r.warranty_to, 30) ? "warn" : "ok"}>{fmtDate(r.warranty_to)}</Status> : ""}</td>
                   <td className={td}>{r.amc_to ? <Status tone={r.amc_to < today ? "bad" : soon(r.amc_to, 30) ? "warn" : "ok"}>{fmtDate(r.amc_to)}</Status> : ""}{r.amc_vendor ? <span className="block text-[12px] text-cx-muted">{r.amc_vendor}</span> : null}</td>
-                  <td className={`${td} text-right tabular-nums`}>{money(r.purchase_value)}</td>
+                  <td className={`${td} tabular-nums`}>{money(r.purchase_value)}</td>
                 </tr>
               ))}
             </Table>
-          ) : <Empty>{writable.length ? "No assets here yet. Add one to start the register." : "No assets here."}</Empty>}
+          ) : <Empty>No assets here{writable.length > 0 && !adding ? <> yet. <Link href="?add=1" className={`${btnPrimary} ml-2`}>Add an asset</Link></> : "."}</Empty>}
         </Section>
         {adding && (
-          <section className="rounded-[10px] border border-cx-line bg-cx-card p-5">
+          <section className="rounded-[14px] bg-cx-block p-5">
             <div className="mb-3 flex items-center justify-between"><h2 className="text-[16px] font-semibold">Add an asset</h2><Link className="text-[13px] text-cx-link hover:underline" href="/assets">Close</Link></div>
             <AssetForm fields={fields} units={writable.map((u) => ({ id: u.id, name: u.name }))} facilities={(facRes.data ?? []) as { id: number; name: string }[]}
               staff={((staffRes.data ?? []) as { id: number; full_name: string }[]).map((x) => ({ id: x.id, name: x.full_name }))} />

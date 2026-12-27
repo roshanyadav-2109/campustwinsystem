@@ -1,5 +1,5 @@
-import { purCtx, PUR_TABS, ALL_LEVELS } from "@/lib/purchase/data";
-import { SectionTabs, money } from "@/lib/library/ui";
+import { purCtx, ALL_LEVELS } from "@/lib/purchase/data";
+import { money } from "@/lib/library/ui";
 import { PageHeader, Section, inputCls, labelCls } from "@/components/ui";
 import { SlabsForm, CallForm } from "@/lib/purchase/forms";
 
@@ -17,7 +17,6 @@ export default async function PurchaseRules() {
   return (
     <>
       <PageHeader title="Approval rules" sub={`Who approves a purchase of each size. ${levels.ownSlabs ? "These are your own rules." : `Nothing saved yet: the standard for ${EDITION[levels.edition]} is in use and shown here.`}`} />
-      <SectionTabs items={PUR_TABS} at="/inventory/purchase-rules" qs="" />
       <div className="grid gap-4">
         <Section title="Approval" desc={levels.approvalsOn ? "On: a request goes through the approvers below before the store can order." : "Off: a sent request goes straight to the store. Switch it on to choose how many approvers, by amount."}>
           {can ? (

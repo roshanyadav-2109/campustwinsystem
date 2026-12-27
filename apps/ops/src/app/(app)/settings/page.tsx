@@ -3,28 +3,45 @@ import { redirect } from "next/navigation";
 import { getOpsCtx, AREAS, AREA_LABEL } from "@/lib/context";
 import { PageHeader, Section, Status, btnGhost } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { Icon } from "@/components/icons";
+import { menuFor, pagesOf } from "@/lib/nav";
 import { setArea } from "./actions";
 
 export const metadata = { title: "Settings" };
 
+// The pages of Settings, by what they are for. Which of them a person sees comes from the menu (lib/nav.ts).
+const GROUPS: [string, string[]][] = [
+  ["People and places", ["/units", "/people", "/tablets", "/machines"]],
+  ["Other products", ["/settings/linked", "/settings/campuses", "/settings/group", "/settings/developer"]],
+  ["Control", ["/settings/admins", "/audit", "/devices"]],
+];
 const CAMPUSTWIN = new Set(["hostel", "transport", "library"]);
 
-// Which Operations areas this institution uses. Office, principal, IT coordinator and Operations Head only.
+// Everything that is set up once, and which Operations areas this institution uses. Office, principal, IT coordinator and Operations Head only.
 export default async function Settings() {
   const ctx = await getOpsCtx();
   if (!ctx.admin) redirect("/home");
   const canEdit = !ctx.readOnly;
+  const pages = pagesOf(menuFor(ctx));
   return (
     <>
-      <PageHeader title="Settings" sub="Areas this institution uses.">
-        <Link href="/settings/linked" className={btnGhost}>Linked products</Link>
-        <Link href="/settings/campuses" className={btnGhost}>Campus links</Link>
-        <Link href="/settings/admins" className={btnGhost}>Main admin</Link>
-        <Link href="/settings/group" className={btnGhost}>Group</Link>
-        <Link href="/settings/developer" className={btnGhost}>Developer</Link>
-      </PageHeader>
-      <Section flush title="Areas" phone desc="Switching hostel, transport or library off here also hides it in CampusTwin. To add one, ask Eternity.">
-        <ul className="divide-y divide-cx-line">
+      <PageHeader title="Settings" />
+      <div className="mb-4 grid items-start gap-4 md:grid-cols-3">
+        {GROUPS.map(([title, hrefs]) => {
+          const list = hrefs.map((h) => pages.find((p) => p.href === h)).filter((p) => !!p);
+          return list.length > 0 && (
+            <Section key={title} title={title}>
+              <ul className="-mx-2">
+                {list.map((p) => (
+                  <li key={p.href}><Link href={p.href} className="flex min-h-10 items-center gap-3 rounded-[9px] px-2 py-2 text-[13.5px] text-cx-text hover:bg-cx-hover"><Icon name={p.icon} size={18} className="shrink-0 text-cx-muted" />{p.label}</Link></li>
+                ))}
+              </ul>
+            </Section>
+          );
+        })}
+      </div>
+      <Section flush title="Areas in use" phone desc="Switching hostel, transport or library off here also hides it in CampusTwin. To add one, ask Eternity.">
+        <ul>
           {AREAS.map((a) => {
             const on = !!ctx.modules[a];
             return (

@@ -36,7 +36,7 @@ export default async function MachinePunches({ searchParams }: { searchParams: P
   const qs = (d: string, m: number | null) => `/machines/punches?d=${d}${m ? `&dev=${m}` : ""}`;
   return (
     <div className="max-w-[1080px]">
-      <PageHeader title="Machine punches" sub="Students' punches as the machines sent them, and what each one did." />
+      <PageHeader title="Machine punches" sub="What each machine sent, and what it did." />
       <SectionTabs items={MACHINE_TABS} at="/machines/punches" qs="" />
       <form action="/machines/punches" className="mb-3 flex flex-wrap items-center gap-2">
         <input type="date" name="d" defaultValue={day} aria-label="Day" className={inputBase} />
@@ -54,11 +54,11 @@ export default async function MachinePunches({ searchParams }: { searchParams: P
             {report.map((r) => (
               <tr key={String(r.device_id) + r.device}>
                 <td className={td}>{r.device_id ? <Link className="font-medium text-cx-link hover:underline" href={qs(day, r.device_id)}>{r.device}</Link> : r.device}<div className="text-[12.5px] text-cx-muted">{placeLabel(r.place_kind)}</div></td>
-                <td className={`${td} text-right`}>{r.students}</td>
-                <td className={`${td} text-right`}>{r.ins}</td>
-                <td className={`${td} text-right`}>{r.outs}</td>
-                <td className={`${td} text-right`}>{r.unmatched > 0 ? <Link className="text-cx-warn hover:underline" href="/machines/unmatched">{r.unmatched}</Link> : 0}</td>
-                <td className={`${td} text-right`}>{r.repeats}</td>
+                <td className={td}>{r.students}</td>
+                <td className={td}>{r.ins}</td>
+                <td className={td}>{r.outs}</td>
+                <td className={td}>{r.unmatched > 0 ? <Link className="text-cx-warn hover:underline" href="/machines/unmatched">{r.unmatched}</Link> : 0}</td>
+                <td className={td}>{r.repeats}</td>
                 <td className={td}>{r.first_at ? fmtTime(r.first_at) : ""}</td>
                 <td className={td}>{r.last_at ? fmtTime(r.last_at) : ""}</td>
               </tr>

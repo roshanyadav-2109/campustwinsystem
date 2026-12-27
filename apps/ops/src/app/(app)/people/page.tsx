@@ -45,7 +45,7 @@ export default async function People() {
 
   return (
     <>
-      <PageHeader title="Heads and staff" sub="Heads see every unit of their area. Everyone else works only in the units they are assigned to (see Units)." />
+      <PageHeader title="Heads and staff" sub="Heads see every unit of their area. Everyone else sees only their own units." />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
           <Section title="Area heads" flush>
@@ -57,7 +57,7 @@ export default async function People() {
                     <td className={td}>{LABEL[g.role] ?? g.role}</td>
                     <td className={td}>{fmtDate(g.starts_on)}</td>
                     <td className={td}>{g.ends_on ? fmtDate(g.ends_on) : "No end date"}</td>
-                    <td className={`${td} text-right`}>
+                    <td className={td}>
                       {canEdit && g.staff_id !== ctx.staff.id && (g.role !== "ops_head" || canGiveTop) && (
                         <ActionForm action={endGrant}><input type="hidden" name="id" value={g.id} /><Submit className={btnQuiet} pending="Saving">End</Submit></ActionForm>
                       )}

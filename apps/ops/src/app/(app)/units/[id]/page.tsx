@@ -50,7 +50,7 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
 
   return (
     <>
-      <PageHeader title={unit.name} sub={<>{KIND_LABEL[unit.kind]} · {AREA_LABEL[area]}{parent ? <> · inside <Link href={`/units/${(parent as { id: number }).id}`} className="text-cx-link hover:underline">{(parent as { name: string }).name}</Link></> : null}{!unit.active ? " · archived" : ""}</>}>
+      <PageHeader show title={unit.name} sub={<>{KIND_LABEL[unit.kind]}, {AREA_LABEL[area]}{parent ? <>, inside <Link href={`/units/${(parent as { id: number }).id}`} className="text-cx-link hover:underline">{(parent as { name: string }).name}</Link></> : null}{!unit.active ? ", archived" : ""}</>}>
         <Link href="/units" className={btnGhost}>All units</Link>
       </PageHeader>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -64,7 +64,7 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
                     <td className={td}>{ROLE[r.unit_role] ?? r.unit_role}</td>
                     <td className={td}>{fmtDate(r.starts_on)}</td>
                     <td className={td}>{r.ends_on ? fmtDate(r.ends_on) : "No end date"}</td>
-                    <td className={`${td} text-right`}>
+                    <td className={td}>
                       {(canEdit || (unitHead && r.unit_role !== "head")) && !r.legacy && r.staff_id !== ctx.staff.id && (
                         <ActionForm action={endUnitStaff}><input type="hidden" name="id" value={r.id} /><Submit className={btnQuiet} pending="Saving">Take off</Submit></ActionForm>
                       )}
@@ -77,10 +77,10 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
           {linksKind === "store" && (
             <Section title="Who draws from this store" desc="Linked messes and zones can take stock from this store." flush>
               {takers.length ? (
-                <ul className="divide-y divide-cx-line">
+                <ul>
                   {takers.map((t) => (
                     <li key={t.unit_id} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[13.5px]">
-                      <span>{t.name} <span className="text-cx-muted">· {KIND_LABEL[t.kind as UnitKind] ?? t.kind}</span></span>
+                      <span>{t.name} <span className="ml-1.5 text-cx-muted">{KIND_LABEL[t.kind as UnitKind] ?? t.kind}</span></span>
                       {canLink ? (
                         <ActionForm action={linkStore}>
                           <input type="hidden" name="store" value={unit.id} /><input type="hidden" name="unit" value={t.unit_id} /><input type="hidden" name="on" value={t.linked ? "0" : "1"} />
@@ -96,7 +96,7 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
           {linksKind === "taker" && (
             <Section title="Stores it draws from" desc="Stock can be taken only from these stores." flush>
               {stores.filter((x) => x.linked).length ? (
-                <ul className="divide-y divide-cx-line">
+                <ul>
                   {stores.filter((x) => x.linked).map((x) => <li key={x.store_id} className="px-5 py-2.5 text-[13.5px]">{x.store_name}</li>)}
                 </ul>
               ) : <Empty>No store linked yet.</Empty>}
@@ -113,7 +113,7 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
           )}
           {((kids ?? []) as { id: number; name: string; active: boolean }[]).length > 0 && (
             <Section title="Inside this unit" flush>
-              <ul className="divide-y divide-cx-line">
+              <ul>
                 {((kids ?? []) as { id: number; name: string; active: boolean }[]).map((k) => (
                   <li key={k.id} className="flex items-center justify-between px-5 py-2.5 text-[13.5px]">
                     <Link href={`/units/${k.id}`} className="text-cx-text hover:underline">{k.name}</Link>

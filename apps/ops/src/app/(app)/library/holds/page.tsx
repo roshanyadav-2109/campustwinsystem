@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { libScope, LIB_TABS } from "@/lib/library/data";
-import { UnitSwitch, SectionTabs } from "@/lib/library/ui";
+import { libScope } from "@/lib/library/data";
+import { UnitSwitch } from "@/lib/library/ui";
 import { ActBtn } from "@/lib/library/buttons";
 import { PageHeader, Section, Empty, Table, td, Status } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
@@ -16,9 +16,8 @@ export default async function LibraryHolds({ searchParams }: { searchParams: Pro
   const rows = (data ?? []) as any[];
   return (
     <>
-      <PageHeader title="Reservations" sub="Ready: a copy is kept aside for the student for 3 days. Waiting: in line for the next copy back." />
+      <PageHeader title="Reservations" sub="A copy that is ready is kept aside for 3 days." />
       <UnitSwitch units={s.branches} current={s.branch?.id ?? null} base="/library/holds" label="Branch" />
-      <SectionTabs items={LIB_TABS} at="/library/holds" qs={s.qs} />
       <Section flush>
         {!rows.length ? <Empty>No reservations at this branch.</Empty> : (
           <Table head={[{ label: "Book" }, { label: "Student" }, { label: "Status" }, { label: "Asked on" }, { label: "" }]}>
@@ -30,7 +29,7 @@ export default async function LibraryHolds({ searchParams }: { searchParams: Pro
                   ? <Status tone="ok">Ready since {fmtDate(String(h.ready_at).slice(0, 10))}</Status>
                   : <Status tone="warn">Waiting, number {h.place} in line</Status>}</td>
                 <td className={td}>{fmtDate(String(h.created_at).slice(0, 10))}</td>
-                <td className={`${td} whitespace-nowrap text-right`}>
+                <td className={`${td} whitespace-nowrap`}>
                   {s.canAct && (
                     <span className="inline-flex gap-1.5">
                       {h.status === "ready" && <ActBtn action={holdAction} fields={{ hold: h.id, act: "collected" }} label="Handed over" confirm="Mark this reservation as handed over? Lend the book at the desk so it is recorded as a loan." />}

@@ -267,7 +267,7 @@ export async function saveRule(_: ActionResult, f: FormData): Promise<ActionResu
   const vals = [n("ls"), n("lf"), n("ms"), n("mf"), n("ren")];
   if (vals.some((v) => v === null) || fine === null || fine < 0 || (cap !== null && cap < 0)) return { error: "Fill every number (the fine limit may be left empty)." };
   return call("ops_lib_save_rule", { p_branch: id(f, "branch"), p_loan_student: vals[0], p_loan_staff: vals[1], p_max_student: vals[2], p_max_staff: vals[3],
-    p_fine: fine, p_cap: cap, p_renewals: vals[4] }, "Rules saved.", "Could not save the rules (loan days 1–365, books 0–50, renewals 0–10).");
+    p_fine: fine, p_cap: cap, p_renewals: vals[4] }, "Rules saved.", "Could not save the rules (loan days 1 to 365, books 0 to 50, renewals 0 to 10).");
 }
 export async function clearRule(_: ActionResult, f: FormData): Promise<ActionResult> {
   return call("ops_lib_clear_rule", { p_branch: id(f, "branch") }, "This branch now follows the campus rules.", "Could not change the rules.");

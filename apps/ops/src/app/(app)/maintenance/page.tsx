@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { requireArea, unitsOf } from "@/lib/context";
 import { loose } from "@/lib/loose";
-import { PageHeader, Section, Empty, Table, td, Kpi, kpiStrip, inputCls, labelCls, btnPrimary, btnGhost, linkCls, Status } from "@/components/ui";
+import { PageHeader, Section, Empty, Table, td, Kpi, inputCls, labelCls, btnPrimary, btnGhost, linkCls, Status } from "@/components/ui";
+import { Bars, Card, ShareBar, LATE, MARK } from "@/components/charts";
 import { ActionForm, Submit } from "@/components/action-form";
-import { MaintenanceTabs } from "@/lib/facilities/tabs";
 import { CATEGORIES, PRIORITIES, REQ_STATUS, OPEN_REQ, catLabel, prioLabel, prioTone, reqTone, dueIn, fmtWhen } from "@/lib/facilities/labels";
 import { raiseRequest } from "./actions";
 import { withPeople, staffLink, studentLink } from "@/lib/attach-people";
@@ -48,21 +48,25 @@ export default async function Maintenance({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="Maintenance" sub="Problems from staff and hostel students, and those logged here." />
-      <MaintenanceTabs />
-      <div className={kpiStrip}>
-        <Kpi label="Open" value={s.open ?? 0} sub={`${s.new ?? 0} not assigned`} />
-        <Kpi label="Late" value={s.overdue ?? 0} sub="past fix-by time" />
-        <Kpi label="Fixed this week" value={s.done_7d ?? 0} />
-        <Kpi label="My work orders" value={s.my_work ?? 0} />
-        <Kpi label="Bookings waiting" value={s.pending_bookings ?? 0} />
+      <PageHeader title="Repairs" />
+      <div className="mb-6 grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <Card title="Repairs open">
+          <ShareBar label="Repairs open" parts={[
+            { label: "In time", v: Math.max(0, (s.open ?? 0) - (s.overdue ?? 0)), color: MARK, href: "/maintenance?show=open" },
+            { label: "Late", v: s.overdue ?? 0, color: LATE, href: "/maintenance?show=overdue" },
+          ]} />
+        </Card>
+        <Card title="Work">
+          <Bars label="Work" rows={[{ label: "Not assigned yet", v: s.new ?? 0, href: "/maintenance?show=new" }, { label: "My work orders", v: s.my_work ?? 0, href: "/maintenance/work?show=mine" }, { label: "Bookings waiting", v: s.pending_bookings ?? 0, href: "/facilities/bookings" }]} />
+        </Card>
+        <Kpi label="Fixed in 7 days" value={s.done_7d ?? 0} />
       </div>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <Section flush title="Requests" right={
           <form className="flex flex-wrap items-center gap-2 text-[13px]">
-            <select name="show" defaultValue={show} aria-label="Show" className="rounded-md border border-cx-line-strong bg-cx-card px-2 py-1">{FILTERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-            {zones.length > 1 && <select name="zone" defaultValue={zone || ""} aria-label="Zone" className="rounded-md border border-cx-line-strong bg-cx-card px-2 py-1"><option value="">All zones</option>{zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select>}
-            <select name="cat" defaultValue={sp.cat ?? ""} aria-label="Kind" className="rounded-md border border-cx-line-strong bg-cx-card px-2 py-1"><option value="">Every kind</option>{CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+            <select name="show" defaultValue={show} aria-label="Show" className="h-9 rounded-[8px] border border-cx-line-strong bg-white px-2 text-[13px]">{FILTERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+            {zones.length > 1 && <select name="zone" defaultValue={zone || ""} aria-label="Zone" className="h-9 rounded-[8px] border border-cx-line-strong bg-white px-2 text-[13px]"><option value="">All zones</option>{zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select>}
+            <select name="cat" defaultValue={sp.cat ?? ""} aria-label="Kind" className="h-9 rounded-[8px] border border-cx-line-strong bg-white px-2 text-[13px]"><option value="">Every kind</option>{CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
             <button type="submit" className={btnGhost}>Show</button>
           </form>}>
           {rows.length ? (
@@ -71,7 +75,7 @@ export default async function Maintenance({ searchParams }: { searchParams: Prom
                 <tr key={r.id}>
                   <td className={`${td} tabular-nums text-cx-muted`}>{r.id}</td>
                   <td className={td}><Link href={`/maintenance/${r.id}`} className="font-medium text-cx-text hover:underline">{r.title}</Link>
-                    <span className="block text-[12px] text-cx-muted">{catLabel(r.category)} · {r.raised_staff?.full_name ?? r.raised_student?.full_name ?? ""} · {fmtWhen(r.created_at)}</span></td>
+                    <span className="block text-[12px] text-cx-muted">{catLabel(r.category)}, {r.raised_staff?.full_name ?? r.raised_student?.full_name ?? ""}, {fmtWhen(r.created_at)}</span></td>
                   <td className={td}>{r.facility?.name ?? r.location ?? ""}{zones.length > 1 && zoneName.get(r.unit_id) ? <span className="block text-[12px] text-cx-muted">{zoneName.get(r.unit_id)}</span> : null}</td>
                   <td className={td}><Status tone={prioTone(r.priority)}>{prioLabel(r.priority)}</Status></td>
                   <td className={td}><Status tone={reqTone(r.status, r.sla_due_at)}>{REQ_STATUS[r.status] ?? r.status}</Status></td>

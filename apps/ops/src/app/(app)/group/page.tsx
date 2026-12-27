@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getOpsCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { PageHeader, Section, Empty, Kpi, kpiStrip, Table, td, linkCls } from "@/components/ui";
+import { Bars, Card } from "@/components/charts";
 
 export const metadata = { title: "Group" };
 
@@ -35,7 +36,7 @@ const SECTIONS: { title: string; desc: string; parts: { block: Block; key: strin
     { block: "repairs", key: "open", label: "Open" }, { block: "repairs", key: "late", label: "Late", bad: true },
   ] },
 ];
-const num = "text-right tabular-nums";
+const num = "tabular-nums";
 const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : "");
 
 // Head office view (0879): every campus of the trust group at a glance, read only. Work stays campus by campus.
@@ -62,7 +63,7 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="Group" sub={`${o.group.owner}: ${o.group.name}. Figures here are read only. Group heads run Operations at every campus where they are staff: open a campus to manage it.`}>
+      <PageHeader title="Group" sub={`${o.group.owner}: ${o.group.name}. Open a campus to work in it.`}>
         {ctx.trustGroups.length > 1 && ctx.trustGroups.map((g) => (
           <Link key={g.id} href={`/group?g=${g.id}`} className={g.id === group.id ? "text-[13px] font-medium text-cx-text" : `text-[13px] ${linkCls}`}>{g.name}</Link>
         ))}
@@ -72,12 +73,18 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
         <Kpi label="Campuses" value={rows.length} />
         <Kpi label="Visitors today" value={total("visitors", "today")} />
         <Kpi label="Gate movements today" value={total("gate", "in") + total("gate", "out")} />
-        <Kpi label="Hostel occupancy" value={beds ? pct(total("hostel", "residents"), beds) : "–"} sub={beds ? `${total("hostel", "residents")} of ${beds} beds` : undefined} />
+        <Kpi label="Hostel occupancy" value={beds ? pct(total("hostel", "residents"), beds) : "n/a"} sub={beds ? `${total("hostel", "residents")} of ${beds} beds` : undefined} />
         <Kpi label="Purchase requests open" value={total("purchase", "pending") + total("purchase", "to_order")} />
         <Kpi label="Repairs late" value={total("repairs", "late")} />
       </div>
 
-      <div className="space-y-4">
+      <div className="mb-6 grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {([["Beds taken", "hostel", "residents"], ["Visitors today", "visitors", "today"], ["Repairs open", "repairs", "open"]] as [string, Block, string][]).filter(([, b, k]) => total(b, k) > 0).map(([title, b, k]) => (
+          <Card key={title} title={title}><Bars label={title} rows={rows.filter((c) => c[b]).map((c) => ({ label: c.label, v: Number(c[b]?.[k] ?? 0) }))} /></Card>
+        ))}
+      </div>
+
+      <div className="space-y-8">
         {SECTIONS.map((s) => {
           const blocks = [...new Set(s.parts.map((p) => p.block))];
           const these = rows.filter((c) => blocks.some((b) => c[b]));
@@ -94,7 +101,7 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
                     </td>
                     {s.parts.map((p) => {
                       const v = c[p.block]?.[p.key];
-                      return <td key={p.block + p.key} className={`${td} ${num} ${p.bad && Number(v) > 0 ? "text-cx-bad" : ""}`}>{v ?? "–"}</td>;
+                      return <td key={p.block + p.key} className={`${td} ${num} ${p.bad && Number(v) > 0 ? "text-cx-bad" : ""}`}>{v ?? "n/a"}</td>;
                     })}
                     {hostel && <td className={`${td} ${num}`}>{pct(Number(c.hostel?.residents ?? 0), Number(c.hostel?.beds ?? 0))}</td>}
                   </tr>

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { blank, type Line, type RequestInit } from "./request-init";
 import { ActionForm, Submit } from "@/components/action-form";
-import { btnGhost, btnPrimary, btnQuiet, inputCls, labelCls } from "@/components/ui";
+import { btnGhost, btnPrimary, btnQuiet, inputCls, labelCls, pick } from "@/components/ui";
 import { purCall } from "@/app/(app)/inventory/purchase-actions";
 
 // Client forms of the store and purchase pages. Each one builds the arguments of a 0850 function and posts them to purCall.
@@ -72,7 +72,7 @@ export function RequestForm({ init, stores, departments, items, sectionWord }: {
       </div>
       <div className="grid gap-2">
         {f.lines.map((l, i) => (
-          <div key={i} className="grid gap-2 rounded-md border border-cx-line p-3 sm:grid-cols-12">
+          <div key={i} className="grid gap-2 rounded-[10px] bg-white p-3 sm:grid-cols-12">
             <div className="sm:col-span-3"><label className={labelCls}>From the stock list</label>
               <select aria-label={`Item ${i + 1} from the stock list`} value={l.itemId} onChange={(e) => pick(i, e.target.value)} className={inputCls}><option value="">Not in the stock list</option>{usable.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></div>
             <div className="sm:col-span-3"><label className={labelCls}>Item</label><input aria-label={`Item ${i + 1} name`} required={i === 0} value={l.description} maxLength={120} onChange={(e) => setLine(i, "description", e.target.value)} className={inputCls} /></div>
@@ -171,7 +171,7 @@ export function SlabsForm({ init, levels, titles }: { init: { upTo: string; chai
       <input type="hidden" name="j_p" value={JSON.stringify(p)} />
       <input type="hidden" name="ok" value="Approval rules saved." />
       {rows.map((r, i) => (
-        <div key={i} className="rounded-md border border-cx-line p-3">
+        <div key={i} className="rounded-[10px] bg-white p-3">
           <div className="mb-2 flex flex-wrap items-end gap-3">
             {i < rows.length - 1
               ? <div><label className={labelCls}>Up to (₹)</label><input aria-label={`Slab ${i + 1} limit`} required inputMode="decimal" value={r.upTo} onChange={(e) => upd(i, (x) => ({ ...x, upTo: e.target.value }))} className={`${inputCls} !w-36`} /></div>
@@ -185,7 +185,7 @@ export function SlabsForm({ init, levels, titles }: { init: { upTo: string; chai
               return (
                 <button key={lv} type="button" aria-pressed={at >= 0}
                   onClick={() => upd(i, (x) => ({ ...x, chain: at >= 0 ? x.chain.filter((c) => c !== lv) : [...x.chain, lv] }))}
-                  className={`rounded-md border px-2.5 py-1 text-[13px] ${at >= 0 ? "border-cx-text bg-cx-text text-white" : "border-cx-line-strong bg-cx-card text-cx-text-2 hover:bg-cx-raised"}`}>
+                  className={pick(at >= 0)}>
                   {at >= 0 ? `${at + 1}. ` : ""}{titles[lv] ?? lv}
                 </button>
               );

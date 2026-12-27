@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CameraSubmit } from "@/components/camera-scan";
 import { messScope, MEALS, MEAL_LABEL, DIET_LABEL, AVOID_LABEL, SERVICE_LABEL, mealNow, rupees, type Meal } from "@/lib/mess/data";
 import { addDays, fmtShort, todayIST } from "@/lib/format";
-import { PageHeader, Section, Empty, inputCls, inputBase, labelCls, btnPrimary, btnGhost, btnQuiet, Status } from "@/components/ui";
+import { PageHeader, Section, Empty, inputCls, inputBase, labelCls, btnPrimary, btnGhost, btnQuiet, Status, pick } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { TickBar } from "@/components/tick-bar";
 import { addGuest, mark, removeGuest, scan } from "../actions";
@@ -33,26 +33,26 @@ export default async function Meals({ searchParams }: { searchParams: Promise<{ 
   const q = (o: { meal?: string; day?: string }) => `/mess/meals${s.qs}&meal=${o.meal ?? meal}&day=${o.day ?? day}`;
   return (
     <>
-      <PageHeader title="Meals" phone sub={`${MEAL_LABEL[meal]}, ${fmtShort(day)}: ${served} of ${expected} served${guests.length ? `, ${guests.reduce((n, x) => n + x.guests, 0)} guests` : ""}`}>
+      <PageHeader title="Meals" sub={`${MEAL_LABEL[meal]}, ${fmtShort(day)}: ${served} of ${expected} served${guests.length ? `, ${guests.reduce((n, x) => n + x.guests, 0)} guests` : ""}`}>
         <Link href={q({ day: addDays(day, -1) })} className={btnGhost}>Day before</Link>
         {day !== today && <Link href={q({ day: today })} className={btnGhost}>Today</Link>}
       </PageHeader>
       <MessFrame s={s} at="/meals" />
       <div className="mb-3 flex flex-wrap gap-1.5 text-[13px]">
-        {MEALS.map(([k, l]) => <Link key={k} href={q({ meal: k })} className={`rounded-md px-2.5 py-1 ${meal === k ? "bg-cx-raised font-medium text-cx-text" : "text-cx-text-2 hover:text-cx-text"}`}>{l}</Link>)}
+        {MEALS.map(([k, l]) => <Link key={k} href={q({ meal: k })} className={pick(meal === k)}>{l}</Link>)}
       </div>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="min-w-0 rounded-[10px] border border-cx-line bg-cx-card">
+        <div className="min-w-0 rounded-[14px] bg-cx-block">
           {rows.length ? (
             <ActionForm action={mark}>
               <Hidden name="mess" value={s.mess.unit_id} /><Hidden name="day" value={day} /><Hidden name="meal" value={meal} />
-              <ul className="divide-y divide-cx-line">
+              <ul>
                 {rows.map((r) => (
                   <li key={r.student_id}>
                   {/* the whole row is the tap target (phones); "tick everyone expected" leaves out those away or skipping */}
-                  <label className={`flex flex-wrap items-center gap-3 px-5 py-2.5 text-[13.5px] ${editable ? "cursor-pointer hover:bg-cx-raised" : ""}`}>
+                  <label className={`flex flex-wrap items-center gap-3 px-5 py-2.5 text-[13.5px] ${editable ? "cursor-pointer hover:bg-cx-hover" : ""}`}>
                     {editable ? <input type="checkbox" name="present" value={r.student_id} defaultChecked={r.status === "present"} data-skip={r.away || r.status === "skipped" ? "1" : undefined} aria-label={`${r.name} served`} className="h-4 w-4" /> : null}
-                    <span className="min-w-0 flex-1 truncate text-cx-text">{r.name} <span className="text-cx-muted">· {r.admission_no}{r.room ? ` · ${r.room}` : ""}</span></span>
+                    <span className="min-w-0 flex-1 truncate text-cx-text">{r.name} <span className="ml-1.5 text-cx-muted">{r.admission_no}{r.room ? `, ${r.room}` : ""}</span></span>
                     <span className="text-[12.5px] text-cx-text-2">{DIET_LABEL[r.diet] ?? r.diet}{r.avoid.length ? `, no ${r.avoid.map((a) => AVOID_LABEL[a] ?? a).join(", ").toLowerCase()}` : ""}</span>
                     {r.sick && <Status tone="warn">{SERVICE_LABEL[r.sick]}</Status>}
                     {r.away && <Status tone="off">Away on a pass</Status>}
@@ -85,7 +85,7 @@ export default async function Meals({ searchParams }: { searchParams: Promise<{ 
               <ul className="mb-3 space-y-1.5 text-[13px]">
                 {guests.map((x) => (
                   <li key={x.id} className="flex items-center gap-2">
-                    <span className="flex-1 text-cx-text">{x.guest_name}{x.guests > 1 ? ` (${x.guests})` : ""} <span className="text-cx-muted">· {x.bill_student ? `billed to ${x.bill_student}` : x.paid_cash ? "paid cash" : "free"} · {rupees(x.rate * x.guests)}</span></span>
+                    <span className="flex-1 text-cx-text">{x.guest_name}{x.guests > 1 ? ` (${x.guests})` : ""} <span className="ml-1.5 text-cx-muted">{x.bill_student ? `billed to ${x.bill_student}` : x.paid_cash ? "paid cash" : "free"}, {rupees(x.rate * x.guests)}</span></span>
                     {editable && <ActionForm action={removeGuest}><Hidden name="id" value={x.id} /><Submit className={btnQuiet} pending="Removing">Remove</Submit></ActionForm>}
                   </li>
                 ))}

@@ -11,7 +11,7 @@ export type Item = { id: number; name: string; unit: string; stock: number };
 /** Rows of public.opsg_draw_items (0420: only stores linked to the work order's zone, or that the person works in). */
 export const drawItems = (rows: unknown): Item[] =>
   ((rows ?? []) as { item_id: number; name: string; unit: string; stock: number; store_name: string }[])
-    .map((r) => ({ id: r.item_id, name: `${r.name} · ${r.store_name}`, unit: r.unit, stock: Number(r.stock) }));
+    .map((r) => ({ id: r.item_id, name: `${r.name}, ${r.store_name}`, unit: r.unit, stock: Number(r.stock) }));
 
 // One work order: who is on it, progress and costs, parts drawn from the store. The technician on it and the zone's
 // staff may update it (the database checks); only the zone's staff may cancel.
@@ -19,7 +19,7 @@ export function WorkPanel({ wo, parts, items, canWork, desk }: { wo: WorkOrder; 
   const live = OPEN_WO.includes(wo.status);
   const tone = wo.status === "done" ? "ok" : wo.status === "cancelled" ? "off" : isPast(wo.due_at) ? "bad" : "warn";
   return (
-    <Section title={`Work order #${wo.id}`} right={<Status tone={tone}>{WO_STATUS[wo.status] ?? wo.status}{live && wo.due_at ? ` · ${dueIn(wo.due_at)}` : ""}</Status>}>
+    <Section title={`Work order #${wo.id}`} right={<Status tone={tone}>{WO_STATUS[wo.status] ?? wo.status}{live && wo.due_at ? `, ${dueIn(wo.due_at)}` : ""}</Status>}>
       <dl className="grid grid-cols-[120px_1fr] gap-x-3 gap-y-1.5 text-[13.5px]">
         <dt className="text-cx-muted">Technician</dt><dd>{wo.assignee?.full_name ?? "None"}</dd>
         {wo.vendor && <><dt className="text-cx-muted">Vendor</dt><dd>{wo.vendor}</dd></>}
@@ -30,14 +30,14 @@ export function WorkPanel({ wo, parts, items, canWork, desk }: { wo: WorkOrder; 
         {wo.notes && <><dt className="text-cx-muted">Notes</dt><dd className="whitespace-pre-line">{wo.notes}</dd></>}
       </dl>
       {parts.length > 0 && (
-        <div className="mt-4 -mx-5 border-t border-cx-line">
+        <div className="mt-4 -mx-5">
           <Table head={[{ label: "Part" }, { label: "Qty", right: true }, { label: "When" }]}>
-            {parts.map((p) => <tr key={p.id}><td className={td}>{p.item?.name}</td><td className={`${td} text-right tabular-nums`}>{p.qty} {p.item?.unit}</td><td className={td}>{fmtWhen(p.at)}</td></tr>)}
+            {parts.map((p) => <tr key={p.id}><td className={td}>{p.item?.name}</td><td className={`${td} tabular-nums`}>{p.qty} {p.item?.unit}</td><td className={td}>{fmtWhen(p.at)}</td></tr>)}
           </Table>
         </div>
       )}
       {canWork && live && (
-        <div className="mt-4 space-y-4 border-t border-cx-line pt-4">
+        <div className="mt-4 space-y-4 pt-4">
           <ActionForm action={updateWork} className="space-y-2" reset>
             <input type="hidden" name="id" value={wo.id} />
             <div className="grid gap-2 sm:grid-cols-[160px_1fr]">
@@ -67,7 +67,7 @@ export function WorkPanel({ wo, parts, items, canWork, desk }: { wo: WorkOrder; 
         </div>
       )}
       {canWork && wo.status === "done" && desk && (
-        <ActionForm action={updateWork} className="mt-4 border-t border-cx-line pt-4">
+        <ActionForm action={updateWork} className="mt-4 pt-4">
           <input type="hidden" name="id" value={wo.id} /><input type="hidden" name="status" value="assigned" />
           <Submit className={btnGhost} pending="Saving">Reopen the work order</Submit>
         </ActionForm>

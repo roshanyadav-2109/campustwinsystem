@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { libScope, LIB_TABS } from "@/lib/library/data";
-import { UnitSwitch, SectionTabs, money } from "@/lib/library/ui";
+import { libScope } from "@/lib/library/data";
+import { UnitSwitch, money } from "@/lib/library/ui";
 import { PageHeader, Section, Empty, Table, td, Kpi, kpiStrip, inputBase, btnGhost } from "@/components/ui";
 import { addDays, fmtDate, todayIST } from "@/lib/format";
 
@@ -21,9 +21,8 @@ export default async function LibraryReports({ searchParams }: { searchParams: P
   const csv = (what: string, label: string) => <a className={btnGhost} href={`/library/export?${bq}what=${what}`}>{label}</a>;
   return (
     <>
-      <PageHeader title="Library reports" sub="Loans, returns, fines and visits for a period. Downloads open in a spreadsheet." />
+      <PageHeader title="Library reports" />
       <UnitSwitch units={s.branches} current={every ? null : s.branch?.id ?? null} base="/library/reports" label="Branch" />
-      <SectionTabs items={LIB_TABS} at="/library/reports" qs={s.qs} />
       <form action="/library/reports" className="mb-3 flex flex-wrap items-center gap-2">
         <input type="hidden" name="u" value={s.branch?.id ?? ""} />
         <label className="text-[13px] text-cx-text-2">From <input type="date" name="from" defaultValue={from} className={inputBase} /></label>
@@ -33,25 +32,25 @@ export default async function LibraryReports({ searchParams }: { searchParams: P
       </form>
       {!data ? <Section><Empty>{s.branch ? "Choose a period of up to 400 days." : "No library branch is assigned to you yet."}</Empty></Section> : (
         <>
-          <p className="mb-2 text-[13px] text-cx-muted">{fmtDate(from)} to {fmtDate(to)} · {every ? "every branch" : s.branch?.name}</p>
+          <p className="mb-2 text-[13px] text-cx-muted">{fmtDate(from)} to {fmtDate(to)}, {every ? "every branch" : s.branch?.name}</p>
           <div className={kpiStrip}>
             <Kpi label="Lent" value={r.issued ?? 0} sub={`${r.members ?? 0} members`} />
             <Kpi label="Returned" value={r.returned ?? 0} sub={`${r.returned_late ?? 0} late`} />
-            <Kpi label="Fines charged" value={money(r.fines_charged)} sub={`${money(r.fines_collected)} collected · ${money(r.fines_waived)} waived`} />
+            <Kpi label="Fines charged" value={money(r.fines_charged)} sub={`${money(r.fines_collected)} collected, ${money(r.fines_waived)} waived`} />
             <Kpi label="Door visits" value={r.visits ?? 0} />
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
             <Section flush title="Most lent">
               {!(r.top_titles ?? []).length ? <Empty>Nothing lent in this period.</Empty> : (
                 <Table head={[{ label: "Title" }, { label: "Accession" }, { label: "Times", right: true }]}>
-                  {(r.top_titles as any[]).map((t, i) => <tr key={i}><td className={td}>{t.title}</td><td className={td}>{t.accession_no}</td><td className={`${td} text-right tabular-nums`}>{t.n}</td></tr>)}
+                  {(r.top_titles as any[]).map((t, i) => <tr key={i}><td className={td}>{t.title}</td><td className={td}>{t.accession_no}</td><td className={`${td} tabular-nums`}>{t.n}</td></tr>)}
                 </Table>
               )}
             </Section>
             <Section flush title="By category">
               {!(r.by_category ?? []).length ? <Empty>Nothing lent in this period.</Empty> : (
                 <Table head={[{ label: "Category" }, { label: "Loans", right: true }]}>
-                  {(r.by_category as any[]).map((t, i) => <tr key={i}><td className={td}>{t.category}</td><td className={`${td} text-right tabular-nums`}>{t.n}</td></tr>)}
+                  {(r.by_category as any[]).map((t, i) => <tr key={i}><td className={td}>{t.category}</td><td className={`${td} tabular-nums`}>{t.n}</td></tr>)}
                 </Table>
               )}
             </Section>

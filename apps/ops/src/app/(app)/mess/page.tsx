@@ -4,6 +4,8 @@ import { messScope, MEALS, mealsText, rupees } from "@/lib/mess/data";
 import { getHostels } from "@/lib/hostel/data";
 import { seesArea } from "@/lib/context";
 import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary } from "@/components/ui";
+import { Bars, Card } from "@/components/charts";
+import { MessCard } from "@/components/home-cards";
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveSettings } from "./actions";
 import { Hidden, MessFrame, NoMess } from "./parts";
@@ -23,7 +25,13 @@ export default async function MessHome({ searchParams }: { searchParams: Promise
     <>
       <PageHeader title="Mess" />
       <MessFrame s={s} at="" />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="mb-6 grid items-start gap-4 md:grid-cols-2">
+        <MessCard ctx={s.ctx} />
+        <Card title="Members" href={`/mess/members${s.qs}`}>
+          <Bars label="Members" rows={s.messes.map((m) => ({ label: m.name, v: Number(m.members ?? 0), ...(m.capacity ? { text: `${m.members} of ${m.capacity} seats` } : {}) }))} />
+        </Card>
+      </div>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <Section flush>
           <Table head={[{ label: "Mess" }, { label: "Hostel" }, { label: "Billing" }, { label: "Members", right: true }, { label: "You" }]}>
             {s.messes.map((m) => (
@@ -31,12 +39,12 @@ export default async function MessHome({ searchParams }: { searchParams: Promise
                 <td className={td}><Link href={`/mess/meals?m=${m.unit_id}`} className="font-medium text-cx-text hover:underline">{m.name}</Link>{!m.has_settings && <span className="block text-[12.5px] text-cx-bad">Rates not set yet</span>}</td>
                 <td className={td}>{m.hostel_name ?? <span className="text-cx-muted">{s.isHead ? "Not linked (set it in Settings)" : "Not linked"}</span>}</td>
                 <td className={td}>{m.billing === "flat" ? "Monthly rate" : "Per meal"}</td>
-                <td className={`${td} text-right tabular-nums`}>{m.members}</td>
+                <td className={`${td} tabular-nums`}>{m.members}</td>
                 <td className={td}>{{ head: "Head", staff: "Staff", viewer: "Read only" }[m.my_level]}</td>
               </tr>
             ))}
           </Table>
-          <div className="border-t border-cx-line px-5 py-3 text-[13px] text-cx-text-2">
+          <div className="px-5 py-3 text-[13px] text-cx-text-2">
             {s.mess.name}: {set.billing === "flat" ? `${rupees(set.monthly_rate)} a month, less whole days away on a hostel pass (from ${set.rebate_min_days} days)` :
               `breakfast ${rupees(set.rate_breakfast)}, lunch ${rupees(set.rate_lunch)}, snacks ${rupees(set.rate_snacks)}, dinner ${rupees(set.rate_dinner)}; meals skipped in time or away on a pass are not charged`}.
             {" "}Serves {mealsText(Number(set.meals ?? 15)).toLowerCase()}. Guests {rupees(set.guest_rate)} a meal. Students may skip a meal up to {set.skip_cutoff_hours} hours before.
