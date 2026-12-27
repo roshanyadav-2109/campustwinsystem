@@ -132,4 +132,16 @@ assert.equal(body("ops/src/lib/columns.ts"), body("finance/src/lib/columns.ts"))
   assert.deepEqual(r.extras.map((e) => e.value), ["QA Traders", "ten reams"]);
 }
 
+// 9. Desk: old requests and the certificate register
+assert.equal(body("desk/src/lib/columns.ts"), body("finance/src/lib/columns.ts"));
+{
+  const D = await import(new URL("desk/src/lib/import-fields.ts", root).href);
+  const t = C.readSheet([["Ticket ID", "Summary", "State", "Ward", "Password"], ["O-1", "QA", "closed", "Block B", "abc"]]);
+  const tt = C.autoMatch(D.TICKET_FIELDS, t.headings);
+  assert.deepEqual(tt, ["source_ref", "subject", "status", "extra", "out"]);
+  assert.deepEqual(C.splitRows(t, tt)[0].extras, [{ heading: "Ward", value: "Block B" }]);
+  const c = C.readSheet([["Admission No", "Certificate Type", "TC No", "Issue Date", "Ledger"], ["QA1", "transfer", "7", "2020-01-05", "4"]]);
+  assert.deepEqual(C.autoMatch(D.CERT_FIELDS, c.headings), ["admission_no", "kind", "number", "issued_on", "extra"]);
+}
+
 console.log("product import columns: all good");

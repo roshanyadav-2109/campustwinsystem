@@ -6,7 +6,10 @@ import { storageReady } from "@/lib/r2";
 import { PageHeader, Section, Table, td, Empty, Status, inputCls, labelCls, btnPrimary, btnGhost, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { AttachmentPicker } from "@/components/attachment-picker";
-import { billFee, importRegister, issueCertificate, presignCertificate, recordCertificate, rejectRequest, startRequest, withdrawCertificate } from "./actions";
+import { DetailsForm } from "@/components/import/details-form";
+import { ReceivedButton } from "@/components/import/received-button";
+import { RegisterImport } from "./register-import";
+import { billFee, issueCertificate, presignCertificate, recordCertificate, rejectRequest, startRequest, withdrawCertificate } from "./actions";
 
 export const metadata = { title: "Certificates" };
 
@@ -41,6 +44,16 @@ export default async function Certificates({ searchParams }: { searchParams: Pro
   const q = (qd ?? { can_work: false, campuses: 0, open: 0, rows: [] }) as Queue;
   const campuses = (cd ?? []) as Campus[];
   const certs = (reg.data ?? []) as Cert[];
+  // columns of an earlier software's register (1158)
+  const [{ data: dd }, { data: fd }, { data: md }] = at === "register" ? await Promise.all([
+    certs.length ? db.from("cert_detail").select("id, certificate_id, heading, value").eq("org_id", ctx.org.id).in("certificate_id", certs.map((c) => c.id)).order("id").limit(3000) : Promise.resolve({ data: [] }),
+    db.from("kept_file").select("id, file_name, created_at").eq("org_id", ctx.org.id).eq("kind", "certificates").order("id", { ascending: false }).limit(10),
+    db.from("import_map").select("heading, target").eq("org_id", ctx.org.id).eq("kind", "certificates"),
+  ]) : [{ data: [] }, { data: [] }, { data: [] }];
+  const details = new Map<number, { id: number; heading: string; value: string }[]>();
+  for (const d of (dd ?? []) as { id: number; certificate_id: number; heading: string; value: string }[]) details.set(d.certificate_id, [...(details.get(d.certificate_id) ?? []), d]);
+  const files = (fd ?? []) as { id: number; file_name: string | null; created_at: string }[];
+  const remembered = Object.fromEntries(((md ?? []) as { heading: string; target: string }[]).map((m) => [m.heading, m.target]));
   const work = q.can_work && ctx.canWork;
   const upload = storageReady();
   const kinds = [...new Set(campuses.flatMap((c) => c.kinds))];
@@ -120,7 +133,8 @@ export default async function Certificates({ searchParams }: { searchParams: Pro
                   {certs.map((c) => (
                     <tr key={c.id}>
                       <td className={td}><span className="font-medium text-cx-text">{c.label}</span><span className="block text-[12.5px] text-cx-muted">{c.number ?? "No number"}, {SOURCE[c.source] ?? c.source}</span>
-                        {c.status === "cancelled" && <span className="block"><Status tone="bad">Withdrawn{c.cancel_reason ? `: ${c.cancel_reason}` : ""}</Status></span>}</td>
+                        {c.status === "cancelled" && <span className="block"><Status tone="bad">Withdrawn{c.cancel_reason ? `: ${c.cancel_reason}` : ""}</Status></span>}
+                        {details.has(c.id) && <details className="mt-1"><summary className="cursor-pointer text-[12.5px] text-cx-muted">Other details</summary><div className="mt-2"><DetailsForm kind="certificate" record={c.id} rows={details.get(c.id)!} canEdit={work} /></div></details>}</td>
                       <td className={td}>{c.student}<span className="block text-[12.5px] text-cx-muted">{c.admission_no}{campuses.length > 1 ? `, ${c.campus}` : ""}</span></td>
                       <td className={td}>{fmtDate(c.issued_on)}{c.issued_by && <span className="block text-[12.5px] text-cx-muted">{c.issued_by}</span>}</td>
                       <td className={`${td} text-right`}>
@@ -160,16 +174,16 @@ export default async function Certificates({ searchParams }: { searchParams: Pro
                   <Submit className={btnPrimary} pending="Saving">Add</Submit>
                 </ActionForm>
               </Section>
-              <Section title="Add the old register" desc="One on each line: admission number, kind, number, date. Kinds: transfer, bonafide, character, conduct, fee, migration, provisional degree, medium of instruction.">
-                <ActionForm action={importRegister} className="space-y-3">
-                  {campuses.length > 1 ? (
-                    <div><label htmlFor="im-campus" className={labelCls}>Campus</label>
-                      <select id="im-campus" name="campus" required defaultValue="" className={inputCls}><option value="" disabled>Choose</option>{campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
-                  ) : <input type="hidden" name="campus" value={campuses[0].id} />}
-                  <div><label htmlFor="im-rows" className={labelCls}>Certificates</label>
-                    <textarea id="im-rows" name="rows" required rows={6} placeholder={"GFP260001, transfer, TC/2024/0012, 31-03-2024"} className={`${inputCls} h-auto py-2`} /></div>
-                  <Submit className={btnGhost} pending="Importing">Add all</Submit>
-                </ActionForm>
+              <Section title="Add the old register" desc="A file from any software, or one on each line: admission number, kind, number, date. Kinds: transfer, bonafide, character, conduct, fee, migration, provisional degree, medium of instruction.">
+                <RegisterImport campuses={campuses} remembered={remembered} />
+                {files.length > 0 && (
+                  <ul className="mt-4 space-y-3 text-[12.5px] text-cx-text-2">
+                    {files.map((f) => (
+                      <li key={f.id}>{f.file_name ?? "Pasted rows"}, {fmtWhen(f.created_at)}
+                        <div className="mt-1 flex flex-wrap gap-2"><ReceivedButton file={f.id} /><ReceivedButton file={f.id} notes /></div></li>
+                    ))}
+                  </ul>
+                )}
               </Section>
             </div>
           )}
