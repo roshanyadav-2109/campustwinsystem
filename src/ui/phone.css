@@ -13,6 +13,8 @@
   :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > :is([data-lead], [data-l=""]) { padding-left: 0; }
   :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > :is([data-lead], [data-l=""])::before { content: none; }
   :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > [data-lead] { order: -1; margin-bottom: 2px; padding-right: 36px; font-size: 16px; font-weight: 600; line-height: 22px; }
+  /* a value written once for several rows is shown in each block */
+  :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > [data-l] > .sr-only:only-child { position: static; width: auto; height: auto; margin: 0; clip-path: none; clip: auto; overflow: visible; white-space: normal; }
   /* the arrow that opens a row stands at the top right */
   :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > [data-l=""]:last-child:not(:has(button, input, a:not(:has(> svg:only-child)))) { position: absolute; right: 14px; top: 15px; }
   /* ---------- grids slide inside their own frame */
@@ -24,7 +26,7 @@
   :root:root:root:root:root .ct main nav[class*="quick"] a { height: auto; min-height: 92px; align-content: start; padding: 10px 2px 8px; }
   :root:root:root:root:root .ct main nav[class*="quick"] a > span { overflow: visible; white-space: normal; text-align: center; text-wrap: balance; font-size: 12.5px; line-height: 16px; letter-spacing: -.01em; }
   :root:root:root:root:root .ct main :is(button, a)[class*="_msg"] { height: auto; padding-block: 10px; }
-  :root:root:root:root:root .ct main [class*="_msg"] > :nth-child(2) { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+  :root:root:root:root:root .ct main :is([class*="_msg"] > :nth-child(2), [class*="_row"] > :first-child, [class*="_cl"] > :is(span, small), [class*="_who"] p) { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 
   /* ---------- filters: never wider than the screen; their lists come from below */
   :root:root:root:root:root .ct main .ct-filterbar > * { max-width: 100%; }

@@ -241,3 +241,4 @@
 @media (prefers-reduced-motion: reduce) { .pm { animation: none; } .pm-in, .pm-arrow { transition: none; } }
 /* every close button: red with a white cross (owner, 28 Dec 2026) */
 .pm-x { background: linear-gradient(180deg, #ff4a3d, #e31b13); color: #fff; }
+:is(.pm-x, .kc-panel-x) svg, :is(.pm-x, .kc-panel-x) svg path { stroke-width: 2.4; }

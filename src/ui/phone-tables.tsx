@@ -22,8 +22,10 @@ function way(t: T): "stack" | "slide" | null {
   return wide || squeezed ? "stack" : null;
 }
 
+const NOT_NAME = /^(roll|no\.?|s\.? ?no\.?|sr\.? ?no\.?|#|rank|date|day|time|when)$/i; // a block is called by what it is, not by its number or date
+
 function label(t: T) {
-  const heads = [...t.tHead!.rows[0].cells].map((h) => (h.dataset.ptOff ? null : words(h)));
+  const heads = [...t.tHead!.rows[0].cells].map((h) => (h.dataset.ptOff ? null : h.querySelector(":scope > .sr-only:only-child") ? "" : words(h)));
   for (const body of t.tBodies) {
     let held: { left: number; text: string }[] = []; // cells that reach down over the next rows
     for (const r of body.rows) {
@@ -33,7 +35,7 @@ function label(t: T) {
         const l = c.colSpan > 1 ? "" : heads[col], text = words(c), full = !!text || !!c.querySelector("img, svg, button, a, input, [role=img]");
         const off = l === null || !full;
         put(c, "data-l", off ? null : l ?? "");
-        const lead: boolean = !off && !title && !!text && !!l && !/^(roll|no\.?|s\.? ?no\.?|sr\.? ?no\.?|#|rank)$/i.test(l);
+        const lead: boolean = !off && !title && !!text && !!l && !NOT_NAME.test(l);
         put(c, "data-lead", lead ? "" : null); title ||= lead;
         if (c.rowSpan > 1) next[col] = { left: c.rowSpan - 1, text };
         col += c.colSpan;

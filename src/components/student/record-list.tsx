@@ -114,6 +114,9 @@ export function Records({ label, title, right, columns, rows, filters = [], sear
   const bar = rows.length > 0 && (filters.length > 0 || !!search);
   // a list whose rows hold nothing more than their cells has no arrows
   const opens = rows.some((r) => r.href || r.body);
+  // on a phone a block is headed by what it is, not by its date
+  const second = /^(date|day|time|when|roll|no\.?)$/i.test(columns[0]?.label ?? "") ? columns.findIndex((c, n) => n > 0 && !c.wide) : 0;
+  const lead = Math.max(second, 0);
   return (
     <section aria-label={label}>
       {title && <div className="mb-3 flex min-h-9 flex-wrap items-center gap-2"><h2 className="t-h2 mr-auto text-ink-900">{title}</h2>{!bar && right}</div>}
@@ -154,9 +157,9 @@ export function Records({ label, title, right, columns, rows, filters = [], sear
           <ul className="space-y-2 lg:hidden">
             {page.map((r) => (
               <li key={r.id} className="relative flex items-center gap-3 rounded-[8px] bg-panel px-4 py-3">
-                <div className="min-w-0 flex-1 space-y-1 text-[14px] text-ink-900">
+                <div className="flex min-w-0 flex-1 flex-col gap-1 text-[14px] text-ink-900">
                   {r.cells.map((c, n) => (columns[n]?.wide || c == null || c === "" ? null
-                    : n === 0 ? <div key={n} className="font-semibold">{c}</div>
+                    : n === lead ? <div key={n} className="order-first text-[15px] font-semibold">{c}</div>
                     : <div key={n} className="flex gap-2 text-[13px]"><span className="w-24 shrink-0">{columns[n]?.label}</span><span className="min-w-0">{c}</span></div>))}
                 </div>
                 {opens && <><Icon name="caret-right" size={14} />
