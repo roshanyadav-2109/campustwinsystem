@@ -211,6 +211,8 @@ export async function importBooks(branch: number, rows: Record<string, string>[]
     seen.add(acc);
     clean.push({ accession_no: acc, title, author, publisher: r.publisher?.slice(0, 120) || null, isbn: r.isbn?.replace(/[^0-9Xx-]/g, "").slice(0, 20) || null,
       category: r.category?.slice(0, 60) || "General", language: r.language?.slice(0, 40) || null, shelf: r.shelf?.slice(0, 40) || null,
+      subject: r.subject?.slice(0, 120) || null, rack: r.rack?.slice(0, 40) || null, publication_year: Number(r.publication_year) || null,
+      material_type: r.material_type || "book", summary: r.summary?.slice(0, 600) || null,
       copies_total: copies, library_branch_id: branch, added_by: ctx.staff.id });
   });
   let added = 0;

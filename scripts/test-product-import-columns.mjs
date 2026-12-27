@@ -121,4 +121,15 @@ assert.equal(body("placement/src/lib/columns.ts"), body("finance/src/lib/columns
   assert.deepEqual(row.extras, [{ heading: "Outcome", value: "CO1" }]);
 }
 
+// 8. Operations: a value a field cannot hold is kept
+assert.equal(body("ops/src/lib/columns.ts"), body("finance/src/lib/columns.ts"));
+{
+  const O = await import(new URL("ops/src/lib/sheet-rows.ts", root).href);
+  const cols = [{ key: "name", head: "Item", required: true, sample: "" }, { key: "min_stock", head: "Minimum", ok: /^\d+$/, sample: "" }];
+  const sheet = C.readSheet([["Item", "Minimum", "Supplier"], ["Paper", "ten reams", "QA Traders"]]);
+  const [r] = C.splitRows(sheet, C.autoMatch(O.fieldsOf(cols), sheet.headings)).map((x) => O.sheetRow(cols, x));
+  assert.deepEqual(r.v, { name: "Paper" });
+  assert.deepEqual(r.extras.map((e) => e.value), ["QA Traders", "ten reams"]);
+}
+
 console.log("product import columns: all good");
