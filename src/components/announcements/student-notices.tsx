@@ -3,6 +3,7 @@
 // panel with its picture, reactions, poll and comments. The staff's board (posting, readers, moderation) is notice-board.tsx.
 import { Attachments, TitleWithClip, attachmentsOf } from "./attachments";
 import { Writer } from "./writer";
+import { Reactions } from "./reactions";
 import type { NoticeUpload } from "@/lib/notice-files";
 import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,7 @@ import Link from "@/components/ui/hover-link";
 import { NoticeSummary, fitsTicks, type NoticeMark, type NoticeTicks } from "./notice-summary";
 import type { Deadline, NoticeExtra } from "@/lib/notice-types";
 import {
-  addNoticeComment, getNoticeComments, markNoticeRead, reactToNotice, voteInNotice, type NoticeComment,
+  addNoticeComment, getNoticeComments, markNoticeRead, voteInNotice, type NoticeComment,
 } from "@/app/dashboard/announcements/notice-actions";
 import { PageHead } from "@/ui/parts";
 import { Bar, Choices, Icon } from "@/ui/kit";
@@ -33,7 +34,7 @@ export function StudentNotices({ title, items, deadlines, today }: { title: stri
     const kinds = [a.extra?.label, a.extra?.poll && "poll"].filter(Boolean) as string[];
     return { month: a.month ?? "", read: a.extra && !a.extra.read ? "new" : "read", kinds: kinds.length ? kinds : ["other"] };
   };
-  const marked = all.some((a) => a.extra?.label || a.extra?.poll);
+  const marked = all.some((a) => a.extra?.label || a.extra?.poll), liked = all.some((a) => a.extra?.reactions);
 
   const rows: RecordRow[] = all.filter((a) => fitsTicks(markOf(a), ticks)).map((a) => {
     const e = a.extra, isNew = !!e && !e.read;
@@ -41,6 +42,7 @@ export function StudentNotices({ title, items, deadlines, today }: { title: stri
       id: a.id, name: a.title, group: a.date, find: `${a.body} ${a.from} ${a.audience}`,
       cells: [a.date, <TitleWithClip key="t" title={a.title} n={attachmentsOf(a).length} bold={isNew} />, a.from, a.audience,
         ...(marked ? [e?.label === "urgent" ? <span key="l" className="kc-word"><Icon name="warning-circle" size={18} />Urgent</span> : e?.label ? LABEL[e.label] : e?.poll ? "Poll" : ""] : []),
+        ...(liked ? [e?.reactions ? <Reactions key="r" id={a.id} extra={e} about={a.title} onChanged={(patch) => setLive((cur) => ({ ...cur, [a.id]: { ...cur[a.id], ...patch } }))} /> : ""] : []),
         isNew ? <b key="n" className="font-semibold">New</b> : e ? "Read" : ""],
       body: (
         <>
@@ -60,7 +62,7 @@ export function StudentNotices({ title, items, deadlines, today }: { title: stri
       </PageHead>
       <NoticeSummary marks={all.map(markOf)} ticks={ticks} onTicks={setTicks} deadlines={deadlines} today={today} />
       <Records art="no-notices" label={title} rows={rows} search="Search announcements" none={items.length ? "No announcements match these ticks." : "No announcements yet."}
-        columns={[{ label: "Date", width: "13%" }, { label: "Announcement" }, { label: "From", width: "17%" }, { label: "For", width: "18%", wide: true }, ...(marked ? [{ label: "Label", width: "12%" }] : []), { label: "Status", width: "9%" }]} />
+        columns={[{ label: "Date", width: "12%" }, { label: "Announcement" }, { label: "From", width: "15%" }, { label: "For", width: "14%", wide: true }, ...(marked ? [{ label: "Label", width: "11%" }] : []), ...(liked ? [{ label: "React", width: "14%" }] : []), { label: "Status", width: "9%" }]} />
     </div>
   );
 }
@@ -79,32 +81,14 @@ type Part = { id: number; extra: NoticeExtra; onChanged: (patch: Partial<NoticeE
 
 // (the staff page passes its own comments, which the sender can hide or delete)
 export function Answer({ id, extra, onChanged, comments }: Part & { comments?: React.ReactNode }) {
-  const [pending, start] = useTransition();
-  const [err, setErr] = useState<string | null>(null);
   // opening a notice counts as reading it
   useEffect(() => { if (!extra.read) { void markNoticeRead(id); onChanged({ read: true }); } }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  function react(kind: "like" | "ack") {
-    setErr(null);
-    const next = extra.mine === kind ? null : kind;
-    start(async () => {
-      const r = await reactToNotice(id, next);
-      if (!r.ok) { setErr(r.error); return; }
-      const d = (k: "like" | "ack") => (extra.mine === k ? -1 : 0) + (next === k ? 1 : 0);
-      onChanged({ mine: next, like: extra.like + d("like"), ack: extra.ack + d("ack") });
-    });
-  }
   return (
     <>
-      {extra.reactions && (extra.can ? (
-        <div className="ct-seg flex gap-2" role="group" aria-label="Reactions">
-          <button type="button" disabled={pending} aria-pressed={extra.mine === "like"} onClick={() => react("like")}>Like {extra.like}</button>
-          <button type="button" disabled={pending} aria-pressed={extra.mine === "ack"} onClick={() => react("ack")}>Got it {extra.ack}</button>
-        </div>
-      ) : <Facts facts={[["Liked", extra.like], ["Got it", extra.ack]]} />)}
+      <Reactions big id={id} extra={extra} onChanged={onChanged} />
       {extra.poll && <Poll id={id} extra={extra} onChanged={onChanged} />}
       {extra.comments && (comments ?? <Comments id={id} extra={extra} onChanged={onChanged} />)}
-      {err && <Warn>{err}</Warn>}
     </>
   );
 }

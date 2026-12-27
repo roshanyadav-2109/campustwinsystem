@@ -1062,3 +1062,18 @@ a.note:hover { background: #eceef0; }
   .club { grid-template-columns: minmax(0, 1fr); gap: 14px; } .club-block { padding: 20px; } .club-facts { grid-template-columns: 1fr 1fr; gap: 14px; } .club-facts > div { padding: 16px 18px; } .club-facts dd { font-size: 17px; }
   .chat { height: max(380px, calc(100dvh - 330px)); } .chat-msg { padding-inline: 14px; } .chat-write { margin: 0 12px 12px; }
 }
+
+/* ---------------------------------------------------------------- emoji reactions to a notice */
+.react { position: relative; z-index: 1; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+:root:root:root .ct main .react button, .react button, .react-n { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 38px; height: 32px; padding: 0 9px; border: 0; border-radius: 8px; background: #efeff1; color: #111; font-size: 13px; line-height: 1; }
+.react button { cursor: pointer; transition: background .15s, transform .12s; }
+.react button:hover { background: #e2e3e6; } .react button:active { transform: scale(.93); }
+:root:root:root .ct main .react button[aria-pressed="true"], .react button[aria-pressed="true"] { background: #d3e5ff; box-shadow: inset 0 0 0 1.5px #1a73e8; color: #0b57d0; }
+.react b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.react-e { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: 17px; line-height: 1; }
+.react[data-big] { gap: 10px; } .react[data-big] button, .react[data-big] .react-n { height: 40px; padding: 0 16px; gap: 9px; font-size: 14px; font-weight: 500; } .react[data-big] .react-e { font-size: 20px; }
+.react-no { flex-basis: 100%; font-size: 13px; color: #c5221f; }
+@media (max-width: 1023px) { .react button { min-width: 46px; height: 36px; } }
+@media (prefers-reduced-motion: reduce) { .react button { transition: none; } }
+/* a box to choose from stays visible on a grey block */
+:root:root:root .ct main .club-block .ct-select, :root:root:root .ct main .club-block select { background-color: #fff; }

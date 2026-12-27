@@ -2,13 +2,13 @@
 import { useEffect, useState, useTransition } from "react";
 import type { NoticeExtra } from "@/lib/notice-types";
 import {
-  addNoticeComment, closeNoticePoll, getNoticeComments, getNoticeReaders, markNoticeRead, moderateNoticeComment, reactToNotice,
+  addNoticeComment, closeNoticePoll, getNoticeComments, getNoticeReaders, markNoticeRead, moderateNoticeComment,
   type NoticeComment, type NoticeReaders,
 } from "@/app/dashboard/announcements/notice-actions";
-import { Facts } from "@/components/student/record-list";
 import { Btn, Note, Textarea } from "@/ui/parts";
 import { Bar } from "@/ui/kit";
 import { Poll } from "./student-notices";
+import { Reactions } from "./reactions";
 
 type Part = { id: number; extra: NoticeExtra; onChanged: (patch: Partial<NoticeExtra>) => void };
 
@@ -18,26 +18,11 @@ export function NoticeInteract({ id, extra, onChanged }: Part) {
   const [err, setErr] = useState<string | null>(null);
   // opening a notice counts as reading it
   useEffect(() => { if (!extra.read) { void markNoticeRead(id); onChanged({ read: true }); } }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
-  function react(kind: "like" | "ack") {
-    setErr(null);
-    const next = extra.mine === kind ? null : kind;
-    start(async () => {
-      const r = await reactToNotice(id, next);
-      if (!r.ok) { setErr(r.error); return; }
-      const d = (k: "like" | "ack") => (extra.mine === k ? -1 : 0) + (next === k ? 1 : 0);
-      onChanged({ mine: next, like: extra.like + d("like"), ack: extra.ack + d("ack") });
-    });
-  }
   const p = extra.poll;
   return (
     <>
       {extra.sender && <Readers id={id} />}
-      {extra.reactions && (extra.can ? (
-        <div className="ct-seg flex gap-2" role="group" aria-label="Reactions">
-          <button type="button" disabled={pending} aria-pressed={extra.mine === "like"} onClick={() => react("like")}>Like {extra.like}</button>
-          <button type="button" disabled={pending} aria-pressed={extra.mine === "ack"} onClick={() => react("ack")}>Got it {extra.ack}</button>
-        </div>
-      ) : <Facts facts={[["Liked", extra.like], ["Got it", extra.ack]]} />)}
+      <Reactions big id={id} extra={extra} onChanged={onChanged} />
       {p && <Poll id={id} extra={extra} onChanged={onChanged} />}
       {p && extra.sender && !p.closed && <Btn disabled={pending} onClick={() => start(async () => { setErr(null); const r = await closeNoticePoll(id); if (r.ok) onChanged({ poll: { ...p, closed: true, show: true } }); else setErr(r.error); })}>Close the poll now</Btn>}
       {extra.comments && <Comments id={id} extra={extra} onChanged={onChanged} />}

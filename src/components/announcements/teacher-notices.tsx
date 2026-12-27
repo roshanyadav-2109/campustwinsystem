@@ -18,6 +18,7 @@ import { Facts, Records, usePanelOpen, type RecordRow } from "@/components/stude
 import { Btn, Fld, Input, Note, PageHead, Select, Textarea } from "@/ui/parts";
 import { Bar, Checkbox, Choices, ConfirmDialog, Icon, SidePanel, StateButton } from "@/ui/kit";
 import { StudentName } from "@/ui/student-name";
+import { Reactions } from "./reactions";
 
 const LABEL = { urgent: "Urgent", important: "Important" } as const;
 type Msg = { ok: boolean; text: string } | null;
@@ -29,7 +30,7 @@ export function TeacherNotices({ toOne, title, items, sections, courses, parents
   useEffect(() => { if (window.location.hash === "#new-notice") setWrite(true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const all = items.map((a) => (a.extra ? { ...a, extra: { ...a.extra, ...live[a.id] } } : a));
   const is = { new: (e: NoticeExtra | null) => !!e && !e.read && !e.sender };
-  const marked = all.some((a) => a.extra?.label || a.extra?.poll);
+  const marked = all.some((a) => a.extra?.label || a.extra?.poll), liked = all.some((a) => a.extra?.reactions);
   const rows: RecordRow[] = all.map((a) => {
     const e = a.extra, isNew = is.new(e);
     return {
@@ -37,6 +38,7 @@ export function TeacherNotices({ toOne, title, items, sections, courses, parents
       tags: { show: [isNew && "new", e?.sender && "mine", e?.label, e?.poll && "polls"].filter(Boolean).join("|") },
       cells: [a.date, <TitleWithClip key="t" title={a.title} n={attachmentsOf(a).length} bold={isNew} />, a.from, a.audience,
         ...(marked ? [e?.label === "urgent" ? <span key="l" className="kc-word"><Icon name="warning-circle" size={18} />Urgent</span> : e?.label ? LABEL[e.label] : e?.poll ? "Poll" : ""] : []),
+        ...(liked ? [e?.reactions ? <Reactions key="r" id={a.id} extra={e} about={a.title} onChanged={(patch) => setLive((cur) => ({ ...cur, [a.id]: { ...cur[a.id], ...patch } }))} /> : ""] : []),
         e?.sender ? "Sent by me" : isNew ? <b key="n" className="font-semibold">New</b> : e ? "Read" : ""],
       body: (
         <>
@@ -53,7 +55,7 @@ export function TeacherNotices({ toOne, title, items, sections, courses, parents
     <div id="new-notice">
       <PageHead title={title}>{toOne}{(sections.length > 0 || courses.length > 0) && <Btn kind="primary" icon="new" onClick={() => setWrite(true)}>New announcement</Btn>}</PageHead>
       <Records art="no-notices" label={title} rows={rows} none="No announcements yet." search={rows.length > 10 ? "Search announcements" : undefined}
-        columns={[{ label: "Date", width: "13%" }, { label: "Announcement" }, { label: "From", width: "16%" }, { label: "For", width: "20%", wide: true }, ...(marked ? [{ label: "Label", width: "12%" }] : []), { label: "Status", width: "12%" }]}
+        columns={[{ label: "Date", width: "12%" }, { label: "Announcement" }, { label: "From", width: "14%" }, { label: "For", width: "14%", wide: true }, ...(marked ? [{ label: "Label", width: "11%" }] : []), ...(liked ? [{ label: "React", width: "14%" }] : []), { label: "Status", width: "12%" }]}
         filters={[{ key: "show", label: "Show", options: [{ value: "", label: "All" }, ...(has(is.new) ? [{ value: "new", label: "New" }] : []), ...(has((e) => e.sender) ? [{ value: "mine", label: "Sent by me" }] : []),
           ...(has((e) => e.label === "urgent") ? [{ value: "urgent", label: "Urgent" }] : []), ...(has((e) => e.label === "important") ? [{ value: "important", label: "Important" }] : []), ...(has((e) => !!e.poll) ? [{ value: "polls", label: "Polls" }] : [])] }]} />
       <SidePanel open={!!write} onClose={() => setWrite(null)} title="New announcement"><Write sections={sections} courses={courses} parents={parents} colleges={colleges} /></SidePanel>
