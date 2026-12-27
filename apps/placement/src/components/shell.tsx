@@ -53,7 +53,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
           <span className="text-[15px] font-semibold tracking-[-0.01em]">Eternity</span>
           <span className="text-[15px] text-white/70">Placement</span>
         </Link>
-        <div className="ml-auto flex min-w-0 items-center gap-3">
+        <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-3">
           {(ctx.isStaff || ctx.isFaculty) && (
             <>
               <form action="/office/search" className="hidden md:block" role="search">
@@ -65,20 +65,20 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
           {ctx.orgs.length > 1 ? (
             <ActionForm action={switchOrg} className="flex items-center gap-2">
               <label htmlFor="org" className="sr-only">Organisation</label>
-              <select id="org" name="org" defaultValue={ctx.org.id} className="max-w-[220px] truncate rounded-md border border-white/20 bg-white/10 px-2 py-1 text-[13px] text-white">
+              <select id="org" name="org" defaultValue={ctx.org.id} className="max-w-[90px] truncate rounded-md sm:max-w-[220px] border border-white/20 bg-white/10 px-2 py-1 text-[13px] text-white">
                 {ctx.orgs.map((o) => <option key={o.id} value={o.id} className="text-cx-text">{o.name}</option>)}
               </select>
               <button className="rounded-md border border-white/20 px-2 py-1 text-[12.5px] text-white/85 hover:bg-white/10">Open</button>
             </ActionForm>
           ) : (
-            <span className="truncate text-[13px] text-white/80">{ctx.org.name}</span>
+            <span className="hidden truncate text-[13px] text-white/80 sm:inline">{ctx.org.name}</span>
           )}
           {/* Twin AI and Twin Agent in the top bar (demo builds, server-checked) */}
           <Suspense fallback={null}><TwinDemoGate ctx={{ product: "placement", role: String(ctx.role) }} variant="top" /></Suspense>
           <ProductSwitcher current="placement" currentOrg={ctx.org.id} />
           <details className="relative">
             <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-2 py-1 text-[13px] text-white/85 hover:bg-white/10">
-              <span className="max-w-[180px] truncate">{ctx.email ?? "Account"}</span>
+              <span className="hidden max-w-[180px] truncate sm:inline">{ctx.email ?? "Account"}</span><span className="sr-only sm:hidden">Account</span>
               <Icon name="chevron-down" size={14} />
             </summary>
             <div className="absolute right-0 mt-1 w-52 overflow-hidden rounded-md border border-cx-line bg-cx-card py-1 text-cx-text shadow-[0_8px_24px_rgba(0,0,0,0.12)]">

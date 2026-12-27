@@ -10,7 +10,7 @@ import "./table-tools.css";
 // Left alone on purpose: short tables, timetables and other grids, tables one types in, statements with a running balance or
 // a total inside, and any table (or a parent) marked data-plain. A list with tick boxes can be sorted but not filtered,
 // so nobody acts on a ticked row that is out of sight.
-const LEAST = 8;
+const LEAST = 5;
 type View = { sort?: { col: number; dir: 1 | -1 }; rules: Record<number, Rule>; order?: number[] };
 type Info = { key: string; labels: string[]; cols: number[]; filter: boolean };
 type Cell = HTMLTableCellElement & { ttCol?: number };
@@ -255,9 +255,12 @@ function Menu({ table, col, info, onChange, onClose }: { table: HTMLTableElement
   };
   // the list came in pages, so what is chosen here only looks through this one
   const paged = !!table.closest("main")?.querySelector("a[href*='page='], a[href*='cursor='], a[href*='before='], a[href*='after='], a[href*='offset=']");
+  // a list that ends exactly at a round number is most likely cut there
+  const cut = [50, 100, 150, 200, 250, 300, 500, 1000, 2000].includes(cells.length);
   const range = info.filter && kind !== "text" && values.length > 4;
   return (
     <div ref={box} className="tt-menu" role="dialog" aria-label={`${info.labels[col]}: sort and filter`} style={at ? { left: at.left, top: at.top } : { visibility: "hidden", left: 0, top: 0 }}>
+      {(paged || cut) && <p>{paged ? "Works on this page only" : `Works on these ${cells.length} rows only`}</p>}
       <button type="button" data-on={sort === 1 ? "" : undefined} onClick={() => sortBy(1)}>{SORT[kind][0]}</button>
       <button type="button" data-on={sort === -1 ? "" : undefined} onClick={() => sortBy(-1)}>{SORT[kind][1]}</button>
       {range && (
@@ -276,7 +279,6 @@ function Menu({ table, col, info, onChange, onClose }: { table: HTMLTableElement
         </ul>
         {list.length > 200 && <p>Search to see more</p>}
       </>}
-      {paged && <p>Looks through this page only</p>}
     </div>
   );
 }

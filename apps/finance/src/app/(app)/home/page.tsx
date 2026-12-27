@@ -223,7 +223,7 @@ export default async function Home() {
           </ul>
         </Card>
         <Card title="Spent of what came in">
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
             <Ring pct={spent} color={spent > 100 ? "#ef5b4c" : GREEN}><span><b className="block text-[22px] font-semibold tabular-nums">{spent}%</b><span className="text-[11.5px] text-cx-muted">{fy.label}</span></span></Ring>
             <dl className="space-y-2.5 text-[13px]">
               <div><dt className="text-cx-muted">Income</dt><dd className="font-semibold tabular-nums">{m.fig(income)}</dd></div>
