@@ -42,6 +42,11 @@ begin
         'parents', jsonb_build_array(jsonb_build_object('relation', 'Father', 'full_name', 'Ravi Zed')))));
   if (select city || ' ' || house from public.student_profile where student_id = a) <> 'Jaipur Red' then raise exception 'FAIL blank wiped profile'; end if;
   if (select g.phone || ' ' || g.occupation from public.guardian g join public.guardian_student gs on gs.guardian_id = g.id where gs.student_id = a and g.relation = 'Father') <> '9000000001 Farmer' then raise exception 'FAIL blank wiped parent'; end if;
+  -- another father in the file: the one on file keeps his name and phone, and the file's one is handed back
+  j := public.ct_import_students_more(jsonb_build_array(jsonb_build_object('line', 2, 'admission_no', 'TZ-A', 'parents', jsonb_build_array(jsonb_build_object('relation', 'Father', 'full_name', 'Suresh Other', 'phone', '9000000077')))));
+  if not (j -> 0 -> 'unsaved') @> '["parent.father"]'::jsonb or exists (select 1 from public.guardian where phone = '9000000077') then raise exception 'FAIL another father %', j; end if;
+  j := public.ct_import_students_more(jsonb_build_array(jsonb_build_object('line', 2, 'admission_no', 'TZ-A', 'parents', jsonb_build_array(jsonb_build_object('relation', 'Father', 'full_name', 'Mr. Ravi  Zed', 'phone', '9000000001')))));
+  if jsonb_array_length(j -> 0 -> 'unsaved') <> 0 then raise exception 'FAIL a title made another person %', j; end if;
   -- a value the database refuses is handed back, not lost and not fatal
   j := public.ct_import_students_more(jsonb_build_array(jsonb_build_object('line', 2, 'admission_no', 'TZ-B', 'profile', jsonb_build_object('pincode', 'abc'), 'identity', jsonb_build_object('pen', '1'))));
   if not (j -> 0 -> 'unsaved') @> '["profile","identity"]'::jsonb then raise exception 'FAIL unsaved %', j; end if;

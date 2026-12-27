@@ -107,13 +107,13 @@ export function readSheet(cells: string[][]): Sheet {
 }
 
 const SECRET = /passw|\bpwd\b|\botp\b|\bcvv\b/i;
-const PRIVATE = /aadh?aa?r|\buid\b|caste|categor|religion|minority|income|bpl|salary|bank|account|ifsc|\bpan\b|passport|disab|medical|health|disease|fee|paid|amount|\bdues?\b|concession|scholarship|receipt/i;
+const PRIVATE = /a?adh?a+r|\buid(ai)?\b|caste|categor|religion|minority|income|bpl|salary|bank|account|ifsc|\bpan\b|passport|disab|medical|health|disease|fee|paid|amount|\bdues?\b|concession|scholarship|receipt/i;
 export const isSecret = (heading: string) => SECRET.test(heading);
 export const isPrivate = (heading: string) => PRIVATE.test(heading);
 /** Aadhaar is never kept in full, whatever column it comes in; a password is never kept at all. */
 export function safeValue(heading: string, value: string): string {
   if (isSecret(heading)) return "";
-  return /aadh?aa?r|\buid\b/i.test(heading) && !/name/i.test(heading) ? value.replace(/\d(?=(?:[ -]?\d){4})/g, "X") : value;
+  return /a?adh?a+r|\buid(ai)?\b/i.test(heading) && !/name/i.test(heading) ? value.replace(/\d(?=(?:[ -]?\d){4})/g, "X") : value;
 }
 
 /** Where each column goes by itself: what was remembered for this institution, then our names, the usual spellings and the

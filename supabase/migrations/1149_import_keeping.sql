@@ -104,14 +104,14 @@ create trigger trg_log_change after update of value, removed or delete on public
   for each row when (pg_trigger_depth() = 0) execute function public.log_change('Extra detail');
 
 create or replace function app.ct_private_heading(p text) returns boolean language sql immutable set search_path = '' as $$
-  select coalesce(p, '') ~* '(aadh?aa?r|\muid\M|caste|categor|religion|minority|income|bpl|salary|bank|account|ifsc|\mpan\M|passport|disab|medical|health|disease|fee|paid|amount|dues?\M|concession|scholarship|receipt)'
+  select coalesce(p, '') ~* '(a?adh?a+r|\muid(ai)?\M|caste|categor|religion|minority|income|bpl|salary|bank|account|ifsc|\mpan\M|passport|disab|medical|health|disease|fee|paid|amount|dues?\M|concession|scholarship|receipt)'
 $$;
 create or replace function app.ct_secret_heading(p text) returns boolean language sql immutable set search_path = '' as $$
   select coalesce(p, '') ~* '(passw|\mpwd\M|\motp\M|\mcvv\M)'
 $$;
 create or replace function app.ct_safe_value(p_heading text, p_value text) returns text language sql immutable set search_path = '' as $$
   select case when app.ct_secret_heading(p_heading) then ''
-              when coalesce(p_heading, '') ~* '(aadh?aa?r|\muid\M)' and p_heading !~* 'name' then regexp_replace(coalesce(p_value, ''), '\d(?=(?:[ -]?\d){4})', 'X', 'g')
+              when coalesce(p_heading, '') ~* '(a?adh?a+r|\muid(ai)?\M)' and p_heading !~* 'name' then regexp_replace(coalesce(p_value, ''), '\d(?=(?:[ -]?\d){4})', 'X', 'g')
               else coalesce(p_value, '') end
 $$;
 

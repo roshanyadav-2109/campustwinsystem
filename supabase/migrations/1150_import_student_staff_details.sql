@@ -6,6 +6,13 @@
 -- profile and identity) and the institution on every lookup: row rules checked row by row took over 8 seconds a part.
 -- What this person may not write is handed back as "unsaved" so the caller can keep it as an extra detail.
 
+-- a name without titles, spaces and dots, to tell whether two spellings are one person
+create or replace function app.ct_plain_name(p text) returns text language sql immutable set search_path = '' as $$
+  select lower(regexp_replace(regexp_replace(btrim(coalesce(p, '')), '^((mr|mrs|ms|dr|shri|shree|smt|sri|late)\M\.?\s*)+', '', 'i'), '[\s.]+', '', 'g'))
+$$;
+revoke all on function app.ct_plain_name(text) from public, anon;
+grant execute on function app.ct_plain_name(text) to authenticated;
+
 create or replace function public.ct_import_students_more(p_rows jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -117,6 +124,11 @@ begin
          where gs.student_id = v_sid and (lower(gd.relation) = lower(v_rel)
                 or (lower(gd.full_name) = lower(v_name) and (gd.relation is null or v_rel = 'Guardian')))
          order by (lower(gd.relation) = lower(v_rel)) desc nulls last, gs.is_primary desc, gd.id limit 1;
+        -- another person is on file in this place: neither is changed, the file's one is kept for the office to look at
+        if v_gid is not null and (select app.ct_plain_name(gd.full_name) <> app.ct_plain_name(v_name) from public.guardian gd where gd.id = v_gid) then
+          unsaved := unsaved || ('parent.' || lower(v_rel)); notes := notes || ('Another ' || lower(v_rel) || ' is on file; the one in this file is kept as an extra detail');
+          continue;
+        end if;
         if v_gid is null then
           -- on file through a brother or sister: the same name with the same phone or email
           if v_phone is not null or v_email is not null then

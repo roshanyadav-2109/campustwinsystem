@@ -35,6 +35,7 @@ begin
   if (j ->> 'updated')::int <> 1 or (j ->> 'failed')::int <> 1 or (j ->> 'extras')::int <> 3 then raise exception 'FAIL keep %', j; end if;
   if (select value from public.ct_extra where student_id = sid and heading = 'Father Aadhaar No') <> 'XXXXXXXX9012' then raise exception 'FAIL Aadhaar kept in full'; end if;
   if exists (select 1 from public.ct_import_file where run_id = run and raw::text ~ '56789012|1234 5678|secret') then raise exception 'FAIL kept row holds a secret'; end if;
+  if app.ct_safe_value('Adhar No', '1234 5678 9012') <> 'XXXX XXXX 9012' or app.ct_safe_value('Adhaar', '123456789012') <> 'XXXXXXXX9012' or app.ct_safe_value('UIDAI number', '123456789012') <> 'XXXXXXXX9012' then raise exception 'FAIL Aadhaar by another spelling'; end if;
   -- the same file again changes nothing; a correction stays
   j := public.ct_import_keep(run, rows);
   if (j ->> 'extras')::int <> 0 then raise exception 'FAIL same part twice %', j; end if;
