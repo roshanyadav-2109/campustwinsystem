@@ -3,17 +3,18 @@
 // has no tab.
 import { useState } from "react";
 import Link from "@/components/ui/hover-link";
-import { addPost, askToJoin, closeClub, clubReport, leaveClub, linkEvent, removePost, reopenClub, saveClub, saveTeachers, stayInClub } from "@/app/dashboard/clubs/actions";
-import { day, Line, Notice, useAct } from "@/components/student/records";
+import { askToJoin, closeClub, clubReport, leaveClub, linkEvent, reopenClub, saveClub, saveTeachers, stayInClub } from "@/app/dashboard/clubs/actions";
+import { day, Line, Notice, State, useAct } from "@/components/student/records";
 import { downloadPdf } from "@/lib/pdf";
 import { Btn, Fld, IconBtn, Input, Note, PageHead, Select, Tabs, Textarea } from "@/ui/parts";
-import { Checkbox, ConfirmDialog, FactsTable, SidePanel } from "@/ui/kit";
+import { Checkbox, ConfirmDialog, SidePanel } from "@/ui/kit";
 import { Members } from "./members";
 import { Meetings } from "./meetings";
+import { Posts } from "./posts";
 import { clubReportPdf } from "./report";
 import { Teachers } from "./teachers";
 import type { Club, Named } from "./types";
-import { StaffName, StudentName } from "@/ui/student-name";
+import { StaffFace } from "@/ui/student-name";
 
 export type Act = ReturnType<typeof useAct>;
 
@@ -71,35 +72,33 @@ function About({ club, act }: { club: Club; act: Act }) {
     if (!r.ok) return r.error;
     await downloadPdf(clubReportPdf(r.report, (d) => day(d)));
   });
+  const leads = club.as === "runs" || club.can_manage;
+  const facts: [string, React.ReactNode][] = [
+    ["Members", club.seats ? <>{club.members_count}<small>/{club.seats}</small></> : club.members_count], ["Meets", club.meets], ["Who may join", who.length ? who : "Everyone"],
+    ["Requests to join", club.closed ? null : club.join_open ? (my?.full ? <State key="r" kind="no" word="All seats are taken" full /> : <State key="r" kind="ok" word="Open" full />) : <State key="r" kind="no" word="Not open now" full />],
+    ["You", my?.state === "member" ? <State key="y" kind="ok" word={mineWord!} full /> : my?.state === "refused" || my?.state === "removed" ? <State key="y" kind="no" word={mineWord!} full /> : mineWord],
+    ["Reason", my?.state === "refused" || my?.state === "removed" ? my.reason : null], ["Your child", club.kids?.map((k) => (k.title ? `${k.name} (${k.title})` : k.name)).join(", ")],
+  ];
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      {club.about && <p className="whitespace-pre-line">{club.about}</p>}
-      <FactsTable facts={[
-        ["Teacher in charge", club.teachers.map((t) => <span key={t.id} className="block py-0.5"><StaffName id={t.id} name={t.name} /></span>)], ["Meets", club.meets], ["Members", club.members_count], ["Seats", club.seats],
-        ["Who may join", who.length ? who : "Everyone"], ["Requests", club.closed ? null : club.join_open ? (my?.full ? "All seats are taken" : "Open") : "Not open now"],
-        ["You", mineWord], ["Reason", my?.state === "refused" || my?.state === "removed" ? my.reason : null],
-        ["Your child", club.kids?.map((k) => (k.title ? `${k.name} (${k.title})` : k.name)).join(", ")],
-      ]} />
-      {(club.as === "runs" || club.can_manage) && !club.closed && (
-        <div className="flex flex-wrap gap-2">
-          {club.as === "runs" && <Btn kind="primary" onClick={() => show("edit")}>Edit club</Btn>}
-          {club.can_manage && <Btn onClick={() => show("teachers")}>Change teacher</Btn>}
-          {club.can_manage && <Btn kind="danger" disabled={act.pending} onClick={() => setShut(true)}>Close club</Btn>}
-        </div>
-      )}
-      {club.closed && club.can_manage && <div><Btn disabled={act.pending} onClick={() => act.run(() => reopenClub(club.id))}>Open club again</Btn></div>}
+    <div className="club">
+      {club.about && <section className="club-block club-wide"><h2>What it is for</h2><p className="whitespace-pre-line">{club.about}</p></section>}
+      <dl className="club-facts">{facts.filter(([, v]) => v != null && v !== "").map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      <section className="club-block club-wide">
+        <header><h2>{club.teachers.length === 1 ? "Teacher in charge" : "Teachers in charge"}</h2>{club.can_manage && !club.closed && <Btn size={28} onClick={() => show("teachers")}>Change teacher</Btn>}</header>
+        {club.teachers.length ? <ul className="club-people">{club.teachers.map((t) => <li key={t.id}><StaffFace id={t.id} name={t.name} size={44} /><b>{t.name}</b></li>)}</ul> : <p>No teacher yet.</p>}
+      </section>
       {(club.events.length > 0 || (club.pick_events?.length ?? 0) > 0) && (
-        <section className="flex flex-col gap-2">
-          <h2 className="t-h2">Events</h2>
-          {club.events.map((e) => (
-            <p key={e.id} className="flex min-h-9 items-center gap-3">
-              <span className="w-32 shrink-0">{day(e.date)}</span>
-              <Link prefetch={false} href={`/dashboard/calendar?event=${e.id}`} className="min-w-0 flex-1 underline underline-offset-[3px]">{e.title}</Link>
-              {staffSide && !club.closed && (club.as === "runs" || club.can_manage) && <IconBtn icon="trash" label={`Take off ${e.title}`} disabled={act.pending} onClick={() => act.run(() => linkEvent(club.id, e.id, false))} />}
-            </p>
-          ))}
-          {(club.as === "runs" || club.can_manage) && (club.pick_events?.length ?? 0) > 0 && (
-            <Fld label="Add an event from the calendar" htmlFor="cl-event" className="max-w-md">
+        <section className="club-block">
+          <h2>Events</h2>
+          {club.events.length > 0 && <ul className="club-events">{club.events.map((e) => (
+            <li key={e.id}>
+              <span>{day(e.date)}</span>
+              <Link prefetch={false} href={`/dashboard/calendar?event=${e.id}`}>{e.title}</Link>
+              {leads && !club.closed && <IconBtn icon="trash" label={`Take off ${e.title}`} disabled={act.pending} onClick={() => act.run(() => linkEvent(club.id, e.id, false))} />}
+            </li>
+          ))}</ul>}
+          {leads && !club.closed && (club.pick_events?.length ?? 0) > 0 && (
+            <Fld label="Add an event from the calendar" htmlFor="cl-event">
               <Select id="cl-event" value="" disabled={act.pending} onChange={(e) => { const id = Number(e.target.value); if (id) act.run(() => linkEvent(club.id, id, true)); }}>
                 <option value="">Choose</option>{club.pick_events!.map((e) => <option key={e.id} value={e.id}>{`${day(e.date)}, ${e.title}`}</option>)}
               </Select>
@@ -108,12 +107,24 @@ function About({ club, act }: { club: Club; act: Act }) {
         </section>
       )}
       {staffSide && club.years && club.years.length > 0 && (
-        <div className="flex flex-wrap items-end gap-2">
-          {club.years.length > 1 && <Fld label="Year" htmlFor="cl-year" className="w-40"><Select id="cl-year" value={year} onChange={(e) => setYear(Number(e.target.value))}>{club.years.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}</Select></Fld>}
-          <Btn icon="download" disabled={act.pending} onClick={download}>Yearly report</Btn>
+        <section className="club-block">
+          <h2>Yearly report</h2>
+          <p>Members, meetings, attendance and events of one year, as a PDF.</p>
+          <div className="mt-auto flex flex-wrap items-end gap-3">
+            {club.years.length > 1 && <Fld label="Year" htmlFor="cl-year" className="w-40"><Select id="cl-year" value={year} onChange={(e) => setYear(Number(e.target.value))}>{club.years.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}</Select></Fld>}
+            <Btn icon="download" disabled={act.pending} onClick={download}>Download</Btn>
+          </div>
+        </section>
+      )}
+      {leads && (club.can_manage || !club.closed) && (
+        <div className="club-wide flex flex-wrap justify-end gap-3">
+          {club.closed ? club.can_manage && <Btn disabled={act.pending} onClick={() => act.run(() => reopenClub(club.id))}>Open club again</Btn> : <>
+            {club.can_manage && <Btn kind="danger" disabled={act.pending} onClick={() => setShut(true)}>Close club</Btn>}
+            {club.as === "runs" && <Btn kind="primary" onClick={() => show("edit")}>Edit club</Btn>}
+          </>}
         </div>
       )}
-      {act.problem && !panel && !shut && <Note ok={false}>{act.problem}</Note>}
+      {act.problem && !panel && !shut && <div className="club-wide"><Note ok={false}>{act.problem}</Note></div>}
       <ConfirmDialog open={shut} title={`Close ${club.name}?`} confirm="Close club" busy={act.pending} error={act.problem} onClose={() => setShut(false)} onConfirm={() => act.run(() => closeClub(club.id), () => setShut(false))}>
         <p>Its members, meetings and posts stay on record. The office can open it again.</p>
       </ConfirmDialog>
@@ -159,33 +170,5 @@ function Staff({ club, act, done }: { club: Club; act: Act; done: () => void }) 
       {act.problem && <Note ok={false}>{act.problem}</Note>}
       <div><Btn type="submit" kind="primary" disabled={act.pending}>Save</Btn></div>
     </form>
-  );
-}
-
-function Posts({ club, act }: { club: Club; act: Act }) {
-  const [body, setBody] = useState("");
-  const [gone, setGone] = useState<number | null>(null);
-  const may = !club.closed && (club.can_write || club.can_manage);
-  const posts = club.posts ?? [];
-  return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      {may && (
-        <form noValidate className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); act.run(() => addPost(club.id, body), () => setBody("")); }}>
-          <Fld label="Post to members" htmlFor="cl-post"><Textarea id="cl-post" rows={3} maxLength={3000} value={body} onChange={(e) => setBody(e.target.value)} /></Fld>
-          <div><Btn type="submit" kind="primary" disabled={act.pending || !body.trim()}>Post</Btn></div>
-        </form>
-      )}
-      {act.problem && gone === null && <Note ok={false}>{act.problem}</Note>}
-      {!posts.length && <p>No posts yet.</p>}
-      {posts.map((p) => (
-        <article key={p.id} className="flex flex-col gap-1">
-          <header className="flex min-h-8 items-center gap-3"><b className="font-medium">{p.by_staff ? <StaffName id={p.by_staff} name={p.by ?? ""} size={24} /> : p.by_student ? <StudentName id={p.by_student} name={p.by ?? ""} size={24} /> : p.by ?? "Left the institution"}</b><span>{day(p.at)}</span>
-            {p.can_remove && !club.closed && <span className="ml-auto"><IconBtn icon="trash" label="Remove post" disabled={act.pending} onClick={() => { act.setProblem(null); setGone(p.id); }} /></span>}
-          </header>
-          <p className="whitespace-pre-line break-words">{p.body}</p>
-        </article>
-      ))}
-      <ConfirmDialog open={gone !== null} title="Remove this post?" confirm="Remove" busy={act.pending} error={act.problem} onClose={() => setGone(null)} onConfirm={() => gone !== null && act.run(() => removePost(gone), () => setGone(null))} />
-    </div>
   );
 }

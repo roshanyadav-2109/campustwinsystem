@@ -1010,3 +1010,55 @@ a.note:hover { background: #eceef0; }
 /* ---------------------------------------------------------------- "Show more" and its like stand on the right (owner, 28 Dec 2026) */
 .more-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 16px; }
 :root:root:root .ct main .ct-bl-more > summary { display: block; width: fit-content; margin-left: auto; }
+
+/* ---------------------------------------------------------------- a club: blocks across the page, and its posts as a chat */
+.club { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.club-wide { grid-column: 1 / -1; }
+.club-block { display: flex; flex-direction: column; gap: 14px; padding: 24px 28px; border-radius: 12px; background: var(--color-panel, #f7f7f7); font-size: 15px; line-height: 23px; }
+.club-block h2 { font-size: 16px; font-weight: 600; line-height: 22px; }
+.club-block > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.club-facts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 20px; }
+.club-facts > div { padding: 20px 28px; border-radius: 12px; background: var(--color-panel, #f7f7f7); }
+.club-facts dt { font-size: 14px; line-height: 20px; }
+.club-facts dd { margin-top: 6px; font-size: 20px; font-weight: 600; line-height: 27px; overflow-wrap: anywhere; }
+.club-facts small { font-size: .7em; font-weight: 500; }
+:root:root:root:root .ct main .club-facts .kc-word { font-size: 18px; font-weight: 600; line-height: 27px; white-space: normal; }
+.club-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px 24px; }
+.club-people li { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.club-people b { min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.club-people .ct-face { border-radius: 50%; }
+.club-events { display: grid; gap: 8px; }
+.club-events li { display: flex; align-items: center; gap: 16px; min-height: 36px; }
+.club-events li > span { flex: none; width: 104px; }
+.club-events a { flex: 1; min-width: 0; font-weight: 500; }
+.club-events a:hover { text-decoration: underline; }
+.chat { display: flex; flex-direction: column; height: max(420px, calc(100dvh - 268px)); overflow: hidden; border-radius: 12px; background: var(--color-panel, #f7f7f7); }
+.chat-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 0 12px; }
+.chat-list > div:first-child { margin-top: auto; }
+.chat-day { display: flex; justify-content: center; margin: 12px 0; }
+.chat-day span { padding: 4px 14px; border-radius: 8px; background: #fff; font-size: 13px; font-weight: 500; line-height: 20px; }
+.chat-msg { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 0 14px; padding: 9px 24px; }
+.chat-msg[data-same] { padding-block: 2px; }
+.chat-msg:hover { background: rgb(0 0 0 / .035); }
+.chat-msg .ct-face { border-radius: 8px; }
+.chat-msg header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+.chat-msg header b { font-size: 15px; font-weight: 700; line-height: 21px; }
+.chat-role { padding: 0 7px; border-radius: 5px; background: #dbe8fd; color: #1557b0; font-size: 12px; font-weight: 600; line-height: 18px; }
+.chat-msg time { font-size: 12.5px; line-height: 21px; color: #5b6068; white-space: nowrap; }
+.chat-msg > time { opacity: 0; font-size: 10.5px; text-align: right; }
+.chat-msg:hover > time { opacity: 1; }
+.chat-msg p { font-size: 15px; line-height: 22px; white-space: pre-line; overflow-wrap: anywhere; }
+.chat-act { position: absolute; top: 4px; right: 20px; border-radius: 8px; background: #fff; opacity: 0; }
+.chat-msg:hover .chat-act, .chat-act:focus-within { opacity: 1; }
+@media (hover: none) { .chat-act { opacity: 1; background: none; } }
+.chat-none { display: grid; height: 100%; place-items: center; font-size: 15px; }
+.chat-read { padding: 14px 24px 18px; font-size: 14px; text-align: center; }
+.chat-write { display: flex; align-items: flex-end; gap: 10px; margin: 0 20px 20px; padding: 8px 8px 8px 18px; border-radius: 12px; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+.chat-write:focus-within { box-shadow: 0 0 0 2px #1a73e8; }
+:root:root:root .ct main .chat-write textarea { flex: 1; min-width: 0; min-height: 0; padding: 9px 0; border: 0; outline: 0; resize: none; background: none; box-shadow: none; font-size: 15px; line-height: 22px; }
+.chat-write button { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 8px; background: linear-gradient(#ff3b30, #e5101a); color: #fff; cursor: pointer; }
+.chat-write button:disabled { background: #ececee; color: #8b9098; cursor: default; }
+@media (max-width: 767px) {
+  .club { grid-template-columns: minmax(0, 1fr); gap: 14px; } .club-block { padding: 20px; } .club-facts { grid-template-columns: 1fr 1fr; gap: 14px; } .club-facts > div { padding: 16px 18px; } .club-facts dd { font-size: 17px; }
+  .chat { height: max(380px, calc(100dvh - 330px)); } .chat-msg { padding-inline: 14px; } .chat-write { margin: 0 12px 12px; }
+}

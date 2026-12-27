@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import type { Picker, Register, Report } from "@/components/clubs/types";
+import type { Club, Picker, Post, Register, Report } from "@/components/clubs/types";
 
 // Clubs (1147). The database takes the person from the session and decides who may do what.
 type R = { ok: true; message: string; id?: number } | { ok: false; error: string };
@@ -43,6 +43,11 @@ export async function register(meeting: number): Promise<{ ok: true; rows: Regis
 }
 export async function saveAttendance(meeting: number, present: number[], absent: number[]): Promise<R> { return call("club_attendance_save", { p_meeting: meeting, p_present: present, p_absent: absent }, "Attendance saved"); }
 export async function addPost(club: number, body: string): Promise<R> { return call("club_post_add", { p_club: club, p_body: body }, "Posted"); }
+/** the messages as they are now, for the open chat; null when they could not be read */
+export async function clubPosts(club: number): Promise<Post[] | null> {
+  const { data, error } = await (await createClient()).rpc("club_open" as never, { p_club: club } as never);
+  return error ? null : (data as unknown as Club | null)?.posts ?? null;
+}
 export async function removePost(post: number): Promise<R> { return call("club_post_remove", { p_post: post }, "Post removed"); }
 export async function linkEvent(club: number, event: number, on: boolean): Promise<R> { return call("club_event_link", { p_club: club, p_event: event, p_on: on }, on ? "Event added" : "Event taken off"); }
 export async function askToJoin(club: number): Promise<R> { return call("club_ask", { p_club: club }, "Request sent"); }
