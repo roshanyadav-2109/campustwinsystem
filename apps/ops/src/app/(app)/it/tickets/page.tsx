@@ -17,7 +17,7 @@ export default async function Tickets() {
   const rows = r.data?.rows ?? [];
   return (
     <div className="max-w-[1100px]">
-      <PageHeader title="Tickets to Eternity" sub="Ask Eternity for help. Replies show here.">
+      <PageHeader title="Tickets to Eternity">
         {!r.missing && <Link href="/it/tickets/new" className={btnPrimary}>New ticket</Link>}
       </PageHeader>
       <Section flush>
@@ -25,10 +25,10 @@ export default async function Tickets() {
           <Table head={[{ label: "Ticket" }, { label: "Product" }, { label: "Status" }, { label: "Replies", right: true }, { label: "Updated" }]}>
             {rows.map((t) => (
               <tr key={t.id}>
-                <td className={td}><Link href={`/it/tickets/${t.id}`} className={linkCls}>{t.title}</Link><span className="block text-[12px] text-cx-faint">{t.ref} · {t.priority}</span></td>
+                <td className={td}><Link href={`/it/tickets/${t.id}`} className={linkCls}>{t.title}</Link><span className="block text-[12px] text-cx-faint">{t.ref}, {t.priority}</span></td>
                 <td className={td}>{productLabel(t.product)}</td>
                 <td className={td}><Status tone={t.waiting_on_you ? "warn" : t.status === "resolved" ? "off" : "ok"}>{STATUS_LABEL[t.status] ?? t.status}</Status></td>
-                <td className={`${td} text-right tabular-nums`}>{t.replies}</td>
+                <td className={`${td} tabular-nums`}>{t.replies}</td>
                 <td className={td}>{when(t.updated_at)}</td>
               </tr>
             ))}

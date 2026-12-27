@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
-import { libScope, LIB_TABS } from "@/lib/library/data";
-import { UnitSwitch, SectionTabs } from "@/lib/library/ui";
+import { libScope } from "@/lib/library/data";
+import { UnitSwitch } from "@/lib/library/ui";
 import { ActBtn } from "@/lib/library/buttons";
 import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnGhost, btnPrimary, inputBase } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
@@ -20,9 +20,8 @@ export default async function LibraryDoor({ searchParams }: { searchParams: Prom
   const inside = rows.filter((r) => !r.out_at).length;
   return (
     <>
-      <PageHeader title="Entry and exit" sub="Who came into the library and when they left. A scan at the door signs a member in; the next scan signs them out." />
+      <PageHeader title="Entry and exit" sub="The first scan signs a member in, the next one signs them out." />
       <UnitSwitch units={s.branches} current={s.branch?.id ?? null} base="/library/door" label="Branch" />
-      <SectionTabs items={LIB_TABS} at="/library/door" qs={s.qs} />
       {s.branch && s.canAct && day === todayIST() && (
         <div className="mb-4 grid gap-4 lg:grid-cols-[2fr_1fr]">
           <Section><DoorClient key={s.branch.id} branch={s.branch.id} /></Section>
@@ -46,7 +45,7 @@ export default async function LibraryDoor({ searchParams }: { searchParams: Prom
                 <td className={td}><span className="font-medium text-cx-text">{v.name}</span> <span className="text-[12.5px] text-cx-muted">{v.detail}</span></td>
                 <td className={td}>{fmtTime(v.in_at)}</td>
                 <td className={td}>{v.out_at ? fmtTime(v.out_at) : <span className="text-cx-muted">inside</span>}</td>
-                <td className={`${td} text-right`}>{s.canAct && !v.out_at && <ActBtn action={doorOut} fields={{ visit: v.id }} label="Sign out" />}</td>
+                <td className={td}>{s.canAct && !v.out_at && <ActBtn action={doorOut} fields={{ visit: v.id }} label="Sign out" />}</td>
               </tr>
             ))}
           </Table>

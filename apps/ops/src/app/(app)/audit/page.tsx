@@ -17,7 +17,7 @@ export default async function Audit() {
   const rows = (data ?? []) as Row[];
   return (
     <>
-      <PageHeader title="Activity" sub="The latest 200 approvals, postings and write-offs in the areas you head." />
+      <PageHeader title="Activity" sub="The latest 200 approvals, postings and write-offs." />
       <Section flush>
         {rows.length ? (
           <Table head={[{ label: "When" }, { label: "Who" }, { label: "Area" }, { label: "What" }]}>
@@ -26,7 +26,7 @@ export default async function Audit() {
                 <td className={`${td} whitespace-nowrap`}>{when(r.at)}</td>
                 <td className={td}>{r.actor_name}</td>
                 <td className={td}>{r.area ? AREA_LABEL[r.area as OpsArea] ?? r.area : ""}</td>
-                <td className={td}><span className="text-cx-text">{r.action}</span>{r.label ? ` · ${r.label}` : ""}</td>
+                <td className={td}><span className="text-cx-text">{r.action}</span>{r.label ? `, ${r.label}` : ""}</td>
               </tr>
             ))}
           </Table>

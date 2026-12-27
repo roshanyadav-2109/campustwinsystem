@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { hostelScope, HOSTEL_KIND } from "@/lib/hostel/data";
 import { fmtDate } from "@/lib/format";
-import { PageHeader, Section, Empty, Table, td, inputCls, inputBase, labelCls, btnPrimary, btnGhost, btnQuiet, Status } from "@/components/ui";
+import { PageHeader, Section, Empty, Table, td, inputCls, inputBase, labelCls, btnPrimary, btnGhost, btnQuiet, Status, pick } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { autoAllot, checkIn, confirmRooms, decideApp, placeApp, removeOption, saveMerit, saveOption, windowStep } from "../actions";
 import { APP_STATUS, WINDOW_STATUS, WindowForm, type BookingWindow } from "../parts";
@@ -46,7 +46,7 @@ export default async function BookingWindowPage({ params, searchParams }: { para
   const base = `/hostel/booking/${wid}`;
   return (
     <>
-      <PageHeader title={w.name} sub={`${WINDOW_STATUS[w.status] ?? w.status}. ${fmtDate(w.opens_at.slice(0, 10))} to ${fmtDate(w.closes_at.slice(0, 10))}${w.check_in ? `; check-in ${fmtDate(w.check_in)}` : ""}. ${w.allot_by === "merit" ? "By merit" : "First come"}${Number(w.booking_fee) ? `; booking fee Rs ${Number(w.booking_fee)}` : ""}.`}>
+      <PageHeader show title={w.name} sub={`${WINDOW_STATUS[w.status] ?? w.status}. ${fmtDate(w.opens_at.slice(0, 10))} to ${fmtDate(w.closes_at.slice(0, 10))}${w.check_in ? `; check-in ${fmtDate(w.check_in)}` : ""}. ${w.allot_by === "merit" ? "By merit" : "First come"}${Number(w.booking_fee) ? `; booking fee Rs ${Number(w.booking_fee)}` : ""}.`}>
         <Link href="/hostel/booking" className={btnGhost}>All bookings</Link>
         {manage && <Link href={`${base}?edit=1`} className={btnGhost}>Edit</Link>}
       </PageHeader>
@@ -69,11 +69,11 @@ export default async function BookingWindowPage({ params, searchParams }: { para
                   <tr key={o.id}>
                     <td className={td}>{o.hostel} <span className="text-[12.5px] text-cx-muted">{HOSTEL_KIND[o.kind] ?? o.kind}</span></td>
                     <td className={td}>{o.label} <span className="text-[12.5px] text-cx-muted">{o.sharing} a room</span></td>
-                    <td className={`${td} text-right tabular-nums`}>Rs {Number(o.fee).toLocaleString("en-IN")}</td>
-                    <td className={`${td} text-right tabular-nums`}>{o.seats}</td>
-                    <td className={`${td} text-right tabular-nums`}>{o.taken}</td>
-                    <td className={`${td} text-right tabular-nums`}>{o.free_beds}</td>
-                    <td className={`${td} text-right`}>{manage && <ActionForm action={removeOption}><input type="hidden" name="id" value={o.id} /><Submit className={btnQuiet} pending="Removing">Remove</Submit></ActionForm>}</td>
+                    <td className={`${td} tabular-nums`}>Rs {Number(o.fee).toLocaleString("en-IN")}</td>
+                    <td className={`${td} tabular-nums`}>{o.seats}</td>
+                    <td className={`${td} tabular-nums`}>{o.taken}</td>
+                    <td className={`${td} tabular-nums`}>{o.free_beds}</td>
+                    <td className={td}>{manage && <ActionForm action={removeOption}><input type="hidden" name="id" value={o.id} /><Submit className={btnQuiet} pending="Removing">Remove</Submit></ActionForm>}</td>
                   </tr>
                 ))}
               </Table>
@@ -81,7 +81,7 @@ export default async function BookingWindowPage({ params, searchParams }: { para
           </Section>
 
           <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
-            {FILTERS.map(([k, l]) => <Link key={k} href={`${base}${k ? `?status=${k}` : ""}`} className={`rounded-md px-2.5 py-1 ${status === k ? "bg-cx-raised font-medium text-cx-text" : "text-cx-text-2 hover:text-cx-text"}`}>{l}</Link>)}
+            {FILTERS.map(([k, l]) => <Link key={k} href={`${base}${k ? `?status=${k}` : ""}`} className={pick(status === k)}>{l}</Link>)}
           </div>
           <Section flush>
             {apps.length ? (
@@ -90,7 +90,7 @@ export default async function BookingWindowPage({ params, searchParams }: { para
                   <tr key={a.id} className="align-top">
                     <td className={td}>
                       <span className="font-medium text-cx-text">{a.name}</span>
-                      <span className="block text-[12.5px] text-cx-muted">{a.admission_no}{a.class_label ? ` · ${a.class_label}` : ""}{a.gender ? ` · ${a.gender}` : ""}</span>
+                      <span className="block text-[12.5px] text-cx-muted">{a.admission_no}{a.class_label ? `, ${a.class_label}` : ""}{a.gender ? `, ${a.gender}` : ""}</span>
                       {a.roommate && <span className="block text-[12.5px] text-cx-text-2">Roommate: {a.roommate}</span>}
                       {a.note && <span className="block text-[12.5px] text-cx-text-2">{a.note}</span>}
                     </td>
@@ -102,7 +102,7 @@ export default async function BookingWindowPage({ params, searchParams }: { para
                       {a.booking_bill_id && <span className="block text-[12.5px] text-cx-muted">Booking fee {a.booking_state === "paid" ? "paid" : "not paid"}</span>}
                       {a.reason && <span className="block text-[12.5px] text-cx-muted">{a.reason}</span>}
                     </td>
-                    <td className={`${td} text-right`}>
+                    <td className={td}>
                       {canAct && live && (
                         <div className="flex flex-col items-end gap-1.5">
                           {a.status === "allotted" && <ActionForm action={confirmRooms}><input type="hidden" name="window" value={wid} /><input type="hidden" name="app" value={a.id} /><Submit className={btnGhost} pending="Confirming">Confirm</Submit></ActionForm>}

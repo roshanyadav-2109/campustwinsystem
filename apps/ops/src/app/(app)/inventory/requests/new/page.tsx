@@ -15,7 +15,7 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
   const word = levels.edition === "school" ? "Section, subject or office" : "Department";
   return (
     <>
-      <PageHeader title="New purchase request" sub="Choose the items, say what they are for. The estimate decides who approves." />
+      <PageHeader title="New purchase request" sub="The estimate decides who approves." />
       <Section>
         <RequestForm init={newRequest(sp.u && (st.data ?? []).some((s: any) => String(s.id) === sp.u) ? sp.u : "")} stores={(st.data ?? []).map((s: any) => ({ id: Number(s.id), name: s.name }))}
           departments={(dp.data ?? []).map((d: any) => ({ id: Number(d.id), name: d.name }))}

@@ -30,9 +30,9 @@ export function ScanClient({ unit, school }: { unit: number; school: boolean }) 
   useEffect(() => { if (was.current && !pending && !ask && typed.current) ref.current?.focus(); was.current = pending; }, [pending, ask]);
   const btn = (d: "in" | "out", label: string) => (
     <button type="button" aria-pressed={dir === d} onClick={() => { setDir(d); setRes(null); ref.current?.focus(); }}
-      className={`h-10 flex-1 rounded-md border text-[14px] font-medium ${dir === d ? "border-cx-text bg-cx-text text-white" : "border-cx-line-strong bg-cx-card text-cx-text"}`}>{label}</button>
+      className={`h-12 flex-1 rounded-[10px] text-[15px] font-medium ${dir === d ? "bg-cx-accent text-white" : "bg-cx-block text-cx-text hover:bg-cx-hover"}`}>{label}</button>
   );
-  const tone = !res ? "" : res.flagged ? "border-cx-bad" : res.ok ? "border-cx-ok" : "border-cx-line-strong";
+  const tone = !res ? "" : res.flagged || !res.ok ? "bg-[#fdecec]" : "bg-[#e7f6ec]";
   return (
     <div className="max-w-lg space-y-3">
       <div className="flex gap-2">{btn("in", "Coming in")}{btn("out", "Going out")}</div>
@@ -49,11 +49,11 @@ export function ScanClient({ unit, school }: { unit: number; school: boolean }) 
         <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (reason.trim().length >= 3) go(ask, reason.trim()); }}>
           <div className="min-w-56 flex-1"><label className={labelCls} htmlFor="gate-why">Why no card?</label>
             <input required id="gate-why" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={150} autoFocus className={inputCls} placeholder="Card left at home" /></div>
-          <button className="h-10 rounded-md border border-cx-line-strong bg-cx-card px-3 text-[14px]" disabled={pending || reason.trim().length < 3}>Write it down</button>
+          <button className="h-10 rounded-[10px] border border-cx-line-strong bg-white px-3 text-[14px]" disabled={pending || reason.trim().length < 3}>Write it down</button>
         </form>
       )}
       {res && (
-        <div role="status" className={`rounded-md border-2 p-3 ${tone}`}>
+        <div role="status" className={`rounded-[14px] p-4 ${tone}`}>
           {res.name && <p className="text-[17px] font-semibold text-cx-text">{res.name}{res.detail ? <span className="ml-2 text-[13.5px] font-normal text-cx-muted">{res.detail}</span> : null}</p>}
           <p className={`text-[15px] ${res.flagged || !res.ok ? "text-cx-bad" : "text-cx-text-2"}`}>{res.message}</p>
         </div>

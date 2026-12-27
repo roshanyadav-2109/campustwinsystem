@@ -5,7 +5,6 @@ import { loose } from "@/lib/loose";
 import { PageHeader, Section, linkCls, inputCls, labelCls, btnPrimary } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { assignWorkOrder } from "../../actions";
-import { MaintenanceTabs } from "@/lib/facilities/tabs";
 import { drawItems, WorkPanel, type WorkOrder, type Part } from "@/lib/facilities/work-panel";
 import { catLabel, fmtWhen } from "@/lib/facilities/labels";
 import { withPeople, staffLink } from "@/lib/attach-people";
@@ -36,8 +35,7 @@ export default async function WorkOrderPage({ params }: { params: Promise<{ id: 
   ]);
   return (
     <>
-      <PageHeader title={`#${wo.id} ${wo.title}`} sub={<>{catLabel(wo.category)}{wo.facility ? ` · ${wo.facility.name}` : ""}{zone ? ` · ${zone.name}` : ""}{wo.pm_schedule_id ? " · preventive" : ""}</>} />
-      {unitsOf(ctx, "facility_zone").length > 0 && <MaintenanceTabs />}
+      <PageHeader show title={wo.title} sub={<>Work order {wo.id}, {catLabel(wo.category)}{wo.facility ? `, ${wo.facility.name}` : ""}{zone ? `, ${zone.name}` : ""}{wo.pm_schedule_id ? ", preventive" : ""}</>} />
       <div className="max-w-3xl space-y-4">
         {wo.asset && <p className="text-[13.5px]">Asset: <Link className={linkCls} href={`/assets/${wo.asset.id}`}>{wo.asset.code} {wo.asset.name}</Link></p>}
         <WorkPanel wo={wo} parts={(parts ?? []) as Part[]} items={drawItems(itemsRes.data)} canWork={canWork} desk={desk} />
@@ -56,10 +54,10 @@ export default async function WorkOrderPage({ params }: { params: Promise<{ id: 
           </Section>
         )}
         <Section title="History" flush>
-          <ul className="divide-y divide-cx-line text-[13px]">
+          <ul className="text-[13px]">
             {((log ?? []) as { at: string; action: string; note: string | null; by_name: string | null }[]).map((l, i) => (
               <li key={i} className="flex gap-3 px-5 py-2"><span className="w-32 shrink-0 text-cx-muted">{fmtWhen(l.at)}</span>
-                <span className="text-cx-text-2"><b className="font-medium text-cx-text">{l.action}</b>{l.by_name ? ` · ${l.by_name}` : ""}{l.note ? <span className="block">{l.note}</span> : null}</span></li>
+                <span className="text-cx-text-2"><b className="font-medium text-cx-text">{l.action}</b>{l.by_name ? `, ${l.by_name}` : ""}{l.note ? <span className="block">{l.note}</span> : null}</span></li>
             ))}
           </ul>
         </Section>

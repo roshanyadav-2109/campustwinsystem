@@ -25,7 +25,7 @@ export default async function Booking({ searchParams }: { searchParams: Promise<
   const manage = !!set.manage && !s.ctx.readOnly;
   return (
     <>
-      <PageHeader title="Hostel booking" sub={set.on ? "Students apply in CampusTwin; rooms are given here." : "Off for this institution."} />
+      <PageHeader title="Hostel booking" sub={set.on ? undefined : "Hostel booking is off for this institution."} />
       {s.hostel && <HostelFrame s={s} at="/booking" />}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-4">
@@ -37,10 +37,10 @@ export default async function Booking({ searchParams }: { searchParams: Promise<
                     <td className={td}><Link href={`/hostel/booking/${w.id}`} className="font-medium text-cx-text hover:underline">{w.name}</Link>
                       <span className="ml-2"><Status tone={w.status === "open" ? "ok" : w.status === "draft" ? "warn" : "off"}>{WINDOW_STATUS[w.status] ?? w.status}</Status></span></td>
                     <td className={td}>{fmtDate(w.opens_at.slice(0, 10))} to {fmtDate(w.closes_at.slice(0, 10))}{w.check_in ? <span className="block text-[12.5px] text-cx-muted">Check-in {fmtDate(w.check_in)}</span> : null}</td>
-                    <td className={`${td} text-right tabular-nums`}>{w.applied}</td>
-                    <td className={`${td} text-right tabular-nums`}>{w.waiting}</td>
-                    <td className={`${td} text-right tabular-nums`}>{w.offered}</td>
-                    <td className={`${td} text-right tabular-nums`}>{w.confirmed + w.checked_in}</td>
+                    <td className={`${td} tabular-nums`}>{w.applied}</td>
+                    <td className={`${td} tabular-nums`}>{w.waiting}</td>
+                    <td className={`${td} tabular-nums`}>{w.offered}</td>
+                    <td className={`${td} tabular-nums`}>{w.confirmed + w.checked_in}</td>
                   </tr>
                 ))}
               </Table>

@@ -40,18 +40,17 @@ function GoogleMark() {
   );
 }
 
-// An institution's own link: /login?org=<campustwin address> shows its name and colour (public details only).
-type Brand = { name: string; colour: string; logo: string | null };
+// An institution's own link: /login?org=<campustwin address> shows its name and logo (public details only).
+type Brand = { name: string; logo: string | null };
 async function brandFor(slug: string | undefined): Promise<Brand | null> {
   const s = (slug ?? "").toLowerCase();
   if (!SLUG_RE.test(s)) return null;
   try {
-    const { data } = await serviceClient().from("school").select("name, short_name, primary_color, logo_url").eq("slug", s).maybeSingle();
-    const d = data as { name: string; short_name: string | null; primary_color: string | null; logo_url: string | null } | null;
+    const { data } = await serviceClient().from("school").select("name, short_name, logo_url").eq("slug", s).maybeSingle();
+    const d = data as { name: string; short_name: string | null; logo_url: string | null } | null;
     if (!d) return null;
     return {
       name: d.short_name || d.name,
-      colour: /^#[0-9a-fA-F]{6}$/.test(d.primary_color ?? "") ? (d.primary_color as string) : "#0a0a0a",
       logo: d.logo_url && /^https:\/\//.test(d.logo_url) ? d.logo_url : null,
     };
   } catch {
@@ -66,42 +65,43 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const problem = sp.error ? ERRORS[sp.error] ?? ERRORS.google_failed : null;
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex h-12 items-center gap-2.5 border-b-[3px] bg-cx-bar px-4 text-white" style={{ borderBottomColor: brand?.colour ?? "#0a0a0a" }}>
+      <header className="flex h-16 items-center gap-2.5 px-4 sm:px-6">
         {brand?.logo && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={brand.logo} alt="" className="h-7 w-auto max-w-[120px] rounded-[3px] bg-white object-contain p-0.5" />
         )}
-        <span className="text-[15px] font-semibold tracking-[-0.01em]">{brand?.name ?? "Eternity"}</span>
-        {!brand && <span className="text-[15px] text-white/70">Operations</span>}
-        {brand && <span className="ml-auto text-[12.5px] text-white/60">Eternity Operations</span>}
+        {brand ? <span className="text-[15px] font-semibold tracking-[-0.01em] text-cx-text">{brand.name}</span>
+          // eslint-disable-next-line @next/next/no-img-element
+          : <img src="/eternity-wordmark.webp" alt="Eternity" width={77} height={19} className="block h-[19px] w-auto" />}
+        <span className={`text-[14px] text-cx-muted ${brand ? "ml-auto" : ""}`}>{brand ? "Eternity Operations" : "Operations"}</span>
       </header>
       <main className="flex flex-1 items-start justify-center px-4 pt-[12vh]">
         <div className="w-full max-w-[380px]">
           <h1 className="text-[24px] font-semibold leading-8 text-cx-text">Sign in</h1>
           <p className="mb-6 mt-1 text-[14px] text-cx-muted">Hostels, mess, transport, library, front desk, stores and facilities, for campus operations staff. Students, parents and teachers use CampusTwin.</p>
-          {problem && <p role="alert" className="mb-4 rounded-md border border-cx-line bg-cx-card px-3 py-2 text-[13px] text-cx-bad">{problem}</p>}
-          <div className="space-y-4 rounded-[10px] border border-cx-line bg-cx-card p-5">
+          {problem && <p role="alert" className="mb-4 rounded-[10px] bg-[#fdecec] px-3 py-2 text-[13px] text-cx-bad">{problem}</p>}
+          <div className="space-y-4 rounded-[14px] bg-cx-block p-5">
             {(GOOGLE || MICROSOFT) && (
               <>
                 {GOOGLE && (
-                  <a href={`/auth/google/start?next=${encodeURIComponent(next)}`} className="flex h-9 w-full items-center justify-center gap-2 rounded-md border border-cx-line-strong bg-cx-card text-[13.5px] font-medium text-cx-text hover:bg-cx-raised">
+                  <a href={`/auth/google/start?next=${encodeURIComponent(next)}`} className="flex h-10 w-full items-center justify-center gap-2 rounded-[10px] border border-cx-line-strong bg-white text-[13.5px] font-medium text-cx-text hover:bg-cx-raised">
                     <GoogleMark /> Continue with Google
                   </a>
                 )}
                 {MICROSOFT && (
-                  <a href={`/auth/microsoft/start?next=${encodeURIComponent(next)}`} className="flex h-9 w-full items-center justify-center gap-2 rounded-md border border-cx-line-strong bg-cx-card text-[13.5px] font-medium text-cx-text hover:bg-cx-raised">
+                  <a href={`/auth/microsoft/start?next=${encodeURIComponent(next)}`} className="flex h-10 w-full items-center justify-center gap-2 rounded-[10px] border border-cx-line-strong bg-white text-[13.5px] font-medium text-cx-text hover:bg-cx-raised">
                     <MicrosoftMark /> Continue with Microsoft
                   </a>
                 )}
-                <p className="text-[12px] leading-5 text-cx-faint">Recommended: Google and Microsoft accounts have their own 2-step verification.</p>
-                <div className="flex items-center gap-3 text-[12px] text-cx-faint"><span className="h-px flex-1 bg-cx-line" />or use a password<span className="h-px flex-1 bg-cx-line" /></div>
+                <p className="text-[12px] leading-5 text-cx-muted">Recommended: Google and Microsoft accounts have their own 2-step verification.</p>
+                <div className="flex items-center gap-3 text-[12px] text-cx-muted"><span className="h-px flex-1 bg-cx-line" />or use a password<span className="h-px flex-1 bg-cx-line" /></div>
               </>
             )}
             <LoginForm next={next} />
           </div>
           <p className="mt-4 text-[12.5px] leading-5 text-cx-muted">Signed in to another Eternity product on this browser? You are signed in here too.</p>
           <p className="mt-2 text-[12.5px] leading-5 text-cx-muted">Your login is your CampusTwin staff login. No login yet? Ask your office.</p>
-          {brand && <p className="mt-6 text-[12px] text-cx-faint">Powered by Eternity</p>}
+          {brand && <p className="mt-6 text-[12px] text-cx-muted">Powered by Eternity</p>}
         </div>
       </main>
     </div>

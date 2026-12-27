@@ -26,7 +26,7 @@ export default async function SignInHelp() {
   const state = new Map(((st ?? []) as State[]).map((x) => [x.user_id, x]));
   return (
     <div className="max-w-[1100px]">
-      <PageHeader title="Sign-in help" sub="Set-password links, 2-step resets and devices. The head, the main admin, owner logins and other IT coordinators are helped by the main admin." />
+      <PageHeader title="Sign-in help" sub="The head, the main admin, owner logins and other IT coordinators are helped by the main admin." />
       <Section flush>
         {res.error ? <Empty>{res.error}</Empty> : rows.length ? (
           <Table head={[{ label: "Person" }, { label: "Roles" }, { label: "Last sign-in" }, { label: "Help" }]}>
@@ -42,7 +42,7 @@ export default async function SignInHelp() {
                       : r.protected ? <span className="text-[12.5px] text-cx-muted">Helped by the main admin</span>
                       : s ? (
                         <>
-                          <p className="text-[12px] text-cx-faint">{s.via_provider ? "Google or Microsoft" : s.has_password ? "Has a password" : "No password yet"} · {s.totp + s.passkeys > 0 ? "2-step set up" : "no 2-step"}</p>
+                          <p className="text-[12px] text-cx-faint">{s.via_provider ? "Google or Microsoft" : s.has_password ? "Has a password" : "No password yet"}, {s.totp + s.passkeys > 0 ? "2-step set up" : "no 2-step"}</p>
                           <HelpRow user={r.user_id} hasPassword={s.has_password} steps={s.totp + s.passkeys} viaProvider={s.via_provider} />
                         </>
                       ) : null}

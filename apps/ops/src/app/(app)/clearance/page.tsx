@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getOpsCtx, seesArea } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { fmtDate } from "@/lib/format";
-import { PageHeader, Section, Empty, Table, td, btnGhost, btnPrimary, inputCls, labelCls, Status, Kpi, kpiStrip } from "@/components/ui";
+import { PageHeader, Section, Empty, Table, td, btnGhost, btnPrimary, inputCls, labelCls, Status, Kpi, kpiStrip, pick } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { checkAgain, markClearance } from "./actions";
 
@@ -40,11 +40,11 @@ export default async function Clearance({ searchParams }: { searchParams: Promis
   };
   return (
     <>
-      <PageHeader title="Clearance" sub="No dues for students leaving. They see the result in CampusTwin." />
+      <PageHeader title="Clearance" sub="Students see the result in CampusTwin." />
       <div className="mb-4 flex flex-wrap items-center gap-1.5">
         {areas.map((a) => (
           <Link key={a} href={q({ area: a, run: undefined })} aria-current={a === area ? "page" : undefined}
-            className={`rounded-md border px-2.5 py-1 text-[13px] ${a === area ? "border-cx-text bg-cx-raised font-medium" : "border-cx-line text-cx-text-2 hover:border-cx-line-strong"}`}>{AREA_LABEL[a]}</Link>
+            className={pick(a === area)}>{AREA_LABEL[a]}</Link>
         ))}
       </div>
       {!d.can ? <Empty>You do not look after {AREA_LABEL[area].toLowerCase()} students here.</Empty> : !runs.length ? <Empty>No clearance is open. The Registrar starts it in CampusTwin for a final-year batch.</Empty> : (

@@ -18,7 +18,7 @@ export default async function NewTicket({ searchParams }: { searchParams: Promis
   const context = one("context").slice(0, 4000);
   return (
     <div className="max-w-[720px]">
-      <PageHeader title="New ticket" sub="Eternity's team replies here." />
+      <PageHeader title="New ticket" />
       <Section>
         <ActionForm action={newTicket} className="grid gap-3">
           <input type="hidden" name="idem" value={crypto.randomUUID()} />

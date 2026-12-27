@@ -64,7 +64,7 @@ export function TabletsManager({ devices, people, units, kindUnits, pinRequired,
                 <td className={td}>{STATE[d.state] ?? d.state}</td>
                 <td className={td}>{when(d.last_used_at)}</td>
                 <td className={td}>{d.now ?? ""}</td>
-                <td className={`${td} text-right whitespace-nowrap`}>
+                <td className={`${td} whitespace-nowrap`}>
                   <button type="button" className={btnGhost} disabled={pending} onClick={() => { setEdit(d); setKind(d.kind); }}>Edit</button>{" "}
                   <button type="button" className={btnGhost} disabled={pending} onClick={() => run(() => tabletCode(d.id), (r) => setCode({ id: d.id, code: r.code, until: r.expires }))}>{d.state === "active" || d.state === "stopped" ? "Set up again" : "Get code"}</button>{" "}
                   {d.state !== "stopped" && <button type="button" className={btnGhost} disabled={pending} onClick={() => { if (confirm(`Stop ${d.name}? It signs out at once.`)) run(() => stopTablet(d.id)); }}>Stop</button>}

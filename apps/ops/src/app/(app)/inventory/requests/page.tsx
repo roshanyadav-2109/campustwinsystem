@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
-import { purCtx, PUR_TABS, REQ_STATUS, REQ_TONE, staffNames, num } from "@/lib/purchase/data";
-import { SectionTabs, money } from "@/lib/library/ui";
-import { PageHeader, Section, Empty, Table, td, btnPrimary, Status } from "@/components/ui";
+import { purCtx, REQ_STATUS, REQ_TONE, staffNames, num } from "@/lib/purchase/data";
+import { money } from "@/lib/library/ui";
+import { PageHeader, Section, Empty, Table, td, btnPrimary, Status, pick } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 
 export const metadata = { title: "Purchase requests" };
@@ -31,14 +31,13 @@ export default async function Requests({ searchParams }: { searchParams: Promise
   const storeName = new Map(ctx.units.filter((u) => u.kind === "store").map((u) => [u.id, u.name]));
   const tab = (key: string, label: string, n?: number) => (
     <Link key={key} href={`/inventory/requests?v=${key}`} aria-current={view === key ? "page" : undefined}
-      className={`rounded-md border px-2.5 py-1 text-[13px] ${view === key ? "border-cx-text bg-cx-text text-white" : "border-cx-line-strong bg-cx-card text-cx-text-2 hover:bg-cx-raised"}`}>{label}{n ? ` (${n})` : ""}</Link>
+      className={pick(view === key)}>{label}{n ? ` (${n})` : ""}</Link>
   );
   return (
     <>
-      <PageHeader title="Purchase requests" sub="Every request of the institution, from departments and from the stores, with approval by amount.">
+      <PageHeader title="Purchase requests">
         {canWrite && access.staff && <Link href="/inventory/requests/new" className={btnPrimary}>New request</Link>}
       </PageHeader>
-      <SectionTabs items={PUR_TABS} at="/inventory/requests" qs="" />
       <div className="mb-3 flex gap-1.5">{tab("me", "Waiting for me", mine.size)}{tab("open", "Open")}{tab("all", "All")}</div>
       <Section flush>
         {!shown.length ? <Empty>{view === "me" ? "Nothing is waiting for your decision." : "No requests here."}</Empty> : (
@@ -48,7 +47,7 @@ export default async function Requests({ searchParams }: { searchParams: Promise
                 <td className={td}><Link href={`/inventory/requests/${r.id}`} className="font-medium text-cx-link hover:underline">{r.req_no ?? "Draft"}</Link>{r.reorder ? <span className="block text-[12px] text-cx-muted">Reorder</span> : null}</td>
                 <td className={td}>{r.store_unit_id ? storeName.get(num(r.store_unit_id)) ?? r.dept_name : r.dept_name}{r.needed_by ? <span className="block text-[12px] text-cx-muted">Needed by {fmtDate(r.needed_by)}</span> : null}</td>
                 <td className={`${td} max-w-[320px] truncate`}>{r.purpose}</td>
-                <td className={`${td} text-right tabular-nums`}>{money(r.est_total)}</td>
+                <td className={`${td} tabular-nums`}>{money(r.est_total)}</td>
                 <td className={td}>{names.get(num(r.requested_by)) ?? ""}<span className="block text-[12px] text-cx-muted">{fmtDate(String(r.created_at).slice(0, 10))}</span></td>
                 <td className={td}><Status tone={REQ_TONE[r.status] ?? "off"}>{REQ_STATUS[r.status] ?? r.status}</Status>
                   {waiting.has(num(r.id)) ? <span className="block text-[12px] text-cx-muted">at {title(waiting.get(num(r.id))!)}</span> : null}</td>

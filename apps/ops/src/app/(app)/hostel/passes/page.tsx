@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { hostelScope, fmtWhen, PASS_STATUS } from "@/lib/hostel/data";
 import { todayIST } from "@/lib/format";
-import { PageHeader, Section, Empty, Table, td, inputCls, inputBase, labelCls, btnPrimary, btnGhost, Status } from "@/components/ui";
+import { PageHeader, Section, Empty, Table, td, inputCls, inputBase, labelCls, btnPrimary, btnGhost, Status, pick } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { approvePasses, issuePass, passStep, setParentGate } from "../actions";
 import { TickBar } from "@/components/tick-bar";
@@ -40,23 +40,23 @@ export default async function Passes({ searchParams }: { searchParams: Promise<{
   const { nowIst, backIst } = passTimes();
   return (
     <>
-      <PageHeader title="Passes" sub="Outings and home visits. Families are told at each step." />
+      <PageHeader title="Passes" sub="Families are told at each step." />
       <HostelFrame s={s} at="/passes" />
       <div className="mb-3 flex gap-1.5 text-[13px]">
-        {VIEWS.map(([k, l]) => <Link key={k} href={`/hostel/passes${s.qs}&v=${k}`} className={`rounded-md px-2.5 py-1 ${view === k ? "bg-cx-raised font-medium text-cx-text" : "text-cx-text-2 hover:text-cx-text"}`}>{l}</Link>)}
+        {VIEWS.map(([k, l]) => <Link key={k} href={`/hostel/passes${s.qs}&v=${k}`} className={pick(view === k)}>{l}</Link>)}
       </div>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-4">
         {bulk.length > 1 && (
-          <div className="rounded-[10px] border border-cx-line bg-cx-card">
+          <div className="rounded-[14px] bg-cx-block">
             <ActionForm action={approvePasses}>
-              <p className="border-b border-cx-line px-5 py-3 text-[14px] font-medium text-cx-text">Waiting for approval ({bulk.length})</p>
-              <ul className="divide-y divide-cx-line">
+              <p className="px-5 py-3 text-[14px] font-medium text-cx-text">Waiting for approval ({bulk.length})</p>
+              <ul>
                 {bulk.map((p) => (
                   <li key={p.id}>
-                    <label className="flex cursor-pointer items-center gap-3 px-5 py-2.5 text-[13.5px] hover:bg-cx-raised">
+                    <label className="flex cursor-pointer items-center gap-3 px-5 py-2.5 text-[13.5px] hover:bg-cx-hover">
                       <input type="checkbox" name="pass" value={p.id} defaultChecked className="h-4 w-4" />
-                      <span className="min-w-0 flex-1"><span className="font-medium text-cx-text">{p.student_name}</span> <span className="text-cx-muted">· {p.kind === "home" ? "Home visit" : "Outing"} · {fmtWhen(p.out_at)} to {fmtWhen(p.back_by)}</span>
+                      <span className="min-w-0 flex-1"><span className="font-medium text-cx-text">{p.student_name}</span> <span className="ml-1.5 text-cx-muted">{p.kind === "home" ? "Home visit" : "Outing"}, {fmtWhen(p.out_at)} to {fmtWhen(p.back_by)}</span>
                         <span className="block truncate text-[12.5px] text-cx-muted">{p.reason}</span></span>
                     </label>
                   </li>
@@ -82,7 +82,7 @@ export default async function Passes({ searchParams }: { searchParams: Promise<{
                     {p.left_at && <span className="block text-[12px] text-cx-muted">left {fmtWhen(p.left_at)}{p.returned_at ? `, back ${fmtWhen(p.returned_at)}` : ""}</span>}
                     {p.decision_note && <span className="block max-w-48 truncate text-[12px] text-cx-muted" title={p.decision_note}>{p.decision_note}</span>}
                   </td>
-                  <td className={`${td} text-right`}>{s.canAct && p.can_act && <PassButtons p={p} parent={parent.has(p.id)} />}</td>
+                  <td className={td}>{s.canAct && p.can_act && <PassButtons p={p} parent={parent.has(p.id)} />}</td>
                 </tr>
               ))}
             </Table>
@@ -93,7 +93,7 @@ export default async function Passes({ searchParams }: { searchParams: Promise<{
           <Section title="Give a pass" desc="Already approved, e.g. an emergency home visit.">
             <ActionForm action={issuePass} className="space-y-3" reset>
               <div><label className={labelCls} htmlFor="student">Student</label>
-                <select id="student" name="student" className={inputCls} required>{residents.map((r) => <option key={r.student_id} value={r.student_id}>{r.student_name} · {r.room}</option>)}</select></div>
+                <select id="student" name="student" className={inputCls} required>{residents.map((r) => <option key={r.student_id} value={r.student_id}>{r.student_name}, {r.room}</option>)}</select></div>
               <div><label className={labelCls} htmlFor="kind">Kind</label><select id="kind" name="kind" className={inputCls}><option value="outing">Outing</option><option value="home">Home visit</option></select></div>
               <div><label className={labelCls} htmlFor="reason">Reason</label><input id="reason" name="reason" maxLength={300} required className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="out">Leaves</label><input id="out" name="out" type="datetime-local" defaultValue={nowIst} required className={inputCls} /></div>

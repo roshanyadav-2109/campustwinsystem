@@ -47,7 +47,7 @@ export default async function ConductorPage({ searchParams }: { searchParams: SP
           </>
         ) : runs.length && f ? (
           <Section title="Open a run" desc="Not crew today. Pick a run." flush>
-            <ul className="divide-y divide-cx-line">
+            <ul>
               {runs.map((a) => (
                 <li key={a.id} className="px-5 py-2.5 text-[13.5px]">
                   <Link href={`/transport/conductor?run=${a.id}`} className={linkCls}>{f.buses.find((b) => b.id === a.bus_id)?.code}</Link>{" "}

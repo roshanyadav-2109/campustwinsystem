@@ -33,7 +33,7 @@ export default async function BusesPage() {
 
       <Section title="Runs this year" desc="Which bus drives which route, with its regular driver and conductor." flush>
         {f.runs.length === 0 ? <Empty>No runs yet.</Empty> : (
-          <ul className="divide-y divide-cx-line">
+          <ul>
             {f.runs.map((a) => {
               const bus = f.buses.find((b) => b.id === a.bus_id); const route = f.routes.find((r) => r.id === a.route_id);
               return (
@@ -53,8 +53,8 @@ export default async function BusesPage() {
                     </ActionForm>
                   ) : (
                     <p className="text-[13.5px] text-cx-text-2">
-                      <span className="font-medium text-cx-text">{bus?.code}</span> on {route?.code} {route?.name} · driver {name(a.driver_staff_id) || "none"} · conductor {name(a.conductor_staff_id) || "none"}
-                      {!a.is_active && <> · <Status tone="off">Off</Status></>}
+                      <span className="font-medium text-cx-text">{bus?.code}</span> on {route?.code} {route?.name}, driver {name(a.driver_staff_id) || "none"}, conductor {name(a.conductor_staff_id) || "none"}
+                      {!a.is_active && <>{" "}<Status tone="off">Off</Status></>}
                     </p>
                   )}
                 </li>
@@ -63,7 +63,7 @@ export default async function BusesPage() {
           </ul>
         )}
         {t.yearId && writableRoutes.length > 0 && f.buses.length > 0 && staff.length > 0 && (
-          <div className="border-t border-cx-line px-5 py-4">
+          <div className="px-5 py-4">
             <p className="mb-2 text-[13px] font-medium text-cx-text">New run</p>
             <ActionForm action={saveRun} className="grid items-end gap-2 [grid-template-columns:repeat(auto-fit,minmax(140px,1fr))]" reset>
               <div><label className={labelCls}>Bus</label><select required name="bus_id" className={sel}>{writableBuses.map((b) => <option key={b.id} value={b.id}>{b.code}</option>)}</select></div>
@@ -79,7 +79,7 @@ export default async function BusesPage() {
       <div className="mt-4">
         <Section title="Buses" flush>
           {f.buses.length === 0 ? <Empty>No buses yet.</Empty> : (
-            <ul className="divide-y divide-cx-line">
+            <ul>
               {f.buses.map((b) => (
                 <li key={b.id} className="px-5 py-3">
                   {canBus(b.ops_unit_id) ? (
@@ -96,8 +96,8 @@ export default async function BusesPage() {
                         <Link href={`/transport/records?bus=${b.id}`} className={linkCls}>Papers</Link></div>
                     </ActionForm>
                   ) : (
-                    <p className="text-[13.5px] text-cx-text-2"><span className="font-medium text-cx-text">{b.code}</span> {b.registration_no} · {b.capacity ?? "?"} seats · {groupName(t, b.ops_unit_id)}
-                      {" · "}<Link href={`/transport/records?bus=${b.id}`} className={linkCls}>Papers</Link></p>
+                    <p className="text-[13.5px] text-cx-text-2"><span className="font-medium text-cx-text">{b.code}</span> {b.registration_no}, {b.capacity ?? "?"} seats, {groupName(t, b.ops_unit_id)}
+                      {", "}<Link href={`/transport/records?bus=${b.id}`} className={linkCls}>Papers</Link></p>
                   )}
                 </li>
               ))}

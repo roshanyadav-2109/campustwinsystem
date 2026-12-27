@@ -1,10 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { gateScope, DESK_TABS, PASS_STATUS } from "@/lib/frontdesk/data";
-import { UnitSwitch, SectionTabs } from "@/lib/library/ui";
+import { gateScope, PASS_STATUS } from "@/lib/frontdesk/data";
+import { UnitSwitch } from "@/lib/library/ui";
 import { ActBtn } from "@/lib/library/buttons";
-import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, btnGhost, Status } from "@/components/ui";
+import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, btnGhost, Status, pick } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { fmtTime } from "@/lib/format";
 import { passRaise, passDecide } from "../actions";
@@ -30,13 +30,12 @@ export default async function Passes({ searchParams }: { searchParams: Promise<{
   const nWaiting = (waiting ?? []).length;
   return (
     <>
-      <PageHeader title="Early pick-up passes" sub="Approve or decline requests, and record when the child leaves." />
+      <PageHeader title="Early pick-up passes" />
       <UnitSwitch units={s.units} current={s.unit?.id ?? null} base="/front-desk/passes" label="Desk" />
-      <SectionTabs items={DESK_TABS(false)} at="/front-desk/passes" qs={s.qs} />
       <div className="mb-3 flex flex-wrap gap-1.5">
         {VIEWS.map(([k, l]) => (
           <Link key={k} href={`/front-desk/passes${s.qs}${s.qs ? "&" : "?"}v=${k}`} aria-current={view === k ? "page" : undefined}
-            className={`rounded-md border px-2.5 py-1 text-[13px] ${view === k ? "border-cx-text bg-cx-text text-white" : "border-cx-line-strong bg-cx-card text-cx-text-2"}`}>{l}{k === "waiting" && nWaiting ? ` (${nWaiting})` : ""}</Link>
+            className={pick(view === k)}>{l}{k === "waiting" && nWaiting ? ` (${nWaiting})` : ""}</Link>
         ))}
       </div>
       <Section flush>
@@ -44,13 +43,13 @@ export default async function Passes({ searchParams }: { searchParams: Promise<{
           <Table head={[{ label: "Student" }, { label: "Leaves" }, { label: "With" }, { label: "Reason" }, { label: "Status" }, { label: "" }]}>
             {rows.map((p) => (
               <tr key={p.id}>
-                <td className={td}><span className="font-medium text-cx-text">{p.student_name}</span> <span className="text-[12.5px] text-cx-muted">{[p.class_label, p.admission_no].filter(Boolean).join(" · ")}</span></td>
+                <td className={td}><span className="font-medium text-cx-text">{p.student_name}</span> <span className="text-[12.5px] text-cx-muted">{[p.class_label, p.admission_no].filter(Boolean).join(", ")}</span></td>
                 <td className={td}>{new Date(p.leave_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })} {fmtTime(p.leave_at)}</td>
                 <td className={td}>{p.pickup_name}{p.pickup_relation ? ` (${p.pickup_relation})` : ""}{p.pickup_phone ? <span className="block text-[12.5px] text-cx-muted">{p.pickup_phone}</span> : null}</td>
                 <td className={td}>{p.reason}</td>
                 <td className={td}><Status tone={tone(p.status)}>{PASS_STATUS[p.status] ?? p.status}{p.status === "left" && p.left_at ? ` ${fmtTime(p.left_at)}` : ""}</Status>
                   {p.decision_note ? <span className="block text-[12px] text-cx-muted">{p.decision_note}</span> : null}</td>
-                <td className={`${td} whitespace-nowrap text-right`}>
+                <td className={`${td} whitespace-nowrap`}>
                   {s.canAct && p.status === "requested" && (
                     <span className="inline-flex flex-wrap justify-end gap-1.5">
                       <ActBtn action={passDecide} fields={{ id: p.id, status: "approved" }} label="Approve" />

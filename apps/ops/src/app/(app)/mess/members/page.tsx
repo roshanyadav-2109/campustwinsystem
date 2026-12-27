@@ -45,12 +45,12 @@ export default async function Members({ searchParams }: { searchParams: Promise<
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Section flush>
           {plans.length ? (
-            <ul className="divide-y divide-cx-line">
+            <ul>
               {plans.map((p) => (
                 <li key={p.plan_id} className="px-5 py-2.5 text-[13.5px]">
                   <div className="flex flex-wrap items-baseline gap-2">
                     <span className="font-medium text-cx-text">{p.name}</span>
-                    <span className="text-[12.5px] text-cx-muted">{p.admission_no}{p.room ? ` · ${p.room}` : ""} · {mealsText(p.meals)} · from {fmtDate(p.from_date)}{p.to_date ? ` to ${fmtDate(p.to_date)}` : ""}</span>
+                    <span className="text-[12.5px] text-cx-muted">{p.admission_no}{p.room ? `, ${p.room}` : ""}, {mealsText(p.meals)}, from {fmtDate(p.from_date)}{p.to_date ? ` to ${fmtDate(p.to_date)}` : ""}</span>
                     <span className="ml-auto text-[12.5px] text-cx-text-2">{DIET_LABEL[p.diet] ?? p.diet}{p.avoid.length ? `, no ${p.avoid.map((a) => AVOID_LABEL[a] ?? a).join(", ").toLowerCase()}` : ""}</span>
                   </div>
                   {s.canAct && (!p.to_date || p.to_date >= today) && (
@@ -91,7 +91,7 @@ export default async function Members({ searchParams }: { searchParams: Promise<
               <Section title="Asked to join" desc="Students who asked from CampusTwin. Approving puts them on the plan.">
                 <ul className="space-y-3 text-[13px]">{joins.map((r) => (
                   <li key={r.id} className="space-y-1.5">
-                    <p><span className="font-medium text-cx-text">{r.name}</span> <span className="text-cx-muted">· {r.admission_no}{r.class_label ? ` · ${r.class_label}` : ""}{r.room ? ` · ${r.room}` : ""}</span></p>
+                    <p><span className="font-medium text-cx-text">{r.name}</span> <span className="ml-1.5 text-cx-muted">{r.admission_no}{r.class_label ? `, ${r.class_label}` : ""}{r.room ? `, ${r.room}` : ""}</span></p>
                     <p className="text-cx-text-2">{mealsText(r.meals)} from {fmtDate(r.from_date)}{r.note ? `: ${r.note}` : ""}</p>
                     <div className="flex flex-wrap gap-2">
                       <ActionForm action={decideJoin}><Hidden name="id" value={r.id} /><Hidden name="step" value="approve" /><Submit className={btnPrimary} pending="Saving">Approve</Submit></ActionForm>
@@ -114,7 +114,7 @@ export default async function Members({ searchParams }: { searchParams: Promise<
                   <Hidden name="mess" value={s.mess.unit_id} />
                   <ul className="space-y-1 text-[13px]">{results.map((r) => (
                     <li key={r.student_id}><label className="flex items-center gap-2"><input type="checkbox" name="student" value={r.student_id} disabled={!!r.mess} />
-                      <span>{r.name} <span className="text-cx-muted">· {r.admission_no}{r.class_label ? ` · ${r.class_label}` : ""}{r.hostel ? ` · ${r.hostel}` : ""}{r.mess ? ` (on ${r.mess})` : ""}</span></span></label></li>))}</ul>
+                      <span>{r.name} <span className="ml-1.5 text-cx-muted">{r.admission_no}{r.class_label ? `, ${r.class_label}` : ""}{r.hostel ? `, ${r.hostel}` : ""}{r.mess ? ` (on ${r.mess})` : ""}</span></span></label></li>))}</ul>
                   {mealBoxes()}
                   <div><label className={labelCls} htmlFor="from1">From</label><input id="from1" name="from" type="date" required defaultValue={today} className={inputCls} /></div>
                   <Submit className={`${btnPrimary} w-full`} pending="Saving">Put on the plan</Submit>

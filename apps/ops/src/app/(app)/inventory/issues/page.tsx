@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { purCtx, PUR_TABS, staffNames, num } from "@/lib/purchase/data";
-import { SectionTabs, qty } from "@/lib/library/ui";
+import { purCtx, staffNames, num } from "@/lib/purchase/data";
+import { qty } from "@/lib/library/ui";
 import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, Status } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { CallForm } from "@/lib/purchase/forms";
@@ -31,8 +31,7 @@ export default async function Issues() {
   const stores = new Map(ctx.units.filter((u) => u.kind === "store").map((u) => [u.id, u.name]));
   return (
     <>
-      <PageHeader title="Issue to staff" sub="Stock that leaves the store for a department and a person, with their acknowledgement and any returns." />
-      <SectionTabs items={PUR_TABS} at="/inventory/issues" qs="" />
+      <PageHeader title="Issue to staff" />
       <div className="grid gap-4">
         {desk && (
           <Section title="Issue stock">
@@ -63,7 +62,7 @@ export default async function Issues() {
                     <td className={td}>{i?.name} <span className="text-cx-muted">{qty(r.qty)} {i?.unit}</span>{num(r.returned_qty) ? <span className="block text-[12px] text-cx-muted">{qty(r.returned_qty)} returned</span> : null}{r.purpose ? <span className="block text-[12px] text-cx-muted">{r.purpose}</span> : null}</td>
                     <td className={td}>{r.to_name}<span className="block text-[12px] text-cx-muted">{r.dept_name}</span></td>
                     <td className={td}><Status tone={r.status === "issued" ? "warn" : r.status === "acknowledged" ? "ok" : "off"}>{WORD[r.status] ?? r.status}</Status>{r.ack_note ? <span className="block text-[12px] text-cx-muted">{r.ack_note}</span> : null}</td>
-                    <td className={`${td} text-right`}>
+                    <td className={td}>
                       <div className="flex flex-col items-end gap-1.5">
                         {desk && r.status === "issued" && r.to_staff_id == null && <CallForm fn="pur_issue_ack" fields={{ a_p_id: r.id, a_p_note: "Signed for on paper" }} ok="Recorded." submit="Signed on paper" />}
                         {desk && out > 0 && (

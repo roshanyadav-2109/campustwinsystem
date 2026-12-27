@@ -3,7 +3,6 @@ import { requireArea, unitsOf } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, btnGhost, linkCls, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { FacilityTabs } from "@/lib/facilities/tabs";
 import { FACILITY_KINDS, EQUIPMENT, kindLabel } from "@/lib/facilities/labels";
 import { saveFacility, importExamRooms } from "./actions";
 
@@ -31,12 +30,11 @@ export default async function Facilities({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader title="Rooms and equipment" sub="Halls marked “needs approval” wait for the facilities desk." />
-      <FacilityTabs desk={desk} />
+      <PageHeader title="Rooms and equipment" />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Section flush title={`${rows.length} in the register`} right={
           <div className="flex flex-wrap items-center gap-2 text-[13px]">
-            {zones.length > 1 && <form className="flex items-center gap-2"><select name="zone" defaultValue={zoneId || ""} className="rounded-md border border-cx-line-strong bg-cx-card px-2 py-1 text-[13px]" aria-label="Zone">
+            {zones.length > 1 && <form className="flex items-center gap-2"><select name="zone" defaultValue={zoneId || ""} className="h-9 rounded-[8px] border border-cx-line-strong bg-white px-2 text-[13px]" aria-label="Zone">
               <option value="">All zones</option>{zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select>
               <button className={btnGhost} type="submit">Show</button></form>}
             <Link className={linkCls} href={sp.all ? (zoneId ? `?zone=${zoneId}` : "/facilities") : q({ all: "1" })}>{sp.all ? "Hide closed" : "Show closed"}</Link>
@@ -45,13 +43,13 @@ export default async function Facilities({ searchParams }: { searchParams: Promi
             <Table head={[{ label: "Room" }, { label: "Kind" }, { label: "Where" }, { label: "Seats", right: true }, { label: "Booking" }, { label: "" }]}>
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <td className={td}><span className="font-medium text-cx-text">{r.name}</span>{r.code ? <span className="text-cx-muted"> · {r.code}</span> : null}
+                  <td className={td}><span className="font-medium text-cx-text">{r.name}</span>{r.code ? <span className="ml-1.5 text-cx-muted">{r.code}</span> : null}
                     {r.features && <span className="block text-[12px] text-cx-muted">{r.features}</span>}</td>
                   <td className={td}>{r.is_equipment ? EQUIPMENT[1] : kindLabel(r.kind)}{r.exam_room_id ? <span className="block text-[12px] text-cx-muted">also an exam room</span> : null}</td>
                   <td className={td}>{[r.building, r.floor && `floor ${r.floor}`].filter(Boolean).join(", ")}{zones.length > 1 && <span className="block text-[12px] text-cx-muted">{zoneName.get(r.zone_unit_id)}</span>}</td>
-                  <td className={`${td} text-right tabular-nums`}>{r.capacity ?? ""}</td>
+                  <td className={`${td} tabular-nums`}>{r.capacity ?? ""}</td>
                   <td className={td}>{!r.active ? <Status tone="off">Closed</Status> : !r.bookable ? <Status tone="off">Not bookable</Status> : r.needs_approval ? <Status tone="warn">Needs approval</Status> : <Status tone="ok">Book directly</Status>}{r.open_from && <span className="block text-[12px] text-cx-muted">{r.open_from.slice(0, 5)} to {r.open_to?.slice(0, 5)}</span>}</td>
-                  <td className={`${td} text-right`}>{headZones.some((z) => z.id === r.zone_unit_id) && <Link className={linkCls} href={q({ edit: String(r.id) })}>Edit</Link>}</td>
+                  <td className={td}>{headZones.some((z) => z.id === r.zone_unit_id) && <Link className={linkCls} href={q({ edit: String(r.id) })}>Edit</Link>}</td>
                 </tr>
               ))}
             </Table>

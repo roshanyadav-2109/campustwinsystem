@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { purCtx, PUR_TABS, REQ_STATUS, REQ_TONE, STEP_STATUS, PO_STATUS, staffNames, num } from "@/lib/purchase/data";
-import { SectionTabs, money, qty } from "@/lib/library/ui";
+import { purCtx, REQ_STATUS, REQ_TONE, STEP_STATUS, PO_STATUS, staffNames, num } from "@/lib/purchase/data";
+import { money, qty } from "@/lib/library/ui";
 import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, btnDanger, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { fmtDate } from "@/lib/format";
@@ -54,22 +54,21 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   const word = levels.edition === "school" ? "Section, subject or office" : "Department";
   return (
     <>
-      <PageHeader title={r.req_no ?? "Draft purchase request"} sub={`${storeName ?? r.dept_name}. Raised by ${names.get(num(r.requested_by)) ?? ""} on ${fmtDate(String(r.created_at).slice(0, 10))}.`}>
+      <PageHeader show title={r.req_no ?? "Draft purchase request"} sub={`${storeName ?? r.dept_name}. Raised by ${names.get(num(r.requested_by)) ?? ""} on ${fmtDate(String(r.created_at).slice(0, 10))}.`}>
         <Status tone={REQ_TONE[r.status] ?? "off"}>{REQ_STATUS[r.status] ?? r.status}</Status>
       </PageHeader>
-      <SectionTabs items={PUR_TABS} at="/inventory/requests" qs="" />
       <div className="grid gap-4">
         <Section title="The request" desc={r.purpose}>
           <Table head={[{ label: "Item" }, { label: "Quantity", right: true }, { label: "Estimated rate", right: true }, { label: "Estimate", right: true }]}>
             {lines.map((l) => (
               <tr key={l.id}>
                 <td className={td}><span className="font-medium text-cx-text">{l.description}</span>{l.category ? <span className="block text-[12px] text-cx-muted">{l.category}</span> : null}</td>
-                <td className={`${td} text-right tabular-nums`}>{qty(l.qty)} {l.unit}</td>
-                <td className={`${td} text-right tabular-nums`}>{money(l.est_rate)}</td>
-                <td className={`${td} text-right tabular-nums`}>{money(l.est_amount)}</td>
+                <td className={`${td} tabular-nums`}>{qty(l.qty)} {l.unit}</td>
+                <td className={`${td} tabular-nums`}>{money(l.est_rate)}</td>
+                <td className={`${td} tabular-nums`}>{money(l.est_amount)}</td>
               </tr>
             ))}
-            <tr><td className={`${td} font-medium text-cx-text`} colSpan={3}>Estimated total</td><td className={`${td} text-right font-medium tabular-nums text-cx-text`}>{money(r.est_total)}</td></tr>
+            <tr><td className={`${td} font-medium text-cx-text`} colSpan={3}>Estimated total</td><td className={`${td} font-medium tabular-nums text-cx-text`}>{money(r.est_total)}</td></tr>
           </Table>
           {r.needed_by ? <p className="px-5 pb-3 text-[13px] text-cx-muted">Needed by {fmtDate(r.needed_by)}.</p> : null}
           {r.decision_note ? <p className="px-5 pb-3 text-[13px] text-cx-muted">Note: {r.decision_note}</p> : null}
@@ -87,7 +86,7 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
               ))}
             </ol>
             {myTurn && canWrite && (
-              <ActionForm action={purCall} className="mt-4 grid gap-2 border-t border-cx-line pt-4">
+              <ActionForm action={purCall} className="mt-4 grid gap-2 pt-4">
                 <input type="hidden" name="fn" value="pur_request_decide" /><input type="hidden" name="a_p_id" value={id} /><input type="hidden" name="ok" value="Decision recorded." />
                 <input type="hidden" name="a_p_decision" value="approve" />
                 <div><label className={labelCls} htmlFor="dn">Note (needed to reject)</label><textarea id="dn" name="a_p_note" rows={2} maxLength={300} className={inputCls} /></div>
@@ -128,19 +127,19 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
             {!totals.length ? <p className="text-[13.5px] text-cx-muted">No quotations yet.</p> : (
               <div className="overflow-x-auto">
                 <table className="w-full text-[13.5px]">
-                  <thead><tr className="border-b border-cx-line text-left"><th className="px-3 py-2 text-[12.5px] font-medium text-cx-muted">Item</th>
-                    {totals.map((x) => <th key={x.id} className="px-3 py-2 text-right text-[12.5px] font-medium text-cx-muted">{vname.get(num(x.vendor_id)) ?? ""}{x.total === lowest ? " (L1)" : ""}</th>)}</tr></thead>
-                  <tbody className="divide-y divide-cx-line">
+                  <thead><tr className="text-left"><th className="px-3 py-2 text-[12.5px] font-medium text-cx-muted">Item</th>
+                    {totals.map((x) => <th key={x.id} className="px-3 py-2 text-[12.5px] font-medium text-cx-muted">{vname.get(num(x.vendor_id)) ?? ""}{x.total === lowest ? " (L1)" : ""}</th>)}</tr></thead>
+                  <tbody>
                     {lines.map((l) => <tr key={l.id}><td className="px-3 py-2">{l.description}<span className="block text-[12px] text-cx-muted">{qty(l.qty)} {l.unit}, estimated {money(l.est_rate)}</span></td>
-                      {totals.map((x) => <td key={x.id} className="px-3 py-2 text-right tabular-nums">{rates.has(`${x.id}:${l.id}`) ? money(rates.get(`${x.id}:${l.id}`)) : "-"}</td>)}</tr>)}
-                    <tr><td className="px-3 py-2">Amount</td>{totals.map((x) => <td key={x.id} className="px-3 py-2 text-right tabular-nums">{money(x.amount)}</td>)}</tr>
-                    <tr><td className="px-3 py-2">GST</td>{totals.map((x) => <td key={x.id} className="px-3 py-2 text-right tabular-nums">{num(x.gst_percent)}%</td>)}</tr>
-                    <tr><td className="px-3 py-2 font-medium text-cx-text">Total with GST</td>{totals.map((x) => <td key={x.id} className="px-3 py-2 text-right font-medium tabular-nums text-cx-text">{money(x.total)}</td>)}</tr>
-                    <tr><td className="px-3 py-2">Delivery and terms</td>{totals.map((x) => <td key={x.id} className="px-3 py-2 text-right text-[12.5px]">{[x.delivery_days != null ? `${x.delivery_days} days` : null, x.valid_until ? `valid to ${fmtDate(x.valid_until)}` : null, x.terms].filter(Boolean).join(", ") || "-"}</td>)}</tr>
-                    <tr><td className="px-3 py-2">Quotation</td>{totals.map((x) => <td key={x.id} className="px-3 py-2 text-right">{x.doc_url ? <a className="text-cx-link hover:underline" href={x.doc_url} target="_blank" rel="noopener noreferrer">Open</a> : "-"}</td>)}</tr>
+                      {totals.map((x) => <td key={x.id} className="px-3 py-2 tabular-nums">{rates.has(`${x.id}:${l.id}`) ? money(rates.get(`${x.id}:${l.id}`)) : "-"}</td>)}</tr>)}
+                    <tr><td className="px-3 py-2">Amount</td>{totals.map((x) => <td key={x.id} className="px-3 py-2 tabular-nums">{money(x.amount)}</td>)}</tr>
+                    <tr><td className="px-3 py-2">GST</td>{totals.map((x) => <td key={x.id} className="px-3 py-2 tabular-nums">{num(x.gst_percent)}%</td>)}</tr>
+                    <tr><td className="px-3 py-2 font-medium text-cx-text">Total with GST</td>{totals.map((x) => <td key={x.id} className="px-3 py-2 font-medium tabular-nums text-cx-text">{money(x.total)}</td>)}</tr>
+                    <tr><td className="px-3 py-2">Delivery and terms</td>{totals.map((x) => <td key={x.id} className="px-3 py-2 text-[12.5px]">{[x.delivery_days != null ? `${x.delivery_days} days` : null, x.valid_until ? `valid to ${fmtDate(x.valid_until)}` : null, x.terms].filter(Boolean).join(", ") || "-"}</td>)}</tr>
+                    <tr><td className="px-3 py-2">Quotation</td>{totals.map((x) => <td key={x.id} className="px-3 py-2">{x.doc_url ? <a className="text-cx-link hover:underline" href={x.doc_url} target="_blank" rel="noopener noreferrer">Open</a> : "-"}</td>)}</tr>
                     {desk && open && !pos.some((p) => p.status !== "cancelled") && (
                       <tr><td className="px-3 py-2" />{totals.map((x) => (
-                        <td key={x.id} className="px-3 py-2 text-right">
+                        <td key={x.id} className="px-3 py-2">
                           {x.id === r.chosen_quote_id ? <span className="text-[13px] font-medium text-cx-text">Chosen</span> : (
                             <CallForm fn="pur_quote_choose" fields={{ a_p_request: id, a_p_quote: x.id }} ok="Quotation chosen." submit="Choose" className="inline-flex flex-col items-end gap-1.5">
                               <input name="a_p_reason" maxLength={400} placeholder="Reason, if not L1" aria-label="Reason for choosing" className={`${inputCls} !w-44`} />

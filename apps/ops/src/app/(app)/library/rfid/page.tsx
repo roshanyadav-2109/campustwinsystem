@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { libScope, LIB_TABS } from "@/lib/library/data";
-import { UnitSwitch, SectionTabs } from "@/lib/library/ui";
+import { libScope } from "@/lib/library/data";
+import { UnitSwitch } from "@/lib/library/ui";
 import { PageHeader, Section, Empty, Table, td } from "@/components/ui";
 import { fmtTime } from "@/lib/format";
 import { TagImport } from "./tag-import";
@@ -18,9 +18,8 @@ export default async function LibraryTags({ searchParams }: { searchParams: Prom
   const runs = (data ?? []) as any[];
   return (
     <>
-      <PageHeader title="Tags and barcodes" sub="Each row links a tag or barcode to one copy." />
+      <PageHeader title="Tags and barcodes" />
       <UnitSwitch units={s.branches} current={s.branch.id} base="/library/rfid" label="Branch" />
-      <SectionTabs items={LIB_TABS} at="/library/rfid" qs={s.qs} />
       <Section title="Load a file" desc="Titles must already be in the catalogue. One tag per copy.">
         {s.canAct ? <TagImport branch={s.branch.id} /> : <p className="text-[13.5px] text-cx-text-2">Only this branch&apos;s staff load tag files.</p>}
       </Section>
@@ -40,7 +39,7 @@ export default async function LibraryTags({ searchParams }: { searchParams: Prom
                   </td>
                   <td className={td}>{new Date(r.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })} {fmtTime(r.created_at)}</td>
                   <td className={td}>{r.by?.full_name ?? ""}</td>
-                  <td className={`${td} text-right tabular-nums`}>{r.rows_total}</td><td className={`${td} text-right tabular-nums`}>{r.rows_ok}</td><td className={`${td} text-right tabular-nums`}>{r.rows_failed}</td>
+                  <td className={`${td} tabular-nums`}>{r.rows_total}</td><td className={`${td} tabular-nums`}>{r.rows_ok}</td><td className={`${td} tabular-nums`}>{r.rows_failed}</td>
                 </tr>
               ))}
             </Table>

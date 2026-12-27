@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
-import { storeScope, INV_TABS, MOVE_KIND } from "@/lib/inventory/data";
-import { UnitSwitch, SectionTabs, qty } from "@/lib/library/ui";
+import { storeScope, MOVE_KIND } from "@/lib/inventory/data";
+import { UnitSwitch, qty } from "@/lib/library/ui";
 import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { fmtTime } from "@/lib/format";
@@ -38,9 +38,8 @@ export default async function Moves({ searchParams }: { searchParams: Promise<{ 
   const again = (m: any) => `/inventory/moves${s.qs}&${new URLSearchParams({ item: String(m.item?.id ?? ""), kind: m.kind === "adjusted" ? "issued" : m.kind, ...(m.dept ? { dept: m.dept } : {}), ...(m.person ? { person: m.person } : {}), ...(m.to_unit_id ? { to: String(m.to_unit_id) } : {}) })}`;
   return (
     <>
-      <PageHeader title="Stock in and out" sub="Receive, issue, return, or send to another store." />
+      <PageHeader title="Stock in and out" />
       <UnitSwitch units={s.stores} current={s.store.id} base="/inventory/moves" label="Store" />
-      <SectionTabs items={INV_TABS} at="/inventory/moves" qs={s.qs} />
       {s.canAct && (
         <div className="mb-4">
           <Section title="Record a movement" desc={s.isStoreHead || s.isHead ? "Corrections: store head only." : undefined}>
@@ -59,10 +58,10 @@ export default async function Moves({ searchParams }: { searchParams: Promise<{ 
                 <div><label className={labelCls} htmlFor="mv-dept">Department</label><input id="mv-dept" name="dept" maxLength={80} placeholder="Science lab" defaultValue={pre.dept} list="mv-depts" autoComplete="off" className={inputCls} />
                   <datalist id="mv-depts">{uniq("dept").map((x) => <option key={x} value={x} />)}</datalist></div>
                 <div><label className={labelCls} htmlFor="mv-unit">For unit</label>
-                  <select id="mv-unit" name="to_unit" defaultValue={pre.to} className={inputCls}><option value="">—</option>{consumers.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></div>
+                  <select id="mv-unit" name="to_unit" defaultValue={pre.to} className={inputCls}><option value="">Choose</option>{consumers.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></div>
                 {otherStores.length > 0 && (
                   <div><label className={labelCls} htmlFor="mv-to">To store (transfers)</label>
-                    <select id="mv-to" name="to_store" className={inputCls}><option value="">—</option>{otherStores.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></div>
+                    <select id="mv-to" name="to_store" className={inputCls}><option value="">Choose</option>{otherStores.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></div>
                 )}
                 <div><label className={labelCls} htmlFor="mv-person">Person</label><input id="mv-person" name="person" maxLength={80} placeholder="Who took or brought it" defaultValue={pre.person} list="mv-people" autoComplete="off" className={inputCls} />
                   <datalist id="mv-people">{uniq("person").map((x) => <option key={x} value={x} />)}</datalist></div>
@@ -81,11 +80,11 @@ export default async function Moves({ searchParams }: { searchParams: Promise<{ 
               <tr key={m.id}>
                 <td className={td}>{new Date(m.at).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })} {fmtTime(m.at)}</td>
                 <td className={td}>{m.item?.name}</td><td className={td}>{MOVE_KIND[m.kind] ?? m.kind}</td>
-                <td className={`${td} text-right tabular-nums`}>{m.kind === "issued" ? "−" : m.kind === "adjusted" && Number(m.qty) < 0 ? "" : "+"}{qty(m.qty)} {m.item?.unit}</td>
-                <td className={td}>{[m.dept, m.to_unit_id ? unitName.get(m.to_unit_id) ?? "another unit" : null, m.person].filter(Boolean).join(" · ") || "—"}</td>
+                <td className={`${td} tabular-nums`}>{m.kind === "issued" ? "−" : m.kind === "adjusted" && Number(m.qty) < 0 ? "" : "+"}{qty(m.qty)} {m.item?.unit}</td>
+                <td className={td}>{[m.dept, m.to_unit_id ? unitName.get(m.to_unit_id) ?? "another unit" : null, m.person].filter(Boolean).join(", ") || "n/a"}</td>
                 <td className={td}>{m.note ?? ""}</td>
                 <td className={td}>{m.by?.full_name ?? ""}</td>
-                <td className={`${td} text-right`}>{s.canAct && m.item?.id && m.kind !== "transfer" ? <Link href={again(m)} className="text-[13px] text-cx-link hover:underline">Again</Link> : null}</td>
+                <td className={td}>{s.canAct && m.item?.id && m.kind !== "transfer" ? <Link href={again(m)} className="text-[13px] text-cx-link hover:underline">Again</Link> : null}</td>
               </tr>
             ))}
           </Table>

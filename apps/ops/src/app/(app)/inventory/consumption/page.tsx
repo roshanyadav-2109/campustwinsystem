@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { storeScope, INV_TABS } from "@/lib/inventory/data";
-import { UnitSwitch, SectionTabs, qty } from "@/lib/library/ui";
+import { storeScope } from "@/lib/inventory/data";
+import { UnitSwitch, qty } from "@/lib/library/ui";
 import { PageHeader, Section, Empty, Table, td, inputBase, btnGhost } from "@/components/ui";
 import { addDays, fmtDate, todayIST } from "@/lib/format";
 
@@ -20,9 +20,8 @@ export default async function Consumption({ searchParams }: { searchParams: Prom
   for (const r of rows) { const k = r.to_unit || r.dept || "Not stated"; groups.set(k, [...(groups.get(k) ?? []), r]); }
   return (
     <>
-      <PageHeader title="Consumption" sub="Everything issued from this store in a period, by the unit or department that received it." />
+      <PageHeader title="Consumption" />
       <UnitSwitch units={s.stores} current={s.store.id} base="/inventory/consumption" label="Store" />
-      <SectionTabs items={INV_TABS} at="/inventory/consumption" qs={s.qs} />
       <form action="/inventory/consumption" className="mb-3 flex flex-wrap items-center gap-2">
         <input type="hidden" name="u" value={s.store.id} />
         <label className="text-[13px] text-cx-text-2">From <input type="date" name="from" defaultValue={from} className={inputBase} /></label>
@@ -38,8 +37,8 @@ export default async function Consumption({ searchParams }: { searchParams: Prom
             <Section key={g} flush title={g}>
               <Table head={[{ label: "Item" }, { label: "Department" }, { label: "Quantity", right: true }, { label: "Times", right: true }]}>
                 {list.map((r, i) => (
-                  <tr key={i}><td className={td}>{r.item}</td><td className={td}>{r.dept || "—"}</td>
-                    <td className={`${td} text-right tabular-nums`}>{qty(r.qty)} {r.unit}</td><td className={`${td} text-right tabular-nums`}>{r.moves}</td></tr>
+                  <tr key={i}><td className={td}>{r.item}</td><td className={td}>{r.dept || "n/a"}</td>
+                    <td className={`${td} tabular-nums`}>{qty(r.qty)} {r.unit}</td><td className={`${td} tabular-nums`}>{r.moves}</td></tr>
                 ))}
               </Table>
             </Section>

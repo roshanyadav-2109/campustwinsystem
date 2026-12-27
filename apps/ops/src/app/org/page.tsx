@@ -23,11 +23,11 @@ export default async function OrgPicker({ searchParams }: { searchParams: Promis
   if (mine.length === 1 && !sp.none) redirect(`/org/choose?slug=${encodeURIComponent(mine[0].slug)}`);
   return (
     <Frame title="Choose an institution" sub={sp.none ? "You have no Operations role at the institution that was open. Choose another one." : "You are on the staff of more than one institution. Which one are you working in?"}>
-      <ul className="divide-y divide-cx-line overflow-hidden rounded-[10px] border border-cx-line bg-cx-card">
+      <ul className="overflow-hidden rounded-[14px] bg-cx-block">
         {mine.map((i) => (
           <li key={i.slug}>
             {/* a plain link: choosing sets a cookie, so it must never be prefetched */}
-            <a href={`/org/choose?slug=${encodeURIComponent(i.slug)}`} className="block px-4 py-3 text-[14px] text-cx-text hover:bg-cx-raised">{i.name}</a>
+            <a href={`/org/choose?slug=${encodeURIComponent(i.slug)}`} className="block px-4 py-3 text-[14px] text-cx-text hover:bg-cx-hover">{i.name}</a>
           </li>
         ))}
       </ul>

@@ -34,8 +34,8 @@ export function VerifyPass({ action, buses, bus }: { action: Action; buses: { id
           <Status tone={r.result === "ok" ? "ok" : "bad"}><span className="text-[15px] font-semibold text-cx-text">{LABEL[r.result] ?? r.result}</span></Status>
           {r.student && (
             <div className="mt-1.5 space-y-0.5 text-cx-text-2">
-              <p><span className="font-medium text-cx-text">{r.student}</span> {r.admission_no} {r.class && `· ${r.class}`}</p>
-              <p>{r.route} · boards at {r.pickup} · gets off at {r.drop}</p>
+              <p><span className="font-medium text-cx-text">{r.student}</span> {r.admission_no} {r.class && `${r.class}`}</p>
+              <p>{r.route}, boards at {r.pickup}, gets off at {r.drop}</p>
               {r.fee_overdue && <p className="text-cx-warn">Transport fee overdue (tell the office; do not refuse the ride).</p>}
             </div>
           )}

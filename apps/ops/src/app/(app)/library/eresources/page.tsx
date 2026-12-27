@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
-import { libScope, LIB_TABS } from "@/lib/library/data";
-import { SectionTabs, ReadOnlyNote } from "@/lib/library/ui";
+import { libScope } from "@/lib/library/data";
+import { ReadOnlyNote } from "@/lib/library/ui";
 import { ACCESS_LABEL, AUDIENCE_LABEL, KIND_LABEL, KIND_ORDER } from "@/lib/library/online";
 import { ActBtn } from "@/lib/library/buttons";
 import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, btnGhost, Status } from "@/components/ui";
@@ -27,8 +27,7 @@ export default async function Eresources({ searchParams }: { searchParams: Promi
   const e = (editing ?? {}) as any;
   return (
     <>
-      <PageHeader title="E-resources" sub="Links to e-books, e-journals, databases and videos. Members open them in CampusTwin; the opening counts go to Online use." />
-      <SectionTabs items={LIB_TABS} at="/library/eresources" qs="" />
+      <PageHeader title="E-resources" />
       <ReadOnlyNote show={s.ctx.readOnly || !s.isHead} what="the e-resources" />
       {!wide ? <Section><Empty>E-resources are managed by the library head and the office.</Empty></Section> : (
         <>
@@ -69,7 +68,7 @@ export default async function Eresources({ searchParams }: { searchParams: Promi
                       <div className="text-[12.5px] text-cx-muted">{[KIND_LABEL[r.kind], r.provider, r.subject].filter(Boolean).join(", ")}</div></td>
                     <td className={td}>{ACCESS_LABEL[r.access] ?? r.access}</td>
                     <td className={td}>{r.audience === "program" ? progName(r.programme_id) : AUDIENCE_LABEL[r.audience] ?? r.audience}</td>
-                    <td className={`${td} whitespace-nowrap text-right`}>
+                    <td className={`${td} whitespace-nowrap`}>
                       {s.isHead && (
                         <span className="inline-flex gap-1.5">
                           <Link href={`/library/eresources?edit=${r.id}`} className={btnGhost}>Edit</Link>

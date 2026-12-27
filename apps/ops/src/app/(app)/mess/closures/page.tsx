@@ -40,7 +40,7 @@ export default async function Closures({ searchParams }: { searchParams: Promise
                   <td className={td}>{mealsText(r.meals)}</td>
                   <td className={td}>{r.hostel ? `${r.hostel} residents` : "Everyone"}</td>
                   <td className={td}>{r.reason}<span className="block text-[12.5px] text-cx-muted">{r.by_name ?? ""}</span></td>
-                  <td className={`${td} text-right`}>
+                  <td className={td}>
                     {s.isHead && r.to_date >= today && (
                       <ActionForm action={removeClosure}><Hidden name="id" value={r.id} /><Submit className={btnQuiet} pending="Removing">Open again</Submit></ActionForm>
                     )}

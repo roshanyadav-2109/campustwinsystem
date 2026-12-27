@@ -50,9 +50,9 @@ export function SetupClient({ next, first }: { next: string; first: boolean }) {
 
   if (step === "codes") {
     return (
-      <div className="space-y-4 rounded-[10px] border border-cx-line bg-cx-card p-5">
+      <div className="space-y-4 rounded-[14px] bg-cx-block p-5">
         <p className="text-[13.5px] leading-6 text-cx-text-2">Keep these 10 backup codes somewhere safe. Each works once if you lose your phone. They are shown only now.</p>
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-1 rounded-md bg-cx-raised p-3 font-mono text-[14px] text-cx-text">{codes.map((c) => <li key={c}>{c}</li>)}</ul>
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-1 rounded-[10px] bg-cx-block p-3 font-mono text-[14px] text-cx-text">{codes.map((c) => <li key={c}>{c}</li>)}</ul>
         <div className="flex gap-2">
           <button type="button" className={btnGhost} onClick={() => navigator.clipboard?.writeText(codes.join("\n")).catch(() => {})}>Copy</button>
           <button type="button" className={btnGhost} onClick={() => window.print()}>Print</button>
@@ -64,7 +64,7 @@ export function SetupClient({ next, first }: { next: string; first: boolean }) {
   }
 
   return (
-    <div className="space-y-4 rounded-[10px] border border-cx-line bg-cx-card p-5">
+    <div className="space-y-4 rounded-[14px] bg-cx-block p-5">
       {step === "start" && (
         <>
           <p className="text-[13.5px] leading-6 text-cx-text-2">Install Google Authenticator or Microsoft Authenticator on a phone. Each time you sign in with your password you will type the 6-digit code it shows.</p>
@@ -77,7 +77,7 @@ export function SetupClient({ next, first }: { next: string; first: boolean }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={totp.qr} alt="QR code for your authenticator app" className="mx-auto h-40 w-40 rounded-md bg-white p-1" />
           <p className="text-center text-[12px] text-cx-faint">Cannot scan? Type this key into the app: <span className="select-all break-all font-mono text-cx-text-2">{totp.secret}</span></p>
-          <p className="rounded-md bg-cx-raised p-3 text-[12.5px] leading-5 text-cx-text-2">Several people use this login? The same QR code, or the same key, can be scanned on more than one phone, so everyone on duty gets the code. Scan it on every phone you need now, before you press the button. It is not shown again.</p>
+          <p className="rounded-[10px] bg-cx-block p-3 text-[12.5px] leading-5 text-cx-text-2">Several people use this login? The same QR code, or the same key, can be scanned on more than one phone, so everyone on duty gets the code. Scan it on every phone you need now, before you press the button. It is not shown again.</p>
           <div><label htmlFor="code" className={labelCls}>6-digit code</label><input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={8} className={inputCls} autoFocus /></div>
           <button disabled={busy} className={`${btnPrimary} w-full`}>{busy ? "Checking" : "Turn on"}</button>
         </form>

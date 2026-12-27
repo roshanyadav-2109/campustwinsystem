@@ -14,7 +14,7 @@ export default async function CampusLinksPage() {
   const { data } = await (ctx.db as any).schema("public").rpc("campus_links", { p_product: "ops", p_org: null });
   return (
     <>
-      <PageHeader title="Campus links" sub="Each campus's organisation in the other Eternity products.">
+      <PageHeader title="Campus links">
         <Link href="/settings" className={btnGhost}>Settings</Link>
       </PageHeader>
       <CampusLinks data={(data ?? null) as CampusLinksData | null} base="/settings/campuses" />

@@ -58,7 +58,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
 
   return (
     <>
-      <PageHeader title={`${a.code} · ${a.name}`} sub={<>{a.category ?? ""}{a.facility ? ` · ${a.facility.name}` : ""}{unit ? ` · ${unit.name}` : ""}{a.holder ? ` · with ${a.holder.full_name}` : ""}</>}>
+      <PageHeader show title={`${a.code} ${a.name}`} sub={<>{a.category ?? ""}{a.facility ? `, ${a.facility.name}` : ""}{unit ? `, ${unit.name}` : ""}{a.holder ? `, with ${a.holder.full_name}` : ""}</>}>
         <Status tone={a.status === "in_use" || a.status === "in_store" ? "ok" : a.status === "under_repair" ? "warn" : "off"}>{assetStatusLabel(a.status)}</Status>
         {canEdit && !editing && <Link className={btnGhost} href="?edit=1">Edit</Link>}
         {!ctx.readOnly && <Link className={btnGhost} href={`/maintenance?asset=${id}`}>Report a problem</Link>}
@@ -77,12 +77,12 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
                 {mineFields.map((f) => a.extra?.[String(f.id)] && <Fragment key={f.id}><dt className="text-cx-muted">{f.name}</dt><dd>{f.kind === "date" ? fmtDate(a.extra[String(f.id)]) : ownValue(f, a.extra[String(f.id)])}</dd></Fragment>)}
                 {a.sub_category && <><dt className="text-cx-muted">Sub-category</dt><dd>{a.sub_category}</dd></>}
                 {(a.insurer || a.insured_to) && <><dt className="text-cx-muted">Insurance</dt><dd>{a.insured_to ? <Status tone={a.insured_to < today ? "bad" : a.insured_to <= addDays(today, 30) ? "warn" : "ok"}>{a.insured_to < today ? "Ended " : "Until "}{fmtDate(a.insured_to)}</Status> : "No end date"}<span className="block text-cx-text-2">{[a.insurer, a.policy_no && `policy ${a.policy_no}`].filter(Boolean).join(", ")}</span></dd></>}
-                <dt className="text-cx-muted">Bought</dt><dd>{[fmtDate(a.purchase_date), money(a.purchase_value), a.supplier, a.invoice_no && `invoice ${a.invoice_no}`].filter(Boolean).join(" · ") || "Not recorded"}</dd>
+                <dt className="text-cx-muted">Bought</dt><dd>{[fmtDate(a.purchase_date), money(a.purchase_value), a.supplier, a.invoice_no && `invoice ${a.invoice_no}`].filter(Boolean).join(", ") || "Not recorded"}</dd>
                 <dt className="text-cx-muted">Warranty</dt><dd>{a.warranty_to ? <Status tone={a.warranty_to < today ? "off" : a.warranty_to <= addDays(today, 30) ? "warn" : "ok"}>{a.warranty_to < today ? "Ended " : "Until "}{fmtDate(a.warranty_to)}</Status> : "None recorded"}</dd>
                 <dt className="text-cx-muted">AMC</dt><dd>{a.amc_to ? <><Status tone={amcTone}>{fmtDate(a.amc_from)} to {fmtDate(a.amc_to)}{a.amc_to < today ? " (lapsed)" : ""}</Status>
-                  <span className="block text-cx-text-2">{[a.amc_vendor, a.amc_contact, a.amc_cost != null && money(a.amc_cost), a.amc_visits_per_year && `${a.amc_visits_per_year} visits a year`].filter(Boolean).join(" · ")}</span></> : "No AMC"}</dd>
+                  <span className="block text-cx-text-2">{[a.amc_vendor, a.amc_contact, a.amc_cost != null && money(a.amc_cost), a.amc_visits_per_year && `${a.amc_visits_per_year} visits a year`].filter(Boolean).join(", ")}</span></> : "No AMC"}</dd>
                 {fin && <><dt className="text-cx-muted">In the accounts</dt><dd>{fin.status === "linked" && fin.tag
-                  ? <>{fin.books}: asset {fin.tag} · cost {money(fin.cost)} · depreciation so far {money(fin.depreciation)}</>
+                  ? <>{fin.books}: asset {fin.tag}, cost {money(fin.cost)}, depreciation so far {money(fin.depreciation)}</>
                   : <span className="text-cx-muted">Waiting for {fin.books} to add it to the asset register</span>}</dd></>}
                 <dt className="text-cx-muted">Spent on it</dt><dd>{money(spent)} <span className="text-cx-muted">(service and repairs recorded)</span></dd>
                 {a.notes && <><dt className="text-cx-muted">Notes</dt><dd className="whitespace-pre-line">{a.notes}</dd></>}
@@ -91,7 +91,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
           )}
           {returns.length > 0 && (
             <Section title="Return requests" flush>
-              <ul className="divide-y divide-cx-line text-[13px]">
+              <ul className="text-[13px]">
                 {returns.map((r) => (
                   <li key={r.id} className="space-y-1.5 px-5 py-3 text-cx-text-2">
                     <p><b className="font-medium text-cx-text">{r.staff?.full_name}</b> <span className="text-cx-muted">{fmtWhen(r.created_at)}</span>{" "}
@@ -121,14 +121,14 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
           )}
           <Section title="History" flush>
             {(ev ?? []).length ? (
-              <ul className="divide-y divide-cx-line text-[13px]">
+              <ul className="text-[13px]">
                 {((ev ?? []) as { id: number; kind: string; on_date: string; cost: number | null; note: string | null; work_order_id: number | null; from_unit_id: number | null; to_unit_id: number | null; by: { full_name: string } | null }[]).map((e) => (
                   <li key={e.id} className="flex gap-3 px-5 py-2">
                     <span className="w-24 shrink-0 text-cx-muted">{fmtDate(e.on_date)}</span>
                     <span className="min-w-0 flex-1 text-cx-text-2"><b className="font-medium text-cx-text">{eventLabel(e.kind)}</b>
                       {e.kind === "move" && ` from ${unitName.get(e.from_unit_id ?? 0) ?? "elsewhere"} to ${unitName.get(e.to_unit_id ?? 0) ?? "elsewhere"}`}
-                      {e.cost != null ? ` · ${money(e.cost)}` : ""}{e.by ? ` · ${e.by.full_name}` : ""}
-                      {e.work_order_id && <> · <Link className={linkCls} href={`/maintenance/work/${e.work_order_id}`}>work order #{e.work_order_id}</Link></>}
+                      {e.cost != null ? `, ${money(e.cost)}` : ""}{e.by ? `, ${e.by.full_name}` : ""}
+                      {e.work_order_id && <>{" "}<Link className={linkCls} href={`/maintenance/work/${e.work_order_id}`}>work order #{e.work_order_id}</Link></>}
                       {e.note && <span className="block">{e.note}</span>}</span>
                   </li>
                 ))}
@@ -137,7 +137,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
           </Section>
           {((wos ?? []).length > 0 || (reqs ?? []).length > 0) && (
             <Section title="Work and problems" flush>
-              <ul className="divide-y divide-cx-line text-[13px]">
+              <ul className="text-[13px]">
                 {((wos ?? []) as { id: number; title: string; status: string; request_id: number | null; created_at: string }[]).map((w) => (
                   <li key={`w${w.id}`} className="flex gap-3 px-5 py-2"><span className="w-28 shrink-0 text-cx-muted">{fmtWhen(w.created_at)}</span>
                     <Link className="flex-1 text-cx-text hover:underline" href={w.request_id ? `/maintenance/${w.request_id}` : `/maintenance/work/${w.id}`}>#{w.id} {w.title}</Link><span className="text-cx-muted">{WO_STATUS[w.status]}</span></li>

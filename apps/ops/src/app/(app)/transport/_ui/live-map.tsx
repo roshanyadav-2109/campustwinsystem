@@ -12,7 +12,7 @@ function draw(Lf: typeof L | null, m: L.Map | null, g: L.LayerGroup | null, buse
   const pts: [number, number][] = [];
   for (const s of stops) {
     Lf.circleMarker([s.lat, s.lng], { radius: s.next ? 6 : 4, color: "#555", weight: 1, fillColor: s.next ? "#f59e0b" : "#fff", fillOpacity: 1 })
-      .bindTooltip(`${s.route} · ${s.name}${s.next ? " (next)" : ""}`).addTo(g);
+      .bindTooltip(`${s.route}, ${s.name}${s.next ? " (next)" : ""}`).addTo(g);
     pts.push([s.lat, s.lng]);
   }
   for (const b of buses) {
@@ -20,7 +20,7 @@ function draw(Lf: typeof L | null, m: L.Map | null, g: L.LayerGroup | null, buse
     const color = !b.running ? "#9ca3af" : stale ? "#dc2626" : "#16a34a";
     Lf.marker([b.lat, b.lng], {
       icon: Lf.divIcon({ className: "", iconSize: [0, 0], html: `<span style="display:inline-block;transform:translate(-50%,-50%);padding:2px 6px;border-radius:6px;font:600 12px system-ui;color:#fff;background:${color};border:2px solid ${b.selected ? "#111" : "#fff"};white-space:nowrap">${b.code.replace(/[<>&"]/g, "")}</span>` }),
-    }).bindTooltip(`${b.code}${b.running ? (stale ? " · no signal for a while" : " · running") : " · not on a trip"}`).addTo(g);
+    }).bindTooltip(`${b.code}${b.running ? (stale ? ", no signal for a while" : ", running") : ", not on a trip"}`).addTo(g);
     pts.push([b.lat, b.lng]);
   }
   if (!fitted.current && pts.length) {
@@ -57,5 +57,5 @@ export function LiveMap({ buses, stops }: { buses: MapBus[]; stops: MapStop[] })
 
   useEffect(() => { latest.current = { buses, stops }; draw(lib.current, map.current, layer.current, buses, stops, fitted); });
 
-  return <div ref={box} className="h-[380px] w-full overflow-hidden rounded-[10px] border border-cx-line" role="region" aria-label="Map of buses and stops" />;
+  return <div ref={box} className="h-[380px] w-full overflow-hidden rounded-[14px]" role="region" aria-label="Map of buses and stops" />;
 }

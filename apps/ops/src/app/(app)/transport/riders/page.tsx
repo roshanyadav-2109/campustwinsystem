@@ -100,8 +100,8 @@ export default async function RidersPage({ searchParams }: { searchParams: SP })
           </Table>
         )}
         {total > PAGE && (
-          <div className="flex items-center justify-between border-t border-cx-line px-5 py-2.5 text-[13px] text-cx-muted">
-            <span>{page * PAGE + 1}–{Math.min(total, (page + 1) * PAGE)} of {total}</span>
+          <div className="flex items-center justify-between px-5 py-2.5 text-[13px] text-cx-muted">
+            <span>{page * PAGE + 1} to {Math.min(total, (page + 1) * PAGE)} of {total}</span>
             <span className="flex gap-3">
               {page > 0 && <Link href={href({ page: page - 1 })} className={linkCls}>Previous</Link>}
               {(page + 1) * PAGE < total && <Link href={href({ page: page + 1 })} className={linkCls}>Next</Link>}
@@ -120,12 +120,12 @@ export default async function RidersPage({ searchParams }: { searchParams: SP })
                 <button className={btnGhost}>Search</button>
               </form>
               {find.length >= 2 && ((found ?? []) as any[]).length === 0 && <p className="text-[13px] text-cx-muted">No pupil enrolled this year matches.</p>}
-              <ul className="divide-y divide-cx-line">
+              <ul>
                 {((found ?? []) as any[]).map((p) => (
                   <li key={p.student_id} className="py-2.5">
                     <ActionForm action={allotRider} className="flex flex-wrap items-end gap-2">
                       <input type="hidden" name="student_id" value={p.student_id} /><input type="hidden" name="route_id" value={r!.id} />
-                      <p className="min-w-48 flex-1 text-[13.5px]"><span className="text-cx-text">{p.student_name}</span> <span className="text-cx-muted">{p.admission_no} · {p.class_label}{p.route_code ? ` · now on ${p.route_code}` : ""}</span></p>
+                      <p className="min-w-48 flex-1 text-[13.5px]"><span className="text-cx-text">{p.student_name}</span> <span className="text-cx-muted">{p.admission_no}, {p.class_label}{p.route_code ? `, now on ${p.route_code}` : ""}</span></p>
                       <div><label className={labelCls}>Boards at</label><select required name="pickup" className={inputBase + " w-48"}>{stopOpts}</select></div>
                       <div><label className={labelCls}>Gets off at</label><select name="drop" defaultValue="" className={inputBase + " w-48"}><option value="">Same as boarding</option>{stopOpts}</select></div>
                       <Submit className={btnPrimary}>{p.route_code ? "Move here" : "Add"}</Submit>

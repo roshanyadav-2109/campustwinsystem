@@ -14,9 +14,11 @@ export function browserDb() {
 export function Frame({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex h-12 items-center bg-cx-bar px-4 text-white">
-        <span className="text-[15px] font-semibold">Eternity</span><span className="ml-2 text-[15px] text-white/70">Operations</span>
-        <form action="/auth/signout" method="post" className="ml-auto"><button className="text-[13px] text-white/80 hover:text-white">Sign out</button></form>
+      <header className="flex h-16 items-center gap-2.5 px-4 sm:px-6">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/eternity-wordmark.webp" alt="Eternity" width={77} height={19} className="block h-[19px] w-auto" />
+        <span className="text-[14px] text-cx-muted">Operations</span>
+        <form action="/auth/signout" method="post" className="ml-auto"><button className="text-[13px] text-cx-text-2 hover:text-cx-text">Sign out</button></form>
       </header>
       <main className="flex flex-1 items-start justify-center px-4 pt-[10vh]">
         <div className="w-full max-w-[420px]">

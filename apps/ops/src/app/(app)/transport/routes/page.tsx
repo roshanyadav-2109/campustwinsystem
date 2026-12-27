@@ -19,7 +19,7 @@ export default async function RoutesPage() {
 
   return (
     <div>
-      <PageHeader title="Routes and stops" sub="A route group's staff run only its routes." />
+      <PageHeader title="Routes and stops" />
       <Section title="Routes" flush>
         {f.routes.length === 0 ? <Empty>No routes yet.</Empty> : (
           <Table head={[{ label: "Route" }, { label: "Group" }, { label: "Stops", right: true }, { label: "Riders", right: true }, { label: "Bus" }, { label: "Fee a year", right: true }, { label: "" }]}>
@@ -29,10 +29,10 @@ export default async function RoutesPage() {
                 <tr key={r.id}>
                   <td className={td}><Link href={`/transport/routes/${r.id}`} className={linkCls}>{r.code}</Link> {r.name}</td>
                   <td className={td}>{groupName(t, r.ops_unit_id)}</td>
-                  <td className={`${td} text-right tabular-nums`}>{count(stops, r.id)}</td>
-                  <td className={`${td} text-right tabular-nums`}>{count(riders, r.id)}</td>
+                  <td className={`${td} tabular-nums`}>{count(stops, r.id)}</td>
+                  <td className={`${td} tabular-nums`}>{count(riders, r.id)}</td>
                   <td className={td}>{run ? f.buses.find((b) => b.id === run.bus_id)?.code : <span className="text-cx-faint">none</span>}</td>
-                  <td className={`${td} text-right tabular-nums`}>{money(r.annual_fee)}</td>
+                  <td className={`${td} tabular-nums`}>{money(r.annual_fee)}</td>
                   <td className={td}>{!r.is_active && <Status tone="off">Off</Status>}</td>
                 </tr>
               );

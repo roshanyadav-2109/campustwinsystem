@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { storeScope, INV_TABS, ITEM_COLS, type Item } from "@/lib/inventory/data";
-import { UnitSwitch, SectionTabs, qty } from "@/lib/library/ui";
+import { storeScope, ITEM_COLS, type Item } from "@/lib/inventory/data";
+import { UnitSwitch, qty } from "@/lib/library/ui";
 import { PageHeader, Section, Empty, Table, td, inputCls, inputBase, labelCls, btnPrimary, btnGhost, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveItem } from "../actions";
@@ -35,9 +35,8 @@ export default async function Items({ searchParams }: { searchParams: Promise<{ 
   const base = `/inventory/items${s.qs}`;
   return (
     <>
-      <PageHeader title="Items and stock" sub="Stock changes only through movements: receive, issue, return, a stock check or a transfer." />
+      <PageHeader title="Items and stock" />
       <UnitSwitch units={s.stores} current={s.store.id} base="/inventory/items" label="Store" />
-      <SectionTabs items={INV_TABS} at="/inventory/items" qs={s.qs} />
       <form action="/inventory/items" className="mb-3 flex flex-wrap items-center gap-2">
         <input type="hidden" name="u" value={s.store.id} />
         <input name="q" defaultValue={q} placeholder="Name, code or category" aria-label="Search items" className={`${inputBase} w-64 max-w-full`} />
@@ -62,10 +61,10 @@ export default async function Items({ searchParams }: { searchParams: Promise<{ 
             {items.map((i) => (
               <tr key={i.id} className={i.active ? "" : "opacity-60"}>
                 <td className={td}><span className="font-medium text-cx-text">{i.name}</span>{i.category ? <span className="ml-1.5 text-[12.5px] text-cx-muted">{i.category}</span> : null}</td>
-                <td className={td}>{i.code ?? "—"}</td>
-                <td className={`${td} text-right tabular-nums`}>{Number(i.min_stock) > 0 && Number(i.stock) <= Number(i.min_stock) ? <Status tone={Number(i.stock) === 0 ? "bad" : "warn"}>{qty(i.stock)} {i.unit}</Status> : `${qty(i.stock)} ${i.unit}`}</td>
-                <td className={`${td} text-right tabular-nums`}>{qty(i.min_stock)}</td>
-                <td className={`${td} whitespace-nowrap text-right`}>
+                <td className={td}>{i.code ?? "n/a"}</td>
+                <td className={`${td} tabular-nums`}>{Number(i.min_stock) > 0 && Number(i.stock) <= Number(i.min_stock) ? <Status tone={Number(i.stock) === 0 ? "bad" : "warn"}>{qty(i.stock)} {i.unit}</Status> : `${qty(i.stock)} ${i.unit}`}</td>
+                <td className={`${td} tabular-nums`}>{qty(i.min_stock)}</td>
+                <td className={`${td} whitespace-nowrap`}>
                   <Link className={btnGhost} href={`/inventory/moves${s.qs}&item=${i.id}`}>Movements</Link>
                   {s.canAct && <Link className={`${btnGhost} ml-1.5`} href={`${base}&item=${i.id}`}>Edit</Link>}
                 </td>

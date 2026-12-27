@@ -64,7 +64,7 @@ export default async function Desk({ searchParams }: { searchParams: Promise<{ h
                   <div><label className={labelCls} htmlFor="phone">Phone</label><input id="phone" name="phone" maxLength={16} inputMode="tel" className={inputCls} /></div>
                 </div>
                 <div><label className={labelCls} htmlFor="vstudent">To see</label>
-                  <select id="vstudent" name="student" className={inputCls} defaultValue=""><option value="">Nobody</option>{residents.map((r) => <option key={r.student_id} value={r.student_id}>{r.student_name} · {r.room}</option>)}</select></div>
+                  <select id="vstudent" name="student" className={inputCls} defaultValue=""><option value="">Nobody</option>{residents.map((r) => <option key={r.student_id} value={r.student_id}>{r.student_name}, {r.room}</option>)}</select></div>
                 <div className="grid grid-cols-2 gap-2">
                   <button name="kind" value="visitor_in" className={btnPrimary}>Visitor in</button>
                   <button name="kind" value="visitor_out" className={btnGhost}>Visitor out</button>

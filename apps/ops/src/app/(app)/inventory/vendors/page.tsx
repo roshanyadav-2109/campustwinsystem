@@ -1,6 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { purCtx, PUR_TABS } from "@/lib/purchase/data";
-import { SectionTabs } from "@/lib/library/ui";
+import { purCtx } from "@/lib/purchase/data";
 import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, Status } from "@/components/ui";
 import { CallForm } from "@/lib/purchase/forms";
 
@@ -32,8 +31,7 @@ export default async function Vendors() {
   const edit = access.desk && canWrite;
   return (
     <>
-      <PageHeader title="Vendors" sub="Suppliers with their GSTIN and PAN. A blacklisted vendor cannot quote or be ordered from." />
-      <SectionTabs items={PUR_TABS} at="/inventory/vendors" qs="" />
+      <PageHeader title="Vendors" />
       <div className="grid gap-4">
         <Section flush>
           {!rows.length ? <Empty>No vendors yet.</Empty> : (
@@ -44,7 +42,7 @@ export default async function Vendors() {
                   <td className={td}>{v.gstin ?? "-"}<span className="block text-[12px] text-cx-muted">{v.pan ?? ""}</span></td>
                   <td className={td}>{v.contact_name ?? ""}<span className="block text-[12px] text-cx-muted">{[v.phone, v.email].filter(Boolean).join(", ")}</span></td>
                   <td className={td}><Status tone={TONE[v.status] ?? "off"}>{WORD[v.status] ?? v.status}</Status>{v.status_reason ? <span className="block text-[12px] text-cx-muted">{v.status_reason}</span> : null}</td>
-                  <td className={`${td} text-right`}>
+                  <td className={td}>
                     {edit && (
                       <details className="text-left"><summary className="cursor-pointer text-[13px] font-medium text-cx-link">Change</summary>
                         <div className="mt-3 grid min-w-[340px] gap-3">

@@ -1,5 +1,5 @@
-import { libScope, LIB_TABS } from "@/lib/library/data";
-import { UnitSwitch, SectionTabs } from "@/lib/library/ui";
+import { libScope } from "@/lib/library/data";
+import { UnitSwitch } from "@/lib/library/ui";
 import { PageHeader, Section, Empty, inputBase, btnGhost } from "@/components/ui";
 import { qrSvg, code128Svg } from "@/lib/qr";
 
@@ -19,9 +19,8 @@ export default async function Cards({ searchParams }: { searchParams: Promise<{ 
   return (
     <>
       <div className="print:hidden">
-        <PageHeader title="Member cards" sub="Find a class, a name or a number, then use the browser's Print. Cards hold the admission number or the employee code." />
+        <PageHeader title="Member cards" />
         <UnitSwitch units={s.branches} current={s.branch.id} base="/library/cards" label="Branch" />
-        <SectionTabs items={LIB_TABS} at="/library/cards" qs={s.qs} />
         <form className="mb-4 flex flex-wrap gap-2" action="/library/cards">
           <input type="hidden" name="u" value={s.branch.id} />
           <input name="q" defaultValue={q} placeholder="Class (6-A), name, admission number or employee code" aria-label="Find members" className={`${inputBase} w-80 max-w-full`} />
@@ -33,12 +32,12 @@ export default async function Cards({ searchParams }: { searchParams: Promise<{ 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 print:grid-cols-2">
         {cards.map((c) => (
           <div key={`${c.kind}${c.id}`} className="break-inside-avoid rounded-md border border-black bg-white p-3 text-black">
-            <p className="text-[11px] uppercase tracking-wide">{s.ctx.school.shortName ?? s.ctx.school.name} · Library card</p>
+            <p className="text-[11px] uppercase tracking-wide">{s.ctx.school.shortName ?? s.ctx.school.name}, Library card</p>
             <div className="mt-1.5 flex items-center gap-3">
               <span className="shrink-0" dangerouslySetInnerHTML={{ __html: qrSvg(c.code, 84, "Library card code") }} />
               <div className="min-w-0">
                 <p className="truncate text-[15px] font-semibold">{c.name}</p>
-                <p className="text-[12.5px]">{c.kind === "student" ? `Adm. no ${c.code}` : `Staff ${c.code}`}{c.detail && c.kind === "student" ? ` · ${c.detail}` : ""}</p>
+                <p className="text-[12.5px]">{c.kind === "student" ? `Adm. no ${c.code}` : `Staff ${c.code}`}{c.detail && c.kind === "student" ? `, ${c.detail}` : ""}</p>
                 <span dangerouslySetInnerHTML={{ __html: code128Svg(c.code, 30, 1.2) }} />
               </div>
             </div>

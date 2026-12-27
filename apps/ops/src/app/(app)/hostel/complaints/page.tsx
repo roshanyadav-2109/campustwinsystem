@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { hostelScope, fmtWhen, COMPLAINT_CATEGORIES, COMPLAINT_KIND, COMPLAINT_STATUS } from "@/lib/hostel/data";
 import { todayIST } from "@/lib/format";
-import { PageHeader, Section, Empty, inputCls, inputBase, labelCls, btnPrimary, btnGhost, Status } from "@/components/ui";
+import { PageHeader, Section, Empty, inputCls, inputBase, labelCls, btnPrimary, btnGhost, Status, pick } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { complaintStep, raiseComplaint } from "../actions";
 import { HostelFrame, Hidden, NoHostel } from "../parts";
@@ -36,22 +36,22 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
   const link = (o: { st?: string; k?: string }) => `/hostel/complaints${s.qs}&st=${o.st ?? st}${(o.k ?? kind) ? `&k=${o.k ?? kind}` : ""}`;
   return (
     <>
-      <PageHeader title="Complaints" sub="Room and facility problems, room-change requests and discipline notes. The family is told when their complaint is resolved." />
+      <PageHeader title="Complaints" sub="The family is told when their complaint is resolved. Discipline notes are for staff only." />
       <HostelFrame s={s} at="/complaints" />
       <div className="mb-3 flex flex-wrap gap-1.5 text-[13px]">
-        {STATUS_VIEWS.map(([k, l]) => <Link key={k} href={link({ st: k })} className={`rounded-md px-2.5 py-1 ${st === k ? "bg-cx-raised font-medium text-cx-text" : "text-cx-text-2 hover:text-cx-text"}`}>{l}</Link>)}
+        {STATUS_VIEWS.map(([k, l]) => <Link key={k} href={link({ st: k })} className={pick(st === k)}>{l}</Link>)}
         <span className="mx-1 text-cx-faint">|</span>
-        {KIND_VIEWS.map(([k, l]) => <Link key={k || "all"} href={link({ k })} className={`rounded-md px-2.5 py-1 ${kind === k ? "bg-cx-raised font-medium text-cx-text" : "text-cx-text-2 hover:text-cx-text"}`}>{l}</Link>)}
+        {KIND_VIEWS.map(([k, l]) => <Link key={k || "all"} href={link({ k })} className={pick(kind === k)}>{l}</Link>)}
       </div>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <Section flush>
           {rows.length ? (
-            <ul className="divide-y divide-cx-line">
+            <ul>
               {rows.map((c) => (
                 <li key={c.id} className="px-5 py-3">
                   <div className="flex flex-wrap items-baseline gap-2">
                     <span className="text-[14px] font-medium text-cx-text">{c.title}</span>
-                    <span className="text-[12.5px] text-cx-muted">{COMPLAINT_KIND[c.kind]} · {cat(c.category)} · {c.student_name ?? ""}{c.room ? ` · ${c.room}` : ""} · {fmtWhen(c.created_at)}{c.raised_by_family ? " · from the family" : ""}</span>
+                    <span className="text-[12.5px] text-cx-muted">{COMPLAINT_KIND[c.kind]}, {cat(c.category)}, {c.student_name ?? ""}{c.room ? `, ${c.room}` : ""}, {fmtWhen(c.created_at)}{c.raised_by_family ? ", from the family" : ""}</span>
                     <span className="ml-auto"><Status tone={c.status === "open" ? "warn" : c.status === "in_progress" ? "ok" : "off"}>{COMPLAINT_STATUS[c.status]}</Status></span>
                   </div>
                   {c.detail && <p className="mt-1 whitespace-pre-line text-[13px] text-cx-text-2">{c.detail}</p>}
@@ -85,7 +85,7 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
               <div><label className={labelCls} htmlFor="kind">Kind</label>
                 <select id="kind" name="kind" className={inputCls}><option value="complaint">Complaint</option><option value="room_change">Room change request</option><option value="discipline">Discipline note (staff only)</option></select></div>
               <div><label className={labelCls} htmlFor="student">Student</label>
-                <select id="student" name="student" className={inputCls} required>{residents.map((r) => <option key={r.student_id} value={r.student_id}>{r.student_name} · {r.room}</option>)}</select></div>
+                <select id="student" name="student" className={inputCls} required>{residents.map((r) => <option key={r.student_id} value={r.student_id}>{r.student_name}, {r.room}</option>)}</select></div>
               <div><label className={labelCls} htmlFor="category">About</label>
                 <select id="category" name="category" className={inputCls} defaultValue="other">{COMPLAINT_CATEGORIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
               <div><label className={labelCls} htmlFor="title">Title</label><input id="title" name="title" required minLength={3} maxLength={120} className={inputCls} /></div>
