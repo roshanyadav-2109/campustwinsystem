@@ -53,14 +53,15 @@ function dateIn(text: string, now = new Date()): Date | null {
 const spoken = (d: Date) => d.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
 
 // ---------- the jobs ----------
-const make = (id: string, text: string, steps: Step[], done: string): Scenario => ({ id, title: "Twin Agent", spoken: text, steps, done });
+/** `title` is what it says it understood, before it starts. */
+const make = (id: string, title: string, text: string, steps: Step[], done: string): Scenario => ({ id, title, spoken: text, steps, done });
 
 function leave(text: string): Scenario {
   const from = dateIn(text) ?? plus(new Date(), 1);
   const n = text.toLowerCase().match(/\b(\d+|one|two|three|four|five|six|seven) days?\b/);
   const days = Math.min(30, n ? NUMS[n[1]] ?? Number(n[1]) : 1), to = plus(from, Math.max(0, days - 1));
   const why = (text.match(/\b(?:because of|because|due to|since|as)\s+(.+)$/i)?.[1] ?? "").replace(DATE_WORDS, "").replace(/[.\s]+$/, "").trim();
-  return make("leave", text, [
+  return make("leave", "Applying for leave", text, [
     { do: "go", path: "/dashboard/leave", say: "Opening Leave" },
     { do: "type", target: { sel: "#leave-from" }, text: iso(from), say: `From ${spoken(from)}` },
     { do: "type", target: { sel: "#leave-to" }, text: iso(to), say: days > 1 ? `To ${spoken(to)}, ${days} days` : "For one day" },
@@ -72,7 +73,7 @@ function leave(text: string): Scenario {
 function homework(text: string): Scenario {
   const due = dateIn(text);
   const about = text.replace(DATE_WORDS, "").match(/\b(?:homework|assignment)\s+(?:on|about|for|of)?\s*(.+)$/i)?.[1]?.replace(/[,.\s]+$/, "").trim() ?? "";
-  return make("homework", text, [
+  return make("homework", "Setting homework", text, [
     { do: "go", path: "/dashboard/homework", say: "Opening Homework" },
     { do: "click", target: { text: "Set ", within: "main button" }, say: "Starting a new one" },
     { do: "wait", for: { sel: "#hw-new-title" }, ms: 8000 },
@@ -85,7 +86,7 @@ function homework(text: string): Scenario {
 function notice(text: string): Scenario {
   const body = cap(text.replace(/^.*?\b(?:notice|announcement|circular)\b\s*(?:to (?:everyone|all|students|parents|teachers))?\s*(?:that|saying|about|:)?\s*/i, "").replace(/[.\s]+$/, "").trim());
   const title = body.length <= 56 ? body : `${body.slice(0, 56).replace(/\s+\S*$/, "")}`;
-  return make("notice", text, [
+  return make("notice", "Writing an announcement", text, [
     { do: "go", path: "/dashboard/announcements", say: "Opening Announcements" },
     { do: "click", target: { text: "New announcement", within: "main button, main a" }, say: "Starting a new announcement" },
     { do: "wait", for: { sel: "#an-t" }, ms: 8000 },
@@ -97,25 +98,25 @@ function notice(text: string): Scenario {
   ], "The announcement is ready to post.");
 }
 
-const attendance = (text: string) => make("attendance", text, [
+const attendance = (text: string) => make("attendance", "Taking attendance", text, [
   { do: "go", path: "/dashboard/attendance", say: "Opening Attendance" },
   { do: "click", target: { text: "All present", within: "main button" }, say: "Marking everyone present" },
   { do: "hand", target: { text: "Save", within: "main button" }, say: "Everyone is marked present. Change who is away, then save." },
 ], "Attendance is ready to save.");
 
-const person = (text: string, name: string) => make("find", text, [
+const person = (text: string, name: string) => make("find", `Looking for ${name}`, text, [
   { do: "go", path: "/dashboard/students", say: "Opening Students" },
   { do: "type", target: { sel: "main input[type=search]" }, text: name, enter: true, say: `Looking for ${name}` },
   { do: "pause", ms: 1800 },
   { do: "read", max: 2, say: "Reading what I found" },
 ], "{{found}}");
 
-const open = (text: string, p: Page, max = 4) => make(`page:${p.href}`, text, [
+const open = (text: string, p: Page, max = 4) => make(`page:${p.href}`, `Opening ${p.label}`, text, [
   { do: "go", path: p.href, say: `Opening ${p.label}` },
   { do: "read", max, say: `Reading ${p.label}` },
 ], "Here it is. {{found}}");
 
-const round = (text: string, c: TwinCtx, pages: Page[]) => make("round", text, [
+const round = (text: string, c: TwinCtx, pages: Page[]) => make("round", "Showing you round", text, [
   { do: "go", path: home(c), say: "Starting at your home page" },
   { do: "read", max: 2 },
   ...pages.filter((p) => p.href !== home(c) && !/settings|talk|activity|new-request|contacts/.test(p.href)).slice(0, 4).flatMap((p): Step[] => [
@@ -183,7 +184,7 @@ export function understand(text: string, c: TwinCtx, pages: Page[]): Scenario | 
   const jobs = each.filter((x): x is Scenario => !!x);
   // every part must be understood, and only the last may end in the person's hands
   if (jobs.length !== parts.length || jobs.slice(0, -1).some((j) => j.steps.some((x) => x.do === "hand"))) return whole;
-  return make("many", said, jobs.flatMap((j) => j.steps), jobs.at(-1)!.done);
+  return make("many", `${jobs.length} jobs, one after the other`, said, jobs.flatMap((j) => j.steps), jobs.at(-1)!.done);
 }
 
 /** What it offers this person: only jobs that work with the pages they have. */

@@ -11,6 +11,7 @@ import { TWIN_CSS } from "./styles";
 import type { TwinCtx } from "./scenarios";
 import * as agent from "./agent";
 import { menuPages, type Page } from "./brain";
+import { Caption } from "./caption";
 import { Chat } from "./chat";
 import { Cell } from "./cell";
 import { Jelly } from "./jelly";
@@ -98,14 +99,15 @@ function Tick({ state }: { state: agent.LogLine["state"] }) {
   return <span className="tk" aria-hidden />;
 }
 
-/** While it works: the sky frames the page, and the strip hangs from the top with what it is doing now. When the page is the
- *  person's again the frame goes and the strip stays, small, with the way back. */
+/** While it works: the sky frames the page, and the strip hangs from the top with what was asked and the way to take over; captions
+ *  at the foot say each step. When the page is the person's again the frame goes and the strip stays, with the way back. */
 function Working({ st, onAgain }: { st: agent.AgentState; onAgain: () => void }) {
   const [open, setOpen] = useState(false);
   const running = st.phase === "run";
   const total = st.scenario?.steps.length ?? 1;
   const hand = st.phase === "hand" ? st.scenario?.steps[st.step] : undefined;
-  const text = st.phase === "paused" ? "You have the page" : hand && "say" in hand ? hand.say : st.log.at(-1)?.text ?? "Starting";
+  const text: string = st.phase === "paused" ? "You have the page" : hand?.do === "hand" ? hand.say : st.log.at(-1)?.text ?? "Starting";
+  const head: string = st.phase === "hand" ? "Your turn" : st.phase === "done" ? "Done" : st.phase === "paused" ? text : st.scenario?.title ?? "Working";
   const past = running ? st.log.slice(0, -1) : st.log;
   const finish = () => { quiet(); agent.close(); };
   return (
@@ -113,11 +115,11 @@ function Working({ st, onAgain }: { st: agent.AgentState; onAgain: () => void })
       {/* a press on the page while it works means "let me" */}
       {running && <div className="twd-shield" title="Press to take over" onPointerDown={agent.takeOver} />}
       {running && <div className="twd-sky" aria-hidden />}
-      <div className="twd-strip" role="status">
+      <div className="twd-strip">
         <div className="twd-strip-row">
           <Jelly size={34} live={running} />
           <div className="twd-now">
-            <b key={text}>{text}</b>
+            <b key={head}>{head}</b>
             {running && <span className="twd-bar" aria-hidden><i style={{ transform: `scaleX(${Math.min(1, st.step / total)})` }} /></span>}
           </div>
           {past.length > 0 && st.phase !== "hand" && (
@@ -134,6 +136,7 @@ function Working({ st, onAgain }: { st: agent.AgentState; onAgain: () => void })
         </div>
         {open && <ul className="twd-past">{past.slice(-7).map((l, i) => <li key={i} className={l.state}><Tick state={l.state} />{l.text}</li>)}</ul>}
       </div>
+      {st.phase !== "paused" && <div className="twd-foot"><Caption text={text} /></div>}
     </div>
   );
 }

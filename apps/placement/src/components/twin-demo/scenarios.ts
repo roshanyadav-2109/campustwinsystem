@@ -38,7 +38,7 @@ export function agentScenario(c: TwinCtx): Scenario | null {
     const settingSay = he ? "and set the minimum attendance to 75 percent" : "and let students apply for leave themselves";
     return {
       id: "ct-office",
-      title: "Office agent",
+      title: "Adding the new students",
       spoken: `Add the 30 new students from this admission sheet, give them roll numbers, ${settingSay}.`,
       steps: [
         { do: "go", path: "/dashboard/settings/import", say: "Opening Settings, Data import" },
@@ -69,7 +69,7 @@ export function agentScenario(c: TwinCtx): Scenario | null {
   if (c.product === "finance") {
     return {
       id: "fin-bank",
-      title: "Finance agent",
+      title: "Matching the bank statement",
       spoken: "Import the November bank statement and match it to the books.",
       steps: [
         { do: "go", path: "/bank", say: "Opening Bank accounts" },
@@ -94,7 +94,7 @@ export function agentScenario(c: TwinCtx): Scenario | null {
   if (c.product === "hr" && (c.role === "admin" || c.role === "owner")) {
     return {
       id: "hr-payroll",
-      title: "HR agent",
+      title: "Attendance and salary",
       spoken: "Take this month's punch file from the gate machine, update attendance, and run payroll for November.",
       steps: [
         { do: "go", path: "/attendance/import", say: "Opening Import punches" },

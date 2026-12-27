@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as agent from "./agent";
 import { firstName, tasksFor, understand, type Page } from "./brain";
+import { Caption } from "./caption";
 import { Hero, type Mood } from "./hero";
 import type { Scenario, TwinCtx } from "./scenarios";
 import { Sky, type Drive } from "./sky";
@@ -30,6 +31,9 @@ export function Stage({ ctx, pages, quick, onGone, onClose }: { ctx: TwinCtx; pa
   const box = useRef<HTMLInputElement>(null);
   const deaf = useRef<() => void>(() => {});
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const quietTimes = useRef(0); // nobody spoke: it listens again twice, then waits to be asked
+  const [job, setJob] = useState("");
+  const [hint, setHint] = useState(0);
   const name = firstName(ctx);
 
   const later = (ms: number, f: () => void) => { timers.current.push(setTimeout(f, ms)); };
@@ -47,13 +51,13 @@ export function Stage({ ctx, pages, quick, onGone, onClose }: { ctx: TwinCtx; pa
 
   const dive = (sc: Scenario) => {
     deaf.current(); deaf.current = () => {};
-    setMic("off"); setAct("dive");
+    setMic("off"); setJob(sc.title); setAct("dive");
     sound("ok"); void speak("On it!");
     const fast = agent.reduced();
-    later(fast ? 0 : 450, () => { sound("wind"); drive.current.speed = 3.4; });
-    later(fast ? 100 : 1650, () => { drive.current.open = 1; });
-    later(fast ? 200 : 2050, () => { void agent.start(ctx, sc); });
-    later(fast ? 500 : 2700, onGone);
+    later(fast ? 0 : 1100, () => { sound("wind"); drive.current.speed = 3.4; });
+    later(fast ? 100 : 2300, () => { drive.current.open = 1; });
+    later(fast ? 200 : 2700, () => { void agent.start(ctx, sc); });
+    later(fast ? 500 : 3350, onGone);
   };
   const ask = (said: string) => {
     if (!said.trim() || act === "dive") return;
@@ -66,7 +70,16 @@ export function Stage({ ctx, pages, quick, onGone, onClose }: { ctx: TwinCtx; pa
 
   // it asks aloud, then listens; the microphone opens only after it has finished talking
   const askNow = useRef(ask);
+  const hearNow = useRef<() => void>(() => {});
   useEffect(() => { askNow.current = ask; });
+  // while it listens the caption says what one could say, one after the other
+  const waiting = mic === "on" && !text;
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setInterval(() => setHint((n) => n + 1), 3200);
+    return () => clearInterval(t);
+  }, [waiting]);
+
   const hear = () => {
     deaf.current(); quiet();
     setMiss(false); setText(""); setMic("on");
@@ -74,11 +87,11 @@ export function Stage({ ctx, pages, quick, onGone, onClose }: { ctx: TwinCtx; pa
       text: setText,
       end: (how, said) => {
         setMic(how === "blocked" ? "blocked" : how === "none" ? "none" : "off");
-        if (how === "said") later(650, () => askNow.current(said)); // long enough to read what it heard
+        if (how === "said") { quietTimes.current = 0; askNow.current(said); }
+        else if (how === "silent" && quietTimes.current < 2) { quietTimes.current++; hearNow.current(); }
       },
     });
   };
-  const hearNow = useRef(hear);
   useEffect(() => { hearNow.current = hear; });
   useEffect(() => {
     if (act !== "ask") return;
@@ -105,7 +118,7 @@ export function Stage({ ctx, pages, quick, onGone, onClose }: { ctx: TwinCtx; pa
   }, [passing, onClose]);
 
   const mood: Mood = act === "fall" ? "fall" : act === "land" ? "land" : act === "hi" ? "wave" : act === "dive" ? "dive" : miss ? "no" : mic === "on" ? "listen" : "idle";
-  const said = act === "dive" ? "On it" : miss ? "I can’t do that one yet" : "What should I do for you?";
+  const said = act === "dive" ? job : miss ? "I can’t do that one yet" : "What should I do for you?";
   return (
     <div className={`tws ${act}${quick ? " quick" : ""}`} role="dialog" aria-modal="true" aria-label="Twin Agent" onClick={passing ? () => setAct("ask") : undefined}>
       <Sky drive={drive} />
@@ -118,16 +131,17 @@ export function Stage({ ctx, pages, quick, onGone, onClose }: { ctx: TwinCtx; pa
         {(act === "ask" || act === "dive") && (
           <div className="tws-ask">
             <h2 aria-live="polite">{said}</h2>
-            <form onSubmit={(e) => { e.preventDefault(); ask(text); }} className={mic === "on" ? "on" : undefined}>
-              <button type="button" className="tws-mic" aria-label={mic === "on" ? "Stop listening" : "Speak"} aria-pressed={mic === "on"} disabled={act === "dive"} onClick={() => { if (mic === "on") { deaf.current(); setMic("off"); } else hear(); }}>
-                {mic === "on" ? <span className="twd-wave" aria-hidden>{[0, 1, 2, 3].map((i) => <i key={i} style={{ animationDelay: `${i * 0.13}s` }} />)}</span> : <Svg d={MIC} />}
-              </button>
-              <input ref={box} value={text} maxLength={200} autoComplete="off" aria-label="Tell Twin Agent what to do" readOnly={act === "dive"}
-                placeholder={mic === "on" ? "Listening. Say it, or type it here" : "Type what you want done"}
-                onChange={(e) => { if (mic === "on") { deaf.current(); setMic("off"); } setMiss(false); setText(e.target.value); }} />
-              <button type="submit" className="tws-send" aria-label="Send" disabled={!text.trim() || act === "dive"}><Svg d="M10 16V4M4.5 9.5L10 4l5.5 5.5" size={18} /></button>
+            {(mic === "on" || act === "dive") && <div className="tws-cap"><Caption live={!!text} text={text || `Say “${tasks[hint % Math.max(1, tasks.length)]?.label ?? "Take me round my dashboard"}”`} /></div>}
+            {mic === "on" && act === "ask" && <button type="button" className="tws-type" onClick={() => { deaf.current(); setMic("off"); setTimeout(() => box.current?.focus(), 30); }}><span className="twd-wave" aria-hidden>{[0, 1, 2, 3].map((i) => <i key={i} style={{ animationDelay: `${i * 0.13}s` }} />)}</span>Type instead</button>}
+            {mic !== "on" && act === "ask" && <><form onSubmit={(e) => { e.preventDefault(); ask(text); }}>
+              <button type="button" className="tws-mic" aria-label="Speak" onClick={() => { quietTimes.current = 0; hear(); }}><Svg d={MIC} /></button>
+              <input ref={box} value={text} maxLength={200} autoComplete="off" aria-label="Tell Twin Agent what to do"
+                placeholder="Type what you want done"
+                onChange={(e) => { setMiss(false); setText(e.target.value); }} />
+              <button type="submit" className="tws-send" aria-label="Send" disabled={!text.trim()}><Svg d="M10 16V4M4.5 9.5L10 4l5.5 5.5" size={18} /></button>
             </form>
             <p className="tws-note">{mic === "blocked" ? "The microphone is off for this site. Type it, or pick one below." : mic === "none" ? "This browser can’t turn speech into text. Type it, or pick one below." : miss ? "Try one of these." : " "}</p>
+            </>}
             <ul>{tasks.map((x) => <li key={x.label}><button type="button" disabled={act === "dive"} onClick={() => { setText(x.label); dive(x.scenario); }}>{x.label}</button></li>)}</ul>
           </div>
         )}
