@@ -51,7 +51,7 @@ export default async function RenewalsPage() {
           ]} />
       </Section>
 
-      <Section title="Invoices to issue" desc="Scheduled invoices whose period starts within 30 days (or has started). Year 2 and 3 invoices use the latest student count, never below the contracted minimum." flush>
+      <Section title="Invoices to issue" desc="Scheduled invoices whose period starts within 30 days (or has started). Year 2 and 3 invoices use the latest count, never below the contracted minimum." flush>
         <ConsoleTable bare rows={toIssue} rowKey={(x) => `${x.customer_id}-${x.year}-${x.period}`} empty="Nothing to issue."
           columns={[
             { key: "c", label: "Customer", render: (x) => cust(x.customer_id, x.customer) },
@@ -61,8 +61,8 @@ export default async function RenewalsPage() {
           ]} />
       </Section>
 
-      <Section title="Students over contract" desc="The latest count above the students billed for that contract year. Extra students beyond the allowance become a true-up, which the customer is told about first." flush>
-        <ConsoleTable bare rows={over} rowKey={(x) => x.customer_id} empty="No customer has more students than billed."
+      <Section title="Over contract" desc="The latest count above what is billed for that contract year. Extra users beyond the allowance become a true-up, which the customer is told about first." flush>
+        <ConsoleTable bare rows={over} rowKey={(x) => x.customer_id} empty="No customer has more users than billed."
           columns={[
             { key: "c", label: "Customer", render: (x) => cust(x.customer_id, x.customer) },
             { key: "n", label: "Counted", align: "right", render: (x) => <span>{x.counted.toLocaleString("en-IN")}<span className="block text-[12px] text-cx-muted">{dmy(x.counted_on)}</span></span> },

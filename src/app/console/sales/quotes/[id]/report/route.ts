@@ -12,7 +12,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (!g.quote || !g.lead) return new NextResponse("Not found.", { status: 404 });
   const q = g.quote, r = q.result, l = g.lead;
   const download = req.nextUrl.searchParams.get("download") === "1";
-  const rows = r.yearly.map((y) => `<tr><td>Year ${y.year}</td><td class="n">${y.students.toLocaleString("en-IN")}</td><td class="n">${esc(S.inr(y.price_per_student))}</td><td class="n">${esc(S.inr(y.amount))}</td></tr>` +
+  const users = r.unit === "user";
+  const rows = r.yearly.map((y) => `<tr><td>Year ${y.year}</td><td class="n">${y.students.toLocaleString("en-IN")}${users ? `<br><span class="muted">${(y.student_users ?? 0).toLocaleString("en-IN")} students, ${(y.staff_users ?? 0).toLocaleString("en-IN")} staff</span>` : ""}</td><td class="n">${esc(S.inr(y.price_per_student))}</td><td class="n">${esc(S.inr(y.amount))}</td></tr>` +
     (y.lines.length > 1 ? y.lines.map((c) => `<tr class="sub"><td>${esc(c.campus)}</td><td class="n">${c.students.toLocaleString("en-IN")}</td><td></td><td class="n">${esc(S.inr(c.amount))}</td></tr>`).join("") : "")).join("");
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>${esc(q.number)} v${q.revision} price report</title>
@@ -23,8 +24,9 @@ table{width:100%;border-collapse:collapse}th,td{padding:6px 8px;border-bottom:1p
 <h1>Price report ${esc(q.number)} v${q.revision}</h1>
 <p class="muted">For ${esc(l.institution)}${l.city ? ", " + esc(l.city) : ""}. Prepared ${esc(S.dmy(q.created_at))}. Valid until ${esc(S.dmy(q.valid_until))}.</p>
 <h2>CampusTwin subscription</h2>
-<table><thead><tr><th>Year</th><th class="n">Students</th><th class="n">Price per student</th><th class="n">Amount</th></tr></thead><tbody>${rows}</tbody></table>
+<table><thead><tr><th>Year</th><th class="n">${users ? "Users" : "Students"}</th><th class="n">Price per ${users ? "user" : "student"}</th><th class="n">Amount</th></tr></thead><tbody>${rows}</tbody></table>
 <p class="muted">${esc(r.years)} year(s), ${esc(S.PLAN_NAME[r.payment_plan])}.${q.discount_pct > 0 ? ` Includes a discount of ${esc(q.discount_pct)}%.` : ""}${r.per_student_whole_course != null ? ` Per student for the whole ${r.course_years}-year course, paid upfront per batch: ${esc(S.inr(r.per_student_whole_course))}.` : ""}</p>
+${users ? `<p class="muted">A student with their parents is one user. Each teacher or staff member with a sign-in is one user.</p>` : ""}
 <h2>Totals</h2>
 <table><tbody><tr><td>Subscription</td><td class="n">${esc(S.inr(r.subtotal))}</td></tr>${r.setup_fee > 0 ? `<tr><td>One-time set-up and data migration</td><td class="n">${esc(S.inr(r.setup_fee))}</td></tr>` : ""}
 <tr><td>GST ${esc(r.gst_pct)}%</td><td class="n">${esc(S.inr(r.gst))}</td></tr><tr class="tot"><td>Total</td><td class="n">${esc(S.inr(r.total))}</td></tr></tbody></table>

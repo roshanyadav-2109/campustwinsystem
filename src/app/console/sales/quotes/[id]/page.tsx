@@ -29,7 +29,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
       </ZoneHeader>
       <Section title="Price">
         <div className="grid gap-x-8 gap-y-1 text-[13.5px] sm:grid-cols-2">
-          {[["Per student per year (year 1)", S.inr(r.per_student_year_one)], ["Years", `${r.years}, ${S.PLAN_NAME[r.payment_plan]}`], ["Students (year 1)", r.yearly[0].students.toLocaleString("en-IN")],
+          {[[`Per ${r.unit ?? "student"} per year (year 1)`, S.inr(r.per_student_year_one)], ["Years", `${r.years}, ${S.PLAN_NAME[r.payment_plan]}`], ...(r.unit === "user" ? [["Users (year 1)", r.yearly[0].students.toLocaleString("en-IN")], ["Of these", `${(r.yearly[0].student_users ?? 0).toLocaleString("en-IN")} students, ${(r.yearly[0].staff_users ?? 0).toLocaleString("en-IN")} staff`]] : [["Students (year 1)", r.yearly[0].students.toLocaleString("en-IN")]]),
             ["Average yearly fee used", S.inr(r.avg_fee)], ["Subscription total", S.inr(r.subtotal)], ["Set-up fee", S.inr(r.setup_fee)], [`GST ${r.gst_pct}%`, S.inr(r.gst)], ["Total with GST", S.inr(r.total)],
             ["Discount", `${q.discount_pct}%${q.discount_reason ? `, ${q.discount_reason}` : ""}`],
             ...(r.erp ? [["Their current ERP over the term", S.inr(r.erp.contract_total)], ["Saving", `${S.inr(r.erp.saving)}${r.erp.saving_pct != null ? ` (${r.erp.saving_pct}%)` : ""}`]] : []),
