@@ -17,7 +17,7 @@ export default async function MainAdminTransferPage({ params }: { params: Promis
   return (
     <div>
       <ZoneHeader title="Main admin" sub="Move the main admin role to another login of the institution." />
-      {h.account_id && <Section flush><DomainsForm school={id} domains={domains} /></Section>}
+      {h.account_id && <div className="mb-4"><Section flush><DomainsForm school={id} domains={domains} /></Section></div>}
       <Section flush>
         {h.account_id ? <TransferMainAdminForm account={h.account_id} /> : <p className="px-5 py-6 text-[13px] text-cx-muted">{h.error ?? "Not available."}</p>}
       </Section>

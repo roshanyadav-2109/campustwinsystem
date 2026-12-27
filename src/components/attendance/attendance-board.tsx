@@ -117,7 +117,7 @@ export function AttendanceBoard({
     todayPct: !nothingSaved && counted > 0 ? (counts.present / counted) * 100 : null, daily: insight?.daily ?? [], streak: insight?.streak ?? {} });
   const [twinStep, setTwinAt] = useState(0);
   const twinAt = Math.min(twinStep, Math.max(0, twin.length - 1));
-  const twinOn = process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" && !dayOff && !!insight && twin.length > 0;
+  const twinOn = !dayOff && !!insight && twin.length > 0;
   // P or A marks the student in focus and goes to the next one
   function onKey(e: React.KeyboardEvent<HTMLElement>, id: number) {
     const k = e.key.toLowerCase();

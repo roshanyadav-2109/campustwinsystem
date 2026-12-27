@@ -13,7 +13,7 @@ export function DomainsForm({ school, domains }: { school: number; domains: stri
     <form className="space-y-3 px-5 py-4" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await saveInstitutionDomains(school, text); setMsg({ ok: r.ok, text: r.ok ? "Saved." : r.error ?? "Could not save." }); }); }}>
       <div>
         <label htmlFor="tm-domains" className={labelCls}>Email domains, or complete addresses for those on Gmail, one on each line <span aria-hidden="true">*</span></label>
-        <textarea id="tm-domains" required rows={3} value={text} onChange={(e) => setText(e.target.value)} className={`${inputCls} h-auto py-2`} placeholder={"school.edu.in\nschool@gmail.com"} />
+        <textarea id="tm-domains" required rows={Math.min(10, Math.max(3, domains.length + 1))} value={text} onChange={(e) => setText(e.target.value)} className={`${inputCls} h-auto py-2`} placeholder={"school.edu.in\nschool@gmail.com"} />
       </div>
       <button className={btnPrimary} disabled={pending}>{pending ? "Saving" : "Save emails"}</button>
       {msg && <p role={msg.ok ? "status" : "alert"} className={`text-[13px] ${msg.ok ? "text-emerald-700" : "text-rose-700"}`}>{msg.text}</p>}

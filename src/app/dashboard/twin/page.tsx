@@ -15,7 +15,7 @@ export default async function TwinPage() {
       <PageHead title="Twin" />
       <section className="flex w-fit max-w-[640px] flex-wrap items-start gap-5 rounded-[8px] bg-panel px-6 py-5">
         <div className="min-w-0">
-          <h2 className="mb-3 text-[17px] font-semibold">Twin is coming soon</h2>
+          <h2 className="mb-3 text-[17px] font-semibold">Twin AI and Twin Agent are coming soon</h2>
           <p className="mb-2">You will be able to ask, for example</p>
           <ul className="space-y-2">{ideas.map((t) => <li key={t} className="rounded-[8px] bg-white px-4 py-2.5">{t}</li>)}</ul>
         </div>

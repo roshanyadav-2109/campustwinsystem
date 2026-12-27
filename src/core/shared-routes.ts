@@ -70,8 +70,8 @@ export const SHARED_ROUTES: RouteDef[] = [
   // schools: the principal opens Marks to approve and release what teachers send (0252)
   { href: "/dashboard/marks", icon: MarksIcon, labelKey: "nav.marks", roles: ["principal"], group: "academics", editions: ["school"] },
   { href: "/dashboard/students", icon: StudentsIcon, labelKey: "nav.students", roles: ["class_teacher", "principal", "office"], group: "students" },
-  // Twin shows on the demo only until it really answers (owner, 27 Dec 2026: no AI pages for real institutions).
-  ...(process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" ? [{ href: "/dashboard/twin", icon: AnnounceIcon, labelKey: "nav.twin", roles: ALL.filter((r) => r !== "student" && r !== "guardian"), group: "campus" }] as RouteDef[] : []),
+  // Twin shows for staff everywhere (owner, 28 Dec 2026); its page says coming soon until it really answers.
+  { href: "/dashboard/twin", icon: AnnounceIcon, labelKey: "nav.twin", roles: ALL.filter((r) => r !== "student" && r !== "guardian"), group: "campus" },
   // TALK: the college or university community forum (schools have none; no parents)
   { href: "/dashboard/talk", icon: AnnounceIcon, labelKey: "nav.talk", roles: ["student", "subject_teacher", "class_teacher", "principal"], group: "campus", editions: ["college", "university"], types: ["student_affairs", "head", "deputy_head", "dean", "dept_head", "programme_coord", "faculty", "advisor"] },
   { href: "/dashboard/announcements", icon: AnnounceIcon, labelKey: "nav.announcements", roles: [...ALL, "support", "transport"], group: "campus" },
