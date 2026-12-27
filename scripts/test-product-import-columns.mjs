@@ -104,4 +104,21 @@ assert.equal(body("alumni/src/lib/columns.ts"), body("finance/src/lib/columns.ts
   assert.equal(C.autoMatch(A.fieldsFor(true), sheet.headings)[3], "source_ref");
 }
 
+// 7. Placement students and questions
+assert.equal(body("placement/src/lib/columns.ts"), body("finance/src/lib/columns.ts"));
+{
+  const P = await import(new URL("placement/src/lib/import.ts", root).href);
+  const old = C.readSheet(P.parseSheet(P.TEMPLATE));
+  assert.deepEqual(C.autoMatch(P.fieldsFor(false), old.headings), P.fieldsFor(false).map((f) => f.key));
+  const sheet = C.readSheet(P.parseSheet("Reg No,Student Name,DOB,Gender,SSC %,Email,Hostel\n21,Asha,31/07/2004,F,91%,n.a.,Yes"));
+  const [r] = C.splitRows(sheet, C.autoMatch(P.fieldsFor(false), sheet.headings)).map(P.rowFor);
+  assert.deepEqual(r.v, { roll_number: "21", full_name: "Asha", dob: "2004-07-31", gender: "female", tenth_pct: "91" });
+  assert.deepEqual(r.extras.map((e) => e.value), ["Yes", "n.a."]);
+  const q = C.readSheet(P.parseSheet("topic,kind,question,option1,option2,answer,marks,difficulty,explanation,tolerance,Outcome\nSums,single,2+2,3,4,2,1,easy,,,CO1"));
+  const [row] = C.splitRows(q, C.autoMatch(P.QUESTION_FIELDS, q.headings)).map(P.questionRow);
+  assert.deepEqual(row.v.options, ["3", "4"]);
+  assert.deepEqual(row.v.answer, [1]);
+  assert.deepEqual(row.extras, [{ heading: "Outcome", value: "CO1" }]);
+}
+
 console.log("product import columns: all good");
