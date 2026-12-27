@@ -10,7 +10,7 @@ import { PickerSearch } from "@/ui/search-menu";
 import { findStudents } from "@/app/dashboard/front-desk/actions";
 import { Face } from "@/ui/parts";
 
-export type HostelView = { id: number; name: string; kind: string; warden: string | null; rooms: { id: number; name: string; beds: number; beds_taken: { id: number; bed: number; name: string; adm: string; photo?: string | null; gender?: string | null }[] }[] };
+export type HostelView = { id: number; name: string; kind: string; warden: string | null; wardenId?: number | null; rooms: { id: number; name: string; beds: number; beds_taken: { id: number; bed: number; name: string; adm: string; photo?: string | null; gender?: string | null }[] }[] };
 export type ItemRow = { id: number; name: string; category: string | null; unit: string; min_stock: number; stock: number };
 export type MoveRow = { id: number; kind: string; qty: number; person: string | null; note: string | null; at: string; item: { name: string; unit: string } | null };
 

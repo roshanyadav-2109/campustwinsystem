@@ -5,6 +5,7 @@ import { roomName } from "@/lib/room-name";
 import { useState } from "react";
 import { DAYS, cellKey, fmtRange, fmtTime, subjectTones, type GridCells, type Period } from "@/components/schedule/shared";
 import { Empty } from "@/ui/parts";
+import { CellTeachers } from "./cell-teachers";
 import { SidePanel } from "@/ui/kit";
 import { FactBlocks, Facts } from "@/components/student/record-list";
 
@@ -87,7 +88,7 @@ export function WeekGrid({ periods, cells, today, label, own, none }: {
       </div>
 
       <SidePanel open={!!cell} onClose={() => setOpen(null)} title={cell?.title ?? ""}>
-        <Facts facts={[["Day", DAYS.find((d) => d.n === od)?.long], ["Time", period && fmtRange(period.start_time, period.end_time)], ["Period", period?.label], [own ? "Subject" : "Teacher", cell?.sub], ["Room", cell?.room]]} />
+        <Facts facts={[["Day", DAYS.find((d) => d.n === od)?.long], ["Time", period && fmtRange(period.start_time, period.end_time)], ["Period", period?.label], [own ? "Subject" : "Teacher", !own && cell?.staff?.length ? <CellTeachers key="t" list={cell.staff} /> : cell?.sub], ["Room", cell?.room]]} />
       </SidePanel>
     </div>
   );

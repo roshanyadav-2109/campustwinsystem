@@ -7,6 +7,7 @@ import { AreaTrend, Btn, Card, Columns, Empty, Filter, FilterBar, PageHead, fmtP
 import { Change, FactsRow } from "@/ui/kit";
 import { BlockTicks } from "@/ui/block-ticks";
 import tb from "./teacher.module.css";
+import { StaffName } from "@/ui/student-name";
 
 type Data = Awaited<ReturnType<typeof import("@/lib/data/analytics").getStudentProgress>>;
 type Standing = Awaited<ReturnType<typeof import("@/lib/data/analytics").getStudentStanding>>;
@@ -82,7 +83,7 @@ export function ProgressStudent({ data, standing, back, profile, higherEd }: { d
           <table className={`w-full text-left ${tb.table}`}>
             <thead><tr><th>Date</th><th>Note</th><th className="max-lg:hidden">About</th><th className="max-lg:hidden">{word}</th><th className="max-lg:hidden">By</th></tr></thead>
             <tbody>{data.observations.map((o) => (
-              <tr key={o.id}><th scope="row" className="whitespace-nowrap font-normal">{fmtDate(locale, o.date)}</th><td>{o.body}</td><td className="capitalize max-lg:hidden">{o.category}</td><td className="max-lg:hidden">{o.subject ?? ""}</td><td className="max-lg:hidden">{o.staff}</td></tr>
+              <tr key={o.id}><th scope="row" className="whitespace-nowrap font-normal">{fmtDate(locale, o.date)}</th><td>{o.body}</td><td className="capitalize max-lg:hidden">{o.category}</td><td className="max-lg:hidden">{o.subject ?? ""}</td><td className="max-lg:hidden"><StaffName id={o.staffId} name={o.staff} /></td></tr>
             ))}</tbody>
           </table>
         </section>

@@ -11,6 +11,7 @@ import { Face, Btn, Chip, Empty, Filter, FilterBar, Fld, IconBtn, Input, Note, P
 import { Checkbox, Choices, ConfirmDialog, FactsTable, Insight, InsightRow, OpenButton, SidePanel, Switch } from "@/ui/kit";
 import { ExamFilter, useAct, type Answer } from "./desk-parts";
 import { count, day, hm, num, shortDay } from "./fmt";
+import { StaffFace, StaffName } from "@/ui/student-name";
 
 type DutyCounts = { invigilation: number; chief: number; squad: number; relieving: number; scripts: number; papers_set: number; papers_moderated: number };
 export type RoomRow = { id: number; name: string; capacity: number; active: boolean; special?: boolean };
@@ -93,7 +94,7 @@ export function SeatingDesk({ rooms, sessions, sessionId, sessionName, seated, d
             <tr key={d.id} data-row="" onClick={(e) => { if (!onControl(e) && !window.getSelection()?.toString()) show(d.id); }}>
               {(!on || who === "leave") && <th scope="row" className="whitespace-nowrap">{shortDay(d.exam_date)}</th>}
               <td className="whitespace-nowrap tabular-nums">{hm(d.starts_at)}</td><td>{d.room?.name}</td>
-              <td className="font-semibold">{d.staff?.full_name}{away.has(d.id) && <span className="block lg:hidden"><Chip tone="bad">On leave</Chip></span>}</td>
+              <td className="font-semibold">{d.staff && <StaffName id={d.staff.id} name={d.staff.full_name} />}{away.has(d.id) && <span className="block lg:hidden"><Chip tone="bad">On leave</Chip></span>}</td>
               <td className="max-lg:hidden">{ROLE[d.role ?? "invigilator"] ?? d.role}</td><td className="max-lg:hidden">{away.has(d.id) && <Chip tone="bad">On leave</Chip>}</td>
               <td className="kc-go"><OpenButton label={`${d.room?.name}, ${d.staff?.full_name}`} open={panel === d.id} onClick={() => show(d.id)} /></td>
             </tr>))}
@@ -129,6 +130,7 @@ function DutyForm({ d, teachers, away }: { d: Duty; teachers: Person[]; away: bo
   return (
     <div className="flex flex-col gap-5">
       <FactsTable facts={[["Date", day(d.exam_date)], ["Time", hm(d.starts_at)], ["Room", d.room?.name], ["On leave", away ? <Chip key="l" tone="bad">{d.staff?.full_name}</Chip> : null]]} />
+      {d.staff && <p className="flex items-center gap-3 font-semibold"><StaffFace id={d.staff.id} name={d.staff.full_name} size={40} />{d.staff.full_name}</p>}
       <Fld label="Invigilator" htmlFor="du-who">{teachers.length ? <Select id="du-who" value={staff} onChange={(e) => setStaff(e.target.value)}>{people.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select> : <Input id="du-who" readOnly value={d.staff?.full_name ?? ""} />}</Fld>
       <Fld label="Duty"><Choices label="Duty" value={role} onChange={([v]) => setRole(v)} options={Object.entries(ROLE).map(([value, label]) => ({ value, label }))} /></Fld>
       {note}

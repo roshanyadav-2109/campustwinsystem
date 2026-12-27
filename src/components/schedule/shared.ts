@@ -34,7 +34,7 @@ export type SlotRow = {
 export type Named = { id: number; name: string };
 
 // What one cell of the week grid shows.
-export type GridCell = { title: string; sub?: string; room?: string | null; tint?: number };
+export type GridCell = { title: string; sub?: string; room?: string | null; tint?: number; /** the teachers named in sub, for the details panel */ staff?: Named[] };
 export type GridCells = Record<string, GridCell>; // key: `${day}-${period}`
 export const cellKey = (day: number, period: number) => `${day}-${period}`;
 

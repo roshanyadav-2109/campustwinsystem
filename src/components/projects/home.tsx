@@ -10,6 +10,7 @@ import { Notice, Records, useAct } from "@/components/student/records";
 import { Btn, Fld, Input, Note, PageHead, Select } from "@/ui/parts";
 import { Choices, SidePanel } from "@/ui/kit";
 import type { HomeOffering, ProjectHome } from "./types";
+import { StaffName } from "@/ui/student-name";
 
 const ROLE: Record<string, string> = { manager: "Run it", guide: "Guide", panel: "Review panel", reader: "View only", student: "" };
 export const FORMATION = [{ value: "students", label: "Students" }, { value: "hod", label: "HoD or coordinator" }];
@@ -42,7 +43,7 @@ export function ProjectsHome({ list, create, canExport }: { list: HomeOffering[]
       <Records title="Projects" rows={list} rowKey={(o) => String(o.id)} name={(o) => o.title} none="No projects yet" page={25} onOpen={(k) => router.push(`/dashboard/projects/${k}`)}
         filters={[...(both ? [{ key: "status", label: "Status", all: "All", options: [{ value: "open", label: "Open" }, { value: "closed", label: "Closed" }], test: (o: HomeOffering, v: string) => o.status === v }] : []),
           ...(deps.length > 1 ? [{ key: "dep", label: "Department", all: "All", options: deps.map((d) => ({ value: d, label: d })), test: (o: HomeOffering, v: string) => o.department === v }] : [])]}
-        cols={[{ head: "Project", cell: (o) => o.title, lead: true }, { head: "Course", cell: (o) => o.course, width: "22%" }, { head: "Semester ends", cell: (o) => day(o.ends_on), width: "12%" }, { head: "Coordinator", cell: (o) => o.coordinator ?? "", width: "15%" },
+        cols={[{ head: "Project", cell: (o) => o.title, lead: true }, { head: "Course", cell: (o) => o.course, width: "22%" }, { head: "Semester ends", cell: (o) => day(o.ends_on), width: "12%" }, { head: "Coordinator", cell: (o) => (o.coordinator ? <StaffName id={o.coordinator_id} name={o.coordinator} /> : ""), width: "15%" },
           { head: "Groups", cell: (o) => o.groups, align: "r", width: "8%" }, { head: "Your part", cell: (o) => ROLE[o.role] ?? "", width: "11%" }, { head: "Status", cell: (o) => (o.status === "open" ? "Open" : "Closed"), width: "9%" }]} />
       {create && <SidePanel open={open === "new"} onClose={() => setOpen(null)} title="Start a project"><NewProject create={create} /></SidePanel>}
       <Notice said={said} onClose={hush} />

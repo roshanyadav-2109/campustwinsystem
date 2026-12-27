@@ -11,6 +11,7 @@ import { Btn, Card, Fld, Input, Note, Select } from "@/ui/parts";
 import { Icon, Sign } from "@/ui/kit";
 import { Facts, Records } from "@/components/student/record-list";
 import type { DayClose, FeeControls, MyDay, SponsorShare } from "@/lib/data/fees";
+import { StaffName } from "@/ui/student-name";
 
 type Res = { ok: true } | { ok: false; error: string };
 type Msg = { ok: boolean; text: string } | null;
@@ -177,7 +178,7 @@ export function DayCloses({ closes, canReopen }: { closes: DayClose[]; canReopen
       <Records label="Counters closed" title="Counters closed"
         columns={[{ label: "Name", width: "24%" }, { label: "Counted", align: "right" }, { label: "In the system", align: "right" }, { label: "Difference" }, { label: "Note", width: "24%", wide: true }, { label: "Status" }]}
         rows={closes.map((c) => ({
-          id: c.id, name: c.staffName, cells: [c.staffName, fmtMoney(c.counted), fmtMoney(c.systemCash), <Differs key="d" by={c.difference} />, c.note, c.status === "closed" ? <span key="s" className="kc-word"><Sign kind="ok" size={18} />Closed</span> : "Reopened"],
+          id: c.id, name: c.staffName, cells: [<StaffName key="n" id={c.staffId} name={c.staffName} />, fmtMoney(c.counted), fmtMoney(c.systemCash), <Differs key="d" by={c.difference} />, c.note, c.status === "closed" ? <span key="s" className="kc-word"><Sign kind="ok" size={18} />Closed</span> : "Reopened"],
           body: (
             <>
               <Facts facts={[["Counted", fmtMoney(c.counted)], ["In the system", fmtMoney(c.systemCash)], ["Difference", c.difference ? fmtMoney(c.difference) : null], ["Note", c.note], ["Status", c.status === "closed" ? "Closed" : "Reopened"]]} />

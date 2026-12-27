@@ -7,6 +7,7 @@ import { PickerSearch } from "@/ui/search-menu";
 import { PanelButton } from "@/components/student/record-list";
 import { Btn, Fld, Input, Note } from "@/ui/parts";
 import { Checkbox, Sign, StateButton } from "@/ui/kit";
+import { StudentFace } from "@/ui/student-name";
 
 export const HealthRoomButtons = () => (
   <>
@@ -48,7 +49,7 @@ function Visit({ s, back, saved }: { s: FoundStudent; back: () => void; saved: (
   const [pending, start] = useTransition();
   return (
     <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await recordVisit({ studentId: s.id, ...f }); if (r.ok) { router.refresh(); saved(); } else setErr(r.error); }); }}>
-      <div className="flex items-center gap-3 rounded-[8px] bg-panel px-4 py-2.5"><span className="min-w-0 flex-1"><b className="block font-semibold">{s.full_name}</b>{[s.class_label, s.admission_no].filter(Boolean).join(", ")}</span><Btn size={28} kind="quiet" onClick={back}>Change</Btn></div>
+      <div className="flex items-center gap-3 rounded-[8px] bg-panel px-4 py-2.5"><StudentFace id={s.id} name={s.full_name} size={40} /><span className="min-w-0 flex-1"><b className="block font-semibold">{s.full_name}</b>{[s.class_label, s.admission_no].filter(Boolean).join(", ")}</span><Btn size={28} kind="quiet" onClick={back}>Change</Btn></div>
       <Fld label="What is wrong" htmlFor="hv-what"><Input id="hv-what" required autoFocus placeholder="Headache" value={f.complaint} onChange={(e) => setF({ ...f, complaint: e.target.value })} /></Fld>
       <Fld label="What was done" htmlFor="hv-done"><Input id="hv-done" placeholder="Rested 20 minutes" value={f.action} onChange={(e) => setF({ ...f, action: e.target.value })} /></Fld>
       <Checkbox label="Sent home" checked={f.sentHome} onChange={(e) => setF({ ...f, sentHome: e.target.checked })} />

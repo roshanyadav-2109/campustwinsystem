@@ -7,9 +7,10 @@ import { day } from "@/components/linkd/request-views";
 import { NoDues, type MyNoDues } from "@/components/certificates/no-dues";
 import { getSession } from "@/lib/session";
 import { CertRequestForm, DownloadButton, WithdrawButton } from "@/components/certificates/cert-request";
+import { StudentName } from "@/ui/student-name";
 
-type Cert = { id: number; student: string; kind: string; label: string; number: string | null; issued_on: string; has_file: boolean; token: string };
-type Req = { id: number; student: string; label: string; copies: number; purpose: string | null; status: string; fee: number | null; fee_paid: boolean | null;
+type Cert = { id: number; student: string; student_id?: number; kind: string; label: string; number: string | null; issued_on: string; has_file: boolean; token: string };
+type Req = { id: number; student: string; student_id?: number; label: string; copies: number; purpose: string | null; status: string; fee: number | null; fee_paid: boolean | null;
   reply: string | null; created_at: string; decided_at: string | null; ref: string | null };
 type Home = { can: boolean; reason?: string; on?: boolean; kind?: "student" | "parent"; edition?: string; writable?: boolean;
   kinds?: { key: string; label: string }[]; students?: { id: number; name: string }[]; requests?: Req[]; certificates?: Cert[] };
@@ -50,16 +51,16 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
         <Records art="no-certificates" label="My certificates" title="My certificates" none="No certificates yet."
           columns={[{ label: "Certificate" }, ...child, { label: "Number", width: "20%" }, { label: "Issued", width: "16%" }, { label: "File", width: "18%" }]}
           rows={certs.map((c) => ({
-            id: c.id, name: c.label, cells: [c.label, ...(many ? [c.student] : []), c.number ?? "", day(c.issued_on), c.has_file ? <DownloadButton key="d" id={c.id} /> : "Collect it from the office"],
-            body: <Facts facts={[["Student", many && c.student], ["Number", c.number], ["Issued", day(c.issued_on)], ["File", !c.has_file && "Collect it from the office"], ["Check", <a key="v" href={`/verify/${c.token}`} className="underline underline-offset-3">See that it is genuine</a>]]} />,
+            id: c.id, name: c.label, cells: [c.label, ...(many ? [<StudentName key="s" id={c.student_id} name={c.student} />] : []), c.number ?? "", day(c.issued_on), c.has_file ? <DownloadButton key="d" id={c.id} /> : "Collect it from the office"],
+            body: <Facts facts={[["Student", many && <StudentName key="s" id={c.student_id} name={c.student} />], ["Number", c.number], ["Issued", day(c.issued_on)], ["File", !c.has_file && "Collect it from the office"], ["Check", <a key="v" href={`/verify/${c.token}`} className="underline underline-offset-3">See that it is genuine</a>]]} />,
             foot: c.has_file ? <DownloadButton id={c.id} main /> : undefined,
           }))} />
         <Records art="no-requests" label="My requests" title="My requests" none="No requests yet."
           columns={[{ label: "Certificate" }, ...child, { label: "Asked", width: "20%" }, { label: "Fee", width: "16%" }, { label: "Status", width: "18%" }]}
           rows={reqs.map((r) => ({
             id: r.id, name: r.label,
-            cells: [r.label, ...(many ? [r.student] : []), day(r.created_at), r.fee == null ? "" : due(r) ? <span key="f" className="kc-word"><Icon name="warning-circle" size={18} />{inr(r.fee)} to pay</span> : inr(r.fee), <span key="s">{mark(r.status)}</span>],
-            body: <Facts facts={[["Status", mark(r.status)], ["Student", many && r.student], ["Number", r.ref], ["Copies", r.copies], ["For", r.purpose], ["Asked", day(r.created_at)], ["Decided", day(r.decided_at)], ["Fee", r.fee != null && `${inr(r.fee)}${r.fee_paid ? ", paid" : ""}`], ["Office reply", r.reply]]} />,
+            cells: [r.label, ...(many ? [<StudentName key="n" id={r.student_id} name={r.student} />] : []), day(r.created_at), r.fee == null ? "" : due(r) ? <span key="f" className="kc-word"><Icon name="warning-circle" size={18} />{inr(r.fee)} to pay</span> : inr(r.fee), <span key="s">{mark(r.status)}</span>],
+            body: <Facts facts={[["Status", mark(r.status)], ["Student", many && <StudentName key="n" id={r.student_id} name={r.student} />], ["Number", r.ref], ["Copies", r.copies], ["For", r.purpose], ["Asked", day(r.created_at)], ["Decided", day(r.decided_at)], ["Fee", r.fee != null && `${inr(r.fee)}${r.fee_paid ? ", paid" : ""}`], ["Office reply", r.reply]]} />,
             foot: r.status === "requested" || due(r) ? (
               <div className="flex flex-wrap gap-2">
                 {due(r) && <Btn kind="primary" href="/dashboard/fees">Pay in Fees</Btn>}

@@ -10,11 +10,13 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
   if (denied) return denied;
   const id = Number((await params).id);
   const supabase = await createClient();
-  const [{ data: report }, { data: people }] = Number.isInteger(id) && id > 0
-    ? await Promise.all([supabase.rpc("event_report" as never, { p_event: id } as never), supabase.rpc("event_people" as never, { p_event: id } as never)])
-    : [{ data: null }, { data: null }];
+  const [{ data: report }, { data: people }, { data: signUps }] = Number.isInteger(id) && id > 0
+    ? await Promise.all([supabase.rpc("event_report" as never, { p_event: id } as never), supabase.rpc("event_people" as never, { p_event: id } as never), supabase.rpc("event_sign_ups" as never)])
+    : [{ data: null }, { data: null }, { data: null }];
   if (!report) return <EmptyState art="no-access" title="Only the person who runs this event sees this page" />;
   const r = report as unknown as EventReport;
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
-  return <EventDesk id={id} report={r} people={(people ?? []) as unknown as Guest[]} begun={r.from <= today} />;
+  const signed = (signUps as unknown as Record<string, { people: { reg: number | null; student_id: number }[] }> | null)?.[String(id)]?.people ?? [];
+  const studentOf = Object.fromEntries(signed.filter((p) => p.reg).map((p) => [p.reg!, p.student_id]));
+  return <EventDesk id={id} report={r} people={(people ?? []) as unknown as Guest[]} studentOf={studentOf} begun={r.from <= today} />;
 }

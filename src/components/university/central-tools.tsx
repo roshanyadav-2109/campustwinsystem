@@ -8,7 +8,7 @@ import { Checkbox } from "@/ui/kit";
 
 export type Campus = { id: number; name: string };
 export type ExamRow = { campus_id: number; campus: string; exams_this_year: number; results_published: number; malpractice_open: number; scripts_pending: number; revaluations_open: number; supplementary_waiting: number };
-export type TransferRow = { id: number; done_at: string; carried: number; not_carried: string | null; from_school: number; to_school: number; student_name: string | null; admission_no: string | null; cgpa_before: number | null; cgpa_after: number | null };
+export type TransferRow = { id: number; from_student?: number | null; to_student?: number | null; done_at: string; carried: number; not_carried: string | null; from_school: number; to_school: number; student_name: string | null; admission_no: string | null; cgpa_before: number | null; cgpa_after: number | null };
 
 export const CampusSelect = ({ id, label, campuses, value, onChange }: { id: string; label: string; campuses: Campus[]; value: number; onChange: (v: number) => void }) => (
   <Fld label={label} htmlFor={id}><Select required id={id} value={value} onChange={(e) => onChange(Number(e.target.value))}>{campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Fld>

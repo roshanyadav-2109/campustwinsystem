@@ -11,6 +11,7 @@ import { Btn, Chip, Empty, Filter, FilterBar, Fld, Input, Note, Select, Textarea
 import { Bar, FactsTable, Insight, InsightRow, OpenButton, SidePanel } from "@/ui/kit";
 import { TableHead, useAct } from "./desk-parts";
 import { count, day, daysTo, hm, inDays } from "./fmt";
+import { StaffName } from "@/ui/student-name";
 
 export type SessionPaper = { paper_id: number; subject: string; class_name: string | null; exam_date: string; starts_at: string; ends_at: string | null; central: boolean;
   qp_id: number | null; setter_id: number | null; setter: string | null; moderator_id: number | null; moderator: string | null; status: string | null; note: string | null; release_minutes: number | null; has_file: boolean; can_manage: boolean };
@@ -133,7 +134,7 @@ export function SessionQuestionPapers({ rows, staff, today, filter, titled }: { 
                 <td className="max-lg:hidden">{r.class_name ?? ""}</td>
                 <td className="whitespace-nowrap tabular-nums">{day(r.exam_date)}{late && <span className="block text-[var(--k-alert)]">{inDays(left)}</span>}</td>
                 <td className="tabular-nums max-lg:hidden">{hm(r.starts_at)}</td>
-                <td className="max-lg:hidden">{r.setter ?? ""}</td><td className="max-lg:hidden">{r.moderator ?? ""}</td>
+                <td className="max-lg:hidden">{r.setter && <StaffName id={r.setter_id} name={r.setter} />}</td><td className="max-lg:hidden">{r.moderator && <StaffName id={r.moderator_id} name={r.moderator} />}</td>
                 <td><State status={r.status} /></td>
                 <td className="kc-go"><OpenButton label={`${r.subject}, ${r.class_name ?? ""}`} open={openId === r.paper_id} onClick={() => setOpenId(r.paper_id)} /></td>
               </tr>);
@@ -156,7 +157,7 @@ function Manage({ r, staff }: { r: SessionPaper; staff: { id: number; name: stri
   const people = staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>);
   return (
     <div className="flex flex-col gap-6">
-      <FactsTable facts={[["Class", r.class_name], ["Exam date", `${day(r.exam_date)}, ${hm(r.starts_at)}`], ["Set by", r.central ? "The university" : null], ["Setter", manages ? null : r.setter], ["Moderator", manages ? null : r.moderator],
+      <FactsTable facts={[["Class", r.class_name], ["Exam date", `${day(r.exam_date)}, ${hm(r.starts_at)}`], ["Set by", r.central ? "The university" : null], ["Setter", manages ? null : r.setter && <StaffName key="s" id={r.setter_id} name={r.setter} />], ["Moderator", manages ? null : r.moderator],
         ["Status", <State key="s" status={r.status} />]]} />
       {manages && <div className="flex flex-col gap-4">
         <Fld label="Setter" htmlFor="qp-set"><Select id="qp-set" required value={setter} onChange={(e) => setSetter(e.target.value)}><option value="">Choose a teacher</option>{people}</Select></Fld>

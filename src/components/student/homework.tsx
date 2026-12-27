@@ -13,9 +13,10 @@ import { deleteHomeworkFile } from "@/app/dashboard/homework/file-actions";
 import { allowedLine, fileProblem, onKinds, Preview, Progress, uploadFiles, type ClientFilePolicy, type ShownFile } from "@/components/homework/files";
 import { acceptFor } from "@/lib/files/kinds";
 import { day, Line, num, Notice, Records, State, useAct } from "./records";
+import { StaffName } from "@/ui/student-name";
 
 export type HomeworkItem = {
-  id: number; subject: string; title: string; instructions: string; dueDate: string; teacher: string | null; linkUrl: string | null; maxMarks: number | null; overdue: boolean;
+  id: number; subject: string; title: string; instructions: string; dueDate: string; teacher: string | null; teacherId?: number | null; linkUrl: string | null; maxMarks: number | null; overdue: boolean;
   teacherFiles: ShownFile[]; myFiles: ShownFile[];
   submission: { note: string | null; link_url: string | null; submitted_at: string; is_late: boolean; marks: number | null; remark: string | null; checked_at: string | null } | null;
 };
@@ -162,7 +163,7 @@ function Work({ item, one, parent, higherEd, studentId, policy, status, act, onF
           {sub && <Button variant="subtle" disabled={act.pending} onClick={() => { setEdit(false); setNote(sub.note ?? ""); setLink(sub.link_url ?? ""); setBad(null); setFileBad(null); }}>Cancel</Button>}
         </div>
       ) : <Button variant="subtle" onClick={() => setEdit(true)}>Change what was sent</Button>}>
-        <FactsTable facts={[["Subject", item.subject], ["Due", day(item.dueDate)], [higherEd ? "Faculty" : "Teacher", item.teacher], ["Status", status], ["Submitted on", sub && `${day(sub.submitted_at)}${sub.is_late ? ", late" : ""}`],
+        <FactsTable facts={[["Subject", item.subject], ["Due", day(item.dueDate)], [higherEd ? "Faculty" : "Teacher", item.teacher && <StaffName key="t" id={item.teacherId} name={item.teacher} />], ["Status", status], ["Submitted on", sub && `${day(sub.submitted_at)}${sub.is_late ? ", late" : ""}`],
           [checked ? "Marks" : "Maximum marks", checked ? sub!.marks != null && <b>{num(sub!.marks)}{item.maxMarks != null && ` of ${num(item.maxMarks)}`}</b> : num(item.maxMarks)], ["Remark", checked && sub!.remark && <span className="whitespace-pre-line">{sub!.remark}</span>],
           ["Worksheet", safe(item.linkUrl) && <Out href={safe(item.linkUrl)!}>Open worksheet</Out>]]} />
         {item.instructions && <p className="mt-6 whitespace-pre-line break-words">{item.instructions}</p>}

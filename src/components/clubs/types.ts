@@ -1,14 +1,14 @@
 // What the clubs functions (1147) give back.
 export type Named = { id: number; name: string };
-export type ClubRow = { id: number; name: string; meets: string | null; teachers: string[]; members: number; closed: boolean; runs: boolean; waiting: number | null;
+export type ClubRow = { id: number; name: string; meets: string | null; teachers: string[]; teacher_ids?: number[]; members: number; closed: boolean; runs: boolean; waiting: number | null;
   state: string | null; title: string | null; stay: boolean; kids: { name: string; title: string | null }[] | null; open: boolean | null };
-export type Proposal = { id: number; name: string; purpose: string; state: "asked" | "accepted" | "refused"; reason: string | null; teacher_id: number | null; teacher: string | null; student: string | null; cls: string | null };
+export type Proposal = { id: number; name: string; purpose: string; state: "asked" | "accepted" | "refused"; reason: string | null; teacher_id: number | null; teacher: string | null; student: string | null; student_id?: number | null; cls: string | null };
 export type ClubList = { can_add: boolean; can_propose: boolean; higher_ed: boolean; staff: boolean; student: boolean; clubs: ClubRow[]; proposals: Proposal[]; teachers: Named[] | null };
 
-export type Member = { id: number; name: string; cls: string | null; title: string | null };
-export type Request = { id: number; name: string; cls: string | null; asked: string };
-export type Meeting = { id: number; date: string; time: string | null; place: string | null; topic: string; taken: boolean; present: number | null; total: number | null; came: { name: string; present: boolean }[] | null };
-export type Post = { id: number; body: string; at: string; by: string | null; can_remove: boolean };
+export type Member = { id: number; student_id?: number; name: string; cls: string | null; title: string | null };
+export type Request = { id: number; student_id?: number; name: string; cls: string | null; asked: string };
+export type Meeting = { id: number; date: string; time: string | null; place: string | null; topic: string; taken: boolean; present: number | null; total: number | null; came: { student_id?: number; name: string; present: boolean }[] | null };
+export type Post = { id: number; body: string; at: string; by: string | null; by_staff?: number | null; by_student?: number | null; can_remove: boolean };
 export type ClubEvent = { id: number; title: string; date: string };
 export type Club = {
   id: number; name: string; about: string | null; meets: string | null; closed: boolean; as: "runs" | "manager" | "staff" | "member" | "student" | "parent"; higher_ed: boolean;

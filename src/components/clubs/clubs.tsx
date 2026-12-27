@@ -8,6 +8,7 @@ import { Btn, Fld, Input, Note, PageHead, Select, Textarea } from "@/ui/parts";
 import { FactsTable, SidePanel } from "@/ui/kit";
 import { Teachers } from "./teachers";
 import type { ClubList, ClubRow, Proposal } from "./types";
+import { StaffName, StudentName } from "@/ui/student-name";
 
 export function Clubs({ list }: { list: ClubList }) {
   const router = useRouter();
@@ -50,15 +51,15 @@ export function Clubs({ list }: { list: ClubList }) {
         ]}
         cols={[
           { head: "Club", cell: (c) => c.name, lead: true },
-          { head: "Teacher in charge", cell: (c) => <span className="line-clamp-2">{c.teachers.join(", ")}</span>, width: "22%" },
+          { head: "Teacher in charge", cell: (c) => <span className="flex flex-col gap-1">{c.teachers.map((t, i) => <StaffName key={i} id={c.teacher_ids?.[i]} name={t} size={24} />)}</span>, width: "22%" },
           { head: "Members", cell: (c) => c.members, width: "10%" },
           { head: "Meets", cell: (c) => <span className="line-clamp-2">{c.meets}</span>, width: "20%" },
           ...(anyMine || list.student ? [{ head: list.student ? "You" : list.staff ? "Yours" : "Your child", cell: mine, width: "18%" }] : []),
         ]} />
       {list.proposals.length > 0 && (
         <Records title={list.can_add ? "Proposed by students" : "Clubs you proposed"} named rows={list.proposals} rowKey={(p) => String(p.id)} name={(p) => p.name} none="" onOpen={(k) => show(Number(k))} open={typeof open === "number" ? String(open) : null}
-          cols={[{ head: "Club", cell: (p) => p.name, lead: true }, ...(list.can_add ? [{ head: "Student", cell: (p: Proposal) => p.student, width: "24%" }] : []),
-            { head: "Teacher suggested", cell: (p) => p.teacher, width: "24%" }, { head: "State", cell: stateWord, width: "16%" }]} />
+          cols={[{ head: "Club", cell: (p) => p.name, lead: true }, ...(list.can_add ? [{ head: "Student", cell: (p: Proposal) => p.student && <StudentName id={p.student_id} name={p.student} />, width: "24%" }] : []),
+            { head: "Teacher suggested", cell: (p) => p.teacher && <StaffName id={p.teacher_id} name={p.teacher} />, width: "24%" }, { head: "State", cell: stateWord, width: "16%" }]} />
       )}
       <SidePanel open={open === "add" || open === "propose"} title={open === "add" ? "Add club" : "Propose a club"} onClose={() => show(null)}>
         <form noValidate className="flex flex-col gap-4" onSubmit={(e) => {
@@ -80,7 +81,7 @@ export function Clubs({ list }: { list: ClubList }) {
       <SidePanel open={!!proposal} title={proposal?.name ?? ""} onClose={() => show(null)}>
         {proposal && (
           <div className="flex flex-col gap-4">
-            <FactsTable facts={[["Student", proposal.student], ["Class", proposal.cls], ["For", proposal.purpose], ["Teacher", proposal.teacher], ["State", stateWord(proposal)], ["Reason", proposal.reason]]} />
+            <FactsTable facts={[["Student", proposal.student && <StudentName key="s" id={proposal.student_id} name={proposal.student} />], ["Class", proposal.cls], ["For", proposal.purpose], ["Teacher", proposal.teacher && <StaffName key="t" id={proposal.teacher_id} name={proposal.teacher} />], ["State", stateWord(proposal)], ["Reason", proposal.reason]]} />
             {list.can_add && proposal.state === "asked" && (
               <>
                 <Fld label="Reason, if you refuse" htmlFor="cl-no"><Textarea id="cl-no" rows={2} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} /></Fld>

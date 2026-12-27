@@ -8,9 +8,10 @@ import { PhotoUpload } from "@/components/photo-upload";
 import { PhoneInput } from "@/ui/phone-input";
 import { Icon, StateButton, type ButtonState } from "@/ui/kit";
 import { saveMyDetails, signMyPhotoUpload, saveMyPhoto, removeMyPhoto, type SaveInput } from "@/app/dashboard/details/actions";
+import { StaffFace } from "@/ui/student-name";
 
 export type OwnField = { kind: "phone" } | { kind: "apaar"; higherEd: boolean };
-export type DetailField = { section: string; label: string; value: string; /** important, and nobody has filled it in */ gap: boolean; edit?: OwnField };
+export type DetailField = { section: string; label: string; value: string; /** important, and nobody has filled it in */ gap: boolean; edit?: OwnField; /** a teacher named in the box, for the photo */ staffId?: number | null };
 
 const read = (all: SaveInput, f: OwnField) => (f.kind === "phone" ? all.phone : all.apaarId);
 const write = (all: SaveInput, f: OwnField, v: string): SaveInput =>
@@ -61,7 +62,7 @@ function Box({ f, value, onChange }: { f: DetailField; /** null: locked */ value
   const long = f.value.length > 34;
   return (
     <div className={long ? "is-long" : undefined}>
-      <label htmlFor={id}>{f.label}</label>
+      <label htmlFor={id}>{f.label}{f.staffId ? <> <StaffFace id={f.staffId} name={f.value} size={24} /></> : null}</label>
       {value === null || !e ? (
         <input id={id} readOnly value={f.value} title={f.value || undefined} placeholder={f.gap ? "To be added" : "Not recorded"} className="ct-form-in is-locked" data-gap={f.gap ? "" : undefined} />
       ) : e.kind === "apaar" ? (

@@ -38,6 +38,7 @@ function MailMark({ app }: { app: MailApp }) {
 }
 import type { Session } from "@/lib/session";
 import { getContacts, getInstitutionOffice, topContacts, type Contact } from "@/lib/data/contacts";
+import { StaffFace, StaffName } from "@/ui/student-name";
 
 const tel = telHref;
 
@@ -48,7 +49,7 @@ export function ContactLine({ c }: { c: Contact }) {
     <div className="min-w-0">
       <div className="text-[13px] font-semibold text-ink-900">{c.role}{where ? <span className="font-normal text-ink-500"> {where}</span> : null}</div>
       <div className="text-[12.5px] text-ink-500">{c.handles}</div>
-      <div className="mt-0.5 text-[13px] text-ink-900">{c.person}</div>
+      <div className="mt-0.5 text-[13px] text-ink-900">{c.staff_id ? <StaffName id={c.staff_id} name={c.person} size={24} /> : c.person}</div>
       {(c.work_email || c.work_phone) && (
         <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[12.5px]">
           {c.work_phone && <Phone value={c.work_phone} />}
@@ -73,7 +74,7 @@ export async function WhoToContactCard({ session }: { session: Session }) {
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {top.map((c, i) => (
               <li key={`${c.role}-${c.staff_id}-${i}`} className="ct-person" title={c.handles ?? undefined}>
-                <Face name={c.person} gender={c.gender} size={44} />
+                {c.staff_id ? <StaffFace id={c.staff_id} name={c.person} size={44} /> : <Face name={c.person} gender={c.gender} size={44} />}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[14px] font-semibold text-[var(--ct-text)]">{c.person}</span>
                   <span className="block truncate text-[13px] text-[var(--ct-muted)]">{c.role}</span>

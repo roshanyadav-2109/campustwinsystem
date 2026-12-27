@@ -1,7 +1,7 @@
 "use client";
 // Projects as a student uses them (0980): the list, one project before there is a group, and the student's own group. Everything
 // the student sends opens in the side panel. Guides, the coordinator and the HoD keep offering.tsx and group.tsx.
-import { StaffName, StudentName } from "@/ui/student-name";
+import { StaffFace, StaffName, StudentName } from "@/ui/student-name";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -13,6 +13,7 @@ import {
   addProjectFile, createGroup, decideJoin, deleteProjectFile, joinGroup, leaveGroup, projectFileLink, saveLog, sendTopic, setPrefs, signProjectFile,
 } from "@/app/dashboard/projects/actions";
 import { size, useRun, when } from "./shared";
+import { Adder } from "./adder";
 import { FILE_KIND, TOPIC_STATE, type Group, type GroupReview, type HomeOffering, type Offering } from "./types";
 
 const Say = ({ msg }: { msg: { ok: boolean; text: string } | null }) => msg && <Note ok={msg.ok}>{msg.text}</Note>;
@@ -69,8 +70,8 @@ export function ProjectWithoutGroup({ o, many }: { o: Offering; many: boolean })
             {dates.length > 0 && <section><h2 className="t-h2 mb-3 text-ink-900">Dates</h2><Dates dates={dates} /></section>}
             {o.topics.length > 0 && (
               <Records label="Topics faculty offer" title="Topics faculty offer" columns={[{ label: "Topic" }, { label: "Domain", width: "24%" }, { label: "Offered by", width: "24%" }, { label: "Status", width: "13%" }]}
-                rows={o.topics.map((t) => ({ id: t.id, name: t.title, cells: [t.title, t.domain ?? "", t.by ?? "", t.taken ? "Taken" : "Free"],
-                  body: <><Facts facts={[["Domain", t.domain], ["Offered by", t.by], ["Status", t.taken ? "Taken" : "Free"]]} />{t.abstract && <p className="whitespace-pre-line text-[14px] leading-[22px] text-ink-900">{t.abstract}</p>}</> }))} />
+                rows={o.topics.map((t) => ({ id: t.id, name: t.title, cells: [t.title, t.domain ?? "", t.by ? <StaffName key="by" id={t.by_id} name={t.by} /> : "", t.taken ? "Taken" : "Free"],
+                  body: <><Facts facts={[["Domain", t.domain], ["Offered by", t.by && <StaffName key="by" id={t.by_id} name={t.by} />], ["Status", t.taken ? "Taken" : "Free"]]} />{t.abstract && <p className="whitespace-pre-line text-[14px] leading-[22px] text-ink-900">{t.abstract}</p>}</> }))} />
             )}
           </div>
         )}
@@ -111,7 +112,7 @@ export function MyGroup({ g, many }: { g: Group; many: boolean }) {
               ["Domain", g.domain], ["Industry", g.industry && `Done with ${g.company}`], ["Abstract", g.abstract && <span key="a" className="whitespace-pre-line">{g.abstract}</span>],
               ["Guide", g.guide && <StaffName key="g" id={g.guide.id} name={g.guide.name}>{g.guide.name}{g.guide.state === "proposed" ? ", waiting for the HoD to confirm" : ""}</StaffName>], ["Co-guide", g.co_guide && <StaffName key="c" id={g.co_guide.id} name={g.co_guide.name} />], ["External guide", g.external_guide && `${g.external_guide}${g.external_org ? `, ${g.external_org}` : ""}`],
               ["Guide choices", !g.guide && g.prefs.length > 0 && <span key="p">{g.prefs.map((p) => <span key={p.id} className="block py-0.5"><StaffName id={p.id} name={p.name} /></span>)}</span>],
-              ["Similarity", g.similarity != null && <span key="s">{g.similarity > g.similarity_limit ? warn(`${g.similarity}%, limit ${g.similarity_limit}%`) : `${g.similarity}%, limit ${g.similarity_limit}%`}{g.similarity_by || g.similarity_at ? <span className="block">Recorded{g.similarity_by ? ` by ${g.similarity_by}` : ""}{g.similarity_at ? ` on ${day(g.similarity_at)}` : ""}</span> : null}</span>],
+              ["Similarity", g.similarity != null && <span key="s">{g.similarity > g.similarity_limit ? warn(`${g.similarity}%, limit ${g.similarity_limit}%`) : `${g.similarity}%, limit ${g.similarity_limit}%`}{g.similarity_by || g.similarity_at ? <span className="block">Recorded{g.similarity_by ? <> by <StaffFace id={g.similarity_by_id} name={g.similarity_by} size={20} /> {g.similarity_by}</> : ""}{g.similarity_at ? ` on ${day(g.similarity_at)}` : ""}</span> : null}</span>],
             ]} />
           </section>
           <Members g={g} />
@@ -130,13 +131,13 @@ export function MyGroup({ g, many }: { g: Group; many: boolean }) {
         )}
         <Records label="Files" title="Files" none="No files yet." right={member && canTopic && !sent && addFile(false)}
           columns={[{ label: "File" }, { label: "Kind", width: "15%" }, { label: "For", width: "15%", wide: true }, { label: "Added by", width: "17%", wide: true }, { label: "Added", width: "17%" }, { label: "On time", width: "10%" }]}
-          rows={g.files.map((f) => ({ id: f.id, name: f.name, cells: [f.name, FILE_KIND[f.kind] ?? f.kind, f.review ?? "", f.by ?? "", when(f.at), f.late ? <span key="l">{warn("Late")}</span> : ""],
+          rows={g.files.map((f) => ({ id: f.id, name: f.name, cells: [f.name, FILE_KIND[f.kind] ?? f.kind, f.review ?? "", f.by ? <Adder key="by" f={f} /> : "", when(f.at), f.late ? <span key="l">{warn("Late")}</span> : ""],
             body: <OneFile f={f} canRemove={f.mine} /> }))} />
         {g.settings.log_on && (
           <Records label="Weekly log" title="Weekly log" none="No entries yet." right={member && <PanelButton label="Write this week" kind="secondary" icon="pencil-simple"><LogForm g={g} /></PanelButton>}
             columns={[{ label: "Week of", width: "14%" }, { label: "Student", width: "18%" }, { label: "Done" }, { label: "Guide's comment", width: "26%" }]}
             rows={g.logs.map((l) => ({ id: l.id, name: `Week of ${day(l.week_of)}, ${l.student}`, group: l.week_of, cells: [day(l.week_of), <StudentName key="s" id={l.student_id} name={l.student} />, <span key="d" className="line-clamp-2">{l.done}</span>, l.comment ? <span key="c" className="line-clamp-2">{l.comment}</span> : ""],
-              body: <Facts facts={[["Done", <span key="d" className="whitespace-pre-line">{l.done}</span>], ["Next", l.next], ["Guide", l.comment && `${l.comment}${l.comment_by ? ` (${l.comment_by})` : ""}`]]} /> }))} />
+              body: <Facts facts={[["Done", <span key="d" className="whitespace-pre-line">{l.done}</span>], ["Next", l.next], ["Guide", l.comment && (l.comment_by ? <StaffName key="c" id={l.comment_by_id} name={l.comment_by} size={24}>{`${l.comment} (${l.comment_by})`}</StaffName> : l.comment)]]} /> }))} />
         )}
       </div>
     </div>
@@ -180,7 +181,7 @@ function OneFile({ f, canRemove }: { f: Group["files"][number]; canRemove: boole
   const [asking, setAsking] = useState(false);
   return (
     <>
-      <Facts facts={[["Kind", FILE_KIND[f.kind] ?? f.kind], ["For", f.review], ["Added by", f.by], ["Added", when(f.at)], ["Size", size(f.size)], ["On time", f.late && warn("Late")]]} />
+      <Facts facts={[["Kind", FILE_KIND[f.kind] ?? f.kind], ["For", f.review], ["Added by", f.by && <Adder key="by" f={f} />], ["Added", when(f.at)], ["Size", size(f.size)], ["On time", f.late && warn("Late")]]} />
       <div className="flex flex-wrap gap-2">
         <Btn kind="primary" icon="download-simple" disabled={pending} onClick={() => run(async () => { const r = await projectFileLink(f.id); if (!r.ok) return r; window.location.assign(r.url); return { ok: true, message: "Opening." }; })}>Open the file</Btn>
         {canRemove && <Btn kind="danger" icon="trash" disabled={pending} onClick={() => setAsking(true)}>Remove</Btn>}
