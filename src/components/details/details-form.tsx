@@ -1,6 +1,6 @@
 "use client";
 // Personal details as the application form the student once filled in (owner, 27 Dec 2026): a block for each section, every value
-// in its own box. What the student may change (photo, phone, APAAR ID, parents' phone and email) can be typed in and is saved
+// in its own box. What the student may change (photo, phone, APAAR ID) can be typed in and is saved
 // together; everything else is held by the office and stands locked.
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -9,12 +9,12 @@ import { PhoneInput } from "@/ui/phone-input";
 import { Icon, StateButton, type ButtonState } from "@/ui/kit";
 import { saveMyDetails, signMyPhotoUpload, saveMyPhoto, removeMyPhoto, type SaveInput } from "@/app/dashboard/details/actions";
 
-export type OwnField = { kind: "phone" } | { kind: "apaar"; higherEd: boolean } | { kind: "parent"; id: number; key: "phone" | "email" };
+export type OwnField = { kind: "phone" } | { kind: "apaar"; higherEd: boolean };
 export type DetailField = { section: string; label: string; value: string; /** important, and nobody has filled it in */ gap: boolean; edit?: OwnField };
 
-const read = (all: SaveInput, f: OwnField) => (f.kind === "phone" ? all.phone : f.kind === "apaar" ? all.apaarId : all.parents.find((p) => p.id === f.id)?.[f.key] ?? "");
+const read = (all: SaveInput, f: OwnField) => (f.kind === "phone" ? all.phone : all.apaarId);
 const write = (all: SaveInput, f: OwnField, v: string): SaveInput =>
-  f.kind === "phone" ? { ...all, phone: v } : f.kind === "apaar" ? { ...all, apaarId: v } : { ...all, parents: all.parents.map((p) => (p.id === f.id ? { ...p, [f.key]: v } : p)) };
+  f.kind === "phone" ? { ...all, phone: v } : { ...all, apaarId: v };
 
 export function DetailsForm({ fields, own, photo }: { fields: DetailField[]; /** what the student may change; null for a parent */ own: SaveInput | null; photo: { url: string | null; name: string; gender: string | null } | null }) {
   const router = useRouter();
@@ -58,7 +58,7 @@ export function DetailsForm({ fields, own, photo }: { fields: DetailField[]; /**
 
 function Box({ f, value, onChange }: { f: DetailField; /** null: locked */ value: string | null; onChange: (v: string) => void }) {
   const id = useId(), e = f.edit;
-  const long = f.value.length > 34, email = e?.kind === "parent" && e.key === "email";
+  const long = f.value.length > 34;
   return (
     <div className={long ? "is-long" : undefined}>
       <label htmlFor={id}>{f.label}</label>
@@ -66,8 +66,6 @@ function Box({ f, value, onChange }: { f: DetailField; /** null: locked */ value
         <input id={id} readOnly value={f.value} title={f.value || undefined} placeholder={f.gap ? "To be added" : "Not recorded"} className="ct-form-in is-locked" data-gap={f.gap ? "" : undefined} />
       ) : e.kind === "apaar" ? (
         <input id={id} value={value} inputMode="numeric" maxLength={14} placeholder="12 digits, from DigiLocker" onChange={(x) => onChange(x.target.value)} className="ct-form-in" />
-      ) : email ? (
-        <input id={id} type="email" value={value} maxLength={120} placeholder="Your parent signs in with this" onChange={(x) => onChange(x.target.value)} className="ct-form-in" />
       ) : <PhoneInput id={id} value={value} onChange={onChange} />}
     </div>
   );

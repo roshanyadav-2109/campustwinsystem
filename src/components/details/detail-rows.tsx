@@ -82,8 +82,8 @@ export function detailFields({ p, d, higherEd, yearWord }: { p: MyProfile | null
     const name = mine?.name ?? held?.name ?? "Parent", relation = cap(mine?.relation ?? held?.relation);
     lines.push(
       { section: G, label: relation ? `${relation} on record` : "Parent on record", value: name },
-      { section: G, label: `Phone, ${name}`, value: showPhone(mine ? mine.phone : held?.phone), need: "a parent's phone number", edit: mine ? { kind: "parent", id: gid, key: "phone" } : undefined },
-      { section: G, label: `Email, ${name}`, value: mine ? mine.email : held?.email, edit: mine ? { kind: "parent", id: gid, key: "email" } : undefined },
+      { section: G, label: `Phone, ${name}`, value: showPhone(mine ? mine.phone : held?.phone), need: "a parent's phone number" },
+      { section: G, label: `Email, ${name}`, value: mine ? mine.email : held?.email },
     );
     if (held) lines.push({ section: G, label: `Work, ${name}`, value: [held.occupation, held.organisation, held.income_band && `Annual income ${held.income_band}`].filter(Boolean).join(", "), need: "a parent's occupation" });
   }
