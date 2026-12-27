@@ -397,7 +397,7 @@ export async function start(ctx: TwinCtx, sc: Scenario) {
   if (!demoAllowed()) return;
   const tk = ++token;
   removeCursor();
-  state = { ...empty(), phase: "run", ctx, scenario: sc, log: [{ text: sc.title, state: "active" }], origin: location.origin, cx: innerWidth / 2 - 250, cy: innerHeight - 90, at: Date.now() };
+  state = { ...empty(), phase: "run", ctx, scenario: sc, log: [{ text: sc.title, state: "active" }], origin: location.origin, cx: innerWidth / 2, cy: 58 /* out of the notch */, at: Date.now() };
   emit(); save();
   cursorEl(); pulse();
   try { await nap(1200, tk); } catch { return; }

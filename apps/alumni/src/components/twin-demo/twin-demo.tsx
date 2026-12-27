@@ -3,7 +3,7 @@
 // after its own demo check (CampusTwin: src/lib/sandbox.ts; the apps: twin-demo/gate.ts), and every action here refuses again
 // unless the build flag is on and the address is a demo one (demoAllowed). SAME FILE in CampusTwin and every Eternity app.
 // Owner, 27 Dec 2026: Twin AI opens as a full chat screen and can sit beside the page; Twin Agent works for everyone: the
-// first time it comes out of the clouds (stage.tsx), after that it is one bar at the foot of the page (dock.tsx).
+// first time it comes out of the clouds (stage.tsx), after that it is one notch at the top of the page (dock.tsx).
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";

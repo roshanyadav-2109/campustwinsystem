@@ -60,34 +60,45 @@ html[data-twin] .ctdemo{display:none} /* the demo's own pill would lie on the pa
 .twd-glow.hand .a{opacity:0}.twd-glow.hand .b{animation:twd-gl 2.6s ease-in-out infinite alternate}
 @keyframes twd-gl{from{opacity:1}to{opacity:.42}}
 /* the bar: black like a caption, the jelly standing on it */
-.twk{position:fixed;z-index:9997;left:var(--mid,50%);bottom:28px;width:max-content;min-width:min(520px,calc(100vw - 32px));max-width:min(760px,calc(var(--room,100vw) - 40px));transform:translateX(-50%);padding:14px 14px 14px 104px;border-radius:18px;background:#141518;color:#fff;box-shadow:0 18px 44px rgba(10,14,24,.28);transition:left .35s var(--twd-ease);animation:twk-in .5s cubic-bezier(.2,1.2,.35,1)}
-@keyframes twk-in{from{opacity:0;transform:translate(-50%,60px)}}
+/* the notch: black, part of the top edge, curved into it on both sides. Width and height come from what is in it (dock.tsx) */
+.twk{--s:18px;position:fixed;z-index:9997;left:var(--mid,50%);top:0;width:380px;height:64px;transform:translateX(-50%);border-radius:0 0 28px 28px;background:#000;color:#fff;box-shadow:0 16px 40px rgba(10,14,24,.26);transition:left .4s var(--twd-ease),width .34s cubic-bezier(.3,1.15,.4,1),height .34s cubic-bezier(.3,1.15,.4,1),box-shadow .6s;animation:twk-in .55s cubic-bezier(.25,1.2,.4,1)}
+.twk.on{animation:none}
+.twk.run{box-shadow:0 16px 54px rgba(255,106,20,.4)}
+.twk.out{animation:twk-out .3s ease-in both}
+@keyframes twk-in{from{transform:translate(-50%,-110%)}}
+@keyframes twk-out{to{transform:translate(-50%,-115%)}}
+.twk::before,.twk::after{content:"";position:absolute;top:0;width:var(--s);height:var(--s)}
+.twk::before{right:calc(100% - .5px);background:radial-gradient(circle at 0 100%,transparent calc(var(--s) - .5px),#000 var(--s))}
+.twk::after{left:calc(100% - .5px);background:radial-gradient(circle at 100% 100%,transparent calc(var(--s) - .5px),#000 var(--s))}
 .twk,.twk *{box-sizing:border-box}
-.twk-j{position:absolute;left:12px;top:-20px;width:82px;height:66px;animation:twk-j .7s .12s cubic-bezier(.2,1.5,.35,1) both}
-@keyframes twk-j{from{opacity:0;transform:translateY(46px) scale(.5)}}
-.twk-row{display:flex;align-items:center;gap:14px;min-height:44px}
-.twd-root .twcap{flex:1;min-width:0;margin:0;font-size:17px;font-weight:500;line-height:24px;letter-spacing:-.006em;text-wrap:pretty}
+.twk-clip{position:absolute;inset:0;overflow:hidden;border-radius:inherit}
+.twk-in{position:absolute;top:0;left:50%;transform:translateX(-50%);width:max-content;min-width:min(400px,calc(100vw - 32px));max-width:min(660px,calc(var(--room,100vw) - 60px));padding:10px 14px 12px 74px}
+/* while someone speaks it keeps one width, so that it does not twitch with every word */
+.twk.ask .twk-in{min-width:min(600px,calc(var(--room,100vw) - 60px))}
+.twk-j{position:absolute;left:14px;top:12px;width:50px;height:41px}
+.twk-row{display:flex;align-items:center;gap:16px;min-height:42px}
+.twd-root .twcap{flex:1;min-width:0;margin:0;font-size:16px;font-weight:500;line-height:22px;letter-spacing:-.006em;text-wrap:pretty}
 /* said outright: the products colour every p themselves */
 .twd-root .twk .twcap{color:#fff}.twd-root .twk .twcap.soft{color:#c3c7cf;font-weight:400}.twk .twcap :is(span,i){color:inherit}
 .twcap i{font-style:normal;animation:twcap-in .16s ease-out both}
 @keyframes twcap-in{from{opacity:0}}
 .twk-acts{display:flex;flex:none;gap:6px}
-.twk-i,.twk-b{border:0;border-radius:11px;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;transition:background .15s}
+.twk-i,.twk-b{border:0;border-radius:19px;background:rgba(255,255,255,.14);color:#fff;cursor:pointer;transition:background .15s}
 .twk-i:hover,.twk-b:hover{background:rgba(255,255,255,.22)}
-.twk-i{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0}
-.twk-b{height:44px;padding:0 16px;font-size:14.5px;font-weight:500;white-space:nowrap}
+.twk-i{display:grid;place-items:center;flex:none;width:38px;height:38px;padding:0}
+.twk-b{height:38px;padding:0 15px;font-size:14px;font-weight:500;white-space:nowrap}
 .twk-i.on,.twk-b.main{background:#fff;color:#141518}.twk-i.on:hover,.twk-b.main:hover{background:#e6e8ec}
 .twk-i:disabled{background:rgba(255,255,255,.12);color:#8b9099;cursor:default}
 .twk form{display:flex;flex:1;min-width:0;gap:6px}
-.twd-root .twk input{flex:1;min-width:0;height:44px;padding:0 14px;border:0;outline:0;border-radius:11px;background:rgba(255,255,255,.12);color:#fff;font:500 16px/1.3 var(--ct-ui,"Inter"),"Inter",system-ui,sans-serif}
+.twd-root .twk input{flex:1;min-width:min(260px,40vw);height:38px;padding:0 16px;border:0;outline:0;border-radius:19px;background:rgba(255,255,255,.12);color:#fff;font:500 16px/1.3 var(--ct-ui,"Inter"),"Inter",system-ui,sans-serif}
 .twk input::placeholder{color:#b4b9c2;font-weight:400}
 .twk input:focus{box-shadow:0 0 0 2px #fff}
 .twd-root .twk-note{margin:8px 0 0;font-size:13.5px;line-height:20px;color:#c3c7cf}
-.twk ul{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;padding:0;list-style:none}
+.twk ul{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;padding:0;list-style:none}
 .twk li{max-width:100%}
-.twk li button{overflow:hidden;max-width:min(330px,100%);padding:9px 13px;border:0;border-radius:10px;background:rgba(255,255,255,.09);color:#fff;font-size:13.5px;line-height:20px;text-align:left;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.twk li button{overflow:hidden;max-width:min(330px,100%);padding:7px 14px;border:0;border-radius:17px;background:rgba(255,255,255,.11);color:#fff;font-size:13.5px;line-height:20px;text-align:left;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 .twk li button:hover{background:rgba(255,255,255,.18)}
-.twk-bar{position:absolute;left:18px;right:18px;bottom:0;height:3px;border-radius:3px;overflow:hidden}
+.twk-bar{position:absolute;left:28px;right:28px;bottom:0;height:3px;border-radius:3px 3px 0 0;overflow:hidden}
 .twk-bar i{display:block;height:100%;border-radius:3px;background:#ff8a1c;transform-origin:0 0;transition:transform .5s var(--twd-ease)}
 .twd-root .twk :focus-visible{outline-color:#fff}
 .twd-wave{display:flex;flex:none;align-items:center;gap:3px;height:26px}
@@ -241,6 +252,6 @@ html[data-twin] .ctdemo{display:none} /* the demo's own pill would lie on the pa
 .twh.land .twh-drops i{animation:twh-drop .75s cubic-bezier(.15,.7,.4,1) both}
 @keyframes twh-drop{0%{opacity:1;transform:translate(-50%,0)}45%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.3)}}
 .twh-drops i:nth-child(1){--x:-980%;--y:-260%}.twh-drops i:nth-child(2){--x:-700%;--y:-620%;width:6%}.twh-drops i:nth-child(3){--x:-420%;--y:-300%;width:5%}.twh-drops i:nth-child(4){--x:380%;--y:-420%;width:5%}.twh-drops i:nth-child(5){--x:640%;--y:-560%;width:7%}.twh-drops i:nth-child(6){--x:900%;--y:-200%}
-@media (max-width:640px){.twk{left:8px;right:8px;top:30px;bottom:auto;width:auto;min-width:0;max-width:none;transform:none;padding:14px 12px 12px;animation-name:twk-top}@keyframes twk-top{from{opacity:0;transform:translateY(-60px)}}.twk-j{left:10px;width:64px;height:52px}.twk-row{flex-wrap:wrap;gap:12px}.twd-root .twcap,.twk form{flex:none;width:100%}.twd-root .twcap{padding-left:72px}.twk form{margin-top:26px}.twk-acts{width:100%}.twk-b,.twk-acts .twk-i{flex:1}.twk li,.twk li button{width:100%;max-width:none}.twk li button{padding-block:12px}}
+@media (max-width:640px){.twk{--s:8px}.twk .twk-in,.twk.ask .twk-in{width:calc(100vw - 16px);min-width:0;max-width:none;padding:10px 12px 14px}.twk-j{left:12px;top:11px}.twk-row{flex-wrap:wrap;gap:10px}.twd-root .twcap,.twk form{flex:none;width:100%}.twd-root .twcap{display:flow-root;min-height:44px;padding:10px 0 0 62px}.twk form{padding-left:60px}.twk-acts{width:100%}.twk-b,.twk-i{height:44px;border-radius:22px}.twd-root .twk input{height:44px;border-radius:22px}.twk-i{width:44px}.twk-b,.twk-acts .twk-i{flex:1}.twk li,.twk li button{width:100%;max-width:none}.twk li button{padding-block:12px;border-radius:22px}}
 @media (prefers-reduced-motion:reduce){.twh svg,.twh *,.tws-cloud,.twk{animation:none!important;transition:none!important}}
 `;

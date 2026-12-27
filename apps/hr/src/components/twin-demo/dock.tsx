@@ -1,5 +1,5 @@
 "use client";
-// Twin Agent's one place on the screen: a black bar at the foot of the page with the jelly standing on it. It listens there, writes
+// Twin Agent's one place on the screen: a black notch hanging from the top edge, with the jelly in it (owner, 27 Dec 2026). It listens there, writes
 // what it hears, says what it is doing like a caption, and gives the page over there. SAME FILE in every product.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import * as agent from "./agent";
@@ -19,9 +19,17 @@ const D = {
   x: "M5 5l10 10M15 5L5 15",
 };
 
-/** Stands in the middle of what is free: beside an open side panel, never over its buttons. */
+// one notch: asking hands its size to working, so it stretches instead of starting again
+type Size = { w: number; h: number };
+let left: (Size & { at: number }) | null = null;
+const before = (): Size | null => (left && Date.now() - left.at < 500 ? { w: left.w, h: left.h } : null);
+
+/** Hangs from the middle of the top edge, or of what is free beside an open side panel. Its size follows what is in it. */
 function Bar({ mood, kind, children }: { mood: Mood; kind: string; children: ReactNode }) {
   const [room, setRoom] = useState(0);
+  const [came] = useState(before); // where it was a moment ago, when it was already there
+  const [size, setSize] = useState<Size | null>(came);
+  const box = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const look = () => {
       const p = [...document.querySelectorAll("[role=dialog]")].filter((e) => !e.closest(".twd-root")).map((e) => e.getBoundingClientRect()).find((r) => r.width > 200 && r.height > innerHeight * 0.6 && r.right > innerWidth - 20);
@@ -30,10 +38,32 @@ function Bar({ mood, kind, children }: { mood: Mood; kind: string; children: Rea
     const t = setInterval(look, 350);
     return () => clearInterval(t);
   }, []);
+  useEffect(() => {
+    const el = inner.current, out = box.current, home = out?.parentElement;
+    if (!el || !out) return;
+    const now = { w: 0, h: 0 };
+    const fit = () => { now.w = el.offsetWidth; now.h = el.offsetHeight; setSize({ ...now }); };
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      left = { ...now, at: Date.now() };
+      // nothing took its place: it slides back up
+      const ghost = out.cloneNode(true) as HTMLElement;
+      setTimeout(() => {
+        if (!home?.isConnected || home.querySelector(".twk")) return;
+        ghost.classList.add("out"); ghost.inert = true; home.append(ghost);
+        setTimeout(() => ghost.remove(), 300);
+      }, 0);
+    };
+  }, []);
+  const style = { ...(size ? { width: size.w, height: size.h } : {}), ...(room ? { "--mid": `${room / 2}px`, "--room": `${room}px` } : {}) } as CSSProperties;
   return (
-    <div className={`twk ${kind}`} style={room ? { "--mid": `${room / 2}px`, "--room": `${room}px` } as CSSProperties : undefined} role="region" aria-label="Twin Agent">
-      <div className="twk-j"><Hero mood={mood} /></div>
-      {children}
+    <div ref={box} className={`twk ${kind}${came ? " on" : ""}`} style={style} role="region" aria-label="Twin Agent">
+      <div className="twk-clip"><div ref={inner} className="twk-in">
+        <div className="twk-j"><Hero mood={mood} /></div>
+        {children}
+      </div></div>
     </div>
   );
 }
@@ -52,8 +82,9 @@ export function Ask({ ctx, pages, onClose }: { ctx: TwinCtx; pages: Page[]; onCl
   const deaf = useRef<() => void>(() => {});
   const quietTimes = useRef(0); // nobody spoke: it listens again twice, then waits for a press
   const box = useRef<HTMLInputElement>(null);
+  const first = useRef<ReturnType<typeof setTimeout>>(undefined); // it starts listening by itself, unless the person chose first
 
-  const go = (sc: Scenario) => { deaf.current(); quiet(); onClose(); void agent.start(ctx, sc); };
+  const go = (sc: Scenario) => { clearTimeout(first.current); deaf.current(); quiet(); onClose(); void agent.start(ctx, sc); };
   const ask = (said: string) => {
     if (!said.trim()) return;
     const sc = understand(said, ctx, pages);
@@ -75,8 +106,8 @@ export function Ask({ ctx, pages, onClose }: { ctx: TwinCtx; pages: Page[]; onCl
   const now = useRef({ ask, hear });
   useEffect(() => { now.current = { ask, hear }; });
   useEffect(() => {
-    const t = setTimeout(() => now.current.hear(), 500);
-    return () => { clearTimeout(t); deaf.current(); };
+    first.current = setTimeout(() => now.current.hear(), 500);
+    return () => { clearTimeout(first.current); deaf.current(); };
   }, []);
   useEffect(() => { if (typing) box.current?.focus(); }, [typing]);
 
@@ -93,7 +124,7 @@ export function Ask({ ctx, pages, onClose }: { ctx: TwinCtx; pages: Page[]; onCl
     return () => removeEventListener("keydown", key);
   }, [onClose]);
 
-  const type = () => { deaf.current(); setMic("off"); setMiss(false); setTyping(true); };
+  const type = () => { clearTimeout(first.current); deaf.current(); setMic("off"); setMiss(false); setTyping(true); };
   const example = tasks[hint % Math.max(1, tasks.length)]?.label ?? "Take me round my dashboard";
   return (
     <Bar kind="ask" mood={miss ? "no" : mic === "on" ? "listen" : "idle"}>
