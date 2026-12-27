@@ -345,12 +345,15 @@ export async function importStaff(rows: StaffImportRow[]): Promise<StaffImportRe
     const taken = [...(gu.data ?? []), ...(su.data ?? [])][0];
     if (taken) return { ok: false, error: `${taken.email} already signs in as ${taken.full_name}. Use a different email for the staff member.` };
   }
-  const { data: existing } = await supabase.from("staff").select("id, employee_code, email");
+  const { data: existing } = await supabase.from("staff").select("id, employee_code, email, full_name, phone");
   const byCode = new Map((existing ?? []).filter((s) => s.employee_code).map((s) => [String(s.employee_code).toUpperCase(), s.id]));
   const byEmail = new Map((existing ?? []).filter((s) => s.email).map((s) => [String(s.email).toLowerCase(), s.id]));
+  // a row with neither code nor email is the same person when name and phone are both the same, so a file sent twice adds nobody twice
+  const byName = new Map((existing ?? []).filter((s) => s.phone).map((s) => [`${String(s.full_name).toLowerCase()}|${s.phone}`, s.id]));
   let added = 0, updated = 0;
   for (const c of clean) {
-    const id = (c.employee_code && byCode.get(c.employee_code.toUpperCase())) || (c.email && byEmail.get(c.email)) || null;
+    const id = (c.employee_code && byCode.get(c.employee_code.toUpperCase())) || (c.email && byEmail.get(c.email))
+      || (!c.employee_code && !c.email && c.phone && byName.get(`${c.full_name.toLowerCase()}|${c.phone}`)) || null;
     if (id) {
       // A blank cell never wipes what is already on file.
       const patch: Partial<typeof c> = { full_name: c.full_name, role: c.role, gender: c.gender };

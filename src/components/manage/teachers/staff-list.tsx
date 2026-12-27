@@ -16,6 +16,7 @@ import { GENDER_OPTIONS } from "@/lib/gender";
 import { Face } from "@/ui/parts";
 import { updateStaff, signStaffPhotoUpload, saveStaffPhoto, removeStaffPhoto, setTransportHead, setMedicalOfficer, setErpCoordinator, type StaffInput } from "@/app/dashboard/settings/teachers/actions";
 import { PhotoUpload } from "@/components/photo-upload";
+import { StaffExtraDetails } from "@/components/students/extra-details";
 
 export type StaffRow = {
   id: number; fullName: string; role: StaffRole; employeeCode: string; email: string; phone: string; hasLogin: boolean; photoUrl: string | null;
@@ -60,6 +61,7 @@ export function StaffList({ staff, act, teaches, canGrantManagement = true, tran
               <h3 className="t-h2 mb-3">Details</h3>
               <StaffForm canGrantManagement={canGrantManagement} initial={s} act={act} save="Save" onSave={(input) => act.run(() => updateStaff(s.id, input), undefined, "Saved")} />
             </section>
+            <StaffExtraDetails id={s.id} />
             {signInHelp && <SignInTools kind="staff" id={s.id} name={s.fullName} />}
           </>
         ),

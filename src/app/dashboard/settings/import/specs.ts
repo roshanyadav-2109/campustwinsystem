@@ -1,12 +1,17 @@
 // Data import: what each kind of file holds, the words people use for its columns, and presets for files exported from other
-// systems. Plain rules only (no database), shared by the import screen and its server action.
+// systems. Plain rules only (no database), shared by the import screen and its server action. Reading a file against these
+// is in match.ts.
+//
+// Digii Campus, MasterSoft and Teachmint have no preset: searched on 27 Dec 2026, no public page of theirs lists their export
+// headings. Their files are matched by the usual spellings and by hand.
 //
 // Presets for Fedena, Camu and Entab/CampusCare are column-name aliases put together from those products' public documents and
 // help pages. They are a starting point: verify with a real export file before a school's go-live.
 
 export type Kind =
   | "students" | "staff" | "classes" | "programmes" | "subjects" | "courses" | "fee_heads" | "opening_balances"
-  | "marks" | "results" | "library" | "hostel_rooms" | "hostel_allocations" | "routes" | "riders";
+  | "marks" | "results" | "library" | "hostel_rooms" | "hostel_allocations" | "routes" | "riders"
+  | "left_students" | "past_classes" | "student_other";
 
 export type Col = { key: string; label: string; required?: boolean; aliases: string[]; example: string };
 export type KindSpec = {
@@ -19,6 +24,8 @@ export type KindSpec = {
   existing?: boolean;
   maxRows: number;
   columns: Col[];
+  /** headings understood on top of the empty sheet's own */
+  more?: Col[];
   notes: string[];
 };
 
@@ -53,6 +60,11 @@ export const SPECS: KindSpec[] = [
       c("employeeCode", "Employee code", ["employeecode", "empcode", "code", "employeeid", "staffid", "empno", "employeeno"], "T-014"),
       c("email", "Email", ["email", "emailaddress", "mail", "emailid"], "anita@example.com"),
       c("phone", "Phone", ["phone", "mobile", "phonenumber", "mobileno", "contact"], "9876543210"),
+    ],
+    more: [
+      c("qualification", "Qualification", ["qualification", "highestqualification", "education"], "Postgraduate"),
+      c("appointment", "Appointment", ["appointment", "appointmenttype", "employmenttype", "natureofappointment"], "Permanent"),
+      c("joinedOn", "Date of joining", ["dateofjoining", "joiningdate", "doj", "joinedon"], "01/04/2020"),
     ] },
   { kind: "classes", title: "Classes and sections", edition: "school", maxRows: 200,
     what: "One row per class, with its sections. Existing classes keep their level; missing sections are added.",
@@ -202,6 +214,35 @@ export const SPECS: KindSpec[] = [
       c("pickup_stop", "Pickup stop", ["pickupstop", "pickup", "stop", "boardingpoint"], "Sector 15 market", true),
       c("drop_stop", "Drop stop", ["dropstop", "drop", "droppoint"], ""),
     ] },
+  { kind: "past_classes", title: "Earlier years' classes", maxRows: 1000,
+    what: "One row per student per earlier year. This year's class comes from the Students file.",
+    notes: ["Academic year like 2023-24. Bring in classes and students first."],
+    columns: [
+      c("admission_no", "Admission no", ["admissionno", "admno", "admissionnumber", "scholarno", "enrollmentno", "registrationno", "regno"], "KV250201", true),
+      c("academic_year", "Academic year", ["academicyear", "session", "year"], "2023-24", true),
+      c("class", "Class", ["class", "classname", "standard", "grade", "course", "batch"], "VII", true),
+      c("section", "Section", ["section", "division", "div", "sectionname"], "A"),
+      c("roll_no", "Roll no", ["rollno", "roll", "rollnumber"], "12"),
+      c("result", "Result", ["result", "promotionstatus", "status"], "Promoted"),
+    ] },
+  { kind: "left_students", title: "Students who have left", maxRows: 1000,
+    what: "One row per former student. They get no login and no message is sent.",
+    notes: ["Students on the rolls now are not changed."],
+    columns: [
+      c("admission_no", "Admission no", ["admissionno", "admno", "admissionnumber", "scholarno", "enrollmentno", "registrationno", "regno"], "KV190017", true),
+      c("full_name", "Full name", ["fullname", "name", "studentname", "nameofstudent", "student"], "Neha Verma", true),
+      c("dob", "Date of birth", ["dateofbirth", "dob", "birthdate"], "02/06/2008"),
+      c("gender", "Gender", ["gender", "sex"], "Female"),
+      c("left_on", "Leaving date", ["leavingdate", "dateofleaving", "lefton", "tcdate", "dateoftc", "relievingdate"], "31/03/2024"),
+      c("reason", "Reason for leaving", ["reasonforleaving", "leavingreason", "reason", "tcreason"], "Transfer"),
+      c("phone", "Phone", ["phone", "mobile", "mobileno", "studentphone", "studentmobile"], ""),
+    ] },
+  { kind: "student_other", title: "Other student records (past attendance, past fee payments)", maxRows: 1000,
+    what: "Any sheet with an admission no. Every column is kept on the student's page under \"From your earlier software\".",
+    notes: ["Nothing here changes attendance registers, receipts or dues."],
+    columns: [
+      c("admission_no", "Admission no", ["admissionno", "admno", "admissionnumber", "scholarno", "enrollmentno", "registrationno", "regno"], "KV250201", true),
+    ] },
 ];
 
 export type Source = "generic" | "fedena" | "camu" | "entab";
@@ -213,7 +254,7 @@ export const SOURCES: { id: Source; label: string; note: string }[] = [
 ];
 
 // Extra column names per source and kind (squashed: lower case letters and digits only).
-const PRESET_ALIASES: Record<Exclude<Source, "generic">, Partial<Record<Kind, Record<string, string[]>>>> = {
+export const PRESET_ALIASES: Record<Exclude<Source, "generic">, Partial<Record<Kind, Record<string, string[]>>>> = {
   fedena: {
     students: { admissionNo: ["admissionno", "admission_no"], dob: ["dateofbirth"], phone: ["phone1", "fatherphone", "guardianmobile", "mobilephone"],
       parentName: ["guardianfirstname", "fatherfirstname"], email: ["guardianemail"], studentEmail: ["studentemail"], rollNo: ["rollnumber"] },
@@ -244,77 +285,6 @@ const PRESET_ALIASES: Record<Exclude<Source, "generic">, Partial<Record<Kind, Re
 };
 
 export const squash = (s: string) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
-const tidy = (s: unknown) => String(s ?? "").replace(/\s+/g, " ").trim();
-
-export type Mapped = {
-  rows: (Record<string, string> & { line: number })[];
-  matched: { key: string; label: string; header: string | null }[];
-  ignored: string[];
-  problem: string | null;
-};
-
-/** Match the file's headings to the kind's columns (template names, usual spellings, then the chosen source's names). */
-export function mapFile(spec: KindSpec, cells: string[][], source: Source): Mapped {
-  const nonEmpty = cells.filter((r) => r && r.some((x) => tidy(x) !== ""));
-  if (!nonEmpty.length) return { rows: [], matched: [], ignored: [], problem: "The file is empty." };
-  const headerRow = cells.findIndex((r) => r && r.some((x) => tidy(x) !== ""));
-  const header = cells[headerRow].map((h) => squash(h ?? ""));
-  const extra = source === "generic" ? {} : PRESET_ALIASES[source][spec.kind] ?? {};
-  const used = new Set<number>();
-  const at: Record<string, number> = {};
-  // exact label first, then aliases, then preset aliases: a column is used once
-  for (const pass of [0, 1, 2] as const) {
-    for (const col of spec.columns) {
-      if (at[col.key] !== undefined) continue;
-      const names = pass === 0 ? [squash(col.label), squash(col.key)] : pass === 1 ? col.aliases : extra[col.key] ?? [];
-      const idx = header.findIndex((h, i) => !used.has(i) && h !== "" && names.includes(h));
-      if (idx >= 0) { at[col.key] = idx; used.add(idx); }
-    }
-  }
-  // joins: First / Middle / Last name, and Class + Section in two columns (students)
-  const find = (names: string[]) => header.findIndex((h, i) => !used.has(i) && names.includes(h));
-  let nameParts: number[] = [];
-  const nameKey = spec.columns.find((x) => x.key === "fullName")?.key;
-  if (nameKey && at[nameKey] === undefined) {
-    nameParts = [find(["firstname", "studentfirstname", "fname", "givenname"]), find(["middlename", "mname"]), find(["lastname", "surname", "studentlastname", "lname", "familyname"])].filter((i) => i >= 0);
-    if (nameParts.length) nameParts.forEach((i) => used.add(i));
-  }
-  let classIdx = -1, sectionIdx = -1;
-  if (spec.kind === "students" && at.section === undefined) {
-    classIdx = find(["class", "standard", "grade", "batch", "course", "classname", "currentclass"]);
-    if (classIdx >= 0) used.add(classIdx);
-    sectionIdx = find(["section", "division", "div", "sectionname", "batchname"]);
-    if (sectionIdx >= 0) used.add(sectionIdx);
-  }
-  const matched = spec.columns.map((col) => ({
-    key: col.key, label: col.label,
-    header: at[col.key] !== undefined ? tidy(cells[headerRow][at[col.key]])
-      : col.key === nameKey && nameParts.length ? nameParts.map((i) => tidy(cells[headerRow][i])).join(" + ")
-      : col.key === "section" && classIdx >= 0 ? [classIdx, sectionIdx].filter((i) => i >= 0).map((i) => tidy(cells[headerRow][i])).join(" + ")
-      : null,
-  }));
-  const missing = matched.filter((m) => !m.header && spec.columns.find((x) => x.key === m.key)?.required);
-  const ignored = header.map((h, i) => (!used.has(i) && h ? tidy(cells[headerRow][i]) : "")).filter(Boolean);
-  if (missing.length) {
-    return { rows: [], matched, ignored, problem: `These columns were not found: ${missing.map((m) => m.label).join(", ")}. Rename the headings in the file, or download the template to see them.` };
-  }
-  const rows: Mapped["rows"] = [];
-  for (let r = headerRow + 1; r < cells.length; r++) {
-    const row = cells[r] ?? [];
-    if (!row.some((x) => tidy(x) !== "")) continue;
-    const out: Record<string, string> & { line: number } = { line: r + 1 } as Record<string, string> & { line: number };
-    for (const col of spec.columns) {
-      if (at[col.key] !== undefined) out[col.key] = tidy(row[at[col.key]]);
-      else if (col.key === nameKey && nameParts.length) out[col.key] = nameParts.map((i) => tidy(row[i])).filter(Boolean).join(" ");
-      else if (col.key === "section" && classIdx >= 0) out[col.key] = [tidy(row[classIdx]), sectionIdx >= 0 ? tidy(row[sectionIdx]) : ""].filter(Boolean).join("-");
-      else out[col.key] = "";
-    }
-    rows.push(out);
-  }
-  if (!rows.length) return { rows: [], matched, ignored, problem: "The file has headings but no rows under them." };
-  if (rows.length > spec.maxRows) return { rows: [], matched, ignored, problem: `Please import at most ${spec.maxRows} rows at a time (this file has ${rows.length}). Split it into smaller files.` };
-  return { rows, matched, ignored, problem: null };
-}
 
 export function templateRows(spec: KindSpec): { headers: string[]; example: string[] } {
   return { headers: spec.columns.map((x) => x.label), example: spec.columns.map((x) => x.example) };

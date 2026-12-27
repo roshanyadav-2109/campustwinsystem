@@ -27,6 +27,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Import matching (no column of a file is lost)
+        run: node --experimental-strip-types scripts/test-import-match.mjs
       - name: Edition boundaries (school, college, university stay separate)
         run: node scripts/arch/check-boundaries.mjs
       - name: Types
