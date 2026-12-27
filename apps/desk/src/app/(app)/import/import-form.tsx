@@ -1,6 +1,11 @@
 "use client";
 import { useState } from "react";
-import { parseCsv, headerKey, IMPORT_FIELDS, IMPORT_SAMPLE, csvLine } from "@/lib/csv-e";
+import { parseCsv, IMPORT_SAMPLE, csvLine } from "@/lib/csv-e";
+import { autoMatch, inParts, matchingMap, missingFields, readSheet, splitRows, EXTRA, type Sheet, type Split } from "@/lib/columns";
+import { TICKET_FIELDS } from "@/lib/import-fields";
+import { readXlsx } from "@/lib/xlsx";
+import { ColumnMatch } from "@/components/import/column-match";
+import { saveMatching } from "./actions";
 import { btnGhost, btnPrimary, inputCls, labelCls } from "@/components/ui";
 
 type Summary = { counts: Record<string, number>; problems: { row_no: number; status: string; error: string | null }[] };
@@ -13,66 +18,79 @@ async function call(body: unknown): Promise<{ ok: boolean; data: Record<string, 
   return { ok: r.ok, data };
 }
 
-// Pick a CSV or JSON file, check it (nothing is created yet), then import. Big files go in small parts.
-export function ImportForm() {
+// The check needs a request number on every row: a row without one gets a number made from its own content, so sending the
+// same file again brings in nothing twice.
+async function ownRef(row: Split, seen: Map<string, number>): Promise<string> {
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(row.raw)));
+  const h = [...new Uint8Array(hash)].slice(0, 12).map((x) => x.toString(16).padStart(2, "0")).join("");
+  const n = (seen.get(h) ?? 0) + 1;
+  seen.set(h, n);
+  return `row-${h}-${n}`;
+}
+
+// Pick a file, match its columns, check it (nothing is created yet), then import. Big files go in small parts.
+export function ImportForm({ remembered }: { remembered: Record<string, string> }) {
   const [source, setSource] = useState("import");
-  const [file, setFile] = useState<{ name: string; rows: Record<string, unknown>[]; ignored: string[] } | null>(null);
+  const [file, setFile] = useState<{ name: string; sheet: Sheet; answers: unknown[] } | null>(null);
+  const [targets, setTargets] = useState<string[]>([]);
   const [batch, setBatch] = useState<number | null>(null);
   const [sum, setSum] = useState<Summary | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
+  const missing = missingFields(TICKET_FIELDS, targets);
 
   async function pick(f: File | null) {
     setBatch(null); setSum(null); setMsg(null); setFile(null);
     if (!f) return;
     if (f.size > 8 * 1024 * 1024) return setMsg({ tone: "bad", text: "The file is larger than 8 MB. Split it and import the parts one after the other." });
-    const text = await f.text();
-    let rows: Record<string, unknown>[] = [];
-    let ignored: string[] = [];
+    let table: unknown[][] = [];
+    let answers: unknown[] = [];
     if (/\.json$/i.test(f.name)) {
       try {
-        const j = JSON.parse(text);
+        const j = JSON.parse(await f.text());
         const list = Array.isArray(j) ? j : Array.isArray(j?.tickets) ? j.tickets : null;
         if (!list) throw new Error();
-        rows = list.filter((x: unknown) => x && typeof x === "object").map((o: Record<string, unknown>) => {
-          const out: Record<string, unknown> = {};
-          for (const [k, v] of Object.entries(o)) { const kk = headerKey(k); if ((IMPORT_FIELDS as readonly string[]).includes(kk) || kk === "answers") out[kk] = v; else if (!ignored.includes(k)) ignored.push(k); }
-          return out;
-        });
+        const objects = list.filter((x: unknown) => x && typeof x === "object") as Record<string, unknown>[];
+        const keys = [...new Set(objects.flatMap((o) => Object.keys(o)))].filter((k) => k !== "answers");
+        answers = objects.map((o) => o.answers);
+        table = [keys, ...objects.map((o) => keys.map((k) => (o[k] && typeof o[k] === "object" ? JSON.stringify(o[k]) : o[k])))];
       } catch { return setMsg({ tone: "bad", text: "That file is not a list of requests in JSON." }); }
     } else {
-      const grid = parseCsv(text);
-      if (grid.length < 2) return setMsg({ tone: "bad", text: "The file needs a header row and at least one request." });
-      const keys = grid[0].map(headerKey);
-      ignored = grid[0].filter((_, i) => !(IMPORT_FIELDS as readonly string[]).includes(keys[i])).filter(Boolean);
-      rows = grid.slice(1).map((r) => {
-        const o: Record<string, unknown> = {};
-        keys.forEach((k, i) => { if ((IMPORT_FIELDS as readonly string[]).includes(k) && o[k] === undefined) o[k] = (r[i] ?? "").trim(); });
-        return o;
-      });
+      try { table = /\.xlsx$/i.test(f.name) ? await readXlsx(await f.arrayBuffer()) : parseCsv((await f.text()).replace(/^\uFEFF/, "")); }
+      catch { return setMsg({ tone: "bad", text: "The file could not be read. Use CSV, Excel (.xlsx) or JSON." }); }
     }
-    if (rows.length === 0) return setMsg({ tone: "bad", text: "No requests found in the file." });
-    if (rows.length > 5000) return setMsg({ tone: "bad", text: "At most 5,000 requests in one import. Split the file." });
-    setFile({ name: f.name, rows, ignored });
+    const sheet = readSheet(table);
+    if (sheet.data.length === 0) return setMsg({ tone: "bad", text: "The file needs a header row and at least one request." });
+    if (sheet.data.length > 5000) return setMsg({ tone: "bad", text: "At most 5,000 requests in one import. Split the file." });
+    if (sheet.headings.length > 400) return setMsg({ tone: "bad", text: "The file has too many columns." });
+    setTargets(autoMatch(TICKET_FIELDS, sheet.headings, remembered));
+    setFile({ name: f.name, sheet, answers });
   }
 
   async function check() {
     if (!file) return;
     setBusy("Checking"); setMsg(null); setSum(null);
-    let b: number | null = null;
-    const parts: Record<string, unknown>[][] = [];
-    let cur: Record<string, unknown>[] = [], bytes = 0;
-    for (const row of file.rows) {
-      const n = JSON.stringify(row).length;
-      if (cur.length && (cur.length >= MAX_ROWS || bytes + n > MAX_BYTES)) { parts.push(cur); cur = []; bytes = 0; }
-      cur.push(row); bytes += n;
+    const { sheet } = file;
+    const split = splitRows(sheet, targets);
+    const seen = new Map<string, number>();
+    const items = [] as { send: Record<string, unknown>; keep: Record<string, unknown> }[];
+    for (let i = 0; i < split.length; i++) {
+      // the matched values as written (line breaks in a description stay)
+      const send: Record<string, unknown> = {};
+      targets.forEach((t, c) => { const v = (sheet.data[i].cells[c] ?? "").trim(); if (t !== EXTRA && v && split[i].v[t] !== undefined) send[t] = v; });
+      if (!send.source_ref) send.source_ref = await ownRef(split[i], seen);
+      if (file.answers[i] !== undefined) send.answers = file.answers[i];
+      items.push({ send, keep: { line: split[i].line, row_no: i + 1, raw: split[i].raw, extras: split[i].extras } });
     }
-    if (cur.length) parts.push(cur);
-    for (const rows of parts) {
-      const r = await call({ action: "stage", source, file_name: file.name, batch: b, rows });
+    let b: number | null = null;
+    for (const part of inParts(items, MAX_ROWS, MAX_BYTES)) {
+      const r = await call({ action: "stage", source, file_name: file.name, batch: b, rows: part.map((x) => x.send) });
       if (!r.ok) { setBusy(null); return setMsg({ tone: "bad", text: String(r.data.error ?? "Could not check the file.") }); }
       b = Number(r.data.batch);
+      const k = await call({ action: "keep", batch: b, file_name: file.name, headers: sheet.headings, matching: targets, rows: part.map((x) => x.keep) });
+      if (!k.ok) { setBusy(null); return setMsg({ tone: "bad", text: String(k.data.error ?? "Could not keep the file.") }); }
     }
+    await saveMatching("tickets", matchingMap(sheet.headings, targets));
     const s = await call({ action: "summary", batch: b });
     setBusy(null);
     if (!s.ok) return setMsg({ tone: "bad", text: String(s.data.error ?? "Could not read the summary.") });
@@ -90,10 +108,13 @@ export function ImportForm() {
       setBusy(`Importing, ${done} done`);
       if (Number(r.data.remaining ?? 0) === 0) break;
     }
+    const kept = await call({ action: "attach", batch });
+    if (!kept.ok) { setBusy(null); return setMsg({ tone: "bad", text: `${done} imported, but the other columns are not on the requests yet. Import the same file again to add them.` }); }
+    const details = Number(kept.data.details ?? 0);
     const s = await call({ action: "summary", batch });
     setBusy(null);
     if (s.ok) setSum(s.data as unknown as Summary);
-    setMsg({ tone: "ok", text: `Imported ${done} request${done === 1 ? "" : "s"}.` });
+    setMsg({ tone: "ok", text: `Imported ${done} request${done === 1 ? "" : "s"}.${details ? ` ${details} detail${details === 1 ? "" : "s"} kept from other columns.` : ""}` });
   }
 
   async function cancel() {
@@ -102,6 +123,8 @@ export function ImportForm() {
   }
 
   const ready = sum?.counts?.ready ?? 0;
+  // requests already here can still take columns they do not have yet
+  const addOnly = ready === 0 && (sum?.counts?.duplicate ?? 0) > 0 && targets.includes(EXTRA);
   const sample = csvLine(IMPORT_SAMPLE.head) + "\r\n" + csvLine(IMPORT_SAMPLE.row) + "\r\n";
   return (
     <div className="space-y-4">
@@ -112,17 +135,18 @@ export function ImportForm() {
           <p className="mt-1 text-[12px] text-cx-muted">A short name (small letters, numbers, dashes). With each request&apos;s own number it stops the same one being imported twice.</p>
         </div>
         <div>
-          <label htmlFor="imp-file" className={labelCls}>File (.csv or .json)</label>
-          <input id="imp-file" type="file" accept=".csv,.json,text/csv,application/json" onChange={(e) => void pick(e.target.files?.[0] ?? null)} className="block w-full text-[13px] text-cx-text-2" />
+          <label htmlFor="imp-file" className={labelCls}>File (.csv, .xlsx or .json)</label>
+          <input id="imp-file" type="file" accept=".csv,.xlsx,.json,text/csv,application/json" onChange={(e) => void pick(e.target.files?.[0] ?? null)} className="block w-full text-[13px] text-cx-text-2" />
           <p className="mt-1 text-[12px] text-cx-muted"><a className="font-medium text-cx-link hover:underline" href={`data:text/csv;charset=utf-8,${encodeURIComponent(sample)}`} download="eternity-desk-import-sample.csv">Download a sample file</a></p>
         </div>
       </div>
 
       {file && (
-        <div className="rounded-md border border-cx-line bg-cx-raised p-3 text-[13px] text-cx-text-2">
-          <p><span className="font-medium text-cx-text">{file.name}</span>: {file.rows.length} request{file.rows.length === 1 ? "" : "s"} found.</p>
-          {file.ignored.length > 0 && <p className="mt-1 text-cx-muted">Columns not used: {file.ignored.slice(0, 12).join(", ")}.</p>}
-          {!batch && <div className="mt-3"><button type="button" onClick={() => void check()} disabled={!!busy || !source} className={btnGhost}>{busy ?? "Check the file"}</button></div>}
+        <div className="space-y-3 rounded-md border border-cx-line bg-cx-raised p-3 text-[13px] text-cx-text-2">
+          <p><span className="font-medium text-cx-text">{file.name}</span>: {file.sheet.data.length} request{file.sheet.data.length === 1 ? "" : "s"} found.</p>
+          <ColumnMatch fields={TICKET_FIELDS} sheet={file.sheet} targets={targets} onChange={(t) => { setTargets(t); setBatch(null); setSum(null); }} />
+          {missing.length > 0 && <p role="alert" className="text-cx-bad">Choose the column for {missing.map((m) => m.label).join(" and ")}.</p>}
+          {!batch && <div><button type="button" onClick={() => void check()} disabled={!!busy || !source || missing.length > 0} className={btnGhost}>{busy ?? "Check the file"}</button></div>}
         </div>
       )}
 
@@ -142,7 +166,7 @@ export function ImportForm() {
             </ul>
           )}
           <div className="mt-3 flex gap-2">
-            {ready > 0 && <button type="button" onClick={() => void run()} disabled={!!busy} className={btnPrimary}>{busy ?? `Import ${ready} request${ready === 1 ? "" : "s"}`}</button>}
+            {(ready > 0 || addOnly) && <button type="button" onClick={() => void run()} disabled={!!busy} className={btnPrimary}>{busy ?? (addOnly ? "Add the other columns" : `Import ${ready} request${ready === 1 ? "" : "s"}`)}</button>}
             <button type="button" onClick={() => void cancel()} disabled={!!busy} className={btnGhost}>{ready > 0 ? "Cancel" : "Close"}</button>
           </div>
           <p className="mt-2 text-[12px] text-cx-muted">No emails are sent. Old dates and status are kept, so open ones may show as overdue at once. An import cannot be undone.</p>

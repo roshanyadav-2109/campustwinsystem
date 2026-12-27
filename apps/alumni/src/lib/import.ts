@@ -1,10 +1,36 @@
-// Reads pasted or uploaded spreadsheet text (commas or tabs) into rows for alum.import_members / alum.import_graduates.
-const HEADERS: Record<string, string> = {
-  name: "full_name", "full name": "full_name", email: "email", "e-mail": "email", batch: "batch_year", year: "batch_year", "batch year": "batch_year", "passing year": "batch_year",
-  programme: "programme", program: "programme", course: "programme", roll: "roll_number", "roll number": "roll_number", "roll no": "roll_number",
-  company: "company", employer: "company", "job title": "job_title", designation: "job_title", city: "city", country: "country", phone: "phone", mobile: "phone",
-  campus: "campus", "source ref": "source_ref", source_ref: "source_ref", ref: "source_ref", id: "source_ref",
-};
+// The fields an alumni list can fill, and what one row of a file becomes for alum.import_keep (1155). Only types are
+// imported, so scripts/test-product-import-columns.mjs can load it.
+import type { Field, Split } from "./columns";
+
+const FIELDS: (Field & { max?: number })[] = [
+  { key: "full_name", label: "Name", required: true, aliases: ["full name", "alumni name", "student name"], max: 150 },
+  { key: "email", label: "Email", aliases: ["e-mail", "email id", "email address"] },
+  { key: "batch_year", label: "Batch", aliases: ["year", "batch year", "passing year", "year of passing"] },
+  { key: "programme", label: "Course", aliases: ["programme", "program"], max: 120 },
+  { key: "roll_number", label: "Roll number", aliases: ["roll", "roll no"], max: 40 },
+  { key: "company", label: "Company", aliases: ["employer"], max: 120 },
+  { key: "job_title", label: "Job title", aliases: ["designation"], max: 120 },
+  { key: "city", label: "City", max: 80 },
+  { key: "country", label: "Country", max: 60 },
+  { key: "phone", label: "Phone", aliases: ["mobile", "mobile number", "phone number"], max: 20 },
+  { key: "campus", label: "Campus", max: 80 },
+];
+const SOURCE: Field = { key: "source_ref", label: "Source ref", required: true, aliases: ["ref", "id"] };
+/** A list from another product also needs that product's id of each person, so repeating it changes nothing. */
+export const fieldsFor = (fromProduct: boolean): Field[] => (fromProduct ? [...FIELDS, SOURCE] : FIELDS);
+
+export type ImportRow = { line: number; raw: string[]; v: Record<string, string>; extras: { heading: string; value: string }[] };
+/** A value the field cannot hold (not a year, not an email, too long) is also kept under its own heading. */
+export function rowFor(s: Split): ImportRow {
+  const v = { ...s.v };
+  const extras = [...s.extras];
+  const keep = (key: string) => extras.push({ heading: s.from[key], value: s.v[key] });
+  const year = Number(v.batch_year);
+  if (v.batch_year && !(/^\d{4}$/.test(v.batch_year) && year >= 1900 && year <= 2100)) { keep("batch_year"); delete v.batch_year; }
+  if (v.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email)) { keep("email"); delete v.email; }
+  for (const f of FIELDS) if (f.max && v[f.key] && v[f.key].length > f.max) keep(f.key);
+  return { line: s.line, raw: s.raw, v, extras };
+}
 
 export function parseSheet(text: string): string[][] {
   const clean = text.replace(/^﻿/, "");
@@ -28,18 +54,6 @@ export function parseSheet(text: string): string[][] {
   row.push(cell.trim());
   if (row.some((x) => x)) rows.push(row);
   return rows;
-}
-
-export type ImportRows = { rows: Record<string, string>[]; error?: string; columns: string[] };
-export function toRows(text: string, graduates: boolean): ImportRows {
-  const sheet = parseSheet(text);
-  if (sheet.length < 2) return { rows: [], columns: [], error: "Paste a header row and at least one person." };
-  const cols = sheet[0].map((h) => HEADERS[h.toLowerCase().trim()] ?? "");
-  if (!cols.includes("full_name")) return { rows: [], columns: [], error: "The first row must name the columns, including Name." };
-  if (graduates && !cols.includes("source_ref")) return { rows: [], columns: [], error: "Graduate lists need a Source ref column (the id in the other product)." };
-  if (sheet.length > 5001) return { rows: [], columns: [], error: "Import up to 5,000 rows at a time." };
-  const rows = sheet.slice(1).map((r) => { const o: Record<string, string> = {}; cols.forEach((c, i) => { if (c && r[i]) o[c] = r[i]; }); return o; });
-  return { rows, columns: [...new Set(cols.filter(Boolean))] };
 }
 
 export const TEMPLATE = "Name,Email,Batch,Course,Roll number,Company,Job title,City,Country,Phone,Campus\nRiya Shah,riya@example.com,2018,B.Com,B18-042,Deloitte,Analyst,Pune,India,,Main campus\n";

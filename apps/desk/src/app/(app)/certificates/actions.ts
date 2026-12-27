@@ -103,25 +103,32 @@ export async function recordCertificate(_: ActionResult, f: FormData): Promise<A
   });
 }
 
-// the old register as lines: admission number, kind, certificate number, date (YYYY-MM-DD or DD-MM-YYYY)
-export async function importRegister(_: ActionResult, f: FormData): Promise<ActionResult> {
-  return run(async () => {
+// the old register from a file (1158): admission number, kind, certificate number, date (YYYY-MM-DD or DD-MM-YYYY), and
+// every other column kept with the certificate. desk.cert_import records them as before.
+export type RegisterRow = { line: number; raw: string[]; v: Record<string, string>; extras: { heading: string; value: string }[] };
+export type RegisterResult = { error?: string; ok?: string; file?: number };
+export async function importCertificates(campus: number, fileName: string, headings: string[], targets: string[], rows: RegisterRow[]): Promise<RegisterResult> {
+  try {
     const { ctx, db } = await worker();
-    const lines = str(f, "rows").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-    if (!lines.length) return { error: "Paste the certificates first." };
-    if (lines.length > 3000) return { error: "Add at most 3000 certificates at a time." };
-    const rows = lines.filter((l) => !/^admission/i.test(l)).map((l) => {
-      const [admission_no = "", kind = "", number = "", date = ""] = l.split(/\t|,/).map((x) => x.trim());
-      const dm = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(date);
-      const issued_on = dm ? `${dm[3]}-${dm[2].padStart(2, "0")}-${dm[1].padStart(2, "0")}` : date;
-      return { admission_no, kind: kind.toLowerCase().replace(/[^a-z]+/g, "_").replace(/^_|_$/g, ""), number, issued_on };
+    if (!rows.length) return { error: "There are no certificates to add." };
+    if (rows.length > 3000) return { error: "Add at most 3000 certificates at a time." };
+    const sent = rows.map((r) => {
+      const dm = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(r.v.issued_on ?? "");
+      const issued_on = dm ? `${dm[3]}-${dm[2].padStart(2, "0")}-${dm[1].padStart(2, "0")}` : r.v.issued_on ?? "";
+      return { ...r, v: { admission_no: r.v.admission_no ?? "", kind: (r.v.kind ?? "").toLowerCase().replace(/[^a-z]+/g, "_").replace(/^_|_$/g, ""), number: r.v.number ?? "", issued_on } };
     });
-    const { data, error } = await db.rpc("cert_import", { p_org: ctx.org.id, p_school: num(f, "campus"), p_rows: rows });
+    const { data, error } = await db.rpc("cert_import_keep", { p_org: ctx.org.id, p_school: campus, p_file: fileName, p_headers: headings, p_matching: targets, p_rows: sent });
     if (error) return { error: friendly(error.message) };
-    const r = data as { added: number; skipped: string[]; unknown: string[] };
-    const extra = [r.skipped.length ? `${r.skipped.length} skipped (${r.skipped.slice(0, 5).join("; ")})` : "", r.unknown.length ? `unknown admission numbers: ${r.unknown.slice(0, 10).join(", ")}` : ""].filter(Boolean).join(". ");
-    return done(`${r.added} recorded.${extra ? ` ${extra}.` : ""}`);
-  });
+    const r = data as { added: number; already: number; skipped: string[]; unknown: string[]; details: number; file: number };
+    const extra = [
+      r.already ? `${r.already} already recorded` : "",
+      r.skipped.length ? `${r.skipped.length} skipped (${r.skipped.slice(0, 5).join("; ")})` : "",
+      r.unknown.length ? `unknown admission numbers: ${r.unknown.slice(0, 10).join(", ")}` : "",
+      r.details ? `${r.details} other detail${r.details === 1 ? "" : "s"} kept` : "",
+    ].filter(Boolean).join(". ");
+    revalidatePath("/certificates");
+    return { ok: `${r.added} recorded.${extra ? ` ${extra}.` : ""}`, file: r.file };
+  } catch (e) { return { error: friendly(e instanceof Error ? e.message : null) }; }
 }
 
 export async function withdrawCertificate(_: ActionResult, f: FormData): Promise<ActionResult> {

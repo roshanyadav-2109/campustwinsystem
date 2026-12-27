@@ -4,7 +4,10 @@ import { loose } from "@/lib/loose";
 import { Q_KIND } from "@/lib/tests";
 import { PageHeader, Section, Empty, Status, Table, td, inputBase, inputCls, labelCls, btnPrimary, btnGhost, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { importQuestions, saveQuestion } from "../actions";
+import { saveQuestion } from "../actions";
+import { QuestionImport } from "@/components/import/list-import";
+import { DetailsForm } from "@/components/import/details-form";
+import { ReceivedButton } from "@/components/import/received-button";
 
 export const metadata = { title: "Question bank" };
 export const dynamic = "force-dynamic";
@@ -50,12 +53,19 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
   if (topic) q = q.eq("topic", topic);
   const editId = Number(sp.edit);
   const [list, edit] = await Promise.all([q, Number.isInteger(editId) && editId > 0 ? L.rpc("qb_get", { p_org: c.org.id, p_id: editId }) : Promise.resolve({ data: null })]);
+  const [{ data: map }, { data: files }, { data: kept }] = await Promise.all([
+    L.from("import_map").select("heading, target").eq("org_id", c.org.id).eq("kind", "questions"),
+    L.from("kept_file").select("id, file_name").eq("org_id", c.org.id).eq("kind", "questions").order("id", { ascending: false }).limit(5),
+    edit.data ? L.from("question_detail").select("id, heading, value").eq("org_id", c.org.id).eq("question_id", editId).order("id") : Promise.resolve({ data: null }),
+  ]);
+  const remembered = Object.fromEntries(((map ?? []) as { heading: string; target: string }[]).map((m) => [m.heading, m.target]));
   const rows = (list.data ?? []) as Q[];
   const full = edit.data as Full | null;
   return (
     <div className="space-y-4">
       <PageHeader title="Question bank" sub="Questions for mock tests. Answers stay in the database; students see them only after a test closes, if you allow it." />
       {full && <Section title="Edit question"><QuestionForm q={full} /></Section>}
+      {full && !!kept?.length && <DetailsForm key={full.id} question record={editId} rows={kept} canEdit={!c.readOnly} />}
       <Section title={`Questions (${rows.length}${rows.length === 300 ? "+" : ""})`} flush right={
         <form className="flex gap-2"><input name="topic" defaultValue={topic} placeholder="Topic" className={inputBase + " w-36"} /><button className={btnGhost}>Show</button></form>}>
         {rows.length ? (
@@ -68,11 +78,11 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
         ) : <Empty>No questions yet.</Empty>}
       </Section>
       <Section title="Add a question"><QuestionForm /></Section>
-      <Section title="Import from a spreadsheet" desc="CSV with a header row: topic, kind (single, multi, numeric, true_false), question, option1 to option6, answer (option numbers such as 2 or 1;3, the number for numeric, or true/false), tolerance, marks, difficulty (easy, medium, hard), explanation. Up to 500 rows a file.">
-        <ActionForm action={importQuestions} reset className="flex flex-wrap items-end gap-3">
-          <div><label htmlFor="qf" className={labelCls}>CSV file</label><input id="qf" name="file" type="file" accept=".csv,text/csv" required className="text-[13.5px]" /></div>
-          <Submit className={btnGhost} pending="Importing">Import</Submit>
-        </ActionForm>
+      <Section title="Import from a spreadsheet" desc="Type: single, multi, numeric or true_false. Answer: option numbers such as 2 or 1;3, the number, or true/false.">
+        <QuestionImport remembered={remembered} />
+        {((files ?? []) as { id: number; file_name: string | null }[]).map((f) => (
+          <div key={f.id} className="mt-3 flex flex-wrap items-center gap-2 text-[13.5px]"><span className="mr-2 text-cx-text">{f.file_name ?? "File"}</span><ReceivedButton file={f.id} /><ReceivedButton file={f.id} notes /></div>
+        ))}
       </Section>
     </div>
   );

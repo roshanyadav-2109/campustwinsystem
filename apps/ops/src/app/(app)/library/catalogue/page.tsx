@@ -7,6 +7,7 @@ import { PageHeader, Section, Empty, Table, td, inputCls, inputBase, labelCls, b
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveBook, setBookActive, addCopy, setCopyStatus, moveBook, moveCopy, saveLink, deleteLink } from "../actions";
 import { BookImport } from "./book-import";
+import { DetailsForm } from "@/components/import/details-form";
 
 export const metadata = { title: "Catalogue" };
 
@@ -37,7 +38,7 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
   const books = (data ?? []) as Book[];
   const total = Number(books[0]?.total ?? 0);
   const bookId = Number(sp.book) || null;
-  let open: Book | null = null; let copies: any[] = []; let links: any[] = [];
+  let open: Book | null = null; let copies: any[] = []; let links: any[] = []; let kept: any[] = [];
   if (bookId) {
     const [cp, lk] = await Promise.all([
       s.ldb.schema("ops").from("library_copy").select("id, copy_no, barcode, rfid_tag, status, note").eq("book_id", bookId).order("copy_no"),
@@ -50,6 +51,10 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
       if (b) open = { ...b, branch_id: b.library_branch_id, copies_out: 0, copies_free: 0, copies_tagged: 0, total: 0 } as Book;
     }
     copies = cp.data ?? [];
+    const ids = copies.map((c) => c.id).join(",");
+    const { data: d } = await s.ldb.schema("ops").from("kept_detail").select("id, heading, value, book_id, copy_id")
+      .or(ids ? `book_id.eq.${bookId},copy_id.in.(${ids})` : `book_id.eq.${bookId}`).order("id");
+    kept = d ?? [];
   }
   const base = `/library/catalogue${s.qs}${q ? `&q=${encodeURIComponent(q)}` : ""}${sp.all === "1" ? "&all=1" : ""}`;
   const others = s.branches.filter((b) => b.id !== s.branch!.id);
@@ -120,6 +125,10 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
                 ))}
               </Table>
             ) : <p className="text-[13px] text-cx-muted">No tagged copy yet. Add one here or load a file under Tags and barcodes.</p>}
+            {kept.some((d) => d.book_id) && <DetailsForm key={`b${open.id}`} kind="book" record={open.id} rows={kept.filter((d) => d.book_id)} canEdit={s.canAct} />}
+            {copies.filter((c) => kept.some((d) => d.copy_id === c.id)).map((c) => (
+              <DetailsForm key={c.id} kind="copy" record={c.id} title={`Copy ${c.copy_no}, from your earlier software`} rows={kept.filter((d) => d.copy_id === c.id)} canEdit={s.canAct} />
+            ))}
             <h3 className="mb-2 mt-5 text-[14px] font-semibold text-cx-text">Online copies</h3>
             {links.length ? (
               <ul className="space-y-1 text-[13.5px]">

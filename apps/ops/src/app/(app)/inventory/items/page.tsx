@@ -5,6 +5,7 @@ import { PageHeader, Section, Empty, Table, td, inputCls, inputBase, labelCls, b
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveItem } from "../actions";
 import { ItemImport } from "./item-import";
+import { DetailsForm } from "@/components/import/details-form";
 
 export const metadata = { title: "Items and stock" };
 
@@ -33,6 +34,7 @@ export default async function Items({ searchParams }: { searchParams: Promise<{ 
   const items = (data ?? []) as Item[];
   const open = items.find((i) => String(i.id) === sp.item) ?? null;
   const base = `/inventory/items${s.qs}`;
+  const { data: kept } = open ? await s.ldb.schema("ops").from("kept_detail").select("id, heading, value").eq("item_id", open.id).order("id") : { data: null };
   return (
     <>
       <PageHeader title="Items and stock" sub="Stock changes only through movements: receive, issue, return, a stock check or a transfer." />
@@ -53,6 +55,7 @@ export default async function Items({ searchParams }: { searchParams: Promise<{ 
               <label className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" name="active" value="0" defaultChecked={!open.active} /> No longer in use (hidden from lists)</label>
               <Submit className={btnPrimary}>Save</Submit>
             </ActionForm>
+            {!!kept?.length && <DetailsForm key={open.id} kind="item" record={open.id} rows={kept} canEdit={s.canAct} />}
           </Section>
         </div>
       )}

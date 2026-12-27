@@ -11,6 +11,7 @@ import { PageHeader, Section, Status, Empty, Table, td, btnDanger, btnGhost, btn
 import { StudentForm } from "@/components/student-form";
 import { StudentUpload } from "@/components/student-upload";
 import { StudentCodes } from "@/components/student-codes";
+import { DetailsForm } from "@/components/import/details-form";
 import { decideChange, deleteDocumentOffice, deleteStudent, issueCodes, revealContact, reviewDocument, reviewResume, saveDocumentOffice, saveStudent, saveTerms, setStatus, unlinkStudent } from "../actions";
 
 export const metadata = { title: "Student" };
@@ -39,6 +40,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
     db.from("student_profile").select("headline, skills, linkedin, github, portfolio").eq("student_id", sid).maybeSingle(),
   ]);
   if (!s) notFound();
+  const { data: kept } = await db.from("student_detail").select("id, heading, value").eq("org_id", ctx.org.id).eq("student_id", sid).order("id");
   const editing = ctx.isStaff && !ctx.readOnly && sp.edit === "1";
   const priv = editing ? ((await db.rpc("student_private", { p_org: ctx.org.id, p_student: sid })).data as Partial<StudentRow> | null) : null;
   const st = { email: null, phone: null, dob: null, gender: null, ...(s as object), ...(priv ?? {}) } as StudentRow;
@@ -227,6 +229,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
           )}
         </div>
       </div>
+      {!!kept?.length && <DetailsForm record={sid} rows={kept} canEdit={staff} />}
     </div>
   );
 }

@@ -88,4 +88,60 @@ const staff = IMPORT_COLUMNS.map((c) => ({ key: c.key, label: c.head, required: 
 
 // 5. parts stay small
 assert.equal(C.inParts(Array.from({ length: 1200 }, (_, i) => i), 500).length, 3);
+// 6. Alumni carries the same rules and screens; a value a field cannot hold is kept, and nothing is dropped
+assert.equal(body("alumni/src/lib/columns.ts"), body("finance/src/lib/columns.ts"));
+{
+  const A = await import(new URL("alumni/src/lib/import.ts", root).href);
+  const old = C.readSheet(A.parseSheet(A.TEMPLATE));
+  const t = C.autoMatch(A.fieldsFor(false), old.headings);
+  assert.ok(!t.includes(C.EXTRA) && !t.includes(C.OUT));
+  const sheet = C.readSheet(A.parseSheet("Student Name,Year of passing,Email ID,id,House\nAsha,2018-19,none,77,Blue"));
+  const m = C.autoMatch(A.fieldsFor(false), sheet.headings);
+  assert.deepEqual(m, ["full_name", "batch_year", "email", C.EXTRA, C.EXTRA]);
+  const [r] = C.splitRows(sheet, m).map(A.rowFor);
+  assert.deepEqual(r.v, { full_name: "Asha" });
+  assert.deepEqual(r.extras.map((e) => e.value), ["77", "Blue", "2018-19", "none"]);
+  assert.equal(C.autoMatch(A.fieldsFor(true), sheet.headings)[3], "source_ref");
+}
+
+// 7. Placement students and questions
+assert.equal(body("placement/src/lib/columns.ts"), body("finance/src/lib/columns.ts"));
+{
+  const P = await import(new URL("placement/src/lib/import.ts", root).href);
+  const old = C.readSheet(P.parseSheet(P.TEMPLATE));
+  assert.deepEqual(C.autoMatch(P.fieldsFor(false), old.headings), P.fieldsFor(false).map((f) => f.key));
+  const sheet = C.readSheet(P.parseSheet("Reg No,Student Name,DOB,Gender,SSC %,Email,Hostel\n21,Asha,31/07/2004,F,91%,n.a.,Yes"));
+  const [r] = C.splitRows(sheet, C.autoMatch(P.fieldsFor(false), sheet.headings)).map(P.rowFor);
+  assert.deepEqual(r.v, { roll_number: "21", full_name: "Asha", dob: "2004-07-31", gender: "female", tenth_pct: "91" });
+  assert.deepEqual(r.extras.map((e) => e.value), ["Yes", "n.a."]);
+  const q = C.readSheet(P.parseSheet("topic,kind,question,option1,option2,answer,marks,difficulty,explanation,tolerance,Outcome\nSums,single,2+2,3,4,2,1,easy,,,CO1"));
+  const [row] = C.splitRows(q, C.autoMatch(P.QUESTION_FIELDS, q.headings)).map(P.questionRow);
+  assert.deepEqual(row.v.options, ["3", "4"]);
+  assert.deepEqual(row.v.answer, [1]);
+  assert.deepEqual(row.extras, [{ heading: "Outcome", value: "CO1" }]);
+}
+
+// 8. Operations: a value a field cannot hold is kept
+assert.equal(body("ops/src/lib/columns.ts"), body("finance/src/lib/columns.ts"));
+{
+  const O = await import(new URL("ops/src/lib/sheet-rows.ts", root).href);
+  const cols = [{ key: "name", head: "Item", required: true, sample: "" }, { key: "min_stock", head: "Minimum", ok: /^\d+$/, sample: "" }];
+  const sheet = C.readSheet([["Item", "Minimum", "Supplier"], ["Paper", "ten reams", "QA Traders"]]);
+  const [r] = C.splitRows(sheet, C.autoMatch(O.fieldsOf(cols), sheet.headings)).map((x) => O.sheetRow(cols, x));
+  assert.deepEqual(r.v, { name: "Paper" });
+  assert.deepEqual(r.extras.map((e) => e.value), ["QA Traders", "ten reams"]);
+}
+
+// 9. Desk: old requests and the certificate register
+assert.equal(body("desk/src/lib/columns.ts"), body("finance/src/lib/columns.ts"));
+{
+  const D = await import(new URL("desk/src/lib/import-fields.ts", root).href);
+  const t = C.readSheet([["Ticket ID", "Summary", "State", "Ward", "Password"], ["O-1", "QA", "closed", "Block B", "abc"]]);
+  const tt = C.autoMatch(D.TICKET_FIELDS, t.headings);
+  assert.deepEqual(tt, ["source_ref", "subject", "status", "extra", "out"]);
+  assert.deepEqual(C.splitRows(t, tt)[0].extras, [{ heading: "Ward", value: "Block B" }]);
+  const c = C.readSheet([["Admission No", "Certificate Type", "TC No", "Issue Date", "Ledger"], ["QA1", "transfer", "7", "2020-01-05", "4"]]);
+  assert.deepEqual(C.autoMatch(D.CERT_FIELDS, c.headings), ["admission_no", "kind", "number", "issued_on", "extra"]);
+}
+
 console.log("product import columns: all good");
