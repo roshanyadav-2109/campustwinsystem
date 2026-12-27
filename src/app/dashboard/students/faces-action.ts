@@ -16,6 +16,6 @@ async function faces(table: "student" | "staff", ids: number[]): Promise<Faces> 
   if (!want.length) return {};
   const { data } = await (await createClient()).from(table).select("id, photo_path, gender").in("id", want);
   const out: Faces = {};
-  for (const r of (data ?? []) as { id: number; photo_path: string | null; gender: string | null }[]) out[r.id] = [r.photo_path, r.gender];
+  for (const r of (data ?? []) as unknown as { id: number; photo_path: string | null; gender: string | null }[]) out[r.id] = [r.photo_path, r.gender];
   return out;
 }
