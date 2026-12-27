@@ -16,7 +16,7 @@ const ATT = { present: ["ok", "Present"], absent: ["no", "Absent"], leave: ["lea
 /** Attendance: a tick, a cross, or a calendar for leave. word: show the word beside it (in details, not in lists). */
 export function AttendanceMark({ status, word, size = 21 }: { status: "present" | "absent" | "leave"; word?: boolean; size?: number }) {
   const [kind, text] = ATT[status];
-  return word ? <span className="kc-word"><Sign kind={kind} size={18} />{text}</span> : <Sign kind={kind} label={text} size={size} />;
+  return word ? <span className="kc-word" data-tone={kind === "ok" ? "ok" : kind === "no" ? "bad" : undefined}><Sign kind={kind} size={18} />{text}</span> : <Sign kind={kind} label={text} size={size} />;
 }
 
 /** The round arrow that ends a row which opens something. A link with href, a button with onClick. label: "Details, Asha Rao". */
