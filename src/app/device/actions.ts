@@ -4,7 +4,7 @@ import { safeNext } from "@/lib/safe-next";
 import { coreClient } from "@/lib/auth/core-client";
 import { currentPerson } from "@/lib/auth/second-step";
 import { needsDeviceName } from "@/lib/auth/fingerprint-scope";
-import { currentDeviceHash, devicesOf, markDeviceOk, type DeviceRow } from "@/lib/auth/device";
+import { currentDeviceHash, devicesOf, markDeviceOk, myDeviceList, type MyDevice } from "@/lib/auth/device";
 import { logSignInAttempt } from "@/lib/access-log";
 
 type Fail = { ok: false; error: string };
@@ -44,10 +44,10 @@ export async function skipDevice(next: string): Promise<{ ok: true; to: string }
 }
 
 // ---------------------------------------------------------------- My devices
-export async function myDevices(): Promise<{ ok: true; devices: DeviceRow[] } | Fail> {
+export async function myDevices(): Promise<{ ok: true; devices: MyDevice[] } | Fail> {
   const p = await me();
   if (!p) return NO;
-  return { ok: true, devices: await devicesOf(p.id, await currentDeviceHash()) };
+  return { ok: true, devices: await myDeviceList(p.id) };
 }
 export async function renameDevice(id: string, name: string): Promise<{ ok: true } | Fail> {
   const p = await me();
