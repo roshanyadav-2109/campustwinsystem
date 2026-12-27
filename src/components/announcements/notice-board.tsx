@@ -1,7 +1,7 @@
 "use client";
 // The staff's notices: one table, the newest first, urgent ones on top. A notice opens at the side with its picture, and for the
 // sender who has read it, the poll and the comments. Posting opens at the side too.
-import { Reactions } from "./reactions";
+import { Reactable } from "./reactions";
 import { Attachments, TitleWithClip, attachmentsOf } from "./attachments";
 import type { NoticeUpload } from "@/lib/notice-files";
 import { useEffect, useState } from "react";
@@ -35,14 +35,14 @@ export function NoticeBoard({ items }: { items: Notice[] }) {
   // what the person did in the open notice (a like, a vote, a comment) shows in the table straight away
   const [live, setLive] = useState<Record<number, Partial<NoticeExtra>>>({});
   const all = items.map((a) => (a.extra ? { ...a, extra: { ...a.extra, ...live[a.id] } } : a));
-  const has = (k: "urgent" | "important") => all.some((a) => a.extra?.label === k), polls = all.some((a) => a.extra?.poll), liked = all.some((a) => a.extra?.reactions), talked = all.some((a) => a.extra?.comments && a.extra.comment_count > 0), marked = has("urgent") || has("important") || polls;
+  const has = (k: "urgent" | "important") => all.some((a) => a.extra?.label === k), polls = all.some((a) => a.extra?.poll), talked = all.some((a) => a.extra?.comments && a.extra.comment_count > 0), marked = has("urgent") || has("important") || polls;
   const rows: RecordRow[] = all.map((a) => {
     const e = a.extra, isNew = !!e && !e.read && !e.sender;
     return {
       id: a.id, name: a.title, find: `${a.body} ${a.from} ${a.audience}`, tags: { show: [e?.label, e?.poll && "polls"].filter(Boolean).join("|") },
-      cells: [<span key="d" className="whitespace-nowrap">{a.date}</span>, <TitleWithClip key="t" title={a.title} n={attachmentsOf(a).length} bold={isNew} />, a.from, a.audience,
+      cells: [<span key="d" className="whitespace-nowrap">{a.date}</span>, <Reactable key="t" id={a.id} extra={e} about={a.title} onChanged={(patch) => setLive((cur) => ({ ...cur, [a.id]: { ...cur[a.id], ...patch } }))}><TitleWithClip title={a.title} n={attachmentsOf(a).length} bold={isNew} /></Reactable>, a.from, a.audience,
         ...(marked ? [e?.label === "urgent" ? <span key="l" className="kc-word"><Icon name="warning-circle" size={18} />Urgent</span> : e?.label ? LABEL[e.label] : e?.poll ? "Poll" : ""] : []),
-        ...(liked ? [e?.reactions ? <Reactions key="r" id={a.id} extra={e} about={a.title} onChanged={(patch) => setLive((cur) => ({ ...cur, [a.id]: { ...cur[a.id], ...patch } }))} /> : ""] : []), ...(talked ? [e?.comments && e.comment_count > 0 ? e.comment_count : ""] : [])],
+        ...(talked ? [e?.comments && e.comment_count > 0 ? e.comment_count : ""] : [])],
       body: (
         <>
           <p className="whitespace-pre-wrap">{a.body}</p>
@@ -55,7 +55,7 @@ export function NoticeBoard({ items }: { items: Notice[] }) {
   });
   return (
     <Records art="no-notices" label="Announcements" rows={rows} search="Search announcements" none="No announcements yet."
-      columns={[{ label: "Date", width: "12%" }, { label: "Announcement" }, { label: "From", width: "14%" }, { label: "For", width: "13%", wide: true }, ...(marked ? [{ label: "Label", width: "11%" }] : []), ...(liked ? [{ label: "React", width: "12%" }] : []), ...(talked ? [{ label: "Comments", align: "right" as const, width: "10%", wide: true }] : [])]}
+      columns={[{ label: "Date", width: "12%" }, { label: "Announcement" }, { label: "From", width: "16%" }, { label: "For", width: "16%", wide: true }, ...(marked ? [{ label: "Label", width: "11%" }] : []), ...(talked ? [{ label: "Comments", align: "right" as const, width: "10%", wide: true }] : [])]}
       filters={marked ? [{ key: "show", label: "Show", options: [{ value: "", label: "All" }, ...(has("urgent") ? [{ value: "urgent", label: "Urgent" }] : []), ...(has("important") ? [{ value: "important", label: "Important" }] : []), ...(polls ? [{ value: "polls", label: "Polls" }] : [])] }] : []} />
   );
 }

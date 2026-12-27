@@ -296,7 +296,7 @@ export function Choice({ label, items }: { label: string; items: { href: string;
 export type BtnKind = "primary" | "secondary" | "quiet" | "danger";
 type BtnProps = { size?: 28 | 32; kind?: BtnKind; icon?: IconName; href?: string; className?: string; children?: React.ReactNode }
   & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children">;
-const btnClass = (size: 28 | 32, kind: BtnKind, className: string) =>
+export const btnClass = (size: 28 | 32, kind: BtnKind, className: string) =>
   `ct-btn${kind === "primary" ? " ct-btn-primary" : kind === "quiet" ? " ct-btn-quiet" : kind === "danger" ? " ct-btn-danger" : ""}${size === 28 ? " ct-btn-28" : ""} ${className}`;
 export function Btn({ size = 32, kind = "secondary", icon, href, className = "", children, type = "button", ...rest }: BtnProps) {
   const cls = btnClass(size, kind, className);

@@ -3,7 +3,7 @@
 // panel with its picture, reactions, poll and comments. The staff's board (posting, readers, moderation) is notice-board.tsx.
 import { Attachments, TitleWithClip, attachmentsOf } from "./attachments";
 import { Writer } from "./writer";
-import { Reactions } from "./reactions";
+import { Reactable, Reactions } from "./reactions";
 import type { NoticeUpload } from "@/lib/notice-files";
 import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
@@ -34,15 +34,14 @@ export function StudentNotices({ title, items, deadlines, today }: { title: stri
     const kinds = [a.extra?.label, a.extra?.poll && "poll"].filter(Boolean) as string[];
     return { month: a.month ?? "", read: a.extra && !a.extra.read ? "new" : "read", kinds: kinds.length ? kinds : ["other"] };
   };
-  const marked = all.some((a) => a.extra?.label || a.extra?.poll), liked = all.some((a) => a.extra?.reactions);
+  const marked = all.some((a) => a.extra?.label || a.extra?.poll);
 
   const rows: RecordRow[] = all.filter((a) => fitsTicks(markOf(a), ticks)).map((a) => {
     const e = a.extra, isNew = !!e && !e.read;
     return {
       id: a.id, name: a.title, group: a.date, find: `${a.body} ${a.from} ${a.audience}`,
-      cells: [<span key="d" className="whitespace-nowrap">{a.date}</span>, <TitleWithClip key="t" title={a.title} n={attachmentsOf(a).length} bold={isNew} />, a.from, a.audience,
+      cells: [<span key="d" className="whitespace-nowrap">{a.date}</span>, <Reactable key="t" id={a.id} extra={e} about={a.title} onChanged={(patch) => setLive((cur) => ({ ...cur, [a.id]: { ...cur[a.id], ...patch } }))}><TitleWithClip title={a.title} n={attachmentsOf(a).length} bold={isNew} /></Reactable>, a.from, a.audience,
         ...(marked ? [e?.label === "urgent" ? <span key="l" className="kc-word"><Icon name="warning-circle" size={18} />Urgent</span> : e?.label ? LABEL[e.label] : e?.poll ? "Poll" : ""] : []),
-        ...(liked ? [e?.reactions ? <Reactions key="r" id={a.id} extra={e} about={a.title} onChanged={(patch) => setLive((cur) => ({ ...cur, [a.id]: { ...cur[a.id], ...patch } }))} /> : ""] : []),
         isNew ? <b key="n" className="font-semibold">New</b> : e ? "Read" : ""],
       body: (
         <>
@@ -62,7 +61,7 @@ export function StudentNotices({ title, items, deadlines, today }: { title: stri
       </PageHead>
       <NoticeSummary marks={all.map(markOf)} ticks={ticks} onTicks={setTicks} deadlines={deadlines} today={today} />
       <Records art="no-notices" label={title} rows={rows} search="Search announcements" none={items.length ? "No announcements match these ticks." : "No announcements yet."}
-        columns={[{ label: "Date", width: "12%" }, { label: "Announcement" }, { label: "From", width: "14%" }, { label: "For", width: "13%", wide: true }, ...(marked ? [{ label: "Label", width: "11%" }] : []), ...(liked ? [{ label: "React", width: "12%" }] : []), { label: "Status", width: "8%" }]} />
+        columns={[{ label: "Date", width: "12%" }, { label: "Announcement" }, { label: "From", width: "16%" }, { label: "For", width: "16%", wide: true }, ...(marked ? [{ label: "Label", width: "11%" }] : []), { label: "Status", width: "8%" }]} />
     </div>
   );
 }

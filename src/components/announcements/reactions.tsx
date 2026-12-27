@@ -5,7 +5,7 @@ import { useState } from "react";
 import { reactToNotice } from "@/app/dashboard/announcements/notice-actions";
 import type { NoticeExtra } from "@/lib/notice-types";
 
-const KINDS = [["like", "👍", "Like"], ["ack", "✅", "Got it"]] as const;
+const KINDS = [["like", "👍", "Like"], ["ack", "👌", "Got it"]] as const;
 
 export function Reactions({ id, extra, onChanged, big, about }: { id: number; extra: NoticeExtra; onChanged: (patch: Partial<NoticeExtra>) => void; /** with the words, in an open notice */ big?: boolean; /** the notice's title, for a screen reader in a list */ about?: string }) {
   const [busy, setBusy] = useState(false);
@@ -31,5 +31,19 @@ export function Reactions({ id, extra, onChanged, big, about }: { id: number; ex
       })}
       {no && <p role="alert" className="react-no">{no}</p>}
     </div>
+  );
+}
+
+/** The title of a notice in a list. Pointing at the row (or tabbing into it) brings the emoji up in a bubble above the title; the
+ *  emoji people chose sit on the left corner of the row. A phone has no pointer: there the emoji stand under the title. */
+export function Reactable({ children, ...p }: { id: number; extra: NoticeExtra | null | undefined; onChanged: (patch: Partial<NoticeExtra>) => void; about: string; children: React.ReactNode }) {
+  const e = p.extra;
+  if (!e?.reactions) return <>{children}</>;
+  const some = KINDS.filter(([k]) => e[k] > 0);
+  return (
+    <>
+      <span className="reactable">{children}{e.can && <span className="react-pop"><Reactions id={p.id} extra={e} about={p.about} onChanged={p.onChanged} /></span>}</span>
+      {some.length > 0 && <span className="reactable-n" data-can={e.can ? "" : undefined}>{some.map(([k, emoji, word]) => <span key={k} data-mine={e.mine === k ? "" : undefined} title={word}><span className="react-e" aria-hidden="true">{emoji}</span><span className="sr-only">{word} </span>{e[k]}</span>)}</span>}
+    </>
   );
 }

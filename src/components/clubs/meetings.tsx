@@ -3,7 +3,8 @@ import { useState } from "react";
 import { register, removeMeeting, saveAttendance, saveMeeting } from "@/app/dashboard/clubs/actions";
 import { day, Records } from "@/components/student/records";
 import { Btn, Fld, Input, Note } from "@/ui/parts";
-import { Checkbox, ConfirmDialog, FactsTable, SidePanel } from "@/ui/kit";
+import { ConfirmDialog, SidePanel } from "@/ui/kit";
+import { MeetingCard } from "./meeting-card";
 import type { Act } from "./club";
 import type { Club, Meeting, Register } from "./types";
 
@@ -45,15 +46,9 @@ export function Meetings({ club, act }: { club: Club; act: Act }) {
       <SidePanel open={!!now} title={now?.topic ?? ""} onClose={() => show(null)}>
         {now && (
           <div className="flex flex-col gap-5">
-            <FactsTable facts={[["Date", day(now.date)], ["Time", clock(now.time)], ["Place", now.place], ["Attendance", attendance(now)]]} />
-            {rows && (
-              <form noValidate className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); act.run(() => saveAttendance(now.id, rows.filter((r) => here.has(r.id)).map((r) => r.id), rows.filter((r) => !here.has(r.id)).map((r) => r.id)), () => setOpen(null)); }}>
-                <h3 className="t-h2">{runs ? "Tick who came" : "Who came"}</h3>
-                {!rows.length && <p>No members to mark.</p>}
-                {rows.map((r) => <Checkbox key={r.id} label={r.name} help={r.class_label ?? undefined} disabled={!runs} checked={here.has(r.id)} onChange={(e) => { const next = new Set(here); if (e.target.checked) next.add(r.id); else next.delete(r.id); setHere(next); }} />)}
-                {runs && rows.length > 0 && <div><Btn type="submit" kind="primary" disabled={act.pending}>Save attendance</Btn></div>}
-              </form>
-            )}
+            <MeetingCard key={now.id} club={club} m={now} time={clock(now.time)} coming={now.date >= today()} rows={rows} here={here} mark={!full}
+              flip={runs ? (id) => setHere((cur) => { const next = new Set(cur); if (!next.delete(id)) next.add(id); return next; }) : undefined} />
+            {runs && rows && rows.length > 0 && <div><Btn kind="primary" disabled={act.pending} onClick={() => act.run(() => saveAttendance(now.id, rows.filter((r) => here.has(r.id)).map((r) => r.id), rows.filter((r) => !here.has(r.id)).map((r) => r.id)), () => setOpen(null))}>Save attendance</Btn></div>}
             {club.can_write && !now.taken && <div className="flex flex-wrap gap-2"><Btn onClick={() => show(`edit${now.id}`)}>Change meeting</Btn><Btn kind="danger" icon="trash" onClick={() => setGone(true)}>Remove</Btn></div>}
             {act.problem && !gone && <Note ok={false}>{act.problem}</Note>}
           </div>

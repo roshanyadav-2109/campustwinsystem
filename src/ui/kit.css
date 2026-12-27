@@ -1064,17 +1064,49 @@ a.note:hover { background: #eceef0; }
 }
 
 /* ---------------------------------------------------------------- emoji reactions to a notice */
-.react { position: relative; z-index: 1; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-:root:root:root .ct main .react button, .react button, .react-n { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 38px; height: 32px; padding: 0 9px; border: 0; border-radius: 8px; background: #efeff1; color: #111; font-size: 13px; line-height: 1; }
-.react button { cursor: pointer; transition: background .15s, transform .12s; }
-.react button:hover { background: #e2e3e6; } .react button:active { transform: scale(.93); }
-:root:root:root .ct main .react button[aria-pressed="true"], .react button[aria-pressed="true"] { background: #d3e5ff; box-shadow: inset 0 0 0 1.5px #1a73e8; color: #0b57d0; }
+.react { position: relative; z-index: 1; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+:root:root:root .ct main .react button, .react button, .react-n { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 34px; height: 32px; padding: 0 5px; border: 0; background: none; box-shadow: none; color: #111; font-size: 13px; line-height: 1; }
+.react button { cursor: pointer; }
 .react b { font-weight: 600; font-variant-numeric: tabular-nums; }
-.react-e { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: 17px; line-height: 1; }
-.react[data-big] { gap: 10px; } .react[data-big] button, .react[data-big] .react-n { height: 40px; padding: 0 16px; gap: 9px; font-size: 14px; font-weight: 500; } .react[data-big] .react-e { font-size: 20px; }
-@media (min-width: 1024px) { .react:not([data-big]) { flex-wrap: nowrap; gap: 4px; } :root:root:root .ct main .react:not([data-big]) button, .react:not([data-big]) .react-n { min-width: 34px; height: 30px; padding: 0 7px; gap: 5px; } .react:not([data-big]) .react-e { font-size: 16px; } .react:not([data-big]) .react-no { position: absolute; top: 100%; right: 0; width: 220px; padding: 8px 12px; border-radius: 8px; background: #fff; box-shadow: 0 2px 10px rgb(0 0 0 / .18); } }
+/* not chosen: the emoji is pale; pointed at or chosen: in full colour, a little larger */
+.react-e { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: 20px; line-height: 1; transition: transform .16s cubic-bezier(.3,1.6,.5,1), filter .16s, opacity .16s; }
+.react button:not([aria-pressed="true"]) .react-e { filter: grayscale(1); opacity: .6; }
+.react button:hover .react-e { filter: none; opacity: 1; transform: scale(1.2); } .react button:active .react-e { transform: scale(.9); }
+.react button[aria-pressed="true"] .react-e { transform: scale(1.1); }
+:root:root:root .ct main .react button[aria-pressed="true"], .react button[aria-pressed="true"] { color: #0b57d0; font-weight: 600; }
+.react[data-big] { gap: 18px; } .react[data-big] button, .react[data-big] .react-n { height: 40px; padding: 0 2px; gap: 10px; font-size: 15px; } .react[data-big] .react-e { font-size: 26px; }
 .react-no { flex-basis: 100%; z-index: 2; font-size: 13px; color: #c5221f; }
-@media (max-width: 1023px) { .react button { min-width: 46px; height: 36px; } }
-@media (prefers-reduced-motion: reduce) { .react button { transition: none; } }
+@media (min-width: 1024px) { .react:not([data-big]) { flex-wrap: nowrap; } .react:not([data-big]) .react-no { position: absolute; top: 100%; right: 0; width: 220px; padding: 8px 12px; border-radius: 8px; background: #fff; box-shadow: 0 2px 10px rgb(0 0 0 / .18); } }
+@media (max-width: 1023px) { .react button { min-width: 44px; height: 36px; } }
+@media (prefers-reduced-motion: reduce) { .react-e { transition: none; } }
+.reactable { position: relative; display: block; min-width: 0; }
+.reactable-n { display: inline-flex; flex: none; gap: 10px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; } .reactable-n > span { display: inline-flex; align-items: center; gap: 4px; } .reactable-n .react-e { font-size: 15px; } .reactable-n [data-mine] { color: #0b57d0; font-weight: 600; }
+@media (max-width: 1023px) { .reactable-n[data-can] { display: none; } .react-pop { display: block; margin: 4px 0 0 -8px; } }
+@media (min-width: 1024px) {
+  tr:has(.reactable) { position: relative; } .reactable-n { position: absolute; bottom: -7px; left: 14px; z-index: 2; line-height: 16px; } /* on the corner of the row */
+  .react-pop { position: absolute; bottom: calc(100% - 1px); left: -8px; z-index: 5; padding: 5px 10px; border-radius: 999px; background: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / .14), 0 8px 24px rgb(0 0 0 / .14); opacity: 0; visibility: hidden; transform: translateY(6px) scale(.9); transform-origin: 20px 100%; transition: opacity .14s, transform .18s cubic-bezier(.3,1.5,.5,1), visibility 0s .14s; }
+  .react-pop::after { content: ""; position: absolute; inset: auto 0 -14px; height: 14px; } /* the pointer can travel from the title to the bubble */
+  tr:hover .react-pop, .react-pop:focus-within { opacity: 1; visibility: visible; transform: none; transition-delay: .12s, .12s, .12s; }
+  tr:has(.react-pop):focus-within .react-pop { visibility: visible; }
+  .react-pop .react { gap: 6px; } .react-pop .react-e { font-size: 24px; } .react-pop .react button:not([aria-pressed="true"]) .react-e { filter: none; opacity: 1; }
+  :root:root:root .ct main .react-pop .react button { height: 38px; min-width: 42px; } .react-pop .react button:hover .react-e { transform: translateY(-3px) scale(1.3); }
+}
+@media (prefers-reduced-motion: reduce) { .react-pop { transition: none; } }
 /* a box to choose from stays visible on a grey block */
 :root:root:root .ct main .club-block .ct-select, :root:root:root .ct main .club-block select { background-color: #fff; }
+
+/* ---------------------------------------------------------------- a meeting, shown as a calendar event */
+.ev { display: flex; flex-direction: column; gap: 18px; font-size: 15px; line-height: 22px; }
+.ev > a { align-self: flex-start; }
+.ev-top { display: flex; align-items: center; gap: 16px; } .ev-top > div { display: grid; gap: 2px; } .ev-top > div b { font-size: 17px; font-weight: 600; line-height: 24px; }
+.ev-leaf { display: grid; flex: none; width: 58px; overflow: hidden; border-radius: 10px; background: #f1f3f4; text-align: center; }
+.ev-leaf i { background: #1a73e8; color: #fff; font-size: 12px; font-style: normal; font-weight: 600; line-height: 20px; } .ev-leaf b { font-size: 24px; font-weight: 600; line-height: 38px; }
+.ev-line { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 16px; } .ev-line > span { display: grid; place-items: center; height: 28px; } .ev-line > div { padding-top: 3px; overflow-wrap: anywhere; }
+.ev-lead { display: grid; gap: 10px; margin-top: -3px; } .ev-lead li { display: flex; align-items: center; gap: 12px; min-height: 28px; }
+.ev-guests { display: grid; gap: 14px; margin-top: 4px; }
+.ev-guests header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; } .ev-guests h3 { font-size: 16px; font-weight: 600; } .ev-guests header p { display: flex; gap: 16px; }
+.ev-guests ul { display: grid; gap: 2px; }
+.ev-guests li > * { display: flex; align-items: center; gap: 14px; min-height: 50px; padding: 5px 10px; border-radius: 8px; } .ev-guests label { cursor: pointer; } .ev-guests label:hover { background: #f1f3f4; }
+.ev-guests input[type="checkbox"] { flex: none; width: 20px; height: 20px; accent-color: #1a73e8; cursor: pointer; }
+.ev-face { position: relative; display: inline-flex; flex: none; } .ev-face > :last-child:not(:first-child) { position: absolute; right: -5px; bottom: -4px; display: grid; border-radius: 50%; background: #fff; } .ev-face svg { width: 16px; height: 16px; }
+.ev-name { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; } .ev-name b { font-weight: 500; line-height: 20px; } .ev-name span { font-size: 13px; line-height: 18px; }
