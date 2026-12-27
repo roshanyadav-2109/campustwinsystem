@@ -12,6 +12,7 @@ import { Figures } from "@/components/lead/figures";
 import { Facts, None, PanelButton, Records } from "@/components/student/record-list";
 import { Btn, Empty, PageHead, Tabs } from "@/ui/parts";
 import { CampusStudents } from "@/components/university/campus-students";
+import { StudentName } from "@/ui/student-name";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
@@ -41,7 +42,7 @@ export default async function UniversityPage({ searchParams }: { searchParams: S
   if (view === "transfers") {
     const [{ data: treq }, { data: done }] = await Promise.all([
       supabase.from("transfer_request" as never).select("id, status, reason, order_no, created_at, decided_at, from_school, to_school, student_id, detail, receiving_ok, receiving_note").order("created_at", { ascending: false }).limit(50),
-      supabase.from("student_transfer" as never).select("id, done_at, carried, not_carried, from_school, to_school, student_name, admission_no, cgpa_before, cgpa_after").order("done_at", { ascending: false }).limit(20),
+      supabase.from("student_transfer" as never).select("id, from_student, to_student, done_at, carried, not_carried, from_school, to_school, student_name, admission_no, cgpa_before, cgpa_after").order("done_at", { ascending: false }).limit(20),
     ]);
     // names of students at other campuses come through central administration's own view
     const reqs = (treq ?? []) as unknown as Omit<TransferRequestRow, "student">[], moved = (done ?? []) as unknown as TransferRow[];
@@ -51,7 +52,7 @@ export default async function UniversityPage({ searchParams }: { searchParams: S
     return page(several && <PanelButton label="Transfer a student"><TransferStudent campuses={names} /></PanelButton>, <>
       <TransferRequests rows={reqs.map((r) => ({ ...r, student: nameOf.get(r.id) ?? null }))} campuses={names} university={university.name} />
       {moved.length > 0 && <div className="mt-9"><Records label="Students moved" title="Students moved" columns={[{ label: "Student" }, { label: "From", width: "20%" }, { label: "To", width: "20%" }, { label: "Date", width: "14%" }, { label: "Results carried", align: "right", width: "15%" }]}
-        rows={moved.map((m) => ({ id: m.id, name: m.student_name ?? "Student", cells: [m.student_name ?? "", campus(m.from_school), campus(m.to_school), day(m.done_at), m.carried],
+        rows={moved.map((m) => ({ id: m.id, name: m.student_name ?? "Student", cells: [<StudentName key="s" id={m.to_student ?? m.from_student} name={m.student_name ?? ""} />, campus(m.from_school), campus(m.to_school), day(m.done_at), m.carried],
           body: <Facts facts={[["Admission number", m.admission_no], ["From", campus(m.from_school)], ["To", campus(m.to_school)], ["Date", day(m.done_at)], ["Results carried", m.carried], ["Not carried", m.not_carried], ["CGPA", m.cgpa_before !== m.cgpa_after ? `${m.cgpa_before ?? "None"} before, ${m.cgpa_after ?? "none"} after` : m.cgpa_after]]} /> }))} /></div>}
     </>);
   }
