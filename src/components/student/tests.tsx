@@ -52,7 +52,7 @@ function TestCard({ t, now }: { t: StudentTest; now: number }) {
   return (
     <li className="test-card">
       <div className="test-what">
-        <div className="test-head"><p className="test-sub">{t.subject}</p><h3>{t.title}</h3></div>
+        <div className="test-head"><h3>{t.title}</h3>{t.subject && <p>Subject: <b>{t.subject}</b></p>}</div>
         <TestFacts facts={facts} />
       </div>
       {(score != null || word || (over && !t.survey)) && (
