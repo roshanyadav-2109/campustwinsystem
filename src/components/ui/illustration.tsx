@@ -65,7 +65,7 @@ const aliases = {
 export type IllustrationName = ArtName | keyof typeof aliases;
 
 // a picture much wider than high: width over height. It takes more room across, or it would look tiny.
-const WIDE: Partial<Record<ArtName, number>> = { transport: 1688 / 630 };
+const WIDE: Partial<Record<IllustrationName, number>> = { transport: 1688 / 630 };
 
 /** A picture as large as its place allows (owner, 27 Dec 2026: they looked too small). The files carry no empty margin; `size`
  *  is the height, and a wide picture may take one and a half times that across. */
