@@ -40,7 +40,7 @@ export function StudentNotices({ title, items, deadlines, today }: { title: stri
     const e = a.extra, isNew = !!e && !e.read;
     return {
       id: a.id, name: a.title, group: a.date, find: `${a.body} ${a.from} ${a.audience}`,
-      cells: [a.date, <TitleWithClip key="t" title={a.title} n={attachmentsOf(a).length} bold={isNew} />, a.from, a.audience,
+      cells: [<span key="d" className="whitespace-nowrap">{a.date}</span>, <TitleWithClip key="t" title={a.title} n={attachmentsOf(a).length} bold={isNew} />, a.from, a.audience,
         ...(marked ? [e?.label === "urgent" ? <span key="l" className="kc-word"><Icon name="warning-circle" size={18} />Urgent</span> : e?.label ? LABEL[e.label] : e?.poll ? "Poll" : ""] : []),
         ...(liked ? [e?.reactions ? <Reactions key="r" id={a.id} extra={e} about={a.title} onChanged={(patch) => setLive((cur) => ({ ...cur, [a.id]: { ...cur[a.id], ...patch } }))} /> : ""] : []),
         isNew ? <b key="n" className="font-semibold">New</b> : e ? "Read" : ""],
@@ -62,7 +62,7 @@ export function StudentNotices({ title, items, deadlines, today }: { title: stri
       </PageHead>
       <NoticeSummary marks={all.map(markOf)} ticks={ticks} onTicks={setTicks} deadlines={deadlines} today={today} />
       <Records art="no-notices" label={title} rows={rows} search="Search announcements" none={items.length ? "No announcements match these ticks." : "No announcements yet."}
-        columns={[{ label: "Date", width: "12%" }, { label: "Announcement" }, { label: "From", width: "15%" }, { label: "For", width: "14%", wide: true }, ...(marked ? [{ label: "Label", width: "11%" }] : []), ...(liked ? [{ label: "React", width: "14%" }] : []), { label: "Status", width: "9%" }]} />
+        columns={[{ label: "Date", width: "12%" }, { label: "Announcement" }, { label: "From", width: "14%" }, { label: "For", width: "13%", wide: true }, ...(marked ? [{ label: "Label", width: "11%" }] : []), ...(liked ? [{ label: "React", width: "12%" }] : []), { label: "Status", width: "8%" }]} />
     </div>
   );
 }

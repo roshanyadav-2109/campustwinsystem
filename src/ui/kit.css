@@ -1072,7 +1072,8 @@ a.note:hover { background: #eceef0; }
 .react b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .react-e { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: 17px; line-height: 1; }
 .react[data-big] { gap: 10px; } .react[data-big] button, .react[data-big] .react-n { height: 40px; padding: 0 16px; gap: 9px; font-size: 14px; font-weight: 500; } .react[data-big] .react-e { font-size: 20px; }
-.react-no { flex-basis: 100%; font-size: 13px; color: #c5221f; }
+@media (min-width: 1024px) { .react:not([data-big]) { flex-wrap: nowrap; gap: 4px; } :root:root:root .ct main .react:not([data-big]) button, .react:not([data-big]) .react-n { min-width: 34px; height: 30px; padding: 0 7px; gap: 5px; } .react:not([data-big]) .react-e { font-size: 16px; } .react:not([data-big]) .react-no { position: absolute; top: 100%; right: 0; width: 220px; padding: 8px 12px; border-radius: 8px; background: #fff; box-shadow: 0 2px 10px rgb(0 0 0 / .18); } }
+.react-no { flex-basis: 100%; z-index: 2; font-size: 13px; color: #c5221f; }
 @media (max-width: 1023px) { .react button { min-width: 46px; height: 36px; } }
 @media (prefers-reduced-motion: reduce) { .react button { transition: none; } }
 /* a box to choose from stays visible on a grey block */
