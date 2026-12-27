@@ -7,12 +7,12 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "@/components/ui/hover-link";
 import { PageHeader } from "@/components/ui/page-header";
-import { Icon, Sign } from "@/ui/kit";
+import { Sign } from "@/ui/kit";
 import { Empty } from "@/ui/parts";
 import { reviewAttempt, type QConfig } from "@/app/dashboard/tests/actions";
 import { AnswerFileLink } from "@/components/proctor/proctor";
 import { when } from "@/lib/when";
-import { TestArt } from "./test-art";
+import { type Fact, TestArt, TestFacts } from "./test-art";
 import { Line, num, State } from "./records";
 
 export type StudentTest = {
@@ -41,21 +41,20 @@ function TestCard({ t, now }: { t: StudentTest; now: number }) {
   const score = p ? (p.last ?? (over ? t.best : null)) : over && scored ? t.best : null;
   const soon = t.stage === "open" && Date.parse(t.closes) - now < 86_400_000;
   const word = t.toMark && over ? "Being marked" : p && score != null ? "Last score" : over && !t.survey && score == null ? (t.held ? "Result not released yet" : t.review ? "Being marked" : null) : null;
+  const day = (d: string) => when(d).split(",")[0], hour = (d: string) => when(d).split(", ")[1];
+  const facts: Fact[] = [
+    t.stage === "open" ? { pic: { day: t.closes }, big: left(t.closes, now), small: "left", soon } : t.stage === "coming" ? { pic: { day: t.opens }, big: day(t.opens), small: `opens ${hour(t.opens)}` } : { pic: { day: t.closes }, big: day(t.closes), small: "closed" },
+    ...(over ? [] : [{ pic: { minutes: t.minutes }, big: `${t.minutes} min`, small: "to finish" }, { pic: "questions", big: t.questions, small: t.questions === 1 ? "question" : "questions" }] as Fact[]),
+    ...(!over && !t.survey && !p ? [{ pic: "marks", big: num(t.total), small: Number(t.total) === 1 ? "mark" : "marks" }] as Fact[] : []),
+    ...(p?.limit != null ? [{ pic: "tries", big: `${p.tries} of ${p.limit}`, small: "tries used" }] as Fact[] : []),
+    ...(t.lateMinutes != null && !over ? [{ pic: "entry", big: `${t.lateMinutes} min`, small: "late entry allowed" }] as Fact[] : []),
+  ];
   return (
     <li className="test-card">
       <TestArt kind={t.survey ? "survey" : p ? "practice" : "test"} />
       <div className="test-what">
-        <p className="test-sub">{t.subject}</p>
-        <h3>{t.title}</h3>
-        <ul className="test-facts">
-          {t.stage === "open" ? <li><Icon name="clock" size={18} /><span>Closes in <b data-soon={soon ? "" : undefined}>{left(t.closes, now)}</b></span></li>
-            : <li><Icon name="clock" size={18} />{t.stage === "coming" ? <span>Opens <b>{when(t.opens)}</b></span> : <span>Closed {when(t.closes)}</span>}</li>}
-          {!over && <li>{n(t.minutes, "minute").join(" ")} to finish</li>}
-          {!over && <li>{n(t.questions, "question").join(" ")}</li>}
-          {!over && !t.survey && !p && <li>{n(Number(t.total), "mark").join(" ")}</li>}
-          {p?.limit != null && <li>{p.tries} of {p.limit} tries used</li>}
-          {t.lateMinutes != null && !over && <li>Entry closes {t.lateMinutes} minutes after opening</li>}
-        </ul>
+        <div className="test-head"><p className="test-sub">{t.subject}</p><h3>{t.title}</h3></div>
+        <TestFacts facts={facts} />
       </div>
       {(score != null || word || (over && !t.survey)) && (
         <div className="test-score">
@@ -85,7 +84,7 @@ export function StudentTests({ now, live, tests, failed, higherEd }: { /** the s
       <PageHeader title="Tests" />
       <section className="live-card" data-on={live ? "" : undefined} aria-label="Live quiz">
         <TestArt kind="live" />
-        <div className="min-w-0 flex-1">{live ? <><p className="live-now"><i aria-hidden />Live now in your class</p><h2>{live}</h2></> : <><h2>Live quiz</h2><p>When your {higherEd ? "faculty" : "teacher"} starts a quiz in class, join it here.</p></>}</div>
+        <div className="min-w-0 flex-1">{live ? <><p className="live-tag">LIVE</p><h2>{live}</h2></> : <><h2>Live quiz</h2><p>When your {higherEd ? "faculty" : "teacher"} starts a quiz in class, join it here.</p></>}</div>
         <Link href="?live=1" className={`kc-btn kc-btn-md ${live ? "kc-btn-go" : "kc-btn-subtle"}`}>{live ? "Join now" : "Join live quiz"}</Link>
       </section>
       {failed ? <Line bad>Your tests could not be loaded. Refresh the page.</Line> : !rows.length ? <Empty art="no-exams" title="No tests yet" /> : (["open", "coming", "over"] as const).map((stage) => {

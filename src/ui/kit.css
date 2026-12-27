@@ -903,9 +903,7 @@ a.ct-phone:hover > span { text-decoration: underline; text-underline-offset: 3px
 .live-card { display: flex; align-items: center; gap: 18px 24px; margin-bottom: 36px; padding: 24px 28px; }
 :root:root:root .ct main :is(.live-card h2, .test-card h3) { font-size: 20px; line-height: 27px; font-weight: 600; letter-spacing: -.012em; }
 .live-card p { margin-top: 4px; }
-.live-card .live-now { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-weight: 600; color: #d70015; }
-.live-card .live-now i { width: 10px; height: 10px; border-radius: 50%; background: #ff3b30; animation: live-blink 1.4s ease-in-out infinite; }
-@keyframes live-blink { 50% { opacity: .25; } }
+.live-card .live-tag { width: fit-content; margin: 0 0 6px; padding: 2px 9px; border-radius: 5px; background: #e5101a; color: #fff; font-size: 12.5px; line-height: 18px; font-weight: 700; letter-spacing: .05em; }
 .live-card > .kc-btn { width: 172px; }
 .test-group { margin-bottom: 36px; }
 :root:root:root .ct main .test-group > h2 { margin-bottom: 12px; font-size: 15px; line-height: 22px; font-weight: 600; }
@@ -915,14 +913,19 @@ a.ct-phone:hover > span { text-decoration: underline; text-underline-offset: 3px
 .test-art .hue { stroke: #1a73e8; }
 .test-card > .test-art { grid-area: art; }
 .test-what { grid-area: what; min-width: 0; margin-left: -16px; }
-.test-what h3 { margin: 2px 0 10px; text-wrap: balance; }
-.test-facts { display: flex; flex-wrap: wrap; gap: 4px 24px; }
-.test-facts li { display: flex; align-items: center; gap: 7px; }
-.test-facts b { font-weight: 600; }
-.test-facts b[data-soon] { color: #d70015; }
+.test-what h3 { margin: 2px 0 16px; text-wrap: balance; }
+.facts { display: flex; flex-wrap: wrap; gap: 14px 32px; }
+.facts li { display: flex; align-items: center; gap: 10px; font-size: 13.5px; line-height: 18px; text-align: left; }
+.facts b { display: block; font-size: 17px; line-height: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.facts b[data-soon] { color: #d70015; }
+.fact-art { flex-shrink: 0; width: 36px; height: 36px; color: #14161a; }
+.fact-art .hue { stroke: #1a73e8; }
+.fact-art .hue-fill { fill: #1a73e8; stroke: none; }
+.exam-step .facts { justify-content: center; }
 .test-score { grid-area: score; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 96px; text-align: center; }
 .big-score { font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .big-score small { font-size: .62em; font-weight: 500; letter-spacing: 0; }
+.test-card:not(:has(> :is(.test-end, .test-score))) > .test-what { grid-column-end: -1; }
 .test-end { grid-area: end; display: grid; gap: 4px; }
 .test-end > * { width: 100%; }
 @media (max-width: 767px) {
@@ -930,15 +933,14 @@ a.ct-phone:hover > span { text-decoration: underline; text-underline-offset: 3px
   .live-card > div { flex-basis: 0; }
   .test-art { width: 40px; height: 40px; }
   .live-card > .kc-btn { width: 100%; }
-  .test-card { grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "art what score" "end end end"; align-items: start; gap: 18px 14px; padding: 20px; }
-  .test-what { margin-left: 0; }
+  .test-card { grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "art what score" "facts facts facts" "end end end"; align-items: start; gap: 18px 14px; padding: 20px; }
+  .test-what { display: contents; }
+  .test-head h3 { margin-bottom: 0; }
+  .test-head { grid-area: what; min-width: 0; }
+  .test-what .facts { grid-area: facts; display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; }
   .test-score { min-width: 0; }
   :root:root:root .ct main :is(.live-card, .test-end, .exam-step-end) .kc-btn { height: 46px; font-size: 15px; }
 }
-.exam-counts { display: flex; justify-content: center; gap: 40px; text-align: center; }
-.exam-counts li { font-size: 15px; line-height: 21px; }
-.exam-counts b { display: block; font-size: 28px; line-height: 34px; font-weight: 700; font-variant-numeric: tabular-nums; }
-
 /* a test has the whole tab: the bars and menus step aside */
 html:has(.exam-screen) { overflow: hidden; }
 .sh:has(.exam-screen) :is(.sh-rail, .sh-menu, .sh-top, nav[aria-label="Quick pages"]) { display: none !important; }
@@ -961,7 +963,6 @@ html:has(.exam-screen) { overflow: hidden; }
 .exam-code input { display: block; width: 100%; max-width: 260px; height: 48px; margin: 8px auto 0; border: 0; border-radius: 10px; background: #fff; text-align: center; font-size: 18px; font-weight: 600; letter-spacing: .08em; }
 .exam-step-end { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 6px; }
 .exam-step-end > :is(a, button) { width: 100%; max-width: 300px; }
-@media (prefers-reduced-motion: reduce) { .live-card .live-now i { animation: none; } }
 /* a page that has only one line to say puts it in the middle (owner, 28 Dec 2026: no message stuck at the left) */
 .ct main .kc-head + p:last-child { padding: 16vh 16px 0; text-align: center; font-size: 16px; line-height: 25px; }
 
