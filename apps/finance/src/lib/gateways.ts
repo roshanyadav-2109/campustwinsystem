@@ -10,6 +10,9 @@ export const PROVIDERS: { id: string; label: string }[] = [
   { id: "ccavenue", label: "CCAvenue" },
   { id: "easebuzz", label: "Easebuzz" },
   { id: "hdfc", label: "HDFC SmartGateway" },
+  { id: "paytm", label: "Paytm" },
+  { id: "sabpaisa", label: "SabPaisa" },
+  { id: "instamojo", label: "Instamojo" },
   { id: "test", label: "Test gateway (no real money)" },
 ];
 export const PROVIDER_LABEL: Record<string, string> = Object.fromEntries(PROVIDERS.map((p) => [p.id, p.label]));
@@ -41,6 +44,19 @@ export const FIELDS: Record<string, GatewayField[]> = {
   easebuzz: [
     { name: "key", label: "Merchant key", secret: false, hint: "Easebuzz dashboard, Settings, API keys" },
     { name: "salt", label: "Salt", secret: true },
+  ],
+  paytm: [
+    { name: "merchant_id", label: "Merchant ID (MID)", secret: false, hint: "Paytm dashboard, Developer settings, API keys" },
+    { name: "merchant_key", label: "Merchant key", secret: true },
+  ],
+  sabpaisa: [
+    { name: "merchant_id", label: "Client code (merchant ID)", secret: false, hint: "Given by SabPaisa; also in its dashboard" },
+    { name: "api_key", label: "API key", secret: true },
+    { name: "secret_key", label: "Secret key", secret: true },
+  ],
+  instamojo: [
+    { name: "client_id", label: "Client ID", secret: false, hint: "instamojo.com/integrations, API credentials" },
+    { name: "client_secret", label: "Client secret", secret: true },
   ],
   test: [],
 };

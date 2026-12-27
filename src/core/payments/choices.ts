@@ -14,12 +14,27 @@ export const GATEWAY_CHOICES: { id: string; label: string }[] = [
   { id: "hdfc", label: "HDFC SmartGateway" },
   { id: "icici", label: "ICICI Eazypay" },
   { id: "sbi", label: "SBI ePay" },
+  { id: "sabpaisa", label: "SabPaisa" },
+  { id: "instamojo", label: "Instamojo" },
 ];
-export const CONNECTED = new Set(["test", "razorpay", "payu", "cashfree", "easebuzz", "ccavenue", "hdfc"]);   // gateways with a connector built
+export const CONNECTED = new Set(["test", "razorpay", "payu", "cashfree", "easebuzz", "ccavenue", "hdfc", "paytm", "sabpaisa", "instamojo"]);   // gateways with a connector built
 
 // The keys each hosted gateway needs: public ones are kept in the gateway's settings, secret ones only in the vault.
 export type GatewayField = { name: string; label: string; secret: boolean; hint?: string };
 export const GATEWAY_FIELDS: Record<string, GatewayField[]> = {
+  paytm: [
+    { name: "merchant_id", label: "Merchant ID (MID)", secret: false, hint: "Paytm dashboard, Developer settings, API keys" },
+    { name: "merchant_key", label: "Merchant key", secret: true, hint: "The 16-character key shown with the MID" },
+  ],
+  sabpaisa: [
+    { name: "merchant_id", label: "Client code (merchant ID)", secret: false, hint: "Given by SabPaisa; also in its dashboard" },
+    { name: "api_key", label: "API key", secret: true, hint: "SabPaisa dashboard (PG 3.0 keys)" },
+    { name: "secret_key", label: "Secret key", secret: true, hint: "Shown with the API key" },
+  ],
+  instamojo: [
+    { name: "client_id", label: "Client ID", secret: false, hint: "instamojo.com/integrations, API credentials" },
+    { name: "client_secret", label: "Client secret", secret: true, hint: "Shown with the client ID" },
+  ],
   payu: [
     { name: "key", label: "Merchant key", secret: false, hint: "PayU dashboard, Developers, API keys" },
     { name: "salt", label: "Salt (v1)", secret: true, hint: "The 32-character salt shown with the key" },

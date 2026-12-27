@@ -29,6 +29,8 @@ jobs:
       - run: npm ci
       - name: Edition boundaries (school, college, university stay separate)
         run: node scripts/arch/check-boundaries.mjs
+      - name: Payment connectors (signing and answer reading)
+        run: node --experimental-strip-types --test scripts/test-payment-connectors.mjs
       - name: Types
         run: npx tsc --noEmit -p .
       - name: Build
@@ -40,7 +42,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [hr, finance, alumni, desk, ops, placement]
+        app: [hr, finance, alumni, desk, ops, placement, admissions]
     defaults:
       run:
         working-directory: apps/${{ matrix.app }}

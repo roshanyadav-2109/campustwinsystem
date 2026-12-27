@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { GatewayOrder } from "@/core/payments/gateways";
 import { HOSTED } from "@/core/payments/hosted-list";
-import { callbackFor, checkHosted, keysOf, safePath } from "@/core/payments/hosted";
+import { callbackFor, checkHosted, keysOf, safePath, signHosted } from "@/core/payments/hosted";
 import { GoToGateway } from "./go";
 
 // The step between our bill and the gateway's page (PayU, Easebuzz, CCAvenue, Cashfree). The link is signed by the
@@ -27,6 +27,14 @@ export default async function GoPage({ params, searchParams }: { params: Promise
   const out = await g.start(order, keys, { origin, callbackUrl: callbackFor(origin, g.id, id, ret) });
   if (!out.ok) return <main className="mx-auto max-w-md px-4 py-16 text-center text-[14px] text-down">{out.error} <a className="text-[#2a5ee0] underline" href={ret}>Back</a></main>;
   if (out.providerOrderId) await admin.rpc("set_payment_order_ref" as never, { p_public_id: id, p_provider_order_id: out.providerOrderId } as never);
+  if (out.providerOrderId && g.oneRef) {
+    // another click got there first: start again with the reference that was kept
+    const { data: again } = await admin.rpc("payment_order_for_gateway" as never, { p_public_id: id } as never);
+    const kept = ((again ?? []) as unknown as GatewayOrder[])[0]?.provider_order_id;
+    if (kept && kept !== out.providerOrderId) redirect(`/pay/go/${id}?r=${encodeURIComponent(ret)}&s=${signHosted(id, ret)}`);
+    // never send a payer to a page we could not read back
+    if (!kept) redirect(ret);
+  }
   if (out.step.kind === "redirect") redirect(out.step.url);
   return (
     <main className="mx-auto max-w-md px-4 py-16">

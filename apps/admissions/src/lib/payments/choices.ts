@@ -1,6 +1,19 @@
 // Ported from CampusTwin (src/core/payments/choices.ts): the keys each hosted gateway needs (1060).
 export type GatewayField = { name: string; label: string; secret: boolean; hint?: string };
 export const GATEWAY_FIELDS: Record<string, GatewayField[]> = {
+  paytm: [
+    { name: "merchant_id", label: "Merchant ID (MID)", secret: false, hint: "Paytm dashboard, Developer settings, API keys" },
+    { name: "merchant_key", label: "Merchant key", secret: true, hint: "The 16-character key shown with the MID" },
+  ],
+  sabpaisa: [
+    { name: "merchant_id", label: "Client code (merchant ID)", secret: false, hint: "Given by SabPaisa; also in its dashboard" },
+    { name: "api_key", label: "API key", secret: true, hint: "SabPaisa dashboard (PG 3.0 keys)" },
+    { name: "secret_key", label: "Secret key", secret: true, hint: "Shown with the API key" },
+  ],
+  instamojo: [
+    { name: "client_id", label: "Client ID", secret: false, hint: "instamojo.com/integrations, API credentials" },
+    { name: "client_secret", label: "Client secret", secret: true, hint: "Shown with the client ID" },
+  ],
   payu: [
     { name: "key", label: "Merchant key", secret: false, hint: "PayU dashboard, Developers, API keys" },
     { name: "salt", label: "Salt (v1)", secret: true, hint: "The 32-character salt shown with the key" },

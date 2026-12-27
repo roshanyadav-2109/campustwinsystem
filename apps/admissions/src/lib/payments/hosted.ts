@@ -21,6 +21,8 @@ export interface HostedGateway {
   id: string;
   label: string;
   fields: KeyField[];
+  /** The order keeps one reference at the gateway: a second one made by a double click is dropped. */
+  oneRef?: boolean;
   start(order: GatewayOrder, keys: Keys, ctx: { callbackUrl: string; origin: string }): Promise<{ ok: true; step: Step; providerOrderId?: string } | { ok: false; error: string }>;
   verify(order: GatewayOrder, keys: Keys): Promise<Verified>;
   verifyPosted?(order: GatewayOrder, keys: Keys, posted: URLSearchParams): Verified;

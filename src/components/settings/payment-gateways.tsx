@@ -14,7 +14,10 @@ import { GATEWAY_CHOICES, CONNECTED, GATEWAY_FIELDS } from "@/core/payments/choi
 import { addGateway, saveGatewayKeys, setActiveGateway, saveRazorpayKeys, testGatewayConnection, saveHostedKeys } from "@/app/dashboard/settings/payments/actions";
 import { CopyLine, LiveSwitch, PanelForm, SettingRow } from "./kit";
 
-export type GatewayRow = { id: number; provider: string; label: string | null; mode: "live" | "test"; active: boolean; hasKeys: boolean; merchantId: string; keyId?: string; config?: Record<string, string>; updated_at: string };
+export type GatewayRow = { id: number; provider: string; label: string | null; mode: "live" | "test"; active: boolean; hasKeys: boolean; merchantId: string; keyId?: string; config?: Record<string, string>; updated_at: string; awaiting?: boolean };
+const WAITING = "Waiting for a trial payment by CampusTwin";
+// a gateway nobody has paid through yet may be saved and tested, never switched on for real payments (the database refuses, 1144)
+const held = (g: GatewayRow) => !!g.awaiting && g.mode === "live";
 type Act = ReturnType<typeof useAct>;
 const company = (id: string) => GATEWAY_CHOICES.find((g) => g.id === id)?.label ?? id;
 const called = (g: GatewayRow) => g.label || company(g.provider);
@@ -43,7 +46,7 @@ export function PaymentGateways({ gateways, webhookBase, keysOnly, payer, act }:
     <Records label="Your gateways" none="No gateway yet. Add the test gateway first and try it, with no real money." onOpen={() => act.setProblem(null)}
       columns={[{ label: "Gateway", width: "30%" }, { label: "Money" }, { label: "Keys" }, { label: `Used by ${payer}`, align: "center" }]}
       rows={gateways.map((g) => ({
-        id: g.id, name: called(g), find: company(g.provider), cells: [called(g), g.mode === "test" ? "Test only" : "Real payments", g.provider === "test" ? "Not needed" : g.hasKeys ? "Saved" : <State key="k" kind="act" word="Not saved yet" />, g.active ? <State key="a" kind="ok" word={`Used by ${payer}`} /> : "No"],
+        id: g.id, name: called(g), find: company(g.provider), cells: [called(g), g.mode === "test" ? "Test only" : "Real payments", g.provider === "test" ? "Not needed" : g.hasKeys ? "Saved" : <State key="k" kind="act" word="Not saved yet" />, g.active ? <State key="a" kind="ok" word={`Used by ${payer}`} /> : held(g) ? <State key="w" kind="act" word={WAITING} /> : "No"],
         body: <Gateway g={g} webhookBase={webhookBase} keysOnly={keysOnly} payer={payer} act={act} />,
       }))} />
   );
@@ -56,7 +59,8 @@ function Gateway({ g, webhookBase, keysOnly, payer, act }: { g: GatewayRow; webh
     <div className="space-y-8">
       <Facts facts={[["Gateway", company(g.provider)], ["Money", g.mode === "test" ? "Test only, no real money" : "Real payments"], ["Merchant ID", g.merchantId], [`Used by ${payer}`, keysOnly && (g.active ? "Yes" : "No")]]} />
       {!CONNECTED.has(g.provider) && <p>CampusTwin connects {company(g.provider)} for you. Save your keys here, and we tell you when it is ready.</p>}
-      {!keysOnly && (
+      {held(g) && <p className="kc-warn"><Icon name="warning-circle" size={18} />{WAITING}</p>}
+      {!keysOnly && !held(g) && (
         <SettingRow label={`Use it for ${payer}`} help="One gateway is used at a time. Turning this on turns the other one off.">
           <LiveSwitch checked={g.active} label={`Use ${called(g)} for ${payer}`} save={(on) => setActiveGateway(on ? g.id : null)}
             askOff={{ title: "Stop online payment?", text: `${payer[0].toUpperCase()}${payer.slice(1)} can no longer pay fees online until you turn a gateway on again.`, confirm: "Turn off" }} />
@@ -119,6 +123,9 @@ const NOTICE: Record<string, string> = {
   easebuzz: "In Easebuzz, Settings, Webhooks: add this address for transactions.",
   ccavenue: "Nothing to set up: each payment is confirmed with CCAvenue's status service when the payer returns. In CCAvenue, register this website's address against the access code. If a payer closes the page before returning, the office can check the payment again.",
   hdfc: "In the SmartGateway dashboard, Settings, Webhooks: add this address for order events. In test mode the bank's sandbox (hdfcmaster) is used.",
+  paytm: "In the Paytm dashboard, Webhooks: add this address for payment status.",
+  sabpaisa: "In the SabPaisa dashboard, add this address as the webhook address.",
+  instamojo: "Nothing to set up: Instamojo is told this address with each payment.",
 };
 // Keys of PayU, Cashfree, Easebuzz, CCAvenue, HDFC: public fields are shown again; secrets never are.
 function HostedKeys({ g, webhookBase, act }: { g: GatewayRow; webhookBase: string; act: Act }) {

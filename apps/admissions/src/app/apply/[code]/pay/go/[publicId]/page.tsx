@@ -36,5 +36,12 @@ export default async function Go({ params }: { params: Promise<{ code: string; p
   const r = await g.start(order, keys, { callbackUrl: `${origin}/apply/${code}/pay/back/${publicId}`, origin });
   if (!r.ok) return frame(<p className="text-[14px] text-cx-text-2">{r.error} <a href={back} className="font-medium text-cx-link hover:underline">Back</a></p>);
   if (r.providerOrderId) await portalRpc("pay_set_ref", { p_public_id: publicId, p_provider_order_id: r.providerOrderId });
+  if (r.providerOrderId && g.oneRef) {
+    // another click got there first: start again with the reference that was kept
+    const { data: again } = await portalRpc<GatewayOrder>("pay_order", { p_public_id: publicId });
+    if (again?.provider_order_id && again.provider_order_id !== r.providerOrderId) redirect(`/apply/${code}/pay/go/${publicId}`);
+    // never send a payer to a page we could not read back
+    if (!again?.provider_order_id) redirect(back);
+  }
   return frame(<GoStep step={r.step} />);
 }

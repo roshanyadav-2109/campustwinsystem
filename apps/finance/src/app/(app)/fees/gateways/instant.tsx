@@ -35,7 +35,7 @@ const STEPS: Record<string, string[]> = {
 };
 
 export function InstantRecording({ gateway, hook, host, keys, ready }: { gateway: { id: number; provider: string; hints: Record<string, string> }; hook: Hook | undefined; host: string; keys: boolean; ready: boolean }) {
-  if (!hook) return null;
+  if (!hook || !STEPS[gateway.provider]) return null;   // no notice is read from this gateway: nothing to set up
   const name = PROVIDER_LABEL[gateway.provider] ?? gateway.provider;
   const address = hook.token ? `https://${host}/api/gateways/${hook.token}/notify` : null;
   const on = !!hook.last_notice_at;
