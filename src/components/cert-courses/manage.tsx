@@ -1,7 +1,7 @@
 "use client";
 // One certification course for those who run it: who applied, the sessions with attendance, then marks and certificates. What the
 // course is, and changing it, opens at the side.
-import { StudentName } from "@/ui/student-name";
+import { StudentName, StudentFace } from "@/ui/student-name";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { downloadPdf } from "@/lib/pdf";

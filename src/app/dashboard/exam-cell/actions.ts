@@ -80,7 +80,7 @@ export async function roomRoster(sessionId: number, date: string, start: string,
   const rows = (data ?? []) as unknown as RosterRow[];
   // whose seat it is, for the photo beside the name; only for those who may read the seat plan (row security)
   if (rows.length) {
-    const { data: seats } = await exam(supabase).from("exam_seat").select("id, student_id").in("id", rows.slice(0, 1000).map((r) => r.seat_id));
+    const { data: seats } = await exam(supabase).from("exam_seat" as never).select("id, student_id").in("id", rows.slice(0, 1000).map((r) => r.seat_id));
     const who = new Map(((seats ?? []) as unknown as { id: number; student_id: number }[]).map((x) => [x.id, x.student_id]));
     for (const r of rows) r.student_id = who.get(r.seat_id);
   }
