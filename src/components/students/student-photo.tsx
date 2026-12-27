@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { PhotoUpload } from "@/components/photo-upload";
+import { smallPhoto } from "@/lib/small-photo";
 import { Checkbox, Icon } from "@/ui/kit";
 import { signStudentPhoto, saveStudentPhoto, removeStudentPhoto, studentsByAdmission } from "@/app/dashboard/students/[id]/photo-actions";
 
@@ -26,9 +27,10 @@ export function PhotoBulkUpload() {
       if (!s) { bad.push(`${f.name}: no student with admission no. ${nameOf(f)}`); continue; }
       if (s.hasPhoto && !replace) { skipped++; continue; }
       if (!/^image\/(jpeg|png)$/.test(f.type) || f.size > 8 * 1024 * 1024) { bad.push(`${f.name}: use a JPEG or PNG under 8 MB`); continue; }
-      const t = await signStudentPhoto(s.id, f.type);
+      const small = await smallPhoto(f);
+      const t = await signStudentPhoto(s.id, small.type);
       if (!t.ok) { bad.push(`${f.name}: ${t.error}`); continue; }
-      const put = await fetch(t.uploadUrl, { method: "PUT", body: f, headers: { "Content-Type": f.type } });
+      const put = await fetch(t.uploadUrl, { method: "PUT", body: small, headers: { "Content-Type": small.type } });
       if (!put.ok) { bad.push(`${f.name}: upload failed`); continue; }
       const r = await saveStudentPhoto(s.id, t.publicUrl);
       if (r.ok) done++; else bad.push(`${f.name}: ${r.error}`);
