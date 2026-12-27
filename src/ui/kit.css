@@ -882,3 +882,9 @@ a.ct-phone:hover > span { text-decoration: underline; text-underline-offset: 3px
 
 /* only numbers are big: a word in a figure's place ("Sunday, no classes", "Not marked yet") is ordinary text (owner, 27 Dec 2026) */
 :root:root:root .ct main .kc-ins-f.is-word > b { font-size: 16px; font-weight: 500; line-height: 24px; letter-spacing: -.005em; }
+
+/* facts on a phone: names at the left in ordinary weight, values in the darker one, room between the rows */
+@media screen and (max-width: 1023px) {
+  :root:root:root .ct main table.kc-ft th { padding: 7px 16px 7px 0; text-align: left; vertical-align: top; font-weight: 400; }
+  :root:root:root .ct main table.kc-ft td { padding: 7px 0; text-align: left; vertical-align: top; font-weight: 500; }
+}
