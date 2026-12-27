@@ -1,5 +1,6 @@
 "use client";
-// Twin Agent's one place on the screen: a black notch hanging from the top edge, with the jelly in it (owner, 27 Dec 2026). It listens there, writes
+// Twin Agent's one place on the screen, as in Skydive (owner, 27 Dec 2026): the jelly at the middle of the top edge, a slim white pill
+// with the words right under it, and a smaller pill below for what else one can do. No glow, no frame, no orange. It listens there, writes
 // what it hears, says what it is doing like a caption, and gives the page over there. SAME FILE in every product.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import * as agent from "./agent";
@@ -17,19 +18,18 @@ const D = {
   mute: "M4 8v4h2.5L10 15V5L6.5 8zM13 8l4 4M17 8l-4 4",
   up: "M10 16V4M4.5 9.5L10 4l5.5 5.5",
   x: "M5 5l10 10M15 5L5 15",
+  ok: "M4.5 10.5l3.7 3.7 7.3-8",
 };
 
-// one notch: asking hands its size to working, so it stretches instead of starting again
-type Size = { w: number; h: number };
-let left: (Size & { at: number }) | null = null;
-const before = (): Size | null => (left && Date.now() - left.at < 500 ? { w: left.w, h: left.h } : null);
+// asking hands over to working without the jelly dropping in again
+let leftAt = 0;
+const justHere = () => Date.now() - leftAt < 500;
 
-/** Hangs from the middle of the top edge, or of what is free beside an open side panel. Its size follows what is in it. */
-function Bar({ mood, kind, children }: { mood: Mood; kind: string; children: ReactNode }) {
+/** Hangs in the middle of the top edge, or of what is free beside an open side panel. */
+function Bar({ mood, kind, ring, pill, children }: { mood: Mood; kind: string; /** the typing field has the pill */ ring?: boolean; pill: ReactNode; children?: ReactNode }) {
   const [room, setRoom] = useState(0);
-  const [came] = useState(before); // where it was a moment ago, when it was already there
-  const [size, setSize] = useState<Size | null>(came);
-  const box = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null);
+  const [came] = useState(justHere);
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const look = () => {
       const p = [...document.querySelectorAll("[role=dialog]")].filter((e) => !e.closest(".twd-root")).map((e) => e.getBoundingClientRect()).find((r) => r.width > 200 && r.height > innerHeight * 0.6 && r.right > innerWidth - 20);
@@ -39,34 +39,32 @@ function Bar({ mood, kind, children }: { mood: Mood; kind: string; children: Rea
     return () => clearInterval(t);
   }, []);
   useEffect(() => {
-    const el = inner.current, out = box.current, home = out?.parentElement;
-    if (!el || !out) return;
-    const now = { w: 0, h: 0 };
-    const fit = () => { now.w = el.offsetWidth; now.h = el.offsetHeight; setSize({ ...now }); };
-    const ro = new ResizeObserver(fit);
-    ro.observe(el);
+    const out = box.current, home = out?.parentElement;
     return () => {
-      ro.disconnect();
-      left = { ...now, at: Date.now() };
-      // nothing took its place: it slides back up
+      leftAt = Date.now();
+      if (!out) return;
+      // nothing took its place: it goes back up
       const ghost = out.cloneNode(true) as HTMLElement;
       setTimeout(() => {
         if (!home?.isConnected || home.querySelector(".twk")) return;
         ghost.classList.add("out"); ghost.inert = true; home.append(ghost);
-        setTimeout(() => ghost.remove(), 300);
+        setTimeout(() => ghost.remove(), 260);
       }, 0);
     };
   }, []);
-  const style = { ...(size ? { width: size.w, height: size.h } : {}), ...(room ? { "--mid": `${room / 2}px`, "--room": `${room}px` } : {}) } as CSSProperties;
   return (
-    <div ref={box} className={`twk ${kind}${came ? " on" : ""}`} style={style} role="region" aria-label="Twin Agent">
-      <div className="twk-clip"><div ref={inner} className="twk-in">
-        <div className="twk-j"><Hero mood={mood} /></div>
-        {children}
-      </div></div>
+    <div ref={box} className={`twk ${kind}${came ? " on" : ""}`} style={room ? { "--mid": `${room / 2}px`, "--room": `${room}px` } as CSSProperties : undefined} role="region" aria-label="Twin Agent">
+      <div className="twk-j"><Hero mood={mood} /></div>
+      <div className={`twk-pill${ring ? " ring" : ""}`}>{pill}</div>
+      {children && <div className="twk-more">{children}</div>}
     </div>
   );
 }
+
+/** The round black button at the end of the pill. */
+const Dot = ({ label, onClick, d, type = "button", disabled }: { label: string; onClick?: () => void; d?: string; type?: "button" | "submit"; disabled?: boolean }) => (
+  <button type={type} className="twk-dot" aria-label={label} title={label} onClick={onClick} disabled={disabled}>{d ? <Svg d={d} /> : <i aria-hidden />}</button>
+);
 
 type Mic = "on" | "off" | "blocked" | "none";
 
@@ -125,35 +123,39 @@ export function Ask({ ctx, pages, onClose }: { ctx: TwinCtx; pages: Page[]; onCl
   }, [onClose]);
 
   const type = () => { clearTimeout(first.current); deaf.current(); setMic("off"); setMiss(false); setTyping(true); };
+  const off = () => { deaf.current(); setMic("off"); };
   const example = tasks[hint % Math.max(1, tasks.length)]?.label ?? "Take me round my dashboard";
+  const small = (d: string, label: string, onClick: () => void, on?: boolean) => <button type="button" className="twk-i" aria-label={label} title={label} aria-pressed={on} onClick={onClick}><Svg d={d} /></button>;
+  const voice = small(still ? D.mute : D.loud, still ? "Turn its voice on" : "Turn its voice off", () => { setMuted(!still); setStill(!still); }, still);
   return (
-    <Bar kind="ask" mood={miss ? "no" : mic === "on" ? "listen" : "idle"}>
-      <div className="twk-row">
-        {typing ? (
-          <form onSubmit={(e) => { e.preventDefault(); ask(text); }}>
-            <input ref={box} value={text} maxLength={200} autoComplete="off" aria-label="Tell Twin Agent what to do" placeholder="Type what you want done" onChange={(e) => { setMiss(false); setText(e.target.value); }} />
-            <button type="submit" className="twk-i on" aria-label="Send" disabled={!text.trim()}><Svg d={D.up} /></button>
-          </form>
-        ) : <Caption live={!!text} soft={!text && !miss} text={miss ? "I can’t do that one yet. Try one of these" : text || `Say “${example}”`} />}
-        <div className="twk-acts">
-          {mic === "on"
-            ? <button type="button" className="twk-i on" aria-label="Stop listening" onClick={() => { deaf.current(); setMic("off"); }}><span className="twd-wave" aria-hidden>{[0, 1, 2, 3].map((i) => <i key={i} style={{ animationDelay: `${i * 0.13}s` }} />)}</span></button>
-            : <button type="button" className="twk-i" aria-label="Speak" title="Speak" onClick={() => { quietTimes.current = 0; hear(); }}><Svg d={D.mic} /></button>}
-          {!typing && <button type="button" className="twk-i" aria-label="Type instead" title="Type instead" onClick={type}><Svg d={D.keys} /></button>}
-          <button type="button" className="twk-i" aria-label={still ? "Turn its voice on" : "Turn its voice off"} title={still ? "Voice off" : "Voice on"} aria-pressed={still} onClick={() => { setMuted(!still); setStill(!still); }}><Svg d={still ? D.mute : D.loud} /></button>
-          <button type="button" className="twk-i" aria-label="Close" title="Close" onClick={onClose}><Svg d={D.x} /></button>
-        </div>
-      </div>
-      {miss && typing && <p className="twk-note">I can’t do that one yet. Try one of these.</p>}
-      {!miss && (mic === "blocked" || mic === "none") && <p className="twk-note">{mic === "blocked" ? "The microphone is off for this site, so type it or pick one." : "This browser can’t turn speech into text, so type it or pick one."}</p>}
-      {(miss || !text) && <ul>{tasks.slice(0, 3).map((x) => <li key={x.label}><button type="button" onClick={() => go(x.scenario)}>{x.label}</button></li>)}</ul>}
+    <Bar kind="ask" ring={typing} mood={miss ? "no" : mic === "on" ? "listen" : "idle"} pill={typing ? (
+      <form onSubmit={(e) => { e.preventDefault(); ask(text); }}>
+        <input ref={box} value={text} maxLength={200} autoComplete="off" aria-label="Tell Twin Agent what to do" placeholder="Type what you want done" onChange={(e) => { setMiss(false); setText(e.target.value); }} />
+        {small(D.mic, "Speak", () => { quietTimes.current = 0; hear(); })}
+        {voice}
+        {text.trim() ? <Dot type="submit" label="Send" d={D.up} /> : <Dot label="Close" d={D.x} onClick={onClose} />}
+      </form>
+    ) : (
+      <>
+        <Caption live={!!text} soft={!text} text={text || (mic === "on" ? "Listening" : "Press the microphone and speak")} />
+        {mic !== "on" && small(D.mic, "Speak", () => { quietTimes.current = 0; hear(); })}
+        {small(D.keys, "Type instead", type)}
+        {voice}
+        {mic === "on" && text ? <Dot label="Stop listening" onClick={off} /> : <Dot label="Close" d={D.x} onClick={onClose} />}
+      </>
+    )}>
+      {miss && <p className="twk-note">I can’t do that one yet. Try one of these.</p>}
+      {!miss && typing && (mic === "blocked" || mic === "none") && <p className="twk-note">{mic === "blocked" ? "The microphone is off for this site, so type it or pick one." : "This browser can’t turn speech into text, so type it or pick one."}</p>}
+      {miss || typing
+        ? tasks.slice(0, 3).map((x) => <button key={x.label} type="button" className="twk-b" onClick={() => go(x.scenario)}>{x.label}</button>)
+        : !text && <p className="twk-note" key={example}>Say “{example}”</p>}
     </Bar>
   );
 }
 
 /** At work, taken over, waiting for the person's own press, or finished. */
 export function Working({ st, onAgain }: { st: agent.AgentState; onAgain: () => void }) {
-  const total = st.scenario?.steps.length ?? 1, running = st.phase === "run";
+  const running = st.phase === "run";
   const hand = st.phase === "hand" ? st.scenario?.steps[st.step] : undefined;
   const text: string = st.phase === "paused" ? "You have the page" : hand?.do === "hand" ? hand.say : st.log.at(-1)?.text ?? "";
   const finish = () => { quiet(); agent.close(); };
@@ -161,17 +163,12 @@ export function Working({ st, onAgain }: { st: agent.AgentState; onAgain: () => 
     <>
       {/* a press on the page while it works means "let me" */}
       {running && <div className="twd-shield" title="Press to take over" onPointerDown={agent.takeOver} />}
-      <Bar kind={st.phase} mood={running ? "think" : "idle"}>
-        <div className="twk-row">
-          <Caption text={text} />
-          <div className="twk-acts">
-            {running && <><button type="button" className="twk-b main" onClick={agent.takeOver} title="Take over (Esc)">Take over</button><button type="button" className="twk-b" onClick={finish}>Stop</button></>}
-            {st.phase === "paused" && <><button type="button" className="twk-b main" onClick={agent.carryOn}>Let Twin continue</button><button type="button" className="twk-b" onClick={finish}>Finish</button></>}
-            {st.phase === "hand" && <button type="button" className="twk-b main" onClick={finish}>Got it</button>}
-            {st.phase === "done" && <><button type="button" className="twk-b main" onClick={onAgain}>Ask again</button><button type="button" className="twk-b" onClick={finish}>Close</button></>}
-          </div>
-        </div>
-        {running && <span className="twk-bar" aria-hidden><i style={{ transform: `scaleX(${Math.min(1, st.step / total)})` }} /></span>}
+      <Bar kind={st.phase} mood={running ? "think" : "idle"} pill={
+        <><Caption text={text} />{running ? <Dot label="Stop" onClick={finish} /> : st.phase === "hand" ? <Dot label="Got it" d={D.ok} onClick={finish} /> : <Dot label={st.phase === "paused" ? "Finish" : "Close"} d={D.x} onClick={finish} />}</>
+      }>
+        {running && <button type="button" className="twk-b" onClick={agent.takeOver} title="Take over (Esc)">Take over</button>}
+        {st.phase === "paused" && <button type="button" className="twk-b" onClick={agent.carryOn}>Let Twin continue</button>}
+        {st.phase === "done" && <button type="button" className="twk-b" onClick={onAgain}>Ask again</button>}
       </Bar>
     </>
   );

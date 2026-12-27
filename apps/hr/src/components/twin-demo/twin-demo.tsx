@@ -3,7 +3,7 @@
 // after its own demo check (CampusTwin: src/lib/sandbox.ts; the apps: twin-demo/gate.ts), and every action here refuses again
 // unless the build flag is on and the address is a demo one (demoAllowed). SAME FILE in CampusTwin and every Eternity app.
 // Owner, 27 Dec 2026: Twin AI opens as a full chat screen and can sit beside the page; Twin Agent works for everyone: the
-// first time it comes out of the clouds (stage.tsx), after that it is one notch at the top of the page (dock.tsx).
+// first time it comes out of the clouds (stage.tsx), after that it is the jelly at the top edge with one pill under it (dock.tsx).
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -89,8 +89,6 @@ function Twin({ ctx, pages, variant }: { ctx: TwinCtx; pages?: Page[]; variant: 
         <div className="twd-root">
           <style>{TWIN_CSS}</style>
           {(shown === "full" || shown === "side") && <Chat ctx={ctx} mode={shown} onMode={setView} onClose={() => setView(null)} />}
-          {/* always there, so that it can fade in and out */}
-          <div className={`twd-glow ${stage?.at === "ask" ? "ask" : st.phase}`} aria-hidden><i className="e" /><i className="a" /><i className="b" /></div>
           {working && <Working st={st} onAgain={openAgent} />}
           {stage?.at === "in" && <Stage ctx={ctx} onGone={landed} />}
           {stage?.at === "ask" && <Ask ctx={ctx} pages={stage.pages} onClose={closeAsk} />}

@@ -1,5 +1,5 @@
 // Twin Agent step-runner (investor demo, demo builds only). SAME FILE in CampusTwin and every Eternity app. It drives the real
-// page like a person would: an orange cursor moves, fields are typed at human speed, options picked, a bundled sample file
+// page like a person would: a small black cursor moves, fields are typed at human speed, options picked, a bundled sample file
 // attached, buttons pressed. Progress is kept in sessionStorage so a full page load resumes at the next step. A step whose
 // target does not appear in time is narrated and skipped, never stalled. The person can take the page over at any moment and give it
 // back, and a form that goes to other people always ends in their hands.
@@ -117,7 +117,7 @@ function setValue(el: HTMLElement, v: string) {
 }
 
 // ---------- the cursor ----------
-const CURSOR_SVG = `<svg width="30" height="40" viewBox="0 0 26 36" aria-hidden="true"><defs><linearGradient id="twd-cur" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffae2e"/><stop offset=".5" stop-color="#ff7a18"/><stop offset="1" stop-color="#d92a08"/></linearGradient></defs><path d="M2 2 L2 28 L8.6 22 L13 32.4 L17.6 30.4 L13.3 20.4 L22.4 20.4 Z" fill="url(#twd-cur)" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
+const CURSOR_SVG = `<svg width="24" height="26" viewBox="0 0 24 26" aria-hidden="true"><path d="M3.6 3.2 20 9.4c1.5.6 1.5 2.6 0 3.2l-5.9 2.3-2.9 6c-.7 1.5-2.8 1.3-3.3-.2L2.1 4.9c-.3-1.1.5-2.1 1.5-1.7Z" fill="#0b0c0e" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>`;
 function cursorEl(): HTMLElement {
   let c = document.querySelector<HTMLElement>(".twd-cursor");
   if (!c) {
@@ -397,7 +397,7 @@ export async function start(ctx: TwinCtx, sc: Scenario) {
   if (!demoAllowed()) return;
   const tk = ++token;
   removeCursor();
-  state = { ...empty(), phase: "run", ctx, scenario: sc, log: [{ text: sc.title, state: "active" }], origin: location.origin, cx: innerWidth / 2, cy: 58 /* out of the notch */, at: Date.now() };
+  state = { ...empty(), phase: "run", ctx, scenario: sc, log: [{ text: sc.title, state: "active" }], origin: location.origin, cx: innerWidth / 2 + 90, cy: 150 /* just under the pill, never on its words */, at: Date.now() };
   emit(); save();
   cursorEl(); pulse();
   try { await nap(1200, tk); } catch { return; }
