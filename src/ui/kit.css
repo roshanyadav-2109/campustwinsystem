@@ -52,7 +52,7 @@
 @media screen {
 /* ---------------------------------------------------------------- values */
 :root:root:root .ct main {
-  --k-ink: #17181b; --k-off: #5c5e63; --k-red: #c90000; --k-alert: #d90000; --k-tick: #34c759; --k-cross: #e5121b;
+  --k-ink: #17181b; --k-off: #5c5e63; --k-red: #c90000; --k-alert: #d90000; --k-tick: #1f9d55; --k-good: #0b7a35; --k-cross: #e5121b;
   --k-sec: #f7f7f8; /* section blocks: just off white (owner, 26 Dec 2026; was #f4f4f4) */ --k-sec2: #e9e9e9; --k-over: #eee; --k-th: #e2e2e2; --k-row: #ececec; --k-lab: var(--k-sec);
   --k-on: #d9edff; --k-onh: #eff7ff; --k-pick: #0f62fe; --k-ring: inset 0 0 0 1.5px #8b9099;
   /* graphs are never one flat colour: full at the value, softer towards the base (charts.tsx, fade) */
@@ -67,13 +67,13 @@
   --color-ink-900: var(--k-ink); --color-ink-700: var(--k-ink); --color-ink-500: var(--k-ink); --color-muted: var(--k-ink);
   --color-hair: transparent; --color-panel: var(--k-sec); --color-surface: #fff; --color-paper: #fff;
   --color-gold-100: var(--k-on); --color-gold-300: var(--k-track); --color-gold-500: var(--k-g1); --color-gold-700: var(--k-ink);
-  --color-up: var(--k-tick); --color-up-soft: transparent; --color-watch: var(--k-alert); --color-watch-soft: transparent; --color-down: var(--k-alert); --color-down-soft: transparent;
+  --color-up: var(--k-good); --color-up-soft: transparent; --color-watch: var(--k-alert); --color-watch-soft: transparent; --color-down: var(--k-alert); --color-down-soft: transparent;
   --color-cx-bad: var(--k-alert);
   --ct-ink: var(--k-ink); --ct-text: var(--k-ink); --ct-text-2: var(--k-ink); --ct-muted: var(--k-ink); --ct-faint: var(--k-off);
   --ct-canvas: #fff; --ct-paper: var(--k-sec); --ct-paper-hover: var(--k-sec2); --ct-paper-on: var(--k-th); --ct-sunk: var(--k-sec);
   --ct-line: transparent; --ct-line-strong: transparent; --ct-card-border: transparent;
   --ct-crimson: var(--k-red); --ct-crimson-soft: var(--k-sec); --ct-present: var(--k-tick); --ct-absent: var(--k-alert);
-  --ct-ok: var(--k-tick); --ct-ok-soft: transparent; --ct-warn: var(--k-alert); --ct-bad: var(--k-alert); --ct-bad-soft: transparent;
+  --ct-ok: var(--k-good); --ct-ok-soft: transparent; --ct-warn: var(--k-alert); --ct-bad: var(--k-alert); --ct-bad-soft: transparent;
   --ct-link: var(--k-ink); --ct-link-hover: var(--k-ink); --ct-r: 8px; --ct-r-sm: 8px; --ct-r-lg: 8px; --ct-shadow-pop: var(--k-float);
   /* graphs are blue: one series in the middle blue, several in dark, middle and light. Order as src/ui/parts.tsx CAT */
   --ct-c1: #0f62fe; --ct-c2: #0a2f86; --ct-c3: #5c9dff; --ct-c4: #a6c8ff; --ct-c5: #2b4c9b; --ct-c6: #c9deff; --ct-c7: #3b82f6; --ct-c8: #08215e; --ct-c9: #7fb0ff; --ct-c10: #8b9099;
@@ -243,6 +243,7 @@
 :root:root:root .ct main .kc-sign { display: inline-grid; place-items: center; flex: none; width: 21px; height: 21px; border-radius: 50%; background: var(--k-tick); color: #fff; vertical-align: middle; }
 :root:root:root .ct main .kc-sign.is-no { background: var(--k-cross); } :root:root:root .ct main .kc-sign.is-leave { background: var(--k-pick); }
 :root:root:root .ct main .kc-word { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 400; line-height: 20px; white-space: nowrap; color: var(--k-ink); }
+:root:root:root .ct main .kc-word[data-tone="ok"] { color: var(--k-good); font-weight: 500; } :root:root:root .ct main .kc-word[data-tone="bad"] { color: #c2161c; font-weight: 500; } /* good reads green, bad reads red, the word too (owner, 27 Dec 2026) */
 :root:root:root .ct main .kc-word > .kc-sign { width: 18px; height: 18px; }
 :root:root:root .ct main .kc-word > svg { color: var(--k-alert); }
 :root:root:root .ct main .kc-pill { gap: 7px; padding: 0; background: none; color: var(--k-ink); font-size: 13.5px; font-weight: 400; line-height: 20px; }
@@ -328,7 +329,7 @@
 :root:root:root .ct main .kc-whole small { margin-left: 8px; font-size: 13.5px; font-weight: 400; letter-spacing: 0; }
 :root:root:root .ct main .kc-bar { position: relative; display: inline-block; flex: none; height: 8px; border-radius: 2px; background: var(--k-track); vertical-align: middle; }
 :root:root:root .ct main .kc-tip { border-radius: 5px; background: #fff; box-shadow: var(--k-float); }
-:root:root:root .ct main .kc-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--k-fade); } :root:root:root .ct main .kc-bar.is-bad > i { background: var(--k-fade-bad); }
+:root:root:root .ct main .kc-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--k-fade); } :root:root:root .ct main .kc-bar.is-bad > i { background: var(--k-fade-bad); } :root:root:root .ct main .kc-bar.is-good > i { background: #1f9d55; }
 :root:root:root .ct main .kc-bar > u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--k-ink); }
 }
 

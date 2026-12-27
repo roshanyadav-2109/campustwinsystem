@@ -363,7 +363,7 @@ export function Filter(props: { label: string; changed?: boolean; className?: st
 // A state in a list or beside a name, without a pill. ok: a green tick and the word. bad: a red mark and the word, for
 // something that needs doing. neutral and link: the word alone.
 export function Chip({ tone = "neutral", title, children }: { tone?: "ok" | "bad" | "neutral" | "link"; title?: string; children: React.ReactNode }) {
-  return <span className="kc-word" title={title}>{tone === "ok" ? <Sign kind="ok" size={18} /> : tone === "bad" ? <Icon name="warning-circle" size={18} /> : null}{children}</span>;
+  return <span className="kc-word" data-tone={tone === "ok" || tone === "bad" ? tone : undefined} title={title}>{tone === "ok" ? <Sign kind="ok" size={18} /> : tone === "bad" ? <Icon name="warning-circle" size={18} /> : null}{children}</span>;
 }
 
 // ------------------------------------------------------------------ rows

@@ -10,7 +10,7 @@ import type { HostView, LiveQuestion, LiveView, QuizRow } from "@/components/tes
 import { Facts, PanelButton, Records, type RecordRow } from "@/components/student/record-list";
 import { useLive } from "@/lib/live";
 import { Btn, Empty, Fld, Input, Note, PageHead, Select } from "@/ui/parts";
-import { Checkbox } from "@/ui/kit";
+import { Checkbox, Sign } from "@/ui/kit";
 import { day } from "@/components/student/records";
 
 type Pair = { section_id: number; subject_id: number; label: string; subject: string };
@@ -105,12 +105,12 @@ function Question({ q, chose, picked, onPick }: { q: LiveQuestion; chose?: numbe
       <ul className="mt-6 grid gap-3 sm:grid-cols-2">
         {q.options.map((o, i) => {
           const right = q.answer?.includes(i), mine = picked?.includes(i);
-          const look = `relative flex min-h-14 w-full items-center gap-3 overflow-hidden rounded-[8px] px-4 py-3 text-left text-[17px] ${right ? "bg-[#dff5e6] font-semibold" : mine ? "bg-[#dbeafe] font-semibold" : "bg-panel"}`;
+          const look = `relative flex min-h-14 w-full items-center gap-3 overflow-hidden rounded-[8px] px-4 py-3 text-left text-[17px] ${right ? "bg-[#dff5e6] font-semibold" : mine ? `${q.answer ? "bg-[#fde3e3]" : "bg-[#dbeafe]"} font-semibold` : "bg-panel"}`;
           const inside = <>
             {chose && <span aria-hidden className={`absolute inset-y-0 left-0 ${right ? "bg-[#a7e3bb]" : "bg-[#dadada]"}`} style={{ width: `${(100 * (chose[i] ?? 0)) / most}%`, opacity: 0.55 }} />}
             <span className="relative w-6 shrink-0 font-semibold">{String.fromCharCode(65 + i)}</span><span className="relative min-w-0 flex-1 break-words">{o}</span>
             {chose && <span className="relative tabular-nums font-semibold">{chose[i] ?? 0}</span>}
-            {(right || (mine && q.answer)) && <span className="sr-only">{right ? "Right answer" : "Your answer"}</span>}
+            {(right || (mine && q.answer)) && <span className="relative"><Sign kind={right ? "ok" : "no"} size={21} label={right ? "Right answer" : "Your answer, not right"} /></span>}
           </>;
           return <li key={i}>{onPick ? <button type="button" aria-pressed={!!mine} className={`${look} hover:brightness-95`} onClick={() => onPick(i)}>{inside}</button> : <div className={look}>{inside}</div>}</li>;
         })}
@@ -209,7 +209,7 @@ export function LiveJoin({ first }: { first: LiveView | null }) {
             {canAnswer && v.question.kind === "multi" && <Btn kind="primary" disabled={pending || !picked.length} onClick={() => send(picked)}>{pending ? "Sending" : "Send my answer"}</Btn>}
             {problem && <Note ok={false}>{problem}</Note>}
             {v.state === "open" && mine && <p className="font-semibold">Answer sent. Wait for your teacher.</p>}
-            {v.state === "shown" && <p className={`font-semibold ${v.correct ? "text-up" : mine ? "text-down" : ""}`}>{v.correct ? "Right" : mine ? "Not right" : "You did not answer"}</p>}
+            {v.state === "shown" && <p className={`flex items-center gap-2 text-[18px] font-semibold ${v.correct ? "text-up" : mine ? "text-down" : ""}`}>{(v.correct || mine) && <Sign kind={v.correct ? "ok" : "no"} size={21} />}{v.correct ? "Right" : mine ? "Not right" : "You did not answer"}</p>}
           </div>
         </>
       )}

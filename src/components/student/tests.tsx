@@ -1,6 +1,7 @@
 "use client";
 // Tests, quizzes and surveys a student takes. The list is one table: what can be started now, then what is coming, then what is
 // over. Pressing a test shows its rules before the time starts. The test itself is TakeTest in src/components/tests.
+import { AnswerView, QuestionVerdict, VerdictMap } from "@/components/tests/verdict";
 import { useEffect, useState } from "react";
 import Link from "@/components/ui/hover-link";
 import { PageHeader } from "@/components/ui/page-header";
@@ -97,21 +98,19 @@ export function StudentReview({ attemptId }: { attemptId: number }) {
         <>
           <FactsRow className="mb-6" facts={[["Score", <b key="s">{r.score != null ? num(r.score) : "Not marked yet"}{r.score != null && r.total != null ? ` of ${num(r.total)}` : ""}</b>], ...(passed != null ? [["Result", <State key="r" kind={passed ? "ok" : "no"} word={passed ? "Passed" : "Not passed"} full />], ["Pass marks", num(r.pass_marks)]] as [string, React.ReactNode][] : []),
             ...(r.to_mark ? [["Still to be marked", r.to_mark === 1 ? "1 written answer" : `${r.to_mark} written answers`]] as [string, React.ReactNode][] : [])]} />
+          {!!r.questions?.length && <div className="mb-6"><VerdictMap questions={r.questions} at="q" /></div>}
           {!r.answers_shown && <Line>The correct answers are not shown for this test.</Line>}
           <ol className="space-y-3">
             {r.questions?.map((q, i) => (
-              <li key={q.id} className="rounded-lg bg-panel p-5">
+              <li key={q.id} id={`q${q.id}`} className="scroll-mt-20 rounded-lg bg-panel p-5">
                 <div className="flex items-start justify-between gap-4">
                   <h2 className="text-[16px] font-semibold">{i + 1}. {q.prompt}</h2>
-                  <span className={`shrink-0 font-semibold tabular ${q.got != null && Number(q.got) <= 0 ? "text-down" : ""}`}>{q.got == null ? "Not marked yet" : `${num(q.got)}/${num(q.marks)}`}</span>
+                  <QuestionVerdict q={q} />
                 </div>
                 {/* eslint-disable-next-line @next/next/no-img-element -- a picture the teacher added, from private files */}
                 {q.image_url && <img src={q.image_url} alt={`Picture for question ${i + 1}`} className="mt-3 max-h-48 rounded-lg" />}
-                <dl className="mt-3 space-y-1.5">
-                  <div className="flex gap-3"><dt className="w-32 shrink-0">Your answer</dt><dd className="min-w-0 whitespace-pre-wrap break-words font-medium">{q.kind === "file" ? (q.given && typeof q.given === "object" ? <AnswerFileLink attempt={attemptId} question={q.id} name={(q.given as { name?: string }).name} /> : "No file") : said(q, q.given)}</dd></div>
-                  {!["short", "long", "file"].includes(q.kind) && q.answer != null && <div className="flex gap-3"><dt className="w-32 shrink-0">Correct answer</dt><dd className="min-w-0 font-medium">{said(q, q.answer)}</dd></div>}
-                  {q.feedback && <div className="flex gap-3"><dt className="w-32 shrink-0">Teacher&apos;s note</dt><dd className="min-w-0">{q.feedback}</dd></div>}
-                </dl>
+                <AnswerView q={q} said={said} mine="Your answer">{q.kind === "file" ? (q.given && typeof q.given === "object" ? <AnswerFileLink attempt={attemptId} question={q.id} name={(q.given as { name?: string }).name} /> : "No file") : undefined}</AnswerView>
+                {q.feedback && <p className="mt-3"><b className="font-semibold">Teacher&apos;s note</b> {q.feedback}</p>}
               </li>
             ))}
           </ol>

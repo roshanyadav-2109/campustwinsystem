@@ -35,7 +35,7 @@ export function BackButton({ href, label }: { href: string; label: string }) {
 }
 
 /** A thin bar: a share of the whole, with an optional line at a minimum. bad: it is under that minimum (red). */
-export function Bar({ pct, mark, bad, label, width = "100%" }: { pct: number; mark?: number; bad?: boolean; label: string; width?: number | string }) {
+export function Bar({ pct, mark, bad, good, label, width = "100%" }: { pct: number; mark?: number; bad?: boolean; /** the right one: green */ good?: boolean; label: string; width?: number | string }) {
   const at = (n: number) => `${Math.max(0, Math.min(100, n))}%`;
-  return <span className={`kc-bar${bad ? " is-bad" : ""}`} role="img" aria-label={label} style={{ width }}><i style={{ width: at(pct) }} />{mark != null && <u style={{ left: at(mark) }} />}</span>;
+  return <span className={`kc-bar${bad ? " is-bad" : good ? " is-good" : ""}`} role="img" aria-label={label} style={{ width }}><i style={{ width: at(pct) }} />{mark != null && <u style={{ left: at(mark) }} />}</span>;
 }
