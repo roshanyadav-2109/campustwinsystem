@@ -29,7 +29,7 @@ const noun = (e: string | null) => (e ? NOUN[e] ?? e.replace(/_/g, " ").replace(
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const VERB: Record<string, string> = { added: "Added", changed: "Changed", removed: "Removed" };
 const HIDE = /(^id$|_id$|_by$|^updated_at$|^created_at$)/;
-export const fieldWords = (f: string[], most = 3) => f.filter((x) => !HIDE.test(x)).slice(0, most).map((x) => x.replace(/_/g, " ")).join(", ");
+const fieldWords = (f: string[]) => f.filter((x) => !HIDE.test(x)).slice(0, 3).map((x) => x.replace(/_/g, " ")).join(", ");
 
 const REASON: Record<string, string> = {
   google_not_registered: "this Google account is not registered here", microsoft_not_registered: "this Microsoft account is not registered here",
@@ -75,17 +75,6 @@ export function whatHappened(r: ActivityRow): string {
   if (r.entity === "Student leave" && a === "added") return "Applied for leave";
   const more = label ?? (a === "changed" ? fieldWords(r.fields) : "");
   return `${VERB[a] ?? "Changed"} ${noun(r.entity)}${more ? `: ${more}` : ""}`;
-}
-
-const DONE: Record<string, string> = { added: "created", changed: "updated", removed: "deleted" };
-/** The event's own name, as a log writes it: "auth.sign_in", "test_paper.updated", "page.refused" */
-export function eventName(r: ActivityRow): string {
-  if (r.kind.startsWith("sign_")) return `auth.${r.kind}`;
-  const thing = (r.entity ?? "record").toLowerCase().replace(/[^a-z0-9]+/g, "_");
-  if (r.kind === "export" || r.kind === "download") return `${thing}.${r.kind}ed`;
-  if (r.kind === "refused") return `${thing}.refused`;
-  if (r.kind === "reveal") return `${thing}.viewed`;
-  return `${thing}.${DONE[r.action ?? "changed"] ?? "updated"}`;
 }
 
 /** sign-in rows: the browser and device, and the country when known */
