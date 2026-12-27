@@ -6,6 +6,7 @@ import { Icon, SidePanel } from "@/ui/kit";
 import { cldImage } from "@/lib/cloudinary-url";
 import { shortDay } from "@/components/dashboards/family-parts";
 import type { NoticeItem, NoticeFile } from "@/components/dashboards/family-data";
+import { StaffFace } from "@/ui/student-name";
 
 // The latest notices; a row opens the whole notice (text and picture) at the side of the page.
 export function NoticesCard({ items }: { items: NoticeItem[] }) {
@@ -33,7 +34,7 @@ export function NoticesCard({ items }: { items: NoticeItem[] }) {
                   <Attached a={a} />
                 </span>
                 {/* who sent it, below the date: "By name, position" (owner, 5 Dec) */}
-                {a.by && <span className="text-[12px] text-[var(--ct-muted)]">By <span className="font-medium text-[#4b5565]">{a.by.name}</span>{a.by.position ? `, ${a.by.position}` : ""}</span>}
+                {a.by && <span className="text-[12px] text-[var(--ct-muted)]">By <StaffFace id={a.by.id} name={a.by.name} size={20} still /> <span className="font-medium text-[#4b5565]">{a.by.name}</span>{a.by.position ? `, ${a.by.position}` : ""}</span>}
               </button>
             </li>
           ))}
@@ -43,7 +44,7 @@ export function NoticesCard({ items }: { items: NoticeItem[] }) {
         {sel && (
           <div>
             <span className="inline-flex rounded-full bg-[#eef0f2] px-2.5 py-0.5 text-[12px] font-medium text-[#4b5565]">{shortDay(sel.date)}</span>
-            {sel.by && <div className="mt-1 text-[13px] text-[var(--ct-muted)]">By <span className="font-medium text-[var(--ct-text)]">{sel.by.name}</span>{sel.by.position ? `, ${sel.by.position}` : ""}</div>}
+            {sel.by && <div className="mt-1 text-[13px] text-[var(--ct-muted)]">By <StaffFace id={sel.by.id} name={sel.by.name} size={24} /> <span className="font-medium text-[var(--ct-text)]">{sel.by.name}</span>{sel.by.position ? `, ${sel.by.position}` : ""}</div>}
             <div className="mt-4">
               {sel.imageUrl && <img src={cldImage(sel.imageUrl, "c_limit,w_1400,q_auto,f_auto")} alt="" className="mb-4 max-h-[50vh] w-full rounded-[8px] border border-[#e3e5e4] object-contain" />}
               <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-[var(--ct-text)]">{sel.body}</p>

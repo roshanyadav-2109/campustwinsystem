@@ -17,6 +17,7 @@ import {
 } from "@/app/dashboard/projects/actions";
 import { Stands } from "./offering";
 import { size, when } from "./shared";
+import { Adder } from "./adder";
 import { FILE_KIND, TOPIC_STATE, type Group, type GroupReview } from "./types";
 
 type Act = ReturnType<typeof useAct>;
@@ -65,13 +66,13 @@ export function GroupView({ g }: { g: Group }) {
         cols={[{ head: "Review", cell: (r) => r.name, lead: true }, { head: "When", cell: (r) => (r.slot?.at ? when(r.slot.at) : r.held_on ? day(r.held_on) : "Not set"), width: "17%" }, { head: "Venue", cell: (r) => r.slot?.venue ?? "", width: "13%" }, { head: "File due", cell: (r) => (r.submit_kind && r.submit_by ? `${FILE_KIND[r.submit_kind]}, ${day(r.submit_by)}` : ""), width: "21%" }, { head: "Out of", cell: (r) => r.max_marks, align: "r", width: "8%" },
           { head: "Marks", cell: (r) => (r.marks.length ? `${r.marks.length}/${members.length} entered` : r.can_mark && !g.closed_at ? <State kind="act" word="To mark" /> : "Not entered"), width: "17%" }]} />}
       <Records title="Files" named rows={g.files} rowKey={(f) => `f:${f.id}`} name={(f) => f.name} none="No files yet" open={open} onOpen={show} right={staff && <Btn icon="upload-simple" onClick={() => show("upload")}>Add a file</Btn>}
-        cols={[{ head: "File", cell: (f) => f.name, lead: true }, { head: "Kind", cell: (f) => FILE_KIND[f.kind] ?? f.kind, width: "16%" }, { head: "For", cell: (f) => f.review ?? "", width: "14%" }, { head: "Added by", cell: (f) => f.by ?? "", width: "17%" }, { head: "Added", cell: (f) => (f.late ? <State kind="act" word={`${when(f.at)}, late`} /> : when(f.at)), width: "20%" }]} />
+        cols={[{ head: "File", cell: (f) => f.name, lead: true }, { head: "Kind", cell: (f) => FILE_KIND[f.kind] ?? f.kind, width: "16%" }, { head: "For", cell: (f) => f.review ?? "", width: "14%" }, { head: "Added by", cell: (f) => (f.by ? <Adder f={f} /> : ""), width: "17%" }, { head: "Added", cell: (f) => (f.late ? <State kind="act" word={`${when(f.at)}, late`} /> : when(f.at)), width: "20%" }]} />
       {g.settings.log_on && <Records title="Weekly log" named rows={g.logs} rowKey={(l) => `l:${l.id}`} name={(l) => `${l.student}, week of ${day(l.week_of)}`} none="No entries yet" open={open} onOpen={show}
         cols={[{ head: "Week of", cell: (l) => day(l.week_of), width: "13%" }, { head: "Student", cell: (l) => <StudentName id={l.student_id} name={l.student} />, width: "19%", lead: true }, { head: "Work done", cell: (l) => <span className="line-clamp-2">{l.done}</span> }, { head: "Comment", cell: (l) => <span className="line-clamp-2">{l.comment ?? ""}</span>, width: "26%" }]} />}
 
       <SidePanel open={!!review} onClose={shut} title={review?.name ?? ""}>{review && <Review key={review.id} g={g} r={review} act={act} />}</SidePanel>
       <SidePanel open={!!file} onClose={shut} title={file?.name ?? ""} foot={file && <>{(file.mine || mgr) && <Btn disabled={pending} onClick={() => { setProblem(null); setAsk("file"); }}>Remove</Btn>}<Btn kind="primary" icon="download" disabled={pending} onClick={() => act.make(async () => { const r = await projectFileLink(file.id); if (!r.ok) return r.error; window.location.assign(r.url); })}>Open the file</Btn></>}>
-        {file && <div className="space-y-6"><Facts facts={[["Kind", FILE_KIND[file.kind] ?? file.kind], ["For", file.review], ["Added by", file.by], ["Added", when(file.at)], ["Size", size(file.size)], ["Handed in", file.late && "Late"]]} />{!ask && <Oops act={act} />}</div>}
+        {file && <div className="space-y-6"><Facts facts={[["Kind", FILE_KIND[file.kind] ?? file.kind], ["For", file.review], ["Added by", file.by && <Adder key="by" f={file} />], ["Added", when(file.at)], ["Size", size(file.size)], ["Handed in", file.late && "Late"]]} />{!ask && <Oops act={act} />}</div>}
       </SidePanel>
       <SidePanel open={!!log} onClose={shut} title={log ? `${log.student}, week of ${day(log.week_of)}` : ""}>{log && <Log key={log.id} l={log} staff={staff} act={act} done={shut} />}</SidePanel>
       <SidePanel open={open === "topic" && staff} onClose={shut} title="Topic"><Topic g={g} act={act} done={shut} /></SidePanel>
@@ -124,7 +125,7 @@ function Log({ l, staff, act, done }: { l: Group["logs"][number]; staff: boolean
     <div className="space-y-6">
       <section><h3 className="mb-1 text-[16px] font-semibold">Work done</h3><p className="whitespace-pre-line">{l.done}</p></section>
       {l.next && <section><h3 className="mb-1 text-[16px] font-semibold">Next steps</h3><p className="whitespace-pre-line">{l.next}</p></section>}
-      {l.comment_by && <Facts facts={[["Comment by", l.comment_by], ["On", l.comment_at && when(l.comment_at)]]} />}
+      {l.comment_by && <Facts facts={[["Comment by", <StaffName key="c" id={l.comment_by_id} name={l.comment_by} />], ["On", l.comment_at && when(l.comment_at)]]} />}
       {staff ? <><Fld label="Comment" htmlFor="lg-c"><Textarea id="lg-c" rows={3} maxLength={1000} value={c} onChange={(e) => setC(e.target.value)} /></Fld><Oops act={act} />
         <Btn kind="primary" disabled={act.pending || c === (l.comment ?? "")} onClick={() => act.run(() => commentLog(l.id, c), done)}>Save the comment</Btn></> : l.comment && <p className="whitespace-pre-line">{l.comment}</p>}
     </div>
@@ -192,7 +193,7 @@ function Similarity({ g, act, done }: P) {
   const files = g.files.filter((f) => f.kind === "similarity");
   return (
     <div className="space-y-5">
-      <Facts facts={[["Limit", `${g.similarity_limit}%`], ["Recorded", g.similarity != null && `${g.similarity}%`], ["Recorded by", g.similarity_by], ["On", day(g.similarity_at)]]} />
+      <Facts facts={[["Limit", `${g.similarity_limit}%`], ["Recorded", g.similarity != null && `${g.similarity}%`], ["Recorded by", g.similarity_by && <StaffName key="r" id={g.similarity_by_id} name={g.similarity_by} />], ["On", day(g.similarity_at)]]} />
       <Fld label="Similarity, %" hint="From the library's plagiarism tool" htmlFor="sm-p"><Input id="sm-p" className="max-w-[140px]" type="number" min={0} max={100} step={0.01} required value={pct} onChange={(e) => setPct(e.target.value)} /></Fld>
       <Fld label="Its report" hint={files.length ? undefined : "Add it first under Files, as a similarity report"} htmlFor="sm-f"><Select id="sm-f" value={file} onChange={(e) => setFile(e.target.value)}><option value="">None</option>{files.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select></Fld>
       <Oops act={act} /><Btn kind="primary" disabled={act.pending || pct.trim() === ""} onClick={() => act.run(() => setSimilarity(g.id, Number(pct), Number(file) || null), done)}>Save</Btn>

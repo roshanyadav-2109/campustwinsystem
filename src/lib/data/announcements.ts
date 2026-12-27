@@ -13,7 +13,7 @@ export type AnnouncementRow = {
   section_ids: number[] | null;
   image_url: string | null;
   files: NoticeUpload[];
-  staff: { full_name: string; role: string; gender?: string | null } | null;
+  staff: { id: number; full_name: string; role: string; gender?: string | null } | null;
   course?: { code: string; name: string } | null;
 };
 
@@ -43,7 +43,7 @@ export async function getAnnouncements(limit?: number): Promise<AnnouncementRow[
     staffIds.length ? supabase.from("staff").select("id, full_name, role, gender").in("id", staffIds) : Promise.resolve({ data: [] }),
     courseIds.length ? untyped(supabase).schema("acad").from("course").select("id, code, name").in("id", courseIds) : Promise.resolve({ data: [] }),
   ]);
-  const staff = new Map(((staffRes.data ?? []) as unknown as { id: number; full_name: string; role: string; gender: string | null }[]).map((s) => [s.id, { full_name: s.full_name, role: s.role, gender: s.gender }]));
+  const staff = new Map(((staffRes.data ?? []) as unknown as { id: number; full_name: string; role: string; gender: string | null }[]).map((s) => [s.id, { id: s.id, full_name: s.full_name, role: s.role, gender: s.gender }]));
   const course = new Map(((courseRes.data ?? []) as { id: number; code: string; name: string }[]).map((c) => [c.id, { code: c.code, name: c.name }]));
   return rows.map(({ created_by, course_id, ...r }) => ({
     ...r,

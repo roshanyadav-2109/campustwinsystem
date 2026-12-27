@@ -15,10 +15,10 @@ export type Board = { semester_id: number; course_id: number; code: string; name
 export type ThreadRow = { id: number; title: string; snippet: string; kind: string; week: number | null; tags: string[]; author: string; section_only: boolean; pinned: boolean;
   closed: boolean; hidden: boolean; locked_until: string | null; reply_count: number; upvotes: number; answered: boolean; accepted: boolean; mine: boolean; voted: boolean;
   flags: number; last_activity_at: string; created_at: string };
-export type Reply = { id: number; body: string | null; author: string; staff: boolean; mine: boolean; hidden: boolean; hidden_reason: string | null; student_id: number | null;
+export type Reply = { id: number; body: string | null; author: string; author_staff?: number | null; author_student?: number | null; staff: boolean; mine: boolean; hidden: boolean; hidden_reason: string | null; student_id: number | null;
   upvotes: number; voted: boolean; accepted: boolean; created_at: string };
 export type ThreadView = { id: number; semester_id: number; course_id: number; course: string; title: string; body: string; kind: string; week: number | null; tags: string[];
-  author: string; mine: boolean; anonymous: boolean; section_only: boolean; student_id: number | null; pinned: boolean; closed: boolean; hidden: boolean; hidden_reason: string | null;
+  author: string; author_staff?: number | null; author_student?: number | null; mine: boolean; anonymous: boolean; section_only: boolean; student_id: number | null; pinned: boolean; closed: boolean; hidden: boolean; hidden_reason: string | null;
   locked_until: string | null; locked: boolean; upvotes: number; accepted_reply_id: number | null; voted: boolean; created_at: string; role: string;
   can_accept: boolean; can_moderate: boolean; can_reply: boolean; flags: { id: number; reply_id: number | null; reason: string; at: string }[]; replies: Reply[]; replies_held: number };
 export type QueueRow = { thread_id: number; course_id: number; course_code: string; title: string; kind: string; why: string; created_at: string };

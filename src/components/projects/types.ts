@@ -4,7 +4,7 @@ export type Criterion = { label: string; max: number };
 
 export type HomeOffering = {
   id: number; title: string; course: string; credits: number; semester: string; starts_on: string; ends_on: string; department: string | null;
-  status: "open" | "closed"; coordinator: string | null; groups: number; role: "manager" | "guide" | "panel" | "reader" | "student"; my_group: number | null;
+  status: "open" | "closed"; coordinator: string | null; coordinator_id?: number | null; groups: number; role: "manager" | "guide" | "panel" | "reader" | "student"; my_group: number | null;
 };
 export type ProjectHome = {
   on: boolean; staff?: boolean; student?: boolean; export?: boolean; offerings?: HomeOffering[];
@@ -63,7 +63,7 @@ export type Group = {
   topic_id: number | null; topic_state: "none" | "proposed" | "approved" | "returned"; topic_note: string | null; industry: boolean; company: string | null;
   guide: { id: number; name: string; state: "proposed" | "confirmed" } | null; co_guide: { id: number; name: string } | null;
   external_guide: string | null; external_org: string | null;
-  similarity: number | null; similarity_limit: number; similarity_file_id: number | null; similarity_by: string | null; similarity_at: string | null;
+  similarity: number | null; similarity_limit: number; similarity_file_id: number | null; similarity_by: string | null; similarity_by_id?: number | null; similarity_at: string | null;
   closed_at: string | null; status: string; offering_status: "open" | "closed";
   settings: { min_size: number; max_size: number; topics: "propose" | "pick" | "both"; pref_count: number; groups_by: string | null; topics_by: string | null;
     prefs_by: string | null; log_on: boolean; formation: "students" | "hod" };
@@ -72,8 +72,8 @@ export type Group = {
   prefs: { rank: number; id: number; name: string }[];
   guides: { id: number; name: string }[];
   topics: { id: number; title: string; domain: string | null; by: string | null }[];
-  files: { id: number; kind: string; name: string; size: number | null; at: string; late: boolean; review: string | null; by: string | null; mine: boolean }[];
-  logs: { id: number; student: string; student_id: number; week_of: string; done: string; next: string | null; comment: string | null; comment_by: string | null; comment_at: string | null }[];
+  files: { id: number; kind: string; name: string; size: number | null; at: string; late: boolean; review: string | null; by: string | null; by_staff?: number | null; by_student?: number | null; mine: boolean }[];
+  logs: { id: number; student: string; student_id: number; week_of: string; done: string; next: string | null; comment: string | null; comment_by: string | null; comment_by_id?: number | null; comment_at: string | null }[];
   reviews: GroupReview[];
   free?: { id: number; name: string; adm: string }[];
 };

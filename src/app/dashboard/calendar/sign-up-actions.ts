@@ -7,11 +7,11 @@ type Res = { ok: true; message?: string } | { ok: false; error: string };
 type Mine = { reg: number | null; came?: boolean | null; said?: boolean };
 /** The sign-up of one event as the signed-in person sees it. `people`: self or children who may join; `parent`: the parent themself. */
 export type SignUp = { place: string | null; starts: string | null; ends: string | null; seats: number | null; taken: number | null; join_by: string | null; students: boolean; parents: boolean;
-  open: boolean; is_open: boolean; over: boolean; begun: boolean; organiser: string | null; organiser_id: number | null; runs: boolean; keeper: boolean; people: (Mine & { student_id: number; name: string })[]; parent: Mine | null };
+  open: boolean; is_open: boolean; over: boolean; begun: boolean; organiser: string | null; organiser_id: number | null; organiser_staff?: number | null; runs: boolean; keeper: boolean; people: (Mine & { student_id: number; name: string })[]; parent: Mine | null };
 export type SignUps = Record<string, SignUp>;
 export type SignUpInput = { place: string; starts: string; ends: string; seats: string; joinBy: string; students: boolean; parents: boolean; open: boolean; organiser: number | null };
 export type Guest = { id: number; name: string; number: string | null; class_label: string | null; parent: string | null; gender: string | null; joined_at: string; came: boolean | null };
-export type EventReport = { title: string; about: string | null; from: string; to: string; place: string | null; starts: string | null; ends: string | null; organiser: string | null; guests: string | null; summary: string | null; seats: number | null;
+export type EventReport = { title: string; about: string | null; from: string; to: string; place: string | null; starts: string | null; ends: string | null; organiser: string | null; organiser_id?: number | null; guests: string | null; summary: string | null; seats: number | null;
   for: string | null; signed: number; came: number; parents_came: number; marked: number; answers: number; rating: number | null; /** 5 first */ ratings: number[]; comments: string[] };
 
 async function call(fn: string, args: object, message: string): Promise<Res> {

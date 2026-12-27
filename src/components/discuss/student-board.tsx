@@ -171,9 +171,9 @@ export function StudentThread({ id }: { id: number }) {
         {t.hidden && <p className="kc-warn"><Icon name="warning-circle" size={18} />Hidden by the teacher{t.hidden_reason ? `: ${t.hidden_reason}` : ""}.</p>}
         {t.locked && t.locked_until && <p className="text-[14px] text-ink-900">A graded question: replies open on {istLong(t.locked_until)}.{t.replies_held ? ` ${t.replies_held} ${t.replies_held === 1 ? "reply is" : "replies are"} held until then.` : ""}</p>}
         <Thread posts={[
-          { id: "q", name: t.author, at: istShort(t.created_at), body: t.body, after: bar({ id: null, mine: t.mine, upvotes: t.upvotes, voted: t.voted }) },
+          { id: "q", name: t.author, staffId: t.author_staff, studentId: t.author_student, at: istShort(t.created_at), body: t.body, after: bar({ id: null, mine: t.mine, upvotes: t.upvotes, voted: t.voted }) },
           ...t.replies.map((r) => ({
-            id: r.id, name: r.author, at: istShort(r.created_at), reply: true, body: r.body ?? (r.hidden ? "Hidden by the teacher." : ""),
+            id: r.id, name: r.author, staffId: r.author_staff, studentId: r.author_student, at: istShort(r.created_at), reply: true, body: r.body ?? (r.hidden ? "Hidden by the teacher." : ""),
             mark: r.accepted ? <span className="kc-word"><Sign kind="ok" size={18} />Accepted answer</span> : r.staff ? <span className="text-[13px]">Teacher</span> : undefined,
             after: <>{r.hidden && r.body && <p className="mt-1 text-[13px]">Hidden{r.hidden_reason ? `: ${r.hidden_reason}` : ""}</p>}{bar({ id: r.id, mine: r.mine, upvotes: r.upvotes, voted: r.voted }, t.can_accept && !r.hidden && <Btn size={28} className="bg-white!" disabled={busy} onClick={() => act(() => acceptReply(r.id), r.accepted ? "No longer the answer." : "Marked as the answer.")}>{r.accepted ? "Not the answer" : "Mark as the answer"}</Btn>)}</>,
           })),

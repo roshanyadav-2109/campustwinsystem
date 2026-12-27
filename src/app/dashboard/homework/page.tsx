@@ -24,6 +24,7 @@ import { FileList, FileUploader, type ShownFile } from "@/components/homework/fi
 
 const shown = (f: HomeworkFile): ShownFile => ({ id: f.id, name: f.name, kind: f.kind, size: f.size, can_remove: f.can_remove, removed: f.removed });
 import { guardTab } from "@/lib/access";
+import { StaffName } from "@/ui/student-name";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const BASE = "/dashboard/homework";
@@ -74,6 +75,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
         instructions: h.instructions,
         dueDate: h.due_date,
         teacher: names.staffName.get(h.created_by) ?? null,
+        teacherId: h.created_by,
         linkUrl: h.link_url,
         maxMarks: h.max_marks,
         overdue: !s && h.due_date < today,
@@ -161,7 +163,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
           {(hw.instructions || hw.link_url || teacherFiles.length > 0 || isMine) && (
             <PanelButton kind="secondary" label="What was asked" title={hw.title}>
               <div className="space-y-6">
-                <Facts facts={[["Set by", names.staffName.get(hw.created_by) ?? "Teacher"], ["Maximum marks", hw.max_marks !== null ? fmtMarks(hw.max_marks) : "Not marked"],
+                <Facts facts={[["Set by", <StaffName key="s" id={hw.created_by} name={names.staffName.get(hw.created_by) ?? "Teacher"} />], ["Maximum marks", hw.max_marks !== null ? fmtMarks(hw.max_marks) : "Not marked"],
                   ["Worksheet", hw.link_url?.startsWith("https://") ? <a key="w" href={hw.link_url} target="_blank" rel="noopener noreferrer" className="font-semibold underline">Open worksheet</a> : null]]} />
                 {hw.instructions && <p className="whitespace-pre-line break-words">{hw.instructions}</p>}
                 <FileList files={teacherFiles} empty={isMine ? "No files attached" : undefined} />
@@ -224,7 +226,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
       <Records art="no-homework" label={TITLE} none={session.school.higherEd ? "No assignments yet" : "No homework yet"}
         columns={[{ label: "Title", width: "26%" }, { label: "Section", width: "12%" }, { label: session.school.higherEd ? "Course" : "Subject" }, { label: "Due", width: "13%" }, { label: "Handed in", width: "13%" }, { label: "Checked", width: "10%", align: "right" }, ...(isAdmin ? [{ label: "Set by", width: "15%", wide: true }] : [])]}
         rows={all.map(({ h, c, total }): RecordRow => ({ id: h.id, name: h.title, href: openHref(h.id),
-          cells: [h.title, sectionLabel.get(h.section_id) ?? "", names.subject.get(h.subject_id) ?? "", fmtDay(h.due_date), total ? `${c.submitted}/${total}` : c.submitted, c.checked, ...(isAdmin ? [names.staffName.get(h.created_by) ?? ""] : [])] }))} />
+          cells: [h.title, sectionLabel.get(h.section_id) ?? "", names.subject.get(h.subject_id) ?? "", fmtDay(h.due_date), total ? `${c.submitted}/${total}` : c.submitted, c.checked, ...(isAdmin ? [<StaffName key="s" id={h.created_by} name={names.staffName.get(h.created_by) ?? ""} />] : [])] }))} />
     </div>
   );
 }
