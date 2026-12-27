@@ -20,7 +20,7 @@ type Gw = { id: number; provider: string; label: string | null; mode: string; ac
 // switching online payment on and the gateway application stay with the account owner and the Finance Head.
 export default async function ItGateways() {
   const ctx = await requireIt();
-  const { data, error } = await loose(ctx.db).rpc("fee_gw_list", { p_org: ctx.org.id });
+  const [{ data, error }, { data: untried }] = await Promise.all([loose(ctx.db).rpc("fee_gw_list", { p_org: ctx.org.id }), ctx.db.schema("public" as never).rpc("gateways_awaiting_trial" as never)]);
   const gws = (error ? [] : (data ?? [])) as Gw[];
   const host = (await headers()).get("host") ?? "finance.campustwin.org";
   const campus = host.replace(/^finance\./, "");
@@ -36,6 +36,7 @@ export default async function ItGateways() {
           return (
             <Section key={g.id} title={`${g.label ?? PROVIDER_LABEL[g.provider] ?? g.provider}${g.mode === "test" ? " (test mode)" : " (live)"}`}
               right={<Status tone={g.active ? "ok" : g.ready ? "warn" : "off"}>{g.active ? "Taking payments" : g.ready ? "Ready" : "Keys needed"}</Status>}>
+              {g.mode === "live" && ((untried ?? []) as unknown as string[]).includes(g.provider) && <p className="mb-3"><Status tone="warn">Waiting for a trial payment by CampusTwin</Status></p>}
               {can && fields.length > 0 && (
                 <ActionForm action={itSaveGatewayKeys} className="grid gap-3">
                   <input type="hidden" name="id" value={g.id} /><input type="hidden" name="provider" value={g.provider} />

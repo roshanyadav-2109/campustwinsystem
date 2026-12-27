@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { gwFetch } from "@/lib/gateway-relay";
+import { paytmChecksum } from "@/lib/gateway-signing";
 
 // 0864 (fee merge P2c): "Test connection" for each payment gateway the office connects in Finance. Each check only asks the
 // gateway something harmless with the institution's own keys (an order that does not exist, a status lookup); nothing is paid
@@ -120,6 +121,51 @@ async function hdfc(k: GatewayKeys, mode: string): Promise<TestResult> {
   }
 }
 
+// Paytm, SabPaisa and Instamojo: the same checks as CampusTwin's connectors (src/core/payments/{paytm,sabpaisa,instamojo}.ts)
+async function paytm(k: GatewayKeys, mode: string): Promise<TestResult> {
+  if (Buffer.byteLength(k.secret.merchant_key, "utf8") !== 16) return { ok: false, error: "A Paytm merchant key has 16 characters. Copy it again from the Paytm dashboard." };
+  // a Rs 1 payment token is asked for: it checks the merchant ID and the key, and nothing is charged
+  const mid = k.config.merchant_id, orderId = `ctcheck${Date.now()}`;
+  const host = mode === "test" ? "https://securestage.paytmpayments.com" : "https://secure.paytmpayments.com";
+  const body = JSON.stringify({ requestType: "Payment", mid, websiteName: mode === "test" ? "WEBSTAGING" : "DEFAULT", orderId,
+    callbackUrl: "https://campustwin.org/", txnAmount: { value: "1.00", currency: "INR" }, userInfo: { custId: "ctcheck" } });
+  try {
+    const r = await gwFetch(`${host}/theia/api/v1/initiateTransaction?mid=${encodeURIComponent(mid)}&orderId=${orderId}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(15000),
+      body: `{"body":${body},"head":{"signature":${JSON.stringify(paytmChecksum(body, k.secret.merchant_key))}}}`,
+    });
+    const i = ((await r.json()) as { body?: { resultInfo?: { resultStatus?: string; resultCode?: string } } }).body?.resultInfo;
+    if (i?.resultStatus === "S") return { ok: true };
+    return { ok: false, error: `Paytm did not accept these keys (code ${String(i?.resultCode ?? "").slice(0, 12)}). Check the merchant ID, the merchant key and test or live mode.` };
+  } catch {
+    return { ok: false, error: "Paytm could not be reached. Try again shortly." };
+  }
+}
+
+async function sabpaisa(k: GatewayKeys, mode: string): Promise<TestResult> {
+  // asking for a transaction that does not exist: "not found" means the API key and client code were accepted
+  const base = mode === "test" ? "https://staging-sb-merchant-api.sabpaisa.in" : "https://merchant-api.sabpaisa.in";
+  try {
+    const r = await gwFetch(`${base}/api/v2/payments/enquiry`, {
+      method: "POST", headers: { "X-Api-Key": k.secret.api_key, "Content-Type": "application/json", Accept: "application/json" }, signal: AbortSignal.timeout(15000),
+      body: JSON.stringify({ clientCode: k.config.merchant_id, merchantTxnId: `ctcheck${Date.now()}` }),
+    });
+    const j = (await r.json().catch(() => null)) as { error?: { code?: string } } | null;
+    if (r.status === 404 && j?.error?.code === "TRANSACTION_NOT_FOUND") return { ok: true, note: "SabPaisa accepted the API key and client code. The secret key is proven only by a payment." };
+    if (r.status === 401 || r.status === 403) return { ok: false, error: "SabPaisa did not accept these keys. Check the client code, the API key and test or live mode." };
+    return { ok: false, error: `SabPaisa answered ${r.status}. Try again shortly.` };
+  } catch {
+    return { ok: false, error: "SabPaisa could not be reached. Try again shortly." };
+  }
+}
+
+async function instamojo(k: GatewayKeys, mode: string): Promise<TestResult> {
+  const base = mode === "test" ? "https://test.instamojo.com" : "https://api.instamojo.com";
+  const r = await postForm(`${base}/oauth2/token/`, { grant_type: "client_credentials", client_id: k.config.client_id, client_secret: k.secret.client_secret });
+  if (r.ok && /"access_token"/.test(r.text)) return { ok: true };
+  return { ok: false, error: r.status === 400 || r.status === 401 ? "Instamojo did not accept these keys. Check the client ID, the client secret and test or live mode." : "Instamojo could not be reached. Try again shortly." };
+}
+
 export async function testGatewayKeys(provider: string, mode: string, k: GatewayKeys): Promise<TestResult> {
   switch (provider) {
     case "test": return { ok: true, note: "The test gateway moves no money; nothing to check." };
@@ -129,6 +175,9 @@ export async function testGatewayKeys(provider: string, mode: string, k: Gateway
     case "easebuzz": return easebuzz(k, mode);
     case "ccavenue": return ccavenue(k, mode);
     case "hdfc": return hdfc(k, mode);
+    case "paytm": return paytm(k, mode);
+    case "sabpaisa": return sabpaisa(k, mode);
+    case "instamojo": return instamojo(k, mode);
     default: return { ok: false, error: "A connection test is not available for this gateway." };
   }
 }

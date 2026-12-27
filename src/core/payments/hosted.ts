@@ -24,6 +24,8 @@ export interface HostedGateway {
   id: string;
   label: string;
   fields: KeyField[];
+  /** The order keeps one reference at the gateway: a second one made by a double click is dropped. */
+  oneRef?: boolean;
   /** Start: where to send the payer (may call the gateway to make an order). */
   start(order: GatewayOrder, keys: Keys, ctx: { callbackUrl: string; origin: string }): Promise<{ ok: true; step: Step; providerOrderId?: string } | { ok: false; error: string }>;
   /** Ask the gateway what happened to this order (its own status API). */

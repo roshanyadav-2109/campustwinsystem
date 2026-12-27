@@ -14,6 +14,9 @@ export const ALLOWED = new Set([
   "dashboard.easebuzz.in", "testdashboard.easebuzz.in", "pay.easebuzz.in", "testpay.easebuzz.in",
   "api.ccavenue.com", "apitest.ccavenue.com",
   "smartgateway.hdfc.bank.in", "smartgateway.hdfcuat.bank.in",
+  "secure.paytmpayments.com", "securestage.paytmpayments.com",
+  "merchant-api.sabpaisa.in", "staging-sb-merchant-api.sabpaisa.in",
+  "api.instamojo.com", "test.instamojo.com",
 ]);
 const PORT = Number(process.env.PORT ?? 8080);
 const MAX_BODY = 2 * 1024 * 1024, MAX_ANSWER = 10 * 1024 * 1024, TIMEOUT = 30_000, SKEW = 60;

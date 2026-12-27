@@ -29,7 +29,7 @@ export async function payToAccept(f: FormData): Promise<void> {
   if (error || !data) redirect(say(back, friendly(error)));
   if (data.provider === "test") redirect(`/apply/${code}/pay/test/${data.public_id}`);
   if (data.provider === "razorpay") redirect(`/apply/${code}/pay/razorpay/${data.public_id}`);
-  if (["payu", "cashfree", "easebuzz", "ccavenue", "hdfc"].includes(data.provider)) redirect(`/apply/${code}/pay/go/${data.public_id}`);
+  if (["payu", "cashfree", "easebuzz", "ccavenue", "hdfc", "paytm", "sabpaisa", "instamojo"].includes(data.provider)) redirect(`/apply/${code}/pay/go/${data.public_id}`);
   redirect(say(back, "Online payment opens here soon. Please pay at the admissions office."));
 }
 

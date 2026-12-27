@@ -27,13 +27,14 @@ export default async function Gateways() {
   const ctx = await feeCtx("setup");
   const l = loose(ctx.db);
   const keys = ctx.hasAny(["owner", "finance_head"]) && !ctx.readOnly;
-  const [{ data: list }, { data: prof }, { data: accts }, { data: hooks }, { data: waiting }] = await Promise.all([
+  const [{ data: list }, { data: prof }, { data: accts }, { data: hooks }, { data: waiting }, { data: untried }] = await Promise.all([
     l.rpc("fee_gw_list", { p_org: ctx.org.id }),
     l.from("gateway_profile").select("*").eq("org_id", ctx.org.id).maybeSingle(),
     ctx.books ? l.from("account").select("id, name").eq("org_id", ctx.org.id).eq("account_type", "bank").eq("is_group", false).eq("active", true).order("code")
       : Promise.resolve({ data: [] }),
     l.rpc("gateway_hooks", { p_org: ctx.org.id }),        // 1077: instant recording
     l.rpc("gateway_review_count", { p_org: ctx.org.id }),
+    ctx.db.schema("public" as never).rpc("gateways_awaiting_trial" as never),
   ]);
   const gws = (list ?? []) as Gw[];
   const p = (prof ?? null) as Profile;
@@ -60,6 +61,8 @@ export default async function Gateways() {
         {gws.map((g) => {
           const fields = FIELDS[g.provider] ?? [];
           const name = PROVIDER_LABEL[g.provider] ?? g.provider;
+          // nobody has paid through it yet: saved and tested, never switched on for real payments (the database refuses, 1144)
+          const held = g.mode === "live" && ((untried ?? []) as unknown as string[]).includes(g.provider);
           const hint = `${name} pays out to the bank account you linked in your ${name} dashboard (Settlements > Bank account).`;
           return (
             <Section key={g.id} title={`${g.label ?? PROVIDER_LABEL[g.provider] ?? g.provider}${g.mode === "test" ? " (test mode)" : ""}`}
@@ -101,7 +104,8 @@ export default async function Gateways() {
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 {keys && <Link href={`/fees/gateways/import?gateway=${g.id}`} className={btnGhost}>Import past payments</Link>}
                 {keys && g.ready && g.provider !== "test" && <ActionForm action={testGateway}><input type="hidden" name="id" value={g.id} /><Submit className={btnGhost} pending="Testing">Test connection</Submit></ActionForm>}
-                {keys && g.ready && !g.active && <ActionForm action={activateGateway}><input type="hidden" name="id" value={g.id} /><Submit className={btnPrimary} pending="Switching on">Take payments through this</Submit></ActionForm>}
+                {held && <Status tone="warn">Waiting for a trial payment by CampusTwin</Status>}
+                {keys && g.ready && !g.active && !held && <ActionForm action={activateGateway}><input type="hidden" name="id" value={g.id} /><Submit className={btnPrimary} pending="Switching on">Take payments through this</Submit></ActionForm>}
                 {keys && !g.active && g.orders === 0 && <ActionForm action={removeGateway}><input type="hidden" name="id" value={g.id} /><Submit className={btnQuiet} pending="Removing">Remove</Submit></ActionForm>}
                 {g.tested_at && <span className="text-[12.5px] text-cx-muted">Tested {fmtDate(g.tested_at.slice(0, 10))}: {g.tested_ok ? "passed" : "failed"}</span>}
               </div>

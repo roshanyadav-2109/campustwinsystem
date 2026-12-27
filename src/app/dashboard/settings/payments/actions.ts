@@ -46,6 +46,7 @@ export async function setActiveGateway(gatewayId: number | null): Promise<Result
   const { error } = await supabase.rpc("set_active_gateway" as never, { p_gateway: gatewayId, p_connected: [...CONNECTED] } as never);
   if (error) {
     if (error.message.includes("not connected")) return { ok: false, error: "CampusTwin connects this gateway for you once your merchant account and keys are ready. Until then, parents pay at the office." };
+    if (error.message.includes("trial payment")) return { ok: false, error: "Waiting for a trial payment by CampusTwin." };
     if (error.message.includes("keys first")) return { ok: false, error: "Save the gateway keys first." };
     return { ok: false, error: "Could not change the gateway." };
   }
@@ -119,7 +120,9 @@ async function runGatewayTest(gatewayId: number, schoolId: number): Promise<Resu
     if (!g?.test) return { ok: false, error: "A connection test is not available for this gateway." };
     if (!keys) return { ok: false, error: "Save the keys first." };
     const t = await g.test(keys, row.mode as "live" | "test");
-    return t.ok ? { ok: true, message: t.note ?? `Connected to ${g.label}${row.mode === "test" ? " (test mode)" : ""}. Switch it on for parents when ready.` } : { ok: false, error: t.error };
+    const { data: waiting } = await (await createClient()).rpc("gateways_awaiting_trial" as never);
+    const next = row.mode === "live" && ((waiting ?? []) as unknown as string[]).includes(row.provider) ? "Waiting for a trial payment by CampusTwin." : "Switch it on for parents when ready.";
+    return t.ok ? { ok: true, message: t.note ?? `Connected to ${g.label}${row.mode === "test" ? " (test mode)" : ""}. ${next}` } : { ok: false, error: t.error };
   }
   const { razorpayKeys, razorpayApi } = await import("@/core/payments/razorpay");
   const keys = razorpayKeys(row);

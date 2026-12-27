@@ -17,12 +17,14 @@ export default async function ItGatewaysPage() {
   if (denied) return denied;
   const ctx = await getItContext();
   if (!ctx) return null;
-  const { data } = await (await createClient()).rpc("it_gateways" as never);
+  const db = await createClient();
+  const [{ data }, { data: awaiting }] = await Promise.all([db.rpc("it_gateways" as never), db.rpc("gateways_awaiting_trial" as never)]);
+  const waiting = (awaiting ?? []) as unknown as string[];
   const d = (data ?? {}) as { rows?: Gw[]; error?: string };
   if (d.error) return <div><ItHead at="/gateways" /><Line bad>{d.error}</Line></div>;
   const gateways: GatewayRow[] = (d.rows ?? []).map((g) => ({
     id: g.id, provider: g.provider, label: g.label, mode: g.mode, active: g.active, hasKeys: g.keys_saved,
-    merchantId: g.config?.merchant_id ?? "", keyId: g.config?.key_id ?? "", config: g.config ?? {}, updated_at: g.updated_at,
+    merchantId: g.config?.merchant_id ?? "", keyId: g.config?.key_id ?? "", config: g.config ?? {}, updated_at: g.updated_at, awaiting: waiting.includes(g.provider),
   }));
   const host = (await headers()).get("host") ?? "";
   return <ItGateways gateways={gateways} webhookBase={`https://${host}`} payer={ctx.session.school.higherEd ? "students" : "parents"} tabs={<ItTabs at="/gateways" />} />;
