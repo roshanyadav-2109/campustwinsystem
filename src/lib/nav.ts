@@ -2,7 +2,7 @@
 // Kept as the import path the rest of the app already uses.
 import type { IconComponent } from "@/components/icons";
 import type { Edition } from "@/core/edition";
-import { menuRoutes, moduleOn, openableRoutes, type GateModule, type NavGroup, type NavRole, type RouteDef } from "@/core/routes";
+import { menuRoutes, moduleOn, moduleSoon, openableRoutes, SOON_MODULES, soonRoutes, type GateModule, type NavGroup, type NavRole, type RouteDef } from "@/core/routes";
 import { ROUTES } from "@/editions/registry";
 
 export type { GateModule, NavGroup, NavRole };
@@ -65,4 +65,10 @@ export function navFor(role: NavRole, enabled: Record<string, boolean> | undefin
 /** Whether a role may open a page here, listed in the menu or not. */
 export function canOpen(role: NavRole, href: string, enabled: Record<string, boolean> | undefined, edition: Edition, types: string[] = []): boolean {
   return openableRoutes(ROUTES, role, enabled, edition, types).some((r) => r.href === href && !heExamClosed(r, role, edition, types));
+}
+
+/** The "coming soon" line for a page this role would open here once its module starts; null when that is not the case. */
+export function soonTitle(role: NavRole, href: string, enabled: Record<string, boolean> | undefined, edition: Edition, types: string[] = []): string | null {
+  const r = soonRoutes(ROUTES, role, enabled, edition, types).find((x) => x.href === href && !heExamClosed(x, role, edition, types));
+  return r ? SOON_MODULES[moduleSoon(r.module, enabled)!].title : null;
 }

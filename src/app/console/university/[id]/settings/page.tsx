@@ -4,13 +4,15 @@ import { updateBranding, setPlan, setUniversityStatus } from "@/app/console/acti
 import { ZoneHeader } from "@/components/console/table";
 import { ActForm } from "@/components/console/link-forms";
 import { setFinanceLayout } from "@/app/console/link-actions";
+import { FeatureSwitches } from "@/components/console/feature-switches";
+import { modulesOf } from "@/lib/console/tenant";
 import { Section, StatusBadge, inputCls, labelCls, btnPrimary, btnGhost, btnDanger } from "@/components/console/ui";
 
 export default async function UniversitySettingsZone({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const uid = Number(id);
   const admin = createAdminClient();
-  const { data: u } = await admin.from("university").select("id, name, slug, status, plan, logo_url, primary_color").eq("id", uid).maybeSingle();
+  const { data: u } = await admin.from("university").select("id, name, slug, status, plan, modules, module_overrides, logo_url, primary_color").eq("id", uid).maybeSingle();
   if (!u) notFound();
   const { data: planRows } = await admin.schema("core" as never).from("plan" as never).select("code, name, active").eq("product_code", "campustwin").order("price_paise");
   const plans = (planRows ?? []) as { code: string; name: string; active: boolean }[];
@@ -57,6 +59,7 @@ export default async function UniversitySettingsZone({ params }: { params: Promi
             <button className={btnGhost}>Change plan</button>
           </form>
         </Section>
+        <FeatureSwitches id={u.id} kind="university" modules={modulesOf(u.modules)} overrides={modulesOf(u.module_overrides)} />
         <Section title="Finance books" desc="Free Finance Basic: one set of books for the whole university, or one per campus. It cannot change once fees are kept in Finance, or when the university pays for Finance.">
           <ActForm action={setFinanceLayout} submit="Save" btn={btnGhost}>
             <input type="hidden" name="id" value={u.id} />

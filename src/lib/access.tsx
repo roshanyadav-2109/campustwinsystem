@@ -1,5 +1,5 @@
 import { getSession } from "@/lib/session";
-import { canOpen, type NavRole } from "@/lib/nav";
+import { canOpen, soonTitle, type NavRole } from "@/lib/nav";
 import type { Edition } from "@/core/edition";
 import { EmptyState } from "@/components/ui/empty";
 
@@ -18,6 +18,8 @@ export function roleCanOpen(role: NavRole, href: string, modules: Record<string,
 export async function guardTab(href: string): Promise<React.ReactNode | null> {
   const session = await getSession();
   if (session && roleCanOpen(session.navRole, href, session.school.modules, session.school.edition, session.accessTypes)) return null;
+  const soon = session && soonTitle(session.navRole, href, session.school.modules, session.school.edition, session.accessTypes);
+  if (soon) return <EmptyState art="coming-soon" title={soon} hint="Your institution will tell you when it starts. Until then, nothing changes in how you do this today." />;
   if (session) { const { logAccess } = await import("@/lib/access-log"); await logAccess("refused", "Page", href); }
   return (
     <EmptyState

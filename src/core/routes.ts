@@ -36,7 +36,26 @@ export const ALL_ROLES: NavRole[] = ["student", "guardian", "subject_teacher", "
 
 export function moduleOn(module: GateModule | undefined, enabled: Record<string, boolean> | undefined): boolean {
   if (!module) return true;
+  // a school shows Fees to students only when it has Fees at all
+  if (module === "student_fees" && !enabled?.fees) return false;
   return !!enabled?.[module];
+}
+
+// "Coming soon" (owner, 27 Dec 2026): an institution that still does this work on another platform. The module stays
+// OFF (every page, action and read of it stays shut); a second flag, soon_<module>, only keeps its one menu line, which
+// opens a "coming soon" page. Set per institution in the console, stored with the module exceptions.
+export const SOON_MODULES = {
+  fees: { href: "/dashboard/fees", title: "Fees are coming soon" },
+  library: { href: "/dashboard/library", title: "The library is coming soon" },
+  homework: { href: "/dashboard/homework", title: "Homework is coming soon" },
+  transport: { href: "/dashboard/transport", title: "Transport is coming soon" },
+  hr: { href: "/dashboard/hr", title: "Staff leave is coming soon" },
+} as const;
+export type SoonModule = keyof typeof SOON_MODULES;
+export function moduleSoon(module: GateModule | undefined, enabled: Record<string, boolean> | undefined): SoonModule | null {
+  if (module === "student_fees" && !enabled?.student_fees) return null;
+  const key = module === "student_fees" ? "fees" : module;
+  return key && key in SOON_MODULES && !enabled?.[key] && enabled?.[`soon_${key}`] ? (key as SoonModule) : null;
 }
 
 export function editionOn(route: RouteDef, edition: Edition | undefined): boolean {
@@ -52,10 +71,17 @@ export function openableRoutes(routes: RouteDef[], role: NavRole, enabled?: Reco
   return routes.filter((r) => (opensFor(r, role) || !!r.types?.some((t) => types.includes(t))) && moduleOn(r.module, enabled) && editionOn(r, edition));
 }
 
-/** The side menu: openable pages that are listed, one entry per address. */
+/** Pages this role would open here, whose module is marked "coming soon". */
+export function soonRoutes(routes: RouteDef[], role: NavRole, enabled?: Record<string, boolean>, edition?: Edition, types: string[] = []): RouteDef[] {
+  return routes.filter((r) => (opensFor(r, role) || !!r.types?.some((t) => types.includes(t))) && !!moduleSoon(r.module, enabled) && editionOn(r, edition));
+}
+
+/** The side menu: openable pages that are listed, one entry per address, and the one main page of a module coming soon. */
 export function menuRoutes(routes: RouteDef[], role: NavRole, enabled?: Record<string, boolean>, edition?: Edition, types: string[] = []): RouteDef[] {
   const seen = new Set<string>();
-  return openableRoutes(routes, role, enabled, edition, types)
+  const open = new Set(openableRoutes(routes, role, enabled, edition, types));
+  const soon = new Set(soonRoutes(routes, role, enabled, edition, types).filter((r) => r.href === SOON_MODULES[moduleSoon(r.module, enabled)!].href));
+  return routes.filter((r) => open.has(r) || soon.has(r))
     .filter((r) => r.menu !== false)
     .filter((r) => (seen.has(r.href) ? false : (seen.add(r.href), true)));
 }

@@ -2,6 +2,7 @@
 import { hw } from "@/lib/words";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CONNECTORS, checkTestOrder, type GatewayOrder } from "@/core/payments/gateways";
@@ -16,6 +17,8 @@ async function orderForGateway(publicId: string): Promise<GatewayOrder | null> {
 
 export async function startOnlinePayment(invoiceId: number): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   if (!Number.isInteger(invoiceId) || invoiceId <= 0) return { ok: false, error: "Choose a bill." };
+  const session = await getSession();
+  if (!session?.school.modules?.fees) return { ok: false, error: "Fees are not taken here. Please ask the office." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_payment_order" as never, { p_invoice: invoiceId } as never);
   if (error) return { ok: false, error: error.message.length < 160 ? error.message : "Could not start the payment." };
