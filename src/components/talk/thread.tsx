@@ -64,7 +64,7 @@ export function TalkThread({ id }: { id: number }) {
 
   const open = (a: Ask) => { setMsg(null); setAsk(a); };
   const gone = () => { setMsg({ ok: true, text: "Deleted." }); void reload(); };
-  const small = (label: string, fn: () => void, on?: boolean) => <Btn size={28} className="bg-white!" aria-pressed={on} disabled={busy} onClick={fn}>{on && <Icon name="check" size={14} />}{label}</Btn>;
+  const small = (label: string, fn: () => void, on?: boolean) => <Btn size={28} aria-pressed={on} disabled={busy} onClick={fn}>{on && <Icon name="check" size={14} />}{label}</Btn>;
   const people = (n: number) => `${n} ${n === 1 ? "upvote" : "upvotes"}`;
   const role = (p: { author_role: string; author_campus: string | null }) => <span className="text-[13px]">{p.author_role}{p.author_campus ? `, ${p.author_campus}` : ""}</span>;
   const at = (p: { created_at: string; edited_at: string | null; deleted: boolean }) => `${when(p.created_at)}${p.edited_at && !p.deleted ? `, edited ${when(p.edited_at)}` : ""}`;
@@ -86,7 +86,7 @@ export function TalkThread({ id }: { id: number }) {
           <div className="flex flex-wrap items-center gap-1">
             {!t.mine && t.can_vote ? small(`Upvote, ${t.upvotes}`, () => void act(() => vote(t.id, null), t.voted ? "Upvote taken back." : "Upvoted."), t.voted) : <span className="mr-2 text-[13px]">{people(t.upvotes)}</span>}
             {t.can_edit && editing !== "thread" && small("Edit", () => setEditing("thread"))}
-            {t.can_delete && <AskButton size={28} kind="danger" icon="trash" className="bg-white!" label="Delete" ask="Delete your thread?" disabled={busy} act={() => deletePost(t.id, null)} after={gone}>Its replies stay.</AskButton>}
+            {t.can_delete && <AskButton size={28} kind="danger" icon="trash" label="Delete" ask="Delete your thread?" disabled={busy} act={() => deletePost(t.id, null)} after={gone}>Its replies stay.</AskButton>}
             {!t.mine && <Btn size={28} kind="quiet" disabled={busy} onClick={() => open({ what: "report", reply: null })}>Report</Btn>}
             {t.has_history && <Versions thread={t.id} reply={null} />}
           </div>
@@ -110,7 +110,7 @@ export function TalkThread({ id }: { id: number }) {
                 {!r.mine && t.can_vote ? small(`Upvote, ${r.upvotes}`, () => void act(() => vote(null, r.id), r.voted ? "Upvote taken back." : "Upvoted."), r.voted) : <span className="mr-2 text-[13px]">{people(r.upvotes)}</span>}
                 {t.can_accept && !r.hidden && small(r.accepted ? "Not the answer" : "Mark as the answer", () => void act(() => acceptReply(r.id), r.accepted ? "No longer the answer." : "Marked as the answer."))}
                 {r.can_edit && editing !== r.id && small("Edit", () => setEditing(r.id))}
-                {r.can_delete && <AskButton size={28} kind="danger" icon="trash" className="bg-white!" label="Delete" name="Delete your reply" ask="Delete your reply?" disabled={busy} act={() => deletePost(null, r.id)} after={gone} />}
+                {r.can_delete && <AskButton size={28} kind="danger" icon="trash" label="Delete" name="Delete your reply" ask="Delete your reply?" disabled={busy} act={() => deletePost(null, r.id)} after={gone} />}
                 {rare && more !== r.id && <Btn size={28} kind="quiet" aria-expanded={false} onClick={() => setMore(r.id)}>More</Btn>}
                 {rare && more === r.id && <>
                   {t.can_moderate && (r.hidden ? small("Show again", () => void act(() => moderate(null, r.id, "unhide"), "Shown again.")) : small("Hide", () => open({ what: "hide", reply: r.id })))}
@@ -202,7 +202,7 @@ function EditBox({ title, body, people, busy, onSave, onCancel }: {
       {title !== null && <Fld label="Title" htmlFor="tk-title"><Input id="tk-title" required minLength={3} maxLength={160} value={head} onChange={(e) => setHead(e.target.value)} /></Fld>}
       <MentionBox className="min-h-24" label="Edit the post" value={text} onChange={setText} picked={picked} />
       <div className="flex items-center gap-2">
-        <Btn type="submit" className="bg-white!" disabled={busy || !text.trim() || (title !== null && head.trim().length < 3)}>Save</Btn>
+        <Btn type="submit" disabled={busy || !text.trim() || (title !== null && head.trim().length < 3)}>Save</Btn>
         <Btn kind="quiet" disabled={busy} onClick={onCancel}>Cancel</Btn>
       </div>
     </form>

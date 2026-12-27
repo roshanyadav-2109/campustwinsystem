@@ -156,7 +156,7 @@ export function StudentThread({ id }: { id: number }) {
   const bar = (r: { id: number | null; mine: boolean; upvotes: number; voted: boolean }, more?: React.ReactNode) => (
     <div className="mt-2 space-y-3">
       <div className="flex flex-wrap items-center gap-1">
-        {r.mine ? <span className="text-[13px]">Helpful to {r.upvotes}</span> : <Btn size={28} className="bg-white!" aria-pressed={r.voted} disabled={busy} onClick={() => act(() => (r.id === null ? vote(t.id, null) : vote(null, r.id)), r.voted ? "Taken back." : "Marked as helpful.")}>{r.voted && <Icon name="check" size={14} />}Helpful, {r.upvotes}</Btn>}
+        {r.mine ? <span className="text-[13px]">Helpful to {r.upvotes}</span> : <Btn size={28} aria-pressed={r.voted} disabled={busy} onClick={() => act(() => (r.id === null ? vote(t.id, null) : vote(null, r.id)), r.voted ? "Taken back." : "Marked as helpful.")}>{r.voted && <Icon name="check" size={14} />}Helpful, {r.upvotes}</Btn>}
         {more}
         {!r.mine && <Btn size={28} kind="quiet" disabled={busy} onClick={() => setWrong({ reply: r.id })}>Report</Btn>}
       </div>
@@ -175,7 +175,7 @@ export function StudentThread({ id }: { id: number }) {
           ...t.replies.map((r) => ({
             id: r.id, name: r.author, staffId: r.author_staff, studentId: r.author_student, at: istShort(r.created_at), reply: true, body: r.body ?? (r.hidden ? "Hidden by the teacher." : ""),
             mark: r.accepted ? <span className="kc-word"><Sign kind="ok" size={18} />Accepted answer</span> : r.staff ? <span className="text-[13px]">Teacher</span> : undefined,
-            after: <>{r.hidden && r.body && <p className="mt-1 text-[13px]">Hidden{r.hidden_reason ? `: ${r.hidden_reason}` : ""}</p>}{bar({ id: r.id, mine: r.mine, upvotes: r.upvotes, voted: r.voted }, t.can_accept && !r.hidden && <Btn size={28} className="bg-white!" disabled={busy} onClick={() => act(() => acceptReply(r.id), r.accepted ? "No longer the answer." : "Marked as the answer.")}>{r.accepted ? "Not the answer" : "Mark as the answer"}</Btn>)}</>,
+            after: <>{r.hidden && r.body && <p className="mt-1 text-[13px]">Hidden{r.hidden_reason ? `: ${r.hidden_reason}` : ""}</p>}{bar({ id: r.id, mine: r.mine, upvotes: r.upvotes, voted: r.voted }, t.can_accept && !r.hidden && <Btn size={28} disabled={busy} onClick={() => act(() => acceptReply(r.id), r.accepted ? "No longer the answer." : "Marked as the answer.")}>{r.accepted ? "Not the answer" : "Mark as the answer"}</Btn>)}</>,
           })),
         ]} />
         {say(msg)}
@@ -195,7 +195,7 @@ export function Report({ busy, send, cancel }: { busy: boolean; send: (reason: s
   return (
     <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); send(why.trim()); }}>
       <Input autoFocus required maxLength={300} aria-label="What is wrong with it" placeholder="What is wrong with it?" className="min-w-0 flex-1 bg-white" value={why} onChange={(e) => setWhy(e.target.value)} />
-      <Btn type="submit" size={28} className="bg-white!" disabled={busy || !why.trim()}>Send report</Btn>
+      <Btn type="submit" size={28} disabled={busy || !why.trim()}>Send report</Btn>
       <Btn size={28} kind="quiet" onClick={cancel}>Cancel</Btn>
     </form>
   );

@@ -52,8 +52,8 @@ function TestCard({ t }: { t: StudentTest }) {
       </div>
       <div className="test-end">
         {/* the test has its own tab; no noreferrer, so that "Back to tests" there can close it */}
-        {t.go && <a href={`?take=${t.id}`} target="_blank" rel="opener" className={`kc-btn kc-btn-md ${again ? "kc-btn-again" : "kc-btn-go"}`}>{t.go === "Start" ? (t.survey ? "Answer the survey" : "Attempt") : t.go}</a>}
-        {t.review && (!t.go || p) && <Link href={`?review=${t.review.attempt}`} className="kc-btn kc-btn-subtle kc-btn-md">{t.review.answers ? "See answers" : "See score"}</Link>}
+        {t.go && <a href={`?take=${t.id}`} target="_blank" rel="opener" className={`kc-btn kc-btn-md ${again ? "" : "kc-btn-go"}`}>{t.go === "Start" ? (t.survey ? "Answer the survey" : "Attempt") : t.go}</a>}
+        {t.review && (!t.go || p) && <Link href={`?review=${t.review.attempt}`} className="kc-btn kc-btn-ghost kc-btn-md">{t.review.answers ? "See answers" : "See score"}</Link>}
       </div>
     </div></li>
   );

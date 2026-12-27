@@ -75,12 +75,12 @@ export function SponsorShares({ shares, invoices }: { shares: SponsorShare[]; in
           {(s.status === "expected" || s.status === "claimed") && (
             <>
               <div className="flex flex-wrap gap-2">
-                {s.status === "expected" && <Btn size={28} className="bg-white!" disabled={pending} onClick={() => run(() => setSponsorStatus({ id: s.id, status: "claimed" }), "Marked as claimed")}>Claimed</Btn>}
-                <Btn size={28} className="bg-white!" disabled={pending} onClick={() => run(() => setSponsorStatus({ id: s.id, status: "received" }), "Marked as received. Now collect it on the bill.")}>Received</Btn>
+                {s.status === "expected" && <Btn size={28} disabled={pending} onClick={() => run(() => setSponsorStatus({ id: s.id, status: "claimed" }), "Marked as claimed")}>Claimed</Btn>}
+                <Btn size={28} disabled={pending} onClick={() => run(() => setSponsorStatus({ id: s.id, status: "received" }), "Marked as received. Now collect it on the bill.")}>Received</Btn>
               </div>
               <div className="flex items-end gap-2">
                 <Fld label="Why it was rejected" htmlFor={`${uid}-w${s.id}`} className="flex-1"><Input id={`${uid}-w${s.id}`} maxLength={300} value={why[s.id] ?? ""} onChange={(e) => setWhy((w) => ({ ...w, [s.id]: e.target.value }))} /></Fld>
-                <Btn className="bg-white!" disabled={pending || !(why[s.id] ?? "").trim()} onClick={() => run(() => setSponsorStatus({ id: s.id, status: "rejected", note: why[s.id] }), "Rejected: the student owes this again")}>Rejected</Btn>
+                <Btn disabled={pending || !(why[s.id] ?? "").trim()} onClick={() => run(() => setSponsorStatus({ id: s.id, status: "rejected", note: why[s.id] }), "Rejected: the student owes this again")}>Rejected</Btn>
               </div>
             </>
           )}
@@ -244,7 +244,7 @@ export function FeeControlsCard({ controls, higherEd }: { controls: FeeControls;
           <Card title="Refund policy" className="w-full">
             <div className="flex items-end gap-2">
               <Fld label="Last date of admission" htmlFor={`${uid}-l`} className="flex-1"><Input required id={`${uid}-l`} type="date" value={last} onChange={(e) => setLast(e.target.value)} /></Fld>
-              <Btn className="bg-white!" disabled={pending || !last} onClick={() => run(() => setRefundPolicy(last), "Refund policy saved")}>Save</Btn>
+              <Btn disabled={pending || !last} onClick={() => run(() => setRefundPolicy(last), "Refund policy saved")}>Save</Btn>
             </div>
             <table className="kc-table mt-5 w-full">
               <thead><tr><th scope="col">UGC refund, from this date</th><th scope="col" className="text-right">Paid back</th></tr></thead>

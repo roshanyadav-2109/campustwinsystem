@@ -522,11 +522,14 @@
 :root:root:root .ct :is(h1, h2, h3, .ct-h1, .ct-h2, .t-h2, .t-h3) { font-family: var(--ct-title); font-weight: 400; letter-spacing: 0; }
 :root:root:root .ct { font-family: var(--ct-ui); }
 
-/* Second buttons are a GREY FADED PILL (owner, 26 Dec 2026, after trying black and colours): white fading to soft silver-grey,
-   no shadow, fully round, dark text and icons. Shows on the white page and on grey blocks. */
-:root:root:root:root .ct main :is(.kc-btn, .ct-btn, .ct-btn-xs, .ct-btn-sec):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-ghost, .ct-btn-quiet, .kc-btn-go, .kc-btn-again) { background: linear-gradient(180deg, #ffffff 0%, #e9eaee 100%); box-shadow: none; border-radius: 999px; color: #14161a; }
-:root:root:root:root .ct main :is(.kc-btn, .ct-btn, .ct-btn-xs, .ct-btn-sec):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-ghost, .ct-btn-quiet, .kc-btn-go, .kc-btn-again) > svg { color: #14161a; }
-:root:root:root:root .ct main :is(.kc-btn, .ct-btn, .ct-btn-xs, .ct-btn-sec):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-ghost, .ct-btn-quiet, .kc-btn-go, .kc-btn-again):is(:hover, [aria-expanded="true"]) { background: linear-gradient(180deg, #f7f8fa 0%, #dfe1e6 100%); color: #14161a; }
+/* Second buttons are a PREMIUM BLACK with a soft fade (owner, 28 Dec 2026; it was a grey fade from 26 Dec): charcoal
+   fading to black, a fine light along the top edge, white words and icons; squared like the red button, not a capsule. */
+:root:root:root:root .ct main :is(.kc-btn, .ct-btn, .ct-btn-xs, .ct-btn-sec):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-ghost, .ct-btn-quiet, .kc-btn-go) { background: linear-gradient(180deg, #45464d 0%, #222327 46%, #0f1012 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), 0 1px 2px rgb(0 0 0 / .22); border-radius: 8px; color: #fff; }
+:root:root:root:root .ct main :is(.kc-btn, .ct-btn, .ct-btn-xs, .ct-btn-sec):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-ghost, .ct-btn-quiet, .kc-btn-go) > svg { color: inherit; }
+:root:root:root:root .ct main :is(.kc-btn, .ct-btn, .ct-btn-xs, .ct-btn-sec):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-ghost, .ct-btn-quiet, .kc-btn-go):is(:hover, [aria-expanded="true"]) { background: linear-gradient(180deg, #55565e 0%, #303137 46%, #1a1b1e 100%); color: #fff; }
+/* cannot be pressed now; an on/off choice that is off; a button on the black bar: the light pill */
+:root:root:root:root .ct main :is(.kc-btn, .ct-btn, .ct-btn-xs, .ct-btn-sec):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-ghost, .ct-btn-quiet, .kc-btn-go):is(:disabled, [aria-disabled="true"]) { background: #e9eaee; box-shadow: none; color: #6b6f76; }
+:root:root:root:root .ct main :is(.kc-btn, .ct-btn, .ct-btn-xs, .ct-btn-sec):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-ghost, .ct-btn-quiet, .kc-btn-go)[aria-pressed="false"]:not(:disabled), :root:root:root:root .ct main .ct-floatbar :is(.kc-btn, .ct-btn):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-ghost, .ct-btn-quiet, .kc-btn-go):not(:disabled) { background: linear-gradient(180deg, #ffffff 0%, #e9eaee 100%); box-shadow: none; color: #14161a; }
 
 /* Class cards (teacher home "Other classes you teach"; owner, 26 Dec 2026): one grey card per class instead of a table.
    Big class name, subjects in one muted line, the two actions at the foot. */
@@ -544,7 +547,7 @@
 
 /* Card time-span menu (owner, 26 Dec 2026): "Last 30 days ▾" as quiet text at the card's top right, a white list below. */
 :root:root:root .ct main .ct-period { position: relative; }
-:root:root:root .ct main .ct-period > button { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #ffffff 0%, #e9eaee 100%); font-size: 13px; font-weight: 500; color: var(--k-ink, #14161a); cursor: pointer; }
+:root:root:root .ct main .ct-period > button { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: linear-gradient(180deg, #ffffff 0%, #e9eaee 100%); font-size: 13px; font-weight: 500; color: var(--k-ink, #14161a); cursor: pointer; }
 :root:root:root .ct main .ct-period > button:hover { background: linear-gradient(180deg, #f7f8fa 0%, #dfe1e6 100%); }
 :root:root:root .ct main .ct-period[data-busy] > button { opacity: .6; }
 :root:root:root .ct main .ct-period > ul { position: absolute; z-index: 30; right: 0; top: calc(100% + 6px); min-width: 160px; margin: 0; padding: 6px; list-style: none; border-radius: 12px; background: #fff; box-shadow: 0 8px 28px rgb(16 24 40 / .14), 0 0 0 1px rgb(16 24 40 / .06); }
@@ -890,13 +893,10 @@ a.ct-phone:hover > span { text-decoration: underline; text-underline-offset: 3px
   :root:root:root .ct main table.kc-ft td { padding: 7px 0; text-align: left; vertical-align: top; font-weight: 500; }
 }
 
-/* ---------------------------------------------------------------- tests (owner, 28 Dec 2026): green = attempt, black = try again */
-:root:root:root .ct main :is(.kc-btn-go, .kc-btn-again) { color: #fff; box-shadow: none; border-radius: 8px; font-size: 15px; font-weight: 650; }
-:root:root:root .ct main .kc-btn-go { background: linear-gradient(180deg, #3ccf62 0%, #2dba51 50%, #25a947 100%); }
+/* ---------------------------------------------------------------- tests (owner, 28 Dec 2026): green = attempt; try again is the black button */
+:root:root:root .ct main .kc-btn-go { border-radius: 8px; background: linear-gradient(180deg, #3ccf62 0%, #2dba51 50%, #25a947 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 1px 2px rgb(20 110 45 / .22); color: #fff; font-size: 15px; font-weight: 650; }
 :root:root:root .ct main .kc-btn-go:hover { background: linear-gradient(180deg, #34c55a 0%, #27ac49 50%, #209a3f 100%); }
-:root:root:root .ct main .kc-btn-again { background: #141416; }
-:root:root:root .ct main .kc-btn-again:hover { background: #2c2c30; }
-:root:root:root .ct main :is(.kc-btn-go, .kc-btn-again):is(:disabled, [aria-disabled="true"]) { background: var(--k-in); }
+:root:root:root .ct main .kc-btn-go:is(:disabled, [aria-disabled="true"]) { background: #e9eaee; box-shadow: none; color: #6b6f76; }
 
 .live-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; margin-bottom: 32px; padding: 22px 24px; border-radius: 12px; background: var(--color-panel, #f3f4f5); }
 :root:root:root .ct main .live-card h2 { font-size: 20px; line-height: 27px; font-weight: 650; }

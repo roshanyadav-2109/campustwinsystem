@@ -193,7 +193,7 @@ export function TakeTest({ about, testId, needsCode = false, location = "off", r
     if (!t.one_per_page) document.getElementById(`q-${t.questions[i].id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
   });
 
-  const again = <Button className="kc-btn-again" variant="subtle" disabled={pending} onClick={() => { void goFull(); open(code || undefined); }}>{pending ? "Checking" : "Try again"}</Button>;
+  const again = <Button variant="subtle" disabled={pending} onClick={() => { void goFull(); open(code || undefined); }}>{pending ? "Checking" : "Try again"}</Button>;
   if (other && !t) return (
     <TestStep title="This test is already open on another device" foot={again}><p>Ask your teacher to move the test to this device, then try again.</p></TestStep>);
   if (needLoc && !t) return (

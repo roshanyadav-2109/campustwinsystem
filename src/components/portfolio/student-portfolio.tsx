@@ -164,7 +164,7 @@ function ShareLinks({ studentId, shares, shareBase, sharedCount }: { studentId: 
       <Field label="Who it is for" htmlFor="pf-for"><Input id="pf-for" maxLength={80} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Scholarship application" /></Field>
       <Field label="Lasts, in days" htmlFor="pf-days"><Select id="pf-days" required className="w-28" value={days} onChange={(e) => setDays(e.target.value)}>{["1", "7", "14", "30", "60", "90"].map((d) => <option key={d}>{d}</option>)}</Select></Field>
       <Btn kind="primary" disabled={busy} onClick={() => start(async () => { const r = await createShare(studentId, Number(days), label); if (r.ok) { setMade(`${shareBase}${r.token}`); setLabel(""); setMsg(null); router.refresh(); } else setMsg({ ok: false, text: r.error }); })}>Make a link</Btn>
-      {made && <div className="space-y-2 rounded-[8px] bg-panel px-4 py-3 text-[14px] text-ink-900"><p className="break-all">{made}</p><Btn size={28} className="bg-white!" onClick={() => copy(made)}>Copy</Btn></div>}
+      {made && <div className="space-y-2 rounded-[8px] bg-panel px-4 py-3 text-[14px] text-ink-900"><p className="break-all">{made}</p><Btn size={28} onClick={() => copy(made)}>Copy</Btn></div>}
       {msg && <Note ok={msg.ok}>{msg.text}</Note>}
       {live.length > 0 && (
         <div>
@@ -173,7 +173,7 @@ function ShareLinks({ studentId, shares, shareBase, sharedCount }: { studentId: 
             {live.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center gap-2 rounded-[8px] bg-panel px-4 py-3 text-[14px] text-ink-900">
                 <span className="mr-auto"><b className="block font-semibold">{s.label ?? "Link"}</b>Until {day(s.expires_at)}, seen {s.views} {s.views === 1 ? "time" : "times"}</span>
-                <Btn size={28} className="bg-white!" onClick={() => copy(`${shareBase}${s.token}`)}>Copy</Btn>
+                <Btn size={28} onClick={() => copy(`${shareBase}${s.token}`)}>Copy</Btn>
                 <Btn size={28} kind="danger" disabled={busy} onClick={() => start(async () => { const r = await revokeShare(s.id); setMsg(r.ok ? { ok: true, text: r.message ?? "Withdrawn." } : { ok: false, text: r.error }); if (r.ok) router.refresh(); })}>Withdraw</Btn>
               </li>
             ))}

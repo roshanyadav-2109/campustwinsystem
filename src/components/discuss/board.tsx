@@ -188,7 +188,7 @@ export function StaffThread({ id }: { id: number }) {
     if (!ask) return;
     if (ask.what === "report" ? await act(() => flag(t.id, ask.reply, why), "Reported to the teachers") : await act(() => moderate(null, ask.reply, "hide", why), "Reply hidden")) setAsk(null);
   };
-  const small = (label: string, fn: () => void, on?: boolean) => <Btn size={28} className="bg-white!" aria-pressed={on} disabled={busy} onClick={fn}>{on && <Icon name="check" size={14} />}{label}</Btn>;
+  const small = (label: string, fn: () => void, on?: boolean) => <Btn size={28} aria-pressed={on} disabled={busy} onClick={fn}>{on && <Icon name="check" size={14} />}{label}</Btn>;
   const told = (reply: number | null) => ask && ask.reply === reply && (ask.what === "report" ? <Report busy={busy} send={tell} cancel={() => setAsk(null)} /> : <Why label="Hide it" busy={busy} send={tell} cancel={() => setAsk(null)} />);
   const posts = [
     { id: "q" as string | number, name: t.author, staffId: t.author_staff, studentId: t.author_student, at: istShort(t.created_at), body: t.body, after: (

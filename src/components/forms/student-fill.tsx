@@ -37,7 +37,7 @@ export function StudentFill({ form }: { form: OpenForm }) {
           {form.done_message && <p className="whitespace-pre-line">{form.done_message}</p>}
           <div className="exam-step-end">
             {next && <Btn kind="primary" href={`/dashboard/forms?fill=${form.id}&child=${next.id}`}>Fill it for {next.name}</Btn>}
-            <Btn kind={next ? "quiet" : "secondary"} className={next ? "" : "bg-white!"} href="/dashboard/forms">All forms</Btn>
+            <Btn kind={next ? "quiet" : "secondary"} href="/dashboard/forms">All forms</Btn>
           </div>
         </div>
       </div>
