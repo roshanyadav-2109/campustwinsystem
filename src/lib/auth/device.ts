@@ -101,7 +101,8 @@ export type MyDevice = Omit<DeviceRow, "ip" | "city" | "region" | "signed_in"> &
 export async function myDeviceList(userId: string): Promise<MyDevice[]> {
   const [rows, now] = await Promise.all([devicesOf(userId, await currentDeviceHash()), netWhere()]);
   const nowPlace = placeOf(now.loc);
-  return rows.map((d) => ({
+  // only what is signed in now: a device signed out, or whose sign-in ran out, has no session left
+  return rows.filter((d) => d.this || d.signed_in > 0).map((d) => ({
     id: d.id, name: d.name, browser: d.browser, os: d.os, first_seen: d.first_seen, last_seen: d.last_seen, this: d.this,
     // this device is where the request comes from; one on the same address is in the same place
     place: (d.this || (!!d.ip && d.ip === now.ip) ? nowPlace : null) ?? placeOf(d),

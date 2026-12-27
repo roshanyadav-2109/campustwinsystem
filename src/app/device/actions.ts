@@ -4,13 +4,14 @@ import { safeNext } from "@/lib/safe-next";
 import { coreClient } from "@/lib/auth/core-client";
 import { currentPerson } from "@/lib/auth/second-step";
 import { needsDeviceName } from "@/lib/auth/fingerprint-scope";
-import { currentDeviceHash, devicesOf, markDeviceOk, myDeviceList, type MyDevice } from "@/lib/auth/device";
+import { currentDeviceHash, devicesOf, markDeviceOk, myDeviceList, sessionAlive, type MyDevice } from "@/lib/auth/device";
 import { logSignInAttempt } from "@/lib/access-log";
 
 type Fail = { ok: false; error: string };
 const NO: Fail = { ok: false, error: "Sign in again to continue." };
 
-async function me() { const p = await currentPerson(); return p && p.done && p.sessionId ? p : null; }
+// (a device signed out from another place can do nothing here, even while its page is still open)
+async function me() { const p = await currentPerson(); return p && p.done && p.sessionId && (await sessionAlive(p.sessionId)) ? p : null; }
 async function thisDevice(userId: string): Promise<string | null> {
   const h = await currentDeviceHash();
   if (!h) return null;

@@ -92,8 +92,8 @@ export function DevicesList({ initial, email }: { initial: MyDevice[]; email: st
     setBusy(false);
   };
   const save = (d: MyDevice) => run(async () => { const r = await renameDevice(d.id, name ?? ""); return r.ok ? { text: "Name saved" } : r; });
-  const out = (d: MyDevice) => run(async () => { const r = await signOutDevice(d.id); if (!r.ok) return r; if (r.self) { go("/login"); return null; } return { text: "Signed out" }; });
-  const outOthers = () => run(async () => { const r = await signOutOtherDevices(); return r.ok ? { text: "All other devices are signed out" } : r; });
+  const out = (d: MyDevice) => run(async () => { const r = await signOutDevice(d.id); if (!r.ok) return r; if (r.self) { go("/login"); return null; } return { text: "Signed out. It closes on that device within 10 minutes." }; });
+  const outOthers = () => run(async () => { const r = await signOutOtherDevices(); return r.ok ? { text: "All other devices are signed out. They close within 10 minutes." } : r; });
 
   const here = rows.find((d) => d.this), others = rows.filter((d) => !d.this);
   const title = (d: MyDevice) => d.name ?? kindOf(d.os).label;
@@ -150,7 +150,7 @@ export function DevicesList({ initial, email }: { initial: MyDevice[]; email: st
             )}
             {said}
             <dl>
-              {([["Device", kindOf(one.os).label], ["Browser", one.browser], ["Place", one.place ? `Near ${one.place}` : "Not known yet"], ["Last used", one.this ? "Now" : when(one.last_seen)], ["First signed in", when(one.first_seen)]] as const)
+              {([["Device", kindOf(one.os).label], ["Browser", one.browser], ["Place", one.place ? `Near ${one.place}` : "Not known yet"], ["Last used", one.this ? "Now" : when(one.last_seen)], ["First used", when(one.first_seen)]] as const)
                 .filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
             </dl>
             <div className="dv-do">
