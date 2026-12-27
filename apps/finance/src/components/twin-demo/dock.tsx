@@ -132,8 +132,7 @@ export function Ask({ ctx, pages, onClose }: { ctx: TwinCtx; pages: Page[]; onCl
       <form onSubmit={(e) => { e.preventDefault(); ask(text); }}>
         <input ref={box} value={text} maxLength={200} autoComplete="off" aria-label="Tell Twin Agent what to do" placeholder="Type what you want done" onChange={(e) => { setMiss(false); setText(e.target.value); }} />
         {small(D.mic, "Speak", () => { quietTimes.current = 0; hear(); })}
-        {voice}
-        {text.trim() ? <Dot type="submit" label="Send" d={D.up} /> : <Dot label="Close" d={D.x} onClick={onClose} />}
+        {text.trim() ? <>{small(D.x, "Close", onClose)}<Dot type="submit" label="Send" d={D.up} /></> : <>{voice}<Dot label="Close" d={D.x} onClick={onClose} /></>}
       </form>
     ) : (
       <>
