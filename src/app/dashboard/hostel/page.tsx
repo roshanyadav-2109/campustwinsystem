@@ -136,7 +136,7 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
     const rooms = (r.data ?? []) as unknown as { id: number; hostel_id: number; name: string; beds: number }[];
     const allocs = (a.data ?? []) as unknown as { id: number; room_id: number; bed_no: number; student: { full_name: string; admission_no: string; photo_path?: string | null; gender?: string | null } | null }[];
     const hostels: HostelView[] = allHostels.map((x) => ({
-      id: x.id, name: x.name, kind: x.kind, warden: x.warden,
+      id: x.id, name: x.name, kind: x.kind, warden: x.warden, wardenId: x.warden_staff_id,
       rooms: rooms.filter((rm) => rm.hostel_id === x.id).map((rm) => ({ ...rm, beds_taken: allocs.filter((al) => al.room_id === rm.id).map((al) => ({ id: al.id, bed: al.bed_no, name: al.student?.full_name ?? "", adm: al.student?.admission_no ?? "", photo: al.student?.photo_path ?? null, gender: al.student?.gender ?? null })) })),
     }));
     if (!office) body = <StaffRooms hostels={hostels} />;

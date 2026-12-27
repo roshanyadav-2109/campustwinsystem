@@ -8,6 +8,7 @@ import { Btn, Note, PageHead } from "@/ui/parts";
 import { SidePanel } from "@/ui/kit";
 import { CourseForm } from "./course-form";
 import { MODE, dmy, type CcCourse, type CcHome } from "./types";
+import { StaffName } from "@/ui/student-name";
 
 const STATE: Record<string, string> = { draft: "Draft", open: "Open", closed: "Closed" };
 
@@ -35,7 +36,7 @@ export function StaffCertCourses({ courses, create, canExport }: { courses: CcCo
       <Records title="Certification courses" rows={courses} rowKey={(c) => String(c.id)} name={(c) => c.title} none="No course yet" page={25} onOpen={(k) => router.push(`/dashboard/certification-courses/${k}`)}
         filters={[...(states.length > 1 ? [{ key: "status", label: "Status", all: "All", options: states.map((s) => ({ value: s, label: STATE[s] })), test: (c: CcCourse, v: string) => c.status === v }] : []),
           ...(deps.length > 1 ? [{ key: "dep", label: "Department", all: "All", options: deps.map((d) => ({ value: d, label: d })), test: (c: CcCourse, v: string) => (c.department ?? "Whole institution") === v }] : [])]}
-        cols={[{ head: "Course", cell: (c) => c.title, lead: true }, { head: "Department", cell: (c) => c.department ?? "Whole institution", width: "17%" }, { head: "Coordinator", cell: (c) => c.coordinator ?? "", width: "15%" }, { head: "Starts", cell: (c) => dmy(c.starts_on), width: "10%" }, { head: "Hours", cell: (c) => Number(c.hours), align: "r", width: "7%" },
+        cols={[{ head: "Course", cell: (c) => c.title, lead: true }, { head: "Department", cell: (c) => c.department ?? "Whole institution", width: "17%" }, { head: "Coordinator", cell: (c) => (c.coordinator ? <StaffName id={c.coordinator_id} name={c.coordinator} /> : ""), width: "15%" }, { head: "Starts", cell: (c) => dmy(c.starts_on), width: "10%" }, { head: "Hours", cell: (c) => Number(c.hours), align: "r", width: "7%" },
           { head: "Students", cell: (c) => `${c.enrolled}${c.seats ? ` of ${c.seats}` : ""}`, align: "r", width: "10%" }, { head: "Status", cell: (c) => (c.pending > 0 ? <State kind="act" word={`${c.pending} to decide`} /> : c.waiting > 0 ? `${c.waiting} waiting` : STATE[c.status]), width: "13%" }]} />
       {create && <SidePanel open={adding === "new"} onClose={() => setAdding(null)} title="New certification course"><CourseForm opts={create} onSaved={(id) => { setAdding(null); if (id) router.push(`/dashboard/certification-courses/${id}`); }} /></SidePanel>}
       <Notice said={said} onClose={hush} />

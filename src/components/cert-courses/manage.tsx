@@ -1,7 +1,7 @@
 "use client";
 // One certification course for those who run it: who applied, the sessions with attendance, then marks and certificates. What the
 // course is, and changing it, opens at the side.
-import { StudentName, StudentFace } from "@/ui/student-name";
+import { StaffName, StudentFace, StudentName } from "@/ui/student-name";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { downloadPdf } from "@/lib/pdf";
@@ -42,7 +42,7 @@ export function ManageCourse({ d, opts, verifyBase, view }: { d: CcDetail; opts:
       <SidePanel open={!!about} onClose={() => setAbout(null)} title={about === "edit" ? "Change the course" : "About the course"}
         foot={about === "about" && d.manage && <><Btn disabled={act.pending} onClick={() => { act.setProblem(null); setAsking(true); }}>Remove the course</Btn>{opts && <Btn kind="primary" icon="edit" onClick={() => setAbout("edit")}>Change</Btn>}</>}>
         {about === "edit" && opts ? <CourseForm course={c} opts={opts} onSaved={() => setAbout(null)} /> : <div className="space-y-6">
-          <Facts facts={[["Department", c.department ?? "Whole institution"], ["Coordinator", c.coordinator ?? "Not chosen yet"], ["Where", MODE[c.mode]], ["Hours", hrs(c.hours)], ["Starts", dmy(c.starts_on)], ["Ends", dmy(c.ends_on)], ["Timings", c.schedule_note], ["Apply by", dmy(c.apply_by)], ["Open to", c.programmes], ["Years", c.year_nos.length > 0 && c.year_nos.join(", ")],
+          <Facts facts={[["Department", c.department ?? "Whole institution"], ["Coordinator", c.coordinator ? <StaffName key="c" id={c.coordinator_id} name={c.coordinator} /> : "Not chosen yet"], ["Where", MODE[c.mode]], ["Hours", hrs(c.hours)], ["Starts", dmy(c.starts_on)], ["Ends", dmy(c.ends_on)], ["Timings", c.schedule_note], ["Apply by", dmy(c.apply_by)], ["Open to", c.programmes], ["Years", c.year_nos.length > 0 && c.year_nos.join(", ")],
             ["Fee", c.fee ? `₹${Number(c.fee).toLocaleString("en-IN")}` : "Free"], ["Credits", c.credits != null && Number(c.credits)], ["To pass", pass], ["Students are accepted", c.approval === "auto" ? "At once" : "By the coordinator"]]} />
           {c.description && <p className="whitespace-pre-wrap">{c.description}</p>}</div>}
       </SidePanel>

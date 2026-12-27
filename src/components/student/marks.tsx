@@ -10,6 +10,7 @@ import { AreaTrend, BarList, Card, Filter, FilterBar } from "@/ui/parts";
 import { Change, FactsRow, FactsTable, SidePanel } from "@/ui/kit";
 import { BlockTicks } from "@/ui/block-ticks";
 import { Records } from "@/components/student/records";
+import { StaffName } from "@/ui/student-name";
 
 type Progress = Awaited<ReturnType<typeof import("@/lib/data/analytics").getStudentProgress>>;
 type Standing = Awaited<ReturnType<typeof import("@/lib/data/analytics").getStudentStanding>>;
@@ -123,7 +124,7 @@ export function StudentMarks({ title, data, standing, year, years, family, stude
               { head: "Note", cell: (o) => o.body, lead: true },
               { head: "About", cell: (o) => <span className="capitalize">{o.category}</span>, width: "12%" },
               { head: t("common.subject"), cell: (o) => o.subject, width: "15%" },
-              { head: "Teacher", cell: (o) => (o.staff === "—" ? "" : o.staff), width: "17%" },
+              { head: "Teacher", cell: (o) => (o.staff === "—" ? "" : <StaffName id={o.staffId} name={o.staff} />), width: "17%" },
               { head: "Date", cell: (o) => date(o.date), width: "12%" },
             ]} />
         )}

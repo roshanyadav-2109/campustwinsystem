@@ -10,6 +10,7 @@ import { Btn, Chip, Empty, Filter, FilterBar, Fld, IconBtn, Select } from "@/ui/
 import { Bar, FactsRow, FactsTable, Icon, Insight, InsightRow, MarkCell, OpenButton, SidePanel, StateButton } from "@/ui/kit";
 import { TableHead, useAct } from "./desk-parts";
 import { count, day, num } from "./fmt";
+import { StaffFace } from "@/ui/student-name";
 
 export type PaperProgress = { paper_id: number; subject: string; exam_date: string; class_name: string; scripts: number; allotted: number; marked: number; decoded: number };
 export type MyScript = { id: number; code: string; subject: string; exam_date: string; max_marks: number; marks: number | null; is_absent: boolean; status: string };
@@ -83,7 +84,7 @@ function PaperSteps({ r, staff }: { r: PaperProgress; staff: { id: number; name:
         <Fld label="Evaluators" htmlFor="sc-ev"><Select id="sc-ev" value="" onChange={(e) => { const v = Number(e.target.value); if (v && !ev.includes(v)) setEv([...ev, v]); }}>
           <option value="">Add a teacher</option>{staff.filter((s) => !ev.includes(s.id)).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Fld>
         {ev.length > 0 && <ul className="mt-2">{ev.map((id) => { const name = staff.find((s) => s.id === id)?.name ?? ""; return (
-          <li key={id} className="flex min-h-10 items-center gap-2">{name}<IconBtn icon="x" className="ml-auto" label={`Remove ${name}`} onClick={() => setEv(ev.filter((x) => x !== id))} /></li>); })}</ul>}
+          <li key={id} className="flex min-h-10 items-center gap-2"><StaffFace id={id} name={name} />{name}<IconBtn icon="x" className="ml-auto" label={`Remove ${name}`} onClick={() => setEv(ev.filter((x) => x !== id))} /></li>); })}</ul>}
         <Btn kind={kind("allot")} className="mt-3" disabled={pending || !ev.length} onClick={() => run(() => allotEvaluators(r.paper_id, ev), () => setEv([]))}>Allot</Btn>
       </section>
       <section>

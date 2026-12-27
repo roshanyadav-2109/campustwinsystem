@@ -8,6 +8,7 @@ import { Facts, usePanelOpen } from "@/components/student/record-list";
 import { Records, State, day } from "@/components/student/records";
 import { Btn, BtnRow, Fld, Input, Note, Select, Textarea } from "@/ui/parts";
 import { ConfirmDialog, SidePanel } from "@/ui/kit";
+import { StaffName } from "@/ui/student-name";
 
 export type Gap = { id: number; code: string; final: number | null; target: number; met: boolean | null };
 const STATUS = { open: "Open", done: "Done", dropped: "Dropped" };
@@ -56,14 +57,14 @@ export function ActionPlans({ kind, outcomes, canPlan, canDelete, title }: { kin
           rows.map((r) => [code(r), r.attained ?? "", r.target ?? "", r.action, name(r.owner_staff_id), r.due_on ?? "", r.status, r.outcome ?? "", r.closed_at?.slice(0, 10) ?? ""]))}>Download</Btn>}
         {canPlan && outcomes.length > 0 && <Btn kind="primary" icon="new" onClick={() => show("new")}>Plan an action</Btn>}</BtnRow></div>
       <Records title="Action plans" rows={rows} rowKey={(r) => String(r.id)} name={(r) => r.action} none="No action plans yet" page={25} open={open} onOpen={show}
-        cols={[{ head: K, cell: code, width: "9%" }, { head: "Action", cell: (r) => r.action, lead: true }, { head: "Who", cell: (r) => name(r.owner_staff_id), width: "20%" }, { head: "By", cell: (r) => day(r.due_on), width: "14%" },
+        cols={[{ head: K, cell: code, width: "9%" }, { head: "Action", cell: (r) => r.action, lead: true }, { head: "Who", cell: (r) => (name(r.owner_staff_id) ? <StaffName id={r.owner_staff_id} name={name(r.owner_staff_id)} /> : ""), width: "20%" }, { head: "By", cell: (r) => day(r.due_on), width: "14%" },
           { head: "Status", cell: (r) => (r.status === "done" ? <State kind="ok" word="Done" /> : <State kind="word" word={STATUS[r.status]} />), align: "c", width: "12%" }]} />
       <SidePanel open={open === "new" || !!now} onClose={() => setOpen(null)} title={now ? `${code(now)} action` : "Plan an action"}
         foot={now?.status === "open" ? <><Btn kind="primary" disabled={pending} onClick={() => close(now, "done")}>Done</Btn><Btn disabled={pending} onClick={() => close(now, "dropped")}>Drop it</Btn></> : !now && <Btn kind="primary" disabled={pending} onClick={plan}>{pending ? "Saving" : "Plan it"}</Btn>}>
         <div className="space-y-5">
           {msg && !msg.ok && !sure && <Note ok={false}>{msg.text}</Note>}
           {now ? <>
-            <Facts facts={[["What will be done", now.action], ["Attained", `${lv(now.attained)}/${lv(now.target)}`], ["Who", name(now.owner_staff_id)], ["By", day(now.due_on)], ["Status", STATUS[now.status]], ["What happened", now.outcome], ["Closed", day(now.closed_at)]]} />
+            <Facts facts={[["What will be done", now.action], ["Attained", `${lv(now.attained)}/${lv(now.target)}`], ["Who", name(now.owner_staff_id) && <StaffName key="w" id={now.owner_staff_id} name={name(now.owner_staff_id)} />], ["By", day(now.due_on)], ["Status", STATUS[now.status]], ["What happened", now.outcome], ["Closed", day(now.closed_at)]]} />
             {now.status === "open" && <Fld label="What happened" htmlFor="ap-end"><Input id="ap-end" value={ended} onChange={(e) => setEnded(e.target.value)} /></Fld>}
             {canDelete && <Btn kind="danger" disabled={pending} onClick={() => setSure(true)}>Remove</Btn>}
             <ConfirmDialog open={sure} onClose={() => setSure(false)} title="Remove this action plan?" confirm="Remove" busy={pending} error={msg && !msg.ok ? msg.text : null} onConfirm={() => run((async () => { const r = await deleteAction(now.id); if (r.ok) { setSure(false); setOpen(null); } return r; })(), "Removed.")} />

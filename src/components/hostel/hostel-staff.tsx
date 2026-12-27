@@ -1,7 +1,7 @@
 "use client";
 // The hostel for wardens, student affairs and the head of the institution: passes to decide, who is late, tonight's roll, the rooms
 // (read only here) and the wardens. The office gives out rooms and keeps passes.tsx and operations.tsx.
-import { StudentName, StudentFace } from "@/ui/student-name";
+import { StaffName, StudentFace, StudentName } from "@/ui/student-name";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { nowMs } from "@/lib/clock";
@@ -110,7 +110,7 @@ export function StaffRooms({ hostels }: { hostels: HostelView[] }) {
         columns={[{ label: "Room", width: "13%" }, { label: "Hostel", width: "20%" }, { label: "Beds taken", width: "12%", align: "right" }, { label: "Free", width: "9%", align: "right" }, { label: "Students" }]}
         rows={rooms.map(({ h, r, free: f }) => ({ id: r.id, name: `${h.name}, room ${r.name}`, find: r.beds_taken.map((b) => `${b.name} ${b.adm}`).join(" "), tags: { hostel: String(h.id), free: f > 0 ? "free" : "full" },
           cells: [r.name, h.name, `${r.beds_taken.length}/${r.beds}`, f, <span key="n" className="flex flex-wrap items-center gap-x-4 gap-y-1">{r.beds_taken.map((b) => <span key={b.id} className="flex items-center gap-3"><Face name={b.name} photo={b.photo} gender={b.gender} size={28} />{b.name}</span>)}</span>],
-          body: <Facts facts={[["Hostel", `${h.name}, ${(KIND[h.kind] ?? h.kind).toLowerCase()}`], ["Warden", h.warden], ...Array.from({ length: r.beds }, (_, i): [string, string] => { const b = r.beds_taken.find((x) => x.bed === i + 1); return [`Bed ${i + 1}`, b ? `${b.name}, ${b.adm}` : "Free"]; })]} /> }))} />
+          body: <Facts facts={[["Hostel", `${h.name}, ${(KIND[h.kind] ?? h.kind).toLowerCase()}`], ["Warden", h.warden && <StaffName key="w" id={h.wardenId} name={h.warden} />], ...Array.from({ length: r.beds }, (_, i): [string, React.ReactNode] => { const b = r.beds_taken.find((x) => x.bed === i + 1); return [`Bed ${i + 1}`, b ? `${b.name}, ${b.adm}` : "Free"]; })]} /> }))} />
     </div>
   );
 }
@@ -119,7 +119,7 @@ export function StaffWardens({ hostels, staff }: { hostels: { id: number; name: 
   const name = (id: number | null) => staff.find((s) => s.id === id)?.name ?? "Nobody yet";
   return (
     <Records art="hostel-empty" label="Wardens" none="No hostels yet." columns={[{ label: "Hostel", width: "40%" }, { label: "Warden" }]}
-      rows={hostels.map((h) => ({ id: h.id, name: h.name, cells: [h.name, name(h.warden_staff_id)], body: <NameWarden h={h} staff={staff} /> }))} />
+      rows={hostels.map((h) => ({ id: h.id, name: h.name, cells: [h.name, h.warden_staff_id ? <StaffName key="w" id={h.warden_staff_id} name={name(h.warden_staff_id)} /> : name(h.warden_staff_id)], body: <NameWarden h={h} staff={staff} /> }))} />
   );
 }
 function NameWarden({ h, staff }: { h: { id: number; name: string; warden_staff_id: number | null }; staff: { id: number; name: string }[] }) {
