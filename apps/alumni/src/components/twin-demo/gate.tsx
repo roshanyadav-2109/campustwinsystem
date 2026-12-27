@@ -28,7 +28,7 @@ async function demoReady(): Promise<boolean> {
   return ok;
 }
 
-export async function TwinDemoGate({ ctx }: { ctx: TwinCtx }) {
+export async function TwinDemoGate({ ctx, variant }: { ctx: TwinCtx; variant?: "list" | "rail" | "top" | "bar" }) {
   if (!IS_SANDBOX_BUILD || !(await demoReady())) return null;
-  return <TwinDemo ctx={ctx} />;
+  return <TwinDemo ctx={ctx} variant={variant} />;
 }

@@ -1,18 +1,39 @@
 "use client";
-// Twin AI chat for the investor demo: SCRIPTED, no model is called. Play types the person's messages into the composer, attaches
-// the file chip, sends, and Twin answers with a typing indicator, short work notes, streamed text, a result card and links into
-// real pages. The script follows the product and role (chat-scripts.ts). SAME FILE in CampusTwin and every Eternity app.
+// Twin AI chat for the investor demo: SCRIPTED, no model is called. It opens over the page and the second menu (full), like the
+// chat apps people know, or sits beside the page (side). The questions follow the product and role (chat-scripts.ts).
+// SAME FILE in CampusTwin and every Eternity app.
 import { useEffect, useRef, useState } from "react";
 import { Cell } from "./cell";
 import { chatScript, type Card, type Turn } from "./chat-scripts";
 import { demoAllowed, reduced } from "./agent";
 import type { TwinCtx } from "./scenarios";
 
-type Msg =
-  | { from: "me"; text: string; file?: Turn["file"] }
-  | { from: "twin"; text: string; notes: { text: string; done: boolean }[]; card?: Card; links?: Turn["links"]; shown: number; cardOn: boolean; typing: boolean };
+type Mine = { from: "me"; text: string; file?: Turn["file"] };
+type Twins = { from: "twin"; text: string; notes: { text: string; done: boolean }[]; card?: Card; links?: Turn["links"]; shown: number; cardOn: boolean; typing: boolean };
+type Msg = Mine | Twins;
+type Talk = { id: string; title: string; msgs: Msg[] };
 
+const KEPT = "twd-chat-v2";
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const settle = (m: Msg): Msg => (m.from === "me" ? m : { ...m, typing: false, shown: m.text.split(" ").length, cardOn: true, notes: m.notes.map((n) => ({ ...n, done: true })) });
+
+function keptTalks(who: string): { talks: Talk[]; at: string } {
+  try {
+    const k = JSON.parse(sessionStorage.getItem(KEPT) ?? "null") as { who: string; talks: Talk[]; at: string } | null;
+    if (k && k.who === who) return { talks: k.talks.map((t) => ({ ...t, msgs: t.msgs.map(settle) })), at: k.at };
+  } catch { /* storage off */ }
+  return { talks: [], at: "" };
+}
+
+const I = ({ d, size = 18, w = 1.6 }: { d: string; size?: number; w?: number }) => <svg width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
+const D = {
+  x: "M5 5l10 10M15 5L5 15",
+  side: "M3 5.5A1.5 1.5 0 014.5 4h11A1.5 1.5 0 0117 5.5v9a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 013 14.5zM12 4v12",
+  full: "M8 4H4v4M12 16h4v-4M4 4l5 5M16 16l-5-5",
+  pen: "M4 16h3l8.5-8.5a1.8 1.8 0 00-3-3L4 13zM11.5 5.5l3 3",
+  up: "M10 16V4M4.5 9.5L10 4l5.5 5.5",
+  plus: "M10 4v12M4 10h12",
+};
 
 function FileChip({ f, onRemove }: { f: NonNullable<Turn["file"]>; onRemove?: () => void }) {
   const tone = f.kind === "pdf" ? "#D7262E" : f.kind === "xlsx" ? "#1d6f42" : "#3b4049";
@@ -20,197 +41,179 @@ function FileChip({ f, onRemove }: { f: NonNullable<Turn["file"]>; onRemove?: ()
     <span className="twc-file">
       <span className="twc-ext" style={{ background: tone }}>{f.kind.toUpperCase()}</span>
       <span><b>{f.name}</b><small>{f.size}</small></span>
-      {onRemove && <button type="button" aria-label="Remove file" onClick={onRemove}>×</button>}
+      {onRemove && <button type="button" aria-label="Remove file" onClick={onRemove}><I d={D.x} size={14} /></button>}
     </span>
   );
 }
 
 function CardView({ c }: { c: Card }) {
-  if (c.kind === "table") return (
-    <div className="twc-card"><div className="twc-ct">{c.title}</div>
-      <table><thead><tr>{c.head.map((h) => <th key={h}>{h}</th>)}</tr></thead>
-        <tbody>{c.rows.map((r, i) => <tr key={i}>{r.map((x, j) => <td key={j} className={x.startsWith("!") ? "warn" : undefined}>{x.replace(/^!/, "")}</td>)}</tr>)}</tbody></table>
-      {c.foot && <div className="twc-cf">{c.foot}</div>}</div>
-  );
-  if (c.kind === "stats") return (
-    <div className="twc-card"><div className="twc-ct">{c.title}</div>
-      <div className="twc-stats">{c.items.map(([k, v]) => <div key={k}><b>{v}</b><span>{k}</span></div>)}</div>
-      {c.foot && <div className="twc-cf">{c.foot}</div>}</div>
-  );
   return (
-    <div className="twc-card"><div className="twc-ct">{c.title}</div>
-      <ol className={c.kind === "draft" ? "twc-draft" : "twc-list"}>{c.items.map((x) => <li key={x}>{x}</li>)}</ol>
-      {c.foot && <div className="twc-cf">{c.foot}</div>}</div>
+    <div className="twc-card">
+      <h3>{c.title}</h3>
+      {c.kind === "table" ? (
+        <div className="twc-scroll"><table><thead><tr>{c.head.map((h) => <th key={h}>{h}</th>)}</tr></thead>
+          <tbody>{c.rows.map((r, i) => <tr key={i}>{r.map((x, j) => <td key={j} className={x.startsWith("!") ? "warn" : undefined}>{x.replace(/^!/, "")}</td>)}</tr>)}</tbody></table></div>
+      ) : c.kind === "stats" ? (
+        <div className="twc-stats">{c.items.map(([k, v]) => <div key={k}><span>{k}</span><b>{v}</b></div>)}</div>
+      ) : (
+        <ol className={c.kind === "draft" ? "draft" : undefined}>{c.items.map((x) => <li key={x}>{x}</li>)}</ol>
+      )}
+      {c.foot && <p>{c.foot}</p>}
+    </div>
   );
 }
 
-export function ChatPanel({ ctx, onClose }: { ctx: TwinCtx; onClose: () => void }) {
+export function Chat({ ctx, mode, onMode, onClose }: { ctx: TwinCtx; mode: "full" | "side"; onMode: (m: "full" | "side") => void; onClose: () => void }) {
   const script = chatScript(ctx);
-  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const who = `${ctx.product}:${ctx.role}:${ctx.who ?? ""}`;
+  const [start] = useState(() => keptTalks(who));
+  const [talks, setTalks] = useState<Talk[]>(start.talks);
+  const [at, setAt] = useState(start.at);
   const [draft, setDraft] = useState("");
   const [file, setFile] = useState<Turn["file"] | undefined>();
-  const [playing, setPlaying] = useState(false);
+  const [busy, setBusy] = useState(false);
   const run = useRef(0);
   const list = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
+  const msgs = talks.find((t) => t.id === at)?.msgs ?? [];
+  // an office sign-in belongs to the post, not to a person: greeted without a name
+  const first = /office|account|admin|cashier|principal|cell|school|college/i.test(ctx.who ?? "") || ctx.role === "office" ? "" : (ctx.who ?? "").replace(/^(mr|mrs|ms|dr|prof)\.?\s+/i, "").split(" ")[0];
+  const hour = new Date().getHours();
+  const hello = `Good ${hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}, ${first}`;
 
-  useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight }); }, [msgs]);
+  useEffect(() => { try { sessionStorage.setItem(KEPT, JSON.stringify({ who, talks: talks.slice(0, 12), at })); } catch { /* storage off */ } }, [talks, at, who]);
+  useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight }); }, [talks, at, mode]);
   useEffect(() => () => { run.current++; }, []);
-  useEffect(() => { const t = box.current; if (t) { t.style.height = "auto"; t.style.height = `${Math.min(160, t.scrollHeight)}px`; } }, [draft]);
+  useEffect(() => { const t = box.current; if (t) { t.style.height = "auto"; t.style.height = `${Math.min(180, t.scrollHeight)}px`; } }, [draft, mode]);
+  useEffect(() => { box.current?.focus(); }, [at, mode]);
 
-  const patchLast = (f: (m: Extract<Msg, { from: "twin" }>) => Extract<Msg, { from: "twin" }>) =>
-    setMsgs((all) => { const i = all.length - 1; const m = all[i]; return m && m.from === "twin" ? [...all.slice(0, i), f(m)] : all; });
+  const edit = (id: string, f: (m: Msg[]) => Msg[]) => setTalks((all) => all.map((t) => (t.id === id ? { ...t, msgs: f(t.msgs) } : t)));
+  const last = (id: string, f: (m: Twins) => Twins) => edit(id, (m) => { const z = m.at(-1); return z?.from === "twin" ? [...m.slice(0, -1), f(z)] : m; });
 
-  async function answer(turn: Turn, tk: number, fast: boolean) {
-    const ok = () => tk === run.current;
-    setMsgs((m) => [...m, { from: "twin", text: turn.reply, notes: [], shown: 0, cardOn: false, typing: true, card: turn.card, links: turn.links }]);
-    await sleep(fast ? 100 : 900); if (!ok()) return;
-    patchLast((m) => ({ ...m, typing: false }));
-    for (const n of turn.notes ?? []) {
-      patchLast((m) => ({ ...m, notes: [...m.notes, { text: n, done: false }] }));
-      await sleep(fast ? 80 : 650 + n.length * 8); if (!ok()) return;
-      patchLast((m) => ({ ...m, notes: m.notes.map((x, i) => (i === m.notes.length - 1 ? { ...x, done: true } : x)) }));
-    }
-    const words = turn.reply.split(" ");
-    for (let i = 1; i <= words.length; i++) {
-      if (!ok()) return;
-      patchLast((m) => ({ ...m, shown: i }));
-      if (!fast) await sleep(28 + Math.random() * 40);
-    }
-    await sleep(fast ? 50 : 250); if (!ok()) return;
-    patchLast((m) => ({ ...m, cardOn: true }));
-  }
-
-  async function play() {
-    if (!demoAllowed() || !script) return;
-    const tk = ++run.current;
-    const fast = reduced();
-    setMsgs([]); setDraft(""); setFile(undefined); setPlaying(true);
-    const ok = () => tk === run.current;
+  async function answer(id: string, turn: Turn) {
+    const tk = ++run.current, fast = reduced(), ok = () => tk === run.current;
+    setBusy(true);
     try {
-      for (const turn of script.turns) {
-        await sleep(fast ? 200 : 700); if (!ok()) return;
-        if (turn.file) { setFile(turn.file); await sleep(fast ? 100 : 600); }
-        for (let i = 1; i <= turn.user.length; i++) {
-          if (!ok()) return;
-          setDraft(turn.user.slice(0, i));
-          if (!fast) await sleep(22 + Math.random() * 38);
-        }
-        await sleep(fast ? 100 : 450); if (!ok()) return;
-        setMsgs((m) => [...m, { from: "me", text: turn.user, file: turn.file }]);
-        setDraft(""); setFile(undefined);
-        await answer(turn, tk, fast);
-        if (!ok()) return;
-        await sleep(fast ? 300 : 1400);
+      edit(id, (m) => [...m, { from: "twin", text: turn.reply, notes: [], shown: 0, cardOn: false, typing: true, card: turn.card, links: turn.links }]);
+      await sleep(fast ? 100 : 800); if (!ok()) return;
+      last(id, (m) => ({ ...m, typing: false }));
+      for (const n of turn.notes ?? []) {
+        last(id, (m) => ({ ...m, notes: [...m.notes, { text: n, done: false }] }));
+        await sleep(fast ? 80 : 650 + n.length * 8); if (!ok()) return;
+        last(id, (m) => ({ ...m, notes: m.notes.map((x) => ({ ...x, done: true })) }));
       }
-    } finally { if (tk === run.current) setPlaying(false); }
+      const words = turn.reply.split(" ").length;
+      for (let i = 1; i <= words; i++) {
+        if (!ok()) return;
+        last(id, (m) => ({ ...m, shown: i }));
+        if (!fast) await sleep(26 + Math.random() * 34);
+      }
+      await sleep(fast ? 50 : 200); if (!ok()) return;
+      last(id, (m) => ({ ...m, cardOn: true }));
+    } finally { if (tk === run.current) setBusy(false); }
   }
 
-  function stopPlay() { run.current++; setPlaying(false); setDraft(""); setFile(undefined); }
+  function halt() { run.current++; setBusy(false); setTalks((all) => all.map((t) => (t.id === at ? { ...t, msgs: t.msgs.map((m) => (m.from === "twin" ? { ...m, typing: false } : m)) } : t))); }
 
-  function send() {
-    const text = draft.trim();
-    if (!text || playing) return;
-    const tk = ++run.current;
-    setMsgs((m) => [...m, { from: "me", text, file }]);
+  function ask(text: string, withFile?: Turn["file"], known?: Turn) {
+    if (!demoAllowed() || busy || !text) return;
+    const turn = known ?? script?.turns.find((t) => t.user.toLowerCase() === text.toLowerCase())
+      ?? { user: text, reply: "Twin is in beta, so in this demo it answers prepared questions only. Start a new chat to see them." };
+    let id = at;
+    if (!msgs.length) { id = `t${Date.now()}`; const t: Talk = { id, title: text, msgs: [] }; setTalks((all) => [t, ...all]); setAt(id); }
+    setTalks((all) => all.map((t) => (t.id === id ? { ...t, msgs: [...t.msgs, { from: "me", text, file: withFile }] } : t)));
     setDraft(""); setFile(undefined);
-    void answer({ user: text, reply: "This is the investor demo, so Twin answers from a prepared script here. Press Play to watch a full conversation for this role, or open Twin Agent to see it work on the real screens." }, tk, reduced());
+    void answer(id, turn);
   }
 
-  return (
-    <section className="twd-panel twc twd-live" aria-label="Twin AI" role="dialog">
-      <style>{CHAT_CSS}</style>
-      <div className="twd-hd">
-        <Cell size={38} live />
-        <div><b>Twin AI</b><span>{script?.title ?? "Ask about your institution"}</span></div>
-        <button type="button" className="twd-x" aria-label="Close" onClick={() => { stopPlay(); onClose(); }}>×</button>
+  function fresh() { halt(); setAt(""); setDraft(""); setFile(undefined); }
+  function openTalk(id: string) { halt(); setAt(id); }
+
+  // what is left to try in this chat; a new chat offers them all
+  const asked = new Set(msgs.filter((m) => m.from === "me").map((m) => m.text));
+  const next = (script?.turns ?? []).filter((t) => !asked.has(t.user));
+
+  const composer = (
+    <form className="twc-comp" onSubmit={(e) => { e.preventDefault(); ask(draft.trim(), file); }}>
+      {file && <div className="twc-att"><FileChip f={file} onRemove={() => setFile(undefined)} /></div>}
+      <textarea ref={box} rows={1} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Ask Twin" aria-label="Message Twin"
+        onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); ask(draft.trim(), file); } }} />
+      <div className="twc-row">
+        <button type="button" className="twc-ic" aria-label="Attach a file" title="Attach a file" onClick={() => setFile({ name: "Notes.pdf", kind: "pdf", size: "120 KB" })}><I d={D.plus} size={20} /></button>
+        {busy
+          ? <button type="button" className="twc-send" aria-label="Stop" onClick={halt}><i /></button>
+          : <button type="submit" className="twc-send" aria-label="Send" disabled={!draft.trim()}><I d={D.up} size={17} w={2} /></button>}
       </div>
-      <div className="twd-body twc-list-wrap" ref={list} aria-live="polite">
-        {msgs.length === 0 && (
-          <div className="twc-empty">
-            <Cell size={54} live />
-            <p>Press Play to watch Twin work through a real task for this role.</p>
-            <button type="button" className="twd-play" onClick={() => void play()} disabled={!script}>Play</button>
-          </div>
-        )}
-        {msgs.map((m, i) => m.from === "me" ? (
-          <div key={i} className="twc-me">{m.file && <FileChip f={m.file} />}<div className="twc-bub">{m.text}</div></div>
-        ) : (
-          <div key={i} className="twc-twin">
-            <Cell size={24} live={m.typing || m.shown < m.text.split(" ").length} />
-            <div className="twc-tb">
-              {m.typing && <span className="twc-dots" aria-label="Twin is typing"><i /><i /><i /></span>}
-              {m.notes.map((n, j) => <div key={j} className={`twc-note${n.done ? " done" : ""}`}><span className="tk" />{n.text}</div>)}
-              {m.shown > 0 && <p>{m.text.split(" ").slice(0, m.shown).join(" ")}</p>}
-              {m.cardOn && m.card && <CardView c={m.card} />}
-              {m.cardOn && m.links && <div className="twc-links">{m.links.map((l) => <a key={l.href} href={l.href}>{l.label} →</a>)}</div>}
-            </div>
-          </div>
-        ))}
-      </div>
-      <form className="twc-comp" onSubmit={(e) => { e.preventDefault(); send(); }}>
-        {file && <div style={{ padding: "8px 10px 0" }}><FileChip f={file} onRemove={playing ? undefined : () => setFile(undefined)} /></div>}
-        <textarea ref={box} rows={1} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Ask Twin…" aria-label="Message Twin" readOnly={playing}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
-        <div className="twc-row">
-          <button type="button" className="twc-ic" aria-label="Attach a file" title="Attach a file" disabled={playing}
-            onClick={() => setFile({ name: "Notes.pdf", kind: "pdf", size: "120 KB" })}>
-            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><path d="M14.5 9.5l-5.3 5.3a3.2 3.2 0 01-4.5-4.5l6-6a2.1 2.1 0 013 3l-6 6a1 1 0 01-1.5-1.5l5.3-5.3" /></svg>
-          </button>
-          {playing
-            ? <button type="button" className="twc-play-s" onClick={stopPlay}>Stop</button>
-            : <button type="button" className="twc-play-s" onClick={() => void play()} disabled={!script}>Play</button>}
-          <button type="submit" className="twc-send" aria-label="Send" disabled={!draft.trim() || playing}>
-            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M10 16V4M4.5 9.5L10 4l5.5 5.5" /></svg>
-          </button>
+    </form>
+  );
+  const tries = (items: Turn[]) => items.length > 0 && !busy && (
+    <div className="twc-try">{items.map((t) => <button key={t.user} type="button" onClick={() => ask(t.user, t.file, t)}>{t.user}</button>)}</div>
+  );
+
+  const talk = (
+    <div className="twc-talk">
+      {msgs.length === 0 ? (
+        <div className="twc-new">
+          <Cell size={mode === "full" ? 60 : 52} live />
+          <h2>{first ? hello : "How can I help?"}</h2>
+          {mode === "full" && composer}
+          {tries(next)}
         </div>
-      </form>
+      ) : (
+        <div className="twc-flow" ref={list} aria-live="polite">
+          <div className="twc-in">
+            {msgs.map((m, i) => m.from === "me" ? (
+              <div key={i} className="twc-me">{m.file && <FileChip f={m.file} />}<div className="twc-bub">{m.text}</div></div>
+            ) : (
+              <div key={i} className="twc-twin">
+                <Cell size={26} live={busy && i === msgs.length - 1} />
+                <div className="twc-tb">
+                  {m.typing && <span className="twc-dots" aria-label="Twin is thinking"><i /><i /><i /></span>}
+                  {m.notes.map((n, j) => <div key={j} className={`twc-note${n.done ? " done" : ""}`}>{n.text}</div>)}
+                  {m.shown > 0 && <p>{m.text.split(" ").slice(0, m.shown).join(" ")}</p>}
+                  {m.cardOn && m.card && <CardView c={m.card} />}
+                  {/* a page opened from the chat keeps the chat beside it */}
+                  {m.cardOn && m.links && <div className="twc-links">{m.links.map((l) => <a key={l.href} href={l.href} onClick={() => onMode("side")}>{l.label}</a>)}</div>}
+                </div>
+              </div>
+            ))}
+            {tries(next.slice(0, 2))}
+          </div>
+        </div>
+      )}
+      {(mode === "side" || msgs.length > 0) && <div className="twc-foot">{composer}</div>}
+      <small className="twc-care">Twin is in beta and can make mistakes. Check important details.</small>
+    </div>
+  );
+
+  if (mode === "side") return (
+    <section className="twd-side twc" aria-label="Twin AI" role="complementary">
+      <header className="twd-sh">
+        <Cell size={20} /><b>Twin AI</b><span className="twd-beta">Beta</span>
+        <button type="button" className="twd-ib" aria-label="New chat" title="New chat" onClick={fresh}><I d={D.pen} /></button>
+        <button type="button" className="twd-ib" aria-label="Full screen" title="Full screen" onClick={() => onMode("full")}><I d={D.full} /></button>
+        <button type="button" className="twd-ib" aria-label="Close Twin AI" title="Close" onClick={() => { halt(); onClose(); }}><I d={D.x} /></button>
+      </header>
+      <div className="twd-sheet">{talk}</div>
+    </section>
+  );
+  return (
+    <section className="twc twc-full" aria-label="Twin AI">
+      <aside>
+        <button type="button" className="twc-fresh" onClick={fresh}><I d={D.pen} />New chat</button>
+        {talks.length > 0 && <h3>Chats</h3>}
+        <nav aria-label="Chats">
+          {talks.map((t) => <button key={t.id} type="button" aria-current={t.id === at || undefined} title={t.title} onClick={() => openTalk(t.id)}>{t.title}</button>)}
+        </nav>
+      </aside>
+      <div className="twc-page">
+        <header>
+          <b>Twin AI</b><span className="twd-beta">Beta</span>
+          <button type="button" className="twd-ib" title="Keep it beside the page" onClick={() => onMode("side")}><I d={D.side} /><span>Side panel</span></button>
+          <button type="button" className="twd-ib" aria-label="Close Twin AI" title="Close (Esc)" onClick={() => { halt(); onClose(); }}><I d={D.x} /></button>
+        </header>
+        {talk}
+      </div>
     </section>
   );
 }
-
-const CHAT_CSS = `
-.twc .twd-body{background:#fafafb}
-.twc-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;color:#3b4049;font-size:14px;padding:20px}
-.twc-me{display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin:6px 0 14px}
-.twc-bub{max-width:85%;background:#16181d;color:#fff;border-radius:14px 14px 4px 14px;padding:9px 13px;font-size:14px;line-height:1.45;white-space:pre-wrap}
-.twc-twin{display:flex;gap:10px;margin:6px 0 16px}
-.twc-tb{flex:1;min-width:0;font-size:14px;line-height:1.5;color:#16181d}
-.twc-tb p{margin:0 0 4px}
-.twc-dots{display:inline-flex;gap:4px;padding:8px 0}.twc-dots i{width:6px;height:6px;border-radius:50%;background:#E8772E;animation:twc-dot 1s infinite}
-.twc-dots i:nth-child(2){animation-delay:.15s}.twc-dots i:nth-child(3){animation-delay:.3s}
-@keyframes twc-dot{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
-.twc-note{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#6b7280;margin:2px 0}
-.twc-note .tk{width:12px;height:12px;border-radius:50%;border:2px solid #E8772E;border-top-color:transparent;animation:twd-spin .8s linear infinite}
-.twc-note.done .tk{animation:none;border-color:#1f9d55;background:#1f9d55}
-.twc-card{margin:8px 0 4px;border:1px solid #e4e6ea;border-radius:10px;background:#fff;overflow:hidden;animation:twc-in .35s ease-out}
-@keyframes twc-in{from{opacity:0;transform:translateY(6px)}}
-.twc-ct{padding:9px 12px;font-size:12.5px;font-weight:600;color:#3b4049;border-bottom:1px solid #f0f1f3}
-.twc-card table{width:100%;border-collapse:collapse;font-size:12.5px}
-.twc-card th{text-align:left;font-weight:500;color:#6b7280;padding:6px 12px;background:#fafafb}
-.twc-card td{padding:6px 12px;border-top:1px solid #f3f4f6}
-.twc-card td.warn{color:#b45309;font-weight:600}
-.twc-cf{padding:8px 12px;font-size:12.5px;color:#6b7280;border-top:1px solid #f0f1f3}
-.twc-stats{display:grid;grid-template-columns:repeat(3,1fr)}
-.twc-stats div{padding:10px 12px;border-right:1px solid #f0f1f3}.twc-stats div:last-child{border-right:0}
-.twc-stats b{display:block;font-size:18px;font-weight:700}.twc-stats span{font-size:12px;color:#6b7280}
-.twc-list,.twc-draft{margin:0;padding:8px 12px 8px 30px;font-size:13px;line-height:1.6}
-.twc-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.twc-links a{font-size:13px;font-weight:600;color:#c95c18;text-decoration:none;border:1px solid #f3d3bb;background:#fff6ec;border-radius:7px;padding:5px 10px}
-.twc-links a:hover{background:#ffeedd}
-.twc-file{display:inline-flex;align-items:center;gap:9px;border:1px solid #e4e6ea;background:#fff;border-radius:9px;padding:6px 10px 6px 6px;font-size:12.5px;max-width:100%}
-.twc-file b{display:block;font-weight:600;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.twc-file small{color:#6b7280}
-.twc-file button{border:0;background:none;cursor:pointer;color:#6b7280;font-size:16px}
-.twc-ext{display:grid;place-items:center;width:32px;height:36px;border-radius:5px;color:#fff;font-size:10px;font-weight:700}
-.twc-comp{margin:0 12px 12px;border:1px solid #d9dce1;border-radius:14px;background:#fff}
-.twc-comp:focus-within{border-color:#9aa0a8}
-.twc-comp textarea{display:block;width:100%;resize:none;border:0;outline:0;background:transparent;padding:11px 13px 4px;font:inherit;font-size:14px;line-height:1.45;min-height:44px;max-height:160px;color:#16181d}
-.twc-row{display:flex;align-items:center;gap:6px;padding:4px 8px 8px}
-.twc-ic{width:32px;height:32px;border-radius:8px;border:0;background:transparent;color:#6b7280;cursor:pointer;display:grid;place-items:center}
-.twc-ic:hover{background:#f2f3f5;color:#16181d}
-.twc-play-s{margin-left:auto;height:30px;padding:0 12px;border-radius:8px;border:1px solid #e4e6ea;background:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
-.twc-send{width:32px;height:32px;border-radius:9px;border:0;background:#E8772E;color:#fff;cursor:pointer;display:grid;place-items:center}
-.twc-send:disabled{background:#f1c7a7;cursor:default}
-.twc .twd-foot{display:none}
-@media (prefers-reduced-motion: reduce){.twc-dots i,.twc-note .tk,.twc-card{animation:none !important}}
-`;

@@ -52,3 +52,11 @@ form:has(select[name="then"] option[value=""]:checked) label[for="req-body"]::af
   content: " *";
   color: var(--color-cx-bad);
 }
+
+/* Twin (demo builds; owner, 27 Dec 2026): the page gives its side panel room at the right */
+html:root { --twd-left:232px;--twd-top:48px;--twd-frame:var(--color-cx-bar,#141518) }
+@media screen and (min-width: 1024px) {
+  html[data-twin="side"] main { max-width: none; padding-right: calc(var(--twd-w, 380px) + 24px); }
+  html[data-twin="full"] body { overflow: hidden; }
+}
+@media (max-width: 1023px) { html:root { --twd-left: 0px; } }

@@ -54,7 +54,7 @@ export function agentScenario(c: TwinCtx): Scenario | null {
         ] : [
           { do: "go", path: "/dashboard/settings/student-menu", say: "Opening Settings, Student menu" } as Step,
           { do: "check", target: { sel: "#sm-leave" }, on: true, say: "Letting students apply for leave themselves" } as Step,
-          { do: "click", target: { twin: "student-menu-save" }, say: "Saving the student menu" } as Step,
+          { do: "click", target: { twin: "student-menu-save" }, say: "Saving the student menu", when: { exists: { twin: "student-menu-save" } } } as Step,
           { do: "wait", for: { sel: "main [role=status]" }, ms: 8000 } as Step,
         ]),
         { do: "go", path: "/dashboard/students", say: "Opening the student list to show the new admissions" },

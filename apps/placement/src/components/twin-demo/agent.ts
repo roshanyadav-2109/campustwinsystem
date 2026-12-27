@@ -1,5 +1,5 @@
 // Twin Agent step-runner (investor demo, demo builds only). SAME FILE in CampusTwin and every Eternity app. It drives the real
-// page like a person would: an orange cursor moves, fields are typed at human speed, options picked, a bundled sample file
+// page like a person would: a blue cursor moves, fields are typed at human speed, options picked, a bundled sample file
 // attached, buttons pressed. Progress is kept in sessionStorage so a full page load resumes at the next step. A step whose
 // target does not appear in time is narrated and skipped, never stalled. Stop always cancels and hands control back.
 import { agentScenario, type Scenario, type Step, type Target, type TwinCtx, type When } from "./scenarios";
@@ -107,7 +107,7 @@ function setValue(el: HTMLElement, v: string) {
 }
 
 // ---------- the cursor ----------
-const CURSOR_SVG = `<svg width="30" height="40" viewBox="0 0 26 36" aria-hidden="true"><path d="M2 2 L2 28 L8.6 22 L13 32.4 L17.6 30.4 L13.3 20.4 L22.4 20.4 Z" fill="#E8772E" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>`;
+const CURSOR_SVG = `<svg width="30" height="40" viewBox="0 0 26 36" aria-hidden="true"><path d="M2 2 L2 28 L8.6 22 L13 32.4 L17.6 30.4 L13.3 20.4 L22.4 20.4 Z" fill="#2f7de1" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
 function cursorEl(): HTMLElement {
   let c = document.querySelector<HTMLElement>(".twd-cursor");
   if (!c) {
@@ -301,6 +301,15 @@ export function stop() {
   state = { ...state, phase: "stopped" };
   emit(); save();
   removeCursor();
+}
+/** After Stop: takes up the work at the step it was on. */
+export function carryOn() {
+  if (!demoAllowed() || state.phase !== "stopped" || !state.scenario) return;
+  const tk = ++token;
+  state = { ...state, phase: "run", log: state.log.map((l) => (l.state === "active" ? { ...l, state: "done" } : l)), at: Date.now() };
+  emit(); save();
+  cursorEl();
+  void loop(tk);
 }
 export function close() { token++; state = empty(); emit(); save(); removeCursor(); }
 
