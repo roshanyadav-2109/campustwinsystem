@@ -19,6 +19,7 @@ import Link from "@/components/ui/hover-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { SearchBox } from "@/components/search-box";
 import { TableTools } from "@/ui/table-tools";
+import { PhoneTables } from "@/ui/phone-tables";
 import { SearchContext } from "@/components/search-context";
 import { buildIndex } from "@/lib/search/catalogue";
 import { NavProgress } from "@/components/nav-progress";
@@ -406,6 +407,7 @@ export function AppShell({
           {role === "guardian" && <Suspense fallback={null}><ChildFromUrl /></Suspense>}
           <PhoneBack trail={trail} />
           <TableTools />
+          <PhoneTables />
           {children}
         </main>
 

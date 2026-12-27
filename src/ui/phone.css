@@ -1,0 +1,43 @@
+/* Pages on phones and tablets (owner, 28 Dec 2026): nothing runs off the screen, no name is cut short, every card reads on its own.
+   The bars and the menu are in shell.css, the sheets at the end of kit.css. */
+@media screen and (max-width: 1023px) {
+  /* ---------- wide lists: a block for each row (phone-tables.tsx) */
+  :root:root:root:root:root:root .ct main table[data-phone="stack"] { display: block; width: 100%; min-width: 0; border: 0; outline: 0; background: none; }
+  :root:root:root:root:root:root .ct main table[data-phone="stack"] > thead { display: none; }
+  :root:root:root:root:root:root .ct main table[data-phone="stack"] > :is(tbody, tfoot) { display: grid; gap: 8px; }
+  :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr:not([data-tt-off]) { position: relative; display: grid; gap: 8px; padding: 16px; border-radius: 10px; background: #f4f5f6; }
+  :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr[data-under]::before { content: attr(data-under); font-size: 13.5px; line-height: 19px; color: #4d5158; }
+  :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > :is(td, th) { display: none; }
+  :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > [data-l] { position: relative; display: block; width: auto; min-width: 0; height: auto; min-height: 21px; padding: 0 0 0 118px; border: 0; background: none; box-shadow: none; text-align: left; font-size: 15px; font-weight: 500; line-height: 21px; white-space: normal; overflow-wrap: anywhere; }
+  :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > [data-l]::before { content: attr(data-l); position: absolute; left: 0; top: 0; width: 106px; font-size: 13.5px; font-weight: 400; line-height: 21px; color: #4d5158; }
+  :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > :is([data-lead], [data-l=""]) { padding-left: 0; }
+  :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > :is([data-lead], [data-l=""])::before { content: none; }
+  :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > [data-lead] { order: -1; margin-bottom: 2px; padding-right: 36px; font-size: 16px; font-weight: 600; line-height: 22px; }
+  /* the arrow that opens a row stands at the top right */
+  :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > [data-l=""]:last-child:not(:has(button, input, a:not(:has(> svg:only-child)))) { position: absolute; right: 14px; top: 15px; }
+  /* ---------- grids slide inside their own frame */
+  :root:root:root:root:root:root .ct main table[data-phone="slide"] { display: block; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+
+  /* ---------- whole words */
+  :root:root:root:root:root .ct main .truncate { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+  :root:root:root:root:root .ct main nav[class*="quick"] li { display: grid; }
+  :root:root:root:root:root .ct main nav[class*="quick"] a { height: auto; min-height: 92px; align-content: start; padding: 10px 2px 8px; }
+  :root:root:root:root:root .ct main nav[class*="quick"] a > span { overflow: visible; white-space: normal; text-align: center; text-wrap: balance; font-size: 12.5px; line-height: 16px; letter-spacing: -.01em; }
+  :root:root:root:root:root .ct main :is(button, a)[class*="_msg"] { height: auto; padding-block: 10px; }
+  :root:root:root:root:root .ct main [class*="_msg"] > :nth-child(2) { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+
+  /* ---------- filters: never wider than the screen; their lists come from below */
+  :root:root:root:root:root .ct main .ct-filterbar > * { max-width: 100%; }
+  :root:root:root:root:root .ct main .ct-filter { height: auto; min-height: 42px; max-width: 100%; padding-block: 8px; white-space: normal; text-align: left; }
+  :root:root:root:root:root .ct main .ct-filter > span { min-width: 0; overflow-wrap: anywhere; }
+  :root:root:root:root:root .ct main .ct-filter > svg { flex: none; }
+  :root:root:root:root:root .ct main .ct-filterbar :is(form[role="search"], div:has(> form[role="search"])) { width: 100%; max-width: none; margin-left: 0; }
+  :root:root:root:root:root .ct main :is(.ct-menu, .ct-fm-panel) { position: fixed; z-index: 70; inset: auto 0 0; width: 100%; max-width: none; max-height: 70dvh; overflow-y: auto; overscroll-behavior: contain; transform: none; padding: 16px 12px calc(16px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; box-shadow: 0 0 0 100vmax rgb(17 18 21 / .5); animation: kc-sheet .28s cubic-bezier(.16, 1, .3, 1); }
+  :root:root:root:root:root .ct main :is(.ct-fm-opt, .ct-menu > a) { min-height: 48px; padding: 12px; font-size: 16px; line-height: 22px; white-space: normal; }
+
+  /* ---------- a chart's note stays inside its card */
+  :root:root:root .ct main :is(.ct-bar, .ct-hit) > b { width: max-content; max-width: 60vw; white-space: normal; }
+  :root:root:root .ct main .ct-bar:nth-last-child(-n + 2) > b, :root:root:root .ct main .ct-hit:nth-last-child(-n + 3) > b { left: auto; right: 0; transform: none; }
+  :root:root:root .ct main .ct-bar:nth-child(-n + 2):not(:nth-last-child(-n + 2)) > b, :root:root:root .ct main .ct-hit:nth-child(-n + 3):not(:nth-last-child(-n + 3)) > b { left: 0; right: auto; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { :root:root:root:root:root .ct main :is(.ct-menu, .ct-fm-panel) { animation: none; } }

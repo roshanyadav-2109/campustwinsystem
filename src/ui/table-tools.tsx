@@ -20,7 +20,7 @@ type Sorted = HTMLTableElement & { ttSorted?: boolean };
 const live = (el: Element) => Object.keys(el).some((k) => k.startsWith("__reactFiber$"));
 const BLOCK = /^(DIV|P|LI|UL|OL|SMALL|BR|DT|DD|H[1-6])$/;
 /** the first line a cell shows, without initials, icons and words meant only for screen readers */
-function words(cell: Element): string {
+export function words(cell: Element): string {
   const lines = [""];
   const walk = (n: Node, all: boolean) => {
     if (n.nodeType === 3) { lines[lines.length - 1] += n.textContent; return; }
