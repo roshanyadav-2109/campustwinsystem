@@ -123,7 +123,7 @@ export function StudentReview({ attemptId }: { attemptId: number }) {
       {r === undefined ? <p role="status">Opening your answers</p> : r === null ? <Line bad>Your answers could not be loaded. Refresh the page.</Line> : r.held ? <p>Submitted. The results come here when they are released.</p> : (
         <>
           {r.questions?.some((q) => Number(q.marks) > 0) ? (
-            <VerdictMap questions={r.questions} at="q" centre={r.score != null ? <><b>{num(r.score)}{r.total != null && <small>/{num(r.total)}</small>}</b><span>marks</span></> : <span>Not marked yet</span>}
+            <VerdictMap questions={r.questions} centre={r.score != null ? <><b>{num(r.score)}{r.total != null && <small>/{num(r.total)}</small>}</b><span>marks</span></> : <span>Not marked yet</span>}
               below={(passed != null || !!r.to_mark) && <p className="sheet-verdict">{passed != null && <State kind={passed ? "ok" : "no"} word={passed ? "Passed" : "Not passed"} full />}{passed === false && <span>{num(r.pass_marks)} needed to pass</span>}{!!r.to_mark && <span>{r.to_mark === 1 ? "1 written answer" : `${r.to_mark} written answers`} still to be marked</span>}</p>} />
           ) : (
             <section className="exam-step mb-6">

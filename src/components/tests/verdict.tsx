@@ -41,39 +41,14 @@ const LETTER = (i: number) => String.fromCharCode(65 + i);
 const optionsOf = (q: Q) => (q.kind === "truefalse" ? ["True", "False"] : q.options);
 const holds = (q: Q, a: unknown, i: number) => (a == null ? false : q.kind === "truefalse" ? (a === true) === (i === 0) : Array.isArray(a) ? a.includes(i) : Number(a) === i);
 
-/** One question of the answer sheet: its bubbles as on an OMR sheet, or a word where there is nothing to choose from. */
-function SheetRow({ q, no, at }: { q: Q; no: number; at: string }) {
-  const v = verdictOf(q), known = q.answer != null && v !== "free", opts = CHOICE.has(q.kind) ? optionsOf(q) : null;
-  const told = [WORD[v]]; // the same in words, for a screen reader
-  const bubbles = opts?.map((_, i) => {
-    const picked = holds(q, q.given, i), right = known && holds(q, q.answer, i), name = q.kind === "truefalse" ? (i ? "F" : "T") : LETTER(i);
-    if (picked) told.push(`chose ${name}`);
-    if (right && !picked) told.push(`right answer ${name}`);
-    const look = picked ? (known ? (right ? "right" : "wrong") : v === "wrong" || v === "right" ? v : "picked") : right ? "missed" : undefined;
-    return <i key={i} data-look={look}>{name}</i>;
-  });
-  return (
-    <li>
-      <a href={`#${at}${q.id}`} aria-label={`Question ${no}: ${told.filter(Boolean).join(", ")}`}>
-        <b className="sheet-no">{no}</b>
-        <span className="sheet-pick">{bubbles ?? <span className={`flex items-center gap-2 ${INK[v]}`}>{(v === "right" || v === "wrong") && <Sign kind={v === "right" ? "ok" : "no"} size={18} />}{WORD[v] || "Answered"}</span>}</span>
-        {q.got != null && v !== "free" && <b className={`sheet-got ${INK[v]}`}>{change(Number(q.got))}</b>}
-      </a>
-    </li>
-  );
-}
-
-/** The whole test in one look: a ring of right, wrong and left out round the score, then the answer sheet, question by question:
- *  what was chosen, what was right, the marks it brought (owner, 28 Dec 2026). A row jumps to its question. */
-export function VerdictMap({ questions, at, centre, below }: { questions: Q[]; /** start of each question's id on the page */ at: string; /** the score, inside the ring */ centre?: React.ReactNode; /** passed or not, beside the ring */ below?: React.ReactNode }) {
+/** The whole test in one look: a ring of right, wrong and left out round the score. The questions below show each option (no bubble sheet: owner, 28 Dec 2026). */
+export function VerdictMap({ questions, centre, below }: { questions: Q[]; /** the score, inside the ring */ centre?: React.ReactNode; /** passed or not, beside the ring */ below?: React.ReactNode }) {
   const all = questions.map(verdictOf), count = (v: Verdict) => all.filter((x) => x === v).length;
   const parts = (["right", "part", "wrong", "none", "wait"] as const).map((v) => [v, count(v)] as const).filter(([, n]) => n > 0);
   if (!parts.length) return null;
   const total = parts.reduce((n, [, x]) => n + x, 0), round = 2 * Math.PI * 52, gap = parts.length > 1 ? 4 : 0;
-  const choices = questions.some((q) => CHOICE.has(q.kind)), known = questions.some((q) => q.answer != null);
-  const missed = known && questions.some((q) => CHOICE.has(q.kind) && verdictOf(q) !== "right" && verdictOf(q) !== "free");
   return (
-    <section className="sheet" aria-label="Question by question">
+    <section className="sheet" aria-label="Result">
       <div className="sheet-top">
         <div className="sheet-ring">
           <svg viewBox="0 0 120 120" aria-hidden="true">{parts.map(([v, n], i) => {
@@ -89,14 +64,6 @@ export function VerdictMap({ questions, at, centre, below }: { questions: Q[]; /
           ))}</ul>
         </div>
       </div>
-      <ol className="sheet-rows">{questions.map((q, i) => <SheetRow key={q.id} q={q} no={i + 1} at={at} />)}</ol>
-      {choices && known && (
-        <p className="sheet-key" aria-hidden>
-          <span><i data-look="right">A</i>Chosen, correct</span>
-          {count("wrong") + count("part") > 0 && <span><i data-look="wrong">A</i>Chosen, wrong</span>}
-          {missed && <span><i data-look="missed">A</i>The right answer</span>}
-        </p>
-      )}
     </section>
   );
 }

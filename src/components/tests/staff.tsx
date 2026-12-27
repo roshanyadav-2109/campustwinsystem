@@ -103,7 +103,7 @@ export function Answers({ attemptId }: { attemptId: number }) {
     <div className="space-y-6">
       <Facts facts={[["Score", <b key="s">{r.score != null ? num(r.score) : "Not marked yet"}{r.score != null && r.total != null ? ` of ${num(r.total)}` : ""}</b>], ["Result", pass == null ? null : <State key="r" kind={pass ? "ok" : "no"} word={pass ? "Passed" : "Not passed"} full />],
         ["Pass marks", num(r.pass_marks)], ["Still to be marked", r.to_mark ? `${r.to_mark} written` : null], ["Left the test page", r.leaves > 0 ? `${r.leaves} times` : null]]} />
-      {!!r.questions?.length && <VerdictMap questions={r.questions} at="a" />}
+      {!!r.questions?.length && <VerdictMap questions={r.questions} />}
       {!r.answers_shown && <p>The correct answers are not shown.</p>}
       {problem && <Note ok={false}>{problem}</Note>}
       <ol className="space-y-3">{r.questions?.map((q, i) => {
