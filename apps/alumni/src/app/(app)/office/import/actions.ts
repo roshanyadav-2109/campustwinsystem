@@ -3,38 +3,61 @@ import { revalidatePath } from "next/cache";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { friendly } from "@/lib/format";
-import { toRows } from "@/lib/import";
-import type { ActionResult } from "@/components/action-form";
+import type { ImportRow } from "@/lib/import";
 
-export type ImportResult = ActionResult & { counts?: { inserted: number; updated: number; skipped: number; errors: number; preview: boolean }; problems?: string[] };
-type Prev = ImportResult | null;
+// The database matches and writes (set-based) and checks the person again every time (1155).
+export type Counts = { inserted: number; updated: number; skipped: number; errors: number; preview: boolean; problems: string[] };
+type Answer = { inserted?: number; updated?: number; would_update?: number; skipped?: number; error_count?: number; errors?: { row: number; reason: string }[] };
+type Result<T> = { error?: string; data?: T };
 
-// Rows go to the database 500 at a time; the database does the matching and the writing (set-based).
-async function run(f: FormData, apply: boolean): Promise<ImportResult> {
+const counts = (d: Answer, preview: boolean, line: (row: number) => number): Counts => ({
+  inserted: d.inserted ?? 0, updated: d.updated ?? d.would_update ?? 0, skipped: d.skipped ?? 0, errors: d.error_count ?? 0, preview,
+  problems: (d.errors ?? []).slice(0, 25).map((e) => `row ${line(e.row)}: ${e.reason}`),
+});
+
+export async function previewRows(rows: ImportRow[]): Promise<Result<Counts>> {
   const { db, org } = await getCtx();
-  const product = String(f.get("product") ?? "").trim().toLowerCase();
-  const text = String(f.get("rows") ?? "");
-  if (!text.trim()) return { error: "Paste the list or choose a file." };
-  const grad = !!product;
-  const { rows, error: bad } = toRows(text, grad);
-  if (bad) return { error: bad };
-  let inserted = 0, updated = 0, skipped = 0, errors = 0; const problems: string[] = [];
-  for (let i = 0; i < rows.length; i += 500) {
-    const chunk = rows.slice(i, i + 500);
-    const { data, error } = await loose(db).rpc(grad ? "import_graduates" : "import_members", grad ? { p_org: org.id, p_source_product: product, p_rows: chunk } : { p_org: org.id, p_rows: chunk, p_apply: apply });
-    if (error) return { error: `${i ? `Imported up to row ${i + 1}, then stopped: ` : ""}${friendly(error.message)}` };
-    inserted += data.inserted ?? 0; updated += data.updated ?? data.would_update ?? 0; skipped += data.skipped ?? 0; errors += data.error_count ?? 0;
-    for (const e of (data.errors ?? []) as { row: number; reason: string }[]) if (problems.length < 25) problems.push(`row ${e.row + i}: ${e.reason}`);
-  }
-  if (apply) revalidatePath("/office", "layout");
-  return { ok: apply ? `Imported ${inserted} new, updated ${updated}.` : undefined, counts: { inserted, updated, skipped, errors, preview: !apply }, problems };
+  const { data, error } = await loose(db).rpc("import_members", { p_org: org.id, p_rows: rows.map((r) => r.v), p_apply: false });
+  if (error) return { error: friendly(error.message) };
+  // the preview counts rows from 1 after a header row
+  return { data: counts(data as Answer, true, (row) => rows[row - 2]?.line ?? row) };
 }
-export async function previewImport(_: Prev, f: FormData): Promise<ImportResult> {
-  if (String(f.get("product") ?? "").trim()) return { error: "Preview is for office lists. A graduate list from another product is applied directly (it is safe to repeat)." };
-  return run(f, false);
+export async function openFile(file: string, headings: string[], targets: string[]): Promise<Result<number>> {
+  const { db, org } = await getCtx();
+  const { data, error } = await loose(db).rpc("import_file_open", { p_org: org.id, p_file: file.slice(0, 200), p_headers: headings, p_matching: targets });
+  return error ? { error: friendly(error.message) } : { data: data as number };
 }
-export async function applyImport(_: Prev, f: FormData): Promise<ImportResult> { return run(f, true); }
+export async function keepRows(file: number, rows: ImportRow[], product: string): Promise<Result<Counts>> {
+  const { db } = await getCtx();
+  const { data, error } = await loose(db).rpc("import_keep", { p_file: file, p_rows: rows, p_product: product || null });
+  if (error) return { error: friendly(error.message) };
+  revalidatePath("/office", "layout");
+  return { data: counts(data as Answer, false, (row) => row) };
+}
+export async function saveMatching(map: Record<string, string>): Promise<void> {
+  const { db, org } = await getCtx();
+  await loose(db).rpc("import_map_save", { p_org: org.id, p_map: map });
+}
 
-export async function runImport(_: Prev, f: FormData): Promise<ImportResult> {
-  return String(f.get("mode")) === "apply" ? applyImport(_, f) : previewImport(_, f);
+export async function receivedRows(file: number): Promise<{ headings: string[]; rows: { raw: string[]; note: string | null }[] }> {
+  const { db, org } = await getCtx();
+  const l = loose(db);
+  const { data: f } = await l.from("kept_file").select("headers").eq("org_id", org.id).eq("id", file).maybeSingle();
+  const rows: { raw: string[]; note: string | null }[] = [];
+  for (let from = 0; f && from < 20000; from += 1000) {
+    const { data } = await l.from("kept_row").select("raw, note").eq("org_id", org.id).eq("file_id", file).order("line").range(from, from + 999);
+    rows.push(...((data ?? []) as { raw: string[]; note: string | null }[]));
+    if (!data || data.length < 1000) break;
+  }
+  return { headings: (f?.headers ?? []) as string[], rows };
+}
+
+export async function saveDetails(_: { error?: string; ok?: string } | null, f: FormData): Promise<{ error?: string; ok?: string }> {
+  const { db, org } = await getCtx();
+  const values: Record<string, string> = {};
+  for (const [k, v] of f.entries()) if (/^d-\d+$/.test(k)) values[k.slice(2)] = String(v).slice(0, 4000);
+  const { error } = await loose(db).rpc("member_detail_save", { p_org: org.id, p_member: Number(f.get("record")), p_values: values });
+  if (error) return { error: friendly(error.message) };
+  revalidatePath("/office", "layout");
+  return { ok: "Saved." };
 }

@@ -12,6 +12,7 @@ import { loose } from "@/lib/loose";
 import { VERIFIED_VIA } from "@/lib/directory";
 import { verifyMember } from "../../verification/actions";
 import { inputBase, btnGhost } from "@/components/ui";
+import { DetailsForm } from "@/components/import/details-form";
 
 export const metadata = { title: "Alumnus" };
 
@@ -30,6 +31,7 @@ export default async function AlumnusRecord({ params }: { params: Promise<{ id: 
     loose(db).from("career").select("id, company, title, is_current").eq("member_id", id).order("is_current", { ascending: false }).limit(5),
     loose(db).from("id_card").select("serial, valid_until, status").eq("member_id", id).eq("status", "active").maybeSingle(),
   ]);
+  const { data: details } = await loose(db).from("member_detail").select("id, heading, value").eq("org_id", org.id).eq("member_id", id).order("id");
   const { data: gifts } = await db.from("donation").select("id, amount, donated_on, receipt_number, status").eq("member_id", id).order("donated_on", { ascending: false });
 
   const { data: st } = m.user_id && isAdmin && m.user_id !== userId ? await coreService().rpc("app_person_state", { p_users: [m.user_id] }) : { data: null };
@@ -92,6 +94,7 @@ export default async function AlumnusRecord({ params }: { params: Promise<{ id: 
           ) : <Empty>No gifts recorded.</Empty>}
         </Section>
       </div>
+      {!!details?.length && <DetailsForm record={m.id} rows={details} canEdit={isAdmin} />}
     </div>
   );
 }

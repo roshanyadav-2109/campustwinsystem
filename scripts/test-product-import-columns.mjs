@@ -88,4 +88,20 @@ const staff = IMPORT_COLUMNS.map((c) => ({ key: c.key, label: c.head, required: 
 
 // 5. parts stay small
 assert.equal(C.inParts(Array.from({ length: 1200 }, (_, i) => i), 500).length, 3);
+// 6. Alumni carries the same rules and screens; a value a field cannot hold is kept, and nothing is dropped
+assert.equal(body("alumni/src/lib/columns.ts"), body("finance/src/lib/columns.ts"));
+{
+  const A = await import(new URL("alumni/src/lib/import.ts", root).href);
+  const old = C.readSheet(A.parseSheet(A.TEMPLATE));
+  const t = C.autoMatch(A.fieldsFor(false), old.headings);
+  assert.ok(!t.includes(C.EXTRA) && !t.includes(C.OUT));
+  const sheet = C.readSheet(A.parseSheet("Student Name,Year of passing,Email ID,id,House\nAsha,2018-19,none,77,Blue"));
+  const m = C.autoMatch(A.fieldsFor(false), sheet.headings);
+  assert.deepEqual(m, ["full_name", "batch_year", "email", C.EXTRA, C.EXTRA]);
+  const [r] = C.splitRows(sheet, m).map(A.rowFor);
+  assert.deepEqual(r.v, { full_name: "Asha" });
+  assert.deepEqual(r.extras.map((e) => e.value), ["77", "Blue", "2018-19", "none"]);
+  assert.equal(C.autoMatch(A.fieldsFor(true), sheet.headings)[3], "source_ref");
+}
+
 console.log("product import columns: all good");
