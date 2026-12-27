@@ -3,11 +3,12 @@
 // another edition folder (scripts/arch/check-boundaries.mjs enforces this).
 import type { RouteDef } from "@/core/routes";
 import type { EditionWords } from "@/core/words";
-import { ReportIcon } from "@/components/icons";
+import { ReportIcon, StudentsIcon } from "@/components/icons";
 
 export const routes: RouteDef[] = [
   // Report cards: the school defines its own schemes (board formats are data, not code).
   { href: "/dashboard/report-cards", icon: ReportIcon, labelKey: "nav.reportCards", roles: ["class_teacher", "principal", "office", "guardian", "student"], group: "academics" },
+  { href: "/dashboard/clubs", icon: StudentsIcon, labelKey: "nav.clubs", roles: ["guardian"], group: "campus" },
   { href: "/dashboard/settings/report-cards", labelKey: "settings.reportCards", roles: ["office"], group: "settings", menu: false },
 ];
 

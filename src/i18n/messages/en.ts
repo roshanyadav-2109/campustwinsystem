@@ -44,6 +44,7 @@ const en = {
     accreditation: "Accreditation (NAAC/NBA/NIRF)",
     courseOutcomes: "Course outcomes",
     research: "Research",
+    clubs: "Clubs",
     courseSurveys: "Course surveys",
     courseFeedback: "Course feedback",
     scholarshipsAtRisk: "Scholarships at risk",

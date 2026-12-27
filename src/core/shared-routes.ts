@@ -45,6 +45,9 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/outcomes", icon: ReportIcon, labelKey: "nav.courseOutcomes", roles: ["subject_teacher", "class_teacher"], group: "academics", editions: ["college", "university"] },
   // research records (1117): teachers keep their own; HoD, dean, the research cell and the IQAC confirm and count them
   { href: "/dashboard/research", icon: ReportIcon, labelKey: "nav.research", roles: ["subject_teacher", "class_teacher", "principal"], group: "academics", editions: ["college", "university"], types: ["accreditation", "dept_head", "dean", "head", "deputy_head"] },
+  // clubs (1147): students join, teachers in charge run them, the office and head add and close them; the database decides what each sees.
+  // Parents see their child's clubs in schools only (the school edition lists the page for them).
+  { href: "/dashboard/clubs", icon: StudentsIcon, labelKey: "nav.clubs", roles: ["student", "subject_teacher", "class_teacher", "principal", "office", "support"], group: "campus", types: ["student_affairs"] },
   // course-exit and programme-exit surveys students answer (0491)
   { href: "/dashboard/outcomes/surveys", icon: ReportIcon, labelKey: "nav.courseSurveys", roles: ["student"], group: "academics", editions: ["college", "university"] },
   // course feedback on teachers (0982): students rate each teacher of each registered course; teachers, HoDs and the IQAC read results
