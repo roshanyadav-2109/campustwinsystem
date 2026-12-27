@@ -99,6 +99,15 @@ create policy ct_extra_read on public.ct_extra for select to authenticated
 drop policy if exists ct_import_map_read on public.ct_import_map;
 create policy ct_import_map_read on public.ct_import_map for select to authenticated using (app.ct_may(kind));
 
+-- Management (view only): the ordinary extra details of its own school; never a restricted one, a received file or a matching
+drop policy if exists management_read on public.ct_extra;
+create policy management_read on public.ct_extra for select to authenticated
+  using ((select app.is_management()) and school_id = (select public.current_school_id()) and not restricted and not removed);
+drop policy if exists management_read on public.ct_import_file;
+create policy management_read on public.ct_import_file for select to authenticated using (false);
+drop policy if exists management_read on public.ct_import_map;
+create policy management_read on public.ct_import_map for select to authenticated using (false);
+
 drop trigger if exists trg_log_change on public.ct_extra;
 create trigger trg_log_change after update of value, removed or delete on public.ct_extra
   for each row when (pg_trigger_depth() = 0) execute function public.log_change('Extra detail');
