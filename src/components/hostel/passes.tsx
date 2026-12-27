@@ -1,4 +1,5 @@
 "use client";
+import { StudentName, StudentFace } from "@/ui/student-name";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -26,7 +27,7 @@ export function WardenPasses({ passes }: { passes: PassRow[] }) {
       <Note m={msg} />
       {passes.length === 0 ? <p className="text-ink-500">No passes waiting or out.</p> : passes.map((p) => (
         <div key={p.id} className="flex flex-wrap items-center gap-2 border-t border-hair pt-2 first:border-0 first:pt-0">
-          <b>{p.student?.full_name}</b><span>{p.kind === "home" ? "Home" : "Outing"}: {p.reason}</span><span className="text-ink-500">{when(p.out_at)} to {when(p.back_by)}</span>
+          <StudentName id={p.student_id} name={p.student?.full_name ?? ""}><b>{p.student?.full_name}</b></StudentName><span>{p.kind === "home" ? "Home" : "Outing"}: {p.reason}</span><span className="text-ink-500">{when(p.out_at)} to {when(p.back_by)}</span>
           <span className={late(p) ? "font-medium text-down" : "text-ink-700"}>{late(p) ? "Late" : STATUS[p.status]}</span>
           {p.status === "pending" && <>
             <Input className="h-8 w-44 text-[12px]" aria-label={`Note for ${p.student?.full_name}`} placeholder="Note (needed to decline)" value={note[p.id] ?? ""} onChange={(e) => setNote({ ...note, [p.id]: e.target.value })} />
@@ -53,7 +54,7 @@ export function RollCall({ hostelId, day, rows }: { hostelId: number; day: strin
         <button key={r.student_id} type="button" disabled={r.on_pass} aria-pressed={absent.has(r.student_id)} aria-label={`${r.student_name}: absent`}
           onClick={() => setAbsent((s) => { const n = new Set(s); if (n.has(r.student_id)) n.delete(r.student_id); else n.add(r.student_id); return n; })}
           className={`rounded-sm border px-2 py-1.5 text-left ${r.on_pass ? "border-hair bg-[#f5f5f5] text-ink-500" : absent.has(r.student_id) ? "border-down bg-down text-white" : "border-hair bg-white"}`}>
-          <span className="block text-[11px] opacity-70">{r.room}</span>{r.student_name}{r.on_pass ? " on pass" : ""}</button>))}</div>
+          <span className="block text-[11px] opacity-70">{r.room}</span><StudentFace id={r.student_id} name={r.student_name} size={24} still /> {r.student_name}{r.on_pass ? " on pass" : ""}</button>))}</div>
       <Button size="sm" disabled={pending || !rows.length} onClick={() => start(async () => { const r = await markRoll(hostelId, day, [...absent]); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); router.refresh(); })}>Save the roll ({absent.size} absent)</Button>
     </CardBody></Card>
   );
@@ -87,7 +88,7 @@ export function LateReturns({ rows }: { rows: LateRow[] }) {
       <CardBody className="p-0">
         <table className="w-full text-[13px]"><tbody>{rows.map((r) => (
           <tr key={r.id} className="border-t border-hair first:border-t-0">
-            <td className="px-4 py-1.5 font-medium">{r.student_name}</td>
+            <td className="px-4 py-1.5 font-medium"><StudentName id={r.student_id} name={r.student_name} /></td>
             <td className="px-4 py-1.5 text-ink-700">{r.kind === "home" ? "Home" : "Outing"}, due back {when(r.back_by)}</td>
             <td className={`px-4 py-1.5 ${r.what === "back_late" ? "text-ink-700" : "font-medium text-down"}`}>
               {r.what === "not_back_overnight" ? "Outing not back by the end of the day" : r.what === "not_back" ? "Not back yet" : `Back ${when(r.returned_at!)}`}, {late(r.late_minutes)} late</td>

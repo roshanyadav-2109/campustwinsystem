@@ -1,3 +1,4 @@
+import { StudentName } from "@/ui/student-name";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { numParam } from "@/lib/utils";
@@ -31,7 +32,7 @@ export default async function ScholarshipsPage({ searchParams }: { searchParams:
               <tbody>
                 {list.map((x) => (
                   <tr key={x.studentId}>
-                    <td className="pl-5!">{x.name}<div className="ct-meta">{x.admissionNo}</div></td>
+                    <td className="pl-5!"><StudentName id={x.studentId} name={x.name}>{x.name}<span className="ct-meta block">{x.admissionNo}</span></StudentName></td>
                     <td>{x.className ?? ""}</td>
                     <td><div className="flex flex-wrap gap-1.5 py-1">{x.warnings.map((w) => <Chip key={`${w.scheme}-${w.kind}`} tone="bad">{w.message}</Chip>)}</div></td>
                   </tr>

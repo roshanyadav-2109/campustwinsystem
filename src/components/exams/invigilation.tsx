@@ -1,6 +1,7 @@
 "use client";
 // An invigilator's duty: today's room is open already, everyone stands as present, and one Save keeps attendance, booklets, extra
 // sheets and late arrivals. A row opens at the side to report malpractice; on a phone the booklet is typed there too.
+import { StudentName } from "@/ui/student-name";
 import { useEffect, useState, useTransition } from "react";
 import { roomRoster, markExamAttendance, reportIncident, saveBooklets, type RosterRow } from "@/app/dashboard/exam-cell/actions";
 import { UnsavedGuard } from "@/components/marks/unsaved-guard";
@@ -78,7 +79,7 @@ export function InvigilationDesk({ duties, today }: { duties: Duty[]; today: str
           <tbody>{seats.map((x) => { const v = book[x.seat_id] ?? bookOf(x); return (
             <tr key={x.seat_id}>
               <td className="whitespace-nowrap tabular-nums">{x.seat_label || x.seat_no}</td>
-              <th scope="row">{x.student_name}{x.needs && <span className="block text-[12px] font-normal">{x.needs}</span>}</th>
+              <th scope="row"><StudentName id={x.student_id} name={x.student_name}>{x.student_name}{x.needs && <span className="block text-[12px] font-normal">{x.needs}</span>}</StudentName></th>
               <td className="whitespace-nowrap"><MarkSeg name={x.student_name} absent={absent.has(x.seat_id)} onSet={(off) => setAtt(x.seat_id, off)} /></td>
               <td className="kc-mkc max-lg:hidden"><MarkCell label={`${x.student_name}: booklet number`} inputMode="text" maxLength={30} data-booklet changed={v.b !== bookOf(x).b} value={v.b} onChange={(e) => setB(x, { b: e.target.value })} onKeyDown={down} /></td>
               <td className="kc-mkc max-lg:hidden"><MarkCell label={`${x.student_name}: extra sheets`} inputMode="numeric" changed={v.e !== bookOf(x).e} value={v.e} onChange={(e) => setB(x, { e: e.target.value })} /></td>

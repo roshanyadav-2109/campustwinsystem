@@ -1,5 +1,6 @@
 // The health room today: what waits, the visits so far and the children with a care plan. On the nurse's home and, with the
 // medicines, on the health room page.
+import { StudentName } from "@/ui/student-name";
 import { getHealthRoomToday } from "@/lib/data/medical";
 import { HealthRoomButtons } from "@/components/medical/health-room";
 import { FactBlocks, None, Records } from "@/components/student/record-list";
@@ -21,10 +22,10 @@ export async function HealthRoomHome({ page, bare, children }: { /** the health 
         {children}
         <Records art="no-health-visits" label="Visits today" title="Visits today" none="No visits yet today."
           columns={[{ label: "Time", width: "11%" }, { label: "Student", width: "22%" }, { label: "Class", width: "12%" }, { label: "What was wrong" }, { label: "What was done", width: "24%" }, { label: "Went", width: "13%" }]}
-          rows={t.today.map((v, i) => ({ id: i, name: v.name, href: `/dashboard/health-room/${v.student_id}`, cells: [hhmm(v.at), v.name, v.class, v.complaint, v.action ?? "", v.sent_home ? <span key="h" className="kc-word"><Icon name="home" size={16} />Home</span> : "Back to class"] }))} />
+          rows={t.today.map((v, i) => ({ id: i, name: v.name, href: `/dashboard/health-room/${v.student_id}`, cells: [hhmm(v.at), <StudentName key="n" id={v.student_id} name={v.name} />, v.class, v.complaint, v.action ?? "", v.sent_home ? <span key="h" className="kc-word"><Icon name="home" size={16} />Home</span> : "Back to class"] }))} />
         <Records label="Children with a care plan" title="Children with a care plan" none="No care plans yet." size={10} search={t.plans.length > 10 ? "Name or condition" : undefined}
           columns={[{ label: "Student", width: "28%" }, { label: "Class", width: "16%" }, { label: "Conditions" }]}
-          rows={t.plans.map((p) => ({ id: p.student_id, name: p.name, find: p.conditions, href: `/dashboard/health-room/${p.student_id}`, cells: [p.name, p.class, p.conditions] }))} />
+          rows={t.plans.map((p) => ({ id: p.student_id, name: p.name, find: p.conditions, href: `/dashboard/health-room/${p.student_id}`, cells: [<StudentName key="n" id={p.student_id} name={p.name} />, p.class, p.conditions] }))} />
       </div>
     </div>
   );

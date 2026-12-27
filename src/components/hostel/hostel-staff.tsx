@@ -1,6 +1,7 @@
 "use client";
 // The hostel for wardens, student affairs and the head of the institution: passes to decide, who is late, tonight's roll, the rooms
 // (read only here) and the wardens. The office gives out rooms and keeps passes.tsx and operations.tsx.
+import { StudentName, StudentFace } from "@/ui/student-name";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { nowMs } from "@/lib/clock";
@@ -33,11 +34,11 @@ export function StaffPasses({ passes, late }: { passes: PassRow[]; late: LateRow
         <Records label="Passes" title="Passes" none="No passes waiting or out."
           columns={[{ label: "Student", width: "18%" }, { label: "Kind", width: "12%" }, { label: "Leaving", width: "14%" }, { label: "Back by", width: "14%" }, { label: "Reason" }, { label: "Status", width: "15%" }, { label: "Next", width: "11%" }]}
           rows={[...passes].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status)).map((p) => ({ id: p.id, name: p.student?.full_name ?? "Pass",
-            cells: [p.student?.full_name ?? "", kindOf(p.kind), when(p.out_at), when(p.back_by), p.reason, <span key="s">{state(p)}</span>, NEXT[p.status] && <Next key="n" p={p} />],
+            cells: [<StudentName key="n" id={p.student_id} name={p.student?.full_name ?? ""} />, kindOf(p.kind), when(p.out_at), when(p.back_by), p.reason, <span key="s">{state(p)}</span>, NEXT[p.status] && <Next key="n" p={p} />],
             body: <><Facts facts={[["Status", state(p)], ["Kind", kindOf(p.kind)], ["Leaving", when(p.out_at)], ["Back by", when(p.back_by)], ["Reason", p.reason], ["Parent", p.needs_parent && (p.parent_ok_at ? `Said yes, ${when(p.parent_ok_at)}` : "Not answered yet")], ["Note", p.decision_note]]} />{p.status === "pending" && <Decide p={p} />}</> }))} />
         {late.length > 0 && (
           <Records label="Late" title="Late" size={10} columns={[{ label: "Student", width: "24%" }, { label: "Kind", width: "16%" }, { label: "Due back", width: "18%" }, { label: "Late by", width: "14%", align: "right" }, { label: "Status" }]}
-            rows={late.map((r) => ({ id: r.id, name: r.student_name, cells: [r.student_name, kindOf(r.kind), when(r.back_by), span(r.late_minutes), <span key="w">{why(r)}</span>], body: <Facts facts={[["Status", why(r)], ["Kind", kindOf(r.kind)], ["Left", when(r.out_at)], ["Due back", when(r.back_by)], ["Late by", span(r.late_minutes)]]} /> }))} />
+            rows={late.map((r) => ({ id: r.id, name: r.student_name, cells: [<StudentName key="n" id={r.student_id} name={r.student_name} />, kindOf(r.kind), when(r.back_by), span(r.late_minutes), <span key="w">{why(r)}</span>], body: <Facts facts={[["Status", why(r)], ["Kind", kindOf(r.kind)], ["Left", when(r.out_at)], ["Due back", when(r.back_by)], ["Late by", span(r.late_minutes)]]} /> }))} />
         )}
       </div>
     </div>
@@ -87,7 +88,7 @@ export function StaffRoll({ hostelId, day, rows }: { hostelId: number; day: stri
           <tr key={room}><th scope="row" className="text-left">{room}</th>
             <td><span className="flex flex-wrap gap-2 py-1">{list.map((r) => { const off = absent.has(r.student_id); return (
               <button key={r.student_id} type="button" disabled={r.on_pass} aria-pressed={off} onClick={() => flip(r.student_id)} className={`inline-flex min-h-10 items-center gap-2 rounded-[8px] px-3 ${r.on_pass ? "" : off ? "bg-[#f7dfe3]" : "bg-panel hover:bg-[#e2e2e2]"}`}>
-                <Sign kind={r.on_pass ? "leave" : off ? "no" : "ok"} size={18} />{r.student_name}{r.on_pass ? ", on a pass" : off ? ", absent" : ""}</button>); })}</span></td></tr>))}</tbody>
+                <Sign kind={r.on_pass ? "leave" : off ? "no" : "ok"} size={18} /><StudentFace id={r.student_id} name={r.student_name} still />{r.student_name}{r.on_pass ? ", on a pass" : off ? ", absent" : ""}</button>); })}</span></td></tr>))}</tbody>
       </table></div>
       <div className="mt-5 flex flex-wrap items-center gap-4">
         <StateButton type="button" state={pending ? "working" : "ready"} ready={absent.size ? `Save, ${absent.size} absent` : "Save, all here"} working="Saving" done="Saved" onClick={() => start(async () => { const r = await markRoll(hostelId, day, [...absent]); setMsg(r.ok ? { ok: true, text: r.message ?? "Saved" } : { ok: false, text: r.error }); router.refresh(); })} />

@@ -2,6 +2,7 @@
 // Exemptions and extensions of a college or university: attendance relaxation, more time for fees, and unlocking a lecture's attendance.
 // What waits for the person looking is on top; a row opens at the side with every approver's answer and the decision. The students
 // held back this semester are the second tab, ready to print.
+import { StudentName } from "@/ui/student-name";
 import { useState } from "react";
 import { askFeeExtension, decideRelaxation, cancelRelaxation, revokeRelaxation, approveMany } from "@/app/dashboard/relaxations/actions";
 import { onControl } from "@/components/teacher/go-row";
@@ -163,7 +164,7 @@ function Held({ rows, students }: { rows: HoldRow[]; students: number }) {
       <p className="mb-3 font-semibold">{count(section ? new Set(list.map((r) => r.student_id)).size : students, "student")} held back this semester</p>
       <table className={`kc-stick w-full text-left ${tb.table}`}>
         <thead><tr><th>Student</th><th>Admission no</th><th className="max-lg:hidden">Section</th><th>Why</th></tr></thead>
-        <tbody>{list.map((r, i) => <tr key={`${r.student_id}-${r.kind}-${i}`}><th scope="row">{r.student_name}</th><td className="whitespace-nowrap tabular-nums">{r.admission_no}</td><td className="whitespace-nowrap max-lg:hidden">{r.section_label}</td><td>{r.reason}</td></tr>)}</tbody>
+        <tbody>{list.map((r, i) => <tr key={`${r.student_id}-${r.kind}-${i}`}><th scope="row"><StudentName id={r.student_id} name={r.student_name} /></th><td className="whitespace-nowrap tabular-nums">{r.admission_no}</td><td className="whitespace-nowrap max-lg:hidden">{r.section_label}</td><td>{r.reason}</td></tr>)}</tbody>
       </table>
     </>
   );

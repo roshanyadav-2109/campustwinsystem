@@ -1,6 +1,7 @@
 "use client";
 // Course registration for the desk (head of department, dean, office, examinations department): slips and choices to approve,
 // waiting lists, outside credits, and the reports. One table for each; whoever is opened stands at the side with what can be done.
+import { StudentName } from "@/ui/student-name";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { logDownload } from "@/lib/access-log-client";
@@ -77,7 +78,7 @@ export function RegistrationDesk({ semesterId, sections, runs, override = false 
       {!data || data.sec !== sec ? <>{bar}<p role="status">Opening the section</p></> : data.failed ? <Note ok={false}>The list could not be loaded. Refresh the page.</Note> : (
         <>
           {rows.length > 0 && !shown.length ? <>{bar}<p>Nobody here.</p></> : <Records art="no-students" title="Slips" rows={shown} rowKey={(r) => String(r.student_id)} name={(r) => r.student_name} none="No students in this section" page={60} open={open} onOpen={setOpen} tick={{ can, on, set: setOn }} bar={bar}
-            cols={[{ head: "Student", cell: (r) => r.student_name, lead: true }, { head: "Admission no.", cell: (r) => r.admission_no, width: "16%" }, { head: "Status", cell: (r) => (r.status === "approved" ? <State kind="ok" word="Approved" /> : <State kind="word" word={WORD[r.status] ?? r.status} />), width: "13%" },
+            cols={[{ head: "Student", cell: (r) => <StudentName id={r.student_id} name={r.student_name} />, lead: true }, { head: "Admission no.", cell: (r) => r.admission_no, width: "16%" }, { head: "Status", cell: (r) => (r.status === "approved" ? <State kind="ok" word="Approved" /> : <State kind="word" word={WORD[r.status] ?? r.status} />), width: "13%" },
               { head: "Credits", cell: (r) => <span className={isShort(r) ? "text-down" : ""}>{num(r.credits)}</span>, align: "r", width: "9%" }, { head: "What is wrong", cell: (r) => (wrong(r)[0] ? <>{wrong(r)[0]}{wrong(r).length > 1 ? ` and ${wrong(r).length - 1} more` : ""}</> : ""), width: "34%" }]} />}
         </>
       )}
@@ -176,7 +177,7 @@ export function WaitlistDesk({ semesterId, rows, provisional }: { semesterId: nu
       </div>
       <Records title="Waiting lists" rows={rows} rowKey={(r) => String(r.id)} name={(r) => r.student_name} none="Nobody is waiting" page={40} open={open} onOpen={setOpen}
         filters={courses.length > 1 ? [{ key: "course", label: "Course", all: "Every course", options: courses.map(([value, label]) => ({ value, label })), test: (r, v) => String(r.programme_course_id) === v }] : []}
-        cols={[{ head: "Student", cell: (r) => r.student_name, lead: true }, { head: "Course", cell: (r) => `${r.code} ${r.name}`, width: "30%" }, { head: "Programme", cell: (r) => r.programme, width: "15%" }, { head: "Seats taken", cell: (r) => (r.seat_limit != null ? `${r.used}/${r.seat_limit}` : r.used), align: "r", width: "12%" },
+        cols={[{ head: "Student", cell: (r) => <StudentName id={r.student_id} name={r.student_name} />, lead: true }, { head: "Course", cell: (r) => `${r.code} ${r.name}`, width: "30%" }, { head: "Programme", cell: (r) => r.programme, width: "15%" }, { head: "Seats taken", cell: (r) => (r.seat_limit != null ? `${r.used}/${r.seat_limit}` : r.used), align: "r", width: "12%" },
           { head: "Since", cell: (r) => day(r.joined_at), width: "13%" }, { head: "Place", cell: (r) => r.place, align: "r", width: "8%" }]} />
       <SidePanel open={!!now} onClose={() => setOpen(null)} title={now?.student_name ?? ""}>{now && <Waits key={now.id} r={now} onDone={() => setOpen(null)} />}</SidePanel>
       <Notice said={said} onClose={hush} />
@@ -246,11 +247,11 @@ export function ExternalCreditDesk({ rows, registered }: { rows: DeskExternal[];
       <div className="mb-5 flex flex-wrap gap-2"><PanelButton icon="new" label="Record a course"><Record /></PanelButton><PanelButton kind="secondary" label="Academic Bank of Credits list"><AbcList /></PanelButton></div>
       <Decisions title="Waiting for approval" none="No outside credits are waiting" yes={{ word: "Approve", done: "Approved" }} no={{ word: "Do not approve", done: "Not approved", needsNote: true }} noteLabel="Reason if you do not approve" many={many}
         rows={rows.map((r) => ({ id: r.id, name: r.student_name, waiting: true, r, facts: [["Admission number", r.admission_no], ["Course", `${r.course_code ? `${r.course_code} ` : ""}${r.course_name}`], ["Platform", r.platform], ["Offered by", r.provider], ["Credits", num(r.credits)], ["Grade", r.grade], ["Finished", day(r.completed_on)], ["Certificate", r.has_file ? "Attached" : "Not attached"]] as [string, React.ReactNode][] }))}
-        cols={[{ head: "Student", cell: (x) => x.name, lead: true }, { head: "Course", cell: (x) => x.r.course_name, width: "34%" }, { head: "Platform", cell: (x) => x.r.platform, width: "13%" }, { head: "Finished", cell: (x) => day(x.r.completed_on), width: "14%" }, { head: "Credits", cell: (x) => num(x.r.credits), align: "r", width: "9%" }]}
+        cols={[{ head: "Student", cell: (x) => <StudentName id={x.r.student_id} name={x.name} />, lead: true }, { head: "Course", cell: (x) => x.r.course_name, width: "34%" }, { head: "Platform", cell: (x) => x.r.platform, width: "13%" }, { head: "Finished", cell: (x) => day(x.r.completed_on), width: "14%" }, { head: "Credits", cell: (x) => num(x.r.credits), align: "r", width: "9%" }]}
         decide={(x, ok, note) => decideExternalCredit(x.id, ok, note)} extra={(x) => (x.r.has_file ? <Certificate id={x.id} /> : null)} />
       {registered.length > 0 && <Records title="Outside courses registered this semester" named rows={registered} rowKey={(r) => String(r.id)} name={(r) => r.student_name} none="" page={25}
         filters={[{ key: "report", label: "Report", all: "Any", options: [{ value: "none", label: "Not reported" }, ...Object.entries(REPORT).map(([value, label]) => ({ value, label }))], test: (r, v) => (r.report ?? "none") === v }]}
-        cols={[{ head: "Student", cell: (r) => r.student_name, lead: true }, { head: "Course", cell: (r) => `${r.course_code ? `${r.course_code} ` : ""}${r.course_name}${r.required ? " (compulsory)" : ""}`, width: "36%" }, { head: "Platform", cell: (r) => r.platform, width: "12%" }, { head: "Credits", cell: (r) => num(r.credits), align: "r", width: "9%" },
+        cols={[{ head: "Student", cell: (r) => <StudentName id={r.student_id} name={r.student_name} />, lead: true }, { head: "Course", cell: (r) => `${r.course_code ? `${r.course_code} ` : ""}${r.course_name}${r.required ? " (compulsory)" : ""}`, width: "36%" }, { head: "Platform", cell: (r) => r.platform, width: "12%" }, { head: "Credits", cell: (r) => num(r.credits), align: "r", width: "9%" },
           { head: "Report", cell: (r) => (r.report === "approved" ? <State kind="ok" word="Done" /> : r.report === "rejected" ? <State kind="no" word="Not approved" /> : <State kind="word" word={r.report ? REPORT[r.report] ?? r.report : "Not reported"} />), align: "c", width: "15%" }]} />}
     </>
   );
@@ -342,7 +343,7 @@ export function RegistrationReports({ rows, courses, semesterId, scoped }: { row
       {view === "electives" && <Read key="e" load={() => loadElectives(semesterId, scoped)}>{(list) => <Records title="Elective seats" rows={list} rowKey={(e) => String(e.id)} name={(e) => e.name} none="No electives. A course becomes one with a choice group, in Settings, Programmes." page={60} cols={[{ head: "Course", cell: (e) => `${e.code} ${e.name}`, lead: true }, { head: "Programme", cell: (e) => `${e.programme}, semester ${e.semester}`, width: "22%" }, { head: "Group", cell: (e) => e.group, width: "20%" }, { head: "Seats taken", cell: (e) => <span className={full(e.seats, e.used) ? "text-down" : ""}>{e.used}{e.seats != null ? ` of ${e.seats}` : ""}</span>, align: "r", width: "12%" }]} />}</Read>}
       {view === "changes" && <Read key="c" load={() => loadChanges(semesterId)}>{(list) => <Records title="Withdrawals and retakes" rows={list} rowKey={(r) => `${r.kind}-${r.admission_no}-${r.course_code}`} name={(r) => r.student_name} none="No withdrawals or retakes this semester" page={60}
         filters={[{ key: "kind", label: "Show", all: "Both", options: [{ value: "withdrawn", label: "Withdrawals" }, { value: "retake", label: "Retakes" }], test: (r, v) => (r.kind === "withdrawn") === (v === "withdrawn") }]}
-        cols={[{ head: "Student", cell: (r) => r.student_name, lead: true }, { head: "Section", cell: (r) => r.section_label, width: "14%" }, { head: "Course", cell: (r) => `${r.course_code} ${r.course_name}`, width: "28%" }, { head: "Change", cell: (r) => (r.kind === "withdrawn" ? "Withdrawn (W)" : r.status === "approved" ? "Retake, approved" : "Retake"), width: "16%" }, { head: "Details", cell: (r) => (r.kind === "withdrawn" ? r.reason : r.attend_section ? `With ${r.attend_section}` : ""), width: "20%" }]} />}</Read>}
+        cols={[{ head: "Student", cell: (r) => <StudentName id={r.student_id} name={r.student_name} />, lead: true }, { head: "Section", cell: (r) => r.section_label, width: "14%" }, { head: "Course", cell: (r) => `${r.course_code} ${r.course_name}`, width: "28%" }, { head: "Change", cell: (r) => (r.kind === "withdrawn" ? "Withdrawn (W)" : r.status === "approved" ? "Retake, approved" : "Retake"), width: "16%" }, { head: "Details", cell: (r) => (r.kind === "withdrawn" ? r.reason : r.attend_section ? `With ${r.attend_section}` : ""), width: "20%" }]} />}</Read>}
     </>
   );
 }

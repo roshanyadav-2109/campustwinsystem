@@ -1,6 +1,7 @@
 "use client";
 // The degree audit of one batch: who is eligible, who is not yet and what is missing. A row opens at the side with every
 // requirement; ticked students can have a condition (internship, project) recorded together.
+import { StudentName } from "@/ui/student-name";
 import { useState } from "react";
 import { onControl } from "@/components/teacher/go-row";
 import tb from "@/components/teacher/teacher.module.css";
@@ -54,7 +55,7 @@ export function AuditDesk({ batch, admin, head, picker, addBatch, adding, onPane
             <tbody>{shown.map((r) => (
               <tr key={r.student_id} data-row="" onClick={(e) => { if (!onControl(e) && !window.getSelection()?.toString()) setPanel(r.student_id); }}>
                 {ticks && <td><input type="checkbox" aria-label={`Tick ${r.full_name}`} checked={picked.has(r.student_id)} onChange={(e) => tick(r.student_id, e.target.checked)} /></td>}
-                <th scope="row">{r.full_name}</th><td className="whitespace-nowrap max-lg:hidden">{r.admission_no}</td>
+                <th scope="row"><StudentName id={r.student_id} name={r.full_name} /></th><td className="whitespace-nowrap max-lg:hidden">{r.admission_no}</td>
                 <td className="whitespace-nowrap text-right tabular-nums max-lg:hidden">{num(r.credits_earned)}{r.credits_required != null && ` of ${num(r.credits_required)}`}</td><td className="text-center tabular-nums max-lg:hidden">{r.cgpa}</td><td className="text-center tabular-nums max-lg:hidden">{r.backlogs || ""}</td>
                 <td>{r.eligible ? <Chip tone="ok">Eligible</Chip> : <Chip>Not yet</Chip>}</td><td className="max-w-[320px] truncate max-lg:hidden" title={r.reasons.join("; ")}>{r.reasons.join("; ")}</td>
                 <td className="kc-go"><OpenButton label={`Degree audit of ${r.full_name}`} open={panel === r.student_id} onClick={() => setPanel(r.student_id)} /></td>

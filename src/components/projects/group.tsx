@@ -1,6 +1,7 @@
 "use client";
 // One project group for its staff (the coordinator, the HoD, the guide, the panel): where it stands and its topic first, then the
 // reviews, files and weekly log as tables. Marks, comments and every change open at the side. Students have student-project.tsx.
+import { StudentName, StudentFace } from "@/ui/student-name";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { day } from "@/components/graduation/bits";
@@ -66,7 +67,7 @@ export function GroupView({ g }: { g: Group }) {
       <Records title="Files" named rows={g.files} rowKey={(f) => `f:${f.id}`} name={(f) => f.name} none="No files yet" open={open} onOpen={show} right={staff && <Btn icon="upload-simple" onClick={() => show("upload")}>Add a file</Btn>}
         cols={[{ head: "File", cell: (f) => f.name, lead: true }, { head: "Kind", cell: (f) => FILE_KIND[f.kind] ?? f.kind, width: "16%" }, { head: "For", cell: (f) => f.review ?? "", width: "14%" }, { head: "Added by", cell: (f) => f.by ?? "", width: "17%" }, { head: "Added", cell: (f) => (f.late ? <State kind="act" word={`${when(f.at)}, late`} /> : when(f.at)), width: "20%" }]} />
       {g.settings.log_on && <Records title="Weekly log" named rows={g.logs} rowKey={(l) => `l:${l.id}`} name={(l) => `${l.student}, week of ${day(l.week_of)}`} none="No entries yet" open={open} onOpen={show}
-        cols={[{ head: "Week of", cell: (l) => day(l.week_of), width: "13%" }, { head: "Student", cell: (l) => l.student, width: "19%", lead: true }, { head: "Work done", cell: (l) => <span className="line-clamp-2">{l.done}</span> }, { head: "Comment", cell: (l) => <span className="line-clamp-2">{l.comment ?? ""}</span>, width: "26%" }]} />}
+        cols={[{ head: "Week of", cell: (l) => day(l.week_of), width: "13%" }, { head: "Student", cell: (l) => <StudentName id={l.student_id} name={l.student} />, width: "19%", lead: true }, { head: "Work done", cell: (l) => <span className="line-clamp-2">{l.done}</span> }, { head: "Comment", cell: (l) => <span className="line-clamp-2">{l.comment ?? ""}</span>, width: "26%" }]} />}
 
       <SidePanel open={!!review} onClose={shut} title={review?.name ?? ""}>{review && <Review key={review.id} g={g} r={review} act={act} />}</SidePanel>
       <SidePanel open={!!file} onClose={shut} title={file?.name ?? ""} foot={file && <>{(file.mine || mgr) && <Btn disabled={pending} onClick={() => { setProblem(null); setAsk("file"); }}>Remove</Btn>}<Btn kind="primary" icon="download" disabled={pending} onClick={() => act.make(async () => { const r = await projectFileLink(file.id); if (!r.ok) return r.error; window.location.assign(r.url); })}>Open the file</Btn></>}>
@@ -101,7 +102,7 @@ function Review({ g, r, act }: { g: Group; r: GroupReview; act: Act }) {
         const row = rows[i], k = r.marks.find((x) => x.student_id === m.id), total = (row.scores ?? []).reduce<number>((a, v) => a + (v ?? 0), 0);
         return (
           <section key={m.id} aria-label={m.name} className="space-y-4 rounded-[8px] bg-panel p-4">
-            <h3 className="flex justify-between gap-3 text-[16px] font-semibold"><span>{m.name}</span><span className="tabular-nums">{can ? (row.absent ? "Absent" : `${total}/${r.max_marks}`) : k ? (k.absent ? "Absent" : `${k.total}/${r.max_marks}`) : "No marks"}</span></h3>
+            <h3 className="flex items-center justify-between gap-3 text-[16px] font-semibold"><StudentName id={m.id} name={m.name} /><span className="tabular-nums">{can ? (row.absent ? "Absent" : `${total}/${r.max_marks}`) : k ? (k.absent ? "Absent" : `${k.total}/${r.max_marks}`) : "No marks"}</span></h3>
             {can ? <>
               <Checkbox label="Absent" checked={row.absent} onChange={(e) => set(i, { absent: e.target.checked })} />
               {!row.absent && <div className="grid grid-cols-2 gap-4">{r.criteria.map((c, j) => (
@@ -209,7 +210,7 @@ function Members({ g, act, done }: P) {
     <div className="space-y-5">
       <p><b className="font-semibold">{picked.length}</b> chosen, {g.settings.min_size} to {most} in a group</p>
       {pool.length > 12 && <Input type="search" aria-label="Find a student" placeholder="Name or admission number" value={q} onChange={(e) => setQ(e.target.value)} />}
-      <ul className="space-y-1">{shown.map((s) => <li key={s.id}><Checkbox label={s.name} help={s.adm} checked={picked.includes(s.id)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, s.id] : p.filter((x) => x !== s.id)))} /></li>)}</ul>
+      <ul className="space-y-1">{shown.map((s) => <li key={s.id} className="flex items-center gap-3"><StudentFace id={s.id} name={s.name} /><Checkbox label={s.name} help={s.adm} checked={picked.includes(s.id)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, s.id] : p.filter((x) => x !== s.id)))} /></li>)}</ul>
       <Oops act={act} /><Btn kind="primary" disabled={act.pending || picked.length > most} onClick={() => act.run(() => setMembers(g.id, picked, members.find((m) => m.leader)?.id ?? null), done)}>Save the members</Btn>
     </div>
   );

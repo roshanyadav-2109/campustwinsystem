@@ -1,6 +1,7 @@
 "use client";
 // One project for the staff who run it, guide in it or review it: the groups, who guides them, the topics on offer and the reviews.
 // Everything about one of them opens at the side; a group and a marks sheet have pages of their own.
+import { StudentFace } from "@/ui/student-name";
 import { termName } from "@/lib/terms";
 import { useState } from "react";
 import { day } from "@/components/graduation/bits";
@@ -111,7 +112,7 @@ function MakeGroup({ o, act, done }: P & { done: () => void }) {
     <div className="space-y-5">
       <p>Choose up to {most} students. The first one leads the group. To move a student, open their group.</p>
       {free.length > 12 && <Input type="search" aria-label="Find a student" placeholder="Name or admission number" value={q} onChange={(e) => setQ(e.target.value)} />}
-      <ul className="space-y-1">{shown.map((s) => <li key={s.id}><Checkbox label={picked[0] === s.id ? `${s.name}, leader` : s.name} help={s.adm} checked={picked.includes(s.id)} disabled={!picked.includes(s.id) && picked.length >= most} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, s.id] : p.filter((x) => x !== s.id)))} /></li>)}</ul>
+      <ul className="space-y-1">{shown.map((s) => <li key={s.id} className="flex items-center gap-3"><StudentFace id={s.id} name={s.name} /><Checkbox label={picked[0] === s.id ? `${s.name}, leader` : s.name} help={s.adm} checked={picked.includes(s.id)} disabled={!picked.includes(s.id) && picked.length >= most} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, s.id] : p.filter((x) => x !== s.id)))} /></li>)}</ul>
       <Oops act={act} />
       <Btn kind="primary" disabled={act.pending || !picked.length} onClick={() => act.run(() => createGroup(o.id, "", picked), done)}>{picked.length ? `Make a group of ${picked.length}` : "Make a group"}</Btn>
     </div>

@@ -1,6 +1,7 @@
 "use client";
 // Clearance (no dues) of a batch: every department's answer for every student in one table. A row opens at the side with the notes;
 // a department marks the students it ticks. Each department marks in the product it works in, and only its own column here.
+import { StudentName } from "@/ui/student-name";
 import { useState } from "react";
 import { onControl } from "@/components/teacher/go-row";
 import tb from "@/components/teacher/teacher.module.css";
@@ -75,7 +76,7 @@ export function ClearancePanel({ batch, admin, head, picker }: { batch: Batch; a
             <tbody>{shown.map((r) => (
               <tr key={r.student_id} data-row="" onClick={(e) => { if (!onControl(e) && !window.getSelection()?.toString()) show(r.student_id); }}>
                 {ticks && <td><input type="checkbox" aria-label={`Tick ${r.full_name}`} checked={picked.has(r.student_id)} onChange={(e) => { const n = new Set(picked); if (e.target.checked) n.add(r.student_id); else n.delete(r.student_id); setPicked(n); }} /></td>}
-                <th scope="row">{r.full_name}</th><td className="whitespace-nowrap max-xl:hidden">{r.admission_no}</td>
+                <th scope="row"><StudentName id={r.student_id} name={r.full_name} /></th><td className="whitespace-nowrap max-xl:hidden">{r.admission_no}</td>
                 {active.map((d) => <td key={d.id} className="text-center max-lg:hidden"><State i={item(r, d.id)} short /></td>)}
                 <td className="lg:hidden">{r.all_clear ? <Chip tone="ok">All clear</Chip> : <Chip tone={r.dues ? "bad" : "neutral"}>{r.dues ? `Due ${inr(r.dues)}` : "Not clear yet"}</Chip>}</td>
                 <td className="kc-go"><OpenButton label={`Clearance of ${r.full_name}`} open={panel === r.student_id} onClick={() => show(r.student_id)} /></td>

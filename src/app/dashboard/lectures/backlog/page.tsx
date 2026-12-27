@@ -1,3 +1,4 @@
+import { StudentName } from "@/ui/student-name";
 import { exam } from "@/lib/exam-db";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
@@ -40,7 +41,7 @@ export default async function BacklogClassesPage({ searchParams }: { searchParam
         <>
           <BacklogClasses semesterId={sem.id} batches={batches} waiting={waiting} staff={people} />
           {issues.length > 0 && <div className="mt-9"><Records label="Needs attention" title="Needs attention" columns={[{ label: "Student" }, { label: "Course", width: "20%" }, { label: "What is wrong", width: "45%" }]}
-            rows={issues.map((i) => ({ id: `${i.student_id}-${i.course_code}`, name: i.student_name, cells: [i.student_name, i.course_code, i.issue] }))} /></div>}
+            rows={issues.map((i) => ({ id: `${i.student_id}-${i.course_code}`, name: i.student_name, cells: [<StudentName key="n" id={i.student_id} name={i.student_name} />, i.course_code, i.issue] }))} /></div>}
         </>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { StudentName } from "@/ui/student-name";
 import { getDashT } from "@/i18n/server";
 import { AttendanceMark, Bar } from "@/ui/kit";
 import { Records, type RecordRow } from "@/components/student/record-list";
@@ -19,8 +20,8 @@ export async function DetailedSectionAttendance({ students, period }: { students
     return {
       id: s.id, name: s.name, tags: { state },
       cells: day
-        ? [s.name, s.roll ?? "", s.total ? <AttendanceMark key="a" status={s.present > 0 ? "present" : "absent"} /> : "Not marked"]
-        : [s.name, s.roll ?? "", s.pct == null ? "Not marked" : <span key="p" className="inline-flex items-center gap-3"><Bar pct={s.pct} mark={NEED} bad={bad} width={150} label={`${pct(s.pct)}, ${NEED}% needed`} /><b className={`tabular-nums ${bad ? "text-[var(--k-alert)]" : ""}`}>{pct(s.pct)}</b></span>, s.total ? `${s.present}/${s.total}` : ""],
+        ? [<StudentName key="n" id={s.id} name={s.name} />, s.roll ?? "", s.total ? <AttendanceMark key="a" status={s.present > 0 ? "present" : "absent"} /> : "Not marked"]
+        : [<StudentName key="n" id={s.id} name={s.name} />, s.roll ?? "", s.pct == null ? "Not marked" : <span key="p" className="inline-flex items-center gap-3"><Bar pct={s.pct} mark={NEED} bad={bad} width={150} label={`${pct(s.pct)}, ${NEED}% needed`} /><b className={`tabular-nums ${bad ? "text-[var(--k-alert)]" : ""}`}>{pct(s.pct)}</b></span>, s.total ? `${s.present}/${s.total}` : ""],
     };
   });
   return (

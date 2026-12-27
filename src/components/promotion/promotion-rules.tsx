@@ -1,5 +1,6 @@
 "use client";
 // Colleges and universities (0941): propose outcomes from results by the programme's rules, review, then confirm.
+import { StudentName } from "@/ui/student-name";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -67,7 +68,7 @@ export function PromotionRun({ classes, runs, fromYear, toYear, initialClass }: 
         : !rows ? <>{bar}<p role="status">Opening the students</p></>
         : rows.length > 0 && !shown.length ? <>{bar}<p>Nobody here.</p></>
         : <Records art="no-students" title="Promotion from results" rows={shown} rowKey={(r) => String(r.student_id)} name={(r) => r.full_name} none="No students in this year" page={70} open={open} onOpen={pick} tick={{ can: () => true, on, set: setOn }} bar={bar}
-          cols={[{ head: "Student", cell: (r) => r.full_name, lead: true }, { head: "Admission no.", cell: (r) => r.admission_no, width: "14%" }, { head: "Credits", cell: (r) => Number(r.credits).toFixed(1), align: "r", width: "8%" }, { head: "Backlogs", cell: (r) => <span className={r.backlogs ? "text-down" : ""}>{r.backlogs || ""}</span>, align: "r", width: "9%" },
+          cols={[{ head: "Student", cell: (r) => <StudentName id={r.student_id} name={r.full_name} />, lead: true }, { head: "Admission no.", cell: (r) => r.admission_no, width: "14%" }, { head: "Credits", cell: (r) => Number(r.credits).toFixed(1), align: "r", width: "8%" }, { head: "Backlogs", cell: (r) => <span className={r.backlogs ? "text-down" : ""}>{r.backlogs || ""}</span>, align: "r", width: "9%" },
             { head: "Outcome", cell: (r) => (r.recheck === "now_fails" ? <State kind="act" word="Review" /> : WORDS[r.outcome]), width: "26%" }, { head: "Moved", cell: (r) => (r.applied ? <State kind="ok" word="Moved" /> : ""), align: "c", width: "8%" }]} />}
       <SidePanel open={open === "many" || !!now} onClose={() => setOpen(null)} title={now?.full_name ?? `${on.size} students`} foot={<Btn kind="primary" disabled={pending || !run || !ids.length} onClick={change}>{pending ? "Saving" : "Save the outcome"}</Btn>}>
         <div className="space-y-6">

@@ -1,6 +1,7 @@
 "use client";
 // Everything that needs a decision of the exam cell, in one table: malpractice reports, very late registrations (0960) and
 // absences on an exam day (0961). A row opens at the side with all its facts and the decision. Same actions and rules as before.
+import { StudentFace } from "@/ui/student-name";
 import { useState } from "react";
 import { decideIncident, type Penalty } from "@/app/dashboard/exam-cell/actions";
 import { absenceProofLink, decideExamAbsence, saveAbsenceSettings, type AbsenceRow, type AbsenceSettings } from "@/app/dashboard/exam-cell/absence-actions";
@@ -58,7 +59,7 @@ export function ExamRequests({ incidents, late, absences, canDecide }: { inciden
           <thead><tr><th>Student</th><th>Type</th><th className="max-lg:hidden">Exam</th><th className="max-lg:hidden">Date</th><th className="max-lg:hidden">Reason</th><th>Status</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
           <tbody>{shown.map((r) => (
             <tr key={r.key} data-row="" onClick={(e) => { if (!onControl(e) && !window.getSelection()?.toString()) setOpenKey(r.key); }}>
-              <th scope="row"><span className="flex items-center gap-3">{r.kind === "report" && <Face name={r.student} photo={r.photo} gender={r.gender} size={28} />}{r.student}</span></th>
+              <th scope="row"><span className="flex items-center gap-3">{r.kind === "report" ? <Face name={r.student} photo={r.photo} gender={r.gender} size={28} /> : <StudentFace id={r.raw.student_id} name={r.student} />}{r.student}</span></th>
               <td>{KIND[r.kind]}</td>
               <td className="max-lg:hidden">{r.exam}</td>
               <td className="whitespace-nowrap tabular-nums max-lg:hidden">{day(r.date)}</td>
