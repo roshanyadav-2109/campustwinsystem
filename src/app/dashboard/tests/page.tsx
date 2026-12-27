@@ -5,6 +5,7 @@ import { FactBlocks, Facts, Records, type RecordRow } from "@/components/student
 import { Figures } from "@/components/lead/figures";
 import { Btn, PageHead, Tabs } from "@/ui/parts";
 import { createClient } from "@/lib/supabase/server";
+import { ExamScreen } from "@/components/tests/exam-screen";
 import { TakeTest } from "@/components/tests/tests";
 import { TestBuilder, type Pair } from "@/components/tests/builder";
 import { Answers, PracticeResults, type PracticeRow, Responses, ResultsCsv, TestMonitor, TestSummary, type ResultRow } from "@/components/tests/staff";
@@ -42,7 +43,7 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
     const live = liveData as unknown as LiveView | null;
     const rules = (rulesData ?? {}) as unknown as Record<string, Rules>;
     const rows = (data ?? []) as unknown as { id: number; title: string; subject: string; opens_at: string; closes_at: string; minutes: number; attempts: number; used: number; open_attempt: number | null; best: number | null; total: number; to_mark: number; can_review: boolean; has_code: boolean; pass_marks: number | null; questions: number; kind: string; location_mode: string }[];
-    if (take) { const r = rows.find((x) => x.id === take); return <div><PageHead title={r?.title ?? "Test"} /><TakeTest testId={take} needsCode={!!r?.has_code && !r.open_attempt} location={(r?.location_mode ?? "off") as "off" | "record" | "inside"} rules={rules[String(take)] ?? null} resume={!!r?.open_attempt} survey={r?.kind === "survey"} practice={!!prac[String(take)]} /></div>; }
+    if (take) { const r = rows.find((x) => x.id === take); return <ExamScreen title={r?.title ?? "Test"}><TakeTest testId={take} about={{ survey: r?.kind === "survey", practice: !!prac[String(take)], questions: r?.questions ?? 0, minutes: r?.minutes ?? 0, total: r?.total ?? 0, passMarks: r?.pass_marks ?? null, lateMinutes: rules[String(take)]?.late_minutes ?? null }} needsCode={!!r?.has_code && !r.open_attempt} location={(r?.location_mode ?? "off") as "off" | "record" | "inside"} rules={rules[String(take)] ?? null} resume={!!r?.open_attempt} survey={r?.kind === "survey"} practice={!!prac[String(take)]} /></ExamScreen>; }
     const now = nowMs();
     const [{ data: lastAtt }, { data: retakeData }] = rows.length ? await Promise.all([supabase.rpc("my_test_attempts" as never),
       // a retake the invigilator allowed (0634): start_test lets this student start once more, even after the test closed

@@ -72,7 +72,7 @@ function About({ club, act }: { club: Club; act: Act }) {
     await downloadPdf(clubReportPdf(r.report, (d) => day(d)));
   });
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       {club.about && <p className="whitespace-pre-line">{club.about}</p>}
       <FactsTable facts={[
         ["Teacher in charge", club.teachers.map((t) => <span key={t.id} className="block py-0.5"><StaffName id={t.id} name={t.name} /></span>)], ["Meets", club.meets], ["Members", club.members_count], ["Seats", club.seats],
@@ -168,7 +168,7 @@ function Posts({ club, act }: { club: Club; act: Act }) {
   const may = !club.closed && (club.can_write || club.can_manage);
   const posts = club.posts ?? [];
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       {may && (
         <form noValidate className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); act.run(() => addPost(club.id, body), () => setBody("")); }}>
           <Fld label="Post to members" htmlFor="cl-post"><Textarea id="cl-post" rows={3} maxLength={3000} value={body} onChange={(e) => setBody(e.target.value)} /></Fld>

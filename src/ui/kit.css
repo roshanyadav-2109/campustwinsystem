@@ -889,3 +889,61 @@ a.ct-phone:hover > span { text-decoration: underline; text-underline-offset: 3px
   :root:root:root .ct main table.kc-ft th { padding: 7px 16px 7px 0; text-align: left; vertical-align: top; font-weight: 400; }
   :root:root:root .ct main table.kc-ft td { padding: 7px 0; text-align: left; vertical-align: top; font-weight: 500; }
 }
+
+/* ---------------------------------------------------------------- tests (owner, 28 Dec 2026): green = attempt, black = try again */
+:root:root:root .ct main :is(.kc-btn-go, .kc-btn-again) { color: #fff; box-shadow: none; font-weight: 650; }
+:root:root:root .ct main .kc-btn-go { background: linear-gradient(180deg, #3ccf62 0%, #2dba51 50%, #25a947 100%); }
+:root:root:root .ct main .kc-btn-go:hover { background: linear-gradient(180deg, #34c55a 0%, #27ac49 50%, #209a3f 100%); }
+:root:root:root .ct main .kc-btn-again { background: #141416; }
+:root:root:root .ct main .kc-btn-again:hover { background: #2c2c30; }
+:root:root:root .ct main :is(.kc-btn-go, .kc-btn-again):is(:disabled, [aria-disabled="true"]) { background: var(--k-in); }
+
+.live-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; margin-bottom: 32px; padding: 22px 24px; border-radius: 12px; background: var(--color-panel, #f3f4f5); }
+.live-card h2 { font-size: 20px; line-height: 27px; font-weight: 650; }
+.live-card[data-on] h2 { font-size: 23px; line-height: 30px; }
+.live-card p { font-size: 14.5px; line-height: 22px; }
+.live-card .live-now { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-weight: 650; color: #d70015; }
+.live-card .live-now i { width: 10px; height: 10px; border-radius: 50%; background: #ff3b30; animation: live-blink 1.4s ease-in-out infinite; }
+@keyframes live-blink { 50% { opacity: .25; } }
+.test-group { margin-bottom: 36px; }
+.test-group > h2 { margin-bottom: 14px; font-size: 18px; line-height: 25px; font-weight: 650; }
+.test-cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); }
+.test-card { display: flex; flex-direction: column; min-width: 0; padding: 20px; border-radius: 12px; background: var(--color-panel, #f3f4f5); }
+.test-card .test-sub { font-size: 14px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.test-card h3 { margin: 4px 0 16px; font-size: 18px; line-height: 25px; font-weight: 650; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.test-card .test-when { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; font-size: 14px; line-height: 20px; }
+.test-card .test-when + .test-when { margin-top: 6px; }
+.test-card .test-score { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 92px; padding: 14px; border-radius: 10px; background: #fff; text-align: center; font-size: 14.5px; }
+.test-card .test-end { display: grid; gap: 8px; margin-top: auto; padding-top: 18px; }
+.test-card .test-end > * { width: 100%; }
+.big-score { font-size: 32px; line-height: 38px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.big-score small { font-size: .56em; font-weight: 600; letter-spacing: 0; }
+.exam-counts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-radius: 10px; background: #fff; text-align: center; }
+.exam-counts li { padding: 14px 6px; font-size: 13.5px; line-height: 18px; }
+.exam-counts b { display: block; margin-bottom: 2px; font-size: 24px; line-height: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* a test has the whole tab: the bars and menus step aside */
+html:has(.exam-screen) { overflow: hidden; }
+.sh:has(.exam-screen) :is(.sh-rail, .sh-menu, .sh-top, nav[aria-label="Quick pages"]) { display: none !important; }
+.exam-screen { --ct-top: 0px; position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; overflow-y: auto; background: #fff; }
+.exam-screen > h1 { flex-shrink: 0; padding: 18px 20px; font-size: 18px; line-height: 25px; font-weight: 650; text-align: center; }
+.exam-body { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 8px 16px 48px; }
+.exam-body > * { width: 100%; max-width: 1132px; }
+.exam-body > :is(.exam-step, .exam-notice) { margin-block: auto; }
+.exam-step { max-width: 520px; margin-inline: auto; padding: 36px 28px; border-radius: 16px; background: var(--color-panel, #f3f4f5); text-align: center; font-size: 15px; line-height: 23px; }
+.exam-body > .exam-step { max-width: 520px; }
+.exam-step > * + * { margin-top: 18px; }
+.exam-step > svg, .exam-step > .kc-sign { margin-inline: auto; }
+.exam-step h2 { font-size: 24px; line-height: 31px; font-weight: 700; letter-spacing: -.01em; }
+.exam-step .big-score { font-size: 60px; line-height: 66px; }
+.exam-step .kc-warn { justify-content: center; text-align: left; }
+.exam-rules { display: grid; gap: 10px; width: fit-content; margin-inline: auto; text-align: left; }
+.exam-rules li { display: flex; align-items: flex-start; gap: 10px; }
+.exam-rules svg { margin-top: 1px; }
+.exam-code { display: block; }
+.exam-code input { display: block; width: 100%; max-width: 260px; height: 48px; margin: 8px auto 0; border: 0; border-radius: 10px; background: #fff; text-align: center; font-size: 18px; font-weight: 600; letter-spacing: .08em; }
+.exam-step-end { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 6px; }
+.exam-step-end > :is(a, button) { width: 100%; max-width: 300px; }
+@media (prefers-reduced-motion: reduce) { .live-card .live-now i { animation: none; } }
+/* a page that has only one line to say puts it in the middle (owner, 28 Dec 2026: no message stuck at the left) */
+.ct main .kc-head + p:last-child { padding: 16vh 16px 0; text-align: center; font-size: 16px; line-height: 25px; }

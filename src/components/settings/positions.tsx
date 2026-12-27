@@ -286,9 +286,9 @@ function UnitForm({ act }: { act: Act }) {
 // ------------------------------------------------------------------ titles
 function Titles({ act, titles, canEdit }: { act: Act; titles: TitleRow[]; canEdit: boolean }) {
   if (!titles.length && canEdit) return (
-    <div className="kc-sec w-fit max-w-full rounded-[8px] bg-[#f4f4f4] p-5">
-      <p className="mb-4 text-[14px]">Start from the usual titles for your institution. You can rename any of them.</p>
-      <div className="flex flex-wrap gap-2"><Btn kind="primary" disabled={act.pending} onClick={() => act.run(() => addUsualTitles())}>Add the usual titles</Btn><PanelButton label="Add one title" kind="secondary"><TitleForm act={act} t={null} /></PanelButton></div>
+    <div className="exam-step">
+      <p>Start from the usual titles for your institution. You can rename any of them.</p>
+      <div className="exam-step-end"><Btn kind="primary" disabled={act.pending} onClick={() => act.run(() => addUsualTitles())}>Add the usual titles</Btn><PanelButton label="Add one title" kind="secondary"><TitleForm act={act} t={null} /></PanelButton></div>
       {act.problem && <p role="alert" className="kc-warn mt-3"><Icon name="warning-circle" size={18} />{act.problem}</p>}
     </div>
   );

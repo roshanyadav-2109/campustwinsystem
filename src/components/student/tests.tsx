@@ -1,15 +1,19 @@
 "use client";
-// Tests, quizzes and surveys a student takes. The list is one table: what can be started now, then what is coming, then what is
-// over. Pressing a test shows its rules before the time starts. The test itself is TakeTest in src/components/tests.
+// Tests, quizzes and surveys a student takes. Each one is a card (owner, 28 Dec 2026: tables are for
+// records such as attendance, not for tests): open now, coming, finished. A test opens in its own tab, in full screen; its
+// rules come first there (ReadyStep). The test itself is TakeTest in src/components/tests.
 import { AnswerView, QuestionVerdict, VerdictMap } from "@/components/tests/verdict";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "@/components/ui/hover-link";
 import { PageHeader } from "@/components/ui/page-header";
-import { FactsRow, FactsTable, Icon, SidePanel } from "@/ui/kit";
+import { Icon, Sign } from "@/ui/kit";
+import { Empty } from "@/ui/parts";
+import { Counts } from "@/components/tests/exam-screen";
 import { reviewAttempt, type QConfig } from "@/app/dashboard/tests/actions";
 import { AnswerFileLink } from "@/components/proctor/proctor";
 import { when } from "@/lib/when";
-import { Line, num, Records, State } from "./records";
+import { Line, num, State } from "./records";
 
 export type StudentTest = {
   id: number; title: string; subject: string; survey: boolean; opens: string; closes: string; minutes: number; questions: number;
@@ -18,58 +22,63 @@ export type StudentTest = {
   /** 1142: a practice test: taken again and again, no marks */ practice?: { tries: number; limit: number | null; last: number | null } | null;
   code: boolean; location: "inside" | "record" | null; oneDevice: boolean; recorded: boolean; fullscreen: boolean; network: boolean; lateMinutes: number | null;
 };
-const START = "kc-btn kc-btn-subtle kc-btn-sm", MAIN = "kc-btn kc-btn-primary kc-btn-md";
 const ORDER = { open: 0, coming: 1, over: 2 };
+const GROUP = { open: "Open now", coming: "Coming", over: "Finished" };
+const n = (x: number, w: string) => [x, x === 1 ? w : `${w}s`] as [number, string];
+
+/** One test. Open: what it asks for and the button to press. Finished: the score and whether it was passed. */
+function TestCard({ t }: { t: StudentTest }) {
+  const p = t.practice, scored = t.best != null && !t.held;
+  const passed = scored && !t.toMark && t.passMarks != null && !p ? Number(t.best) >= Number(t.passMarks) : null;
+  const again = t.go === "Try again" || t.go === "Retake";
+  const over = t.stage === "over" && !t.survey;
+  return (
+    <li className="test-card">
+      <p className="test-sub">{t.subject}</p>
+      <h3 title={t.title}>{t.title}</h3>
+      {over ? (
+        <div className="test-score">
+          {scored ? <><span className="big-score">{num(Number(t.best))}<small> / {num(t.total)}</small></span>
+            {t.toMark ? "Being marked" : passed != null && <State kind={passed ? "ok" : "no"} word={passed ? "Passed" : "Not passed"} full />}</>
+            : t.held ? "Result not released yet" : t.review ? "Being marked" : <State kind="no" word="Not attempted" full />}
+        </div>
+      ) : <Counts items={[n(t.minutes, "minute"), n(t.questions, "question"), ...(t.survey || p ? [] : [n(Number(t.total), "mark")])]} />}
+      {p && p.last != null && !over && <p className="test-when"><Icon name="exam" size={18} /><span>Last score <b>{num(p.last)}/{num(t.total)}</b></span></p>}
+      {p?.limit != null && <p className="test-when"><Icon name="arrow-clockwise" size={18} />{p.tries} of {p.limit} tries used</p>}
+      <p className="test-when"><Icon name="clock" size={18} />{t.stage === "coming" ? `Opens ${when(t.opens)}` : `${t.stage === "open" && !again ? "Closes" : t.stage === "open" ? "Open until" : "Closed"} ${when(t.closes)}`}</p>
+      {t.lateMinutes != null && t.stage !== "over" && <p className="test-when"><Icon name="lock" size={18} />Entry closes {t.lateMinutes} minutes after opening</p>}
+      <div className="test-end">
+        {/* the test has its own tab; no noreferrer, so that "Back to tests" there can close it */}
+        {t.go && <a href={`?take=${t.id}`} target="_blank" rel="opener" className={`kc-btn kc-btn-md ${again ? "kc-btn-again" : "kc-btn-go"}`}>{t.go === "Start" ? (t.survey ? "Answer the survey" : "Attempt") : t.go}</a>}
+        {t.review && (!t.go || p) && <Link href={`?review=${t.review.attempt}`} className="kc-btn kc-btn-subtle kc-btn-md">{t.review.answers ? "See answers" : "See score"}</Link>}
+      </div>
+    </li>
+  );
+}
 
 export function StudentTests({ live, tests, failed, higherEd }: { /** the name of a quiz running in class now */ live?: string | null; tests: StudentTest[]; failed: boolean; higherEd: boolean }) {
-  const [open, setOpen] = useState<string | null>(null);
+  const router = useRouter();
+  // a test is taken in its own tab: coming back here shows its score at once
+  useEffect(() => { const f = () => { if (document.visibilityState === "visible") router.refresh(); }; document.addEventListener("visibilitychange", f); return () => document.removeEventListener("visibilitychange", f); }, [router]);
+  const [all, setAll] = useState(false);
   const rows = [...tests].sort((a, b) => ORDER[a.stage] - ORDER[b.stage] || (a.stage === "over" ? b.closes.localeCompare(a.closes) : a.stage === "open" ? a.closes.localeCompare(b.closes) : a.opens.localeCompare(b.opens)));
-  const t = tests.find((x) => String(x.id) === open);
-  const score = (x: StudentTest) => x.best != null ? <><b>{num(x.best)}</b>/{num(x.total)}</> : null;
-  const result = (x: StudentTest, full?: boolean) => x.held ? <State kind="word" word="Not released yet" /> : x.best == null ? null : x.toMark ? <State kind="word" word="Being marked" />
-    : x.passMarks != null ? (Number(x.best) >= Number(x.passMarks) ? <State kind="ok" word="Passed" full={full} /> : <State kind="no" word="Not passed" full={full} />) : null;
-  const seeWord = (x: StudentTest) => (x.review?.answers ? "See answers" : "See score");
   return (
     <div>
       <PageHeader title="Tests" />
-      <div className="mb-5 flex flex-wrap items-center gap-4">{live && <p className="font-semibold">{live} is running in your class now</p>}<Link href="?live=1" className={live ? MAIN : START}>Join live quiz</Link></div>
-      {failed ? <Line bad>Your tests could not be loaded. Refresh the page.</Line> : (
-        <Records title="Tests" rows={rows} rowKey={(x) => String(x.id)} name={(x) => x.title} open={open} onOpen={setOpen} none={`No tests yet. They come here when your ${higherEd ? "faculty" : "teachers"} set them.`}
-          filters={new Set(rows.map((x) => x.stage)).size > 1 && rows.length > 6 ? [{ key: "stage", label: "Show", all: "All tests", options: [{ value: "open", label: "Open now" }, { value: "coming", label: "Coming" }, { value: "over", label: "Over" }], test: (x, v) => x.stage === v }] : []}
-          cols={[
-            { head: "Test", cell: (x) => (x.survey ? `${x.title}, survey` : x.practice ? `${x.title}, practice` : x.title), lead: true },
-            { head: "Subject", cell: (x) => x.subject, width: "17%" },
-            { head: "Opens", cell: (x) => when(x.opens), width: "12%" },
-            { head: "Closes", cell: (x) => when(x.closes), width: "12%" },
-            { head: "Minutes", cell: (x) => x.minutes, align: "c", width: "8%" },
-            { head: "Marks", cell: score, align: "c", width: "8%" },
-            { head: "Result", cell: (x) => result(x), align: "c", width: "9%" },
-          ]}
-          act={{ head: "Open", width: "10%", cell: (x) => x.go === "Continue" ? <Link href={`?take=${x.id}`} className={START}>Continue</Link> : x.go ? <button type="button" className={START} aria-expanded={open === String(x.id)} onClick={() => setOpen(String(x.id))}>{x.go}</button>
-            : x.stage === "coming" ? "Not open yet" : x.review ? <Link href={`?review=${x.review.attempt}`} className={START}>{seeWord(x)}</Link> : "Closed" }} />
-      )}
-      <SidePanel open={!!t} title={t?.title ?? ""} onClose={() => setOpen(null)} foot={t && (t.go || t.review) ? <>{t.go && <Link href={`?take=${t.id}`} className={MAIN}>{t.go === "Start" && t.survey ? "Start the survey" : t.go === "Start" ? "Start the test" : t.go}</Link>}{t.review && (!t.go || t.practice) && <Link href={`?review=${t.review.attempt}`} className="kc-btn kc-btn-subtle kc-btn-md">{seeWord(t)}</Link>}</> : undefined}>
-        {t && (
-          <>
-            <FactsTable facts={[["Subject", t.subject], ["Questions", t.questions], ["Time", `${t.minutes} minutes`], ["Opens", when(t.opens)], ["Closes", when(t.closes)], ["Entry closes", t.lateMinutes != null && `${t.lateMinutes} minutes after opening`], ["Marks", score(t)], ["Pass marks", t.passMarks != null && num(t.passMarks)], ["Result", result(t, true)],
-              ...(t.practice ? [["Tries so far", t.practice.limit ? `${t.practice.tries} of ${t.practice.limit}` : t.practice.tries], ["Last score", t.practice.last != null && `${num(t.practice.last)}/${num(t.total)}`]] as [string, React.ReactNode][] : [])]} />
-            {t.practice && <p className="mt-3">Practice: it does not count for marks.</p>}
-            {t.stage !== "over" || t.go ? (
-              <>
-                <h3 className="mb-3 mt-8 text-[16px] font-semibold">Before you start</h3>
-                <ul className="list-disc space-y-1.5 pl-5">
-                  <li>The time starts when you open it. Answers are saved as you choose them.</li>
-                  {t.code && <li>You need the access code from your teacher.</li>}
-                  {t.location === "inside" ? <li>It opens only inside the exam area.</li> : t.location === "record" && <li>Your device must share its location.</li>}
-                  {t.oneDevice && <li>Use one device for the whole test.</li>}
-                  {t.network && <li>It opens only on the allowed network.</li>}
-                  {t.recorded && <li>What you do on the test page is recorded{t.fullscreen ? ", and it runs in full screen" : ""}. No camera is used.</li>}
-                </ul>
-              </>
-            ) : null}
-          </>
-        )}
-      </SidePanel>
+      <section className="live-card" data-on={live ? "" : undefined} aria-label="Live quiz">
+        <div className="min-w-0">{live ? <><p className="live-now"><i aria-hidden />Live now in your class</p><h2>{live}</h2></> : <><h2>Live quiz</h2><p>When your {higherEd ? "faculty" : "teacher"} starts a quiz in class, join it here.</p></>}</div>
+        <Link href="?live=1" className={`kc-btn kc-btn-md ${live ? "kc-btn-go" : "kc-btn-subtle"}`}>{live ? "Join now" : "Join live quiz"}</Link>
+      </section>
+      {failed ? <Line bad>Your tests could not be loaded. Refresh the page.</Line> : !rows.length ? <Empty art="no-exams" title="No tests yet" /> : (["open", "coming", "over"] as const).map((stage) => {
+        const list = rows.filter((x) => x.stage === stage), shown = stage === "over" && !all ? list.slice(0, 9) : list;
+        return list.length > 0 && (
+          <section key={stage} className="test-group" aria-labelledby={`tests-${stage}`}>
+            <h2 id={`tests-${stage}`}>{GROUP[stage]}</h2>
+            <ul className="test-cards">{shown.map((t) => <TestCard key={t.id} t={t} />)}</ul>
+            {shown.length < list.length && <p className="mt-5 text-center"><button type="button" className="kc-btn kc-btn-subtle kc-btn-md" onClick={() => setAll(true)}>Show all {list.length}</button></p>}
+          </section>
+        );
+      })}
     </div>
   );
 }
@@ -92,12 +101,17 @@ export function StudentReview({ attemptId }: { attemptId: number }) {
   useEffect(() => { let live = true; reviewAttempt(attemptId).then((x) => { if (live) setR(x); }, () => { if (live) setR(null); }); return () => { live = false; }; }, [attemptId]);
   const passed = r && r.pass_marks != null && r.score != null && !r.to_mark ? Number(r.score) >= Number(r.pass_marks) : null;
   return (
-    <div>
+    <div className="mx-auto max-w-[860px]">
       <PageHeader title="Your answers" back={{ href: "/dashboard/tests", label: "Tests" }} />
       {r === undefined ? <p role="status">Opening your answers</p> : r === null ? <Line bad>Your answers could not be loaded. Refresh the page.</Line> : r.held ? <p>Submitted. The results come here when they are released.</p> : (
         <>
-          <FactsRow className="mb-6" facts={[["Score", <b key="s">{r.score != null ? num(r.score) : "Not marked yet"}{r.score != null && r.total != null ? ` of ${num(r.total)}` : ""}</b>], ...(passed != null ? [["Result", <State key="r" kind={passed ? "ok" : "no"} word={passed ? "Passed" : "Not passed"} full />], ["Pass marks", num(r.pass_marks)]] as [string, React.ReactNode][] : []),
-            ...(r.to_mark ? [["Still to be marked", r.to_mark === 1 ? "1 written answer" : `${r.to_mark} written answers`]] as [string, React.ReactNode][] : [])]} />
+          <section className="exam-step mb-6">
+            {passed != null && <Sign kind={passed ? "ok" : "no"} size={48} />}
+            {r.score != null ? <p className="big-score">{num(r.score)}{r.total != null && <small> / {num(r.total)}</small>}</p> : <h2>Not marked yet</h2>}
+            {passed != null && <h2>{passed ? "Passed" : "Not passed"}</h2>}
+            {passed != null && <p>{num(r.pass_marks)} marks needed to pass</p>}
+            {!!r.to_mark && <p>{r.to_mark === 1 ? "1 written answer" : `${r.to_mark} written answers`} still to be marked</p>}
+          </section>
           {!!r.questions?.length && <div className="mb-6"><VerdictMap questions={r.questions} at="q" /></div>}
           {!r.answers_shown && <Line>The correct answers are not shown for this test.</Line>}
           <ol className="space-y-3">
@@ -117,17 +131,5 @@ export function StudentReview({ attemptId }: { attemptId: number }) {
         </>
       )}
     </div>
-  );
-}
-
-/** Something to do or know before a test can open, or after it is over. */
-export function TestStep({ title, problem, children, foot }: { title: string; problem?: string | null; children?: React.ReactNode; foot?: React.ReactNode }) {
-  return (
-    <section className="max-w-[540px] rounded-lg bg-panel p-6">
-      <h2 className="text-[18px] font-semibold">{title}</h2>
-      {children && <div className="mt-3 space-y-3">{children}</div>}
-      {problem && <p role="alert" className="kc-warn mt-4"><Icon name="warning-circle" size={18} />{problem}</p>}
-      <div className="mt-6 flex flex-wrap gap-2">{foot}<Link href="/dashboard/tests" className="kc-btn kc-btn-ghost kc-btn-md">Back to tests</Link></div>
-    </section>
   );
 }

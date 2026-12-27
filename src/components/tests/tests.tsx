@@ -5,10 +5,11 @@ import Link from "@/components/ui/hover-link";
 import { Input, Select, Textarea } from "@/components/ui/field";
 import { liveSave, livePing, liveLeave, liveNext } from "@/lib/test-live";
 import { setExamRoom } from "@/lib/exam-room";
-import { ProctorNotice, ProctorGuard, FileAnswer, enterFullscreen } from "@/components/proctor/proctor";
+import { ProctorNotice, ProctorGuard, FileAnswer } from "@/components/proctor/proctor";
 import { proctorPing, isTakenOver, type ProctorInfo } from "@/components/proctor/live";
-import { TestStep } from "@/components/student/tests";
-import { ConfirmDialog, Icon as AlertIcon } from "@/ui/kit";
+import { ReadyStep, TestStep, type TestAbout } from "@/components/tests/exam-screen";
+import { enterFullscreen, fullscreenOk, leaveFullscreen, useInFullscreen } from "@/lib/full-screen";
+import { ConfirmDialog, Icon as AlertIcon, Sign } from "@/ui/kit";
 import type { Rules } from "@/app/dashboard/tests/proctor-actions";
 import { startTest, submitTest, testAdvance, type Started, type TakeQ, type Where } from "@/app/dashboard/tests/actions";
 
@@ -22,7 +23,7 @@ const getPos = () => new Promise<Where>((res) => {
   navigator.geolocation.getCurrentPosition((p) => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }), () => res(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
 });
 
-export function TakeTest({ testId, needsCode = false, location = "off", rules, resume = false, survey = false, practice = false }: { /** 1142: no location asked, and the answers can be seen at once */ practice?: boolean; testId: number; needsCode?: boolean; location?: "off" | "record" | "inside"; rules?: Rules | null; resume?: boolean; survey?: boolean }) {
+export function TakeTest({ about, testId, needsCode = false, location = "off", rules, resume = false, survey = false, practice = false }: { /** 1142: no location asked, and the answers can be seen at once */ practice?: boolean; about: TestAbout; testId: number; needsCode?: boolean; location?: "off" | "record" | "inside"; rules?: Rules | null; resume?: boolean; survey?: boolean }) {
   // 0820: every test needs the device's precise location (surveys only when the survey asks for it)
   const useLoc = !(survey || practice) || location !== "off";
   // a proctored test (or one limited to allowed networks): the server checks the network and device first; a proctored
@@ -45,6 +46,10 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
   const [review, setReview] = useState<Set<number>>(new Set());
   const [leaves, setLeaves] = useState(0);
   const [pending, start] = useTransition();
+  const inFs = useInFullscreen();
+  const [filled, setFilled] = useState(false);              // the browser did go full screen: from then on the questions show only there
+  const goFull = async () => { if (!survey && fullscreenOk() && await enterFullscreen()) setFilled(true); };
+  useEffect(() => { if (done || lost) void leaveFullscreen(); }, [done, lost]);
   const [ask, setAsk] = useState<{ title: string; text: string; yes: string; keep: string; then: () => void } | null>(null);   // the question before submitting or moving on
   const submitted = useRef(false);
   const skew = useRef(0);                                  // server time minus this device's time
@@ -86,8 +91,6 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
     setExamRoom(!!r.data.room);
     setT(r.data); setGate(false); setPinfo(r.data.proctor ?? null);
   });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (!needsCode && !rules?.proctor) open(); }, [testId]);
   // what the server says about the attempt: warnings, more time, ended by the invigilator, auto-submitted
   const onInfo = (info: ProctorInfo) => {
     setPinfo((old) => ({ ...(old ?? {}), ...info }));
@@ -190,11 +193,7 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
     if (!t.one_per_page) document.getElementById(`q-${t.questions[i].id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
   });
 
-  const again = <Button disabled={pending} onClick={() => open(code || undefined)}>{pending ? "Checking" : "Try again"}</Button>;
-  if (askCode && !t) return (
-    <TestStep title="Enter the access code" problem={err} foot={<Button disabled={pending || !code.trim()} onClick={() => open(code)}>{pending ? "Opening" : "Start the test"}</Button>}>
-      <label className="block"><span className="mb-1.5 block">Access code from your teacher</span><Input required className="w-60" value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && code.trim()) open(code); }} /></label>
-    </TestStep>);
+  const again = <Button className="kc-btn-again" variant="subtle" disabled={pending} onClick={() => { void goFull(); open(code || undefined); }}>{pending ? "Checking" : "Try again"}</Button>;
   if (other && !t) return (
     <TestStep title="This test is already open on another device" foot={again}><p>Ask your teacher to move the test to this device, then try again.</p></TestStep>);
   if (needLoc && !t) return (
@@ -202,17 +201,16 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
   if (lost) return (
     <TestStep title="This exam is now open on another device"><p>It closed here because you opened it on another device. Your invigilator is told. Continue on the last device.</p></TestStep>);
   if (gate && !t && rules) return <ProctorNotice rules={rules} resume={resume} needsCode={needsCode && !resume} busy={pending} error={err}
-    onAgree={(c) => { if (rules.fullscreen) void enterFullscreen(); open(c || undefined, true); }} />;
-  if (err && !t) return <TestStep title="The test did not open" problem={err} />;
-  if (!t) return <p role="status">Opening the test</p>;
+    onAgree={(c) => { void goFull(); setCode(c); open(c || undefined, true); }} />;
+  if (!t) return <ReadyStep about={about} resume={resume} code={code} setCode={setCode} needsCode={askCode} location={location} busy={pending} problem={err} onStart={() => { void goFull(); open(code.trim() || undefined); }} />;
   if (done) return (
-    <TestStep title="Submitted" foot={practice ? <Link href={`?review=${t.attempt}`} className="kc-btn kc-btn-primary kc-btn-md">See the right answers</Link> : undefined}>
+    <TestStep title="Submitted" icon={<Sign kind="ok" size={56} />} foot={practice ? <Link href={`?review=${t.attempt}`} className="kc-btn kc-btn-primary kc-btn-md">See the right answers</Link> : undefined}>
       {t.done_message && <p>{t.done_message}</p>}
       {done.ended != null && <p>Your invigilator ended this attempt{done.ended ? `: ${done.ended}` : ""}. Your answers up to then are kept.</p>}
       {done.flags && <p>The exam was submitted automatically because of activity during it. Your answers so far are kept.</p>}
       {(t as { kind?: string }).kind !== "survey" && !(practice && done.score == null) && (done.score == null || done.held
         ? <p>Your answers are saved. The results are shown when your {rules?.exam ? "examinations department" : "teacher"} releases them.</p>
-        : <p>Score so far: <b>{Number(done.score)}/{Number(t.total)}</b>.{done.to_mark ? ` ${done.to_mark} written answer${done.to_mark === 1 ? " is" : "s are"} still to be marked by the teacher.` : ""}</p>)}
+        : <><p className="big-score">{Number(done.score)}<small> / {Number(t.total)}</small></p>{!!done.to_mark && <p>{`${done.to_mark} written answer${done.to_mark === 1 ? " is" : "s are"} still to be marked by the teacher.`}</p>}</>)}
     </TestStep>);
 
   const qsAll = t.questions;
@@ -237,7 +235,10 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
   const isSurvey = (t as { kind?: string }).kind === "survey";
   const warn = (text: React.ReactNode) => <p role="alert" className="kc-warn"><AlertIcon name="warning-circle" size={18} /><span>{text}</span></p>;
   // the time and the question numbers stay in view: beside the questions on a computer, above them on a phone
-  const body = (
+  const outside = !survey && filled && !inFs && !rules?.fullscreen;   // a proctored test with the full screen rule has its own cover, and records it
+  const body = outside ? (
+    <TestStep title="Return to full screen" foot={<Button className="kc-btn-go" variant="subtle" onClick={() => void enterFullscreen()}>Return to the test</Button>}><p>Your answers are safe. The time keeps running.</p></TestStep>
+  ) : (
     <div className="grid items-start gap-4 text-[15px] lg:grid-cols-[minmax(0,820px)_280px] lg:gap-8" onCopy={(e) => e.preventDefault()} onCut={(e) => e.preventDefault()} onContextMenu={(e) => e.preventDefault()}>
       <aside className="sticky top-0 z-10 rounded-lg bg-panel p-4 lg:order-2 lg:top-[calc(var(--ct-top,60px)+16px)] lg:p-5" aria-label="Time and questions">
         <div className="flex items-baseline justify-between gap-3 lg:block">

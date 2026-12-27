@@ -139,8 +139,8 @@ export function LiveHost({ first }: { first: HostView }) {
       </PageHead>
       {problem && <Note ok={false}>{problem}</Note>}
       {v.state === "ready" ? (
-        <section className="max-w-[640px] rounded-[8px] bg-panel p-6">
-          <h2 className="mb-2 text-[18px] font-semibold">Ask the class to open Tests, then Join live quiz</h2>
+        <section className="exam-step">
+          <h2>Ask the class to open Tests, then Join live quiz</h2>
           <p>{v.total} question{v.total === 1 ? "" : "s"}, {v.seconds} seconds each, {v.class} student{v.class === 1 ? "" : "s"} in the class.</p>
         </section>
       ) : v.state === "ended" ? <Result v={v} /> : v.question && (
@@ -200,7 +200,7 @@ export function LiveJoin({ first }: { first: LiveView | null }) {
     <div>
       <PageHead title={v?.title ?? "Live quiz"} back={{ href: "/dashboard/tests", label: "Tests" }} />
       {!v ? <Empty icon="classes" title="No quiz is running" line="It opens here when your teacher starts it." /> : v.state === "ended" ? (
-        <section className="max-w-[540px] rounded-[8px] bg-panel p-6"><h2 className="mb-1 font-semibold">The quiz is over</h2><p className="text-[32px] font-semibold tabular-nums">{v.right} <span className="text-[17px] font-normal">right of {v.total}</span></p></section>
+        <section className="exam-step"><Sign kind="ok" size={48} /><h2>The quiz is over</h2><p className="big-score">{v.right}<small> / {v.total}</small></p><p>right answers</p><div className="exam-step-end"><Btn href="/dashboard/tests">Back to tests</Btn></div></section>
       ) : v.question && (
         <>
           <div className="mb-5 flex flex-wrap gap-x-8 gap-y-1"><p>Question <b className="tabular-nums">{v.seq}</b> of {v.total}</p>{v.state === "open" && <p className={left <= 5 ? "text-down" : ""}>{left > 0 ? <><b className="tabular-nums">{left}</b> seconds left</> : <b>Time is up</b>}</p>}<p><b className="tabular-nums">{v.right}</b> right so far</p></div>

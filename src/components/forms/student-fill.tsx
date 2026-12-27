@@ -31,10 +31,11 @@ export function StudentFill({ form }: { form: OpenForm }) {
     return (
       <div>
         <PageHead title={form.title} back={back} />
-        <div className="w-fit max-w-[720px] space-y-4 rounded-[8px] bg-panel px-5 py-4 text-[14px] text-ink-900">
-          <p role="status" className="kc-fine font-semibold"><Sign kind="ok" size={18} />Your answers are sent{kid ? ` for ${kid.name}` : ""}</p>
+        <div className="exam-step">
+          <Sign kind="ok" size={56} />
+          <h2 role="status">Your answers are sent{kid ? ` for ${kid.name}` : ""}</h2>
           {form.done_message && <p className="whitespace-pre-line">{form.done_message}</p>}
-          <div className="flex flex-wrap gap-2">
+          <div className="exam-step-end">
             {next && <Btn kind="primary" href={`/dashboard/forms?fill=${form.id}&child=${next.id}`}>Fill it for {next.name}</Btn>}
             <Btn kind={next ? "quiet" : "secondary"} className={next ? "" : "bg-white!"} href="/dashboard/forms">All forms</Btn>
           </div>
