@@ -29,14 +29,6 @@ export async function libScope(sp: { u?: string }): Promise<LibScope> {
   };
 }
 
-export const LIB_TABS = [
-  { href: "/library", label: "Overview" }, { href: "/library/desk", label: "Issue and return" }, { href: "/library/loans", label: "Loans and fines" },
-  { href: "/library/catalogue", label: "Catalogue" }, { href: "/library/holds", label: "Reservations" }, { href: "/library/door", label: "Entry and exit" },
-  { href: "/library/rfid", label: "Tags and barcodes" }, { href: "/library/stock-check", label: "Stock check" },
-  { href: "/library/reports", label: "Reports" }, { href: "/library/cards", label: "Member cards" },
-  { href: "/library/eresources", label: "E-resources" }, { href: "/library/usage", label: "Online use" }, { href: "/library/public", label: "Public catalogue" },
-];
-
 export type Loan = {
   id: number; book_id: number; title: string; accession_no: string; copy_no: number | null; member_kind: "student" | "staff"; member_id: number;
   member_name: string; member_detail: string; issued_on: string; due_on: string; returned_on: string | null; days_late: number;

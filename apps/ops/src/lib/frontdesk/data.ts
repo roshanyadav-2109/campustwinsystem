@@ -16,14 +16,6 @@ export async function gateScope(sp: { u?: string }, area: "desk" | "gate"): Prom
   return { ctx, ldb: loose(ctx.db), units, unit, canAct: !!unit && !ctx.readOnly && unit.myRole !== "viewer", qs: unit ? `?u=${unit.id}` : "" };
 }
 
-export const DESK_TABS = (higherEd: boolean) => [
-  { href: "/front-desk", label: "Visitors" },
-  ...(higherEd ? [] : [{ href: "/front-desk/passes", label: "Early pick-up passes" }]),
-  { href: "/front-desk/log", label: "Calls, couriers, keys" },
-  { href: "/front-desk/day", label: "Day report" },
-];
-export const GATE_TABS = [{ href: "/gate", label: "Scan" }, { href: "/gate/log", label: "Gate log" }];
-
 export const LOG_KIND: Record<string, string> = { enquiry: "Enquiry", call: "Phone call", courier_in: "Courier received", courier_out: "Courier sent", key: "Key handed out" };
 export const PASS_STATUS: Record<string, string> = { requested: "Waiting", approved: "Approved", rejected: "Not approved", left: "Left", cancelled: "Cancelled" };
 export const startOfTodayIso = () => {

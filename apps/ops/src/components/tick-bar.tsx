@@ -25,7 +25,7 @@ export function TickBar({ name, text, total = 0, all, none, children }: { name: 
     setN(form.querySelectorAll(`input[type=checkbox][name="${name}"]:checked`).length);
   };
   return (
-    <div ref={ref} className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-t border-cx-line bg-cx-card px-5 py-3">
+    <div ref={ref} className="sticky bottom-[var(--mnav,0px)] z-10 flex flex-wrap items-center gap-2 rounded-[14px] bg-white px-5 py-3 shadow-[0_-4px_16px_rgba(16,24,40,0.08)]">
       {children}
       <span className="text-[13.5px] text-cx-text-2" aria-live="polite">{n === null ? "" : text.replace("{n}", String(n)).replace("{rest}", String(Math.max(0, total - n)))}</span>
       <span className="ml-auto flex gap-3 text-[13px]">

@@ -1,29 +1,33 @@
 @import "tailwindcss";
 
-/* Eternity product tokens: the same graphite ramp as the CampusTwin console, so
-   every Eternity product reads as one family. One link colour; status colours
-   only for status. */
+/* Eternity product tokens. Operations has one colour of its own, a teal beside HR's blue and Finance's green: accent for text and
+   links, soft for what is chosen, mark for graphs. Status colours only for status. */
 @theme {
+  --color-cx-accent: #0a7384;
+  --color-cx-accent-deep: #0a6070;
+  --color-cx-soft: #e2f6f9;
+  --color-cx-mark: #1096aa;
+  --color-cx-block: #f4f5f7;
   --color-cx-bar: #0a0a0a;
-  --color-cx-bg: #f6f6f7;
-  --color-cx-side: #f3f3f4;
-  --color-cx-hover: #e9e9eb;
-  --color-cx-sel: #e2e2e5;
+  --color-cx-bg: #ffffff;
+  --color-cx-side: #ffffff;
+  --color-cx-hover: #eceef1;
+  --color-cx-sel: #e2f6f9;
   --color-cx-card: #ffffff;
-  --color-cx-raised: #f1f1f2;
+  --color-cx-raised: #f1f2f4;
   --color-cx-line: #e4e4e7;
   --color-cx-line-strong: #d4d4d8;
   --color-cx-text: #18181b;
-  --color-cx-text-2: #52525b;
-  --color-cx-muted: #71717a;
-  --color-cx-faint: #a1a1aa;
-  --color-cx-link: #0b57d0;
+  --color-cx-text-2: #4b4f58;
+  --color-cx-muted: #666b75;
+  --color-cx-faint: #858a94;
+  --color-cx-link: #0a7384;
   --color-cx-brand: #c8102e;
   --color-cx-ok: #16a34a;
-  --color-cx-warn: #d97706;
-  --color-cx-bad: #dc2626;
+  --color-cx-warn: #f26a0f;
+  --color-cx-bad: #cf2027;
 
-  --font-sans: var(--font-body), "Segoe UI", system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", var(--font-body), system-ui, sans-serif; /* iOS font on Apple devices, Inter elsewhere, as HR and Finance */
 }
 
 html, body { background: var(--color-cx-bg); color: var(--color-cx-text); }
@@ -36,7 +40,7 @@ table { border-collapse: collapse; }
    on focus, and tap targets of about 44px. */
 @media (pointer: coarse) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea { font-size: 16px; min-height: 44px; }
-  button, a.h-8, [role="button"] { min-height: 44px; }
+  button, a.h-9, summary, [role="button"] { min-height: 44px; }
   input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; }
 }
 
@@ -60,3 +64,22 @@ form:has(select[name="then"] option[value=""]:checked) label[for="req-body"]::af
   content: " *";
   color: var(--color-cx-bad);
 }
+
+/* Tables: a grey heading row with soft corners, no lines, every column starts at the left (owner, 27 Dec 2026). */
+main table :is(th, td) { text-align: left; }
+main table td :is(.justify-end, .justify-center) { justify-content: flex-start; }
+main table thead :is(th, td) { background: var(--color-cx-block); }
+main table thead tr > :first-child { border-radius: 8px 0 0 8px; }
+main table thead tr > :last-child { border-radius: 0 8px 8px 0; }
+main table thead tr > :only-child { border-radius: 8px; }
+main table tbody tr:hover > td { background: #f8f9fa; }
+main .bg-cx-block table thead :is(th, td) { background: var(--color-cx-hover); }
+main .bg-cx-block table tbody tr:hover > td { background: transparent; }
+
+/* A section holding a table is the title and the table on the page. A section holding a list or a form is a grey block. */
+.cx-flush:not(:has(table)) { border-radius: 14px; background: var(--color-cx-block); padding-bottom: 8px; }
+.cx-flush:not(:has(table)) > .cx-head { margin-bottom: 4px; padding: 18px 20px 0; }
+.cx-flush .cx-empty { padding-inline: 20px; }
+.cx-flush:has(table) .cx-empty { padding-inline: 0; }
+
+@media print { main table tbody tr:hover > td { background: transparent; } }
