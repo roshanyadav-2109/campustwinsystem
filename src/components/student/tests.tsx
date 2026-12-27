@@ -33,9 +33,9 @@ function TestCard({ t }: { t: StudentTest }) {
   const again = t.go === "Try again" || t.go === "Retake";
   const over = t.stage === "over" && !t.survey;
   return (
-    <li className="test-card">
-      <p className="test-sub">{t.subject}</p>
-      <h3 title={t.title}>{t.title}</h3>
+    <li><div className="test-card">
+      <div className="test-head"><p className="test-sub">{t.subject}</p><h3 title={t.title}>{t.title}</h3></div>
+      <div className="test-main">
       {over ? (
         <div className="test-score">
           {scored ? <><span className="big-score">{num(Number(t.best))}<small> / {num(t.total)}</small></span>
@@ -43,16 +43,19 @@ function TestCard({ t }: { t: StudentTest }) {
             : t.held ? "Result not released yet" : t.review ? "Being marked" : <State kind="no" word="Not attempted" full />}
         </div>
       ) : <Counts items={[n(t.minutes, "minute"), n(t.questions, "question"), ...(t.survey || p ? [] : [n(Number(t.total), "mark")])]} />}
+      </div>
+      <div className="test-facts">
       {p && p.last != null && !over && <p className="test-when"><Icon name="exam" size={18} /><span>Last score <b>{num(p.last)}/{num(t.total)}</b></span></p>}
       {p?.limit != null && <p className="test-when"><Icon name="arrow-clockwise" size={18} />{p.tries} of {p.limit} tries used</p>}
       <p className="test-when"><Icon name="clock" size={18} />{t.stage === "coming" ? `Opens ${when(t.opens)}` : `${t.stage === "open" && !again ? "Closes" : t.stage === "open" ? "Open until" : "Closed"} ${when(t.closes)}`}</p>
       {t.lateMinutes != null && t.stage !== "over" && <p className="test-when"><Icon name="lock" size={18} />Entry closes {t.lateMinutes} minutes after opening</p>}
+      </div>
       <div className="test-end">
         {/* the test has its own tab; no noreferrer, so that "Back to tests" there can close it */}
         {t.go && <a href={`?take=${t.id}`} target="_blank" rel="opener" className={`kc-btn kc-btn-md ${again ? "kc-btn-again" : "kc-btn-go"}`}>{t.go === "Start" ? (t.survey ? "Answer the survey" : "Attempt") : t.go}</a>}
         {t.review && (!t.go || p) && <Link href={`?review=${t.review.attempt}`} className="kc-btn kc-btn-subtle kc-btn-md">{t.review.answers ? "See answers" : "See score"}</Link>}
       </div>
-    </li>
+    </div></li>
   );
 }
 
@@ -102,7 +105,7 @@ export function StudentReview({ attemptId }: { attemptId: number }) {
   const passed = r && r.pass_marks != null && r.score != null && !r.to_mark ? Number(r.score) >= Number(r.pass_marks) : null;
   return (
     <div className="mx-auto max-w-[860px]">
-      <PageHeader title="Your answers" back={{ href: "/dashboard/tests", label: "Tests" }} />
+      <h1 className="mb-6 text-center text-[24px] font-semibold leading-8">Your answers</h1>
       {r === undefined ? <p role="status">Opening your answers</p> : r === null ? <Line bad>Your answers could not be loaded. Refresh the page.</Line> : r.held ? <p>Submitted. The results come here when they are released.</p> : (
         <>
           <section className="exam-step mb-6">

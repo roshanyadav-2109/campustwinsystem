@@ -278,7 +278,7 @@ export function TakeTest({ about, testId, needsCode = false, location = "off", r
               </div>
             </section>
           </div>); })}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap justify-center gap-3 pt-4">
           {t.one_per_page && cur > 0 && !t.no_back && <Button variant="subtle" disabled={pending} onClick={() => go(cur - 1)}>Previous</Button>}
           {t.one_per_page && cur < count - 1 && <Button variant="subtle" disabled={pending} onClick={() => {
             const q = qsAll[cur];
@@ -286,7 +286,7 @@ export function TakeTest({ about, testId, needsCode = false, location = "off", r
             if (t.no_back) { setAsk({ title: "Move on?", text: "You cannot come back to this question.", yes: "Move on", keep: "Stay here", then: () => go(cur + 1) }); return; }
             go(cur + 1);
           }}>Next</Button>}
-          {(!t.one_per_page || cur === count - 1 || !t.no_back) && <Button disabled={pending} onClick={askSubmit}>Submit the test</Button>}
+          {(!t.one_per_page || cur === count - 1 || !t.no_back) && <Button variant="subtle" className="kc-btn-go" disabled={pending} onClick={askSubmit}>{isSurvey ? "Submit the survey" : "Submit the test"}</Button>}
         </div>
       </div>
       <ConfirmDialog open={!!ask} onClose={() => setAsk(null)} title={ask?.title ?? ""} confirm={ask?.yes ?? ""} keep={ask?.keep} onConfirm={() => { const yes = ask?.then; setAsk(null); yes?.(); }}>{ask?.text}</ConfirmDialog>
