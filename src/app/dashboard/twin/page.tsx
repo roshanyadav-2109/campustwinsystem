@@ -1,11 +1,15 @@
 import { guardTab } from "@/lib/access";
+import { getSession } from "@/lib/session";
 import { PageHead } from "@/ui/parts";
 
 // Twin, the AI assistant: not switched on yet, so the page says so and what it will be asked. Nothing here pretends to work.
 export default async function TwinPage() {
   const denied = await guardTab("/dashboard/twin");
   if (denied) return denied;
-  const ideas = ["Which students need extra help this week?", "Summarise today's attendance", "Draft a notice for the parents of Class VIII", "Show fee dues by class"];
+  const ideas = ["Which students need extra help this week?", "Summarise today's attendance", "Draft a notice for the parents of Class VIII"];
+  // money is suggested only to those who may see it (owner: principals and heads of department see none)
+  const session = await getSession();
+  if (session?.staffRole === "office" || session?.staffRole === "management" || session?.accessTypes.includes("finance_head")) ideas.push("Show fee dues by class");
   return (
     <div>
       <PageHead title="Twin" />
