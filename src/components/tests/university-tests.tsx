@@ -10,6 +10,7 @@ import { sheet } from "./staff";
 import { PickOne } from "@/components/lead/pick";
 import { Btn, Fld, IconBtn, Input, Note } from "@/ui/parts";
 import { Bar, Checkbox, Choices } from "@/ui/kit";
+import { StaffFace } from "@/ui/student-name";
 
 // India time on the server and in the browser alike (the same text both sides, no hydration mismatch)
 const IST = 330 * 60000;
@@ -87,7 +88,7 @@ export function InvigilatorPicker({ testId, staff, initial, onSaved }: { testId:
   return (
     <div className="space-y-5">
       <p>Invigilators watch live and cannot change the test. They are told when you save.</p>
-      {list.length > 0 && <ul className="space-y-2">{list.map((id) => <li key={id} className="flex min-h-[46px] items-center gap-2 rounded-[8px] bg-panel py-1 pl-4 pr-1"><span className="min-w-0 flex-1">{staff.find((s) => s.id === id)?.name ?? "Someone no longer on the staff"}</span><IconBtn icon="x" label="Remove" onClick={() => setList(list.filter((x) => x !== id))} /></li>)}</ul>}
+      {list.length > 0 && <ul className="space-y-2">{list.map((id) => <li key={id} className="flex min-h-[46px] items-center gap-2 rounded-[8px] bg-panel py-1 pl-4 pr-1"><StaffFace id={id} name={staff.find((s) => s.id === id)?.name ?? ""} /><span className="min-w-0 flex-1">{staff.find((s) => s.id === id)?.name ?? "Someone no longer on the staff"}</span><IconBtn icon="x" label="Remove" onClick={() => setList(list.filter((x) => x !== id))} /></li>)}</ul>}
       <PickOne key={list.length} label="Add an invigilator" options={staff.filter((s) => !list.includes(s.id)).map((s) => ({ value: String(s.id), label: s.name }))} value="" onChange={(v) => v && setList([...list, Number(v)])} />
       {problem ? <Note ok={false}>{problem}</Note> : said && <Note ok>{said.text}</Note>}
       <Btn kind="primary" disabled={pending} onClick={() => run(() => setInvigilators(testId, list), () => onSaved?.(list), "Invigilators saved.")}>{pending ? "Saving" : "Save invigilators"}</Btn>
