@@ -7,18 +7,18 @@
 -- The three functions further down are the database's own current text with only the new gateway names added. The list of
 -- providers on fin.gateway_setting is widened (every old value stays).
 
-create function app.gateway_awaiting_trial() returns text[]
+create or replace function app.gateway_awaiting_trial() returns text[]
 language sql immutable set search_path = '' as $$ select array['paytm', 'sabpaisa', 'instamojo']::text[] $$;
 revoke all on function app.gateway_awaiting_trial() from public, anon;
 
 -- the same list for the settings pages, which show "Waiting for a trial payment by CampusTwin"
-create function public.gateways_awaiting_trial() returns text[]
+create or replace function public.gateways_awaiting_trial() returns text[]
 language sql stable security definer set search_path = '' as $$ select app.gateway_awaiting_trial() $$;
 revoke all on function public.gateways_awaiting_trial() from public, anon;
 grant execute on function public.gateways_awaiting_trial() to authenticated, service_role;
 
 -- every way of switching a gateway on writes active = true on one of these two tables
-create function app.gateway_trial_guard() returns trigger
+create or replace function app.gateway_trial_guard() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   if new.active and new.mode = 'live' and new.provider = any (app.gateway_awaiting_trial()) then
@@ -27,10 +27,12 @@ begin
   return new;
 end $$;
 revoke all on function app.gateway_trial_guard() from public, anon;
+drop trigger if exists gateway_trial_guard on fees.payment_gateway;
 create trigger gateway_trial_guard before insert or update on fees.payment_gateway for each row execute function app.gateway_trial_guard();
+drop trigger if exists gateway_trial_guard on fin.gateway_setting;
 create trigger gateway_trial_guard before insert or update on fin.gateway_setting for each row execute function app.gateway_trial_guard();
 
-alter table fin.gateway_setting drop constraint gateway_setting_v2_provider;
+alter table fin.gateway_setting drop constraint if exists gateway_setting_v2_provider;
 alter table fin.gateway_setting add constraint gateway_setting_v2_provider
   check (provider in ('test', 'razorpay', 'payu', 'cashfree', 'easebuzz', 'ccavenue', 'hdfc', 'paytm', 'sabpaisa', 'instamojo'));
 

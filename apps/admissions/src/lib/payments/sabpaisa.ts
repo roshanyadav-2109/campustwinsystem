@@ -54,7 +54,10 @@ export const sabpaisa: HostedGateway = {
       });
       const j = r.json as Made;
       if (j?.error?.code === "DUPLICATE_TRANSACTION") {
-        if ((await enquire(order.mode, keys, merchantTxnId, Number(order.amount))).status === "paid") return { ok: false, error: "This payment is already complete." };
+        // a new try only after the last one has clearly failed, so nobody can pay the same bill twice
+        const last = (await enquire(order.mode, keys, merchantTxnId, Number(order.amount))).status;
+        if (last === "paid") return { ok: false, error: "This payment is already complete." };
+        if (last !== "failed") return { ok: false, error: "Your last try is still being confirmed by the bank. Please check again in a few minutes." };
         continue;
       }
       let page: URL;
