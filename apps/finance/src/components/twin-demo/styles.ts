@@ -202,15 +202,13 @@ html[data-twin] .ctdemo{display:none} /* the demo's own pill would lie on the pa
 .twh svg{display:block;width:100%;height:100%;overflow:visible;transform-origin:50% 90%}
 .twh-all{transform-origin:32px 57px}
 .twh .arm{transition:transform .35s var(--twd-ease)}
-.twh .arm.l{transform-origin:12px 37px}.twh .arm.r{transform-origin:52px 37px}
-.twh .eyes{transform-origin:32px 34px;animation:twd-blink 4.2s infinite}
-.twh .mouth{opacity:0;transform-origin:32px 41px}
-.twh:is(.fall,.dive,.wave) .mouth{opacity:1}.twh:is(.fall,.dive,.wave) .smile{opacity:0}
+.twh .arm.l{transform-origin:17px 31px}.twh .arm.r{transform-origin:47px 31px}
+.twh .eyes{transform-origin:32px 25.6px;animation:twd-blink 4.2s infinite}
 .twh.fall svg{animation:twh-fall .95s cubic-bezier(.5,.02,.9,.6) both}
 @keyframes twh-fall{0%{transform:translateY(-115vh) scale(.5,.62) rotate(-16deg)}45%{transform:translateY(-52vh) scale(.72,.98) rotate(12deg)}80%{transform:translateY(-16vh) scale(.84,1.3)}100%{transform:scale(.86,1.32)}}
 .twh:is(.fall,.dive) .arm.l{animation:twh-flapl .16s ease-in-out infinite alternate}.twh:is(.fall,.dive) .arm.r{animation:twh-flapr .16s ease-in-out infinite alternate}
-@keyframes twh-flapl{from{transform:rotate(58deg)}to{transform:rotate(96deg)}}
-@keyframes twh-flapr{from{transform:rotate(-96deg)}to{transform:rotate(-58deg)}}
+@keyframes twh-flapl{from{transform:rotate(-14deg)}to{transform:rotate(26deg)}}
+@keyframes twh-flapr{from{transform:rotate(-26deg)}to{transform:rotate(14deg)}}
 .twh.land svg{animation:twh-land .8s cubic-bezier(.3,.6,.3,1) both}
 @keyframes twh-land{0%{transform:translateY(8px) scale(1.52,.46)}14%{transform:translateY(8px) scale(1.4,.54)}38%{transform:translateY(-22%) scale(.86,1.2)}58%{transform:translateY(0) scale(1.17,.82)}76%{transform:translateY(-4%) scale(.96,1.05)}100%{transform:none}}
 .twh.land .eyes{animation:twh-squeeze .8s both}
@@ -218,16 +216,13 @@ html[data-twin] .ctdemo{display:none} /* the demo's own pill would lie on the pa
 .twh.wave svg{animation:twh-hop 1.5s cubic-bezier(.3,.7,.3,1) both}
 @keyframes twh-hop{0%{transform:scale(1.1,.88)}16%{transform:translateY(-17%) scale(1.2,1.3) rotate(-4deg)}32%{transform:translateY(0) scale(1.42,1.16)}44%{transform:translateY(-3%) scale(1.26,1.32) rotate(3deg)}62%,84%{transform:scale(1.3) rotate(3deg)}100%{transform:none}}
 .twh.wave .arm.r{animation:twh-wave .34s .22s ease-in-out infinite alternate}
-@keyframes twh-wave{from{transform:rotate(-62deg)}to{transform:rotate(-118deg)}}
+@keyframes twh-wave{from{transform:rotate(10deg)}to{transform:rotate(-30deg)}}
 .twh:is(.idle,.listen,.think) .twh-all{animation:twh-breathe 2.6s ease-in-out infinite}
 @keyframes twh-breathe{50%{transform:scale(1.035,.965)}}
 .twh.listen svg{transform:rotate(-7deg);transition:transform .4s var(--twd-ease)}
-.twh.listen .arm.r{transform:rotate(-112deg) translate(3px,-3px)}
-.twh.talk .mouth{opacity:1;animation:twh-talk .2s ease-in-out infinite alternate}.twh.talk .smile{opacity:0}
-@keyframes twh-talk{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+.twh.listen .arm.r{transform:rotate(-24deg)}
 .twh.no svg{animation:twh-no .6s ease-in-out}
 @keyframes twh-no{20%,60%{transform:translateX(-9px) rotate(-5deg)}40%,80%{transform:translateX(9px) rotate(5deg)}}
-.twh.no .smile{transform:translateY(84px) scaleY(-1)}
 .twh.dive svg{animation:twh-dive 1.8s both}
 @keyframes twh-dive{0%{transform:none;animation-timing-function:ease-out}10%{transform:scale(1.28,.68);animation-timing-function:cubic-bezier(.2,.8,.4,1)}30%{transform:translateY(-34%) scale(1.5,1.62) rotate(-8deg);animation-timing-function:ease-in-out}48%{transform:translateY(4%) scale(1.7) rotate(10deg);animation-timing-function:cubic-bezier(.5,0,.8,.5)}82%{transform:translateY(24vh) scale(.62) rotate(180deg)}100%{transform:translateY(46vh) scale(.34) rotate(360deg)}}
 .twh-drops i{position:absolute;left:50%;bottom:4%;width:9%;aspect-ratio:1;border-radius:50%;background:#8cc2f9;opacity:0}

@@ -41,7 +41,7 @@ export function Stage({ ctx, onGone }: { ctx: TwinCtx; onGone: () => void }) {
       <Sky drive={drive} />
       <div className="tws-in">
         <div className="tws-j">
-          <Hero mood={act} talk={act === "wave"} />
+          <Hero mood={act} />
           <svg className="tws-cloud" viewBox="0 0 220 60" aria-hidden><g fill="#d3e6fb"><ellipse cx="110" cy="42" rx="98" ry="17" /></g><g fill="#fff"><ellipse cx="110" cy="35" rx="94" ry="16" /><circle cx="58" cy="28" r="18" /><circle cx="94" cy="22" r="21" /><circle cx="134" cy="23" r="20" /><circle cx="166" cy="30" r="16" /></g></svg>
         </div>
         <p className="tws-hi">{act === "wave" || act === "dive" ? (name ? `Hi ${name}!` : "Hi there!") : " "}</p>
