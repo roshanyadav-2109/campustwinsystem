@@ -1,8 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
-import { libScope, loans, LIB_TABS } from "@/lib/library/data";
-import { UnitSwitch, SectionTabs, money } from "@/lib/library/ui";
-import { PageHeader, Section, Empty, Table, td, Kpi, kpiStrip, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
+import { libScope, loans } from "@/lib/library/data";
+import { UnitSwitch, money } from "@/lib/library/ui";
+import { PageHeader, Section, Empty, Table, td, Kpi, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
+import { Bars, Card, ShareBar, LATE, MARK } from "@/components/charts";
 import { ActionForm, Submit } from "@/components/action-form";
 import { fmtDate } from "@/lib/format";
 import { saveRule, clearRule } from "./actions";
@@ -37,13 +38,20 @@ export default async function LibraryHome({ searchParams }: { searchParams: Prom
     <>
       <PageHeader title="Library" />
       <UnitSwitch units={s.branches} current={b.id} base="/library" label="Branch" />
-      <SectionTabs items={LIB_TABS} at="/library" qs={s.qs} />
-      <div className={kpiStrip}>
-        <Kpi label="Out on loan" value={k.out ?? 0} sub={`${k.overdue ?? 0} overdue`} />
-        <Kpi label="Today" value={k.issued_today ?? 0} sub={`lent · ${k.returned_today ?? 0} back`} />
-        <Kpi label="Reservations" value={k.holds_waiting ?? 0} sub={`${k.holds_ready ?? 0} ready`} />
-        <Kpi label="Fines not paid" value={money(k.fines_due)} />
-        <Kpi label="Inside now" value={k.inside ?? 0} sub={`${k.visits_today ?? 0} visits`} />
+      <div className="mb-6 grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <Card title="Books out on loan" href={`/library/loans${s.qs}`}>
+          <ShareBar label="Books out" parts={[
+            { label: "In time", v: Math.max(0, (k.out ?? 0) - (k.overdue ?? 0)), color: MARK, href: `/library/loans${s.qs}` },
+            { label: "Late", v: k.overdue ?? 0, color: LATE, href: `/library/loans${s.qs}&v=overdue` },
+          ]} />
+        </Card>
+        <Card title="Today">
+          <Bars label="Today" rows={[{ label: "Lent", v: k.issued_today ?? 0 }, { label: "Back", v: k.returned_today ?? 0 }, { label: "Visits", v: k.visits_today ?? 0, href: `/library/door${s.qs}` }, { label: "Inside now", v: k.inside ?? 0, href: `/library/door${s.qs}` }]} />
+        </Card>
+        <Card title="Reservations" href={`/library/holds${s.qs}`}>
+          <Bars label="Reservations" rows={[{ label: "Ready to collect", v: k.holds_ready ?? 0 }, { label: "Waiting", v: k.holds_waiting ?? 0 }]} />
+        </Card>
+        <Kpi label="Fines not paid" value={money(k.fines_due)} href={`/library/loans${s.qs}`} />
       </div>
 
       <Section title="Overdue" desc="The fine is worked out when the book comes back." flush
@@ -52,10 +60,10 @@ export default async function LibraryHome({ searchParams }: { searchParams: Prom
           <Table head={[{ label: "Book" }, { label: "Member" }, { label: "Due" }, { label: "Days late", right: true }]}>
             {overdue.slice(0, 25).map((l) => (
               <tr key={l.id}>
-                <td className={td}><span className="font-medium text-cx-text">{l.title}</span> <span className="text-[12.5px] text-cx-muted">{l.accession_no}{l.copy_no ? ` · copy ${l.copy_no}` : ""}</span></td>
+                <td className={td}><span className="font-medium text-cx-text">{l.title}</span> <span className="text-[12.5px] text-cx-muted">{l.accession_no}{l.copy_no ? `, copy ${l.copy_no}` : ""}</span></td>
                 <td className={td}>{l.member_name} <span className="text-[12.5px] text-cx-muted">{l.member_detail}</span></td>
                 <td className={td}>{fmtDate(l.due_on)}</td>
-                <td className={`${td} text-right tabular-nums`}>{l.days_late}</td>
+                <td className={`${td} tabular-nums`}>{l.days_late}</td>
               </tr>
             ))}
           </Table>
