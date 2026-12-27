@@ -54,7 +54,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     // before the first paint, so React is told the attribute may differ from the server's
     <html lang={locale} className={`${body.variable} ${ctUi.variable} ${ctMono.variable}`} data-ct-bg={BG_DEFAULT} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: BG_SCRIPT }} />
+        {/* demo only (owner, 28 Dec): live always has the white page, whatever a browser saved before */}
+        {process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" && <script dangerouslySetInnerHTML={{ __html: BG_SCRIPT }} />}
       </head>
       <body className="min-h-dvh antialiased">
         <I18nProvider locale={locale}>{children}</I18nProvider>
