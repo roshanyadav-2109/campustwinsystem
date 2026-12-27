@@ -14,7 +14,7 @@ import { loadMyDetails, type MyDetails } from "./actions";
 
 const TITLE = "Personal details";
 
-// A student's own details: their photo, phone, APAAR ID and parents' contact can be changed here; everything else the office
+// A student's own details: their photo, phone and APAAR ID can be changed here; everything else the office
 // holds is shown read-only (database function my_student_profile, 0993), with how much of it is filled in.
 // A parent sees the same for their child, and changes nothing here.
 export default async function DetailsPage({ searchParams }: { searchParams: Promise<{ child?: string }> }) {
@@ -64,7 +64,7 @@ function Details(props: { p: MyProfile | null; d: MyDetails | null; higherEd: bo
       <FactBlocks facts={[["Admission number", props.d?.admissionNo ?? props.p?.admission_no], [props.higherEd ? "Programme and section" : "Class and section", props.p?.class ?? props.d?.classSection],
         ["Filled in", percent !== null && `${percent}%`], ["To be added", missing.length > 0 && <span key="m" className="inline-flex items-center gap-2"><span className="text-down"><Icon name="warning-circle" size={18} /></span>{missing.length} {missing.length === 1 ? "detail" : "details"}</span>]]} />
       <DetailsForm fields={fields} photo={d && { url: d.photoUrl, name: d.name, gender: d.gender }}
-        own={d && { phone: d.phone ?? "", apaarId: d.apaarId ?? "", parents: d.parents.map((g) => ({ id: g.id, phone: g.phone ?? "", email: g.email ?? "" })) }} />
+        own={d && { phone: d.phone ?? "", apaarId: d.apaarId ?? "" }} />
     </>
   );
 }

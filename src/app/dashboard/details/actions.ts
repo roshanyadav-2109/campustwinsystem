@@ -29,10 +29,10 @@ export type MyDetails = {
   apaarId: string | null;
   higherEd: boolean;
 };
-export type SaveInput = { phone: string; apaarId: string; parents: { id: number; phone: string; email: string }[] };
+/** A parent's phone and email are never here: a parent signs in with that email, so only the office changes it (owner, 27 Dec 2026). */
+export type SaveInput = { phone: string; apaarId: string };
 export type Result = { ok: true } | { ok: false; error: string };
 
-const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const tidy = (s: string) => s.replace(/\s+/g, " ").trim();
 
 export async function loadMyDetails(): Promise<MyDetails | null> {
@@ -134,27 +134,6 @@ export async function saveMyDetails(input: SaveInput): Promise<Result> {
   const apaar = (input.apaarId ?? "").replace(/[\s-]/g, "");
   if (apaar && !/^[0-9]{12}$/.test(apaar)) return { ok: false, error: "The APAAR ID should be 12 digits. You can find it in DigiLocker or on your APAAR card." };
 
-  // Only parents actually linked to this student.
-  const { data: links } = await admin.from("guardian_student").select("guardian_id").eq("student_id", session.studentId);
-  const mine = new Set((links ?? []).map((l) => l.guardian_id));
-  for (const p of input.parents) {
-    if (!mine.has(p.id)) return { ok: false, error: "You can only change your own parents' details." };
-    const ph = tidy(p.phone), em = tidy(p.email).toLowerCase();
-    const bad = phoneProblem(ph, "The parent's phone number");
-    if (bad) return { ok: false, error: bad };
-    if (em && !EMAIL_OK.test(em)) return { ok: false, error: "A parent's email does not look right." };
-    if (em) {
-      // One email = one person's sign-in, so it can't already belong to someone else.
-      const exact = em.replace(/[\\%_]/g, (c) => `\\${c}`);
-      const [st, gu, su] = await Promise.all([
-        admin.from("staff").select("id").ilike("email", exact).limit(1),
-        admin.from("guardian").select("id").ilike("email", exact).neq("id", p.id).limit(1),
-        admin.from("student").select("id").ilike("email", exact).limit(1),
-      ]);
-      if (st.data?.length || gu.data?.length || su.data?.length) return { ok: false, error: `${em} is already used by someone else here.` };
-    }
-  }
-
   const { error } = await admin.from("student").update({ phone: savedPhone(phone) }).eq("id", session.studentId);
   if (error) return { ok: false, error: "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
   // APAAR: the student's own entry (the office can also record or correct it). Leaving the box empty keeps what is there.
@@ -167,11 +146,6 @@ export async function saveMyDetails(input: SaveInput): Promise<Result> {
         .upsert({ student_id: session.studentId, school_id: session.schoolId, apaar_id: apaar } as never, { onConflict: "student_id" });
       if (aErr) return { ok: false, error: "Your APAAR ID could not be saved. Try again; if it keeps failing, ask your office (see Who to contact)." };
     }
-  }
-  for (const p of input.parents) {
-    const { error: gErr } = await admin.from("guardian")
-      .update({ phone: savedPhone(p.phone), email: tidy(p.email).toLowerCase() || null }).eq("id", p.id);
-    if (gErr) return { ok: false, error: "Your phone was saved, but a parent's details could not be. Try again." };
   }
   revalidatePath("/dashboard/details");
   return { ok: true };
