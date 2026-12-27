@@ -50,7 +50,7 @@ export function FamilyCards({ cards: given, chosen, none }: { cards: Family[]; /
       <SidePanel open={!!shown} title={s?.term_name ?? ""} onClose={() => setOpen(null)}
         foot={shown && <Button disabled={act.pending} onClick={() => download(shown)}><Icon name="download-simple" size={18} />Download PDF</Button>}>
         {shown && s && <>
-          <FactsTable facts={[["Student", <StudentName key="s" id={c.studentId} name={s.student.name} />], ["Class", s.class], ["Year", s.year], ["Result", share(s)], ["Grade", grade(s)], ["Attendance", s.attendance && `${s.attendance.present}/${s.attendance.working} days`], ["Remark", s.remark], ["Published on", date(shown.publishedAt)]]} />
+          <FactsTable facts={[["Student", <StudentName key="s" id={shown.studentId} name={s.student.name} />], ["Class", s.class], ["Year", s.year], ["Result", share(s)], ["Grade", grade(s)], ["Attendance", s.attendance && `${s.attendance.present}/${s.attendance.working} days`], ["Remark", s.remark], ["Published on", date(shown.publishedAt)]]} />
           <table className="kc-table mt-6 w-full text-left">
             <thead><tr><th scope="col">Subject</th>
               {s.scheme.show_marks && <th scope="col" className="text-center">Marks</th>}
