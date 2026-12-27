@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useTransition } from "react";
+import { Fragment, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Btn } from "@/ui/parts";
 import { FactsTable } from "@/ui/kit";
@@ -32,11 +32,11 @@ export function ExtraDetails({ rows, canEdit, onChanged }: { rows: ExtraDetail[]
         {canEdit && !text && <Btn size={28} icon="edit" onClick={() => { setProblem(null); setText({}); }}>Edit</Btn>}
       </div>
       {groups.map((g) => (
-        <div key={g} className="mb-2">
-          {g && !g.startsWith("Line ") && <h3 className="mb-2 font-medium text-ink-900">{g}</h3>}
+        <Fragment key={g}>
+          {g && !g.startsWith("Line ") && <h3 className="mb-2 mt-3 font-medium text-ink-900">{g}</h3>}
           <FactsTable facts={rows.filter((r) => r.entry === g).map((r) => [r.heading, text
             ? <Input key={r.id} aria-label={r.heading} maxLength={4000} value={text[r.id] ?? r.value} onChange={(e) => setText({ ...text, [r.id]: e.target.value })} /> : r.value])} />
-        </div>
+        </Fragment>
       ))}
       {text && <p className="mt-2">Empty one to remove it.</p>}
       {problem && <p role="alert" className="kc-warn mt-3">{problem}</p>}
