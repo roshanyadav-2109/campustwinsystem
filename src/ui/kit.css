@@ -981,3 +981,33 @@ a.note:hover { background: #eceef0; }
 .note-top time { flex-shrink: 0; font-size: 13px; }
 .note-body { display: block; margin-top: 3px; white-space: pre-line; overflow-wrap: anywhere; }
 :root:root:root:root .ct main .test-score .kc-word { margin-top: 2px; font-size: 15px; font-weight: 650; }
+
+/* ---------------------------------------------------------------- the answer sheet after a test */
+.sheet { margin-bottom: 28px; padding: 32px; border-radius: 12px; background: var(--color-panel, #f3f4f5); container-type: inline-size; }
+.sheet-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 24px 56px; }
+.sheet-ring { position: relative; width: 164px; height: 164px; }
+.sheet-ring svg { width: 100%; height: 100%; }
+.sheet-ring > div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-size: 14px; line-height: 19px; }
+.sheet-ring b { font-size: 38px; line-height: 42px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.sheet-ring small { font-size: .5em; font-weight: 600; letter-spacing: 0; }
+.sheet-sum ul { display: grid; gap: 12px; }
+.sheet-sum li { display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 22px; }
+.sheet-sum li > i { width: 20px; height: 20px; border-radius: 50%; }
+.sheet-sum li > b { min-width: 24px; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sheet-verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-bottom: 16px; font-size: 15px; }
+:root:root:root:root .ct main .sheet-verdict .kc-word { font-size: 18px; font-weight: 650; }
+.sheet-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 4px 40px; margin-top: 32px; }
+.sheet-rows a { display: flex; align-items: center; gap: 16px; min-height: 48px; padding: 6px 10px; margin: 0 -10px; border-radius: 8px; font-size: 15px; }
+.sheet-rows a:hover { background: rgb(0 0 0 / .045); }
+.sheet-no { width: 24px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sheet-pick { display: flex; flex: 1; flex-wrap: wrap; gap: 10px; min-width: 0; }
+.sheet-got { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sheet i[data-look], .sheet-pick > i { display: grid; place-items: center; width: 32px; height: 32px; border: 1.5px solid #b9bec5; border-radius: 50%; font-size: 13.5px; font-style: normal; font-weight: 600; color: #4b5058; }
+.sheet i[data-look="right"] { border-color: #1f9d55; background: #1f9d55; color: #fff; }
+.sheet i[data-look="wrong"] { border-color: #d92d2d; background: #d92d2d; color: #fff; }
+.sheet i[data-look="missed"] { border: 2.5px solid #1f9d55; color: #0b7a35; }
+.sheet i[data-look="picked"] { border-color: #14161a; background: #14161a; color: #fff; }
+.sheet-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 28px; margin-top: 24px; font-size: 14px; }
+.sheet-key span { display: flex; align-items: center; gap: 9px; }
+.sheet .sheet-key i[data-look] { width: 24px; height: 24px; font-size: 12px; }
+@media (max-width: 767px) { .sheet { padding: 24px 20px; } .sheet-top { gap: 24px 32px; } .sheet-ring { width: 136px; height: 136px; } .sheet-ring b { font-size: 32px; } }

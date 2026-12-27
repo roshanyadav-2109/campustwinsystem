@@ -122,14 +122,16 @@ export function StudentReview({ attemptId }: { attemptId: number }) {
       <h1 className="mb-6 text-center text-[24px] font-semibold leading-8">Your answers</h1>
       {r === undefined ? <p role="status">Opening your answers</p> : r === null ? <Line bad>Your answers could not be loaded. Refresh the page.</Line> : r.held ? <p>Submitted. The results come here when they are released.</p> : (
         <>
-          <section className="exam-step mb-6">
-            {passed != null && <Sign kind={passed ? "ok" : "no"} size={48} />}
-            {r.score != null ? <p className="big-score">{num(r.score)}{r.total != null && <small> / {num(r.total)}</small>}</p> : <h2>Not marked yet</h2>}
-            {passed != null && <h2>{passed ? "Passed" : "Not passed"}</h2>}
-            {passed != null && <p>{num(r.pass_marks)} marks needed to pass</p>}
-            {!!r.to_mark && <p>{r.to_mark === 1 ? "1 written answer" : `${r.to_mark} written answers`} still to be marked</p>}
-          </section>
-          {!!r.questions?.length && <div className="mb-6"><VerdictMap questions={r.questions} at="q" /></div>}
+          {r.questions?.some((q) => Number(q.marks) > 0) ? (
+            <VerdictMap questions={r.questions} at="q" centre={r.score != null ? <><b>{num(r.score)}{r.total != null && <small>/{num(r.total)}</small>}</b><span>marks</span></> : <span>Not marked yet</span>}
+              below={(passed != null || !!r.to_mark) && <p className="sheet-verdict">{passed != null && <State kind={passed ? "ok" : "no"} word={passed ? "Passed" : "Not passed"} full />}{passed === false && <span>{num(r.pass_marks)} needed to pass</span>}{!!r.to_mark && <span>{r.to_mark === 1 ? "1 written answer" : `${r.to_mark} written answers`} still to be marked</span>}</p>} />
+          ) : (
+            <section className="exam-step mb-6">
+              {passed != null && <Sign kind={passed ? "ok" : "no"} size={48} />}
+              {r.score != null ? <p className="big-score">{num(r.score)}{r.total != null && <small> / {num(r.total)}</small>}</p> : <h2>Not marked yet</h2>}
+              {passed != null && <h2>{passed ? "Passed" : "Not passed"}</h2>}
+            </section>
+          )}
           {!r.answers_shown && <Line>The correct answers are not shown for this test.</Line>}
           <ol className="space-y-3">
             {r.questions?.map((q, i) => (

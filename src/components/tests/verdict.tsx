@@ -18,7 +18,6 @@ export function verdictOf(q: Q): Verdict {
   return Number(q.got) >= Number(q.marks) ? "right" : Number(q.got) > 0 ? "part" : "wrong";
 }
 const WORD: Record<Verdict, string> = { right: "Correct", part: "Partly correct", wrong: "Wrong", none: "Not answered", wait: "Not marked yet", free: "" };
-const FILL: Record<Verdict, string> = { right: "bg-[#1f9d55] text-white", part: "bg-[#2563eb] text-white", wrong: "bg-[#d92d2d] text-white", none: "bg-[#d5d8dc] text-ink-900", wait: "bg-white text-ink-900", free: "bg-white text-ink-900" };
 const INK: Record<Verdict, string> = { right: "text-[#0b7a35]", part: "text-[#1d4ed8]", wrong: "text-[#c2161c]", none: "", wait: "", free: "" };
 
 /** What a question did to the score: +2, 0, or -0.5 where wrong answers lose marks (owner, 27 Dec 2026: +2 and -2, not 2/2). */
@@ -36,24 +35,68 @@ export function QuestionVerdict({ q }: { q: Q }) {
   );
 }
 
-/** The whole test in one look: how many right, wrong and left out, then every question as a coloured number that jumps to it. */
-export function VerdictMap({ questions, at }: { questions: Q[]; /** start of each question's id on the page */ at: string }) {
+const HUE: Record<Verdict, string> = { right: "#1f9d55", part: "#2563eb", wrong: "#d92d2d", none: "#c9cdd2", wait: "#e8c14a", free: "none" };
+const CHOICE = new Set(["single", "dropdown", "multi", "truefalse"]);
+const LETTER = (i: number) => String.fromCharCode(65 + i);
+const optionsOf = (q: Q) => (q.kind === "truefalse" ? ["True", "False"] : q.options);
+const holds = (q: Q, a: unknown, i: number) => (a == null ? false : q.kind === "truefalse" ? (a === true) === (i === 0) : Array.isArray(a) ? a.includes(i) : Number(a) === i);
+
+/** One question of the answer sheet: its bubbles as on an OMR sheet, or a word where there is nothing to choose from. */
+function SheetRow({ q, no, at }: { q: Q; no: number; at: string }) {
+  const v = verdictOf(q), known = q.answer != null && v !== "free", opts = CHOICE.has(q.kind) ? optionsOf(q) : null;
+  const told = [WORD[v]]; // the same in words, for a screen reader
+  const bubbles = opts?.map((_, i) => {
+    const picked = holds(q, q.given, i), right = known && holds(q, q.answer, i), name = q.kind === "truefalse" ? (i ? "F" : "T") : LETTER(i);
+    if (picked) told.push(`chose ${name}`);
+    if (right && !picked) told.push(`right answer ${name}`);
+    const look = picked ? (known ? (right ? "right" : "wrong") : v === "wrong" || v === "right" ? v : "picked") : right ? "missed" : undefined;
+    return <i key={i} data-look={look}>{name}</i>;
+  });
+  return (
+    <li>
+      <a href={`#${at}${q.id}`} aria-label={`Question ${no}: ${told.filter(Boolean).join(", ")}`}>
+        <b className="sheet-no">{no}</b>
+        <span className="sheet-pick">{bubbles ?? <span className={`flex items-center gap-2 ${INK[v]}`}>{(v === "right" || v === "wrong") && <Sign kind={v === "right" ? "ok" : "no"} size={18} />}{WORD[v] || "Answered"}</span>}</span>
+        {q.got != null && v !== "free" && <b className={`sheet-got ${INK[v]}`}>{change(Number(q.got))}</b>}
+      </a>
+    </li>
+  );
+}
+
+/** The whole test in one look: a ring of right, wrong and left out round the score, then the answer sheet, question by question:
+ *  what was chosen, what was right, the marks it brought (owner, 28 Dec 2026). A row jumps to its question. */
+export function VerdictMap({ questions, at, centre, below }: { questions: Q[]; /** start of each question's id on the page */ at: string; /** the score, inside the ring */ centre?: React.ReactNode; /** passed or not, beside the ring */ below?: React.ReactNode }) {
   const all = questions.map(verdictOf), count = (v: Verdict) => all.filter((x) => x === v).length;
   const parts = (["right", "part", "wrong", "none", "wait"] as const).map((v) => [v, count(v)] as const).filter(([, n]) => n > 0);
   if (!parts.length) return null;
+  const total = parts.reduce((n, [, x]) => n + x, 0), round = 2 * Math.PI * 52, gap = parts.length > 1 ? 4 : 0;
+  const choices = questions.some((q) => CHOICE.has(q.kind)), known = questions.some((q) => q.answer != null);
+  const missed = known && questions.some((q) => CHOICE.has(q.kind) && verdictOf(q) !== "right" && verdictOf(q) !== "free");
   return (
-    <section className="rounded-[8px] bg-panel p-5" aria-label="Question by question">
-      <div className="flex h-3 gap-0.5 overflow-hidden rounded-[3px]" aria-hidden>{parts.map(([v, n]) => <span key={v} className={FILL[v]} style={{ flexGrow: n, flexBasis: 0 }} />)}</div>
-      <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2">{parts.map(([v, n]) => (
-        <li key={v} className="flex items-center gap-2 text-[14.5px]">
-          {v === "right" || v === "wrong" ? <Sign kind={v === "right" ? "ok" : "no"} size={18} /> : <span aria-hidden className={`h-3 w-3 rounded-[3px] ${FILL[v]}`} />}
-          <span className={INK[v]}>{WORD[v]}</span><b className="font-semibold tabular-nums">{n}</b>
-        </li>
-      ))}</ul>
-      {questions.length > 1 && <ol className="mt-4 flex flex-wrap gap-1.5">{all.map((v, i) => (
-        <li key={questions[i].id}><a href={`#${at}${questions[i].id}`} aria-label={`Question ${i + 1}${WORD[v] ? `, ${WORD[v].toLowerCase()}` : ""}`}
-          className={`grid h-9 w-9 place-items-center rounded-[6px] text-[14px] font-semibold tabular-nums hover:brightness-95 ${FILL[v]}`}>{i + 1}</a></li>
-      ))}</ol>}
+    <section className="sheet" aria-label="Question by question">
+      <div className="sheet-top">
+        <div className="sheet-ring">
+          <svg viewBox="0 0 120 120" aria-hidden="true">{parts.map(([v, n], i) => {
+            const from = parts.slice(0, i).reduce((x, [, y]) => x + y, 0) / total * round, long = n / total * round;
+            return <circle key={v} cx="60" cy="60" r="52" fill="none" stroke={HUE[v]} strokeWidth="11" strokeDasharray={`${Math.max(1, long - gap)} ${round}`} strokeDashoffset={-from} transform="rotate(-90 60 60)" />;
+          })}</svg>
+          <div>{centre ?? <><b>{count("right")}<small>/{total}</small></b><span>correct</span></>}</div>
+        </div>
+        <div className="sheet-sum">
+          {below}
+          <ul>{parts.map(([v, n]) => (
+            <li key={v}>{v === "right" || v === "wrong" ? <Sign kind={v === "right" ? "ok" : "no"} size={20} /> : <i aria-hidden style={{ background: HUE[v] }} />}<b>{n}</b><span>{WORD[v]}</span></li>
+          ))}</ul>
+        </div>
+      </div>
+      <ol className="sheet-rows">{questions.map((q, i) => <SheetRow key={q.id} q={q} no={i + 1} at={at} />)}</ol>
+      {choices && known && (
+        <p className="sheet-key" aria-hidden>
+          <span><i data-look="right">A</i>Chosen, correct</span>
+          {count("wrong") + count("part") > 0 && <span><i data-look="wrong">A</i>Chosen, wrong</span>}
+          {missed && <span><i data-look="missed">A</i>The right answer</span>}
+        </p>
+      )}
     </section>
   );
 }
@@ -74,16 +117,13 @@ export function AnswerView({ q, said, mine, children }: { q: Q; said: (q: Q, v: 
   const v = verdictOf(q), known = q.answer != null && v !== "free";
   const own = v === "right" ? "ok" : v === "wrong" ? "no" : "plain";
   if (children) return <ul className="mt-3 space-y-1.5"><Row tone={own} note={mine}>{children}</Row></ul>;
-  const choice = q.kind === "single" || q.kind === "dropdown" || q.kind === "multi" || q.kind === "truefalse";
-  if (choice) {
-    const bool = q.kind === "truefalse", options = bool ? ["True", "False"] : q.options;
-    const has = (a: unknown, i: number) => (a == null ? false : bool ? (a === true) === (i === 0) : Array.isArray(a) ? a.includes(i) : Number(a) === i);
+  if (CHOICE.has(q.kind)) {
     return (
-      <ul className="mt-3 space-y-1.5">{options.map((o, i) => {
-        const picked = has(q.given, i), right = known && has(q.answer, i);
+      <ul className="mt-3 space-y-1.5">{optionsOf(q).map((o, i) => {
+        const picked = holds(q, q.given, i), right = known && holds(q, q.answer, i);
         // without the correct answers, only the choice that was made is coloured, by the marks it got
         const tone = right ? "ok" : picked ? (known ? "no" : own) : "plain";
-        return <Row key={i} tone={tone} note={picked && right ? `${mine}, correct` : picked ? mine : right ? "Correct answer" : undefined}>{o}</Row>;
+        return <Row key={i} tone={tone} note={picked && right ? `${mine}, correct` : picked ? mine : right ? "Correct answer" : undefined}>{q.kind !== "truefalse" && <b className="mr-3 font-semibold">{LETTER(i)}</b>}{o}</Row>;
       })}</ul>
     );
   }
