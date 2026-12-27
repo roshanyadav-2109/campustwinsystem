@@ -1,4 +1,7 @@
 import { guardTab } from "@/lib/access";
+import { getSession } from "@/lib/session";
+import { calendarApp } from "@/lib/calendar-app";
+import { CalendarAppProvider } from "@/components/calendar/add-to-calendar";
 import { createClient } from "@/lib/supabase/server";
 import { numParam } from "@/lib/utils";
 import { None } from "@/components/student/record-list";
@@ -18,7 +21,10 @@ export default async function ClubsPage({ searchParams }: { searchParams: Promis
     const { data } = await supabase.rpc("club_open" as never, { p_club: id } as never);
     const club = data as unknown as Club | null;
     if (!club) return <><PageHead title="Clubs" back={{ href: "/dashboard/clubs", label: "Clubs" }} /><None art="not-found">This club is not there, or it is not open to you.</None></>;
-    return <ClubPage key={club.id} club={club} tab={sp.tab ?? "about"} />;
+    const page = <ClubPage key={club.id} club={club} tab={sp.tab ?? "about"} />;
+    if (sp.tab !== "meetings") return page;
+    const session = await getSession();
+    return <CalendarAppProvider app={session ? await calendarApp(session.schoolId).catch(() => null) : null}>{page}</CalendarAppProvider>;
   }
   const { data } = await supabase.rpc("club_list" as never);
   const clubs = data as unknown as ClubList | null;

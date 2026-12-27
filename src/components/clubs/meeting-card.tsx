@@ -2,9 +2,10 @@
 // One meeting as a calendar event (owner, 28 Dec 2026: "like Google Calendar shows a meeting"): a date leaf and the title at the
 // top, then one line each, with its picture, for the time, the place, the club and the teacher, and the guests with who came.
 import { useState } from "react";
+import { AddToCalendar } from "@/components/calendar/add-to-calendar";
 import { State } from "@/components/student/records";
 import { Icon } from "@/ui/icon";
-import { Btn, btnClass, Input } from "@/ui/parts";
+import { Btn, Input } from "@/ui/parts";
 import { StaffFace, StudentFace } from "@/ui/student-name";
 import type { Club, Meeting, Register } from "./types";
 
@@ -12,15 +13,6 @@ const FIRST = 12;
 const part = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", ...o }).format(new Date(`${iso}T12:00:00+05:30`));
 const Pin = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 21.500c4-4 7-7.400 7-11.300A7 7 0 0 0 5 10.200c0 3.900 3 7.300 7 11.300z" /><circle cx="12" cy="10" r="2.600" /></svg>;
 const Line = ({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) => <div className="ev-line"><span aria-hidden="true">{icon}</span><div>{children}</div></div>;
-
-/** Opens the person's own Google Calendar with the meeting filled in; nothing is saved until they press Save there. */
-function calendarLink(m: Meeting, club: string) {
-  const d = m.date.replaceAll("-", ""), two = (n: number) => String(n).padStart(2, "0");
-  let dates: string;
-  if (m.time) { const [h, min] = m.time.split(":").map(Number), end = Math.min(h * 60 + min + 60, 1439); dates = `${d}T${two(h)}${two(min)}00/${d}T${two(Math.floor(end / 60))}${two(end % 60)}00`; }
-  else { const n = new Date(`${m.date}T00:00:00Z`); n.setUTCDate(n.getUTCDate() + 1); dates = `${d}/${n.toISOString().slice(0, 10).replaceAll("-", "")}`; }
-  return `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: "TEMPLATE", text: `${club}: ${m.topic}`, dates, ctz: "Asia/Kolkata", ...(m.place ? { location: m.place } : {}) })}`;
-}
 
 export function MeetingCard({ club, m, time, coming, rows, here, flip, mark }: {
   club: Club; m: Meeting; time: string; /** today or later */ coming: boolean; rows: Register[] | null; here: Set<number>; /** ticks or unticks a member; left out: only to read */ flip?: (id: number) => void; /** what the member or parent sees of their own attendance */ mark?: boolean;
@@ -34,7 +26,7 @@ export function MeetingCard({ club, m, time, coming, rows, here, flip, mark }: {
         <span className="ev-leaf" aria-hidden="true"><i>{part(m.date, { month: "short" })}</i><b>{part(m.date, { day: "numeric" })}</b></span>
         <div><b>{part(m.date, { weekday: "long", day: "numeric", month: "long" })}</b>{time && <span>{time}</span>}</div>
       </div>
-      {coming && <a className={btnClass(32, "secondary", "")} href={calendarLink(m, club.name)} target="_blank" rel="noopener noreferrer"><Icon name="calendar-dots" size={18} />Add to Google Calendar</a>}
+      {coming && <AddToCalendar title={`${club.name}: ${m.topic}`} from={m.date} starts={m.time} place={m.place} />}
       {m.place && <Line icon={<Pin />}>{m.place}</Line>}
       <Line icon={<Icon name="users" size={20} />}>{club.name}</Line>
       {club.teachers.length > 0 && <Line icon={<Icon name="chalkboard" size={20} />}><ul className="ev-lead">{club.teachers.map((t) => <li key={t.id}><StaffFace id={t.id} name={t.name} size={28} />{t.name}</li>)}</ul></Line>}

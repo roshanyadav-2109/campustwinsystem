@@ -8,6 +8,7 @@ import { IconBtn } from "@/ui/parts";
 import { SidePanel } from "@/ui/kit";
 import type { SignUps } from "@/app/dashboard/calendar/sign-up-actions";
 import { EventSignUp, signUpWord } from "./event-sign-up";
+import { AddToCalendar } from "./add-to-calendar";
 import { Facts, Records, usePanelOpen } from "@/components/student/record-list";
 
 export type CalendarEvent = { id: number; title: string; kind: string; from: string; to: string; about: string | null };
@@ -64,11 +65,11 @@ export function StudentCalendar({ events, today, signUps = {}, openId }: { event
         ]}
         rows={list.map((e) => ({
           id: e.id, name: e.title, cells: [long(e.from), e.title, word(e.kind), ...(joins ? [signUpWord(signUps[e.id])] : [])], tags: { when: e.to >= today ? "coming" : "past", kind: word(e.kind) },
-          body: <><EventFacts e={e} long={long} />{signUps[e.id] && <EventSignUp id={e.id} s={signUps[e.id]} />}</>,
+          body: <><EventFacts e={e} long={long} />{e.to >= today && <AddToCalendar title={e.title} from={e.from} to={e.to} starts={signUps[e.id]?.starts} ends={signUps[e.id]?.ends} place={signUps[e.id]?.place} />}{signUps[e.id] && <EventSignUp id={e.id} s={signUps[e.id]} />}</>,
         }))} />
 
       <SidePanel open={opened.length > 0} onClose={() => setDay(null)} title={day ? long(day) : ""}>
-        <div className="space-y-6">{opened.map((e) => <section key={e.id} className="space-y-2"><h3 className="t-h3 text-ink-900">{e.title}</h3><EventFacts e={e} long={long} />{signUps[e.id] && <EventSignUp id={e.id} s={signUps[e.id]} />}</section>)}</div>
+        <div className="space-y-6">{opened.map((e) => <section key={e.id} className="space-y-2"><h3 className="t-h3 text-ink-900">{e.title}</h3><EventFacts e={e} long={long} />{e.to >= today && <AddToCalendar title={e.title} from={e.from} to={e.to} starts={signUps[e.id]?.starts} ends={signUps[e.id]?.ends} place={signUps[e.id]?.place} />}{signUps[e.id] && <EventSignUp id={e.id} s={signUps[e.id]} />}</section>)}</div>
       </SidePanel>
     </div>
   );
