@@ -6,6 +6,7 @@ import { Btn, Fld, Input, Note, Select, Textarea } from "@/ui/parts";
 import { Checkbox, FactsTable, SidePanel } from "@/ui/kit";
 import type { Act } from "./club";
 import type { Club, Member, Picker, Request } from "./types";
+import { StudentName } from "@/ui/student-name";
 
 export function Members({ club, act }: { club: Club; act: Act }) {
   const [tick, setTick] = useState<Set<string>>(new Set());
@@ -27,13 +28,13 @@ export function Members({ club, act }: { club: Club; act: Act }) {
           <Records<Request> title="Asking to join" named rows={requests} rowKey={(r) => String(r.id)} name={(r) => r.name} none="" page={50}
             tick={runs ? { can: () => true, on: tick, set: setTick } : undefined}
             bar={picked.length > 0 ? <div className="mb-4 flex flex-wrap items-center gap-3"><Btn kind="primary" disabled={act.pending} onClick={() => act.run(() => decideRequests(club.id, picked, true, ""), done)}>Accept {picked.length}</Btn><Btn disabled={act.pending} onClick={() => show("refuse")}>Refuse {picked.length}</Btn>{act.problem && open === null && <Note ok={false}>{act.problem}</Note>}</div> : undefined}
-            cols={[{ head: "Name", cell: (r) => r.name, lead: true }, { head: "Class", cell: (r) => r.cls, width: "26%" }, { head: "Asked on", cell: (r) => day(r.asked), width: "20%" }]} />
+            cols={[{ head: "Name", cell: (r) => <StudentName id={r.student_id} name={r.name} />, lead: true }, { head: "Class", cell: (r) => r.cls, width: "26%" }, { head: "Asked on", cell: (r) => day(r.asked), width: "20%" }]} />
         </div>
       )}
       <Records<Member> title="Members" named={requests.length > 0} rows={members} rowKey={(m) => `m${m.id}`} name={(m) => m.name} page={50}
         none={runs ? "No members yet. Add students, or let them ask to join in Edit club." : "No members yet."}
         open={open} onOpen={runs ? show : undefined}
-        cols={[{ head: "Name", cell: (m) => m.name, lead: true }, { head: "Class", cell: (m) => m.cls, width: "26%" }, { head: "Office bearer", cell: (m) => m.title, width: "24%" }]} />
+        cols={[{ head: "Name", cell: (m) => <StudentName id={m.student_id} name={m.name} />, lead: true }, { head: "Class", cell: (m) => m.cls, width: "26%" }, { head: "Office bearer", cell: (m) => m.title, width: "24%" }]} />
       <SidePanel open={open === "add"} title="Add students" onClose={() => show(null)}>
         {open === "add" && <Add club={club} act={act} done={done} />}
       </SidePanel>

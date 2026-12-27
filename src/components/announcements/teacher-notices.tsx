@@ -2,6 +2,7 @@
 // Announcements as a teacher uses them: one table, a notice opens at the side (with who has read it, when the teacher sent it),
 // and posting to the teacher's classes, batch or course at the side. The head and the office keep announcements-grid.tsx.
 import { Attachments, TitleWithClip, attachmentsOf } from "./attachments";
+import { Writer } from "./writer";
 import { AttachmentField, uploadAttachments } from "./attachment-field";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -16,6 +17,7 @@ import type { AnnounceCourse } from "@/components/announcements/course-announcem
 import { Facts, Records, usePanelOpen, type RecordRow } from "@/components/student/record-list";
 import { Btn, Fld, Input, Note, PageHead, Select, Textarea } from "@/ui/parts";
 import { Bar, Checkbox, Choices, ConfirmDialog, Icon, SidePanel, StateButton } from "@/ui/kit";
+import { StudentName } from "@/ui/student-name";
 
 const LABEL = { urgent: "Urgent", important: "Important" } as const;
 type Msg = { ok: boolean; text: string } | null;
@@ -88,7 +90,7 @@ function Readers({ id }: { id: number }) {
       <p>Read by <b className="font-semibold">{data.read}/{data.total}</b> students</p>
       <Bar pct={data.total ? (100 * data.read) / data.total : 0} label={`Read by ${data.read} of ${data.total}`} />
       {data.unread.length > 0 && <Btn size={28} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Hide the names" : "Who has not read it"}</Btn>}
-      {open && <ul className="max-h-60 space-y-1 overflow-y-auto rounded-[8px] bg-panel px-4 py-3">{data.unread.map((u) => <li key={u.id} className="flex justify-between gap-3"><span>{u.name}</span><span>{u.admission_no}</span></li>)}{more > 0 && <li>and {more} more</li>}</ul>}
+      {open && <ul className="max-h-60 space-y-1 overflow-y-auto rounded-[8px] bg-panel px-4 py-3">{data.unread.map((u) => <li key={u.id} className="flex items-center justify-between gap-3"><StudentName id={u.id} name={u.name} size={24} /><span>{u.admission_no}</span></li>)}{more > 0 && <li>and {more} more</li>}</ul>}
     </section>
   );
 }
@@ -108,7 +110,7 @@ function Moderated({ id, extra, onChanged }: Part) {
       {list.length === 0 && <p>No comments yet.</p>}
       <ul className="space-y-2">{list.map((c) => (
         <li key={c.id} className="rounded-[8px] bg-panel px-4 py-3">
-          <b className="font-semibold">{c.name}{c.hidden ? ", hidden from others" : ""}</b><p className="whitespace-pre-wrap">{c.body}</p>
+          <b className="font-semibold"><Writer c={c} />{c.name}{c.hidden ? ", hidden from others" : ""}</b><p className="whitespace-pre-wrap">{c.body}</p>
           <span className="mt-2 flex gap-2"><Btn size={28} disabled={pending} onClick={() => act(c, c.hidden ? "show" : "hide")}>{c.hidden ? "Show again" : "Hide"}</Btn><Btn size={28} kind="danger" icon="trash" disabled={pending} onClick={() => setGone(c)}>Delete</Btn></span>
         </li>))}</ul>
       {extra.can && (

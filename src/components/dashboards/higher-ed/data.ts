@@ -37,7 +37,7 @@ export type AffairsSummary = {
   beds: number; occupied: number; out_now: number; late: number; passes_pending: number; talk_flags: number;
   corrections_pending: number; relaxations_pending: number; letters_pending: number; transcripts_pending: number;
 };
-export type WardenHostel = { hostel: string; beds: number; occupied: number; out_now: number; pending: number; late: { name: string; back_by: string }[] };
+export type WardenHostel = { hostel: string; beds: number; occupied: number; out_now: number; pending: number; late: { student_id?: number; name: string; back_by: string }[] };
 export type DepartmentSummary = {
   attendance_minimum: number;
   courses: { label: string; attendance: number | null; short: number; pass_pct: number | null; coverage: number | null }[];
@@ -69,7 +69,7 @@ export type DepartmentDetail = {
   minimum: number; students: number; average: number | null; short_total: number;
   short: { id: number; name: string; roll: string | null; section: string | null; pct: number }[];
   results: { appeared: number; passed: number; pass_pct: number | null; weakest: { label: string; pass_pct: number | null; failed: number }[] } | null;
-  teaching: { teacher: string; items: { subject: string; section: string | null; part: string | null }[] }[];
+  teaching: { teacher_id?: number; teacher: string; items: { subject: string; section: string | null; part: string | null }[] }[];
 };
 export const getDepartmentDetail = cache(() => rpc<DepartmentDetail>("he_department_detail")); // several blocks of the home ask for it
 export const getMentees = () => rpc<Mentee[]>("he_mentees");

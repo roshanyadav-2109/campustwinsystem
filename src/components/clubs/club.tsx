@@ -13,6 +13,7 @@ import { Meetings } from "./meetings";
 import { clubReportPdf } from "./report";
 import { Teachers } from "./teachers";
 import type { Club, Named } from "./types";
+import { StaffName, StudentName } from "@/ui/student-name";
 
 export type Act = ReturnType<typeof useAct>;
 
@@ -74,7 +75,7 @@ function About({ club, act }: { club: Club; act: Act }) {
     <div className="flex max-w-3xl flex-col gap-6">
       {club.about && <p className="whitespace-pre-line">{club.about}</p>}
       <FactsTable facts={[
-        ["Teacher in charge", club.teachers.map((t) => t.name).join(", ")], ["Meets", club.meets], ["Members", club.members_count], ["Seats", club.seats],
+        ["Teacher in charge", club.teachers.map((t) => <span key={t.id} className="block py-0.5"><StaffName id={t.id} name={t.name} /></span>)], ["Meets", club.meets], ["Members", club.members_count], ["Seats", club.seats],
         ["Who may join", who.length ? who : "Everyone"], ["Requests", club.closed ? null : club.join_open ? (my?.full ? "All seats are taken" : "Open") : "Not open now"],
         ["You", mineWord], ["Reason", my?.state === "refused" || my?.state === "removed" ? my.reason : null],
         ["Your child", club.kids?.map((k) => (k.title ? `${k.name} (${k.title})` : k.name)).join(", ")],
@@ -178,7 +179,7 @@ function Posts({ club, act }: { club: Club; act: Act }) {
       {!posts.length && <p>No posts yet.</p>}
       {posts.map((p) => (
         <article key={p.id} className="flex flex-col gap-1">
-          <header className="flex min-h-8 items-center gap-3"><b className="font-medium">{p.by ?? "Left the institution"}</b><span>{day(p.at)}</span>
+          <header className="flex min-h-8 items-center gap-3"><b className="font-medium">{p.by_staff ? <StaffName id={p.by_staff} name={p.by ?? ""} size={24} /> : p.by_student ? <StudentName id={p.by_student} name={p.by ?? ""} size={24} /> : p.by ?? "Left the institution"}</b><span>{day(p.at)}</span>
             {p.can_remove && !club.closed && <span className="ml-auto"><IconBtn icon="trash" label="Remove post" disabled={act.pending} onClick={() => { act.setProblem(null); setGone(p.id); }} /></span>}
           </header>
           <p className="whitespace-pre-line break-words">{p.body}</p>

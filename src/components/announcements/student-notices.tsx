@@ -2,6 +2,7 @@
 // Announcements as a student or a parent reads them: what is new, urgent or due, then one table. A notice opens in the side
 // panel with its picture, reactions, poll and comments. The staff's board (posting, readers, moderation) is notice-board.tsx.
 import { Attachments, TitleWithClip, attachmentsOf } from "./attachments";
+import { Writer } from "./writer";
 import type { NoticeUpload } from "@/lib/notice-files";
 import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
@@ -162,7 +163,7 @@ function Comments({ id, extra, onChanged }: Part) {
       <h3 className="t-h3 text-ink-900">Comments</h3>
       {shown.length > 0 && (
         <ul className="space-y-2">
-          {shown.map((c) => <li key={c.id} className="rounded-[8px] bg-panel px-4 py-3 text-[14px] text-ink-900"><b className="font-semibold">{c.name}</b><p className="whitespace-pre-wrap">{c.body}</p></li>)}
+          {shown.map((c) => <li key={c.id} className="rounded-[8px] bg-panel px-4 py-3 text-[14px] text-ink-900"><b className="font-semibold"><Writer c={c} />{c.name}</b><p className="whitespace-pre-wrap">{c.body}</p></li>)}
         </ul>
       )}
       {extra.can ? (
