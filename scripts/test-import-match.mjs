@@ -118,4 +118,9 @@ for (const k of ["staff", "left_students", "past_classes", "student_other", "lib
   assert.equal(parts.reduce((n, p) => n + p.length, 0), 5000);
   assert.ok(parts.every((p) => p.length <= 200 && JSON.stringify(p).length < 900_000));
 }
+// 5. "Std" and "Div" are the class and section
+{
+  const h = ["SR No.", "Student Name", "Std", "Div"];
+  assert.deepEqual(M.autoMatch(spec("students"), h, "generic"), ["admissionNo", "fullName", "@class", "@section"]);
+}
 console.log("test-import-match OK");

@@ -425,13 +425,14 @@ function ImportWizard({ kind, setKind, kinds, sections, remembered }: { kind: Ki
           <input id={inputId} data-twin="import-file" type="file" accept=".csv,text/csv,.xlsx,.xls" className="sr-only" disabled={busy || pending} onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = ""; }} />
           {busy && <p role="status" className="mt-3">Checking the file. Nothing is saved yet.</p>}
           {step && <p role="status" className="mt-3">Bringing in. {step}. Keep this page open.</p>}
-          {problem && <p role="alert" className="kc-warn mt-3"><Icon name="warning-circle" size={18} />{problem}</p>}
+          {problem && !sheet && <p role="alert" className="kc-warn mt-3"><Icon name="warning-circle" size={18} />{problem}</p>}
         </Whole>
       </FormGroup>
       {report && <Finished report={report} person={person} />}
       {sheet && (
         <section aria-label="Match the columns" className="pt-3">
           <h2 className="t-h2 mb-3 text-ink-900">4. Match the columns</h2>
+          {problem && <p role="alert" className="kc-warn mb-3"><Icon name="warning-circle" size={18} />{problem}</p>}
           <div className="grid max-h-[480px] gap-2 overflow-y-auto sm:grid-cols-2 xl:grid-cols-3">
             {sheet.headings.map((h, i) => {
               const sample = safeValue(h, sheet.data.find((r) => r.cells[i])?.cells[i] ?? "");

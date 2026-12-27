@@ -73,8 +73,8 @@ const NAME_PARTS: Field[] = [
   { key: "@last", label: "Last name", aliases: ["lastname", "surname", "studentlastname", "lname", "familyname"] },
 ];
 const CLASS_PARTS: Field[] = [
-  { key: "@class", label: "Class (joined with section)", aliases: ["class", "standard", "grade", "batch", "course", "classname", "currentclass"] },
-  { key: "@section", label: "Section (joined with class)", aliases: ["section", "division", "div", "sectionname", "batchname"] },
+  { key: "@class", label: "Class (joined with section)", aliases: ["class", "std", "stdname", "standard", "grade", "batch", "course", "classname", "currentclass"] },
+  { key: "@section", label: "Section (joined with class)", aliases: ["section", "sec", "division", "div", "sectionname", "batchname"] },
 ];
 const nameKeyOf = (spec: KindSpec) => spec.columns.find((x) => x.key === "fullName" || x.key === "full_name")?.key;
 
