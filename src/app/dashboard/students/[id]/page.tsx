@@ -12,6 +12,8 @@ import { IdCardButton, RollsButton, TransferButton } from "@/components/lead/stu
 import { untyped } from "@/lib/data/schedule";
 import { StudentPhoto } from "@/components/students/student-photo";
 import { SignInHelp } from "@/components/sign-in-help";
+import { ExtraDetails } from "@/components/students/extra-details";
+import { extrasOf } from "@/lib/data/extras";
 import { Btn, Chip, Face, PageHead } from "@/ui/parts";
 import { genderLabel, relationGender } from "@/lib/gender";
 import { FactsRow, FactsTable } from "@/ui/kit";
@@ -35,6 +37,8 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
   const admin = !!session?.seesAll;
   const s = await getStudentRecord(studentId, year?.id ?? null, admin);
   if (!s) notFound();
+  // kept from the institution's earlier software; the database shows only what this person may see
+  const extras = await extrasOf("student_id", s.id);
   const p = s.profile ?? EMPTY_PROFILE;
   const canHelp = !!session && session.staffRole !== "management" && (session.isHead || session.erpCoordinator || session.staffRole === "office");
   const canEdit = (admin && session?.staffRole !== "management") || !!session?.isClassTeacher;
@@ -113,6 +117,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
           </section>
         ))}
       </div>
+      <ExtraDetails rows={extras} canEdit={session?.staffRole === "office"} />
       {canHelp && s.email && <div className="mb-6"><SignInHelp kind="student" id={s.id} name={s.fullName} /></div>}
       {empty.length > 0 && <p>Not recorded: {empty.join(", ")}</p>}
     </div>

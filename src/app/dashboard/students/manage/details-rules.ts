@@ -32,7 +32,7 @@ function isoDate(v: string): string | null {
 }
 const digits = (v: string) => v.replace(/\D/g, "");
 
-const TARGETS: Target[] = [
+export const TARGETS: Target[] = [
   { table: "profile", key: "admission_date", aliases: ["dateofadmission", "admissiondate", "admittedon"], check: (v) => (isoDate(v) ? null : "date of admission is not a date"), map: (v) => isoDate(v)! },
   { table: "profile", key: "admitted_class", aliases: ["classatadmission", "admittedclass", "admittedinclass"] },
   { table: "profile", key: "previous_school", aliases: ["previousschool", "lastschool", "lastschoolattended"] },

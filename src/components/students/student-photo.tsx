@@ -17,7 +17,9 @@ export function PhotoBulkUpload() {
   const run = async (files: File[]) => {
     setBusy(true); setLog([]);
     const nameOf = (f: File) => f.name.replace(/\.[^.]+$/, "").trim().toUpperCase();
-    const ids = await studentsByAdmission(files.map(nameOf));
+    // asked for 3,000 at a time, so a whole institution's photographs can be chosen at once
+    const ids: Record<string, { id: number; hasPhoto: boolean }> = {};
+    for (let i = 0; i < files.length; i += 3000) Object.assign(ids, await studentsByAdmission(files.slice(i, i + 3000).map(nameOf)));
     let done = 0, skipped = 0; const bad: string[] = [];
     for (const f of files) {
       const s = ids[nameOf(f)];
