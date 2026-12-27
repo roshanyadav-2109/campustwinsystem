@@ -497,7 +497,7 @@
 :root:root:root .ct main .ct-bl-more[open] > summary::before { font-size: 13.5px; }
 :root:root:root .ct main .ct-bl-more > .ct-barlist { margin-top: 0; }
 /* Figures inside a card as small white blocks, side by side with space between, then room before the graph (owner, 26 Dec) */
-:root:root:root .ct main .ct-figblocks { display: flex; flex-wrap: wrap; gap: 12px 40px; margin-bottom: 20px; } /* figures straight on the section, no white blocks (owner, 26 Dec 2026) */
+:root:root:root .ct main .ct-figblocks { display: flex; flex-wrap: wrap; gap: 12px 48px; margin-bottom: 36px; } /* figures straight on the section, no white blocks (owner, 26 Dec 2026) */
 :root:root:root .ct main .ct-figblock { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 0; border-radius: 0; background: none; }
 :root:root:root .ct main .ct-figblock > span { font-size: 13px; line-height: 18px; color: var(--k-muted, #5f6368); }
 :root:root:root .ct main .ct-figblock > p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0; }

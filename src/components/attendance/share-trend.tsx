@@ -23,6 +23,8 @@ export function ShareTrend({ days, label, height, limit, min, unit, latest, whol
   const away = ticks.length === 1 && ticks[0] === "away";
   const count = (d: { ok: number; n: number }) => (away ? d.n - d.ok : d.ok);
   const last = days[days.length - 1];
+  // half to full is the scale unless told otherwise, so a day that moves by one or two in a hundred stays a small move (owner, 27 Dec 2026)
+  const floor = min ?? (days.some((d) => share(d.ok, d.n) < 50) ? 0 : 50);
   const sum = days.reduce((a, d) => ({ ok: a.ok + d.ok, n: a.n + d.n }), { ok: 0, n: 0 });
   return (
     <>
@@ -31,7 +33,7 @@ export function ShareTrend({ days, label, height, limit, min, unit, latest, whol
       {(!whole || days.length > 1) && (
         <div className={className}>
           <AreaTrend label={away ? "Away each time" : label} format={(n) => `${Math.round(n)}%`} cap={100} height={height} empty="No attendance yet"
-            limit={away ? undefined : limit} min={away ? 0 : min} max={min == null ? undefined : 100}
+            limit={away ? undefined : limit} min={away ? 0 : floor} max={away && min == null ? undefined : 100}
             points={days.map((d) => ({ label: d.label, value: share(count(d), d.n), tip: `${d.tip} ${fmtPct(share(count(d), d.n))} (${fmtNum(count(d))}/${fmtNum(d.n)}${unit ? ` ${unit}` : ""})` }))} />
         </div>
       )}

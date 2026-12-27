@@ -232,7 +232,7 @@ async function ClassAttendance({ section, yearId, span }: { section: SectionMeta
         <FigBlock label="Present" value={fmtPct(Math.round((present / total) * 1000) / 10)} />
         {!!low && <FigBlock label="Below 75% this year" value={num(low)} bad><small>{low === 1 ? "student" : "students"}</small></FigBlock>}
       </FigBlocks>
-      <AreaTrend label={`${section.label} present each day`} height={150} cap={100} format={(n) => `${Math.round(n)}%`}
+      <AreaTrend label={`${section.label} present each day`} height={150} min={days.some((x) => x.pct < 50) ? 0 : 50} max={100} format={(n) => `${Math.round(n)}%`}
         points={days.map((x) => ({ label: shortDate(x.date), value: x.pct, tip: `${shortDate(x.date)}: ${num(x.present)}/${num(x.total)}` }))} />
     </>
   );
