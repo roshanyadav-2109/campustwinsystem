@@ -19,7 +19,10 @@ export async function POST(req: Request) {
   if (buf.byteLength > MAX) return Response.json(tooBig, { status: 413 });
   if (!buf.byteLength) return Response.json({ error: "The file is empty." }, { status: 400 });
   const name = (new URL(req.url).searchParams.get("name") ?? "tally.xml").slice(0, 200);
-  const { data, error } = await loose(db).rpc("import_tally_stage", { p_org: org.id, p_xml: decodeTallyBytes(buf), p_file: name });
+  const xml = decodeTallyBytes(buf);
+  const { data, error } = await loose(db).rpc("import_tally_stage", { p_org: org.id, p_xml: xml, p_file: name });
   if (error) return Response.json({ error: friendly(error.message) }, { status: 400 });
+  // the file itself is kept, so nothing in it that we do not read is lost
+  await loose(db).rpc("kept_open", { p_org: org.id, p_kind: "tally", p_file: name, p_headers: [], p_matching: [], p_batch: data, p_body: xml });
   return Response.json({ batch: data });
 }

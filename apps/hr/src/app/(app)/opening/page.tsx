@@ -20,6 +20,8 @@ export default async function OpeningBalances() {
   const mayPay = ctx.roles.includes("payroll") || ctx.roles.includes("hr_head");
   const mayLeave = ctx.roles.includes("hr_head") || ctx.roles.includes("hr_exec");
   if (!mayPay && !mayLeave) redirect("/home");
+  const { data: maps } = await lv.from("import_map").select("heading, target").eq("org_id", ctx.org.id).eq("kind", "opening").limit(1000);
+  const remembered = Object.fromEntries(((maps ?? []) as { heading: string; target: string }[]).map((m) => [m.heading, m.target]));
 
   let rows: Row[] = [];
   let names = new Map<number, string>();
@@ -44,7 +46,7 @@ export default async function OpeningBalances() {
         <Link href="/employees/import" className={btnGhost}>Add staff from Excel first</Link>
       </PageHeader>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <OpeningClient leaveTypes={(types ?? []) as { code: string; name: string }[]} mayPay={mayPay} mayLeave={mayLeave} />
+        <OpeningClient leaveTypes={(types ?? []) as { code: string; name: string }[]} mayPay={mayPay} mayLeave={mayLeave} remembered={remembered} />
         <div className="space-y-4">
         {pending.length > 0 && (
           <Section title="Waiting for approval" desc="Another HR Head must approve a file before it counts">

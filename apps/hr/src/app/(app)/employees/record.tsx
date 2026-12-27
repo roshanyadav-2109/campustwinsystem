@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCtx } from "@/lib/context";
+import { EarlierDetails } from "@/components/import/earlier-details";
 import { isEditor } from "@/lib/editor";
 import { fmtDate, fmtDays, employmentLabel, STATUS_LABEL, LEAVE_STATUS_LABEL } from "@/lib/format";
 import { STAFF_CATEGORIES, POST_TYPES, MARITAL, BLOOD_GROUPS, label } from "@/lib/people";
@@ -81,6 +82,7 @@ export async function EmployeeRecord({ employeeId, tab: wanted, self, added }: {
       )}
 
       {tab === "overview" && <Overview {...ctxArgs} />}
+      {tab === "overview" && full && <EarlierDetails employeeId={e.id} canEdit={canEdit && !self} />}
       {tab === "personal" && full && <Personal {...ctxArgs} />}
       {tab === "job" && canEdit && <Job {...ctxArgs} />}
       {tab === "statutory" && full && <StatutoryTab {...ctxArgs} />}
