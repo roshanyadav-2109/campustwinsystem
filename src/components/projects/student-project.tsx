@@ -1,7 +1,7 @@
 "use client";
 // Projects as a student uses them (0980): the list, one project before there is a group, and the student's own group. Everything
 // the student sends opens in the side panel. Guides, the coordinator and the HoD keep offering.tsx and group.tsx.
-import { StudentName } from "@/ui/student-name";
+import { StaffName, StudentName } from "@/ui/student-name";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -100,7 +100,7 @@ export function MyGroup({ g, many }: { g: Group; many: boolean }) {
         {canTopic && <PanelButton label={g.topic_state === "none" ? "Send your topic" : "Change the topic"} kind={sent ? "secondary" : "primary"}><TopicForm g={g} /></PanelButton>}
         {member && (!canTopic || sent) && addFile(true)}
       </PageHead>
-      <FactBlocks facts={[["Status", bad ? warn(g.status) : g.closed_at ? good(g.status) : g.status], ["Group", g.name], ["Guide", g.guide?.name ?? "Not allotted yet"], ["Project", open ? g.offering : `${g.offering}, closed`]]} />
+      <FactBlocks facts={[["Status", bad ? warn(g.status) : g.closed_at ? good(g.status) : g.status], ["Group", g.name], ["Guide", g.guide ? <StaffName key="g" id={g.guide.id} name={g.guide.name} /> : "Not allotted yet"], ["Project", open ? g.offering : `${g.offering}, closed`]]} />
       {g.topic_state === "returned" && g.topic_note && <p role="alert" className="kc-warn mb-6"><Icon name="warning-circle" size={18} />Topic sent back: {g.topic_note}</p>}
       <div className="space-y-9">
         <div className="grid items-start gap-8 lg:grid-cols-2">
@@ -109,8 +109,8 @@ export function MyGroup({ g, many }: { g: Group; many: boolean }) {
             <Facts facts={[
               ["Topic", g.title ?? `No topic yet${g.settings.topics_by ? `. Send it by ${day(g.settings.topics_by)}` : ""}`], ["Approval", g.title && (g.topic_state === "approved" ? good(TOPIC_STATE.approved) : TOPIC_STATE[g.topic_state])],
               ["Domain", g.domain], ["Industry", g.industry && `Done with ${g.company}`], ["Abstract", g.abstract && <span key="a" className="whitespace-pre-line">{g.abstract}</span>],
-              ["Guide", g.guide && `${g.guide.name}${g.guide.state === "proposed" ? ", waiting for the HoD to confirm" : ""}`], ["Co-guide", g.co_guide?.name], ["External guide", g.external_guide && `${g.external_guide}${g.external_org ? `, ${g.external_org}` : ""}`],
-              ["Guide choices", !g.guide && g.prefs.length > 0 && g.prefs.map((p) => p.name).join(", ")],
+              ["Guide", g.guide && <StaffName key="g" id={g.guide.id} name={g.guide.name}>{g.guide.name}{g.guide.state === "proposed" ? ", waiting for the HoD to confirm" : ""}</StaffName>], ["Co-guide", g.co_guide && <StaffName key="c" id={g.co_guide.id} name={g.co_guide.name} />], ["External guide", g.external_guide && `${g.external_guide}${g.external_org ? `, ${g.external_org}` : ""}`],
+              ["Guide choices", !g.guide && g.prefs.length > 0 && <span key="p">{g.prefs.map((p) => <span key={p.id} className="block py-0.5"><StaffName id={p.id} name={p.name} /></span>)}</span>],
               ["Similarity", g.similarity != null && <span key="s">{g.similarity > g.similarity_limit ? warn(`${g.similarity}%, limit ${g.similarity_limit}%`) : `${g.similarity}%, limit ${g.similarity_limit}%`}{g.similarity_by || g.similarity_at ? <span className="block">Recorded{g.similarity_by ? ` by ${g.similarity_by}` : ""}{g.similarity_at ? ` on ${day(g.similarity_at)}` : ""}</span> : null}</span>],
             ]} />
           </section>
@@ -154,9 +154,9 @@ function Members({ g }: { g: Group }) {
       <table className="w-full" aria-label="Members">
         <thead><tr><th scope="col">Name</th><th scope="col">Admission number</th><th scope="col">Role</th></tr></thead>
         <tbody>
-          {members.map((m) => <tr key={m.id}><th scope="row">{m.name}</th><td>{m.adm}</td><td>{m.leader ? "Leader" : "Member"}</td></tr>)}
+          {members.map((m) => <tr key={m.id}><th scope="row"><StudentName id={m.id} name={m.name} /></th><td>{m.adm}</td><td>{m.leader ? "Leader" : "Member"}</td></tr>)}
           {requests.map((m) => (
-            <tr key={m.id}><th scope="row">{m.name}</th><td>{m.adm}</td>
+            <tr key={m.id}><th scope="row"><StudentName id={m.id} name={m.name} /></th><td>{m.adm}</td>
               <td><span className="flex flex-wrap items-center gap-2">Asks to join
                 <Btn size={28} disabled={pending} onClick={() => run(() => decideJoin(g.id, m.id, true))}>Add</Btn>
                 <Btn size={28} kind="quiet" disabled={pending} onClick={() => run(() => decideJoin(g.id, m.id, false))}>Decline</Btn></span></td></tr>

@@ -1,7 +1,7 @@
 "use client";
 // One project for the staff who run it, guide in it or review it: the groups, who guides them, the topics on offer and the reviews.
 // Everything about one of them opens at the side; a group and a marks sheet have pages of their own.
-import { StudentFace } from "@/ui/student-name";
+import { StaffFace, StaffName, StudentFace, StudentName } from "@/ui/student-name";
 import { termName } from "@/lib/terms";
 import { useState } from "react";
 import { day } from "@/components/graduation/bits";
@@ -40,7 +40,7 @@ export function OfferingWorkspace({ o, tab }: { o: Offering; tab: string }) {
       <div className="mt-6"><Tabs label="Project" items={([["groups", "Groups"], ["guides", "Guides"], ["topics", "Topics on offer"], ["reviews", "Reviews and marks"]] as const).map(([k, label]) => ({ href: k === "groups" ? base : `${base}?tab=${k}`, label, active: now === k, needs: k === "groups" && mgr ? c?.requests : 0 }))} /></div>
       {now === "groups" ? <Groups o={o} act={act} /> : now === "guides" ? <Guides o={o} act={act} /> : now === "topics" ? <Topics o={o} act={act} /> : <Reviews o={o} act={act} />}
       <SidePanel open={open === "about"} onClose={() => setOpen(null)} title="About this project">
-        <Facts facts={[["Course", `${o.course.code} ${o.course.name}`], ["Credits", o.course.credits], ["Semester", `${o.semester.year} ${o.semester.kind in { odd: 1, even: 1, summer: 1 } ? o.semester.kind : termName(o.semester.kind).toLowerCase()}`], ["Department", o.department?.name], ["Coordinator", o.coordinator?.name ?? "Not chosen yet"], ["Status", o.status === "open" ? "Open" : "Closed"],
+        <Facts facts={[["Course", `${o.course.code} ${o.course.name}`], ["Credits", o.course.credits], ["Semester", `${o.semester.year} ${o.semester.kind in { odd: 1, even: 1, summer: 1 } ? o.semester.kind : termName(o.semester.kind).toLowerCase()}`], ["Department", o.department?.name], ["Coordinator", o.coordinator ? <StaffName key="c" id={o.coordinator.id} name={o.coordinator.name} /> : "Not chosen yet"], ["Status", o.status === "open" ? "Open" : "Closed"],
           ["Group size", `${o.settings.min_size} to ${o.settings.max_size}`], ["Groups per guide", o.settings.guide_capacity], ["Similarity limit", `${o.settings.similarity_limit}%`], ["Groups formed by", day(o.settings.groups_by)], ["Topics sent by", day(o.settings.topics_by)], ["Guide choices by", day(o.settings.prefs_by)]]} />
       </SidePanel>
       <SidePanel open={open === "settings" && mgr} onClose={() => setOpen(null)} title="Project settings"><SettingsForm o={o} act={act} done={() => setOpen(null)} /></SidePanel>
@@ -63,7 +63,7 @@ function Groups({ o, act }: P) {
       {mgr && (o.requests ?? []).length > 0 && (
         <section aria-label="Asking to join" className="mb-8"><h2 className="ct-h2 mb-3">Asking to join a group</h2>
           <ul className="space-y-2">{(o.requests ?? []).map((r) => (
-            <li key={`${r.group_id}-${r.student_id}`} className="flex flex-wrap items-center gap-3 rounded-[8px] bg-panel py-2 pl-4 pr-2"><span className="min-w-0 flex-1"><b className="font-semibold">{r.name}</b> ({r.adm}) to {o.groups.find((x) => x.id === r.group_id)?.name ?? "a group"}</span>
+            <li key={`${r.group_id}-${r.student_id}`} className="flex flex-wrap items-center gap-3 rounded-[8px] bg-panel py-2 pl-4 pr-2"><span className="min-w-0 flex-1"><StudentName id={r.student_id} name={r.name}><b className="font-semibold">{r.name}</b> ({r.adm}) to {o.groups.find((x) => x.id === r.group_id)?.name ?? "a group"}</StudentName></span>
               <Btn disabled={pending} onClick={() => run(() => decideJoin(r.group_id, r.student_id, false))}>Decline</Btn><Btn disabled={pending} onClick={() => run(() => decideJoin(r.group_id, r.student_id, true))}>Add</Btn></li>))}</ul></section>
       )}
       {act.problem && !open && <div className="mb-4"><Note ok={false}>{act.problem}</Note></div>}
@@ -73,12 +73,12 @@ function Groups({ o, act }: P) {
           {o.me.hod && proposed > 0 && <Btn disabled={pending} onClick={() => run(() => confirmGuides(o.id, null))}>Confirm {proposed} guide{proposed === 1 ? "" : "s"}</Btn>}
           <Btn kind="primary" icon="new" onClick={() => show("new")}>Make a group</Btn></>}
         filters={used.length ? [{ key: "show", label: "Show", all: "All groups", options: used.map(([value, label, t]) => ({ value, label: `${label} (${o.groups.filter(t).length})` })), test: (x, v) => tests.find(([k]) => k === v)![2](x) }] : []}
-        cols={[{ head: "Group", cell: (x) => x.name, width: "13%", lead: true }, { head: "Topic", cell: (x) => x.title ?? "" }, { head: "Members", cell: (x) => (x.size < s.min_size ? `${x.size}, needs ${s.min_size}` : x.size), align: "r", width: "11%" }, { head: "Guide", cell: (x) => (x.guide ? `${x.guide}${x.guide_state === "proposed" ? " (to confirm)" : ""}` : ""), width: "20%" },
+        cols={[{ head: "Group", cell: (x) => x.name, width: "13%", lead: true }, { head: "Topic", cell: (x) => x.title ?? "" }, { head: "Members", cell: (x) => (x.size < s.min_size ? `${x.size}, needs ${s.min_size}` : x.size), align: "r", width: "11%" }, { head: "Guide", cell: (x) => (x.guide ? <StaffName id={x.guide_id} name={x.guide}>{x.guide}{x.guide_state === "proposed" ? " (to confirm)" : ""}</StaffName> : ""), width: "20%" },
           { head: "Stands at", cell: (x) => <Stands word={x.status} />, width: "17%" }, ...(mgr ? [{ head: "Similarity", cell: (x: GroupRow) => (x.similarity == null ? "" : `${x.similarity}%`), align: "r" as const, width: "10%" }] : [])]} />
       <SidePanel open={!!g} onClose={() => show(null)} title={g?.name ?? ""} foot={g && <>{(mgr || g.mine) && g.topic_state === "proposed" && <Btn disabled={pending} onClick={() => run(() => decideTopic(g.id, true, ""))}>Approve the topic</Btn>}<Btn kind="primary" href={`/dashboard/projects/${o.id}/group/${g.id}`}>Open the group</Btn></>}>
         {g && <div className="space-y-6">
-          <Facts facts={[["Topic", g.title ?? "No topic yet"], ["Approval", g.title && TOPIC_STATE[g.topic_state]], ["Domain", g.domain], ["Company", g.industry && g.company], ["Members", (g.members ?? []).map((m) => <span key={m.id} className="block">{m.name}{m.leader ? " (leader)" : ""}</span>)],
-            ["Guide", g.guide ? `${g.guide}${g.guide_state === "proposed" ? ", not confirmed" : ""}` : "None"], ["Co-guide", g.co_guide], ["External guide", g.external_guide], ["Their choices", !g.guide && g.prefs?.join(", ")], ["Late files", g.late || null], ["Similarity", g.similarity != null && `${g.similarity}% (limit ${s.similarity_limit}%)`]]} />
+          <Facts facts={[["Topic", g.title ?? "No topic yet"], ["Approval", g.title && TOPIC_STATE[g.topic_state]], ["Domain", g.domain], ["Company", g.industry && g.company], ["Members", (g.members ?? []).map((m) => <span key={m.id} className="block py-0.5"><StudentName id={m.id} name={m.name}>{m.name}{m.leader ? " (leader)" : ""}</StudentName></span>)],
+            ["Guide", g.guide ? <StaffName key="g" id={g.guide_id} name={g.guide}>{g.guide}{g.guide_state === "proposed" ? ", not confirmed" : ""}</StaffName> : "None"], ["Co-guide", g.co_guide && <StaffName key="c" id={g.co_guide_id} name={g.co_guide} />], ["External guide", g.external_guide], ["Their choices", !g.guide && g.prefs?.join(", ")], ["Late files", g.late || null], ["Similarity", g.similarity != null && `${g.similarity}% (limit ${s.similarity_limit}%)`]]} />
           {mgr && <GuideForm key={g.id} o={o} g={g} act={act} />}<Oops act={act} /></div>}
       </SidePanel>
       <SidePanel open={open === "new" && mgr} onClose={() => show(null)} title="Make a group"><MakeGroup o={o} act={act} done={() => show(null)} /></SidePanel>
@@ -131,7 +131,7 @@ function Guides({ o, act }: P) {
   return (
     <>
       <Records title="Guides" rows={o.guides} rowKey={(x) => String(x.id)} name={(x) => x.name} none="No guides yet" page={40} open={open} onOpen={mgr ? show : undefined} right={mgr && <Btn kind="primary" icon="new" onClick={() => show("new")}>Add a guide</Btn>}
-        cols={[{ head: "Guide", cell: (x) => x.name, lead: true }, { head: "Groups now", cell: (x) => <><span className="tabular-nums">{x.load}/{x.capacity}</span><Bar pct={x.capacity ? Math.min(100, (100 * x.load) / x.capacity) : 0} label={`${x.load}/${x.capacity} groups`} /></>, width: "28%" }, ...(mgr ? [{ head: "First choice of", cell: (x: Offering["guides"][number]) => `${x.first_choice} group${x.first_choice === 1 ? "" : "s"}`, align: "r" as const, width: "20%" }] : [])]} />
+        cols={[{ head: "Guide", cell: (x) => <StaffName id={x.id} name={x.name} />, lead: true }, { head: "Groups now", cell: (x) => <><span className="tabular-nums">{x.load}/{x.capacity}</span><Bar pct={x.capacity ? Math.min(100, (100 * x.load) / x.capacity) : 0} label={`${x.load}/${x.capacity} groups`} /></>, width: "28%" }, ...(mgr ? [{ head: "First choice of", cell: (x: Offering["guides"][number]) => `${x.first_choice} group${x.first_choice === 1 ? "" : "s"}`, align: "r" as const, width: "20%" }] : [])]} />
       <SidePanel open={mgr && !!g} onClose={shut} title={g?.name ?? ""} foot={g && <>{g.load === 0 && <Btn disabled={pending} onClick={() => run(() => setGuides(o.id, rows.filter((r) => r.staff_id !== g.id)), shut)}>Remove from the guides</Btn>}<Btn kind="primary" disabled={pending} onClick={() => run(() => setGuides(o.id, rows.map((r) => (r.staff_id === g.id ? { ...r, capacity: num } : r))), shut)}>Save</Btn></>}>
         {g && <div className="space-y-6"><Facts facts={[["Groups now", g.load], ["First choice of", `${g.first_choice} group${g.first_choice === 1 ? "" : "s"}`]]} />{field}<Oops act={act} /></div>}
       </SidePanel>
@@ -249,7 +249,7 @@ function Schedule({ o, r, act }: P & { r: ReviewRow }) {
               <Fld label="When" htmlFor={`sc-w${g.id}`}><Input id={`sc-w${g.id}`} type="datetime-local" value={localIn(rows[i].at)} onChange={(e) => set(i, { at: localOut(e.target.value) })} /></Fld>
               <Fld label="Venue" htmlFor={`sc-v${g.id}`}><Input id={`sc-v${g.id}`} maxLength={80} value={rows[i].venue} onChange={(e) => set(i, { venue: e.target.value })} /></Fld>
             </div>
-            {rows[i].panel.length > 0 && <Fld label="Panel"><ul className="space-y-1">{rows[i].panel.map((id) => <li key={id} className="flex items-center justify-between gap-2 rounded-[8px] bg-white py-1 pl-4 pr-1">{nameOf(id) || "Teacher"}<IconBtn icon="x" label={`Take ${nameOf(id) || "the teacher"} off the panel`} onClick={() => set(i, { panel: rows[i].panel.filter((x) => x !== id) })} /></li>)}</ul></Fld>}
+            {rows[i].panel.length > 0 && <Fld label="Panel"><ul className="space-y-1">{rows[i].panel.map((id) => <li key={id} className="flex items-center justify-between gap-2 rounded-[8px] bg-white py-1 pl-4 pr-1"><span className="flex min-w-0 items-center gap-3"><StaffFace id={id} name={nameOf(id)} />{nameOf(id) || "Teacher"}</span><IconBtn icon="x" label={`Take ${nameOf(id) || "the teacher"} off the panel`} onClick={() => set(i, { panel: rows[i].panel.filter((x) => x !== id) })} /></li>)}</ul></Fld>}
             {rows[i].panel.length < 8 && <PickOne key={rows[i].panel.length} label="Add to the panel" options={staff.filter((s) => !rows[i].panel.includes(s.id)).map((s) => ({ value: String(s.id), label: s.name }))} value="" onChange={(v) => v && set(i, { panel: [...rows[i].panel, Number(v)] })} />}
             {r.kind === "viva" && <div className="grid grid-cols-2 gap-4">
               <Fld label="External examiner" htmlFor={`sc-e${g.id}`}><Input id={`sc-e${g.id}`} maxLength={120} value={rows[i].examiner} onChange={(e) => set(i, { examiner: e.target.value })} /></Fld>

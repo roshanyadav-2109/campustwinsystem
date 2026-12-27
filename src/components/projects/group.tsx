@@ -1,7 +1,7 @@
 "use client";
 // One project group for its staff (the coordinator, the HoD, the guide, the panel): where it stands and its topic first, then the
 // reviews, files and weekly log as tables. Marks, comments and every change open at the side. Students have student-project.tsx.
-import { StudentName, StudentFace } from "@/ui/student-name";
+import { StaffName, StudentName, StudentFace } from "@/ui/student-name";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { day } from "@/components/graduation/bits";
@@ -40,12 +40,12 @@ export function GroupView({ g }: { g: Group }) {
         {mgr && <Btn kind={g.closed_at ? "secondary" : "primary"} disabled={pending} onClick={() => run(() => closeGroup(g.id, !g.closed_at))}>{g.closed_at ? "Open again" : "Mark completed"}</Btn>}
       </PageHead>
       {act.problem && !open && !ask && <div className="mb-4"><Note ok={false}>{act.problem}</Note></div>}
-      <FactBlocks facts={[["Stands at", <Stands key="s" word={g.status} />], ["Project", g.offering_status === "closed" && "Closed"], ["Guide", g.guide ? `${g.guide.name}${g.guide.state === "proposed" ? ", for the HoD to confirm" : ""}` : "Not allotted yet"], ["Co-guide", g.co_guide?.name], ["External guide", g.external_guide && `${g.external_guide}${g.external_org ? `, ${g.external_org}` : ""}`],
-        ["Members", <span key="m">{members.map((m) => <span key={m.id} className="block">{m.name}{m.leader ? " (leader)" : ""}</span>)}{members.length < g.settings.min_size && <State kind="act" word={`Needs at least ${g.settings.min_size}`} />}</span>],
+      <FactBlocks facts={[["Stands at", <Stands key="s" word={g.status} />], ["Project", g.offering_status === "closed" && "Closed"], ["Guide", g.guide ? <StaffName key="g" id={g.guide.id} name={g.guide.name}>{g.guide.name}{g.guide.state === "proposed" ? ", for the HoD to confirm" : ""}</StaffName> : "Not allotted yet"], ["Co-guide", g.co_guide && <StaffName key="c" id={g.co_guide.id} name={g.co_guide.name} />], ["External guide", g.external_guide && `${g.external_guide}${g.external_org ? `, ${g.external_org}` : ""}`],
+        ["Members", <span key="m">{members.map((m) => <span key={m.id} className="block py-0.5"><StudentName id={m.id} name={m.name}>{m.name}{m.leader ? " (leader)" : ""}</StudentName></span>)}{members.length < g.settings.min_size && <State kind="act" word={`Needs at least ${g.settings.min_size}`} />}</span>],
         ["Similarity", g.similarity == null ? "Not checked yet" : over ? <State key="o" kind="act" word={`${g.similarity}%, limit ${g.similarity_limit}%`} /> : `${g.similarity}%, limit ${g.similarity_limit}%`]]} />
 
       {(g.me.leader || mgr) && asking.length > 0 && <section aria-label="Asking to join" className="mt-8"><h2 className="ct-h2 mb-3">Asking to join</h2>
-        <ul className="space-y-2">{asking.map((m) => <li key={m.id} className="flex flex-wrap items-center gap-3 rounded-[8px] bg-panel py-2 pl-4 pr-2"><span className="min-w-0 flex-1"><b className="font-semibold">{m.name}</b> ({m.adm})</span>
+        <ul className="space-y-2">{asking.map((m) => <li key={m.id} className="flex flex-wrap items-center gap-3 rounded-[8px] bg-panel py-2 pl-4 pr-2"><span className="min-w-0 flex-1"><StudentName id={m.id} name={m.name}><b className="font-semibold">{m.name}</b> ({m.adm})</StudentName></span>
           <Btn disabled={pending} onClick={() => run(() => decideJoin(g.id, m.id, false))}>Decline</Btn><Btn disabled={pending} onClick={() => run(() => decideJoin(g.id, m.id, true))}>Add</Btn></li>)}</ul></section>}
 
       <section aria-label="Topic" className="mt-8">
@@ -57,7 +57,7 @@ export function GroupView({ g }: { g: Group }) {
           {g.title ? <><h3 className="text-[16px] font-semibold">{g.title}</h3>{g.abstract && <p className="mt-2 whitespace-pre-line">{g.abstract}</p>}
             <div className="mt-4"><Facts facts={[["Status", TOPIC_STATE[g.topic_state]], ["What to change", g.topic_state === "returned" && g.topic_note], ["Domain", g.domain], ["Company", g.industry && g.company]]} /></div></>
             : <p>No topic yet{g.settings.topics_by ? `. It is due by ${day(g.settings.topics_by)}.` : "."}</p>}
-          {!g.guide && !mgr && g.prefs.length > 0 && <div className="mt-4"><Facts facts={[["Guide choices", g.prefs.map((p) => p.name).join(", ")]]} /></div>}
+          {!g.guide && !mgr && g.prefs.length > 0 && <div className="mt-4"><Facts facts={[["Guide choices", <span key="p">{g.prefs.map((p) => <span key={p.id} className="block py-0.5"><StaffName id={p.id} name={p.name} /></span>)}</span>]]} /></div>}
         </div>
       </section>
 
