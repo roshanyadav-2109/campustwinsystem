@@ -53,14 +53,13 @@ function tone(from: number, to: number, secs: number, vol: number, at = 0) {
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + secs);
   o.connect(g).connect(audio.destination); o.start(t); o.stop(t + secs + 0.05);
 }
-/** land: a soft jelly bounce. wind: the fall through the clouds. ok: it understood. */
-export function sound(kind: "land" | "wind" | "ok") {
+/** land: a soft jelly bounce. wind: the fall through the clouds. */
+export function sound(kind: "land" | "wind") {
   if (muted()) return;
   try {
     audio ??= new AudioContext();
     if (audio.state === "suspended") void audio.resume();
     if (kind === "land") { tone(150, 62, 0.3, 0.3); tone(240, 420, 0.16, 0.1, 0.2); return; }
-    if (kind === "ok") { tone(520, 660, 0.12, 0.08); tone(780, 1040, 0.18, 0.08, 0.1); return; }
     const secs = 1.9, buf = audio.createBuffer(1, audio.sampleRate * secs, audio.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain(), t = audio.currentTime;

@@ -184,13 +184,16 @@ async function rewrite(text: string, how: "sections" | "codes" | undefined): Pro
 
 // what a person would read out under a heading: not its buttons, links without a figure, form labels or the heads of a table
 const PASS = "button, label, select, textarea, thead, svg, script, style, h2, h3, .sr-only, [aria-hidden=true]";
+/** One row of a table in words: its name, then its last figure with the head it stands under. */
+function rowSaid(row: Element): string {
+  const table = row.closest("table");
+  const cells = [...row.children].map((c) => norm((c as HTMLElement).innerText)), heads = [...table!.querySelectorAll("thead th")].map((c) => norm((c as HTMLElement).innerText));
+  const at = cells.findLastIndex((c) => /^[₹\d][\d,./% ]*(?:days?|hours?)?$/.test(c)), first = cells.find(Boolean) ?? "";
+  return at > 0 ? `${first}, ${heads[at] ? `${heads[at].toLowerCase()} ` : ""}${cells[at]}` : first;
+}
 function saidUnder(box: HTMLElement): string {
-  const table = box.querySelector("table"), row = table?.querySelector("tbody tr");
-  if (row) {
-    const cells = [...row.children].map((c) => norm((c as HTMLElement).innerText)), heads = [...table!.querySelectorAll("thead th")].map((c) => norm((c as HTMLElement).innerText));
-    const at = cells.findLastIndex((c) => /^[₹\d][\d,./% ]*$/.test(c)), first = cells.find(Boolean) ?? "";
-    return at > 0 ? `${first}, ${heads[at] ? `${heads[at].toLowerCase()} ` : ""}${cells[at]}` : first;
-  }
+  const row = box.querySelector("table tbody tr");
+  if (row) return rowSaid(row);
   const out: string[] = [], walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n && out.length < 2; n = walk.nextNode()) {
     const el = n.parentElement;
@@ -216,7 +219,13 @@ function blocks(): { el: HTMLElement; text: string }[] {
     out.push({ el: box, text: under && under.length <= 60 ? `${name}: ${under}` : name });
   }
   if (out.length) return out;
+  const lines = [...document.querySelectorAll<HTMLElement>("main table tbody tr")].filter((e) => visible(e) && rowSaid(e));
+  if (lines.length) return lines.slice(0, 3).map((el) => ({ el, text: rowSaid(el) }));
   const rows = [...document.querySelectorAll<HTMLElement>('main [aria-label^="Details, "]')].filter((e) => visible(e));
+  if (!rows.length) { // nothing listed: what the page says about it ("No one is overdue")
+    const p = [...document.querySelectorAll<HTMLElement>("main p, main td")].find((e) => visible(e) && !ours(e) && /^(no|nothing|nobody|all|every)\b/i.test(norm(e.innerText)) && norm(e.innerText).length <= 90);
+    return p ? [{ el: p, text: norm(p.innerText).replace(/\.$/, "") }] : [];
+  }
   return rows.slice(0, 2).map((el) => ({ el: el.closest<HTMLElement>("tr, li, [role=row]") ?? el, text: (el.getAttribute("aria-label") ?? "").replace("Details, ", "") }));
 }
 
@@ -372,8 +381,8 @@ async function loop(tk: number) {
     }
     markLast("done");
     // the answer is the figures it read; a page without any is answered with its lines
-    const figures = state.found.filter((x) => /:.*\d/.test(x)), tell = (figures.length ? figures : state.found).slice(0, 4);
-    const say = norm(sc.done.replace("{{found}}", tell.length ? `${tell.join(". ")}.` : "There is nothing to read on this page."));
+    const figures = state.found.filter((x) => /[:,].*\d/.test(x)), tell = (figures.length ? figures : state.found).slice(0, 4);
+    const say = norm(sc.done.replace("{{found}}", tell.length ? `${tell.join(". ")}.` : "The page is open."));
     state.log = [...state.log, { text: say, state: "done" }];
     state = { ...state, phase: "done" }; emit(); save();
     void speak(say);
@@ -383,15 +392,15 @@ async function loop(tk: number) {
   }
 }
 
-/** Starts a job. Its cursor begins in the middle, where the jelly dived in. */
+/** Starts a job: first it says what it understood. Its cursor comes out of the jelly on the bar. */
 export async function start(ctx: TwinCtx, sc: Scenario) {
   if (!demoAllowed()) return;
   const tk = ++token;
   removeCursor();
-  state = { ...empty(), phase: "run", ctx, scenario: sc, origin: location.origin, cx: innerWidth / 2, cy: innerHeight / 2, at: Date.now() };
+  state = { ...empty(), phase: "run", ctx, scenario: sc, log: [{ text: sc.title, state: "active" }], origin: location.origin, cx: innerWidth / 2 - 250, cy: innerHeight - 90, at: Date.now() };
   emit(); save();
   cursorEl(); pulse();
-  try { await nap(500, tk); } catch { return; }
+  try { await nap(1200, tk); } catch { return; }
   void loop(tk);
 }
 

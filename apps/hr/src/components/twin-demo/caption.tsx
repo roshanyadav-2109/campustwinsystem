@@ -1,10 +1,10 @@
-// Captions as people know them from video (owner, 27 Dec 2026): what the person says while they say it, what they could say, and what
-// Twin Agent is doing. live: words arrive one at a time by themselves; otherwise they come in one after the other. SAME FILE in every product.
-export function Caption({ text, live }: { text: string; live?: boolean }) {
+// Captions as people know them from video: white words on the black bar, arriving one after the other. live: the person's own words,
+// which arrive as they are said. SAME FILE in every product.
+export function Caption({ text, live, soft }: { text: string; live?: boolean; /** a suggestion, not something said */ soft?: boolean }) {
   return (
-    <p className="twcap" aria-live="polite">
+    <p className={`twcap${soft ? " soft" : ""}`} aria-live="polite">
       <span key={live ? "live" : text} aria-label={text}>
-        {text.split(" ").map((w, i) => <i key={i} aria-hidden style={live ? undefined : { animationDelay: `${Math.min(i * 55, 900)}ms` }}>{w} </i>)}
+        {text.split(" ").map((w, i) => <i key={i} aria-hidden style={live ? undefined : { animationDelay: `${Math.min(i * 45, 700)}ms` }}>{w} </i>)}
       </span>
     </p>
   );

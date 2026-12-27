@@ -115,7 +115,7 @@ const open = (text: string, p: Page, max = 4) => make(`page:${p.href}`, `Opening
   { do: "go", path: p.href, say: `Opening ${p.label}` },
   { do: "dig", words: words(text), than: words(p.label).filter((w) => words(text).includes(w)).length },
   { do: "read", max, say: `Reading ${p.label}` },
-], "Here it is. {{found}}");
+], "{{found}}");
 
 const round = (text: string, c: TwinCtx, pages: Page[]) => make("round", "Showing you round", text, [
   { do: "go", path: home(c), say: "Starting at your home page" },

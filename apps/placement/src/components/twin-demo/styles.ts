@@ -1,5 +1,5 @@
 // Twin investor demo styles (one string, so every product renders it the same without its own CSS set-up). SAME FILE in
-// CampusTwin and every Eternity app. Twin AI: peach cell, no eyes. Twin Agent: blue jelly, and the sky while it works.
+// CampusTwin and every Eternity app. Twin AI: peach cell, no eyes. Twin Agent: blue jelly on a black bar.
 // Each product's frame makes room by itself: html[data-twin="side"|"full"|"work"] (CampusTwin: src/ui/shell.css).
 export const TWIN_CSS = `
 :root{--twd-w:380px;--twd-left:84px;--twd-top:60px;--twd-frame:#141518;--twd-on:#fff;--twd-tag:rgba(255,255,255,.16);--twd-ease:cubic-bezier(.22,.8,.24,1)}
@@ -46,48 +46,40 @@ export const TWIN_CSS = `
 .twd-beta+.twd-ib{margin-left:auto}
 .twd-sheet{display:flex;flex:1;min-height:0;flex-direction:column;border-radius:12px;background:#fff;overflow:hidden}
 html[data-twin] .ctdemo{display:none} /* the demo's own pill would lie on the panel */
-/* the steps it took */
-.twd-past{list-style:none;margin:0;padding:0}
-.twd-past li{display:flex;gap:10px;padding:5px 0}
-.twd-root .tk{flex:none;width:18px;height:18px;margin-top:2px;color:#1f9d55}
-.twd-root .active span.tk{border:2px solid #2f7de1;border-top-color:transparent;border-radius:50%;animation:twd-spin .8s linear infinite}
-.twd-root .skip span.tk{position:relative}.twd-root .skip span.tk::after{content:"";position:absolute;left:4px;top:8px;width:10px;height:2px;border-radius:2px;background:#8b9099}
-@keyframes twd-spin{to{transform:rotate(360deg)}}
-/* at work: the sky closes in from the edges, the page stays whole inside it */
-.twd-shield{position:fixed;inset:0;z-index:9994;cursor:progress}
-.twd-sky{position:fixed;inset:0;z-index:9996;pointer-events:none;overflow:hidden;--in:10px}
-.twd-sky::before{content:"";position:absolute;inset:var(--in);border-radius:16px;box-shadow:0 0 0 60px #6db3f8;background:none}
-.twd-sky::after{content:"";position:absolute;inset:0;padding:var(--in);border-radius:0;
-  background:linear-gradient(115deg,#3d8df0 0%,#8cc8ff 18%,#e8f5ff 30%,#7dbdfb 44%,#3d8df0 60%,#a9d8ff 78%,#3d8df0 100%) 0 0/300% 300% no-repeat;
-  -webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:twd-sky 8s ease-in-out infinite alternate}
-@keyframes twd-sky{to{background-position:100% 100%}}
-.twd-work.run .twd-sky{animation:twd-close .7s var(--twd-ease) both}
-@keyframes twd-close{from{inset:-34px}}
-/* the strip hangs from the sky, in the middle of the top */
-.twd-strip{position:fixed;z-index:9995;left:50%;top:0;width:min(620px,calc(100vw - 32px));transform:translateX(-50%);padding:18px 14px 12px 18px;border-radius:0 0 24px 24px;color:#0c1f3d;
-  background:linear-gradient(180deg,#8cc8ff,#dff0ff 62%,#f2f9ff);box-shadow:0 14px 34px rgba(16,52,104,.2)}
-.twd-strip::before,.twd-strip::after{content:"";position:absolute;top:10px;width:16px;height:16px;background:radial-gradient(circle at 0 100%,transparent 15.5px,#86c4ff 16px)}
-.twd-strip::before{left:-16px}.twd-strip::after{right:-16px;transform:scaleX(-1)}
-.twd-work .twd-strip{animation:twd-drop .62s .16s cubic-bezier(.2,1.15,.32,1) both}
-@keyframes twd-drop{from{transform:translate(-50%,-120%)}}
-.twd-strip-row{display:flex;align-items:center;gap:14px;min-height:44px}
-.twd-now{flex:1;min-width:0}
-.twd-now b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:600;line-height:21px;letter-spacing:-.008em;animation:twd-line .3s var(--twd-ease)}
-@keyframes twd-line{from{opacity:0;transform:translateY(-7px)}}
-.twd-bar{display:block;height:4px;margin-top:7px;border-radius:4px;background:rgba(22,84,166,.18);overflow:hidden}
-.twd-bar i{display:block;height:100%;border-radius:4px;background:#1c66cf;transform-origin:0 0;transition:transform .5s var(--twd-ease)}
-.twd-more{display:grid;place-items:center;flex:none;width:36px;height:36px;margin-right:-8px;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
-.twd-more:hover{background:rgba(22,84,166,.12)}
-.twd-halt{flex:none;height:36px;padding:0 18px;border:0;border-radius:18px;background:#0c1f3d;color:#fff;font-size:14px;font-weight:500;cursor:pointer}
-.twd-halt:hover{background:#000}
-.twd-soft{flex:none;height:36px;padding:0 14px;border:0;border-radius:18px;background:rgba(22,84,166,.14);color:#0c1f3d;font-size:14px;font-weight:500;cursor:pointer}
-.twd-soft:hover{background:rgba(22,84,166,.24)}
-.twd-acts{display:flex;flex:none;gap:6px}
-.twd-work:not(.run) .twd-now b{white-space:normal;overflow:visible}
-.twd-past{margin:8px 0 2px;padding-left:4px;font-size:13.5px;line-height:21px}
-.twd-past li{padding:3px 0}
+/* at work: one clean line round the page, and nothing else over it */
+.twd-shield{position:fixed;inset:0;z-index:9994;cursor:progress;box-shadow:inset 0 0 0 4px #2f7de1}
+/* the bar: black like a caption, the jelly standing on it */
+.twk{position:fixed;z-index:9997;left:var(--mid,50%);bottom:28px;width:max-content;min-width:min(520px,calc(100vw - 32px));max-width:min(760px,calc(var(--room,100vw) - 40px));transform:translateX(-50%);padding:14px 14px 14px 104px;border-radius:18px;background:#141518;color:#fff;box-shadow:0 18px 44px rgba(10,14,24,.28);transition:left .35s var(--twd-ease);animation:twk-in .5s cubic-bezier(.2,1.2,.35,1)}
+@keyframes twk-in{from{opacity:0;transform:translate(-50%,60px)}}
+.twk,.twk *{box-sizing:border-box}
+.twk-j{position:absolute;left:12px;top:-20px;width:82px;height:66px;animation:twk-j .7s .12s cubic-bezier(.2,1.5,.35,1) both}
+@keyframes twk-j{from{opacity:0;transform:translateY(46px) scale(.5)}}
+.twk-row{display:flex;align-items:center;gap:14px;min-height:44px}
+.twd-root .twcap{flex:1;min-width:0;margin:0;font-size:17px;font-weight:500;line-height:24px;letter-spacing:-.006em;text-wrap:pretty}
+.twcap.soft{color:#c3c7cf;font-weight:400}
+.twcap i{font-style:normal;animation:twcap-in .16s ease-out both}
+@keyframes twcap-in{from{opacity:0}}
+.twk-acts{display:flex;flex:none;gap:6px}
+.twk-i,.twk-b{border:0;border-radius:11px;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;transition:background .15s}
+.twk-i:hover,.twk-b:hover{background:rgba(255,255,255,.22)}
+.twk-i{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0}
+.twk-b{height:44px;padding:0 16px;font-size:14.5px;font-weight:500;white-space:nowrap}
+.twk-i.on,.twk-b.main{background:#fff;color:#141518}.twk-i.on:hover,.twk-b.main:hover{background:#e6e8ec}
+.twk-i:disabled{background:rgba(255,255,255,.12);color:#8b9099;cursor:default}
+.twk form{display:flex;flex:1;min-width:0;gap:6px}
+.twd-root .twk input{flex:1;min-width:0;height:44px;padding:0 14px;border:0;outline:0;border-radius:11px;background:rgba(255,255,255,.12);color:#fff;font:500 16px/1.3 var(--ct-ui,"Inter"),"Inter",system-ui,sans-serif}
+.twk input::placeholder{color:#b4b9c2;font-weight:400}
+.twk input:focus{box-shadow:0 0 0 2px #fff}
+.twd-root .twk-note{margin:8px 0 0;font-size:13.5px;line-height:20px;color:#c3c7cf}
+.twk ul{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;padding:0;list-style:none}
+.twk li{max-width:100%}
+.twk li button{overflow:hidden;max-width:min(330px,100%);padding:9px 13px;border:0;border-radius:10px;background:rgba(255,255,255,.09);color:#fff;font-size:13.5px;line-height:20px;text-align:left;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.twk li button:hover{background:rgba(255,255,255,.18)}
+.twk-bar{position:absolute;left:18px;right:18px;bottom:0;height:3px;border-radius:3px;overflow:hidden}
+.twk-bar i{display:block;height:100%;border-radius:3px;background:#6db3f8;transform-origin:0 0;transition:transform .5s var(--twd-ease)}
+.twd-root .twk :focus-visible{outline-color:#fff}
 .twd-wave{display:flex;flex:none;align-items:center;gap:3px;height:26px}
-.twd-wave i{display:block;width:3px;height:6px;border-radius:2px;background:#1c66cf;animation:twd-wv .9s ease-in-out infinite}
+.twd-wave i{display:block;width:3px;height:6px;border-radius:2px;background:currentColor;animation:twd-wv .9s ease-in-out infinite}
 @keyframes twd-wv{50%{height:24px}}
 /* its cursor on the page */
 .twd-cursor{position:fixed;left:0;top:0;z-index:10000;pointer-events:none;will-change:transform}
@@ -99,8 +91,7 @@ html[data-twin] .ctdemo{display:none} /* the demo's own pill would lie on the pa
 @keyframes twd-ring{0%{opacity:.95;transform:scale(.3)}100%{opacity:0;transform:scale(1.6)}}
 .twd-chip{position:absolute;left:26px;top:30px;white-space:nowrap;background:#0c1f3d;border-radius:8px;padding:7px 11px;font:500 13px/1.2 "Inter",system-ui,sans-serif;color:#fff}
 .twd-mark{outline:3px solid #6db3f8!important;outline-offset:3px;border-radius:6px;transition:outline-color .3s}
-@media (max-width:1023px){:root{--twd-left:0px;--twd-top:56px}.twd-side{left:0;width:auto;padding:0;animation-name:twd-up}.twd-sheet{border-radius:12px 12px 0 0}@keyframes twd-up{from{transform:translateY(100%)}}
-  .twd-sky{--in:6px}.twd-strip{padding:12px 12px 10px 14px}.twd-strip::before,.twd-strip::after{top:6px}}
+@media (max-width:1023px){:root{--twd-left:0px;--twd-top:56px}.twd-side{left:0;width:auto;padding:0;animation-name:twd-up}.twd-sheet{border-radius:12px 12px 0 0}@keyframes twd-up{from{transform:translateY(100%)}}}
 @media (prefers-reduced-motion:reduce){.twd-root *,.twd-root *::before,.twd-root *::after,.twd-side{animation:none!important;transition:none!important}}
 /* phones: the two buttons are their pictures only, so the top bar fits (the words stay for screen readers) */
 @media (max-width:640px){.twd-btns:is(.top,.bar){gap:0;margin-right:0}.twd-btns:is(.top,.bar) .twd-btn{gap:0;width:36px;height:36px;padding:0;justify-content:center;flex:none}.twd-btns:is(.top,.bar) :is(.twd-t,.twd-beta){display:none}}
@@ -185,55 +176,22 @@ html[data-twin] .ctdemo{display:none} /* the demo's own pill would lie on the pa
 .twd-side .twc-new .twc-try{margin-top:16px;text-align:center}.twd-side .twc-new .twc-try button{text-align:center}
 .twd-side .twc-card{padding:14px}
 @media (max-width:1023px){.twc-full aside{display:none}.twc-full{border-radius:0}.twc-page>header .twd-ib span{display:none}}
-/* captions, as on a video */
-.twd-root .twcap{margin:0;text-align:center;text-wrap:balance}
-.twcap>span{padding:5px 12px;background:rgba(10,11,14,.84);color:#fff;font-size:clamp(17px,1.7vw,22px);font-weight:500;line-height:1.72;letter-spacing:-.005em;-webkit-box-decoration-break:clone;box-decoration-break:clone;border-radius:5px}
-.twcap i{font-style:normal;animation:twcap-in .16s ease-out both}
-@keyframes twcap-in{from{opacity:0}}
-.twd-foot{position:fixed;z-index:9997;left:50%;bottom:max(6vh,44px);width:min(760px,calc(100vw - 40px));transform:translateX(-50%);pointer-events:none}
 /* the entrance: clouds, the jelly, and what it asks */
 .tws{position:fixed;inset:0;z-index:10010;overflow:hidden;color:#0c1f3d}
 .tws-sky{position:absolute;inset:0;width:100%;height:100%;display:block}
 .tws-in{position:absolute;z-index:1;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:56px 20px 24px;text-align:center;overflow-y:auto}
-.tws::before,.tws::after{content:"";position:absolute;z-index:2;left:0;right:0;height:11vh;background:#0b0d12;pointer-events:none;transition:transform .8s var(--twd-ease)}
-.tws::before{top:0;transform:translateY(-100%)}.tws::after{bottom:0;transform:translateY(100%)}
-.tws:is(.fall,.land,.hi)::before,.tws:is(.fall,.land,.hi)::after{transform:none;animation:tws-bar .6s var(--twd-ease)}
-@keyframes tws-bar{from{height:0}}
 .tws-j{position:relative;flex:none;width:min(250px,30vh,58vw);aspect-ratio:80/64;margin-bottom:34px;transition:width .7s var(--twd-ease)}
-.tws:is(.ask,.dive) .tws-j{width:min(190px,23vh,46vw)}
 .tws-cloud{position:absolute;z-index:-1;left:-16%;width:132%;bottom:-17%;animation:tws-float 5s ease-in-out infinite}
 .tws.fall .tws-cloud{opacity:0}
 .tws.land .tws-cloud{animation:tws-dip .8s var(--twd-ease)}
-.tws.dive .tws-cloud{opacity:0;transform:scale(1.6);transition:opacity .5s 1s,transform .7s 1s ease-in}
+.tws.dive .tws-cloud{opacity:0;transform:scale(1.6);transition:opacity .45s .1s,transform .6s .1s ease-in}
 @keyframes tws-float{50%{transform:translateY(5px)}}
 @keyframes tws-dip{0%{opacity:0;transform:translateY(-6px) scale(.8)}18%{opacity:1;transform:translateY(20px) scale(1.14,.78)}48%{transform:translateY(-7px) scale(.97,1.05)}74%{transform:translateY(3px)}100%{transform:none}}
-.tws-title{margin:0;font-size:clamp(40px,7.5vw,92px);font-weight:700;line-height:1;letter-spacing:-.045em;opacity:0}
-.tws.land .tws-title{animation:tws-title .95s cubic-bezier(.16,1,.3,1) both}
-@keyframes tws-title{0%{opacity:0;transform:translateY(34px) scale(1.12)}45%,82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-10px)}}
-.twd-root .tws-hi{margin:0;font-size:clamp(34px,5.4vw,64px);font-weight:700;line-height:1.05;letter-spacing:-.04em;animation:tws-pop .55s cubic-bezier(.2,1.5,.35,1) both}
+.twd-root .tws-hi{margin:0;min-height:1.05em;font-size:clamp(34px,5.4vw,64px);font-weight:700;line-height:1.05;letter-spacing:-.04em}
+.tws.wave .tws-hi{animation:tws-pop .55s cubic-bezier(.2,1.5,.35,1) both}
 @keyframes tws-pop{from{opacity:0;transform:translateY(18px) scale(.86)}}
-.tws-ask{width:min(600px,100%);animation:tws-up .55s var(--twd-ease) both}
-@keyframes tws-up{from{opacity:0;transform:translateY(20px)}}
-.tws-ask h2{margin:0 0 20px;font-size:clamp(24px,3vw,34px);font-weight:600;line-height:1.2;letter-spacing:-.028em}
-.tws-ask form{display:flex;align-items:center;gap:6px;height:60px;padding:0 8px;border-radius:30px;background:#fff;box-shadow:0 14px 34px rgba(16,52,104,.18);transition:box-shadow .25s}
-.tws-cap{display:flex;align-items:center;justify-content:center;min-height:76px}
-.tws-type{display:inline-flex;align-items:center;gap:10px;height:42px;margin:8px 0 20px;padding:0 18px;border:0;border-radius:21px;background:#fff;color:#0c1f3d;font-size:14px;font-weight:500;cursor:pointer}
-.twd-root .tws-ask input{flex:1;min-width:0;height:100%;padding:0 6px;border:0;outline:0;background:none;color:#0c1f3d;font:500 16.5px/1.3 var(--ct-ui,"Inter"),"Inter",system-ui,sans-serif}
-.tws-ask input::placeholder{color:#5a6880;font-weight:400}
-.tws-ask form button{display:grid;place-items:center;flex:none;width:44px;height:44px;border:0;border-radius:50%;cursor:pointer}
-.tws-mic{background:#e6f1ff;color:#1654a6}.tws-mic:hover{background:#d5e8ff}
-.tws-send{background:#0c1f3d;color:#fff}.tws-send:disabled{background:#e4e9f0;color:#6d7a8d;cursor:default}
-.tws-note{min-height:20px;margin:12px 0 10px;font-size:14px;line-height:20px;font-weight:500}
-.tws-ask ul{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0;padding:0;list-style:none}
-.tws-ask li{max-width:100%}
-.tws-ask li button{padding:10px 16px;border:0;border-radius:14px;background:rgba(255,255,255,.82);color:#0c1f3d;font-size:14px;line-height:20px;text-align:left;cursor:pointer;transition:background .15s,transform .15s}
-.tws-ask li button:hover{background:#fff;transform:translateY(-1px)}
-.tws.dive .tws-ask{animation:tws-out .45s 1s ease-in both}@keyframes tws-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(30px)}}.tws.dive .tws-ask ul{display:none}
-.tws-top{position:absolute;z-index:3;right:16px;top:14px;display:flex;gap:6px}
-.tws-top button{display:grid;place-items:center;width:42px;height:42px;border:0;border-radius:50%;background:rgba(255,255,255,.86);color:#0c1f3d;cursor:pointer}
-.tws-top button:hover{background:#fff}
-.tws.dive .tws-top{opacity:0;pointer-events:none}
-.tws :focus-visible{outline:2px solid #0c1f3d;outline-offset:2px}.tws input:focus-visible{outline:0}
+.tws.dive .tws-hi{animation:tws-out .4s ease-in both}
+@keyframes tws-out{to{opacity:0;transform:translateY(26px)}}
 /* the jelly itself */
 .twh{position:relative;width:100%;height:100%}
 .twh svg{display:block;width:100%;height:100%;overflow:visible;transform-origin:50% 90%}
@@ -243,16 +201,16 @@ html[data-twin] .ctdemo{display:none} /* the demo's own pill would lie on the pa
 .twh .eyes{transform-origin:32px 34px;animation:twd-blink 4.2s infinite}
 .twh .mouth{opacity:0;transform-origin:32px 41px}
 .twh:is(.fall,.dive,.wave) .mouth{opacity:1}.twh:is(.fall,.dive,.wave) .smile{opacity:0}
-.twh.fall svg{animation:twh-fall 1.15s cubic-bezier(.5,.02,.9,.6) both}
+.twh.fall svg{animation:twh-fall .95s cubic-bezier(.5,.02,.9,.6) both}
 @keyframes twh-fall{0%{transform:translateY(-115vh) scale(.5,.62) rotate(-16deg)}45%{transform:translateY(-52vh) scale(.72,.98) rotate(12deg)}80%{transform:translateY(-16vh) scale(.84,1.3)}100%{transform:scale(.86,1.32)}}
 .twh:is(.fall,.dive) .arm.l{animation:twh-flapl .16s ease-in-out infinite alternate}.twh:is(.fall,.dive) .arm.r{animation:twh-flapr .16s ease-in-out infinite alternate}
 @keyframes twh-flapl{from{transform:rotate(58deg)}to{transform:rotate(96deg)}}
 @keyframes twh-flapr{from{transform:rotate(-96deg)}to{transform:rotate(-58deg)}}
-.twh.land svg{animation:twh-land .95s cubic-bezier(.3,.6,.3,1) both}
+.twh.land svg{animation:twh-land .8s cubic-bezier(.3,.6,.3,1) both}
 @keyframes twh-land{0%{transform:translateY(8px) scale(1.52,.46)}14%{transform:translateY(8px) scale(1.4,.54)}38%{transform:translateY(-22%) scale(.86,1.2)}58%{transform:translateY(0) scale(1.17,.82)}76%{transform:translateY(-4%) scale(.96,1.05)}100%{transform:none}}
-.twh.land .eyes{animation:twh-squeeze .95s both}
+.twh.land .eyes{animation:twh-squeeze .8s both}
 @keyframes twh-squeeze{0%,26%{transform:scaleY(.12)}42%,100%{transform:none}}
-.twh.wave svg{animation:twh-hop 1.7s cubic-bezier(.3,.7,.3,1) both}
+.twh.wave svg{animation:twh-hop 1.5s cubic-bezier(.3,.7,.3,1) both}
 @keyframes twh-hop{0%{transform:scale(1.1,.88)}16%{transform:translateY(-17%) scale(1.2,1.3) rotate(-4deg)}32%{transform:translateY(0) scale(1.42,1.16)}44%{transform:translateY(-3%) scale(1.26,1.32) rotate(3deg)}62%,84%{transform:scale(1.3) rotate(3deg)}100%{transform:none}}
 .twh.wave .arm.r{animation:twh-wave .34s .22s ease-in-out infinite alternate}
 @keyframes twh-wave{from{transform:rotate(-62deg)}to{transform:rotate(-118deg)}}
@@ -265,13 +223,12 @@ html[data-twin] .ctdemo{display:none} /* the demo's own pill would lie on the pa
 .twh.no svg{animation:twh-no .6s ease-in-out}
 @keyframes twh-no{20%,60%{transform:translateX(-9px) rotate(-5deg)}40%,80%{transform:translateX(9px) rotate(5deg)}}
 .twh.no .smile{transform:translateY(84px) scaleY(-1)}
-.twh.dive svg{animation:twh-dive 2.4s .65s both}
-@keyframes twh-dive{0%{transform:none;animation-timing-function:ease-out}10%{transform:scale(1.28,.68);animation-timing-function:cubic-bezier(.2,.8,.4,1)}28%{transform:translateY(-34%) scale(1.5,1.62) rotate(-8deg);animation-timing-function:ease-in-out}42%{transform:translateY(8%) scale(1.75) rotate(10deg);animation-timing-function:ease-in-out}56%{transform:translateY(20%) scale(1.45) rotate(-14deg);animation-timing-function:cubic-bezier(.5,0,.8,.5)}80%{transform:translateY(38%) scale(.3) rotate(200deg);opacity:1}90%,100%{transform:translateY(42%) scale(.05) rotate(360deg);opacity:0}}
+.twh.dive svg{animation:twh-dive 1.8s both}
+@keyframes twh-dive{0%{transform:none;animation-timing-function:ease-out}10%{transform:scale(1.28,.68);animation-timing-function:cubic-bezier(.2,.8,.4,1)}30%{transform:translateY(-34%) scale(1.5,1.62) rotate(-8deg);animation-timing-function:ease-in-out}48%{transform:translateY(4%) scale(1.7) rotate(10deg);animation-timing-function:cubic-bezier(.5,0,.8,.5)}82%{transform:translateY(24vh) scale(.62) rotate(180deg)}100%{transform:translateY(46vh) scale(.34) rotate(360deg)}}
 .twh-drops i{position:absolute;left:50%;bottom:4%;width:9%;aspect-ratio:1;border-radius:50%;background:#8cc2f9;opacity:0}
 .twh.land .twh-drops i{animation:twh-drop .75s cubic-bezier(.15,.7,.4,1) both}
 @keyframes twh-drop{0%{opacity:1;transform:translate(-50%,0)}45%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.3)}}
 .twh-drops i:nth-child(1){--x:-980%;--y:-260%}.twh-drops i:nth-child(2){--x:-700%;--y:-620%;width:6%}.twh-drops i:nth-child(3){--x:-420%;--y:-300%;width:5%}.twh-drops i:nth-child(4){--x:380%;--y:-420%;width:5%}.twh-drops i:nth-child(5){--x:640%;--y:-560%;width:7%}.twh-drops i:nth-child(6){--x:900%;--y:-200%}
-@media (max-width:1023px){.twd-foot{bottom:96px}}
-@media (max-width:640px){.twd-strip-row{flex-wrap:wrap}.twd-acts{width:100%}.twd-acts button{flex:1;height:42px;border-radius:21px}.tws-ask li{width:100%}.tws-ask li button{width:100%;padding-block:12px}.tws-ask form button{width:46px;height:46px}}
-@media (prefers-reduced-motion:reduce){.tws::before,.tws::after{display:none}.twh svg,.twh *,.tws-cloud,.tws-ask{animation:none!important;transition:none!important}}
+@media (max-width:640px){.twk{left:8px;right:8px;top:30px;bottom:auto;width:auto;min-width:0;max-width:none;transform:none;padding:14px 12px 12px;animation-name:twk-top}@keyframes twk-top{from{opacity:0;transform:translateY(-60px)}}.twk-j{left:10px;width:64px;height:52px}.twk-row{flex-wrap:wrap;gap:12px}.twd-root .twcap,.twk form{flex:none;width:100%}.twd-root .twcap{padding-left:72px}.twk form{margin-top:26px}.twk-acts{width:100%}.twk-b,.twk-acts .twk-i{flex:1}.twk li,.twk li button{width:100%;max-width:none}.twk li button{padding-block:12px}}
+@media (prefers-reduced-motion:reduce){.twh svg,.twh *,.tws-cloud,.twk{animation:none!important;transition:none!important}}
 `;
