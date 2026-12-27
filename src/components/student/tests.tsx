@@ -9,10 +9,10 @@ import Link from "@/components/ui/hover-link";
 import { PageHeader } from "@/components/ui/page-header";
 import { Icon, Sign } from "@/ui/kit";
 import { Empty } from "@/ui/parts";
-import { Counts } from "@/components/tests/exam-screen";
 import { reviewAttempt, type QConfig } from "@/app/dashboard/tests/actions";
 import { AnswerFileLink } from "@/components/proctor/proctor";
 import { when } from "@/lib/when";
+import { TestArt } from "./test-art";
 import { Line, num, State } from "./records";
 
 export type StudentTest = {
@@ -26,40 +26,55 @@ const ORDER = { open: 0, coming: 1, over: 2 };
 const GROUP = { open: "Open now", coming: "Coming", over: "Finished" };
 const n = (x: number, w: string) => [x, x === 1 ? w : `${w}s`] as [number, string];
 
-/** One test. Open: what it asks for and the button to press. Finished: the score and whether it was passed. */
-function TestCard({ t }: { t: StudentTest }) {
-  const p = t.practice, scored = t.best != null && !t.held;
+/** "Closes in 4 days": how long is left is what a student needs first; the exact time stands after it. */
+function left(until: string, now: number) {
+  const min = Math.max(1, Math.round((Date.parse(until) - now) / 60000)), h = Math.round(min / 60), d = Math.round(h / 24);
+  return min < 60 ? n(min, "minute").join(" ") : h < 48 ? n(h, "hour").join(" ") : `${d} days`;
+}
+
+/** One test on one plain surface, read from left to right: which test, what it asks for and until when, how it went, the button.
+ *  No boxes inside the card, and three sizes of text only (owner, 28 Dec 2026). */
+function TestCard({ t, now }: { t: StudentTest; now: number }) {
+  const p = t.practice, over = t.stage === "over", scored = !t.held && t.best != null;
   const passed = scored && !t.toMark && t.passMarks != null && !p ? Number(t.best) >= Number(t.passMarks) : null;
   const again = t.go === "Try again" || t.go === "Retake";
-  const over = t.stage === "over" && !t.survey;
+  const score = p ? (p.last ?? (over ? t.best : null)) : over && scored ? t.best : null;
+  const soon = t.stage === "open" && Date.parse(t.closes) - now < 86_400_000;
+  const word = t.toMark && over ? "Being marked" : p && score != null ? "Last score" : over && !t.survey && score == null ? (t.held ? "Result not released yet" : t.review ? "Being marked" : null) : null;
   return (
-    <li><div className="test-card">
-      <div className="test-head"><p className="test-sub">{t.subject}</p><h3 title={t.title}>{t.title}</h3></div>
-      <div className="test-main">
-      {over ? (
+    <li className="test-card">
+      <TestArt kind={t.survey ? "survey" : p ? "practice" : "test"} />
+      <div className="test-what">
+        <p className="test-sub">{t.subject}</p>
+        <h3>{t.title}</h3>
+        <ul className="test-facts">
+          {t.stage === "open" ? <li><Icon name="clock" size={18} /><span>Closes in <b data-soon={soon ? "" : undefined}>{left(t.closes, now)}</b></span></li>
+            : <li><Icon name="clock" size={18} />{t.stage === "coming" ? <span>Opens <b>{when(t.opens)}</b></span> : <span>Closed {when(t.closes)}</span>}</li>}
+          {!over && <li>{n(t.minutes, "minute").join(" ")} to finish</li>}
+          {!over && <li>{n(t.questions, "question").join(" ")}</li>}
+          {!over && !t.survey && !p && <li>{n(Number(t.total), "mark").join(" ")}</li>}
+          {p?.limit != null && <li>{p.tries} of {p.limit} tries used</li>}
+          {t.lateMinutes != null && !over && <li>Entry closes {t.lateMinutes} minutes after opening</li>}
+        </ul>
+      </div>
+      {(score != null || word || (over && !t.survey)) && (
         <div className="test-score">
-          {scored ? <><span className="big-score">{num(Number(t.best))}<small> / {num(t.total)}</small></span>
-            {t.toMark ? "Being marked" : passed != null && <State kind={passed ? "ok" : "no"} word={passed ? "Passed" : "Not passed"} full />}</>
-            : t.held ? "Result not released yet" : t.review ? "Being marked" : <State kind="no" word="Not attempted" full />}
+          {score != null && <p className="big-score">{num(Number(score))}<small>/{num(t.total)}</small></p>}
+          {passed != null ? <State kind={passed ? "ok" : "no"} word={passed ? "Passed" : "Not passed"} full /> : word ? <p>{word}</p> : score == null && <State kind="no" word="Not attempted" full />}
         </div>
-      ) : <Counts items={[n(t.minutes, "minute"), n(t.questions, "question"), ...(t.survey || p ? [] : [n(Number(t.total), "mark")])]} />}
-      </div>
-      <div className="test-facts">
-      {p && p.last != null && !over && <p className="test-when"><Icon name="exam" size={18} /><span>Last score <b>{num(p.last)}/{num(t.total)}</b></span></p>}
-      {p?.limit != null && <p className="test-when"><Icon name="arrow-clockwise" size={18} />{p.tries} of {p.limit} tries used</p>}
-      <p className="test-when"><Icon name="clock" size={18} />{t.stage === "coming" ? `Opens ${when(t.opens)}` : `${t.stage === "open" && !again ? "Closes" : t.stage === "open" ? "Open until" : "Closed"} ${when(t.closes)}`}</p>
-      {t.lateMinutes != null && t.stage !== "over" && <p className="test-when"><Icon name="lock" size={18} />Entry closes {t.lateMinutes} minutes after opening</p>}
-      </div>
-      <div className="test-end">
-        {/* the test has its own tab; no noreferrer, so that "Back to tests" there can close it */}
-        {t.go && <a href={`?take=${t.id}`} target="_blank" rel="opener" className={`kc-btn kc-btn-md ${again ? "" : "kc-btn-go"}`}>{t.go === "Start" ? (t.survey ? "Answer the survey" : "Attempt") : t.go}</a>}
-        {t.review && (!t.go || p) && <Link href={`?review=${t.review.attempt}`} className="kc-btn kc-btn-ghost kc-btn-md">{t.review.answers ? "See answers" : "See score"}</Link>}
-      </div>
-    </div></li>
+      )}
+      {(t.go || t.review) && (
+        <div className="test-end">
+          {/* the test has its own tab; no noreferrer, so that "Back to tests" there can close it */}
+          {t.go && <a href={`?take=${t.id}`} target="_blank" rel="opener" className={`kc-btn kc-btn-md ${again ? "" : "kc-btn-go"}`}>{t.go === "Start" ? (t.survey ? "Answer the survey" : "Attempt") : t.go}</a>}
+          {t.review && (!t.go || p) && <Link href={`?review=${t.review.attempt}`} className={`kc-btn kc-btn-md${t.go ? " kc-btn-ghost" : ""}`}>{t.review.answers ? "See answers" : "See score"}</Link>}
+        </div>
+      )}
+    </li>
   );
 }
 
-export function StudentTests({ live, tests, failed, higherEd }: { /** the name of a quiz running in class now */ live?: string | null; tests: StudentTest[]; failed: boolean; higherEd: boolean }) {
+export function StudentTests({ now, live, tests, failed, higherEd }: { /** the server's time when the page was made */ now: number; /** the name of a quiz running in class now */ live?: string | null; tests: StudentTest[]; failed: boolean; higherEd: boolean }) {
   const router = useRouter();
   // a test is taken in its own tab: coming back here shows its score at once
   useEffect(() => { const f = () => { if (document.visibilityState === "visible") router.refresh(); }; document.addEventListener("visibilitychange", f); return () => document.removeEventListener("visibilitychange", f); }, [router]);
@@ -69,7 +84,8 @@ export function StudentTests({ live, tests, failed, higherEd }: { /** the name o
     <div>
       <PageHeader title="Tests" />
       <section className="live-card" data-on={live ? "" : undefined} aria-label="Live quiz">
-        <div className="min-w-0">{live ? <><p className="live-now"><i aria-hidden />Live now in your class</p><h2>{live}</h2></> : <><h2>Live quiz</h2><p>When your {higherEd ? "faculty" : "teacher"} starts a quiz in class, join it here.</p></>}</div>
+        <TestArt kind="live" />
+        <div className="min-w-0 flex-1">{live ? <><p className="live-now"><i aria-hidden />Live now in your class</p><h2>{live}</h2></> : <><h2>Live quiz</h2><p>When your {higherEd ? "faculty" : "teacher"} starts a quiz in class, join it here.</p></>}</div>
         <Link href="?live=1" className={`kc-btn kc-btn-md ${live ? "kc-btn-go" : "kc-btn-subtle"}`}>{live ? "Join now" : "Join live quiz"}</Link>
       </section>
       {failed ? <Line bad>Your tests could not be loaded. Refresh the page.</Line> : !rows.length ? <Empty art="no-exams" title="No tests yet" /> : (["open", "coming", "over"] as const).map((stage) => {
@@ -77,7 +93,7 @@ export function StudentTests({ live, tests, failed, higherEd }: { /** the name o
         return list.length > 0 && (
           <section key={stage} className="test-group" aria-labelledby={`tests-${stage}`}>
             <h2 id={`tests-${stage}`}>{GROUP[stage]}</h2>
-            <ul className="test-cards">{shown.map((t) => <TestCard key={t.id} t={t} />)}</ul>
+            <ul className="test-cards">{shown.map((t) => <TestCard key={t.id} t={t} now={now} />)}</ul>
             {shown.length < list.length && <p className="mt-5 text-center"><button type="button" className="kc-btn kc-btn-subtle kc-btn-md" onClick={() => setAll(true)}>Show all {list.length}</button></p>}
           </section>
         );

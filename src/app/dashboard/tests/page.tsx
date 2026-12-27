@@ -69,7 +69,7 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
         recorded: !!rule?.proctor, fullscreen: !!rule?.fullscreen, network: !!rule?.ip_rules, lateMinutes: rule?.late_minutes ?? null,
       };
     });
-    return <StudentTests live={live && live.state !== "ended" ? live.title : null} tests={tests} failed={!!testsError} higherEd={session.school.higherEd} />;
+    return <StudentTests now={now} live={live && live.state !== "ended" ? live.title : null} tests={tests} failed={!!testsError} higherEd={session.school.higherEd} />;
   }
 
   // ---------- teachers ----------
