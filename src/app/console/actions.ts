@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { consoleCanWrite, gate, getConsoleUser, logActivity, logSupport, type Perm } from "@/lib/support";
 import { refreshBrand } from "@/lib/brand-server";
+import { SOON_MODULES } from "@/core/routes";
 
 // The Indian academic year runs April to March: from April it is this year to
 // next year, before April it is last year to this year.
@@ -99,22 +100,21 @@ export async function setUniversityStatus(formData: FormData) {
   revalidatePath("/console");
 }
 
-// Switching a module for one institution records an exception on top of its
-// plan (the database recomputes modules = plan + exceptions). Matching the plan
-// again drops the exception.
-export async function toggleModule(formData: FormData) {
-  const admin = String(formData.get("kind") || "school") === "university" ? await guard("inst.manage", "switched a university module", `university ${formData.get("id")}`) : await guardSchool(Number(formData.get("id")), "Switched a module");
-  const id = Number(formData.get("id"));
-  const key = String(formData.get("key"));
+// On, Coming soon or Off for one institution: recorded as an exception on top of its plan (the database recomputes
+// modules = plan + exceptions; a campus follows its university). Matching the plan again drops the exception.
+// Coming soon = the module off, plus soon_<module> (src/core/routes.ts).
+export async function setModuleState(formData: FormData) {
+  const id = Number(formData.get("id")), key = String(formData.get("key")), state = String(formData.get("state"));
   const kind = String(formData.get("kind") || "school") === "university" ? "university" : "school";
-  if (!id || !key) return;
-  const { data } = await admin.from(kind).select("modules, module_overrides, plan").eq("id", id).single();
-  const current = !!(data?.modules as Record<string, boolean> | null)?.[key];
-  const { data: planMods } = await admin.rpc("plan_modules" as never, { p_plan: data?.plan ?? "" } as never);
+  if (!id || !(key in SOON_MODULES) || !["on", "soon", "off"].includes(state)) return;
+  const admin = kind === "university" ? await guard("inst.manage", `set ${key} to ${state}`, `university ${id}`) : await guardSchool(id, `Set ${key} to ${state}`);
+  const { data } = await admin.from(kind).select("module_overrides, plan").eq("id", id).single();
+  if (!data) return;
+  const { data: planMods } = await admin.rpc("plan_modules" as never, { p_plan: data.plan ?? "" } as never);
   const inPlan = !!(planMods as Record<string, boolean> | null)?.[key];
-  const overrides = { ...((data?.module_overrides as Record<string, boolean> | null) ?? {}) };
-  const want = !current;
-  if (want === inPlan) delete overrides[key]; else overrides[key] = want;
+  const overrides = { ...((data.module_overrides as Record<string, boolean> | null) ?? {}) };
+  if ((state === "on") === inPlan) delete overrides[key]; else overrides[key] = state === "on";
+  if (state === "soon") overrides[`soon_${key}`] = true; else delete overrides[`soon_${key}`];
   await admin.from(kind).update({ module_overrides: overrides }).eq("id", id);
   refreshBrand();
   revalidatePath("/console");

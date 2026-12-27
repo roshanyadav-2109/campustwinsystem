@@ -69,7 +69,7 @@ function Wrap({ insights, detailHref, children }: { insights?: TwinItem[]; detai
     <Card title="Summary" tab className="w-full">
       <div className="flex flex-wrap items-start gap-x-8 gap-y-5">
         <div className="min-w-[300px] flex-1">{body}</div>
-        {insights && insights.length > 0 && <div className="w-full"><TwinPanel items={insights} /></div>}
+        {process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" && insights && insights.length > 0 && <div className="w-full"><TwinPanel items={insights} /></div>}
       </div>
     </Card>
   );

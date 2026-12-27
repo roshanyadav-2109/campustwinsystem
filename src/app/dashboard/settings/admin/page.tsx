@@ -92,7 +92,7 @@ async function Overview({ schoolId, tabs }: { schoolId: number; tabs: React.Reac
           <thead><tr><th scope="col" style={{ width: "24%" }}>Part</th><th scope="col" className="text-center">{await hw("Your school")}</th>{plans.map((p) => <th key={p.code} scope="col" className="text-center">{p.name}{p.code === me?.plan && <small className="block font-normal">Yours</small>}</th>)}</tr></thead>
           <tbody>
             {MODULES.map((m) => (
-              <tr key={m.key}><th scope="row">{m.label}</th><td className="text-center">{mods[m.key] ? "On" : "Off"}</td>{plans.map((p) => <td key={p.code} className="text-center">{p.modules[m.key] ? <Sign kind="ok" label="Included" /> : <span className="sr-only">Not included</span>}</td>)}</tr>
+              <tr key={m.key}><th scope="row">{m.label}</th><td className="text-center">{mods[m.key] ? "On" : mods[`soon_${m.key}`] ? "Coming soon" : "Off"}</td>{plans.map((p) => <td key={p.code} className="text-center">{p.modules[m.key] ? <Sign kind="ok" label="Included" /> : <span className="sr-only">Not included</span>}</td>)}</tr>
             ))}
             <tr><th scope="row">Price, a student a year</th><td />{plans.map((p) => <td key={p.code} className="text-center tabular">{p.price_paise ? rupees(p.price_paise) : "Ask us"}</td>)}</tr>
           </tbody>
