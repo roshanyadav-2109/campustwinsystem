@@ -45,7 +45,7 @@ export function Insight({ title, href, figure, bad, good, change, word, right, c
     <section>
       {right ? <div className="kc-ins-top">{h}{right}</div> : href ? <Link href={href}>{h}</Link> : h}
       {(figure != null || word) && (
-        <p className={`kc-ins-f${bad ? " is-bad" : good ? " is-good" : ""}`}>
+        <p className={`kc-ins-f${bad ? " is-bad" : good ? " is-good" : ""}${typeof figure === "string" && !/\d/.test(figure) && !good ? " is-word" : ""}`}>
           {figure != null && <b>{figure}</b>}
           {change && <Change {...change} />}
           {word && <span className={typeof word === "string" && word.startsWith("/") ? "-ml-[3px]" : undefined}>{word}</span>}

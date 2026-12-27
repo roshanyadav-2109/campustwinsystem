@@ -879,3 +879,6 @@ a.ct-phone:hover > span { text-decoration: underline; text-underline-offset: 3px
 :root:root:root .ct main .ct-form-save { position: sticky; z-index: 5; bottom: 16px; justify-self: center; display: flex; align-items: center; gap: 16px; padding: 10px; border-radius: 12px; background: #fff; box-shadow: 0 8px 28px rgb(16 24 40 / .16); }
 :root:root:root .ct main .ct-form-save > .kc-warn { margin: 0 0 0 8px; }
 @media (min-width: 640px) { :root:root:root .ct main .ct-form-grid > .is-long { grid-column: span 2; } }
+
+/* only numbers are big: a word in a figure's place ("Sunday, no classes", "Not marked yet") is ordinary text (owner, 27 Dec 2026) */
+:root:root:root .ct main .kc-ins-f.is-word > b { font-size: 16px; font-weight: 500; line-height: 24px; letter-spacing: -.005em; }
