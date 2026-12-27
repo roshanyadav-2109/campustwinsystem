@@ -42,7 +42,8 @@ const nextConfig: NextConfig = {
         // Android Chrome then says which phone it is (e.g. SM-S911B) for "My devices"; other browsers ignore it
         { key: "Accept-CH", value: "Sec-CH-UA-Model" },
         { key: "Strict-Transport-Security", value: "max-age=63072000" },
-        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
+        // the microphone only in the demo build, where Twin Agent takes a request by voice
+        { key: "Permissions-Policy", value: `camera=(), microphone=${process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" ? "(self)" : "()"}, geolocation=(self)` },
       ],
     }];
   },

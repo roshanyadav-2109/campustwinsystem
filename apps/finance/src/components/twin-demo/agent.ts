@@ -1,24 +1,29 @@
 // Twin Agent step-runner (investor demo, demo builds only). SAME FILE in CampusTwin and every Eternity app. It drives the real
 // page like a person would: a blue cursor moves, fields are typed at human speed, options picked, a bundled sample file
 // attached, buttons pressed. Progress is kept in sessionStorage so a full page load resumes at the next step. A step whose
-// target does not appear in time is narrated and skipped, never stalled. Stop always cancels and hands control back.
-import { agentScenario, type Scenario, type Step, type Target, type TwinCtx, type When } from "./scenarios";
+// target does not appear in time is narrated and skipped, never stalled. The person can take the page over at any moment and give it
+// back, and a form that goes to other people always ends in their hands.
+import type { Scenario, Step, Target, TwinCtx, When } from "./scenarios";
+import { speak } from "./voice";
 
 export type LogLine = { text: string; state: "active" | "done" | "skip" };
 export type AgentState = {
-  phase: "idle" | "voice" | "run" | "done" | "stopped";
+  /** paused: the person has the page. hand: paused for good, only the last press is left, and that is theirs. */
+  phase: "idle" | "run" | "paused" | "hand" | "done";
   ctx: TwinCtx | null;
   scenario: Scenario | null;
   step: number;
   log: LogLine[];
+  /** what it read on the pages, for its answer */
+  found: string[];
   origin: string;
   cx: number;
   cy: number;
   at: number;
 };
 
-const KEY = "twd-agent-v1";
-const empty = (): AgentState => ({ phase: "idle", ctx: null, scenario: null, step: 0, log: [], origin: "", cx: -1, cy: -1, at: 0 });
+const KEY = "twd-agent-v3";
+const empty = (): AgentState => ({ phase: "idle", ctx: null, scenario: null, step: 0, log: [], found: [], origin: "", cx: -1, cy: -1, at: 0 });
 
 /** Demo builds on demo addresses only: the flag is inlined at build, the address is checked in the browser. */
 export function demoAllowed(): boolean {
@@ -35,10 +40,14 @@ const emit = () => { state = { ...state }; subs.forEach((f) => f()); };
 export const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 export const snapshot = () => state;
 
-function save() {
+// The page changes inside the product, as when a menu link is pressed; without a router the whole page loads and resume() goes on.
+let router: ((path: string) => void) | null = null;
+export const setRouter = (f: ((path: string) => void) | null) => { router = f; };
+
+function save(ahead = 0) {
   try {
-    if (state.phase === "run" || state.phase === "voice") {
-      sessionStorage.setItem(KEY, JSON.stringify({ ctx: state.ctx, step: state.step, log: state.log, origin: state.origin, cx: state.cx, cy: state.cy, at: Date.now(), phase: state.phase }));
+    if (state.phase === "run" || state.phase === "paused") {
+      sessionStorage.setItem(KEY, JSON.stringify({ ctx: state.ctx, scenario: state.scenario, found: state.found, step: state.step + ahead, log: state.log, origin: state.origin, cx: state.cx, cy: state.cy, at: Date.now(), phase: state.phase }));
     } else sessionStorage.removeItem(KEY);
   } catch { /* storage off */ }
 }
@@ -47,7 +56,7 @@ export const reduced = () => typeof matchMedia !== "undefined" && matchMedia("(p
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 class Stopped extends Error {}
-function alive(t: number) { if (t !== token || state.phase === "stopped" || state.phase === "idle") throw new Stopped(); }
+function alive(t: number) { if (t !== token || state.phase !== "run") throw new Stopped(); }
 async function nap(ms: number, t: number) { const end = Date.now() + ms; while (Date.now() < end) { alive(t); await sleep(Math.min(120, end - Date.now())); } alive(t); }
 
 // ---------- DOM helpers ----------
@@ -172,6 +181,25 @@ async function rewrite(text: string, how: "sections" | "codes" | undefined): Pro
   return text;
 }
 
+/** The open page in a few lines: each heading with the first figure or line under it, or the first rows of its list. */
+function blocks(): { el: HTMLElement; text: string }[] {
+  const out: { el: HTMLElement; text: string }[] = [];
+  for (const h of document.querySelectorAll<HTMLElement>("main h2")) {
+    const name = norm(h.innerText);
+    if (!name || name.length > 60 || ours(h) || !visible(h) || h.closest("[role=dialog]")) continue;
+    let box: HTMLElement = h;
+    while (box.parentElement && box.parentElement.tagName !== "MAIN" && norm(box.innerText).length <= name.length + 1) box = box.parentElement;
+    const lines = box.innerText.split("\n").map(norm).filter(Boolean), next = lines[lines.indexOf(name) + 1];
+    if (box.querySelectorAll("h2").length > 1 || !next) continue;
+    out.push({ el: box, text: next.length <= 48 && next !== name ? `${name}: ${next}` : name });
+  }
+  if (out.length) return out;
+  const rows = [...document.querySelectorAll<HTMLElement>('main [aria-label^="Details, "]')].filter((e) => visible(e));
+  return rows.slice(0, 2).map((el) => ({ el: el.closest<HTMLElement>("tr, li, [role=row]") ?? el, text: (el.getAttribute("aria-label") ?? "").replace("Details, ", "") }));
+}
+
+const note = (text: string) => { markLast("done"); state.log = [...state.log, { text, state: "active" }]; emit(); };
+
 async function perform(s: Step, tk: number): Promise<"ok" | "skip"> {
   const typing = (n: number) => (reduced() ? 0 : 35 + Math.random() * 45) * (n > 0 ? 1 : 0);
   switch (s.do) {
@@ -179,12 +207,33 @@ async function perform(s: Step, tk: number): Promise<"ok" | "skip"> {
     case "pause": await nap(s.ms, tk); return "ok";
     case "go": {
       if (!s.path.startsWith("/") || s.path.startsWith("//")) return "skip"; // same site only
-      if (location.pathname === s.path) { await nap(400, tk); return "ok"; }
-      // done before leaving: the next page resumes at the following step
-      state.step += 1; markLast("done"); save();
-      await nap(500, tk);
-      location.assign(s.path);
-      await new Promise(() => { /* the page is going away */ });
+      const from = location.pathname;
+      if (from === s.path) { scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" }); await nap(400, tk); return "ok"; }
+      save(1); // if the whole page loads instead, the next page goes on at the following step
+      const link = [...document.querySelectorAll<HTMLAnchorElement>("nav a[href], aside a[href]")]
+        .find((a) => !ours(a) && visible(a) && a.target !== "_blank" && a.origin === location.origin && a.pathname === s.path);
+      if (link) { await pointAt(link, tk); pulse(); await nap(180, tk); link.click(); }
+      else if (router) router(s.path);
+      else location.assign(s.path);
+      for (const end = Date.now() + 12_000; location.pathname === from;) {
+        if (Date.now() > end) { location.assign(s.path); await nap(15_000, tk); return "skip"; }
+        await nap(150, tk);
+      }
+      await waitFor({ sel: "main" }, 6000, tk);
+      await nap(900, tk);
+      return "ok";
+    }
+    case "read": {
+      let list = blocks();
+      for (const end = Date.now() + 5000; !list.length && Date.now() < end; list = blocks()) await nap(250, tk);
+      if (!list.length) return "skip";
+      for (const b of list.slice(0, s.max)) {
+        note(b.text);
+        state.found = [...state.found, b.text];
+        await pointAt(b.el, tk);
+        mark(b.el, 1500);
+        await nap(reduced() ? 300 : 1250, tk);
+      }
       return "ok";
     }
     case "wait": return (await waitFor(s.for, s.ms ?? 6000, tk)) ? "ok" : "skip";
@@ -193,6 +242,14 @@ async function perform(s: Step, tk: number): Promise<"ok" | "skip"> {
   const el = await waitFor(s.target, 6000, tk);
   if (!el) return "skip";
   await pointAt(el, tk);
+  if (s.do === "hand") {
+    mark(el, 6000);
+    markLast("done");
+    state = { ...state, phase: "hand" };
+    emit(); save(); removeCursor();
+    void speak(s.say);
+    throw new Stopped();
+  }
   if (s.do === "look") { mark(el, 1800); await nap(1100, tk); return "ok"; }
   if (s.do === "click") {
     pulse(); await nap(180, tk);
@@ -230,6 +287,7 @@ async function perform(s: Step, tk: number): Promise<"ok" | "skip"> {
     }
     input.dispatchEvent(new Event("change", { bubbles: true }));
     await nap(300, tk);
+    if (s.enter) { input.form?.requestSubmit(); await nap(500, tk); }
     return "ok";
   }
   if (s.do === "attach") {
@@ -273,57 +331,61 @@ async function loop(tk: number) {
       state.step += 1; emit(); save();
     }
     markLast("done");
-    state.log = [...state.log, { text: sc.done, state: "done" }];
-    state.phase = "done"; emit(); save();
+    const say = norm(sc.done.replace("{{found}}", state.found.length ? `${state.found.slice(0, 3).join(". ")}.` : "There is nothing to read on this page."));
+    state.log = [...state.log, { text: say, state: "done" }];
+    state = { ...state, phase: "done" }; emit(); save();
+    void speak(say);
     setTimeout(removeCursor, 1500);
   } catch (e) {
-    if (!(e instanceof Stopped)) { state.phase = "done"; emit(); save(); }
+    if (!(e instanceof Stopped)) { state = { ...state, phase: "done" }; emit(); save(); removeCursor(); }
   }
 }
 
-/** Play: the voice moment first (the UI shows it while phase is "voice"), then the steps. */
-export async function start(ctx: TwinCtx) {
+/** Starts a job. Its cursor begins in the middle, where the jelly dived in. */
+export async function start(ctx: TwinCtx, sc: Scenario) {
   if (!demoAllowed()) return;
-  const sc = agentScenario(ctx);
-  if (!sc) return;
   const tk = ++token;
-  state = { ...empty(), phase: "voice", ctx, scenario: sc, origin: location.origin, cx: innerWidth * 0.6, cy: innerHeight * 0.55, at: Date.now() };
+  removeCursor();
+  state = { ...empty(), phase: "run", ctx, scenario: sc, origin: location.origin, cx: innerWidth / 2, cy: innerHeight / 2, at: Date.now() };
   emit(); save();
-  const words = sc.spoken.split(" ").length;
-  try { await nap(reduced() ? 900 : 900 + words * 260 + 900, tk); } catch { return; }
-  state.phase = "run"; emit(); save();
-  cursorEl();
+  cursorEl(); pulse();
+  try { await nap(500, tk); } catch { return; }
   void loop(tk);
 }
 
-export function stop() {
+/** The person takes the page; the job waits where it is. */
+export function takeOver() {
+  if (state.phase !== "run") return;
   token++;
-  state = { ...state, phase: "stopped" };
-  emit(); save();
-  removeCursor();
+  state = { ...state, phase: "paused" };
+  emit(); save(); removeCursor();
 }
-/** After Stop: takes up the work at the step it was on. */
+/** Given back: it goes on at the step it was on, or from the page that step belongs to if the person has gone elsewhere. */
 export function carryOn() {
-  if (!demoAllowed() || state.phase !== "stopped" || !state.scenario) return;
-  const tk = ++token;
-  state = { ...state, phase: "run", log: state.log.map((l) => (l.state === "active" ? { ...l, state: "done" } : l)), at: Date.now() };
+  if (!demoAllowed() || state.phase !== "paused" || !state.scenario) return;
+  const tk = ++token, steps = state.scenario.steps;
+  let step = state.step;
+  for (let i = Math.min(step, steps.length - 1); i >= 0; i--) {
+    const s = steps[i];
+    if (s.do === "go") { if (i < step && s.path !== location.pathname) step = i; break; }
+  }
+  state = { ...state, phase: "run", step, log: state.log.map((l) => (l.state === "active" ? { ...l, state: "done" } : l)), at: Date.now() };
   emit(); save();
   cursorEl();
   void loop(tk);
 }
 export function close() { token++; state = empty(); emit(); save(); removeCursor(); }
 
-/** After a page load: carry on where the last page left off (same site, same task, within ten minutes). */
+/** After a page load: carry on where the last page left off (same site, same job, within ten minutes); a taken-over page stays the person's. */
 export function resume(ctx: TwinCtx) {
-  if (!demoAllowed() || state.phase === "run" || state.phase === "voice") return;
-  let saved: { ctx: TwinCtx; step: number; log: LogLine[]; origin: string; cx: number; cy: number; at: number; phase: string } | null = null;
-  try { saved = JSON.parse(sessionStorage.getItem(KEY) ?? "null"); } catch { saved = null; }
-  if (!saved || saved.origin !== location.origin || Date.now() - saved.at > 10 * 60_000 || saved.ctx?.product !== ctx.product) { try { sessionStorage.removeItem(KEY); } catch { /* */ } return; }
-  const sc = agentScenario(saved.ctx);
-  if (!sc) return;
-  const tk = ++token;
-  state = { phase: "run", ctx: saved.ctx, scenario: sc, step: saved.step, log: saved.log, origin: saved.origin, cx: saved.cx, cy: saved.cy, at: Date.now() };
+  if (!demoAllowed() || state.phase !== "idle") return;
+  let kept: (Pick<AgentState, "ctx" | "scenario" | "step" | "log" | "found" | "origin" | "cx" | "cy" | "at" | "phase">) | null = null;
+  try { kept = JSON.parse(sessionStorage.getItem(KEY) ?? "null"); } catch { kept = null; }
+  if (!kept || !kept.scenario || kept.origin !== location.origin || Date.now() - kept.at > 10 * 60_000 || kept.ctx?.product !== ctx.product || kept.ctx.role !== ctx.role) { try { sessionStorage.removeItem(KEY); } catch { /* */ } return; }
+  const tk = ++token, going = kept.phase === "run";
+  state = { ...empty(), ...kept, phase: going ? "run" : "paused", at: Date.now() };
   emit();
+  if (!going) return;
   cursorEl();
   void loop(tk);
 }

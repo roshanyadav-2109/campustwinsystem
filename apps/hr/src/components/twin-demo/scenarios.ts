@@ -16,11 +16,15 @@ export type Step =
   | { do: "go"; path: string; say?: string; when?: When }
   | { do: "wait"; for: Target; say?: string; when?: When; ms?: number }
   | { do: "click"; target: Target; say?: string; when?: When }
-  | { do: "type"; target: Target; text: string; say?: string; when?: When }
+  | { do: "type"; target: Target; text: string; /** press Enter after it, for a search */ enter?: boolean; say?: string; when?: When }
   | { do: "choose"; target: Target; value: string; say?: string; when?: When }
   | { do: "check"; target: Target; on: boolean; say?: string; when?: When }
   | { do: "attach"; target: Target; file: string; name: string; mime: string; rewrite?: "sections" | "codes"; say?: string; when?: When }
   | { do: "look"; target: Target; say?: string; when?: When }
+  /** reads the open page: its headings and first figures become the lines it says, and {{found}} in `done` */
+  | { do: "read"; max: number; say?: string; when?: When }
+  /** the last press is the person's: the button is marked and the page is theirs */
+  | { do: "hand"; target: Target; say: string; when?: When }
   | { do: "say"; say: string; when?: When }
   | { do: "pause"; ms: number; say?: string; when?: When };
 
@@ -54,7 +58,7 @@ export function agentScenario(c: TwinCtx): Scenario | null {
         ] : [
           { do: "go", path: "/dashboard/settings/student-menu", say: "Opening Settings, Student menu" } as Step,
           { do: "check", target: { sel: "#sm-leave" }, on: true, say: "Letting students apply for leave themselves" } as Step,
-          { do: "click", target: { twin: "student-menu-save" }, say: "Saving the student menu" } as Step,
+          { do: "click", target: { twin: "student-menu-save" }, say: "Saving the student menu", when: { exists: { twin: "student-menu-save" } } } as Step,
           { do: "wait", for: { sel: "main [role=status]" }, ms: 8000 } as Step,
         ]),
         { do: "go", path: "/dashboard/students", say: "Opening the student list to show the new admissions" },
@@ -110,10 +114,4 @@ export function agentScenario(c: TwinCtx): Scenario | null {
     };
   }
   return null;
-}
-
-export function agentUnavailable(c: TwinCtx): string {
-  if (c.product === "campustwin") return "In this demo Twin Agent works for the Office login. Switch the role to Office to watch it add students from an admission sheet.";
-  if (c.product === "hr") return "In this demo Twin Agent works for the HR admin. Switch the role to HR admin to watch it import punches and run payroll.";
-  return "In this demo Twin Agent works in CampusTwin (Office), Finance and HRMS.";
 }

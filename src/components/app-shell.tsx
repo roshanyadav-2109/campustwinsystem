@@ -460,7 +460,7 @@ export function AppShell({
           {role === "guardian" && isDashboard && <span className="lg:hidden"><LocaleSwitcher /></span>}
           {role !== "student" && role !== "guardian" && role !== "transport" && <ProductSwitcher />}
           {/* Twin AI and Twin Agent at the top right (owner, 25 Dec 2026) */}
-          {twin && TwinDemo && <TwinDemo ctx={twin} variant="top" />}
+          {twin && TwinDemo && <TwinDemo ctx={twin} pages={items.filter((i) => i.labelKey !== "nav.talk").map((i) => ({ href: i.href, label: pageName(i) }))} variant="top" />}
           <Link href="/dashboard/notifications" aria-label={unreadNow ? `Notifications, ${unreadNow} unread` : "Notifications"} title="Notifications"
             className="sh-ib relative flex h-9 w-9 items-center justify-center rounded-[var(--ct-r)] text-[var(--ct-text-2)] hover:bg-[var(--ct-paper)] hover:text-[var(--ct-text)]">
             <ShellIcon name="bell" size={20} />
