@@ -100,13 +100,13 @@ export async function setUniversityStatus(formData: FormData) {
   revalidatePath("/console");
 }
 
-// On, Coming soon or Off for one institution: recorded as an exception on top of its plan (the database recomputes
+// On or Coming soon for one institution: recorded as an exception on top of its plan (the database recomputes
 // modules = plan + exceptions; a campus follows its university). Matching the plan again drops the exception.
-// Coming soon = the module off, plus soon_<module> (src/core/routes.ts).
+// Coming soon = the module off: its menu line stays and says so (src/core/routes.ts).
 export async function setModuleState(formData: FormData) {
   const id = Number(formData.get("id")), key = String(formData.get("key")), state = String(formData.get("state"));
   const kind = String(formData.get("kind") || "school") === "university" ? "university" : "school";
-  if (!id || !(key in SOON_MODULES) || !["on", "soon", "off"].includes(state)) return;
+  if (!id || !(key in SOON_MODULES) || !["on", "soon"].includes(state)) return;
   const admin = kind === "university" ? await guard("inst.manage", `set ${key} to ${state}`, `university ${id}`) : await guardSchool(id, `Set ${key} to ${state}`);
   const { data } = await admin.from(kind).select("module_overrides, plan").eq("id", id).single();
   if (!data) return;
@@ -114,7 +114,6 @@ export async function setModuleState(formData: FormData) {
   const inPlan = !!(planMods as Record<string, boolean> | null)?.[key];
   const overrides = { ...((data.module_overrides as Record<string, boolean> | null) ?? {}) };
   if ((state === "on") === inPlan) delete overrides[key]; else overrides[key] = state === "on";
-  if (state === "soon") overrides[`soon_${key}`] = true; else delete overrides[`soon_${key}`];
   await admin.from(kind).update({ module_overrides: overrides }).eq("id", id);
   refreshBrand();
   revalidatePath("/console");

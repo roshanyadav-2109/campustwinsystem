@@ -1,10 +1,9 @@
-import { SOON_MODULES, type SoonModule } from "@/core/routes";
+import type { SoonModule } from "@/core/routes";
 import { resetModules, setModuleState } from "@/app/console/actions";
 import { Section, btnGhost } from "@/components/console/ui";
 
 // Which features an institution has (owner, 27 Dec 2026: set from the console, each institution different).
-// On: works. Coming soon: closed, but its menu line stays and says it is coming (they do this on another platform today).
-// Off: not shown to anyone.
+// On: works. Coming soon: closed, but its menu line stays and opens a coming soon page. Nothing is ever hidden (28 Dec).
 const FEATURES: { key: SoonModule; label: string; desc: string }[] = [
   { key: "fees", label: "Fees", desc: "Fee bills, online payment and receipts" },
   { key: "library", label: "Library", desc: "Catalogue, issues and returns" },
@@ -12,7 +11,7 @@ const FEATURES: { key: SoonModule; label: string; desc: string }[] = [
   { key: "hr", label: "Staff leave", desc: "Staff leave requests and approvals" },
   { key: "transport", label: "Transport", desc: "Routes, buses and live tracking" },
 ];
-const STATES = [["on", "On"], ["soon", "Coming soon"], ["off", "Off"]] as const;
+const STATES = [["on", "On"], ["soon", "Coming soon"]] as const;
 
 export function FeatureSwitches({ id, kind, modules, overrides, locked = false }: {
   id: number; kind: "school" | "university"; modules: Record<string, boolean>; overrides: Record<string, boolean>;
@@ -20,13 +19,13 @@ export function FeatureSwitches({ id, kind, modules, overrides, locked = false }
   locked?: boolean;
 }) {
   return (
-    <Section title="Features" desc={locked ? "This campus follows its university. Change them on the university." : "What this institution can use. Coming soon keeps the menu line and opens a coming soon page."} flush
+    <Section title="Features" desc={locked ? "This campus follows its university. Change them on the university." : "What this institution uses now. The rest stays in the menu and says coming soon."} flush
       right={!locked && Object.keys(overrides).length ? (
         <form action={resetModules}><input type="hidden" name="id" value={id} /><input type="hidden" name="kind" value={kind} /><button className={btnGhost}>Reset to plan</button></form>
       ) : undefined}>
       <ul className="divide-y divide-cx-line">
         {FEATURES.map((f) => {
-          const now = modules[f.key] ? "on" : f.key in SOON_MODULES && modules[`soon_${f.key}`] ? "soon" : "off";
+          const now = modules[f.key] ? "on" : "soon";
           return (
             <li key={f.key}>
               <form action={setModuleState} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">

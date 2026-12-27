@@ -41,9 +41,9 @@ export function moduleOn(module: GateModule | undefined, enabled: Record<string,
   return !!enabled?.[module];
 }
 
-// "Coming soon" (owner, 27 Dec 2026): an institution that still does this work on another platform. The module stays
-// OFF (every page, action and read of it stays shut); a second flag, soon_<module>, only keeps its one menu line, which
-// opens a "coming soon" page. Set per institution in the console, stored with the module exceptions.
+// "Coming soon" (owner, 28 Dec 2026): a module that is not on for an institution is never hidden. Everything of it stays
+// shut, but its one menu line stays for the people who would use it and opens a "coming soon" page, so everyone knows we
+// have it. On or not is set per institution in the console.
 export const SOON_MODULES = {
   fees: { href: "/dashboard/fees", title: "Fees are coming soon" },
   library: { href: "/dashboard/library", title: "The library is coming soon" },
@@ -55,7 +55,7 @@ export type SoonModule = keyof typeof SOON_MODULES;
 export function moduleSoon(module: GateModule | undefined, enabled: Record<string, boolean> | undefined): SoonModule | null {
   if (module === "student_fees" && !enabled?.student_fees) return null;
   const key = module === "student_fees" ? "fees" : module;
-  return key && key in SOON_MODULES && !enabled?.[key] && enabled?.[`soon_${key}`] ? (key as SoonModule) : null;
+  return key && key in SOON_MODULES && !enabled?.[key] ? (key as SoonModule) : null;
 }
 
 export function editionOn(route: RouteDef, edition: Edition | undefined): boolean {
@@ -71,7 +71,7 @@ export function openableRoutes(routes: RouteDef[], role: NavRole, enabled?: Reco
   return routes.filter((r) => (opensFor(r, role) || !!r.types?.some((t) => types.includes(t))) && moduleOn(r.module, enabled) && editionOn(r, edition));
 }
 
-/** Pages this role would open here, whose module is marked "coming soon". */
+/** Pages this role would open here, whose module is not on yet. */
 export function soonRoutes(routes: RouteDef[], role: NavRole, enabled?: Record<string, boolean>, edition?: Edition, types: string[] = []): RouteDef[] {
   return routes.filter((r) => (opensFor(r, role) || !!r.types?.some((t) => types.includes(t))) && !!moduleSoon(r.module, enabled) && editionOn(r, edition));
 }
