@@ -86,12 +86,13 @@ const side = (a?: "center" | "right") => (a === "center" ? "text-center" : a ===
 /** a short word ("Not yet", "Employee code") never breaks over two lines */
 const short = (c: React.ReactNode) => (typeof c === "string" && c.length <= 14 ? " whitespace-nowrap" : "");
 
-export function Records({ label, title, right, columns, rows, filters = [], search, art = "nothing-yet", none = "Nothing here yet.", size = 25, startOpen = null, onOpen }: {
+export function Records({ label, title, right, columns, rows, filters = [], search, art = "nothing-yet", none = "Nothing here yet.", size = 25, startOpen = null, onOpen, flow = false }: {
   /** names the table for a screen reader */ label: string;
   /** a heading, only where a page has more than one list */ title?: string;
   /** at the right end: in the filters' row, else beside the title */ right?: React.ReactNode;
   columns: RecordColumn[]; rows: RecordRow[]; filters?: RecordFilter[];
   /** the words in the search box; left out: no search */ search?: string;
+  /** on a phone: the values that need no heading (date, sender) follow each other on one line under the title */ flow?: boolean;
   art?: ArtName; none?: React.ReactNode; size?: number; startOpen?: string | number | null; onOpen?: (id: string | number) => void;
 }) {
   const router = useRouter();
@@ -157,9 +158,10 @@ export function Records({ label, title, right, columns, rows, filters = [], sear
           <ul className="space-y-2 lg:hidden">
             {page.map((r) => (
               <li key={r.id} className="relative flex items-center gap-3 rounded-[8px] bg-panel px-4 py-3">
-                <div className="flex min-w-0 flex-1 flex-col gap-1 text-[14px] text-ink-900">
+                <div className={`flex min-w-0 flex-1 text-[14px] text-ink-900 ${flow ? "flex-wrap items-center gap-x-4 gap-y-1" : "flex-col gap-1"}`}>
                   {r.cells.map((c, n) => (columns[n]?.wide || c == null || c === "" ? null
-                    : n === lead ? <div key={n} className="order-first text-[15px] font-semibold">{c}</div>
+                    : n === lead ? <div key={n} className={`order-first text-[15px] font-semibold ${flow ? "w-full" : ""}`}>{c}</div>
+                    : flow ? <div key={n} className="min-w-0 text-[13px]">{c}</div>
                     : <div key={n} className="flex gap-2 text-[13px]"><span className="w-24 shrink-0">{columns[n]?.label}</span><span className="min-w-0">{c}</span></div>))}
                 </div>
                 {opens && <><Icon name="caret-right" size={14} />

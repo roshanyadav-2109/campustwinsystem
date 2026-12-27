@@ -18,7 +18,7 @@ export function PrivateNotices({ items, staff }: { items: PrivateNotice[]; staff
   const isNew = (n: PrivateNotice) => n.read === false && !seen.includes(n.id);
   const many = staff || new Set(items.map((n) => n.student)).size > 1;
   return (
-    <Records label="Private notices" title="Private notices" search={items.length > 10 ? "Search private notices" : undefined}
+    <Records flow label="Private notices" title="Private notices" search={items.length > 10 ? "Search private notices" : undefined}
       onOpen={(id) => { const n = items.find((x) => x.id === id); if (n && isNew(n)) { setSeen((s) => [...s, n.id]); void seenPrivateNotice(n.id); } }}
       columns={[{ label: "Date", width: "13%" }, { label: "Notice" }, ...(many ? [{ label: "Student", width: "20%" }] : []), { label: "From", width: "17%" }, { label: "Status", width: "15%" }]}
       rows={items.map((n) => ({

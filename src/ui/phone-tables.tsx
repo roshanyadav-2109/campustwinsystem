@@ -17,9 +17,7 @@ function way(t: T): "stack" | "slide" | null {
   const grid = t.tHead?.rows.length !== 1 || heads.some((h) => h.colSpan > 1) || heads.filter((h) => GRID.test(words(h))).length > 2
     || !!t.querySelector("tbody :is(input:not([type=checkbox], [type=hidden]), select, textarea, [contenteditable=true], [draggable=true])");
   if (grid) return wide ? "slide" : null;
-  // squeezed: it fits, but only by breaking its words over many lines
-  const squeezed = heads.length > 2 && [...(t.tBodies[0]?.rows ?? [])].slice(0, 6).some((r) => r.offsetHeight > 92);
-  return wide || squeezed ? "stack" : null;
+  return wide ? "stack" : null; // a list that fits keeps its rows as they are (owner, 28 Dec 2026)
 }
 
 const NOT_NAME = /^(roll|no\.?|s\.? ?no\.?|sr\.? ?no\.?|#|rank|date|day|time|when)$/i; // a block is called by what it is, not by its number or date
