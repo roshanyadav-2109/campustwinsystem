@@ -52,7 +52,7 @@ export const TARGETS: Target[] = [
   { table: "identity", key: "apaar_id", aliases: ["apaar", "apaarid", "apaarno", "abc", "abcid", "apaarabcid", "apaarorabcid"], check: (v) => (digits(v).length === 12 ? null : "APAAR ID needs 12 digits"), map: digits },
   { table: "identity", key: "pen", aliases: ["pen", "udisepen", "permanenteducationno", "permanenteducationnumber"], check: (v) => (digits(v).length === 11 ? null : "PEN needs 11 digits"), map: digits },
   // Only the last four digits of Aadhaar are ever kept.
-  { table: "identity", key: "aadhaar_last4", aliases: ["aadhaar", "aadhar", "aadhaarno", "aadharno", "aadhaarlast4"], check: (v) => ([4, 12].includes(digits(v).length) ? null : "Aadhaar needs 12 digits or the last 4"), map: (v) => digits(v).slice(-4) },
+  { table: "identity", key: "aadhaar_last4", aliases: ["aadhaar", "aadhar", "aadhaarno", "aadharno", "aadhaarnumber", "aadharnumber", "adhar", "adharno", "adharnumber", "adhaar", "adhaarno", "aadhaarcardno", "aadharcardno", "aadhaarlast4"], check: (v) => ([4, 12].includes(digits(v).length) ? null : "Aadhaar needs 12 digits or the last 4"), map: (v) => digits(v).slice(-4) },
   { table: "identity", key: "category", aliases: ["category", "socialcategory", "caste category"].map(squash), check: (v) => (CATEGORY[squash(v)] ? null : "category is not General, SC, ST, OBC or EWS"), map: (v) => CATEGORY[squash(v)] },
   { table: "identity", key: "religion", aliases: ["religion"] },
   { table: "identity", key: "bpl", aliases: ["bpl", "belowpovertyline"], map: (v) => YES.includes(v.trim().toLowerCase()) },

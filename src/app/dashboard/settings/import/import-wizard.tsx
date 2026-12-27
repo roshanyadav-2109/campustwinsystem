@@ -433,11 +433,11 @@ function ImportWizard({ kind, setKind, kinds, sections, remembered }: { kind: Ki
         <section aria-label="Match the columns" className="pt-3">
           <h2 className="t-h2 mb-3 text-ink-900">4. Match the columns</h2>
           {problem && <p role="alert" className="kc-warn mb-3"><Icon name="warning-circle" size={18} />{problem}</p>}
-          <div className="grid max-h-[480px] gap-2 overflow-y-auto sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
             {sheet.headings.map((h, i) => {
               const sample = safeValue(h, sheet.data.find((r) => r.cells[i])?.cells[i] ?? "");
               return (
-                <div key={h} className="rounded-lg border border-[#e3e5e4] px-3.5 py-2.5">
+                <div key={h}>
                   <label htmlFor={`${inputId}-c${i}`} className="block font-medium text-ink-900">{h}</label>
                   <span className="mb-1.5 block h-[18px] truncate text-[12.5px]">{sample}</span>
                   <Select required id={`${inputId}-c${i}`} value={targets[i]} disabled={pending} onChange={(e) => change(i, e.target.value)}>
@@ -477,7 +477,7 @@ function ImportWizard({ kind, setKind, kinds, sections, remembered }: { kind: Ki
 function Finished({ report, person }: { report: Report; person: boolean }) {
   const raw = new Map(report.raw.map((r) => [r.line, r.raw]));
   return (
-    <section data-twin="import-done" aria-label="Finished" className="mt-2 rounded-xl border border-[#e3e5e4] p-4">
+    <section data-twin="import-done" aria-label="Finished" className="mt-2">
       <p role="status" className="kc-fine mb-3"><Sign kind="ok" size={18} />Finished. {report.added} added, {report.updated} updated{report.same ? `, ${report.same} already there` : ""}{report.failed ? `, ${report.failed} left out` : ""}.</p>
       <FactBlocks facts={[["Rows in the file", report.total], ["Added", report.added], ["Updated", report.updated], ["Left out", report.failed]]} />
       <FactBlocks facts={[["Columns matched", report.matched], [person ? "Columns kept as extra" : "Columns kept with the file", report.extra], ["Columns left out by choice", report.out]]} />

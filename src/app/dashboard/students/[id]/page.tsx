@@ -116,8 +116,8 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
             {rows.length ? <FactsTable facts={[...rows]} /> : <p>Nothing recorded yet</p>}
           </section>
         ))}
+        <ExtraDetails rows={extras} canEdit={session?.staffRole === "office"} />
       </div>
-      <ExtraDetails rows={extras} canEdit={session?.staffRole === "office"} />
       {canHelp && s.email && <div className="mb-6"><SignInHelp kind="student" id={s.id} name={s.fullName} /></div>}
       {empty.length > 0 && <p>Not recorded: {empty.join(", ")}</p>}
     </div>
