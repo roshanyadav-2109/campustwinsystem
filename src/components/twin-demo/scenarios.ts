@@ -10,6 +10,7 @@ export type TwinCtx = {
   place?: string;
 };
 
+/** text: what it says, several ways with | between them */
 export type Target = { twin?: string; sel?: string; text?: string; within?: string };
 export type When = { exists?: Target; missing?: Target; path?: string };
 export type Step =
@@ -21,6 +22,8 @@ export type Step =
   | { do: "check"; target: Target; on: boolean; say?: string; when?: When }
   | { do: "attach"; target: Target; file: string; name: string; mime: string; rewrite?: "sections" | "codes"; say?: string; when?: When }
   | { do: "look"; target: Target; say?: string; when?: When }
+  /** a tab or link on the open page that says it better than the page itself ("unpaid fees" on Fees); nothing better: it stays */
+  | { do: "dig"; words: string[]; than: number; say?: string; when?: When }
   /** reads the open page: its headings and first figures become the lines it says, and {{found}} in `done` */
   | { do: "read"; max: number; say?: string; when?: When }
   /** the last press is the person's: the button is marked and the page is theirs */

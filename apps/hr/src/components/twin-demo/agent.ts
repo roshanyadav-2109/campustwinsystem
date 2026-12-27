@@ -4,6 +4,7 @@
 // target does not appear in time is narrated and skipped, never stalled. The person can take the page over at any moment and give it
 // back, and a form that goes to other people always ends in their hands.
 import type { Scenario, Step, Target, TwinCtx, When } from "./scenarios";
+import { words } from "./brain";
 import { speak } from "./voice";
 
 export type LogLine = { text: string; state: "active" | "done" | "skip" };
@@ -74,8 +75,8 @@ export function find(t: Target): HTMLElement | null {
   else if (t.text) list = [...document.querySelectorAll(t.within ?? "button, a, label, [role=status], [role=alert]")];
   list = list.filter((e) => !ours(e));
   if (t.text) {
-    const want = t.text.toLowerCase();
-    list = list.filter((e) => norm(e.textContent).toLowerCase().startsWith(want) || norm(e.textContent).toLowerCase().includes(want));
+    const want = t.text.toLowerCase().split("|");
+    list = list.filter((e) => { const has = norm(e.textContent).toLowerCase(); return want.some((w) => has.includes(w)); });
   }
   // a hidden file input or checkbox is fine: its label is what the cursor goes to
   return (list.find((e) => visible(e)) ?? list.find((e) => e instanceof HTMLInputElement) ?? null) as HTMLElement | null;
@@ -181,7 +182,28 @@ async function rewrite(text: string, how: "sections" | "codes" | undefined): Pro
   return text;
 }
 
-/** The open page in a few lines: each heading with the first figure or line under it, or the first rows of its list. */
+// what a person would read out under a heading: not its buttons, links without a figure, form labels or the heads of a table
+const PASS = "button, label, select, textarea, thead, svg, script, style, h2, h3, .sr-only, [aria-hidden=true]";
+function saidUnder(box: HTMLElement): string {
+  const table = box.querySelector("table"), row = table?.querySelector("tbody tr");
+  if (row) {
+    const cells = [...row.children].map((c) => norm((c as HTMLElement).innerText)), heads = [...table!.querySelectorAll("thead th")].map((c) => norm((c as HTMLElement).innerText));
+    const at = cells.findLastIndex((c) => /^[₹\d][\d,./% ]*$/.test(c)), first = cells.find(Boolean) ?? "";
+    return at > 0 ? `${first}, ${heads[at] ? `${heads[at].toLowerCase()} ` : ""}${cells[at]}` : first;
+  }
+  const out: string[] = [], walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n && out.length < 2; n = walk.nextNode()) {
+    const el = n.parentElement;
+    if (!el || !norm(n.textContent) || el.closest(PASS) || !visible(el)) continue;
+    const t = norm(el.innerText); // the whole line the words stand in, so that "₹" and "1,200" stay together
+    if (!t || t === out[0] || (el.closest("a") && !/\d/.test(t) && !/\d/.test(norm((el.closest("a") as HTMLElement).innerText)))) continue;
+    out.push(t);
+  }
+  const [x = "", y = ""] = out;
+  return !/\d/.test(x) && y.length <= 14 && /\d/.test(y) ? `${x} ${y}` : x;
+}
+
+/** The open page in a few lines: each heading with what stands under it, or the first rows of its list. */
 function blocks(): { el: HTMLElement; text: string }[] {
   const out: { el: HTMLElement; text: string }[] = [];
   for (const h of document.querySelectorAll<HTMLElement>("main h2")) {
@@ -189,9 +211,9 @@ function blocks(): { el: HTMLElement; text: string }[] {
     if (!name || name.length > 60 || ours(h) || !visible(h) || h.closest("[role=dialog]")) continue;
     let box: HTMLElement = h;
     while (box.parentElement && box.parentElement.tagName !== "MAIN" && norm(box.innerText).length <= name.length + 1) box = box.parentElement;
-    const lines = box.innerText.split("\n").map(norm).filter(Boolean), next = lines[lines.indexOf(name) + 1];
-    if (box.querySelectorAll("h2").length > 1 || !next) continue;
-    out.push({ el: box, text: next.length <= 48 && next !== name ? `${name}: ${next}` : name });
+    if (box === h || box.querySelectorAll("h2").length > 1) continue;
+    const under = saidUnder(box).replace(/[.:]+$/, "");
+    out.push({ el: box, text: under && under.length <= 60 ? `${name}: ${under}` : name });
   }
   if (out.length) return out;
   const rows = [...document.querySelectorAll<HTMLElement>('main [aria-label^="Details, "]')].filter((e) => visible(e));
@@ -221,6 +243,24 @@ async function perform(s: Step, tk: number): Promise<"ok" | "skip"> {
       }
       await waitFor({ sel: "main" }, 6000, tk);
       await nap(900, tk);
+      return "ok";
+    }
+    case "dig": {
+      await nap(300, tk);
+      let best: HTMLAnchorElement | null = null, top = s.than;
+      for (const a of document.querySelectorAll<HTMLAnchorElement>("main a[href]")) {
+        const label = norm(a.textContent);
+        if (ours(a) || !visible(a) || a.target === "_blank" || a.origin !== location.origin || !label || label.length > 40) continue;
+        const has = words(label), hit = has.filter((w) => s.words.includes(w)).length;
+        if (hit > top && hit === has.length) { top = hit; best = a; }
+      }
+      if (!best) return "ok";
+      const from = location.href;
+      note(`Opening ${norm(best.textContent)}`);
+      save(1);
+      await pointAt(best, tk); pulse(); await nap(180, tk); best.click();
+      for (const end = Date.now() + 9000; location.href === from && Date.now() < end;) await nap(150, tk);
+      await nap(1100, tk);
       return "ok";
     }
     case "read": {
@@ -331,7 +371,9 @@ async function loop(tk: number) {
       state.step += 1; emit(); save();
     }
     markLast("done");
-    const say = norm(sc.done.replace("{{found}}", state.found.length ? `${state.found.slice(0, 3).join(". ")}.` : "There is nothing to read on this page."));
+    // the answer is the figures it read; a page without any is answered with its lines
+    const figures = state.found.filter((x) => /:.*\d/.test(x)), tell = (figures.length ? figures : state.found).slice(0, 4);
+    const say = norm(sc.done.replace("{{found}}", tell.length ? `${tell.join(". ")}.` : "There is nothing to read on this page."));
     state.log = [...state.log, { text: say, state: "done" }];
     state = { ...state, phase: "done" }; emit(); save();
     void speak(say);

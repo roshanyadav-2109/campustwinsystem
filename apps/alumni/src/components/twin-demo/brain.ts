@@ -88,11 +88,11 @@ function notice(text: string): Scenario {
   const title = body.length <= 56 ? body : `${body.slice(0, 56).replace(/\s+\S*$/, "")}`;
   return make("notice", "Writing an announcement", text, [
     { do: "go", path: "/dashboard/announcements", say: "Opening Announcements" },
-    { do: "click", target: { text: "New announcement", within: "main button, main a" }, say: "Starting a new announcement" },
-    { do: "wait", for: { sel: "#an-t" }, ms: 8000 },
+    { do: "click", target: { text: "New announcement|Post a notice", within: "main button, main a" }, say: "Starting a new announcement" },
+    { do: "wait", for: { sel: "#an-t, #tn-title, #ca-t" }, ms: 8000 },
     ...(body ? [
-      { do: "type", target: { sel: "#an-t" }, text: title, say: "Writing the title" } as Step,
-      { do: "type", target: { sel: "#an-b" }, text: `${body}.`, say: "Writing the message" } as Step,
+      { do: "type", target: { sel: "#an-t, #tn-title, #ca-t" }, text: title, say: "Writing the title" } as Step,
+      { do: "type", target: { sel: "#an-b, #tn-body, #ca-b" }, text: `${body}.`, say: "Writing the message" } as Step,
     ] : []),
     { do: "hand", target: { text: "Post", within: "[role=dialog] button" }, say: body ? "It is written. Choose who gets it, then press Post." : "Write your message, then press Post." },
   ], "The announcement is ready to post.");
@@ -113,13 +113,14 @@ const person = (text: string, name: string) => make("find", `Looking for ${name}
 
 const open = (text: string, p: Page, max = 4) => make(`page:${p.href}`, `Opening ${p.label}`, text, [
   { do: "go", path: p.href, say: `Opening ${p.label}` },
+  { do: "dig", words: words(text), than: words(p.label).filter((w) => words(text).includes(w)).length },
   { do: "read", max, say: `Reading ${p.label}` },
 ], "Here it is. {{found}}");
 
 const round = (text: string, c: TwinCtx, pages: Page[]) => make("round", "Showing you round", text, [
   { do: "go", path: home(c), say: "Starting at your home page" },
   { do: "read", max: 2 },
-  ...pages.filter((p) => p.href !== home(c) && !/settings|talk|activity|new-request|contacts/.test(p.href)).slice(0, 4).flatMap((p): Step[] => [
+  ...pages.filter((p) => p.href !== home(c) && !/settings|talk|activity|new-request|contacts|import/.test(p.href)).slice(0, 3).flatMap((p): Step[] => [
     { do: "go", path: p.href, say: `Opening ${p.label}` }, { do: "read", max: 1 },
   ]),
 ], "That is your dashboard. Ask me to open or fill in any of it.");
@@ -133,7 +134,7 @@ const ALSO: [RegExp, string][] = [
   [/\b(salary|payslips?)\b/g, "payroll salary"], [/\b(bank statement|reconcil\w*)\b/g, "bank"], [/\b(company|companies|jobs?|drives?)\b/g, "drives companies"], [/\b(report cards?)\b/g, "report cards results"],
 ];
 const SMALL = new Set("a an the my me i is are of to in on for and show open see check go take what how much many please can you do have give tell page all any with it this that want need".split(" "));
-const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 1 && !SMALL.has(w)).map((w) => (w.length > 4 ? w.replace(/s$/, "") : w));
+export const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 1 && !SMALL.has(w)).map((w) => (w.length > 4 ? w.replace(/s$/, "") : w));
 
 function bestPage(text: string, pages: Page[]): Page | null {
   let s = text.toLowerCase();
@@ -184,7 +185,7 @@ export function understand(text: string, c: TwinCtx, pages: Page[]): Scenario | 
   const jobs = each.filter((x): x is Scenario => !!x);
   // every part must be understood, and only the last may end in the person's hands
   if (jobs.length !== parts.length || jobs.slice(0, -1).some((j) => j.steps.some((x) => x.do === "hand"))) return whole;
-  return make("many", `${jobs.length} jobs, one after the other`, said, jobs.flatMap((j) => j.steps), jobs.at(-1)!.done);
+  return make("many", `${jobs.length} jobs, one after the other`, said, jobs.flatMap((j) => j.steps.map((x): Step => (x.do === "read" ? { ...x, max: 2 } : x))), jobs.at(-1)!.done);
 }
 
 /** What it offers this person: only jobs that work with the pages they have. */
