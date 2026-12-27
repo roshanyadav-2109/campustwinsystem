@@ -8,6 +8,6 @@ export default async function TransportLayout({ children }: { children: React.Re
   if (TRANSPORT_ENABLED) return children;
   const { t } = await getDashT();
   return (
-    <EmptyState art="coming-soon" title={t("transport.comingSoon")} hint={t("transport.comingSoonHint")} className="min-h-[60vh]" />
+    <EmptyState art="coming-soon-transport" title={t("transport.comingSoon")} hint={t("transport.comingSoonHint")} className="min-h-[60vh]" />
   );
 }
