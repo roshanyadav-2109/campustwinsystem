@@ -131,6 +131,7 @@ export function SidePanel({ open, onClose, title, children, foot }: { open: bool
   const id = useId();
   const x = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLElement>(null);
+  const from = useRef(0);
   const shut = useRef(onClose);
   useEffect(() => { shut.current = onClose; });
   useLayoutEffect(() => {
@@ -153,16 +154,28 @@ export function SidePanel({ open, onClose, title, children, foot }: { open: bool
         last.inert = true; last.removeAttribute("role"); last.querySelectorAll("[id]").forEach((e) => e.removeAttribute("id")); last.style.animation = "none";
         place.append(last);
         const gone = () => last.remove();
-        last.animate({ transform: ["none", "translateX(24px)"], opacity: [1, 0] }, { duration: 170, easing: "ease-in", fill: "forwards" }).finished.then(gone, gone);
+        (matchMedia("(max-width: 1023px)").matches
+          ? last.animate({ transform: [panel.style.transform || "none", "translateY(100%)"] }, { duration: 220, easing: "ease-in", fill: "forwards" }) // a sheet goes back down
+          : last.animate({ transform: ["none", "translateX(24px)"], opacity: [1, 0] }, { duration: 170, easing: "ease-in", fill: "forwards" })).finished.then(gone, gone);
       }
       if (from?.isConnected) from.focus({ preventScroll: true });
     };
   }, [open]);
   if (!open) return null;
+  // on a phone the panel is a sheet from below: pulled down by its top, it closes
+  const pull = (e: React.TouchEvent, end = false) => {
+    const el = box.current; if (!el || !matchMedia("(max-width: 1023px)").matches) return;
+    const y = e.changedTouches[0].clientY;
+    if (e.type === "touchstart") { from.current = y; el.style.animation = "none"; return; }
+    const by = Math.max(0, y - from.current);
+    el.style.transform = by && !(end && by < 90) ? `translateY(${by}px)` : "";
+    if (end && by >= 90) onClose();
+  };
   return (
     <>
-      <div className="kc-dim" aria-hidden />
+      <div className="kc-dim" aria-hidden onClick={onClose} />
       <section ref={box} className="kc-panel" role="dialog" aria-labelledby={id}>
+        <span className="kc-grab" aria-hidden onTouchStart={pull} onTouchMove={pull} onTouchEnd={(e) => pull(e, true)} />
         <button ref={x} type="button" className="kc-panel-x" onClick={onClose}><Icon name="x" size={14} />Close</button>
         <header><h2 id={id}>{title}</h2></header>
         <div>{children}</div>

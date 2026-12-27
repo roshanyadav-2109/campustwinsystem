@@ -1110,3 +1110,35 @@ a.note:hover { background: #eceef0; }
 .ev-guests input[type="checkbox"] { flex: none; width: 20px; height: 20px; accent-color: #1a73e8; cursor: pointer; }
 .ev-face { position: relative; display: inline-flex; flex: none; } .ev-face > :last-child:not(:first-child) { position: absolute; right: -5px; bottom: -4px; width: 17px; height: 17px; border-radius: 50%; box-shadow: 0 0 0 2px #fff; } .ev-face > :last-child:not(:first-child) svg { width: 11px; height: 11px; }
 .ev-name { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; } .ev-name b { font-weight: 500; line-height: 20px; } .ev-name span { font-size: 13px; line-height: 18px; }
+
+/* every close button of a panel: red with a white cross (owner, 28 Dec 2026) */
+:root:root:root:root:root .ct main .kc-panel-x, :root:root:root:root:root .ct main .kc-panel-x:hover { background: linear-gradient(180deg, #ff4a3d, #e31b13); color: #fff; }
+:root:root:root:root:root .ct main .kc-panel-x:hover { background: linear-gradient(180deg, #f03c30, #cf150e); }
+.kc-grab { display: none; }
+
+/* On a phone every panel and every question is a sheet from below (owner, 28 Dec 2026): as tall as what it holds, the page dimmed
+   behind it, the main button always in reach, and nothing wider than the screen. */
+@media screen and (max-width: 1023px) {
+  :root:root:root:root:root .ct main .kc-dim { display: block; position: fixed; z-index: 59; inset: 0; background: rgb(17 18 21 / .5); opacity: 1; pointer-events: auto; animation: kc-fade .2s ease-out; }
+  :root:root:root:root:root .ct main .kc-panel { inset: auto 0 0; width: 100%; max-width: 640px; max-height: calc(100dvh - 48px); margin-inline: auto; border-radius: 20px 20px 0 0; box-shadow: 0 -12px 40px rgb(0 0 0 / .18); animation: kc-sheet .32s cubic-bezier(.16, 1, .3, 1); }
+  :root:root:root:root:root .ct main .kc-panel > .kc-grab { position: absolute; z-index: 1; left: 0; right: 76px; top: 0; display: block; height: 60px; touch-action: none; }
+  .kc-panel > .kc-grab::before { content: ""; position: absolute; left: 50vw; top: 8px; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: #cfd2d8; }
+  :root:root:root:root:root .ct main .kc-panel > header { padding: 30px 76px 0 20px; }
+  :root:root:root:root:root .ct main .kc-panel > header h2 { overflow-wrap: anywhere; }
+  :root:root:root:root:root .ct main .kc-panel > div { flex: 0 1 auto; padding: 18px 20px calc(24px + env(safe-area-inset-bottom)); overscroll-behavior: contain; }
+  :root:root:root:root:root .ct main .kc-panel > div:has(+ footer) { padding-bottom: 20px; }
+  :root:root:root:root:root .ct main .kc-panel > footer { padding: 14px 20px calc(16px + env(safe-area-inset-bottom)); }
+  :root:root:root:root:root .ct main .kc-panel > footer > :is(.kc-btn, .ct-btn) { height: 48px; font-size: 16px; }
+  :root:root:root:root:root .ct main .kc-panel-x { right: 16px; top: 22px; width: 40px; height: 40px; }
+  :root:root:root:root:root .ct main .kc-dialog { width: 100%; max-width: 640px; max-height: calc(100dvh - 48px); margin: auto auto 0; padding: 28px 20px calc(20px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; }
+  :root:root:root:root:root .ct main .kc-dialog[open] { animation: kc-sheet .32s cubic-bezier(.16, 1, .3, 1); }
+  :root:root:root:root:root .ct main .kc-dialog-e > :is(.kc-btn, .ct-btn) { flex: 1 1 130px; height: 48px; font-size: 16px; justify-content: center; }
+  /* typing: 16px keeps the phone from zooming in, 48px is easy to press */
+  :root:root:root:root:root .ct main :is(.kc-panel, .kc-dialog) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]), select) { min-height: 48px; font-size: 16px; }
+  :root:root:root:root:root .ct main :is(.kc-panel, .kc-dialog) textarea { font-size: 16px; }
+  /* an empty head (a page without a title) takes no room */
+  :root:root:root:root:root .ct main .kc-head-none { min-height: 0; margin: 0; }
+}
+@keyframes kc-sheet { from { transform: translateY(100%); } }
+@keyframes kc-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { :root:root:root:root:root .ct main :is(.kc-panel, .kc-dim, .kc-dialog[open]) { animation: none; } }
