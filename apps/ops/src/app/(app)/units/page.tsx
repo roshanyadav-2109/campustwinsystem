@@ -80,7 +80,7 @@ function UnitLine({ r, staff, canEdit, sub, counts }: { r: Row; staff: number; c
         )}
       </div>
       {sub.length > 0 && (
-        <ul className="mt-1 space-y-1 border-l border-cx-line pl-3">
+        <ul className="mt-1 space-y-1 pl-4">
           {sub.map((c) => (
             <li key={c.id} className="flex items-center gap-3 text-[13px]">
               <Link href={`/units/${c.id}`} className="flex-1 truncate text-cx-text-2 hover:underline">{c.name}</Link>

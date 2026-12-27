@@ -56,7 +56,7 @@ export default async function Items({ searchParams }: { searchParams: Promise<{ 
         </div>
       )}
       <Section flush title={`${items.length} item${items.length === 1 ? "" : "s"}`}>
-        {!items.length ? <Empty>{q ? "Nothing matches." : "No items in this store yet."}</Empty> : (
+        {!items.length ? <Empty>{q ? "Nothing matches." : <>No items in this store yet. {s.canAct && <a href="#add" className={`${btnPrimary} ml-2`}>Add an item</a>}</>}</Empty> : (
           <Table head={[{ label: "Item" }, { label: "Code" }, { label: "In stock", right: true }, { label: "Minimum", right: true }, { label: "" }]}>
             {items.map((i) => (
               <tr key={i.id} className={i.active ? "" : "opacity-60"}>
@@ -74,7 +74,7 @@ export default async function Items({ searchParams }: { searchParams: Promise<{ 
         )}
       </Section>
       {s.canAct && (
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <div id="add" className="mt-6 grid scroll-mt-20 gap-4 lg:grid-cols-2">
           <Section title="Add an item">
             <ActionForm action={saveItem} reset className="space-y-3">
               <input type="hidden" name="store" value={s.store.id} />

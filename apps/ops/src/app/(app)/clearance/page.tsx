@@ -57,7 +57,7 @@ export default async function Clearance({ searchParams }: { searchParams: Promis
           <div className="flex flex-wrap items-center gap-2 text-[13px]">
             <Link href={q({ show: sp.show === "all" ? undefined : "all" })} className={btnGhost}>{sp.show === "all" ? "Only not cleared" : "Show everyone"}</Link>
             {runs.length > 1 && runs.map((r) => (
-              <Link key={r.id} href={q({ run: runId === r.id ? undefined : String(r.id) })} className={`rounded-md border px-2 py-1 ${runId === r.id ? "border-cx-text font-medium" : "border-cx-line text-cx-text-2"}`}>{r.batch}</Link>
+              <Link key={r.id} href={q({ run: runId === r.id ? undefined : String(r.id) })} className={pick(runId === r.id)}>{r.batch}</Link>
             ))}
             {canMark && <ActionForm action={checkAgain}><input type="hidden" name="area" value={area} /><Submit className={btnGhost} pending="Checking">Check dues again</Submit></ActionForm>}
             {runs[0]?.closes_on && <span className="text-cx-muted">Clear by {fmtDate(runs[0].closes_on)}</span>}

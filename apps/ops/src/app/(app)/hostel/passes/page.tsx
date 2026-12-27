@@ -140,7 +140,7 @@ function PassButtons({ p, parent }: { p: Pass; parent: boolean }) {
         <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Why <input name="note" required maxLength={300} placeholder="Why" aria-label="Why" className={`${inputBase} w-36`} /></label><Submit className={btnGhost} pending="Saving">{label}</Submit></ActionForm></details>
   );
   return (
-    <div className="flex flex-col items-end gap-1.5">
+    <div className="flex flex-col items-start gap-1.5">
       {p.status === "pending" && <>{!parent && one("approve", "Approve", btnPrimary)}{withNote("decline", "Decline")}</>}
       {p.status === "approved" && <>{one("left", "Mark out", btnGhost)}{withNote("cancel", "Cancel")}</>}
       {p.status === "out" && one("back", "Mark back", btnGhost)}

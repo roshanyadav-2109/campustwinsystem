@@ -20,7 +20,7 @@
   --color-cx-text: #18181b;
   --color-cx-text-2: #4b4f58;
   --color-cx-muted: #666b75;
-  --color-cx-faint: #858a94;
+  --color-cx-faint: #6a6f79;
   --color-cx-link: #0a7384;
   --color-cx-brand: #c8102e;
   --color-cx-ok: #16a34a;
@@ -83,3 +83,8 @@ main .bg-cx-block table tbody tr:hover > td { background: transparent; }
 .cx-flush:has(table) .cx-empty { padding-inline: 0; }
 
 @media print { main table tbody tr:hover > td { background: transparent; } }
+
+/* The sort and filter tool (table-tools.css, the same file in every product) in the Operations colour. */
+html body th[data-tt]:focus-visible, html body .tt-menu :is(input, button):focus-visible { outline-color: var(--color-cx-accent); }
+html body main th[data-tt-on], html body .tt-bar button, html body .tt-menu > button[data-on] { color: var(--color-cx-accent); }
+html body .tt-menu input[type="checkbox"] { accent-color: var(--color-cx-accent); }

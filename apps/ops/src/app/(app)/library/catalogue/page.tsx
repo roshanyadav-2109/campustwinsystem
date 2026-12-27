@@ -154,7 +154,7 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
       )}
 
       <Section flush title={`${total} title${total === 1 ? "" : "s"}`}>
-        {!books.length ? <Empty>{q ? "Nothing matches." : "No books at this branch yet."}</Empty> : (
+        {!books.length ? <Empty>{q ? "Nothing matches." : <>No books at this branch yet. {s.canAct && <a href="#add" className={`${btnPrimary} ml-2`}>Add a book</a>}</>}</Empty> : (
           <Table head={[{ label: "Title" }, { label: "Accession" }, { label: "Shelf" }, { label: "Copies", right: true }, { label: "Out", right: true }, { label: "Free", right: true }, { label: "Tagged", right: true }]}>
             {books.map((b) => (
               <tr key={b.id} className={b.is_active ? "" : "opacity-60"}>
@@ -179,7 +179,7 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
       </Section>
 
       {s.canAct && (
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <div id="add" className="mt-6 grid scroll-mt-20 gap-4 lg:grid-cols-2">
           <Section title="Add a book">
             <ActionForm action={saveBook} reset className="space-y-3">
               <input type="hidden" name="branch" value={s.branch.id} />

@@ -34,7 +34,7 @@ export function TabletsManager({ devices, people, units, kindUnits, pinRequired,
     <div className="space-y-4">
       {msg && <p role={msg.error ? "alert" : "status"} className={`text-[13.5px] ${msg.error ? "text-cx-bad" : "text-cx-text-2"}`}>{msg.error ?? msg.ok}</p>}
       {code && (
-        <div className="rounded-md border-2 border-black bg-white p-4 text-black">
+        <div className="rounded-[14px] bg-cx-soft p-5 text-cx-text">
           <p className="text-[13px]">Type this code on the tablet at <span className="font-semibold">ops.campustwin.org/device</span>. It works once, for 10 minutes.</p>
           <p className="my-2 font-mono text-[40px] font-semibold tracking-[0.3em]">{code.code}</p>
           <button type="button" className={btnGhost} onClick={() => setCode(null)}>Done</button>

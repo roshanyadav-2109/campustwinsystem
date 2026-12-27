@@ -30,7 +30,7 @@ export function VerifyPass({ action, buses, bus }: { action: Action; buses: { id
       </form>
       {state?.error && <p role="alert" className="mt-2 text-[13px] text-cx-bad">{state.error}</p>}
       {r && (
-        <div className={`mt-3 rounded-md border p-3 text-[13.5px] ${r.result === "ok" ? "border-cx-ok" : "border-cx-bad"}`}>
+        <div className={`mt-3 rounded-[10px] p-3 text-[13.5px] ${r.result === "ok" ? "bg-[#e7f6ec]" : "bg-[#fdecec]"}`}>
           <Status tone={r.result === "ok" ? "ok" : "bad"}><span className="text-[15px] font-semibold text-cx-text">{LABEL[r.result] ?? r.result}</span></Status>
           {r.student && (
             <div className="mt-1.5 space-y-0.5 text-cx-text-2">

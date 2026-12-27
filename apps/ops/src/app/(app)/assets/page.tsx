@@ -58,7 +58,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
         {cat && !ctx.readOnly && !people && <Link className={btnGhost} href="?people=1">Who looks after what</Link>}
         {cat && !ctx.readOnly && !managing && <Link className={btnGhost} href="?fields=1">Extra fields</Link>}
         <a className={btnGhost} href={download}>Download list</a>
-        {writable.length > 0 && !adding && <Link className={btnGhost} href="?add=1">Add an asset</Link>}
+        {writable.length > 0 && !adding && <Link className={btnPrimary} href="?add=1">Add an asset</Link>}
       </PageHeader>
       <div className={kpiStrip}>
         <Kpi label="Assets" value={s.assets ?? 0} />
@@ -143,7 +143,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
                 </tr>
               ))}
             </Table>
-          ) : <Empty>{writable.length ? "No assets here yet. Add one to start the register." : "No assets here."}</Empty>}
+          ) : <Empty>No assets here{writable.length > 0 && !adding ? <> yet. <Link href="?add=1" className={`${btnPrimary} ml-2`}>Add an asset</Link></> : "."}</Empty>}
         </Section>
         {adding && (
           <section className="rounded-[14px] bg-cx-block p-5">

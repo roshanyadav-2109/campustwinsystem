@@ -78,7 +78,7 @@ export default async function BusesPage() {
 
       <div className="mt-4">
         <Section title="Buses" flush>
-          {f.buses.length === 0 ? <Empty>No buses yet.</Empty> : (
+          {f.buses.length === 0 ? <Empty>No buses yet. {t.writeGroups.length > 0 && <a href="#add" className={`${btnPrimary} ml-2`}>Add a bus</a>}</Empty> : (
             <ul>
               {f.buses.map((b) => (
                 <li key={b.id} className="px-5 py-3">
@@ -107,7 +107,7 @@ export default async function BusesPage() {
       </div>
 
       {t.writeGroups.length > 0 && (
-        <div className="mt-4">
+        <div id="add" className="mt-6 scroll-mt-20">
           <Section title="Add a bus">
             <ActionForm action={saveBus} className="grid items-end gap-3 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]" reset>
               <div><label className={labelCls} htmlFor="bc">Bus number</label><input id="bc" name="code" required placeholder="B5" className={inputCls} /></div>
