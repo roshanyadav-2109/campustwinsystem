@@ -384,7 +384,7 @@ export function AppShell({
               )}
               {role === "guardian" && <div className="sh-set"><LocaleSwitcher /></div>}
               {/* page background trial (owner, 16 Dec): remove once one is picked */}
-              <BgSwitch className="sh-set" />
+              {process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" && <BgSwitch className="sh-set" />}
               <a href="/pin/set" className="sh-row"><ShellIcon name="identification-card" size={18} />Set up or change PIN</a>
               <a href="/devices" className="sh-row"><ShellIcon name="phone" size={18} />My devices</a>
               <button type="button" className="sh-row" aria-haspopup="dialog" onClick={(e) => { e.currentTarget.closest("details")?.removeAttribute("open"); setMenuOpen(true); }}><ShellIcon name="sign-out" size={18} />{t("common.signOut")}</button>
@@ -418,7 +418,7 @@ export function AppShell({
             </div>
             <div className="flex-1 overflow-y-auto">{fullMenu(() => setOpen(false))}</div>
             {/* page background trial (owner, 16 Dec): phones; remove once one is picked */}
-            <BgSwitch className="px-4 pt-3" />
+            {process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" && <BgSwitch className="px-4 pt-3" />}
             {person}
           </aside>
         </div>

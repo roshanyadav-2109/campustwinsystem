@@ -12,7 +12,8 @@ comment on column core.official_domain.domain is 'A domain of the institution (c
 
 create or replace function core._email_official(p_account uuid, p_email text) returns boolean
 language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from core.official_domain d where d.account_id = p_account
+  -- a public domain never counts, even if a bad row got into the list (0985)
+  select exists (select 1 from core.official_domain d where d.account_id = p_account and not desk._public_domain(d.domain)
                     and d.domain in (lower(btrim(coalesce(p_email, ''))), lower(btrim(coalesce(substring(btrim(coalesce(p_email, '')) from '@([^@]+)$'), '')))))
 $$;
 
