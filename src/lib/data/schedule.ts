@@ -92,7 +92,8 @@ export async function sectionCells(slots: SlotRow[]): Promise<GridCells> {
     // a split lesson: every group's subject and teacher
     const title = [s.subject_id ? names.subject.get(s.subject_id) ?? "Subject" : "Free period", ...ex.map((e) => more.subject.get(e.subject_id) ?? "")].filter(Boolean).join(" / ");
     const sub = [s.staff_id ? names.staffName.get(s.staff_id) : undefined, ...ex.map((e) => (e.staff_id ? more.staffName.get(e.staff_id) : undefined))].filter(Boolean).join(", ") || undefined;
-    out[cellKey(s.day_of_week, s.period_no)] = { title, sub, room: s.room, tint: s.subject_id ?? undefined };
+    const staff = [s.staff_id, ...ex.map((e) => e.staff_id)].flatMap((id) => { const name = id ? names.staffName.get(id) ?? more.staffName.get(id) : undefined; return id && name ? [{ id, name }] : []; });
+    out[cellKey(s.day_of_week, s.period_no)] = { title, sub, room: s.room, tint: s.subject_id ?? undefined, staff };
   }
   return out;
 }

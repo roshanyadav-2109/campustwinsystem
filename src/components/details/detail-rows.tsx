@@ -17,7 +17,7 @@ function day(iso: string | null | undefined) {
 
 export type Fix = { href: string; label: string };
 /** need: its name in the list of important details (completeness) */
-type Line = { section: string; label: string; value: string | number | null | undefined; need?: string; edit?: OwnField };
+type Line = { section: string; label: string; value: string | number | null | undefined; need?: string; edit?: OwnField; staffId?: number | null };
 
 /** p: what the office holds. d: the signed-in student's own page (never for a parent), which adds what they may change. */
 export function detailFields({ p, d, higherEd, yearWord }: { p: MyProfile | null; d: MyDetails | null; higherEd: boolean; yearWord: string }): { fields: DetailField[]; missing: string[]; percent: number | null } {
@@ -53,7 +53,7 @@ export function detailFields({ p, d, higherEd, yearWord }: { p: MyProfile | null
     { section: A, label: "Roll number", value: d?.rollNo ?? p?.roll_no },
     { section: A, label: higherEd ? "Programme and section" : "Class and section", value: p?.class ?? d?.classSection },
   );
-  if (d) lines.push({ section: A, label: "Class teacher", value: d.classTeacher });
+  if (d) lines.push({ section: A, label: "Class teacher", value: d.classTeacher, staffId: d.classTeacherId });
   lines.push({ section: A, label: yearWord, value: d?.schoolYear ?? p?.year });
   if (p) lines.push(
     { section: A, label: "Date of admission", value: day(pr?.admission_date), need: "date of admission" },
@@ -112,7 +112,7 @@ export function detailFields({ p, d, higherEd, yearWord }: { p: MyProfile | null
 
   const fields = lines.map((l): DetailField => {
     const value = l.value == null ? "" : String(l.value);
-    return { section: l.section, label: l.label, value, gap: !value && !!l.need && missing.has(l.need), edit: l.edit };
+    return { section: l.section, label: l.label, value, gap: !value && !!l.need && missing.has(l.need), edit: l.edit, staffId: l.staffId };
   });
   return { fields, missing: done?.missing ?? [], percent: done?.percent ?? null };
 }
