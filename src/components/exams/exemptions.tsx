@@ -2,7 +2,7 @@
 // Exemptions and extensions of a college or university: attendance relaxation, more time for fees, and unlocking a lecture's attendance.
 // What waits for the person looking is on top; a row opens at the side with every approver's answer and the decision. The students
 // held back this semester are the second tab, ready to print.
-import { StudentName } from "@/ui/student-name";
+import { StaffFace, StudentName } from "@/ui/student-name";
 import { useState } from "react";
 import { askFeeExtension, decideRelaxation, cancelRelaxation, revokeRelaxation, approveMany } from "@/app/dashboard/relaxations/actions";
 import { onControl } from "@/components/teacher/go-row";
@@ -102,7 +102,7 @@ function Request({ r, mine, me, canRevoke, label }: { r: RelaxRow; mine: boolean
   const { pending, run, note } = useAct();
   return (
     <div className="flex flex-col gap-6">
-      <FactsTable facts={[["Student", r.student?.full_name], ["Admission no", r.student?.admission_no], ["Section", sectionOf(r)], ["Course", r.subject?.name], ["Day", r.on_date && day(r.on_date)], ["Will pay by", r.until && day(r.until)],
+      <FactsTable facts={[["Student", r.student && <StudentName key="st" id={r.student_id} name={r.student.full_name} />], ["Admission no", r.student?.admission_no], ["Section", sectionOf(r)], ["Course", r.subject?.name], ["Day", r.on_date && day(r.on_date)], ["Will pay by", r.until && day(r.until)],
         ["Reason", r.reason], ["Asked on", day(r.created_at)], ["Status", <StatusWord key="s" r={r} mine={mine} label={label} />]]} />
       <section>
         <h3 className="mb-3 text-[15.5px] font-semibold">Approvals</h3>
@@ -112,7 +112,7 @@ function Request({ r, mine, me, canRevoke, label }: { r: RelaxRow; mine: boolean
             return (
               <li key={i} className="flex items-start gap-2.5">
                 <span className="mt-0.5 w-[18px] shrink-0">{s ? <Sign kind={s.decision === "approved" ? "ok" : "no"} size={18} /> : <span className="block text-center tabular-nums">{i + 1}</span>}</span>
-                <span className="min-w-0"><b className="block font-semibold">{label(t)}</b>{s ? <>{cap(s.decision)}{s.staff?.full_name ? ` by ${s.staff.full_name}` : ""}{s.note ? <span className="block">{s.note}</span> : null}</> : r.status === "pending" ? "Waiting" : "Not asked"}</span>
+                <span className="min-w-0"><b className="block font-semibold">{label(t)}</b>{s ? <>{cap(s.decision)}{s.staff?.full_name ? <> by <StaffFace id={s.staff_id} name={s.staff.full_name} size={20} /> {s.staff.full_name}</> : ""}{s.note ? <span className="block">{s.note}</span> : null}</> : r.status === "pending" ? "Waiting" : "Not asked"}</span>
               </li>);
           })}
         </ol>
