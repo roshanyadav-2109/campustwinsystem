@@ -67,7 +67,8 @@ html[data-twin] .ctdemo{display:none} /* the demo's own pill would lie on the pa
 @keyframes twk-j{from{opacity:0;transform:translateY(46px) scale(.5)}}
 .twk-row{display:flex;align-items:center;gap:14px;min-height:44px}
 .twd-root .twcap{flex:1;min-width:0;margin:0;font-size:17px;font-weight:500;line-height:24px;letter-spacing:-.006em;text-wrap:pretty}
-.twcap.soft{color:#c3c7cf;font-weight:400}
+/* said outright: the products colour every p themselves */
+.twd-root .twk .twcap{color:#fff}.twd-root .twk .twcap.soft{color:#c3c7cf;font-weight:400}.twk .twcap :is(span,i){color:inherit}
 .twcap i{font-style:normal;animation:twcap-in .16s ease-out both}
 @keyframes twcap-in{from{opacity:0}}
 .twk-acts{display:flex;flex:none;gap:6px}
