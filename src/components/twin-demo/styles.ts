@@ -46,8 +46,19 @@ export const TWIN_CSS = `
 .twd-beta+.twd-ib{margin-left:auto}
 .twd-sheet{display:flex;flex:1;min-height:0;flex-direction:column;border-radius:12px;background:#fff;overflow:hidden}
 html[data-twin] .ctdemo{display:none} /* the demo's own pill would lie on the panel */
-/* at work: one clean line round the page, and nothing else over it */
-.twd-shield{position:fixed;inset:0;z-index:9994;cursor:progress;box-shadow:inset 0 0 0 4px #2f7de1}
+.twd-shield{position:fixed;inset:0;z-index:9994;cursor:progress}
+/* the light from the corners (owner, 27 Dec 2026): Twin's yellow, orange and red, soft, with no line anywhere. It tells the state:
+   low while it listens, full and moving while it works, one slow yellow breath when it is the person's turn, gone when done */
+.twd-glow{position:fixed;inset:0;z-index:9993;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .7s var(--twd-ease)}
+.twd-glow i{position:absolute;inset:0}
+.twd-glow .e{box-shadow:inset 0 0 70px rgba(255,122,24,.42),inset 0 0 16px rgba(242,80,28,.34)}
+.twd-glow .a{background:radial-gradient(38vmax 24vmax at 0 0,rgba(226,52,14,.62),rgba(255,122,24,.26) 46%,rgba(255,170,60,0) 74%),radial-gradient(42vmax 26vmax at 100% 100%,rgba(232,62,16,.6),rgba(255,132,28,.26) 46%,rgba(255,178,64,0) 74%)}
+.twd-glow .b{background:radial-gradient(38vmax 24vmax at 100% 0,rgba(255,138,28,.6),rgba(255,176,60,.24) 48%,rgba(255,198,74,0) 74%),radial-gradient(42vmax 26vmax at 0 100%,rgba(255,146,30,.6),rgba(255,184,66,.24) 48%,rgba(255,198,74,0) 74%)}
+.twd-glow.ask{opacity:.5}.twd-glow.run{opacity:1}.twd-glow.hand{opacity:.62}
+.twd-glow.ask i{animation:twd-gl 3.4s ease-in-out infinite alternate}
+.twd-glow.run .a{animation:twd-gl 1.9s ease-in-out infinite alternate}.twd-glow.run .b{animation:twd-gl 1.9s ease-in-out infinite alternate-reverse}
+.twd-glow.hand .a{opacity:0}.twd-glow.hand .b{animation:twd-gl 2.6s ease-in-out infinite alternate}
+@keyframes twd-gl{from{opacity:1}to{opacity:.42}}
 /* the bar: black like a caption, the jelly standing on it */
 .twk{position:fixed;z-index:9997;left:var(--mid,50%);bottom:28px;width:max-content;min-width:min(520px,calc(100vw - 32px));max-width:min(760px,calc(var(--room,100vw) - 40px));transform:translateX(-50%);padding:14px 14px 14px 104px;border-radius:18px;background:#141518;color:#fff;box-shadow:0 18px 44px rgba(10,14,24,.28);transition:left .35s var(--twd-ease);animation:twk-in .5s cubic-bezier(.2,1.2,.35,1)}
 @keyframes twk-in{from{opacity:0;transform:translate(-50%,60px)}}
@@ -76,7 +87,7 @@ html[data-twin] .ctdemo{display:none} /* the demo's own pill would lie on the pa
 .twk li button{overflow:hidden;max-width:min(330px,100%);padding:9px 13px;border:0;border-radius:10px;background:rgba(255,255,255,.09);color:#fff;font-size:13.5px;line-height:20px;text-align:left;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 .twk li button:hover{background:rgba(255,255,255,.18)}
 .twk-bar{position:absolute;left:18px;right:18px;bottom:0;height:3px;border-radius:3px;overflow:hidden}
-.twk-bar i{display:block;height:100%;border-radius:3px;background:#6db3f8;transform-origin:0 0;transition:transform .5s var(--twd-ease)}
+.twk-bar i{display:block;height:100%;border-radius:3px;background:#ff8a1c;transform-origin:0 0;transition:transform .5s var(--twd-ease)}
 .twd-root .twk :focus-visible{outline-color:#fff}
 .twd-wave{display:flex;flex:none;align-items:center;gap:3px;height:26px}
 .twd-wave i{display:block;width:3px;height:6px;border-radius:2px;background:currentColor;animation:twd-wv .9s ease-in-out infinite}
@@ -85,12 +96,12 @@ html[data-twin] .ctdemo{display:none} /* the demo's own pill would lie on the pa
 .twd-cursor{position:fixed;left:0;top:0;z-index:10000;pointer-events:none;will-change:transform}
 .twd-cursor svg{display:block;filter:drop-shadow(0 3px 5px rgba(12,31,61,.35));transform-origin:0 0}
 .twd-cursor.twd-click svg{animation:twd-press .25s}
-.twd-ring{position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:50%;border:3px solid #2f7de1;opacity:0}
+.twd-ring{position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:50%;border:3px solid #ff8a1c;opacity:0}
 .twd-cursor.twd-click .twd-ring{animation:twd-ring .45s ease-out}
 @keyframes twd-press{40%{transform:scale(.82)}}
 @keyframes twd-ring{0%{opacity:.95;transform:scale(.3)}100%{opacity:0;transform:scale(1.6)}}
 .twd-chip{position:absolute;left:26px;top:30px;white-space:nowrap;background:#0c1f3d;border-radius:8px;padding:7px 11px;font:500 13px/1.2 "Inter",system-ui,sans-serif;color:#fff}
-.twd-mark{outline:3px solid #6db3f8!important;outline-offset:3px;border-radius:6px;transition:outline-color .3s}
+.twd-mark{outline:3px solid #ff8a1c!important;outline-offset:3px;border-radius:6px;transition:outline-color .3s}
 @media (max-width:1023px){:root{--twd-left:0px;--twd-top:56px}.twd-side{left:0;width:auto;padding:0;animation-name:twd-up}.twd-sheet{border-radius:12px 12px 0 0}@keyframes twd-up{from{transform:translateY(100%)}}}
 @media (prefers-reduced-motion:reduce){.twd-root *,.twd-root *::before,.twd-root *::after,.twd-side{animation:none!important;transition:none!important}}
 /* phones: the two buttons are their pictures only, so the top bar fits (the words stay for screen readers) */

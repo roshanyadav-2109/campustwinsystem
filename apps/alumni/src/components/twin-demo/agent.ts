@@ -1,5 +1,5 @@
 // Twin Agent step-runner (investor demo, demo builds only). SAME FILE in CampusTwin and every Eternity app. It drives the real
-// page like a person would: a blue cursor moves, fields are typed at human speed, options picked, a bundled sample file
+// page like a person would: an orange cursor moves, fields are typed at human speed, options picked, a bundled sample file
 // attached, buttons pressed. Progress is kept in sessionStorage so a full page load resumes at the next step. A step whose
 // target does not appear in time is narrated and skipped, never stalled. The person can take the page over at any moment and give it
 // back, and a form that goes to other people always ends in their hands.
@@ -117,7 +117,7 @@ function setValue(el: HTMLElement, v: string) {
 }
 
 // ---------- the cursor ----------
-const CURSOR_SVG = `<svg width="30" height="40" viewBox="0 0 26 36" aria-hidden="true"><path d="M2 2 L2 28 L8.6 22 L13 32.4 L17.6 30.4 L13.3 20.4 L22.4 20.4 Z" fill="#2f7de1" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
+const CURSOR_SVG = `<svg width="30" height="40" viewBox="0 0 26 36" aria-hidden="true"><defs><linearGradient id="twd-cur" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffae2e"/><stop offset=".5" stop-color="#ff7a18"/><stop offset="1" stop-color="#d92a08"/></linearGradient></defs><path d="M2 2 L2 28 L8.6 22 L13 32.4 L17.6 30.4 L13.3 20.4 L22.4 20.4 Z" fill="url(#twd-cur)" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
 function cursorEl(): HTMLElement {
   let c = document.querySelector<HTMLElement>(".twd-cursor");
   if (!c) {

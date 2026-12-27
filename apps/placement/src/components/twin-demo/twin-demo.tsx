@@ -89,6 +89,8 @@ function Twin({ ctx, pages, variant }: { ctx: TwinCtx; pages?: Page[]; variant: 
         <div className="twd-root">
           <style>{TWIN_CSS}</style>
           {(shown === "full" || shown === "side") && <Chat ctx={ctx} mode={shown} onMode={setView} onClose={() => setView(null)} />}
+          {/* always there, so that it can fade in and out */}
+          <div className={`twd-glow ${stage?.at === "ask" ? "ask" : st.phase}`} aria-hidden><i className="e" /><i className="a" /><i className="b" /></div>
           {working && <Working st={st} onAgain={openAgent} />}
           {stage?.at === "in" && <Stage ctx={ctx} onGone={landed} />}
           {stage?.at === "ask" && <Ask ctx={ctx} pages={stage.pages} onClose={closeAsk} />}
