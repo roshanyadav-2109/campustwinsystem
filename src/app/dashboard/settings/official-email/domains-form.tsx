@@ -34,7 +34,7 @@ export function Domains({ domains, canEdit }: { domains: string[]; canEdit: bool
       )}
       {canEdit ? (
         <form className="mt-6 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (wanted) act.run(() => save([...domains, wanted]), () => setMore(""), `${wanted} added`); }}>
-          <div className="min-w-0 flex-1"><Field label="Add a domain" htmlFor="domains"><Input id="domains" required value={more} onChange={(e) => setMore(e.target.value)} placeholder="college.edu" autoComplete="off" /></Field></div>
+          <div className="min-w-0 flex-1"><Field label="Add a domain, or a complete address if you use Gmail" htmlFor="domains"><Input id="domains" required value={more} onChange={(e) => setMore(e.target.value)} placeholder="college.edu or school@gmail.com" autoComplete="off" /></Field></div>
           <Btn kind="primary" type="submit" disabled={act.pending || !wanted}>{act.pending ? "Saving" : "Add"}</Btn>
         </form>
       ) : <p className="mt-5">Only the main admin or the IT coordinator can change this.</p>}
@@ -43,7 +43,7 @@ export function Domains({ domains, canEdit }: { domains: string[]; canEdit: bool
         onConfirm={() => act.run(() => save(domains.filter((d) => d !== asking)), () => setAsking(null), `${asking} removed`)}>
         No new office login can be made with it, in any Eternity product.
       </ConfirmDialog>
-      <p className="mt-4 text-[13px] text-[var(--ct-muted)]">Office logins such as office@college.edu must use one of these. Personal emails are not allowed.{domains.length === 0 && " Until you add one, nobody new can be given an office role."}</p>
+      <p className="mt-4 text-[13px] text-[var(--ct-muted)]">Office logins such as office@college.edu must use one of these. No domain of your own? Add each office address in full, like school@gmail.com.{domains.length === 0 && " Until you add one, nobody new can be given an office role."}</p>
       <Notice said={act.said} onClose={act.hush} />
     </div>
   );
