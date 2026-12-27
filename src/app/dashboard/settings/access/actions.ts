@@ -81,12 +81,12 @@ export async function giveAccess(input: GiveAccessInput): Promise<Result> {
     let staffId = input.staffId;
     if (staffId) {
       const { error } = await supabase.from("staff").update({ email, role: role as never, ...withPhone }).eq("id", staffId);
-      if (error) return { ok: false, error: "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
+      if (error) return { ok: false, error: error.code === "P0001" ? error.message : "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
     } else {
       if (!name) return { ok: false, error: "Please type the person's full name." };
       if (!isGender(input.gender)) return { ok: false, error: "Please choose the person's gender." };
       const { data, error } = await supabase.from("staff").insert({ full_name: name, gender: input.gender, email, role: role as never, ...withPhone } as never).select("id").single();
-      if (error || !data) return { ok: false, error: "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
+      if (error || !data) return { ok: false, error: error?.code === "P0001" ? error.message : "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
       staffId = data.id;
     }
     if (input.dashboard === "class_teacher" && input.sectionId) {

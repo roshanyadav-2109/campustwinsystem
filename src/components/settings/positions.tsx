@@ -331,13 +331,14 @@ function ExamCell({ info, act }: { info: ExamCellInfo; act: Act }) {
   );
 }
 function ExamCellForm({ info, act }: { info: ExamCellInfo; act: Act }) {
-  const [email, setEmail] = useState(info.domains[0] ? `examcell@${info.domains[0]}` : "");
+  const domain = info.domains.find((d) => !d.includes("@")); // the list may also hold complete addresses (1162)
+  const [email, setEmail] = useState(domain ? `examcell@${domain}` : "");
   const [name, setName] = useState("Exam Cell");
   const close = useClosePanel();
   return (
     <PanelForm act={act} save="Create login" ready={!!email.trim() && !!name.trim()} onSave={() => act.run(() => createExamCellLogin(email, name), close)}>
       <p>Papers, hall tickets, seating, scripts, marks and results are done from this login. The head and the office see published results only.</p>
-      <Field label="Email" htmlFor="ec-email"><Input id="ec-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={`examcell@${info.domains[0]}`} /></Field>
+      <Field label="Email" htmlFor="ec-email"><Input id="ec-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={domain ? `examcell@${domain}` : "examcell.college@gmail.com"} /></Field>
       <Field label="Name shown" htmlFor="ec-name"><Input id="ec-name" required value={name} onChange={(e) => setName(e.target.value)} /></Field>
     </PanelForm>
   );
