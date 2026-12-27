@@ -36,7 +36,7 @@ export async function saveInstitutionDomains(school: number, text: string): Prom
   if (!u) return { ok: false, error: "Not allowed." };
   const h = await csmHealth(u.email, Number(school));
   if (!h.account_id) return { ok: false, error: h.error ?? "Not available." };
-  if (!list.length) return { ok: false, error: "Enter at least one domain, like school.edu.in." };
+  if (!list.length) return { ok: false, error: "Enter a domain like school.edu.in, or a complete address like school@gmail.com." };
   const r = await csmSetDomains(u.email, h.account_id, list);
   if (r.error) return { ok: false, error: r.error };
   revalidatePath("/console", "layout");
