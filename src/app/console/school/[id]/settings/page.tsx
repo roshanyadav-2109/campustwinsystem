@@ -55,7 +55,7 @@ export default async function SettingsZone({ params }: { params: Promise<{ id: s
                   <p className={hint}>A hex value, used for the sign-in accent</p>
                 </div>
                 <LogoUpload kind="school" id={s.id} name={s.name} url={s.logo_url} />
-                <div className="sm:col-span-2"><DrawingUpload kind="school" id={s.id} url={(art as { login_art_url: string | null } | null)?.login_art_url ?? null} color={s.primary_color} /></div>
+                <div className="sm:col-span-2"><DrawingUpload kind="school" id={s.id} name={s.name} url={(art as { login_art_url: string | null } | null)?.login_art_url ?? null} color={s.primary_color} /></div>
               </div>
               <div className="flex justify-end border-t border-cx-line pt-4"><button className={btnPrimary}>Save branding</button></div>
             </form>

@@ -80,7 +80,7 @@ export default async function OnboardingDetail({ params }: { params: Promise<{ i
             <Section title="Sign-in page">
               <div className="space-y-4">
                 <LogoUpload kind={inst.kind === "university" ? "university" : "school"} id={inst.id} name={o.name} url={page.logo_url} />
-                <DrawingUpload kind={inst.kind === "university" ? "university" : "school"} id={inst.id} url={page.login_art_url} color={page.primary_color} />
+                <DrawingUpload kind={inst.kind === "university" ? "university" : "school"} id={inst.id} name={o.name} url={page.login_art_url} color={page.primary_color} />
               </div>
             </Section>
           )}

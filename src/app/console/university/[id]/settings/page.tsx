@@ -47,7 +47,7 @@ export default async function UniversitySettingsZone({ params }: { params: Promi
               </div>
             </div>
             <div className="sm:col-span-2"><LogoUpload kind="university" id={u.id} name={u.name} url={u.logo_url} /></div>
-            <div className="sm:col-span-2"><DrawingUpload kind="university" id={u.id} url={(art as { login_art_url: string | null } | null)?.login_art_url ?? null} color={u.primary_color} /></div>
+            <div className="sm:col-span-2"><DrawingUpload kind="university" id={u.id} name={u.name} url={(art as { login_art_url: string | null } | null)?.login_art_url ?? null} color={u.primary_color} /></div>
             <div className="sm:col-span-2"><button className={btnPrimary}>Save branding</button></div>
           </form>
         </Section>
