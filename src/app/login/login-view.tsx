@@ -89,9 +89,9 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
   async function submitPassword(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
-    setBusy("password"); setPwError(null); setError(false); setErrorCode(null);
+    setBusy("password"); setPwError(null); setError(false);
     const r = withPin ? await pinSignIn(email, password, params.get("next")) : await passwordSignIn(email, password, params.get("next"));
-    if (!r.ok) { setPwError(r.error); setBusy(null); return; }
+    if (!r.ok) { setPwError(r.error); setBusy(null); setPassword(""); if (withPin) setTimeout(() => document.getElementById("pin-0")?.focus(), 0); return; }
     window.location.assign(r.to); // eslint-disable-line @next/next/no-location-assign-relative-destination
   }
   async function fingerprint() {
@@ -136,20 +136,50 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
     setBusy(null); setNewHere(!known); setStep("secret");
   }
 
-  // "Forgot PIN?": Google / Microsoft, then a new PIN (no office needed)
-  const pinView = (
-    <div className="w-full max-w-[360px]">
-      <h1 className={H1}>Set a new PIN</h1>
-      <p className="mt-1.5 text-[14px] text-[#17181b]">Confirm with {which}, then choose a new PIN.</p>
-      <div className="mt-5 grid gap-2">
-        {withGoogle && way("google", "/pin/set")}{withMicrosoft && way("microsoft", "/pin/set")}
-        {!withGoogle && !withMicrosoft && <p className="text-[14px] font-medium">Google and Microsoft sign-in are off here, so ask your {office} for a link to set your PIN.</p>}
-      </div>
-      <button type="button" className={`mt-4 ${LINK}`} onClick={() => setPinHelp(false)}>Back</button>
+  // After Next, one screen with only what this person needs (owner, 28 Dec 2026): their PIN, or for someone new (and for a
+  // forgotten PIN) Google / Microsoft and then a new PIN. No fingerprint, no other buttons.
+  const restart = () => { setStep("email"); setPassword(""); setPwError(null); setNewHere(false); setPinHelp(false); };
+  const who = (
+    <p className="mt-2 flex items-center justify-center gap-2 text-[15px]"><span className="min-w-0 truncate">{email}</span>
+      <button type="button" className={`shrink-0 ${LINK}`} onClick={restart}>Change</button></p>
+  );
+  const problem = pwError && <p role="alert" className="mt-4 text-[14px] font-medium text-[#b00012]">{pwError}</p>;
+  const confirmView = (
+    <div key="confirm" className="ct-step w-full max-w-[360px] text-center">
+      <h1 className={H1}>{newHere ? "Set your PIN" : "Reset your PIN"}</h1>
+      {who}
+      {withGoogle || withMicrosoft ? (<>
+        <p className="mt-6 text-[14px]">First, confirm it&apos;s you</p>
+        <div className="mt-3 grid gap-2">{withGoogle && way("google", "/pin/set", "Confirm with")}{withMicrosoft && way("microsoft", "/pin/set", "Confirm with")}</div>
+      </>) : <p className="mt-6 text-[14px] font-medium">Ask your {office} for a link to set your PIN.</p>}
+      {!newHere && <button type="button" className={`mt-6 ${LINK}`} onClick={() => setPinHelp(false)}>Back</button>}
     </div>
   );
+  // the sixth digit signs in by itself, so there is no button to press
+  const pinView = (
+    <form key="pin" onSubmit={submitPassword} className="ct-step w-full max-w-[360px] text-center" aria-busy={busy === "password"}>
+      <h1 className={H1}>Enter your PIN</h1>
+      {who}
+      <div className="mt-7"><PinBoxes value={password} onChange={(v) => { setPassword(v); if (v) setPwError(null); }} onFull={() => (document.getElementById("pin-go") as HTMLButtonElement | null)?.click()} /></div>
+      {problem}
+      <button id="pin-go" type="submit" tabIndex={-1} className="sr-only">Sign in</button>
+      <div className="mt-6 flex h-6 items-center justify-center">
+        {busy === "password" ? <span role="status" className="flex items-center gap-2 text-[14px]"><Spinner />Signing in</span>
+          : <button type="button" className={LINK} onClick={() => { setPinHelp(true); setPwError(null); }}>Forgot PIN?</button>}
+      </div>
+    </form>
+  );
+  const passwordView = (
+    <form key="password" onSubmit={submitPassword} className="ct-step w-full max-w-[360px] text-center">
+      <h1 className={H1}>Enter your password</h1>
+      {who}
+      <input type="password" required autoFocus aria-label="Password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={`mt-6 ${FIELD}`} />
+      {problem}
+      <button type="submit" disabled={busy !== null} className={`mt-3 ${RED}`} style={REDBG}>Sign in{busy === "password" && <span className="absolute right-4"><Spinner /></span>}</button>
+    </form>
+  );
 
-  const form = pinHelp ? pinView : (
+  const form = step === "secret" ? (owner ? passwordView : newHere || pinHelp ? confirmView : pinView) : (
     <div className="w-full max-w-[360px]">
       {campuses.length > 1 && (
         <select aria-label="Campus" value={campuses.find((c) => c.current)?.href ?? ""} onChange={(e) => window.location.assign(e.target.value)}
@@ -157,7 +187,7 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
           {campuses.map((c) => <option key={c.href} value={c.href}>{c.name}</option>)}
         </select>
       )}
-      <h1 className={H1}>Sign in</h1>
+      <h1 className={`text-center ${H1}`}>Sign in</h1>
       {pinSet && !message && <p role="status" className="mt-4 rounded-[8px] bg-[#e9f9ee] px-4 py-3 text-[14px] font-medium text-[#17181b]">Your PIN is set. Sign in with your email and PIN.</p>}
       {message && !error && /^(expired|handoff|(?:google|microsoft)_expired)$/.test(errorCode ?? "") ? (
         <div role="alert"><EmptyState art="session-expired" size={170} title="Sign-in expired" hint={message} /></div>
@@ -183,39 +213,15 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
         </button>
       </div>
       <p className="my-4 text-center text-[13px] font-semibold text-[#17181b]">or</p>
-      {/* the email and Next; then the six PIN boxes, or "You're new here" with Google / Microsoft (owner, 25 Dec 2026) */}
-      <form onSubmit={(e) => { e.preventDefault(); if (step === "email") void next(); else submitPassword(e); }} className="grid gap-2.5">
-        {step === "email" ? (
-          <label className="grid gap-1 text-[13px] font-semibold text-[#17181b]"><span>Email<span data-req aria-hidden="true" className="ml-0.5 text-[#d90000]">*</span></span>
-            <input type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={FIELD} placeholder="you@example.com" />
-          </label>
-        ) : (
-          <p className="flex items-center gap-2 text-[14px] font-semibold text-[#17181b]"><span className="min-w-0 truncate">{email}</span>
-            <button type="button" className={`shrink-0 ${LINK}`} onClick={() => { setStep("email"); setPassword(""); setPwError(null); setNewHere(false); }}>Change</button></p>
-        )}
-        {step === "secret" && !owner && newHere && (
-          <>
-            <div className="rounded-[8px] bg-[#e9f4ff] px-3.5 py-3 text-[14px] text-[#17181b]"><b className="block text-[15px]">You&apos;re new here</b>Set your PIN: confirm it&apos;s you with {which} first.</div>
-            <div className="grid gap-2">{withGoogle && way("google", "/pin/set")}{withMicrosoft && way("microsoft", "/pin/set")}</div>
-          </>
-        )}
-        {step === "secret" && !newHere && (withPin ? (
-          <div className="grid gap-1 text-[13px] font-semibold text-[#17181b]"><span id="pin-label">PIN<span data-req aria-hidden="true" className="ml-0.5 text-[#d90000]">*</span></span>
-            <PinBoxes value={password} onChange={setPassword} onFull={() => (document.getElementById("pin-go") as HTMLButtonElement | null)?.click()} />
-          </div>
-        ) : (
-          <label className="grid gap-1 text-[13px] font-semibold text-[#17181b]"><span>Password<span data-req aria-hidden="true" className="ml-0.5 text-[#d90000]">*</span></span>
-            <input type="password" required autoFocus autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={FIELD} />
-          </label>
-        ))}
+      <form onSubmit={(e) => { e.preventDefault(); void next(); }} className="grid gap-2.5">
+        <label className="grid gap-1 text-[13px] font-semibold text-[#17181b]"><span>Email<span data-req aria-hidden="true" className="ml-0.5 text-[#d90000]">*</span></span>
+          <input type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={FIELD} placeholder="you@example.com" />
+        </label>
         {pwError && <p role="alert" className="text-[14px] font-medium text-[#b00012]">{pwError}</p>}
-        {!(step === "secret" && newHere) && (
-          <button id="pin-go" type="submit" disabled={busy !== null} className={`mt-1 ${RED}`} style={REDBG}>
-            {step === "email" ? "Next" : "Sign in"}{busy === "password" && <span className="absolute right-4"><Spinner /></span>}
-          </button>
-        )}
+        <button type="submit" disabled={busy !== null} className={`mt-1 ${RED}`} style={REDBG}>
+          Next{busy === "password" && <span className="absolute right-4"><Spinner /></span>}
+        </button>
       </form>
-      {!owner && <p className="mt-4"><button type="button" className={LINK} onClick={() => setPinHelp(true)}>Forgot PIN?</button></p>}
     </div>
   );
 
@@ -225,7 +231,7 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
   const institution = (side: React.ReactNode) => (
     <div className="grid min-h-dvh bg-white text-[#17181b] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       {side}
-      <main className="relative flex min-h-[640px] flex-col items-center justify-center px-6 pb-20 pt-[176px] sm:px-12"><BrandTop brand={brand} />{form}{poweredBy}</main>
+      <main className={`relative flex min-h-[640px] flex-col items-center px-6 pb-20 sm:px-12 lg:justify-center ${brand.logo ? "pt-[190px]" : "pt-[116px]"}`}><BrandTop brand={brand} />{form}{poweredBy}</main>
     </div>
   );
 
