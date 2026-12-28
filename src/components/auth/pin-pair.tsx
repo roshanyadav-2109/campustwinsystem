@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { primaryCls } from "@/components/auth/classes";
+import { Dots } from "@/components/auth/dots";
 import { PinBoxes } from "@/components/auth/pin-boxes";
 
 // A new PIN in two steps (owner, 25 Dec 2026): "Set your PIN" in six boxes (the sixth digit moves on), then "Type it again", Save. Used to set or
@@ -24,7 +25,7 @@ export function PinPair({ submit, label, title = "Set your PIN" }: { submit: (pi
       <h1 className={H1}>Type it again</h1>
       <div className="mt-7"><PinBoxes id="pin-b" label="The same PIN again" value={again} onChange={(v) => { setAgain(v); setError(null); }} /></div>
       {error && <p role="alert" className="mt-2 text-[14px] font-medium text-[#b00012]">{error}</p>}
-      <button type="submit" className={`mt-7 ${primaryCls}`} disabled={busy || again.length !== 6}>{busy ? "Saving…" : label}</button>
+      <button type="submit" className={`mt-7 ${primaryCls}`} disabled={busy || again.length !== 6}>{busy ? <><Dots /><span className="sr-only">Saving</span></> : label}</button>
       <button type="button" className="mt-4 text-[13px] font-semibold underline underline-offset-[3px]" onClick={() => { setSecond(false); setPin(""); setAgain(""); setError(null); }}>Back</button>
     </form>
   ) : (

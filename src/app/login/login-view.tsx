@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useT } from "@/i18n/provider";
 import { EmptyState } from "@/components/ui/empty";
 import { BrandTop } from "@/components/auth/brand-top";
+import { Dots } from "@/components/auth/dots";
 import { BrandMotion } from "@/components/auth/brand-motion";
 import type { Brand } from "@/lib/brand-server";
 import { passwordSignIn, pinSignIn } from "@/app/two-step/actions";
@@ -46,9 +47,6 @@ function errorText(code: string, office: string, owner: boolean): string | null 
   }
 }
 
-function Spinner() {
-  return <span className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-cx-line-strong border-t-cx-text" />;
-}
 
 
 export type LoginKind = "company" | "campus" | "own";
@@ -124,7 +122,7 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
   const way = (p: "google" | "microsoft", to?: string, verb = "Continue with") => (
     <button key={p} onClick={() => provider(p, to)} disabled={busy !== null} className={WAY}>
       <span className={WAY_MARK}>{p === "google" ? <GoogleMark /> : <MicrosoftMark />}</span>{verb} {p === "google" ? "Google" : "Microsoft"}
-      {busy === p && <span className="absolute right-4"><Spinner /></span>}
+      {busy === p && <span className="absolute right-4 top-1/2 flex -translate-y-1/2"><Dots /></span>}
     </button>
   );
   const [newHere, setNewHere] = useState(false);
@@ -165,7 +163,7 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
       {problem}
       <button id="pin-go" type="submit" tabIndex={-1} className="sr-only">Sign in</button>
       <div className="mt-6 flex h-6 items-center justify-center">
-        {busy === "password" ? <span role="status" className="flex items-center gap-2 text-[14px]"><Spinner />Signing in</span>
+        {busy === "password" ? <span role="status" className="flex items-center gap-2 text-[14px]"><Dots /><span className="sr-only">Signing in</span></span>
           : <button type="button" className={LINK} onClick={() => { setPinHelp(true); setPwError(null); }}>Forgot PIN?</button>}
       </div>
     </form>
@@ -176,7 +174,7 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
       {who}
       <input type="password" required autoFocus aria-label="Password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={`mt-6 ${FIELD}`} />
       {problem}
-      <button type="submit" disabled={busy !== null} className={`mt-3 ${RED}`} style={REDBG}>Sign in{busy === "password" && <span className="absolute right-4"><Spinner /></span>}</button>
+      <button type="submit" disabled={busy !== null} className={`mt-3 ${RED}`} style={REDBG}>Sign in{busy === "password" && <span className="absolute right-4 top-1/2 flex -translate-y-1/2"><Dots /></span>}</button>
     </form>
   );
 
@@ -210,7 +208,7 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
         {process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" && !owner && <button type="button" disabled className={WAY} title="Zoho sign-in is coming soon"><span className={WAY_MARK}><ZohoMark /></span>Continue with Zoho</button>}
         <button onClick={fingerprint} disabled={busy !== null} className={WAY}>
           <span className={WAY_MARK}><TouchIdMark /></span>Sign in with fingerprint
-          {busy === "fingerprint" && <span className="absolute right-4"><Spinner /></span>}
+          {busy === "fingerprint" && <span className="absolute right-4 top-1/2 flex -translate-y-1/2"><Dots /></span>}
         </button>
       </div>
       <p className="my-4 text-center text-[13px] font-semibold text-[#17181b]">or</p>
@@ -220,7 +218,7 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
         </label>
         {pwError && <p role="alert" className="text-[14px] font-medium text-[#b00012]">{pwError}</p>}
         <button type="submit" disabled={busy !== null} className={`mt-1 ${RED}`} style={REDBG}>
-          Next{busy === "password" && <span className="absolute right-4"><Spinner /></span>}
+          Next{busy === "password" && <span className="absolute right-4 top-1/2 flex -translate-y-1/2"><Dots /></span>}
         </button>
       </form>
     </div>
