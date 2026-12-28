@@ -45,15 +45,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const bare = (host ?? "").split(":")[0].toLowerCase();
   const ownDomain = !!brand.schoolId && !!bare && !/(^|\.)campustwin\.org$/.test(bare) && !/(^|\.)localhost$|^127\.0\.0\.1$/.test(bare);
   const kind = owner ? "company" : ownDomain || (sandbox && (await searchParams).look === "own") ? "own" : "campus";
-  // links a payment gateway checks for on the institution's site
+  // About us, Contact us and the policy links are hidden here for now (owner, 28 Dec 2026); the pages still open at /policies/<page>,
+  // which is where a payment gateway checks them
   return (<>
     {sandbox && <p className="px-4 pt-4 text-center text-[13px]"><a href="/sandbox" className="font-medium text-[#2a5ee0] hover:underline">Demo environment: one-click sign-in for every role</a></p>}
     <LoginView brand={brand} kind={kind} methods={methods} office={office} campuses={campuses} />
-    {!owner && brand.schoolId && (
-      <footer className="flex flex-wrap justify-center gap-x-4 gap-y-1 px-4 py-3 text-[12px] text-ink-500">
-        {[["about", "About us"], ["contact", "Contact us"], ["privacy", "Privacy policy"], ["terms", "Terms and conditions"], ["refund", "Refund and cancellation"], ["delivery", "Service delivery"]].map(([k, l]) => (
-          <a key={k} href={`/policies/${k}`} className="hover:underline">{l}</a>))}
-      </footer>
-    )}
   </>);
 }
