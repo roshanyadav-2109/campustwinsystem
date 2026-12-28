@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useT } from "@/i18n/provider";
 import { EmptyState } from "@/components/ui/empty";
 import { BrandTop } from "@/components/auth/brand-top";
+import { BrandMotion } from "@/components/auth/brand-motion";
 import type { Brand } from "@/lib/brand-server";
 import { passwordSignIn, pinSignIn } from "@/app/two-step/actions";
 import { fingerprintSignIn } from "@/components/auth/fingerprint-sign-in";
@@ -249,10 +250,10 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
   );
   const ownPage = institution(
     <aside aria-hidden className={`relative min-h-[160px] overflow-hidden lg:block lg:min-h-dvh ${brand.loginImage ? "" : "hidden"}`} style={{ background: color }}>
-      {brand.loginImage && <img src={brand.loginImage} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+      {brand.loginImage ? <img src={brand.loginImage} alt="" className="absolute inset-0 h-full w-full object-cover" /> : <BrandMotion color={color} />}
     </aside>,
   );
-  const campusPage = institution(<aside aria-hidden className="hidden lg:block lg:min-h-dvh" style={{ background: color }} />);
+  const campusPage = institution(<aside aria-hidden className="relative hidden overflow-hidden lg:block lg:min-h-dvh" style={{ background: color }}><BrandMotion color={color} /></aside>);
 
   if (kind === "company") return (<>{preview}{companyPage}</>);
   if (kind === "own") return (<>{preview}{ownPage}</>);
