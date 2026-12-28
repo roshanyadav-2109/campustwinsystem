@@ -184,8 +184,9 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
         <div className="flex h-[60px] items-center rounded-[8px] bg-[#f3f4f6] pl-5 pr-[7px] focus-within:bg-white focus-within:shadow-[inset_0_0_0_1.5px_#6b6e75]">
           <input type="email" required aria-label="Email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email"
             className="h-full min-w-0 flex-1 bg-transparent text-[17px] text-[#17181b] placeholder:text-[#666a72] outline-none" />
-          <button type="submit" aria-label="Next" disabled={busy !== null} className={`flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[6px] ${MAIN}`}>
-            {busy === "password" ? <Dots /> : <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>}
+          {/* a word, not an arrow, and red whatever the institution's colour (owner, 28 Dec 2026) */}
+          <button type="submit" aria-label="Next" disabled={busy !== null} className="flex h-[46px] w-[76px] shrink-0 items-center justify-center rounded-[6px] bg-[#c8102e] text-[16px] font-semibold text-white transition-[filter] hover:brightness-95 disabled:cursor-wait">
+            {busy === "password" ? <Dots /> : "Next"}
           </button>
         </div>
         {pwError && <p role="alert" className="mt-3 text-center text-[14px] font-medium text-[#b00012]">{pwError}</p>}
