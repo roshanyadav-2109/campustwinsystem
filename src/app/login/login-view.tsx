@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useT } from "@/i18n/provider";
-import { EmptyState } from "@/components/ui/empty";
-import { BrandTop } from "@/components/auth/brand-top";
+import { AuthMain } from "@/components/auth/brand-top";
+import { EmailBox } from "@/components/auth/email-box";
 import { Dots } from "@/components/auth/dots";
 import { BrandMotion } from "@/components/auth/brand-motion";
 import type { Brand } from "@/lib/brand-server";
@@ -20,7 +20,7 @@ import { pinKnown } from "@/app/pin/actions";
 // console, the CampusTwin team.
 function errorText(code: string, office: string, owner: boolean): string | null {
   // the hand-back from our sign-in address to the institution's own address (0901) failed or came too late
-  if (code === "handoff" || code === "expired") return "That sign-in took too long or was opened in another browser. Try again.";
+  if (code === "handoff" || code === "expired") return "That took too long. Try again.";
   if (code === "own_address") return "Sign-in isn't ready on this address yet. Use your institution's campustwin.org address for now.";
   // a new browser after a right PIN could not be confirmed with Google / Microsoft (1062)
   if (/_device_unconfirmed$/.test(code)) return "We couldn't confirm this device. Ask your office for help.";
@@ -30,11 +30,11 @@ function errorText(code: string, office: string, owner: boolean): string | null 
   if (!who) return null;
   const notHere = owner ? "This account doesn't have console access. Ask the CampusTwin team." : null;
   switch (kind) {
-    case "not_registered": return notHere ?? `This ${who} account isn't registered here. Ask your ${office} to add your email.`;
-    case "other_login": return notHere ?? `Your record is linked to a different login. Ask your ${office}.`;
+    case "not_registered": return notHere ?? `This ${who} account isn't added yet. Ask your ${office}.`;
+    case "other_login": return notHere ?? `Use the account you signed in with before, or ask your ${office}.`;
     case "ambiguous": return notHere ?? `This email is on more than one record. Ask your ${office}.`;
-    case "expired": return "That sign-in took too long or was opened in another browser. Try again.";
-    case "failed": return `${who} sign-in didn't go through. Try again.`;
+    case "expired": return "That took too long. Try again.";
+    case "failed": return `${who} sign-in didn't work. Try again.`;
     case "cancelled": return `${who} sign-in was cancelled.`;
     case "unverified": return `Microsoft didn't confirm this account's email. Ask your IT team, or sign in another way.`;
     case "off": return `${who} sign-in isn't set up yet.`;
@@ -56,8 +56,8 @@ export type LoginKind = "company" | "campus" | "own";
 const FIELD = "h-10 w-full rounded-[8px] border-[1.5px] border-[#17181b] bg-white px-3.5 text-[14px] text-[#17181b] placeholder:text-[#5c5e63] outline-none focus:outline-2 focus:outline-offset-1 focus:outline-[#17181b]";
 
 export type Campus = { name: string; href: string; current: boolean };
-export function LoginView({ brand, kind = "campus", methods = ["google", "microsoft"], office = "school office", campuses = [] }: {
-  brand: Brand; kind?: LoginKind; methods?: string[]; office?: string; campuses?: Campus[];
+export function LoginView({ brand, kind = "campus", methods = ["google", "microsoft"], office = "school office", campuses = [], university }: {
+  brand: Brand; kind?: LoginKind; methods?: string[]; office?: string; campuses?: Campus[]; university?: string;
 }) {
   const owner = kind === "company";
   const t = useT();
@@ -109,9 +109,6 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
   const withGoogle = methods.includes("google");
   const withMicrosoft = methods.includes("microsoft");
   const message = error ? t("auth.invalid") : errorCode ? errorText(errorCode, office, owner) : null;
-  // after "not registered" or "linked to a different login": the next step is another account
-  const retry = errorCode && /_(not_registered|other_login)$/.test(errorCode) ? (errorCode.startsWith("microsoft") ? "microsoft" : "google") : null;
-
   const color = brand.primaryColor || "#17181b";
 
   const which = withGoogle && withMicrosoft ? "Google or Microsoft" : withMicrosoft ? "Microsoft" : "Google";
@@ -138,19 +135,15 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
   // After Next, one screen with only what this person needs (owner, 28 Dec 2026): their PIN, or for someone new (and for a
   // forgotten PIN) Google / Microsoft and then a new PIN. No fingerprint, no other buttons.
   const restart = () => { setStep("email"); setPassword(""); setPwError(null); setNewHere(false); setPinHelp(false); };
-  const who = (
-    <p className="mt-2 flex items-center justify-center gap-2 text-[15px]"><span className="min-w-0 truncate">{email}</span>
-      <button type="button" className={`shrink-0 ${LINK}`} onClick={restart}>Change</button></p>
-  );
+  const who = <EmailBox email={email} onChange={restart} />;
   const problem = pwError && <p role="alert" className="mt-4 text-[14px] font-medium text-[#b00012]">{pwError}</p>;
   const confirmView = (
     <div key="confirm" className="ct-step w-full max-w-[360px] text-center">
       <h1 className={H1}>{newHere ? "Set your PIN" : "Reset your PIN"}</h1>
       {who}
-      {withGoogle || withMicrosoft ? (<>
-        <p className="mt-6 text-[14px]">First, confirm it&apos;s you</p>
-        <div className="mt-3 grid gap-2">{withGoogle && way("google", "/pin/set", "Confirm with")}{withMicrosoft && way("microsoft", "/pin/set", "Confirm with")}</div>
-      </>) : <p className="mt-6 text-[14px] font-medium">Ask your {office} for a link to set your PIN.</p>}
+      {withGoogle || withMicrosoft ? (
+        <div className="mt-6 grid gap-2">{withGoogle && way("google", "/pin/set", "Confirm with")}{withMicrosoft && way("microsoft", "/pin/set", "Confirm with")}</div>
+      ) : <p className="mt-6 text-[14px] font-medium">Ask your {office} for a link to set your PIN.</p>}
       {!newHere && <button type="button" className={`mt-6 ${LINK}`} onClick={() => setPinHelp(false)}>Back</button>}
     </div>
   );
@@ -187,21 +180,8 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
         </select>
       )}
       <h1 className={`text-center ${H1}`}>Sign in</h1>
-      {pinSet && !message && <p role="status" className="mt-4 rounded-[8px] bg-[#e9f9ee] px-4 py-3 text-[14px] font-medium text-[#17181b]">Your PIN is set. Sign in with your email and PIN.</p>}
-      {message && !error && /^(expired|handoff|(?:google|microsoft)_expired)$/.test(errorCode ?? "") ? (
-        <div role="alert"><EmptyState art="session-expired" size={170} title="Sign-in expired" hint={message} /></div>
-      ) : message && (
-        <div role="alert" className="mt-4 rounded-[8px] bg-[#ffe8e8] px-4 py-3 text-[14px] font-medium text-[#b00012]">
-          <p>{message}</p>
-          {retry && (
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold">
-              {(retry === "google" ? withGoogle : withMicrosoft) && <button type="button" className="underline" disabled={busy !== null} onClick={() => provider(retry)}>Try a different {retry === "google" ? "Google" : "Microsoft"} account</button>}
-              {retry === "google" && withMicrosoft && <button type="button" className="underline" disabled={busy !== null} onClick={() => provider("microsoft")}>Use a Microsoft account</button>}
-              {retry === "microsoft" && withGoogle && <button type="button" className="underline" disabled={busy !== null} onClick={() => provider("google")}>Use a Google account</button>}
-            </div>
-          )}
-        </div>
-      )}
+      {pinSet && !message && <p role="status" className="mt-4 rounded-[8px] bg-[#e9f9ee] px-4 py-3 text-center text-[14px] font-medium text-[#17181b]">PIN saved. Sign in now.</p>}
+      {message && <p role="alert" className="mt-4 rounded-[8px] bg-[#ffe8e8] px-4 py-3 text-center text-[14px] font-medium text-[#b00012]">{message}</p>}
       <div className="mt-5 grid gap-2">
         {withGoogle && way("google")}{withMicrosoft && way("microsoft")}
         {/* Zoho once its app is registered (owner will share); the demo build shows the button for review only */}
@@ -224,13 +204,10 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
     </div>
   );
 
-  const poweredBy = (
-    <p className="absolute inset-x-0 bottom-6 flex items-center justify-center gap-2 text-[12px] font-semibold">Powered by <img src="/brand/campustwin-wordmark.webp" alt="CampusTwin" className="h-4 w-auto" /></p>
-  );
   const institution = (side: React.ReactNode) => (
     <div className="grid min-h-dvh bg-white text-[#17181b] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       {side}
-      <main className={`relative flex min-h-[640px] flex-col items-center px-6 pb-20 sm:px-12 lg:justify-center ${brand.logo ? "pt-[190px]" : "pt-[116px]"}`}><BrandTop brand={brand} />{form}{poweredBy}</main>
+      <AuthMain brand={brand} title={campuses.length > 1 ? university : undefined}>{form}</AuthMain>
     </div>
   );
 
