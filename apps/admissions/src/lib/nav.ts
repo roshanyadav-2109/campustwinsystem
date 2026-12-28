@@ -3,10 +3,10 @@ import type { IconName } from "@/components/icons";
 
 // The sidebar. A line shows when `show` says so for the signed-in person; `group` decides the heading. Later packages (applications,
 // selection, offers) add their lines here in plan order.
-export type NavGroup = "Enquiries" | "Applications" | "Selection" | "Offers" | "Reports" | "AI" | "Set-up" | "Organisation";
+export type NavGroup = "Enquiries" | "Applications" | "Selection" | "Offers" | "Reports" | "Intelligence" | "Set-up" | "Organisation";
 export type NavEntry = { href: string; icon: IconName; label: string; group: NavGroup; exact?: boolean; show: (c: Ctx) => boolean };
 
-export const GROUP_ORDER: NavGroup[] = ["Enquiries", "Applications", "Selection", "Offers", "Reports", "AI", "Set-up", "Organisation"];
+export const GROUP_ORDER: NavGroup[] = ["Enquiries", "Applications", "Selection", "Offers", "Reports", "Intelligence", "Set-up", "Organisation"];
 
 export const NAV: NavEntry[] = [
   { href: "/queue", icon: "pulse", label: "My follow-ups", group: "Enquiries", show: (c) => c.isCounsellor },
@@ -33,9 +33,9 @@ export const NAV: NavEntry[] = [
   { href: "/offers/loans", icon: "admissions", label: "Loans and EMI", group: "Offers", show: (c) => c.isOffice },
   { href: "/reports", icon: "overview", label: "From enquiry to admission", group: "Reports", show: (c) => c.isOffice },
   // always there (owner, 28 Dec 2026); a feature not switched on opens the offer to buy it
-  { href: "/ai", icon: "wallet", label: "Wallet and features", group: "AI", exact: true, show: (c) => c.isHead },
-  { href: "/ai/calling", icon: "phone-fill", label: "AI calling", group: "AI", show: (c) => c.isCounsellor },
-  { href: "/ai/summaries", icon: "file", label: "Call summaries", group: "AI", show: (c) => c.isCounsellor },
+  { href: "/ai", icon: "wallet", label: "Wallet and features", group: "Intelligence", exact: true, show: (c) => c.isHead },
+  { href: "/ai/calling", icon: "phone-fill", label: "AI calling", group: "Intelligence", show: (c) => c.isCounsellor },
+  { href: "/ai/summaries", icon: "file", label: "Call summaries", group: "Intelligence", show: (c) => c.isCounsellor },
   { href: "/setup/programmes", icon: "classes", label: "Programmes", group: "Set-up", show: (c) => c.isHead },
   { href: "/setup/sources", icon: "announcements", label: "Sources and campaigns", group: "Set-up", show: (c) => c.isHead },
   { href: "/setup/journeys", icon: "pulse", label: "Automatic follow-ups", group: "Set-up", show: (c) => c.isHead },

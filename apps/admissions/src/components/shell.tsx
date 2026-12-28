@@ -21,7 +21,7 @@ function roleLabel(ctx: Ctx) {
   return names.length ? names.join(", ") : "Signed in";
 }
 
-const GROUP_ICON: Record<string, IconName> = { Enquiries: "guardians", Applications: "files", Selection: "ranking", Offers: "gift", Reports: "overview", AI: "sparkle", "Set-up": "settings", Organisation: "institution" };
+const GROUP_ICON: Record<string, IconName> = { Enquiries: "guardians", Applications: "files", Selection: "ranking", Offers: "gift", Reports: "overview", Intelligence: "sparkle", "Set-up": "settings", Organisation: "institution" };
 
 // One blue frame (top bar and side bar together, as in CampusTwin) around the white work area. The person sits at the foot of the side bar,
 // the AI wallet with its recharge in the top bar.

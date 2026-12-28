@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Submit } from "@/components/action-form";
-import { Coin } from "@/components/coins";
+import { Coin, TurningCoin } from "@/components/coins";
 import { btnPrimary } from "@/components/ui";
 import { rupees, short } from "@/lib/money-short";
 
@@ -14,7 +14,7 @@ export function Recharge({ balance, tokens, rate, asked }: { balance: number; to
         <p className="text-[13px] text-white/85">Balance</p>
         <p className="mt-1 text-[34px] font-semibold leading-10 tracking-[-0.03em] tabular-nums">{rupees(balance)}</p>
         <p className="mt-6 flex items-center gap-2 text-[14px] font-medium"><Coin kind="token" size={22} />{short(tokens)} tokens</p>
-        <span aria-hidden="true" className="absolute -bottom-7 -right-5 rotate-[-14deg]"><Coin kind="rupee" size={128} /></span>
+        <span className="absolute -bottom-6 -right-3"><TurningCoin size={136} /></span>
       </div>
       {asked > 0 && <p role="status" className="mt-3 rounded-lg bg-[#fff0df] px-4 py-3 text-[13.5px]">{rupees(asked)} requested, added once it is paid</p>}
 

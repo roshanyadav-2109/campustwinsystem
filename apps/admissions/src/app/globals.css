@@ -107,3 +107,8 @@ dialog.sheet[open] { animation: sheet-in 0.2s ease-out; }
 .water { position: absolute; bottom: calc(100% - 1px); left: -480px; right: 0; height: 10px; background-repeat: repeat-x; animation: water 12s linear infinite; }
 @keyframes water { to { transform: translateX(480px); } }
 @media (prefers-reduced-motion: reduce) { .water { animation: none; } }
+
+/* Gold coin: one half turn (both faces are alike), then it rests */
+.coin-turn { background-size: 3600% 100%; background-repeat: no-repeat; animation: coin-turn 6s infinite; }
+@keyframes coin-turn { 0% { background-position: 0 0; animation-timing-function: steps(35); } 28%, 100% { background-position: 100% 0; } }
+@media (prefers-reduced-motion: reduce) { .coin-turn { animation: none; } }
