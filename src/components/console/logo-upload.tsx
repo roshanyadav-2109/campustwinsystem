@@ -3,24 +3,10 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { saveLogo, signLogo } from "@/app/console/actions";
+import { smallLogo } from "./picture-file";
 import { btnGhost, labelCls } from "./ui";
 
 // The logo is uploaded, never typed as an address (owner, 28 Dec 2026). It is saved as soon as it is picked.
-const SIDE = 512;
-async function small(file: File): Promise<File> {
-  const bmp = await createImageBitmap(file);
-  const k = Math.min(1, SIDE / Math.max(bmp.width, bmp.height));
-  const c = document.createElement("canvas");
-  c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
-  const g = c.getContext("2d")!;
-  g.imageSmoothingQuality = "high";
-  g.drawImage(bmp, 0, 0, c.width, c.height);
-  bmp.close();
-  // PNG keeps a see-through background
-  const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/png"));
-  if (!blob) throw new Error("unreadable");
-  return new File([blob], "logo.png", { type: "image/png" });
-}
 
 export function LogoUpload({ kind, id, name, url }: { kind: "school" | "university"; id: number; name: string; url: string | null }) {
   const [now, setNow] = useState(url && url.trim() !== "none" ? url : null);
@@ -39,7 +25,7 @@ export function LogoUpload({ kind, id, name, url }: { kind: "school" | "universi
     if (!f) return;
     if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(f.type)) { setMsg({ ok: false, text: "Choose a picture (PNG, JPEG, WebP or SVG)." }); return; }
     void run(async () => {
-      const pic = await small(f).catch(() => { throw new Error("This picture could not be read. Try a PNG."); });
+      const pic = await smallLogo(f).catch(() => { throw new Error("This picture could not be read. Try a PNG."); });
       const t = await signLogo(kind, id, pic.type);
       if (!t.ok) throw new Error(t.error);
       const put = await fetch(t.uploadUrl, { method: "PUT", body: pic, headers: { "content-type": pic.type } });

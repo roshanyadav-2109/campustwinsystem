@@ -19,7 +19,7 @@ export default async function ConfirmDevice({ searchParams }: { searchParams: Pr
     return (
       <AuthShell title="">
         <div className="text-center">
-          <h1 className="text-[26px] font-[680] leading-8 tracking-[-0.02em]">Sign in again</h1>
+          <h1 className="text-[32px] font-[650] leading-[38px] tracking-[-0.03em]">Sign in again</h1>
           <p className="mt-3 text-[14px] leading-6">That took too long.</p>
           <a href={`/login?next=${encodeURIComponent(next)}`} className={`mt-6 ${primaryCls}`}>Go to sign in</a>
         </div>
@@ -34,7 +34,7 @@ export default async function ConfirmDevice({ searchParams }: { searchParams: Pr
   return (
     <AuthShell title="">
       <div className="ct-step text-center">
-        <h1 className="text-[26px] font-[680] leading-8 tracking-[-0.02em]">Is this you?</h1>
+        <h1 className="text-[32px] font-[650] leading-[38px] tracking-[-0.03em]">Is this you?</h1>
         <EmailBox email={pending.e} href={`/login?next=${encodeURIComponent(next)}`} />
         {methods.length > 0 ? (
           <div className="mt-6 grid gap-2">

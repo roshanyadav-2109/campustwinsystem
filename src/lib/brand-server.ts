@@ -31,6 +31,8 @@ export type Brand = {
   monogram: string;
   logo: string;
   loginImage: string;
+  /** the drawing at the bottom of the sign-in screens (1163); "" = the built-in one */
+  loginArt: string;
   loginVideoId: string;
   primaryColor: string;
   status: string;
@@ -57,6 +59,7 @@ function toBrand(r: Row): Brand {
     // "none": the institution shows no logo (its monogram instead)
     logo: r.logo_url?.trim() === "none" ? "" : (r.logo_url && r.logo_url.trim()) || SCHOOL.logo,
     loginImage: (r.login_image_url && r.login_image_url.trim()) || "",
+    loginArt: "",
     loginVideoId: (r.login_video_id && r.login_video_id.trim()) || SCHOOL.loginVideoId,
     primaryColor: (r.primary_color && r.primary_color.trim()) || "#2a5ee0",
     status: r.status ?? "active",
@@ -71,7 +74,7 @@ export { slugFromHost };
 // the neutral CampusTwin brand, never a fall-back to some institution.
 export const CAMPUSTWIN: Brand = {
   schoolId: null, slug: "", name: "CampusTwin", place: "", fullName: "CampusTwin",
-  shortName: "CampusTwin", monogram: "CT", logo: "", loginImage: "", loginVideoId: "",
+  shortName: "CampusTwin", monogram: "CT", logo: "", loginImage: "", loginArt: "", loginVideoId: "",
   primaryColor: "#2a5ee0", status: "active",
 };
 
@@ -142,12 +145,26 @@ const schoolRowBySlug = unstable_cache(
 
 const schoolRowInMemory = isolateCache(60_000, (slug: string) => schoolRowBySlug(slug));
 
+// Read on its own, so a problem here can never take the sign-in page down: it then shows the built-in drawing.
+const artBySlug = unstable_cache(
+  async (slug: string): Promise<string> => {
+    const db = createAdminClient();
+    const { data, error } = await db.from("school").select("login_art_url, university:university_id(login_art_url)" as never).eq("slug", slug).maybeSingle();
+    if (error) throw new Error(error.message);
+    const r = data as { login_art_url: string | null; university: { login_art_url: string | null } | null } | null;
+    return r?.login_art_url || r?.university?.login_art_url || "";
+  },
+  ["brand-login-art-v1"],
+  { tags: [BRAND_TAG], revalidate: 600 },
+);
+const artInMemory = isolateCache(60_000, (slug: string) => artBySlug(slug));
+
 export const getBrand = cache(async (): Promise<Brand> => {
   try {
     const slug = slugFromHost((await headers()).get("host"));
     if (slug) {
-      const row = await schoolRowInMemory(slug);
-      if (row) return toBrand(row);
+      const [row, loginArt] = await Promise.all([schoolRowInMemory(slug), artInMemory(slug).catch(() => "")]);
+      if (row) return { ...toBrand(row), loginArt };
     }
     // No matching school: the apex / an unknown host is NOT a school. Show the
     // neutral CampusTwin brand rather than falling back to some institution.
@@ -162,5 +179,6 @@ export const getBrand = cache(async (): Promise<Brand> => {
 export function refreshBrand() {
   schoolRowInMemory.clear();
   universityInMemory.clear();
+  artInMemory.clear();
   revalidateTag(BRAND_TAG, { expire: 0 });
 }

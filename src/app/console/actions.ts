@@ -205,10 +205,10 @@ async function logoPrefix(kind: LogoKind, id: number, what: string) {
   const { data } = await admin.from("university").select("slug").eq("id", id).single();
   return { admin, prefix: universityPrefix(data!.slug) };
 }
-export async function signLogo(kind: LogoKind, id: number, contentType: string): Promise<{ ok: true; uploadUrl: string; publicUrl: string } | { ok: false; error: string }> {
-  if (!/^image\/(png|jpeg)$/.test(contentType)) return { ok: false, error: "Choose a PNG or JPEG picture." };
-  const { prefix } = await logoPrefix(kind, id, "started a logo upload");
-  const key = `${prefix}/brand/logo-${crypto.randomUUID()}.${contentType === "image/png" ? "png" : "jpg"}`;
+export async function signLogo(kind: LogoKind, id: number, contentType: string, what: "logo" | "drawing" = "logo"): Promise<{ ok: true; uploadUrl: string; publicUrl: string } | { ok: false; error: string }> {
+  if (!/^image\/(png|jpeg|webp)$/.test(contentType)) return { ok: false, error: "Choose a PNG or JPEG picture." };
+  const { prefix } = await logoPrefix(kind, id, what === "drawing" ? "started a sign-in drawing upload" : "started a logo upload");
+  const key = `${prefix}/brand/${what === "drawing" ? "drawing" : "logo"}-${crypto.randomUUID()}.${contentType.slice(6).replace("jpeg", "jpg")}`;
   return { ok: true, uploadUrl: await presignPut(key, 300, contentType), publicUrl: publicUrl(key) };
 }
 /** url null: no logo, the short name shows instead */
@@ -220,6 +220,20 @@ export async function saveLogo(kind: LogoKind, id: number, url: string | null): 
   const { error } = await admin.from(table).update({ logo_url: url ?? "none" } as never).eq("id", id);
   if (error) return { ok: false, error: "That logo could not be saved." };
   const old = cur?.logo_url;
+  if (old && old !== url && urlUnderPrefix(old, `${prefix}/brand`)) await deleteObject(old);
+  refreshBrand();
+  revalidatePath("/console");
+  return { ok: true };
+}
+/** The drawing at the bottom of the sign-in screens (1163); url null: the built-in one shows */
+export async function saveDrawing(kind: LogoKind, id: number, url: string | null): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { admin, prefix } = await logoPrefix(kind, id, url ? "changed the sign-in drawing" : "removed the sign-in drawing");
+  if (url && !urlUnderPrefix(url, `${prefix}/brand`)) return { ok: false, error: "That drawing could not be saved." };
+  const table = kind === "university" ? "university" : "school";
+  const { data: cur } = await admin.from(table).select("login_art_url" as never).eq("id", id).maybeSingle();
+  const { error } = await admin.from(table).update({ login_art_url: url } as never).eq("id", id);
+  if (error) return { ok: false, error: "That drawing could not be saved." };
+  const old = (cur as { login_art_url: string | null } | null)?.login_art_url;
   if (old && old !== url && urlUnderPrefix(old, `${prefix}/brand`)) await deleteObject(old);
   refreshBrand();
   revalidatePath("/console");

@@ -264,3 +264,11 @@ label:not(:has([data-req], .text-cx-bad, .text-down, span[aria-hidden="true"], s
 .ct-wait i { display: block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: ct-wait-dot 1.1s ease-in-out infinite both; }
 .ct-wait i:nth-child(2) { animation-delay: .16s; }
 .ct-wait i:nth-child(3) { animation-delay: .32s; }
+
+/* PIN: number keys where people touch the screen, six boxes where they type (28 Dec 2026) */
+.ct-pad { display: none; }
+.ct-boxes { display: flex; }
+.ct-keys { display: grid; grid-template-columns: repeat(3, clamp(54px, 9.2dvh, 76px)); justify-content: center; gap: clamp(8px, 1.6dvh, 14px) 24px; }
+@media (pointer: coarse) { .ct-pad { display: block; } .ct-boxes, .ct-typed, .ct-typed-line { display: none; } }
+/* a short phone: a smaller logo, so the keys and the drawing both fit */
+@media (max-height: 720px) { .ct-auth-top { padding-top: 16px; gap: 6px; } .ct-auth-top > :not(b) { zoom: .62; } }
