@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { consoleCanWrite, gate, getConsoleUser, logActivity, logSupport, type Perm } from "@/lib/support";
 import { refreshBrand } from "@/lib/brand-server";
 import { SOON_MODULES } from "@/core/routes";
+import { deleteObject, presignPut, publicUrl, tenantPrefixForSchool, universityPrefix, urlUnderPrefix } from "@/lib/r2";
 
 // The Indian academic year runs April to March: from April it is this year to
 // next year, before April it is last year to this year.
@@ -185,7 +186,6 @@ export async function updateBranding(formData: FormData) {
   const patch: Record<string, string | null> = {
     name: String(formData.get("name") || "").trim(),
     primary_color: String(formData.get("primary_color") || "").trim() || "#0F6CBD",
-    logo_url: String(formData.get("logo_url") || "").trim() || null,
   };
   if (kind !== "university") patch.place = String(formData.get("place") || "").trim() || null;
   const type = String(formData.get("institution_type") || "");
@@ -193,6 +193,37 @@ export async function updateBranding(formData: FormData) {
   await admin.from(kind === "university" ? "university" : "school").update(patch as never).eq("id", id);
   refreshBrand();
   revalidatePath("/console");
+}
+
+// The logo: a picture uploaded in the console, never a typed address (owner, 28 Dec 2026). Each upload gets its own name, so
+// the new logo shows at once and not an old saved copy.
+type LogoKind = "school" | "university";
+async function logoPrefix(kind: LogoKind, id: number, what: string) {
+  if (!Number.isInteger(id) || id <= 0 || (kind !== "school" && kind !== "university")) throw new Error("Not authorized");
+  const admin = kind === "university" ? await guard("inst.manage", what, `university ${id}`) : await guardSchool(id, what);
+  if (kind === "school") return { admin, prefix: await tenantPrefixForSchool(id) };
+  const { data } = await admin.from("university").select("slug").eq("id", id).single();
+  return { admin, prefix: universityPrefix(data!.slug) };
+}
+export async function signLogo(kind: LogoKind, id: number, contentType: string): Promise<{ ok: true; uploadUrl: string; publicUrl: string } | { ok: false; error: string }> {
+  if (!/^image\/(png|jpeg)$/.test(contentType)) return { ok: false, error: "Choose a PNG or JPEG picture." };
+  const { prefix } = await logoPrefix(kind, id, "started a logo upload");
+  const key = `${prefix}/brand/logo-${crypto.randomUUID()}.${contentType === "image/png" ? "png" : "jpg"}`;
+  return { ok: true, uploadUrl: await presignPut(key, 300, contentType), publicUrl: publicUrl(key) };
+}
+/** url null: no logo, the short name shows instead */
+export async function saveLogo(kind: LogoKind, id: number, url: string | null): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { admin, prefix } = await logoPrefix(kind, id, url ? "changed the logo" : "removed the logo");
+  if (url && !urlUnderPrefix(url, `${prefix}/brand`)) return { ok: false, error: "That logo could not be saved." };
+  const table = kind === "university" ? "university" : "school";
+  const { data: cur } = await admin.from(table).select("logo_url").eq("id", id).maybeSingle();
+  const { error } = await admin.from(table).update({ logo_url: url ?? "none" } as never).eq("id", id);
+  if (error) return { ok: false, error: "That logo could not be saved." };
+  const old = cur?.logo_url;
+  if (old && old !== url && urlUnderPrefix(old, `${prefix}/brand`)) await deleteObject(old);
+  refreshBrand();
+  revalidatePath("/console");
+  return { ok: true };
 }
 
 // Make an existing account the central admin of a university (gives cross-campus
