@@ -7,8 +7,10 @@ import { getSchoolOverview } from "@/lib/data/dashboard";
 import { getMedicalSummary } from "@/lib/data/medical";
 import { createClient } from "@/lib/supabase/server";
 import { BarList, Btn, Columns } from "@/ui/parts";
+import { onPhone } from "@/phone/on-phone";
+import { PrincipalPhoneHome } from "@/phone/home/office";
 import { Bar, FactsTable } from "@/ui/kit";
-import { Figures, LeadHome, Lines, News, Plain, Row, Tile, Wait, Waiting, num, pct } from "@/components/lead/parts";
+import { Figures, LeadHome, Lines, News, Plain, Row, Tile, Wait, Waiting, num, pct, type Line } from "@/components/lead/parts";
 
 const D = "/dashboard";
 
@@ -21,6 +23,7 @@ const openIncidents = cache(async () => {
 });
 
 export async function PrincipalDashboard({ session }: { session: Session }) {
+  if (await onPhone()) return <PrincipalPhoneHome session={session} />;
   const { t } = await getT(session.school.edition);
   const school = !session.school.higherEd;
   return (
@@ -41,17 +44,18 @@ export async function PrincipalDashboard({ session }: { session: Session }) {
   );
 }
 
-async function Attention({ school }: { school: boolean }) {
+export async function attentionLines(school: boolean): Promise<Line[]> {
   const [ov, incidents] = await Promise.all([overview(), school ? openIncidents() : 0]);
-  return (
-    <Lines none="Nothing needs attention" items={[
-      { key: "help", label: "Students who need help", n: ov?.slippage, bad: true, href: `${D}/progress` },
-      { key: "discipline", label: "Open discipline incidents", n: incidents, bad: true, href: `${D}/discipline` },
-    ]} />
-  );
+  return [
+    { key: "help", label: "Students who need help", n: ov?.slippage, bad: true, href: `${D}/progress` },
+    { key: "discipline", label: "Open discipline incidents", n: incidents, bad: true, href: `${D}/discipline` },
+  ];
+}
+export async function Attention({ school }: { school: boolean }) {
+  return <Lines none="Nothing needs attention" items={await attentionLines(school)} />;
 }
 
-async function Numbers() {
+export async function Numbers() {
   const ov = await overview();
   const att = ov?.attendancePct ?? null, avg = ov?.avg ?? null;
   return (

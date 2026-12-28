@@ -1,0 +1,55 @@
+/* The home on a phone (src/phone/home). Grey blocks on white, one column, a finger's height for everything that can be pressed. */
+.ph.ph { display: flex; flex-direction: column; gap: 12px; }
+.ph.ph > * { margin: 0; min-width: 0; }
+.ph.ph > h1 { font-size: 24px; font-weight: 600; line-height: 30px; letter-spacing: -.02em; }
+.ph .ph-acts { display: flex; gap: 8px; }
+.ph .ph-acts:empty { display: none; }
+.ph .ph-acts > * { flex: 1 1 0; justify-content: center; min-height: 44px; white-space: nowrap; }
+.ph .ph-acts > :only-child { flex: none; }
+.ph .ph-wait { border-radius: 12px; background: #f7f7f8; }
+.ph .ph-wait[style*="height: 0"], .ph .ph-wait[style*="height:0"] { display: none; }
+
+/* now: the one dark thing on the page, so the eye starts there */
+.ph .ph-now { display: flex; flex-direction: column; gap: 2px; padding: 18px; border-radius: 12px; background: linear-gradient(160deg, #2b2d31, #131416); color: #fff; }
+.ph .ph-now b { display: block; font-size: 24px; font-weight: 600; line-height: 30px; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.ph .ph-now > span { font-size: 14px; line-height: 20px; color: #c9ccd1; }
+.ph .ph-now-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 14px; line-height: 20px; }
+.ph .ph-now-top em { padding: 2px 10px; border-radius: 6px; background: #46494f; font-size: 13px; font-style: normal; font-weight: 600; }
+.ph .ph-now-top em[data-on] { background: #1f9d4d; }
+.ph .ph-now > i { height: 5px; margin-top: 14px; border-radius: 3px; background: #46494f; overflow: hidden; }
+.ph .ph-now > i u { display: block; height: 100%; background: #fff; }
+.ph .ph-now > p { display: flex; gap: 10px; margin-top: 14px; font-size: 14px; line-height: 20px; color: #fff; }
+.ph .ph-now > p span { flex: none; color: #c9ccd1; font-variant-numeric: tabular-nums; }
+.ph a.ph-now-act { display: grid; place-items: center; min-height: 44px; margin-top: 14px; border-radius: 8px; background: #e01a12; color: #fff; font-size: 15px; font-weight: 600; }
+
+.ph .ph-sec { padding: 14px 16px 6px; border-radius: 12px; background: #f7f7f8; }
+.ph .ph-sec > header { display: flex; align-items: center; justify-content: space-between; min-height: 24px; margin-bottom: 4px; }
+.ph .ph-sec h2, .ph .ph-fold h2 { font-size: 16px; font-weight: 600; line-height: 24px; letter-spacing: -.01em; }
+.ph .ph-sec > header a { margin: -12px -8px -12px 0; padding: 12px 8px; font-size: 14px; font-weight: 500; }
+.ph .ph-rows a { display: flex; align-items: center; gap: 10px; min-height: 48px; font-size: 15px; line-height: 20px; }
+.ph .ph-rows a > span { flex: 1; min-width: 0; padding: 6px 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.ph .ph-rows b { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ph .ph-rows b[data-bad] { color: #d90000; }
+.ph .ph-rows svg { flex: none; color: #777b82; }
+
+/* pictures: four in a row, two rows at most */
+.ph nav ul { display: grid; grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ph nav a { height: 88px; border-radius: 12px; gap: 4px; }
+.ph nav img { width: 40px; height: 40px; }
+.ph nav a span { font-size: 12px; line-height: 15px; white-space: normal; text-align: center; }
+
+.ph .ph-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ph .ph-nums > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.ph .ph-nums a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; height: 100%; padding: 14px 16px; border-radius: 12px; background: #f7f7f8; }
+.ph .ph-nums a > span { flex: 1 0 100%; font-size: 14px; line-height: 20px; }
+.ph .ph-nums b { font-size: 30px; font-weight: 500; line-height: 36px; letter-spacing: -.02em; }
+.ph .ph-nums b[data-bad] { color: #d90000; }
+.ph .ph-nums em { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-style: normal; font-weight: 600; color: #c2161c; }
+.ph .ph-nums em[data-up] { color: #12803c; }
+
+.ph .ph-fold { border-radius: 12px; background: #f7f7f8; }
+.ph .ph-fold summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 16px; cursor: pointer; list-style: none; }
+.ph .ph-fold summary::-webkit-details-marker { display: none; }
+.ph .ph-fold[open] summary svg { transform: rotate(180deg); }
+.ph .ph-fold > div { padding: 0 16px 14px; }
+.ct .ph.ph.ph .kc-ins.kc-ins.kc-ins, .ct .ph.ph.ph :is(section, div):has(> .kc-ins) { margin-bottom: 0 !important; } /* the column's own gap is enough */

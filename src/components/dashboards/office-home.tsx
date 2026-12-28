@@ -11,6 +11,8 @@ import { transportOn } from "@/lib/transport-on";
 import { BarList, Btn, Donut, fmtPct } from "@/ui/parts";
 import { ShareTrend } from "@/components/attendance/share-trend";
 import { FeeCollected, type FeeSide } from "@/components/fees/fees-ticks";
+import { onPhone } from "@/phone/on-phone";
+import { OfficePhoneHome } from "@/phone/home/office";
 import { Bar } from "@/ui/kit";
 import { FigBlock, FigBlocks } from "@/ui/fig-blocks";
 import { PeriodMenu } from "@/ui/period-menu";
@@ -21,7 +23,7 @@ import { getAttendanceOverview } from "@/lib/data/attendance";
 import { StudentsDrill } from "@/components/dashboards/students-drill";
 import { getAttendanceDaily, getClassGender, getSectionGender, getFeeYear, dayLabel } from "@/lib/data/charts";
 import { todayIST } from "@/components/fees/shared";
-import { Figures, LeadHome, Lines, News, Row, Tile, Wait, Waiting, num, rupees as inr } from "@/components/lead/parts";
+import { Figures, LeadHome, Lines, News, Row, Tile, Wait, Waiting, num, type Line, rupees as inr } from "@/components/lead/parts";
 
 type OfficeDay = { collected_today: number; receipts_today: number; enquiries: Record<string, number>; follow_ups_due: number;
   certificates_month: number; visitors_today: number; visitors_inside: number; id_cards_to_print: number };
@@ -32,6 +34,7 @@ const addDays = (iso: string, d: number) => { const x = new Date(`${iso}T00:00:0
 const D = "/dashboard";
 
 export async function OfficeHome({ session, lead }: { session: Session; lead?: React.ReactNode }) {
+  if (await onPhone()) return <OfficePhoneHome session={session} extra={lead} />;
   const { t } = await getT(session.school.edition);
   const higherEd = !!session.school.higherEd;
   const year = await getCurrentYear();
@@ -87,7 +90,7 @@ const sectionsMarked = cache(async () => {
   return { total, done, pct: total ? Math.round((done / total) * 100) : 0, sunday: new Date(`${today}T00:00:00Z`).getUTCDay() === 0 };
 });
 
-async function Today({ yearId, higherEd, fees, t }: { yearId: number | null; higherEd: boolean; fees: boolean; t: Awaited<ReturnType<typeof getT>>["t"] }) {
+export async function Today({ yearId, higherEd, fees, t }: { yearId: number | null; higherEd: boolean; fees: boolean; t: Awaited<ReturnType<typeof getT>>["t"] }) {
   const [s, d, att] = await Promise.all([yearId ? getOfficeStats(yearId) : null, officeToday(), sectionsMarked()]);
   return (
     <Figures items={[
@@ -99,16 +102,17 @@ async function Today({ yearId, higherEd, fees, t }: { yearId: number | null; hig
   );
 }
 
-async function FrontOffice() {
+export async function frontLines(): Promise<Line[]> {
   const [d, f] = await Promise.all([officeToday(), fleet()]);
-  return (
-    <Lines none="Quiet today" items={[
-      { key: "v", label: "Visitors", n: d?.visitors_today, href: `${D}/front-desk` },
-      { key: "id", label: "ID cards to print", n: d?.id_cards_to_print, href: `${D}/students/manage?view=files` },
-      { key: "c", label: "Certificates this month", n: d?.certificates_month, href: `${D}/students` },
-      { key: "b", label: "Buses running", n: f?.buses ? `${num(f.running)}/${num(f.buses)}` : null, href: `${D}/transport` },
-    ]} />
-  );
+  return [
+    { key: "v", label: "Visitors", n: d?.visitors_today, href: `${D}/front-desk` },
+    { key: "id", label: "ID cards to print", n: d?.id_cards_to_print, href: `${D}/students/manage?view=files` },
+    { key: "c", label: "Certificates this month", n: d?.certificates_month, href: `${D}/students` },
+    { key: "b", label: "Buses running", n: f?.buses ? `${num(f.running)}/${num(f.buses)}` : null, href: `${D}/transport` },
+  ];
+}
+export async function FrontOffice() {
+  return <Lines none="Quiet today" items={await frontLines()} />;
 }
 
 // ---------------------------------------------------------------- fees: this month against the same days last month, then 30 days

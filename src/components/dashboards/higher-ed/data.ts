@@ -72,5 +72,5 @@ export type DepartmentDetail = {
   teaching: { teacher_id?: number; teacher: string; items: { subject: string; section: string | null; part: string | null }[] }[];
 };
 export const getDepartmentDetail = cache(() => rpc<DepartmentDetail>("he_department_detail")); // several blocks of the home ask for it
-export const getMentees = () => rpc<Mentee[]>("he_mentees");
+export const getMentees = cache(() => rpc<Mentee[]>("he_mentees"));
 export const getFacultyDay = () => rpc<FacultyDay>("he_faculty_today");

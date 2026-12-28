@@ -11,7 +11,8 @@ import { Lines, Row, Tile, Wait } from "@/components/lead/parts";
 
 type Cia = { section_id: number; section_label: string; subject_id: number; subject_name: string; signed: boolean };
 
-export async function DepartmentPanel({ session }: { session: Session }) {
+/** What waits for a head of department, dean or programme coordinator, and the lists behind it (also read by src/phone/home/teacher.tsx). */
+export async function readDepartment(session: Session) {
   const supabase = await createClient();
   const { data: sem } = await supabase.from("semester" as never).select("id").eq("is_current", true).maybeSingle();
   const semId = (sem as unknown as { id: number } | null)?.id ?? 0;
@@ -25,16 +26,21 @@ export async function DepartmentPanel({ session }: { session: Session }) {
   const sections = (secs ?? []) as unknown as { id: number; label: string }[];
   const marks = (cia ?? []) as unknown as Cia[], leave = (leaveSteps ?? []) as unknown as LeaveStep[];
   const what = session.accessTypes.includes("dean") ? "faculty" : session.accessTypes.includes("dept_head") ? "department" : "programme";
+  return { what, semId, sections, marks, leave, lines: [
+    { key: "leave", label: "Staff leave to recommend", n: leave.length, href: "#staff-leave" },
+    { key: "cia", label: "Internal marks to sign off", n: marks.filter((m) => !m.signed).length, href: "#sign-off" },
+    { key: "choices", label: "Course choices to approve", n: waiting ?? 0, href: "/dashboard/courses" },
+    { key: "relax", label: "Attendance relaxations to decide", n: ((queue ?? []) as unknown[]).length, href: "/dashboard/relaxations" },
+  ] };
+}
+
+export async function DepartmentPanel({ session }: { session: Session }) {
+  const { what, semId, sections, marks, leave, lines } = await readDepartment(session);
   return (
     <>
       <Row>
         <Tile title={`Waiting for you in your ${what}`} size="c7">
-          <Lines none="All caught up" items={[
-            { key: "leave", label: "Staff leave to recommend", n: leave.length, href: "#staff-leave" },
-            { key: "cia", label: "Internal marks to sign off", n: marks.filter((m) => !m.signed).length, href: "#sign-off" },
-            { key: "choices", label: "Course choices to approve", n: waiting ?? 0, href: "/dashboard/courses" },
-            { key: "relax", label: "Attendance relaxations to decide", n: ((queue ?? []) as unknown[]).length, href: "/dashboard/relaxations" },
-          ]} />
+          <Lines none="All caught up" items={lines} />
         </Tile>
         <Tile title="Needs attention" size="c5"><DepartmentAttention /></Tile>
       </Row>

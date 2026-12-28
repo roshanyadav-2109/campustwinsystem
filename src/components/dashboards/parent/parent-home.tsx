@@ -27,16 +27,17 @@ import { ChildSwitch } from "./child-switch";
 
 const D = "/dashboard";
 
-export async function ParentHome({ session }: { session: Session }) {
+/** Everything both homes (this one and the phone's, src/phone/home/parent.tsx) need to know about the parent and the chosen child. */
+export type ParentPage = Awaited<ReturnType<typeof parentPage>>;
+export async function parentPage(session: Session) {
   const supabase = await createClient();
   const [{ data }, wanted] = await Promise.all([supabase.rpc("guardian_home" as never), chosenChildCookie()]);
   const kids = ((data ?? []) as ChildHome[]).filter((k, i, all) => all.findIndex((x) => x.id === k.id) === i); // one per child, even with two guardian links
-  const hello = `${greeting()}${session.fullName ? `, ${callName(session.fullName)}` : ""}`;
   const he = !!session.school.higherEd;
   const child = kids.find((k) => k.id === wanted) ?? kids[0];
-  if (!child) return <div className={s.home}><header className={s.head}><h1>{hello}</h1></header><p>No child is linked to this account yet. Ask the {he ? "institution's" : "school"} office to link them.</p></div>;
-
   const can = (href: string) => roleCanOpen(session.navRole, href, session.school.modules, session.school.edition, session.accessTypes);
+  if (!child) return { child: null, he, can } as const;
+
   // for the default pictures on the child buttons (guardian_home does not return gender)
   const faces = new Map(kids.length > 1 ? ((await supabase.from("student").select("id, gender, photo_path").in("id", kids.map((k) => k.id))).data ?? []).map((r) => [r.id, r] as const) : []);
   const feesOn = !!session.school.modules?.fees && can(`${D}/fees`);
@@ -52,6 +53,18 @@ export async function ParentHome({ session }: { session: Session }) {
   ] : [
     ["Homework", "assignments", "homework"], ["Attendance", "attendance", "attendance"], ["Progress", "results", "progress"], ["Report card", "grade-card", "report-cards"], ["Exam timetable", "exam-timetable", "exam-timetable"], ["Pay fees", "pay-fees", "fees"], ["Fee receipt", "fee-receipt", "fees"], ["Certificates", "certificate", "certificates"],
   ];
+  return {
+    child, he, can, c, to, due, by, online,
+    kids: kids.map((k) => ({ id: k.id, name: k.name, gender: faces.get(k.id)?.gender, photo: faces.get(k.id)?.photo_path, section: k.section })),
+    links: links.filter(([, , p]) => can(`${D}/${p}`)).map(([label, art, p]): [string, string, string] => [label, art, to(p)]),
+  } as const;
+}
+
+export async function ParentHome({ session }: { session: Session }) {
+  const p = await parentPage(session);
+  const hello = `${greeting()}${session.fullName ? `, ${callName(session.fullName)}` : ""}`;
+  if (!p.child) return <div className={s.home}><header className={s.head}><h1>{hello}</h1></header><p>No child is linked to this account yet. Ask the {p.he ? "institution's" : "school"} office to link them.</p></div>;
+  const { child, he, can, c, to, due, by, online, kids, links } = p;
   return (
     <div className={s.home}>
       <header className={s.head}>
@@ -61,9 +74,9 @@ export async function ParentHome({ session }: { session: Session }) {
         {!he && can(`${D}/leave`) && <Btn kind="primary" icon="calendar-minus" href={`${D}/leave`}>Apply leave</Btn>}
         {due > 0 && online && <Btn kind="primary" icon="receipt" href={to("fees")}>Pay fees</Btn>}
       </header>
-      <ChildSwitch kids={kids.map((k) => ({ id: k.id, name: k.name, gender: faces.get(k.id)?.gender, photo: faces.get(k.id)?.photo_path, section: k.section }))} shown={child.id} />
+      <ChildSwitch kids={kids} shown={child.id} />
       <Suspense key={`f${child.id}`} fallback={<div className="h-[62px]" />}><Who child={child} alone={kids.length === 1} he={he} /></Suspense>
-      <QuickNav links={links.filter(([, , p]) => can(`${D}/${p}`)).map(([label, art, p]) => [label, art, to(p)])} />
+      <QuickNav links={links} />
       <Suspense key={`c${child.id}`} fallback={<div className="min-h-[640px]"><span className="sr-only">Loading</span></div>}><Cards c={c} child={child} due={due} by={by} /></Suspense>
       <Suspense key={`b${child.id}`} fallback={null}><Bus id={child.id} /></Suspense>
     </div>
@@ -71,7 +84,7 @@ export async function ParentHome({ session }: { session: Session }) {
 }
 
 // ---------------------------------------------------------------- the child
-async function Who({ child, alone, he }: { child: ChildHome; alone: boolean; he: boolean }) {
+export async function Who({ child, alone, he }: { child: ChildHome; alone: boolean; he: boolean }) {
   // only the office reads identity records, so this parent's own child is read here (guardian_home returns theirs only)
   const { data } = await createAdminClient().from("student_identity" as never).select("apaar_id").eq("student_id", child.id).maybeSingle();
   const apaar = (data as unknown as { apaar_id: string | null } | null)?.apaar_id;
@@ -97,14 +110,12 @@ async function unexplained(id: number): Promise<string[]> {
   return (data ?? []).map((n) => n.on_date);
 }
 
-async function Cards({ c, child, due, by }: { c: Ctx; child: ChildHome; due: number; by: string | null }) {
+export async function readNeeds(c: Ctx, child: ChildHome, due: number, by: string | null) {
   const work = c.can(`${D}/homework`), today = todayIST();
-  const [att, noReason, tasks, notices, results] = await Promise.all([
+  const [att, noReason, tasks] = await Promise.all([
     readAttendance(c.id, c.schoolId, c.he).catch(() => null),
     !c.he && c.can(`${D}/leave`) ? unexplained(c.id).catch((): string[] => []) : ([] as string[]),
     work ? readWork(c.id).catch(() => null) : [],
-    readNotices().catch(() => null),
-    c.he ? readSgpa(c.id).then((l) => !l || l.length > 0, () => true) : readSchoolYear(c.id).then((x) => x.marks.length > 0 && x.avg != null, () => true),
   ]);
   const q = `?child=${c.id}`;
   const open = (tasks ?? []).filter((w) => !w.submittedAt), late = open.filter((w) => w.due < today).length;
@@ -115,6 +126,16 @@ async function Cards({ c, child, due, by }: { c: Ctx; child: ChildHome; due: num
   if (att?.short.length) needs.push({ key: "short", mark: "bad", text: att.short.length === 1 ? `Attendance short in ${att.short[0]}` : `Attendance short in ${att.short.length} subjects`, href: c.attendance });
   if (!c.he && att?.pct != null && att.pct < att.minimum) needs.push({ key: "low", mark: "bad", text: `Attendance below ${att.minimum}%`, href: c.attendance });
   if (late) needs.push({ key: "late", mark: "bad", text: late === 1 ? "1 homework task overdue" : `${late} homework tasks overdue`, href: `${D}/homework${q}` });
+  return { needs, att, tasks, open };
+}
+
+async function Cards({ c, child, due, by }: { c: Ctx; child: ChildHome; due: number; by: string | null }) {
+  const work = c.can(`${D}/homework`), q = `?child=${c.id}`;
+  const [{ needs, att, tasks, open }, notices, results] = await Promise.all([
+    readNeeds(c, child, due, by),
+    readNotices().catch(() => null),
+    c.he ? readSgpa(c.id).then((l) => !l || l.length > 0, () => true) : readSchoolYear(c.id).then((x) => x.marks.length > 0 && x.avg != null, () => true),
+  ]);
 
   const titles: Record<string, [string, string?]> = {
     needs: ["Needs you"], notices: ["Notices", `${D}/announcements`], todo: ["Homework", `${D}/homework${q}`], attendance: ["Attendance", c.attendance], results: c.he ? ["SGPA by semester", `${D}/results${q}`] : ["Results", `${D}/progress${q}`], calendar: ["Calendar", `${D}/calendar`],
@@ -130,7 +151,7 @@ async function Cards({ c, child, due, by }: { c: Ctx; child: ChildHome; due: num
   return arrange(wide, narrow, lines, (b, size) => <Tile key={b.key} title={titles[b.key][0]} href={titles[b.key][1]} size={size}>{b.node}</Tile>);
 }
 
-function Needs({ list }: { list: Need[] }) {
+export function Needs({ list }: { list: Need[] }) {
   return (
     <ul className={`${s.msgs} ${s.acts}`}>
       {list.map((n) => (
@@ -147,7 +168,7 @@ function Needs({ list }: { list: Need[] }) {
 }
 
 // ---------------------------------------------------------------- the child's bus, live. Nothing for a child who does not ride one.
-async function Bus({ id }: { id: number }) {
+export async function Bus({ id }: { id: number }) {
   if (!(await transportOn())) return null;
   const rides = await getRideSummaries([id]);
   if (!rides.length) return null;

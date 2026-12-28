@@ -1,7 +1,7 @@
 "use client";
 import { useEffect } from "react";
-import { words } from "./cell-words";
-import "./phone.css";
+import { words } from "@/ui/cell-words";
+import "./pages.css";
 
 // Tables on a phone (owner, 28 Dec 2026: no overflow, easy to understand). A list too wide for the screen turns into one block
 // for each row: its name on top, then each value beside its heading; empty values are left out. Grids (timetables, marks one
