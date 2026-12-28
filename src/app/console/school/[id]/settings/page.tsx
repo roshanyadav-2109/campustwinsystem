@@ -1,10 +1,12 @@
 import { loadSchool, modulesOf } from "@/lib/console/tenant";
-import { updateBranding, setPlan, setSchoolStatus } from "@/app/console/actions";
+import { updateBranding, setSchoolStatus } from "@/app/console/actions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ZoneHeader } from "@/components/console/table";
 import { ActForm } from "@/components/console/link-forms";
 import { markTestData } from "@/app/console/link-actions";
 import { FeatureSwitches } from "@/components/console/feature-switches";
+import { LogoUpload } from "@/components/console/logo-upload";
+import { PlanPicker, type PlanChoice } from "@/components/console/plan-picker";
 import { Section, StatusBadge, inputCls, labelCls, btnPrimary, btnGhost, btnDanger } from "@/components/console/ui";
 
 const hint = "mt-1 text-[12px] text-cx-muted";
@@ -17,8 +19,8 @@ export default async function SettingsZone({ params }: { params: Promise<{ id: s
   const admin = createAdminClient();
   const { data: smp } = await admin.from("school").select("is_sample" as never).eq("id", s.id).maybeSingle();
   const isTest = !!(smp as { is_sample?: boolean } | null)?.is_sample;
-  const { data: planRows } = await admin.schema("core" as never).from("plan" as never).select("code, name, active").eq("product_code", "campustwin").order("price_paise");
-  const plans = (planRows ?? []) as { code: string; name: string; active: boolean }[];
+  const { data: planRows } = await admin.schema("core" as never).from("plan" as never).select("code, name, active, features").eq("product_code", "campustwin").order("price_paise");
+  const plans = (planRows ?? []) as PlanChoice[];
   const overrides = modulesOf((s as { module_overrides?: unknown }).module_overrides);
   const campus = !!(s as { university_id?: number | null }).university_id;
 
@@ -50,11 +52,7 @@ export default async function SettingsZone({ params }: { params: Promise<{ id: s
                   </div>
                   <p className={hint}>A hex value, used for the sign-in accent</p>
                 </div>
-                <div>
-                  <label className={labelCls} htmlFor="b-logo">Logo address</label>
-                  <input id="b-logo" name="logo_url" defaultValue={s.logo_url ?? ""} className={inputCls} placeholder="https://" />
-                  <p className={hint}>Square image, at least 256 pixels</p>
-                </div>
+                <LogoUpload kind="school" id={s.id} name={s.name} url={s.logo_url} />
               </div>
               <div className="flex justify-end border-t border-cx-line pt-4"><button className={btnPrimary}>Save branding</button></div>
             </form>
@@ -64,16 +62,7 @@ export default async function SettingsZone({ params }: { params: Promise<{ id: s
             {campus ? (
               <p className="text-[13px] text-cx-text-2">Plan: <span className="font-medium text-cx-text">{plans.find((p) => p.code === s.plan)?.name ?? s.plan}</span>. Change it on the university.</p>
             ) : (
-              <form action={setPlan} className="flex flex-wrap items-end gap-2">
-                <input type="hidden" name="id" value={s.id} /><input type="hidden" name="kind" value="school" />
-                <div className="min-w-[220px] flex-1">
-                  <label className={labelCls} htmlFor="p-plan">Plan</label>
-                  <select required id="p-plan" name="plan" defaultValue={s.plan ?? "standard"} className={inputCls}>
-                    {plans.filter((p) => p.active || p.code === s.plan).map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}
-                  </select>
-                </div>
-                <button className={btnGhost}>Change plan</button>
-              </form>
+              <PlanPicker kind="school" id={s.id} plans={plans} current={s.plan ?? "standard"} />
             )}
           </Section>
 

@@ -108,7 +108,7 @@ const universityLandingBySlug = unstable_cache(
       name: uni.name,
       slug: uni.slug,
       shortName: uni.short_name,
-      logo: (uni.logo_url && uni.logo_url.trim()) || SCHOOL.logo,
+      logo: uni.logo_url?.trim() === "none" ? "" : (uni.logo_url && uni.logo_url.trim()) || SCHOOL.logo,
       primaryColor: (uni.primary_color && uni.primary_color.trim()) || "#2a5ee0",
       campuses: (campuses ?? []).map((c) => ({ id: c.id, name: c.name, slug: c.slug, place: c.place })),
     };
