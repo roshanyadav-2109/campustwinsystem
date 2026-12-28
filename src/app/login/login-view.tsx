@@ -154,9 +154,9 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
       <h1 className={H1}>Enter your PIN</h1>
       {who}
       <div className="mt-7"><PinBoxes value={password} onChange={(v) => { setPassword(v); if (v) setPwError(null); }} onFull={() => (document.getElementById("pin-go") as HTMLButtonElement | null)?.click()}
-        corner={{ text: "Forgot?", onClick: () => { setPinHelp(true); setPwError(null); } }} error={pwError} busy={busy === "password" && "Signing in"} /></div>
+        error={pwError} busy={busy === "password" && "Signing in"} /></div>
       <button id="pin-go" type="submit" tabIndex={-1} className="sr-only">Sign in</button>
-      <button type="button" className={`ct-typed mt-2 ${LINK}`} onClick={() => { setPinHelp(true); setPwError(null); }}>Forgot PIN?</button>
+      <button type="button" className={`mt-2 ${LINK}`} onClick={() => { setPinHelp(true); setPwError(null); }}>Forgot PIN?</button>
     </form>
   );
   const passwordView = (
