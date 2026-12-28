@@ -68,10 +68,10 @@ const WORK: Record<string, string> = {
   attendance: "Sections without attendance today", marks: "Marks not shared with families", enquiries: "Enquiries to call back", overdue: "Fee bills past their due date",
   letters: "Fee letters asked for", staffLeave: "Staff leave to decide", desk: "Requests open",
 };
+export const waitingLines = async (session: Session): Promise<Line[]> => (await getTodo(session)).map((i) => ({ key: i.key, label: WORK[i.key] ?? i.key, n: i.count, href: i.href }));
 /** What waits today for the head or the office; `more` joins what the home knows itself. */
 export async function Waiting({ session, more = [] }: { session: Session; more?: Line[] }) {
-  const todo = await getTodo(session);
-  return <Lines none="All caught up" items={[...more, ...todo.map((i) => ({ key: i.key, label: WORK[i.key] ?? i.key, n: i.count, href: i.href }))]} />;
+  return <Lines none="All caught up" items={[...more, ...await waitingLines(session)]} />;
 }
 
 export const Wait = ({ h = 166 }: { h?: number }) => <div className="mb-4 rounded-[8px] bg-panel" style={{ height: h }}><span className="sr-only">Loading</span></div>;

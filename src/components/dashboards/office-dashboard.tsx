@@ -6,12 +6,15 @@ import { getT } from "@/i18n/server";
 import { getOfficeStats } from "@/lib/data/dashboard";
 import { getFleetSummary } from "@/lib/data/transport";
 import { transportOn } from "@/lib/transport-on";
+import { onPhone } from "@/phone/on-phone";
+import { OfficePhoneHome } from "@/phone/home/office";
 import { Btn } from "@/ui/parts";
 import { Figures, LeadHome, News, Row, Tile, Wait, Waiting, num } from "@/components/lead/parts";
 
 const D = "/dashboard";
 
 export async function OfficeDashboard({ session, lead }: { session: Session; lead?: React.ReactNode }) {
+  if (await onPhone()) return <OfficePhoneHome session={session} extra={lead} />;
   const { t } = await getT(session.school.edition);
   return (
     <LeadHome name={session.fullName} actions={<>
@@ -27,7 +30,7 @@ export async function OfficeDashboard({ session, lead }: { session: Session; lea
   );
 }
 
-async function Numbers() {
+export async function Numbers() {
   const { t } = await getT();
   const year = await getCurrentYear();
   const s = year ? await getOfficeStats(year.id) : null;

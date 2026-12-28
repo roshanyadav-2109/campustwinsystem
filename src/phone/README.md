@@ -1,0 +1,16 @@
+# CampusTwin on phones
+
+Everything made only for phones lives here (owner, 28 Dec 2026).
+
+| File | What it is |
+| --- | --- |
+| `on-phone.ts` | says whether the request comes from a phone |
+| `home/` | the home page of each role, drawn only for phones |
+| `menu.tsx` | the full-screen menu |
+| `tables.tsx` | lists too wide for the screen, shown as blocks |
+| `pages.css` | how every other page fits a phone |
+
+The bars and the menu are styled at the end of `src/ui/shell.css`, the sheets from below at the end of `src/ui/kit.css`.
+
+Rules: what is happening now comes first, then what waits for the person. Few words, short dates, nothing wider than the screen.
+Test with a browser that says it is a phone; a narrow computer window gets the computer pages.

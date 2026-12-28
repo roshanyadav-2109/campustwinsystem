@@ -1,6 +1,6 @@
 // The student's Overview on a computer (owner, 24 Dec: approved design). A greeting with the two main jobs, eight quick
 // links, then the cards. Every figure is the student's own record. The page and the card titles come first; each card
-// fills in on its own and keeps its height, so nothing moves. Phones keep their own home (student-dashboard.tsx).
+// fills in on its own and keeps its height, so nothing moves. Phones have their own home (src/phone/home).
 import { EmptyState, type ArtName } from "@/components/ui/empty";
 import { cache, Suspense } from "react";
 import Link from "@/components/ui/hover-link";
@@ -137,7 +137,7 @@ export const Failed = () => <p className={s.none} role="status">This could not b
 
 // ---------------------------------------------------------------- quick links
 // Eight pages this student can really open, in the order they are used most; the later ones fill in where a module is off.
-async function QuickLinks({ session, c }: { session: Session; c: Ctx }) {
+export async function QuickLinks({ session, c }: { session: Session; c: Ctx }) {
   // where the university runs the exams it prints the grade cards, so there is none here (the menu rule hides transcripts for the same reason)
   const trim = await menuTrim(session, (await createClient()) as never);
   const byUniversity = c.he && !!trim.hide?.includes(`${D}/transcripts`);

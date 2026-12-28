@@ -5,7 +5,7 @@ import { BarList, Btn } from "@/ui/parts";
 import { Bar, Icon } from "@/ui/kit";
 import { getSession } from "@/lib/session";
 import { roleCanOpen } from "@/lib/access";
-import { Figures, Lines, Plain, Row, Section, Tile, Wait, num, pct, rupees } from "@/components/lead/parts";
+import { Figures, Lines, Plain, Row, Section, Tile, Wait, num, pct, rupees, type Line } from "@/components/lead/parts";
 import {
   getAffairsSummary, getDepartmentDetail, getDepartmentSummary, getFinanceSummary, getHeadSummary,
   getMentees, getRegistrarSummary, getWardenSummary,
@@ -22,36 +22,41 @@ const Flag = ({ on, children }: { on: boolean; children: React.ReactNode }) => (
 
 // ---------------------------------------------------------------- head of the institution
 // The head follows the exam cell's progress here and opens published results (1004: exam-cell work is the exam cell's own).
-export async function HeadAttention({ schoolId, money }: { schoolId: number; money: boolean }) {
+export async function headAttentionLines(schoolId: number, money: boolean): Promise<Line[] | null> {
   const s = await getHeadSummary(schoolId);
-  if (!s) return <Plain>This could not be loaded. Reload the page to try again.</Plain>;
-  return (
-    <Lines none="Nothing needs attention" items={[
-      { key: "short", label: `Students below ${s.attendance_minimum}% attendance`, n: s.departments.reduce((a, d) => a + d.short, 0), bad: true, href: `${D}/lectures` },
-      { key: "over", label: `Teachers with more than ${OVER} periods a week`, n: s.overloaded, bad: true, href: `${D}/workload` },
-      { key: "fees", label: "Fees overdue", n: money && (s.fees?.overdue ?? 0) > 0 ? rupees(s.fees?.overdue) : null, bad: true, href: `${D}/fees` },
-    ]} />
-  );
+  if (!s) return null;
+  return [
+    { key: "short", label: `Students below ${s.attendance_minimum}% attendance`, n: s.departments.reduce((a, d) => a + d.short, 0), bad: true, href: `${D}/lectures` },
+    { key: "over", label: `Teachers with more than ${OVER} periods a week`, n: s.overloaded, bad: true, href: `${D}/workload` },
+    { key: "fees", label: "Fees overdue", n: money && (s.fees?.overdue ?? 0) > 0 ? rupees(s.fees?.overdue) : null, bad: true, href: `${D}/fees` },
+  ];
+}
+export async function HeadAttention({ schoolId, money }: { schoolId: number; money: boolean }) {
+  const items = await headAttentionLines(schoolId, money);
+  if (!items) return <Plain>This could not be loaded. Reload the page to try again.</Plain>;
+  return <Lines none="Nothing needs attention" items={items} />;
 }
 // all departments together, each counted by its students
 const headAttendance = (ds: { students: number; attendance: number | null }[]) => {
   const on = ds.filter((d) => d.attendance != null && d.students > 0), all = on.reduce((a, d) => a + d.students, 0);
   return all ? Math.round((10 * on.reduce((a, d) => a + d.students * Number(d.attendance), 0)) / all) / 10 : null;
 };
-export async function HeadPanel({ schoolId, money }: { schoolId: number; money: boolean }) {
+/** part: a phone shows the figures and keeps the lists folded. */
+export async function HeadPanel({ schoolId, money, part }: { schoolId: number; money: boolean; part?: "figures" | "lists" }) {
   const s = await getHeadSummary(schoolId);
   if (!s) return null;
   const fees = money ? s.fees : null, paid = fees && fees.billed > 0 ? Math.round((100 * fees.collected) / fees.billed) : null;
   const x = s.exam;
   return (
     <>
-      <Figures items={[
+      {part !== "lists" && <Figures items={[
         { title: "Students this semester", value: num(s.departments.reduce((a, d) => a + d.students, 0)), href: `${D}/students` },
         !money && { title: "Attendance", value: pct(headAttendance(s.departments)) ?? "Not marked yet", href: `${D}/lectures` },
-        !money && { title: `Below ${s.attendance_minimum}% attendance`, value: num(s.departments.reduce((a, d) => a + d.short, 0)), href: `${D}/lectures` },
+        !money && !part && { title: `Below ${s.attendance_minimum}% attendance`, value: num(s.departments.reduce((a, d) => a + d.short, 0)), href: `${D}/lectures` },
         money && { title: "Fees collected this month", value: rupees(s.collected_month), href: `${D}/fees` },
         paid != null && { title: "Fees paid of what is billed", value: `${paid}%`, word: `${rupees(fees!.collected)}/${rupees(fees!.billed)}`, href: `${D}/fees`, graph: <Bar pct={paid} label={`${paid}% paid`} /> },
-      ]} />
+      ]} />}
+      {part !== "figures" && <>
       <Section title="Departments">
         {s.departments.length === 0 ? <Plain>No departments set up yet.</Plain> : (
           <div className="overflow-x-auto"><table className="w-full text-left">
@@ -71,6 +76,7 @@ export async function HeadPanel({ schoolId, money }: { schoolId: number; money: 
           </table></div>
         )}
       </Section>
+      </>}
     </>
   );
 }
@@ -151,32 +157,33 @@ export async function WardenPanel() {
 }
 
 // ---------------------------------------------------------------- HoD, dean, programme coordinator: their area
-export async function DepartmentAttention() {
+export async function departmentAttentionLines(): Promise<Line[]> {
   const [s, d] = await Promise.all([getDepartmentSummary(), getDepartmentDetail()]);
-  return (
-    <Lines none="Nothing needs attention" items={[
-      { key: "short", label: `Students below ${d?.minimum ?? s?.attendance_minimum ?? 75}% attendance`, n: d?.short_total, bad: true, href: `${D}/lectures` },
-      { key: "over", label: `Teachers with more than ${OVER} periods a week`, n: s?.faculty.filter((f) => f.periods > OVER).length, bad: true, href: "#faculty" },
-      { key: "scripts", label: "Answer scripts still to mark", n: s?.scripts_pending, href: "#faculty" },
-    ]} />
-  );
+  return [
+    { key: "short", label: `Students below ${d?.minimum ?? s?.attendance_minimum ?? 75}% attendance`, n: d?.short_total, bad: true, href: `${D}/lectures` },
+    { key: "over", label: `Teachers with more than ${OVER} periods a week`, n: s?.faculty.filter((f) => f.periods > OVER).length, bad: true, href: "#faculty" },
+    { key: "scripts", label: "Answer scripts still to mark", n: s?.scripts_pending, href: "#faculty" },
+  ];
+}
+export async function DepartmentAttention() {
+  return <Lines none="Nothing needs attention" items={await departmentAttentionLines()} />;
 }
 
 // How the area is doing, and who is below the attendance minimum (1012).
-export async function DepartmentDetail() {
+export async function DepartmentDetail({ part }: { part?: "figures" | "lists" }) {
   const d = await getDepartmentDetail();
   if (!d) return null;
   // the figures come sorted as words, so 100% can stand before 90%: sort them as numbers
   const res = d.results && { ...d.results, weakest: [...d.results.weakest].sort((a, b) => Number(a.pass_pct ?? 101) - Number(b.pass_pct ?? 101)) }, weak = res?.weakest[0];
   return (
     <>
-      <Figures items={[
+      {part !== "lists" && <Figures items={[
         { title: "Average attendance", value: pct(d.average) ?? "Not marked yet", bad: d.average != null && d.average < d.minimum, word: d.average != null ? `${num(d.students)} students` : undefined, href: `${D}/lectures`,
           graph: d.average != null && <Bar pct={d.average} mark={d.minimum} bad={d.average < d.minimum} label={`${pct(d.average)}, minimum ${d.minimum}%`} /> },
         { title: "Passed, latest results", value: pct(res?.pass_pct) ?? "No results yet", word: res ? `${of(res.passed, res.appeared)} papers` : undefined, href: `${D}/results`, graph: res?.pass_pct != null && <Bar pct={res.pass_pct} label={`${pct(res.pass_pct)} passed`} /> },
         weak && { title: "Lowest pass rate", value: pct(weak.pass_pct) ?? "", word: weak.label, href: `${D}/results`, graph: res!.weakest.length > 1 && <ul className="text-[12px] leading-4">{res!.weakest.slice(1).map((w) => <li key={w.label} className="flex justify-between gap-3"><span className="truncate" title={w.label}>{w.label}</span><span className="tabular-nums">{pct(w.pass_pct)}</span></li>)}</ul> },
-      ]} />
-      {d.short.length > 0 && (
+      ]} />}
+      {part !== "figures" && d.short.length > 0 && (
         <div className="mb-9">
           <Records label={`Students below ${d.minimum}% attendance`} title={`Students below ${d.minimum}% attendance`} size={6}
             right={d.short_total > d.short.length && <Btn size={28} href={`${D}/lectures`}>See all {num(d.short_total)}</Btn>}
