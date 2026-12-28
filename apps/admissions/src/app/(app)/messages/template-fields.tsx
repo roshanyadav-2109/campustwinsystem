@@ -23,7 +23,7 @@ export function TemplateFields({ t }: { t?: Template }) {
         <select id={`tk${k}`} name="category" defaultValue={t?.category ?? "service"} className={inputCls}><option value="service">Service, any time</option><option value="promo">Promotional, 10 am to 9 pm</option></select></div>
       <div><label htmlFor={`te${k}`} className={labelCls}>Send by itself when</label>
         <select id={`te${k}`} name="event" defaultValue={t?.event ?? ""} className={inputCls}><option value="">Never, only when I send it</option>{EVENTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
-      <label className="flex items-center gap-2 pt-6 text-[13.5px] text-cx-text"><input type="checkbox" name="is_active" defaultChecked={t ? t.is_active : true} className="h-4 w-4 accent-[#1f74dd]" /> In use</label>
+      <label className="flex items-center gap-2 pt-6 text-[13.5px] text-cx-text"><input type="checkbox" name="is_active" defaultChecked={t ? t.is_active : true} className="h-4 w-4 accent-[#2b4fd8]" /> In use</label>
     </div>
   );
 }

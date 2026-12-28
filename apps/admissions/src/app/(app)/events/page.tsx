@@ -37,7 +37,7 @@ export default async function Events() {
         {ctx.isHead && (
           <Panel button="Add event" title="Add event" className={btnPrimary} wide>
             <ActionForm action={saveEvent} className="space-y-4">
-              <EventFields programmes={programmes.map((p) => ({ id: p.id, name: p.name }))} sources={sources.map((s) => ({ id: s.id, name: s.name }))} templates={(tp ?? []) as { id: number; name: string; channel: string }[]} />
+              <EventFields programmes={programmes.map((p) => ({ id: p.id, name: p.name }))} sources={sources.map((s) => ({ id: s.id, name: s.name, kind: s.kind }))} templates={(tp ?? []) as { id: number; name: string; channel: string }[]} />
               <Submit className={btnPrimary} pending="Adding">Add event</Submit>
             </ActionForm>
           </Panel>

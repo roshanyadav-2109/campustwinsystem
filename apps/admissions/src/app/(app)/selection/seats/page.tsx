@@ -26,7 +26,7 @@ function SeatFields({ programmeId, r }: { programmeId: number; r?: SeatRow }) {
       <div><label htmlFor={`c${k}`} className={labelCls}>Category<Req /></label>
         <select id={`c${k}`} name="category" required defaultValue={r?.category ?? "open"} className={inputCls}>{SEAT_CATS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
       <div><label htmlFor={`s${k}`} className={labelCls}>Seats<Req /></label><input id={`s${k}`} name="seats" type="number" min={0} max={20000} required defaultValue={r?.seats ?? ""} className={inputCls} /></div>
-      <label className="flex items-center gap-2 text-[13.5px] text-cx-text"><input type="checkbox" name="supernumerary" defaultChecked={r?.supernumerary ?? false} className="h-4 w-4 accent-[#1f74dd]" /> Extra seats, on top of the intake</label>
+      <label className="flex items-center gap-2 text-[13.5px] text-cx-text"><input type="checkbox" name="supernumerary" defaultChecked={r?.supernumerary ?? false} className="h-4 w-4 accent-[#2b4fd8]" /> Extra seats, on top of the intake</label>
       <div><label htmlFor={`n${k}`} className={labelCls}>Note</label><input id={`n${k}`} name="note" maxLength={200} defaultValue={r?.note ?? ""} className={inputCls} /></div>
     </div>
   );
@@ -46,7 +46,7 @@ export default async function Seats() {
                     <div><label htmlFor={`pi-${p.id}`} className={labelCls}>Total intake<Req /></label><input id={`pi-${p.id}`} name="intake" type="number" min={1} max={20000} required defaultValue={p.intake ?? ""} className={inputCls} /></div>
                     <div><label htmlFor={`pq-${p.id}`} className={labelCls}>Quota<Req /></label>
                       <select id={`pq-${p.id}`} name="quota" required defaultValue="institute" className={inputCls}>{QUOTAS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
-                    <label className="flex items-center gap-2 text-[13.5px] text-cx-text"><input type="checkbox" name="tfws" className="h-4 w-4 accent-[#1f74dd]" /> Add fee-waiver seats (5%)</label>
+                    <label className="flex items-center gap-2 text-[13.5px] text-cx-text"><input type="checkbox" name="tfws" className="h-4 w-4 accent-[#2b4fd8]" /> Add fee-waiver seats (5%)</label>
                     <div className="flex flex-wrap gap-1.5">{["OBC 27%", "SC 15%", "ST 7.5%", "EWS 10%", "Open the rest", "Disability 5% extra"].map((x) => <Chip key={x} tone="info">{x}</Chip>)}</div>
                     <p className="text-[12.5px] text-cx-muted">Rows with seats already given are kept.</p>
                     <Submit className={btnPrimary} pending="Filling">Fill seats</Submit>

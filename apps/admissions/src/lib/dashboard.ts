@@ -2,6 +2,8 @@ import "server-only";
 import type { Ctx } from "@/lib/context";
 import type { Dash, DashCall } from "@/components/dash/dashboard";
 import { loose } from "@/lib/loose";
+import type { Option } from "@/components/picker";
+import { peopleOptions, sourceOptions } from "@/lib/options";
 import { counsellorsOf, programmesOf, sourcesOf } from "@/lib/data";
 import { STAGE_NAME } from "@/lib/leads";
 import { reached, type Funnel } from "@/lib/funnel";
@@ -73,8 +75,8 @@ export async function dashboardOf(ctx: Ctx, q: DashQuery): Promise<Dash | null> 
     filters: [
       { name: "when", label: "Dates", icon: "attendance", value: days ? String(days) : "", options: [["", "This admission year"], ["30", "Last 30 days"], ["7", "Last 7 days"]] },
       { name: "programme", label: "Programme", icon: "classes", value: programme ? String(programme) : "", options: [["", "All programmes"], ...programmes.map((p): [string, string] => [String(p.id), p.name])] },
-      { name: "source", label: "Source", icon: "announcements", value: source ? String(source) : "", options: [["", "All sources"], ...sources.map((s): [string, string] => [String(s.id), s.name])] },
-      ...(ctx.isHead ? [{ name: "owner", label: "Counsellor", icon: "team" as const, value: owner ?? "", options: [["", "All counsellors"], ...team.map((p): [string, string] => [p.user_id, p.name])] as [string, string][] }] : []),
+      { name: "source", label: "Source", icon: "announcements", value: source ? String(source) : "", options: [["", "All sources"], ...sourceOptions(sources)] },
+      ...(ctx.isHead ? [{ name: "owner", label: "Counsellor", icon: "team" as const, value: owner ?? "", options: [["", "All counsellors"], ...peopleOptions(team)] as Option[] }] : []),
     ],
   };
 }

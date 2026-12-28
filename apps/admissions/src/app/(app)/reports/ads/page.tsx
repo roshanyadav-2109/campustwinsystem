@@ -43,7 +43,7 @@ export default async function Ads({ searchParams }: { searchParams: Promise<{ by
       {phone && rows.length ? <PhoneAds rows={rows} /> : rows.length ? (
         <>
           <div className="mb-4 grid gap-4 lg:grid-cols-2">
-            <Section title="Top five"><BarChart labels={top.map((r) => r.label)} series={[{ name: "Enquiries", colour: "#2784ee", values: top.map((r) => Number(r.leads)) }, { name: "Applied", colour: "#f5a524", values: top.map((r) => Number(r.applied)) }, { name: "Admitted", colour: "#16a765", values: top.map((r) => Number(r.admitted)) }]} /></Section>
+            <Section title="Top five"><BarChart labels={top.map((r) => r.label)} series={[{ name: "Enquiries", colour: "#3b63ea", values: top.map((r) => Number(r.leads)) }, { name: "Applied", colour: "#f5a524", values: top.map((r) => Number(r.applied)) }, { name: "Admitted", colour: "#16a765", values: top.map((r) => Number(r.admitted)) }]} /></Section>
             <Section title="Where the ads ran"><BarRows rows={platforms.map(([p, v]) => ({ key: p, label: <span className="flex items-center gap-2.5">{mark(p)}{platform(p)}</span>, value: v }))} /></Section>
           </div>
           <Section flush className="pt-4">

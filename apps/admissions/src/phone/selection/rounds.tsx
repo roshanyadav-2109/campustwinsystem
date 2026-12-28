@@ -8,7 +8,7 @@ export function PhoneRounds({ rounds, prog }: { rounds: MeritRound[]; prog: (id:
   return (
     <PhoneGroup>
       {rounds.length ? rounds.map((r) => (
-        <PhoneRow key={r.id} href={`/selection/rounds/${r.id}`} name={prog(r.programme_id)} mark={<Round><b className="text-[16px] tabular-nums text-[#1f6fd6]">{r.no}</b></Round>}
+        <PhoneRow key={r.id} href={`/selection/rounds/${r.id}`} name={prog(r.programme_id)} mark={<Round><b className="text-[16px] tabular-nums text-[#2b4fd8]">{r.no}</b></Round>}
           small={<span>{QUOTA[r.quota] ?? r.quota} quota</span>} end={<Chip tone={r.status === "published" ? "ok" : r.status === "draft" ? "warn" : "off"}>{ROUND_STATUS[r.status] ?? r.status}</Chip>} />
       )) : <li><Empty>No rounds yet</Empty></li>}
     </PhoneGroup>

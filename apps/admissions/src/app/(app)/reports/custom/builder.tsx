@@ -35,7 +35,7 @@ export function Builder({ cols, initial }: { cols: Record<string, Record<string,
         <fieldset><legend className={labelCls}>Columns</legend>
           <div className="flex flex-wrap gap-2">{keys.map((k) => {
             const on = (s.columns ?? []).includes(k);
-            return <label key={k} className={`edge flex h-8 cursor-pointer items-center gap-2 rounded-md px-2.5 text-[13px] ${on ? "bg-[#f1f7ff]" : "bg-white"}`}><input type="checkbox" checked={on} onChange={() => toggle(k)} className="h-3.5 w-3.5 accent-[#1f74dd]" />{c[k].label}</label>;
+            return <label key={k} className={`edge flex h-8 cursor-pointer items-center gap-2 rounded-md px-2.5 text-[13px] ${on ? "bg-[#f2f5ff]" : "bg-white"}`}><input type="checkbox" checked={on} onChange={() => toggle(k)} className="h-3.5 w-3.5 accent-[#2b4fd8]" />{c[k].label}</label>;
           })}</div>
         </fieldset>
       )}

@@ -4,6 +4,7 @@ import { Icon } from "@/components/icons";
 import { btnPrimary } from "@/components/ui";
 import { ActionMark, Dial, Face, Letter, SourceMark, StageChip } from "@/components/dash/marks";
 import { BarChart, LineChart, type Series } from "@/components/dash/charts";
+import type { Option } from "@/components/picker";
 import { FilterBox } from "@/components/dash/filter-box";
 
 export type DashSource = { id: number; kind: string; name: string; leads: number; applied: number; admitted: number };
@@ -19,10 +20,10 @@ export type Dash = {
   sources: DashSource[];
   buckets: string[]; series: { id: number; values: number[] }[];
   latest: DashLead[]; callFirst: DashCall[]; follow: DashFollow[]; people: DashPerson[];
-  filters: { name: string; label: string; icon: "attendance" | "classes" | "announcements" | "team"; options: [string, string][]; value: string }[];
+  filters: { name: string; label: string; icon: "attendance" | "classes" | "announcements" | "team"; options: Option[]; value: string }[];
 };
 
-const HUES = ["#2784ee", "#fb4766", "#14b8a6"];
+const HUES = ["#3b63ea", "#fb4766", "#14b8a6"];
 const num = (n: number) => n.toLocaleString("en-IN");
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0);
 const more = "inline-flex items-center gap-1 text-[13px] font-medium text-cx-link hover:underline";
@@ -49,7 +50,7 @@ function Journey({ reached }: { reached: Record<string, number> }) {
         <li key={s} className={`px-3 ${i ? "border-l border-cx-line" : ""}`}><Link href={`/leads?stage=${s}`} className="block hover:text-cx-link"><span className="block text-[12.5px] text-cx-text-2">{s === "new" ? "Enquiries" : STAGE_NAME[s]}</span><span className="block text-[21px] font-semibold leading-7 tracking-[-0.02em] tabular-nums">{num(at[i])}</span></Link></li>
       ))}</ol>
       <svg viewBox={`0 0 ${W * 6} ${H}`} preserveAspectRatio="none" className="mt-2 block h-[132px] w-full" role="img" aria-label={STEPS.map((s, i) => `${s === "new" ? "Enquiries" : STAGE_NAME[s]} ${at[i]}`).join(", ")}>
-        <defs><linearGradient id="fun" gradientUnits="userSpaceOnUse" x1="0" x2={W * 6} y1="0" y2="0"><stop offset="0" stopColor="#0f5cae" /><stop offset="0.5" stopColor="#2a7fd8" /><stop offset="1" stopColor="#7cbcf6" /></linearGradient></defs>
+        <defs><linearGradient id="fun" gradientUnits="userSpaceOnUse" x1="0" x2={W * 6} y1="0" y2="0"><stop offset="0" stopColor="#1a36a8" /><stop offset="0.5" stopColor="#3f66ec" /><stop offset="1" stopColor="#a9bdfb" /></linearGradient></defs>
         {STEPS.map((s, i) => <path key={s} d={band(i)} fill="url(#fun)" />)}
         {STEPS.slice(1).map((s, i) => <line key={s} x1={(i + 1) * W} x2={(i + 1) * W} y1="0" y2={H} stroke="#e9ebf1" vectorEffect="non-scaling-stroke" />)}
       </svg>
@@ -164,7 +165,7 @@ export function Dashboard({ d, canAdd, head, year }: { d: Dash; canAdd: boolean;
                     <span className="min-w-0 flex-1"><span className="block truncate text-[13.5px] font-semibold group-hover:text-cx-link">{c.name}</span><span className="block truncate text-[12.5px] text-cx-text-2">{c.why}</span></span>
                     <Dial value={c.score} />
                   </Link>
-                  <p className="mt-2 flex items-center gap-2 rounded-lg bg-[#e9f3fe] px-3 py-2 text-[12.5px] font-medium text-cx-text"><SourceMark kind="phone" size={14} />{c.act}</p>
+                  <p className="mt-2 flex items-center gap-2 rounded-lg bg-[#eaeffe] px-3 py-2 text-[12.5px] font-medium text-cx-text"><SourceMark kind="phone" size={14} />{c.act}</p>
                 </li>
               ))}
             </ul>

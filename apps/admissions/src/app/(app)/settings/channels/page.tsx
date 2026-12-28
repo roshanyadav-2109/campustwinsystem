@@ -26,7 +26,7 @@ export default async function Channels() {
         <ActionForm action={saveAutoMessages} className="space-y-4">
           <div className="divide-y divide-cx-line">
             {EVENTS.map(([k, label]) => (
-              <label key={k} className="flex items-center justify-between gap-4 py-2.5 text-[13.5px] text-cx-text first:pt-0"><span>{label}</span><input type="checkbox" name={k} defaultChecked={!!auto[k]} className="h-4 w-4 shrink-0 accent-[#1f74dd]" /></label>
+              <label key={k} className="flex items-center justify-between gap-4 py-2.5 text-[13.5px] text-cx-text first:pt-0"><span>{label}</span><input type="checkbox" name={k} defaultChecked={!!auto[k]} className="h-4 w-4 shrink-0 accent-[#2b4fd8]" /></label>
             ))}
           </div>
           <p className="text-[12.5px] text-cx-muted">Each needs a template marked to send by itself.</p>

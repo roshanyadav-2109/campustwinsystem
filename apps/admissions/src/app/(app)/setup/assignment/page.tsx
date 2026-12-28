@@ -1,3 +1,5 @@
+import { PickField } from "@/components/picker";
+import { sourceOptions } from "@/lib/options";
 import { PhoneAssignment } from "@/phone/setup/assignment";
 import { onPhone } from "@/phone/on-phone";
 import { requireHead } from "@/lib/context";
@@ -41,10 +43,10 @@ export default async function Assignment() {
                 {ctx.campuses.length > 0 && <div><label htmlFor="rcampus" className={labelCls}>Campus</label>
                   <select id="rcampus" name="campus" defaultValue="" className={inputCls}><option value="">Any</option>{ctx.campuses.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>}
                 <div><label htmlFor="rsrc" className={labelCls}>Source</label>
-                  <select id="rsrc" name="source_id" defaultValue="" className={inputCls}><option value="">Any</option>{sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
+                  <PickField id="rsrc" name="source_id" defaultValue="" className={inputCls} options={[["", "Any", { icon: "announcements" }], ...sourceOptions(sources)]} /></div>
               </div>
               <fieldset><legend className={labelCls}>Counsellors, in this order<span className="text-cx-bad" aria-hidden="true"> *</span></legend>
-                <div className="space-y-2">{counsellors.map((c) => <label key={c.user_id} className="flex items-center gap-3 text-[13.5px]"><input type="checkbox" name="counsellors" value={c.user_id} className="h-4 w-4 accent-[#1f74dd]" /><Staff name={c.name} /></label>)}</div>
+                <div className="space-y-2">{counsellors.map((c) => <label key={c.user_id} className="flex items-center gap-3 text-[13.5px]"><input type="checkbox" name="counsellors" value={c.user_id} className="h-4 w-4 accent-[#2b4fd8]" /><Staff name={c.name} /></label>)}</div>
               </fieldset>
               <Submit className={btnPrimary} pending="Saving">Add rule</Submit>
             </ActionForm>

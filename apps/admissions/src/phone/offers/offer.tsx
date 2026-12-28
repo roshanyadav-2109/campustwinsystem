@@ -16,7 +16,7 @@ export function PhoneOffer(p: { name: string; no: string; chip: N; step: string;
         <div className="mt-2.5 flex justify-center">{p.chip}</div>
         {p.more && <div className="mt-4 flex flex-wrap justify-center gap-2.5">{p.more}</div>}
       </section>
-      <section className="edge rounded-xl bg-[#e9f3fe] p-4">
+      <section className="edge rounded-xl bg-[#eaeffe] p-4">
         <p className="text-[13px] text-cx-text-2">Next step</p>
         <p className="text-[17px] font-semibold leading-6">{p.step}</p>
         {p.hints}

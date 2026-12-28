@@ -9,7 +9,7 @@ export function PhoneWeeks({ rows }: { rows: C[] }) {
   return (
     <PhoneGroup title="By week">
       {rows.map((r) => (
-        <PhoneRow key={r.week} name={fmtDate(r.week)} mark={<Round><b className="text-[15px] tabular-nums text-[#1f6fd6]">{r.leads}</b></Round>}
+        <PhoneRow key={r.week} name={fmtDate(r.week)} mark={<Round><b className="text-[15px] tabular-nums text-[#2b4fd8]">{r.leads}</b></Round>}
           small={<span>{r.applied_30} applied in 30 days{r.leads ? `, ${pct(r.applied_30, r.leads)}` : ""}</span>} end={<><b className="text-[15px] tabular-nums text-[#0f7f50]">{r.admitted_90}</b><span className="text-cx-muted">admitted</span></>} />
       ))}
     </PhoneGroup>

@@ -37,7 +37,7 @@ export default async function Cohorts({ searchParams }: { searchParams: Promise<
       {phone && rows.length ? <PhoneWeeks rows={rows} /> : rows.length ? (
         <>
           <div className="mb-4 grid gap-4 lg:grid-cols-2">
-            <Section title="Enquiries each week"><LineChart labels={labels} series={[{ name: "Enquiries", colour: "#2784ee", values: old.map((r) => r.leads) }]} /></Section>
+            <Section title="Enquiries each week"><LineChart labels={labels} series={[{ name: "Enquiries", colour: "#3b63ea", values: old.map((r) => r.leads) }]} /></Section>
             <Section title="What became of them"><BarChart labels={labels} series={[{ name: "Applied in 30 days", colour: "#f5a524", values: old.map((r) => r.applied_30) }, { name: "Admitted in 90 days", colour: "#16a765", values: old.map((r) => r.admitted_90) }]} /></Section>
           </div>
           <Section title="By week" right={<Chip tone="off">Recent weeks are still filling up</Chip>} flush>

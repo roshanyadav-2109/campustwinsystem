@@ -22,7 +22,7 @@ export function CapImportForm({ programmes }: { programmes: { id: number; name: 
         <input id="cap-file" name="file" type="file" required accept=".csv,text/csv" className={inputCls} /></div>
       <div>
         <p className="mb-1.5 text-[12.5px] text-cx-muted">Column names in the first row (cap_ref and full_name needed)</p>
-        <ul className="flex flex-wrap gap-1.5">{COLUMNS.map((c) => <li key={c} className="rounded-md bg-[#f1f7ff] px-2 py-1 text-[12.5px] text-cx-text">{c}</li>)}</ul>
+        <ul className="flex flex-wrap gap-1.5">{COLUMNS.map((c) => <li key={c} className="rounded-md bg-[#f2f5ff] px-2 py-1 text-[12.5px] text-cx-text">{c}</li>)}</ul>
       </div>
       <button type="submit" disabled={pending} className={btnPrimary}>{pending ? "Importing" : "Import"}</button>
       {state?.error && <p role="alert" className="text-[13px] text-cx-bad">{state.error}</p>}

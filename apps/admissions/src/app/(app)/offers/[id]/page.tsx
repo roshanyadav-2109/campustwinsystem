@@ -200,7 +200,7 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
             </ol>
           </section>
 
-          <div className="edge flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#e9f3fe] px-5 py-4">
+          <div className="edge flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#eaeffe] px-5 py-4">
             <div className="min-w-0">
               <span className="block text-[12.5px] text-cx-text-2">Next step</span>
               <span className="block text-[14.5px] font-semibold">{nextStep}</span>

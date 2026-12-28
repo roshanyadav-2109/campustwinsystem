@@ -33,7 +33,7 @@ export function SchFields({ s, programmes, people, progLabel }: { s?: Sch; progr
       </div>
       <div><label className={labelCls}>About</label><textarea name="about" rows={2} maxLength={2000} defaultValue={s?.about ?? ""} className={inputCls} /></div>
       <fieldset><legend className={labelCls}>For these {progLabel.toLowerCase()} (none ticked: all)</legend>
-        <div className="flex flex-wrap gap-3">{programmes.map((p) => <label key={p.id} className="flex items-center gap-1.5 text-[13px] text-cx-text"><input type="checkbox" name="programme_ids" value={p.id} defaultChecked={s?.programme_ids.includes(p.id)} className="h-4 w-4 accent-[#1f74dd]" />{p.name}</label>)}</div>
+        <div className="flex flex-wrap gap-3">{programmes.map((p) => <label key={p.id} className="flex items-center gap-1.5 text-[13px] text-cx-text"><input type="checkbox" name="programme_ids" value={p.id} defaultChecked={s?.programme_ids.includes(p.id)} className="h-4 w-4 accent-[#2b4fd8]" />{p.name}</label>)}</div>
       </fieldset>
       <div>
         <p className={labelCls}>Who may apply</p>
@@ -53,7 +53,7 @@ export function SchFields({ s, programmes, people, progLabel }: { s?: Sch; progr
         <div className="grid gap-2 sm:grid-cols-2">{docs.map((d, i) => <input key={i} name="doc_label" defaultValue={d} placeholder="Income certificate" aria-label="Document" className={inputCls} />)}</div>
       </div>
       <fieldset><legend className={labelCls}>Review committee</legend>
-        <div className="flex flex-wrap gap-3">{people.map((p) => <label key={p.user_id} className="flex items-center gap-1.5 text-[13px] text-cx-text"><input type="checkbox" name="committee" value={p.user_id} defaultChecked={s?.committee.includes(p.user_id)} className="h-4 w-4 accent-[#1f74dd]" />{p.name}</label>)}</div>
+        <div className="flex flex-wrap gap-3">{people.map((p) => <label key={p.user_id} className="flex items-center gap-1.5 text-[13px] text-cx-text"><input type="checkbox" name="committee" value={p.user_id} defaultChecked={s?.committee.includes(p.user_id)} className="h-4 w-4 accent-[#2b4fd8]" />{p.name}</label>)}</div>
       </fieldset>
     </div>
   );

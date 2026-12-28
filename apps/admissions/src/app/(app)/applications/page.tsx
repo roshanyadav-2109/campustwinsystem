@@ -41,7 +41,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
   const n = (s: string) => ((counts ?? []) as { status: string }[]).filter((r) => r.status === s).length;
   const qs = (k: number) => { const u = new URLSearchParams(); if (sp.status) u.set("status", sp.status); if (sp.q) u.set("q", sp.q); if (k) u.set("p", String(k)); const s = u.toString(); return "/applications" + (s ? "?" + s : ""); };
   const phone = await onPhone();
-  const COUNTS = [["submitted", "To check", "#2784ee"], ["under_review", "Checking", "#6d3be8"], ["returned", "Sent back", "#d97706"], ["verified", "Checked", "#16a765"]];
+  const COUNTS = [["submitted", "To check", "#3b63ea"], ["under_review", "Checking", "#6d3be8"], ["returned", "Sent back", "#d97706"], ["verified", "Checked", "#16a765"]];
   return (
     <div>
       <PageHeader title="Applications"><YearPicker /></PageHeader>

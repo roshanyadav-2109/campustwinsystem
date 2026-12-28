@@ -16,7 +16,7 @@ export function PhoneHome({ d, canAdd, head, year }: { d: Dash; canAdd: boolean;
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3"><h1 className="text-[22px] font-semibold tracking-[-0.02em]">Today</h1><span className="ml-auto">{year}</span>{canAdd && <Link href="/leads/new" className={btnPrimary}>Add enquiry</Link>}</div>
       <PhoneStrip items={[
-        { label: "New", value: d.today, colour: "#1f74dd", href: "/leads" },
+        { label: "New", value: d.today, colour: "#2b4fd8", href: "/leads" },
         { label: "Late calls", value: d.late, colour: "#d1293d", href: "/queue" },
         ...(head ? [{ label: "No counsellor", value: d.unassigned, colour: "#b45309", href: "/leads?owner=none" }] : []),
       ]} />

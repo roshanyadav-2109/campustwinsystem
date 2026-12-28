@@ -8,7 +8,9 @@ import { switchOrg } from "@/app/(app)/actions";
 import { Toaster, ActionForm } from "@/components/action-form";
 import { TableTools } from "@/components/table-tools";
 import { NAV, GROUP_ORDER } from "@/lib/nav";
-import { aiOf, rupees } from "@/lib/ai";
+import { aiOf, rupees, short } from "@/lib/ai";
+import { Brand } from "@/components/brand";
+import { CoinPill } from "@/components/coins";
 import { RechargeForm } from "@/components/ai-offer";
 import { Panel } from "@/components/panel";
 import { Face } from "@/components/dash/marks";
@@ -48,24 +50,24 @@ export async function Shell({ ctx, children }: { ctx: Ctx; children: React.React
 
   return (
     <div className="min-h-dvh">
-      <header className="frame-blue sticky top-0 z-30 flex h-14 items-center gap-3 px-3 sm:px-5 lg:ml-[84px]">
-        <span aria-hidden="true" className="frame-blue frame-corner hidden lg:block" />
+      <header className="frame-blue sticky top-0 z-30 flex h-14 items-center gap-1.5 px-2.5 sm:gap-3 sm:px-5">
+        <span aria-hidden="true" className="frame-blue frame-corner hidden lg:block lg:left-[84px]" />
         <PhoneMenu groups={groups} />
-        <Link href="/home" className="flex shrink-0 items-baseline gap-1.5">
-          <span className="text-[18px] font-bold tracking-[-0.03em]">Eternity</span>
-          <span className="hidden text-[18px] tracking-[-0.02em] text-white/85 sm:inline">Admissions</span>
-        </Link>
+        <Link href="/home" className="flex shrink-0 items-center lg:pl-1"><Brand white short h={20} className="text-[18px] text-white" />        </Link>
         {ctx.isOffice && (
           <form action="/leads" className="relative mx-auto hidden h-9 w-full max-w-[420px] items-center rounded-lg bg-white/15 focus-within:bg-white/25 md:flex" role="search">
             <input name="q" placeholder="Search name, phone or number" aria-label="Search enquiries" className="h-full w-full rounded-lg bg-transparent pl-4 pr-10 text-[13px] text-white placeholder:text-white/80 outline-none" />
             <button aria-label="Search" className="absolute right-1 flex h-7 w-7 items-center justify-center rounded-md hover:bg-white/15"><Icon name="search" size={15} /></button>
           </form>
         )}
-        <div className="ml-auto flex min-w-0 items-center gap-2 md:ml-0 md:gap-3">
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2 md:ml-0 md:gap-3">
           {ai && (
-            <span className="flex shrink-0 items-center rounded-md bg-white/15">
-              <Link href="/ai" title="AI wallet" className="flex h-9 items-center gap-2 rounded-l-md pl-2.5 pr-3 hover:bg-white/10"><Icon name="sparkle" size={17} /><span className="text-[13px] font-semibold tabular-nums">{rupees(ai.balance_paise ?? 0)}</span><span className="hidden text-[12.5px] tabular-nums text-white/85 2xl:inline">{(ai.tokens_left ?? 0).toLocaleString("en-IN")} tokens</span></Link>
-              <Panel button="Recharge" title="Recharge wallet" className="hidden h-9 rounded-md bg-white px-3 text-[13px] font-semibold text-[#0f5cae] hover:bg-[#eaf3ff] sm:block"><RechargeForm s={ai} /></Panel>
+            <span className="flex shrink-0 items-center gap-1.5 sm:mr-1 sm:gap-2">
+              <Link href="/ai" className="flex items-center gap-3" aria-label={`AI wallet: ${short(ai.tokens_left ?? 0)} tokens, ${rupees(ai.balance_paise ?? 0)}`}>
+                <CoinPill kind="token">{short(ai.tokens_left ?? 0)}</CoinPill>
+                <span className="hidden sm:inline-flex"><CoinPill kind="rupee">{rupees(ai.balance_paise ?? 0, true)}</CoinPill></span>
+              </Link>
+              <Panel title="Recharge wallet" label="Recharge" className="hidden h-8 w-8 items-center justify-center rounded-full min-[385px]:flex bg-[linear-gradient(180deg,#2fd27f,#12a35a)] text-white hover:brightness-105" button={<Icon name="arrow-up" size={18} />}><RechargeForm s={ai} /></Panel>
             </span>
           )}
           {ctx.isOffice && <Link href="/leads" aria-label="Search enquiries" className="flex h-9 w-9 items-center justify-center rounded-lg md:hidden"><Icon name="search" size={19} /></Link>}

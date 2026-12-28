@@ -28,7 +28,7 @@ function Fields({ p, c }: { p: Provider; c?: Connector }) {
     <>
       <input type="hidden" name="provider" value={p.id} />
       {c && <input type="hidden" name="id" value={c.id} />}
-      <p className="rounded-md bg-[#f1f7ff] px-3 py-2 text-[12.5px] text-cx-text-2">{p.note}</p>
+      <p className="rounded-md bg-[#f2f5ff] px-3 py-2 text-[12.5px] text-cx-text-2">{p.note}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2"><label htmlFor={`label${k}`} className={labelCls}>Name on this screen</label><input id={`label${k}`} name="label" defaultValue={c?.label ?? p.label.split(" (")[0]} className={inputCls} maxLength={80} /></div>
         {p.fields.map((fl) => (

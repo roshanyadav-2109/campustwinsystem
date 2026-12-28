@@ -42,8 +42,7 @@ export function Rail({ groups, foot }: { groups: RailGroup[]; foot: React.ReactN
   const leave = (e: React.PointerEvent) => { if (e.pointerType !== "mouse") return; clearTimeout(wait.current); wait.current = setTimeout(() => setShow(null), 180); };
   const mark = (on: boolean) => `relative flex h-[54px] w-[76px] flex-col items-center justify-center gap-1 rounded-lg text-[11px] font-medium leading-none tracking-[-0.01em] text-white outline-white transition-colors [@media(max-height:700px)]:h-[46px] ${on ? "bg-white/20" : "hover:bg-white/12"}`;
   return (
-    <nav ref={box} aria-label="Menu" onPointerLeave={leave} className="frame-blue fixed inset-y-0 left-0 z-40 hidden w-[84px] flex-col items-center gap-1 pb-3 lg:flex">
-      <Link href="/home" aria-label="Eternity Admissions, home" className="mb-1.5 flex h-14 w-full shrink-0 items-center justify-center"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-[#0f5cae]"><Icon name="cap-fill" size={22} /></span></Link>
+    <nav ref={box} aria-label="Menu" onPointerLeave={leave} className="frame-blue fixed bottom-0 left-0 top-14 z-40 hidden w-[84px] flex-col items-center gap-1 pb-3 pt-2 lg:flex">
       {groups.map((g) => {
         const here = g.items.some((i) => i.href === open);
         if (g.items.length === 1) return <Link key={g.label} href={g.items[0].href} aria-label={g.label} onPointerEnter={() => setShow(null)} aria-current={here ? "page" : undefined} className={mark(here)}><Icon name={g.icon} size={22} />{g.label}</Link>;

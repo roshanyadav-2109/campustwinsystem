@@ -4,10 +4,10 @@ import { Icon } from "@/components/icons";
 export const field = "edge h-11 w-full rounded-md bg-white px-3 text-[16px] text-cx-text outline-none placeholder:text-cx-faint focus:ring-2 focus:ring-cx-blue/40 disabled:bg-cx-raised [textarea&]:h-auto [textarea&]:py-2.5";
 export const label = "mb-1.5 block text-[13.5px] font-medium text-cx-text";
 const big = "inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md px-4 text-[15px] font-medium transition-colors disabled:cursor-default disabled:opacity-50 ";
-export const bigBtn = big + "bg-[#1f74dd] text-white hover:bg-[#1763c4]";
+export const bigBtn = big + "bg-[#2b4fd8] text-white hover:bg-[#1f3cb8]";
 export const bigGhost = big + "edge bg-white text-cx-text hover:bg-cx-hover";
 export const bigDanger = big + "edge bg-white text-cx-bad hover:bg-[#fff1f3]";
-export const check = "h-5 w-5 shrink-0 accent-[#1f74dd]";
+export const check = "h-5 w-5 shrink-0 accent-[#2b4fd8]";
 export const Req = () => <span className="text-cx-bad" aria-hidden="true"> *</span>;
 
 export function PortalFrame({ name, title, children, signOut, wide }: { name: string; title?: string; children: React.ReactNode; signOut?: React.ReactNode; wide?: boolean }) {
@@ -36,7 +36,7 @@ export function Steps({ items }: { items: [string, boolean][] }) {
       {items.map(([text, done], i) => (
         <li key={text} aria-current={i === next ? "step" : undefined} className="relative flex-1 text-center">
           {i > 0 && <span aria-hidden="true" className={`absolute right-1/2 top-[13px] h-[2px] w-full ${items[i - 1][1] ? "bg-[#16a765]" : "bg-cx-line"}`} />}
-          <span className={`relative z-[1] mx-auto flex h-7 w-7 items-center justify-center rounded-full text-[12.5px] font-semibold ${done ? "bg-[#16a765] text-white" : i === next ? "bg-[#1f74dd] text-white" : "edge bg-white text-cx-muted"}`}>{done ? <Mark size={13} /> : i + 1}</span>
+          <span className={`relative z-[1] mx-auto flex h-7 w-7 items-center justify-center rounded-full text-[12.5px] font-semibold ${done ? "bg-[#16a765] text-white" : i === next ? "bg-[#2b4fd8] text-white" : "edge bg-white text-cx-muted"}`}>{done ? <Mark size={13} /> : i + 1}</span>
           <span className="mt-1.5 block text-[12.5px] text-cx-text-2">{text}</span>
           {done && <span className="sr-only">done</span>}
         </li>
@@ -57,4 +57,4 @@ export function Done({ title, children }: { title: string; children?: React.Reac
 }
 
 /** A message that came back from the last step. */
-export const Note = ({ children }: { children: React.ReactNode }) => <p role="status" className="rounded-lg bg-[#f1f7ff] px-4 py-3 text-[14px] leading-6 text-cx-text">{children}</p>;
+export const Note = ({ children }: { children: React.ReactNode }) => <p role="status" className="rounded-lg bg-[#f2f5ff] px-4 py-3 text-[14px] leading-6 text-cx-text">{children}</p>;

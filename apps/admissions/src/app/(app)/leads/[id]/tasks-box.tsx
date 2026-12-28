@@ -1,3 +1,5 @@
+import { PickField } from "@/components/picker";
+import { peopleOptions } from "@/lib/options";
 import type { Ctx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { when, isPast, type Person } from "@/lib/leads";
@@ -38,7 +40,7 @@ export function TaskForm({ leadId, counsellors, head }: { leadId: number; counse
       <div><label htmlFor="task-title" className={labelCls}>Task<span className="text-cx-bad" aria-hidden="true"> *</span></label><input id="task-title" name="title" required maxLength={200} placeholder="Send the fee structure" className={inputCls} /></div>
       <div><label htmlFor="task-due" className={labelCls}>Due<span className="text-cx-bad" aria-hidden="true"> *</span></label><input id="task-due" name="due_at" type="datetime-local" required className={inputCls} /></div>
       {head && <div><label htmlFor="task-owner" className={labelCls}>Give it to</label>
-        <select id="task-owner" name="owner_id" defaultValue="" className={inputCls}><option value="">Me</option>{counsellors.map((c) => <option key={c.user_id} value={c.user_id}>{c.name}</option>)}</select></div>}
+        <PickField id="task-owner" name="owner_id" defaultValue="" className={inputCls} options={[["", "Me", { icon: "team" }], ...peopleOptions(counsellors)]} /></div>}
       <Submit className={btnPrimary} pending="Adding">Add task</Submit>
     </ActionForm>
   );

@@ -53,7 +53,7 @@ export default async function Sources() {
   const sheet = (s: Source) => (
     <>
                       {ctx.publicCode && key.get(s.id) && (
-                        <details className="mb-5 rounded-md bg-[#f1f7ff] px-4 py-3">
+                        <details className="mb-5 rounded-md bg-[#f2f5ff] px-4 py-3">
                           <summary className="cursor-pointer text-[13.5px] font-medium text-cx-link">Show links</summary>
                           <p className={`${labelCls} mt-3`}>Link to the enquiry form</p>
                           <input readOnly aria-label="Landing page link" value={`${origin}/enquire/${ctx.publicCode}?src=${key.get(s.id)}`} className={`${inputCls} text-[12px]`} />

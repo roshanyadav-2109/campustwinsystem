@@ -232,7 +232,7 @@ function CreateToken({ product, now, run, onDone, onCancel }: { product: Product
           <div className="flex gap-1.5">
             {[30, 90, 365].map((n) => {
               const v = isoDay(Date.parse(start + "T12:00:00+05:30") + n * 86400000);
-              return <button key={n} type="button" aria-pressed={end === v} onClick={() => setEnd(v)} className={`edge h-9 rounded-md px-3 text-[13px] ${end === v ? "bg-[#e3eeff] font-medium text-[#1f6fd6]" : "bg-cx-card hover:bg-cx-hover"}`}>{n} days</button>;
+              return <button key={n} type="button" aria-pressed={end === v} onClick={() => setEnd(v)} className={`edge h-9 rounded-md px-3 text-[13px] ${end === v ? "bg-[#e3eeff] font-medium text-[#2b4fd8]" : "bg-cx-card hover:bg-cx-hover"}`}>{n} days</button>;
             })}
           </div>
         </div>
@@ -355,7 +355,7 @@ export function DeveloperConsole({ product, data, now }: { product: Product; dat
     <div className="min-w-0 text-[#14161a]">
       <div className="mb-5 flex flex-wrap items-center gap-1.5">
         {([["tokens", "API tokens"], ["activity", "Activity"], ["webhooks", "Webhooks"]] as const).map(([id, t]) => (
-          <button key={id} type="button" aria-pressed={tab === id} onClick={() => { setTab(id); run.clear(); }} className={`edge h-9 rounded-md px-3.5 text-[13px] font-medium ${tab === id ? "bg-[#e3eeff] text-[#1f6fd6]" : "bg-cx-card hover:bg-cx-hover"}`}>{t}</button>
+          <button key={id} type="button" aria-pressed={tab === id} onClick={() => { setTab(id); run.clear(); }} className={`edge h-9 rounded-md px-3.5 text-[13px] font-medium ${tab === id ? "bg-[#e3eeff] text-[#2b4fd8]" : "bg-cx-card hover:bg-cx-hover"}`}>{t}</button>
         ))}
         <span className="ml-auto flex flex-wrap items-center gap-4">{product.links?.map((l) => <a key={l.href} href={l.href} className={link}>{l.label}</a>)}</span>
       </div>

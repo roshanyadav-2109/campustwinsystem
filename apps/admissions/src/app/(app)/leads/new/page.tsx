@@ -1,3 +1,5 @@
+import { PickField } from "@/components/picker";
+import { peopleOptions } from "@/lib/options";
 import { requireCounsellor } from "@/lib/context";
 import { programmesOf, sourcesOf, counsellorsOf } from "@/lib/data";
 import { PageHeader, Section, inputCls, labelCls, btnPrimary } from "@/components/ui";
@@ -23,19 +25,16 @@ export default async function NewLead() {
           <div className="space-y-4">
             {ctx.isHead && (
               <div><label htmlFor="owner_id" className={labelCls}>Counsellor</label>
-                <select id="owner_id" name="owner_id" defaultValue="" className={inputCls}>
-                  <option value="">By the assignment rules</option>
-                  {counsellors.map((c) => <option key={c.user_id} value={c.user_id}>{c.name}</option>)}
-                </select></div>
+                <PickField id="owner_id" name="owner_id" defaultValue="" className={inputCls} options={[["", "By the assignment rules", { icon: "team" }], ...peopleOptions(counsellors)]} /></div>
             )}
             <div><label htmlFor="note" className={labelCls}>What they asked</label>
               <textarea id="note" name="note" rows={4} maxLength={1000} className={inputCls} /></div>
-            <label className="flex items-start gap-2.5 rounded-md bg-[#f1f7ff] p-3 text-[13px] text-cx-text">
-              <input type="checkbox" name="consent" required className="mt-0.5 h-4 w-4 shrink-0 accent-[#1f74dd]" />
+            <label className="flex items-start gap-2.5 rounded-md bg-[#f2f5ff] p-3 text-[13px] text-cx-text">
+              <input type="checkbox" name="consent" required className="mt-0.5 h-4 w-4 shrink-0 accent-[#2b4fd8]" />
               <span>They agreed that we may contact them about admissions by phone, SMS, WhatsApp and email.<span className="text-cx-bad" aria-hidden="true"> *</span></span>
             </label>
             <label className="flex items-start gap-2.5 px-3 text-[12.5px] text-cx-text-2">
-              <input type="checkbox" name="force" value="1" className="mt-0.5 h-4 w-4 shrink-0 accent-[#1f74dd]" /> Save even if the mobile or email is already known (a sibling)
+              <input type="checkbox" name="force" value="1" className="mt-0.5 h-4 w-4 shrink-0 accent-[#2b4fd8]" /> Save even if the mobile or email is already known (a sibling)
             </label>
             <Submit className={btnPrimary + " w-full"} pending="Saving">Save enquiry</Submit>
           </div>

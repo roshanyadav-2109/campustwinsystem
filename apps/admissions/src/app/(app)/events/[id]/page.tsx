@@ -69,7 +69,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
         {ctx.isHead && (
           <Panel button="Edit event" title="Edit event" wide>
             <ActionForm action={saveEvent} className="space-y-4">
-              <EventFields e={e} programmes={programmes.map((p) => ({ id: p.id, name: p.name }))} sources={sources.map((s) => ({ id: s.id, name: s.name }))} templates={(tp ?? []) as { id: number; name: string; channel: string }[]} />
+              <EventFields e={e} programmes={programmes.map((p) => ({ id: p.id, name: p.name }))} sources={sources.map((s) => ({ id: s.id, name: s.name, kind: s.kind }))} templates={(tp ?? []) as { id: number; name: string; channel: string }[]} />
               <Submit className={btnPrimary}>Save</Submit>
             </ActionForm>
           </Panel>

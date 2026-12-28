@@ -23,8 +23,8 @@ export default async function OfferSettings() {
               <div><label htmlFor="offer_days" className={labelCls}>Days to accept<Req /></label><input id="offer_days" name="offer_days" type="number" required min={1} max={60} defaultValue={s.offer_days} className={inputCls} /></div>
               <div><label htmlFor="admit_days" className={labelCls}>Days to finish admission<Req /></label><input id="admit_days" name="admit_days" type="number" required min={1} max={120} defaultValue={s.admit_days} className={inputCls} /></div>
             </div>
-            <label className="flex items-start gap-2 border-t border-cx-line pt-4 text-[13.5px] text-cx-text"><input type="checkbox" name="auto_waitlist" defaultChecked={s.auto_waitlist} className="mt-0.5 h-4 w-4 shrink-0 accent-[#1f74dd]" /> Give a seat that is given up to the next person on the waiting list</label>
-            <label className="flex items-start gap-2 text-[13.5px] text-cx-text"><input type="checkbox" name="offer_needs_approval" defaultChecked={s.offer_needs_approval} className="mt-0.5 h-4 w-4 shrink-0 accent-[#1f74dd]" /> A second admissions head approves every offer before the applicant sees it</label>
+            <label className="flex items-start gap-2 border-t border-cx-line pt-4 text-[13.5px] text-cx-text"><input type="checkbox" name="auto_waitlist" defaultChecked={s.auto_waitlist} className="mt-0.5 h-4 w-4 shrink-0 accent-[#2b4fd8]" /> Give a seat that is given up to the next person on the waiting list</label>
+            <label className="flex items-start gap-2 text-[13.5px] text-cx-text"><input type="checkbox" name="offer_needs_approval" defaultChecked={s.offer_needs_approval} className="mt-0.5 h-4 w-4 shrink-0 accent-[#2b4fd8]" /> A second admissions head approves every offer before the applicant sees it</label>
           </div>
         </Section>
         <Section title="Offer letter">

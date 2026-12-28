@@ -18,10 +18,10 @@ export function Logo({ file, size = 18 }: { file: string; size?: number }) {
 }
 
 const KIND_ICON: Record<string, [IconName, string]> = {
-  phone: ["phone-fill", "#16a765"], web_form: ["globe", "#2784ee"], landing: ["globe", "#2784ee"], aggregator: ["people-fill", "#6d3be8"], agent: ["people-fill", "#6d3be8"], referral: ["people-fill", "#6d3be8"],
-  walk_in: ["person-fill", "#2784ee"], fair: ["cap-fill", "#f08a24"], school_visit: ["cap-fill", "#f08a24"], email: ["mail-fill", "#fb4766"], other: ["dots", "#7d8496"],
+  phone: ["phone-fill", "#16a765"], web_form: ["globe", "#3b63ea"], landing: ["globe", "#3b63ea"], aggregator: ["people-fill", "#6d3be8"], agent: ["people-fill", "#6d3be8"], referral: ["people-fill", "#6d3be8"],
+  walk_in: ["person-fill", "#3b63ea"], fair: ["cap-fill", "#f08a24"], school_visit: ["cap-fill", "#f08a24"], email: ["mail-fill", "#fb4766"], other: ["file", "#7d8496"],
 };
-/** The mark of a source: the company's logo when it is one we know, else a Phosphor icon of the kind (adm.source.kind). */
+/** The mark of a source: the company's logo when it is one we know, else an icon of the kind (adm.source.kind). */
 export function SourceMark({ kind, name, size = 18 }: { kind: string; name?: string; size?: number }) {
   const file = (name ? logoOf(name) : null) ?? KIND_LOGO[kind];
   if (file) return <Logo file={file} size={size} />;
@@ -29,7 +29,7 @@ export function SourceMark({ kind, name, size = 18 }: { kind: string; name?: str
   return <span aria-hidden="true" className="inline-flex shrink-0" style={{ color: ink }}><Icon name={icon} size={size} /></span>;
 }
 
-const TINTS = [["#efe8fd", "#6d3be8"], ["#e3effe", "#1f6fd6"], ["#e0f7ec", "#12875a"], ["#ffeedd", "#b8610e"], ["#ffe6eb", "#cf2747"]];
+const TINTS = [["#efe8fd", "#6d3be8"], ["#e4eafe", "#2b4fd8"], ["#e0f7ec", "#12875a"], ["#ffeedd", "#b8610e"], ["#ffe6eb", "#cf2747"]];
 const seed = (s: string) => [...s].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 /** A student who enquired: no photo is taken at this point, so the first letter in a soft SQUARE (students square, colleagues round: owner, 28 Dec 2026). */
@@ -55,8 +55,8 @@ export function Face({ name, photo, size = 26 }: { name: string; photo?: string 
 }
 
 const ROUND: Record<string, { bg: string; ink: string; icon: IconName }> = {
-  call: { bg: "#e3effe", ink: "#2784ee", icon: "phone-fill" }, visit: { bg: "#efe8fd", ink: "#6d3be8", icon: "person-fill" }, email: { bg: "#e3effe", ink: "#2784ee", icon: "mail-fill" }, note: { bg: "#fff0df", ink: "#d97a10", icon: "pencil-fill" },
-  stage: { bg: "#e0f7ec", ink: "#16a765", icon: "arrow-right" }, assign: { bg: "#efe8fd", ink: "#6d3be8", icon: "person-fill" }, other: { bg: "#e3effe", ink: "#2784ee", icon: "calendar-fill" },
+  call: { bg: "#e4eafe", ink: "#3b63ea", icon: "phone-fill" }, visit: { bg: "#efe8fd", ink: "#6d3be8", icon: "person-fill" }, email: { bg: "#e4eafe", ink: "#3b63ea", icon: "mail-fill" }, note: { bg: "#fff0df", ink: "#d97a10", icon: "pencil-fill" },
+  stage: { bg: "#e0f7ec", ink: "#16a765", icon: "arrow-right" }, assign: { bg: "#efe8fd", ink: "#6d3be8", icon: "person-fill" }, other: { bg: "#e4eafe", ink: "#3b63ea", icon: "calendar-fill" },
 };
 /** Round mark beside a follow-up. */
 export function ActionMark({ kind, size = 34 }: { kind: string; size?: number }) {
@@ -65,9 +65,9 @@ export function ActionMark({ kind, size = 34 }: { kind: string; size?: number })
   return <span className="inline-flex shrink-0 items-center justify-center rounded-full" style={{ width: size, height: size, background: r.bg, color: r.ink }}><Icon name={r.icon} size={size * 0.5} /></span>;
 }
 
-const STAGE_TONE: Record<string, string> = {
-  new: "bg-[#e8f2fe]", contacted: "bg-[#f0e8fe]", interested: "bg-[#e1f8ec]", visit_booked: "bg-[#fff0df]",
-  visited: "bg-[#fff0df]", applied: "bg-[#e8f2fe]", offered: "bg-[#f0e8fe]", admitted: "bg-[#e1f8ec]", lost: "bg-[#ffe9ed]",
+export const STAGE_TONE: Record<string, string> = {
+  new: "bg-[#e9eefe]", contacted: "bg-[#f0e8fe]", interested: "bg-[#e1f8ec]", visit_booked: "bg-[#fff0df]",
+  visited: "bg-[#fff0df]", applied: "bg-[#e9eefe]", offered: "bg-[#f0e8fe]", admitted: "bg-[#e1f8ec]", lost: "bg-[#ffe9ed]",
 };
 export function StageChip({ stage, children }: { stage: string; children: React.ReactNode }) {
   return <span className={`inline-flex h-[26px] items-center whitespace-nowrap rounded-[5px] px-2.5 text-[12.5px] font-medium text-cx-text ${STAGE_TONE[stage] ?? STAGE_TONE.new}`}>{children}</span>;

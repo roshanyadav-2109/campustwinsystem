@@ -1,3 +1,5 @@
+import { PickField } from "@/components/picker";
+import { sourceOptions } from "@/lib/options";
 import { inputCls, labelCls } from "@/components/ui";
 import { CHANNEL_NAME } from "@/lib/channels";
 
@@ -12,7 +14,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   return <div className="border-t border-cx-line pt-4 first:border-0 first:pt-0"><h3 className="mb-3 text-[14px] font-semibold text-cx-text">{title}</h3><div className="grid gap-x-3 gap-y-3.5 sm:grid-cols-2">{children}</div></div>;
 }
 
-export function EventFields({ e, programmes, sources, templates }: { e?: Ev; programmes: { id: number; name: string }[]; sources: { id: number; name: string }[]; templates: { id: number; name: string; channel: string }[] }) {
+export function EventFields({ e, programmes, sources, templates }: { e?: Ev; programmes: { id: number; name: string }[]; sources: { id: number; name: string; kind: string }[]; templates: { id: number; name: string; channel: string }[] }) {
   const hrs = e?.remind_hours ?? [24, 1];
   const tpl = templates.map((t) => <option key={t.id} value={t.id}>{t.name} ({CHANNEL_NAME[t.channel] ?? t.channel})</option>);
   return (
@@ -30,14 +32,14 @@ export function EventFields({ e, programmes, sources, templates }: { e?: Ev; pro
       <Group title="Registration">
         <div><label htmlFor="ev-cap" className={labelCls}>Places</label><input id="ev-cap" name="capacity" type="number" min={1} placeholder="No limit" defaultValue={e?.capacity ?? ""} className={inputCls} /></div>
         <div><label htmlFor="ev-prog" className={labelCls}>Programme</label><select id="ev-prog" name="programme_id" defaultValue={e?.programme_id ?? ""} className={inputCls}><option value="">All</option>{programmes.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
-        <div><label htmlFor="ev-src" className={labelCls}>Source</label><select id="ev-src" name="source_id" defaultValue={e?.source_id ?? ""} className={inputCls}><option value="">Make one for this event</option>{sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
-        <label className="flex items-center gap-2 self-end pb-2 text-[13.5px] text-cx-text"><input type="checkbox" name="is_open" defaultChecked={e ? e.is_open : true} className="h-4 w-4 accent-[#1f74dd]" /> Registration open</label>
+        <div><label htmlFor="ev-src" className={labelCls}>Source</label><PickField id="ev-src" name="source_id" defaultValue={String(e?.source_id ?? "")} className={inputCls} options={[["", "Make one for this event", { icon: "announcements" }], ...sourceOptions(sources)]} /></div>
+        <label className="flex items-center gap-2 self-end pb-2 text-[13.5px] text-cx-text"><input type="checkbox" name="is_open" defaultChecked={e ? e.is_open : true} className="h-4 w-4 accent-[#2b4fd8]" /> Registration open</label>
       </Group>
       <Group title="Messages">
         <div><label htmlFor="ev-conf" className={labelCls}>Confirmation</label><select id="ev-conf" name="confirm_template_id" defaultValue={e?.confirm_template_id ?? ""} className={inputCls}><option value="">None</option>{tpl}</select></div>
         <div><label htmlFor="ev-rem" className={labelCls}>Reminder</label><select id="ev-rem" name="remind_template_id" defaultValue={e?.remind_template_id ?? ""} className={inputCls}><option value="">None</option>{tpl}</select></div>
         <fieldset className="sm:col-span-2"><legend className={labelCls}>Remind before</legend>
-          <div className="flex flex-wrap gap-2">{HOURS.map(([h, l]) => <label key={h} className="flex h-8 cursor-pointer items-center gap-1.5 rounded-md bg-[#f6f7fb] px-2.5 text-[13px] text-cx-text has-[:checked]:bg-[#e8f2fe]"><input type="checkbox" name="remind_hours" value={h} defaultChecked={hrs.includes(h)} className="h-4 w-4 accent-[#1f74dd]" />{l}</label>)}</div>
+          <div className="flex flex-wrap gap-2">{HOURS.map(([h, l]) => <label key={h} className="flex h-8 cursor-pointer items-center gap-1.5 rounded-md bg-[#f6f7fb] px-2.5 text-[13px] text-cx-text has-[:checked]:bg-[#e9eefe]"><input type="checkbox" name="remind_hours" value={h} defaultChecked={hrs.includes(h)} className="h-4 w-4 accent-[#2b4fd8]" />{l}</label>)}</div>
         </fieldset>
         <p className="text-[12.5px] text-cx-muted sm:col-span-2">Message words: {"{{event}}"}, {"{{event_time}}"}, {"{{event_place}}"}</p>
       </Group>

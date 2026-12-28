@@ -40,7 +40,7 @@ export default async function Custom({ searchParams }: { searchParams: Promise<{
         <div><label htmlFor="r-chart" className={labelCls}>Chart</label><select id="r-chart" name="chart" defaultValue={spec?.group_by ? "bar" : "table"} className={inputCls}><option value="table">Table only</option><option value="bar">Bars</option><option value="line">Line</option></select></div>
         {ctx.isHead && <div><label htmlFor="r-when" className={labelCls}>Email it</label><select id="r-when" name="schedule" defaultValue="none" className={inputCls}><option value="none">No</option><option value="daily">Every morning</option><option value="weekly">Every Monday</option><option value="monthly">On the 1st of each month</option></select></div>}
         {ctx.isHead && <div><label htmlFor="r-to" className={labelCls}>To (office emails, commas)</label><input id="r-to" name="send_to" className={inputCls} /></div>}
-        <label className="flex items-center gap-2 text-[13.5px] text-cx-text"><input type="checkbox" name="shared" className="h-4 w-4 accent-[#1f74dd]" /> Share with the office</label>
+        <label className="flex items-center gap-2 text-[13.5px] text-cx-text"><input type="checkbox" name="shared" className="h-4 w-4 accent-[#2b4fd8]" /> Share with the office</label>
         <Submit className={btnPrimary} pending="Saving">Save</Submit>
       </ActionForm>
     </Panel>

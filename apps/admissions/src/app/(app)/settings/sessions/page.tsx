@@ -27,7 +27,7 @@ function Fields({ s }: { s?: Session }) {
         <div><label htmlFor={`so-${k}`} className={labelCls}>Opens</label><input id={`so-${k}`} name="opens_on" type="date" defaultValue={s?.opens_on ?? ""} className={inputCls} /></div>
         <div><label htmlFor={`sc-${k}`} className={labelCls}>Closes</label><input id={`sc-${k}`} name="closes_on" type="date" defaultValue={s?.closes_on ?? ""} className={inputCls} /></div>
       </div>
-      {!s?.running && <label className="flex items-center gap-2.5 text-[13.5px]"><input type="checkbox" name="is_current" className="h-4 w-4 accent-[#1f74dd]" />Run this session now</label>}
+      {!s?.running && <label className="flex items-center gap-2.5 text-[13.5px]"><input type="checkbox" name="is_current" className="h-4 w-4 accent-[#2b4fd8]" />Run this session now</label>}
       <Submit className={`${btnPrimary} w-full`} pending="Saving">{s ? "Save" : "Add session"}</Submit>
     </>
   );

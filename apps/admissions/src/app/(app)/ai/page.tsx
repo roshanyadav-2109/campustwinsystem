@@ -47,11 +47,11 @@ export default async function AiBalance() {
         })}
       </ul>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Section title="Tokens used"><BarChart labels={st.days.map((d) => d.day)} series={[{ name: "Tokens", colour: "#2784ee", values: st.days.map((d) => d.tokens) }]} /></Section>
+        <Section title="Tokens used"><BarChart labels={st.days.map((d) => d.day)} series={[{ name: "Tokens", colour: "#3b63ea", values: st.days.map((d) => d.tokens) }]} /></Section>
         <Section title="What you got this month" flush>
           {st.month.length ? (
             <Table head={[{ label: "Feature" }, { label: "Times", right: true }, { label: "Used", right: true, hide: true }, { label: "Paid", right: true }]}>
-              {st.month.map((m) => <tr key={m.feature}><td className={`${td} font-medium`}><span className="flex items-center gap-2.5"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#e3effe] text-cx-blue"><AiMark size={16} /></span>{AI_NAME[m.feature] ?? m.feature}</span></td><td className={`${td} text-right tabular-nums`}>{n(m.uses)}</td><td className={`${tdHide} text-right tabular-nums`}>{amount(m)}</td><td className={`${td} text-right font-semibold tabular-nums`}>{m.paise ? rupees(m.paise) : "Free"}</td></tr>)}
+              {st.month.map((m) => <tr key={m.feature}><td className={`${td} font-medium`}><span className="flex items-center gap-2.5"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#e4eafe] text-cx-blue"><AiMark size={16} /></span>{AI_NAME[m.feature] ?? m.feature}</span></td><td className={`${td} text-right tabular-nums`}>{n(m.uses)}</td><td className={`${tdHide} text-right tabular-nums`}>{amount(m)}</td><td className={`${td} text-right font-semibold tabular-nums`}>{m.paise ? rupees(m.paise) : "Free"}</td></tr>)}
             </Table>
           ) : <Empty>Nothing used this month</Empty>}
         </Section>

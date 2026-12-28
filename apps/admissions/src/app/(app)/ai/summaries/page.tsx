@@ -28,7 +28,7 @@ export default async function CallSummaries() {
             <li key={c.id} className="edge flex flex-col rounded-xl bg-white p-5">
               <div className="flex items-start justify-between gap-3"><Student href={`/leads/${c.lead_id}`} name={c.full_name} small={c.programme ?? undefined} />{c.mood && <Chip tone={MOOD_TONE[c.mood] ?? "off"}>{c.mood}</Chip>}</div>
               <p className="mt-4 flex-1 text-[14px] leading-6">{c.summary}</p>
-              {c.next_step && <p className="mt-4 flex items-start gap-2.5 rounded-md bg-[#f1f7ff] px-3.5 py-3 text-[13.5px] font-medium"><Icon name="arrow-right" size={16} className="mt-0.5 text-cx-blue" />{c.next_step}</p>}
+              {c.next_step && <p className="mt-4 flex items-start gap-2.5 rounded-md bg-[#f2f5ff] px-3.5 py-3 text-[13.5px] font-medium"><Icon name="arrow-right" size={16} className="mt-0.5 text-cx-blue" />{c.next_step}</p>}
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-cx-text-2"><span>{c.by_ai ? <span className="inline-flex items-center gap-1.5"><Icon name="sparkle" size={15} className="text-cx-blue" />AI call</span> : <Staff name={c.by_name} />}</span><span className="tabular-nums">{c.seconds != null ? talkTime(c.seconds) : ""}</span><span>{when(c.at)}</span></div>
             </li>
           ))}

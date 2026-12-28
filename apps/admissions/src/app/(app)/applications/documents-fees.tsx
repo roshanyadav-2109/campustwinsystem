@@ -30,7 +30,7 @@ function CheckForm({ d, application }: { d: DocRow; application: number }) {
       <div><label htmlFor={`vu${d.id}`} className={labelCls}>Valid until</label><input id={`vu${d.id}`} name="valid_until" type="date" defaultValue={d.valid_until ?? ""} className={inputCls} /></div>
       <div><label htmlFor={`nt${d.id}`} className={labelCls}>Note to the applicant</label>
         <input id={`nt${d.id}`} name="note" maxLength={500} defaultValue={d.status === "returned" ? d.note ?? "" : ""} data-req-if="status=returned" className={inputCls} /></div>
-      <label className="flex items-center gap-2 text-[13px] text-cx-text"><input type="checkbox" name="original_seen" defaultChecked={d.original_seen} className="h-4 w-4 accent-[#1f74dd]" /> Original seen</label>
+      <label className="flex items-center gap-2 text-[13px] text-cx-text"><input type="checkbox" name="original_seen" defaultChecked={d.original_seen} className="h-4 w-4 accent-[#2b4fd8]" /> Original seen</label>
       <Submit className={btnPrimary} pending="Saving">Save</Submit>
     </ActionForm>
   );

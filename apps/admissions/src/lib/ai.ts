@@ -18,4 +18,4 @@ export const AI_ABOUT: Record<AiFeature, { icon: "phone-fill" | "file" | "rankin
   call_first: { icon: "ranking", gets: ["The three people to call now", "Picked from score and last contact"], paid: "tokens" },
   ready_reply: { icon: "chats", gets: ["Writes the reply for you", "You read it, then send"], paid: "tokens" },
 };
-export const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: paise % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+export { rupees, short } from "@/lib/money-short";

@@ -4,31 +4,15 @@ import { aiOf, AI_ABOUT, AI_NAME, rupees, type AiFeature, type AiState } from "@
 import { ActionForm, Submit } from "@/components/action-form";
 import { AiMark } from "@/components/ai-parts";
 import { Icon } from "@/components/icons";
+import { Recharge } from "@/components/recharge";
 import { Panel } from "@/components/panel";
-import { btnGhost, btnPrimary, inputCls, labelCls } from "@/components/ui";
+import { btnGhost, btnPrimary } from "@/components/ui";
 
-const n = (x: number) => x.toLocaleString("en-IN");
 const price = (s: AiState, f: AiFeature) => (AI_ABOUT[f].paid === "minute" ? "Paid by the minute" : `${rupees(s.paise_per_1000_tokens ?? 50)} for 1,000 tokens`);
 
 /** Add money to the wallet. The request reaches Eternity; the money shows once it is paid. */
 export function RechargeForm({ s }: { s: AiState }) {
-  const rate = s.paise_per_1000_tokens ?? 50;
-  return (
-    <ActionForm action={askAi} className="space-y-4">
-      {!!s.asked_paise && <p role="status" className="rounded-md bg-[#fff0df] px-3 py-2.5 text-[13.5px]">{rupees(s.asked_paise)} requested. It is added once it is paid.</p>}
-      <fieldset className="grid grid-cols-2 gap-2.5">
-        <legend className={labelCls}>Amount</legend>
-        {[1000, 5000, 10000, 25000].map((r, i) => (
-          <label key={r} className="edge cursor-pointer rounded-lg p-3.5 text-center has-[:checked]:border-cx-blue has-[:checked]:bg-[#eef5ff]">
-            <input type="radio" name="rupees" value={r} defaultChecked={i === 1} className="sr-only" />
-            <span className="block text-[20px] font-semibold tabular-nums tracking-[-0.02em]">₹{n(r)}</span><span className="block text-[12.5px] text-cx-text-2">{n(Math.floor((r * 100000) / rate))} tokens</span>
-          </label>
-        ))}
-      </fieldset>
-      <div><label htmlFor="ai-other" className={labelCls}>Other amount (₹)</label><input id="ai-other" name="other" inputMode="numeric" maxLength={7} className={inputCls} /></div>
-      <Submit className={`${btnPrimary} w-full`} pending="Sending">{s.asked_paise ? "Change request" : "Request recharge"}</Submit>
-    </ActionForm>
-  );
+  return <ActionForm action={askAi} className="flex min-h-full flex-col"><Recharge balance={s.balance_paise ?? 0} tokens={s.tokens_left ?? 0} rate={s.paise_per_1000_tokens ?? 50} asked={s.asked_paise ?? 0} /></ActionForm>;
 }
 
 /** What a feature does, its price and the wallet, with the button that asks for it. */

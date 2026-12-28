@@ -4,7 +4,7 @@ import { SLOT_KIND, type Slot } from "@/lib/selection";
 import { fmtDate } from "@/lib/format";
 import { Bar, Round } from "./act-row";
 
-const HUE: Record<string, [string, string, string]> = { test: ["#e8f2fe", "#1f6fd6", "T"], interview: ["#f0e8fe", "#6430d8", "I"], gd: ["#fff0df", "#a8560a", "G"] };
+const HUE: Record<string, [string, string, string]> = { test: ["#e9eefe", "#2b4fd8", "T"], interview: ["#f0e8fe", "#6430d8", "I"], gd: ["#fff0df", "#a8560a", "G"] };
 const time = (ts: string) => new Date(ts).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
 
 /** Tests and interviews on a phone. */

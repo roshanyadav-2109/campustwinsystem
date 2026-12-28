@@ -36,7 +36,7 @@ export const LEVELS: [string, string][] = [["ug", "Undergraduate"], ["pg", "Post
 
 export type Programme = { id: number; code: string; name: string; level: string; campus: string | null; department: string | null; intake: number | null; app_fee: number | null; is_open: boolean; duration_years: number | null; eligibility: string | null; sort: number };
 export type Source = { id: number; kind: string; name: string; campaign: string | null; utm_source: string | null; utm_medium: string | null; utm_campaign: string | null; cost: number | null; starts_on: string | null; ends_on: string | null; is_active: boolean };
-export type Person = { user_id: string; email: string; name: string; roles: string[] };
+export type Person = { user_id: string; email: string; name: string; roles: string[]; photo?: string | null };
 
 /** India time "YYYY-MM-DDTHH:mm" for a datetime-local field, from a timestamp. */
 export function localInput(ts: string | null | undefined): string {

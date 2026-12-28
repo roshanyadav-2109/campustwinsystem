@@ -19,7 +19,7 @@ export function PhoneTest<R extends Result>(p: { testId: number; marking: N; res
       </PhoneGroup>
       <PhoneGroup title="Slots">
         {p.slots.length ? p.slots.map((s) => (
-          <ActRow key={s.id} name={s.title} mark={<Round><b className="text-[15px] tabular-nums text-[#1f6fd6]">{s.capacity}</b></Round>} small={<span>{fmtDate(s.starts_at)}</span>}
+          <ActRow key={s.id} name={s.title} mark={<Round><b className="text-[15px] tabular-nums text-[#2b4fd8]">{s.capacity}</b></Round>} small={<span>{fmtDate(s.starts_at)}</span>}
             end={s.online_test_id === p.testId ? <Chip tone="ok">Runs it</Chip> : undefined} under={p.link(s)} />
         )) : <li>{p.noSlots}</li>}
         {p.slots.length > 0 && p.assign && <li className="px-4 py-3">{p.assign}</li>}

@@ -55,7 +55,7 @@ export function Builder({ fields: f0, documents: d0 }: { fields: Question[]; doc
         <p className="mb-2 text-[13px] font-medium text-cx-text">Extra questions</p>
         <ul className="space-y-3">
           {fields.map((q, i) => (
-            <li key={i} className={`space-y-2 rounded-md p-3 ${q.type === "section" ? "bg-[#f1f7ff]" : "bg-[#f6f7fb]"}`}>
+            <li key={i} className={`space-y-2 rounded-md p-3 ${q.type === "section" ? "bg-[#f2f5ff]" : "bg-[#f6f7fb]"}`}>
               <div className="flex flex-wrap items-center gap-2">
                 <input aria-label="Question" value={q.label} onChange={(e) => setF(i, { label: e.target.value })} maxLength={200} placeholder={q.type === "section" ? "Section heading" : "Question"} className={`${inputBase} min-w-[180px] flex-1`} />
                 <select aria-label="Answer type" value={q.type} onChange={(e) => setF(i, { type: e.target.value as Question["type"] })} className={inputBase}>{TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>

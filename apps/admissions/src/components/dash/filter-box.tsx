@@ -2,24 +2,16 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTransition } from "react";
 import { Icon, type IconName } from "@/components/icons";
+import { Picker, type Option } from "@/components/picker";
 
 /** One filter: a light grey block (owner, 28 Dec 2026). The choice lives in the address, so a filtered page can be shared. */
-export function FilterBox({ name, label, icon, options, value }: { name: string; label: string; icon: IconName; options: [string, string][]; value: string }) {
+export function FilterBox({ name, label, icon, options, value }: { name: string; label: string; icon: IconName; options: Option[]; value: string }) {
   const router = useRouter(), path = usePathname(), now = useSearchParams();
   const [busy, go] = useTransition();
-  return (
-    <span className={`filter-grey relative inline-flex h-9 w-full items-center rounded-lg transition-opacity sm:w-auto ${busy ? "opacity-50" : ""}`}>
-      <Icon name={icon} size={15} className="pointer-events-none absolute left-3 text-cx-text-2" />
-      <select
-        aria-label={label} value={value} disabled={busy}
-        onChange={(e) => { const q = new URLSearchParams(now); if (e.target.value) q.set(name, e.target.value); else q.delete(name); q.delete("p"); go(() => router.replace(`${path}?${q}`, { scroll: false })); }}
-        className="h-full w-full cursor-pointer appearance-none truncate rounded-lg bg-transparent pl-[34px] pr-9 text-[13px] text-cx-text outline-none sm:max-w-[210px]"
-      >
-        {options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-      </select>
-      <Icon name="chevron-down" size={14} className="pointer-events-none absolute right-3 text-cx-text-2" />
-    </span>
-  );
+  const pick = (v: string) => { const q = new URLSearchParams(now); if (v) q.set(name, v); else q.delete(name); q.delete("p"); go(() => router.replace(`${path}?${q}`, { scroll: false })); };
+  // the "all" choice carries the filter's own icon, so every line of a list with pictures starts at the same place
+  const list = options.some(([, , m]) => m) ? options.map(([v, t, m]): Option => [v, t, m ?? { icon }]) : options;
+  return <Picker label={label} value={value} options={list} icon={icon} disabled={busy} onPick={pick} className={`filter-grey h-9 w-full rounded-lg px-3 text-[13px] transition-opacity sm:max-w-[240px] ${busy ? "opacity-50" : ""}`} />;
 }
 
 /** Search inside a list, kept in the address like the filters. */

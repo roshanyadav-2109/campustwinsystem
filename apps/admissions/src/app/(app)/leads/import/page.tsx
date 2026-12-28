@@ -7,7 +7,7 @@ import { importLegacy } from "../actions";
 export const metadata = { title: "Import enquiries" };
 export const dynamic = "force-dynamic";
 
-const col = (name: string, need?: boolean) => <span key={name} className={`rounded-md px-2.5 py-1 text-[12.5px] font-medium ${need ? "bg-[#e8f2fe]" : "bg-[#eff1f5]"}`}>{name}</span>;
+const col = (name: string, need?: boolean) => <span key={name} className={`rounded-md px-2.5 py-1 text-[12.5px] font-medium ${need ? "bg-[#e9eefe]" : "bg-[#eff1f5]"}`}>{name}</span>;
 
 // Lists from fairs, school visits, aggregators or a spreadsheet, and the one-time copy of CampusTwin's old enquiries.
 export default async function Import() {

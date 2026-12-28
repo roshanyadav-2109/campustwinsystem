@@ -42,7 +42,7 @@ export async function OfficeOffer({ ctx, application, status, programmes, checkl
       <>
         {needFee && (
           <Panel button="Record seat fee" title="Seat-acceptance fee" className={btnPrimary}>
-            <p className="mb-4 rounded-md bg-[#f1f7ff] px-3 py-2 text-[13.5px]">Recording this fee accepts the offer.</p>
+            <p className="mb-4 rounded-md bg-[#f2f5ff] px-3 py-2 text-[13.5px]">Recording this fee accepts the offer.</p>
             <ActionForm action={recordFee} reset className="space-y-4">
               <input type="hidden" name="application" value={application} /><input type="hidden" name="how" value="office" /><input type="hidden" name="purpose" value="acceptance" />
               <div><label htmlFor="acc-ref" className={labelCls}>Receipt or UPI reference<Req /></label><input id="acc-ref" name="reference" required maxLength={120} className={inputCls} /></div>
@@ -108,7 +108,7 @@ export async function OfficeOffer({ ctx, application, status, programmes, checkl
                     <input type="hidden" name="application" value={application} />
                     <fieldset><legend className={labelCls}>Documents<Req /></legend>
                       <div className="grid gap-2">
-                        {checklist.map((c) => <label key={c.kind} className="flex items-center gap-2 text-[13.5px] text-cx-text"><input type="checkbox" name="items" value={c.label} className="h-4 w-4 accent-[#1f74dd]" /> {c.label}</label>)}
+                        {checklist.map((c) => <label key={c.kind} className="flex items-center gap-2 text-[13.5px] text-cx-text"><input type="checkbox" name="items" value={c.label} className="h-4 w-4 accent-[#2b4fd8]" /> {c.label}</label>)}
                       </div></fieldset>
                     <div><label htmlFor="ho-other" className={labelCls}>Another document</label><input id="ho-other" name="other" maxLength={120} className={inputCls} /></div>
                     <div><label htmlFor="ho-act" className={labelCls}>What happened<Req /></label>

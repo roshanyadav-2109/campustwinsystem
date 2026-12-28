@@ -15,7 +15,7 @@ const rs = (n: number) => `₹${Number(n).toLocaleString("en-IN")}`;
 export function PhonePartner({ code, name, me }: { code: string; name: string; me: Me }) {
   return (
     <PhoneFrame name={name} title="Partner portal" signOut={<form action={partnerSignOut}><input type="hidden" name="code" value={code} /><button className={btnGhost}>Sign out</button></form>}>
-      <PhoneStrip items={[{ label: "Students", value: me.students.length, colour: "#2784ee", href: "#students" }, { label: "Admitted", value: me.students.filter((s) => s.stage === "admitted").length, colour: "#16a765", href: "#students" }, { label: "Earned (₹)", value: Number(me.earned), colour: "#6d3be8", href: "#students" }]} />
+      <PhoneStrip items={[{ label: "Students", value: me.students.length, colour: "#3b63ea", href: "#students" }, { label: "Admitted", value: me.students.filter((s) => s.stage === "admitted").length, colour: "#16a765", href: "#students" }, { label: "Earned (₹)", value: Number(me.earned), colour: "#6d3be8", href: "#students" }]} />
       <Panel button="Add a student" title="Add a student" className={`${btnPrimary} !h-11 w-full !text-[15px]`}><AddStudent code={code} programmes={me.programmes} /></Panel>
       <div id="students">
         {me.students.length ? (

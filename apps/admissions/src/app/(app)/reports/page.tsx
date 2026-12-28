@@ -49,7 +49,7 @@ export default async function Reports() {
           {lost ? <BarRows wide colour="#fb4766" rows={Object.entries(f.lost).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ key: k, label: LOST_NAME[k] ?? k, value: v }))} /> : <Empty>None lost</Empty>}
         </Section>
         <Section title="Top sources">
-          <BarChart labels={top.map((s) => s.name)} series={[{ name: "Enquiries", colour: "#2784ee", values: top.map((s) => s.leads) }, { name: "Applied", colour: "#f5a524", values: top.map((s) => s.applied) }, { name: "Admitted", colour: "#16a765", values: top.map((s) => s.admitted) }]} />
+          <BarChart labels={top.map((s) => s.name)} series={[{ name: "Enquiries", colour: "#3b63ea", values: top.map((s) => s.leads) }, { name: "Applied", colour: "#f5a524", values: top.map((s) => s.applied) }, { name: "Admitted", colour: "#16a765", values: top.map((s) => s.admitted) }]} />
         </Section>
         <Section title="Cost per admission">
           {costs.length ? <BarRows wide rows={costs.map((c) => ({ key: c.name, label: source(c.name), value: c.each, text: rupees(c.each) }))} /> : <Empty>No spend with admissions yet</Empty>}

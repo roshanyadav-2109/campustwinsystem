@@ -4,7 +4,7 @@ export const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%
 export const rupees = (n: number | null | undefined) => (n == null ? "" : `₹${Math.round(n).toLocaleString("en-IN")}`);
 
 /** Named bars against the biggest one: a mark or chip, the bar, the number. */
-export function BarRows({ rows, colour = "#2784ee", wide }: { rows: { key: string; label: React.ReactNode; value: number; text?: React.ReactNode }[]; colour?: string; wide?: boolean }) {
+export function BarRows({ rows, colour = "#3b63ea", wide }: { rows: { key: string; label: React.ReactNode; value: number; text?: React.ReactNode }[]; colour?: string; wide?: boolean }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (
     <ul className="space-y-3">

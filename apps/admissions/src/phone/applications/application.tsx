@@ -20,7 +20,7 @@ export function PhoneApplication(p: { name: string; no: string; marks: number | 
         <div className="mt-2.5 flex justify-center">{p.chip}</div>
         {p.quick}
       </section>
-      <section className="edge rounded-xl bg-[#e9f3fe] p-4">
+      <section className="edge rounded-xl bg-[#eaeffe] p-4">
         <p className="text-[13px] text-cx-text-2">Next step</p>
         <p className="text-[17px] font-semibold leading-6">{p.step}</p>
         {p.check && <div className="mt-3 [&>button]:w-full">{p.check}</div>}

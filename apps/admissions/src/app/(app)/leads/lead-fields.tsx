@@ -1,3 +1,4 @@
+import { PickField, type Option } from "@/components/picker";
 import type { Programme, Source } from "@/lib/leads";
 import { TEMPERATURES, localInput } from "@/lib/leads";
 import { inputCls, labelCls, Section } from "@/components/ui";
@@ -58,10 +59,7 @@ export function LeadFields({ v = {}, programmes, sources, isNew, boxed }: { v?: 
       </Group>
       <Group title="Enquiry" boxed={boxed}>
         <div><label htmlFor="source_id" className={labelCls}>How they heard of us</label>
-          <select id="source_id" name="source_id" defaultValue={f("source_id")} className={inputCls}>
-            <option value="">{isNew ? "Walk-in (default)" : "Not set"}</option>
-            {sources.filter((s) => s.is_active || String(s.id) === f("source_id")).map((s) => <option key={s.id} value={s.id}>{s.name}{s.campaign ? `: ${s.campaign}` : ""}</option>)}
-          </select></div>
+          <PickField id="source_id" name="source_id" defaultValue={f("source_id")} className={inputCls} options={[["", isNew ? "Walk-in (default)" : "Not set", { icon: "person-fill" }], ...sources.filter((s) => s.is_active || String(s.id) === f("source_id")).map((s): Option => [String(s.id), `${s.name}${s.campaign ? `: ${s.campaign}` : ""}`, { source: s.kind }])]} /></div>
         <div><label htmlFor="referred_by" className={labelCls}>Referred by</label>
           <input id="referred_by" name="referred_by" maxLength={120} defaultValue={f("referred_by")} className={inputCls} /></div>
         <div><label htmlFor="temperature" className={labelCls}>Interest</label>

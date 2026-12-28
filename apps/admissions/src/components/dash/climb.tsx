@@ -8,7 +8,7 @@ export function Climb({ steps, at, reached, lost }: { steps: [string, string][];
       {steps.map(([k, n], i) => {
         const done = i <= at, last = i === at, here = day(k), before = steps.slice(0, i).map(([x]) => day(x)).filter((x) => x !== null).pop() ?? null;
         const took = done && here !== null && before !== null ? Math.max(0, Math.round(here - before)) : null;
-        const color = !done ? "#eef1f7" : last && lost ? "#ff4d6a" : k === "admitted" ? "linear-gradient(180deg,#34c784,#16a765)" : `linear-gradient(180deg, rgb(124 188 246) ${-20 + i * 4}%, rgb(42 127 216) 45%, rgb(15 92 174) 110%)`;
+        const color = !done ? "#eef1f7" : last && lost ? "#ff4d6a" : k === "admitted" ? "linear-gradient(180deg,#34c784,#16a765)" : `linear-gradient(180deg, rgb(169 189 251) ${-20 + i * 4}%, rgb(63 102 236) 45%, rgb(26 54 168) 110%)`;
         return (
           <li key={k} aria-current={last ? "step" : undefined} className="flex min-w-0 flex-col text-center">
             <div className="flex h-[132px] flex-col justify-end">

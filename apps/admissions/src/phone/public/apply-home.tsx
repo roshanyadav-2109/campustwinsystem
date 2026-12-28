@@ -8,8 +8,8 @@ import { Done, Steps } from "@/app/apply/[code]/portal-frame";
 import { programmes, stepsOf, TONE, type UpcomingEvent } from "@/app/apply/[code]/views";
 import { signOut } from "@/app/apply/[code]/actions";
 
-const Tile = ({ icon }: { icon: IconName }) => <span aria-hidden="true" className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-lg bg-[#e8f2fe] text-cx-blue"><Icon name={icon} size={21} /></span>;
-const Go = ({ children }: { children: string }) => <span className="rounded-md bg-[#1f74dd] px-3.5 py-2 text-[13px] font-medium text-white">{children}</span>;
+const Tile = ({ icon }: { icon: IconName }) => <span aria-hidden="true" className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-lg bg-[#e9eefe] text-cx-blue"><Icon name={icon} size={21} /></span>;
+const Go = ({ children }: { children: string }) => <span className="rounded-md bg-[#2b4fd8] px-3.5 py-2 text-[13px] font-medium text-white">{children}</span>;
 
 /** My applications on a phone. */
 export function PhoneApplyHome({ code, pub, me, sent, events }: { code: string; pub: PortalPublic; me: PortalMe; sent?: string; events: UpcomingEvent[] }) {
@@ -27,7 +27,7 @@ export function PhoneApplyHome({ code, pub, me, sent, events }: { code: string; 
             {a.review_note && <li className="bg-[#fff1f3] px-4 py-3 text-[14px] text-cx-bad">{a.review_note}</li>}
             {!!a.docs_returned && live && <PhoneRow href={`/apply/${code}/form/${a.form_id}`} mark={<span />} name={`${a.docs_returned} ${a.docs_returned === 1 ? "document" : "documents"} returned`} end={<Go>Upload</Go>} />}
             {feeDue && <PhoneRow href={`/apply/${code}/form/${a.form_id}`} mark={<span />} name={`Fee ₹${a.fee_due!.toLocaleString("en-IN")}`} end={<Go>Pay</Go>} />}
-            {open && <li className="p-3"><a href={`/apply/${code}/form/${a.form_id}`} className="flex h-11 items-center justify-center rounded-md bg-[#1f74dd] text-[15px] font-medium text-white">Continue</a></li>}
+            {open && <li className="p-3"><a href={`/apply/${code}/form/${a.form_id}`} className="flex h-11 items-center justify-center rounded-md bg-[#2b4fd8] text-[15px] font-medium text-white">Continue</a></li>}
           </PhoneGroup>
         );
       })}

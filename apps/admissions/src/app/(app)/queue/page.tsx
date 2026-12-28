@@ -45,7 +45,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
         {first.length > 0 && (
           <Section title={<span className="flex items-center gap-2"><span className="text-cx-blue"><AiMark size={18} /></span>Call these first</span>}>
             <ul className="grid gap-3 md:grid-cols-3">
-              {first.map((r) => <li key={r.id} className="flex items-center justify-between gap-3 rounded-lg bg-[#f1f7ff] p-3"><Student href={`/leads/${r.id}`} name={r.full_name} small={r.programme ?? phoneText(r.phone)} /><span className="shrink-0 text-[15px] font-semibold tabular-nums">{r.score}</span></li>)}
+              {first.map((r) => <li key={r.id} className="flex items-center justify-between gap-3 rounded-lg bg-[#f2f5ff] p-3"><Student href={`/leads/${r.id}`} name={r.full_name} small={r.programme ?? phoneText(r.phone)} /><span className="shrink-0 text-[15px] font-semibold tabular-nums">{r.score}</span></li>)}
             </ul>
           </Section>
         )}

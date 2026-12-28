@@ -1,3 +1,5 @@
+import { PickField } from "@/components/picker";
+import { peopleOptions } from "@/lib/options";
 import { PhoneSteps } from "@/phone/setup/journey";
 import { onPhone } from "@/phone/on-phone";
 import { notFound } from "next/navigation";
@@ -38,7 +40,7 @@ function StepFields({ s, journey, templates, people }: { s?: Step; journey: numb
       <div><label className={labelCls}>or wait until (date)</label><input name="wait_until" type="date" defaultValue={s?.wait_until ?? ""} className={inputCls} /></div>
       <div><label className={labelCls}>Task (for Give a task)</label><input name="task_title" maxLength={200} defaultValue={s?.task_title ?? ""} placeholder="Call and invite to the open day" className={inputCls} /></div>
       <div><label className={labelCls}>Stage (for Move to stage)</label><select name="stage" defaultValue={s?.stage ?? ""} className={inputCls}><option value="">Choose</option>{STEP_STAGES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-      <div><label className={labelCls}>Counsellor (for Give to a counsellor)</label><select name="owner_id" defaultValue={s?.owner_id ?? ""} className={inputCls}><option value="">Choose</option>{people.map((p) => <option key={p.user_id} value={p.user_id}>{p.name}</option>)}</select></div>
+      <div><label className={labelCls}>Counsellor (for Give to a counsellor)</label><PickField id="pick-owner_id" name="owner_id" defaultValue={String(s?.owner_id ?? "")} className={inputCls} options={[["", "Choose", { icon: "team" }], ...peopleOptions(people)]} /></div>
       <div><label className={labelCls}>If ... (for If ... then ...)</label><select name="cond_field" defaultValue={s?.cond?.field ?? ""} className={inputCls}><option value="">Choose</option>{CHECKS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
       <div><label className={labelCls}>Value (stage, hot / warm / cold, city)</label><input name="cond_value" defaultValue={s?.cond?.value ?? ""} className={inputCls} /></div>
       <div className="grid grid-cols-2 gap-2">
@@ -97,7 +99,7 @@ export default async function JourneyPage({ params }: { params: Promise<{ id: st
         <ActionForm action={setJourneyStatus}><input type="hidden" name="journey" value={j.id} /><input type="hidden" name="on" value={on ? "0" : "1"} />
           <Submit className={on ? btnGhost : btnPrimary} pending="Saving">{on ? "Pause" : "Switch on"}</Submit></ActionForm>
         <Panel button="Settings" title="Settings">
-          <ActionForm action={saveJourney} className="space-y-4"><JourneyFields j={j} sources={sources.map((s) => ({ id: s.id, name: s.name }))} /><Submit className={btnPrimary}>Save</Submit></ActionForm>
+          <ActionForm action={saveJourney} className="space-y-4"><JourneyFields j={j} sources={sources.map((s) => ({ id: s.id, name: s.name, kind: s.kind }))} /><Submit className={btnPrimary}>Save</Submit></ActionForm>
         </Panel>
         <Panel button="Add step" title="Add step" wide className={on ? btnPrimary : btnGhost}>
           <ActionForm action={saveStep} reset className="space-y-4"><StepFields journey={j.id} templates={templates} people={pp} /><Submit className={btnPrimary} pending="Adding">Add step</Submit></ActionForm>
@@ -111,7 +113,7 @@ export default async function JourneyPage({ params }: { params: Promise<{ id: st
               const x = stat.get(s.id);
               return (
                 <li key={s.id} className="flex items-start gap-3.5 px-5 py-3.5">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#e3effe] text-[13px] font-semibold tabular-nums text-[#1f6fd6]">{s.pos}</span>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#e4eafe] text-[13px] font-semibold tabular-nums text-[#2b4fd8]">{s.pos}</span>
                   <div className="min-w-0 flex-1">
                     <p className="text-[13.5px] font-medium">{describe(s)}</p>
                     {x && (

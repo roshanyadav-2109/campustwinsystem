@@ -11,7 +11,7 @@ export function EventView({ code, slug, e, utm }: { code: string; slug: string; 
   return (
     <PortalFrame name={e.institution}>
       <div className="mb-5 text-center">
-        <p className="text-[13px] font-medium text-[#1f6fd6]">{KIND[e.kind] ?? "Event"}</p>
+        <p className="text-[13px] font-medium text-[#2b4fd8]">{KIND[e.kind] ?? "Event"}</p>
         <h1 className="mt-1 text-[22px] font-semibold leading-8 tracking-[-0.02em]">{e.title}</h1>
         <p className="mt-1 text-[14.5px] font-medium">{fmtWhen(e.starts_at)}</p>
         {place && <p className="text-[14.5px] text-cx-text-2">{place}</p>}

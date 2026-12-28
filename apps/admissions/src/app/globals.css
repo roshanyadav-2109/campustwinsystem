@@ -7,8 +7,8 @@
   --color-cx-bar: #0a0a0a;
   --color-cx-bg: #ffffff;
   --color-cx-side: #ffffff;
-  --color-cx-hover: #f0f5ff;
-  --color-cx-sel: #e3eeff;
+  --color-cx-hover: #f3f5fe;
+  --color-cx-sel: #e6ebfe;
   --color-cx-card: #ffffff;
   --color-cx-raised: #f5f7fc;
   --color-cx-line: #e9ebf1;
@@ -17,11 +17,11 @@
   --color-cx-text-2: #52525b;
   --color-cx-muted: #71717a;
   --color-cx-faint: #a1a1aa;
-  --color-cx-link: #2272e0;
+  --color-cx-link: #2b4fd8;
   /* Owner, 28 Dec 2026 (second word): everything white, every block and filter with a thin GREY edge, never black. */
   --color-cx-edge: #d5d9e2;
-  --color-cx-blue: #2784ee;
-  --color-cx-rail: #3f78cf;
+  --color-cx-blue: #3b63ea;
+  --color-cx-rail: #1a36a8;
   --color-cx-brand: #c8102e;
   --color-cx-ok: #16a34a;
   --color-cx-warn: #d97706;
@@ -70,19 +70,22 @@ dialog.sheet::backdrop { background: rgb(12 18 38 / 0.32); }
 dialog.sheet[open] { animation: sheet-in 0.2s ease-out; }
 @keyframes sheet-in { from { transform: translateX(24px); opacity: 0; } }
 
-/* The blue frame (owner, 28 Dec 2026): the top bar and the side bar are ONE piece, in a sky blue that fades from deep to light, as in Skydive. */
-.frame-blue { background: linear-gradient(168deg, #0a3f7a 0%, #0f5cae 34%, #2a7fd8 72%, #56a3ee 100%) fixed; color: #fff; }
-.frame-corner { position: absolute; left: 0; top: 100%; width: 12px; height: 12px; pointer-events: none; -webkit-mask: radial-gradient(circle at 100% 100%, transparent 11.5px, #000 12px); mask: radial-gradient(circle at 100% 100%, transparent 11.5px, #000 12px); }
-.btn-fade { background: linear-gradient(180deg, #2f8bee 0%, #1668cc 100%); }
-.btn-fade:hover:not(:disabled) { background: linear-gradient(180deg, #2380e4 0%, #0f59b4 100%); }
-.ai-tile { background: linear-gradient(160deg, #0f5cae 0%, #2a7fd8 55%, #7cbcf6 100%); }
+/* The blue frame (owner, 28 Dec 2026): the top bar and the side bar are ONE piece, in a dark royal blue softly faded with white. */
+.frame-blue { color: #fff; background:
+  radial-gradient(60vw 42vh at 0% 112%, rgb(255 255 255 / 0.55) 0%, rgb(190 206 255 / 0.28) 38%, rgb(255 255 255 / 0) 72%) fixed,
+  radial-gradient(46vw 150px at 62% -40px, rgb(255 255 255 / 0.22) 0%, rgb(255 255 255 / 0) 100%) fixed,
+  linear-gradient(165deg, #0b1859 0%, #142b93 38%, #2342c4 72%, #3f63e8 100%) fixed; }
+.frame-corner { position: absolute; top: 100%; width: 12px; height: 12px; pointer-events: none; -webkit-mask: radial-gradient(circle at 100% 100%, transparent 11.5px, #000 12px); mask: radial-gradient(circle at 100% 100%, transparent 11.5px, #000 12px); }
+.btn-fade { background: linear-gradient(180deg, #3d62e6 0%, #1f3cb8 100%); }
+.btn-fade:hover:not(:disabled) { background: linear-gradient(180deg, #3456da 0%, #1932a0 100%); }
+.ai-tile { background: linear-gradient(160deg, #1a36a8 0%, #3f66ec 55%, #a9bdfb 100%); }
 
 /* Sign-in, left side: soft slanted light in our own blues. */
 .auth-light { background:
   linear-gradient(180deg, rgb(255 255 255 / 0) 52%, rgb(255 255 255 / 0.72) 78%, rgb(255 255 255 / 0.9) 100%),
   linear-gradient(128deg, #fff 14%, rgb(255 255 255 / 0.82) 32%, rgb(255 255 255 / 0) 62%),
-  repeating-linear-gradient(108deg, rgb(255 255 255 / 0.95) 0 6px, rgb(214 236 255 / 0.7) 26px, rgb(120 188 250 / 0.75) 66px, rgb(64 144 236 / 0.62) 84px, rgb(255 250 226 / 0.95) 91px, rgb(255 255 255 / 0.95) 97px),
-  linear-gradient(200deg, #6db4f7 0%, #b9dcfc 55%, #e8f4ff 100%); }
+  repeating-linear-gradient(108deg, rgb(255 255 255 / 0.95) 0 6px, rgb(220 228 255 / 0.7) 26px, rgb(128 154 250 / 0.75) 66px, rgb(48 82 214 / 0.66) 84px, rgb(255 246 226 / 0.95) 91px, rgb(255 255 255 / 0.95) 97px),
+  linear-gradient(200deg, #5b7ff2 0%, #bccafd 55%, #eaeeff 100%); }
 .auth-head { font-family: var(--font-head), var(--font-body), sans-serif; }
 
 /* Filters: light grey blocks, no dark line. */
@@ -90,6 +93,7 @@ dialog.sheet[open] { animation: sheet-in 0.2s ease-out; }
 .filter-grey:hover { background: #e8ebf1; }
 /* loading is three blinking dots, never a spinner */
 .dots3 { display: inline-flex; gap: 6px; }
-.dots3 i { width: 8px; height: 8px; border-radius: 50%; background: #2a7fd8; animation: dot3 1s infinite; }
+.dots3 i { width: 8px; height: 8px; border-radius: 50%; background: #3f66ec; animation: dot3 1s infinite; }
 .dots3 i:nth-child(2) { animation-delay: .16s; } .dots3 i:nth-child(3) { animation-delay: .32s; }
 @keyframes dot3 { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+.wallet-card { background: radial-gradient(90% 130% at 100% 0%, rgb(255 255 255 / 0.42) 0%, rgb(255 255 255 / 0) 60%), linear-gradient(135deg, #0b1859 0%, #1a36a8 50%, #3f63e8 100%); }

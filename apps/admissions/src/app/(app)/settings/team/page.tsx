@@ -57,12 +57,12 @@ export default async function Team() {
                 </select></div>
               {programmes.length > 0 && (
                 <fieldset><legend className={labelCls}>Programmes (counsellor or verifier; none = all)</legend>
-                  <div className="max-h-40 space-y-1.5 overflow-y-auto">{programmes.map((p) => <label key={p.code} className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" name="programmes" value={p.code} className="h-4 w-4 accent-[#1f74dd]" />{p.name} ({p.code})</label>)}</div>
+                  <div className="max-h-40 space-y-1.5 overflow-y-auto">{programmes.map((p) => <label key={p.code} className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" name="programmes" value={p.code} className="h-4 w-4 accent-[#2b4fd8]" />{p.name} ({p.code})</label>)}</div>
                 </fieldset>
               )}
               {ctx.campuses.length > 0 && (
                 <fieldset><legend className={labelCls}>Campuses (counsellor or verifier; none = all)</legend>
-                  <div className="space-y-1.5">{ctx.campuses.map((c) => <label key={c} className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" name="campuses" value={c} className="h-4 w-4 accent-[#1f74dd]" />{c}</label>)}</div>
+                  <div className="space-y-1.5">{ctx.campuses.map((c) => <label key={c} className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" name="campuses" value={c} className="h-4 w-4 accent-[#2b4fd8]" />{c}</label>)}</div>
                 </fieldset>
               )}
               <p className="text-[12.5px] text-cx-muted">Only emails on your official domains. {ctx.isOwner ? "Only you, the account owner, can make an admissions head." : "Only the account owner can make an admissions head."}</p>

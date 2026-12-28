@@ -1,0 +1,48 @@
+<!-- disc: Fluent Emoji "Coin", Microsoft, MIT licence; centre mark ours -->
+<svg width="64" height="64" viewBox="1.7 2.1 28.6 28.6" fill="none" xmlns="http://www.w3.org/2000/svg"><g filter="url(#filter0_i_18_21332)">
+<circle cx="16" cy="16.4141" r="10.875" fill="url(#paint0_linear_18_21332)"/>
+</g><g filter="url(#filter1_iiii_18_21332)">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M16 30.3828C23.7147 30.3828 29.9688 24.1288 29.9688 16.4141C29.9688 8.69934 23.7147 2.44531 16 2.44531C8.28528 2.44531 2.03125 8.69934 2.03125 16.4141C2.03125 24.1288 8.28528 30.3828 16 30.3828ZM16 27.2891C22.0061 27.2891 26.875 22.4202 26.875 16.4141C26.875 10.408 22.0061 5.53906 16 5.53906C9.9939 5.53906 5.125 10.408 5.125 16.4141C5.125 22.4202 9.9939 27.2891 16 27.2891Z" fill="url(#paint1_linear_18_21332)"/>
+</g><path d="M6 3H9C11.7614 3 14 5.23858 14 8C14 10.7614 11.7614 13 9 13C7.75179 13 7.12769 13 6.86036 13.2016C6.53165 13.4496 6.38851 13.8737 6.49971 14.2701C6.59015 14.5925 7.08659 14.9707 8.07944 15.7272L15 21M6 3H18M6 8H18" transform="translate(8.86 9.45) scale(.62)" fill="none" stroke="#C4631F" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 3H9C11.7614 3 14 5.23858 14 8C14 10.7614 11.7614 13 9 13C7.75179 13 7.12769 13 6.86036 13.2016C6.53165 13.4496 6.38851 13.8737 6.49971 14.2701C6.59015 14.5925 7.08659 14.9707 8.07944 15.7272L15 21M6 3H18M6 8H18" transform="translate(8.56 8.97) scale(.62)" fill="none" stroke="#FFF3C4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><defs><filter id="filter0_i_18_21332" x="4.875" y="5.53906" width="22" height="22" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dx="-0.25" dy="0.25"/>
+<feGaussianBlur stdDeviation="0.5"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.831373 0 0 0 0 0.45098 0 0 0 0 0.196078 0 0 0 1 0"/>
+<feBlend mode="normal" in2="shape" result="effect1_innerShadow_18_21332"/>
+</filter><filter id="filter1_iiii_18_21332" x="1.73125" y="2.14531" width="28.5375" height="28.5375" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dx="0.3" dy="0.3"/>
+<feGaussianBlur stdDeviation="0.3"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.886275 0 0 0 0 0.662745 0 0 0 0 0.235294 0 0 0 1 0"/>
+<feBlend mode="normal" in2="shape" result="effect1_innerShadow_18_21332"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dx="0.3" dy="-0.3"/>
+<feGaussianBlur stdDeviation="0.3"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.956863 0 0 0 0 0.607843 0 0 0 0 0.294118 0 0 0 1 0"/>
+<feBlend mode="normal" in2="effect1_innerShadow_18_21332" result="effect2_innerShadow_18_21332"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="-0.3"/>
+<feGaussianBlur stdDeviation="0.3"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.956863 0 0 0 0 0.607843 0 0 0 0 0.294118 0 0 0 1 0"/>
+<feBlend mode="normal" in2="effect2_innerShadow_18_21332" result="effect3_innerShadow_18_21332"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dx="-0.3" dy="0.3"/>
+<feGaussianBlur stdDeviation="0.3"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 0.882353 0 0 0 0 0.337255 0 0 0 1 0"/>
+<feBlend mode="normal" in2="effect3_innerShadow_18_21332" result="effect4_innerShadow_18_21332"/>
+</filter><linearGradient id="paint0_linear_18_21332" x1="11.5625" y1="21.8516" x2="23.3125" y2="7.03906" gradientUnits="userSpaceOnUse">
+<stop stop-color="#F19D48"/>
+<stop offset="1" stop-color="#E89A44"/>
+</linearGradient><linearGradient id="paint1_linear_18_21332" x1="16" y1="2.44531" x2="16" y2="30.3828" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFC444"/>
+<stop offset="1" stop-color="#FFC24B"/>
+</linearGradient></defs></svg>

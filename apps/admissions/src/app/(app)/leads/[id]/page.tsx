@@ -1,3 +1,5 @@
+import { PickField } from "@/components/picker";
+import { peopleOptions } from "@/lib/options";
 import { Icon } from "@/components/icons";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -126,7 +128,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                     </div>
                     <div><label htmlFor="note-a" className={labelCls}>Notes</label><textarea id="note-a" name="note" rows={3} maxLength={1000} data-req-if="kind=note" className={inputCls} /></div>
                     <div><label htmlFor="next-a" className={labelCls}>Next follow-up</label><input id="next-a" name="next_follow_up_at" type="datetime-local" className={inputCls} /></div>
-                    <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="no_follow_up" className="h-4 w-4 accent-[#1f74dd]" /> Nothing planned</label>
+                    <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="no_follow_up" className="h-4 w-4 accent-[#2b4fd8]" /> Nothing planned</label>
                     <Submit className={btnPrimary} pending="Saving">Save</Submit>
                   </ActionForm>
                 </Panel>
@@ -151,10 +153,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
             <Panel button="Change" title="Change counsellor">
               <ActionForm action={assignLeads} className="space-y-4">
                 <input type="hidden" name="lead" value={lead.id} />
-                <div><label htmlFor="owner-s" className={labelCls}>Counsellor</label><select id="owner-s" name="owner_id" defaultValue={lead.owner_id ?? ""} className={inputCls}>
-                  <option value="">Nobody</option>
-                  {counsellors.map((c) => <option key={c.user_id} value={c.user_id}>{c.name}</option>)}
-                </select></div>
+                <div><label htmlFor="owner-s" className={labelCls}>Counsellor</label><PickField id="owner-s" name="owner_id" defaultValue={String(lead.owner_id ?? "")} className={inputCls} options={[["", "Nobody", { icon: "team" }], ...peopleOptions(counsellors)]} /></div>
                 <Submit className={btnPrimary} pending="Saving">Save</Submit>
               </ActionForm>
             </Panel>) : undefined}>
@@ -186,7 +185,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                         <div className="flex flex-wrap items-baseline justify-between gap-x-4"><p className="text-[13.5px] font-medium">{what}</p><time className="text-[12.5px] text-cx-muted">{when(a.at)}</time></div>
                         <p className="text-[12.5px] text-cx-muted">{[a.by_name, talk].filter(Boolean).join(", ")}</p>
                         {a.note && <p className="mt-1.5 whitespace-pre-line break-words rounded-md bg-[#f6f7fb] px-3 py-2 text-[13.5px]">{a.note}</p>}
-                        {a.kind === "call" && !!a.detail?.summary && <p className="mt-1.5 rounded-md bg-[#f1f7ff] px-3 py-2.5 text-[13.5px] leading-5"><AiMark size={14} /> {String(a.detail.summary)}</p>}
+                        {a.kind === "call" && !!a.detail?.summary && <p className="mt-1.5 rounded-md bg-[#f2f5ff] px-3 py-2.5 text-[13.5px] leading-5"><AiMark size={14} /> {String(a.detail.summary)}</p>}
                         {a.kind === "call" && a.recording_url && (
                           <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[13px]"><a href={a.recording_url} target="_blank" rel="noopener noreferrer" className={linkCls}>Play recording</a>
                             {canWork && !a.detail?.summary && (has("call_summary") ? <AiButton action={aiSummary} lead={lead.id} item={a.id} quiet>Sum up this call</AiButton> : <AiOffer f="call_summary" quiet>Sum up this call</AiOffer>)}</div>
@@ -247,7 +246,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
 
           <div className="edge grid overflow-hidden rounded-xl bg-white sm:grid-cols-[auto_minmax(0,1fr)]">
             <div className="flex items-center justify-center gap-4 px-6 py-4"><Dial value={lead.score} /><span className="text-[13px]"><span className="block font-semibold">Score</span><span className="text-cx-muted">{calls.length === 1 ? "1 call" : `${calls.length} calls`}{lead.last_contact_at ? `, last ${when(lead.last_contact_at)}` : " so far"}</span></span></div>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-cx-line bg-[#e9f3fe] px-5 py-4 sm:border-t-0">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-cx-line bg-[#eaeffe] px-5 py-4 sm:border-t-0">
               <div className="flex min-w-0 items-center gap-3"><ActionMark kind="call" size={36} /><span className="min-w-0"><span className="block text-[12.5px] text-cx-text-2">Next step</span><span className={`block text-[14.5px] font-semibold ${nextLate ? "text-cx-bad" : ""}`}>{nextStep ?? "Closed"}</span></span></div>
               {canWork && callNow}
             </div>

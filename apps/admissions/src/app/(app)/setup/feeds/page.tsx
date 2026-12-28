@@ -42,7 +42,7 @@ export default async function Feeds({ searchParams }: { searchParams: Promise<{ 
   const name = new Map(feeds.map((f) => [f.id, f.name]));
   const entries = (log ?? []) as Log[];
   const origin = `https://${h.get("host") ?? ""}`;
-  const src = sources.map((s) => ({ id: s.id, name: s.name }));
+  const src = sources.map((s) => ({ id: s.id, name: s.name, kind: s.kind }));
   const mark = (f: Feed) => logoOf(`${f.kind.replace(/_/g, " ")} ${f.name}`);
   const phone = await onPhone();
   const sheet = (f: Feed) => {
@@ -52,7 +52,7 @@ export default async function Feeds({ searchParams }: { searchParams: Promise<{ 
     return (
     <>
                       {url && (
-                        <details className="mb-5 rounded-md bg-[#f1f7ff] px-4 py-3">
+                        <details className="mb-5 rounded-md bg-[#f2f5ff] px-4 py-3">
                           <summary className="cursor-pointer text-[13.5px] font-medium text-cx-link">Show address</summary>
                           <p className="mb-2 mt-3 text-[12.5px] text-cx-text-2">{FEED_HOWTO[f.kind] ?? `Send JSON with POST to this address${f.header_name ? ` and the header ${f.header_name}` : ""}`}</p>
                           <input readOnly aria-label="Feed address" value={url} className={`${inputCls} text-[12px]`} />

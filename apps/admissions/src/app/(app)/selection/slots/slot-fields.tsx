@@ -26,14 +26,14 @@ export function SlotFields({ s, programmes, people }: { s?: Slot; programmes: { 
       <div><label htmlFor={`ve${k}`} className={labelCls}>Venue</label><input id={`ve${k}`} name="venue" maxLength={200} defaultValue={s?.venue ?? ""} placeholder="Seminar hall, block B" className={inputCls} /></div>
       <div><label htmlFor={`ol${k}`} className={labelCls}>Online link</label><input id={`ol${k}`} name="online_link" type="url" maxLength={400} defaultValue={s?.online_link ?? ""} placeholder="https://" className={inputCls} /></div>
       <div><label htmlFor={`cap${k}`} className={labelCls}>Places<Req /></label><input id={`cap${k}`} name="capacity" type="number" min={1} max={5000} required defaultValue={s?.capacity ?? 30} className={inputCls} /></div>
-      <label className="flex items-center gap-2 self-end pb-2 text-[13.5px] text-cx-text"><input type="checkbox" name="is_open" defaultChecked={s?.is_open ?? true} className="h-4 w-4 accent-[#1f74dd]" /> Applicants may book this themselves</label>
+      <label className="flex items-center gap-2 self-end pb-2 text-[13.5px] text-cx-text"><input type="checkbox" name="is_open" defaultChecked={s?.is_open ?? true} className="h-4 w-4 accent-[#2b4fd8]" /> Applicants may book this themselves</label>
       <fieldset className="sm:col-span-2">
         <legend className={labelCls}>Panel</legend>
         {people.length ? (
           <div className="grid max-h-44 gap-x-3 gap-y-2 overflow-y-auto rounded-lg bg-[#f6f7fb] p-3 sm:grid-cols-2">
             {people.map((p) => (
               <label key={p.user_id} className="flex items-center gap-2 text-[13.5px] text-cx-text">
-                <input type="checkbox" name="panel" value={p.user_id} defaultChecked={s?.panel.includes(p.user_id) ?? false} className="h-4 w-4 accent-[#1f74dd]" /> <Face name={p.name || p.email} size={24} /><span className="truncate">{p.name || p.email}</span>
+                <input type="checkbox" name="panel" value={p.user_id} defaultChecked={s?.panel.includes(p.user_id) ?? false} className="h-4 w-4 accent-[#2b4fd8]" /> <Face name={p.name || p.email} size={24} /><span className="truncate">{p.name || p.email}</span>
               </label>
             ))}
           </div>

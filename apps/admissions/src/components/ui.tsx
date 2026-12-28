@@ -21,7 +21,7 @@ export function Dot({ tone }: { tone: "ok" | "warn" | "bad" | "off" }) {
 
 export type Tone = "ok" | "warn" | "bad" | "off" | "info" | "violet";
 const TONE: Record<Tone, string> = {
-  ok: "bg-[#e1f8ec]", warn: "bg-[#fff0df]", bad: "bg-[#ffe9ed]", off: "bg-[#eff1f5]", info: "bg-[#e8f2fe]", violet: "bg-[#f0e8fe]",
+  ok: "bg-[#e1f8ec]", warn: "bg-[#fff0df]", bad: "bg-[#ffe9ed]", off: "bg-[#eff1f5]", info: "bg-[#e9eefe]", violet: "bg-[#f0e8fe]",
 };
 /** A label: the words are always black (owner, 28 Dec 2026), only the soft ground changes. Good has a tick and bad a cross, so colour is never the only sign. */
 export function Chip({ tone, children }: { tone: Tone; children: React.ReactNode }) {
@@ -70,14 +70,14 @@ export function Section({ title, desc, right, children, flush, className = "" }:
 export function Empty({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-3 px-5 py-14 text-center">
-      <span aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-lg bg-[#e9f3fe] text-cx-blue"><Icon name="tray" size={28} /></span>
+      <span aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-lg bg-[#eaeffe] text-cx-blue"><Icon name="tray" size={28} /></span>
       <p className="text-[13.5px] text-cx-text-2">{children}</p>
       {action}
     </div>
   );
 }
 
-const KPI_INK = { blue: "#2784ee", red: "#fb4766", green: "#16a765", amber: "#f5a524", violet: "#6d3be8", grey: "#9aa1b0" };
+const KPI_INK = { blue: "#3b63ea", red: "#fb4766", green: "#16a765", amber: "#f5a524", violet: "#6d3be8", grey: "#9aa1b0" };
 export function Kpi({ label, value, sub, ink = "blue" }: { label: string; value: React.ReactNode; sub?: React.ReactNode; ink?: keyof typeof KPI_INK }) {
   return (
     <div className="edge min-w-0 rounded-xl bg-cx-card px-5 py-4">

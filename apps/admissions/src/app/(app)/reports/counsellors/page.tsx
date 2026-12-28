@@ -1,3 +1,5 @@
+import { PickField } from "@/components/picker";
+import { peopleOptions } from "@/lib/options";
 import { YearPicker } from "@/components/year-picker";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
@@ -44,7 +46,7 @@ export default async function Counsellors({ searchParams }: { searchParams: Prom
           <Panel button="Set target" title="Set a target" className={btnPrimary}>
             <ActionForm action={saveTarget} reset className="space-y-3">
               <div><label htmlFor="t-user" className={labelCls}>Counsellor<span className="text-cx-bad" aria-hidden="true"> *</span></label>
-                <select id="t-user" name="user_id" required defaultValue="" className={inputCls}><option value="">Choose</option>{people.map((p) => <option key={p.user_id} value={p.user_id}>{p.name}</option>)}</select></div>
+                <PickField id="t-user" name="user_id" required defaultValue="" className={inputCls} options={[["", "Choose", { icon: "team" }], ...peopleOptions(people)]} /></div>
               <div><label htmlFor="t-month" className={labelCls}>Month</label><input id="t-month" name="month" type="month" defaultValue={thisMonth} className={inputCls} />
                 <p className="mt-1 text-[12.5px] text-cx-muted">Empty month means the whole session</p></div>
               <div className="grid grid-cols-2 gap-3">
@@ -66,8 +68,8 @@ export default async function Counsellors({ searchParams }: { searchParams: Prom
       {phone && rows.length ? <PhoneCounsellors rows={rows} /> : rows.length ? (
         <>
           <div className="mb-4 grid gap-4 lg:grid-cols-2">
-            <Section title="Calls"><BarChart labels={names} series={[{ name: "Calls", colour: "#2784ee", values: top.map((r) => r.calls) }, { name: "Connected", colour: "#16a765", values: top.map((r) => r.connected) }]} /></Section>
-            <Section title="Results"><BarChart labels={names} series={[{ name: "New enquiries", colour: "#2784ee", values: top.map((r) => r.leads) }, { name: "Applied", colour: "#f5a524", values: top.map((r) => r.applied) }, { name: "Admitted", colour: "#16a765", values: top.map((r) => r.admitted) }]} /></Section>
+            <Section title="Calls"><BarChart labels={names} series={[{ name: "Calls", colour: "#3b63ea", values: top.map((r) => r.calls) }, { name: "Connected", colour: "#16a765", values: top.map((r) => r.connected) }]} /></Section>
+            <Section title="Results"><BarChart labels={names} series={[{ name: "New enquiries", colour: "#3b63ea", values: top.map((r) => r.leads) }, { name: "Applied", colour: "#f5a524", values: top.map((r) => r.applied) }, { name: "Admitted", colour: "#16a765", values: top.map((r) => r.admitted) }]} /></Section>
           </div>
           <Section flush className="pt-4">
             <Table head={[{ label: "Rank", width: "56px", hide: true }, { label: "Counsellor" }, { label: "New enquiries", hide: true }, { label: "Calls" }, { label: "Connected", right: true, hide: true }, { label: "Talk time", right: true, hide: true }, { label: "Applied", hide: true }, { label: "Admitted" }, { label: "Overdue", right: true, hide: true }]}>

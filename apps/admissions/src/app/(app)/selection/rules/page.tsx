@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 const Req = () => <span className="text-cx-bad" aria-hidden="true"> *</span>;
 const TIE_LINES = 5;
 const TIE = Object.fromEntries(TIE_BREAKS);
-const HUE: Record<string, string> = { last_exam: "#2784ee", entrance: "#6d3be8", test: "#f5a524", interview: "#16a765", gd: "#fb4766" };
+const HUE: Record<string, string> = { last_exam: "#3b63ea", entrance: "#6d3be8", test: "#f5a524", interview: "#16a765", gd: "#fb4766" };
 
 // How each programme ranks its applicants: weights, lowest marks, what must be done first, and what breaks a tie. Heads edit; others read.
 export default async function Rules() {
@@ -66,9 +66,9 @@ export default async function Rules() {
                   </fieldset>
                   <fieldset className="grid gap-2 text-[13.5px] text-cx-text">
                     <legend className={labelCls}>Rank only applications that are</legend>
-                    <label className="flex items-center gap-2"><input type="checkbox" name="only_verified" defaultChecked={r?.only_verified ?? true} className="h-4 w-4 accent-[#1f74dd]" /> Checked by the office</label>
-                    <label className="flex items-center gap-2"><input type="checkbox" name="needs_fee" defaultChecked={r?.needs_fee ?? true} className="h-4 w-4 accent-[#1f74dd]" /> Fee paid</label>
-                    <label className="flex items-center gap-2"><input type="checkbox" name="needs_docs" defaultChecked={r?.needs_docs ?? false} className="h-4 w-4 accent-[#1f74dd]" /> Documents approved</label>
+                    <label className="flex items-center gap-2"><input type="checkbox" name="only_verified" defaultChecked={r?.only_verified ?? true} className="h-4 w-4 accent-[#2b4fd8]" /> Checked by the office</label>
+                    <label className="flex items-center gap-2"><input type="checkbox" name="needs_fee" defaultChecked={r?.needs_fee ?? true} className="h-4 w-4 accent-[#2b4fd8]" /> Fee paid</label>
+                    <label className="flex items-center gap-2"><input type="checkbox" name="needs_docs" defaultChecked={r?.needs_docs ?? false} className="h-4 w-4 accent-[#2b4fd8]" /> Documents approved</label>
                   </fieldset>
                   <fieldset>
                     <legend className={labelCls}>Same score, choose in this order</legend>

@@ -34,7 +34,7 @@ export function PhoneApplication(p: { name: string; back: string; title: string;
           {p.scholarships}
           {p.loans}
           <details className="mt-4">
-            <summary className="edge flex h-12 cursor-pointer list-none items-center justify-center rounded-md text-[15px] font-medium active:bg-[#f1f7ff]">See what you sent</summary>
+            <summary className="edge flex h-12 cursor-pointer list-none items-center justify-center rounded-md text-[15px] font-medium active:bg-[#f2f5ff]">See what you sent</summary>
             <div className="mt-4">{p.form}</div>
           </details>
         </div>

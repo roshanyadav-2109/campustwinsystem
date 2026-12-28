@@ -85,7 +85,7 @@ export function TestRoom({ code, app, paper }: { code: string; app: number; pape
       {paper.instructions && section === 0 && <p className="whitespace-pre-wrap rounded-lg bg-[#f6f7fb] px-4 py-3 text-[13.5px] text-cx-text-2">{paper.instructions}</p>}
       {secs.length > 1 && (
         <div className="flex flex-wrap gap-2">{secs.map((s, i) => (
-          <button key={i} type="button" onClick={() => setSection(i)} className={`edge h-10 rounded-md px-4 text-[13.5px] font-medium ${i === section ? "bg-[#e8f2fe] text-cx-text" : "bg-white text-cx-text-2"}`}>{s}</button>
+          <button key={i} type="button" onClick={() => setSection(i)} className={`edge h-10 rounded-md px-4 text-[13.5px] font-medium ${i === section ? "bg-[#e9eefe] text-cx-text" : "bg-white text-cx-text-2"}`}>{s}</button>
         ))}</div>
       )}
       <ol className="space-y-3">
@@ -95,12 +95,12 @@ export function TestRoom({ code, app, paper }: { code: string; app: number; pape
             <p className="mt-0.5 text-[12px] text-cx-muted">{q.marks} marks{q.negative ? `, minus ${q.negative} if wrong` : ""}</p>
             <div className="mt-3 space-y-2">
               {q.kind === "single" && q.options?.map((o) => (
-                <label key={o.i} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg bg-[#f6f7fb] px-4 py-2.5 text-[15px] has-[:checked]:bg-[#e8f2fe]"><input type="radio" name={`q${q.id}`} checked={answers[q.id] === o.i} onChange={() => set(q.id, o.i)} className={check} />{o.t}</label>
+                <label key={o.i} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg bg-[#f6f7fb] px-4 py-2.5 text-[15px] has-[:checked]:bg-[#e9eefe]"><input type="radio" name={`q${q.id}`} checked={answers[q.id] === o.i} onChange={() => set(q.id, o.i)} className={check} />{o.t}</label>
               ))}
               {q.kind === "single" && answers[q.id] != null && <button type="button" className="text-[12.5px] text-cx-muted hover:underline" onClick={() => set(q.id, null)}>Clear my answer</button>}
               {q.kind === "multi" && q.options?.map((o) => {
                 const cur = Array.isArray(answers[q.id]) ? (answers[q.id] as number[]) : [];
-                return <label key={o.i} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg bg-[#f6f7fb] px-4 py-2.5 text-[15px] has-[:checked]:bg-[#e8f2fe]"><input type="checkbox" checked={cur.includes(o.i)} onChange={(e) => set(q.id, e.target.checked ? [...cur, o.i] : cur.filter((x) => x !== o.i))} className={check} />{o.t}</label>;
+                return <label key={o.i} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg bg-[#f6f7fb] px-4 py-2.5 text-[15px] has-[:checked]:bg-[#e9eefe]"><input type="checkbox" checked={cur.includes(o.i)} onChange={(e) => set(q.id, e.target.checked ? [...cur, o.i] : cur.filter((x) => x !== o.i))} className={check} />{o.t}</label>;
               })}
               {q.kind === "number" && <input inputMode="decimal" value={String(answers[q.id] ?? "")} onChange={(e) => set(q.id, e.target.value.replace(/[^0-9.\-]/g, "").slice(0, 30))} className={field} aria-label="Your answer" />}
               {q.kind === "text" && <textarea rows={6} maxLength={6000} value={String(answers[q.id] ?? "")} onChange={(e) => set(q.id, e.target.value)} className={field} aria-label="Your answer" />}

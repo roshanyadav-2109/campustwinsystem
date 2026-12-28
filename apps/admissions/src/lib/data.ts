@@ -21,8 +21,9 @@ export const sourcesOf = cache(async (ctx: Ctx): Promise<Source[]> => {
 });
 
 export const peopleOf = cache(async (ctx: Ctx): Promise<Person[]> => {
-  const { data } = await loose(ctx.db).rpc("staff_people", { p_org: ctx.org.id });
-  return ((data ?? []) as Person[]).sort((a, b) => a.name.localeCompare(b.name));
+  const db = loose(ctx.db), [{ data }, { data: faces }] = await Promise.all([db.rpc("staff_people", { p_org: ctx.org.id }), db.rpc("staff_photos", { p_org: ctx.org.id })]);
+  const photo = new Map(((faces ?? []) as { user_id: string; photo: string }[]).map((f) => [f.user_id, f.photo]));
+  return ((data ?? []) as Person[]).map((p) => ({ ...p, photo: photo.get(p.user_id) ?? null })).sort((a, b) => a.name.localeCompare(b.name));
 });
 
 /** People who can own enquiries (counsellors and heads). */

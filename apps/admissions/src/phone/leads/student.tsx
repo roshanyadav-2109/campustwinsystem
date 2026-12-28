@@ -21,7 +21,7 @@ export function PhoneStudent(p: { name: string; no: string; score: number; step:
         {p.takeIt && <div className="mt-3">{p.takeIt}</div>}
       </section>
       {p.step && (
-        <section className="edge rounded-xl bg-[#e9f3fe] p-4">
+        <section className="edge rounded-xl bg-[#eaeffe] p-4">
           <p className="text-[13px] text-cx-text-2">Next step</p>
           <p className={`text-[17px] font-semibold leading-6 ${p.late ? "text-cx-bad" : ""}`}>{p.step}</p>
           {p.callNow && <div className="mt-3">{p.callNow}</div>}

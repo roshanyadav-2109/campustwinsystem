@@ -1,3 +1,5 @@
+import { PickField, type Option } from "@/components/picker";
+import { peopleOptions, sourceOptions } from "@/lib/options";
 import { sessionOf } from "@/lib/session";
 import { YearPicker } from "@/components/year-picker";
 import Link from "next/link";
@@ -8,7 +10,7 @@ import { STAGES, STAGE_NAME, phoneText, when, isPast } from "@/lib/leads";
 import { logAccess } from "@/lib/access";
 import { PageHeader, Section, Table, td, tdHide, Empty, inputBase, btnGhost, btnPrimary } from "@/components/ui";
 import { Interest, Staff, Student } from "@/components/people";
-import { SourceMark, StageChip } from "@/components/dash/marks";
+import { SourceMark, StageChip, STAGE_TONE } from "@/components/dash/marks";
 import { FilterBox, Filters, SearchBox } from "@/components/dash/filter-box";
 import { onPhone } from "@/phone/on-phone";
 import { PhoneLeads } from "@/phone/leads/leads";
@@ -72,7 +74,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<SP
     <Table head={[...(ctx.isHead ? [{ label: <span className="sr-only">Pick</span>, width: "36px" }] : []), { label: "Name" }, { label: "Source", hide: true }, { label: "Programme", hide: true }, { label: "Stage" }, { label: "Interest", hide: true }, { label: "Counsellor", hide: true }, { label: "Next follow-up", hide: true }, { label: "Score", right: true, hide: true }]}>
       {list.map((r) => (
         <tr key={r.id}>
-          {ctx.isHead && <td className={td}><input type="checkbox" name="lead" value={r.id} aria-label={`Pick ${r.full_name}`} className="block h-4 w-4 accent-[#1f74dd]" /></td>}
+          {ctx.isHead && <td className={td}><input type="checkbox" name="lead" value={r.id} aria-label={`Pick ${r.full_name}`} className="block h-4 w-4 accent-[#2b4fd8]" /></td>}
           <td className={td}><Student href={`/leads/${r.id}`} name={r.full_name} small={phoneText(r.phone) || r.email} /></td>
           <td className={tdHide}>{r.source && <span className="flex items-center gap-2.5"><SourceMark kind={r.source.kind} name={r.source.name} />{r.source.name}</span>}</td>
           <td className={tdHide}>{r.programme?.name ?? <span className="text-cx-faint">Not decided</span>}</td>
@@ -95,20 +97,17 @@ export default async function Leads({ searchParams }: { searchParams: Promise<SP
       </PageHeader>
       <Filters>
         <SearchBox placeholder="Name, mobile or number" />
-        <FilterBox name="stage" label="Stage" icon="pulse" value={sp.stage ?? ""} options={[["", "All stages"], ...STAGES]} />
+        <FilterBox name="stage" label="Stage" icon="pulse" value={sp.stage ?? ""} options={[["", "All stages"], ...STAGES.map(([k, n]): Option => [k, n, { tint: STAGE_TONE[k] }])]} />
         <FilterBox name="programme" label="Programme" icon="classes" value={sp.programme ?? ""} options={[["", "All programmes"], ...programmes.map((x): [string, string] => [String(x.id), x.name])]} />
-        <FilterBox name="source" label="Source" icon="announcements" value={sp.source ?? ""} options={[["", "All sources"], ...sources.map((x): [string, string] => [String(x.id), x.name])]} />
-        <FilterBox name="owner" label="Counsellor" icon="team" value={sp.owner ?? ""} options={[["", "All counsellors"], ["me", "Mine"], ["none", "No counsellor"], ...counsellors.map((c): [string, string] => [c.user_id, c.name])]} />
+        <FilterBox name="source" label="Source" icon="announcements" value={sp.source ?? ""} options={[["", "All sources"], ...sourceOptions(sources)]} />
+        <FilterBox name="owner" label="Counsellor" icon="team" value={sp.owner ?? ""} options={[["", "All counsellors"], ["me", "Mine", { icon: "person-fill" }], ["none", "No counsellor", { icon: "x" }], ...peopleOptions(counsellors)]} />
       </Filters>
       {phone && list.length > 0 ? <PhoneLeads rows={list} /> : ctx.isHead && list.length > 0 ? (
         <ActionForm action={assignLeads}>
           <Section className="pt-4" flush>{table}
             <div className="flex flex-wrap items-center gap-2.5 px-5 pb-4 pt-3">
               <label htmlFor="assign-to" className="text-[13px] text-cx-text-2">Give the ticked ones to</label>
-              <select id="assign-to" name="owner_id" className={inputBase} defaultValue="">
-                <option value="">Nobody</option>
-                {counsellors.map((c) => <option key={c.user_id} value={c.user_id}>{c.name}</option>)}
-              </select>
+              <PickField id="assign-to" name="owner_id" className={inputBase} defaultValue="" options={[["", "Nobody", { icon: "team" }], ...peopleOptions(counsellors)]} />
               <Submit className={btnGhost} pending="Saving">Save</Submit>
             </div>
           </Section>

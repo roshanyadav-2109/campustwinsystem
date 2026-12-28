@@ -45,7 +45,7 @@ export default async function BySource({ searchParams }: { searchParams: Promise
     if (by === "counsellor") return <Face name={r.label} size={42} />;
     if (by === "source") return <SourceMark kind={known.find((s) => s.name === r.label)?.kind ?? "other"} name={r.label} size={22} />;
     const logo = logoOf(r.label);
-    return logo ? <Logo file={logo} size={22} /> : <b className="text-[15px] tabular-nums text-[#1f6fd6]">{r.label.charAt(0).toUpperCase()}</b>;
+    return logo ? <Logo file={logo} size={22} /> : <b className="text-[15px] tabular-nums text-[#2b4fd8]">{r.label.charAt(0).toUpperCase()}</b>;
   };
   return (
     <div>
@@ -61,7 +61,7 @@ export default async function BySource({ searchParams }: { searchParams: Promise
         <>
           <div className="mb-4 grid gap-4 lg:grid-cols-2">
             <Section title="Top five">
-              <BarChart labels={top.map((r) => r.label)} series={[{ name: "Enquiries", colour: "#2784ee", values: top.map((r) => r.leads) }, { name: "Applied", colour: "#f5a524", values: top.map((r) => r.applied) }, { name: "Admitted", colour: "#16a765", values: top.map((r) => r.admitted) }]} />
+              <BarChart labels={top.map((r) => r.label)} series={[{ name: "Enquiries", colour: "#3b63ea", values: top.map((r) => r.leads) }, { name: "Applied", colour: "#f5a524", values: top.map((r) => r.applied) }, { name: "Admitted", colour: "#16a765", values: top.map((r) => r.admitted) }]} />
             </Section>
             {costs.length ? (
               <Section title="Cost per admission"><BarRows wide rows={costs.map(({ r, each }) => ({ key: r.key, label: name(r), value: each, text: rupees(each) }))} /></Section>

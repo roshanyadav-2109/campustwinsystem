@@ -39,8 +39,8 @@ export function TestFields({ t, pools }: { t?: OnlineTest; pools: string[] }) {
         <div><label className={labelCls}>Moves allowed</label><input name="max_moves" type="number" min={0} max={10} defaultValue={t?.max_moves ?? 1} className={inputCls} /></div>
       </div>
       <div className="flex flex-wrap gap-5 text-[13.5px] text-cx-text">
-        <label className="flex items-center gap-2"><input type="checkbox" name="shuffle" defaultChecked={t ? t.shuffle : true} className="h-4 w-4 accent-[#1f74dd]" /> Shuffle questions and options</label>
-        <label className="flex items-center gap-2"><input type="checkbox" name="show_score" defaultChecked={t?.show_score ?? false} className="h-4 w-4 accent-[#1f74dd]" /> Show the score at the end</label>
+        <label className="flex items-center gap-2"><input type="checkbox" name="shuffle" defaultChecked={t ? t.shuffle : true} className="h-4 w-4 accent-[#2b4fd8]" /> Shuffle questions and options</label>
+        <label className="flex items-center gap-2"><input type="checkbox" name="show_score" defaultChecked={t?.show_score ?? false} className="h-4 w-4 accent-[#2b4fd8]" /> Show the score at the end</label>
       </div>
     </div>
   );

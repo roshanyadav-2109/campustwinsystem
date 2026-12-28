@@ -1,4 +1,6 @@
 "use client";
+import { PickField } from "@/components/picker";
+import { sourceOptions } from "@/lib/options";
 import { FEED_KINDS, MAPPING_FIELDS, MERITTO_MAPPING } from "@/lib/channels";
 import { inputCls, labelCls } from "@/components/ui";
 
@@ -6,7 +8,7 @@ export type Feed = { id: number; name: string; kind: string; source_id: number |
 const Req = () => <span className="text-cx-bad" aria-hidden="true"> *</span>;
 
 // Choosing Meritto fills the field names Meritto uses (only into empty boxes).
-export function FeedFields({ f, sources }: { f?: Feed; sources: { id: number; name: string }[] }) {
+export function FeedFields({ f, sources }: { f?: Feed; sources: { id: number; name: string; kind: string }[] }) {
   const k = f ? `-${f.id}` : "";
   function preset(kind: string) {
     if (kind !== "meritto") return;
@@ -25,7 +27,7 @@ export function FeedFields({ f, sources }: { f?: Feed; sources: { id: number; na
         <div><label htmlFor={`fk${k}`} className={labelCls}>Kind<Req /></label>
           <select id={`fk${k}`} name="kind" required defaultValue={f?.kind ?? "other"} onChange={(e) => preset(e.target.value)} className={inputCls}>{FEED_KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
         <div><label htmlFor={`fs${k}`} className={labelCls}>Source for these enquiries</label>
-          <select id={`fs${k}`} name="source_id" defaultValue={f?.source_id ?? ""} className={inputCls}><option value="">None</option>{sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
+          <PickField id={`fs${k}`} name="source_id" defaultValue={String(f?.source_id ?? "")} className={inputCls} options={[["", "None", { icon: "announcements" }], ...sourceOptions(sources)]} /></div>
       </div>
       <details className="rounded-md bg-[#f6f7fb] px-4 py-3">
         <summary className="cursor-pointer text-[13.5px] font-medium">Field names and checks</summary>

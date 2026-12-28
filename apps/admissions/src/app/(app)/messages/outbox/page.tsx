@@ -44,7 +44,7 @@ export default async function Outbox({ searchParams }: { searchParams: Promise<{
   const phone = await onPhone();
   return (
     <div className="space-y-4">
-      <p role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md bg-[#f1f7ff] px-4 py-2.5 text-[13.5px] text-cx-text">
+      <p role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md bg-[#f2f5ff] px-4 py-2.5 text-[13.5px] text-cx-text">
         {demo ? SEND_NOTE_DEMO : SEND_NOTE_LIVE} <Link href="/settings/connectors" className={linkCls}>Connect your accounts</Link>
       </p>
       {release && (

@@ -31,7 +31,7 @@ export default async function Journeys() {
       <PageHeader title="Automatic follow-ups">
         <ActionForm action={runJourneysNow}><Submit className={btnGhost} pending="Running">Run now</Submit></ActionForm>
         <Panel button="Add follow-up" title="Add follow-up" className={btnPrimary}>
-          <ActionForm action={saveJourney} className="space-y-4"><JourneyFields sources={sources.map((s) => ({ id: s.id, name: s.name }))} /><Submit className={btnPrimary} pending="Adding">Add</Submit></ActionForm>
+          <ActionForm action={saveJourney} className="space-y-4"><JourneyFields sources={sources.map((s) => ({ id: s.id, name: s.name, kind: s.kind }))} /><Submit className={btnPrimary} pending="Adding">Add</Submit></ActionForm>
         </Panel>
       </PageHeader>
       {phone && list.length ? <PhoneJourneys rows={list.map((j) => ({ id: j.id, name: j.name, starts: `${TRIGGER_NAME[j.trigger] ?? j.trigger}${j.stage ? `: ${STAGE_NAME[j.stage] ?? j.stage}` : ""}`, running: c.get(j.id)?.running ?? 0, on: j.status === "active" }))} /> : (

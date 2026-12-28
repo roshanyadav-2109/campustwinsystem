@@ -209,7 +209,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
               {pct != null && <Dial value={Math.round(pct)} />}
               <span className="text-[13px]"><span className="block font-semibold">{pct != null ? "Marks" : a.result_awaited ? "Result awaited" : "No marks"}</span><span className="text-cx-muted">{String(a.last_exam ?? "")}</span></span>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-cx-line bg-[#e9f3fe] px-5 py-4 sm:border-t-0">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-cx-line bg-[#eaeffe] px-5 py-4 sm:border-t-0">
               <div className="min-w-0"><span className="block text-[12.5px] text-cx-text-2">Next step</span><span className="block text-[14.5px] font-semibold">{nextStep}</span></div>
               {check}
             </div>

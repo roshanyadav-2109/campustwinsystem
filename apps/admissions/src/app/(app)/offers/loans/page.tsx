@@ -35,7 +35,7 @@ function PartnerFields({ p }: { p?: Partner }) {
       <div><label htmlFor={id("email")} className={labelCls}>Their email</label><input id={id("email")} name="contact_email" type="email" defaultValue={p?.contact_email ?? ""} className={inputCls} /></div>
       <div><label htmlFor={id("min")} className={labelCls}>From ₹</label><input id={id("min")} name="min_amount" inputMode="numeric" defaultValue={p?.min_amount ?? ""} className={inputCls} /></div>
       <div><label htmlFor={id("max")} className={labelCls}>Up to ₹</label><input id={id("max")} name="max_amount" inputMode="numeric" defaultValue={p?.max_amount ?? ""} className={inputCls} /></div>
-      <label className="flex items-center gap-2 text-[13.5px] text-cx-text sm:col-span-2"><input type="checkbox" name="is_active" defaultChecked={p ? p.is_active : true} className="h-4 w-4 accent-[#1f74dd]" /> Show to applicants</label>
+      <label className="flex items-center gap-2 text-[13.5px] text-cx-text sm:col-span-2"><input type="checkbox" name="is_active" defaultChecked={p ? p.is_active : true} className="h-4 w-4 accent-[#2b4fd8]" /> Show to applicants</label>
     </div>
   );
 }

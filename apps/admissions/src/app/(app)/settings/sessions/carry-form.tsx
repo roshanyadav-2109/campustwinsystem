@@ -37,16 +37,16 @@ export function CarryForm({ sessions, from, to, programmes }: { sessions: S[]; f
       <fieldset>
         <legend className={labelCls}>Leave out</legend>
         <div className="grid gap-2 sm:grid-cols-2">
-          <label className="edge flex h-11 items-center gap-2.5 rounded-md bg-cx-raised px-3 text-[13.5px]"><input type="checkbox" checked disabled className="h-4 w-4 accent-[#1f74dd]" />Admitted here</label>
-          {LEAVE.map(([k, t]) => <label key={k} className="edge flex h-11 cursor-pointer items-center gap-2.5 rounded-md px-3 text-[13.5px] hover:bg-cx-hover"><input type="checkbox" disabled={busy} checked={p.leave.includes(k)} onChange={(e) => set({ leave: e.target.checked ? [...p.leave, k] : p.leave.filter((x) => x !== k) })} className="h-4 w-4 accent-[#1f74dd]" />{t}</label>)}
+          <label className="edge flex h-11 items-center gap-2.5 rounded-md bg-cx-raised px-3 text-[13.5px]"><input type="checkbox" checked disabled className="h-4 w-4 accent-[#2b4fd8]" />Admitted here</label>
+          {LEAVE.map(([k, t]) => <label key={k} className="edge flex h-11 cursor-pointer items-center gap-2.5 rounded-md px-3 text-[13.5px] hover:bg-cx-hover"><input type="checkbox" disabled={busy} checked={p.leave.includes(k)} onChange={(e) => set({ leave: e.target.checked ? [...p.leave, k] : p.leave.filter((x) => x !== k) })} className="h-4 w-4 accent-[#2b4fd8]" />{t}</label>)}
         </div>
       </fieldset>
       <div className="grid gap-3 sm:grid-cols-2">
         {pick("cf-prog", "Programme", p.programme_id, (v) => set({ programme_id: v }), [["", "All programmes"], ...programmes.map((x): [number, string] => [x.id, x.name])])}
         {pick("cf-temp", "Interest", p.temperature, (v) => set({ temperature: v }), [["", "Everyone"], ["hot", "Hot"], ["warm", "Warm"], ["cold", "Cold"]])}
       </div>
-      <label className="flex items-center gap-2.5 text-[13.5px]"><input type="checkbox" disabled={busy} checked={p.keep_owner} onChange={(e) => set({ keep_owner: e.target.checked })} className="h-4 w-4 accent-[#1f74dd]" />Keep the same counsellor</label>
-      <div aria-live="polite" className="rounded-lg bg-[#f1f7ff] p-5 text-center">
+      <label className="flex items-center gap-2.5 text-[13.5px]"><input type="checkbox" disabled={busy} checked={p.keep_owner} onChange={(e) => set({ keep_owner: e.target.checked })} className="h-4 w-4 accent-[#2b4fd8]" />Keep the same counsellor</label>
+      <div aria-live="polite" className="rounded-lg bg-[#f2f5ff] p-5 text-center">
         {same ? <p className="text-[13.5px]">Choose two different sessions</p> : n.error ? <p className="text-[13.5px] text-cx-bad">{n.error}</p> : done === null && n.go === undefined ? <p className="flex h-[60px] items-center justify-center" aria-label="Counting"><span className="dots3"><i /><i /><i /></span></p> : <>
           <p className="text-[34px] font-semibold leading-10 tracking-[-0.02em] tabular-nums">{(done ?? n.go ?? 0).toLocaleString("en-IN")}</p>
           <p className="text-[13px] text-cx-text-2">{done !== null ? "carried forward" : `of ${(n.all ?? 0).toLocaleString("en-IN")} people will go`}</p>
