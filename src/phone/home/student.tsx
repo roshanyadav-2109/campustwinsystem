@@ -4,7 +4,6 @@ import { inr } from "@/ui/parts";
 import { EmptyState } from "@/components/ui/empty";
 import { holidayToday, minutesIST, readAttendance, readFees, readSchoolYear, readSgpa, readToday, readWork, shortDate, todayIST } from "@/components/dashboards/student/home-data";
 import { QuickLinks, type Ctx } from "@/components/dashboards/student/student-home";
-import { Btn } from "@/ui/parts";
 import { Bus } from "@/components/dashboards/parent/parent-home";
 import { Home, News, Numbers, Part, Rows, type Row } from "./parts";
 import { NowCard } from "./now-card";
@@ -16,10 +15,10 @@ export function StudentPhoneHome({ session }: { session: Session }) {
   const can = (href: string) => roleCanOpen(session.navRole, href, session.school.modules, session.school.edition, session.accessTypes);
   const c: Ctx = { id: session.studentId!, schoolId: session.schoolId, he, can, feesOn: !!session.school.modules?.fees && can(`${D}/fees`), attendance: he ? `${D}/lectures` : `${D}/attendance` };
   return (
-    <Home name={session.fullName} actions={can(`${D}/id-card`) && <Btn icon="idcard" href={`${D}/id-card`}>ID card</Btn>}>
+    <Home name={session.fullName}>
       <Part h={176}><Now /></Part>
       <Part><Waits c={c} /></Part>
-      <Part h={200}><QuickLinks session={session} c={c} /></Part>
+      <Part h={200}><QuickLinks session={session} c={c} first="ID card" /></Part>
       <Part h={104}><Standing c={c} results={he ? `${D}/results` : `${D}/progress`} /></Part>
       <Part><Bus id={c.id} /></Part>
       <Part h={180}><News /></Part>
