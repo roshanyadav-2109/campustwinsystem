@@ -34,5 +34,5 @@ export function TouchIdMark({ size = 22 }: { size?: number }) {
   );
 }
 /** A sign-in way as a grey block with its mark at the left. */
-export const WAY = "relative flex h-[56px] w-full items-center justify-center rounded-[16px] bg-[#f3f4f6] text-[15px] font-semibold text-[#17181b] transition-colors hover:bg-[#e6e6e6] disabled:cursor-wait";
+export const WAY = "relative flex h-[56px] w-full items-center justify-center rounded-[8px] bg-[#f3f4f6] text-[15px] font-semibold text-[#17181b] transition-colors hover:bg-[#e6e6e6] disabled:cursor-wait";
 export const WAY_MARK = "absolute left-5 top-1/2 flex -translate-y-1/2";
