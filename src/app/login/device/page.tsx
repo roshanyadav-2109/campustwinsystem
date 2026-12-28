@@ -34,14 +34,12 @@ export default async function ConfirmDevice({ searchParams }: { searchParams: Pr
       <div className="ct-step text-center">
         <h1 className="text-[26px] font-[680] leading-8 tracking-[-0.02em]">Is this you?</h1>
         <p className="mt-2 truncate text-[15px]">{pending.e}</p>
-        {methods.length > 0 ? (<>
-          <p className="mt-6 text-[14px]">New phone or computer. Confirm it once.</p>
-          <div className="mt-3 grid gap-2">
+        {methods.length > 0 ? (
+          <div className="mt-7 grid gap-2">
             {methods.includes("google") && <a href={`/auth/google/start?${q}`} className={WAY}><span className={WAY_MARK}><GoogleMark /></span>Confirm with Google</a>}
             {methods.includes("microsoft") && <a href={`/auth/microsoft/start?${q}`} className={WAY}><span className={WAY_MARK}><MicrosoftMark /></span>Confirm with Microsoft</a>}
           </div>
-          <p className="mt-6 text-[14px]">Not a Google or Microsoft email? Ask your office for help.</p>
-        </>) : <p className="mt-6 text-[14px]">{DEVICE_UNCONFIRMED_TEXT}</p>}
+        ) : <p className="mt-6 text-[14px]">{DEVICE_UNCONFIRMED_TEXT}</p>}
         {/* email-code fallback goes here once an email provider is picked (EMAIL_CODE_CONFIRM in src/lib/auth/pin.ts) */}
         <p className="mt-6 text-[13px]"><a href={`/login?next=${encodeURIComponent(next)}`} className="font-semibold underline underline-offset-[3px]">Back to sign in</a></p>
       </div>
