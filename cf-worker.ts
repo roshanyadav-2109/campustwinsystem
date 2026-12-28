@@ -19,6 +19,7 @@ export { DOQueueHandler, DOShardedTagCache, BucketCachePurge } from "./.open-nex
 import worker from "./.open-next/worker.js";
 import { limited, type LimitEnv } from "./src/core/edge-limits.ts";
 import { customHostGate, knownHost, notSetUp, withSlugCookie } from "./src/core/custom-hosts.ts";
+import { withoutWww } from "./src/core/www-hosts.ts";
 import { filesEdge, type FilesEnv } from "./src/core/files-gate.ts";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./src/lib/supabase/config.ts";
 
@@ -32,6 +33,8 @@ type Env = LimitEnv & FilesEnv & { PLACEMENT?: { fetch(req: Request): Promise<Re
 // one too: uploads and public files are answered here without Next.js; opening a private file goes on to the app.
 const entry = {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const plain = withoutWww(req.url); // www.tsnms.campustwin.org -> tsnms.campustwin.org
+    if (plain) return new Response(null, { status: 308, headers: { location: plain, "cache-control": "public, max-age=3600" } });
     const gate = await customHostGate(req, "campustwin", SUPABASE_URL, SUPABASE_ANON_KEY);
     const files = new URL(req.url).pathname.startsWith("/files/");
     if (gate === "placement" && !files) return env.PLACEMENT ? env.PLACEMENT.fetch(req) : notSetUp();
