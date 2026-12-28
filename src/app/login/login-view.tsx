@@ -6,11 +6,10 @@ import { useT } from "@/i18n/provider";
 import { AuthMain } from "@/components/auth/brand-top";
 import { EmailBox } from "@/components/auth/email-box";
 import { Dots } from "@/components/auth/dots";
-import { BrandMotion } from "@/components/auth/brand-motion";
 import type { Brand } from "@/lib/brand-server";
 import { passwordSignIn, pinSignIn } from "@/app/two-step/actions";
 import { fingerprintSignIn } from "@/components/auth/fingerprint-sign-in";
-import { GoogleMark, MicrosoftMark, TouchIdMark, WAY, WAY_MARK, ZohoMark } from "@/components/auth/marks";
+import { GoogleMark, MicrosoftMark, TouchIdMark, WAY, WAY_MARK } from "@/components/auth/marks";
 import { PinBoxes } from "@/components/auth/pin-boxes";
 import { pinKnown } from "@/app/pin/actions";
 
@@ -53,7 +52,7 @@ export type LoginKind = "company" | "campus" | "own";
 
 
 
-const FIELD = "h-10 w-full rounded-[8px] border-[1.5px] border-[#17181b] bg-white px-3.5 text-[14px] text-[#17181b] placeholder:text-[#5c5e63] outline-none focus:outline-2 focus:outline-offset-1 focus:outline-[#17181b]";
+const FIELD = "h-[60px] w-full rounded-[16px] bg-[#f3f4f6] px-5 text-[17px] text-[#17181b] placeholder:text-[#5c5e63] outline-none focus:outline-2 focus:outline-offset-1 focus:outline-[#17181b]";
 
 export type Campus = { name: string; href: string; current: boolean };
 export function LoginView({ brand, kind = "campus", methods = ["google", "microsoft"], office = "school office", campuses = [], university }: {
@@ -109,18 +108,20 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
   const withGoogle = methods.includes("google");
   const withMicrosoft = methods.includes("microsoft");
   const message = error ? t("auth.invalid") : errorCode ? errorText(errorCode, office, owner) : null;
-  const color = brand.primaryColor || "#17181b";
 
   const which = withGoogle && withMicrosoft ? "Google or Microsoft" : withMicrosoft ? "Microsoft" : "Google";
-  const H1 = "text-[26px] font-[680] leading-8 tracking-[-0.02em] text-[#17181b]";
-  const RED = "relative flex h-11 w-full items-center justify-center rounded-[8px] text-[14px] font-semibold text-white transition-[filter] hover:brightness-95 disabled:cursor-wait";
-  const REDBG = { background: "linear-gradient(180deg, #da1b2d, #c60a1c 52%, #b20014)", boxShadow: "inset 0 1px 0 rgb(255 255 255 / .42)" };
-  const LINK = "text-[13px] font-semibold text-[#17181b] underline underline-offset-[3px]";
+  const H1 = "text-[32px] font-[650] leading-[38px] tracking-[-0.03em] text-[#17181b]";
+  const MAIN = "bg-[var(--auth,#c8102e)] text-white transition-[filter] hover:brightness-95 disabled:cursor-wait";
+  const LINK = "text-[14px] font-semibold text-[#17181b]";
   const way = (p: "google" | "microsoft", to?: string, verb = "Continue with") => (
     <button key={p} onClick={() => provider(p, to)} disabled={busy !== null} className={WAY}>
       <span className={WAY_MARK}>{p === "google" ? <GoogleMark /> : <MicrosoftMark />}</span>{verb} {p === "google" ? "Google" : "Microsoft"}
       {busy === p && <span className="absolute right-4 top-1/2 flex -translate-y-1/2"><Dots /></span>}
     </button>
+  );
+  const tile = (key: string, name: string, mark: React.ReactNode, go: () => void) => (
+    <button key={key} type="button" onClick={go} disabled={busy !== null} aria-label={`Sign in with ${name}`} title={`Sign in with ${name}`}
+      className="flex h-[58px] flex-1 items-center justify-center rounded-[16px] bg-[#f3f4f6] text-[#17181b] transition-colors hover:bg-[#e8eaee] disabled:cursor-wait">{busy === key ? <Dots /> : mark}</button>
   );
   const [newHere, setNewHere] = useState(false);
   async function next() {
@@ -138,7 +139,7 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
   const who = <EmailBox email={email} onChange={restart} />;
   const problem = pwError && <p role="alert" className="mt-4 text-[14px] font-medium text-[#b00012]">{pwError}</p>;
   const confirmView = (
-    <div key="confirm" className="ct-step w-full max-w-[360px] text-center">
+    <div key="confirm" className="ct-step w-full max-w-[372px] text-center">
       <h1 className={H1}>{newHere ? "Set your PIN" : "Reset your PIN"}</h1>
       {who}
       {withGoogle || withMicrosoft ? (
@@ -149,67 +150,62 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
   );
   // the sixth digit signs in by itself, so there is no button to press
   const pinView = (
-    <form key="pin" onSubmit={submitPassword} className="ct-step w-full max-w-[360px] text-center" aria-busy={busy === "password"}>
+    <form key="pin" onSubmit={submitPassword} className="ct-step w-full max-w-[372px] text-center" aria-busy={busy === "password"}>
       <h1 className={H1}>Enter your PIN</h1>
       {who}
-      <div className="mt-7"><PinBoxes value={password} onChange={(v) => { setPassword(v); if (v) setPwError(null); }} onFull={() => (document.getElementById("pin-go") as HTMLButtonElement | null)?.click()} /></div>
-      {problem}
+      <div className="mt-7"><PinBoxes value={password} onChange={(v) => { setPassword(v); if (v) setPwError(null); }} onFull={() => (document.getElementById("pin-go") as HTMLButtonElement | null)?.click()}
+        corner={{ text: "Forgot?", onClick: () => { setPinHelp(true); setPwError(null); } }} error={pwError} busy={busy === "password" && "Signing in"} /></div>
       <button id="pin-go" type="submit" tabIndex={-1} className="sr-only">Sign in</button>
-      <div className="mt-6 flex h-6 items-center justify-center">
-        {busy === "password" ? <span role="status" className="flex items-center gap-2 text-[14px]"><Dots /><span className="sr-only">Signing in</span></span>
-          : <button type="button" className={LINK} onClick={() => { setPinHelp(true); setPwError(null); }}>Forgot PIN?</button>}
-      </div>
+      <button type="button" className={`ct-typed mt-2 ${LINK}`} onClick={() => { setPinHelp(true); setPwError(null); }}>Forgot PIN?</button>
     </form>
   );
   const passwordView = (
-    <form key="password" onSubmit={submitPassword} className="ct-step w-full max-w-[360px] text-center">
+    <form key="password" onSubmit={submitPassword} className="ct-step w-full max-w-[372px] text-center">
       <h1 className={H1}>Enter your password</h1>
       {who}
       <input type="password" required autoFocus aria-label="Password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={`mt-6 ${FIELD}`} />
       {problem}
-      <button type="submit" disabled={busy !== null} className={`mt-3 ${RED}`} style={REDBG}>Sign in{busy === "password" && <span className="absolute right-4 top-1/2 flex -translate-y-1/2"><Dots /></span>}</button>
+      <button type="submit" disabled={busy !== null} className={`relative mt-3 h-[58px] w-full rounded-[16px] text-[17px] font-semibold ${MAIN}`}>Sign in{busy === "password" && <span className="absolute right-4 top-1/2 flex -translate-y-1/2"><Dots /></span>}</button>
     </form>
   );
 
   const form = step === "secret" ? (owner ? passwordView : newHere || pinHelp ? confirmView : pinView) : (
-    <div className="w-full max-w-[360px]">
+    <div className="w-full max-w-[372px]">
       {campuses.length > 1 && (
         <select aria-label="Campus" value={campuses.find((c) => c.current)?.href ?? ""} onChange={(e) => window.location.assign(e.target.value)}
-          className="mb-4 h-11 w-full cursor-pointer rounded-[8px] bg-[#f1f1f1] px-3 text-[14px] font-semibold text-[#17181b] outline-none focus:outline-2 focus:outline-[#17181b]">
+          className="mb-4 h-12 w-full cursor-pointer rounded-[14px] bg-[#f3f4f6] px-4 text-[15px] font-semibold text-[#17181b] outline-none focus:outline-2 focus:outline-[#17181b]">
           {campuses.map((c) => <option key={c.href} value={c.href}>{c.name}</option>)}
         </select>
       )}
       <h1 className={`text-center ${H1}`}>Sign in</h1>
-      {pinSet && !message && <p role="status" className="mt-4 rounded-[8px] bg-[#e9f9ee] px-4 py-3 text-center text-[14px] font-medium text-[#17181b]">PIN saved. Sign in now.</p>}
-      {message && <p role="alert" className="mt-4 rounded-[8px] bg-[#ffe8e8] px-4 py-3 text-center text-[14px] font-medium text-[#b00012]">{message}</p>}
-      <div className="mt-5 grid gap-2">
-        {withGoogle && way("google")}{withMicrosoft && way("microsoft")}
-        {/* Zoho once its app is registered (owner will share); the demo build shows the button for review only */}
-        {process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" && !owner && <button type="button" disabled className={WAY} title="Zoho sign-in is coming soon"><span className={WAY_MARK}><ZohoMark /></span>Continue with Zoho</button>}
-        <button onClick={fingerprint} disabled={busy !== null} className={WAY}>
-          <span className={WAY_MARK}><TouchIdMark /></span>Sign in with fingerprint
-          {busy === "fingerprint" && <span className="absolute right-4 top-1/2 flex -translate-y-1/2"><Dots /></span>}
-        </button>
-      </div>
-      <p className="my-4 text-center text-[13px] font-semibold text-[#17181b]">or</p>
-      <form onSubmit={(e) => { e.preventDefault(); void next(); }} className="grid gap-2.5">
-        <label className="grid gap-1 text-[13px] font-semibold text-[#17181b]"><span>Email<span data-req aria-hidden="true" className="ml-0.5 text-[#d90000]">*</span></span>
-          <input type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={FIELD} placeholder="you@example.com" />
-        </label>
-        {pwError && <p role="alert" className="text-[14px] font-medium text-[#b00012]">{pwError}</p>}
-        <button type="submit" disabled={busy !== null} className={`mt-1 ${RED}`} style={REDBG}>
-          Next{busy === "password" && <span className="absolute right-4 top-1/2 flex -translate-y-1/2"><Dots /></span>}
-        </button>
+      {pinSet && !message && <p role="status" className="mt-4 rounded-[14px] bg-[#e9f9ee] px-4 py-3 text-center text-[14px] font-medium text-[#17181b]">PIN saved. Sign in now.</p>}
+      {message && <p role="alert" className="mt-4 rounded-[14px] bg-[#ffe8e8] px-4 py-3 text-center text-[14px] font-medium text-[#b00012]">{message}</p>}
+      <form onSubmit={(e) => { e.preventDefault(); void next(); }} className="mt-7">
+        <div className="flex h-[60px] items-center rounded-[16px] bg-[#f3f4f6] pl-5 pr-[7px] focus-within:shadow-[inset_0_0_0_2px_var(--auth,#17181b)]">
+          <input type="email" required aria-label="Email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email"
+            className="h-full min-w-0 flex-1 bg-transparent text-[17px] text-[#17181b] placeholder:text-[#666a72] outline-none" />
+          <button type="submit" aria-label="Next" disabled={busy !== null} className={`flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[12px] ${MAIN}`}>
+            {busy === "password" ? <Dots /> : <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>}
+          </button>
+        </div>
+        {pwError && <p role="alert" className="mt-3 text-center text-[14px] font-medium text-[#b00012]">{pwError}</p>}
       </form>
+      {/* the other ways, by their marks alone (owner, 28 Dec 2026) */}
+      <div className="mt-3.5 flex gap-2.5">
+        {withGoogle && tile("google", "Google", <GoogleMark size={22} />, () => provider("google"))}
+        {withMicrosoft && tile("microsoft", "Microsoft", <MicrosoftMark size={20} />, () => provider("microsoft"))}
+        {tile("fingerprint", "fingerprint", <TouchIdMark size={26} />, () => void fingerprint())}
+      </div>
     </div>
   );
 
-  const institution = (side: React.ReactNode) => (
+  // white, with the institution's drawing along the bottom; its own photo at the left on a computer if it has one
+  const institution = <AuthMain brand={brand} title={campuses.length > 1 ? university : undefined}>{form}</AuthMain>;
+  const institutionPage = kind === "own" && brand.loginImage ? (
     <div className="grid min-h-dvh bg-white text-[#17181b] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      {side}
-      <AuthMain brand={brand} title={campuses.length > 1 ? university : undefined}>{form}</AuthMain>
+      <img src={brand.loginImage} alt="" className="hidden h-dvh w-full object-cover lg:block" />{institution}
     </div>
-  );
+  ) : <div className="bg-white text-[#17181b]">{institution}</div>;
 
   const preview = <PreviewSwitch kind={kind} />;
   const companyPage = (
@@ -223,16 +219,7 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
       </main>
     </div>
   );
-  const ownPage = institution(
-    <aside aria-hidden className={`relative min-h-[160px] overflow-hidden lg:block lg:min-h-dvh ${brand.loginImage ? "" : "hidden"}`} style={{ background: color }}>
-      {brand.loginImage ? <img src={brand.loginImage} alt="" className="absolute inset-0 h-full w-full object-cover" /> : <BrandMotion color={color} />}
-    </aside>,
-  );
-  const campusPage = institution(<aside aria-hidden className="relative hidden overflow-hidden lg:block lg:min-h-dvh" style={{ background: color }}><BrandMotion color={color} /></aside>);
-
-  if (kind === "company") return (<>{preview}{companyPage}</>);
-  if (kind === "own") return (<>{preview}{ownPage}</>);
-  return (<>{preview}{campusPage}</>);
+  return (<>{preview}{kind === "company" ? companyPage : institutionPage}</>);
 }
 
 // The demo build shows every sign-in page side by side for review: company, institution, own domain, new device, set PIN.
@@ -246,7 +233,7 @@ function PreviewSwitch({ kind }: { kind: LoginKind }) {
     ["Own domain", `${inst}/login?look=own`, kind === "own"], ["New device", `${inst}/login/device?look=1`, false], ["Set PIN", `${inst}/pin/set?look=1`, false],
   ];
   return (
-    <nav aria-label="Preview sign-in pages" className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 gap-1 rounded-[10px] bg-[#17181b] p-1.5 shadow-[0_8px_28px_rgb(0_0_0/.25)]">
+    <nav aria-label="Preview sign-in pages" className="fixed right-4 top-4 z-50 hidden lg:flex gap-1 rounded-[10px] bg-[#17181b] p-1.5 shadow-[0_8px_28px_rgb(0_0_0/.25)]">
       {list.map(([l, href, cur]) => <a key={l} href={href} aria-current={cur ? "page" : undefined} className={`rounded-[7px] px-3.5 py-2 text-[13.5px] font-semibold ${cur ? "bg-white text-[#17181b]" : "text-white hover:bg-white/15"}`}>{l}</a>)}
     </nav>
   );

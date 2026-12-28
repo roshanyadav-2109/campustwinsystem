@@ -4,6 +4,9 @@ import { can, requirePerm } from "@/lib/support";
 import * as O from "@/lib/onboarding";
 import { dmy } from "@/lib/sales-shared";
 import { ZoneHeader } from "@/components/console/table";
+import { LogoUpload } from "@/components/console/logo-upload";
+import { DrawingUpload } from "@/components/console/drawing-upload";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { Section, btnGhost } from "@/components/console/ui";
 import { ChecklistView, type Checklist } from "@/components/console/golive-progress";
 import { Progress } from "@/components/console/onboarding-list";
@@ -24,6 +27,10 @@ export default async function OnboardingDetail({ params }: { params: Promise<{ i
   const manage = !!g.can_manage;
   const inst = o.institution;
   const camps = o.checklist_detail?.campuses ?? [];
+  // the logo and the drawing of its sign-in page, set while onboarding (owner, 28 Dec 2026)
+  const { data: look } = inst && can(u, "inst.manage")
+    ? await createAdminClient().from(inst.kind === "university" ? "university" : "school").select("logo_url, primary_color, login_art_url" as never).eq("id", inst.id).maybeSingle() : { data: null };
+  const page = look as { logo_url: string | null; primary_color: string | null; login_art_url: string | null } | null;
   return (
     <div className="space-y-4">
       <ZoneHeader title={o.name} sub={`${O.OSTATUS[o.status]} · ${o.live ? `live since ${dmy(o.went_live_on)}` : "not live yet"}${o.owner ? ` · owner ${o.owner.name}` : ""}`}>
@@ -69,6 +76,14 @@ export default async function OnboardingDetail({ params }: { params: Promise<{ i
         </div>
 
         <div className="space-y-4">
+          {inst && page && (
+            <Section title="Sign-in page">
+              <div className="space-y-4">
+                <LogoUpload kind={inst.kind === "university" ? "university" : "school"} id={inst.id} name={o.name} url={page.logo_url} />
+                <DrawingUpload kind={inst.kind === "university" ? "university" : "school"} id={inst.id} url={page.login_art_url} color={page.primary_color} />
+              </div>
+            </Section>
+          )}
           {manage && (
             <Section title="Owner and dates">
               <OnbSettings id={o.id} owners={g.owners ?? []} owner={o.owner?.id ?? null} target={o.target_golive} status={o.status} />

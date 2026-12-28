@@ -6,6 +6,7 @@ import { ActForm } from "@/components/console/link-forms";
 import { setFinanceLayout } from "@/app/console/link-actions";
 import { FeatureSwitches } from "@/components/console/feature-switches";
 import { LogoUpload } from "@/components/console/logo-upload";
+import { DrawingUpload } from "@/components/console/drawing-upload";
 import { PlanPicker, type PlanChoice } from "@/components/console/plan-picker";
 import { modulesOf } from "@/lib/console/tenant";
 import { Section, StatusBadge, inputCls, labelCls, btnPrimary, btnGhost, btnDanger } from "@/components/console/ui";
@@ -15,6 +16,7 @@ export default async function UniversitySettingsZone({ params }: { params: Promi
   const uid = Number(id);
   const admin = createAdminClient();
   const { data: u } = await admin.from("university").select("id, name, slug, status, plan, modules, module_overrides, logo_url, primary_color").eq("id", uid).maybeSingle();
+  const { data: art } = await admin.from("university").select("login_art_url" as never).eq("id", uid).maybeSingle();
   if (!u) notFound();
   const { data: planRows } = await admin.schema("core" as never).from("plan" as never).select("code, name, active, features").eq("product_code", "campustwin").order("price_paise");
   const plans = (planRows ?? []) as PlanChoice[];
@@ -45,6 +47,7 @@ export default async function UniversitySettingsZone({ params }: { params: Promi
               </div>
             </div>
             <div className="sm:col-span-2"><LogoUpload kind="university" id={u.id} name={u.name} url={u.logo_url} /></div>
+            <div className="sm:col-span-2"><DrawingUpload kind="university" id={u.id} url={(art as { login_art_url: string | null } | null)?.login_art_url ?? null} color={u.primary_color} /></div>
             <div className="sm:col-span-2"><button className={btnPrimary}>Save branding</button></div>
           </form>
         </Section>

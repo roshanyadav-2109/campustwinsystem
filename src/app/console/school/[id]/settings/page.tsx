@@ -6,6 +6,7 @@ import { ActForm } from "@/components/console/link-forms";
 import { markTestData } from "@/app/console/link-actions";
 import { FeatureSwitches } from "@/components/console/feature-switches";
 import { LogoUpload } from "@/components/console/logo-upload";
+import { DrawingUpload } from "@/components/console/drawing-upload";
 import { PlanPicker, type PlanChoice } from "@/components/console/plan-picker";
 import { Section, StatusBadge, inputCls, labelCls, btnPrimary, btnGhost, btnDanger } from "@/components/console/ui";
 
@@ -17,6 +18,7 @@ export default async function SettingsZone({ params }: { params: Promise<{ id: s
   const mods = modulesOf(s.modules);
   const active = s.status === "active";
   const admin = createAdminClient();
+  const { data: art } = await admin.from("school").select("login_art_url" as never).eq("id", s.id).maybeSingle();
   const { data: smp } = await admin.from("school").select("is_sample" as never).eq("id", s.id).maybeSingle();
   const isTest = !!(smp as { is_sample?: boolean } | null)?.is_sample;
   const { data: planRows } = await admin.schema("core" as never).from("plan" as never).select("code, name, active, features").eq("product_code", "campustwin").order("price_paise");
@@ -53,6 +55,7 @@ export default async function SettingsZone({ params }: { params: Promise<{ id: s
                   <p className={hint}>A hex value, used for the sign-in accent</p>
                 </div>
                 <LogoUpload kind="school" id={s.id} name={s.name} url={s.logo_url} />
+                <div className="sm:col-span-2"><DrawingUpload kind="school" id={s.id} url={(art as { login_art_url: string | null } | null)?.login_art_url ?? null} color={s.primary_color} /></div>
               </div>
               <div className="flex justify-end border-t border-cx-line pt-4"><button className={btnPrimary}>Save branding</button></div>
             </form>
