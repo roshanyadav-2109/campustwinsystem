@@ -21,26 +21,13 @@ const COLUMN = { ai_calling: "blue", call_summary: "aqua", call_first: "gold", r
 const n = (x: number) => x.toLocaleString("en-IN");
 const amount = (l: { tokens: number; seconds: number }) => l.seconds ? `${n(Math.ceil(l.seconds / 60))} min` : l.tokens ? `${n(l.tokens)} tokens` : "";
 
-/** One summary block: title, the number, what it means, on light water that fills the block. */
-function Sum({ title, value, unit, children, water }: { title: string; value: string; unit: string; children: React.ReactNode; water: React.ReactNode }) {
-  return (
-    <section className="edge relative flex min-h-[164px] overflow-hidden rounded-xl bg-white p-5">
-      {water}
-      <div className="relative flex min-w-0 flex-1 flex-col">
-        <h2 className="text-[15px] font-normal">{title}</h2>
-        <p className="mt-1 flex items-baseline gap-1.5 text-[23px] font-semibold leading-8 tracking-[-0.02em] tabular-nums">{value}<span className="text-[14px] font-normal tracking-normal">{unit}</span></p>
-        <div className="mt-auto flex flex-wrap justify-between gap-x-4 gap-y-1 pt-3 text-[13px] tabular-nums">{children}</div>
-      </div>
-    </section>
-  );
-}
 // What the AI features used, in tokens and in money, so the college sees what it gets for what it pays. The features themselves are here too, with the ones not switched on yet.
 export default async function AiBalance() {
   const ctx = await requireHead();
   const [s, { data }] = await Promise.all([aiOf(ctx), loose(ctx.db).rpc("ai_statement", { p_org: ctx.org.id })]);
   const st = data as { month: Month[]; days: { day: string; tokens: number }[]; lines: Line[] } | null ?? { month: [], days: [], lines: [] };
   const free = s.free_left ?? 0, daily = s.free_daily ?? 0;
-  const got = st.month.reduce((a, m) => a + m.tokens, 0), freeGot = st.month.reduce((a, m) => a + m.free_tokens, 0), paid = st.month.reduce((a, m) => a + m.paise, 0);
+  const got = st.month.reduce((a, m) => a + m.tokens, 0), paid = st.month.reduce((a, m) => a + m.paise, 0);
   const most = Math.max(0, ...st.month.map((m) => m.tokens));
   return (
     <div>
@@ -52,21 +39,25 @@ export default async function AiBalance() {
           <p className="mt-auto flex items-center gap-2 pt-4 text-[14px] font-medium tabular-nums"><Coin kind="token" size={24} />{short(s.tokens_left ?? 0)} tokens</p>
           <span aria-hidden="true" className="absolute -bottom-6 -right-4 rotate-[-14deg]"><Coin kind="rupee" size={124} /></span>
         </section>
-        <Sum title="Free today" value={n(free)} unit="tokens left" water={<Water tone="aqua" level={daily ? free / daily : 0} />}><p>{n(daily)} every day</p></Sum>
+        <section className="edge relative flex min-h-[164px] flex-col overflow-hidden rounded-xl bg-white p-5">
+          <Water tone="aqua" level={daily ? free / daily : 0} />
+          <h2 className="relative text-[15px] font-normal">Free today</h2>
+          <p className="relative mt-1 text-[23px] font-semibold leading-8 tracking-[-0.02em] tabular-nums">{n(free)}<span className="sr-only"> tokens left</span></p>
+          <p className="relative mt-auto flex items-center gap-2 pt-4 text-[14px] font-medium tabular-nums"><Coin kind="token" size={24} />of {short(daily)}</p>
+        </section>
         <section className="edge flex min-h-[164px] justify-between gap-5 rounded-xl bg-white p-5">
           <div className="flex min-w-0 flex-col">
             <h2 className="text-[15px] font-normal">Used this month</h2>
-            <p className="mt-1 flex items-baseline gap-1.5 text-[23px] font-semibold leading-8 tracking-[-0.02em] tabular-nums">{n(got)}<span className="text-[14px] font-normal tracking-normal">tokens</span></p>
-            <p className="mt-auto pt-3 text-[13px] tabular-nums">{n(freeGot)} free</p><p className="text-[13px] tabular-nums">{n(got - freeGot)} for {rupees(paid)}</p>
+            <p className="mt-1 text-[23px] font-semibold leading-8 tracking-[-0.02em] tabular-nums">{n(got)}<span className="sr-only"> tokens</span></p>
+            <p className="mt-auto flex items-center gap-2 pt-4 text-[14px] font-medium tabular-nums"><Coin kind="rupee" size={24} />{rupees(paid)}</p>
           </div>
-          <ul className="flex gap-2.5">
+          <ul className="flex gap-4">
             {(Object.keys(AI_ABOUT) as AiFeature[]).map((f) => {
               const used = st.month.find((m) => m.feature === f)?.tokens ?? 0;
               return (
-                <li key={f} className="flex w-9 flex-col items-center gap-2" title={`${AI_NAME[f]}: ${n(used)} tokens`}>
-                  <span className="text-[12px] tabular-nums">{short(used)}</span>
+                <li key={f} className="flex w-8 flex-col items-center gap-2.5" title={`${AI_NAME[f]}: ${n(used)} tokens`}>
                   <span className="relative w-full flex-1 overflow-hidden rounded-md bg-[#f1f3f8]"><Water tone={COLUMN[f]} level={most ? used / most : 0} /></span>
-                  <Icon name={AI_ABOUT[f].icon} size={18} /><span className="sr-only">{AI_NAME[f]}</span>
+                  <Icon name={AI_ABOUT[f].icon} size={18} /><span className="sr-only">{AI_NAME[f]}: {n(used)} tokens</span>
                 </li>
               );
             })}
