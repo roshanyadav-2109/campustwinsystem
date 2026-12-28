@@ -23,6 +23,6 @@ assert.equal(passes("6 Dec 2026", { to: "2026-12-05" }, "date"), false);
 assert.equal(passes("Paid", { values: ["Due"] }, "text"), false);
 assert.equal(passes("Paid", {}, "text"), true);
 // one tool, the same in every product
-for (const app of ["finance", "hr", "desk", "ops", "placement", "alumni", "admissions"]) for (const f of ["table-tools.tsx", "table-tools.css", "table-values.ts"])
+for (const app of ["finance", "hr", "desk", "ops", "placement", "alumni", "admissions"]) for (const f of ["table-tools.tsx", "table-tools.css", "table-values.ts", "cell-words.ts"])
   assert.equal(readFileSync(`apps/${app}/src/components/${f}`, "utf8").replace(/\r/g, ""), readFileSync(`src/ui/${f}`, "utf8").replace(/\r/g, ""), `${app}: ${f} differs from src/ui`);
 console.log("table values: ok");
