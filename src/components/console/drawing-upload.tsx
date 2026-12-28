@@ -47,7 +47,7 @@ export function DrawingUpload({ kind, id, name, url, color }: { kind: "school" |
 
   return (
     <div>
-      <p className={labelCls}>Drawing on the sign-in page</p>
+      <p className={labelCls}>Drawing on the phone sign-in page</p>
       <div className="relative h-[120px] w-full overflow-hidden rounded-lg border border-cx-line bg-white" style={{ "--auth": brandInk(color) } as React.CSSProperties}>
         <div className="absolute inset-x-0 bottom-0 h-[104px]">{now ? <img src={now} alt="The drawing on the sign-in page" className={art} /> : <CampusArt className={art} />}</div>
       </div>

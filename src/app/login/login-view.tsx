@@ -52,7 +52,7 @@ export type LoginKind = "company" | "campus" | "own";
 
 
 
-const FIELD = "h-[60px] w-full rounded-[16px] bg-[#f3f4f6] px-5 text-[17px] text-[#17181b] placeholder:text-[#5c5e63] outline-none focus:outline-2 focus:outline-offset-1 focus:outline-[#17181b]";
+const FIELD = "h-[60px] w-full rounded-[8px] bg-[#f3f4f6] px-5 text-[17px] text-[#17181b] placeholder:text-[#5c5e63] outline-none focus:outline-2 focus:outline-offset-1 focus:outline-[#17181b]";
 
 export type Campus = { name: string; href: string; current: boolean };
 export function LoginView({ brand, kind = "campus", methods = ["google", "microsoft"], office = "school office", campuses = [], university }: {
@@ -121,7 +121,7 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
   );
   const tile = (key: string, name: string, mark: React.ReactNode, go: () => void) => (
     <button key={key} type="button" onClick={go} disabled={busy !== null} aria-label={`Sign in with ${name}`} title={`Sign in with ${name}`}
-      className="flex h-[58px] flex-1 items-center justify-center rounded-[16px] bg-[#f3f4f6] text-[#17181b] transition-colors hover:bg-[#e8eaee] disabled:cursor-wait">{busy === key ? <Dots /> : mark}</button>
+      className="flex h-[58px] flex-1 items-center justify-center rounded-[8px] bg-[#f3f4f6] text-[#17181b] transition-colors hover:bg-[#e8eaee] disabled:cursor-wait">{busy === key ? <Dots /> : mark}</button>
   );
   const [newHere, setNewHere] = useState(false);
   async function next() {
@@ -165,7 +165,7 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
       {who}
       <input type="password" required autoFocus aria-label="Password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={`mt-6 ${FIELD}`} />
       {problem}
-      <button type="submit" disabled={busy !== null} className={`relative mt-3 h-[58px] w-full rounded-[16px] text-[17px] font-semibold ${MAIN}`}>Sign in{busy === "password" && <span className="absolute right-4 top-1/2 flex -translate-y-1/2"><Dots /></span>}</button>
+      <button type="submit" disabled={busy !== null} className={`relative mt-3 h-[58px] w-full rounded-[8px] text-[17px] font-semibold ${MAIN}`}>Sign in{busy === "password" && <span className="absolute right-4 top-1/2 flex -translate-y-1/2"><Dots /></span>}</button>
     </form>
   );
 
@@ -173,18 +173,18 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
     <div className="w-full max-w-[372px]">
       {campuses.length > 1 && (
         <select aria-label="Campus" value={campuses.find((c) => c.current)?.href ?? ""} onChange={(e) => window.location.assign(e.target.value)}
-          className="mb-4 h-12 w-full cursor-pointer rounded-[14px] bg-[#f3f4f6] px-4 text-[15px] font-semibold text-[#17181b] outline-none focus:outline-2 focus:outline-[#17181b]">
+          className="mb-4 h-12 w-full cursor-pointer rounded-[8px] bg-[#f3f4f6] px-4 text-[15px] font-semibold text-[#17181b] outline-none focus:outline-2 focus:outline-[#17181b]">
           {campuses.map((c) => <option key={c.href} value={c.href}>{c.name}</option>)}
         </select>
       )}
       <h1 className={`text-center ${H1}`}>Sign in</h1>
-      {pinSet && !message && <p role="status" className="mt-4 rounded-[14px] bg-[#e9f9ee] px-4 py-3 text-center text-[14px] font-medium text-[#17181b]">PIN saved. Sign in now.</p>}
-      {message && <p role="alert" className="mt-4 rounded-[14px] bg-[#ffe8e8] px-4 py-3 text-center text-[14px] font-medium text-[#b00012]">{message}</p>}
+      {pinSet && !message && <p role="status" className="mt-4 rounded-[8px] bg-[#e9f9ee] px-4 py-3 text-center text-[14px] font-medium text-[#17181b]">PIN saved. Sign in now.</p>}
+      {message && <p role="alert" className="mt-4 rounded-[8px] bg-[#ffe8e8] px-4 py-3 text-center text-[14px] font-medium text-[#b00012]">{message}</p>}
       <form onSubmit={(e) => { e.preventDefault(); void next(); }} className="mt-7">
-        <div className="flex h-[60px] items-center rounded-[16px] bg-[#f3f4f6] pl-5 pr-[7px] focus-within:shadow-[inset_0_0_0_2px_var(--auth,#17181b)]">
+        <div className="flex h-[60px] items-center rounded-[8px] bg-[#f3f4f6] pl-5 pr-[7px] focus-within:shadow-[inset_0_0_0_2px_var(--auth,#17181b)]">
           <input type="email" required aria-label="Email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email"
             className="h-full min-w-0 flex-1 bg-transparent text-[17px] text-[#17181b] placeholder:text-[#666a72] outline-none" />
-          <button type="submit" aria-label="Next" disabled={busy !== null} className={`flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[12px] ${MAIN}`}>
+          <button type="submit" aria-label="Next" disabled={busy !== null} className={`flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[6px] ${MAIN}`}>
             {busy === "password" ? <Dots /> : <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>}
           </button>
         </div>
@@ -199,13 +199,7 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
     </div>
   );
 
-  // white, with the institution's drawing along the bottom; its own photo at the left on a computer if it has one
-  const institution = <AuthMain brand={brand} title={campuses.length > 1 ? university : undefined}>{form}</AuthMain>;
-  const institutionPage = kind === "own" && brand.loginImage ? (
-    <div className="grid min-h-dvh bg-white text-[#17181b] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <img src={brand.loginImage} alt="" className="hidden h-dvh w-full object-cover lg:block" />{institution}
-    </div>
-  ) : <div className="bg-white text-[#17181b]">{institution}</div>;
+  const institutionPage = <AuthMain brand={brand} photo={kind === "own" ? brand.loginImage : undefined} title={campuses.length > 1 ? university : undefined}>{form}</AuthMain>;
 
   const preview = <PreviewSwitch kind={kind} />;
   const companyPage = (
