@@ -31,7 +31,7 @@ function Fields({ s }: { s?: Source }) {
       <div><label htmlFor={`us${k}`} className={labelCls}>Link tag: source</label><input id={`us${k}`} name="utm_source" maxLength={80} defaultValue={s?.utm_source ?? ""} placeholder="google" className={inputCls} /></div>
       <div><label htmlFor={`um${k}`} className={labelCls}>Link tag: medium</label><input id={`um${k}`} name="utm_medium" maxLength={80} defaultValue={s?.utm_medium ?? ""} placeholder="cpc" className={inputCls} /></div>
       <div><label htmlFor={`uc${k}`} className={labelCls}>Link tag: campaign</label><input id={`uc${k}`} name="utm_campaign" maxLength={120} defaultValue={s?.utm_campaign ?? ""} className={inputCls} /></div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:col-span-2">
         <div><label htmlFor={`st${k}`} className={labelCls}>From</label><input id={`st${k}`} name="starts_on" type="date" defaultValue={s?.starts_on ?? ""} className={inputCls} /></div>
         <div><label htmlFor={`en${k}`} className={labelCls}>To</label><input id={`en${k}`} name="ends_on" type="date" defaultValue={s?.ends_on ?? ""} className={inputCls} /></div>
       </div>

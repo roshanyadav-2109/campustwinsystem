@@ -28,6 +28,7 @@ import { CallBox } from "./call-box";
 import { MessageBox } from "./message-box";
 import { onPhone } from "@/phone/on-phone";
 import { PhoneStudent } from "@/phone/leads/student";
+import { Tiles } from "@/components/tiles";
 import { TaskForm, TasksBox } from "./tasks-box";
 import { JourneysBox } from "./journeys-box";
 import { PhoneTools } from "@/components/phone-tools";
@@ -118,10 +119,9 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                 <Panel className="flex flex-col items-center gap-1.5 rounded-md py-1.5 hover:bg-cx-hover" title="Log a visit, message or note" button={<><ActionMark kind="note" size={38} />Log</>}>
                   <ActionForm action={logActivity} reset className="space-y-4">
                     <input type="hidden" name="lead" value={lead.id} />
-                    <div><label htmlFor="kind" className={labelCls}>What<span className="text-cx-bad" aria-hidden="true"> *</span></label>
-                      <select id="kind" name="kind" required defaultValue="visit" className={inputCls}>{ACTIVITY_KINDS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></div>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div><label htmlFor="outcome" className={labelCls}>Call result</label>
+                    <Tiles name="kind" label="What" defaultValue="visit" options={ACTIVITY_KINDS.map(([k, n]) => [k, n, <ActionMark key={k} kind={k} size={36} />])} />
+                    <div className="grid gap-4">
+                      <div className="only-call"><label htmlFor="outcome" className={labelCls}>Call result</label>
                         <select id="outcome" name="outcome" defaultValue="" data-req-if="kind=call" className={inputCls}><option value="">Choose</option>{OUTCOMES.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></div>
                       <div><label htmlFor="temperature-a" className={labelCls}>Interest now</label>
                         <select id="temperature-a" name="temperature" defaultValue="" className={inputCls}><option value="">Unchanged</option>{TEMPERATURES.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></div>
@@ -180,7 +180,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                   return (
                     <li key={a.id} className="relative flex gap-3.5 pb-5 last:pb-0">
                       {i < timeline.length - 1 && <span aria-hidden="true" className="absolute bottom-0 left-[16px] top-[38px] w-px bg-cx-line" />}
-                      <ActionMark kind={["call", "whatsapp", "email", "visit", "note", "stage", "assign"].includes(a.kind) ? a.kind : "other"} />
+                      <ActionMark kind={["call", "whatsapp", "sms", "email", "visit", "note", "stage", "assign"].includes(a.kind) ? a.kind : "other"} />
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-baseline justify-between gap-x-4"><p className="text-[13.5px] font-medium">{what}</p><time className="text-[12.5px] text-cx-muted">{when(a.at)}</time></div>
                         <p className="text-[12.5px] text-cx-muted">{[a.by_name, talk].filter(Boolean).join(", ")}</p>

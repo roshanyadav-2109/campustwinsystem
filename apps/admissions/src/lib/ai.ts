@@ -11,11 +11,27 @@ export const aiOf = cache(async (ctx: Ctx): Promise<AiState> => ((await loose(ct
 export const aiHas = async (ctx: Ctx, f: AiFeature) => (await aiOf(ctx)).features.includes(f);
 
 export const AI_NAME: Record<string, string> = { ai_calling: "AI calling", call_summary: "Call summary", call_first: "Who to call first", ready_reply: "Ready replies", lesson_plan: "Lesson plans", remarks: "Report card remarks", complaints: "Complaint sorting", bills: "Bill reading" };
-/** What a person gets from each, in a few words, and how it is paid. */
-export const AI_ABOUT: Record<AiFeature, { icon: "phone-fill" | "file" | "ranking" | "chats"; gets: string[]; paid: "minute" | "tokens" }> = {
-  ai_calling: { icon: "phone-fill", gets: ["Calls new enquiries by itself", "Speaks Hindi and English", "Hands keen students to a counsellor"], paid: "minute" },
-  call_summary: { icon: "file", gets: ["Every call in three lines", "How interested they are", "What to do next"], paid: "minute" },
-  call_first: { icon: "ranking", gets: ["The three people to call now", "Picked from score and last contact"], paid: "tokens" },
-  ready_reply: { icon: "chats", gets: ["Writes the reply for you", "You read it, then send"], paid: "tokens" },
+/** Each feature in full: what it is, how it works, what a person gets and how it is paid. The card shows `about`. */
+export const AI_ABOUT: Record<AiFeature, { icon: "phone-fill" | "file" | "ranking" | "chats"; about: string; steps: string[]; gets: string[]; paid: "minute" | "tokens" }> = {
+  ai_calling: {
+    icon: "phone-fill", about: "A calling assistant that rings every new enquiry, answers the first questions and finds out who is really interested, so counsellors talk to the right students.",
+    steps: ["A new enquiry comes in, or a counsellor presses AI call", "It calls, talks about the programme and asks what the student wants", "Keen students go to a counsellor with notes of the call"],
+    gets: ["Calls new enquiries by itself", "Speaks Hindi and English", "Call result saved on the student's page", "Students who opted out are never called"], paid: "minute",
+  },
+  call_summary: {
+    icon: "file", about: "Turns a recorded call into a short note, so nobody has to listen again or type what was said.",
+    steps: ["A recorded call ends", "Press Sum up this call on the student's page", "The note is saved in the student's activity"],
+    gets: ["Every call in three lines", "How interested they are", "What to do next"], paid: "minute",
+  },
+  call_first: {
+    icon: "ranking", about: "Looks at all follow-ups that are due and picks the people worth calling first, with the reason for each.",
+    steps: ["Open Follow-ups", "It weighs score, stage and days since the last contact", "The three people to call now come on top"],
+    gets: ["The three people to call now", "The reason beside each name", "Fewer good students missed on busy days"], paid: "tokens",
+  },
+  ready_reply: {
+    icon: "chats", about: "Writes a reply to the student from their programme, stage and last talk. Nothing is sent until a person has read it.",
+    steps: ["Open Message on a student's page", "Press Write for me", "Read it, change what you like, then send"],
+    gets: ["Writes the reply for you", "Works for email, SMS and WhatsApp", "You always read it before it goes"], paid: "tokens",
+  },
 };
 export { rupees, short } from "@/lib/money-short";

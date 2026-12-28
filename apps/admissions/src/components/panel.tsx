@@ -1,5 +1,5 @@
 "use client";
-import { Icon } from "@/components/icons";
+import { SheetFrame } from "@/components/sheet";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { btnGhost } from "@/components/ui";
@@ -15,13 +15,7 @@ export function Panel({ button, title, className = btnGhost, wide, label, apart,
   }, []);
   const sheet = (
     <dialog ref={box} className="sheet text-cx-text" data-wide={wide || undefined} aria-labelledby={id} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
-      <div className="flex h-full max-h-[inherit] flex-col text-left whitespace-normal">
-        <div className="flex shrink-0 items-center justify-between gap-4 px-5 pb-3 pt-4">
-          <h2 id={id} className="text-[18px] font-semibold tracking-[-0.01em] text-cx-text">{title}</h2>
-          <button type="button" aria-label="Close" onClick={() => box.current?.close()} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#dc2626] text-white hover:bg-[#b91c1c]"><Icon name="x" size={14} /></button>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-1">{children}</div>
-      </div>
+      <SheetFrame id={id} title={title} onClose={() => box.current?.close()}>{children}</SheetFrame>
     </dialog>
   );
   return (

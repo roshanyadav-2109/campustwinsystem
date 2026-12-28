@@ -64,7 +64,8 @@ form:has(select[name="then"] option[value=""]:checked) label[for="req-body"]::af
 }
 
 /* Side sheet (components/panel.tsx): from the right on a computer, from below on a phone. */
-dialog.sheet { color: var(--color-cx-text); position: fixed; inset: 0 0 0 auto; margin: 0; height: 100dvh; max-height: none; width: min(480px, 100vw); max-width: none; border: 0; border-left: 1px solid var(--color-cx-edge); padding: 0; background: #fff; }
+dialog.sheet { color: var(--color-cx-text); position: fixed; inset: 0 0 0 auto; margin: 0; height: 100dvh; max-height: none; width: min(500px, 100vw); max-width: none; border: 0; padding: 0; background: #fff; overflow: hidden; }
+@media (min-width: 640px) { dialog.sheet { border-radius: 14px 0 0 14px; } }
 dialog.sheet[data-wide] { width: min(720px, 100vw); }
 dialog.sheet::backdrop { background: rgb(12 18 38 / 0.32); }
 dialog.sheet[open] { animation: sheet-in 0.2s ease-out; }
@@ -112,3 +113,28 @@ dialog.sheet[open] { animation: sheet-in 0.2s ease-out; }
 .coin-turn { background-size: 3600% 100%; background-repeat: no-repeat; animation: coin-turn 6s infinite; }
 @keyframes coin-turn { 0% { background-position: 0 0; animation-timing-function: steps(35); } 28%, 100% { background-position: 100% 0; } }
 @media (prefers-reduced-motion: reduce) { .coin-turn { animation: none; } }
+
+/* Inside a side sheet (owner, 29 Dec 2026): blue head, soft grey fields, own dropdown lists, one wide button at the foot. */
+.sheet-head { margin: 10px 10px 0; border-radius: 10px; background: radial-gradient(60% 160% at 100% 0%, rgb(255 255 255 / 0.3) 0%, rgb(255 255 255 / 0) 70%), linear-gradient(100deg, #0b1859 0%, #142b93 45%, #2f50d4 100%); }
+.sheet-body label { font-size: 14px; font-weight: 400; }
+.sheet-body :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]), select, textarea, button[aria-haspopup="listbox"]).edge { min-height: 46px; border-radius: 8px; border-color: #e1e5ee; background-color: #f4f6fa; padding-inline: 14px; font-size: 14.5px; }
+.sheet-body :is(input, select, textarea, button[aria-haspopup="listbox"]).edge:focus { background-color: #fff; border-color: var(--color-cx-blue); }
+.sheet-body textarea.edge { padding-block: 12px; min-height: 96px; }
+.sheet-body input:is([type="checkbox"], [type="radio"]):not(.sr-only) { width: 18px; height: 18px; accent-color: var(--color-cx-blue); }
+.sheet-body select.edge { appearance: none; padding-right: 40px; background-repeat: no-repeat; background-position: right 14px center; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2352525b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+@supports (appearance: base-select) {
+  .sheet-body select.edge, .sheet-body select.edge::picker(select) { appearance: base-select; }
+  .sheet-body select.edge { align-items: center; }
+  .sheet-body select.edge::picker-icon { display: none; }
+  .sheet-body select.edge::picker(select) { margin-block: 6px; border: 1px solid var(--color-cx-edge); border-radius: 12px; padding: 6px; background: #fff; box-shadow: 0 10px 34px rgb(16 28 90 / 0.16); max-height: 320px; }
+  .sheet-body select.edge option { min-height: 40px; border-radius: 8px; padding: 0 12px; align-items: center; font-size: 14px; }
+  .sheet-body select.edge option:is(:hover, :focus) { background: var(--color-cx-hover); }
+  .sheet-body select.edge option:checked { background: var(--color-cx-sel); font-weight: 500; }
+  .sheet-body select.edge option::checkmark { order: 1; margin-left: auto; color: var(--color-cx-blue); }
+}
+.sheet-body > form:only-child:not(.flex) { display: flex; min-height: 100%; flex-direction: column; gap: 18px; }
+.sheet-body > form:only-child:not(.flex) > * { margin-block: 0; }
+.sheet-body > form:only-child:not(.flex) > [role="alert"] { order: 1; }
+.sheet-body > form:only-child:not(.flex) > button[type="submit"]:last-of-type { order: 2; position: sticky; bottom: 0; height: 48px; width: 100%; margin-top: auto; border-radius: 8px; font-size: 15px; box-shadow: 0 0 0 20px #fff; }
+.sheet-body form > button.btn-fade { width: 100%; height: 46px; border-radius: 8px; font-size: 14.5px; }
+form:not(:has([name="kind"][value="call"]:checked)) .only-call { display: none; }

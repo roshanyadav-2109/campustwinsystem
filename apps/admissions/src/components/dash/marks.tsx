@@ -56,7 +56,7 @@ export function Face({ name, photo, size = 26 }: { name: string; photo?: string 
 
 const ROUND: Record<string, { bg: string; ink: string; icon: IconName }> = {
   call: { bg: "#e4eafe", ink: "#3b63ea", icon: "phone-fill" }, visit: { bg: "#efe8fd", ink: "#6d3be8", icon: "person-fill" }, email: { bg: "#e4eafe", ink: "#3b63ea", icon: "mail-fill" }, note: { bg: "#fff0df", ink: "#d97a10", icon: "pencil-fill" },
-  stage: { bg: "#e0f7ec", ink: "#16a765", icon: "arrow-right" }, assign: { bg: "#efe8fd", ink: "#6d3be8", icon: "person-fill" }, other: { bg: "#e4eafe", ink: "#3b63ea", icon: "calendar-fill" },
+  sms: { bg: "#e0f5f2", ink: "#12897b", icon: "chats" }, stage: { bg: "#e0f7ec", ink: "#16a765", icon: "arrow-right" }, assign: { bg: "#efe8fd", ink: "#6d3be8", icon: "person-fill" }, other: { bg: "#e4eafe", ink: "#3b63ea", icon: "calendar-fill" },
 };
 /** Round mark beside a follow-up. */
 export function ActionMark({ kind, size = 34 }: { kind: string; size?: number }) {

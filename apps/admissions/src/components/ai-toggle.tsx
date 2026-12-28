@@ -2,7 +2,7 @@
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { toggleAi } from "@/app/(app)/actions";
-import { Icon } from "@/components/icons";
+import { SheetFrame } from "@/components/sheet";
 
 /** On and off for one AI feature (owner, 28 Dec 2026). With money in the wallet it simply switches. With an empty wallet it slides on and the recharge sheet
  *  opens: closing the sheet slides it back, a recharge keeps it on (it starts once the money is added). `children` is that recharge form. */
@@ -30,13 +30,7 @@ export function AiToggle({ f, name, on, waiting, funded, children }: { f: string
       {error && <span role="alert" className="mt-1 text-[12.5px] text-cx-bad">{error}</span>}
       {open && createPortal(
         <dialog ref={box} className="sheet text-cx-text" aria-labelledby={id} onClose={closed} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
-          <div className="flex h-full max-h-[inherit] flex-col text-left">
-            <div className="flex shrink-0 items-center justify-between gap-4 px-5 pb-3 pt-4">
-              <h2 id={id} className="text-[18px] font-semibold tracking-[-0.01em]">Recharge to use {name}</h2>
-              <button type="button" aria-label="Cancel" onClick={() => box.current?.close()} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#dc2626] text-white hover:bg-[#b91c1c]"><Icon name="x" size={14} /></button>
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-1">{children}</div>
-          </div>
+          <SheetFrame id={id} title={`Recharge to use ${name}`} onClose={() => box.current?.close()}>{children}</SheetFrame>
         </dialog>, document.body)}
     </span>
   );

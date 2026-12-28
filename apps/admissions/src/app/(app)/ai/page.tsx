@@ -54,8 +54,8 @@ export default async function AiBalance() {
           return (
             <li key={f} className="edge flex flex-col rounded-xl bg-white p-5">
               <div className="flex items-start justify-between"><Icon name={AI_ABOUT[f].icon} size={32} className={on ? "text-cx-blue" : "text-cx-text-2"} /><FeatureToggle f={f} s={s} /></div>
-              <p className="mt-4 text-[15px] font-semibold">{AI_NAME[f]}</p><p className="mb-4 mt-0.5 flex-1 text-[13px] text-cx-text-2">{isWaiting(f, s) ? "Starts when the recharge is added" : AI_ABOUT[f].gets[0]}</p>
-              {on ? <Link href={OPEN[f]} className={btnGhost}>Open</Link> : <AiOffer f={f} className={btnGhost}>See price</AiOffer>}
+              <p className="mt-4 text-[15px] font-semibold">{AI_NAME[f]}</p><p className="mb-5 mt-1.5 flex-1 text-[13.5px] leading-[21px]">{isWaiting(f, s) ? "Starts when the recharge is added" : AI_ABOUT[f].about}</p>
+              <div className="flex gap-2.5 [&>*]:flex-1">{on && <Link href={OPEN[f]} className={btnGhost}>Open</Link>}<AiOffer f={f} plain className={btnGhost}>{on ? "Details" : "See price"}</AiOffer></div>
             </li>
           );
         })}
