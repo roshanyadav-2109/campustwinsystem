@@ -30,20 +30,21 @@ export default async function ConfirmDevice({ searchParams }: { searchParams: Pr
   const methods = look ? ["google", "microsoft"] : sandbox ? [] : !slug ? ["google", "microsoft"] : ((await signInOptions(host))?.methods ?? ["google", "microsoft"]);
   const q = `confirm=1&next=${encodeURIComponent(next)}`;
   return (
-    <AuthShell title="Is this you?">
-      <p className="mt-1.5 text-[14px]">You&apos;re signing in on a new phone or computer. Confirm with your Google or Microsoft account. We ask only once on this device.</p>
-      <p className="mt-3 text-[14px] font-semibold">{pending.e}</p>
-      {methods.length > 0 && (
-        <div className="mt-5 grid gap-2">
-          {methods.includes("google") && <a href={`/auth/google/start?${q}`} className={WAY}><span className={WAY_MARK}><GoogleMark /></span>Confirm with Google</a>}
-          {methods.includes("microsoft") && <a href={`/auth/microsoft/start?${q}`} className={WAY}><span className={WAY_MARK}><MicrosoftMark /></span>Confirm with Microsoft</a>}
-        </div>
-      )}
-      {/* email-code fallback goes here once an email provider is picked (EMAIL_CODE_CONFIRM in src/lib/auth/pin.ts) */}
-      <p className="mt-6 rounded-[8px] bg-[#f1f1f1] px-4 py-3 text-[14px] leading-5 text-[#17181b]">
-        {methods.length > 0 ? <>Your email isn&apos;t a Google or Microsoft account? {DEVICE_UNCONFIRMED_TEXT}</> : DEVICE_UNCONFIRMED_TEXT}
-      </p>
-      <p className="mt-6 text-[13px]"><a href={`/login?next=${encodeURIComponent(next)}`} className="text-cx-muted underline">Back to sign in</a></p>
+    <AuthShell title="">
+      <div className="ct-step text-center">
+        <h1 className="text-[26px] font-[680] leading-8 tracking-[-0.02em]">Is this you?</h1>
+        <p className="mt-2 truncate text-[15px]">{pending.e}</p>
+        {methods.length > 0 ? (<>
+          <p className="mt-6 text-[14px]">New phone or computer. Confirm it once.</p>
+          <div className="mt-3 grid gap-2">
+            {methods.includes("google") && <a href={`/auth/google/start?${q}`} className={WAY}><span className={WAY_MARK}><GoogleMark /></span>Confirm with Google</a>}
+            {methods.includes("microsoft") && <a href={`/auth/microsoft/start?${q}`} className={WAY}><span className={WAY_MARK}><MicrosoftMark /></span>Confirm with Microsoft</a>}
+          </div>
+          <p className="mt-6 text-[14px]">Not a Google or Microsoft email? Ask your office for help.</p>
+        </>) : <p className="mt-6 text-[14px]">{DEVICE_UNCONFIRMED_TEXT}</p>}
+        {/* email-code fallback goes here once an email provider is picked (EMAIL_CODE_CONFIRM in src/lib/auth/pin.ts) */}
+        <p className="mt-6 text-[13px]"><a href={`/login?next=${encodeURIComponent(next)}`} className="font-semibold underline underline-offset-[3px]">Back to sign in</a></p>
+      </div>
     </AuthShell>
   );
 }

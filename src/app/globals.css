@@ -252,3 +252,8 @@ label:not(:has([data-req], .text-cx-bad, .text-down, span[aria-hidden="true"], s
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 @keyframes et-drift { 0% { transform: translate3d(0,0,0) rotate(0deg) scale(1); } 100% { transform: translate3d(-4%,3%,0) rotate(8deg) scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .et-glass .et-aurora { animation: none; } }
+
+/* sign-in: each step slides in from the right, like a phone */
+@keyframes ct-step { from { opacity: 0; transform: translateX(28px); } }
+.ct-step { animation: ct-step .28s cubic-bezier(.32, .72, 0, 1); }
+@media (prefers-reduced-motion: reduce) { .ct-step { animation: none; } }

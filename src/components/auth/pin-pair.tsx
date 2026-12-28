@@ -3,7 +3,7 @@ import { useState } from "react";
 import { primaryCls } from "@/components/auth/classes";
 import { PinBoxes } from "@/components/auth/pin-boxes";
 
-// A new PIN in two steps (owner, 25 Dec 2026): "Set your PIN" in six boxes, Next, then "Type it again", Save. Used to set or
+// A new PIN in two steps (owner, 25 Dec 2026): "Set your PIN" in six boxes (the sixth digit moves on), then "Type it again", Save. Used to set or
 // change a PIN and by the office's one-time link. The screen's own title comes from here, so the frame gets an empty one.
 export function PinPair({ submit, label, title = "Set your PIN" }: { submit: (pin: string, again: string) => Promise<{ ok: true; to: string } | { ok: false; error: string }>; label: string; title?: string }) {
   const [pin, setPin] = useState("");
@@ -20,18 +20,17 @@ export function PinPair({ submit, label, title = "Set your PIN" }: { submit: (pi
     window.location.assign(r.to); // eslint-disable-line @next/next/no-location-assign-relative-destination
   }
   return second ? (
-    <form onSubmit={(e) => { e.preventDefault(); void save(); }}>
+    <form key="b" className="ct-step text-center" onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <h1 className={H1}>Type it again</h1>
-      <div className="mt-5"><PinBoxes id="pin-b" label="The same PIN again" value={again} onChange={(v) => { setAgain(v); setError(null); }} /></div>
+      <div className="mt-7"><PinBoxes id="pin-b" label="The same PIN again" value={again} onChange={(v) => { setAgain(v); setError(null); }} /></div>
       {error && <p role="alert" className="mt-2 text-[14px] font-medium text-[#b00012]">{error}</p>}
-      <button type="submit" className={`mt-4 ${primaryCls}`} disabled={busy || again.length !== 6}>{busy ? "Saving…" : label}</button>
-      <button type="button" className="mt-4 text-[13px] font-semibold underline underline-offset-[3px]" onClick={() => { setSecond(false); setAgain(""); setError(null); }}>Back</button>
+      <button type="submit" className={`mt-7 ${primaryCls}`} disabled={busy || again.length !== 6}>{busy ? "Saving…" : label}</button>
+      <button type="button" className="mt-4 text-[13px] font-semibold underline underline-offset-[3px]" onClick={() => { setSecond(false); setPin(""); setAgain(""); setError(null); }}>Back</button>
     </form>
   ) : (
-    <form onSubmit={(e) => { e.preventDefault(); if (pin.length === 6) setSecond(true); }}>
+    <form key="a" className="ct-step text-center" onSubmit={(e) => { e.preventDefault(); if (pin.length === 6) setSecond(true); }}>
       <h1 className={H1}>{title}</h1>
-      <div className="mt-5"><PinBoxes id="pin-a" label="New PIN, 6 digits" value={pin} onChange={setPin} onFull={() => setSecond(true)} /></div>
-      <button type="submit" className={`mt-4 ${primaryCls}`} disabled={pin.length !== 6}>Next</button>
+      <div className="mt-7"><PinBoxes id="pin-a" label="New PIN, 6 digits" value={pin} onChange={setPin} onFull={() => setSecond(true)} /></div>
     </form>
   );
 }

@@ -17,7 +17,7 @@ export async function AuthShell({ title, children, email, wide = false }: { titl
   if (brand.schoolId && !wide) return (
     <div className="grid min-h-dvh bg-white text-[#17181b] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] [&_.text-cx-muted]:text-[#17181b] [&_.text-cx-text-2]:text-[#17181b]">
       <aside aria-hidden className="hidden lg:block lg:min-h-dvh" style={{ background: brand.primaryColor || "#17181b" }} />
-      <main className="relative flex min-h-[640px] flex-col items-center justify-center px-6 pb-20 pt-[176px] sm:px-12">
+      <main className={`relative flex min-h-[640px] flex-col items-center px-6 pb-20 sm:px-12 lg:justify-center ${brand.logo ? "pt-[190px]" : "pt-[116px]"}`}>
         <BrandTop brand={brand} />
         <div className="w-full max-w-[360px]">{body}</div>
         <p className="absolute inset-x-0 bottom-6 flex items-center justify-center gap-2 text-[12px] font-semibold">Powered by <img src="/brand/campustwin-wordmark.webp" alt="CampusTwin" className="h-4 w-auto" /></p>
