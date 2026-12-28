@@ -8,6 +8,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { saveConnector, activateConnector, removeConnector, testConnector, setLine } from "./actions";
 import { counsellorsOf } from "@/lib/data";
+import { Logo, logoOf } from "@/components/dash/marks";
 
 export const metadata = { title: "Connect your accounts" };
 export const dynamic = "force-dynamic";
@@ -72,12 +73,12 @@ export default async function Connectors() {
                   return (
                     <li key={c.id} className="px-5 py-4">
                       <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="min-w-0">
+                        <div className="flex min-w-0 items-start gap-3">{logoOf(p?.label ?? c.provider) && <Logo file={logoOf(p?.label ?? c.provider)!} size={30} />}<div className="min-w-0">
                           <p className="text-[14px] font-medium text-cx-text">{c.label}</p>
                           <p className="mt-0.5 text-[12.5px] text-cx-muted">{p?.label ?? c.provider}{Object.keys(c.hints).length ? ` · keys saved (${Object.values(c.hints).join(", ")})` : " · no keys yet"}</p>
                           {ch !== "calls" && <p className="mt-0.5 text-[12.5px] text-cx-muted">Last 7 days: {c.sent_7d} sent, {c.failed_7d} failed</p>}
                           {c.tested_at && <p className="mt-0.5 text-[12.5px] text-cx-muted">Test {when(c.tested_at)}: {c.tested_ok ? "sent" : "not sent"}{c.test_note ? ` (${c.test_note})` : ""}</p>}
-                        </div>
+                        </div></div>
                         <div className="flex items-center gap-3">
                           <Status tone={c.is_active ? "ok" : "off"}>{c.is_active ? "On" : "Off"}</Status>
                           <ActionForm action={activateConnector}>
@@ -149,7 +150,7 @@ export default async function Connectors() {
                 <div className="mt-3 space-y-3">
                   {PROVIDERS.filter((p) => p.channel === ch).map((p) => (
                     <details key={p.id} className="rounded-md border border-cx-line">
-                      <summary className="cursor-pointer px-4 py-2.5 text-[13.5px] text-cx-text">{p.label}</summary>
+                      <summary className="flex cursor-pointer items-center gap-3 px-4 py-2.5 text-[13.5px] text-cx-text">{logoOf(p.label) ? <Logo file={logoOf(p.label)!} size={22} /> : <span aria-hidden="true" className="w-[22px]" />}{p.label}</summary>
                       <div className="border-t border-cx-line p-4">
                         <ActionForm action={saveConnector} reset className="space-y-3"><Fields p={p} /><Submit className={btnPrimary} pending="Adding">Add</Submit></ActionForm>
                       </div>

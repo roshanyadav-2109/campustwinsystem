@@ -1,3 +1,4 @@
+import { Logo, logoOf } from "@/components/dash/marks";
 import { headers } from "next/headers";
 import { requireHead } from "@/lib/context";
 import { loose } from "@/lib/loose";
@@ -49,7 +50,7 @@ export default async function Feeds({ searchParams }: { searchParams: Promise<{ 
               const hk = hint.get(f.id);
               return (
                 <tr key={f.id} className="align-top">
-                  <td className={td}><span className={f.is_active ? "text-cx-text" : "text-cx-faint"}>{f.name}</span></td>
+                  <td className={td}><span className={`flex items-center gap-2.5 ${f.is_active ? "text-cx-text" : "text-cx-faint"}`}>{logoOf(`${f.kind.replace(/_/g, " ")} ${f.name}`) && <Logo file={logoOf(`${f.kind.replace(/_/g, " ")} ${f.name}`)!} />}{f.name}</span></td>
                   <td className={td}>{FEED_KIND_NAME[f.kind] ?? f.kind}</td>
                   <td className={`${td} max-w-[420px]`}>
                     {url && (
@@ -100,6 +101,7 @@ export default async function Feeds({ searchParams }: { searchParams: Promise<{ 
         ) : <Empty>No feeds yet.</Empty>}
       </Section>
       <Section title="Connect another site">
+        <ul className="mb-5 flex flex-wrap gap-2.5">{["Google Ads", "Facebook", "Instagram", "LinkedIn", "Shiksha", "CollegeDekho", "Careers360"].map((n) => <li key={n} className="edge flex h-10 items-center gap-2.5 rounded-lg px-3 text-[13px]"><Logo file={logoOf(n)!} size={20} />{n}</li>)}</ul>
         <ActionForm action={saveFeed} reset className="space-y-3"><FeedFields sources={src} /><Submit className={btnPrimary} pending="Adding">Add</Submit></ActionForm>
       </Section>
       <Section title={onlyId ? `Log: ${name.get(onlyId) ?? "feed"}` : "Last 50 pushes"} right={onlyId ? <Link href="/setup/feeds" className={btnGhost}>Every feed</Link> : undefined} flush>

@@ -3,6 +3,7 @@ import { requireHead } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { sourcesOf } from "@/lib/data";
 import { funnelOf } from "@/lib/funnel";
+import { SourceMark } from "@/components/dash/marks";
 import { SOURCE_KINDS, SOURCE_KIND_NAME, type Source } from "@/lib/leads";
 import { fmtDate } from "@/lib/format";
 import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
@@ -52,7 +53,7 @@ export default async function Sources() {
           <Table head={[{ label: "Source" }, { label: "Kind" }, { label: "Enquiries", right: true }, { label: "Spent", right: true }, { label: "Links" }, { label: "" }]}>
             {list.map((s) => (
               <tr key={s.id} className="align-top">
-                <td className={td}><span className={s.is_active ? "text-cx-text" : "text-cx-faint"}>{s.name}</span>{s.campaign && <span className="block text-[12.5px] text-cx-muted">{s.campaign}</span>}
+                <td className={td}><span className={`flex items-center gap-2.5 ${s.is_active ? "text-cx-text" : "text-cx-faint"}`}><SourceMark kind={s.kind} name={s.name} />{s.name}</span>{s.campaign && <span className="block text-[12.5px] text-cx-muted">{s.campaign}</span>}
                   {(s.starts_on || s.ends_on) && <span className="block text-[12px] text-cx-faint">{fmtDate(s.starts_on)} to {fmtDate(s.ends_on)}</span>}</td>
                 <td className={td}>{SOURCE_KIND_NAME[s.kind] ?? s.kind}</td>
                 <td className={`${td} text-right tabular-nums`}>{leads.get(s.name) ?? 0}</td>

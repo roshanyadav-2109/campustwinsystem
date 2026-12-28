@@ -5,19 +5,23 @@
    only for status. */
 @theme {
   --color-cx-bar: #0a0a0a;
-  --color-cx-bg: #f6f6f7;
-  --color-cx-side: #f3f3f4;
-  --color-cx-hover: #e9e9eb;
-  --color-cx-sel: #e2e2e5;
+  --color-cx-bg: #ffffff;
+  --color-cx-side: #ffffff;
+  --color-cx-hover: #f0f5ff;
+  --color-cx-sel: #e3eeff;
   --color-cx-card: #ffffff;
-  --color-cx-raised: #f1f1f2;
-  --color-cx-line: #e4e4e7;
+  --color-cx-raised: #f5f7fc;
+  --color-cx-line: #e9ebf1;
   --color-cx-line-strong: #d4d4d8;
-  --color-cx-text: #18181b;
+  --color-cx-text: #14161f;
   --color-cx-text-2: #52525b;
   --color-cx-muted: #71717a;
   --color-cx-faint: #a1a1aa;
-  --color-cx-link: #0b57d0;
+  --color-cx-link: #2272e0;
+  /* Owner, 28 Dec 2026: everything white, and every block and filter has a very, very thin black edge. */
+  --color-cx-edge: #000000;
+  --color-cx-blue: #2784ee;
+  --color-cx-rail: #3f78cf;
   --color-cx-brand: #c8102e;
   --color-cx-ok: #16a34a;
   --color-cx-warn: #d97706;
@@ -30,6 +34,10 @@ html, body { background: var(--color-cx-bg); color: var(--color-cx-text); }
 body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 :focus-visible { outline: 2px solid var(--color-cx-link); outline-offset: 2px; }
 table { border-collapse: collapse; }
+/* The thinnest line the screen can draw. */
+@utility edge { border: 0.5px solid var(--color-cx-edge); }
+/* an ordinary screen cannot draw thinner than one whole dot: a softer black looks as thin there */
+@media (max-resolution: 1.2dppx) { :root { --color-cx-edge: #5b5f6b; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* Open dropdown lists (owner, 9 Dec): the browser draws the list of a native <select> itself, and in a dark system

@@ -1,16 +1,16 @@
 // Server-safe building blocks, in the Eternity console style.
 
 export const inputBase =
-  "rounded-md border border-cx-line-strong bg-cx-card px-2.5 py-1.5 text-[13.5px] text-cx-text outline-none transition-colors placeholder:text-cx-faint focus:border-cx-text focus:ring-1 focus:ring-cx-text disabled:bg-cx-raised";
+  "edge rounded-md bg-cx-card px-2.5 py-1.5 text-[13.5px] text-cx-text outline-none transition-colors placeholder:text-cx-faint focus:ring-1 focus:ring-cx-blue disabled:bg-cx-raised";
 // Full-width field for forms; inline filters use inputBase with their own width.
 export const inputCls = "w-full " + inputBase;
 export const labelCls = "mb-1 block text-[12.5px] font-medium text-cx-text-2";
 export const btnPrimary =
-  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md bg-cx-text px-3 text-[13px] font-medium text-white transition-colors hover:bg-black disabled:opacity-50";
+  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md bg-[#1f74dd] px-3 text-[13px] font-medium text-white transition-colors hover:bg-[#1763c4] disabled:opacity-50";
 export const btnGhost =
-  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md border border-cx-line-strong bg-cx-card px-3 text-[13px] font-medium text-cx-text transition-colors hover:bg-cx-raised disabled:opacity-50";
+  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 edge rounded-md bg-cx-card px-3 text-[13px] font-medium text-cx-text transition-colors hover:bg-cx-raised disabled:opacity-50";
 export const btnDanger =
-  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md border border-cx-line-strong bg-cx-card px-3 text-[13px] font-medium text-cx-bad transition-colors hover:bg-cx-raised disabled:opacity-50";
+  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 edge rounded-md bg-cx-card px-3 text-[13px] font-medium text-cx-bad transition-colors hover:bg-cx-raised disabled:opacity-50";
 export const linkCls = "font-medium text-cx-link hover:underline";
 // Destructive action in a list: quiet until hovered, so rows are not a wall of red.
 export const btnQuiet = "text-[13px] text-cx-muted underline-offset-2 transition-colors hover:text-cx-bad hover:underline disabled:opacity-50";
@@ -39,7 +39,7 @@ export function PageHeader({ title, sub, phoneHideSub, children }: { title: stri
 
 export function Section({ title, desc, phoneHideDesc, right, children, flush }: { title?: string; desc?: string; phoneHideDesc?: boolean; right?: React.ReactNode; children: React.ReactNode; flush?: boolean }) {
   return (
-    <section className="overflow-hidden rounded-[10px] border border-cx-line bg-cx-card">
+    <section className="edge overflow-hidden rounded-xl bg-cx-card">
       {title && (
         <div className="flex items-center justify-between gap-4 border-b border-cx-line px-5 py-3.5">
           <div className="min-w-0">
@@ -68,7 +68,7 @@ export function Kpi({ label, value, sub }: { label: string; value: string | numb
   );
 }
 export const kpiStrip =
-  "mb-4 grid gap-px overflow-hidden rounded-lg border border-cx-line bg-cx-line [grid-template-columns:repeat(auto-fit,minmax(160px,1fr))]";
+  "mb-4 grid gap-px overflow-hidden edge rounded-xl bg-cx-line [grid-template-columns:repeat(auto-fit,minmax(160px,1fr))]";
 
 // Plain table: header row, hairline rows, first and last cells padded to the card edge.
 export function Table({ head, children }: { head: { label: React.ReactNode; right?: boolean }[]; children: React.ReactNode }) {

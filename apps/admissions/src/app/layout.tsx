@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Reddit_Sans } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 
-const body = Reddit_Sans({ subsets: ["latin"], variable: "--font-body", weight: ["400", "500", "600", "700"], display: "swap" });
+const body = Inter({ subsets: ["latin"], variable: "--font-body", weight: ["400", "500", "600", "700"], display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "Eternity Admissions", template: "%s · Eternity Admissions" },
