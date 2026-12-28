@@ -53,9 +53,9 @@ export function RateCardForm({ base }: { base: Card }) {
   return (
     <div className="space-y-6">
       <section><H>College and university: percentage of the average yearly fee</H>
-        <div className="grid gap-3 sm:grid-cols-3"><Num id="rc-cp" label="Percentage of yearly fee, per user" value={cp} set={setCp} /><Num id="rc-cmin" label="Minimum per user per year (₹)" value={cmin} set={setCmin} /><Num id="rc-cmax" label="Maximum per user per year (₹)" value={cmax} set={setCmax} /></div></section>
-      <section><H>School: per user per month, by yearly fee tier</H>
-        <div className="mb-3 max-w-xs"><Num id="rc-sm" label="Base rate per user per month (₹)" value={sm} set={setSm} /></div>
+        <div className="grid gap-3 sm:grid-cols-3"><Num id="rc-cp" label="Percentage of yearly fee" value={cp} set={setCp} /><Num id="rc-cmin" label="Minimum per student per year (₹)" value={cmin} set={setCmin} /><Num id="rc-cmax" label="Maximum per student per year (₹)" value={cmax} set={setCmax} /></div></section>
+      <section><H>School: per student per month, by yearly fee tier</H>
+        <div className="mb-3 max-w-xs"><Num id="rc-sm" label="Base rate per student per month (₹)" value={sm} set={setSm} /></div>
         <div className="space-y-2">{tiers.map((t, i) => (
           <div key={i} className="grid grid-cols-[1fr_1fr_1fr_auto] items-end gap-2">
             <div><label className={labelCls} htmlFor={`rc-tn${i}`}>Tier name</label><input id={`rc-tn${i}`} value={t.name} onChange={(e) => setTiers(tiers.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} className={inputCls} /></div>
@@ -64,10 +64,10 @@ export function RateCardForm({ base }: { base: Card }) {
             <button type="button" aria-label="Remove tier" className={rm} onClick={() => setTiers(tiers.filter((_, j) => j !== i))}>×</button>
           </div>))}
           <button type="button" className="text-[13px] text-cx-link hover:underline" onClick={() => setTiers([...tiers, { name: "", max_fee: "", mult: "1" }])}>Add a tier</button></div></section>
-      <section><H>Volume discount by number of users</H>
+      <section><H>Volume discount by number of students</H>
         <div className="space-y-2">{bands.map((b, i) => (
           <div key={i} className="grid max-w-md grid-cols-[1fr_1fr_auto] items-end gap-2">
-            <div><label className={labelCls} htmlFor={`rc-bf${i}`}>From users</label><input id={`rc-bf${i}`} inputMode="numeric" value={b.from} onChange={(e) => setBands(bands.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))} className={inputCls} /></div>
+            <div><label className={labelCls} htmlFor={`rc-bf${i}`}>From students</label><input id={`rc-bf${i}`} inputMode="numeric" value={b.from} onChange={(e) => setBands(bands.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))} className={inputCls} /></div>
             <div><label className={labelCls} htmlFor={`rc-bp${i}`}>Discount %</label><input id={`rc-bp${i}`} inputMode="decimal" value={b.pct} onChange={(e) => setBands(bands.map((x, j) => (j === i ? { ...x, pct: e.target.value } : x)))} className={inputCls} /></div>
             <button type="button" aria-label="Remove band" className={rm} onClick={() => setBands(bands.filter((_, j) => j !== i))}>×</button>
           </div>))}
@@ -87,7 +87,7 @@ export function RateCardForm({ base }: { base: Card }) {
               </div>))}
               <button type="button" className="text-[13px] text-cx-link hover:underline" onClick={() => setSetup({ ...setup, [k]: [...setup[k], { up_to: "", fee: "" }] })}>Add a size</button></div></div>))}</section>
       <section><H>Tax, our cost and discount limits</H>
-        <div className="grid gap-3 sm:grid-cols-4"><Num id="rc-gst" label="GST %" value={gst} set={setGst} /><Num id="rc-cost" label="Our cost per user per year (₹, for margin)" value={cost} set={setCost} /><Num id="rc-lc" label="Default limit for others, %" value={lc} set={setLc} /><Num id="rc-lo" label="Owner can give up to %" value={lo} set={setLo} /></div></section>
+        <div className="grid gap-3 sm:grid-cols-4"><Num id="rc-gst" label="GST %" value={gst} set={setGst} /><Num id="rc-cost" label="Our cost per student per year (₹, for margin)" value={cost} set={setCost} /><Num id="rc-lc" label="Default limit for others, %" value={lc} set={setLc} /><Num id="rc-lo" label="Owner can give up to %" value={lo} set={setLo} /></div></section>
       <section className="grid gap-3 sm:grid-cols-3">
         <div><label className={labelCls} htmlFor="rc-eff">Effective from<Req /></label><input id="rc-eff" type="date" value={eff} onChange={(e) => setEff(e.target.value)} className={inputCls} /></div>
         <div className="sm:col-span-2"><label className={labelCls} htmlFor="rc-note">What changed and why</label><input id="rc-note" value={note} onChange={(e) => setNote(e.target.value)} className={inputCls} /></div>

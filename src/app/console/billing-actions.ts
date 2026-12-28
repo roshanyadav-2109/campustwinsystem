@@ -126,7 +126,7 @@ export async function saveContract(id: number, input: Record<string, string>): P
 export async function countStudents(id: number): Promise<R> {
   const u = await who("money.manage", "count students", `customer ${id}`); if (!u) return no;
   const r = await B.countNow(u.email, id);
-  return done(r, r.error ? undefined : `${(r.total ?? 0).toLocaleString("en-IN")} counted.${r.trueup ? " A true-up is drafted: tell the customer before invoicing it." : r.note ? ` ${r.note}` : ""}`);
+  return done(r, r.error ? undefined : `${(r.total ?? 0).toLocaleString("en-IN")} active students counted.${r.trueup ? " A true-up is drafted: tell the customer before invoicing it." : r.note ? ` ${r.note}` : ""}`);
 }
 export async function issuePeriod(id: number, year: number, period: number): Promise<R> {
   const u = await who("money.manage", "issue scheduled invoice", `customer ${id} year ${year} period ${period}`); if (!u) return no;

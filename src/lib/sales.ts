@@ -42,16 +42,11 @@ export type QuoteRow = { id: number; number: string; revision: number; lead_id: 
 
 export type CalcInput = {
   type?: InstType; avg_fee?: number; years: number; payment_plan: string; discount_pct: number; discount_reason?: string; lock_price?: boolean; course_years?: number;
-  current_erp_spend?: number | null; include_setup: boolean;
-  /** "users": students (parents included) and staff are billed at one rate (1161); left out on quotes made before */
-  count_by?: "users"; campuses: { name: string; students: number; staff?: number; growth_pct: number }[];
+  current_erp_spend?: number | null; include_setup: boolean; campuses: { name: string; students: number; growth_pct: number }[];
 };
 export type CalcYear = { year: number; students: number; price_per_student: number; volume_pct: number; commit_pct: number; surcharge_pct: number; discount_pct: number; amount: number;
-  /** students = everyone billed; on quotes by users these are its two parts */
-  student_users?: number; staff_users?: number;
-  lines: { campus: string; students: number; amount: number; student_users?: number; staff_users?: number }[] };
+  lines: { campus: string; students: number; amount: number }[] };
 export type CalcResult = {
-  unit?: "user" | "student";
   type: InstType; tier: string | null; avg_fee: number; base_price: number; years: number; payment_plan: string; discount_pct: number; yearly: CalcYear[];
   subtotal: number; setup_fee: number; taxable: number; gst_pct: number; gst: number; total: number; per_student_year_one: number;
   per_student_whole_course: number | null; course_years: number | null;

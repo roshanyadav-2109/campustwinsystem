@@ -50,15 +50,15 @@ export const fileOk = async (email: string, key: string) => (await core().rpc("b
 export type Period = { year: number; period: number; periods: number; on: string; state: "invoiced" | "to issue" | "later"; students: number | null; amount: number | null;
   invoice: { id: number; number: string; status: string; total: number; kind: string } | null };
 export type Calc = { students: number; pps: number; amount: number; how: string; contracted?: number; counted?: number | null; allowance?: number; band_pct?: number; quote_band_pct?: number };
-export type Count = { id: number; on: string; year: number; total: number; per_campus: { school_id: number; name: string; students: number; staff?: number }[]; by: string };
+export type Count = { id: number; on: string; year: number; total: number; per_campus: { school_id: number; name: string; students: number }[]; by: string };
 export type Trueup = { id: number; count_id: number; contract_year: number; base: number; allowance: number; earlier: number; counted: number; extra: number; pps: number; months_left: number;
   amount: number; status: "draft" | "told" | "invoiced" | "waived"; told_at: string | null; told_by: string | null; told_note: string | null; invoice: string | null; invoice_id: number | null;
   waive_reason: string | null; created_at: string; can_issue_on: string | null };
-export type Contract = { unit?: "user" | "student"; years: number; plan: string; periods: number; start: string; renewal_on: string; allowance_pct: number; count_md: string; count_every: "year" | "term";
+export type Contract = { years: number; plan: string; periods: number; start: string; renewal_on: string; allowance_pct: number; count_md: string; count_every: "year" | "term";
   start_set: string | null; year_now: number; next_count: string | null; next_year_calc: Calc | null;
   yearly: { year: number; students: number; pps: number; volume_pct: number; amount: number }[] };
 export const schedule = (email: string, customer: number) =>
-  call<Ok & { contract?: Contract; schedule?: Period[]; counts?: Count[]; active_now?: { school_id: number; name: string; students: number; staff?: number }[] | null; trueups?: Trueup[]; can_manage?: boolean }>("billing_schedule", { p_email: email, p_customer: customer });
+  call<Ok & { contract?: Contract; schedule?: Period[]; counts?: Count[]; active_now?: { school_id: number; name: string; students: number }[] | null; trueups?: Trueup[]; can_manage?: boolean }>("billing_schedule", { p_email: email, p_customer: customer });
 export const contractSet = (email: string, customer: number, input: Record<string, string>) => call<Ok>("billing_contract_set", { p_email: email, p_customer: customer, p_in: input });
 export const countNow = (email: string, customer: number) => call<Ok & { total?: number; trueup?: number | null; note?: string }>("billing_count_now", { p_email: email, p_customer: customer });
 export const periodIssue = (email: string, customer: number, year: number, period: number) => call<Ok & { number?: string }>("billing_period_issue", { p_email: email, p_customer: customer, p_year: year, p_period: period });
@@ -74,8 +74,7 @@ export const renewals = (email: string) =>
 // ---- the customer (link token + proof)
 export type PublicQuote = {
   id: number; number: string; revision: number; status: string; valid_until: string; institution: string; type: string; city: string | null; state: string | null; products: string[];
-  unit?: "user" | "student";
-  years: { year: number; students: number; student_users?: number | null; staff_users?: number | null; price_per_student: number; amount: number; lines: { campus: string; students: number; amount: number }[] }[];
+  years: { year: number; students: number; price_per_student: number; amount: number; lines: { campus: string; students: number; amount: number }[] }[];
   payment_plan: string; subtotal: number; setup_fee: number; taxable: number; gst_pct: number; gst: number; total: number; per_student_year_one: number;
   per_student_whole_course: number | null; course_years: number | null; discount_pct: number; yearly_total: number; saving: number | null; terms: string | null;
   accepted: { name: string; designation: string; email: string | null; at: string; by_staff: boolean } | null;

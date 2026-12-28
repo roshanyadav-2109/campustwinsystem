@@ -96,12 +96,11 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
         <h1 className="mt-1 text-[24px] font-semibold leading-8">CampusTwin for {q.institution}</h1>
         <p className="mt-1 text-[14px] text-cx-text-2">{TYPE_NAME[q.type] ?? q.type}{q.city ? `, ${q.city}` : ""} · Products: {q.products.join(", ") || "CampusTwin"} · Signed in as {v.email}</p>
         <table className="mt-5 w-full text-[14px]">
-          <thead><tr className="border-b border-cx-line text-left text-[13px] text-cx-text-2"><th className="py-2 font-medium">Year</th><th className="py-2 text-right font-medium">{q.unit === "user" ? "Users" : "Students"}</th><th className="py-2 text-right font-medium">{q.unit === "user" ? "Per user" : "Per student"}</th><th className="py-2 text-right font-medium">Amount</th></tr></thead>
+          <thead><tr className="border-b border-cx-line text-left text-[13px] text-cx-text-2"><th className="py-2 font-medium">Year</th><th className="py-2 text-right font-medium">Students</th><th className="py-2 text-right font-medium">Per student</th><th className="py-2 text-right font-medium">Amount</th></tr></thead>
           <tbody>{q.years.map((y) => (
             <tr key={y.year} className="border-b border-cx-line"><td className="py-2">Year {y.year}{y.lines.length > 1 && <span className="block text-[12.5px] text-cx-muted">{y.lines.map((l) => `${l.campus}: ${l.students.toLocaleString("en-IN")}`).join(" · ")}</span>}</td>
-              <td className="py-2 text-right tabular-nums">{y.students.toLocaleString("en-IN")}{q.unit === "user" && <span className="block text-[12.5px] text-cx-muted">{(y.student_users ?? 0).toLocaleString("en-IN")} students, {(y.staff_users ?? 0).toLocaleString("en-IN")} staff</span>}</td><td className="py-2 text-right tabular-nums">{inr(y.price_per_student)}</td><td className="py-2 text-right tabular-nums">{inr(y.amount)}</td></tr>))}</tbody>
+              <td className="py-2 text-right tabular-nums">{y.students.toLocaleString("en-IN")}</td><td className="py-2 text-right tabular-nums">{inr(y.price_per_student)}</td><td className="py-2 text-right tabular-nums">{inr(y.amount)}</td></tr>))}</tbody>
         </table>
-        {q.unit === "user" && <p className="mt-3 text-[13px] text-cx-text-2">A student with their parents is one user. Each teacher or staff member with a sign-in is one user.</p>}
         <dl className="mt-4 grid gap-x-10 gap-y-1 text-[14px] sm:grid-cols-2">
           {[["Yearly total (year 1)", inr(q.yearly_total)], ["Years", `${q.years.length}, ${PLAN_NAME[q.payment_plan] ?? q.payment_plan}`], ["Subscription total", inr(q.subtotal)],
             ["One-time set-up", inr(q.setup_fee)], [`GST ${q.gst_pct}%`, inr(q.gst)], ["Contract total with GST", inr(q.total)],

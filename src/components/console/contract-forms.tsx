@@ -43,11 +43,11 @@ export function ContractForm({ id, start, allowance, countMd, every, startLocked
   );
 }
 
-export function CountNow({ id, unit }: { id: number; unit: "user" | "student" }) {
+export function CountNow({ id }: { id: number }) {
   const d = useDo();
   return (
     <div className="space-y-2">
-      <button type="button" className={btnGhost} disabled={d.pending} onClick={() => d.run(() => A.countStudents(id))}>Count {unit}s now</button>
+      <button type="button" className={btnGhost} disabled={d.pending} onClick={() => d.run(() => A.countStudents(id))}>Count students now</button>
       <Msg r={d.res} />
     </div>
   );

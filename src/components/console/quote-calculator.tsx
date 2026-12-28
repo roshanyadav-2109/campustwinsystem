@@ -6,7 +6,7 @@ import { btnPrimary, inputCls, labelCls } from "@/components/console/ui";
 import { PLAN_NAME, inr } from "@/lib/sales-shared";
 import type { CalcInput, CalcResult, InstType } from "@/lib/sales";
 
-type Camp = { name: string; students: string; staff: string; growth: string };
+type Camp = { name: string; students: string; growth: string };
 const Req = () => <span data-req aria-hidden className="text-cx-bad"> *</span>;
 const row = (k: string, v: React.ReactNode, strong?: boolean) => (
   <div key={k} className={`flex items-baseline justify-between gap-4 py-1 text-[13.5px] ${strong ? "font-semibold text-cx-text" : "text-cx-text-2"}`}><span>{k}</span><span className="tabular-nums">{v}</span></div>
@@ -23,11 +23,11 @@ export function QuoteCalculator({ leadId, type, fee, feeConfirmed, initial, numb
 }) {
   const router = useRouter();
   const [camps, setCamps] = useState<Camp[]>(() => {
-    if (initial?.campuses?.length) return initial.campuses.map((c) => ({ name: c.name, students: c.students ? String(c.students) : "", staff: c.staff != null ? String(c.staff) : "", growth: String(c.growth_pct ?? 0) }));
+    if (initial?.campuses?.length) return initial.campuses.map((c) => ({ name: c.name, students: c.students ? String(c.students) : "", growth: String(c.growth_pct ?? 0) }));
     // from the lead: its students shared over its campuses (the first takes what doesn't divide evenly)
     const n = Math.max(1, Math.min(20, Math.floor(leadCampuses || 1))); const total = leadStudents && leadStudents > 0 ? Math.floor(leadStudents) : 0;
     const each = Math.floor(total / n);
-    return Array.from({ length: n }, (_, i) => ({ name: n === 1 ? "Main campus" : `Campus ${i + 1}`, students: total ? String(i === 0 ? total - each * (n - 1) : each) : "", staff: "", growth: "0" }));
+    return Array.from({ length: n }, (_, i) => ({ name: n === 1 ? "Main campus" : `Campus ${i + 1}`, students: total ? String(i === 0 ? total - each * (n - 1) : each) : "", growth: "0" }));
   });
   const [years, setYears] = useState(initial?.years ?? 1);
   const [plan, setPlan] = useState(initial?.payment_plan ?? "yearly");
@@ -47,12 +47,10 @@ export function QuoteCalculator({ leadId, type, fee, feeConfirmed, initial, numb
 
   const input = (): CalcInput => ({
     type, avg_fee: fee ?? undefined, years, payment_plan: plan, discount_pct: Number(disc) || 0, discount_reason: reason, lock_price: lock, course_years: Number(course) || 4,
-    current_erp_spend: erp.trim() === "" ? null : Number(erp.replace(/,/g, "")), include_setup: setup, count_by: "users",
-    campuses: camps.map((c) => ({ name: c.name, students: Number(c.students) || 0, staff: Number(c.staff) || 0, growth_pct: Number(c.growth) || 0 })),
+    current_erp_spend: erp.trim() === "" ? null : Number(erp.replace(/,/g, "")), include_setup: setup,
+    campuses: camps.map((c) => ({ name: c.name, students: Number(c.students) || 0, growth_pct: Number(c.growth) || 0 })),
   });
-  // staff must be typed, 0 too: left empty, they would be missing from the price without anyone noticing
-  const staffMissing = camps.some((c) => Number(c.students) > 0 && !/^\d+$/.test(c.staff.trim()));
-  const ready = !!fee && camps.some((c) => Number(c.students) > 0) && !staffMissing;
+  const ready = !!fee && camps.some((c) => Number(c.students) > 0);
   const key = JSON.stringify([camps, years, plan, disc, lock, setup, course, erp, fee]);
   useEffect(() => {
     if (!ready) return;
@@ -80,19 +78,16 @@ export function QuoteCalculator({ leadId, type, fee, feeConfirmed, initial, numb
         {!fee && <p className="text-[13.5px] text-cx-muted">Confirm the average yearly fee above first. The calculator runs as soon as there is a fee and a student count.</p>}
         {fee && !feeConfirmed && <p className="text-[13.5px] text-cx-warn">This uses a suggested fee nobody has confirmed. A quote cannot be saved until a CSM confirms it.</p>}
         <div className="space-y-2">
-          <p className={labelCls}>Campuses and users</p>
-          <p className="text-[13px] text-cx-text-2">A student with their parents is one user. Each teacher or staff member with a sign-in is one user. All pay the same rate.</p>
-          <div aria-hidden className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_28px] gap-2 text-[12.5px] text-cx-muted"><span>Campus</span><span>Students</span><span>Teachers and staff</span><span>Student growth % a year</span></div>
+          <p className={labelCls}>Campuses and students</p>
           {camps.map((c, i) => (
-            <div key={i} className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_28px] items-end gap-2">
+            <div key={i} className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
               <div><label className="sr-only" htmlFor={`c-n${i}`}>Campus name</label><input id={`c-n${i}`} value={c.name} placeholder="Campus" onChange={(e) => upd(i, "name", e.target.value)} className={inputCls} /></div>
               <div><label className="sr-only" htmlFor={`c-s${i}`}>Students</label><input id={`c-s${i}`} value={c.students} placeholder="Students" inputMode="numeric" onChange={(e) => upd(i, "students", e.target.value)} className={inputCls} /></div>
-              <div><label className="sr-only" htmlFor={`c-t${i}`}>Teachers and staff</label><input id={`c-t${i}`} value={c.staff} placeholder="Staff" inputMode="numeric" onChange={(e) => upd(i, "staff", e.target.value)} className={inputCls} /></div>
-              <div><label className="sr-only" htmlFor={`c-g${i}`}>Student growth % a year</label><input id={`c-g${i}`} value={c.growth} placeholder="0" inputMode="decimal" onChange={(e) => upd(i, "growth", e.target.value)} className={inputCls} /></div>
+              <div><label className="sr-only" htmlFor={`c-g${i}`}>Growth per year %</label><input id={`c-g${i}`} value={c.growth} placeholder="Growth %/yr" inputMode="decimal" onChange={(e) => upd(i, "growth", e.target.value)} className={inputCls} /></div>
               <button type="button" aria-label="Remove campus" disabled={camps.length === 1} className="h-8 px-2 text-cx-muted hover:text-cx-bad disabled:opacity-30" onClick={() => setCamps(camps.filter((_, j) => j !== i))}>×</button>
             </div>
           ))}
-          <button type="button" className="text-[13px] text-cx-link hover:underline" onClick={() => setCamps([...camps, { name: "", students: "", staff: "", growth: "0" }])}>Add a campus</button>
+          <button type="button" className="text-[13px] text-cx-link hover:underline" onClick={() => setCamps([...camps, { name: "", students: "", growth: "0" }])}>Add a campus</button>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><label className={labelCls} htmlFor="q-years">Years committed</label><select id="q-years" value={years} onChange={(e) => setYears(Number(e.target.value))} className={inputCls}><option value={1}>1 year</option><option value={2}>2 years</option><option value={3}>3 years</option></select></div>
@@ -111,18 +106,17 @@ export function QuoteCalculator({ leadId, type, fee, feeConfirmed, initial, numb
       </div>
 
       <div className="rounded-lg border border-cx-line bg-cx-card p-4">
-        {!ready ? <p className="text-[13.5px] text-cx-muted">{fee && staffMissing ? "Enter the teachers and staff too. Type 0 if there are none." : "Enter the students and staff of at least one campus."}</p>
+        {!ready ? <p className="text-[13.5px] text-cx-muted">Enter the students for at least one campus.</p>
           : err ? <p role="alert" className="text-[13.5px] text-cx-bad">{err}</p>
           : !res ? <p className="text-[13.5px] text-cx-muted">Working it out</p> : (
           <div>
             <p className="text-[12.5px] text-cx-muted">Rate card version {ver}{res.tier ? `, school tier ${res.tier}` : ""}</p>
-            <p className="mt-1 text-[22px] font-semibold text-cx-text">{inr(res.per_student_year_one)} <span className="text-[13px] font-normal text-cx-muted">per user per year (year 1)</span></p>
+            <p className="mt-1 text-[22px] font-semibold text-cx-text">{inr(res.per_student_year_one)} <span className="text-[13px] font-normal text-cx-muted">per student per year (year 1)</span></p>
             {res.per_student_whole_course != null && <p className="text-[13px] text-cx-text-2">Whole course ({res.course_years} years) per student, paid upfront per batch: {inr(res.per_student_whole_course)}</p>}
             <div className="mt-3 divide-y divide-cx-line">
               {res.yearly.map((y) => (
                 <div key={y.year} className="py-2">
-                  {row(`Year ${y.year}: ${y.students.toLocaleString("en-IN")} users at ${inr(y.price_per_student)}`, inr(y.amount))}
-                  <p className="text-[12.5px] text-cx-muted">{(y.student_users ?? 0).toLocaleString("en-IN")} students and {(y.staff_users ?? 0).toLocaleString("en-IN")} staff</p>
+                  {row(`Year ${y.year}: ${y.students.toLocaleString("en-IN")} students at ${inr(y.price_per_student)}`, inr(y.amount))}
                   {y.lines.length > 1 && y.lines.map((l) => <div key={l.campus} className="flex justify-between pl-3 text-[12.5px] text-cx-muted"><span>{l.campus}: {l.students.toLocaleString("en-IN")}</span><span className="tabular-nums">{inr(l.amount)}</span></div>)}
                   {(y.volume_pct > 0 || y.commit_pct > 0) && <p className="pl-0 text-[12px] text-cx-muted">Volume {y.volume_pct}% off, commitment {y.commit_pct}% off{y.surcharge_pct ? `, payment plan ${y.surcharge_pct > 0 ? "+" : ""}${y.surcharge_pct}%` : ""}</p>}
                 </div>
@@ -140,7 +134,7 @@ export function QuoteCalculator({ leadId, type, fee, feeConfirmed, initial, numb
             </div>}
             <div className="mt-3 border-t border-cx-line pt-2">
               <p className="text-[12.5px] text-cx-muted">Internal, never on the quote</p>
-              {row(`Our cost at ${inr(res.margin.cost_per_student_year)} per user per year`, inr(res.margin.cost))}
+              {row(`Our cost at ${inr(res.margin.cost_per_student_year)} per student per year`, inr(res.margin.cost))}
               {row("Margin", `${inr(res.margin.margin)}${res.margin.margin_pct != null ? ` (${res.margin.margin_pct}%)` : ""}`, true)}
             </div>
             {res.warnings.map((w) => <p key={w} className="mt-2 text-[13px] text-cx-bad">{w}</p>)}
