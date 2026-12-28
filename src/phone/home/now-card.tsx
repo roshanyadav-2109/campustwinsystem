@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Btn } from "@/ui/parts";
 import Link from "@/components/ui/hover-link";
 
 export type Slot = { key: string; title: string; sub?: string | null; start: string | null; end: string | null; /** a job for this class */ act?: { label: string; href: string } | null };
@@ -27,7 +28,7 @@ export function NowCard({ slots, now: start, href, what }: { slots: Slot[]; now:
       <Link prefetch={false} href={href}><b>{cur.title}</b></Link>
       <span>{[cur.sub, on ? null : clock(cur.start!)].filter(Boolean).join(", ")}</span>
       {on && <i role="img" aria-label={`${gone} of ${total} minutes done`}><u style={{ width: `${(gone / total) * 100}%` }} /></i>}
-      {cur.act && <Link prefetch={false} href={cur.act.href} className="ph-now-act">{cur.act.label}</Link>}
+      {cur.act && <div className="ph-now-act"><Btn kind="primary" href={cur.act.href}>{cur.act.label}</Btn></div>}
       {then && <p><span>{clock(then.start!)}</span>{then.title}</p>}
     </section>
   );
