@@ -4,6 +4,7 @@ import { gate, getConsoleUser, logActivity, type Perm } from "@/lib/support";
 import * as B from "@/lib/billing";
 import { quoteUrl } from "@/lib/quote-link";
 import { refreshBrand } from "@/lib/brand-server";
+import { wwwAddressesLater } from "@/lib/console/www-addresses";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Quote sending and billing (migration 1003). The page checks the permission, the database checks it again and logs the change.
@@ -67,7 +68,7 @@ export async function setAllowedDate(id: number, date: string): Promise<R> {
 export async function goLive(id: number, input: { web_address: string; plan: string; admin_email: string; admin_name: string; campuses: { name: string; web_address: string }[]; override: string }): Promise<R> {
   const u = await who("golive", "start account", `customer ${id}`); if (!u) return no;
   const r = await B.golive(u.email, id, input);
-  if (!r.error) { refreshBrand(); revalidatePath("/console"); }
+  if (!r.error) { refreshBrand(); wwwAddressesLater(); revalidatePath("/console"); }
   return done(r, r.error ? undefined : `Live at ${r.web_address}. ${r.main_admin} can now sign in with Google.`);
 }
 /** Go-live form: is this web address free (the same test the go-live makes: no school, university or reserved name)? */

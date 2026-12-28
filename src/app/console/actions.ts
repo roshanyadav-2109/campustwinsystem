@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { consoleCanWrite, gate, getConsoleUser, logActivity, logSupport, type Perm } from "@/lib/support";
 import { refreshBrand } from "@/lib/brand-server";
+import { wwwAddressesLater } from "@/lib/console/www-addresses";
 import { SOON_MODULES } from "@/core/routes";
 import { deleteObject, presignPut, publicUrl, tenantPrefixForSchool, universityPrefix, urlUnderPrefix } from "@/lib/r2";
 
@@ -41,6 +42,7 @@ export async function createSchool(formData: FormData) {
   const { data: school, error } = await admin.from("school").insert({ name, slug, code: slug.toUpperCase(), place, modules: DEFAULT_MODULES }).select("id").single();
   if (error || !school) throw new Error(error?.message || "create failed");
   await admin.from("academic_year").insert({ ...currentAcademicYear(), is_current: true, school_id: school.id });
+  wwwAddressesLater();
   refreshBrand();
   revalidatePath("/console");
 }
@@ -61,6 +63,7 @@ export async function createUniversity(formData: FormData) {
     const { data: campus } = await admin.from("school").insert({ name: cName, slug: cSlug, code: cSlug.toUpperCase(), university_id: uni.id, modules: uni.modules }).select("id").single();
     if (campus) await admin.from("academic_year").insert({ ...currentAcademicYear(), is_current: true, school_id: campus.id });
   }
+  wwwAddressesLater();
   refreshBrand();
   revalidatePath("/console");
 }
@@ -74,6 +77,7 @@ export async function addCampus(formData: FormData) {
   const { data: uni } = await admin.from("university").select("modules").eq("id", universityId).single();
   const { data: campus } = await admin.from("school").insert({ name, slug, code: slug.toUpperCase(), university_id: universityId, modules: uni?.modules ?? DEFAULT_MODULES }).select("id").single();
   if (campus) await admin.from("academic_year").insert({ ...currentAcademicYear(), is_current: true, school_id: campus.id });
+  wwwAddressesLater();
   refreshBrand();
   revalidatePath("/console");
 }
