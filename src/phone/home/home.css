@@ -24,17 +24,18 @@
 
 .ph .ph-sec { padding: 14px 16px 6px; border-radius: 12px; background: #f7f7f8; }
 .ph .ph-sec > header { display: flex; align-items: center; justify-content: space-between; min-height: 24px; margin-bottom: 4px; }
-.ph .ph-sec h2, .ph .ph-fold h2 { font-size: 16px; font-weight: 600; line-height: 24px; letter-spacing: -.01em; }
+.ph .ph-sec h2, .ph .ph-fold > summary h2 { font-size: 16px; font-weight: 600; line-height: 24px; letter-spacing: -.01em; }
 .ph .ph-sec > header a { margin: -12px -8px -12px 0; padding: 12px 8px; font-size: 14px; font-weight: 500; }
-.ph .ph-rows a { display: flex; align-items: center; gap: 10px; min-height: 48px; font-size: 15px; line-height: 20px; }
-.ph .ph-rows a > span { flex: 1; min-width: 0; padding: 6px 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.ph .ph-rows a { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 0; font-size: 15px; line-height: 20px; }
+.ph .ph-rows a > span { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .ph .ph-rows b { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ph .ph-rows b[data-bad] { color: #d90000; }
 .ph .ph-rows svg { flex: none; color: #777b82; }
 
 /* pictures: four in a row, two rows at most */
 .ph nav ul { display: grid; grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.ph nav a { height: 88px; border-radius: 12px; gap: 4px; }
+.ph nav li { min-width: 0; }
+.ph nav a { min-width: 0; height: 88px; border-radius: 12px; gap: 4px; }
 .ph nav img { width: 40px; height: 40px; }
 .ph nav a span { font-size: 12px; line-height: 15px; white-space: normal; text-align: center; }
 
@@ -48,8 +49,13 @@
 .ph .ph-nums em[data-up] { color: #12803c; }
 
 .ph .ph-fold { border-radius: 12px; background: #f7f7f8; }
-.ph .ph-fold summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 16px; cursor: pointer; list-style: none; }
-.ph .ph-fold summary::-webkit-details-marker { display: none; }
-.ph .ph-fold[open] summary svg { transform: rotate(180deg); }
+.ph .ph-fold > summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 16px; cursor: pointer; list-style: none; }
+.ph .ph-fold > summary::-webkit-details-marker { display: none; }
+.ph .ph-fold[open] > summary svg { transform: rotate(180deg); }
 .ph .ph-fold > div { padding: 0 16px 14px; }
 .ct .ph.ph.ph .kc-ins.kc-ins.kc-ins, .ct .ph.ph.ph :is(section, div):has(> .kc-ins) { margin-bottom: 0 !important; } /* the column's own gap is enough */
+/* inside a fold: the title is said once, "Show all" keeps its own line, facts stay small */
+.ct .ph.ph.ph .ph-fold.is-same > div h2 { display: none; }
+.ct .ph.ph.ph .ph-fold .ct-classcards-more > summary { position: static !important; display: block; padding: 10px 0; }
+.ct .ph.ph.ph .ph-fold .kc-facts :is(dd, dd *) { font-size: 15px !important; line-height: 22px !important; }
+@media (max-width: 379px) { .ph.ph nav a { padding: 0 1px; } .ph.ph nav a span { max-width: none; font-size: 11px; letter-spacing: -.01em; } }

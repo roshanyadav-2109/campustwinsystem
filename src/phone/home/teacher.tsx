@@ -44,7 +44,7 @@ export async function TeacherPhoneHome({ session, extra }: { session: Session; e
       {lead && <DepartmentParts session={session} />}
       {extra}
       <Part h={180}><News /></Part>
-      {others.length > 0 && <Fold title={he ? "Sections you teach" : "Other classes"}><OtherClasses title="" sections={others} yr={scope.currentYearId ?? ""} higherEd={he} /></Fold>}
+      {others.length > 0 && <Fold title={he ? "Sections you teach" : "Other classes"} same><OtherClasses title="" sections={others} yr={scope.currentYearId ?? ""} higherEd={he} /></Fold>}
       {he && <Suspense fallback={null}><Duties /></Suspense>}
       {he && <Suspense fallback={null}><Mentees /></Suspense>}
       {mine && !he && <Suspense fallback={null}><Care /></Suspense>}
@@ -88,7 +88,7 @@ async function Care() {
   return rows.length ? <Fold title="Care plans"><CarePlans bare /></Fold> : null;
 }
 async function Mentees() {
-  return (await getMentees())?.length ? <Fold title="My mentees"><MenteesPanel /></Fold> : null;
+  return (await getMentees())?.length ? <Fold title="My mentees" same><MenteesPanel /></Fold> : null;
 }
 
 // ---------------------------------------------------------------- head of department, dean, programme coordinator
@@ -108,8 +108,8 @@ async function DepartmentLists({ session }: { session: Session }) {
   const d = await readDepartment(session);
   return (
     <>
-      {d.leave.length > 0 && <Fold title="Staff leave to decide"><LeaveSteps rows={d.leave} /></Fold>}
-      {d.marks.length > 0 && <Fold title="Internal marks to sign off"><CiaSignoff semesterId={d.semId} rows={d.marks} /></Fold>}
+      {d.leave.length > 0 && <Fold title="Staff leave to decide" same><LeaveSteps rows={d.leave} /></Fold>}
+      {d.marks.length > 0 && <Fold title="Internal marks to sign off" same><CiaSignoff semesterId={d.semId} rows={d.marks} /></Fold>}
       <Fold title="Courses and teachers"><DepartmentDetail part="lists" /><DepartmentNumbers dean={session.accessTypes.includes("dean")} sections={d.sections.map((x) => x.label)} /></Fold>
     </>
   );
