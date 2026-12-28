@@ -22,10 +22,10 @@ export function PinPair({ submit, label, title = "Set your PIN" }: { submit: (pi
   return second ? (
     <form key="b" className="ct-step text-center" onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <h1 className={H1}>Confirm your PIN</h1>
-      <div className="mt-7"><PinBoxes id="pin-b" label="The same PIN again" value={again} onChange={(v) => { setAgain(v); if (v) setError(null); }} onFull={() => (document.getElementById("pin-save") as HTMLButtonElement | null)?.click()} corner={{ text: "Back", onClick: back }} error={error} busy={busy && "Saving"} /></div>
+      <div className="mt-7"><PinBoxes id="pin-b" label="The same PIN again" value={again} onChange={(v) => { setAgain(v); if (v) setError(null); }} onFull={() => (document.getElementById("pin-save") as HTMLButtonElement | null)?.click()} error={error} busy={busy && "Saving"} /></div>
       {/* the sixth digit saves by itself, so there is no button to press */}
       <button id="pin-save" type="submit" tabIndex={-1} className="sr-only" disabled={busy}>{label}</button>
-      <button type="button" className="ct-typed mt-2 text-[14px] font-semibold" onClick={back}>Back</button>
+      <button type="button" className="mt-2 text-[14px] font-semibold" onClick={back}>Back</button>
     </form>
   ) : (
     <form key="a" className="ct-step text-center" onSubmit={(e) => { e.preventDefault(); if (pin.length === 6) setSecond(true); }}>

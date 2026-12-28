@@ -11,7 +11,6 @@ import { brandInk } from "@/lib/brand-ink";
 // room that is left.
 export function AuthMain({ brand, title, photo, children }: { brand: { logo: string; monogram: string; name: string; primaryColor?: string; loginArt?: string }; title?: string; photo?: string; children: React.ReactNode }) {
   const name = title ?? brand.name;
-  const art = "absolute bottom-0 left-1/2 h-full w-auto max-w-none -translate-x-1/2";
   return (
     <div className="bg-white text-[#17181b] lg:grid lg:grid-cols-2" style={{ "--auth": brandInk(brand.primaryColor) } as React.CSSProperties}>
     <aside aria-hidden className="relative hidden overflow-hidden lg:block" style={{ background: brand.primaryColor || "#17181b" }}>
@@ -25,9 +24,9 @@ export function AuthMain({ brand, title, photo, children }: { brand: { logo: str
       <div className="flex w-full justify-center px-6">{children}</div>
       <div className="flex w-full flex-1 basis-0 flex-col justify-end pt-4">
         <p className="flex items-center justify-center gap-2 pb-3 lg:pb-6 text-[12px] font-medium">Powered by <img src="/brand/campustwin-wordmark.webp" alt="CampusTwin" className="h-4 w-auto" /></p>
-        <div aria-hidden className="relative max-h-[170px] min-h-[56px] w-full flex-1 overflow-hidden lg:hidden">
-          {brand.loginArt ? <img src={brand.loginArt} alt="" className="absolute inset-0 h-full w-full object-contain object-bottom mix-blend-multiply" /> : <CampusArt className={art} />}
-        </div>
+        {/* its own drawing always runs from edge to edge, never squeezed with white at the sides (owner, 28 Dec 2026) */}
+        {brand.loginArt ? <img src={brand.loginArt} alt="" aria-hidden className="block h-auto max-h-[38dvh] w-full object-contain object-bottom mix-blend-multiply lg:hidden" />
+          : <div aria-hidden className="relative max-h-[170px] min-h-[56px] w-full flex-1 overflow-hidden lg:hidden"><CampusArt className="absolute bottom-0 left-1/2 h-full w-auto max-w-none -translate-x-1/2" /></div>}
       </div>
     </main>
     </div>
