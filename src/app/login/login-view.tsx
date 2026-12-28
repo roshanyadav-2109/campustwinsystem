@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useT } from "@/i18n/provider";
 import { EmptyState } from "@/components/ui/empty";
-import { SchoolEmblem } from "@/components/brand";
+import { BrandTop } from "@/components/auth/brand-top";
 import type { Brand } from "@/lib/brand-server";
 import { passwordSignIn, pinSignIn } from "@/app/two-step/actions";
 import { fingerprintSignIn } from "@/components/auth/fingerprint-sign-in";
@@ -219,22 +219,13 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
     </div>
   );
 
-  // the institution, centred at the top of the white side; never a campus (a parent's children may be at different campuses)
-  const brandTop = (
-    <div className="absolute inset-x-0 top-10 flex flex-col items-center gap-2.5 px-6 text-center">
-      <span className="flex h-[60px] w-[60px] items-center justify-center overflow-hidden rounded-[14px] border-[1.5px] border-[#17181b] bg-white">
-        <SchoolEmblem size={50} logo={brand.logo || undefined} monogram={brand.monogram} name={brand.name} />
-      </span>
-      <b className="text-[20px] font-[680] leading-[26px] tracking-[-0.015em]">{brand.name}</b>
-    </div>
-  );
   const poweredBy = (
     <p className="absolute inset-x-0 bottom-6 flex items-center justify-center gap-2 text-[12px] font-semibold">Powered by <img src="/brand/campustwin-wordmark.webp" alt="CampusTwin" className="h-4 w-auto" /></p>
   );
   const institution = (side: React.ReactNode) => (
     <div className="grid min-h-dvh bg-white text-[#17181b] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       {side}
-      <main className="relative flex min-h-[640px] flex-col items-center justify-center px-6 pb-20 pt-[150px] sm:px-12">{brandTop}{form}{poweredBy}</main>
+      <main className="relative flex min-h-[640px] flex-col items-center justify-center px-6 pb-20 pt-[176px] sm:px-12"><BrandTop brand={brand} />{form}{poweredBy}</main>
     </div>
   );
 
@@ -251,11 +242,11 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
     </div>
   );
   const ownPage = institution(
-    <aside aria-hidden className="relative min-h-[160px] overflow-hidden lg:min-h-dvh" style={{ background: color }}>
+    <aside aria-hidden className={`relative min-h-[160px] overflow-hidden lg:block lg:min-h-dvh ${brand.loginImage ? "" : "hidden"}`} style={{ background: color }}>
       {brand.loginImage && <img src={brand.loginImage} alt="" className="absolute inset-0 h-full w-full object-cover" />}
     </aside>,
   );
-  const campusPage = institution(<aside aria-hidden className="min-h-[140px] lg:min-h-dvh" style={{ background: color }} />);
+  const campusPage = institution(<aside aria-hidden className="hidden lg:block lg:min-h-dvh" style={{ background: color }} />);
 
   if (kind === "company") return (<>{preview}{companyPage}</>);
   if (kind === "own") return (<>{preview}{ownPage}</>);
