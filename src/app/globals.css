@@ -265,6 +265,16 @@ label:not(:has([data-req], .text-cx-bad, .text-down, span[aria-hidden="true"], s
 .ct-wait i:nth-child(2) { animation-delay: .16s; }
 .ct-wait i:nth-child(3) { animation-delay: .32s; }
 
+/* sign-in: a very light glow of the institution's colour on the white page, moving slowly (owner, 28 Dec 2026) */
+.ct-light { overflow: clip; background: linear-gradient(180deg, color-mix(in srgb, var(--auth) 4%, white), white 36%, white 60%, color-mix(in srgb, var(--auth) 6%, white)); }
+.ct-light::before, .ct-light::after { content: ""; position: absolute; z-index: -1; width: max(62vw, 480px); aspect-ratio: 1; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--auth) 13%, transparent), transparent); animation: ct-light 18s ease-in-out infinite alternate; }
+.ct-light::before { left: -32%; top: -26%; }
+.ct-light::after { right: -34%; bottom: -22%; animation-delay: -9s; }
+@keyframes ct-light { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(16%, 9%, 0) scale(1.12); } }
+/* boxes and keys on it are white with a faint edge, not grey */
+.ct-light .bg-\[\#f3f4f6\]:not(:active, input:focus, div:focus-within) { background: #fff; box-shadow: 0 0 0 1px color-mix(in srgb, var(--auth) 16%, white), 0 8px 20px -12px color-mix(in srgb, var(--auth) 45%, transparent); }
+@media (prefers-reduced-motion: reduce) { .ct-light::before, .ct-light::after { animation: none; } }
+
 /* PIN: number keys where people touch the screen, six boxes where they type (28 Dec 2026) */
 .ct-pad { display: none; }
 .ct-boxes { display: flex; }
