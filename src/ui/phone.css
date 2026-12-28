@@ -8,13 +8,14 @@
   :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr:not([data-tt-off]) { position: relative; display: grid; gap: 8px; padding: 16px; border-radius: 10px; background: #f4f5f6; }
   :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr[data-under]::before { content: attr(data-under); font-size: 13.5px; line-height: 19px; color: #4d5158; }
   :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > :is(td, th) { display: none; }
-  :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > [data-l] { position: relative; display: block; width: auto; min-width: 0; height: auto; min-height: 21px; padding: 0 0 0 118px; border: 0; background: none; box-shadow: none; text-align: left; font-size: 15px; font-weight: 500; line-height: 21px; white-space: normal; overflow-wrap: anywhere; }
-  :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > [data-l]::before { content: attr(data-l); position: absolute; left: 0; top: 0; width: 106px; font-size: 13.5px; font-weight: 400; line-height: 21px; color: #4d5158; }
+  :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > [data-l] { position: relative; display: flow-root; width: auto; min-width: 0; height: auto; min-height: 21px; padding: 0 0 0 118px; border: 0; background: none; box-shadow: none; text-align: left; font-size: 15px; font-weight: 500; line-height: 21px; white-space: normal; overflow-wrap: anywhere; }
+  :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > [data-l]::before { content: attr(data-l); position: static; float: left; width: 106px; margin-left: -118px; font-size: 13.5px; font-weight: 400; line-height: 21px; color: #4d5158; }
   :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > :is([data-lead], [data-l=""]) { padding-left: 0; }
   :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > :is([data-lead], [data-l=""])::before { content: none; }
   :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > [data-lead] { order: -1; margin-bottom: 2px; padding-right: 36px; font-size: 16px; font-weight: 600; line-height: 22px; }
   /* a value written once for several rows is shown in each block */
   :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > [data-l] > .sr-only:only-child { position: static; width: auto; height: auto; margin: 0; clip-path: none; clip: auto; overflow: visible; white-space: normal; }
+  :root:root:root:root:root:root .ct main table[data-phone="stack"] [data-l] .tabular-nums { flex: none; white-space: nowrap; }
   /* the arrow that opens a row stands at the top right */
   :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > [data-l=""]:last-child:not(:has(button, input, a:not(:has(> svg:only-child)))) { position: absolute; right: 14px; top: 15px; }
   /* ---------- grids slide inside their own frame */
@@ -48,6 +49,36 @@
   :root:root:root:root .ct main .kc-ins-f { margin-top: 4px; gap: 0 6px; }
   :root:root:root:root .ct main .kc-ins-f:not(.is-word) > b { font-size: 32px; line-height: 38px; }
   :root:root:root:root .ct main .kc-ins-f > span { font-size: 13px; }
+
+  /* ---------- home pages: a phone reads down one column, so every block is only as tall as what it says */
+  :root:root:root:root .ct main [class*="_grid"] > [class*="_tile"] { min-height: 0; }
+  :root:root:root:root:root .ct main .ct-card[class*="_tile"] { padding: 0; }
+  :root:root:root:root:root .ct main [class*="_tile"] > .ct-card-head { padding: 16px 16px 0; }
+  :root:root:root:root:root .ct main [class*="_tile"] > .ct-card-body { padding: 8px 16px 16px; }
+  :root:root:root:root .ct main .kc-facts > :last-child:nth-child(odd):not(:only-child) { grid-column: 1 / -1; }
+  :root:root:root:root .ct main [class*="_tile"] :is(button, a)[class*="_row"], :root:root:root:root .ct main [class*="_tile"] [class*="_msg"] { min-height: 44px; }
+  /* the other classes: one quiet list, the first four, the rest under Show all */
+  :root:root:root:root .ct main .ct-classcards { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 4px 16px; border-radius: 8px; background: var(--k-sec, #f7f7f8); }
+  :root:root:root:root .ct main .ct-classcard { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; padding: 10px 0; border-radius: 0; background: none; }
+  :root:root:root:root .ct main .ct-classcard > b { font-size: 15px; line-height: 20px; }
+  :root:root:root:root .ct main .ct-classcard > span { font-size: 13px; line-height: 18px; white-space: normal; }
+  :root:root:root:root .ct main .ct-classcard > p { grid-column: 2; grid-row: 1 / span 2; margin: 0; gap: 6px; }
+  :root:root:root:root:root:root:root .ct main .ct-classcard > p > :is(.kc-btn, .ct-btn) { height: 36px; padding: 0 12px; border-radius: 8px; background: #fff; box-shadow: none; color: #17181b; font-weight: 500; }
+  :root:root:root:root:root .ct main .ct-classcard > p > :is(.kc-btn, .ct-btn)::before { content: none; }
+  :root:root:root:root .ct main .ct-classcards:has(+ .ct-classcards-more:not([open])) > li:nth-child(n + 5) { display: none; }
+  /* care plans: the name, the warning beside it, and the card one taps in an emergency */
+  :root:root:root:root .ct main .care-plans .ct-st-bar { display: none; }
+  :root:root:root:root:root:root .ct main .care-plans table { display: block; padding: 4px 16px; border-radius: 8px; background: var(--k-sec, #f7f7f8); }
+  :root:root:root:root:root:root .ct main .care-plans thead { display: none; }
+  :root:root:root:root:root:root .ct main .care-plans tbody { display: block; }
+  :root:root:root:root:root:root .ct main .care-plans tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding: 10px 0; background: none; }
+  :root:root:root:root:root:root .ct main .care-plans tr > * { display: block; width: auto; height: auto; padding: 0; border: 0; background: none; font-size: 13.5px; line-height: 20px; }
+  :root:root:root:root:root:root .ct main .care-plans tr > :empty { display: none; }
+  :root:root:root:root:root:root .ct main .care-plans tr > th { flex: 1 1 60%; min-width: 0; font-size: 15px; font-weight: 500; }
+  :root:root:root:root:root:root .ct main .care-plans tr > :nth-child(2) { order: 3; flex: 1 1 100%; padding-left: 40px; }
+  :root:root:root:root:root:root .ct main .care-plans tr > :nth-child(3) { order: 4; padding-left: 40px; color: #c2161c; font-weight: 500; }
+  :root:root:root:root:root:root .ct main .care-plans tr > :nth-child(4) { order: 5; }
+  :root:root:root:root:root:root .ct main .care-plans tr > :nth-child(5) { order: 2; }
 
   /* ---------- names under a chart: long ones stand upright, so they are read whole */
   :root:root:root:root:root .ct main .ct-collabels > span { overflow: visible; }

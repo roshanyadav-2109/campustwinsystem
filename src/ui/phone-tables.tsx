@@ -33,7 +33,7 @@ function label(t: T) {
         const l = c.colSpan > 1 ? "" : heads[col], text = words(c), full = !!text || !!c.querySelector("img, svg, button, a, input, [role=img]");
         const off = l === null || !full;
         put(c, "data-l", off ? null : l ?? "");
-        const lead: boolean = !off && !title && !!text && !!l && !NOT_NAME.test(l);
+        const lead: boolean = !off && !title && !!text && !!l && !NOT_NAME.test(l) && !/^[\d\s.,/%₹+-]+$/.test(text);
         put(c, "data-lead", lead ? "" : null); title ||= lead;
         if (c.rowSpan > 1) next[col] = { left: c.rowSpan - 1, text };
         col += c.colSpan;

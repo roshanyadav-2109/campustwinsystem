@@ -278,6 +278,7 @@ export function AppShell({
         {own && items.some((i) => i.href === "/dashboard/details") && <Link href={hrefFor("/dashboard/details")} onClick={() => setOpen(false)} className="pm-page">{label("nav.details")}</Link>}
         {institutions.length > 1 && institutions.filter((i) => !i.current).map((i) => <a key={`${i.slug}-${i.role}`} href={institutionHref(i.slug)} className="pm-page">Go to {i.name}</a>)}
         {switchView && <form action={switchViewAction.bind(null, switchView)}><button type="submit" className="pm-page">{switchView === "guardian" ? "Switch to parent view" : "Switch to staff view"}</button></form>}
+        {role === "guardian" && <div className="pm-page"><LocaleSwitcher /></div>}
         <a href="/pin/set" className="pm-page">Set up or change PIN</a>
         <a href="/devices" className="pm-page">My devices</a>
         <button type="button" className="pm-page" aria-haspopup="dialog" onClick={() => { setOpen(false); setMenuOpen(true); }}>{t("common.signOut")}</button>
@@ -392,7 +393,6 @@ export function AppShell({
               ))}
             </span>
           )}
-          {role === "guardian" && isDashboard && <span className="lg:hidden"><LocaleSwitcher /></span>}
           {role !== "student" && role !== "guardian" && role !== "transport" && <ProductSwitcher />}
           {/* Twin AI and Twin Agent at the top right (owner, 25 Dec 2026) */}
           {twin && TwinDemo && <TwinDemo ctx={twin} pages={items.filter((i) => i.labelKey !== "nav.talk").map((i) => ({ href: i.href, label: pageName(i) }))} variant="top" />}
