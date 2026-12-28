@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { compare, hasRule, isBlank, kindOf, passes, type Kind, type Rule } from "./table-values";
+import { words } from "./cell-words";
 import "./table-tools.css";
 
 // Every long list can be sorted, filtered and have its columns moved (owner, 27 Dec 2026), without each page being rewritten:
@@ -18,27 +19,6 @@ type Row = HTMLTableRowElement & { ttAt?: number };
 type Sorted = HTMLTableElement & { ttSorted?: boolean };
 
 const live = (el: Element) => Object.keys(el).some((k) => k.startsWith("__reactFiber$"));
-const BLOCK = /^(DIV|P|LI|UL|OL|SMALL|BR|DT|DD|H[1-6])$/;
-/** the first line a cell shows, without initials, icons and words meant only for screen readers */
-export function words(cell: Element): string {
-  const lines = [""];
-  const walk = (n: Node, all: boolean) => {
-    if (n.nodeType === 3) { lines[lines.length - 1] += n.textContent; return; }
-    if (n.nodeType !== 1) return;
-    const e = n as HTMLElement;
-    if (/^(SVG|STYLE|SCRIPT|IMG|BUTTON)$/i.test(e.tagName) || (!all && (e.getAttribute("aria-hidden") === "true" || e.classList.contains("sr-only")))) return;
-    const block = BLOCK.test(e.tagName) || e.classList.contains("block");
-    if (block) lines.push("");
-    e.childNodes.forEach((c) => walk(c, all));
-    if (block) lines.push("");
-  };
-  const first = () => lines.map((l) => l.replace(/\s+/g, " ").trim()).find(Boolean) ?? "";
-  cell.childNodes.forEach((c) => walk(c, false));
-  if (first()) return first();
-  lines.splice(0, lines.length, ""); cell.childNodes.forEach((c) => walk(c, true));
-  return first();
-}
-
 const heads = (t: HTMLTableElement) => [...(t.tHead?.rows[0]?.cells ?? [])] as Cell[];
 const bodyRows = (t: HTMLTableElement) => [...t.tBodies[0].rows] as Row[];
 /** each cell remembers the column it was made in, so a moved column is still the same column */

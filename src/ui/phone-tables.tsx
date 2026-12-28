@@ -1,6 +1,6 @@
 "use client";
 import { useEffect } from "react";
-import { words } from "./table-tools";
+import { words } from "./cell-words";
 import "./phone.css";
 
 // Tables on a phone (owner, 28 Dec 2026: no overflow, easy to understand). A list too wide for the screen turns into one block
