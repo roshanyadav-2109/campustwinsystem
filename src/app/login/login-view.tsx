@@ -181,7 +181,7 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
       {pinSet && !message && <p role="status" className="mt-4 rounded-[8px] bg-[#e9f9ee] px-4 py-3 text-center text-[14px] font-medium text-[#17181b]">PIN saved. Sign in now.</p>}
       {message && <p role="alert" className="mt-4 rounded-[8px] bg-[#ffe8e8] px-4 py-3 text-center text-[14px] font-medium text-[#b00012]">{message}</p>}
       <form onSubmit={(e) => { e.preventDefault(); void next(); }} className="mt-7">
-        <div className="flex h-[60px] items-center rounded-[8px] bg-[#f3f4f6] pl-5 pr-[7px] focus-within:shadow-[inset_0_0_0_2px_var(--auth,#17181b)]">
+        <div className="flex h-[60px] items-center rounded-[8px] bg-[#f3f4f6] pl-5 pr-[7px] focus-within:bg-white focus-within:shadow-[inset_0_0_0_1.5px_#6b6e75]">
           <input type="email" required aria-label="Email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email"
             className="h-full min-w-0 flex-1 bg-transparent text-[17px] text-[#17181b] placeholder:text-[#666a72] outline-none" />
           <button type="submit" aria-label="Next" disabled={busy !== null} className={`flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[6px] ${MAIN}`}>
