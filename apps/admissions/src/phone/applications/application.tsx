@@ -1,3 +1,4 @@
+import { Icon } from "@/components/icons";
 import Link from "next/link";
 import { Dial, Letter } from "@/components/dash/marks";
 
@@ -10,7 +11,7 @@ export function PhoneApplication(p: { name: string; no: string; marks: number | 
     <div className="space-y-4">
       <section className="edge rounded-xl bg-white px-4 pb-4 pt-3 text-center">
         <div className="flex min-h-[44px] items-start justify-between">
-          <Link href="/applications" aria-label="All applications" className="-ml-2 flex h-10 w-10 items-center justify-center rounded-md active:bg-cx-hover"><svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg></Link>
+          <Link href="/applications" aria-label="All applications" className="-ml-2 flex h-10 w-10 items-center justify-center rounded-md active:bg-cx-hover"><Icon name="chevron-left" size={20} /></Link>
           {p.marks != null && <Dial value={p.marks} />}
         </div>
         <div className="-mt-8 flex justify-center"><Letter name={p.name} size={76} /></div>

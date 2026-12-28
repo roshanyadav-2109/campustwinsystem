@@ -1,3 +1,4 @@
+import { YearPicker } from "@/components/year-picker";
 import Link from "next/link";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
@@ -34,7 +35,7 @@ export default async function Ads({ searchParams }: { searchParams: Promise<{ by
   const phone = await onPhone();
   return (
     <div>
-      <PageHeader title="Reports" />
+      <PageHeader title="Reports"><YearPicker /></PageHeader>
       <ReportTabs />
       <Filters>
         <FilterBox name="by" label="Group by" icon="announcements" value={by} options={BY} />

@@ -20,7 +20,7 @@ export default async function FeeSettings() {
   const chosen = list.find((c) => c.chosen);
   const note = String((st as { offline_pay_note?: string | null } | null)?.offline_pay_note ?? "");
   return (
-    <div className="max-w-[1000px]">
+    <div>
       <ActionForm action={saveFeeSettings} className="space-y-4">
         <div className="grid items-start gap-4 lg:grid-cols-2">
           <Section title="Online fees" right={chosen?.gateway ? <Chip tone="ok">{chosen.gateway}</Chip> : <Chip tone="off">No gateway</Chip>}>

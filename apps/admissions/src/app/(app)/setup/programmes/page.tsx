@@ -38,7 +38,7 @@ function Fields({ p, campuses, departments }: { p?: Programme; campuses: string[
         {departments.length ? (
           <select id={`dept${k}`} name="department" defaultValue={p?.department ?? ""} className={inputCls}><option value="">None</option>{departments.map((c) => <option key={c} value={c}>{c}</option>)}</select>
         ) : <input id={`dept${k}`} name="department" maxLength={120} defaultValue={p?.department ?? ""} className={inputCls} />}</div>
-      <div><label htmlFor={`intake${k}`} className={labelCls}>Seats this cycle</label><input id={`intake${k}`} name="intake" type="number" min={1} max={20000} defaultValue={p?.intake ?? ""} className={inputCls} /></div>
+      <div><label htmlFor={`intake${k}`} className={labelCls}>Seats this session</label><input id={`intake${k}`} name="intake" type="number" min={1} max={20000} defaultValue={p?.intake ?? ""} className={inputCls} /></div>
       <div><label htmlFor={`fee${k}`} className={labelCls}>Application fee (₹)</label><input id={`fee${k}`} name="app_fee" type="number" min={0} max={100000} step={1} defaultValue={p?.app_fee ?? ""} className={inputCls} /></div>
       <div className="sm:col-span-2"><label htmlFor={`elig${k}`} className={labelCls}>Eligibility</label><input id={`elig${k}`} name="eligibility" maxLength={500} defaultValue={p?.eligibility ?? ""} placeholder="Class 12 with Physics, Chemistry and Maths, 50% (45% reserved categories)" className={inputCls} /></div>
       <div><label htmlFor={`sort${k}`} className={labelCls}>Order in lists</label><input id={`sort${k}`} name="sort" type="number" min={0} max={999} defaultValue={p?.sort ?? 100} className={inputCls} /></div>

@@ -1,3 +1,5 @@
+import { sessionOf } from "@/lib/session";
+import { YearPicker } from "@/components/year-picker";
 import Link from "next/link";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
@@ -30,11 +32,10 @@ export default async function Leads({ searchParams }: { searchParams: Promise<SP
   const sp = await searchParams;
   const page = Math.max(0, Number(sp.p ?? 0) || 0);
   const db = loose(ctx.db);
-  const [programmes, sources, people, { data: cyc }] = await Promise.all([
+  const [programmes, sources, people, cycle] = await Promise.all([
     programmesOf(ctx), sourcesOf(ctx), peopleOf(ctx),
-    db.from("cycle").select("id, name").eq("org_id", ctx.org.id).eq("is_current", true).maybeSingle(),
+    sessionOf(ctx),
   ]);
-  const cycle = cyc as { id: number; name: string } | null;
   const names = new Map(people.map((p) => [p.user_id, p.name]));
 
   let q = db.from("lead")
@@ -88,7 +89,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<SP
   const phone = await onPhone();
   return (
     <div>
-      <PageHeader title="Enquiries">
+      <PageHeader title="Enquiries"><YearPicker />
         {!phone && <a href={`/leads/export${qs(0).slice("/leads".length)}`} className={btnGhost}>Export</a>}
         {ctx.isCounsellor && <Link href="/leads/new" className={btnPrimary}>Add enquiry</Link>}
       </PageHeader>

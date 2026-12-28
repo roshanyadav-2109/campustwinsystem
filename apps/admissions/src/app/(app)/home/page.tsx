@@ -4,6 +4,7 @@ import { loose } from "@/lib/loose";
 import { programmesOf } from "@/lib/data";
 import { dashboardOf, type DashQuery } from "@/lib/dashboard";
 import { Dashboard } from "@/components/dash/dashboard";
+import { YearPicker } from "@/components/year-picker";
 import { onPhone } from "@/phone/on-phone";
 import { PhoneHome } from "@/phone/home/home";
 import { Section, linkCls } from "@/components/ui";
@@ -38,7 +39,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Das
           </ol>
         </Section></div>
       )}
-      {d && (phone ? <PhoneHome d={d} canAdd={ctx.isCounsellor} head={ctx.isHead} /> : <Dashboard d={d} canAdd={ctx.isCounsellor} head={ctx.isHead} />)}
+      {d && (phone ? <PhoneHome d={d} canAdd={ctx.isCounsellor} head={ctx.isHead} year={<YearPicker />} /> : <Dashboard d={d} canAdd={ctx.isCounsellor} head={ctx.isHead} year={<YearPicker />} />)}
     </div>
   );
 }

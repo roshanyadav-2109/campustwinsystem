@@ -1,3 +1,4 @@
+import { YearPicker } from "@/components/year-picker";
 import Link from "next/link";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
@@ -31,7 +32,7 @@ export default async function Offers({ searchParams }: { searchParams: Promise<{
   const phone = await onPhone();
   return (
     <div>
-      <PageHeader title="Offers">
+      <PageHeader title="Offers"><YearPicker />
         <Link href="/selection/rounds" className={btnGhost}>Merit rounds</Link>
       </PageHeader>
       <Filters>

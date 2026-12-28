@@ -1,3 +1,5 @@
+import { sessionOf } from "@/lib/session";
+import { YearPicker } from "@/components/year-picker";
 import Link from "next/link";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
@@ -26,7 +28,7 @@ export default async function Cap({ searchParams }: { searchParams: Promise<{ pr
   const progId = /^\d{1,18}$/.test(sp.programme ?? "") ? Number(sp.programme) : null;
   const programmes = await programmesOf(ctx);
   let q = loose(ctx.db).from("cap_allotment").select("id, programme_id, round_label, cap_ref, full_name, email, phone, category, seat_category, quota, score, application_id, lead_id, status, reported_at")
-    .eq("org_id", ctx.org.id);
+    .eq("org_id", ctx.org.id).eq("cycle_id", (await sessionOf(ctx))?.id ?? -1);
   if (progId) q = q.eq("programme_id", progId);
   const { data } = await q.order("programme_id").order("round_label").order("full_name").limit(1000);
   const rows = (data ?? []) as CapRow[];
@@ -54,7 +56,7 @@ export default async function Cap({ searchParams }: { searchParams: Promise<{ pr
   const phone = await onPhone();
   return (
     <div>
-      <PageHeader title="State counselling">
+      <PageHeader title="State counselling"><YearPicker />
         {ctx.isHead && (
           <Panel button="Import list" title="Import an allotment list" className={btnPrimary}>
             <CapImportForm programmes={programmes.map((p) => ({ id: p.id, name: p.name }))} />

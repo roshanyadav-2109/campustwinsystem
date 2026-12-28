@@ -1,3 +1,4 @@
+import { YearPicker } from "@/components/year-picker";
 import { requireOffice } from "@/lib/context";
 import { logAudit } from "@/lib/access";
 import { sourcesOf } from "@/lib/data";
@@ -48,7 +49,7 @@ export default async function BySource({ searchParams }: { searchParams: Promise
   };
   return (
     <div>
-      <PageHeader title="Reports">
+      <PageHeader title="Reports"><YearPicker />
         <a href={csv} className={btnGhost}>Export</a>
       </PageHeader>
       <ReportTabs />
@@ -68,7 +69,7 @@ export default async function BySource({ searchParams }: { searchParams: Promise
               <Section title="Admitted"><BarRows wide colour="#16a765" rows={[...rows].sort((a, b) => b.admitted - a.admitted).slice(0, 8).map((r) => ({ key: r.key, label: name(r), value: r.admitted }))} /></Section>
             )}
           </div>
-          <Section flush className="pt-4">
+          <Section flush className="pt-4 [&_td]:!px-1.5 [&_th]:!px-1.5">
             <Table head={[{ label: head }, { label: "Enquiries", right: true }, { label: "Contacted", right: true, hide: true }, { label: "Interested", right: true, hide: true }, { label: "Visited", right: true, hide: true },
               { label: "Applied", right: true, hide: true }, { label: "Fee paid", right: true, hide: true }, { label: "Offered", right: true, hide: true }, { label: "Admitted", right: true }, { label: "Lost", right: true, hide: true },
               ...(spendKnown ? [{ label: "Spent", right: true, hide: true }, { label: "Per admission", right: true, hide: true }] : [])]}>

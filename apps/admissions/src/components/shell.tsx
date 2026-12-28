@@ -8,7 +8,9 @@ import { switchOrg } from "@/app/(app)/actions";
 import { Toaster, ActionForm } from "@/components/action-form";
 import { TableTools } from "@/components/table-tools";
 import { NAV, GROUP_ORDER } from "@/lib/nav";
-import { aiOf } from "@/lib/ai";
+import { aiOf, rupees } from "@/lib/ai";
+import { RechargeForm } from "@/components/ai-offer";
+import { Panel } from "@/components/panel";
 import { Face } from "@/components/dash/marks";
 
 import { ROLE_NAME, progWord } from "@/lib/roles";
@@ -17,12 +19,13 @@ function roleLabel(ctx: Ctx) {
   return names.length ? names.join(", ") : "Signed in";
 }
 
-const GROUP_ICON: Record<string, IconName> = { Enquiries: "guardians", Applications: "exams", Selection: "classes", Offers: "admissions", Reports: "overview", "Set-up": "settings", Organisation: "institution" };
+const GROUP_ICON: Record<string, IconName> = { Enquiries: "guardians", Applications: "files", Selection: "ranking", Offers: "gift", Reports: "overview", AI: "sparkle", "Set-up": "settings", Organisation: "institution" };
 
-// White top bar, a slim blue rail with one mark for each part of the work, and the white work area.
+// One blue frame (top bar and side bar together, as in CampusTwin) around the white work area. The person sits at the foot of the side bar,
+// the AI wallet with its recharge in the top bar.
 export async function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }) {
   const ai = ctx.isHead ? await aiOf(ctx) : null;
-  const visible = NAV.filter((e) => e.show(ctx) && (e.href !== "/ai" || ai));
+  const visible = NAV.filter((e) => e.show(ctx));
   const groups: RailGroup[] = [
     { label: "Home", icon: "home", items: [{ href: "/home", icon: "home", label: "Home", exact: true }] },
     ...GROUP_ORDER.map((g) => ({
@@ -31,52 +34,60 @@ export async function Shell({ ctx, children }: { ctx: Ctx; children: React.React
     })).filter((g) => g.items.length > 0),
   ];
 
+  const account = (drop: string, size: number) => (
+    <details className="relative">
+      <summary aria-label="My account" title={ctx.email ?? undefined} className="flex cursor-pointer list-none items-center justify-center rounded-full ring-white/50 hover:ring-4"><Face name={ctx.email ?? "Account"} size={size} /></summary>
+      <div className={`edge absolute z-50 w-64 overflow-hidden rounded-xl bg-white py-1 text-cx-text shadow-[0_8px_28px_rgb(20_40_90/0.16)] ${drop}`}>
+        <p className="truncate px-3 pt-2 text-[13px] font-medium">{ctx.email ?? "Account"}</p>
+        <p className="px-3 pb-2 text-[12.5px] text-cx-muted">{roleLabel(ctx)}</p>
+        <Link href="/devices" className="flex items-center gap-2 px-3 py-2 text-[13px] hover:bg-cx-raised"><Icon name="laptop" size={17} />My devices</Link>
+        <form action="/auth/signout" method="post"><button className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised"><Icon name="sign-out" size={17} />Sign out</button></form>
+      </div>
+    </details>
+  );
+
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b-[0.5px] border-cx-edge bg-white px-3 text-cx-text sm:px-5">
+      <header className="frame-blue sticky top-0 z-30 flex h-14 items-center gap-3 px-3 sm:px-5 lg:ml-[84px]">
+        <span aria-hidden="true" className="frame-blue frame-corner hidden lg:block" />
         <PhoneMenu groups={groups} />
         <Link href="/home" className="flex shrink-0 items-baseline gap-1.5">
           <span className="text-[18px] font-bold tracking-[-0.03em]">Eternity</span>
-          <span className="hidden text-[18px] tracking-[-0.02em] text-cx-blue sm:inline">Admissions</span>
+          <span className="hidden text-[18px] tracking-[-0.02em] text-white/85 sm:inline">Admissions</span>
         </Link>
         {ctx.isOffice && (
-          <form action="/leads" className="edge relative mx-auto hidden h-9 w-full max-w-[420px] items-center rounded-lg md:flex" role="search">
-            <input name="q" placeholder="Search name, phone or number" aria-label="Search enquiries" className="h-full w-full rounded-lg bg-transparent pl-4 pr-10 text-[13px] text-cx-text placeholder:text-cx-muted outline-none" />
-            <button aria-label="Search" className="absolute right-1 flex h-7 w-7 items-center justify-center rounded-full text-cx-text hover:bg-cx-hover"><Icon name="search" size={15} /></button>
+          <form action="/leads" className="relative mx-auto hidden h-9 w-full max-w-[420px] items-center rounded-lg bg-white/15 focus-within:bg-white/25 md:flex" role="search">
+            <input name="q" placeholder="Search name, phone or number" aria-label="Search enquiries" className="h-full w-full rounded-lg bg-transparent pl-4 pr-10 text-[13px] text-white placeholder:text-white/80 outline-none" />
+            <button aria-label="Search" className="absolute right-1 flex h-7 w-7 items-center justify-center rounded-md hover:bg-white/15"><Icon name="search" size={15} /></button>
           </form>
         )}
-        <div className="ml-auto flex min-w-0 items-center gap-2 md:ml-0">
+        <div className="ml-auto flex min-w-0 items-center gap-2 md:ml-0 md:gap-3">
+          {ai && (
+            <span className="flex shrink-0 items-center rounded-md bg-white/15">
+              <Link href="/ai" title="AI wallet" className="flex h-9 items-center gap-2 rounded-l-md pl-2.5 pr-3 hover:bg-white/10"><Icon name="sparkle" size={17} /><span className="text-[13px] font-semibold tabular-nums">{rupees(ai.balance_paise ?? 0)}</span><span className="hidden text-[12.5px] tabular-nums text-white/85 2xl:inline">{(ai.tokens_left ?? 0).toLocaleString("en-IN")} tokens</span></Link>
+              <Panel button="Recharge" title="Recharge wallet" className="hidden h-9 rounded-md bg-white px-3 text-[13px] font-semibold text-[#0f5cae] hover:bg-[#eaf3ff] sm:block"><RechargeForm s={ai} /></Panel>
+            </span>
+          )}
           {ctx.isOffice && <Link href="/leads" aria-label="Search enquiries" className="flex h-9 w-9 items-center justify-center rounded-lg md:hidden"><Icon name="search" size={19} /></Link>}
           {ctx.orgs.length > 1 ? (
             <ActionForm action={switchOrg} className="flex items-center gap-2">
               <label htmlFor="org" className="sr-only">Organisation</label>
-              <select id="org" name="org" defaultValue={ctx.org.id} className="max-w-[220px] truncate edge h-8 rounded-md bg-white px-2 text-[13px] text-cx-text">
+              <select id="org" name="org" defaultValue={ctx.org.id} className="h-8 max-w-[200px] truncate rounded-md bg-white px-2 text-[13px] text-cx-text">
                 {ctx.orgs.map((o) => <option key={o.id} value={o.id} className="text-cx-text">{o.name}</option>)}
               </select>
-              <button className="edge h-8 rounded-md px-2.5 text-[12.5px] hover:bg-cx-hover">Open</button>
+              <button className="h-8 rounded-md bg-white/15 px-2.5 text-[12.5px] hover:bg-white/25">Open</button>
             </ActionForm>
           ) : (
-            <span className="hidden max-w-[220px] truncate text-[13px] text-cx-text-2 xl:inline">{ctx.org.name}</span>
+            <span className="hidden max-w-[220px] truncate text-[13px] text-white/90 xl:inline">{ctx.org.name}</span>
           )}
-          <span className="[&>details>summary]:!text-cx-text-2 [&>details>summary:hover]:!bg-cx-hover"><ProductSwitcher current="admissions" currentOrg={ctx.org.id} /></span>
-          <details className="relative">
-            <summary aria-label="My account" className="flex cursor-pointer list-none items-center rounded-full"><Face name={ctx.email ?? "Account"} size={32} /></summary>
-            <div className="absolute right-0 edge mt-2 w-60 overflow-hidden rounded-xl bg-white py-1 text-cx-text">
-              <p className="truncate px-3 pt-2 text-[13px] font-medium">{ctx.email ?? "Account"}</p>
-              <p className="px-3 pb-2 text-[12.5px] text-cx-muted">{roleLabel(ctx)}</p>
-              <form action="/auth/signout" method="post">
-                <button className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised">
-                  <Icon name="sign-out" size={16} /> Sign out
-                </button>
-              </form>
-            </div>
-          </details>
+          <ProductSwitcher current="admissions" currentOrg={ctx.org.id} />
+          <span className="lg:hidden">{account("right-0 top-full mt-2", 32)}</span>
         </div>
       </header>
 
-      <Rail groups={groups} />
-      <div className="lg:pl-[60px]">
-        <main className="mx-auto w-full max-w-[1480px] min-w-0 px-4 pb-12 pt-5 sm:px-6">
+      <Rail groups={groups} foot={account("bottom-0 left-[calc(100%+22px)]", 38)} />
+      <div className="lg:pl-[84px]">
+        <main className="w-full min-w-0 px-4 pb-12 pt-5 sm:px-6">
           {ctx.readOnly && (
             <p role="status" className="mb-4 edge rounded-lg bg-white px-4 py-2.5 text-[13.5px] text-cx-text-2">
               <b className="font-semibold text-cx-text">Eternity Admissions is read-only for this institution.</b> The trial or plan has ended. Everything can be read and nothing has been deleted.{" "}

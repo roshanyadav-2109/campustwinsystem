@@ -1,3 +1,4 @@
+import { Icon } from "@/components/icons";
 import Link from "next/link";
 import { PhoneGroup, PhoneRow } from "@/phone/list";
 
@@ -11,7 +12,7 @@ export function PhoneScholarship<A extends App>({ name, value, chip, numbers, bu
     <div className="space-y-4">
       <section className="edge rounded-xl bg-white px-4 pb-4 pt-3">
         <div className="flex items-center justify-between gap-3">
-          <Link href="/scholarships" aria-label="All scholarships" className="-ml-2 flex h-10 w-10 items-center justify-center rounded-md active:bg-cx-hover"><svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg></Link>
+          <Link href="/scholarships" aria-label="All scholarships" className="-ml-2 flex h-10 w-10 items-center justify-center rounded-md active:bg-cx-hover"><Icon name="chevron-left" size={20} /></Link>
           {chip}
         </div>
         <h1 className="mt-1 break-words text-[21px] font-semibold leading-7 tracking-[-0.02em]">{name}</h1>

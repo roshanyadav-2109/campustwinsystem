@@ -38,7 +38,7 @@ export default async function SendMany({ searchParams }: { searchParams: Promise
     <div><label htmlFor={`f-${k}`} className={labelCls}>{label}</label><input id={`f-${k}`} name={k} defaultValue={v(k)} className={inputCls} {...props} /></div>
   );
   return (
-    <div className="grid max-w-[1180px] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
       <Section title="Who">
         <form action="/messages/send" className="space-y-4">
           <input type="hidden" name="go" value="1" />

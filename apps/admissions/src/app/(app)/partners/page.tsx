@@ -45,7 +45,7 @@ export default async function Partners() {
         ) : <Empty>No partners yet</Empty>}
       </Section>}
       {portal && (
-        <Section title="Partner sign-in page" className="max-w-[640px]">
+        <Section title="Partner sign-in page">
           <input readOnly aria-label="Partner sign-in page" value={portal} className={`${inputCls} text-[12.5px]`} />
         </Section>
       )}

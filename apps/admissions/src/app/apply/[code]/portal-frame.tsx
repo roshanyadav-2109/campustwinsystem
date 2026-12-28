@@ -1,5 +1,6 @@
 // The frame and small pieces of the public pages (applicants, families, partners): the institution's name big at the top and one
 // column in the middle of a white screen. No Eternity product bar: these people are not office users.
+import { Icon } from "@/components/icons";
 export const field = "edge h-11 w-full rounded-md bg-white px-3 text-[16px] text-cx-text outline-none placeholder:text-cx-faint focus:ring-2 focus:ring-cx-blue/40 disabled:bg-cx-raised [textarea&]:h-auto [textarea&]:py-2.5";
 export const label = "mb-1.5 block text-[13.5px] font-medium text-cx-text";
 const big = "inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md px-4 text-[15px] font-medium transition-colors disabled:cursor-default disabled:opacity-50 ";
@@ -25,7 +26,7 @@ export function PortalFrame({ name, title, children, signOut, wide }: { name: st
   );
 }
 
-const Mark = ({ size }: { size: number }) => <svg width={size} height={size} viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 6.4l2.4 2.3 4.6-5" /></svg>;
+const Mark = ({ size }: { size: number }) => <Icon name="check" size={size} />;
 
 /** How far the person has got: a tick for each step done, the next one in blue. */
 export function Steps({ items }: { items: [string, boolean][] }) {

@@ -1,3 +1,4 @@
+import { YearPicker } from "@/components/year-picker";
 import { requireOffice } from "@/lib/context";
 import { funnelOf, reached } from "@/lib/funnel";
 import { sourcesOf } from "@/lib/data";
@@ -21,7 +22,7 @@ export default async function Reports() {
   const ctx = await requireOffice();
   const [f, known] = await Promise.all([funnelOf(ctx), sourcesOf(ctx)]);
   await logAudit(ctx, "view", "funnel", "report", null, f?.cycle ?? null);
-  if (!f || !f.total) return (<div><PageHeader title="Reports" sub={f?.cycle ?? undefined} /><ReportTabs /><Section><Empty>No enquiries in this cycle yet</Empty></Section></div>);
+  if (!f || !f.total) return (<div><PageHeader title="Reports"><YearPicker /></PageHeader><ReportTabs /><Section><Empty>No enquiries in this session yet</Empty></Section></div>);
   const lost = f.stages.lost ?? 0;
   const source = (name: string) => <span className="flex min-w-0 items-center gap-2.5"><SourceMark kind={known.find((s) => s.name === name)?.kind ?? "other"} name={name} /><span className="truncate">{name}</span></span>;
   const top = [...f.sources].sort((a, b) => b.leads - a.leads).slice(0, 5);
@@ -29,7 +30,7 @@ export default async function Reports() {
   const phone = await onPhone();
   return (
     <div>
-      <PageHeader title="Reports" sub={f.cycle} />
+      <PageHeader title="Reports"><YearPicker /></PageHeader>
       <ReportTabs />
       <div className={kpiStrip}>
         <Kpi label="Enquiries" value={f.total.toLocaleString("en-IN")} />

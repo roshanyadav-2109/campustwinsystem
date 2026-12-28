@@ -1,3 +1,5 @@
+import { sessionOf } from "@/lib/session";
+import { YearPicker } from "@/components/year-picker";
 import Link from "next/link";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
@@ -23,8 +25,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const page = Math.max(0, Number(sp.p ?? 0) || 0);
   const db = loose(ctx.db);
-  const { data: cyc } = await db.from("cycle").select("id, name").eq("org_id", ctx.org.id).eq("is_current", true).maybeSingle();
-  const cycle = cyc as { id: number; name: string } | null;
+  const cycle = await sessionOf(ctx);
   let q = db.from("application").select("id, app_no, full_name, phone, category, status, submitted_at, last_exam_pct, result_awaited, fee_status, docs_ok, p1:programme!application_programme1_id_fkey(code), form:form!application_form_id_fkey(name)")
     .eq("org_id", ctx.org.id).neq("status", "draft");
   if (cycle) q = q.eq("cycle_id", cycle.id);
@@ -43,7 +44,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
   const COUNTS = [["submitted", "To check", "#2784ee"], ["under_review", "Checking", "#6d3be8"], ["returned", "Sent back", "#d97706"], ["verified", "Checked", "#16a765"]];
   return (
     <div>
-      <PageHeader title="Applications" sub={cycle?.name} />
+      <PageHeader title="Applications"><YearPicker /></PageHeader>
       {!phone && (
         <div className={kpiStrip}>
           <Kpi label="To check" value={n("submitted")} />

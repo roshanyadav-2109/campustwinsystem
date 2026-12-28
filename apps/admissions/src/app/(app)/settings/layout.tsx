@@ -4,12 +4,13 @@ import { Tabs } from "@/components/tabs";
 
 // Settings shell (admissions head): the institution and admission cycles, team and roles, access log, audit trail.
 export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
-  const ctx = await requireHead();
+  await requireHead();
   return (
     <div>
-      <PageHeader title="Settings" sub={ctx.org.name} />
+      <PageHeader title="Settings" />
       <Tabs items={[
         { href: "/settings/institution", label: "Institution" },
+        { href: "/settings/sessions", label: "Sessions" },
         { href: "/settings/fees", label: "Fees" },
         { href: "/settings/offers", label: "Offers" },
         { href: "/settings/channels", label: "Messages and links" },

@@ -1,3 +1,4 @@
+import { YearPicker } from "@/components/year-picker";
 import Link from "next/link";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
@@ -47,7 +48,7 @@ export default async function Custom({ searchParams }: { searchParams: Promise<{
   const phone = await onPhone();
   return (
     <div>
-      <PageHeader title="Reports">{save}</PageHeader>
+      <PageHeader title="Reports"><YearPicker />{save}</PageHeader>
       <ReportTabs />
       <div className="space-y-4">
         {phone && list.length > 0 && <PhoneSaved list={list} schedule={SCHEDULE} />}

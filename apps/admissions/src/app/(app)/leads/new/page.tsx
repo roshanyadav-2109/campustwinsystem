@@ -13,7 +13,7 @@ export default async function NewLead() {
   const ctx = await requireCounsellor();
   const [programmes, sources, counsellors] = await Promise.all([programmesOf(ctx), sourcesOf(ctx), ctx.isHead ? counsellorsOf(ctx) : Promise.resolve([])]);
   return (
-    <div className="max-w-[1140px]">
+    <div>
       <PageHeader title="New enquiry" back={{ href: "/leads", label: "All enquiries" }} />
       <ActionForm action={addLead} className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0">

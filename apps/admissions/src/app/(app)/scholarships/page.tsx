@@ -1,3 +1,5 @@
+import { sessionOf } from "@/lib/session";
+import { YearPicker } from "@/components/year-picker";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { programmesOf, peopleOf } from "@/lib/data";
@@ -20,7 +22,7 @@ export default async function Scholarships() {
   const ctx = await requireOffice();
   const db = loose(ctx.db);
   const [{ data }, { data: counts }, programmes, people] = await Promise.all([
-    db.from("scholarship").select("id, name, kind, about, award_kind, award_value, years, renewal, seats, budget, programme_ids, rules, docs, committee, opens_on, closes_on, status").eq("org_id", ctx.org.id).order("name"),
+    db.from("scholarship").select("id, name, kind, about, award_kind, award_value, years, renewal, seats, budget, programme_ids, rules, docs, committee, opens_on, closes_on, status").eq("org_id", ctx.org.id).eq("cycle_id", (await sessionOf(ctx))?.id ?? -1).order("name"),
     db.rpc("scholarship_counts", { p_org: ctx.org.id }), programmesOf(ctx), peopleOf(ctx),
   ]);
   const list = (data ?? []) as Sch[];
@@ -28,7 +30,7 @@ export default async function Scholarships() {
   const phone = await onPhone();
   return (
     <div>
-      <PageHeader title="Scholarships">
+      <PageHeader title="Scholarships"><YearPicker />
         {ctx.isHead && (
           <Panel button="Add scholarship" title="Add scholarship" className={btnPrimary} wide>
             <ActionForm action={saveScholarship} className="space-y-4">

@@ -62,7 +62,7 @@ export default async function Devices() {
       </Section>
       )}
       {ctx.isCounsellor && (
-        <Section title="Calling line" className="mt-4 max-w-[560px]" right={
+        <Section title="Calling line" className="mt-4" right={
           <Panel button="Change" title="Calling line">
             <ActionForm action={setLine} className="space-y-4">
               <div><label htmlFor="line-phone" className={labelCls}>Your phone or softphone number</label><input id="line-phone" name="phone" defaultValue={myLine?.phone ?? ""} inputMode="tel" className={inputCls} /></div>

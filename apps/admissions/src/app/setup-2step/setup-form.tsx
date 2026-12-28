@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "@/components/icons";
 import { useState } from "react";
 import { totpEnrolStart, totpEnrolVerify } from "@/lib/auth/actions";
 import { inputCls, labelCls, btnPrimary } from "@/components/ui";
@@ -32,7 +33,7 @@ export function SetupForm({ next }: { next: string }) {
   if (codes) {
     return (
       <div className="space-y-4">
-        <p role="status" className="flex items-center gap-3 text-[16px] font-semibold text-cx-text"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#16a765] text-white"><svg width="18" height="18" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M2.5 6.4l2.4 2.3 4.6-5" /></svg></span>Second step is set up</p>
+        <p role="status" className="flex items-center gap-3 text-[16px] font-semibold text-cx-text"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#16a765] text-white"><Icon name="check" size={18} /></span>Second step is set up</p>
         {codes.length > 0 && (
           <>
             <p className="text-[13.5px] leading-6 text-cx-text-2">Save these backup codes. They are shown only now.</p>

@@ -1,3 +1,4 @@
+import { Icon } from "@/components/icons";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireOffice } from "@/lib/context";
@@ -14,7 +15,9 @@ import { PageHeader, Section, Empty, Facts, inputCls, labelCls, btnPrimary, btnG
 import { Panel } from "@/components/panel";
 import { Interest, Staff } from "@/components/people";
 import { ActionMark, Dial, Letter, SourceMark, StageChip } from "@/components/dash/marks";
-import { AiButton } from "@/components/ai-parts";
+import { AiButton, AiMark } from "@/components/ai-parts";
+import { Climb } from "@/components/dash/climb";
+import { AiOffer } from "@/components/ai-offer";
 import { aiOf } from "@/lib/ai";
 import { ActionForm, Submit } from "@/components/action-form";
 import { LeadFields, type LeadValues } from "../lead-fields";
@@ -108,7 +111,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                 <a href={lead.phone ? `tel:+${lead.phone.length === 10 ? "91" + lead.phone : lead.phone}` : undefined} className="flex flex-col items-center gap-1.5 rounded-md py-1.5 hover:bg-cx-hover"><ActionMark kind="call" size={38} />Call</a>
                 <a href={lead.phone ? `https://wa.me/${lead.phone.length === 10 ? "91" + lead.phone : lead.phone}` : undefined} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-1.5 rounded-md py-1.5 hover:bg-cx-hover"><ActionMark kind="whatsapp" size={38} />WhatsApp</a>
                 <Panel className="flex flex-col items-center gap-1.5 rounded-md py-1.5 hover:bg-cx-hover" title={`Message ${lead.full_name}`} button={<><ActionMark kind="email" size={38} />Message</>}>
-                  <MessageBox ctx={ctx} leadId={lead.id} optedOutAt={lead.opted_out_at} optedOutBy={lead.opted_out_by} write={has("ready_reply") ? <AiButton action={aiWrite} lead={lead.id} into="msg-body" quiet>Write for me</AiButton> : undefined} />
+                  <MessageBox ctx={ctx} leadId={lead.id} optedOutAt={lead.opted_out_at} optedOutBy={lead.opted_out_by} write={has("ready_reply") ? <AiButton action={aiWrite} lead={lead.id} into="msg-body" quiet>Write for me</AiButton> : <AiOffer f="ready_reply" quiet>Write for me</AiOffer>} />
                 </Panel>
                 <Panel className="flex flex-col items-center gap-1.5 rounded-md py-1.5 hover:bg-cx-hover" title="Log a visit, message or note" button={<><ActionMark kind="note" size={38} />Log</>}>
                   <ActionForm action={logActivity} reset className="space-y-4">
@@ -160,7 +163,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   );
   const callNow = (
     <div className="flex flex-wrap gap-2">
-                  {has("ai_calling") && lead.phone && !lead.opted_out_at && <AiButton action={aiCall} lead={lead.id}>AI call</AiButton>}
+                  {lead.phone && !lead.opted_out_at && (has("ai_calling") ? <AiButton action={aiCall} lead={lead.id}>AI call</AiButton> : <AiOffer f="ai_calling">AI call</AiOffer>)}
                   {call?.provider && call.my_line && lead.phone && <ActionForm action={clickToCall}><input type="hidden" name="lead" value={lead.id} /><Submit className={btnGhost} pending="Calling">Call through {call.provider}</Submit></ActionForm>}
                   <Panel button="Log a call" title="Log a call" className={btnPrimary}><CallBox leadId={lead.id} /></Panel>
                 </div>
@@ -183,9 +186,10 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                         <div className="flex flex-wrap items-baseline justify-between gap-x-4"><p className="text-[13.5px] font-medium">{what}</p><time className="text-[12.5px] text-cx-muted">{when(a.at)}</time></div>
                         <p className="text-[12.5px] text-cx-muted">{[a.by_name, talk].filter(Boolean).join(", ")}</p>
                         {a.note && <p className="mt-1.5 whitespace-pre-line break-words rounded-md bg-[#f6f7fb] px-3 py-2 text-[13.5px]">{a.note}</p>}
+                        {a.kind === "call" && !!a.detail?.summary && <p className="mt-1.5 rounded-md bg-[#f1f7ff] px-3 py-2.5 text-[13.5px] leading-5"><AiMark size={14} /> {String(a.detail.summary)}</p>}
                         {a.kind === "call" && a.recording_url && (
                           <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[13px]"><a href={a.recording_url} target="_blank" rel="noopener noreferrer" className={linkCls}>Play recording</a>
-                            {has("call_summary") && canWork && <AiButton action={aiSummary} lead={lead.id} item={a.id} quiet>Sum up this call</AiButton>}</div>
+                            {canWork && !a.detail?.summary && (has("call_summary") ? <AiButton action={aiSummary} lead={lead.id} item={a.id} quiet>Sum up this call</AiButton> : <AiOffer f="call_summary" quiet>Sum up this call</AiOffer>)}</div>
                         )}
                       </div>
                     </li>
@@ -237,21 +241,8 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
 
         <div className="min-w-0 space-y-4">
           <section aria-label="Journey" className="edge overflow-x-auto rounded-xl bg-white px-3 py-5">
-            <ol className="flex min-w-[560px]">
-              {steps.map(([k, n], i) => {
-                const done = i <= lastAt, last = i === lastAt;
-                return (
-                  <li key={k} aria-current={last ? "step" : undefined} className="relative flex-1 text-center">
-                    {i > 0 && <span aria-hidden="true" className={`absolute right-1/2 top-[13px] mr-[16px] h-[2px] w-[calc(100%-32px)] ${done ? "bg-cx-blue" : "bg-[#dfe3ec]"}`} />}
-                    <span className={`relative mx-auto flex h-7 w-7 items-center justify-center rounded-full ${done ? (k === "admitted" ? "bg-[#16a765]" : "bg-cx-blue") + " text-white" : "bg-[#e9ecf3] text-[#8a90a0]"}`}>
-                      {done ? <svg width="13" height="13" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M2.5 6.4l2.4 2.3 4.6-5" /></svg> : <span className="h-2 w-2 rounded-full bg-current" />}
-                    </span>
-                    <span className={`mt-2 block text-[13px] ${last ? "font-semibold" : done ? "font-medium" : "text-cx-muted"}`}>{n}</span>
-                    <span className="block text-[12px] text-cx-muted">{done && reached.has(k) ? fmtDate(reached.get(k)!.slice(0, 10)) : ""}</span>
-                  </li>
-                );
-              })}
-            </ol>
+            <h2 className="mb-1 px-2 text-[16px] font-semibold tracking-[-0.01em]">Journey</h2>
+            <Climb steps={steps} at={lastAt} reached={reached} lost={lead.stage === "lost" ? "Lost" : null} />
           </section>
 
           <div className="edge grid overflow-hidden rounded-xl bg-white sm:grid-cols-[auto_minmax(0,1fr)]">

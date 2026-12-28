@@ -27,10 +27,11 @@ export async function createClient() {
   const domain = cookieDomainForHost((await headers()).get("host"));
   // the device (SHA-256 of its cookie) goes with every data call, so the audit trail can name it (adm._log)
   const dev = cookieStore.get(DEVICE_COOKIE)?.value ?? "";
-  const devHeader = KEY_RE.test(dev) ? { "x-campustwin-device": await deviceHash(dev) } : undefined;
+  const ses = cookieStore.get("adm_session")?.value ?? ""; // the admission session on the screen (lib/session.ts)
+  const extra: Record<string, string> = { ...(KEY_RE.test(dev) ? { "x-campustwin-device": await deviceHash(dev) } : {}), ...(/^\d{1,15}$/.test(ses) ? { "x-adm-session": ses } : {}) };
   return createServerClient<Database, "adm">(SUPABASE_URL, SUPABASE_ANON_KEY, {
     db: { schema: "adm" },
-    ...(devHeader ? { global: { headers: devHeader } } : {}),
+    ...(Object.keys(extra).length ? { global: { headers: extra } } : {}),
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (list) => {

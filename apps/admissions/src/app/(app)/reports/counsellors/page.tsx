@@ -1,3 +1,4 @@
+import { YearPicker } from "@/components/year-picker";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { counsellorsOf } from "@/lib/data";
@@ -38,14 +39,14 @@ export default async function Counsellors({ searchParams }: { searchParams: Prom
   const phone = await onPhone();
   return (
     <div>
-      <PageHeader title="Reports">
+      <PageHeader title="Reports"><YearPicker />
         {ctx.isHead && (
           <Panel button="Set target" title="Set a target" className={btnPrimary}>
             <ActionForm action={saveTarget} reset className="space-y-3">
               <div><label htmlFor="t-user" className={labelCls}>Counsellor<span className="text-cx-bad" aria-hidden="true"> *</span></label>
                 <select id="t-user" name="user_id" required defaultValue="" className={inputCls}><option value="">Choose</option>{people.map((p) => <option key={p.user_id} value={p.user_id}>{p.name}</option>)}</select></div>
               <div><label htmlFor="t-month" className={labelCls}>Month</label><input id="t-month" name="month" type="month" defaultValue={thisMonth} className={inputCls} />
-                <p className="mt-1 text-[12.5px] text-cx-muted">Empty month means the whole cycle</p></div>
+                <p className="mt-1 text-[12.5px] text-cx-muted">Empty month means the whole session</p></div>
               <div className="grid grid-cols-2 gap-3">
                 <div><label htmlFor="t-leads" className={labelCls}>New enquiries</label><input id="t-leads" name="leads" type="number" min={0} className={inputCls} /></div>
                 <div><label htmlFor="t-calls" className={labelCls}>Calls</label><input id="t-calls" name="calls" type="number" min={0} className={inputCls} /></div>

@@ -1,3 +1,5 @@
+import { sessionOf } from "@/lib/session";
+import { YearPicker } from "@/components/year-picker";
 import Link from "next/link";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
@@ -25,7 +27,7 @@ export default async function Slots() {
   const ctx = await requireOffice();
   const db = loose(ctx.db);
   const [{ data }, { data: bk }, programmes, people] = await Promise.all([
-    db.from("slot").select("id, kind, programme_id, title, starts_at, ends_at, venue, online_link, capacity, panel, criteria, is_open").eq("org_id", ctx.org.id).order("starts_at", { ascending: true }).limit(500),
+    db.from("slot").select("id, kind, programme_id, title, starts_at, ends_at, venue, online_link, capacity, panel, criteria, is_open").eq("org_id", ctx.org.id).eq("cycle_id", (await sessionOf(ctx))?.id ?? -1).order("starts_at", { ascending: true }).limit(500),
     db.from("booking").select("slot_id").eq("org_id", ctx.org.id).neq("status", "cancelled").limit(20000),
     programmesOf(ctx), peopleOf(ctx),
   ]);
@@ -61,7 +63,7 @@ export default async function Slots() {
   const phone = await onPhone();
   return (
     <div>
-      <PageHeader title="Tests and interviews">
+      <PageHeader title="Tests and interviews"><YearPicker />
         <Link href="/selection/tests" className={btnGhost}>Online tests</Link>
         {ctx.isHead && (
           <Panel button="Add slot" title="Add a slot" className={btnPrimary} wide>

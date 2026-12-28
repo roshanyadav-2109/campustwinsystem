@@ -13,7 +13,7 @@ const Req = () => <span className="text-cx-bad" aria-hidden="true"> *</span>;
 
 // A titled group: its own section on the "New enquiry" page, a plain heading inside the edit sheet.
 function Group({ title, boxed, children }: { title: string; boxed?: boolean; children: React.ReactNode }) {
-  const grid = <div className="grid gap-x-3 gap-y-3.5 sm:grid-cols-2">{children}</div>;
+  const grid = <div className={`grid gap-x-4 gap-y-3.5 sm:grid-cols-2 ${boxed ? "xl:grid-cols-4" : ""}`}>{children}</div>;
   return boxed
     ? <Section title={title}>{grid}</Section>
     : <div className="border-t border-cx-line pt-4 first:border-0 first:pt-0"><h3 className="mb-3 text-[14px] font-semibold text-cx-text">{title}</h3>{grid}</div>;

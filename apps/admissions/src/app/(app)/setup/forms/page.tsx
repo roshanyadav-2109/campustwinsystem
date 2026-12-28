@@ -1,3 +1,5 @@
+import { sessionOf } from "@/lib/session";
+import { YearPicker } from "@/components/year-picker";
 import { PhoneForms } from "@/phone/setup/forms";
 import { onPhone } from "@/phone/on-phone";
 import Link from "next/link";
@@ -18,7 +20,7 @@ export default async function Forms() {
   const ctx = await requireHead();
   const db = loose(ctx.db);
   const [{ data }, programmes, h] = await Promise.all([
-    db.from("form").select("id, name, programme_ids, instructions, fields, documents, fee, opens_on, closes_on, is_open").eq("org_id", ctx.org.id).order("id", { ascending: false }),
+    db.from("form").select("id, name, programme_ids, instructions, fields, documents, fee, opens_on, closes_on, is_open").eq("org_id", ctx.org.id).eq("cycle_id", (await sessionOf(ctx))?.id ?? -1).order("id", { ascending: false }),
     programmesOf(ctx), headers(),
   ]);
   const forms = (data ?? []) as FormRow[];
@@ -27,7 +29,7 @@ export default async function Forms() {
   const codes = (f: FormRow) => (f.programme_ids.length ? programmes.filter((p) => f.programme_ids.includes(p.id)).map((p) => p.code).join(", ") : "All open programmes");
   return (
     <div>
-      <PageHeader title="Application forms">
+      <PageHeader title="Application forms"><YearPicker />
         <Panel button="New form" title="New form" wide className={btnPrimary}><FormEditor programmes={programmes} /></Panel>
       </PageHeader>
       {phone && forms.length ? <div className="mb-4"><PhoneForms rows={forms.map((f) => ({ id: f.id, name: f.name, programmes: codes(f), open: f.is_open }))} /></div> : (
@@ -48,7 +50,7 @@ export default async function Forms() {
       )}
       {portal && (
         <Section title="Applicant portal" right={<a href={portal} target="_blank" rel="noreferrer" className={linkCls}>Open</a>}>
-          <input readOnly aria-label="Applicant portal address" value={portal} className={`${inputCls} max-w-[640px]`} />
+          <input readOnly aria-label="Applicant portal address" value={portal} className={`${inputCls}`} />
           <p className="mt-2 text-[12.5px] text-cx-muted">Sign-in codes go by email, so connect your email first.</p>
         </Section>
       )}

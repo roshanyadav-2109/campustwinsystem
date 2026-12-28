@@ -23,10 +23,11 @@ export function Pages({ g, open, done }: { g: RailGroup; open?: string; done: ()
   );
 }
 
-// The slim blue rail: one mark for each part of the work; its pages open beside it on hover, click or keyboard.
-export function Rail({ groups }: { groups: RailGroup[] }) {
+// The blue side of the frame, as in CampusTwin: a mark and its name for each part of the work, the person at the foot. The pages of a part open beside it
+// in a bubble whose corner points at the mark it came from (owner, 28 Dec 2026).
+export function Rail({ groups, foot }: { groups: RailGroup[]; foot: React.ReactNode }) {
   const path = usePathname(), open = openHref(path, groups);
-  const [show, setShow] = useState<string | null>(null);
+  const [show, setShow] = useState<string | null>(null), [low, setLow] = useState(false);
   const box = useRef<HTMLElement>(null);
   const wait = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
@@ -36,21 +37,24 @@ export function Rail({ groups }: { groups: RailGroup[] }) {
     document.addEventListener("pointerdown", out); document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("pointerdown", out); document.removeEventListener("keydown", esc); };
   }, [show]);
-  const enter = (e: React.PointerEvent, l: string | null) => { if (e.pointerType !== "mouse") return; clearTimeout(wait.current); if (l) wait.current = setTimeout(() => setShow(l), show ? 0 : 90); };
+  const up_ = (el: Element, l: string) => { setLow(el.getBoundingClientRect().top > window.innerHeight * 0.45); setShow(l); };
+  const enter = (e: React.PointerEvent, l: string) => { if (e.pointerType !== "mouse") return; const el = e.currentTarget; clearTimeout(wait.current); wait.current = setTimeout(() => up_(el, l), show ? 0 : 90); };
   const leave = (e: React.PointerEvent) => { if (e.pointerType !== "mouse") return; clearTimeout(wait.current); wait.current = setTimeout(() => setShow(null), 180); };
-  const mark = (on: boolean) => `flex h-10 w-10 items-center justify-center rounded-[9px] text-white outline-white transition-colors ${on ? "bg-white/25" : "hover:bg-white/15"}`;
+  const mark = (on: boolean) => `relative flex h-[54px] w-[76px] flex-col items-center justify-center gap-1 rounded-lg text-[11px] font-medium leading-none tracking-[-0.01em] text-white outline-white transition-colors [@media(max-height:700px)]:h-[46px] ${on ? "bg-white/20" : "hover:bg-white/12"}`;
   return (
-    <nav ref={box} aria-label="Menu" onPointerLeave={leave} className="fixed bottom-0 left-0 top-14 z-30 hidden w-[60px] flex-col items-center gap-2 bg-cx-rail pt-4 lg:flex">
+    <nav ref={box} aria-label="Menu" onPointerLeave={leave} className="frame-blue fixed inset-y-0 left-0 z-40 hidden w-[84px] flex-col items-center gap-1 pb-3 lg:flex">
+      <Link href="/home" aria-label="Eternity Admissions, home" className="mb-1.5 flex h-14 w-full shrink-0 items-center justify-center"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-[#0f5cae]"><Icon name="cap-fill" size={22} /></span></Link>
       {groups.map((g) => {
         const here = g.items.some((i) => i.href === open);
-        if (g.items.length === 1) return <Link key={g.label} href={g.items[0].href} aria-label={g.label} title={g.label} onPointerEnter={() => setShow(null)} aria-current={here ? "page" : undefined} className={mark(here)}><Icon name={g.icon} size={21} /></Link>;
+        if (g.items.length === 1) return <Link key={g.label} href={g.items[0].href} aria-label={g.label} onPointerEnter={() => setShow(null)} aria-current={here ? "page" : undefined} className={mark(here)}><Icon name={g.icon} size={22} />{g.label}</Link>;
         const up = show === g.label;
         return (
           <div key={g.label} className="relative" onPointerEnter={(e) => enter(e, g.label)}>
-            <button type="button" aria-label={g.label} aria-expanded={up} onClick={() => { clearTimeout(wait.current); setShow(g.label); }} className={mark(here || up)}><Icon name={g.icon} size={21} /></button>
+            <button type="button" aria-label={g.label} aria-expanded={up} onClick={(e) => { clearTimeout(wait.current); up_(e.currentTarget, g.label); }} className={mark(here || up)}><Icon name={g.icon} size={22} />{g.label}</button>
             {up && (
-              <div className="absolute left-[50px] top-0 pl-3">
-                <div className="edge max-h-[70dvh] w-[232px] overflow-y-auto rounded-xl bg-white p-2">
+              <div className={`absolute left-[70px] pl-4 ${low ? "bottom-0" : "top-0"}`}>
+                <span aria-hidden="true" className={`absolute left-[9px] z-10 h-3.5 w-3.5 rotate-45 border-b border-l border-cx-edge bg-white ${low ? "bottom-[20px]" : "top-[20px]"}`} />
+                <div className="edge max-h-[70dvh] w-[232px] overflow-y-auto rounded-xl bg-white p-2 shadow-[0_8px_28px_rgb(20_40_90/0.12)]">
                   <p className="px-3 pb-1.5 pt-1 text-[14px] font-semibold text-cx-text">{g.label}</p>
                   <Pages g={g} open={open} done={() => setShow(null)} />
                 </div>
@@ -59,6 +63,7 @@ export function Rail({ groups }: { groups: RailGroup[] }) {
           </div>
         );
       })}
+      <div className="mt-auto pt-2">{foot}</div>
     </nav>
   );
 }

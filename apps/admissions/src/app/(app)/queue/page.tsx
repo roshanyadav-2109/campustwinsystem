@@ -10,6 +10,7 @@ import { AiMark } from "@/components/ai-parts";
 import { onPhone } from "@/phone/on-phone";
 import { PhoneQueue } from "@/phone/leads/queue";
 import { aiHas } from "@/lib/ai";
+import { AiOffer } from "@/components/ai-offer";
 
 export const metadata = { title: "My follow-ups" };
 export const dynamic = "force-dynamic";
@@ -31,6 +32,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
   return (
     <div>
       <PageHeader title={all ? "Everyone's follow-ups" : "Follow-ups"}>
+        {!ranked && <AiOffer f="call_first">Who to call first</AiOffer>}
         {ctx.isHead && <Link href={all ? "/queue" : "/queue?all=1"} className={btnGhost}>{all ? "Only mine" : "Everyone's"}</Link>}
       </PageHeader>
       {!phone && <div className={kpiStrip}>

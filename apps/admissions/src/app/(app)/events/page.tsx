@@ -1,3 +1,5 @@
+import { sessionOf } from "@/lib/session";
+import { YearPicker } from "@/components/year-picker";
 import Link from "next/link";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
@@ -21,7 +23,7 @@ export default async function Events() {
   const ctx = await requireOffice();
   const db = loose(ctx.db);
   const [{ data }, { data: counts }, programmes, sources, { data: tp }] = await Promise.all([
-    db.from("event").select("id, kind, title, starts_at, capacity, is_open, slug").eq("org_id", ctx.org.id).order("starts_at", { ascending: false }).limit(300),
+    db.from("event").select("id, kind, title, starts_at, capacity, is_open, slug").eq("org_id", ctx.org.id).eq("cycle_id", (await sessionOf(ctx))?.id ?? -1).order("starts_at", { ascending: false }).limit(300),
     db.rpc("event_counts", { p_org: ctx.org.id }), programmesOf(ctx), sourcesOf(ctx),
     ctx.isHead ? db.from("template").select("id, name, channel").eq("org_id", ctx.org.id).eq("is_active", true).order("name") : Promise.resolve({ data: [] }),
   ]);
@@ -31,7 +33,7 @@ export default async function Events() {
   const phone = await onPhone();
   return (
     <div>
-      <PageHeader title="Events and visits">
+      <PageHeader title="Events and visits"><YearPicker />
         {ctx.isHead && (
           <Panel button="Add event" title="Add event" className={btnPrimary} wide>
             <ActionForm action={saveEvent} className="space-y-4">

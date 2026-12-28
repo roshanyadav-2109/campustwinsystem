@@ -1,3 +1,5 @@
+import { sessionOf } from "@/lib/session";
+import { YearPicker } from "@/components/year-picker";
 import Link from "next/link";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
@@ -19,7 +21,7 @@ const Req = () => <span className="text-cx-bad" aria-hidden="true"> *</span>;
 export default async function Rounds() {
   const ctx = await requireOffice();
   const [{ data }, programmes] = await Promise.all([
-    loose(ctx.db).from("round").select("id, programme_id, quota, no, kind, status, computed_at, published_at").eq("org_id", ctx.org.id).order("created_at", { ascending: false }).limit(200),
+    loose(ctx.db).from("round").select("id, programme_id, quota, no, kind, status, computed_at, published_at").eq("org_id", ctx.org.id).eq("cycle_id", (await sessionOf(ctx))?.id ?? -1).order("created_at", { ascending: false }).limit(200),
     programmesOf(ctx),
   ]);
   const rounds = (data ?? []) as Round[];
@@ -27,7 +29,7 @@ export default async function Rounds() {
   const phone = await onPhone();
   return (
     <div>
-      <PageHeader title="Merit rounds">
+      <PageHeader title="Merit rounds"><YearPicker />
         {ctx.isHead && (
           <Panel button="New round" title="New round" className={btnPrimary}>
             <ActionForm action={newRound} className="space-y-3">

@@ -1,3 +1,4 @@
+import { Icon } from "@/components/icons";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireOffice } from "@/lib/context";
@@ -194,7 +195,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
                 <li key={n} className="relative flex-1 text-center">
                   {i > 0 && <span aria-hidden="true" className={`absolute right-1/2 top-[13px] mr-[17px] h-[2px] w-[calc(100%-34px)] ${done ? "bg-cx-blue" : "bg-[#dfe3ec]"}`} />}
                   <span className={`relative mx-auto flex h-7 w-7 items-center justify-center rounded-full ${done ? (n === "Admitted" ? "bg-[#16a765]" : "bg-cx-blue") + " text-white" : "bg-[#e9ecf3] text-[#8a90a0]"}`}>
-                    {done ? <svg width="13" height="13" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M2.5 6.4l2.4 2.3 4.6-5" /></svg> : <span className="h-2 w-2 rounded-full bg-current" />}
+                    {done ? <Icon name="check" size={13} /> : <span className="h-2 w-2 rounded-full bg-current" />}
                   </span>
                   <span className={`mt-2 block text-[13px] ${done ? "font-medium" : "text-cx-muted"}`}>{n}<span className="sr-only">{done ? ", done" : ", not yet"}</span></span>
                   <span className="block text-[12px] text-cx-muted">{done && at ? fmtDate(at.slice(0, 10)) : ""}</span>

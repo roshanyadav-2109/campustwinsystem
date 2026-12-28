@@ -1,3 +1,4 @@
+import { Icon } from "@/components/icons";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { requireOffice } from "@/lib/context";
@@ -47,7 +48,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
     <>
       {r.status !== "attended" && mark(r, "attended", "Came")}
       {r.status !== "no_show" && (
-        <Panel button={<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.5" /><circle cx="8" cy="8" r="1.5" /><circle cx="13" cy="8" r="1.5" /></svg>} label={`More for ${r.full_name}`} title={r.full_name} className="flex h-9 w-9 items-center justify-center rounded-md hover:bg-cx-hover">
+        <Panel button={<Icon name="dots" size={16} />} label={`More for ${r.full_name}`} title={r.full_name} className="flex h-9 w-9 items-center justify-center rounded-md hover:bg-cx-hover">
           {mark(r, "no_show", "Did not come")}
         </Panel>
       )}

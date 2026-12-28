@@ -1,3 +1,4 @@
+import { Icon } from "@/components/icons";
 import Link from "next/link";
 import { Chip, type Tone } from "@/components/ui";
 import { PhoneFrame } from "@/phone/public/frame";
@@ -11,7 +12,7 @@ export function PhoneApplication(p: { name: string; back: string; title: string;
     <PhoneFrame name={p.name}>
       <section className="edge rounded-xl bg-white px-3 pb-4 pt-2">
         <div className="flex items-center justify-between">
-          <Link href={p.back} aria-label="Your applications" className="flex h-10 w-10 items-center justify-center rounded-md active:bg-cx-hover"><svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg></Link>
+          <Link href={p.back} aria-label="Your applications" className="flex h-10 w-10 items-center justify-center rounded-md active:bg-cx-hover"><Icon name="chevron-left" size={20} /></Link>
           <Chip tone={p.state.tone}>{p.state.text}</Chip>
         </div>
         <h1 className="mt-1 text-center text-[19px] font-semibold leading-7 tracking-[-0.02em]">{p.title}</h1>

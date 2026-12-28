@@ -78,11 +78,11 @@ export async function saveSettings(_: ActionResult, f: FormData): Promise<Action
 
 export async function saveCycle(_: ActionResult, f: FormData): Promise<ActionResult> {
   const ctx = await getCtx();
-  if (!ctx.isHead) return { error: "Only an admissions head changes admission cycles." };
+  if (!ctx.isHead) return { error: "Only an admissions head changes admission sessions." };
   const p = { id: str(f, "id") || null, name: str(f, "name"), opens_on: str(f, "opens_on"), closes_on: str(f, "closes_on"), is_current: f.get("is_current") === "on" };
-  if (p.name.length < 2) return { error: "Name the cycle, for example 2027-28." };
+  if (p.name.length < 2) return { error: "Name the session, for example 2027-28." };
   const { error } = await loose(ctx.db).rpc("save_cycle", { p_org: ctx.org.id, p });
-  return error ? { error: friendly(error.message) } : done("Cycle saved.");
+  return error ? { error: friendly(error.message) } : done("Session saved.");
 }
 
 export async function newPublicCode(): Promise<ActionResult> {

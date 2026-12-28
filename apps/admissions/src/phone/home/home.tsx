@@ -10,11 +10,11 @@ const all = "text-[13.5px] font-medium text-cx-link";
 const ROAD: [string, string][] = [["new", "Enquiries"], ["contacted", "Contacted"], ["interested", "Interested"], ["visited", "Visited"], ["applied", "Applied"], ["admitted", "Admitted"]];
 
 // Home on a phone: what is waiting now, who to call, then how the year is going.
-export function PhoneHome({ d, canAdd, head }: { d: Dash; canAdd: boolean; head: boolean }) {
+export function PhoneHome({ d, canAdd, head, year }: { d: Dash; canAdd: boolean; head: boolean; year?: React.ReactNode }) {
   const road = ROAD.map(([k, t]) => [t, d.reached[k] ?? 0] as [string, number]), most = Math.max(1, ...road.map(([, n]) => n));
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3"><h1 className="text-[22px] font-semibold tracking-[-0.02em]">Today</h1>{canAdd && <Link href="/leads/new" className={btnPrimary}>Add enquiry</Link>}</div>
+      <div className="flex items-center justify-between gap-3"><h1 className="text-[22px] font-semibold tracking-[-0.02em]">Today</h1><span className="ml-auto">{year}</span>{canAdd && <Link href="/leads/new" className={btnPrimary}>Add enquiry</Link>}</div>
       <PhoneStrip items={[
         { label: "New", value: d.today, colour: "#1f74dd", href: "/leads" },
         { label: "Late calls", value: d.late, colour: "#d1293d", href: "/queue" },

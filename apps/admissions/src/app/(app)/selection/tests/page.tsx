@@ -1,3 +1,5 @@
+import { sessionOf } from "@/lib/session";
+import { YearPicker } from "@/components/year-picker";
 import Link from "next/link";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
@@ -17,7 +19,7 @@ export default async function Tests() {
   const ctx = await requireOffice();
   const db = loose(ctx.db);
   const [{ data }, { data: qs }] = await Promise.all([
-    db.from("online_test").select("id, name, instructions, duration_min, sections, shuffle, late_join_min, max_tab_switches, show_score, reschedule_hours, max_moves, status").eq("org_id", ctx.org.id).order("id", { ascending: false }),
+    db.from("online_test").select("id, name, instructions, duration_min, sections, shuffle, late_join_min, max_tab_switches, show_score, reschedule_hours, max_moves, status").eq("org_id", ctx.org.id).eq("cycle_id", (await sessionOf(ctx))?.id ?? -1).order("id", { ascending: false }),
     ctx.isHead ? db.from("question").select("pool").eq("org_id", ctx.org.id).eq("is_active", true).limit(5000) : Promise.resolve({ data: [] }),
   ]);
   const tests = (data ?? []) as OnlineTest[];
@@ -25,7 +27,7 @@ export default async function Tests() {
   const phone = await onPhone();
   return (
     <div>
-      <PageHeader title="Online tests" back={{ href: "/selection/slots", label: "Tests and interviews" }}>
+      <PageHeader title="Online tests" back={{ href: "/selection/slots", label: "Tests and interviews" }}><YearPicker />
         {ctx.isHead && <Link href="/selection/tests/questions" className={btnGhost}>Question bank</Link>}
         {ctx.isHead && (
           <Panel button="Add test" title="Add a test" className={btnPrimary} wide>

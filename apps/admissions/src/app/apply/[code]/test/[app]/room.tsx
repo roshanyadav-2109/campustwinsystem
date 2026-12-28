@@ -85,7 +85,7 @@ export function TestRoom({ code, app, paper }: { code: string; app: number; pape
       {paper.instructions && section === 0 && <p className="whitespace-pre-wrap rounded-lg bg-[#f6f7fb] px-4 py-3 text-[13.5px] text-cx-text-2">{paper.instructions}</p>}
       {secs.length > 1 && (
         <div className="flex flex-wrap gap-2">{secs.map((s, i) => (
-          <button key={i} type="button" onClick={() => setSection(i)} className={`edge h-10 rounded-md px-4 text-[13.5px] font-medium ${i === section ? "bg-[#e8f2fe] text-[#1f6fd6]" : "bg-white text-cx-text-2"}`}>{s}</button>
+          <button key={i} type="button" onClick={() => setSection(i)} className={`edge h-10 rounded-md px-4 text-[13.5px] font-medium ${i === section ? "bg-[#e8f2fe] text-cx-text" : "bg-white text-cx-text-2"}`}>{s}</button>
         ))}</div>
       )}
       <ol className="space-y-3">

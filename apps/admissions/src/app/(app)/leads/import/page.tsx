@@ -7,13 +7,13 @@ import { importLegacy } from "../actions";
 export const metadata = { title: "Import enquiries" };
 export const dynamic = "force-dynamic";
 
-const col = (name: string, need?: boolean) => <span key={name} className={`rounded-md px-2.5 py-1 text-[12.5px] font-medium ${need ? "bg-[#e8f2fe] text-[#1f6fd6]" : "bg-[#eff1f5] text-[#565c6b]"}`}>{name}</span>;
+const col = (name: string, need?: boolean) => <span key={name} className={`rounded-md px-2.5 py-1 text-[12.5px] font-medium ${need ? "bg-[#e8f2fe]" : "bg-[#eff1f5]"}`}>{name}</span>;
 
 // Lists from fairs, school visits, aggregators or a spreadsheet, and the one-time copy of CampusTwin's old enquiries.
 export default async function Import() {
   await requireHead();
   return (
-    <div className="max-w-[1100px]">
+    <div>
       <PageHeader title="Import enquiries" back={{ href: "/leads", label: "All enquiries" }} />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <Section title="From a file">

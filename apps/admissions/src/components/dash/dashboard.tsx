@@ -39,32 +39,41 @@ const All = ({ href }: { href: string }) => <Link href={href} className={more}>V
 const Nothing = ({ children }: { children: React.ReactNode }) => <p className="flex flex-1 items-center justify-center py-10 text-center text-[13.5px] text-cx-muted">{children}</p>;
 
 const STEPS = ["new", "contacted", "interested", "visited", "applied", "admitted"];
-/** The way from enquiry to admission, with how many came that far. */
+/** The way from enquiry to admission as a funnel: the band is as tall as the share of enquiries that came this far, and the drop between two steps is written on it. */
 function Journey({ reached }: { reached: Record<string, number> }) {
-  const first = reached.new ?? 0;
+  const at = STEPS.map((s) => reached[s] ?? 0), first = Math.max(1, at[0]), H = 132, W = 100, half = (n: number) => Math.max(1.5, (n / first) * (H / 2 - 2));
+  const band = (i: number) => { const a = half(at[i]), z = half(at[i + 1] ?? at[i]), x = i * W, m = H / 2, flat = i < STEPS.length - 1 ? 46 : W; return `M${x} ${m - a}H${x + flat}${i < STEPS.length - 1 ? `C${x + 74} ${m - a} ${x + 72} ${m - z} ${x + W} ${m - z}V${m + z}C${x + 72} ${m + z} ${x + 74} ${m + a} ${x + flat} ${m + a}` : `V${m + a}`}H${x}Z`; };
   return (
-    <ol className="grid flex-1 grid-cols-3 content-center gap-y-5 sm:grid-cols-6">
-      {STEPS.map((s, i) => {
-        const n = reached[s] ?? 0, last = i === STEPS.length - 1;
-        return (
-          <li key={s} className="relative flex flex-col items-center text-center">
-            {i > 0 && <span aria-hidden="true" className={`absolute right-1/2 top-[13px] h-[2px] w-full ${n ? "bg-cx-blue" : "bg-[#dfe2ea]"} ${i === 3 ? "hidden sm:block" : ""}`} />}
-            <span className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-full text-white ring-4 ring-white ${n ? (last ? "bg-[#16a765]" : "bg-cx-blue") : "bg-[#d5d8e0]"}`}>
-              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 8.5L6.8 11.7L12.7 5" /></svg>
-            </span>
-            <Link href={`/leads?stage=${s}`} className="mt-2 block hover:text-cx-link">
-              <span className="block text-[19px] font-semibold leading-6 tabular-nums">{num(n)}</span>
-              <span className="block text-[12.5px] text-cx-text-2">{s === "new" ? "Enquiries" : STAGE_NAME[s]}</span>
-            </Link>
-            {i > 0 && <span className="text-[12px] tabular-nums text-cx-muted">{pct(n, first)}%</span>}
-          </li>
-        );
-      })}
-    </ol>
+    <div className="-mx-1 flex flex-1 flex-col justify-center overflow-x-auto px-1"><div className="min-w-[560px]">
+      <ol className="grid grid-cols-6">{STEPS.map((s, i) => (
+        <li key={s} className={`px-3 ${i ? "border-l border-cx-line" : ""}`}><Link href={`/leads?stage=${s}`} className="block hover:text-cx-link"><span className="block text-[12.5px] text-cx-text-2">{s === "new" ? "Enquiries" : STAGE_NAME[s]}</span><span className="block text-[21px] font-semibold leading-7 tracking-[-0.02em] tabular-nums">{num(at[i])}</span></Link></li>
+      ))}</ol>
+      <svg viewBox={`0 0 ${W * 6} ${H}`} preserveAspectRatio="none" className="mt-2 block h-[132px] w-full" role="img" aria-label={STEPS.map((s, i) => `${s === "new" ? "Enquiries" : STAGE_NAME[s]} ${at[i]}`).join(", ")}>
+        <defs><linearGradient id="fun" gradientUnits="userSpaceOnUse" x1="0" x2={W * 6} y1="0" y2="0"><stop offset="0" stopColor="#0f5cae" /><stop offset="0.5" stopColor="#2a7fd8" /><stop offset="1" stopColor="#7cbcf6" /></linearGradient></defs>
+        {STEPS.map((s, i) => <path key={s} d={band(i)} fill="url(#fun)" />)}
+        {STEPS.slice(1).map((s, i) => <line key={s} x1={(i + 1) * W} x2={(i + 1) * W} y1="0" y2={H} stroke="#e9ebf1" vectorEffect="non-scaling-stroke" />)}
+      </svg>
+      <ol className="mt-2 grid grid-cols-6 text-[12.5px] tabular-nums">{STEPS.map((s, i) => {
+        const lost = i ? at[i - 1] - at[i] : 0;
+        return <li key={s} className={`px-3 ${i ? "border-l border-cx-line" : ""}`}><span className="font-semibold">{pct(at[i], first)}%</span>{i > 0 && <span className="flex items-center gap-1 text-cx-text-2">{lost > 0 ? <><Icon name="arrow-down" size={13} className="text-cx-bad" />{num(lost)} dropped</> : "None dropped"}</span>}</li>;
+      })}</ol>
+    </div></div>
+  );
+}
+/** What is waiting now, as bars on one scale. */
+function Waiting({ rows }: { rows: { n: number; t: string; c: string; href: string }[] }) {
+  const most = Math.max(1, ...rows.map((r) => r.n));
+  return (
+    <ul className="flex flex-1 flex-col justify-around gap-4">{rows.map((r) => (
+      <li key={r.t}><Link href={r.href} className="group block">
+        <span className="flex items-baseline justify-between gap-3"><span className="text-[13px] text-cx-text-2 group-hover:text-cx-link">{r.t}</span><span className="text-[21px] font-semibold leading-7 tracking-[-0.02em] tabular-nums">{num(r.n)}</span></span>
+        <span className="mt-1.5 block h-3 rounded-[4px] bg-[#eef1f7]">{r.n > 0 && <span className="block h-full rounded-[4px]" style={{ width: `${Math.max(3, (r.n / most) * 100)}%`, background: r.c }} />}</span>
+      </Link></li>
+    ))}</ul>
   );
 }
 
-export function Dashboard({ d, canAdd, head }: { d: Dash; canAdd: boolean; head: boolean }) {
+export function Dashboard({ d, canAdd, head, year }: { d: Dash; canAdd: boolean; head: boolean; year?: React.ReactNode }) {
   const top = d.sources.slice(0, 3);
   const lines: Series[] = top.map((s, i) => ({ name: s.name, colour: HUES[i], values: d.series.find((m) => m.id === s.id)?.values ?? d.buckets.map(() => 0) }));
   const five = d.sources.slice(0, 5);
@@ -84,21 +93,14 @@ export function Dashboard({ d, canAdd, head }: { d: Dash; canAdd: boolean; head:
     <div>
       <div className="flex items-center justify-between gap-3">
         <h1 className="min-w-0 truncate text-[20px] sm:text-[24px] font-semibold leading-8 tracking-[-0.02em] text-cx-text">Admission dashboard</h1>
-        {canAdd && <Link href="/leads/new" className={`${btnPrimary} !h-9 !rounded-lg !px-4`}><svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M7 1v12M1 7h12" /></svg>Add enquiry</Link>}
+        <div className="flex items-center gap-2.5">{year}{canAdd && <Link href="/leads/new" className={`${btnPrimary} `}><Icon name="plus" size={14} />Add enquiry</Link>}</div>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap">{d.filters.map((f) => <FilterBox key={f.name} {...f} />)}</div>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-12">
         <Card title="Lead journey" className="xl:col-span-8"><Journey reached={d.reached} /></Card>
         <Card title="Right now" className="xl:col-span-4">
-          <div className="grid flex-1 grid-cols-2 content-center gap-x-6 gap-y-3">
-            {now.map((x) => (
-              <Link key={x.t} href={x.href} className="group">
-                <span className="flex items-center gap-1.5 text-[12.5px] text-cx-text-2"><span aria-hidden="true" className="h-[9px] w-[9px] shrink-0 rounded-full" style={{ background: x.c }} /><span className="group-hover:text-cx-link">{x.t}</span></span>
-                <span className="mt-0.5 block text-[24px] font-semibold leading-8 tabular-nums tracking-[-0.02em]">{num(x.n)}</span>
-              </Link>
-            ))}
-          </div>
+          <Waiting rows={now} />
         </Card>
 
         <Card title="Where enquiries come from" className="xl:col-span-7" right={<All href="/reports" />}>
@@ -114,7 +116,7 @@ export function Dashboard({ d, canAdd, head }: { d: Dash; canAdd: boolean; head:
                     <tr key={s.id} className="border-b border-cx-line last:border-0">
                       <td className="h-[46px] pl-3 sm:pl-4"><span className="flex items-center gap-2 sm:gap-3"><SourceMark kind={s.kind} name={s.name} /><span className="truncate">{s.name}</span></span></td>
                       <td className="px-1.5 text-right tabular-nums sm:px-3">{num(s.leads)}</td><td className="px-1.5 text-right tabular-nums sm:px-3">{num(s.applied)}</td><td className="hidden px-3 text-right tabular-nums sm:table-cell">{num(s.admitted)}</td>
-                      <td className="pr-2 text-right sm:pr-4"><span className={`inline-flex h-[27px] min-w-[58px] items-center justify-center rounded-md text-[12.5px] font-medium tabular-nums ${p > 0 ? "bg-[#d9f8e8] text-[#0b7a4b]" : "bg-cx-raised text-cx-muted"}`}>{p}%</span></td>
+                      <td className="pr-2 text-right sm:pr-4"><span className={`inline-flex h-[27px] min-w-[58px] items-center justify-center rounded-md text-[12.5px] font-medium tabular-nums ${p > 0 ? "bg-[#d9f8e8] text-cx-text" : "bg-cx-raised text-cx-muted"}`}>{p}%</span></td>
                     </tr>
                   );
                 })}</tbody>

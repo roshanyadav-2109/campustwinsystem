@@ -1,3 +1,4 @@
+import { Icon } from "@/components/icons";
 import Link from "next/link";
 import { Letter } from "@/components/dash/marks";
 
@@ -8,7 +9,7 @@ export function PhoneOffer(p: { name: string; no: string; chip: N; step: string;
   return (
     <div className="space-y-4">
       <section className="edge rounded-xl bg-white px-4 pb-4 pt-3 text-center">
-        <Link href="/offers" aria-label="All offers" className="-ml-2 flex h-10 w-10 items-center justify-center rounded-md active:bg-cx-hover"><svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg></Link>
+        <Link href="/offers" aria-label="All offers" className="-ml-2 flex h-10 w-10 items-center justify-center rounded-md active:bg-cx-hover"><Icon name="chevron-left" size={20} /></Link>
         <div className="-mt-6 flex justify-center"><Letter name={p.name} size={76} /></div>
         <h1 className="mt-3 break-words text-[21px] font-semibold leading-7 tracking-[-0.02em]">{p.name}</h1>
         <p className="text-[13px] text-cx-muted">{p.no}</p>

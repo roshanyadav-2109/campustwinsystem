@@ -1,3 +1,4 @@
+import { YearPicker } from "@/components/year-picker";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { fmtDate } from "@/lib/format";
@@ -28,7 +29,7 @@ export default async function Cohorts({ searchParams }: { searchParams: Promise<
   const phone = await onPhone();
   return (
     <div>
-      <PageHeader title="Reports" />
+      <PageHeader title="Reports"><YearPicker /></PageHeader>
       <ReportTabs />
       <Filters>
         <FilterBox name="weeks" label="Weeks back" icon="pulse" value={String(weeks)} options={[...new Set([8, 12, 26, 52, 104, weeks])].sort((a, b) => a - b).map((n): [string, string] => [String(n), `Last ${n} weeks`])} />

@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "@/components/icons";
 import { useState } from "react";
 
 // Eternity product switcher (shared: the same file is copied into every product's top bar).
@@ -35,10 +36,7 @@ export function ProductSwitcher({ current, currentOrg, endpoint = "/api/eternity
   return (
     <details className="relative" onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) void load(); }}>
       <summary aria-label="Eternity products" title="Eternity products" className="flex cursor-pointer list-none items-center rounded-md p-1.5 text-white/85 hover:bg-white/10">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-          <rect x="1.5" y="1.5" width="5" height="5" rx="1.2" /><rect x="9.5" y="1.5" width="5" height="5" rx="1.2" />
-          <rect x="1.5" y="9.5" width="5" height="5" rx="1.2" /><rect x="9.5" y="9.5" width="5" height="5" rx="1.2" />
-        </svg>
+        <Icon name="apps" size={18} />
       </summary>
       <div className="absolute right-0 z-40 mt-1 w-64 overflow-hidden rounded-md border border-cx-line bg-cx-card py-1 text-cx-text shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
         <p className="px-3 pb-1 pt-2 text-[12px] text-cx-muted">Eternity products at this institution</p>

@@ -24,8 +24,8 @@ export function PhoneGroup({ title, count, right, children }: { title?: string; 
 /** Numbers side by side, each opening its list. */
 export function PhoneStrip({ items }: { items: { label: string; value: number; colour: string; href: string }[] }) {
   return (
-    <div className="edge flex divide-x divide-cx-line rounded-xl bg-white">
-      {items.map((x) => <Link key={x.label} href={x.href} className="min-w-0 flex-1 px-1 py-3 text-center active:bg-[#f1f7ff]"><span className="block text-[22px] font-semibold leading-7 tabular-nums" style={{ color: x.value ? x.colour : undefined }}>{x.value.toLocaleString("en-IN")}</span><span className="block truncate text-[12px] text-cx-text-2">{x.label}</span></Link>)}
+    <div className="flex gap-2">
+      {items.map((x) => <Link key={x.label} href={x.href} className="edge min-w-0 flex-1 rounded-xl bg-white px-1 py-3 text-center active:bg-[#f1f7ff]"><span className="block text-[22px] font-semibold leading-7 tabular-nums" style={{ color: x.value ? x.colour : undefined }}>{x.value.toLocaleString("en-IN")}</span><span className="block truncate text-[12px] text-cx-text-2">{x.label}</span></Link>)}
     </div>
   );
 }

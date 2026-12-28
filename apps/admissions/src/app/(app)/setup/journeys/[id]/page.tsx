@@ -91,7 +91,7 @@ export default async function JourneyPage({ params }: { params: Promise<{ id: st
     </>
   );
   return (
-    <div className="max-w-[900px]">
+    <div>
       <PageHeader title={j.name} back={{ href: "/setup/journeys", label: "All follow-ups" }}>
         <Status tone={on ? "ok" : "off"}>{on ? "On" : "Paused"}</Status>
         <ActionForm action={setJourneyStatus}><input type="hidden" name="journey" value={j.id} /><input type="hidden" name="on" value={on ? "0" : "1"} />

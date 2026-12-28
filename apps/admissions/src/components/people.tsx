@@ -12,6 +12,6 @@ export function Staff({ name, photo, none = "Nobody yet" }: { name?: string | nu
 }
 export function Interest({ value }: { value: string | null | undefined }) {
   if (!value) return <span className="text-cx-faint">Not set</span>;
-  const [bg, ink] = value === "hot" ? ["#ffe9ed", "#c1223f"] : value === "warm" ? ["#fff0df", "#a8560a"] : ["#e8f2fe", "#1f6fd6"];
-  return <span className="inline-flex h-[26px] items-center rounded-md px-2.5 text-[12.5px] font-medium" style={{ background: bg, color: ink }}>{value.charAt(0).toUpperCase() + value.slice(1)}</span>;
+  const bg = value === "hot" ? "#ffe9ed" : value === "warm" ? "#fff0df" : "#e8f2fe";
+  return <span className="inline-flex h-[26px] items-center rounded-md px-2.5 text-[12.5px] font-medium" style={{ background: bg }}>{value.charAt(0).toUpperCase() + value.slice(1)}</span>;
 }

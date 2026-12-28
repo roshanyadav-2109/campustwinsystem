@@ -15,7 +15,7 @@ export default async function OfferSettings() {
   const { data } = await loose(ctx.db).from("settings").select("offer_days, admit_days, auto_waitlist, offer_needs_approval, letter_signatory, letter_terms").eq("org_id", ctx.org.id).maybeSingle();
   const s = (data ?? { offer_days: 7, admit_days: 15, auto_waitlist: true, offer_needs_approval: false, letter_signatory: null, letter_terms: null }) as S;
   return (
-    <ActionForm action={saveOfferSettings} className="max-w-[1100px] space-y-4">
+    <ActionForm action={saveOfferSettings} className="space-y-4">
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Section title="Offers">
           <div className="space-y-4">

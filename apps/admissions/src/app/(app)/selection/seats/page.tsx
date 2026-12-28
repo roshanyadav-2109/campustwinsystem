@@ -1,3 +1,4 @@
+import { YearPicker } from "@/components/year-picker";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { programmesOf } from "@/lib/data";
@@ -65,7 +66,7 @@ export default async function Seats() {
   const phone = await onPhone();
   return (
     <div>
-      <PageHeader title="Seats" />
+      <PageHeader title="Seats"><YearPicker /></PageHeader>
       {rows.length > 0 && (
         <div className={kpiStrip}>
           <Kpi label="Intake seats" value={sum(rows.filter((r) => !r.supernumerary), (r) => r.seats).toLocaleString("en-IN")} />

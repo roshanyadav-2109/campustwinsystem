@@ -1,3 +1,4 @@
+import { sessionOf } from "@/lib/session";
 import { NextResponse, type NextRequest } from "next/server";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
@@ -21,11 +22,10 @@ export async function GET(req: NextRequest) {
   if (!ctx.isOffice) return new NextResponse("Not found", { status: 404 });
   const sp = req.nextUrl.searchParams;
   const db = loose(ctx.db);
-  const [people, { data: cyc }] = await Promise.all([
+  const [people, cycle] = await Promise.all([
     peopleOf(ctx),
-    db.from("cycle").select("id, name").eq("org_id", ctx.org.id).eq("is_current", true).maybeSingle(),
+    sessionOf(ctx),
   ]);
-  const cycle = cyc as { id: number; name: string } | null;
   const names = new Map(people.map((p) => [p.user_id, p.name]));
   const term = (sp.get("q") ?? "").replace(/[%,()*\\]/g, " ").trim().slice(0, 60);
   const stage = sp.get("stage") ?? "", programme = sp.get("programme") ?? "", source = sp.get("source") ?? "", owner = sp.get("owner") ?? "";

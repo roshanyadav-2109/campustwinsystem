@@ -61,7 +61,7 @@ export default async function Scoring() {
               <tr key={r.id}>
                 <td className={td}><span className={`block font-medium ${r.is_active ? "" : "text-cx-faint"}`}>{r.label}</span><span className="block text-[12.5px] text-cx-muted md:hidden">{test(r)}</span></td>
                 <td className={tdHide}>{test(r)}</td>
-                <td className={td}><span className={`inline-flex h-[26px] min-w-[44px] items-center justify-center rounded-md px-2 text-[13px] font-semibold tabular-nums ${r.points > 0 ? "bg-[#e1f8ec] text-[#0f7f50]" : r.points < 0 ? "bg-[#ffe9ed] text-[#c1223f]" : "bg-[#eff1f5] text-[#565c6b]"}`}>{r.points > 0 ? `+${r.points}` : r.points}</span></td>
+                <td className={td}><span className={`inline-flex h-[26px] min-w-[44px] items-center justify-center rounded-md px-2 text-[13px] font-semibold tabular-nums ${r.points > 0 ? "bg-[#e1f8ec]" : r.points < 0 ? "bg-[#ffe9ed]" : "bg-[#eff1f5]"}`}>{r.points > 0 ? `+${r.points}` : r.points}</span></td>
                 <td className={tdHide}><Chip tone={r.is_active ? "ok" : "off"}>{r.is_active ? "In use" : "Not used"}</Chip></td>
                 <td className={`${td} text-right`}>
                   <Panel button="Edit" title={r.label} label={`Edit ${r.label}`}>{sheet(r)}                  </Panel>

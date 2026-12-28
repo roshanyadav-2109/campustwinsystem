@@ -1,4 +1,4 @@
-import { btnGhost, inputBase } from "@/components/ui";
+import { btnGhost } from "@/components/ui";
 
 export const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "");
 export const rupees = (n: number | null | undefined) => (n == null ? "" : `₹${Math.round(n).toLocaleString("en-IN")}`);
@@ -24,9 +24,9 @@ export function DateRange({ action, from, to, keep }: { action: string; from: st
   return (
     <form action={action} className="col-span-2 flex flex-wrap items-center gap-2 text-[13px] text-cx-text-2">
       {Object.entries(keep ?? {}).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-      <input name="from" type="date" aria-label="From" defaultValue={from ?? ""} className={`${inputBase} min-w-0 flex-1 sm:flex-none`} />
+      <input name="from" type="date" aria-label="From" defaultValue={from ?? ""} className="filter-grey h-9 min-w-0 flex-1 rounded-lg px-3 text-[13px] outline-none sm:flex-none" />
       <span>to</span>
-      <input name="to" type="date" aria-label="Until" defaultValue={to ?? ""} className={`${inputBase} min-w-0 flex-1 sm:flex-none`} />
+      <input name="to" type="date" aria-label="Until" defaultValue={to ?? ""} className="filter-grey h-9 min-w-0 flex-1 rounded-lg px-3 text-[13px] outline-none sm:flex-none" />
       <button className={btnGhost}>Show</button>
     </form>
   );

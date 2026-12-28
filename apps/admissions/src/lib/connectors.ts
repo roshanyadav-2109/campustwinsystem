@@ -3,7 +3,7 @@
 export type ConnField = { name: string; label: string; secret?: boolean; hint?: string; placeholder?: string; need?: boolean };
 export type Provider = { id: string; channel: "email" | "sms" | "whatsapp" | "calls"; label: string; note: string; fields: ConnField[] };
 
-export const CHANNEL_TITLE: Record<string, string> = { email: "Email", sms: "SMS", whatsapp: "WhatsApp Business", calls: "Calling (IVR and cloud telephony)" };
+export const CHANNEL_TITLE: Record<string, string> = { email: "Email", sms: "SMS", whatsapp: "WhatsApp Business", calls: "Calling" };
 
 export const PROVIDERS: Provider[] = [
   { id: "smtp", channel: "email", label: "SMTP (your own mail server, Google Workspace, Microsoft 365, Zoho)", note: "Port 465 uses TLS; 587 and 2525 use STARTTLS.",

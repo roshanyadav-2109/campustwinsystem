@@ -3,12 +3,12 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTransition } from "react";
 import { Icon, type IconName } from "@/components/icons";
 
-/** One filter: a white box with a very thin black edge. The choice lives in the address, so a filtered page can be shared. */
+/** One filter: a light grey block (owner, 28 Dec 2026). The choice lives in the address, so a filtered page can be shared. */
 export function FilterBox({ name, label, icon, options, value }: { name: string; label: string; icon: IconName; options: [string, string][]; value: string }) {
   const router = useRouter(), path = usePathname(), now = useSearchParams();
   const [busy, go] = useTransition();
   return (
-    <span className={`edge relative inline-flex h-9 w-full items-center rounded-lg bg-white transition-opacity sm:w-auto ${busy ? "opacity-50" : ""}`}>
+    <span className={`filter-grey relative inline-flex h-9 w-full items-center rounded-lg transition-opacity sm:w-auto ${busy ? "opacity-50" : ""}`}>
       <Icon name={icon} size={15} className="pointer-events-none absolute left-3 text-cx-text-2" />
       <select
         aria-label={label} value={value} disabled={busy}
@@ -28,7 +28,7 @@ export function SearchBox({ name = "q", placeholder }: { name?: string; placehol
   const [busy, go] = useTransition();
   return (
     <form
-      role="search" className={`edge col-span-2 flex h-9 w-full items-center rounded-lg bg-white sm:w-[270px] ${busy ? "opacity-50" : ""}`}
+      role="search" className={`filter-grey col-span-2 flex h-9 w-full items-center rounded-lg sm:w-[270px] ${busy ? "opacity-50" : ""}`}
       onSubmit={(e) => { e.preventDefault(); const v = String(new FormData(e.currentTarget).get(name) ?? "").trim(), q = new URLSearchParams(now); if (v) q.set(name, v); else q.delete(name); q.delete("p"); go(() => router.replace(`${path}?${q}`, { scroll: false })); }}
     >
       <input key={now.get(name) ?? ""} name={name} type="search" defaultValue={now.get(name) ?? ""} maxLength={60} placeholder={placeholder} aria-label={placeholder} className="h-full min-w-0 flex-1 rounded-lg bg-transparent pl-3 text-[13px] text-cx-text outline-none placeholder:text-cx-muted" />
