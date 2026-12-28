@@ -5,13 +5,20 @@ import { peopleOf, programmesOf } from "@/lib/data";
 import { SLOT_KIND, type Slot } from "@/lib/selection";
 import { isPast } from "@/lib/leads";
 import { fmtWhen } from "@/lib/format";
-import { PageHeader, Section, Table, td, Empty, btnPrimary, linkCls } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, Chip, Meter, btnPrimary, btnGhost, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { Panel } from "@/components/panel";
+import { Staff } from "@/components/people";
+import { Face } from "@/components/dash/marks";
 import { SlotFields } from "./slot-fields";
 import { saveSlot } from "../actions";
+import { onPhone } from "@/phone/on-phone";
+import { PhoneSlots } from "@/phone/selection/slots";
 
 export const metadata = { title: "Tests and interviews" };
 export const dynamic = "force-dynamic";
+
+const KIND_TONE = { test: "info", interview: "violet", gd: "warn" } as const;
 
 // Entrance tests, interviews and group discussions of the current cycle: upcoming first, then past ones.
 export default async function Slots() {
@@ -28,32 +35,44 @@ export default async function Slots() {
   const upcoming = slots.filter((s) => !isPast(s.ends_at ?? s.starts_at));
   const past = slots.filter((s) => isPast(s.ends_at ?? s.starts_at)).reverse();
   const prog = (id: number | null) => (id == null ? "Every programme" : programmes.find((p) => p.id === id)?.name ?? "A programme");
-  const names = (ids: string[]) => ids.map((i) => people.find((p) => p.user_id === i)).filter(Boolean).map((p) => p!.name || p!.email).join(", ");
+  const names = (ids: string[]) => ids.map((i) => people.find((p) => p.user_id === i)).filter(Boolean).map((p) => p!.name || p!.email);
+  const panel = (ids: string[]) => {
+    const n = names(ids);
+    if (n.length < 2) return <Staff name={n[0]} none="Nobody" />;
+    return <span className="flex items-center gap-1" title={n.join(", ")}>{n.slice(0, 4).map((x) => <Face key={x} name={x} />)}{n.length > 4 && <span className="text-[12.5px] text-cx-muted">+{n.length - 4}</span>}<span className="sr-only">{n.join(", ")}</span></span>;
+  };
   const table = (list: Slot[]) => (
-    <Table head={[{ label: "Name" }, { label: "Kind" }, { label: "Programme" }, { label: "When" }, { label: "Where" }, { label: "Booked", right: true }, { label: "Panel" }]}>
+    <Table head={[{ label: "Name" }, { label: "When" }, { label: "Programme", hide: true }, { label: "Where", hide: true }, { label: "Booked", width: "150px" }, { label: "Panel", hide: true }]}>
       {list.map((s) => (
-        <tr key={s.id} className="align-top">
-          <td className={td}><Link href={`/selection/slots/${s.id}`} className={linkCls}>{s.title}</Link>{!s.is_open && <span className="block text-[12.5px] text-cx-muted">Office books only</span>}</td>
-          <td className={td}>{SLOT_KIND[s.kind]}</td>
-          <td className={td}>{prog(s.programme_id)}</td>
+        <tr key={s.id}>
+          <td className={td}>
+            <Link href={`/selection/slots/${s.id}`} className={linkCls}>{s.title}</Link>
+            <span className="mt-1 flex flex-wrap items-center gap-1.5"><Chip tone={KIND_TONE[s.kind as keyof typeof KIND_TONE] ?? "off"}>{SLOT_KIND[s.kind]}</Chip>{!s.is_open && <Chip tone="off">Office books</Chip>}</span>
+          </td>
           <td className={td}>{fmtWhen(s.starts_at)}</td>
-          <td className={td}>{[s.venue, s.online_link ? "Online" : ""].filter(Boolean).join(" · ")}</td>
-          <td className={`${td} text-right tabular-nums`}>{booked.get(s.id) ?? 0} / {s.capacity}</td>
-          <td className={td}>{names(s.panel) || <span className="text-cx-muted">None</span>}</td>
+          <td className={tdHide}>{prog(s.programme_id)}</td>
+          <td className={tdHide}>{s.venue}{s.online_link && <span className="block text-[12.5px] text-cx-muted">Online</span>}</td>
+          <td className={td}><Meter value={booked.get(s.id) ?? 0} of={s.capacity} /></td>
+          <td className={tdHide}>{panel(s.panel)}</td>
         </tr>
       ))}
     </Table>
   );
+  const phone = await onPhone();
   return (
-    <div className="max-w-[1180px] space-y-4">
-      <PageHeader title="Tests and interviews" sub="Entrance tests, interviews and group discussions. Applicants book an open slot in their portal." />
-      <Section title="Coming up" flush>{upcoming.length ? table(upcoming) : <Empty>Nothing is planned yet.</Empty>}</Section>
-      {past.length > 0 && <Section title="Past" flush>{table(past)}</Section>}
-      {ctx.isHead && (
-        <Section title="Add a slot">
-          <ActionForm action={saveSlot} className="space-y-3"><SlotFields programmes={programmes} people={people} /><Submit className={btnPrimary} pending="Adding">Add slot</Submit></ActionForm>
-        </Section>
-      )}
+    <div>
+      <PageHeader title="Tests and interviews">
+        <Link href="/selection/tests" className={btnGhost}>Online tests</Link>
+        {ctx.isHead && (
+          <Panel button="Add slot" title="Add a slot" className={btnPrimary} wide>
+            <ActionForm action={saveSlot} className="space-y-3"><SlotFields programmes={programmes} people={people} /><Submit className={btnPrimary} pending="Adding">Add slot</Submit></ActionForm>
+          </Panel>
+        )}
+      </PageHeader>
+      {phone ? <PhoneSlots upcoming={upcoming} past={past} booked={booked} /> : <div className="space-y-4">
+        <Section title="Coming up" flush>{upcoming.length ? table(upcoming) : <Empty>Nothing is planned yet</Empty>}</Section>
+        {past.length > 0 && <Section title="Past" flush>{table(past)}</Section>}
+      </div>}
     </div>
   );
 }

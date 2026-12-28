@@ -185,7 +185,7 @@ export function Dashboard({ d, canAdd, head }: { d: Dash; canAdd: boolean; head:
         </Card>
         <Card title="Counsellors" className="xl:col-span-3">
           {d.people.length === 0 ? <Nothing>No counsellors yet</Nothing> : (
-            <ul className="flex flex-1 flex-col justify-between gap-3.5">
+            <ul className="flex flex-1 flex-col gap-5">
               {d.people.slice(0, 5).map((p) => (
                 <li key={p.id} className="flex items-center gap-3">
                   <Face name={p.name} photo={p.photo} size={34} />

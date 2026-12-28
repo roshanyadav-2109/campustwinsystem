@@ -1,10 +1,12 @@
-import Link from "next/link";
+import { PhoneSteps } from "@/phone/setup/journey";
+import { onPhone } from "@/phone/on-phone";
 import { notFound } from "next/navigation";
 import { requireHead } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { sourcesOf, counsellorsOf } from "@/lib/data";
 import { STAGE_NAME } from "@/lib/leads";
-import { PageHeader, Section, Empty, Status, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
+import { PageHeader, Section, Empty, Status, inputCls, labelCls, btnPrimary, btnGhost, btnDanger } from "@/components/ui";
+import { Panel } from "@/components/panel";
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveJourney, saveStep, stepOp, setJourneyStatus } from "../actions";
 import { JourneyFields, type Journey } from "../journey-fields";
@@ -25,8 +27,8 @@ function StepFields({ s, journey, templates, people }: { s?: Step; journey: numb
     <div className="grid gap-3 sm:grid-cols-3">
       <input type="hidden" name="journey" value={journey} />
       {s && <input type="hidden" name="id" value={s.id} />}
-      <div><label className={labelCls}>Step *</label><select name="kind" defaultValue={s?.kind ?? "send"} className={inputCls}>{STEP_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-      {!s && <div><label className={labelCls}>Put it at step number (blank: at the end)</label><input name="pos" type="number" min={1} max={50} className={inputCls} /></div>}
+      <div><label className={labelCls}>Step<span className="text-cx-bad" aria-hidden="true"> *</span></label><select name="kind" defaultValue={s?.kind ?? "send"} className={inputCls}>{STEP_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+      {!s && <div><label className={labelCls}>At step number (blank: at the end)</label><input name="pos" type="number" min={1} max={50} className={inputCls} /></div>}
       <div><label className={labelCls}>Message (for Send message)</label>
         <select name="template_id" defaultValue={s?.template_id ?? ""} className={inputCls}><option value="">Choose</option>{templates.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.channel})</option>)}</select></div>
       <div className="grid grid-cols-2 gap-2">
@@ -68,54 +70,66 @@ export default async function JourneyPage({ params }: { params: Promise<{ id: st
   const describe = (s: Step) => {
     if (s.kind === "send") return `Send "${templates.find((t) => t.id === s.template_id)?.name ?? "a message"}"`;
     if (s.kind === "wait") return s.wait_until ? `Wait until ${s.wait_until}` : `Wait ${s.wait_hours && s.wait_hours % 24 === 0 ? `${s.wait_hours / 24} day(s)` : `${s.wait_hours} hour(s)`}`;
-    if (s.kind === "task") return `Give the counsellor a task: ${s.task_title}`;
+    if (s.kind === "task") return `Task for the counsellor: ${s.task_title}`;
     if (s.kind === "stage") return `Move to ${STAGE_NAME[s.stage ?? ""] ?? s.stage}`;
     if (s.kind === "owner") return `Give to ${pp.find((p) => p.user_id === s.owner_id)?.name ?? "a counsellor"}`;
     if (s.kind === "branch") return `If ${CHECK_NAME[s.cond?.field ?? ""] ?? "?"}${s.cond?.value ? ` ${s.cond.value}` : ""}: go to step ${s.then_pos ?? s.pos + 1}, else step ${s.else_pos ?? s.pos + 1}`;
     return "Stop";
   };
+  const on = j.status === "active";
+  const phone = await onPhone();
+  const startsWhen = `Starts when: ${TRIGGER_NAME[j.trigger] ?? j.trigger}${j.stage ? ` (${STAGE_NAME[j.stage] ?? j.stage})` : ""}`;
+  const sheet = (s: Step) => (
+    <>
+                    <ActionForm action={saveStep} className="space-y-4"><StepFields s={s} journey={j.id} templates={templates} people={pp} /><Submit className={btnPrimary}>Save step</Submit></ActionForm>
+                    <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-cx-line pt-4">
+                      {(["up", "down", "delete"] as const).map((op) => (
+                        <ActionForm key={op} action={stepOp}><input type="hidden" name="step" value={s.id} /><input type="hidden" name="journey" value={j.id} /><input type="hidden" name="op" value={op} />
+                          <Submit className={op === "delete" ? btnDanger : btnGhost} pending="...">{op === "up" ? "Move up" : op === "down" ? "Move down" : "Remove step"}</Submit></ActionForm>
+                      ))}
+                    </div>
+    </>
+  );
   return (
-    <div className="max-w-[1000px] space-y-4">
-      <PageHeader title={j.name} sub={`Starts when: ${TRIGGER_NAME[j.trigger] ?? j.trigger}${j.stage ? ` (${STAGE_NAME[j.stage] ?? j.stage})` : ""}`}>
-        <Status tone={j.status === "active" ? "ok" : "off"}>{j.status === "active" ? "On" : "Paused"}</Status>
-        <ActionForm action={setJourneyStatus}><input type="hidden" name="journey" value={j.id} /><input type="hidden" name="on" value={j.status === "active" ? "0" : "1"} />
-          <Submit className={j.status === "active" ? btnGhost : btnPrimary} pending="Saving">{j.status === "active" ? "Pause" : "Switch on"}</Submit></ActionForm>
-        <Link href="/setup/journeys" className={btnGhost}>All follow-ups</Link>
+    <div className="max-w-[900px]">
+      <PageHeader title={j.name} back={{ href: "/setup/journeys", label: "All follow-ups" }}>
+        <Status tone={on ? "ok" : "off"}>{on ? "On" : "Paused"}</Status>
+        <ActionForm action={setJourneyStatus}><input type="hidden" name="journey" value={j.id} /><input type="hidden" name="on" value={on ? "0" : "1"} />
+          <Submit className={on ? btnGhost : btnPrimary} pending="Saving">{on ? "Pause" : "Switch on"}</Submit></ActionForm>
+        <Panel button="Settings" title="Settings">
+          <ActionForm action={saveJourney} className="space-y-4"><JourneyFields j={j} sources={sources.map((s) => ({ id: s.id, name: s.name }))} /><Submit className={btnPrimary}>Save</Submit></ActionForm>
+        </Panel>
+        <Panel button="Add step" title="Add step" wide className={on ? btnPrimary : btnGhost}>
+          <ActionForm action={saveStep} reset className="space-y-4"><StepFields journey={j.id} templates={templates} people={pp} /><Submit className={btnPrimary} pending="Adding">Add step</Submit></ActionForm>
+        </Panel>
       </PageHeader>
-      <Section title="Steps" desc="Run in order. Before every step the stop rules are checked." flush>
+      {phone && steps.length ? <PhoneSteps title={startsWhen} rows={steps.map((s) => ({ id: s.id, pos: s.pos, text: describe(s), reached: stat.get(s.id)?.reached, sheet: sheet(s) }))} /> : (
+      <Section title={startsWhen} flush>
         {steps.length ? (
           <ol className="divide-y divide-cx-line">
             {steps.map((s) => {
               const x = stat.get(s.id);
               return (
-                <li key={s.id} className="px-5 py-3">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-[13.5px] text-cx-text"><span className="mr-2 tabular-nums text-cx-muted">{s.pos}.</span><span className="font-medium">{STEP_NAME[s.kind]}</span> · {describe(s)}</p>
-                      {x && <p className="mt-0.5 text-[12.5px] text-cx-muted">Reached {x.reached}{s.kind === "send" ? ` · sent ${x.sent} · delivered ${x.delivered}` : ""} · went on to apply {x.applied}</p>}
-                    </div>
-                    <div className="flex items-center gap-3">
-                      {(["up", "down", "delete"] as const).map((op) => (
-                        <ActionForm key={op} action={stepOp}><input type="hidden" name="step" value={s.id} /><input type="hidden" name="journey" value={j.id} /><input type="hidden" name="op" value={op} />
-                          <Submit className={btnQuiet} pending="...">{op === "up" ? "Up" : op === "down" ? "Down" : "Remove"}</Submit></ActionForm>
-                      ))}
-                    </div>
+                <li key={s.id} className="flex items-start gap-3.5 px-5 py-3.5">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#e3effe] text-[13px] font-semibold tabular-nums text-[#1f6fd6]">{s.pos}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[13.5px] font-medium">{describe(s)}</p>
+                    {x && (
+                      <p className="mt-0.5 flex flex-wrap gap-x-5 text-[12.5px] text-cx-muted">
+                        <span>Reached <b className="font-semibold text-cx-text">{x.reached}</b></span>
+                        {s.kind === "send" && <><span>Sent <b className="font-semibold text-cx-text">{x.sent}</b></span><span>Delivered <b className="font-semibold text-cx-text">{x.delivered}</b></span></>}
+                        <span>Applied later <b className="font-semibold text-cx-text">{x.applied}</b></span>
+                      </p>
+                    )}
                   </div>
-                  <details className="mt-2"><summary className="cursor-pointer text-[13px] text-cx-link">Change</summary>
-                    <ActionForm action={saveStep} className="mt-3 space-y-3"><StepFields s={s} journey={j.id} templates={templates} people={pp} /><Submit className={btnPrimary}>Save step</Submit></ActionForm>
-                  </details>
+                  <Panel button="Change" title={`Step ${s.pos}`} label={`Change step ${s.pos}`} wide>{sheet(s)}                  </Panel>
                 </li>
               );
             })}
           </ol>
-        ) : <Empty>No steps yet.</Empty>}
+        ) : <Empty>No steps yet</Empty>}
       </Section>
-      <Section title="Add a step">
-        <ActionForm action={saveStep} reset className="space-y-3"><StepFields journey={j.id} templates={templates} people={pp} /><Submit className={btnPrimary} pending="Adding">Add step</Submit></ActionForm>
-      </Section>
-      <Section title="Settings">
-        <ActionForm action={saveJourney} className="space-y-3"><JourneyFields j={j} sources={sources.map((s) => ({ id: s.id, name: s.name }))} /><Submit className={btnPrimary}>Save</Submit></ActionForm>
-      </Section>
+      )}
     </div>
   );
 }

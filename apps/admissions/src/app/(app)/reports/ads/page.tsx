@@ -1,9 +1,15 @@
+import Link from "next/link";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { logAudit } from "@/lib/access";
-import { PageHeader, Section, Table, td, Empty, inputBase, btnGhost } from "@/components/ui";
-import { Bars } from "@/components/bars";
+import { PageHeader, Section, Table, td, tdHide, Empty, btnGhost } from "@/components/ui";
+import { SourceMark, Logo, logoOf } from "@/components/dash/marks";
+import { FilterBox, Filters } from "@/components/dash/filter-box";
+import { BarChart } from "@/components/dash/charts";
 import { ReportTabs } from "../report-tabs";
+import { BarRows } from "../parts";
+import { onPhone } from "@/phone/on-phone";
+import { PhoneAds } from "@/phone/reports/ads";
 
 export const metadata = { title: "Ads" };
 export const dynamic = "force-dynamic";
@@ -11,6 +17,8 @@ export const dynamic = "force-dynamic";
 const BY: [string, string][] = [["campaign", "Campaign"], ["adset", "Ad set or ad group"], ["ad", "Ad"], ["form", "Lead form"]];
 type Row = { platform: string; key: string; label: string; leads: number; applied: number; admitted: number };
 const num = `${td} text-right tabular-nums`;
+const PLATFORM: Record<string, string> = { google: "Google", meta: "Meta", facebook: "Facebook", linkedin: "LinkedIn", instagram: "Instagram", youtube: "YouTube" };
+const platform = (p: string) => PLATFORM[p.toLowerCase()] ?? p;
 
 // Enquiries from Google, Meta, LinkedIn and tagged links (1051), by campaign, ad set, ad or form, this admission cycle.
 export default async function Ads({ searchParams }: { searchParams: Promise<{ by?: string }> }) {
@@ -20,33 +28,40 @@ export default async function Ads({ searchParams }: { searchParams: Promise<{ by
   const { data } = await loose(ctx.db).rpc("ad_report", { p_org: ctx.org.id, p_by: by });
   const rows = (data ?? []) as Row[];
   await logAudit(ctx, "view", "ad_report", "report", null, by);
+  const mark = (p: string) => <SourceMark kind="other" name={p} />;
+  const top = rows.slice(0, 5);
+  const platforms = [...rows.reduce((m, r) => m.set(r.platform, (m.get(r.platform) ?? 0) + Number(r.leads)), new Map<string, number>())].sort((a, b) => b[1] - a[1]);
+  const phone = await onPhone();
   return (
     <div>
-      <PageHeader title="Reports" sub="Enquiries that came from ads and tagged links, this admission cycle." />
+      <PageHeader title="Reports" />
       <ReportTabs />
-      <form className="mb-4 flex flex-wrap items-end gap-2" action="/reports/ads">
-        <div><label htmlFor="by" className="mb-1 block text-[12px] text-cx-muted">Group by</label>
-          <select id="by" name="by" defaultValue={by} className={inputBase}>{BY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-        <button className={btnGhost}>Show</button>
-      </form>
-      {rows.length ? (
-        <div className="space-y-4">
-          <Section title="Enquiries">
-            <Bars rows={rows.slice(0, 12).map((r) => ({ label: `${r.label} (${r.platform})`, value: Number(r.leads), sub: `${r.admitted} admitted` }))} />
-          </Section>
-          <Section flush>
-            <Table head={[{ label: BY.find(([k]) => k === by)?.[1] ?? "Group" }, { label: "Platform" }, { label: "Enquiries", right: true }, { label: "Applied", right: true }, { label: "Admitted", right: true }]}>
+      <Filters>
+        <FilterBox name="by" label="Group by" icon="announcements" value={by} options={BY} />
+      </Filters>
+      {phone && rows.length ? <PhoneAds rows={rows} /> : rows.length ? (
+        <>
+          <div className="mb-4 grid gap-4 lg:grid-cols-2">
+            <Section title="Top five"><BarChart labels={top.map((r) => r.label)} series={[{ name: "Enquiries", colour: "#2784ee", values: top.map((r) => Number(r.leads)) }, { name: "Applied", colour: "#f5a524", values: top.map((r) => Number(r.applied)) }, { name: "Admitted", colour: "#16a765", values: top.map((r) => Number(r.admitted)) }]} /></Section>
+            <Section title="Where the ads ran"><BarRows rows={platforms.map(([p, v]) => ({ key: p, label: <span className="flex items-center gap-2.5">{mark(p)}{platform(p)}</span>, value: v }))} /></Section>
+          </div>
+          <Section flush className="pt-4">
+            <Table head={[{ label: BY.find(([k]) => k === by)?.[1] ?? "Group" }, { label: "Enquiries", right: true }, { label: "Applied", right: true, hide: true }, { label: "Admitted", right: true }]}>
               {rows.map((r) => (
                 <tr key={`${r.platform}:${r.key}`}>
-                  <td className={td}>{r.label}{r.label !== r.key && <span className="block text-[12px] text-cx-muted">{r.key}</span>}</td>
-                  <td className={td}>{r.platform}</td>
-                  <td className={num}>{r.leads}</td><td className={num}>{r.applied}</td><td className={num}>{r.admitted}</td>
+                  <td className={td}><span className="flex min-w-0 items-center gap-3">{mark(r.platform)}<span className="min-w-0"><span className="block truncate font-medium">{r.label}</span>{r.label !== r.key && <span className="block truncate text-[12.5px] text-cx-muted">{r.key}</span>}</span></span></td>
+                  <td className={num}>{r.leads}</td><td className={`${tdHide} text-right tabular-nums`}>{r.applied}</td><td className={num}>{r.admitted}</td>
                 </tr>
               ))}
             </Table>
           </Section>
-        </div>
-      ) : <Section><Empty>No enquiries from ads yet. Connect Google, Meta or LinkedIn in Set-up, Leads from other sites, or tag your links (utm_campaign in the address).</Empty></Section>}
+        </>
+      ) : (
+        <Section>
+          <div className="flex justify-center gap-4 pt-6">{["google", "meta", "linkedin"].map((p) => <Logo key={p} file={logoOf(p) as string} size={30} />)}</div>
+          <Empty action={ctx.isHead ? <Link href="/setup/feeds" className={btnGhost}>Connect ad accounts</Link> : undefined}>No enquiries from ads yet</Empty>
+        </Section>
+      )}
     </div>
   );
 }

@@ -1,9 +1,13 @@
 import Link from "next/link";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
-import { APP_STATUS } from "@/lib/portal";
 import { phoneText, when } from "@/lib/leads";
-import { PageHeader, Section, Table, td, Empty, inputBase, btnGhost, linkCls, kpiStrip, Kpi } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, Chip, btnGhost, kpiStrip, Kpi } from "@/components/ui";
+import { Student } from "@/components/people";
+import { FilterBox, Filters, SearchBox } from "@/components/dash/filter-box";
+import { AppChip, STATE_NAME } from "./state";
+import { onPhone } from "@/phone/on-phone";
+import { PhoneApplications } from "@/phone/applications/applications";
 
 export const metadata = { title: "Applications" };
 export const dynamic = "force-dynamic";
@@ -35,40 +39,51 @@ export default async function Applications({ searchParams }: { searchParams: Pro
   const list = rows.slice(0, PAGE);
   const n = (s: string) => ((counts ?? []) as { status: string }[]).filter((r) => r.status === s).length;
   const qs = (k: number) => { const u = new URLSearchParams(); if (sp.status) u.set("status", sp.status); if (sp.q) u.set("q", sp.q); if (k) u.set("p", String(k)); const s = u.toString(); return "/applications" + (s ? "?" + s : ""); };
+  const phone = await onPhone();
+  const COUNTS = [["submitted", "To check", "#2784ee"], ["under_review", "Checking", "#6d3be8"], ["returned", "Sent back", "#d97706"], ["verified", "Checked", "#16a765"]];
   return (
     <div>
-      <PageHeader title="Applications" sub={cycle ? `Admission cycle ${cycle.name}` : undefined} />
-      <div className={kpiStrip}>
-        <Kpi label="Waiting to be checked" value={n("submitted")} />
-        <Kpi label="Being checked" value={n("under_review")} />
-        <Kpi label="Returned to applicant" value={n("returned")} />
-        <Kpi label="Checked" value={n("verified")} />
-      </div>
-      <form className="mb-4 flex flex-wrap items-end gap-2" action="/applications">
-        <div><label htmlFor="q" className="mb-1 block text-[12px] text-cx-muted">Search</label><input id="q" name="q" defaultValue={sp.q ?? ""} maxLength={60} placeholder="Name or number" className={`${inputBase} w-48`} /></div>
-        <div><label htmlFor="status" className="mb-1 block text-[12px] text-cx-muted">Status</label>
-          <select id="status" name="status" defaultValue={sp.status ?? ""} className={inputBase}><option value="">All</option>{SHOW.map((s) => <option key={s} value={s}>{APP_STATUS[s]}</option>)}</select></div>
-        <button className={btnGhost}>Show</button>
-      </form>
-      <Section flush>
+      <PageHeader title="Applications" sub={cycle?.name} />
+      {!phone && (
+        <div className={kpiStrip}>
+          <Kpi label="To check" value={n("submitted")} />
+          <Kpi label="Being checked" value={n("under_review")} ink="violet" />
+          <Kpi label="Sent back" value={n("returned")} ink="amber" />
+          <Kpi label="Checked" value={n("verified")} ink="green" />
+        </div>
+      )}
+      <Filters>
+        <SearchBox placeholder="Name or number" />
+        <FilterBox name="status" label="Status" icon="pulse" value={sp.status ?? ""} options={[["", "All states"], ...SHOW.map((s): [string, string] => [s, STATE_NAME[s]])]} />
+      </Filters>
+      {phone ? (
+        <>
+          <PhoneApplications rows={list} counts={COUNTS.map(([k, label, colour]) => ({ label, colour, value: n(k), href: `/applications?status=${k}` }))} />
+          {!list.length && <p className="py-10 text-center text-[13.5px] text-cx-text-2">{term || sp.status ? "No application matches" : "No applications yet"}</p>}
+        </>
+      ) : <Section className="pt-4" flush>
         {list.length ? (
-          <Table head={[{ label: "Applicant" }, { label: "Programme" }, { label: "Category" }, { label: "Marks", right: true }, { label: "Status" }, { label: "Fee" }, { label: "Documents" }, { label: "Sent" }]}>
+          <Table head={[{ label: "Applicant" }, { label: "Programme", hide: true }, { label: "Category", hide: true }, { label: "Marks", hide: true }, { label: "Status" }, { label: "Fee", hide: true }, { label: "Documents", hide: true }, { label: "Sent", hide: true }]}>
             {list.map((r) => (
               <tr key={r.id}>
-                <td className={td}><Link href={`/applications/${r.id}`} className={linkCls}>{r.full_name ?? "Unnamed"}</Link><span className="block text-[12.5px] text-cx-muted">{r.app_no} · {phoneText(r.phone)}</span></td>
-                <td className={td}>{r.p1?.code ?? ""}<span className="block text-[12.5px] text-cx-muted">{r.form?.name ?? ""}</span></td>
-                <td className={`${td} uppercase`}>{r.category ?? ""}</td>
-                <td className={`${td} text-right tabular-nums`}>{r.result_awaited ? "Awaited" : r.last_exam_pct != null ? `${r.last_exam_pct}%` : ""}</td>
-                <td className={td}>{APP_STATUS[r.status] ?? r.status}</td>
-                <td className={td}>{r.fee_status === "paid" ? "Paid" : r.fee_status === "waived" ? "Waived" : r.fee_status === "none" ? "No fee" : "Unpaid"}</td>
-                <td className={td}>{r.docs_ok ? "Complete" : "Not complete"}</td>
-                <td className={`${td} whitespace-nowrap`}>{when(r.submitted_at)}</td>
+                <td className={td}><Student href={`/applications/${r.id}`} name={r.full_name ?? "Unnamed"} small={phoneText(r.phone) || r.app_no} /></td>
+                <td className={tdHide}><span title={r.form?.name ?? undefined}>{r.p1?.code ?? ""}</span></td>
+                <td className={`${tdHide} uppercase`}>{r.category ?? ""}</td>
+                <td className={tdHide}>
+                  {r.result_awaited ? <span className="text-cx-muted">Awaited</span> : r.last_exam_pct != null ? (
+                    <span className="flex items-center gap-2.5 tabular-nums"><span aria-hidden="true" className="h-[8px] w-[64px] overflow-hidden rounded-full bg-[#dfe9f7]"><span className="block h-full rounded-full bg-cx-blue" style={{ width: `${r.last_exam_pct}%` }} /></span>{r.last_exam_pct}%</span>
+                  ) : null}
+                </td>
+                <td className={td}><AppChip status={r.status} /></td>
+                <td className={tdHide}>{r.fee_status === "paid" ? <Chip tone="ok">Paid</Chip> : r.fee_status === "waived" ? <Chip tone="off">Waived</Chip> : r.fee_status === "none" ? <span className="text-cx-faint">No fee</span> : <Chip tone="bad">Unpaid</Chip>}</td>
+                <td className={tdHide}>{r.docs_ok ? <Chip tone="ok">Complete</Chip> : <Chip tone="warn">Not complete</Chip>}</td>
+                <td className={`${tdHide} whitespace-nowrap`}>{when(r.submitted_at)}</td>
               </tr>
             ))}
           </Table>
-        ) : <Empty>No applications yet. Open an application form in Set-up, Application forms, and share the portal link.</Empty>}
-      </Section>
-      <div className="mt-3 flex gap-2">
+        ) : <Empty action={term || sp.status || !ctx.isHead ? undefined : <Link href="/setup/forms" className={btnGhost}>Application forms</Link>}>{term || sp.status ? "No application matches" : "No applications yet"}</Empty>}
+      </Section>}
+      <div className="mt-3 flex justify-end gap-2">
         {page > 0 && <Link href={qs(page - 1)} className={btnGhost}>Newer</Link>}
         {rows.length > PAGE && <Link href={qs(page + 1)} className={btnGhost}>Older</Link>}
       </div>

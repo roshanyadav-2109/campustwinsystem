@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { serviceClient } from "@/lib/service";
 import { EnquiryForm } from "./form";
+import { PortalFrame } from "@/app/apply/[code]/portal-frame";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Admission enquiry", robots: { index: false } };
@@ -23,13 +24,8 @@ export default async function Enquire({ params, searchParams }: { params: Promis
   for (const k of UTM) { const v = sp[k]; if (typeof v === "string" && v) utm[k] = v.slice(0, 120); }
   const name = st.brand_name ?? st.display_name ?? "Admissions";
   return (
-    <div className="min-h-dvh bg-cx-side">
-      <main className="mx-auto w-full max-w-[560px] px-4 py-10">
-        <p className="text-[13px] text-cx-muted">Admission enquiry</p>
-        <h1 className="mb-6 text-[24px] font-semibold leading-8 text-cx-text">{name}</h1>
-        <EnquiryForm code={code} programmes={programmes} consent={st.consent_text} utm={utm} src={typeof sp.src === "string" ? sp.src.slice(0, 64) : ""} />
-        <p className="mt-6 text-center text-[12px] text-cx-faint">Eternity Admissions</p>
-      </main>
-    </div>
+    <PortalFrame name={name} title="Admission enquiry">
+      <EnquiryForm code={code} programmes={programmes} consent={st.consent_text} utm={utm} src={typeof sp.src === "string" ? sp.src.slice(0, 64) : ""} />
+    </PortalFrame>
   );
 }

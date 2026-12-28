@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { CODE_RE, portalRpc, portalToken, type PortalPublic } from "@/lib/portal";
 import { razorpayApi, razorpayKeys } from "@/lib/razorpay";
-import { PortalFrame } from "../../../portal-frame";
+import { bigGhost, PortalFrame } from "../../../portal-frame";
+import { Section } from "@/components/ui";
 import { RazorpayCheckout } from "./checkout";
 
 export const dynamic = "force-dynamic";
@@ -27,27 +28,27 @@ export default async function RazorpayPay({ params }: { params: Promise<{ code: 
   if (!pub || !order || !mine || order.provider !== "razorpay") notFound();
   const back = `/apply/${code}/form/${mine.form_id}`;
   const frame = (body: React.ReactNode) => (
-    <PortalFrame name={pub.name}><div className="mx-auto max-w-[460px] rounded-[10px] border border-cx-line bg-cx-card p-6"><h1 className="text-[20px] font-semibold text-cx-text">Application fee</h1>{body}</div></PortalFrame>
+    <PortalFrame name={pub.name} title="Application fee"><Section><div className="space-y-4 text-center">{body}</div></Section></PortalFrame>
   );
-  if (order.status !== "created") return frame(<p className="mt-3 text-[14px] text-cx-text-2">{order.status === "paid" ? "This fee is already paid." : "This payment is not open. Go back and start again."} <a href={back} className="font-medium text-cx-link hover:underline">Back to your application</a></p>);
+  if (order.status !== "created") return frame(<><p className="text-[15px]">{order.status === "paid" ? "This fee is already paid." : "This payment is not open. Go back and start again."}</p><a href={back} className={bigGhost}>Back to your application</a></>);
 
   const keys = razorpayKeys(order);
-  if (!keys || (order.mode === "test") !== keys.key_id.startsWith("rzp_test_")) return frame(<p className="mt-3 text-[14px] text-cx-text-2">{SOON}</p>);
+  if (!keys || (order.mode === "test") !== keys.key_id.startsWith("rzp_test_")) return frame(<><p className="text-[15px]">{SOON}</p><a href={back} className={bigGhost}>Back</a></>);
   let orderId = order.provider_order_id;
   if (!orderId) {
     const r = await razorpayApi<{ id: string }>(keys, "/orders", { method: "POST", body: {
       amount: Math.round(Number(order.amount) * 100), currency: order.currency || "INR", receipt: order.public_id.slice(0, 40),
       notes: { public_id: order.public_id, institution: (order.institution ?? "").slice(0, 200) },
     } });
-    if (!r.ok) return frame(<p className="mt-3 text-[14px] text-cx-text-2">{r.status === 401 ? SOON : "The payment could not be started. Please try again."}</p>);
+    if (!r.ok) return frame(<><p className="text-[15px]">{r.status === 401 ? SOON : "The payment could not be started. Please try again."}</p><a href={back} className={bigGhost}>Back</a></>);
     orderId = r.data.id;
     const set = await portalRpc("pay_set_ref", { p_public_id: publicId, p_provider_order_id: orderId });
-    if (set.error) return frame(<p className="mt-3 text-[14px] text-cx-text-2">The payment could not be started. Please try again.</p>);
+    if (set.error) return frame(<><p className="text-[15px]">The payment could not be started. Please try again.</p><a href={back} className={bigGhost}>Back</a></>);
   }
   return frame(
     <>
-      <p className="mt-2 text-[14px] text-cx-text-2">You are paying ₹{Number(order.amount).toLocaleString("en-IN")} to {order.institution ?? pub.name}.</p>
-      <div className="mt-5">
+      <div><p className="text-[34px] font-semibold tracking-[-0.02em] tabular-nums">₹{Number(order.amount).toLocaleString("en-IN")}</p><p className="text-[13.5px] text-cx-muted">to {order.institution ?? pub.name}</p></div>
+      <div>
         <RazorpayCheckout action={`/apply/${code}/pay/razorpay/${publicId}/done`} keyId={keys.key_id} orderId={orderId} amountPaise={Math.round(Number(order.amount) * 100)}
           name={order.institution ?? pub.name} description="Application fee" prefill={{ name: order.payer_name ?? undefined, email: order.payer_email ?? undefined, contact: order.payer_phone ?? undefined }} back={back} />
       </div>

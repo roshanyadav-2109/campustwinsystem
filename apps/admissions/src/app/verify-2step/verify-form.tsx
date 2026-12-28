@@ -26,15 +26,15 @@ export function VerifyForm({ next, totp }: { next: string; totp: number }) {
         <form onSubmit={onCode} className="space-y-3">
           <div>
             <label htmlFor="code" className={labelCls}>{mode === "backup" ? "Backup code" : "Code from your authenticator app"}</label>
-            <input id="code" name="code" autoComplete="one-time-code" inputMode={mode === "backup" ? "text" : "numeric"} required className={inputCls} />
+            <input id="code" name="code" autoComplete="one-time-code" inputMode={mode === "backup" ? "text" : "numeric"} required className={`${inputCls} !h-11`} />
           </div>
-          <button type="submit" disabled={busy} className={`${btnPrimary} w-full`}>{busy ? "Checking" : mode === "backup" ? "Use backup code" : "Continue"}</button>
+          <button type="submit" disabled={busy} className={`${btnPrimary} !h-11 !text-[15px] w-full`}>{busy ? "Checking" : mode === "backup" ? "Use backup code" : "Continue"}</button>
         </form>
       )}
       {error && <p role="alert" className="text-[13px] text-cx-bad">{error}</p>}
       <p className="text-[12.5px] leading-5 text-cx-muted">
         {mode === "main"
-          ? <>Lost your device? <button type="button" onClick={() => { setMode("backup"); setError(null); }} className="font-medium text-cx-link hover:underline">Use a backup code</button>. It removes your old second steps so you can set up a new one.</>
+          ? <>Lost your device? <button type="button" onClick={() => { setMode("backup"); setError(null); }} className="font-medium text-cx-link hover:underline">Use a backup code</button>. It removes your old second step.</>
           : <button type="button" onClick={() => { setMode("main"); setError(null); }} className="font-medium text-cx-link hover:underline">Back</button>}
       </p>
       <form action="/auth/signout" method="post"><button className="text-[12.5px] text-cx-muted hover:underline">Sign out</button></form>

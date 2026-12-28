@@ -1,8 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { CODE_RE, portalRpc, portalToken, type PortalPublic } from "@/lib/portal";
-import { PortalFrame } from "../../../portal-frame";
+import { bigBtn, bigGhost, PortalFrame } from "../../../portal-frame";
 import { testPay } from "../../../doc-actions";
-import { btnGhost, btnPrimary } from "@/components/ui";
+import { Section } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Test payment", robots: { index: false } };
@@ -23,17 +23,20 @@ export default async function TestPay({ params }: { params: Promise<{ code: stri
   const mine = me?.applications.find((a) => a.id === order?.application_id);
   if (!pub || !order || !mine || order.provider !== "test" || order.mode !== "test") notFound();
   return (
-    <PortalFrame name={pub.name}>
-      <div className="mx-auto max-w-[460px] rounded-[10px] border border-cx-line bg-cx-card p-6">
-        <h1 className="text-[20px] font-semibold text-cx-text">Test payment</h1>
-        <p className="mt-2 text-[14px] text-cx-text-2">Test payment: no real money moves. This is a practice payment of ₹{Number(order.amount).toLocaleString("en-IN")} for your {order.purpose === "acceptance" ? "seat-acceptance fee" : "application fee"}.</p>
-        {order.status === "created" ? (
-          <div className="mt-5 flex gap-2">
-            <form action={testPay}><input type="hidden" name="code" value={code} /><input type="hidden" name="public_id" value={publicId} /><input type="hidden" name="form" value={mine.form_id} /><input type="hidden" name="ok" value="1" /><button className={btnPrimary}>Pay</button></form>
-            <form action={testPay}><input type="hidden" name="code" value={code} /><input type="hidden" name="public_id" value={publicId} /><input type="hidden" name="form" value={mine.form_id} /><input type="hidden" name="ok" value="0" /><button className={btnGhost}>Cancel</button></form>
-          </div>
-        ) : <p className="mt-4 text-[14px] text-cx-text">This payment is already {order.status === "paid" ? "done" : "closed"}.</p>}
-      </div>
+    <PortalFrame name={pub.name} title="Test payment">
+      <Section>
+        <div className="space-y-4 text-center">
+          <div><p className="text-[34px] font-semibold tracking-[-0.02em] tabular-nums">₹{Number(order.amount).toLocaleString("en-IN")}</p>
+            <p className="text-[13.5px] text-cx-muted">{order.purpose === "acceptance" ? "Seat-acceptance fee" : "Application fee"}</p></div>
+          <p className="rounded-lg bg-[#fff0df] px-4 py-3 text-[14px] text-[#a8560a]">Practice payment. No real money moves.</p>
+          {order.status === "created" ? (
+            <div className="space-y-2">
+              <form action={testPay}><input type="hidden" name="code" value={code} /><input type="hidden" name="public_id" value={publicId} /><input type="hidden" name="form" value={mine.form_id} /><input type="hidden" name="ok" value="1" /><button className={bigBtn}>Pay</button></form>
+              <form action={testPay}><input type="hidden" name="code" value={code} /><input type="hidden" name="public_id" value={publicId} /><input type="hidden" name="form" value={mine.form_id} /><input type="hidden" name="ok" value="0" /><button className={bigGhost}>Cancel</button></form>
+            </div>
+          ) : <p className="text-[15px]">This payment is already {order.status === "paid" ? "done" : "closed"}.</p>}
+        </div>
+      </Section>
     </PortalFrame>
   );
 }

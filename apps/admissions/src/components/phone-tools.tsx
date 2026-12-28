@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-// The enquiry's number: tap to call (phones and softphones open tel:), copy it, or open a WhatsApp chat (the counsellor's own app).
+// The enquiry's number: tap to call (phones and softphones open tel:), copy it.
 export function PhoneTools({ phone, label }: { phone: string; label: string }) {
   const [copied, setCopied] = useState(false);
   const intl = phone.length === 10 ? `91${phone}` : phone;
@@ -12,7 +12,6 @@ export function PhoneTools({ phone, label }: { phone: string; label: string }) {
         onClick={() => { navigator.clipboard?.writeText(`+${intl}`).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => {}); }}>
         {copied ? "Copied" : "Copy"}
       </button>
-      <a href={`https://wa.me/${intl}`} target="_blank" rel="noopener noreferrer" className="text-[12.5px] text-cx-muted hover:text-cx-text hover:underline">WhatsApp</a>
     </span>
   );
 }

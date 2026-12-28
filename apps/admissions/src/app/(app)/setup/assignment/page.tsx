@@ -1,7 +1,12 @@
+import { PhoneAssignment } from "@/phone/setup/assignment";
+import { onPhone } from "@/phone/on-phone";
 import { requireHead } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { programmesOf, sourcesOf, counsellorsOf } from "@/lib/data";
-import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnQuiet } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, inputCls, labelCls, btnPrimary, btnQuiet, linkCls } from "@/components/ui";
+import { Panel } from "@/components/panel";
+import { Staff } from "@/components/people";
+import Link from "next/link";
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveRule, deleteRule } from "../actions";
 
@@ -20,42 +25,49 @@ export default async function Assignment() {
   ]);
   const rules = (data ?? []) as Rule[];
   const name = new Map(counsellors.map((c) => [c.user_id, c.name]));
+  const fits = (r: Rule) => [r.programme_id ? programmes.find((p) => p.id === r.programme_id)?.code : null, r.campus, r.source_id ? sources.find((s) => s.id === r.source_id)?.name : null].filter(Boolean).join(", ") || "Every enquiry";
+  const phone = await onPhone();
+  const remove = (id: number) => <ActionForm action={deleteRule}><input type="hidden" name="id" value={id} /><Submit className={btnQuiet} pending="Removing">Remove</Submit></ActionForm>;
   return (
-    <div className="max-w-[1040px] space-y-4">
-      <PageHeader title="Assignment rules" sub="Share new enquiries between counsellors in turn. The most specific rule that fits an enquiry is used." />
-      <Section flush>
+    <div>
+      <PageHeader title="Assignment rules">
+        {counsellors.length > 0 && (
+          <Panel button="Add rule" title="Add rule" className={btnPrimary}>
+            <ActionForm action={saveRule} reset className="space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="sm:col-span-2"><label htmlFor="rname" className={labelCls}>Name<span className="text-cx-bad" aria-hidden="true"> *</span></label><input id="rname" name="name" required maxLength={80} placeholder="B.Tech enquiries" className={inputCls} /></div>
+                <div><label htmlFor="rprog" className={labelCls}>Programme</label>
+                  <select id="rprog" name="programme_id" defaultValue="" className={inputCls}><option value="">Any</option>{programmes.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.code})</option>)}</select></div>
+                {ctx.campuses.length > 0 && <div><label htmlFor="rcampus" className={labelCls}>Campus</label>
+                  <select id="rcampus" name="campus" defaultValue="" className={inputCls}><option value="">Any</option>{ctx.campuses.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>}
+                <div><label htmlFor="rsrc" className={labelCls}>Source</label>
+                  <select id="rsrc" name="source_id" defaultValue="" className={inputCls}><option value="">Any</option>{sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
+              </div>
+              <fieldset><legend className={labelCls}>Counsellors, in this order<span className="text-cx-bad" aria-hidden="true"> *</span></legend>
+                <div className="space-y-2">{counsellors.map((c) => <label key={c.user_id} className="flex items-center gap-3 text-[13.5px]"><input type="checkbox" name="counsellors" value={c.user_id} className="h-4 w-4 accent-[#1f74dd]" /><Staff name={c.name} /></label>)}</div>
+              </fieldset>
+              <Submit className={btnPrimary} pending="Saving">Add rule</Submit>
+            </ActionForm>
+          </Panel>
+        )}
+      </PageHeader>
+      {!counsellors.length && <p className="mb-4 text-[13.5px] text-cx-text-2">Give counsellors their roles first in <Link href="/settings/team" className={linkCls}>Team and roles</Link>.</p>}
+      {phone && rules.length ? <PhoneAssignment rows={rules.map((r) => ({ id: r.id, name: r.name, fits: fits(r), who: r.counsellors.map((c) => name.get(c) ?? "Former staff").join(", "), remove: remove(r.id) }))} /> : (
+      <Section className="pt-4" flush>
         {rules.length ? (
-          <Table head={[{ label: "Rule" }, { label: "Applies to" }, { label: "Counsellors in turn" }, { label: "" }]}>
+          <Table head={[{ label: "Rule" }, { label: "Applies to", hide: true }, { label: "Counsellors in turn" }, { label: "" }]}>
             {rules.map((r) => (
-              <tr key={r.id} className="align-top">
-                <td className={td}>{r.name}</td>
-                <td className={td}>{[r.programme_id ? programmes.find((p) => p.id === r.programme_id)?.code : null, r.campus, r.source_id ? sources.find((s) => s.id === r.source_id)?.name : null].filter(Boolean).join(" · ") || "Every enquiry"}</td>
-                <td className={td}>{r.counsellors.map((c) => name.get(c) ?? "Former staff").join(", ")}</td>
-                <td className={`${td} text-right`}><ActionForm action={deleteRule}><input type="hidden" name="id" value={r.id} /><Submit className={btnQuiet} pending="Removing">Remove</Submit></ActionForm></td>
+              <tr key={r.id}>
+                <td className={td}><span className="block font-medium">{r.name}</span><span className="block text-[12.5px] text-cx-muted md:hidden">{fits(r)}</span></td>
+                <td className={tdHide}>{fits(r)}</td>
+                <td className={td}><span className="flex flex-wrap gap-x-5 gap-y-1.5">{r.counsellors.map((c) => <Staff key={c} name={name.get(c) ?? "Former staff"} />)}</span></td>
+                <td className={`${td} text-right`}>{remove(r.id)}</td>
               </tr>
             ))}
           </Table>
-        ) : <Empty>No rules: new enquiries wait unassigned until a head assigns them (or a counsellor takes them).</Empty>}
+        ) : <Empty>No rules. New enquiries wait until someone takes or assigns them.</Empty>}
       </Section>
-      <Section title="Add a rule">
-        {counsellors.length ? (
-          <ActionForm action={saveRule} reset className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div><label htmlFor="rname" className={labelCls}>Name<span className="text-cx-bad" aria-hidden="true"> *</span></label><input id="rname" name="name" required maxLength={80} placeholder="B.Tech enquiries" className={inputCls} /></div>
-              <div><label htmlFor="rprog" className={labelCls}>Programme</label>
-                <select id="rprog" name="programme_id" defaultValue="" className={inputCls}><option value="">Any</option>{programmes.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.code})</option>)}</select></div>
-              {ctx.campuses.length > 0 && <div><label htmlFor="rcampus" className={labelCls}>Campus</label>
-                <select id="rcampus" name="campus" defaultValue="" className={inputCls}><option value="">Any</option>{ctx.campuses.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>}
-              <div><label htmlFor="rsrc" className={labelCls}>Source</label>
-                <select id="rsrc" name="source_id" defaultValue="" className={inputCls}><option value="">Any</option>{sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
-            </div>
-            <fieldset><legend className={labelCls}>Counsellors, in this order<span className="text-cx-bad" aria-hidden="true"> *</span></legend>
-              <div className="grid gap-1 sm:grid-cols-2">{counsellors.map((c) => <label key={c.user_id} className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" name="counsellors" value={c.user_id} className="h-4 w-4 accent-cx-text" />{c.name}</label>)}</div>
-            </fieldset>
-            <Submit className={btnPrimary} pending="Saving">Add rule</Submit>
-          </ActionForm>
-        ) : <p className="text-[13.5px] text-cx-text-2">Give counsellors their roles first (Settings, Team and roles).</p>}
-      </Section>
+      )}
     </div>
   );
 }

@@ -19,7 +19,7 @@ export function OnceSecret() {
   }, []);
   if (!v) return null;
   return (
-    <div role="status" className="mb-4 rounded-md border border-cx-line bg-cx-card p-4">
+    <div role="status" className="mb-4 edge rounded-xl bg-cx-card p-4">
       <p className="text-[13.5px] font-medium text-cx-text">{v.label}: copy it now. It is shown only once and cannot be looked up again.</p>
       <code className="mt-2 block select-all break-all rounded bg-cx-bg px-3 py-2 text-[13px] text-cx-text">{v.value}</code>
       <button type="button" className="mt-2 text-[13px] text-cx-link hover:underline" onClick={() => navigator.clipboard?.writeText(v.value)}>Copy</button>

@@ -1,6 +1,6 @@
 import { requireHead } from "@/lib/context";
 import { loose } from "@/lib/loose";
-import { Section, inputCls, labelCls, btnPrimary } from "@/components/ui";
+import { Section, Chip, inputCls, labelCls, btnPrimary } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveFeeSettings } from "./actions";
 
@@ -20,27 +20,26 @@ export default async function FeeSettings() {
   const chosen = list.find((c) => c.chosen);
   const note = String((st as { offline_pay_note?: string | null } | null)?.offline_pay_note ?? "");
   return (
-    <div className="max-w-[720px]">
-      <Section title="Fees" desc="Where admission fees are collected and how applicants pay at the office.">
-        <ActionForm action={saveFeeSettings} className="space-y-4">
-          <div>
+    <div className="max-w-[1000px]">
+      <ActionForm action={saveFeeSettings} className="space-y-4">
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <Section title="Online fees" right={chosen?.gateway ? <Chip tone="ok">{chosen.gateway}</Chip> : <Chip tone="off">No gateway</Chip>}>
             <label htmlFor="fin_org" className={labelCls}>Finance organisation that takes admission fees</label>
             {list.length ? (
               <select id="fin_org" name="fin_org" defaultValue={chosen?.org_id ?? ""} className={inputCls}>
                 <option value="">Choose automatically (only when there is one)</option>
                 {list.map((c) => <option key={c.org_id} value={c.org_id}>{c.name}</option>)}
               </select>
-            ) : <p className="text-[13.5px] text-cx-muted">No Eternity Finance organisation is set up for this account yet.</p>}
-            {chosen && <p className="mt-1.5 text-[13px] text-cx-muted">{chosen.gateway ? `Online payments go through ${chosen.gateway}.` : "No gateway switched on yet. Switch one on in Eternity Finance, Fees, Gateways."}</p>}
-          </div>
-          <div>
-            <label htmlFor="note" className={labelCls}>How to pay at the office</label>
-            <textarea id="note" name="note" rows={3} maxLength={500} defaultValue={note} placeholder="Pay by cash or UPI at the admissions counter, 10 am to 4 pm." className={inputCls} />
-            <p className="mt-1 text-[12.5px] text-cx-muted">Shown to applicants next to their fee. Up to 500 characters.</p>
-          </div>
-          <Submit className={btnPrimary} pending="Saving">Save</Submit>
-        </ActionForm>
-      </Section>
+            ) : <p className="text-[13.5px] text-cx-muted">No Eternity Finance organisation is set up yet.</p>}
+            {chosen && !chosen.gateway && <p className="mt-1.5 text-[12.5px] text-cx-muted">Switch a gateway on in Eternity Finance, under Fees, Gateways.</p>}
+          </Section>
+          <Section title="At the office">
+            <label htmlFor="note" className={labelCls}>How to pay, as applicants see it</label>
+            <textarea id="note" name="note" rows={4} maxLength={500} defaultValue={note} placeholder="Pay by cash or UPI at the admissions counter, 10 am to 4 pm." className={inputCls} />
+          </Section>
+        </div>
+        <Submit className={btnPrimary} pending="Saving">Save</Submit>
+      </ActionForm>
     </div>
   );
 }

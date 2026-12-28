@@ -14,11 +14,11 @@ export default async function DeviceName({ searchParams }: { searchParams: Promi
   const { data } = await (await createClient()).auth.getClaims();
   if (!data?.claims?.sub) redirect("/login");
   return (
-    <AuthFrame title="New computer: give it a name" sub="This login is being used from a computer we have not seen before. Name it so the audit trail can tell which computer did what, for example Admissions desk PC or Counsellor room 2.">
+    <AuthFrame title="Name this computer" sub="It is new to us.">
       <ActionForm action={nameThisDevice} className="space-y-4">
         <input type="hidden" name="next" value={next} />
-        <div><label htmlFor="name" className={labelCls}>Name of this computer</label><input id="name" name="name" maxLength={60} required className={inputCls} autoFocus /></div>
-        <Submit className={`${btnPrimary} w-full`} pending="Saving">Save and continue</Submit>
+        <div><label htmlFor="name" className={labelCls}>Name of this computer</label><input id="name" name="name" maxLength={60} required placeholder="Admissions desk PC" className={`${inputCls} !h-11`} autoFocus /></div>
+        <Submit className={`${btnPrimary} !h-11 !text-[15px] w-full`} pending="Saving">Save and continue</Submit>
       </ActionForm>
     </AuthFrame>
   );

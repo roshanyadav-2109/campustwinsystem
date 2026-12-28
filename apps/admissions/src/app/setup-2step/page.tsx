@@ -20,7 +20,7 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
   const x = (m ?? {}) as { totp?: number };
   if (pending && Number(x.totp ?? 0)) redirect("/verify-2step?next=" + encodeURIComponent(next));
   return (
-    <AuthFrame wide title="Set up your second step" sub="Signing in with a password needs a second step, so a stolen password alone opens nothing. You do this once.">
+    <AuthFrame wide title="Set up your second step" sub="Needed once for password sign-in.">
       <SetupForm next={next} />
     </AuthFrame>
   );

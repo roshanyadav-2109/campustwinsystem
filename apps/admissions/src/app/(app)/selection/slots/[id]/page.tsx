@@ -1,14 +1,17 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { peopleOf, programmesOf } from "@/lib/data";
 import { BOOKING_STATE, SLOT_KIND, type RosterRow, type Slot } from "@/lib/selection";
 import { fmtWhen } from "@/lib/format";
-import { PageHeader, Section, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, linkCls } from "@/components/ui";
+import { PageHeader, Section, Empty, Facts, Meter, Chip, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { Panel } from "@/components/panel";
+import { Staff, Student } from "@/components/people";
 import { SlotFields } from "../slot-fields";
 import { deleteSlot, markAttendance, saveScore, saveSlot } from "../../actions";
+import { onPhone } from "@/phone/on-phone";
+import { PhoneSlot } from "@/phone/selection/slot";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Slot" };
@@ -34,75 +37,88 @@ export default async function SlotPage({ params }: { params: Promise<{ id: strin
   const onPanel = s.panel.includes(ctx.userId);
   const canMark = ctx.isHead || onPanel;
   const prog = s.programme_id == null ? "Every programme" : programmes.find((p) => p.id === s.programme_id)?.name ?? "A programme";
-  const panel = s.panel.map((i) => people.find((p) => p.user_id === i)).filter(Boolean).map((p) => p!.name || p!.email).join(", ");
+  const panel = s.panel.map((i) => people.find((p) => p.user_id === i)).filter(Boolean).map((p) => p!.name || p!.email);
   const maxTotal = s.criteria.reduce((a, c) => a + Number(c.max), 0);
-  const att = (r: RosterRow, attended: boolean) => (
-    <ActionForm action={markAttendance}>
-      <input type="hidden" name="booking" value={r.booking_id} /><input type="hidden" name="slot" value={s.id} /><input type="hidden" name="attended" value={attended ? "1" : "0"} />
-      <Submit className={r.status === (attended ? "attended" : "absent") ? btnPrimary : btnGhost} pending="Saving">{attended ? "Present" : "Absent"}</Submit>
-    </ActionForm>
+  const att = (r: RosterRow, attended: boolean) => {
+    const on = r.status === (attended ? "attended" : "absent");
+    return (
+      <ActionForm action={markAttendance}>
+        <input type="hidden" name="booking" value={r.booking_id} /><input type="hidden" name="slot" value={s.id} /><input type="hidden" name="attended" value={attended ? "1" : "0"} />
+        <Submit className={`h-8 whitespace-nowrap rounded-[5px] px-3 text-[12.5px] font-medium ${on ? (attended ? "bg-[#16a765] text-white" : "bg-[#d9304f] text-white") : "text-cx-text-2 hover:bg-white"}`} pending="Saving">{attended ? "Present" : "Absent"}</Submit>
+      </ActionForm>
+    );
+  };
+  const mark = (label: string, value: number | null, note?: string) => (
+    <span className="w-[92px] shrink-0 text-[12.5px] text-cx-muted">{label}<span className="block text-[14px] font-semibold tabular-nums text-cx-text">{value != null ? `${value}%` : <span className="font-normal text-cx-faint">None</span>}{note && <span className="ml-1 text-[12px] font-normal text-cx-muted">{note}</span>}</span></span>
   );
+  const controls = (r: RosterRow) => {
+    const m = myScores.get(r.application_id);
+    return canMark && (
+                      <div className="flex items-center gap-2">
+                        <div className="flex rounded-md bg-[#f1f2f7] p-0.5">{att(r, true)}{att(r, false)}</div>
+                        {r.status !== "absent" && (
+                          <Panel button={r.my_total != null ? "Change marks" : "Give marks"} title={r.full_name}>
+                            <ActionForm action={saveScore} className="space-y-3">
+                              <input type="hidden" name="application" value={r.application_id} /><input type="hidden" name="kind" value={s.kind} /><input type="hidden" name="slot" value={s.id} />
+                              {s.criteria.map((c) => (
+                                <div key={c.key}><label htmlFor={`m-${r.booking_id}-${c.key}`} className={labelCls}>{c.label} (out of {c.max})<Req /></label>
+                                  <input id={`m-${r.booking_id}-${c.key}`} name={`m_${c.key}`} type="number" min={0} max={c.max} step="any" required defaultValue={m?.marks?.[c.key] ?? ""} className={inputCls} /></div>
+                              ))}
+                              <div><label htmlFor={`rm-${r.booking_id}`} className={labelCls}>Remarks</label>
+                                <textarea id={`rm-${r.booking_id}`} name="remarks" rows={3} maxLength={1000} defaultValue={m?.remarks ?? ""} className={inputCls} /></div>
+                              <div className="flex items-center gap-3"><Submit className={btnPrimary} pending="Saving">Save marks</Submit><span className="text-[12.5px] text-cx-muted">Total out of {maxTotal}</span></div>
+                            </ActionForm>
+                          </Panel>
+                        )}
+                      </div>
+                    );
+  };
+  const facts: [React.ReactNode, React.ReactNode][] = [
+    ["Kind", SLOT_KIND[s.kind]],
+    ["Programme", prog],
+    ["Venue", s.venue || <span className="text-cx-faint">Not given</span>],
+    ["Online link", s.online_link ? <a href={s.online_link} target="_blank" rel="noopener noreferrer" className={`${linkCls} break-all`}>{s.online_link}</a> : <span className="text-cx-faint">None</span>],
+    ["Panel", panel.length ? <span className="flex flex-col items-end gap-1.5">{panel.map((n) => <Staff key={n} name={n} />)}</span> : <span className="text-cx-faint">Nobody</span>],
+    ...s.criteria.map((c): [React.ReactNode, React.ReactNode] => [c.label, `Out of ${c.max}`]),
+  ];
+  const phone = await onPhone();
   return (
-    <div className="max-w-[1040px] space-y-4">
-      <PageHeader title={s.title} sub={`${SLOT_KIND[s.kind]} · ${prog} · ${fmtWhen(s.starts_at)}`}>
-        <Link href="/selection/slots" className={btnGhost}>All slots</Link>
+    <div>
+      <PageHeader title={s.title} sub={fmtWhen(s.starts_at)} back={{ href: "/selection/slots", label: "All slots" }}>
+        {ctx.isHead && (
+          <Panel button="Change slot" title="Change this slot" wide>
+            <ActionForm action={saveSlot} className="space-y-3"><SlotFields s={s} programmes={programmes} people={people} /><Submit className={btnPrimary}>Save</Submit></ActionForm>
+            <ActionForm action={deleteSlot} className="mt-5">
+              <input type="hidden" name="id" value={s.id} />
+              <Submit className={btnQuiet} pending="Removing">Remove this slot (only when nobody is booked)</Submit>
+            </ActionForm>
+          </Panel>
+        )}
       </PageHeader>
-      <Section title="Details">
-        <dl className="grid grid-cols-[140px_minmax(0,1fr)] gap-y-1.5 text-[13.5px]">
-          <dt className="text-cx-muted">Venue</dt><dd className="text-cx-text">{s.venue || "Not given"}</dd>
-          <dt className="text-cx-muted">Online link</dt><dd className="break-all text-cx-text">{s.online_link ? <a href={s.online_link} target="_blank" rel="noopener noreferrer" className={linkCls}>{s.online_link}</a> : "None"}</dd>
-          <dt className="text-cx-muted">Places</dt><dd className="text-cx-text">{rows.length} booked of {s.capacity}</dd>
-          <dt className="text-cx-muted">Panel</dt><dd className="text-cx-text">{panel || "None"}</dd>
-          <dt className="text-cx-muted">Scorecard</dt><dd className="text-cx-text">{s.criteria.map((c) => `${c.label} (${c.max})`).join(", ")}</dd>
-        </dl>
-      </Section>
-      <Section title="People booked" desc={canMark ? "Mark who came, then give marks. The applicant's mark is the average of the panel." : "Only the panel and admissions heads mark attendance and give marks."} flush>
-        {rows.length ? (
-          <div className="divide-y divide-cx-line">
-            {rows.map((r) => {
-              const m = myScores.get(r.application_id);
-              return (
-                <div key={r.booking_id} className="px-5 py-3.5">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <Link href={`/applications/${r.application_id}`} className={linkCls}>{r.full_name}</Link>
-                      <span className="ml-2 text-[12.5px] text-cx-muted">{r.app_no}</span>
-                      <p className="text-[12.5px] text-cx-muted">
-                        {BOOKING_STATE[r.status]} · My mark {r.my_total != null ? `${r.my_total}%` : "not given"} · Panel average {r.panel_avg != null ? `${r.panel_avg}% (${r.scored_by} gave marks)` : "none yet"}
-                      </p>
-                    </div>
-                    {canMark && <div className="flex gap-2">{att(r, true)}{att(r, false)}</div>}
-                  </div>
-                  {canMark && r.status !== "absent" && (
-                    <details className="mt-2">
-                      <summary className={`${btnGhost} cursor-pointer list-none`}>{r.my_total != null ? "Change my marks" : "Give marks"}</summary>
-                      <ActionForm action={saveScore} className="mt-3 grid gap-3 rounded-md border border-cx-line p-4 sm:grid-cols-2">
-                        <input type="hidden" name="application" value={r.application_id} /><input type="hidden" name="kind" value={s.kind} /><input type="hidden" name="slot" value={s.id} />
-                        {s.criteria.map((c) => (
-                          <div key={c.key}><label htmlFor={`m-${r.booking_id}-${c.key}`} className={labelCls}>{c.label} (out of {c.max})<Req /></label>
-                            <input id={`m-${r.booking_id}-${c.key}`} name={`m_${c.key}`} type="number" min={0} max={c.max} step="any" required defaultValue={m?.marks?.[c.key] ?? ""} className={inputCls} /></div>
-                        ))}
-                        <div className="sm:col-span-2"><label htmlFor={`rm-${r.booking_id}`} className={labelCls}>Remarks</label>
-                          <textarea id={`rm-${r.booking_id}`} name="remarks" rows={2} maxLength={1000} defaultValue={m?.remarks ?? ""} className={inputCls} /></div>
-                        <div className="sm:col-span-2 flex items-center gap-3"><Submit className={btnPrimary} pending="Saving">Save marks</Submit><span className="text-[12.5px] text-cx-muted">Total out of {maxTotal}</span></div>
-                      </ActionForm>
-                    </details>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        ) : <p className="px-5 py-8 text-center text-[13.5px] text-cx-muted">Nobody has booked this slot yet.</p>}
-      </Section>
-      {ctx.isHead && (
-        <Section title="Change this slot">
-          <ActionForm action={saveSlot} className="space-y-3"><SlotFields s={s} programmes={programmes} people={people} /><Submit className={btnPrimary}>Save</Submit></ActionForm>
-          <ActionForm action={deleteSlot} className="mt-4 border-t border-cx-line pt-3">
-            <input type="hidden" name="id" value={s.id} />
-            <Submit className={btnQuiet} pending="Removing">Remove this slot (only when nobody is booked)</Submit>
-          </ActionForm>
+      {phone ? <PhoneSlot rows={rows} capacity={s.capacity} kind={SLOT_KIND[s.kind]} facts={facts} controls={controls} /> : <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <Section title="People booked" right={!canMark ? <Chip tone="off">Only the panel marks</Chip> : undefined} flush>
+          {rows.length ? (
+            <ul className="divide-y divide-cx-line">
+              {rows.map((r) => {
+                const m = myScores.get(r.application_id);
+                return (
+                  <li key={r.booking_id} className="flex flex-wrap items-center gap-x-4 gap-y-2.5 px-5 py-3">
+                    <div className="min-w-[180px] flex-1"><Student href={`/applications/${r.application_id}`} name={r.full_name} small={r.app_no} /></div>
+                    {!canMark && <Chip tone={r.status === "attended" ? "ok" : r.status === "absent" ? "bad" : "info"}>{BOOKING_STATE[r.status]}</Chip>}
+                    {mark("My mark", r.my_total)}
+                    {mark("Panel", r.panel_avg, r.panel_avg != null ? `by ${r.scored_by}` : undefined)}
+                    {controls(r)}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : <Empty>Nobody has booked this slot yet</Empty>}
         </Section>
-      )}
+        <Section title="Details">
+          <div className="mb-4"><Meter value={rows.length} of={s.capacity} label={`${rows.length} of ${s.capacity} places booked`} /></div>
+          <Facts rows={facts} />
+        </Section>
+      </div>}
     </div>
   );
 }

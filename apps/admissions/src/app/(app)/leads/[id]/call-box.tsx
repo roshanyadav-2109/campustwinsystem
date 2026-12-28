@@ -1,6 +1,6 @@
 import { OUTCOMES, TEMPERATURES } from "@/lib/leads";
 import { CALL_DIRECTIONS } from "@/lib/channels";
-import { Section, inputCls, inputBase, labelCls, btnPrimary } from "@/components/ui";
+import { inputCls, inputBase, labelCls, btnPrimary } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { logCall } from "./channel-actions";
 
@@ -9,8 +9,7 @@ const Req = () => <span className="text-cx-bad" aria-hidden="true"> *</span>;
 // A call with its length and direction.
 export function CallBox({ leadId }: { leadId: number }) {
   return (
-    <Section title="Log a call">
-      <ActionForm action={logCall} reset className="space-y-3">
+      <ActionForm action={logCall} reset className="space-y-4">
         <input type="hidden" name="lead" value={leadId} />
         <div className="grid gap-3 sm:grid-cols-3">
           <div><label htmlFor="call-dir" className={labelCls}>Direction</label>
@@ -31,6 +30,5 @@ export function CallBox({ leadId }: { leadId: number }) {
           <Submit className={btnPrimary} pending="Saving">Log the call</Submit>
         </div>
       </ActionForm>
-    </Section>
   );
 }

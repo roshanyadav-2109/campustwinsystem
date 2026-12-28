@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
-import { PageHeader, Section, Table, td, Empty, btnPrimary, btnGhost, linkCls } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, Chip, btnPrimary, btnGhost, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { Panel } from "@/components/panel";
 import { saveTest } from "./actions";
 import { TestFields, TEST_STATUS, type OnlineTest } from "./test-fields";
+import { onPhone } from "@/phone/on-phone";
+import { PhoneTests } from "@/phone/selection/tests";
 
 export const metadata = { title: "Online tests" };
 export const dynamic = "force-dynamic";
@@ -19,31 +22,32 @@ export default async function Tests() {
   ]);
   const tests = (data ?? []) as OnlineTest[];
   const pools = [...new Set(((qs ?? []) as { pool: string }[]).map((q) => q.pool))].sort();
+  const phone = await onPhone();
   return (
-    <div className="max-w-[1000px] space-y-4">
-      <PageHeader title="Online tests" sub="Entrance tests applicants take in the portal, in a test slot they book.">
+    <div>
+      <PageHeader title="Online tests" back={{ href: "/selection/slots", label: "Tests and interviews" }}>
         {ctx.isHead && <Link href="/selection/tests/questions" className={btnGhost}>Question bank</Link>}
-        <Link href="/selection/slots" className={btnGhost}>Test slots</Link>
+        {ctx.isHead && (
+          <Panel button="Add test" title="Add a test" className={btnPrimary} wide>
+            <ActionForm action={saveTest} className="space-y-3"><TestFields pools={pools} /><Submit className={btnPrimary} pending="Adding">Add test</Submit></ActionForm>
+          </Panel>
+        )}
       </PageHeader>
-      <Section flush>
+      {phone ? <PhoneTests tests={tests} /> : <Section flush className="pt-4">
         {tests.length ? (
-          <Table head={[{ label: "Test" }, { label: "Questions" }, { label: "Time" }, { label: "Status" }]}>
+          <Table head={[{ label: "Test" }, { label: "Questions", right: true }, { label: "Sections", right: true, hide: true }, { label: "Time", right: true, hide: true }, { label: "Status" }]}>
             {tests.map((t) => (
               <tr key={t.id}>
                 <td className={td}><Link href={`/selection/tests/${t.id}`} className={linkCls}>{t.name}</Link></td>
-                <td className={td}>{t.sections.reduce((a, s) => a + s.count, 0)} in {t.sections.length} section{t.sections.length === 1 ? "" : "s"}</td>
-                <td className={td}>{t.duration_min} min</td>
-                <td className={td}>{TEST_STATUS[t.status] ?? t.status}</td>
+                <td className={`${td} text-right tabular-nums`}>{t.sections.reduce((a, s) => a + s.count, 0)}</td>
+                <td className={`${tdHide} text-right tabular-nums`}>{t.sections.length}</td>
+                <td className={`${tdHide} text-right tabular-nums`}>{t.duration_min} min</td>
+                <td className={td}><Chip tone={t.status === "ready" ? "ok" : t.status === "draft" ? "warn" : "off"}>{TEST_STATUS[t.status] ?? t.status}</Chip></td>
               </tr>
             ))}
           </Table>
-        ) : <Empty>No online tests yet.</Empty>}
-      </Section>
-      {ctx.isHead && (
-        <Section title="Add a test">
-          <ActionForm action={saveTest} className="space-y-3"><TestFields pools={pools} /><Submit className={btnPrimary} pending="Adding">Add</Submit></ActionForm>
-        </Section>
-      )}
+        ) : <Empty>No online tests yet</Empty>}
+      </Section>}
     </div>
   );
 }

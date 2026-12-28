@@ -1,8 +1,11 @@
+import { PhoneAutomation } from "@/phone/setup/automation";
+import { onPhone } from "@/phone/on-phone";
 import { requireHead } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { STAGES, STAGE_NAME } from "@/lib/leads";
 import { AUTO_ACTIONS, AUTO_ACTION_NAME, AUTO_TRIGGERS, AUTO_TRIGGER_NAME } from "@/lib/channels";
-import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, Chip, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
+import { Panel } from "@/components/panel";
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveAutomation, runNow } from "./actions";
 
@@ -21,7 +24,7 @@ function Fields({ r, templates }: { r?: R; templates: T[] }) {
       <div className="sm:col-span-2"><label htmlFor={`an${k}`} className={labelCls}>Name<Req /></label><input id={`an${k}`} name="name" required maxLength={80} defaultValue={r?.name ?? ""} className={inputCls} /></div>
       <div><label htmlFor={`at${k}`} className={labelCls}>When<Req /></label>
         <select id={`at${k}`} name="trigger" required defaultValue={r?.trigger ?? "new_untouched"} className={inputCls}>{AUTO_TRIGGERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
-      <div><label htmlFor={`as${k}`} className={labelCls}>Stage (when it has sat in a stage)</label>
+      <div><label htmlFor={`as${k}`} className={labelCls}>Stage (only for a stage rule)</label>
         <select id={`as${k}`} name="stage" defaultValue={r?.stage ?? ""} className={inputCls}><option value="">Not needed</option>{STAGES.filter(([v]) => v !== "admitted" && v !== "lost").map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
       <div><label htmlFor={`ah${k}`} className={labelCls}>After how many hours<Req /></label><input id={`ah${k}`} name="after_hours" type="number" required min={1} max={2160} defaultValue={r?.after_hours ?? 24} className={inputCls} /></div>
       <div><label htmlFor={`aa${k}`} className={labelCls}>Then<Req /></label>
@@ -45,35 +48,40 @@ export default async function Automation() {
   ]);
   const rules = (data ?? []) as R[];
   const templates = (tpl ?? []) as T[];
+  const whenText = (r: R) => `${AUTO_TRIGGER_NAME[r.trigger] ?? r.trigger}${r.stage ? ` (${STAGE_NAME[r.stage] ?? r.stage})` : ""}, after ${r.after_hours} hours`;
+  const phone = await onPhone();
+  const sheet = (r: R) => (
+    <>
+                    <ActionForm action={saveAutomation} className="space-y-4"><Fields r={r} templates={templates} /><Submit className={btnPrimary}>Save</Submit></ActionForm>
+    </>
+  );
   return (
-    <div className="max-w-[1100px] space-y-4">
-      <PageHeader title="Simple reminders" sub="One-step rules that watch for enquiries and applications that need attention. They run every 15 minutes.">
+    <div>
+      <PageHeader title="Simple reminders">
         <ActionForm action={runNow}><Submit className={btnGhost} pending="Running">Run now</Submit></ActionForm>
+        <Panel button="Add rule" title="Add rule" className={btnPrimary}>
+          <ActionForm action={saveAutomation} reset className="space-y-4"><Fields templates={templates} /><Submit className={btnPrimary} pending="Adding">Add</Submit></ActionForm>
+        </Panel>
       </PageHeader>
-      <Section flush>
+      {phone && rules.length ? <PhoneAutomation rows={rules.map((r) => ({ id: r.id, name: r.name, action: r.action, when: whenText(r), on: r.is_active, sheet: sheet(r) }))} /> : (
+      <Section className="pt-4" flush>
         {rules.length ? (
-          <Table head={[{ label: "Rule" }, { label: "When" }, { label: "Then" }, { label: "" }]}>
+          <Table head={[{ label: "Rule" }, { label: "When", hide: true }, { label: "Then", hide: true }, { label: "State" }, { label: "" }]}>
             {rules.map((r) => (
-              <tr key={r.id} className="align-top">
-                <td className={td}><span className={r.is_active ? "text-cx-text" : "text-cx-faint"}>{r.name}</span></td>
-                <td className={td}>{AUTO_TRIGGER_NAME[r.trigger] ?? r.trigger}{r.stage ? ` (${STAGE_NAME[r.stage] ?? r.stage})` : ""}, after {r.after_hours} hours</td>
-                <td className={td}>{AUTO_ACTION_NAME[r.action] ?? r.action}</td>
+              <tr key={r.id}>
+                <td className={td}><span className={`block font-medium ${r.is_active ? "" : "text-cx-faint"}`}>{r.name}</span><span className="block text-[12.5px] text-cx-muted md:hidden">{whenText(r)}</span></td>
+                <td className={tdHide}>{whenText(r)}</td>
+                <td className={tdHide}>{AUTO_ACTION_NAME[r.action] ?? r.action}</td>
+                <td className={td}><Chip tone={r.is_active ? "ok" : "off"}>{r.is_active ? "In use" : "Not used"}</Chip></td>
                 <td className={`${td} text-right`}>
-                  <details className="text-left">
-                    <summary className={`${btnGhost} cursor-pointer list-none`}>Edit</summary>
-                    <div className="mt-3 w-[min(640px,80vw)] rounded-md border border-cx-line bg-cx-card p-4">
-                      <ActionForm action={saveAutomation} className="space-y-3"><Fields r={r} templates={templates} /><Submit className={btnPrimary}>Save</Submit></ActionForm>
-                    </div>
-                  </details>
+                  <Panel button="Edit" title={r.name} label={`Edit ${r.name}`}>{sheet(r)}                  </Panel>
                 </td>
               </tr>
             ))}
           </Table>
-        ) : <Empty>No rules yet.</Empty>}
+        ) : <Empty>No rules yet</Empty>}
       </Section>
-      <Section title="Add a rule">
-        <ActionForm action={saveAutomation} reset className="space-y-3"><Fields templates={templates} /><Submit className={btnPrimary} pending="Adding">Add</Submit></ActionForm>
-      </Section>
+      )}
     </div>
   );
 }

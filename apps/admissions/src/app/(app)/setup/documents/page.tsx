@@ -1,8 +1,11 @@
+import { PhoneDocuments } from "@/phone/setup/documents";
+import { onPhone } from "@/phone/on-phone";
 import { requireHead } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { programmesOf } from "@/lib/data";
 import { CATEGORIES } from "@/lib/portal";
-import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, Chip, inputCls, labelCls, btnPrimary, btnQuiet } from "@/components/ui";
+import { Panel } from "@/components/panel";
 import { ActionForm, Submit } from "@/components/action-form";
 import { deleteRule, saveRule } from "./actions";
 
@@ -38,36 +41,41 @@ export default async function Documents() {
   ]);
   const rules = (data ?? []) as Rule[];
   const prog = (id: number | null) => (id == null ? "Every programme" : programmes.find((p) => p.id === id)?.name ?? "A programme");
+  const who = (r: Rule) => (r.category ? CAT[r.category] ?? r.category : "Everyone");
+  const phone = await onPhone();
+  const sheet = (r: Rule) => (
+    <>
+                    <ActionForm action={saveRule} className="space-y-4"><Fields r={r} programmes={programmes} /><Submit className={btnPrimary}>Save</Submit></ActionForm>
+                    <ActionForm action={deleteRule} className="mt-5 border-t border-cx-line pt-4"><input type="hidden" name="id" value={r.id} /><Submit className={btnQuiet} pending="Removing">Remove this document</Submit></ActionForm>
+    </>
+  );
   return (
-    <div className="max-w-[1040px] space-y-4">
-      <PageHeader title="Document checklist" sub="Documents asked from applicants by programme and category. A form's own document list is always included." />
-      <Section flush>
+    <div>
+      <PageHeader title="Document checklist">
+        <Panel button="Add document" title="Add document" className={btnPrimary}>
+          <ActionForm action={saveRule} reset className="space-y-4"><Fields programmes={programmes} /><Submit className={btnPrimary} pending="Adding">Add document</Submit></ActionForm>
+        </Panel>
+      </PageHeader>
+      {phone && rules.length ? <PhoneDocuments rows={rules.map((r) => ({ id: r.id, label: r.label, small: `${prog(r.programme_id)}, ${who(r).toLowerCase()}`, required: r.required, sheet: sheet(r) }))} /> : (
+      <Section className="pt-4" flush>
         {rules.length ? (
-          <Table head={[{ label: "Document" }, { label: "Programme" }, { label: "Asked from" }, { label: "Needed" }, { label: "Original" }, { label: "" }]}>
+          <Table head={[{ label: "Document" }, { label: "Programme", hide: true }, { label: "Asked from", hide: true }, { label: "Needed" }, { label: "Original", hide: true }, { label: "" }]}>
             {rules.map((r) => (
-              <tr key={r.id} className="align-top">
-                <td className={td}><span className="text-cx-text">{r.label}</span></td>
-                <td className={td}>{prog(r.programme_id)}</td>
-                <td className={td}>{r.category ? CAT[r.category] ?? r.category : "Everyone"}</td>
-                <td className={td}>{r.required ? "Needed" : "Optional"}</td>
-                <td className={td}>{r.needs_original ? "To be seen" : ""}</td>
+              <tr key={r.id}>
+                <td className={td}><span className="block font-medium">{r.label}</span><span className="block text-[12.5px] text-cx-muted md:hidden">{prog(r.programme_id)}, {who(r).toLowerCase()}</span></td>
+                <td className={tdHide}>{prog(r.programme_id)}</td>
+                <td className={tdHide}>{who(r)}</td>
+                <td className={td}><Chip tone={r.required ? "info" : "off"}>{r.required ? "Needed" : "Optional"}</Chip></td>
+                <td className={tdHide}>{r.needs_original ? <Chip tone="warn">To be seen</Chip> : <span className="text-cx-faint">No</span>}</td>
                 <td className={`${td} text-right`}>
-                  <details className="text-left">
-                    <summary className={`${btnGhost} cursor-pointer list-none`}>Edit</summary>
-                    <div className="mt-3 w-[min(560px,80vw)] rounded-md border border-cx-line bg-cx-card p-4">
-                      <ActionForm action={saveRule} className="space-y-3"><Fields r={r} programmes={programmes} /><Submit className={btnPrimary}>Save</Submit></ActionForm>
-                      <ActionForm action={deleteRule} className="mt-3"><input type="hidden" name="id" value={r.id} /><Submit className={btnQuiet} pending="Removing">Remove this document</Submit></ActionForm>
-                    </div>
-                  </details>
+                  <Panel button="Edit" title={r.label} label={`Edit ${r.label}`}>{sheet(r)}                  </Panel>
                 </td>
               </tr>
             ))}
           </Table>
-        ) : <Empty>No rules yet. Add the first one below.</Empty>}
+        ) : <Empty>No documents yet</Empty>}
       </Section>
-      <Section title="Add a document">
-        <ActionForm action={saveRule} reset className="space-y-3"><Fields programmes={programmes} /><Submit className={btnPrimary} pending="Adding">Add document</Submit></ActionForm>
-      </Section>
+      )}
     </div>
   );
 }

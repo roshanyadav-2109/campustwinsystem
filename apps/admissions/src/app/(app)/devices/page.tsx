@@ -1,5 +1,8 @@
+import { PhoneDevices } from "@/phone/settings/devices";
+import { onPhone } from "@/phone/on-phone";
 import { getCtx } from "@/lib/context";
-import { PageHeader, Section, Empty, inputBase, inputCls, labelCls, btnGhost } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, Chip, Facts, inputCls, labelCls, btnGhost, btnPrimary, btnDanger } from "@/components/ui";
+import { Panel } from "@/components/panel";
 import { loose } from "@/lib/loose";
 import { setLine } from "../settings/connectors/actions";
 import { ActionForm, Submit } from "@/components/action-form";
@@ -17,42 +20,58 @@ export default async function Devices() {
   ]);
   const myLine = ((lines ?? []) as { user_id: string; phone: string; agent_ref: string | null }[]).find((l) => l.user_id === ctx.userId);
   const others = list.filter((d) => !d.this && d.signed_in > 0).length;
+  const phone = await onPhone();
+  const sheet = (d: (typeof list)[number]) => (
+    <>
+                    <Facts rows={[["Browser", [d.browser, d.os].filter(Boolean).join(" on ")], ["Place", placeOf(d) || "Not known"], ["IP", d.ip ?? "Not known"], ["First seen", whenIn(d.first_seen)], ["Last seen", whenIn(d.last_seen)]]} />
+                    <ActionForm action={renameDevice} className="mt-5 space-y-3 border-t border-cx-line pt-4">
+                      <input type="hidden" name="device" value={d.id} />
+                      <div><label htmlFor={`n-${d.id}`} className={labelCls}>Name</label><input id={`n-${d.id}`} name="name" required defaultValue={d.name ?? ""} maxLength={60} className={inputCls} /></div>
+                      <Submit className={btnPrimary} pending="Saving">Rename</Submit>
+                    </ActionForm>
+                    {!d.this && d.signed_in > 0 && (
+                      <ActionForm action={signOutDevice} className="mt-5 border-t border-cx-line pt-4"><input type="hidden" name="device" value={d.id} /><Submit className={btnDanger} pending="Signing out">Sign out this computer</Submit></ActionForm>
+                    )}
+    </>
+  );
   return (
-    <div className="max-w-[860px] space-y-4">
-      <PageHeader title="My devices" sub="The computers this login has been used from. If you do not recognise one, sign it out.">
-        {others > 0 && <ActionForm action={signOutOthers}><Submit className={btnGhost} pending="Signing out">Sign out all other computers</Submit></ActionForm>}
+    <div>
+      <PageHeader title="My devices">
+        {others > 0 && <ActionForm action={signOutOthers}><Submit className={btnGhost} pending="Signing out">Sign out all others</Submit></ActionForm>}
       </PageHeader>
-      <Section flush>
+      {phone && list.length ? <PhoneDevices rows={list.map((d) => ({ id: d.id, name: d.name ?? "Not named", small: [d.browser, d.os].filter(Boolean).join(" on "), here: d.this, signedIn: d.signed_in > 0, sheet: sheet(d) }))} /> : (
+      <Section className="pt-4" flush>
         {list.length ? (
-          <ul className="divide-y divide-cx-line">
+          <Table head={[{ label: "Computer" }, { label: "Place", hide: true }, { label: "Last seen", hide: true }, { label: "State" }, { label: "" }]}>
             {list.map((d) => (
-              <li key={d.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="text-[14px] font-medium text-cx-text">{d.name ?? "Not named"}{d.this && <span className="ml-2 text-[12.5px] font-normal text-cx-muted">This computer</span>}</p>
-                  <p className="text-[13px] text-cx-muted">{[d.browser, d.os].filter(Boolean).join(" on ")}{d.ip ? ` · IP ${d.ip}` : ""}{placeOf(d) ? ` · ${placeOf(d)}` : ""}</p>
-                  <p className="text-[12.5px] text-cx-faint">First seen {whenIn(d.first_seen)} · last seen {whenIn(d.last_seen)}{d.signed_in > 0 ? " · signed in" : ""}</p>
-                </div>
-                <ActionForm action={renameDevice} className="flex items-center gap-2">
-                  <input type="hidden" name="device" value={d.id} />
-                  <label htmlFor={`n-${d.id}`} className="text-[12.5px] text-cx-muted">Name</label>
-                  <input id={`n-${d.id}`} name="name" required defaultValue={d.name ?? ""} maxLength={60} className={`${inputBase} w-44`} />
-                  <Submit className={btnGhost} pending="Saving">Rename</Submit>
-                </ActionForm>
-                {!d.this && d.signed_in > 0 && (
-                  <ActionForm action={signOutDevice}><input type="hidden" name="device" value={d.id} /><Submit className={btnGhost} pending="Signing out">Sign out</Submit></ActionForm>
-                )}
-              </li>
+              <tr key={d.id}>
+                <td className={td}>
+                  <span className="block font-medium">{d.name ?? "Not named"}</span>
+                  <span className="block text-[12.5px] text-cx-muted">{[d.browser, d.os].filter(Boolean).join(" on ")}</span>
+                </td>
+                <td className={tdHide}>{placeOf(d)}{d.ip && <span className="block text-[12.5px] text-cx-muted">IP {d.ip}</span>}</td>
+                <td className={`${tdHide} whitespace-nowrap`}>{whenIn(d.last_seen)}<span className="block text-[12.5px] text-cx-muted">First {whenIn(d.first_seen)}</span></td>
+                <td className={td}>{d.this ? <Chip tone="info">This one</Chip> : <Chip tone={d.signed_in > 0 ? "ok" : "off"}>{d.signed_in > 0 ? "Signed in" : "Signed out"}</Chip>}</td>
+                <td className={`${td} text-right`}>
+                  <Panel button="Manage" title={d.name ?? "Not named"} label={`Manage ${d.name ?? "this computer"}`}>{sheet(d)}                  </Panel>
+                </td>
+              </tr>
             ))}
-          </ul>
-        ) : <Empty>No computers recorded yet.</Empty>}
+          </Table>
+        ) : <Empty>No computers recorded yet</Empty>}
       </Section>
+      )}
       {ctx.isCounsellor && (
-        <Section title="Calling line" desc="The phone the calling provider rings first when you press Call on an enquiry. The agent id is needed for Ozonetel and MyOperator.">
-          <ActionForm action={setLine} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-            <div><label htmlFor="line-phone" className={labelCls}>Your phone or softphone number</label><input id="line-phone" name="phone" defaultValue={myLine?.phone ?? ""} inputMode="tel" className={inputCls} /></div>
-            <div><label htmlFor="line-ref" className={labelCls}>Agent id (optional)</label><input id="line-ref" name="agent_ref" defaultValue={myLine?.agent_ref ?? ""} className={inputCls} /></div>
-            <Submit className={btnGhost} pending="Saving">Save</Submit>
-          </ActionForm>
+        <Section title="Calling line" className="mt-4 max-w-[560px]" right={
+          <Panel button="Change" title="Calling line">
+            <ActionForm action={setLine} className="space-y-4">
+              <div><label htmlFor="line-phone" className={labelCls}>Your phone or softphone number</label><input id="line-phone" name="phone" defaultValue={myLine?.phone ?? ""} inputMode="tel" className={inputCls} /></div>
+              <div><label htmlFor="line-ref" className={labelCls}>Agent id (only Ozonetel and MyOperator)</label><input id="line-ref" name="agent_ref" defaultValue={myLine?.agent_ref ?? ""} className={inputCls} /></div>
+              <Submit className={btnPrimary} pending="Saving">Save</Submit>
+            </ActionForm>
+          </Panel>
+        }>
+          <Facts rows={[["Rings first when you press Call", myLine?.phone || "Not set"], ["Agent id", myLine?.agent_ref || "Not set"]]} />
         </Section>
       )}
     </div>

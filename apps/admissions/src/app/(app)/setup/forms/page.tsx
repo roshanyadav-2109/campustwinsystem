@@ -1,10 +1,13 @@
+import { PhoneForms } from "@/phone/setup/forms";
+import { onPhone } from "@/phone/on-phone";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { requireHead } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { programmesOf } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
-import { PageHeader, Section, Table, td, Empty, inputCls, linkCls } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, Chip, inputCls, linkCls, btnPrimary } from "@/components/ui";
+import { Panel } from "@/components/panel";
 import { FormEditor, type FormRow } from "./form-editor";
 
 export const metadata = { title: "Application forms" };
@@ -20,31 +23,35 @@ export default async function Forms() {
   ]);
   const forms = (data ?? []) as FormRow[];
   const portal = ctx.publicCode ? `https://${h.get("host") ?? ""}/apply/${ctx.publicCode}` : null;
+  const phone = await onPhone();
+  const codes = (f: FormRow) => (f.programme_ids.length ? programmes.filter((p) => f.programme_ids.includes(p.id)).map((p) => p.code).join(", ") : "All open programmes");
   return (
-    <div className="max-w-[1040px] space-y-4">
-      <PageHeader title="Application forms" sub="Applicants sign in on the portal with a one-time code sent to their email, save as they go, and submit." />
-      {portal && (
-        <Section title="Applicant portal">
-          <input readOnly aria-label="Applicant portal address" value={portal} className={inputCls} />
-          <p className="mt-2 text-[12.5px] leading-5 text-cx-muted">Put this on your website. Until your institution connects an email provider, sign-in codes cannot be sent on the live portal; in the demo the code is shown on screen.</p>
-        </Section>
-      )}
-      <Section flush>
+    <div>
+      <PageHeader title="Application forms">
+        <Panel button="New form" title="New form" wide className={btnPrimary}><FormEditor programmes={programmes} /></Panel>
+      </PageHeader>
+      {phone && forms.length ? <div className="mb-4"><PhoneForms rows={forms.map((f) => ({ id: f.id, name: f.name, programmes: codes(f), open: f.is_open }))} /></div> : (
+      <Section className="mb-4 pt-4" flush>
         {forms.length ? (
-          <Table head={[{ label: "Form" }, { label: "Programmes" }, { label: "Dates" }, { label: "Questions", right: true }, { label: "On the portal" }]}>
+          <Table head={[{ label: "Form" }, { label: "Dates", hide: true }, { label: "Questions", right: true, hide: true }, { label: "Portal", right: true }]}>
             {forms.map((f) => (
               <tr key={f.id}>
-                <td className={td}><Link href={`/setup/forms/${f.id}`} className={linkCls}>{f.name}</Link></td>
-                <td className={td}>{f.programme_ids.length ? programmes.filter((p) => f.programme_ids.includes(p.id)).map((p) => p.code).join(", ") : "All open"}</td>
-                <td className={`${td} text-[12.5px]`}>{f.opens_on || f.closes_on ? `${fmtDate(f.opens_on) || "now"} to ${fmtDate(f.closes_on) || "no end"}` : ""}</td>
-                <td className={`${td} text-right tabular-nums`}>{f.fields.length}</td>
-                <td className={td}>{f.is_open ? "Open" : "Closed"}</td>
+                <td className={td}><Link href={`/setup/forms/${f.id}`} className={linkCls}>{f.name}</Link><span className="block text-[12.5px] text-cx-muted">{codes(f)}</span></td>
+                <td className={tdHide}>{f.opens_on || f.closes_on ? `${fmtDate(f.opens_on) || "now"} to ${fmtDate(f.closes_on) || "no end"}` : ""}</td>
+                <td className={`${tdHide} text-right tabular-nums`}>{f.fields.length}</td>
+                <td className={`${td} text-right`}><Chip tone={f.is_open ? "ok" : "off"}>{f.is_open ? "Open" : "Closed"}</Chip></td>
               </tr>
             ))}
           </Table>
-        ) : <Empty>No application form yet. Create one below.</Empty>}
+        ) : <Empty>No application form yet</Empty>}
       </Section>
-      <Section title="New form"><FormEditor programmes={programmes} /></Section>
+      )}
+      {portal && (
+        <Section title="Applicant portal" right={<a href={portal} target="_blank" rel="noreferrer" className={linkCls}>Open</a>}>
+          <input readOnly aria-label="Applicant portal address" value={portal} className={`${inputCls} max-w-[640px]`} />
+          <p className="mt-2 text-[12.5px] text-cx-muted">Sign-in codes go by email, so connect your email first.</p>
+        </Section>
+      )}
     </div>
   );
 }

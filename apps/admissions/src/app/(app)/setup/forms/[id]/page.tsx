@@ -1,9 +1,8 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireHead } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { programmesOf } from "@/lib/data";
-import { PageHeader, Section, btnGhost } from "@/components/ui";
+import { PageHeader, Chip } from "@/components/ui";
 import { FormEditor, type FormRow } from "../form-editor";
 
 export const metadata = { title: "Application form" };
@@ -20,9 +19,9 @@ export default async function EditForm({ params }: { params: Promise<{ id: strin
   const f = data as FormRow | null;
   if (!f) notFound();
   return (
-    <div className="max-w-[1040px]">
-      <PageHeader title={f.name} sub="Changes show on the portal at once. Applications already sent keep their answers."><Link href="/setup/forms" className={btnGhost}>All forms</Link></PageHeader>
-      <Section><FormEditor f={f} programmes={programmes} /></Section>
+    <div>
+      <PageHeader title={f.name} back={{ href: "/setup/forms", label: "All forms" }}><Chip tone={f.is_open ? "ok" : "off"}>{f.is_open ? "Open" : "Closed"}</Chip></PageHeader>
+      <FormEditor f={f} programmes={programmes} page />
     </div>
   );
 }

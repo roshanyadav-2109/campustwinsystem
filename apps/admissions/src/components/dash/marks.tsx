@@ -65,6 +65,10 @@ export function Face({ name, photo, size = 26 }: { name: string; photo?: string 
 const ROUND: Record<string, { bg: string; ink: string; d: string }> = {
   call: { bg: "#e3effe", ink: "#2784ee", d: PHONE },
   visit: { bg: "#efe8fd", ink: "#6d3be8", d: PERSON },
+  email: { bg: "#e3effe", ink: "#2784ee", d: "M3 5h18v14H3V5zm2 3.2V17h14V8.2l-7 4.7-7-4.7zM6.3 7l5.7 3.7L17.7 7H6.3z" },
+  note: { bg: "#fff0df", ink: "#d97a10", d: "M4 16.5V20h3.5L18 9.5 14.5 6 4 16.5zM20.4 7.1a1 1 0 0 0 0-1.4l-2.1-2.1a1 1 0 0 0-1.4 0l-1.5 1.5 3.5 3.5 1.5-1.5z" },
+  stage: { bg: "#e0f7ec", ink: "#16a765", d: "M12.5 5l7 7-7 7-1.5-1.5 4.5-4.5H4v-2h11.5L11 6.5 12.5 5z" },
+  assign: { bg: "#efe8fd", ink: "#6d3be8", d: PERSON },
   other: { bg: "#e3effe", ink: "#2784ee", d: "M7 2.5v2H3.5v16h17v-16H17v-2h-2v2H9v-2H7zM5.5 10h13v8.5h-13V10z" },
 };
 /** Round mark beside a follow-up. */

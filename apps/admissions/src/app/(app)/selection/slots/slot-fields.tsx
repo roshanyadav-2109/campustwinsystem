@@ -2,6 +2,7 @@ import { SLOT_KINDS, type Slot } from "@/lib/selection";
 import type { Person } from "@/lib/leads";
 import { localInput } from "@/lib/leads";
 import { inputCls, labelCls } from "@/components/ui";
+import { Face } from "@/components/dash/marks";
 
 const Req = () => <span className="text-cx-bad" aria-hidden="true"> *</span>;
 const LINES = 8;
@@ -25,22 +26,22 @@ export function SlotFields({ s, programmes, people }: { s?: Slot; programmes: { 
       <div><label htmlFor={`ve${k}`} className={labelCls}>Venue</label><input id={`ve${k}`} name="venue" maxLength={200} defaultValue={s?.venue ?? ""} placeholder="Seminar hall, block B" className={inputCls} /></div>
       <div><label htmlFor={`ol${k}`} className={labelCls}>Online link</label><input id={`ol${k}`} name="online_link" type="url" maxLength={400} defaultValue={s?.online_link ?? ""} placeholder="https://" className={inputCls} /></div>
       <div><label htmlFor={`cap${k}`} className={labelCls}>Places<Req /></label><input id={`cap${k}`} name="capacity" type="number" min={1} max={5000} required defaultValue={s?.capacity ?? 30} className={inputCls} /></div>
-      <label className="flex items-center gap-2 self-end pb-2 text-[13.5px] text-cx-text"><input type="checkbox" name="is_open" defaultChecked={s?.is_open ?? true} className="h-4 w-4 accent-cx-text" /> Applicants may book this themselves</label>
+      <label className="flex items-center gap-2 self-end pb-2 text-[13.5px] text-cx-text"><input type="checkbox" name="is_open" defaultChecked={s?.is_open ?? true} className="h-4 w-4 accent-[#1f74dd]" /> Applicants may book this themselves</label>
       <fieldset className="sm:col-span-2">
-        <legend className={labelCls}>Panel (the people who give marks)</legend>
+        <legend className={labelCls}>Panel</legend>
         {people.length ? (
-          <div className="grid max-h-40 gap-1 overflow-y-auto rounded-md border border-cx-line p-2 sm:grid-cols-2">
+          <div className="grid max-h-44 gap-x-3 gap-y-2 overflow-y-auto rounded-lg bg-[#f6f7fb] p-3 sm:grid-cols-2">
             {people.map((p) => (
               <label key={p.user_id} className="flex items-center gap-2 text-[13.5px] text-cx-text">
-                <input type="checkbox" name="panel" value={p.user_id} defaultChecked={s?.panel.includes(p.user_id) ?? false} className="h-4 w-4 accent-cx-text" /> {p.name || p.email}
+                <input type="checkbox" name="panel" value={p.user_id} defaultChecked={s?.panel.includes(p.user_id) ?? false} className="h-4 w-4 accent-[#1f74dd]" /> <Face name={p.name || p.email} size={24} /><span className="truncate">{p.name || p.email}</span>
               </label>
             ))}
           </div>
-        ) : <p className="text-[13px] text-cx-muted">No office people yet. Add them in Settings, Team.</p>}
+        ) : <p className="text-[13px] text-cx-muted">No office people yet</p>}
       </fieldset>
       <fieldset className="sm:col-span-2">
-        <legend className={labelCls}>Scorecard lines (name and highest mark)</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <legend className={labelCls}>Marks are given for</legend>
+        <div className="space-y-2">
           {rows.map((c, i) => (
             <div key={i} className="grid grid-cols-[minmax(0,1fr)_88px] gap-2">
               <input type="hidden" name="crit_key" value={c?.key ?? ""} />
@@ -49,7 +50,6 @@ export function SlotFields({ s, programmes, people }: { s?: Slot; programmes: { 
             </div>
           ))}
         </div>
-        <p className="mt-1 text-[12.5px] text-cx-muted">Leave the rest empty. With no lines, one line out of 100 is used.</p>
       </fieldset>
     </div>
   );

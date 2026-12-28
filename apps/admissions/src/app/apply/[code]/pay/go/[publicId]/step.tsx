@@ -23,7 +23,7 @@ export function GoStep({ step }: { step: Step }) {
     <form ref={form} method="POST" action={step.action}>
       {Object.entries(step.fields).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       <p className="text-[14px] text-cx-text-2">Taking you to the payment page...</p>
-      <noscript><button type="submit">Continue to payment</button></noscript>
+      <noscript><button type="submit" className="font-medium text-cx-link underline">Continue to payment</button></noscript>
     </form>
   );
 }

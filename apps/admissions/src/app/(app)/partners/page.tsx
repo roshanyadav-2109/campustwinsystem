@@ -1,11 +1,14 @@
-import Link from "next/link";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
-import { PageHeader, Section, Table, td, Empty, inputCls, btnPrimary, linkCls } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, Status, Meter, inputCls, btnPrimary } from "@/components/ui";
+import { Student } from "@/components/people";
+import { Panel } from "@/components/panel";
 import { ActionForm, Submit } from "@/components/action-form";
 import { headers } from "next/headers";
 import { savePartner } from "./actions";
 import { PartnerFields, type Partner } from "./fields";
+import { onPhone } from "@/phone/on-phone";
+import { PhonePartners } from "@/phone/partners/partners";
 
 export const metadata = { title: "Partners" };
 export const dynamic = "force-dynamic";
@@ -16,24 +19,36 @@ export default async function Partners() {
   const [{ data }, h] = await Promise.all([loose(ctx.db).rpc("partner_list", { p_org: ctx.org.id }), headers()]);
   const list = (data ?? []) as Partner[];
   const portal = ctx.publicCode ? `https://${h.get("host") ?? ""}/partner/${ctx.publicCode}` : null;
+  const phone = await onPhone();
   return (
-    <div className="max-w-[1000px] space-y-4">
-      <PageHeader title="Partners" sub="Agents and consultants who bring students. They sign in to their own portal; no payouts are made here." />
-      {portal && <Section title="Partner portal address"><input readOnly aria-label="Partner portal" value={portal} className={`${inputCls} font-mono text-[12.5px]`} /></Section>}
-      <Section flush>
+    <div className="space-y-4">
+      <PageHeader title="Partners">
+        {ctx.isHead && (
+          <Panel button="Add partner" title="Add partner" className={btnPrimary}>
+            <ActionForm action={savePartner} className="space-y-4"><PartnerFields /><Submit className={btnPrimary} pending="Adding">Add partner</Submit></ActionForm>
+          </Panel>
+        )}
+      </PageHeader>
+      {phone && list.length ? <PhonePartners rows={list} /> : <Section className="pt-4" flush>
         {list.length ? (
-          <Table head={[{ label: "Partner" }, { label: "Students", right: true }, { label: "Applied", right: true }, { label: "Admitted", right: true }, { label: "Status" }]}>
+          <Table head={[{ label: "Partner" }, { label: "Students", right: true }, { label: "Applied", right: true, hide: true }, { label: "Admitted", width: "26%" }, { label: "Status", hide: true }]}>
             {list.map((p) => (
               <tr key={p.id}>
-                <td className={td}><Link href={`/partners/${p.id}`} className={linkCls}>{p.firm ?? p.name}</Link><span className="block text-[12px] text-cx-muted">{p.name} · {p.email}</span></td>
-                <td className={`${td} text-right tabular-nums`}>{p.students}</td><td className={`${td} text-right tabular-nums`}>{p.applied}</td><td className={`${td} text-right tabular-nums`}>{p.admitted}</td>
-                <td className={td}>{p.status === "active" ? "Active" : "Paused"}</td>
+                <td className={`${td} max-w-[170px] md:max-w-[340px]`}><Student href={`/partners/${p.id}`} name={p.firm ?? p.name} small={p.firm ? p.name : p.email} />{p.status !== "active" && <span className="mt-1 block md:hidden"><Status tone="off">Paused</Status></span>}</td>
+                <td className={`${td} text-right font-semibold tabular-nums`}>{p.students}</td>
+                <td className={`${tdHide} text-right font-semibold tabular-nums`}>{p.applied}</td>
+                <td className={td}><Meter value={p.admitted} of={p.students} label={`${p.admitted} of ${p.students} students admitted`} /></td>
+                <td className={tdHide}><Status tone={p.status === "active" ? "ok" : "off"}>{p.status === "active" ? "Active" : "Paused"}</Status></td>
               </tr>
             ))}
           </Table>
-        ) : <Empty>No partners yet.</Empty>}
-      </Section>
-      {ctx.isHead && <Section title="Add a partner"><ActionForm action={savePartner} className="space-y-3"><PartnerFields /><Submit className={btnPrimary} pending="Adding">Add</Submit></ActionForm></Section>}
+        ) : <Empty>No partners yet</Empty>}
+      </Section>}
+      {portal && (
+        <Section title="Partner sign-in page" className="max-w-[640px]">
+          <input readOnly aria-label="Partner sign-in page" value={portal} className={`${inputCls} text-[12.5px]`} />
+        </Section>
+      )}
     </div>
   );
 }

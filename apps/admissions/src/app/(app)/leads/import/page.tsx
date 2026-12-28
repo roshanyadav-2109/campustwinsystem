@@ -7,22 +7,27 @@ import { importLegacy } from "../actions";
 export const metadata = { title: "Import enquiries" };
 export const dynamic = "force-dynamic";
 
+const col = (name: string, need?: boolean) => <span key={name} className={`rounded-md px-2.5 py-1 text-[12.5px] font-medium ${need ? "bg-[#e8f2fe] text-[#1f6fd6]" : "bg-[#eff1f5] text-[#565c6b]"}`}>{name}</span>;
+
 // Lists from fairs, school visits, aggregators or a spreadsheet, and the one-time copy of CampusTwin's old enquiries.
 export default async function Import() {
   await requireHead();
   return (
-    <div className="max-w-[860px] space-y-4">
-      <PageHeader title="Import enquiries" sub="Up to 2,000 rows at a time. People who already enquired this cycle are not added twice." />
-      <Section title="From a file">
-        <ImportForm />
-        <div className="mt-5 text-[12.5px] leading-5 text-cx-muted">
-          <p>The first row names the columns. Needed: <b className="font-medium text-cx-text-2">name</b> and <b className="font-medium text-cx-text-2">phone</b> (or email). Optional: email, city, state, programme (the programme code), source (a source name from Set-up), note.</p>
-          <p className="mt-1">New enquiries go to counsellors by your assignment rules.</p>
-        </div>
-      </Section>
-      <Section title="From CampusTwin" desc="Copies the enquiries your campuses kept in CampusTwin before Admissions, with their follow-up notes. Run it again later to copy only new ones.">
-        <ActionForm action={importLegacy}><Submit className={btnGhost} pending="Copying">Copy old enquiries</Submit></ActionForm>
-      </Section>
+    <div className="max-w-[1100px]">
+      <PageHeader title="Import enquiries" back={{ href: "/leads", label: "All enquiries" }} />
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <Section title="From a file">
+          <p className="mb-2 text-[13px] text-cx-text-2">Columns named in the first row, up to 2,000 rows</p>
+          <div className="mb-2 flex flex-wrap items-center gap-2"><span className="w-[64px] text-[12.5px] text-cx-muted">Needed</span>{col("name", true)}{col("phone or email", true)}</div>
+          <div className="mb-2 flex flex-wrap items-center gap-2"><span className="w-[64px] text-[12.5px] text-cx-muted">Optional</span>{["email", "city", "state", "programme", "source", "note"].map((c) => col(c))}</div>
+          <p className="mb-5 text-[12.5px] text-cx-muted">Programme is the programme code, source is a source name from Set-up.</p>
+          <ImportForm />
+        </Section>
+        <Section title="From CampusTwin">
+          <p className="mb-4 text-[13px] text-cx-text-2">Old enquiries and their notes. Running it again copies only new ones.</p>
+          <ActionForm action={importLegacy}><Submit className={btnGhost} pending="Copying">Copy old enquiries</Submit></ActionForm>
+        </Section>
+      </div>
     </div>
   );
 }

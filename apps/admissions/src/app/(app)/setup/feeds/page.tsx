@@ -1,11 +1,14 @@
-import { Logo, logoOf } from "@/components/dash/marks";
+import { PhoneFeeds } from "@/phone/setup/feeds";
+import { onPhone } from "@/phone/on-phone";
+import { Logo, logoOf, SourceMark } from "@/components/dash/marks";
 import { headers } from "next/headers";
 import { requireHead } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { sourcesOf } from "@/lib/data";
 import { FEED_KIND_NAME, FEED_HOWTO, feedAddress } from "@/lib/channels";
 import { when } from "@/lib/leads";
-import { PageHeader, Section, Table, td, Empty, inputCls, btnPrimary, btnGhost, btnQuiet, labelCls } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, Chip, inputCls, btnPrimary, btnGhost, btnQuiet, labelCls, linkCls, type Tone } from "@/components/ui";
+import { Panel } from "@/components/panel";
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveFeed, newFeedKey, saveFeedKeys } from "./actions";
 import Link from "next/link";
@@ -16,6 +19,8 @@ export const dynamic = "force-dynamic";
 
 type Log = { feed_id: number | null; at: string; outcome: string; detail: Record<string, unknown> | null };
 const OUTCOME: Record<string, string> = { imported: "Added", queued: "Waiting for review", updated: "Updated", ignored: "Ignored", rejected: "Refused", error: "Error" };
+
+const TONE: Record<string, Tone> = { imported: "ok", queued: "warn", updated: "info", ignored: "off", rejected: "bad", error: "bad" };
 
 // Feeds from Meritto, aggregators, ad lead forms, landing pages and a calling system. Each has its own address and key.
 export default async function Feeds({ searchParams }: { searchParams: Promise<{ feed?: string }> }) {
@@ -38,86 +43,99 @@ export default async function Feeds({ searchParams }: { searchParams: Promise<{ 
   const entries = (log ?? []) as Log[];
   const origin = `https://${h.get("host") ?? ""}`;
   const src = sources.map((s) => ({ id: s.id, name: s.name }));
+  const mark = (f: Feed) => logoOf(`${f.kind.replace(/_/g, " ")} ${f.name}`);
+  const phone = await onPhone();
+  const sheet = (f: Feed) => {
+    const k = key.get(f.id);
+    const url = k ? feedAddress(origin, f.kind, k) : "";
+    const hk = hint.get(f.id);
+    return (
+    <>
+                      {url && (
+                        <details className="mb-5 rounded-md bg-[#f1f7ff] px-4 py-3">
+                          <summary className="cursor-pointer text-[13.5px] font-medium text-cx-link">Show address</summary>
+                          <p className="mb-2 mt-3 text-[12.5px] text-cx-text-2">{FEED_HOWTO[f.kind] ?? `Send JSON with POST to this address${f.header_name ? ` and the header ${f.header_name}` : ""}`}</p>
+                          <input readOnly aria-label="Feed address" value={url} className={`${inputCls} text-[12px]`} />
+                          <p className={`${labelCls} mt-3`}>Key (part of the address)</p>
+                          <input readOnly aria-label="Feed key" value={k} className={`${inputCls} font-mono text-[12px]`} />
+                          <ActionForm action={newFeedKey} className="mt-2"><input type="hidden" name="id" value={f.id} /><Submit className={btnQuiet} pending="Making">New key (the old address stops working)</Submit></ActionForm>
+                          {(f.kind === "meta_ads" || f.kind === "linkedin_ads") && (
+                            <ActionForm action={saveFeedKeys} className="mt-4 space-y-3 border-t border-cx-line pt-3">
+                              <input type="hidden" name="id" value={f.id} /><input type="hidden" name="kind" value={f.kind} />
+                              <p className="text-[13.5px] font-medium">{f.kind === "meta_ads" ? "Meta keys" : "LinkedIn keys"}<span className="font-normal text-cx-muted">, never shown again</span></p>
+                              {f.kind === "meta_ads" ? (
+                                <>
+                                  <div><label className={labelCls}>Facebook page id</label><input name="page_id" defaultValue={hk?.config.page_id ?? ""} className={inputCls} /></div>
+                                  <div><label className={labelCls}>Only these form ids (optional, commas)</label><input name="form_ids" defaultValue={hk?.config.form_ids ?? ""} className={inputCls} /></div>
+                                  <div><label className={labelCls}>Page access token</label><input name="page_token" type="password" autoComplete="new-password" placeholder={hk?.hints.page_token ? `Saved (${hk.hints.page_token})` : ""} className={inputCls} /></div>
+                                  <div><label className={labelCls}>App secret</label><input name="app_secret" type="password" autoComplete="new-password" placeholder={hk?.hints.app_secret ? `Saved (${hk.hints.app_secret})` : ""} className={inputCls} /></div>
+                                </>
+                              ) : (
+                                <>
+                                  <div><label className={labelCls}>Organization id (optional)</label><input name="organization_id" defaultValue={hk?.config.organization_id ?? ""} className={inputCls} /></div>
+                                  <div><label className={labelCls}>Client secret</label><input name="client_secret" type="password" autoComplete="new-password" placeholder={hk?.hints.client_secret ? `Saved (${hk.hints.client_secret})` : ""} className={inputCls} /></div>
+                                  <div><label className={labelCls}>Access token</label><input name="access_token" type="password" autoComplete="new-password" placeholder={hk?.hints.access_token ? `Saved (${hk.hints.access_token})` : ""} className={inputCls} /></div>
+                                </>
+                              )}
+                              <Submit className={btnGhost} pending="Saving">Save keys</Submit>
+                            </ActionForm>
+                          )}
+                        </details>
+                      )}
+                      <p className="mb-4"><a href={`/setup/feeds?feed=${f.id}`} className={linkCls}>See what it sent</a></p>
+                      <ActionForm action={saveFeed} className="space-y-4"><FeedFields f={f} sources={src} /><Submit className={btnPrimary}>Save</Submit></ActionForm>
+    </>
+    );
+  };
+  const logTitle = onlyId ? `Received from ${name.get(onlyId) ?? "a site"}` : "Last 50 received";
+  const all = onlyId ? <Link href="/setup/feeds" className={linkCls}>View all</Link> : undefined;
   return (
-    <div className="max-w-[1100px] space-y-4">
-      <PageHeader title="Leads from other sites" sub="Connect your accounts on Google, Meta, LinkedIn, Zapier, aggregators and calling systems: their enquiries come in here. Entries with a problem wait in Enquiries, Leads from other sites." />
-      <Section flush>
+    <div>
+      <PageHeader title="Leads from other sites">
+        <Panel button="Connect a site" title="Connect a site" wide className={btnPrimary}>
+          <ul className="mb-5 flex flex-wrap gap-2">{["Google Ads", "Facebook", "Instagram", "LinkedIn", "Shiksha", "CollegeDekho", "Careers360"].map((n) => <li key={n} className="edge flex h-9 items-center gap-2 rounded-lg px-2.5 text-[12.5px]"><Logo file={logoOf(n)!} size={18} />{n}</li>)}</ul>
+          <ActionForm action={saveFeed} reset className="space-y-4"><FeedFields sources={src} /><Submit className={btnPrimary} pending="Adding">Add</Submit></ActionForm>
+        </Panel>
+      </PageHeader>
+      {phone && (feeds.length || entries.length) ? (
+        <PhoneFeeds title={logTitle} all={all}
+          sites={feeds.map((f) => ({ id: f.id, name: f.name, kind: FEED_KIND_NAME[f.kind] ?? f.kind, logo: mark(f), on: f.is_active, sheet: sheet(f) }))}
+          got={entries.map((e) => ({ site: e.feed_id ? name.get(e.feed_id) ?? "Removed site" : "Unknown", when: when(e.at), result: OUTCOME[e.outcome] ?? e.outcome, tone: TONE[e.outcome] ?? "off" }))} />
+      ) : (<>
+      <Section className="mb-4 pt-4" flush>
         {feeds.length ? (
-          <Table head={[{ label: "Feed" }, { label: "Kind" }, { label: "Address" }, { label: "" }]}>
+          <Table head={[{ label: "Site" }, { label: "Kind", hide: true }, { label: "State" }, { label: "" }]}>
             {feeds.map((f) => {
-              const k = key.get(f.id);
-              const url = k ? feedAddress(origin, f.kind, k) : "";
-              const hk = hint.get(f.id);
+              const logo = mark(f);
               return (
-                <tr key={f.id} className="align-top">
-                  <td className={td}><span className={`flex items-center gap-2.5 ${f.is_active ? "text-cx-text" : "text-cx-faint"}`}>{logoOf(`${f.kind.replace(/_/g, " ")} ${f.name}`) && <Logo file={logoOf(`${f.kind.replace(/_/g, " ")} ${f.name}`)!} />}{f.name}</span></td>
-                  <td className={td}>{FEED_KIND_NAME[f.kind] ?? f.kind}</td>
-                  <td className={`${td} max-w-[420px]`}>
-                    {url && (
-                      <details>
-                        <summary className="cursor-pointer text-[13px] text-cx-link">Show address</summary>
-                        <p className="mt-2 text-[12px] text-cx-muted">{FEED_HOWTO[f.kind] ?? `Send JSON with POST to this address${f.header_name ? ` and the header ${f.header_name}` : ""}`}</p>
-                        <input readOnly aria-label="Feed address" value={url} className={`${inputCls} text-[12px]`} />
-                        <p className="mt-2 text-[12px] text-cx-muted">Key (part of the address)</p>
-                        <input readOnly aria-label="Feed key" value={k} className={`${inputCls} font-mono text-[12px]`} />
-                        <ActionForm action={newFeedKey} className="mt-2"><input type="hidden" name="id" value={f.id} /><Submit className={btnQuiet} pending="Making">New key (the old address stops working)</Submit></ActionForm>
-                        {(f.kind === "meta_ads" || f.kind === "linkedin_ads") && (
-                          <ActionForm action={saveFeedKeys} className="mt-3 space-y-2 rounded-md border border-cx-line p-3">
-                            <input type="hidden" name="id" value={f.id} /><input type="hidden" name="kind" value={f.kind} />
-                            <p className="text-[12.5px] font-medium text-cx-text">{f.kind === "meta_ads" ? "Meta keys" : "LinkedIn keys"} (kept encrypted, never shown again)</p>
-                            {f.kind === "meta_ads" ? (
-                              <>
-                                <div><label className={labelCls}>Facebook page id</label><input name="page_id" defaultValue={hk?.config.page_id ?? ""} className={inputCls} /></div>
-                                <div><label className={labelCls}>Only these form ids (optional, commas)</label><input name="form_ids" defaultValue={hk?.config.form_ids ?? ""} className={inputCls} /></div>
-                                <div><label className={labelCls}>Page access token</label><input name="page_token" type="password" autoComplete="new-password" placeholder={hk?.hints.page_token ? `Saved (${hk.hints.page_token})` : ""} className={inputCls} /></div>
-                                <div><label className={labelCls}>App secret (checks Meta&apos;s signature)</label><input name="app_secret" type="password" autoComplete="new-password" placeholder={hk?.hints.app_secret ? `Saved (${hk.hints.app_secret})` : ""} className={inputCls} /></div>
-                              </>
-                            ) : (
-                              <>
-                                <div><label className={labelCls}>Organization id (optional)</label><input name="organization_id" defaultValue={hk?.config.organization_id ?? ""} className={inputCls} /></div>
-                                <div><label className={labelCls}>Client secret</label><input name="client_secret" type="password" autoComplete="new-password" placeholder={hk?.hints.client_secret ? `Saved (${hk.hints.client_secret})` : ""} className={inputCls} /></div>
-                                <div><label className={labelCls}>Access token</label><input name="access_token" type="password" autoComplete="new-password" placeholder={hk?.hints.access_token ? `Saved (${hk.hints.access_token})` : ""} className={inputCls} /></div>
-                              </>
-                            )}
-                            <Submit className={btnGhost} pending="Saving">Save keys</Submit>
-                          </ActionForm>
-                        )}
-                        <Link href={`/setup/feeds?feed=${f.id}`} className="mt-2 inline-block text-[13px] text-cx-link hover:underline">This feed&apos;s log</Link>
-                      </details>
-                    )}
-                  </td>
+                <tr key={f.id}>
+                  <td className={td}><span className="flex items-center gap-3">{logo ? <Logo file={logo} size={26} /> : <SourceMark kind="web_form" size={26} />}<span className={`font-medium ${f.is_active ? "" : "text-cx-faint"}`}>{f.name}</span></span></td>
+                  <td className={tdHide}>{FEED_KIND_NAME[f.kind] ?? f.kind}</td>
+                  <td className={td}><Chip tone={f.is_active ? "ok" : "off"}>{f.is_active ? "On" : "Off"}</Chip></td>
                   <td className={`${td} text-right`}>
-                    <details className="text-left">
-                      <summary className={`${btnGhost} cursor-pointer list-none`}>Edit</summary>
-                      <div className="mt-3 w-[min(720px,80vw)] rounded-md border border-cx-line bg-cx-card p-4">
-                        <ActionForm action={saveFeed} className="space-y-3"><FeedFields f={f} sources={src} /><Submit className={btnPrimary}>Save</Submit></ActionForm>
-                      </div>
-                    </details>
+                    <Panel button="Open" title={f.name} label={`Open ${f.name}`} wide>{sheet(f)}                    </Panel>
                   </td>
                 </tr>
               );
             })}
           </Table>
-        ) : <Empty>No feeds yet.</Empty>}
+        ) : <Empty>No sites connected yet</Empty>}
       </Section>
-      <Section title="Connect another site">
-        <ul className="mb-5 flex flex-wrap gap-2.5">{["Google Ads", "Facebook", "Instagram", "LinkedIn", "Shiksha", "CollegeDekho", "Careers360"].map((n) => <li key={n} className="edge flex h-10 items-center gap-2.5 rounded-lg px-3 text-[13px]"><Logo file={logoOf(n)!} size={20} />{n}</li>)}</ul>
-        <ActionForm action={saveFeed} reset className="space-y-3"><FeedFields sources={src} /><Submit className={btnPrimary} pending="Adding">Add</Submit></ActionForm>
-      </Section>
-      <Section title={onlyId ? `Log: ${name.get(onlyId) ?? "feed"}` : "Last 50 pushes"} right={onlyId ? <Link href="/setup/feeds" className={btnGhost}>Every feed</Link> : undefined} flush>
+      <Section title={logTitle} right={all} flush>
         {entries.length ? (
-          <Table head={[{ label: "When" }, { label: "Feed" }, { label: "Result" }, { label: "Detail" }]}>
+          <Table head={[{ label: "When" }, { label: "Site" }, { label: "Result" }, { label: "Detail", hide: true }]}>
             {entries.map((e, i) => (
               <tr key={i}>
                 <td className={`${td} whitespace-nowrap`}>{when(e.at)}</td>
-                <td className={td}>{e.feed_id ? name.get(e.feed_id) ?? "Removed feed" : ""}</td>
-                <td className={td}>{OUTCOME[e.outcome] ?? e.outcome}</td>
-                <td className={`${td} max-w-[360px] truncate text-[12.5px] text-cx-muted`}>{e.detail ? JSON.stringify(e.detail).slice(0, 140) : ""}</td>
+                <td className={td}>{e.feed_id ? name.get(e.feed_id) ?? "Removed site" : ""}</td>
+                <td className={td}><Chip tone={TONE[e.outcome] ?? "off"}>{OUTCOME[e.outcome] ?? e.outcome}</Chip></td>
+                <td className={`${tdHide} text-[12.5px] text-cx-muted`}><span className="block max-w-[420px] truncate">{e.detail ? JSON.stringify(e.detail).slice(0, 140) : ""}</span></td>
               </tr>
             ))}
           </Table>
-        ) : <Empty>Nothing received yet.</Empty>}
+        ) : <Empty>Nothing received yet</Empty>}
       </Section>
+      </>)}
     </div>
   );
 }

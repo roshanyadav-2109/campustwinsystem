@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requirePerm } from "@/lib/support";
+import { AiAccount } from "@/components/console/ai-account";
 import { ZoneHeader } from "@/components/console/table";
 import { SECTION_FROM, SECTION_TITLE, viewOf, type OverviewSection } from "@/lib/overview-format";
 import { OvCard, SectionBody, SectionSkeleton } from "@/components/overview/overview-parts";
@@ -39,6 +40,7 @@ export default async function AccountOverviewPage({ searchParams }: { searchPara
     <div>
       <ZoneHeader title={acc.name} sub="Account overview. Counts and totals from each product the account has." />
       <p className="mb-4 text-[13px]"><Link href="/console/accounts" className="text-[#0b57d0] hover:underline">All accounts</Link> <span className="text-[#a1a1aa]">/</span> <Link href="/console/links" className="text-[#0b57d0] hover:underline">Product links</Link></p>
+      <div className="mb-4"><AiAccount account={id} /></div>
       {sections.length === 0 ? <p className="text-[13.5px] text-[#71717a]">No live products in this account.</p> : (
         <div className="grid items-start gap-4 xl:grid-cols-2">
           {sections.map((s) => (

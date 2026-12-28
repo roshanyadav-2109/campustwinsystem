@@ -41,7 +41,7 @@ export function DocUpload({ kind, label, start, finish }: { kind: string; label:
     <div>
       <input ref={ref} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" aria-label={`Choose a file for ${label}`} className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
       <button type="button" disabled={busy} onClick={() => ref.current?.click()}
-        className="inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-cx-line-strong bg-cx-card px-3 text-[13px] font-medium text-cx-text transition-colors hover:bg-cx-raised disabled:opacity-50">
+        className="inline-flex h-8 shrink-0 items-center justify-center rounded-md edge bg-cx-card px-3 text-[13px] font-medium text-cx-text transition-colors hover:bg-cx-raised disabled:opacity-50">
         {busy ? "Uploading" : "Choose file"}
       </button>
       {msg && <p role={msg.bad ? "alert" : "status"} className={`mt-1 text-[12.5px] ${msg.bad ? "text-cx-bad" : "text-cx-muted"}`}>{msg.text}</p>}

@@ -4,7 +4,12 @@ import { loose } from "@/lib/loose";
 import { programmesOf, sourcesOf, peopleOf } from "@/lib/data";
 import { STAGES, STAGE_NAME, phoneText, when, isPast } from "@/lib/leads";
 import { logAccess } from "@/lib/access";
-import { PageHeader, Section, Table, td, Empty, inputBase, btnGhost, btnPrimary, linkCls } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, inputBase, btnGhost, btnPrimary } from "@/components/ui";
+import { Interest, Staff, Student } from "@/components/people";
+import { SourceMark, StageChip } from "@/components/dash/marks";
+import { FilterBox, Filters, SearchBox } from "@/components/dash/filter-box";
+import { onPhone } from "@/phone/on-phone";
+import { PhoneLeads } from "@/phone/leads/leads";
 import { ActionForm, Submit } from "@/components/action-form";
 import { assignLeads } from "./actions";
 
@@ -14,7 +19,7 @@ export const dynamic = "force-dynamic";
 type Row = {
   id: number; lead_no: string; full_name: string; phone: string | null; email: string | null; city: string | null; stage: string; temperature: string | null;
   score: number; owner_id: string | null; next_follow_up_at: string | null; created_at: string;
-  programme: { code: string } | null; source: { name: string } | null;
+  programme: { name: string } | null; source: { name: string; kind: string } | null;
 };
 const PAGE = 50;
 type SP = { q?: string; stage?: string; programme?: string; source?: string; owner?: string; p?: string };
@@ -33,7 +38,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<SP
   const names = new Map(people.map((p) => [p.user_id, p.name]));
 
   let q = db.from("lead")
-    .select("id, lead_no, full_name, phone, email, city, stage, temperature, score, owner_id, next_follow_up_at, created_at, programme:programme!lead_programme_id_fkey(code), source:source!lead_source_id_fkey(name)")
+    .select("id, lead_no, full_name, phone, email, city, stage, temperature, score, owner_id, next_follow_up_at, created_at, programme:programme!lead_programme_id_fkey(name), source:source!lead_source_id_fkey(name, kind)")
     .eq("org_id", ctx.org.id).is("merged_into", null);
   if (cycle) q = q.eq("cycle_id", cycle.id);
   const term = (sp.q ?? "").replace(/[%,()*\\]/g, " ").trim().slice(0, 60);
@@ -61,61 +66,54 @@ export default async function Leads({ searchParams }: { searchParams: Promise<SP
   };
   const counsellors = people.filter((p) => p.roles.includes("counsellor") || p.roles.includes("head"));
 
+  const any = !!(term || sp.stage || sp.programme || sp.source || sp.owner);
   const table = list.length ? (
-    <Table head={[...(ctx.isHead ? [{ label: <span className="sr-only">Pick</span> }] : []), { label: "Enquiry" }, { label: "Programme" }, { label: "Stage" }, { label: "Counsellor" }, { label: "Next follow-up" }, { label: "Score", right: true }]}>
+    <Table head={[...(ctx.isHead ? [{ label: <span className="sr-only">Pick</span>, width: "36px" }] : []), { label: "Name" }, { label: "Source", hide: true }, { label: "Programme", hide: true }, { label: "Stage" }, { label: "Interest", hide: true }, { label: "Counsellor", hide: true }, { label: "Next follow-up", hide: true }, { label: "Score", right: true, hide: true }]}>
       {list.map((r) => (
         <tr key={r.id}>
-          {ctx.isHead && <td className={`${td} w-8`}><input type="checkbox" name="lead" value={r.id} aria-label={`Pick ${r.lead_no}`} className="h-4 w-4 accent-cx-text" /></td>}
-          <td className={td}>
-            <Link href={`/leads/${r.id}`} className={linkCls}>{r.full_name}</Link>
-            <span className="block text-[12.5px] text-cx-muted">{r.lead_no} · {phoneText(r.phone) || r.email}{r.city ? ` · ${r.city}` : ""}</span>
-          </td>
-          <td className={td}>{r.programme?.code ?? <span className="text-cx-faint">Not decided</span>}<span className="block text-[12.5px] text-cx-muted">{r.source?.name ?? ""}</span></td>
-          <td className={td}>{STAGE_NAME[r.stage] ?? r.stage}{r.temperature && <span className="block text-[12.5px] capitalize text-cx-muted">{r.temperature}</span>}</td>
-          <td className={td}>{r.owner_id ? names.get(r.owner_id) ?? "Former staff" : <span className="text-cx-faint">Unassigned</span>}</td>
-          <td className={`${td} whitespace-nowrap`}>{r.next_follow_up_at ? <span className={isPast(r.next_follow_up_at) ? "text-cx-bad" : ""}>{when(r.next_follow_up_at)}</span> : ""}</td>
-          <td className={`${td} text-right tabular-nums`}>{r.score}</td>
+          {ctx.isHead && <td className={td}><input type="checkbox" name="lead" value={r.id} aria-label={`Pick ${r.full_name}`} className="block h-4 w-4 accent-[#1f74dd]" /></td>}
+          <td className={td}><Student href={`/leads/${r.id}`} name={r.full_name} small={phoneText(r.phone) || r.email} /></td>
+          <td className={tdHide}>{r.source && <span className="flex items-center gap-2.5"><SourceMark kind={r.source.kind} name={r.source.name} />{r.source.name}</span>}</td>
+          <td className={tdHide}>{r.programme?.name ?? <span className="text-cx-faint">Not decided</span>}</td>
+          <td className={td}><StageChip stage={r.stage}>{STAGE_NAME[r.stage] ?? r.stage}</StageChip></td>
+          <td className={tdHide}><Interest value={r.temperature} /></td>
+          <td className={tdHide}><Staff name={r.owner_id ? names.get(r.owner_id) ?? "Former staff" : null} /></td>
+          <td className={`${tdHide} whitespace-nowrap`}>{r.next_follow_up_at ? <span className={isPast(r.next_follow_up_at) ? "text-cx-bad" : ""}>{when(r.next_follow_up_at)}</span> : <span className="text-cx-faint">None</span>}</td>
+          <td className={`${tdHide} text-right font-semibold tabular-nums`}>{r.score}</td>
         </tr>
       ))}
     </Table>
-  ) : <Empty>{term || sp.stage || sp.programme || sp.source || sp.owner ? "No enquiry matches." : "No enquiries yet. Add one, share the enquiry form, or import a list."}</Empty>;
+  ) : <Empty>{any ? "No enquiry matches" : "No enquiries yet"}</Empty>;
 
+  const phone = await onPhone();
   return (
     <div>
-      <PageHeader title="All enquiries" sub={cycle ? `Admission cycle ${cycle.name}` : "Set the current admission cycle in Settings"}>
-        <a href={`/leads/export${qs(0).slice("/leads".length)}`} className={btnGhost}>Export</a>
-        {ctx.isCounsellor && <Link href="/leads/new" className={btnPrimary}>New enquiry</Link>}
+      <PageHeader title="Enquiries">
+        {!phone && <a href={`/leads/export${qs(0).slice("/leads".length)}`} className={btnGhost}>Export</a>}
+        {ctx.isCounsellor && <Link href="/leads/new" className={btnPrimary}>Add enquiry</Link>}
       </PageHeader>
-      <form className="mb-4 flex flex-wrap items-end gap-2" action="/leads">
-        <div><label htmlFor="q" className="mb-1 block text-[12px] text-cx-muted">Search</label>
-          <input id="q" name="q" defaultValue={sp.q ?? ""} maxLength={60} placeholder="Name, mobile, number" className={`${inputBase} w-52`} /></div>
-        <div><label htmlFor="stage" className="mb-1 block text-[12px] text-cx-muted">Stage</label>
-          <select id="stage" name="stage" defaultValue={sp.stage ?? ""} className={inputBase}><option value="">All</option>{STAGES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-        <div><label htmlFor="programme" className="mb-1 block text-[12px] text-cx-muted">Programme</label>
-          <select id="programme" name="programme" defaultValue={sp.programme ?? ""} className={inputBase}><option value="">All</option>{programmes.map((p) => <option key={p.id} value={p.id}>{p.code}</option>)}</select></div>
-        <div><label htmlFor="source" className="mb-1 block text-[12px] text-cx-muted">Source</label>
-          <select id="source" name="source" defaultValue={sp.source ?? ""} className={inputBase}><option value="">All</option>{sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
-        <div><label htmlFor="owner" className="mb-1 block text-[12px] text-cx-muted">Counsellor</label>
-          <select id="owner" name="owner" defaultValue={sp.owner ?? ""} className={inputBase}>
-            <option value="">Anyone</option><option value="me">Mine</option><option value="none">Unassigned</option>
-            {counsellors.map((c) => <option key={c.user_id} value={c.user_id}>{c.name}</option>)}
-          </select></div>
-        <button className={btnGhost}>Show</button>
-      </form>
-      {ctx.isHead && list.length > 0 ? (
-        <ActionForm action={assignLeads} className="space-y-3">
-          <Section flush>{table}</Section>
-          <div className="flex flex-wrap items-center gap-2">
-            <label htmlFor="assign-to" className="text-[13px] text-cx-text-2">Assign the ticked enquiries to</label>
-            <select id="assign-to" name="owner_id" className={inputBase} defaultValue="">
-              <option value="">Nobody (unassign)</option>
-              {counsellors.map((c) => <option key={c.user_id} value={c.user_id}>{c.name}</option>)}
-            </select>
-            <Submit className={btnGhost} pending="Assigning">Assign</Submit>
-          </div>
+      <Filters>
+        <SearchBox placeholder="Name, mobile or number" />
+        <FilterBox name="stage" label="Stage" icon="pulse" value={sp.stage ?? ""} options={[["", "All stages"], ...STAGES]} />
+        <FilterBox name="programme" label="Programme" icon="classes" value={sp.programme ?? ""} options={[["", "All programmes"], ...programmes.map((x): [string, string] => [String(x.id), x.name])]} />
+        <FilterBox name="source" label="Source" icon="announcements" value={sp.source ?? ""} options={[["", "All sources"], ...sources.map((x): [string, string] => [String(x.id), x.name])]} />
+        <FilterBox name="owner" label="Counsellor" icon="team" value={sp.owner ?? ""} options={[["", "All counsellors"], ["me", "Mine"], ["none", "No counsellor"], ...counsellors.map((c): [string, string] => [c.user_id, c.name])]} />
+      </Filters>
+      {phone && list.length > 0 ? <PhoneLeads rows={list} /> : ctx.isHead && list.length > 0 ? (
+        <ActionForm action={assignLeads}>
+          <Section className="pt-4" flush>{table}
+            <div className="flex flex-wrap items-center gap-2.5 px-5 pb-4 pt-3">
+              <label htmlFor="assign-to" className="text-[13px] text-cx-text-2">Give the ticked ones to</label>
+              <select id="assign-to" name="owner_id" className={inputBase} defaultValue="">
+                <option value="">Nobody</option>
+                {counsellors.map((c) => <option key={c.user_id} value={c.user_id}>{c.name}</option>)}
+              </select>
+              <Submit className={btnGhost} pending="Saving">Save</Submit>
+            </div>
+          </Section>
         </ActionForm>
-      ) : <Section flush>{table}</Section>}
-      <div className="mt-3 flex gap-2">
+      ) : <Section className="pt-4" flush>{table}</Section>}
+      <div className="mt-3 flex justify-end gap-2">
         {page > 0 && <Link href={qs(page - 1)} className={btnGhost}>Newer</Link>}
         {rows.length > PAGE && <Link href={qs(page + 1)} className={btnGhost}>Older</Link>}
       </div>

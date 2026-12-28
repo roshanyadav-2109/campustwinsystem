@@ -4,6 +4,7 @@
 // what differs comes in as `product` (from page.tsx) and ./actions.
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 import * as api from "./actions";
+import { btnPrimary, btnGhost, inputCls } from "@/components/ui";
 
 export type Endpoint = { method: string; path: string; scope: string };
 export type Feature = { label: string; read?: string; write?: string };
@@ -30,17 +31,24 @@ export type Delivery = { id: number; endpoint_id: number; event: string; status:
 export type ConsoleData = { keys: Token[]; requests: Request[]; hooks: Hook[]; deliveries: Delivery[] };
 export type Result = { error?: string; ok?: string; secret?: string };
 
-const primary = "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[10px] bg-[linear-gradient(180deg,#4a4d54_0%,#25272c_48%,#141518_100%)] px-3.5 text-[13px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),inset_0_-1px_0_rgba(0,0,0,0.4),0_1px_2px_rgba(0,0,0,0.25)] transition-[filter] hover:brightness-125 disabled:opacity-50";
-const ghost = "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[10px] border border-[#d9dce1] bg-white px-3.5 text-[13px] font-medium text-[#14161a] hover:bg-[#f4f5f7] disabled:opacity-50";
-const link = "text-[13px] font-medium text-[#1a56db] hover:underline disabled:opacity-50";
-const input = "h-9 w-full min-w-0 rounded-[8px] border border-[#d9dce1] bg-white px-2.5 text-[13.5px] text-[#14161a] outline-none placeholder:text-[#9aa0aa] focus:border-[#14161a]";
-const card = "rounded-[10px] bg-[#f4f5f7] p-4";
-const h2 = "text-[16px] font-semibold leading-6 text-[#14161a]";
-const label = "mb-1 block text-[12.5px] font-medium text-[#3f444d]";
-const muted = "text-[#6b7280]";
+const primary = btnPrimary;
+const ghost = btnGhost;
+const link = "text-[13px] font-medium text-cx-link hover:underline disabled:opacity-50";
+const input = inputCls;
+const card = "rounded-xl bg-[#f6f7fb] p-4";
+const h2 = "text-[16px] font-semibold leading-6 text-cx-text";
+const label = "mb-1 block text-[13px] font-medium text-cx-text";
+const muted = "text-cx-muted";
 const mono = "font-mono text-[12px]";
-const th = "whitespace-nowrap border border-[#e5e7eb] px-3 py-2 text-left text-[12.5px] font-semibold text-[#14161a]";
-const td = "border border-[#e5e7eb] px-3 py-2 align-top text-[13px] text-[#3f444d]";
+const th = "h-10 whitespace-nowrap bg-[#f4f5fb] px-3 text-left text-[12.5px] font-semibold text-cx-text";
+const td = "border-b border-cx-line px-3 py-2.5 align-top text-[13px] text-cx-text-2";
+// columns a phone leaves out, by position, so nothing scrolls sideways
+const PHONE_HIDE: Record<string, string> = {
+  tokens: "max-md:[&_tr>*:nth-child(2)]:hidden max-md:[&_tr>*:nth-child(3)]:hidden max-md:[&_tr>*:nth-child(4)]:hidden",
+  log: "max-md:[&_tr>*:nth-child(n+4)]:hidden",
+  deliveries: "max-md:[&_tr>*:nth-child(3)]:hidden max-md:[&_tr>*:nth-child(5)]:hidden max-md:[&_tr>*:nth-child(6)]:hidden",
+  hooks: "max-md:[&_tr>*:nth-child(2)]:hidden",
+};
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 // India time, written by hand so the server and the browser print the same text
@@ -79,11 +87,11 @@ const Dot = ({ color, children }: { color: string; children: ReactNode }) => (
   <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: color }} />{children}</span>
 );
 const Code = ({ status }: { status: number }) => (
-  <span className={`${mono} rounded-[5px] px-1.5 py-0.5 font-semibold ${status < 300 ? "bg-[#dcfce7] text-[#166534]" : status === 401 || status === 403 || status >= 500 ? "bg-[#fee2e2] text-[#991b1b]" : "bg-[#fef3c7] text-[#92400e]"}`}>{status}</span>
+  <span className={`${mono} rounded-md px-1.5 py-0.5 font-semibold ${status < 300 ? "bg-[#dcfce7] text-[#166534]" : status === 401 || status === 403 || status >= 500 ? "bg-[#fee2e2] text-[#991b1b]" : "bg-[#fef3c7] text-[#92400e]"}`}>{status}</span>
 );
-const Grid = ({ head, children, empty }: { head: string[]; children: ReactNode; empty?: string | false }) => (
-  <div className="overflow-x-auto">
-    <table className="w-full border-collapse">
+const Grid = ({ head, children, empty, phone, plain }: { head: string[]; children: ReactNode; empty?: string | false; phone?: keyof typeof PHONE_HIDE; plain?: boolean }) => (
+  <div className={`overflow-x-auto ${plain ? "" : "edge rounded-xl bg-cx-card px-3 pb-1 pt-3"}`}>
+    <table className={`w-full border-collapse ${phone ? PHONE_HIDE[phone] : ""}`}>
       <thead><tr>{head.map((h, i) => <th key={h + i} scope="col" className={th}>{h}</th>)}</tr></thead>
       <tbody>{empty ? <tr><td colSpan={head.length} className={`${td} py-8 text-center ${muted}`}>{empty}</td></tr> : children}</tbody>
     </table>
@@ -93,7 +101,7 @@ const Grid = ({ head, children, empty }: { head: string[]; children: ReactNode; 
 function CopyBox({ text, name }: { text: string; name: string }) {
   const [done, setDone] = useState(false);
   return (
-    <div className="flex items-start gap-2 rounded-[8px] bg-white p-2.5">
+    <div className="flex items-start gap-2 edge rounded-md bg-white p-2.5">
       <code aria-label={name} className={`${mono} min-w-0 flex-1 whitespace-pre-wrap break-all leading-5 text-[#14161a]`}>{text}</code>
       <button type="button" className={link} onClick={() => { void navigator.clipboard?.writeText(text).then(() => setDone(true)); }}>{done ? "Copied" : "Copy"}</button>
     </div>
@@ -200,7 +208,7 @@ function CreateToken({ product, now, run, onDone, onCancel }: { product: Product
                       return <option key={x.label} value={x.label} disabled={shut || (x.label !== r.feature && rows.some((o) => o.feature === x.label))}>{x.label}</option>;
                     })}
                   </select>
-                  <select aria-label="Access" className={`${input} !w-[220px] shrink-0`} value={r.level} disabled={!f} onChange={(e) => set(i, { level: e.target.value as Level })}>
+                  <select aria-label="Access" className={`${input} !w-full shrink-0 sm:!w-[220px]`} value={r.level} disabled={!f} onChange={(e) => set(i, { level: e.target.value as Level })}>
                     {(f ? levelsOf(f) : (["read"] as Level[])).map((l) => <option key={l} value={l}>{LEVEL[l]}</option>)}
                   </select>
                   {rows.length > 1 && <button type="button" className={`${link} !text-[#6b7280]`} onClick={() => setRows(rows.filter((_, j) => j !== i))}>Remove</button>}
@@ -224,7 +232,7 @@ function CreateToken({ product, now, run, onDone, onCancel }: { product: Product
           <div className="flex gap-1.5">
             {[30, 90, 365].map((n) => {
               const v = isoDay(Date.parse(start + "T12:00:00+05:30") + n * 86400000);
-              return <button key={n} type="button" aria-pressed={end === v} onClick={() => setEnd(v)} className={`h-9 rounded-full px-3 text-[13px] ${end === v ? "bg-[#14161a] text-white" : "bg-[#f4f5f7] text-[#14161a] hover:bg-[#e9ebee]"}`}>{n} days</button>;
+              return <button key={n} type="button" aria-pressed={end === v} onClick={() => setEnd(v)} className={`edge h-9 rounded-md px-3 text-[13px] ${end === v ? "bg-[#e3eeff] font-medium text-[#1f6fd6]" : "bg-cx-card hover:bg-cx-hover"}`}>{n} days</button>;
             })}
           </div>
         </div>
@@ -246,7 +254,7 @@ function CreateToken({ product, now, run, onDone, onCancel }: { product: Product
 
 function RequestLog({ rows, names, empty }: { rows: Request[]; names?: Map<number, string>; empty: string }) {
   return (
-    <Grid head={["Time", "Request", "Status", "Duration", ...(names ? ["Token"] : []), "IP address"]} empty={!rows.length && empty}>
+    <Grid phone="log" plain={!names} head={["Time", "Request", "Status", "Duration", ...(names ? ["Token"] : []), "IP address"]} empty={!rows.length && empty}>
       {rows.map((r) => (
         <tr key={r.id}>
           <td className={`${td} whitespace-nowrap`}>{stamp(r.at)}</td>
@@ -276,20 +284,20 @@ function TokenPanel({ product, token, requests, now, run, onClose, onRoll, onRev
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-label={`Token ${token.name}`}>
       <div className="absolute inset-0 bg-black/20" onClick={onClose} />
-      <aside className="absolute inset-y-0 right-0 flex w-[720px] max-w-full flex-col gap-6 overflow-y-auto bg-white p-6 shadow-[0_16px_48px_rgba(0,0,0,0.18)]">
+      <aside className="absolute inset-y-0 right-0 flex w-[720px] max-w-full flex-col gap-6 overflow-y-auto bg-white p-5 [border-left:0.5px_solid_var(--color-cx-edge)] sm:p-6">
         <div className="flex items-start gap-3">
           <div className="min-w-0"><h2 className="break-words text-[18px] font-semibold text-[#14161a]">{token.name}</h2><p className={`${mono} ${muted}`}>{token.key_hint.replace("...", "…")}</p></div>
-          <button type="button" onClick={onClose} className="ml-auto rounded-[8px] px-2 py-1 text-[13px] hover:bg-[#f4f5f7]">Close</button>
+          <button type="button" onClick={onClose} className={`${ghost} ml-auto`}>Close</button>
         </div>
         <div className="grid gap-2 sm:grid-cols-3">
           {([["Status", <Dot key="s" color={status.dot}>{status.word}</Dot>], ["Expires", token.expires_at ? day(token.expires_at) : "Never"], ["Last used", stamp(token.last_used_at)],
             ["Requests, 7 days", token.requests_7d], ["IP filtering", token.ip_allow?.join(", ") || "Any address"], ["Rate limit", `${token.rate_limit} a minute`]] as [string, ReactNode][]).map(([k, v]) => (
-            <div key={k} className="rounded-[10px] bg-[#f4f5f7] px-3 py-2"><p className={`text-[12px] ${muted}`}>{k}</p><p className="break-words text-[13.5px] text-[#14161a]">{v}</p></div>
+            <div key={k} className="rounded-md bg-[#f6f7fb] px-3 py-2"><p className={`text-[12px] ${muted}`}>{k}</p><p className="break-words text-[13.5px] text-[#14161a]">{v}</p></div>
           ))}
         </div>
         <div>
           <h3 className={`${h2} mb-2`}>Permissions</h3>
-          <Grid head={["Permission", "Endpoints"]}>
+          <Grid plain head={["Permission", "Endpoints"]}>
             {token.scopes.map((s) => (
               <tr key={s}><td className={`${td} text-[#14161a]`}>{scopeLabel(product, s)}</td><td className={`${td} ${mono}`}>{endpointsOf(product, s).map((e) => <div key={e} className="break-all">{e}</div>)}{!endpointsOf(product, s).length && <span className="font-sans">Adds fields to other responses</span>}</td></tr>
             ))}
@@ -347,7 +355,7 @@ export function DeveloperConsole({ product, data, now }: { product: Product; dat
     <div className="min-w-0 text-[#14161a]">
       <div className="mb-5 flex flex-wrap items-center gap-1.5">
         {([["tokens", "API tokens"], ["activity", "Activity"], ["webhooks", "Webhooks"]] as const).map(([id, t]) => (
-          <button key={id} type="button" aria-pressed={tab === id} onClick={() => { setTab(id); run.clear(); }} className={`h-9 rounded-full px-4 text-[13.5px] font-medium ${tab === id ? "bg-[#14161a] text-white" : "bg-[#f4f5f7] hover:bg-[#e9ebee]"}`}>{t}</button>
+          <button key={id} type="button" aria-pressed={tab === id} onClick={() => { setTab(id); run.clear(); }} className={`edge h-9 rounded-md px-3.5 text-[13px] font-medium ${tab === id ? "bg-[#e3eeff] text-[#1f6fd6]" : "bg-cx-card hover:bg-cx-hover"}`}>{t}</button>
         ))}
         <span className="ml-auto flex flex-wrap items-center gap-4">{product.links?.map((l) => <a key={l.href} href={l.href} className={link}>{l.label}</a>)}</span>
       </div>
@@ -362,7 +370,7 @@ export function DeveloperConsole({ product, data, now }: { product: Product; dat
             <h2 className={h2}>API tokens</h2>
             <button type="button" className={primary} onClick={() => { run.clear(); setSecret(null); setCreating(true); }}>Create token</button>
           </div>
-          <Grid head={["Name", "Permissions", "Last used", "Expires", "Status", ""]} empty={!keys.length && "No API tokens yet."}>
+          <Grid phone="tokens" head={["Name", "Permissions", "Last used", "Expires", "Status", ""]} empty={!keys.length && "No API tokens yet."}>
             {keys.map((k) => {
               const s = statusOf(k, now);
               return (
@@ -373,7 +381,7 @@ export function DeveloperConsole({ product, data, now }: { product: Product; dat
                   <td className={`${td} whitespace-nowrap`}>{k.expires_at ? day(k.expires_at) : "Never"}</td>
                   <td className={td}><Dot color={s.dot}>{s.word}</Dot></td>
                   <td className={`${td} w-px`}>
-                    <button type="button" aria-label={`Actions for ${k.name}`} aria-haspopup="menu" className="rounded-[6px] px-2 text-[16px] leading-6 hover:bg-[#f4f5f7]" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu({ id: k.id, top: r.bottom + 4, right: window.innerWidth - r.right }); }}>⋯</button>
+                    <button type="button" aria-label={`Actions for ${k.name}`} aria-haspopup="menu" className="rounded-md px-2 text-[16px] leading-6 hover:bg-[#f4f5f7]" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu({ id: k.id, top: r.bottom + 4, right: window.innerWidth - r.right }); }}>⋯</button>
                   </td>
                 </tr>
               );
@@ -400,7 +408,7 @@ export function DeveloperConsole({ product, data, now }: { product: Product; dat
               {product.sweep && <button type="button" className={ghost} disabled={run.pending} onClick={() => run.run(() => api.sweep())}>Deliver now</button>}
             </div>
             {run.error && <p role="alert" className="mb-2 text-[13px] text-[#b91c1c]">{run.error}</p>}
-            <Grid head={["Time", "Event", "Endpoint", "HTTP status", "Attempts", "Next retry", ""]} empty={!deliveries.length && "No deliveries yet."}>
+            <Grid phone="deliveries" head={["Time", "Event", "Endpoint", "HTTP status", "Attempts", "Next retry", ""]} empty={!deliveries.length && "No deliveries yet."}>
               {deliveries.map((d) => (
                 <tr key={d.id}>
                   <td className={`${td} whitespace-nowrap`}>{stamp(d.created_at)}</td>
@@ -425,16 +433,16 @@ export function DeveloperConsole({ product, data, now }: { product: Product; dat
           <div><p className={label}>Base URL</p><CopyBox name="Base URL" text={`${product.origin}/api/v1`} /></div>
           <div><p className={label}>Authentication header</p><CopyBox name="Header" text="Authorization: Bearer <token>" /></div>
           <div><p className={label}>Example</p><CopyBox name="Example request" text={`curl -H "Authorization: Bearer <token>" ${product.origin}/api/v1/whoami`} /></div>
-          <p className="text-[13px] text-[#3f444d]">Rate limit: {product.rate.default} requests a minute per token. Over it the API answers 429 with Retry-After.</p>
+          <p className="text-[13px] text-cx-text-2">Limit: {product.rate.default} requests a minute for each token (429 with Retry-After above it).</p>
           <p><a className={link} href="/api/v1/openapi.json">openapi.json</a></p>
         </section>
       )}
 
       {menu && inMenu && (
         <div className="fixed inset-0 z-40" onClick={() => setMenu(null)}>
-          <div role="menu" className="fixed w-[140px] rounded-[10px] bg-white p-1 shadow-[0_8px_28px_rgba(0,0,0,0.18)]" style={{ top: menu.top, right: menu.right }}>
+          <div role="menu" className="edge fixed w-[140px] rounded-lg bg-white p-1" style={{ top: menu.top, right: menu.right }}>
             {([["View", () => setView(inMenu.id)], ...(!inMenu.revoked_at && ["Active", "Not yet active"].includes(statusOf(inMenu, now).word) ? [["Roll", () => roll(inMenu)]] : []), ...(!inMenu.revoked_at ? [["Revoke", () => revoke(inMenu)]] : [])] as [string, () => void][]).map(([t, go]) => (
-              <button key={t} role="menuitem" type="button" onClick={go} className={`block w-full rounded-[7px] px-3 py-1.5 text-left text-[13px] hover:bg-[#f4f5f7] ${t === "Revoke" ? "text-[#b91c1c]" : ""}`}>{t}</button>
+              <button key={t} role="menuitem" type="button" onClick={go} className={`block w-full rounded-md px-3 py-1.5 text-left text-[13px] hover:bg-[#f4f5f7] ${t === "Revoke" ? "text-[#b91c1c]" : ""}`}>{t}</button>
             ))}
           </div>
         </div>
@@ -445,7 +453,7 @@ export function DeveloperConsole({ product, data, now }: { product: Product; dat
       {ask && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" role="alertdialog" aria-label={ask.title}>
           <div className="absolute inset-0 bg-black/30" onClick={() => { setAsk(null); run.clear(); }} />
-          <div className="relative w-[420px] max-w-full rounded-[12px] bg-white p-5 shadow-[0_16px_48px_rgba(0,0,0,0.22)]">
+          <div className="relative w-[420px] max-w-full edge rounded-xl bg-white p-5">
             <h2 className={h2}>{ask.title}</h2>
             <p className="mt-2 break-words text-[13.5px] text-[#3f444d]">{ask.text}</p>
             {run.error && <p role="alert" className="mt-2 text-[13px] text-[#b91c1c]">{run.error}</p>}
@@ -458,7 +466,7 @@ export function DeveloperConsole({ product, data, now }: { product: Product; dat
       )}
 
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-5 z-[70] flex justify-center px-4">
-        {run.said && <p role="status" className="rounded-[8px] bg-[#14161a] px-4 py-2 text-[13.5px] font-medium text-white">{run.said}</p>}
+        {run.said && <p role="status" className="rounded-md bg-[#14161a] px-4 py-2 text-[13.5px] font-medium text-white">{run.said}</p>}
       </div>
     </div>
   );
@@ -497,7 +505,7 @@ function Webhooks({ product, hooks, run, ask, onSecret }: { product: Product; ho
         </form>
       )}
       {run.error && <p role="alert" className="mb-2 text-[13px] text-[#b91c1c]">{run.error}</p>}
-      <Grid head={["Endpoint URL", "Events", "Status", ""]} empty={!hooks.length && "No webhook endpoints yet."}>
+      <Grid phone="hooks" head={["Endpoint URL", "Events", "Status", ""]} empty={!hooks.length && "No webhook endpoints yet."}>
         {hooks.map((h) => (
           <tr key={h.id}>
             <td className={td}><span className="break-all text-[#14161a]">{h.url}</span>{h.description && <div className={`text-[12px] ${muted}`}>{h.description}</div>}<div className={`${mono} ${muted}`}>whsec_…{h.secret_hint}</div></td>

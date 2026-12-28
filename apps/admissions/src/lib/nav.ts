@@ -43,6 +43,8 @@ export const NAV: NavEntry[] = [
   { href: "/setup/forms", icon: "admissions", label: "Application forms", group: "Set-up", show: (c) => c.isHead },
   { href: "/setup/documents", icon: "exams", label: "Document checklist", group: "Set-up", show: (c) => c.isHead },
   { href: "/settings/institution", icon: "settings", label: "Settings", group: "Organisation", exact: true, show: (c) => c.isHead },
+  // shown only while an AI feature is switched on for this institution (the shell checks)
+  { href: "/ai", icon: "overview", label: "AI balance", group: "Organisation", show: (c) => c.isHead },
   { href: "/settings/developer", icon: "external", label: "Developer", group: "Organisation", show: (c) => c.isHead },
   { href: "/devices", icon: "pulse", label: "My devices", group: "Organisation", show: () => true },
 ];

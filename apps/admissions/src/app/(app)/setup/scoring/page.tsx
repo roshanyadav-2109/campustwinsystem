@@ -1,7 +1,10 @@
+import { PhoneScoring } from "@/phone/setup/scoring";
+import { onPhone } from "@/phone/on-phone";
 import { requireHead } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { SCORE_FIELDS, SCORE_FIELD_NAME, SCORE_OPS, SCORE_OP_NAME } from "@/lib/channels";
-import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, Chip, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
+import { Panel } from "@/components/panel";
 import { ActionForm, Submit } from "@/components/action-form";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { saveScoreRule, deleteScoreRule, rescoreAll } from "./actions";
@@ -29,41 +32,46 @@ function Fields({ r }: { r?: R }) {
   );
 }
 
-// Points added to an enquiry's score on top of the stage score. Changes apply as enquiries change; "Score every open enquiry again" applies them now.
+// Points added to an enquiry's score on top of the stage score. Changes apply as enquiries change; "Score all again" applies them now.
 export default async function Scoring() {
   const ctx = await requireHead();
   const { data } = await loose(ctx.db).from("score_rule").select("id, label, field, op, value, points, is_active").eq("org_id", ctx.org.id).order("id");
   const rules = (data ?? []) as R[];
+  const test = (r: R) => `${SCORE_FIELD_NAME[r.field] ?? r.field} ${SCORE_OP_NAME[r.op] ?? r.op}${r.op !== "yes" && r.value ? ` ${r.value}` : ""}`;
+  const phone = await onPhone();
+  const sheet = (r: R) => (
+    <>
+                    <ActionForm action={saveScoreRule} className="space-y-4"><Fields r={r} /><Submit className={btnPrimary}>Save</Submit></ActionForm>
+                    <ActionForm action={deleteScoreRule} className="mt-5 border-t border-cx-line pt-4"><input type="hidden" name="id" value={r.id} /><ConfirmSubmit className={btnQuiet} message="Delete this rule?" pending="Deleting">Delete this rule</ConfirmSubmit></ActionForm>
+    </>
+  );
   return (
-    <div className="max-w-[1000px] space-y-4">
-      <PageHeader title="Hot, warm, cold" sub="Points that show how likely an enquiry is to join: a higher score is hotter. Counsellors see it in every list.">
-        <ActionForm action={rescoreAll}><ConfirmSubmit className={btnGhost} message="Score every open enquiry again with the rules below?" pending="Scoring">Score every open enquiry again</ConfirmSubmit></ActionForm>
+    <div>
+      <PageHeader title="Hot, warm, cold">
+        <ActionForm action={rescoreAll}><ConfirmSubmit className={btnGhost} message="Score every open enquiry again with the rules below?" pending="Scoring">Score all again</ConfirmSubmit></ActionForm>
+        <Panel button="Add rule" title="Add rule" className={btnPrimary}>
+          <ActionForm action={saveScoreRule} reset className="space-y-4"><Fields /><Submit className={btnPrimary} pending="Adding">Add</Submit></ActionForm>
+        </Panel>
       </PageHeader>
-      <Section flush>
+      {phone && rules.length ? <PhoneScoring rows={rules.map((r) => ({ id: r.id, name: r.label, test: test(r), points: r.points, on: r.is_active, sheet: sheet(r) }))} /> : (
+      <Section className="pt-4" flush>
         {rules.length ? (
-          <Table head={[{ label: "Rule" }, { label: "Test" }, { label: "Points", right: true }, { label: "" }]}>
+          <Table head={[{ label: "Rule" }, { label: "Test", hide: true }, { label: "Points" }, { label: "State", hide: true }, { label: "" }]}>
             {rules.map((r) => (
-              <tr key={r.id} className="align-top">
-                <td className={td}><span className={r.is_active ? "text-cx-text" : "text-cx-faint"}>{r.label}</span></td>
-                <td className={td}>{SCORE_FIELD_NAME[r.field] ?? r.field} {SCORE_OP_NAME[r.op] ?? r.op}{r.op !== "yes" && r.value ? ` ${r.value}` : ""}</td>
-                <td className={`${td} text-right tabular-nums`}>{r.points > 0 ? `+${r.points}` : r.points}</td>
+              <tr key={r.id}>
+                <td className={td}><span className={`block font-medium ${r.is_active ? "" : "text-cx-faint"}`}>{r.label}</span><span className="block text-[12.5px] text-cx-muted md:hidden">{test(r)}</span></td>
+                <td className={tdHide}>{test(r)}</td>
+                <td className={td}><span className={`inline-flex h-[26px] min-w-[44px] items-center justify-center rounded-md px-2 text-[13px] font-semibold tabular-nums ${r.points > 0 ? "bg-[#e1f8ec] text-[#0f7f50]" : r.points < 0 ? "bg-[#ffe9ed] text-[#c1223f]" : "bg-[#eff1f5] text-[#565c6b]"}`}>{r.points > 0 ? `+${r.points}` : r.points}</span></td>
+                <td className={tdHide}><Chip tone={r.is_active ? "ok" : "off"}>{r.is_active ? "In use" : "Not used"}</Chip></td>
                 <td className={`${td} text-right`}>
-                  <details className="text-left">
-                    <summary className={`${btnGhost} cursor-pointer list-none`}>Edit</summary>
-                    <div className="mt-3 w-[min(600px,80vw)] rounded-md border border-cx-line bg-cx-card p-4">
-                      <ActionForm action={saveScoreRule} className="space-y-3"><Fields r={r} /><Submit className={btnPrimary}>Save</Submit></ActionForm>
-                      <ActionForm action={deleteScoreRule} className="mt-3"><input type="hidden" name="id" value={r.id} /><ConfirmSubmit className={btnQuiet} message="Delete this rule?" pending="Deleting">Delete this rule</ConfirmSubmit></ActionForm>
-                    </div>
-                  </details>
+                  <Panel button="Edit" title={r.label} label={`Edit ${r.label}`}>{sheet(r)}                  </Panel>
                 </td>
               </tr>
             ))}
           </Table>
         ) : <Empty>No rules yet. Enquiries are scored by their stage only.</Empty>}
       </Section>
-      <Section title="Add a rule">
-        <ActionForm action={saveScoreRule} reset className="space-y-3"><Fields /><Submit className={btnPrimary} pending="Adding">Add</Submit></ActionForm>
-      </Section>
+      )}
     </div>
   );
 }

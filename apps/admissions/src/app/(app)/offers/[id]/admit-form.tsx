@@ -35,7 +35,7 @@ export function AdmitForm({ action, offer, application, sections, recent }: { ac
           <option value="" disabled>Choose</option>{sections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
       <div><label htmlFor="admission_no" className={labelCls}>Admission number<Req /></label>
         <input id="admission_no" name="admission_no" required maxLength={30} value={no} onChange={(e) => setNo(e.target.value)} className={inputCls} />
-        {recent.length > 0 && <p className="mt-1 text-[12px] text-cx-muted">Latest used: {recent.join(", ")}</p>}</div>
+        {recent.length > 0 && <p className="mt-1 text-[12px] text-cx-muted">Last used: {recent.join(", ")}</p>}</div>
       <div><label htmlFor="roll" className={labelCls}>Roll number</label>
         <input id="roll" name="roll" type="number" min={1} max={9999} value={roll} onChange={(e) => setRoll(e.target.value)} className={inputCls} /></div>
       <div className="sm:col-span-3"><Buttons dup={dup} />

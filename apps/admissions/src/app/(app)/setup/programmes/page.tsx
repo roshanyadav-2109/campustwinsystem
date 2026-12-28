@@ -1,8 +1,11 @@
+import { PhoneProgrammes } from "@/phone/setup/programmes";
+import { onPhone } from "@/phone/on-phone";
 import { progWord } from "@/lib/roles";
 import { requireHead } from "@/lib/context";
 import { programmesOf } from "@/lib/data";
 import { LEVELS, type Programme } from "@/lib/leads";
-import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, Chip, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
+import { Panel } from "@/components/panel";
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveProgramme } from "../actions";
 import { loose } from "@/lib/loose";
@@ -39,7 +42,7 @@ function Fields({ p, campuses, departments }: { p?: Programme; campuses: string[
       <div><label htmlFor={`fee${k}`} className={labelCls}>Application fee (₹)</label><input id={`fee${k}`} name="app_fee" type="number" min={0} max={100000} step={1} defaultValue={p?.app_fee ?? ""} className={inputCls} /></div>
       <div className="sm:col-span-2"><label htmlFor={`elig${k}`} className={labelCls}>Eligibility</label><input id={`elig${k}`} name="eligibility" maxLength={500} defaultValue={p?.eligibility ?? ""} placeholder="Class 12 with Physics, Chemistry and Maths, 50% (45% reserved categories)" className={inputCls} /></div>
       <div><label htmlFor={`sort${k}`} className={labelCls}>Order in lists</label><input id={`sort${k}`} name="sort" type="number" min={0} max={999} defaultValue={p?.sort ?? 100} className={inputCls} /></div>
-      <label className="flex items-center gap-2 self-end pb-1.5 text-[13.5px] text-cx-text"><input type="checkbox" name="is_open" defaultChecked={p ? p.is_open : true} className="h-4 w-4 accent-cx-text" /> Open for enquiries this cycle</label>
+      <label className="flex items-center gap-2 self-end pb-1.5 text-[13.5px] text-cx-text"><input type="checkbox" name="is_open" defaultChecked={p ? p.is_open : true} className="h-4 w-4 accent-cx-text" /> Open for enquiries</label>
     </div>
   );
 }
@@ -55,48 +58,58 @@ export default async function Programmes() {
   const admit = new Map(((ad ?? []) as Admit[]).map((x) => [x.id, x]));
   const classes = (cl ?? []) as CtClass[];
   const schools = [...new Set(classes.map((c) => c.school_name))];
-  return (
-    <div className="max-w-[1040px] space-y-4">
-      <PageHeader title={progWord(ctx.brand.kind, true)} sub={ctx.brand.kind === "school" ? "The classes parents can enquire and apply for. Each class links to its CampusTwin class for admission." : "What students can enquire and apply for. Closed programmes stay on old enquiries."} />
-      <Section flush>
-        {list.length ? (
-          <Table head={[{ label: "Programme" }, { label: "Level" }, { label: "Campus" }, { label: "Seats", right: true }, { label: "Fee", right: true }, { label: "CampusTwin class" }, { label: "Open" }, { label: "" }]}>
-            {list.map((p) => (
-              <tr key={p.id} className="align-top">
-                <td className={td}><span className="text-cx-text">{p.name}</span><span className="block text-[12.5px] text-cx-muted">{p.code}{p.department ? ` · ${p.department}` : ""}</span></td>
-                <td className={td}>{LEVEL[p.level] ?? p.level}</td>
-                <td className={td}>{p.campus ?? "Any"}</td>
-                <td className={`${td} text-right tabular-nums`}>{p.intake ?? ""}</td>
-                <td className={`${td} text-right tabular-nums`}>{p.app_fee != null ? `₹${p.app_fee.toLocaleString("en-IN")}` : ""}</td>
-                <td className={td}>{classes.find((c) => c.class_id === admit.get(p.id)?.ct_class_id)?.class_name ?? <span className="text-cx-muted">Not linked</span>}{admit.get(p.id)?.accept_fee ? <span className="block text-[12.5px] text-cx-muted">Seat fee ₹{admit.get(p.id)!.accept_fee!.toLocaleString("en-IN")}</span> : null}</td>
-                <td className={td}>{p.is_open ? "Yes" : "No"}</td>
-                <td className={`${td} text-right`}>
-                  <details className="text-left">
-                    <summary className={`${btnGhost} cursor-pointer list-none`}>Edit</summary>
-                    <div className="mt-3 w-[min(640px,80vw)] rounded-md border border-cx-line bg-cx-card p-4">
-                      <ActionForm action={saveProgramme} className="space-y-3"><Fields p={p} campuses={ctx.campuses} departments={ctx.departments} /><Submit className={btnPrimary}>Save</Submit></ActionForm>
-                      <ActionForm action={saveProgrammeAdmit} className="mt-4 grid gap-3 border-t border-cx-line pt-4 sm:grid-cols-2">
+  const most = Math.max(1, ...list.map((p) => p.intake ?? 0));
+  const phone = await onPhone();
+  const sheet = (p: Programme) => (
+    <>
+    {((a: Admit | undefined) => (<>
+                      <ActionForm action={saveProgramme} className="space-y-4"><Fields p={p} campuses={ctx.campuses} departments={ctx.departments} /><Submit className={btnPrimary}>Save</Submit></ActionForm>
+                      <ActionForm action={saveProgrammeAdmit} className="mt-6 space-y-3 border-t border-cx-line pt-5">
                         <input type="hidden" name="programme" value={p.id} />
-                        <p className="text-[13.5px] font-medium text-cx-text sm:col-span-2">Admit into CampusTwin</p>
+                        <h3 className="text-[15px] font-semibold">Admit into CampusTwin</h3>
                         <div><label htmlFor={`cls-${p.id}`} className={labelCls}>CampusTwin class</label>
-                          <select id={`cls-${p.id}`} name="class_id" defaultValue={admit.get(p.id)?.ct_class_id ?? ""} className={inputCls}>
+                          <select id={`cls-${p.id}`} name="class_id" defaultValue={a?.ct_class_id ?? ""} className={inputCls}>
                             <option value="">Not linked</option>
                             {schools.map((sc) => <optgroup key={sc} label={sc}>{classes.filter((c) => c.school_name === sc).map((c) => <option key={c.class_id} value={c.class_id}>{c.class_name}</option>)}</optgroup>)}
                           </select></div>
-                        <div><label htmlFor={`sf-${p.id}`} className={labelCls}>Seat-acceptance fee (₹)</label><input id={`sf-${p.id}`} name="accept_fee" type="number" min={0} step={1} defaultValue={admit.get(p.id)?.accept_fee ?? ""} className={inputCls} /></div>
-                        <div className="sm:col-span-2"><Submit className={btnPrimary}>Save</Submit></div>
+                        <div><label htmlFor={`sf-${p.id}`} className={labelCls}>Seat-acceptance fee (₹)</label><input id={`sf-${p.id}`} name="accept_fee" type="number" min={0} step={1} defaultValue={a?.accept_fee ?? ""} className={inputCls} /></div>
+                        <Submit className={btnGhost}>Save class and fee</Submit>
                       </ActionForm>
-                    </div>
-                  </details>
-                </td>
-              </tr>
-            ))}
+    </>))(admit.get(p.id))}
+    </>
+  );
+  return (
+    <div>
+      <PageHeader title={progWord(ctx.brand.kind, true)}>
+        <Panel button="Add programme" title="Add programme" className={btnPrimary}>
+          <ActionForm action={saveProgramme} reset className="space-y-4"><Fields campuses={ctx.campuses} departments={ctx.departments} /><Submit className={btnPrimary} pending="Adding">Add programme</Submit></ActionForm>
+        </Panel>
+      </PageHeader>
+      {phone && list.length ? <PhoneProgrammes rows={list} sheet={(id) => sheet(list.find((p) => p.id === id)!)} /> : (
+      <Section className="pt-4" flush>
+        {list.length ? (
+          <Table head={[{ label: "Programme" }, { label: "Level", hide: true }, { label: "Campus", hide: true }, { label: "Seats", hide: true, width: "170px" }, { label: "Fee", right: true, hide: true }, { label: "CampusTwin class", hide: true }, { label: "State" }, { label: "" }]}>
+            {list.map((p) => {
+              const a = admit.get(p.id);
+              return (
+                <tr key={p.id}>
+                  <td className={td}><span className="block font-medium">{p.name}</span><span className="block text-[12.5px] text-cx-muted">{p.code}{p.department ? `, ${p.department}` : ""}</span></td>
+                  <td className={tdHide}>{LEVEL[p.level] ?? p.level}</td>
+                  <td className={tdHide}>{p.campus ?? "Any"}</td>
+                  <td className={tdHide}>{p.intake != null && <span className="flex items-center gap-2.5"><span aria-hidden="true" className="h-[8px] flex-1 overflow-hidden rounded-full bg-[#dfe9f7]"><span className="block h-full rounded-full bg-cx-blue" style={{ width: `${(p.intake / most) * 100}%` }} /></span><span className="w-10 text-right font-semibold tabular-nums">{p.intake}</span></span>}</td>
+                  <td className={`${tdHide} text-right tabular-nums`}>{p.app_fee != null ? `₹${p.app_fee.toLocaleString("en-IN")}` : ""}</td>
+                  <td className={tdHide}>{classes.find((c) => c.class_id === a?.ct_class_id)?.class_name ?? <span className="text-cx-faint">Not linked</span>}{a?.accept_fee ? <span className="block text-[12.5px] text-cx-muted">Seat fee ₹{a.accept_fee.toLocaleString("en-IN")}</span> : null}</td>
+                  <td className={td}><Chip tone={p.is_open ? "ok" : "off"}>{p.is_open ? "Open" : "Closed"}</Chip></td>
+                  <td className={`${td} text-right`}>
+                    <Panel button="Edit" title={p.name} label={`Edit ${p.name}`}>{sheet(p)}                    </Panel>
+                  </td>
+                </tr>
+              );
+            })}
           </Table>
-        ) : <Empty>No programmes yet. Add the first one below.</Empty>}
+        ) : <Empty>No programmes yet</Empty>}
       </Section>
-      <Section title="Add a programme">
-        <ActionForm action={saveProgramme} reset className="space-y-3"><Fields campuses={ctx.campuses} departments={ctx.departments} /><Submit className={btnPrimary} pending="Adding">Add programme</Submit></ActionForm>
-      </Section>
+      )}
     </div>
   );
 }

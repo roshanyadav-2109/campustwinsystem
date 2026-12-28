@@ -5,7 +5,7 @@ export function Progress({ done, target, label }: { done: number; target: number
   return (
     <div className="min-w-[110px]">
       <span className="tabular-nums">{done} of {target}</span>{label && <span className="sr-only"> {label}</span>}
-      <div className="mt-1 h-1.5 rounded-full bg-cx-raised" aria-hidden="true"><div className="h-1.5 rounded-full bg-[#2563eb]" style={{ width: `${pct}%` }} /></div>
+      <div className="mt-1 h-1.5 rounded-full bg-[#dfe9f7]" aria-hidden="true"><div className="h-1.5 rounded-full bg-cx-blue" style={{ width: `${pct}%` }} /></div>
     </div>
   );
 }

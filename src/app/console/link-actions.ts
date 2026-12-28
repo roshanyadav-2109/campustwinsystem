@@ -103,3 +103,35 @@ export async function setFinanceLayout(_: LinkResult, f: FormData): Promise<Link
   revalidatePath(`/console/university/${id}/settings`);
   return { ok: true, message: perCampus ? "Each campus now keeps its own Finance books." : "The whole university keeps one set of Finance books." };
 }
+
+// ---- AI features of one account (1165): off until switched on here; the institution recharges first and each use comes off its balance.
+const AI = new Set(["ai_calling", "call_summary", "call_first", "ready_reply", "lesson_plan", "remarks", "complaints", "bills"]);
+async function aiOrg(account: string): Promise<string | null> {
+  if (!UUID.test(account)) return null;
+  const { data } = await (createAdminClient() as any).schema("core").from("organisation").select("id").eq("account_id", account).order("created_at").limit(1).maybeSingle();
+  return data?.id ?? null;
+}
+export async function setAiFeature(_: LinkResult, f: FormData): Promise<LinkResult> {
+  const account = String(f.get("account") ?? ""), feature = String(f.get("feature") ?? ""), on = f.get("on") === "1";
+  const u = await gate("inst.manage", "accounts", `ai ${feature} ${on ? "on" : "off"}`, account);
+  if (!u) return { ok: false, message: "Not allowed." };
+  const org = await aiOrg(account);
+  if (!org || !AI.has(feature)) return { ok: false, message: "Unknown account." };
+  const { error } = await (createAdminClient() as any).schema("core").rpc("ai_set_feature", { p_org: org, p_feature: feature, p_on: on, p_by: u.email });
+  if (error) return { ok: false, message: plain(error.message) };
+  revalidatePath("/console/accounts/overview");
+  return { ok: true, message: on ? "Switched on." : "Switched off." };
+}
+export async function rechargeAi(_: LinkResult, f: FormData): Promise<LinkResult> {
+  const account = String(f.get("account") ?? ""), rupees = Number(f.get("rupees")), ref = String(f.get("ref") ?? "").trim().slice(0, 80);
+  const u = await gate("money.manage", "accounts", "ai recharge", account, { rupees, ref });
+  if (!u) return { ok: false, message: "Not allowed." };
+  if (!Number.isFinite(rupees) || rupees <= 0 || rupees > 1_000_000) return { ok: false, message: "Enter an amount up to ₹10,00,000." };
+  if (!ref) return { ok: false, message: "Enter the payment reference." };
+  const org = await aiOrg(account);
+  if (!org) return { ok: false, message: "Unknown account." };
+  const { error } = await (createAdminClient() as any).schema("core").rpc("ai_recharge", { p_org: org, p_paise: Math.round(rupees * 100), p_ref: ref, p_by: u.email });
+  if (error) return { ok: false, message: plain(error.message) };
+  revalidatePath("/console/accounts/overview");
+  return { ok: true, message: "Recharge added." };
+}

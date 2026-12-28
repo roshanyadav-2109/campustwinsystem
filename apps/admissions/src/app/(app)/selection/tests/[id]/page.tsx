@@ -3,10 +3,14 @@ import { notFound } from "next/navigation";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { fmtWhen } from "@/lib/format";
-import { PageHeader, Section, Table, td, Empty, Status, inputBase, btnPrimary, btnGhost, btnQuiet, linkCls } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, Chip, Status, Meter, inputBase, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { Panel } from "@/components/panel";
+import { Student } from "@/components/people";
 import { saveTest, linkSlot, assignSlots, markWritten, voidAttempt } from "../actions";
 import { TestFields, TEST_STATUS, type OnlineTest } from "../test-fields";
+import { onPhone } from "@/phone/on-phone";
+import { PhoneTest } from "@/phone/selection/test";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Online test" };
@@ -36,81 +40,91 @@ export default async function TestPage({ params, searchParams }: { params: Promi
   const results = (rs ?? []) as Res[];
   const pools = [...new Set(((qs ?? []) as { pool: string }[]).map((q) => q.pool))].sort();
   const written = (wr ?? null) as Written[] | null;
-  const pct = (r: Res) => (r.max_score ? Math.round((100 * Math.max(0, Number(r.auto_score ?? 0) + Number(r.written))) / Number(r.max_score)) : null);
+  const score = (r: Res) => Math.max(0, Number(r.auto_score ?? 0) + Number(r.written));
+  const state = (r: Res) => <Status tone={r.status === "void" ? "bad" : r.needs_marking ? "warn" : r.status === "in_progress" ? "off" : "ok"}>{r.needs_marking ? "To mark" : STATE[r.status] ?? r.status}</Status>;
+  const marking = written && (
+          <Section title="Mark written answers" className="max-w-[760px]">
+            {written.length ? (
+              <ActionForm action={markWritten} className="space-y-5">
+                <input type="hidden" name="attempt" value={mark} /><input type="hidden" name="test" value={t.id} />
+                {written.map((w) => (
+                  <div key={w.id}>
+                    <p className="text-[13.5px] font-medium text-cx-text">{w.prompt}</p>
+                    <p className="mt-1.5 whitespace-pre-wrap rounded-lg bg-[#f6f7fb] px-3.5 py-2.5 text-[13.5px] text-cx-text-2">{w.answer || "No answer"}</p>
+                    <label className="mt-2 flex items-center gap-2 text-[13px] text-cx-text-2"><input name={`m_${w.id}`} inputMode="decimal" defaultValue={w.given ?? ""} className={`${inputBase} w-20`} /> out of {w.marks}</label>
+                  </div>
+                ))}
+                <Submit className={btnPrimary} pending="Saving">Save marks</Submit>
+              </ActionForm>
+            ) : <p className="text-[13.5px] text-cx-muted">No written answers in this paper</p>}
+          </Section>
+        );
+  const actions = (r: Res) => (
+    <>
+                      {r.status !== "in_progress" && r.status !== "void" && <Link href={`/selection/tests/${t.id}?mark=${r.attempt_id}`} className={linkCls}>Mark</Link>}
+                      {ctx.isHead && r.status !== "void" && (
+                        <Panel button="Cancel result" title={`Cancel result of ${r.full_name}`} className={btnQuiet}>
+                          <ActionForm action={voidAttempt} className="space-y-3"><input type="hidden" name="attempt" value={r.attempt_id} /><input type="hidden" name="test" value={t.id} />
+                            <div><label htmlFor={`why-${r.attempt_id}`} className={labelCls}>Why</label><input id={`why-${r.attempt_id}`} name="reason" className={inputCls} /></div><Submit className={btnPrimary} pending="Saving">Cancel result</Submit></ActionForm>
+                        </Panel>
+                      )}
+                        </>
+  );
+  const link = (sl: SlotRow) => ctx.isHead && (
+                    <ActionForm action={linkSlot}>
+                      <input type="hidden" name="slot" value={sl.id} /><input type="hidden" name="test" value={t.id} /><input type="hidden" name="on" value={sl.online_test_id === t.id ? "0" : "1"} />
+                      <Submit className={sl.online_test_id === t.id ? btnQuiet : btnGhost} pending="Saving">{sl.online_test_id === t.id ? "Remove" : "Use for this test"}</Submit>
+                    </ActionForm>
+  );
+  const assign = ctx.isHead && <ActionForm action={assignSlots}><input type="hidden" name="test" value={t.id} /><Submit className={btnGhost} pending="Assigning">Give a slot to all without one</Submit></ActionForm>;
+  const noSlots = <Empty action={<Link href="/selection/slots" className={btnGhost}>Add a test slot</Link>}>No test slots yet</Empty>;
+  const phone = await onPhone();
   return (
-    <div className="max-w-[1100px] space-y-4">
-      <PageHeader title={t.name} sub={`${TEST_STATUS[t.status] ?? t.status} · ${t.duration_min} minutes · ${t.sections.reduce((a, s) => a + s.count, 0)} questions`}>
-        <Link href="/selection/tests" className={btnGhost}>All online tests</Link>
-      </PageHeader>
-      <Section title="Slots that run this test" desc="Applicants book one of these in the portal, or give everyone without a slot the earliest one with places." flush>
-        {slots.length ? (
-          <ul className="divide-y divide-cx-line">
-            {slots.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-                <div><Link href={`/selection/slots/${s.id}`} className={linkCls}>{s.title}</Link><span className="ml-2 text-[13px] text-cx-muted">{fmtWhen(s.starts_at)} · {s.capacity} places</span></div>
-                {ctx.isHead && (
-                  <ActionForm action={linkSlot}>
-                    <input type="hidden" name="slot" value={s.id} /><input type="hidden" name="test" value={t.id} /><input type="hidden" name="on" value={s.online_test_id === t.id ? "0" : "1"} />
-                    <Submit className={s.online_test_id === t.id ? btnPrimary : btnGhost} pending="Saving">{s.online_test_id === t.id ? "Runs this test" : "Use for this test"}</Submit>
-                  </ActionForm>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : <Empty>No test slots yet. Add slots of kind Test in Tests and interviews.</Empty>}
+    <div>
+      <PageHeader title={t.name} sub={`${t.duration_min} minutes, ${t.sections.reduce((a, s) => a + s.count, 0)} questions`} back={{ href: "/selection/tests", label: "All online tests" }}>
+        <Chip tone={t.status === "ready" ? "ok" : t.status === "draft" ? "warn" : "off"}>{TEST_STATUS[t.status] ?? t.status}</Chip>
         {ctx.isHead && (
-          <div className="border-t border-cx-line px-5 py-3">
-            <ActionForm action={assignSlots}><input type="hidden" name="test" value={t.id} /><Submit className={btnGhost} pending="Assigning">Give a slot to everyone who has none</Submit></ActionForm>
-          </div>
+          <Panel button="Settings" title="Test settings" wide>
+            <ActionForm action={saveTest} className="space-y-3"><TestFields t={t} pools={pools} /><Submit className={btnPrimary}>Save</Submit></ActionForm>
+          </Panel>
         )}
-      </Section>
-      <Section title="Results" desc="Objective questions are marked at once. Written answers wait for marks. Tab switches and leaving full screen are counted, not judged." flush>
-        {results.length ? (
-          <Table head={[{ label: "Applicant" }, { label: "State" }, { label: "Score", right: true }, { label: "Tab switches", right: true }, { label: "Full screen left", right: true }, { label: "" }]}>
-            {results.map((r) => (
-              <tr key={r.attempt_id} className="align-top">
-                <td className={td}><Link href={`/applications/${r.application_id}`} className={linkCls}>{r.full_name}</Link><span className="block text-[12px] text-cx-muted">{r.app_no} · started {fmtWhen(r.started_at)}</span></td>
-                <td className={td}><Status tone={r.status === "void" ? "bad" : r.needs_marking ? "warn" : r.status === "in_progress" ? "off" : "ok"}>{r.needs_marking ? "Written answers to mark" : STATE[r.status] ?? r.status}</Status>
-                  {r.end_reason && <span className="block text-[12px] text-cx-muted">{r.end_reason}</span>}</td>
-                <td className={`${td} text-right tabular-nums`}>{r.max_score ? `${Math.max(0, Number(r.auto_score ?? 0) + Number(r.written))} / ${r.max_score}` : ""}{pct(r) != null && <span className="block text-[12px] text-cx-muted">{pct(r)}%</span>}</td>
-                <td className={`${td} text-right tabular-nums`}>{r.tab_switches}</td>
-                <td className={`${td} text-right tabular-nums`}>{r.fullscreen_exits}{r.copy_paste ? <span className="block text-[12px] text-cx-muted">{r.copy_paste} copy/paste</span> : null}</td>
-                <td className={`${td} text-right`}>
-                  {r.status !== "in_progress" && r.status !== "void" && <Link href={`/selection/tests/${t.id}?mark=${r.attempt_id}`} className={linkCls}>Mark written</Link>}
-                  {ctx.isHead && r.status !== "void" && (
-                    <details className="mt-1 text-left"><summary className={`${btnQuiet} cursor-pointer list-none`}>Cancel result</summary>
-                      <ActionForm action={voidAttempt} className="mt-2 flex gap-2"><input type="hidden" name="attempt" value={r.attempt_id} /><input type="hidden" name="test" value={t.id} />
-                        <input name="reason" placeholder="Why" className={`${inputBase} w-40`} /><Submit className={btnGhost} pending="Saving">Cancel</Submit></ActionForm>
-                    </details>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </Table>
-        ) : <Empty>Nobody has taken this test yet.</Empty>}
-      </Section>
-      {written && (
-        <Section title="Mark written answers">
-          {written.length ? (
-            <ActionForm action={markWritten} className="space-y-4">
-              <input type="hidden" name="attempt" value={mark} /><input type="hidden" name="test" value={t.id} />
-              {written.map((w) => (
-                <div key={w.id}>
-                  <p className="text-[13.5px] font-medium text-cx-text">{w.prompt}</p>
-                  <p className="mt-1 whitespace-pre-wrap rounded-md border border-cx-line bg-cx-raised px-3 py-2 text-[13.5px] text-cx-text-2">{w.answer || "No answer"}</p>
-                  <label className="mt-1 flex items-center gap-2 text-[13px] text-cx-muted">Marks (out of {w.marks}) <input name={`m_${w.id}`} inputMode="decimal" defaultValue={w.given ?? ""} className={`${inputBase} w-24`} /></label>
-                </div>
+      </PageHeader>
+      {phone ? <PhoneTest testId={t.id} marking={marking} results={results} score={score} state={state} actions={actions} slots={slots} link={link} assign={assign} noSlots={noSlots} /> : <div className="space-y-4">
+        {marking}
+        <Section title="Results" flush>
+          {results.length ? (
+            <Table head={[{ label: "Applicant" }, { label: "State", hide: true }, { label: "Score", width: "150px" }, { label: "Tab switches", right: true, hide: true }, { label: "Left full screen", right: true, hide: true }, { label: "", right: true }]}>
+              {results.map((r) => (
+                <tr key={r.attempt_id}>
+                  <td className={td}><Student href={`/applications/${r.application_id}`} name={r.full_name} small={fmtWhen(r.started_at)} /><span className="mt-1.5 block md:hidden">{state(r)}</span></td>
+                  <td className={tdHide}>{state(r)}{r.end_reason && <span className="mt-1 block text-[12px] text-cx-muted">{r.end_reason}</span>}</td>
+                  <td className={td}>{r.max_score ? <Meter value={score(r)} of={Number(r.max_score)} /> : null}</td>
+                  <td className={`${tdHide} text-right tabular-nums`}>{r.tab_switches}</td>
+                  <td className={`${tdHide} text-right tabular-nums`}>{r.fullscreen_exits}{r.copy_paste ? <span className="block text-[12px] text-cx-muted">{r.copy_paste} copy or paste</span> : null}</td>
+                  <td className={`${td} text-right`}>
+                    <div className="flex flex-col items-end gap-1.5">{actions(r)}</div>
+                  </td>
+                </tr>
               ))}
-              <Submit className={btnPrimary} pending="Saving">Save marks</Submit>
-            </ActionForm>
-          ) : <p className="text-[13.5px] text-cx-muted">This paper has no written answers.</p>}
+            </Table>
+          ) : <Empty>Nobody has taken this test yet</Empty>}
         </Section>
-      )}
-      {ctx.isHead && (
-        <Section title="Settings">
-          <ActionForm action={saveTest} className="space-y-3"><TestFields t={t} pools={pools} /><Submit className={btnPrimary}>Save</Submit></ActionForm>
+        <Section title="Slots that run this test" flush right={assign || undefined}>
+          {slots.length ? (
+            <ul className="divide-y divide-cx-line">
+              {slots.map((s) => (
+                <li key={s.id} className="flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3 text-[13.5px]">
+                  <Link href={`/selection/slots/${s.id}`} className={`${linkCls} min-w-[180px] flex-1`}>{s.title}</Link>
+                  <span className="text-cx-text-2">{fmtWhen(s.starts_at)}</span>
+                  <span className="text-cx-text-2">{s.capacity} places</span>
+                  {s.online_test_id === t.id && <Chip tone="ok">Runs this test</Chip>}
+                  {link(s)}
+                </li>
+              ))}
+            </ul>
+          ) : noSlots}
         </Section>
-      )}
+      </div>}
     </div>
   );
 }

@@ -1,8 +1,12 @@
+import { PhoneJourneys } from "@/phone/setup/journeys";
+import { onPhone } from "@/phone/on-phone";
 import Link from "next/link";
 import { requireHead } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { sourcesOf } from "@/lib/data";
-import { PageHeader, Section, Table, td, Empty, Status, btnPrimary, btnGhost, linkCls } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, Status, btnPrimary, btnGhost, linkCls } from "@/components/ui";
+import { Panel } from "@/components/panel";
+import { STAGE_NAME } from "@/lib/leads";
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveJourney, runJourneysNow } from "./actions";
 import { JourneyFields, type Journey } from "./journey-fields";
@@ -21,30 +25,32 @@ export default async function Journeys() {
   ]);
   const list = (data ?? []) as Journey[];
   const c = new Map(((counts ?? []) as { journey_id: number; running: number; done: number; stopped: number }[]).map((x) => [x.journey_id, x]));
+  const phone = await onPhone();
   return (
-    <div className="max-w-[1000px] space-y-4">
-      <PageHeader title="Automatic follow-ups" sub="Messages, waits and tasks that run by themselves for each enquiry. Checked every few minutes.">
+    <div>
+      <PageHeader title="Automatic follow-ups">
         <ActionForm action={runJourneysNow}><Submit className={btnGhost} pending="Running">Run now</Submit></ActionForm>
+        <Panel button="Add follow-up" title="Add follow-up" className={btnPrimary}>
+          <ActionForm action={saveJourney} className="space-y-4"><JourneyFields sources={sources.map((s) => ({ id: s.id, name: s.name }))} /><Submit className={btnPrimary} pending="Adding">Add</Submit></ActionForm>
+        </Panel>
       </PageHeader>
-      <Section flush>
+      {phone && list.length ? <PhoneJourneys rows={list.map((j) => ({ id: j.id, name: j.name, starts: `${TRIGGER_NAME[j.trigger] ?? j.trigger}${j.stage ? `: ${STAGE_NAME[j.stage] ?? j.stage}` : ""}`, running: c.get(j.id)?.running ?? 0, on: j.status === "active" }))} /> : (
+      <Section className="pt-4" flush>
         {list.length ? (
-          <Table head={[{ label: "Follow-up" }, { label: "Starts when" }, { label: "In it now", right: true }, { label: "Finished", right: true }, { label: "Stopped", right: true }, { label: "" }]}>
+          <Table head={[{ label: "Follow-up" }, { label: "In it now", right: true }, { label: "Finished", right: true, hide: true }, { label: "Stopped", right: true, hide: true }, { label: "State", right: true }]}>
             {list.map((j) => (
               <tr key={j.id}>
-                <td className={td}><Link href={`/setup/journeys/${j.id}`} className={linkCls}>{j.name}</Link></td>
-                <td className={td}>{TRIGGER_NAME[j.trigger] ?? j.trigger}{j.stage ? `: ${j.stage}` : ""}</td>
-                <td className={`${td} text-right tabular-nums`}>{c.get(j.id)?.running ?? 0}</td>
-                <td className={`${td} text-right tabular-nums`}>{c.get(j.id)?.done ?? 0}</td>
-                <td className={`${td} text-right tabular-nums`}>{c.get(j.id)?.stopped ?? 0}</td>
-                <td className={td}><Status tone={j.status === "active" ? "ok" : "off"}>{j.status === "active" ? "On" : "Paused"}</Status></td>
+                <td className={td}><Link href={`/setup/journeys/${j.id}`} className={linkCls}>{j.name}</Link><span className="block text-[12.5px] text-cx-muted">{TRIGGER_NAME[j.trigger] ?? j.trigger}{j.stage ? `: ${STAGE_NAME[j.stage] ?? j.stage}` : ""}</span></td>
+                <td className={`${td} text-right font-semibold tabular-nums`}>{c.get(j.id)?.running ?? 0}</td>
+                <td className={`${tdHide} text-right tabular-nums`}>{c.get(j.id)?.done ?? 0}</td>
+                <td className={`${tdHide} text-right tabular-nums`}>{c.get(j.id)?.stopped ?? 0}</td>
+                <td className={`${td} text-right`}><Status tone={j.status === "active" ? "ok" : "off"}>{j.status === "active" ? "On" : "Paused"}</Status></td>
               </tr>
             ))}
           </Table>
-        ) : <Empty>No automatic follow-ups yet.</Empty>}
+        ) : <Empty>No automatic follow-ups yet</Empty>}
       </Section>
-      <Section title="Add a follow-up">
-        <ActionForm action={saveJourney} className="space-y-3"><JourneyFields sources={sources.map((s) => ({ id: s.id, name: s.name }))} /><Submit className={btnPrimary} pending="Adding">Add</Submit></ActionForm>
-      </Section>
+      )}
     </div>
   );
 }

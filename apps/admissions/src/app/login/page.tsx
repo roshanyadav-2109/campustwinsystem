@@ -1,3 +1,4 @@
+import { AuthFrame } from "@/components/auth-frame";
 import { LoginForm } from "./login-form";
 
 export const metadata = { title: "Sign in" };
@@ -44,34 +45,15 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const next = sp.next ?? "/home";
   const problem = sp.error ? ERRORS[sp.error] ?? (sp.error.startsWith("microsoft") ? ERRORS.microsoft_failed : ERRORS.google_failed) : null;
   const justSet = sp.set === "1";
+  const other = "edge flex h-10 w-full items-center justify-center gap-2.5 rounded-lg bg-white text-[14px] font-medium hover:bg-cx-hover";
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="flex h-12 items-center bg-cx-bar px-4 text-white">
-        <span className="text-[15px] font-semibold tracking-[-0.01em]">Eternity</span>
-        <span className="ml-2 text-[15px] text-white/70">Admissions</span>
-      </header>
-      <main className="flex flex-1 items-start justify-center px-4 pt-[12vh]">
-        <div className="w-full max-w-[380px]">
-          <h1 className="mb-6 text-[24px] font-semibold leading-8 text-cx-text">Sign in</h1>
-          {justSet && <p role="status" className="mb-4 rounded-md border border-cx-line bg-cx-card px-3 py-2 text-[13px] text-cx-text">Password saved. Sign in with your email and password.</p>}
-          {problem && <p role="alert" className="mb-4 rounded-md border border-cx-line bg-cx-card px-3 py-2 text-[13px] text-cx-bad">{problem}</p>}
-          <div className="space-y-4 rounded-[10px] border border-cx-line bg-cx-card p-5">
-            {GOOGLE && (
-              <a href={`/auth/google/start?next=${encodeURIComponent(next)}`} className="flex h-9 w-full items-center justify-center gap-2 rounded-md border border-cx-line-strong bg-cx-card text-[13.5px] font-medium text-cx-text hover:bg-cx-raised">
-                <GoogleMark /> Continue with Google
-              </a>
-            )}
-            {MICROSOFT && (
-              <a href={`/auth/microsoft/start?next=${encodeURIComponent(next)}`} className="flex h-9 w-full items-center justify-center gap-2 rounded-md border border-cx-line-strong bg-cx-card text-[13.5px] font-medium text-cx-text hover:bg-cx-raised">
-                <MicrosoftMark /> Continue with Microsoft
-              </a>
-            )}
-            {(GOOGLE || MICROSOFT) && <div className="flex items-center gap-3 text-[12px] text-cx-faint"><span className="h-px flex-1 bg-cx-line" />or use a password<span className="h-px flex-1 bg-cx-line" /></div>}
-            <LoginForm next={next} />
-          </div>
-          <p className="mt-4 text-[12.5px] leading-5 text-cx-muted">For the admissions office. Applicants: use the enquiry or application link on your college&apos;s website.</p>
-        </div>
-      </main>
-    </div>
+    <AuthFrame title="Sign in with your work email">
+      {justSet && <p role="status" className="rounded-lg bg-[#e1f8ec] px-3 py-2.5 text-[13.5px] text-[#0f7f50]">Password saved. Sign in now.</p>}
+      {problem && <p role="alert" className="rounded-lg bg-[#ffe9ed] px-3 py-2.5 text-[13.5px] text-[#c1223f]">{problem}</p>}
+      <LoginForm next={next} />
+      {(GOOGLE || MICROSOFT) && <div className="flex items-center gap-3 py-1 text-[13px] text-cx-muted"><span className="h-px flex-1 bg-cx-line" />or<span className="h-px flex-1 bg-cx-line" /></div>}
+      {GOOGLE && <a href={`/auth/google/start?next=${encodeURIComponent(next)}`} className={other}><GoogleMark /> Continue with Google</a>}
+      {MICROSOFT && <a href={`/auth/microsoft/start?next=${encodeURIComponent(next)}`} className={other}><MicrosoftMark /> Continue with Microsoft</a>}
+    </AuthFrame>
   );
 }

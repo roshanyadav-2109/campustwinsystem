@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { ProductSwitcher } from "@/components/product-switcher";
 import type { Ctx } from "@/lib/context";
-import { Rail, PhoneMenu, type RailGroup } from "@/components/rail";
+import { Rail, type RailGroup } from "@/components/rail";
+import { PhoneMenu } from "@/phone/menu";
 import { Icon, type IconName } from "@/components/icons";
 import { switchOrg } from "@/app/(app)/actions";
 import { Toaster, ActionForm } from "@/components/action-form";
 import { TableTools } from "@/components/table-tools";
 import { NAV, GROUP_ORDER } from "@/lib/nav";
+import { aiOf } from "@/lib/ai";
 import { Face } from "@/components/dash/marks";
 
 import { ROLE_NAME, progWord } from "@/lib/roles";
@@ -18,8 +20,9 @@ function roleLabel(ctx: Ctx) {
 const GROUP_ICON: Record<string, IconName> = { Enquiries: "guardians", Applications: "exams", Selection: "classes", Offers: "admissions", Reports: "overview", "Set-up": "settings", Organisation: "institution" };
 
 // White top bar, a slim blue rail with one mark for each part of the work, and the white work area.
-export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }) {
-  const visible = NAV.filter((e) => e.show(ctx));
+export async function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }) {
+  const ai = ctx.isHead ? await aiOf(ctx) : null;
+  const visible = NAV.filter((e) => e.show(ctx) && (e.href !== "/ai" || ai));
   const groups: RailGroup[] = [
     { label: "Home", icon: "home", items: [{ href: "/home", icon: "home", label: "Home", exact: true }] },
     ...GROUP_ORDER.map((g) => ({
@@ -37,8 +40,8 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
           <span className="hidden text-[18px] tracking-[-0.02em] text-cx-blue sm:inline">Admissions</span>
         </Link>
         {ctx.isOffice && (
-          <form action="/leads" className="edge relative mx-auto hidden h-9 w-full max-w-[420px] items-center rounded-full md:flex" role="search">
-            <input name="q" placeholder="Search name, phone or number" aria-label="Search enquiries" className="h-full w-full rounded-full bg-transparent pl-4 pr-10 text-[13px] text-cx-text placeholder:text-cx-muted outline-none" />
+          <form action="/leads" className="edge relative mx-auto hidden h-9 w-full max-w-[420px] items-center rounded-lg md:flex" role="search">
+            <input name="q" placeholder="Search name, phone or number" aria-label="Search enquiries" className="h-full w-full rounded-lg bg-transparent pl-4 pr-10 text-[13px] text-cx-text placeholder:text-cx-muted outline-none" />
             <button aria-label="Search" className="absolute right-1 flex h-7 w-7 items-center justify-center rounded-full text-cx-text hover:bg-cx-hover"><Icon name="search" size={15} /></button>
           </form>
         )}

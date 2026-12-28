@@ -1,14 +1,23 @@
 import { requireOffice } from "@/lib/context";
 import { logAudit } from "@/lib/access";
-import { GROUPS, asDate, asGroup, funnelBy } from "@/lib/reports";
-import { PageHeader, Section, Table, td, Empty, inputBase, btnGhost } from "@/components/ui";
+import { sourcesOf } from "@/lib/data";
+import { GROUPS, asDate, asGroup, funnelBy, type FunnelRow } from "@/lib/reports";
+import { PageHeader, Section, Table, td, tdHide, Empty, btnGhost } from "@/components/ui";
+import { Staff } from "@/components/people";
+import { Face, SourceMark, logoOf, Logo } from "@/components/dash/marks";
+import { FilterBox, Filters } from "@/components/dash/filter-box";
+import { BarChart } from "@/components/dash/charts";
 import { ReportTabs } from "../report-tabs";
+import { BarRows, DateRange, rupees } from "../parts";
+import { onPhone } from "@/phone/on-phone";
+import { PhoneSources } from "@/phone/reports/sources";
 
 export const metadata = { title: "By source and campaign" };
 export const dynamic = "force-dynamic";
 
-const rupees = (n: number | null | undefined) => (n == null ? "" : `₹${Math.round(n).toLocaleString("en-IN")}`);
-const num = `${td} text-right tabular-nums`;
+const num = `${td} text-right tabular-nums`, numHide = `${tdHide} text-right tabular-nums`;
+// Plain words for the three tags that ads put in a link.
+const SAY: Record<string, string> = { utm_source: "Link source", utm_medium: "Link type", utm_campaign: "Link campaign" };
 
 // The funnel grouped by source, campaign, utm tag, programme, counsellor, city, state or week, for enquiries that came in between two dates
 // (blank = the current cycle). Spend comes from Set-up, Sources and campaigns.
@@ -16,44 +25,68 @@ export default async function BySource({ searchParams }: { searchParams: Promise
   const ctx = await requireOffice();
   const sp = await searchParams;
   const by = asGroup(sp.by), from = asDate(sp.from), to = asDate(sp.to);
-  const rows = await funnelBy(ctx, by, from, to);
+  const [rows, known] = await Promise.all([funnelBy(ctx, by, from, to), sourcesOf(ctx)]);
   await logAudit(ctx, "view", "funnel_by", "report", null, by);
   const csv = `/reports/sources/csv?${new URLSearchParams({ by, ...(from ? { from } : {}), ...(to ? { to } : {}) }).toString()}`;
   const spendKnown = rows.some((r) => r.cost != null);
+  const groups = GROUPS.map(([k, l]): [string, string] => [k, SAY[k] ?? l]);
+  const head = groups.find(([k]) => k === by)?.[1] ?? "Group";
+  const name = (r: FunnelRow) => {
+    if (by === "counsellor") return <Staff name={r.label} />;
+    const kind = by === "source" ? known.find((s) => s.name === r.label)?.kind ?? "other" : null;
+    const logo = kind ? null : logoOf(r.label);
+    return <span className="flex min-w-0 items-center gap-2.5">{kind ? <SourceMark kind={kind} name={r.label} /> : logo ? <Logo file={logo} /> : null}<span className="truncate">{r.label}</span></span>;
+  };
+  const top = [...rows].sort((a, b) => b.leads - a.leads).slice(0, 5);
+  const costs = rows.filter((r) => r.cost != null && r.admitted).map((r) => ({ r, each: (r.cost as number) / r.admitted })).sort((a, b) => a.each - b.each).slice(0, 8);
+  const phone = await onPhone();
+  const icon = (r: FunnelRow) => {
+    if (by === "counsellor") return <Face name={r.label} size={42} />;
+    if (by === "source") return <SourceMark kind={known.find((s) => s.name === r.label)?.kind ?? "other"} name={r.label} size={22} />;
+    const logo = logoOf(r.label);
+    return logo ? <Logo file={logo} size={22} /> : <b className="text-[15px] tabular-nums text-[#1f6fd6]">{r.label.charAt(0).toUpperCase()}</b>;
+  };
   return (
     <div>
-      <PageHeader title="Reports" sub="Enquiries grouped by where they came from, who has them or where they live.">
-        <a href={csv} className={btnGhost}>Download CSV</a>
+      <PageHeader title="Reports">
+        <a href={csv} className={btnGhost}>Export</a>
       </PageHeader>
       <ReportTabs />
-      <form className="mb-4 flex flex-wrap items-end gap-2" action="/reports/sources">
-        <div><label htmlFor="by" className="mb-1 block text-[12px] text-cx-muted">Group by</label>
-          <select id="by" name="by" defaultValue={by} className={inputBase}>{GROUPS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-        <div><label htmlFor="from" className="mb-1 block text-[12px] text-cx-muted">Came in from</label><input id="from" name="from" type="date" defaultValue={from ?? ""} className={inputBase} /></div>
-        <div><label htmlFor="to" className="mb-1 block text-[12px] text-cx-muted">Came in until</label><input id="to" name="to" type="date" defaultValue={to ?? ""} className={inputBase} /></div>
-        <button className={btnGhost}>Show</button>
-        <p className="pb-1.5 text-[12.5px] text-cx-muted">{from || to ? "" : "No dates: the current admission cycle."}</p>
-      </form>
-      <Section flush>
-        {rows.length ? (
-          <Table head={[{ label: GROUPS.find(([k]) => k === by)?.[1] ?? "Group" }, { label: "Enquiries", right: true }, { label: "Contacted", right: true }, { label: "Interested", right: true }, { label: "Visited", right: true },
-            { label: "Applied", right: true }, { label: "Fee paid", right: true }, { label: "Offered", right: true }, { label: "Admitted", right: true }, { label: "Lost", right: true },
-            ...(spendKnown ? [{ label: "Spent", right: true }, { label: "Per enquiry", right: true }, { label: "Per admission", right: true }] : [])]}>
-            {rows.map((r) => (
-              <tr key={r.key}>
-                <td className={td}>{r.label}</td>
-                <td className={num}>{r.leads}</td><td className={num}>{r.contacted}</td><td className={num}>{r.interested}</td><td className={num}>{r.visited}</td>
-                <td className={num}>{r.applied}</td><td className={num}>{r.fee_paid}</td><td className={num}>{r.offered}</td><td className={num}>{r.admitted}</td><td className={num}>{r.lost}</td>
-                {spendKnown && <>
-                  <td className={num}>{rupees(r.cost)}</td>
-                  <td className={num}>{r.cost != null && r.leads ? rupees(r.cost / r.leads) : ""}</td>
-                  <td className={num}>{r.cost != null && r.admitted ? rupees(r.cost / r.admitted) : ""}</td>
-                </>}
-              </tr>
-            ))}
-          </Table>
-        ) : <Empty>No enquiries in this period.</Empty>}
-      </Section>
+      <Filters>
+        <FilterBox name="by" label="Group by" icon="classes" value={by} options={groups} />
+        <DateRange action="/reports/sources" from={from} to={to} keep={{ by }} />
+      </Filters>
+      {phone && rows.length ? <PhoneSources rows={rows} mark={icon} /> : rows.length ? (
+        <>
+          <div className="mb-4 grid gap-4 lg:grid-cols-2">
+            <Section title="Top five">
+              <BarChart labels={top.map((r) => r.label)} series={[{ name: "Enquiries", colour: "#2784ee", values: top.map((r) => r.leads) }, { name: "Applied", colour: "#f5a524", values: top.map((r) => r.applied) }, { name: "Admitted", colour: "#16a765", values: top.map((r) => r.admitted) }]} />
+            </Section>
+            {costs.length ? (
+              <Section title="Cost per admission"><BarRows wide rows={costs.map(({ r, each }) => ({ key: r.key, label: name(r), value: each, text: rupees(each) }))} /></Section>
+            ) : (
+              <Section title="Admitted"><BarRows wide colour="#16a765" rows={[...rows].sort((a, b) => b.admitted - a.admitted).slice(0, 8).map((r) => ({ key: r.key, label: name(r), value: r.admitted }))} /></Section>
+            )}
+          </div>
+          <Section flush className="pt-4">
+            <Table head={[{ label: head }, { label: "Enquiries", right: true }, { label: "Contacted", right: true, hide: true }, { label: "Interested", right: true, hide: true }, { label: "Visited", right: true, hide: true },
+              { label: "Applied", right: true, hide: true }, { label: "Fee paid", right: true, hide: true }, { label: "Offered", right: true, hide: true }, { label: "Admitted", right: true }, { label: "Lost", right: true, hide: true },
+              ...(spendKnown ? [{ label: "Spent", right: true, hide: true }, { label: "Per admission", right: true, hide: true }] : [])]}>
+              {rows.map((r) => (
+                <tr key={r.key}>
+                  <td className={`${td} font-medium`}>{name(r)}</td>
+                  <td className={num}>{r.leads}</td><td className={numHide}>{r.contacted}</td><td className={numHide}>{r.interested}</td><td className={numHide}>{r.visited}</td>
+                  <td className={numHide}>{r.applied}</td><td className={numHide}>{r.fee_paid}</td><td className={numHide}>{r.offered}</td><td className={num}>{r.admitted}</td><td className={numHide}>{r.lost}</td>
+                  {spendKnown && <>
+                    <td className={numHide}>{rupees(r.cost)}{r.cost != null && r.leads ? <span className="block whitespace-nowrap text-[12px] text-cx-muted">{rupees(r.cost / r.leads)} each</span> : null}</td>
+                    <td className={numHide}>{r.cost != null && r.admitted ? rupees(r.cost / r.admitted) : ""}</td>
+                  </>}
+                </tr>
+              ))}
+            </Table>
+          </Section>
+        </>
+      ) : <Section><Empty>No enquiries in this period</Empty></Section>}
     </div>
   );
 }

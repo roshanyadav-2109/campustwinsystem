@@ -27,6 +27,11 @@
   --color-cx-warn: #d97706;
   --color-cx-bad: #dc2626;
 
+  /* Corners as on Scaler: only slightly round, almost flat (owner, 28 Dec 2026). */
+  --radius-md: 4px;
+  --radius-lg: 5px;
+  --radius-xl: 8px;
+
   --font-sans: var(--font-body), "Segoe UI", system-ui, sans-serif;
 }
 
@@ -60,3 +65,10 @@ form:has(select[name="then"] option[value=""]:checked) label[for="req-body"]::af
   content: " *";
   color: var(--color-cx-bad);
 }
+
+/* Side sheet (components/panel.tsx): from the right on a computer, from below on a phone. */
+dialog.sheet { position: fixed; inset: 0 0 0 auto; margin: 0; height: 100dvh; max-height: none; width: min(480px, 100vw); max-width: none; border: 0; border-left: 0.5px solid var(--color-cx-edge); padding: 0; background: #fff; color: inherit; }
+dialog.sheet[data-wide] { width: min(720px, 100vw); }
+dialog.sheet::backdrop { background: rgb(12 18 38 / 0.32); }
+dialog.sheet[open] { animation: sheet-in 0.2s ease-out; }
+@keyframes sheet-in { from { transform: translateX(24px); opacity: 0; } }

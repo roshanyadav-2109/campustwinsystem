@@ -1,7 +1,8 @@
 import { headers } from "next/headers";
 import { requireHead } from "@/lib/context";
 import { loose } from "@/lib/loose";
-import { PageHeader, Section, inputCls, btnQuiet, linkCls } from "@/components/ui";
+import { PageHeader, Section, Chip, inputCls, labelCls, btnPrimary, btnQuiet, linkCls } from "@/components/ui";
+import Link from "next/link";
 import { ActionForm, Submit } from "@/components/action-form";
 import { newPublicCode } from "../actions";
 
@@ -16,26 +17,33 @@ export default async function FormSetup() {
   const s = data as { consent_text: string; consent_version: number } | null;
   const url = ctx.publicCode ? `https://${h.get("host") ?? ""}/enquire/${ctx.publicCode}` : null;
   return (
-    <div className="max-w-[860px] space-y-4">
-      <PageHeader title="Enquiry form" sub="A short public form for your website, social media and QR posters. Every enquiry lands in All enquiries and goes to a counsellor by your rules." />
-      <Section title="The form's address">
-        {url ? (
-          <div className="space-y-3">
-            <input readOnly aria-label="Enquiry form address" value={url} className={inputCls} />
-            <p className="text-[13px] text-cx-text-2"><a href={url} target="_blank" rel="noreferrer" className={linkCls}>Open the form</a>. Add <code className="rounded bg-cx-raised px-1">?utm_source=...&amp;utm_campaign=...</code> to the address and the tags are kept on each enquiry. For one link per campaign, use the landing page links in Sources and campaigns.</p>
-            <p className="text-[13px] text-cx-text-2">On your website: link a button to this address, or show it in a frame:</p>
-            <pre className="overflow-x-auto rounded-md bg-cx-raised p-3 text-[12px] text-cx-text">{`<a href="${url}">Enquire now</a>`}</pre>
-            <ActionForm action={newPublicCode}><Submit className={btnQuiet} pending="Making">Make a new address (the old one stops working)</Submit></ActionForm>
-          </div>
-        ) : <p className="text-[13.5px] text-cx-text-2">Save the institution settings first.</p>}
-      </Section>
-      <Section title="Consent wording" desc="Visitors must tick this before the form is sent (DPDP). Change it in Settings; every enquiry keeps the version it agreed to.">
-        <p className="text-[13.5px] leading-6 text-cx-text">{s?.consent_text}</p>
-        <p className="mt-1 text-[12px] text-cx-muted">Version {s?.consent_version ?? 1}</p>
-      </Section>
-      <Section title="Messages">
-        <p className="text-[13.5px] leading-6 text-cx-text-2">No thank-you SMS, WhatsApp or email is sent yet: Eternity sends messages only through the institution&apos;s own provider, which is not connected. Visitors see a thank-you page with their enquiry number.</p>
-      </Section>
+    <div>
+      <PageHeader title="Enquiry form">
+        {url && <a href={url} target="_blank" rel="noreferrer" className={btnPrimary}>Open the form</a>}
+      </PageHeader>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <Section title="The form's address">
+          {url ? (
+            <div className="space-y-4">
+              <input readOnly aria-label="Enquiry form address" value={url} className={inputCls} />
+              <div>
+                <p className={labelCls}>Button for your website</p>
+                <pre className="overflow-x-auto rounded-md bg-[#f6f7fb] p-3 text-[12px] text-cx-text">{`<a href="${url}">Enquire now</a>`}</pre>
+              </div>
+              <p className="text-[12.5px] text-cx-muted">For one link for each campaign, use <Link href="/setup/sources" className={linkCls}>Sources and campaigns</Link>.</p>
+              <ActionForm action={newPublicCode}><Submit className={btnQuiet} pending="Making">Make a new address (the old one stops working)</Submit></ActionForm>
+            </div>
+          ) : <p className="text-[13.5px] text-cx-text-2">Save the <Link href="/settings/institution" className={linkCls}>institution settings</Link> first.</p>}
+        </Section>
+        <div className="space-y-4">
+          <Section title={`Consent wording, version ${s?.consent_version ?? 1}`} right={<Link href="/settings/institution" className={linkCls}>Change</Link>}>
+            <p className="text-[13.5px] leading-6 text-cx-text">{s?.consent_text}</p>
+          </Section>
+          <Section title="Thank-you message" right={<Chip tone="off">Not sent</Chip>}>
+            <p className="text-[13.5px] text-cx-text-2">Visitors see a thank-you page with their enquiry number.</p>
+          </Section>
+        </div>
+      </div>
     </div>
   );
 }

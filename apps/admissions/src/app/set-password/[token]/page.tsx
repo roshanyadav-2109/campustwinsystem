@@ -1,5 +1,6 @@
 import { coreService } from "@/lib/auth/service";
 import { AuthFrame } from "@/components/auth-frame";
+import { btnPrimary } from "@/components/ui";
 import { SetPasswordForm } from "./form";
 
 export const metadata = { title: "Set your password" };
@@ -12,13 +13,13 @@ export default async function SetPassword({ params, searchParams }: { params: Pr
   const ok = /^[0-9a-f]{20,80}$/.test(token) && !!(await coreService().rpc("password_set_peek", { p_token: token })).data;
   if (!ok) {
     return (
-      <AuthFrame title="This link no longer works" sub="It has been used, or it is older than 24 hours. Ask your administrator to make a new one.">
-        <a href="/login" className="text-[13.5px] font-medium text-cx-link hover:underline">Go to sign in</a>
+      <AuthFrame title="This link no longer works" sub="Ask your administrator for a new one.">
+        <a href="/login" className={`${btnPrimary} !h-11 w-full !text-[15px]`}>Go to sign in</a>
       </AuthFrame>
     );
   }
   return (
-    <AuthFrame title="Set your password" sub="At least 10 characters. After this you will set up a second step.">
+    <AuthFrame title="Set your password" sub="At least 10 characters.">
       <SetPasswordForm token={token} after={after} />
     </AuthFrame>
   );

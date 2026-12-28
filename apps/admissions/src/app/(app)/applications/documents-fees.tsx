@@ -1,34 +1,37 @@
 import { DOC_STATE, PAY_STATUS, feeText, type DocRow, type DocsView, type FeesView } from "@/lib/docs";
 import { fmtDate, todayIST } from "@/lib/format";
 import { when } from "@/lib/leads";
-import { Section, inputCls, labelCls, btnPrimary, linkCls } from "@/components/ui";
+import { Section, Chip, inputCls, labelCls, btnPrimary, linkCls, type Tone } from "@/components/ui";
+import { Panel } from "@/components/panel";
 import { ActionForm, Submit } from "@/components/action-form";
 import { DocUpload } from "@/components/doc-upload";
 import { checkDocument, officeUploadFinish, officeUploadStart, recordFee } from "./doc-actions";
 
 const Req = () => <span className="text-cx-bad" aria-hidden="true"> *</span>;
 const kb = (n: number) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
-const TONE: Record<string, string> = { approved: "text-cx-ok", returned: "text-cx-bad", pending: "text-cx-text-2", replaced: "text-cx-muted" };
+const TONE: Record<string, Tone> = { approved: "ok", returned: "bad", pending: "warn", replaced: "off" };
+const DOC_SHORT: Record<string, string> = { pending: "To check", approved: "Approved", returned: "Sent back", replaced: "Replaced" };
 
 function FileLine({ d }: { d: DocRow }) {
   return (
-    <p className="text-[12.5px] text-cx-muted">
-      <a href={`/files/doc/${d.id}`} target="_blank" rel="noopener" className={linkCls}>{d.file_name ?? "Open file"}</a> · {kb(d.size)} · {d.added_by_kind === "office" ? "added by the office" : "uploaded by the applicant"} {when(d.created_at)}
+    <p className="break-words text-[12.5px] text-cx-muted">
+      <a href={`/files/doc/${d.id}`} target="_blank" rel="noopener" className={linkCls}>{d.file_name ?? "Open file"}</a>, {kb(d.size)}, {d.added_by_kind === "office" ? "added by the office" : "from the applicant"} {when(d.created_at)}
     </p>
   );
 }
 
 function CheckForm({ d, application }: { d: DocRow; application: number }) {
   return (
-    <ActionForm action={checkDocument} className="mt-2 grid gap-2 rounded-md border border-cx-line p-3 sm:grid-cols-2">
+    <ActionForm action={checkDocument} className="space-y-4">
       <input type="hidden" name="doc" value={d.id} /><input type="hidden" name="application" value={application} />
+      <FileLine d={d} />
       <div><label htmlFor={`st${d.id}`} className={labelCls}>Decision<Req /></label>
-        <select id={`st${d.id}`} name="status" required defaultValue="approved" className={inputCls}><option value="approved">Approve</option><option value="returned">Return to the applicant</option></select></div>
+        <select id={`st${d.id}`} name="status" required defaultValue="approved" className={inputCls}><option value="approved">Approve</option><option value="returned">Send back to the applicant</option></select></div>
       <div><label htmlFor={`vu${d.id}`} className={labelCls}>Valid until</label><input id={`vu${d.id}`} name="valid_until" type="date" defaultValue={d.valid_until ?? ""} className={inputCls} /></div>
-      <div className="sm:col-span-2"><label htmlFor={`nt${d.id}`} className={labelCls}>Note to the applicant (needed to return)</label>
+      <div><label htmlFor={`nt${d.id}`} className={labelCls}>Note to the applicant</label>
         <input id={`nt${d.id}`} name="note" maxLength={500} defaultValue={d.status === "returned" ? d.note ?? "" : ""} data-req-if="status=returned" className={inputCls} /></div>
-      <label className="flex items-center gap-2 text-[13px] text-cx-text"><input type="checkbox" name="original_seen" defaultChecked={d.original_seen} className="h-4 w-4 accent-cx-text" /> Original seen</label>
-      <div className="sm:text-right"><Submit className={btnPrimary} pending="Saving">Save</Submit></div>
+      <label className="flex items-center gap-2 text-[13px] text-cx-text"><input type="checkbox" name="original_seen" defaultChecked={d.original_seen} className="h-4 w-4 accent-[#1f74dd]" /> Original seen</label>
+      <Submit className={btnPrimary} pending="Saving">Save</Submit>
     </ActionForm>
   );
 }
@@ -41,38 +44,34 @@ export function OfficeDocuments({ application, docs, canCheck }: { application: 
   const extra = docs.docs.filter((d) => !listed.has(d.kind) && d.status !== "replaced");
   const history = docs.docs.filter((d) => d.status === "replaced");
   const row = (k: { kind: string; label: string; required: boolean; needs_original: boolean }, d: DocRow | undefined) => (
-    <div key={k.kind} className="px-5 py-3.5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[13.5px] font-medium text-cx-text">{k.label}{k.required ? "" : " (optional)"}{k.needs_original ? " · original to be seen" : ""}</p>
-          {d ? (
-            <>
-              <p className={`text-[13px] ${TONE[d.status]}`}>{DOC_STATE[d.status]}{d.status === "returned" && d.note ? `: ${d.note}` : ""}{d.checked_by ? ` · by ${d.checked_by}` : ""}{d.checked_at ? ` ${when(d.checked_at)}` : ""}</p>
-              <FileLine d={d} />
-              {(d.original_seen || d.valid_until) && <p className="text-[12.5px] text-cx-muted">{d.original_seen ? "Original seen" : ""}{d.original_seen && d.valid_until ? " · " : ""}{d.valid_until ? `Valid until ${fmtDate(d.valid_until)}` : ""}</p>}
-            </>
-          ) : <p className="text-[13px] text-cx-muted">Not uploaded</p>}
-        </div>
+    <div key={k.kind} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5">
+      <div className="min-w-0 flex-1 basis-[220px]">
+        <p className="text-[13.5px] font-medium text-cx-text">{k.label}{!k.required && <span className="font-normal text-cx-muted"> (optional)</span>}</p>
+        {d ? <FileLine d={d} /> : <p className="text-[12.5px] text-cx-muted">Not uploaded</p>}
+        {d && d.status === "returned" && d.note && <p className="text-[12.5px] text-cx-bad">{d.note}</p>}
+        {d?.checked_by && <p className="text-[12.5px] text-cx-muted">Checked by {d.checked_by} {d.checked_at ? when(d.checked_at) : ""}</p>}
+        {d?.valid_until && <p className="text-[12.5px] text-cx-muted">Valid until {fmtDate(d.valid_until)}</p>}
+        {d?.original_seen ? <p className="text-[12.5px] text-cx-ok">Original seen</p> : k.needs_original && <p className="text-[12.5px] text-cx-warn">See the original</p>}
+      </div>
+      <div className="flex flex-wrap items-center gap-2.5">
+        {d ? <Chip tone={TONE[d.status] ?? "off"}>{DOC_SHORT[d.status] ?? DOC_STATE[d.status]}</Chip> : <Chip tone="off">Missing</Chip>}
+        {canCheck && d && <Panel button={d.status === "approved" ? "Change" : "Check"} title={k.label} label={`${d.status === "approved" ? "Change the decision on" : "Check"} ${k.label}`}><CheckForm d={d} application={application} /></Panel>}
         {canCheck && (!d || d.status !== "approved") && <DocUpload kind={k.kind} label={k.label} start={officeUploadStart.bind(null, application)} finish={officeUploadFinish.bind(null, application)} />}
       </div>
-      {canCheck && d && (d.status === "pending" || d.status === "returned") && <CheckForm d={d} application={application} />}
-      {canCheck && d && d.status === "approved" && (
-        <details className="mt-1"><summary className="cursor-pointer text-[12.5px] text-cx-muted">Change the decision</summary><CheckForm d={d} application={application} /></details>
-      )}
     </div>
   );
   return (
-    <Section title="Documents" desc={docs.docs_ok ? "All needed documents approved" : "Documents not complete"} flush>
+    <Section title="Documents" right={<Chip tone={docs.docs_ok ? "ok" : "warn"}>{docs.docs_ok ? "Complete" : "Not complete"}</Chip>} flush>
       <div className="divide-y divide-cx-line">
         {docs.checklist.map((c) => row(c, current(c.kind)))}
         {extra.map((d) => row({ kind: d.kind, label: d.label, required: false, needs_original: false }, d))}
         {canCheck && (
           <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
-            <p className="text-[13px] text-cx-muted">Another document the applicant handed in</p>
+            <p className="text-[13.5px] text-cx-text-2">Another document</p>
             <DocUpload kind="other" label="another document" start={officeUploadStart.bind(null, application)} finish={officeUploadFinish.bind(null, application)} />
           </div>
         )}
-        {!docs.checklist.length && !extra.length && <p className="px-5 py-5 text-[13.5px] text-cx-muted">No documents are asked for.</p>}
+        {!docs.checklist.length && !extra.length && !canCheck && <p className="px-5 py-5 text-[13.5px] text-cx-muted">No documents asked for</p>}
       </div>
       {history.length > 0 && (
         <details className="border-t border-cx-line px-5 py-3">
@@ -87,36 +86,46 @@ export function OfficeDocuments({ application, docs, canCheck }: { application: 
 export function OfficeFees({ application, fees, canRecord, isHead }: { application: number; fees: FeesView | null; canRecord: boolean; isHead: boolean }) {
   if (!fees) return null;
   const settled = fees.fee_status === "paid" || fees.fee_status === "waived";
+  const open = canRecord && !settled && !!fees.application_fee;
   return (
-    <Section title="Fees" desc={fees.application_fee ? `Application fee ₹${fees.application_fee.toLocaleString("en-IN")} · ${feeText(fees.fee_status, fees.application_fee)}` : "No application fee"}>
-      {fees.payments.length > 0 ? (
-        <ul className="divide-y divide-cx-line text-[13.5px]">
-          {fees.payments.map((p) => (
-            <li key={p.id} className="py-2">
-              <p className="text-cx-text">₹{p.amount.toLocaleString("en-IN")} · {p.how === "online" ? "Online" : p.how === "office" ? "At the office" : "Waived"}{p.mode === "test" ? " · TEST (no money moved)" : ""} · {PAY_STATUS[p.status] ?? p.status}</p>
-              <p className="text-[12.5px] text-cx-muted">{when(p.created_at)}{p.receipt_no ? ` · Receipt ${p.receipt_no}` : ""}{p.reference ? ` · Reference ${p.reference}` : ""}{p.note ? ` · ${p.note}` : ""}</p>
-            </li>
-          ))}
-        </ul>
-      ) : <p className="text-[13.5px] text-cx-muted">No payments yet.</p>}
-      {canRecord && !settled && !!fees.application_fee && (
-        <div className="mt-4 space-y-4 border-t border-cx-line pt-4">
-          <ActionForm action={recordFee} reset className="grid gap-3 sm:grid-cols-3">
+    <Section title="Fees" right={open ? (
+      <>
+        {isHead && (
+          <Panel button="Waive" title="Waive the fee">
+            <ActionForm action={recordFee} reset className="space-y-4">
+              <input type="hidden" name="application" value={application} /><input type="hidden" name="how" value="waived" />
+              <div><label htmlFor="fee-why" className={labelCls}>Reason<Req /></label><input id="fee-why" name="note" required maxLength={300} className={inputCls} /></div>
+              <Submit className={btnPrimary} pending="Saving">Waive the fee</Submit>
+            </ActionForm>
+          </Panel>
+        )}
+        <Panel button="Record payment" title="Fee paid at the office">
+          <ActionForm action={recordFee} reset className="space-y-4">
             <input type="hidden" name="application" value={application} /><input type="hidden" name="how" value="office" />
-            <p className="text-[13.5px] font-medium text-cx-text sm:col-span-3">Record a fee paid at the office</p>
             <div><label htmlFor="fee-ref" className={labelCls}>Receipt or UPI reference<Req /></label><input id="fee-ref" name="reference" required maxLength={120} className={inputCls} /></div>
             <div><label htmlFor="fee-amt" className={labelCls}>Amount (₹)</label><input id="fee-amt" name="amount" type="number" min={0} step={1} defaultValue={fees.application_fee ?? ""} className={inputCls} /></div>
             <div><label htmlFor="fee-on" className={labelCls}>Paid on</label><input id="fee-on" name="paid_on" type="date" defaultValue={todayIST()} className={inputCls} /></div>
-            <div className="sm:col-span-3"><Submit className={btnPrimary} pending="Saving">Record fee</Submit></div>
+            <Submit className={btnPrimary} pending="Saving">Record fee</Submit>
           </ActionForm>
-          {isHead && (
-            <ActionForm action={recordFee} reset className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-              <input type="hidden" name="application" value={application} /><input type="hidden" name="how" value="waived" />
-              <div><label htmlFor="fee-why" className={labelCls}>Waive the fee: reason<Req /></label><input id="fee-why" name="note" required maxLength={300} className={inputCls} /></div>
-              <Submit className={btnPrimary} pending="Saving">Waive the fee</Submit>
-            </ActionForm>
-          )}
-        </div>
+        </Panel>
+      </>
+    ) : undefined}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[13.5px] text-cx-text-2">Application fee <span className="ml-1 text-[18px] font-semibold text-cx-text">{fees.application_fee ? `₹${fees.application_fee.toLocaleString("en-IN")}` : "None"}</span></p>
+        {!!fees.application_fee && <Chip tone={settled ? (fees.fee_status === "paid" ? "ok" : "off") : "bad"}>{feeText(fees.fee_status, fees.application_fee)}</Chip>}
+      </div>
+      {fees.payments.length > 0 && (
+        <ul className="mt-3 divide-y divide-cx-line border-t border-cx-line text-[13.5px]">
+          {fees.payments.map((p) => (
+            <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+              <div className="min-w-0">
+                <p className="font-medium text-cx-text">₹{p.amount.toLocaleString("en-IN")} <span className="font-normal text-cx-text-2">{p.how === "online" ? "online" : p.how === "office" ? "at the office" : "waived"}{p.mode === "test" ? " (test, no money moved)" : ""}</span></p>
+                <p className="break-words text-[12.5px] text-cx-muted">{[when(p.created_at), p.receipt_no ? `Receipt ${p.receipt_no}` : "", p.reference ? `Reference ${p.reference}` : "", p.note ?? ""].filter(Boolean).join(", ")}</p>
+              </div>
+              <Chip tone={p.status === "paid" ? "ok" : p.status === "failed" ? "bad" : "off"}>{PAY_STATUS[p.status] ?? p.status}</Chip>
+            </li>
+          ))}
+        </ul>
       )}
     </Section>
   );

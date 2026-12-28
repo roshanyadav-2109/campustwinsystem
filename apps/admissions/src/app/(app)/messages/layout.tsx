@@ -7,7 +7,7 @@ export default async function MessagesLayout({ children }: { children: React.Rea
   await requireHead();
   return (
     <div>
-      <PageHeader title="Messages" sub="Email, SMS and WhatsApp to enquiries and applicants." />
+      <PageHeader title="Messages" />
       <Tabs items={[
         { href: "/messages", label: "Templates", exact: true },
         { href: "/messages/send", label: "Send to many" },

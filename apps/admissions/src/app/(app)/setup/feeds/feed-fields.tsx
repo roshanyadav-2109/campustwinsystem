@@ -27,8 +27,10 @@ export function FeedFields({ f, sources }: { f?: Feed; sources: { id: number; na
         <div><label htmlFor={`fs${k}`} className={labelCls}>Source for these enquiries</label>
           <select id={`fs${k}`} name="source_id" defaultValue={f?.source_id ?? ""} className={inputCls}><option value="">None</option>{sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
       </div>
-      <fieldset>
-        <legend className={labelCls}>Where each detail sits in what they send (a path such as lead.mobile; empty uses the same name)</legend>
+      <details className="rounded-md bg-[#f6f7fb] px-4 py-3">
+        <summary className="cursor-pointer text-[13.5px] font-medium">Field names and checks</summary>
+      <fieldset className="mt-3">
+        <legend className={labelCls}>What they call each detail (empty uses the same name)</legend>
         <div className="grid gap-3 sm:grid-cols-2">
           {MAPPING_FIELDS.map(([field, label]) => (
             <div key={field}><label htmlFor={`map-${field}${k}`} className="mb-1 block text-[12px] text-cx-muted">{label}</label>
@@ -36,12 +38,13 @@ export function FeedFields({ f, sources }: { f?: Feed; sources: { id: number; na
           ))}
         </div>
       </fieldset>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div><label htmlFor={`cf${k}`} className={labelCls}>Only take entries where this field...</label><input id={`cf${k}`} name="confirm_field" maxLength={200} defaultValue={f?.confirm_field ?? ""} placeholder="status" className={inputCls} /></div>
         <div><label htmlFor={`cv${k}`} className={labelCls}>...is one of (commas)</label><input id={`cv${k}`} name="confirm_values" defaultValue={(f?.confirm_values ?? []).join(", ")} placeholder="confirmed, verified" className={inputCls} /></div>
         <div><label htmlFor={`hn${k}`} className={labelCls}>Secret header name</label><input id={`hn${k}`} name="header_name" maxLength={60} defaultValue={f?.header_name ?? ""} placeholder="x-feed-secret" className={inputCls} /></div>
         <div><label htmlFor={`hs${k}`} className={labelCls}>Secret header value (empty keeps the old one)</label><input id={`hs${k}`} name="header_secret" type="password" autoComplete="new-password" maxLength={200} className={inputCls} /></div>
       </div>
+      </details>
       <div className="flex flex-wrap gap-x-6 gap-y-2">
         <label className="flex items-center gap-2 text-[13.5px] text-cx-text"><input type="checkbox" name="auto_accept" defaultChecked={f ? f.auto_accept : true} className="h-4 w-4 accent-cx-text" /> Add clean entries as enquiries by themselves</label>
         <label className="flex items-center gap-2 text-[13.5px] text-cx-text"><input type="checkbox" name="is_active" defaultChecked={f ? f.is_active : true} className="h-4 w-4 accent-cx-text" /> In use</label>

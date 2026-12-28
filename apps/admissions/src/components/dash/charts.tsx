@@ -65,7 +65,7 @@ function Frame({ labels, series, kind }: { labels: string[]; series: Series[]; k
             <text x={L - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#3c4152">{kfmt(t)}</text>
           </g>
         ))}
-        {labels.map((l, i) => <text key={i} x={x(i)} y={H - 7} textAnchor="middle" fontSize="11" fill="#3c4152">{l}</text>)}
+        {labels.map((l, i) => <text key={i} x={x(i)} y={H - 7} textAnchor="middle" fontSize="11" fill="#3c4152">{n > 7 && l.length * 5.8 > band ? (i % Math.ceil((l.length * 6.4) / band) === (n - 1) % Math.ceil((l.length * 6.4) / band) ? l : "") : l.length * 5.8 > band && n > 3 ? `${l.slice(0, Math.max(4, Math.floor(band / 5.8) - 1)).trim()}…` : l}</text>)}
         {kind === "line" && on !== null && <line x1={x(on)} x2={x(on)} y1={T} y2={H - B} stroke="#b6bbc8" strokeWidth="1" />}
         {kind === "line" && series.map((s) => (
           <g key={s.name}>
@@ -87,5 +87,5 @@ export function LineChart(p: { labels: string[]; series: Series[] }) {
   return <><Legend series={p.series} /><Frame {...p} kind="line" /></>;
 }
 export function BarChart(p: { labels: string[]; series: Series[] }) {
-  return <><Legend series={p.series} /><Frame {...p} kind="bar" /></>;
+  return <>{p.series.length > 1 && <Legend series={p.series} />}<Frame {...p} kind="bar" /></>;
 }

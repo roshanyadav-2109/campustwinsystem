@@ -1,13 +1,16 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { programmesOf, peopleOf } from "@/lib/data";
 import { progWord } from "@/lib/roles";
-import { PageHeader, Section, Empty, Status, inputBase, inputCls, labelCls, btnPrimary, btnGhost, linkCls } from "@/components/ui";
+import { PageHeader, Section, Empty, Status, Chip, Meter, Kpi, kpiStrip, inputCls, labelCls, btnPrimary } from "@/components/ui";
+import { Panel } from "@/components/panel";
+import { Student } from "@/components/people";
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveScholarship, voteScholarship, decideScholarship, addToScholarship } from "../actions";
 import { SchFields, STATUS, type Sch } from "../fields";
+import { onPhone } from "@/phone/on-phone";
+import { PhoneScholarship } from "@/phone/scholarships/scholarship";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Scholarship" };
@@ -27,65 +30,116 @@ export default async function SchPage({ params }: { params: Promise<{ id: string
   const [{ data: as }, programmes, people] = await Promise.all([db.rpc("scholarship_apps", { p_org: ctx.org.id, p_scholarship: s.id }), programmesOf(ctx), peopleOf(ctx)]);
   const apps = (as ?? []) as App[];
   const reviewer = ctx.isHead || s.committee.includes(ctx.userId);
-  return (
-    <div className="max-w-[1100px] space-y-4">
-      <PageHeader title={s.name} sub={`${STATUS[s.status] ?? s.status} · ${s.award_kind === "percent" ? `${s.award_value}% of the fee` : `Rs ${Number(s.award_value).toLocaleString("en-IN")}`} a year${s.years > 1 ? ` for ${s.years} years` : ""}${s.seats ? ` · ${s.seats} places` : ""}`}>
-        <Link href="/scholarships" className={btnGhost}>All scholarships</Link>
-      </PageHeader>
-      <Section title="Applicants" flush>
-        {apps.length ? (
-          <ul className="divide-y divide-cx-line">
-            {apps.map((a) => (
-              <li key={a.id} className="px-5 py-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-[14px] font-medium text-cx-text"><Link href={`/applications/${a.application_id}`} className={linkCls}>{a.full_name}</Link> <span className="text-[12.5px] font-normal text-cx-muted">{a.app_no} · {a.programme ?? ""}{a.last_exam_pct != null ? ` · ${a.last_exam_pct}%` : ""}{a.category ? ` · ${a.category.toUpperCase()}` : ""}</span></p>
-                    {!a.rules_ok && <p className="text-[12.5px] text-cx-bad">Does not meet: {a.rules_failed.join("; ")}</p>}
-                    {a.statement && <p className="mt-1 text-[13px] text-cx-text-2">{a.statement}</p>}
-                    <p className="mt-1 text-[12.5px] text-cx-muted">Documents: {a.docs_ok ? "all approved" : "not all approved yet"}</p>
-                    {a.votes.length > 0 && <ul className="mt-1 text-[12.5px] text-cx-text-2">{a.votes.map((v, i) => <li key={i}>{v.name}: {v.vote === "approve" ? "for" : "against"}{v.note ? ` (${v.note})` : ""}</li>)}</ul>}
-                    {a.status === "awarded" && <p className="mt-1 text-[13px] text-cx-text">{a.award_kind === "percent" ? `${a.award_value}% of the fee` : `Rs ${Number(a.award_value).toLocaleString("en-IN")}`} a year{a.years && a.years > 1 ? ` for ${a.years} years` : ""}{a.renewal ? ` · to keep: ${a.renewal}` : ""}</p>}
-                    {a.reason && <p className="mt-1 text-[12.5px] text-cx-muted">{a.reason}</p>}
-                    {a.handoff_note && <p className="mt-1 text-[12.5px] text-cx-muted">{a.handoff_note}</p>}
-                  </div>
-                  <Status tone={a.status === "awarded" ? "ok" : a.status === "rejected" ? "bad" : a.status === "withdrawn" ? "off" : "warn"}>{STATE[a.status] ?? a.status}</Status>
-                </div>
-                {reviewer && ["applied", "shortlisted"].includes(a.status) && (
-                  <ActionForm action={voteScholarship} className="mt-2 flex flex-wrap items-center gap-2"><input type="hidden" name="id" value={a.id} /><input type="hidden" name="sch" value={s.id} />
-                    <select name="vote" aria-label="Vote" className={inputBase}><option value="approve">For</option><option value="reject">Against</option></select>
-                    <input name="note" placeholder="Note" aria-label="Note" className={`${inputBase} w-64`} /><Submit className={btnGhost} pending="Saving">Vote</Submit></ActionForm>
-                )}
-                {ctx.isHead && !["withdrawn"].includes(a.status) && !a.handoff_note?.startsWith("Sent to Finance") && (
-                  <details className="mt-2"><summary className="cursor-pointer text-[13px] text-cx-link">Decide</summary>
-                    <ActionForm action={decideScholarship} className="mt-2 grid gap-2 sm:grid-cols-[repeat(5,minmax(0,1fr))_auto] sm:items-end"><input type="hidden" name="id" value={a.id} /><input type="hidden" name="sch" value={s.id} />
-                      <div><label className={labelCls}>Decision</label><select name="decision" className={inputCls}><option value="award">Award</option><option value="reject">Do not award</option></select></div>
-                      <div><label className={labelCls}>Kind</label><select name="award_kind" defaultValue={a.award_kind ?? s.award_kind} className={inputCls}><option value="percent">Percent</option><option value="amount">Amount</option></select></div>
-                      <div><label className={labelCls}>A year</label><input name="award_value" defaultValue={a.award_value ?? s.award_value} className={inputCls} /></div>
-                      <div><label className={labelCls}>Years</label><input name="years" type="number" min={1} max={6} defaultValue={a.years ?? s.years} className={inputCls} /></div>
-                      <div><label className={labelCls}>Reason (if not)</label><input name="reason" className={inputCls} /></div>
-                      <Submit className={btnPrimary} pending="Saving">Save</Submit>
-                    </ActionForm>
-                  </details>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : <Empty>Nobody has applied yet.</Empty>}
-        {ctx.isCounsellor && (
-          <div className="border-t border-cx-line px-5 py-3">
-            <ActionForm action={addToScholarship} className="flex flex-wrap items-end gap-2"><input type="hidden" name="sch" value={s.id} />
-              <input name="app_no" placeholder="Application number" aria-label="Application number" className={`${inputBase} w-48`} /><Submit className={btnGhost} pending="Adding">Add an applicant</Submit></ActionForm>
-          </div>
+  const awarded = apps.filter((a) => a.status === "awarded").length;
+  const waiting = apps.filter((a) => ["applied", "shortlisted"].includes(a.status)).length;
+  const money = (kind: string | null, v: number | null) => (kind === "percent" ? `${v}% of the fee` : `₹${Number(v).toLocaleString("en-IN")}`);
+  const state = (a: App) => <Status tone={a.status === "awarded" ? "ok" : a.status === "rejected" ? "bad" : a.status === "withdrawn" ? "off" : "warn"}>{STATE[a.status] ?? a.status}</Status>;
+  const acts = (a: App) => {
+    const canVote = reviewer && ["applied", "shortlisted"].includes(a.status);
+    const canDecide = ctx.isHead && !["withdrawn"].includes(a.status) && !a.handoff_note?.startsWith("Sent to Finance");
+    return (
+      <>
+        {canVote && (
+          <Panel button="Vote" title={`Vote on ${a.full_name}`}>
+            <ActionForm action={voteScholarship} className="space-y-4"><input type="hidden" name="id" value={a.id} /><input type="hidden" name="sch" value={s.id} />
+              <div><label htmlFor={`v${a.id}`} className={labelCls}>Vote</label><select id={`v${a.id}`} name="vote" className={inputCls}><option value="approve">For</option><option value="reject">Against</option></select></div>
+              <div><label htmlFor={`vn${a.id}`} className={labelCls}>Note</label><input id={`vn${a.id}`} name="note" className={inputCls} /></div>
+              <Submit className={btnPrimary} pending="Saving">Vote</Submit></ActionForm>
+          </Panel>
         )}
-      </Section>
+        {canDecide && (
+          <Panel button="Decide" title={`Decide on ${a.full_name}`}>
+            <ActionForm action={decideScholarship} className="space-y-4"><input type="hidden" name="id" value={a.id} /><input type="hidden" name="sch" value={s.id} />
+              <div><label htmlFor={`d${a.id}`} className={labelCls}>Decision</label><select id={`d${a.id}`} name="decision" className={inputCls}><option value="award">Award</option><option value="reject">Do not award</option></select></div>
+              <div className="grid grid-cols-3 gap-3">
+                <div><label htmlFor={`k${a.id}`} className={labelCls}>Kind</label><select id={`k${a.id}`} name="award_kind" defaultValue={a.award_kind ?? s.award_kind} className={inputCls}><option value="percent">Percent</option><option value="amount">Amount</option></select></div>
+                <div><label htmlFor={`av${a.id}`} className={labelCls}>A year</label><input id={`av${a.id}`} name="award_value" defaultValue={a.award_value ?? s.award_value} className={inputCls} /></div>
+                <div><label htmlFor={`y${a.id}`} className={labelCls}>Years</label><input id={`y${a.id}`} name="years" type="number" min={1} max={6} defaultValue={a.years ?? s.years} className={inputCls} /></div>
+              </div>
+              <div><label htmlFor={`r${a.id}`} className={labelCls}>Reason (if not)</label><input id={`r${a.id}`} name="reason" className={inputCls} /></div>
+              <Submit className={btnPrimary} pending="Saving">Save</Submit>
+            </ActionForm>
+          </Panel>
+        )}
+      </>
+    );
+  };
+  const about = (a: App) => (
+    <>
+      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+        {a.last_exam_pct != null && <Chip tone="info">{a.last_exam_pct}% marks</Chip>}
+        {a.category && <Chip tone="off">{a.category.toUpperCase()}</Chip>}
+        <Chip tone={a.docs_ok ? "ok" : "warn"}>{a.docs_ok ? "Documents approved" : "Documents pending"}</Chip>
+        {!a.rules_ok && <Chip tone="bad">Does not meet the rules</Chip>}
+        {a.votes.map((v, i) => <Chip key={i} tone={v.vote === "approve" ? "ok" : "bad"}>{v.name}{v.note ? `: ${v.note}` : ""}</Chip>)}
+      </div>
+      {!a.rules_ok && <p className="mt-1.5 text-[12.5px] text-cx-bad">Missing: {a.rules_failed.join("; ")}</p>}
+      {a.statement && <p className="mt-2 break-words rounded-md bg-[#f6f7fb] px-3 py-2 text-[13.5px]">{a.statement}</p>}
+      {a.status === "awarded" && <p className="mt-2 text-[13px] font-medium">{money(a.award_kind, a.award_value)} a year{a.years && a.years > 1 ? ` for ${a.years} years` : ""}{a.renewal && <span className="block font-normal text-cx-muted">To keep: {a.renewal}</span>}</p>}
+      {a.reason && <p className="mt-1 text-[12.5px] text-cx-muted">{a.reason}</p>}
+      {a.handoff_note && <p className="mt-1 text-[12.5px] text-cx-muted">{a.handoff_note}</p>}
+    </>
+  );
+  const buttons = (
+    <>
       {ctx.isHead && (
-        <Section title="Settings">
-          <ActionForm action={saveScholarship} className="space-y-3">
+        <Panel button="Edit" title="Edit scholarship" wide>
+          <ActionForm action={saveScholarship} className="space-y-4">
             <SchFields s={s} programmes={programmes.map((p) => ({ id: p.id, name: p.name }))} people={people.map((p) => ({ user_id: p.user_id, name: p.name }))} progLabel={progWord(ctx.brand.kind, true)} />
             <Submit className={btnPrimary}>Save</Submit>
           </ActionForm>
-        </Section>
+        </Panel>
       )}
+      {ctx.isCounsellor && (
+        <Panel button="Add applicant" title="Add an applicant" className={btnPrimary}>
+          <ActionForm action={addToScholarship} className="space-y-4"><input type="hidden" name="sch" value={s.id} />
+            <div><label htmlFor="app_no" className={labelCls}>Application number<span className="text-cx-bad" aria-hidden="true"> *</span></label><input id="app_no" name="app_no" className={inputCls} /></div>
+            <Submit className={btnPrimary} pending="Adding">Add</Submit></ActionForm>
+        </Panel>
+      )}
+    </>
+  );
+  const chip = <Chip tone={s.status === "open" ? "ok" : s.status === "draft" ? "warn" : "off"}>{s.status === "open" ? "Open" : STATUS[s.status] ?? s.status}</Chip>;
+  const phone = await onPhone();
+  if (phone) {
+    return (
+      <PhoneScholarship
+        name={s.name} value={`${money(s.award_kind, s.award_value)} a year${s.years > 1 ? ` for ${s.years} years` : ""}`} chip={chip} buttons={buttons}
+        numbers={[...(s.seats ? [["Places", s.seats] as [string, number]] : []), ["Waiting", waiting], ["Awarded", awarded]]} apps={apps} state={state} about={about} acts={acts}
+      />
+    );
+  }
+  return (
+    <div>
+      <PageHeader title={s.name} back={{ href: "/scholarships", label: "All scholarships" }}>
+        {chip}
+        {buttons}
+      </PageHeader>
+      <div className={kpiStrip}>
+        <Kpi label="A year" value={s.award_kind === "percent" ? `${s.award_value}%` : `₹${Number(s.award_value).toLocaleString("en-IN")}`} sub={s.years > 1 ? `for ${s.years} years` : undefined} />
+        <Kpi label="Waiting" ink="amber" value={waiting} />
+        <Kpi label="Awarded" ink="green" value={s.seats ? <span className="block pt-1.5"><Meter value={awarded} of={s.seats} label={`${awarded} of ${s.seats} places`} /></span> : awarded} />
+      </div>
+      <Section title="Applicants" flush>
+        {apps.length ? (
+          <ul className="divide-y divide-cx-line">
+            {apps.map((a) => {
+              return (
+                <li key={a.id} className="px-5 py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <Student href={`/applications/${a.application_id}`} name={a.full_name} small={[a.app_no, a.programme].filter(Boolean).join(", ")} />
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      {state(a)}
+                      {acts(a)}
+                    </div>
+                  </div>
+                  {about(a)}
+                </li>
+              );
+            })}
+          </ul>
+        ) : <Empty>Nobody has applied yet</Empty>}
+      </Section>
     </div>
   );
 }

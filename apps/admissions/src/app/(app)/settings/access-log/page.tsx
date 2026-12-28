@@ -1,14 +1,20 @@
+import { PhoneLog } from "@/phone/settings/log";
+import { onPhone } from "@/phone/on-phone";
 import Link from "next/link";
 import { requireHead } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { ACCESS_KINDS, ACTOR_KIND } from "@/lib/access";
-import { Section, Table, td, Empty, inputBase, btnGhost } from "@/components/ui";
+import { Section, Table, td, tdHide, Empty, inputBase, btnGhost, Facts } from "@/components/ui";
+import { FilterBox, Filters, SearchBox } from "@/components/dash/filter-box";
+import { Face } from "@/components/dash/marks";
 
 export const metadata = { title: "Access log" };
 export const dynamic = "force-dynamic";
 
 type Ev = { id: number; at: string; actor_name: string | null; actor_kind: string; action: string; entity: string; entity_id: string | null; label: string | null; ip: string | null; ua: string | null; device: string | null };
 const PAGE = 50;
+const day = (ts: string) => new Date(ts).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+const time = (ts: string) => new Date(ts).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
 const ACTIONS: [string, string][] = ACCESS_KINDS;
 const when = (ts: string) => new Date(ts).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
 
@@ -32,33 +38,42 @@ export default async function AccessLog({ searchParams }: { searchParams: Promis
     const s = u.toString();
     return "/settings/access-log" + (s ? "?" + s : "");
   };
+  const what = (e: Ev) => `${ACTIONS.find(([k]) => k === e.action)?.[1] ?? e.action} ${e.entity}`;
+  const kept = (["action", "q"] as const).filter((k) => sp[k]);
+  const phone = await onPhone();
+  const name = (e: Ev) => e.actor_name ?? (e.actor_kind === "system" ? "The system" : "Unknown");
   return (
     <div>
-      <form className="mb-4 flex flex-wrap items-end gap-2" action="/settings/access-log">
-        <div><label htmlFor="action" className="mb-1 block text-[12px] text-cx-muted">What</label>
-          <select id="action" name="action" defaultValue={sp.action ?? ""} className={inputBase}><option value="">Everything</option>{ACTIONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-        <div><label htmlFor="q" className="mb-1 block text-[12px] text-cx-muted">Reference</label><input id="q" name="q" defaultValue={sp.q ?? ""} maxLength={80} className={`${inputBase} w-40`} /></div>
-        <div><label htmlFor="from" className="mb-1 block text-[12px] text-cx-muted">From</label><input id="from" name="from" type="date" defaultValue={sp.from ?? ""} className={inputBase} /></div>
-        <div><label htmlFor="to" className="mb-1 block text-[12px] text-cx-muted">To</label><input id="to" name="to" type="date" defaultValue={sp.to ?? ""} className={inputBase} /></div>
-        <button className={btnGhost}>Show</button>
-      </form>
-      <Section desc="Every time an applicant's contact details were shown, a document was downloaded or enquiries were exported." flush>
+      <Filters>
+        <SearchBox placeholder="Reference" />
+        <FilterBox name="action" label="What" icon="pulse" value={sp.action ?? ""} options={[["", "Everything"], ...ACTIONS]} />
+        <form className="col-span-2 flex flex-wrap items-center gap-2.5" action="/settings/access-log">
+          {kept.map((k) => <input key={k} type="hidden" name={k} value={sp[k]} />)}
+          <label className="flex items-center gap-2 text-[13px] text-cx-text-2">From<input name="from" type="date" defaultValue={sp.from ?? ""} className={`${inputBase} w-[140px]`} /></label>
+          <label className="flex items-center gap-2 text-[13px] text-cx-text-2">To<input name="to" type="date" defaultValue={sp.to ?? ""} className={`${inputBase} w-[140px]`} /></label>
+          <button className={btnGhost}>Show</button>
+        </form>
+      </Filters>
+      {phone && list.length ? <PhoneLog rows={list.map((e) => ({ id: e.id, who: name(e), what: what(e), label: e.label, day: day(e.at), time: time(e.at), sheet: <Facts rows={[["What", what(e)], ["About", e.label ? `${e.label}${e.entity_id ? ` (${e.entity_id})` : ""}` : "Not noted"], ["When", when(e.at)], ["Device", [e.device, e.ua].filter(Boolean).join(", ") || "Not noted"], ["IP", e.ip ?? "Not noted"]]} /> }))} /> : (
+      <Section className="pt-4" flush>
         {list.length ? (
-          <Table head={[{ label: "When" }, { label: "Who" }, { label: "What" }]}>
-            {list.map((e) => (
-              <tr key={e.id} className="align-top">
-                <td className={`${td} whitespace-nowrap text-[12.5px]`}>{when(e.at)}</td>
-                <td className={td}>
-                  <span className="text-cx-text">{e.actor_name ?? (e.actor_kind === "system" ? "The system" : "Unknown")}{ACTOR_KIND[e.actor_kind] ?? ""}</span>
-                  <span className="block text-[12px] text-cx-faint">{[e.device, e.ua, e.ip].filter(Boolean).join(" · ")}</span>
-                </td>
-                <td className={td}><span className="text-cx-text">{ACTIONS.find(([k]) => k === e.action)?.[1] ?? e.action} {e.entity}</span>{e.label && <span className="block text-[12.5px] text-cx-muted">{e.label}{e.entity_id ? ` (${e.entity_id})` : ""}</span>}</td>
-              </tr>
-            ))}
+          <Table head={[{ label: "Who" }, { label: "What" }, { label: "Where from", hide: true }, { label: "When", right: true, hide: true }]}>
+            {list.map((e) => {
+              const who = name(e);
+              return (
+                <tr key={e.id}>
+                  <td className={td}><span className="flex items-center gap-2.5"><Face name={who} size={30} /><span className="min-w-0 font-medium">{who}{ACTOR_KIND[e.actor_kind] ?? ""}</span></span></td>
+                  <td className={td}>{what(e)}{e.label && <span className="block text-[12.5px] text-cx-muted">{e.label}{e.entity_id ? ` (${e.entity_id})` : ""}</span>}<span className="block text-[12px] text-cx-muted md:hidden">{when(e.at)}</span></td>
+                  <td className={`${tdHide} text-[12px] text-cx-muted`}><span className="block max-w-[320px] truncate" title={e.ua ?? undefined}>{[e.device, e.ua].filter(Boolean).join(", ")}</span><span className="block">{e.ip}</span></td>
+                  <td className={`${tdHide} whitespace-nowrap text-right text-[12.5px]`}>{when(e.at)}</td>
+                </tr>
+              );
+            })}
           </Table>
-        ) : <Empty>Nothing logged yet.</Empty>}
+        ) : <Empty>Nothing logged yet</Empty>}
       </Section>
-      <div className="mt-3 flex gap-2">
+      )}
+      <div className="mt-3 flex justify-end gap-2">
         {page > 0 && <Link href={qs(page - 1)} className={btnGhost}>Newer</Link>}
         {rows.length > PAGE && <Link href={qs(page + 1)} className={btnGhost}>Older</Link>}
       </div>

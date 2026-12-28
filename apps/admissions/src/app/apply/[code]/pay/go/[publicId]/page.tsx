@@ -4,7 +4,8 @@ import { CODE_RE, portalRpc, portalToken, type PortalPublic } from "@/lib/portal
 import { HOSTED } from "@/lib/payments/hosted-list";
 import { keysOf } from "@/lib/payments/hosted";
 import type { GatewayOrder } from "@/lib/payments/gateways";
-import { PortalFrame } from "../../../portal-frame";
+import { bigGhost, PortalFrame } from "../../../portal-frame";
+import { Section } from "@/components/ui";
 import { GoStep } from "./step";
 
 export const dynamic = "force-dynamic";
@@ -27,14 +28,14 @@ export default async function Go({ params }: { params: Promise<{ code: string; p
   const g = order ? HOSTED[order.provider] : undefined;
   if (!pub || !order || !mine || !g) notFound();
   const back = `/apply/${code}/form/${mine.form_id}`;
-  const frame = (body: React.ReactNode) => <PortalFrame name={pub.name}><div className="mx-auto max-w-[460px] rounded-[10px] border border-cx-line bg-cx-card p-6"><h1 className="text-[20px] font-semibold text-cx-text">Payment</h1><div className="mt-3">{body}</div></div></PortalFrame>;
-  if (order.status !== "created") return frame(<p className="text-[14px] text-cx-text-2">{order.status === "paid" ? "This fee is already paid." : "This payment is not open. Go back and start again."} <a href={back} className="font-medium text-cx-link hover:underline">Back</a></p>);
+  const frame = (body: React.ReactNode) => <PortalFrame name={pub.name} title="Payment"><Section><div className="space-y-4 text-center">{body}</div></Section></PortalFrame>;
+  if (order.status !== "created") return frame(<><p className="text-[15px]">{order.status === "paid" ? "This fee is already paid." : "This payment is not open. Go back and start again."}</p><a href={back} className={bigGhost}>Back</a></>);
   const keys = keysOf(order, g.fields);
-  if (!keys) return frame(<p className="text-[14px] text-cx-text-2">{SOON}</p>);
+  if (!keys) return frame(<><p className="text-[15px]">{SOON}</p><a href={back} className={bigGhost}>Back</a></>);
   const host = (await headers()).get("host") ?? "";
   const origin = `https://${host}`;
   const r = await g.start(order, keys, { callbackUrl: `${origin}/apply/${code}/pay/back/${publicId}`, origin });
-  if (!r.ok) return frame(<p className="text-[14px] text-cx-text-2">{r.error} <a href={back} className="font-medium text-cx-link hover:underline">Back</a></p>);
+  if (!r.ok) return frame(<><p className="text-[15px]">{r.error}</p><a href={back} className={bigGhost}>Back</a></>);
   if (r.providerOrderId) await portalRpc("pay_set_ref", { p_public_id: publicId, p_provider_order_id: r.providerOrderId });
   if (r.providerOrderId && g.oneRef) {
     // another click got there first: start again with the reference that was kept

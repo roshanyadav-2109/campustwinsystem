@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import Script from "next/script";
+import { bigBtn, bigGhost } from "../../../portal-frame";
 
 declare global { interface Window { Razorpay?: new (o: Record<string, unknown>) => { open(): void; on(e: string, f: () => void): void } } }
 
@@ -35,9 +36,9 @@ export function RazorpayCheckout({ action, keyId, orderId, amountPaise, name, de
       <form ref={form} method="post" action={action}>
         <input ref={pay} type="hidden" name="razorpay_payment_id" /><input ref={ord} type="hidden" name="razorpay_order_id" /><input ref={sig} type="hidden" name="razorpay_signature" />
       </form>
-      <div className="flex gap-2">
-        <button type="button" onClick={open} disabled={!ready} className="inline-flex h-8 items-center rounded-md bg-cx-text px-3 text-[13px] font-medium text-white hover:bg-black disabled:opacity-50">Pay now</button>
-        <a href={back} className="inline-flex h-8 items-center rounded-md border border-cx-line-strong bg-cx-card px-3 text-[13px] font-medium text-cx-text hover:bg-cx-raised">Back</a>
+      <div className="space-y-2">
+        <button type="button" onClick={open} disabled={!ready} className={bigBtn}>Pay now</button>
+        <a href={back} className={bigGhost}>Back</a>
       </div>
       {err && <p role="alert" className="mt-2 text-[13px] text-cx-bad">{err}</p>}
     </div>

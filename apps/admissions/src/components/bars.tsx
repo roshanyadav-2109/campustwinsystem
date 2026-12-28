@@ -9,8 +9,8 @@ export function Bars({ rows, unit }: { rows: { label: string; value: number; sub
             <span className="min-w-0 truncate text-cx-text">{r.label}</span>
             <span className="shrink-0 tabular-nums text-cx-text-2">{r.value.toLocaleString("en-IN")}{unit ? ` ${unit}` : ""}{r.sub ? <span className="ml-2 text-cx-muted">{r.sub}</span> : null}</span>
           </div>
-          <div className="h-2 rounded-full bg-cx-raised" aria-hidden="true">
-            <div className="h-2 rounded-full bg-[#2563eb]" style={{ width: `${Math.max(r.value ? 2 : 0, Math.round((r.value / max) * 100))}%` }} />
+          <div className="h-2 rounded-full bg-[#dfe9f7]" aria-hidden="true">
+            <div className="h-2 rounded-full bg-cx-blue" style={{ width: `${Math.max(r.value ? 2 : 0, Math.round((r.value / max) * 100))}%` }} />
           </div>
         </li>
       ))}
