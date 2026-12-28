@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getUniversityLanding, getBrand, slugFromHost } from "@/lib/brand-server";
 import { SchoolEmblem } from "@/components/brand";
@@ -65,9 +65,9 @@ export default async function Home() {
     );
   }
 
-  // A school subdomain -> into the school's app.
+  // A school subdomain -> into the school's app. With no session, straight to its sign-in page: one jump, not two.
   const brand = await getBrand();
-  if (brand.slug) redirect("/dashboard");
+  if (brand.slug) redirect((await cookies()).getAll().some((k) => /^sb-.+-auth-token(\.\d+)?$/.test(k.name)) ? "/dashboard" : "/login");
 
   // Apex / unknown host -> neutral CampusTwin placeholder (no school).
   return (
