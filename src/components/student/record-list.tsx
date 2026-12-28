@@ -2,7 +2,7 @@
 // The student's (and parent's) list page: filters, one table with headings, and the details of a row in the side panel.
 // On phones the same rows are a list of blocks and the panel fills the screen. The page gives plain content; nothing here loads
 // or changes data. PanelButton is the page's main button when its form opens in the same side panel.
-import { createContext, useCallback, useContext, useEffect, useId, useState } from "react";
+import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EmptyState, tellsMore, type ArtName } from "@/components/ui/empty";
 import { Btn, Filter, FilterBar, Input, type BtnKind } from "@/ui/parts";
@@ -86,6 +86,15 @@ const side = (a?: "center" | "right") => (a === "center" ? "text-center" : a ===
 /** a short word ("Not yet", "Employee code") never breaks over two lines */
 const short = (c: React.ReactNode) => (typeof c === "string" && c.length <= 14 ? " whitespace-nowrap" : "");
 
+/** on a phone a date says only what is needed (owner, 28 Dec 2026): no year when it is this year, a month once in a span */
+export const shortDates = (t: string, year = String(new Date().getFullYear())) => t.replaceAll(new RegExp(`(\\d{1,2} [A-Z][a-z]{2,8}),? ${year}\\b`, "g"), "$1")
+  .replace(/\b(\d{1,2}) ([A-Z][a-z]{2,8}) (to|-|–) (\d{1,2}) \2\b/g, "$1 $3 $4 $2");
+const brief = (c: React.ReactNode): React.ReactNode => {
+  if (typeof c === "string") return shortDates(c);
+  if (isValidElement<{ children?: React.ReactNode }>(c) && c.type === "span" && typeof c.props.children === "string") return cloneElement(c, undefined, shortDates(c.props.children));
+  return c;
+};
+
 export function Records({ label, title, right, columns, rows, filters = [], search, art = "nothing-yet", none = "Nothing here yet.", size = 25, startOpen = null, onOpen, flow = false }: {
   /** names the table for a screen reader */ label: string;
   /** a heading, only where a page has more than one list */ title?: string;
@@ -159,10 +168,10 @@ export function Records({ label, title, right, columns, rows, filters = [], sear
             {page.map((r) => (
               <li key={r.id} className="relative flex items-center gap-3 rounded-[8px] bg-panel px-4 py-3">
                 <div className={`flex min-w-0 flex-1 text-[14px] text-ink-900 ${flow ? "flex-wrap items-center gap-x-4 gap-y-1" : "flex-col gap-1"}`}>
-                  {r.cells.map((c, n) => (columns[n]?.wide || c == null || c === "" ? null
-                    : n === lead ? <div key={n} className={`order-first text-[15px] font-semibold ${flow ? "w-full" : ""}`}>{c}</div>
-                    : flow ? <div key={n} className="min-w-0 text-[13px]">{c}</div>
-                    : <div key={n} className="flex gap-2 text-[13px]"><span className="w-24 shrink-0">{columns[n]?.label}</span><span className="min-w-0">{c}</span></div>))}
+                  {r.cells.map((c, n) => (columns[n]?.wide || c == null || c === "" || (flow && c === "Read") ? null
+                    : n === lead ? <div key={n} className={`order-first text-[15px] font-semibold ${flow ? "w-full" : ""}`}>{brief(c)}</div>
+                    : flow ? <div key={n} className="min-w-0 text-[13px]">{brief(c)}</div>
+                    : <div key={n} className="flex gap-2 text-[13px]"><span className="w-24 shrink-0">{columns[n]?.label}</span><span className="min-w-0">{brief(c)}</span></div>))}
                 </div>
                 {opens && <><Icon name="caret-right" size={14} />
                 <button type="button" className="absolute inset-0 rounded-[8px]" aria-label={`Details, ${r.name}`} onClick={() => go(r)} /></>}
