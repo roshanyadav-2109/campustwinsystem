@@ -90,3 +90,4 @@ swap-db.log
 
 # QA test group logins (scripts/qa-group): passwords, never committed
 /qa-logins.local.*
+.static-keep/
