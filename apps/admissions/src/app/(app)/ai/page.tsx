@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { requireHead } from "@/lib/context";
 import { loose } from "@/lib/loose";
-import { aiOf, AI_ABOUT, AI_NAME, rupees, type AiFeature } from "@/lib/ai";
+import { aiOf, AI_ABOUT, AI_NAME, rupees, short, type AiFeature } from "@/lib/ai";
 import { AiOffer, RechargeForm } from "@/components/ai-offer";
+import { Coin } from "@/components/coins";
 import { Icon } from "@/components/icons";
 import { Panel } from "@/components/panel";
 import { when } from "@/lib/leads";
-import { PageHeader, Section, Table, td, tdHide, Empty, Chip, Meter, btnGhost, btnPrimary } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, Chip, btnGhost, btnPrimary } from "@/components/ui";
 import { AiMark } from "@/components/ai-parts";
 import { BarChart } from "@/components/dash/charts";
 
@@ -19,6 +20,21 @@ const OPEN: Record<AiFeature, string> = { ai_calling: "/ai/calling", call_summar
 const n = (x: number) => x.toLocaleString("en-IN");
 const amount = (l: { tokens: number; seconds: number }) => l.seconds ? `${n(Math.ceil(l.seconds / 60))} min` : l.tokens ? `${n(l.tokens)} tokens` : "";
 
+/** One summary block: title, the number, a bar of what it is made of, and the two parts named under the bar. */
+function Sum({ title, value, unit, bar, left, right, rightInk }: { title: string; value: string; unit: string; bar: [number, string][]; left: [string, string]; right: string; rightInk?: string }) {
+  const all = bar.reduce((a, [x]) => a + x, 0), dot = (c: string) => <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: c }} />;
+  return (
+    <section className="edge flex min-h-[176px] flex-col rounded-xl bg-white p-5">
+      <h2 className="text-[15px] font-semibold">{title}</h2>
+      <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-[34px] font-semibold leading-10 tracking-[-0.03em] tabular-nums">{value}<span className="text-[14px] font-normal tracking-normal text-cx-text-2">{unit}</span></p>
+      <div className="mt-auto pt-4">
+        <div aria-hidden="true" className="flex h-3 gap-[2px] overflow-hidden rounded-[4px] bg-[#eef1f7]">{all > 0 && bar.map(([x, c]) => x > 0 && <span key={c} className="h-full" style={{ flexGrow: x, flexBasis: 0, minWidth: 4, background: c }} />)}</div>
+        <p className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 text-[13px] tabular-nums"><span className="flex items-center gap-2">{dot(left[1])}{left[0]}</span><span className="flex items-center gap-2">{rightInk && dot(rightInk)}{right}</span></p>
+      </div>
+    </section>
+  );
+}
+
 // What the AI features used, in tokens and in money, so the college sees what it gets for what it pays. The features themselves are here too, with the ones not switched on yet.
 export default async function AiBalance() {
   const ctx = await requireHead();
@@ -29,10 +45,15 @@ export default async function AiBalance() {
   return (
     <div>
       <PageHeader title="AI wallet"><Panel button="Recharge" title="Recharge wallet" className={btnPrimary}><RechargeForm s={s} /></Panel></PageHeader>
-      <div className="mb-4 grid gap-4 md:grid-cols-3">
-        <Section><p className="text-[13px] text-cx-text-2">Balance</p><p className="mt-1 text-[28px] font-semibold leading-9 tracking-[-0.02em] tabular-nums">{rupees(s.balance_paise ?? 0)}</p><p className="mt-1 text-[13px] text-cx-text-2">About {n(s.tokens_left ?? 0)} tokens</p></Section>
-        <Section><p className="text-[13px] text-cx-text-2">Free today</p><p className="mb-3 mt-1 text-[28px] font-semibold leading-9 tracking-[-0.02em] tabular-nums">{n(free)}<span className="text-[15px] font-normal text-cx-muted"> tokens left</span></p><Meter value={daily - free} of={daily} label={`${n(daily - free)} of ${n(daily)} free tokens used today`} /></Section>
-        <Section><p className="text-[13px] text-cx-text-2">This month</p><p className="mt-1 text-[28px] font-semibold leading-9 tracking-[-0.02em] tabular-nums">{n(got)}<span className="text-[15px] font-normal text-cx-muted"> tokens</span></p><p className="mt-1 text-[13px] text-cx-text-2">{n(freeGot)} free, {rupees(paid)} paid</p></Section>
+      <div className="mb-4 grid gap-4 lg:grid-cols-3">
+        <section className="wallet-card relative flex min-h-[176px] flex-col overflow-hidden rounded-xl p-5 text-white">
+          <h2 className="text-[15px] font-semibold">Balance</h2>
+          <p className="mt-2 text-[34px] font-semibold leading-10 tracking-[-0.03em] tabular-nums">{rupees(s.balance_paise ?? 0)}</p>
+          <p className="mt-auto flex items-center gap-2 pt-4 text-[14px] font-medium tabular-nums"><Coin kind="token" size={24} />{short(s.tokens_left ?? 0)} tokens</p>
+          <span aria-hidden="true" className="absolute -bottom-6 -right-4 rotate-[-14deg]"><Coin kind="rupee" size={124} /></span>
+        </section>
+        <Sum title="Free today" value={n(free)} unit="tokens left" bar={[[free, "#3b63ea"], [daily - free, "#dfe5f4"]]} left={[`${n(daily - free)} used`, "#c9d3ec"]} right={`${n(daily)} every day`} />
+        <Sum title="Used this month" value={n(got)} unit="tokens" bar={[[freeGot, "#16a765"], [got - freeGot, "#3b63ea"]]} left={[`${n(freeGot)} free`, "#16a765"]} right={`${n(got - freeGot)} for ${rupees(paid)}`} rightInk="#3b63ea" />
       </div>
       <ul className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {(Object.keys(AI_ABOUT) as AiFeature[]).map((f) => {
