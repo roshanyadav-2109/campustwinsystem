@@ -100,7 +100,7 @@ export async function TeacherDashboard({ session, lead }: { session: Session; le
       <header className={s.head}>
         <h1>{greeting()}{session.fullName ? `, ${callName(session.fullName)}` : ""}</h1>
         {can(`${D}/announcements`) && <Btn href={`${D}/announcements#new-notice`}>{t("dashboard.ctaPostNotice")}</Btn>}
-        <Btn kind={take ? "secondary" : "primary"} icon="exams" href={`${D}/marks`}>{t("dashboard.ctaEnterMarks")}</Btn>
+        <span className={take ? "max-lg:hidden" : undefined}><Btn kind={take ? "secondary" : "primary"} icon="exams" href={`${D}/marks`}>{t("dashboard.ctaEnterMarks")}</Btn></span>
         {take && <Btn kind="primary" icon="attendance" href={take}>Take attendance</Btn>}
       </header>
       <nav aria-label="Quick links" className={s.quick}>

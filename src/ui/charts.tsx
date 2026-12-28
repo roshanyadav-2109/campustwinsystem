@@ -128,7 +128,7 @@ export function AreaTrend({ points, label, format = n0, min, max, cap, limit, sa
 // Vertical bars with their label underneath. `parts` + `series` stack a column (girls and boys); `highlight`
 // draws one column solid and the rest in a tint. `values` prints each total above its column (few columns only).
 /** names too long to stand side by side under the bars of a phone-wide chart */
-const longNames = (l: string[]) => { const most = Math.max(0, ...l.map((x) => x.length)); return most > 5 && !l.includes("") && most * 6 > 262 / l.length - 6; };
+const longNames = (l: string[]) => { const most = Math.max(0, ...l.map((x) => x.length)); return most > 5 && !l.includes("") && most * 5.5 > 262 / l.length - 6; };
 
 export type Column = { key: string; label: string; value: number; parts?: number[]; tip?: string; group?: string };
 export function Columns({ items, label, series, groups, highlight, values = false, format = n0, height = 160, color, empty = "No data yet", onBar }: {

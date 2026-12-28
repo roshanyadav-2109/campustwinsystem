@@ -12,7 +12,7 @@ export type CareRow = {
 
 export function CarePlansTable({ rows, tableClass }: { rows: CareRow[]; tableClass?: string }) {
   return (
-    <SmartTable id="care-plans" rows={rows} rowKey={(r) => r.id} className={tableClass}
+    <div className="care-plans" data-phone="keep"><SmartTable id="care-plans" rows={rows} rowKey={(r) => r.id} className={tableClass}
       picks={[
         { key: "allergy", label: "Allergy", options: [...new Set(rows.map((r) => r.allergies).filter(Boolean) as string[])].sort().map((a) => ({ key: a, label: a, test: (r: CareRow) => r.allergies === a })) },
         { key: "blood", label: "Blood group", options: [...new Set(rows.map((r) => r.blood).filter(Boolean) as string[])].sort().map((a) => ({ key: a, label: a, test: (r: CareRow) => r.blood === a })) },
@@ -25,6 +25,6 @@ export function CarePlansTable({ rows, tableClass }: { rows: CareRow[]; tableCla
         { key: "allergy", label: "Allergies", text: (r) => r.allergies ?? "", cell: (r) => r.allergies ?? "" },
         { key: "blood", label: "Blood group", text: (r) => r.blood ?? "", cell: (r) => r.blood ?? "", className: "whitespace-nowrap" },
         { key: "card", label: "Emergency card", text: () => "", noFilter: true, cell: (r) => <EmergencyCardButton studentId={r.id} label="Emergency card" /> },
-      ]} />
+      ]} /></div>
   );
 }
