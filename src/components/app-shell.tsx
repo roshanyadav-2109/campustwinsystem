@@ -17,19 +17,20 @@ import { setPdfSchool } from "@/lib/pdf";
 import Link from "@/components/ui/hover-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { SearchBox } from "@/components/search-box";
+import { PhoneTables } from "@/ui/phone-tables";
 import { SearchContext } from "@/components/search-context";
 import { buildIndex } from "@/lib/search/catalogue";
 import { NavProgress } from "@/components/nav-progress";
 import { cn } from "@/lib/utils";
 import { switchView as switchViewAction } from "@/app/dashboard/switch-view-action";
 import { navFor, type NavRole } from "@/lib/nav";
-import { NAV_GROUPS, type NavGroup } from "@/core/routes";
+import { type NavGroup } from "@/core/routes";
 import type { MenuTrim } from "@/lib/nav";
 import { shellMenu, type SectionId } from "@/lib/shell-menu";
 import type { Edition } from "@/core/edition";
 import { useT } from "@/i18n/provider";
 import { SCHOOL } from "@/lib/school";
-import { Icon as SetIcon, type IconName } from "@/ui/icon";
+import { type IconName } from "@/ui/icon";
 import { Face } from "@/ui/parts";
 import { SignOutModal } from "@/components/dashboards/profile-menu";
 import { LocaleSwitcher } from "@/components/locale-switcher";
@@ -39,6 +40,7 @@ import { phoneBarHrefs } from "@/lib/phone-bar";
 import { useChosenChild, setChosenChild, withChild, CHILD_KEY } from "@/lib/chosen-child";
 import { PhoneBack, CrumbProvider, type CrumbLink } from "@/ui/breadcrumbs";
 import { MenuGroup } from "@/components/menu-group";
+import { PhoneMenu, type PhonePage, type PhoneSection } from "@/components/phone-menu";
 import { ShellIcon, pageIcon, type ShellIconName } from "@/ui/shell-icons";
 import { useDrop } from "@/ui/use-drop";
 import { Theme } from "@astryxdesign/core/theme";
@@ -78,7 +80,6 @@ function Glyph({ d, size = 20 }: { d: string[]; size?: number }) {
   );
 }
 const MENU = ["M3 5.5H17M3 10H17M3 14.5H17"];
-const CLOSE = ["M5 5L15 15M15 5L5 15"];
 
 // A parent who opens a page for one child keeps that child for the next pages.
 function ChildFromUrl() {
@@ -227,12 +228,6 @@ export function AppShell({
   // the second menu is as wide as the longest name anywhere in this person's menu needs, so it never changes between sections
   const menuWidth = Math.min(264, Math.max(200, 48 + Math.ceil(7.2 * Math.max(0, ...menu.pages.map((i) => pageName(i).length)))));
   const areaName = (g: NavGroup) => (g === "duties" ? t("navGroup.duties") : g === "students" && own ? "Profile" : AREA[g].label);
-  // No name twice in the drawer: an item called like its area (or Home's "Dashboard") says what it is.
-  const itemName = (item: (typeof items)[number]) => {
-    const l = label(item.labelKey);
-    if (item.href === "/dashboard") return "Overview";
-    return l === areaName(item.group) ? (item.group === "students" || item.group === "staff" ? `All ${l.toLowerCase()}` : "Overview") : l;
-  };
   // the top search: this person's own menu and the jobs they can do (src/lib/search/catalogue.ts)
   const searchIndex = {
     role,
@@ -250,23 +245,6 @@ export function AppShell({
     if (activeItem.href !== first.href) out.push({ href: hrefFor(activeItem.href), label: label(activeItem.labelKey) });
     return out;
   })();
-  const itemLink = (item: (typeof items)[number], onDone?: () => void) => {
-    const isTalk = item.labelKey === "nav.talk" && !!talkHref;
-    const on = isActive(item.href);
-    return (
-      <Link key={item.href + item.labelKey} href={isTalk ? talkHref! : hrefFor(item.href)}
-        target={item.labelKey === "nav.talk" ? "_blank" : undefined} rel={item.labelKey === "nav.talk" ? "noopener" : undefined}
-        onClick={onDone} aria-current={on ? "page" : undefined}
-        className="sh-dlink">
-        <span className="min-w-0 flex-1 truncate">{itemName(item)}</span>
-        {item.labelKey === "nav.talk" && talkName && <TalkUnreadBadge />}
-      </Link>
-    );
-  };
-  const opsLink = opsHref ? (
-    <a href={opsHref} title="Hostel, mess, transport, library, front desk, gate and stores: opens Eternity Operations"
-      className="sh-dlink">Operations</a>
-  ) : null;
   const universityLink = university ? (
     <Link href="/dashboard/university" aria-current={universityActive ? "page" : undefined}
       className={cn("mb-2 block rounded-[var(--ct-r)] border border-[var(--ct-line)] px-3 py-2", universityActive ? "bg-[var(--ct-paper-on)]" : "bg-[var(--ct-page)] hover:bg-[var(--ct-paper-hover)]")}>
@@ -283,56 +261,26 @@ export function AppShell({
       {inBar ? <span className={/\S{12}/.test(pageName(item)) ? "sh-long" : undefined}>{pageName(item)}</span> : pageName(item)}
     </Link>
   );
-  // the phone drawer: the whole menu in its groups
-  const fullMenu = (onDone?: () => void) => (
-    <nav aria-label="Menu" className="flex flex-col px-2 py-3">
-      {universityLink}
-      {NAV_GROUPS.map((g) => {
-        const list = items.filter((i) => i.group === g);
-        const ops = g === "campus" && !!opsHref;
-        if (!list.length && !ops) return null;
-        return (
-          <div key={g} className={cn(g !== "home" && "mt-3")}>
-            {g !== "home" && <div className="px-3 pb-1.5 pt-3 text-[12px] font-medium leading-4 text-[var(--ct-muted)]">{areaName(g)}</div>}
-            {list.map((i) => itemLink(i, onDone))}
-            {ops && opsLink}
-          </div>
-        );
-      })}
-    </nav>
-  );
+  // the phone menu: the same sections as the black bar, opened by their arrows
+  const phonePage = (i: (typeof items)[number]): PhonePage => ({ key: i.href + i.labelKey, name: pageName(i), href: hrefFor(i.href), on: isActive(i.href) });
+  const phoneSections: PhoneSection[] = menu.few
+    ? [...menu.pages.map((i) => ({ id: i.href, name: pageName(i), icon: pageIcon(i.href), pages: [phonePage(i)] })), ...(opsHref ? [{ id: "ops", name: "Operations", icon: "buildings" as const, pages: [{ key: "ops", name: "Operations", href: opsHref }] }] : [])]
+    : menu.sections.map((x) => ({ id: x.id, name: x.label, icon: sectionIcon(x.id, role), pages: [...x.groups.flatMap((g) => g.items.map(phonePage)), ...(x.id === "campus" && opsHref ? [{ key: "ops", name: "Operations", href: opsHref }] : [])] }));
+  if (menu.talk) phoneSections.push({ id: "talk", name: "TALK", icon: "chat-text", pages: [{ key: "talk", name: "TALK", href: talkHref!, out: true, badge: <TalkUnreadBadge /> }] });
 
+  // the foot of the phone menu: the person, and what is theirs
   const person = (
-    <div className="p-3">
-      {institutions.length > 1 && (
-        <details className="mb-2 rounded-[var(--ct-r)] border border-[var(--ct-line)] bg-[var(--ct-page)]">
-          <summary className="cursor-pointer list-none px-3 py-2 text-[13px]">Switch institution ({institutions.length})</summary>
-          <ul className="border-t border-[var(--ct-line)] py-1">
-            {institutions.map((i) => (
-              <li key={`${i.slug}-${i.role}`}>
-                <a href={institutionHref(i.slug)} aria-current={i.current ? "true" : undefined}
-                  className={cn("block px-3 py-1.5 text-[13px] hover:bg-[var(--ct-paper-hover)]", i.current && "font-semibold")}>
-                  {i.name}<span className="block text-[12px] font-normal text-[var(--ct-muted)]">{i.role === "staff" ? "Staff" : i.role === "guardian" ? "Parent" : "Student"}{i.current ? " here now" : ""}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-      {switchView && (
-        <form action={switchViewAction.bind(null, switchView)} className="mb-2">
-          <button type="submit" className="ct-btn w-full justify-start">{switchView === "guardian" ? "Switch to parent view" : "Switch to staff view"}</button>
-        </form>
-      )}
-      <button onClick={() => { setOpen(false); setMenuOpen(true); }} aria-haspopup="dialog"
-        className="flex w-full items-center gap-2.5 rounded-[var(--ct-r)] px-2 py-1.5 text-left hover:bg-[var(--ct-paper-hover)]">
-        <Face name={name} photo={photo} gender={gender} size={32} />
-        <span className="min-w-0 flex-1 leading-tight">
-          <span className="block truncate text-[13px] font-semibold">{name}</span>
-          <span className="block truncate text-[12px] text-[var(--ct-muted)]">{roleLabel}</span>
-        </span>
-      </button>
-    </div>
+    <details className="pm-me">
+      <summary><Face name={name} photo={photo} gender={gender} size={40} still /><span><b>{name}</b><small>{roleLabel}</small></span><ShellIcon name="caret-down" size={18} className="pm-arrow" /></summary>
+      <div>
+        {own && items.some((i) => i.href === "/dashboard/details") && <Link href={hrefFor("/dashboard/details")} onClick={() => setOpen(false)} className="pm-page">{label("nav.details")}</Link>}
+        {institutions.length > 1 && institutions.filter((i) => !i.current).map((i) => <a key={`${i.slug}-${i.role}`} href={institutionHref(i.slug)} className="pm-page">Go to {i.name}</a>)}
+        {switchView && <form action={switchViewAction.bind(null, switchView)}><button type="submit" className="pm-page">{switchView === "guardian" ? "Switch to parent view" : "Switch to staff view"}</button></form>}
+        <a href="/pin/set" className="pm-page">Set up or change PIN</a>
+        <a href="/devices" className="pm-page">My devices</a>
+        <button type="button" className="pm-page" aria-haspopup="dialog" onClick={() => { setOpen(false); setMenuOpen(true); }}>{t("common.signOut")}</button>
+      </div>
+    </details>
   );
 
   // Top bar, left: where you are. A university's own admins open its campuses here, people of several institutions switch here.
@@ -406,22 +354,8 @@ export function AppShell({
       )}
 
       {open && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-[rgb(23_23_26/0.35)]" onClick={() => setOpen(false)} />
-          <aside className="absolute left-0 top-0 flex h-full w-[86%] max-w-[320px] flex-col bg-white shadow-[var(--ct-shadow-pop)]">
-            <div className="flex h-14 items-center justify-between px-4">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <Mark logo={bLogo} mono={bMono} name={bName} size={28} />
-                <span className="truncate font-[family-name:var(--ct-title)] text-[14px] font-bold">{bName}</span>
-              </div>
-              <button type="button" aria-label="Close menu" onClick={() => setOpen(false)} className="flex h-11 w-11 items-center justify-center"><Glyph d={CLOSE} /></button>
-            </div>
-            <div className="flex-1 overflow-y-auto">{fullMenu(() => setOpen(false))}</div>
-            {/* page background trial (owner, 16 Dec): phones; remove once one is picked */}
-            {process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" && <BgSwitch className="px-4 pt-3" />}
-            {person}
-          </aside>
-        </div>
+        <PhoneMenu onClose={() => setOpen(false)} start={menu.few ? undefined : activeSection} sections={phoneSections} top={universityLink} foot={person}
+          head={<><Mark logo={bLogo} mono={bMono} name={bName} size={36} /><b>{bName}</b></>} />
       )}
 
       <SignOutModal open={menuOpen} onClose={() => setMenuOpen(false)}
@@ -471,30 +405,30 @@ export function AppShell({
       <div className="sh-col ct-frame-col flex min-w-0 flex-col bg-[var(--ct-canvas)]">
 
         <main id="main" tabIndex={-1} data-phonebar={barItems.length > 0 ? "" : undefined}
-          className={cn("sh-main ct-frame-main w-full flex-1 px-4 py-4", barItems.length > 0 && "pb-[calc(68px+env(safe-area-inset-bottom))]")}>
+          className={cn("sh-main ct-frame-main w-full flex-1 px-4 py-4", barItems.length > 0 && "pb-[calc(92px+env(safe-area-inset-bottom))]")}>
           {role === "guardian" && <Suspense fallback={null}><ChildFromUrl /></Suspense>}
           <PhoneBack trail={trail} />
+          <PhoneTables />
           {children}
         </main>
 
         {barItems.length > 0 && (
-          <nav aria-label="Quick pages" className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--ct-line)] bg-[var(--ct-page)] pb-[env(safe-area-inset-bottom)] lg:hidden">
-            <ul className="grid h-14 grid-cols-5">
+          <nav aria-label="Quick pages" className="sh-quick lg:hidden">
+            <ul>
               {[{ href: "/dashboard", labelKey: "nav.dashboard", group: "home" as NavGroup }, ...barItems].map((item) => {
                 const on = item.href === "/dashboard" ? isDashboard : isActive(item.href);
                 return (
                   <li key={item.href} className="min-w-0">
-                    <Link href={hrefFor(item.href)} aria-current={on ? "page" : undefined}
-                      className={cn("flex h-14 flex-col items-center justify-center gap-0.5 px-1 text-[11px] leading-tight", on ? "font-semibold text-[var(--ct-text)]" : "text-[var(--ct-muted)]")}>
-                      <SetIcon name={AREA[item.group].icon} size={20} />
-                      <span className="block max-w-full truncate">{t(item.labelKey)}</span>
+                    <Link href={hrefFor(item.href)} aria-current={on ? "page" : undefined}>
+                      <ShellIcon name={pageIcon(item.href)} size={22} />
+                      <span>{item.href === "/dashboard" ? "Home" : t(item.labelKey)}</span>
                     </Link>
                   </li>
                 );
               })}
               <li className="min-w-0">
-                <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" className="flex h-14 w-full flex-col items-center justify-center gap-0.5 px-1 text-[11px] text-[var(--ct-muted)]">
-                  <Glyph d={MENU} /><span>Menu</span>
+                <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog">
+                  <Glyph d={MENU} size={22} /><span>Menu</span>
                 </button>
               </li>
             </ul>

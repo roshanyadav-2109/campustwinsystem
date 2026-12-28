@@ -53,7 +53,7 @@ export function NoticeBoard({ items }: { items: Notice[] }) {
     };
   });
   return (
-    <Records art="no-notices" label="Announcements" rows={rows} search="Search announcements" none="No announcements yet."
+    <Records flow art="no-notices" label="Announcements" rows={rows} search="Search announcements" none="No announcements yet."
       columns={[{ label: "Date", width: "12%" }, { label: "Announcement" }, { label: "From", width: "15%" }, { label: "For", width: "18%", wide: true }, ...(marked ? [{ label: "Label", width: "11%" }] : []), ...(liked ? [{ label: "Reactions", align: "right" as const, width: "9%", wide: true }] : []), ...(talked ? [{ label: "Comments", align: "right" as const, width: "10%", wide: true }] : [])]}
       filters={marked ? [{ key: "show", label: "Show", options: [{ value: "", label: "All" }, ...(has("urgent") ? [{ value: "urgent", label: "Urgent" }] : []), ...(has("important") ? [{ value: "important", label: "Important" }] : []), ...(polls ? [{ value: "polls", label: "Polls" }] : [])] }] : []} />
   );
