@@ -27,12 +27,24 @@ export async function showSession(id: number): Promise<void> {
 
 /** The main admissions account asks us to switch an AI feature on, or to add money to the wallet. Nothing is charged here. */
 export async function askAi(_: ActionResult, form: FormData): Promise<ActionResult> {
-  const ctx = await getCtx(), feature = String(form.get("feature") ?? "") || null, typed = String(form.get("other") ?? "").trim() || String(form.get("rupees") ?? "");
+  const ctx = await getCtx(), feature = String(form.get("feature") ?? "") || null, rupees = Number(form.get("rupees"));
   if (!ctx.isHead) return { error: "This feature is not available for your institution." };
-  const rupees = feature ? null : Number(typed);
-  if (!feature && (!Number.isInteger(rupees) || rupees! < 100 || rupees! > 1_000_000)) return { error: "Enter an amount from ₹100 to ₹10,00,000." };
-  const { error } = await loose(ctx.db).rpc("ai_ask", { p_org: ctx.org.id, p_feature: feature, p_rupees: rupees });
+  if (!Number.isInteger(rupees) || rupees < 100 || rupees > 1_000_000) return { error: "Enter an amount from ₹100 to ₹10,00,000." };
+  const db = loose(ctx.db);
+  // the feature first: it waits for this money and switches on by itself when it is added (1169)
+  if (feature) { const { error } = await db.rpc("ai_ask", { p_org: ctx.org.id, p_feature: feature, p_rupees: null }); if (error) return { error: friendly(error.message) }; }
+  const { error } = await db.rpc("ai_ask", { p_org: ctx.org.id, p_feature: null, p_rupees: rupees });
   if (error) return { error: friendly(error.message) };
   revalidatePath("/", "layout");
-  return { ok: feature ? "Request sent to Eternity." : `Recharge of ₹${rupees!.toLocaleString("en-IN")} requested.` };
+  return { ok: `Recharge of ₹${rupees.toLocaleString("en-IN")} requested.` };
+}
+
+/** On or off for one AI feature. The database checks the role and that there is money in the wallet. */
+export async function toggleAi(feature: string, on: boolean): Promise<ActionResult> {
+  const ctx = await getCtx();
+  if (!ctx.isHead) return { error: "This feature is not available for your institution." };
+  const { error } = await loose(ctx.db).rpc("ai_toggle", { p_org: ctx.org.id, p_feature: String(feature), p_on: on === true });
+  if (error) return { error: friendly(error.message) };
+  revalidatePath("/", "layout");
+  return { ok: on ? "Switched on." : "Switched off." };
 }

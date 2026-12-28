@@ -70,7 +70,7 @@ export function Section({ title, desc, right, children, flush, className = "" }:
 export function Empty({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-3 px-5 py-14 text-center">
-      <span aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-lg bg-[#eaeffe] text-cx-blue"><Icon name="tray" size={28} /></span>
+      <Icon name="tray" size={40} className="text-cx-blue" />
       <p className="text-[13.5px] text-cx-text-2">{children}</p>
       {action}
     </div>
@@ -81,8 +81,8 @@ const KPI_INK = { blue: "#3b63ea", red: "#fb4766", green: "#16a765", amber: "#f5
 export function Kpi({ label, value, sub, ink = "blue" }: { label: string; value: React.ReactNode; sub?: React.ReactNode; ink?: keyof typeof KPI_INK }) {
   return (
     <div className="edge min-w-0 rounded-xl bg-cx-card px-5 py-4">
-      <p className="flex items-center gap-2 text-[14px] font-medium text-cx-text"><span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: KPI_INK[ink] }} /><span className="truncate">{label}</span></p>
-      <p className="mt-1.5 text-[28px] font-semibold leading-9 tracking-[-0.02em] tabular-nums text-cx-text">{value}</p>
+      <p className="flex items-center gap-2 text-[14px] text-cx-text"><span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: KPI_INK[ink] }} /><span className="truncate">{label}</span></p>
+      <p className="mt-1 text-[22px] font-semibold leading-8 tracking-[-0.02em] tabular-nums text-cx-text">{value}</p>
       {sub && <p className="mt-0.5 text-[13px] text-cx-text-2">{sub}</p>}
     </div>
   );
