@@ -19,9 +19,9 @@ export default async function RoutesPage() {
 
   return (
     <div>
-      <PageHeader title="Routes and stops" sub="A route group's staff run only its routes." />
+      <PageHeader title="Routes and stops" />
       <Section title="Routes" flush>
-        {f.routes.length === 0 ? <Empty>No routes yet.</Empty> : (
+        {f.routes.length === 0 ? <Empty>No routes yet. {t.writeGroups.length > 0 && <a href="#add" className={`${btnPrimary} ml-2`}>Add a route</a>}</Empty> : (
           <Table head={[{ label: "Route" }, { label: "Group" }, { label: "Stops", right: true }, { label: "Riders", right: true }, { label: "Bus" }, { label: "Fee a year", right: true }, { label: "" }]}>
             {f.routes.map((r) => {
               const run = f.runs.find((a) => a.route_id === r.id && a.is_active);
@@ -29,10 +29,10 @@ export default async function RoutesPage() {
                 <tr key={r.id}>
                   <td className={td}><Link href={`/transport/routes/${r.id}`} className={linkCls}>{r.code}</Link> {r.name}</td>
                   <td className={td}>{groupName(t, r.ops_unit_id)}</td>
-                  <td className={`${td} text-right tabular-nums`}>{count(stops, r.id)}</td>
-                  <td className={`${td} text-right tabular-nums`}>{count(riders, r.id)}</td>
+                  <td className={`${td} tabular-nums`}>{count(stops, r.id)}</td>
+                  <td className={`${td} tabular-nums`}>{count(riders, r.id)}</td>
                   <td className={td}>{run ? f.buses.find((b) => b.id === run.bus_id)?.code : <span className="text-cx-faint">none</span>}</td>
-                  <td className={`${td} text-right tabular-nums`}>{money(r.annual_fee)}</td>
+                  <td className={`${td} tabular-nums`}>{money(r.annual_fee)}</td>
                   <td className={td}>{!r.is_active && <Status tone="off">Off</Status>}</td>
                 </tr>
               );
@@ -42,7 +42,7 @@ export default async function RoutesPage() {
       </Section>
 
       {t.writeGroups.length > 0 && (
-        <div className="mt-4">
+        <div id="add" className="mt-6 scroll-mt-20">
           <Section title="Add a route">
             <ActionForm action={saveRoute} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" reset>
               <div><label className={labelCls} htmlFor="code">Code</label><input id="code" name="code" required maxLength={12} placeholder="R5" className={inputCls} /></div>

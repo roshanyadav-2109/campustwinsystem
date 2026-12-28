@@ -2,7 +2,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import { checkImport, importChunk, startImport, type ImportErrors } from "@/app/(app)/people-actions";
+import { keepImport, saveMatching, type KeptRow } from "@/app/(app)/import-actions";
 import { IMPORT_COLUMNS } from "@/lib/people";
+import { autoMatch, inParts, matchingMap, missingFields, readSheet, receivedCsv, splitRows, type Extra, type Field, type Sheet } from "@/lib/columns";
+import { downloadCsv } from "@/lib/download";
+import { ColumnMatch } from "@/components/import/column-match";
 import { btnGhost, btnPrimary, inputCls, Table, td } from "@/components/ui";
 
 type Row = Record<string, string>;
@@ -10,19 +14,10 @@ const CHUNK = 100;
 const MAX_ROWS = 5000;
 const DATE_KEYS = new Set(["date_of_birth", "date_of_joining", "probation_end", "confirmation_date"]);
 
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-const HEADERS = new Map<string, string>();
-for (const c of IMPORT_COLUMNS) {
-  HEADERS.set(norm(c.head), c.key);
-  HEADERS.set(norm(c.key), c.key);
-  for (const a of c.alias ?? []) HEADERS.set(norm(a), c.key);
-}
+const FIELDS: Field[] = IMPORT_COLUMNS.map((c) => ({ key: c.key, label: c.head, required: c.key === "code" || c.key === "full_name", aliases: c.alias }));
 
-// Cells arrive as text, numbers or dates; the database wants text, with dates as YYYY-MM-DD.
-function cellText(v: unknown, key: string): string {
-  if (v === null || v === undefined) return "";
-  if (v instanceof Date) return Number.isNaN(v.getTime()) ? "" : v.toISOString().slice(0, 10);
-  const s = String(v).trim();
+// The database wants dates as YYYY-MM-DD.
+function cellText(s: string, key: string): string {
   if (DATE_KEYS.has(key)) {
     const m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
     if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
@@ -80,9 +75,10 @@ function managersFirst(rows: Row[]): Row[] {
   return rows.map((r, i) => ({ r, i, d: depth(r) })).sort((a, b) => a.d - b.d || a.i - b.i).map((x) => x.r);
 }
 
-type Phase = "idle" | "reading" | "checked" | "importing" | "done";
+type Phase = "idle" | "reading" | "matching" | "checked" | "importing" | "done";
+type Held = { line: number; raw: string[]; extras: Extra[] };
 
-export function ImportClient() {
+export function ImportClient({ remembered }: { remembered: Record<string, string> }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [fileName, setFileName] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
@@ -91,6 +87,11 @@ export function ImportClient() {
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState<{ imported: number; failed: number; errors: ImportErrors } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<Sheet>({ headings: [], data: [] });
+  const [targets, setTargets] = useState<string[]>([]);
+  const [held, setHeld] = useState<Held[]>([]);
+  const [kept, setKept] = useState<KeptRow[]>([]);
+  const missing = missingFields(FIELDS, targets);
 
   function template() {
     const head = IMPORT_COLUMNS.map((c) => csvCell(c.head)).join(",");
@@ -113,24 +114,29 @@ export function ImportClient() {
       } else {
         throw new Error("Upload an Excel file (.xlsx) or a CSV file. For an older .xls file, save it as .xlsx first.");
       }
-      if (table.length < 2) throw new Error("The file has no employee rows. The first row must be the headings.");
-      const keys = (table[0] ?? []).map((h) => HEADERS.get(norm(String(h ?? ""))) ?? null);
-      if (!keys.includes("code") || !keys.includes("full_name")) {
-        throw new Error("The headings must include Employee number and Full name. Download the template to see them all.");
-      }
-      const parsed: Row[] = [];
-      for (let i = 1; i < table.length; i++) {
-        const o: Row = { _row: String(i + 1) };
-        let any = false;
-        keys.forEach((k, c) => {
-          if (!k) return;
-          const t = cellText(table[i][c], k);
-          if (t) { o[k] = t; any = true; }
-        });
-        if (any) parsed.push(o);
-      }
-      if (!parsed.length) throw new Error("The file has no employee rows.");
-      if (parsed.length > MAX_ROWS) throw new Error(`A file can have up to ${MAX_ROWS} employees. Split it and import in parts.`);
+      const read = readSheet(table);
+      if (!read.data.length) throw new Error("The file has no employee rows. The first row must be the headings.");
+      if (read.data.length > MAX_ROWS) throw new Error(`A file can have up to ${MAX_ROWS} employees. Split it and import in parts.`);
+      if (read.headings.length > 400) throw new Error("The file has too many columns.");
+      setSheet(read);
+      setTargets(autoMatch(FIELDS, read.headings, remembered));
+      setPhase("matching");
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : "The file could not be read.");
+      setPhase("idle");
+    }
+  }
+
+  async function check() {
+    setProblem(null); setPhase("reading");
+    try {
+      const split = splitRows(sheet, targets);
+      const parsed: Row[] = split.map((r) => {
+        const o: Row = { _row: String(r.line) };
+        for (const [k, v] of Object.entries(r.v)) o[k] = cellText(v, k);
+        return o;
+      });
+      setHeld(split.map((r) => ({ line: r.line, raw: r.raw, extras: r.extras })));
 
       // Checks that need the whole file: numbers and emails used twice
       const local = new Map<number, string[]>();
@@ -165,7 +171,7 @@ export function ImportClient() {
       setPhase("checked");
     } catch (e) {
       setProblem(e instanceof Error ? e.message : "The file could not be read.");
-      setPhase("idle");
+      setPhase("matching");
     }
   }
 
@@ -188,7 +194,24 @@ export function ImportClient() {
       imported += res.imported ?? 0; failed += res.failed ?? 0; all.push(...(res.errors ?? []));
       setProgress(Math.min(100, Math.round(((i + CHUNK) / ordered.length) * 100)));
     }
-    setResult({ imported, failed, errors: all.sort((a, b) => a.row - b.row) });
+    // every row as received, with why it was left out, and the details of the columns we have no field for
+    const why = new Map<number, string>();
+    for (const e of [...errors, ...all]) if (e.row) why.set(e.row, e.message);
+    const stopped = all.find((e) => e.row === 0);
+    const sent = new Set(ordered.slice(0, imported + failed).map((r) => r._row));
+    const byLine = new Map(rows.map((r) => [Number(r._row), r]));
+    const keep: KeptRow[] = held.map((h) => {
+      const r = byLine.get(h.line);
+      const note = why.get(h.line) ?? (stopped && !sent.has(String(h.line)) ? stopped.message : undefined);
+      return { line: h.line, raw: h.raw, outcome: note ? "error" : "saved", note, code: r?.code, name: r?.full_name, extras: h.extras };
+    });
+    setKept(keep);
+    for (const part of inParts(keep, 200)) {
+      const k = await keepImport(started.job, "employees", sheet.headings, targets, part);
+      if (k.error) { setProblem(`The extra columns were not all kept: ${k.error} Import the same file again.`); break; }
+    }
+    await saveMatching("employees", matchingMap(sheet.headings, targets));
+    setResult({ imported, failed: failed + errors.length, errors: [...errors, ...all].sort((a, b) => a.row - b.row) });
     setPhase("done");
   }
 
@@ -210,7 +233,7 @@ export function ImportClient() {
         <p className="mt-1 text-[13px] text-cx-muted">
           One row per employee, headings in the first row. Only Employee number and Full name are required. Dates as DD/MM/YYYY.
           Put long numbers (account, UAN, phone) in text-formatted cells so zeros are kept. Departments and designations that do not exist yet are created.
-          Locations must already be set up. Give only the last 4 digits of Aadhaar.
+          Locations must already be set up. Give only the last 4 digits of Aadhaar. Other columns are kept on the person&apos;s record.
         </p>
         <button type="button" onClick={template} className={`${btnGhost} mt-3`}>Download template (CSV)</button>
       </div>
@@ -224,6 +247,18 @@ export function ImportClient() {
         {phase === "reading" && <p className="mt-3 text-[13px] text-cx-muted">Reading and checking {fileName}</p>}
         {problem && <p role="alert" className="mt-3 text-[13px] text-cx-bad">{problem}</p>}
       </div>
+
+      {phase === "matching" && (
+        <div className="rounded-lg border border-cx-line bg-cx-card p-5">
+          <p className="mb-3 text-[14px] font-medium text-cx-text">Match the columns</p>
+          <ColumnMatch fields={FIELDS} sheet={sheet} targets={targets} onChange={setTargets} />
+          {missing.length > 0 && <p role="alert" className="mt-3 text-[13px] text-cx-bad">Choose the column for {missing.map((m) => m.label).join(" and ")}.</p>}
+          <div className="mt-4 flex gap-2">
+            <button type="button" disabled={missing.length > 0} onClick={check} className={btnPrimary}>Check the rows</button>
+            <button type="button" onClick={() => { setPhase("idle"); setSheet({ headings: [], data: [] }); }} className={btnGhost}>Start again</button>
+          </div>
+        </div>
+      )}
 
       {phase === "checked" && (
         <div className="rounded-lg border border-cx-line bg-cx-card p-5">
@@ -239,7 +274,8 @@ export function ImportClient() {
             </div>
           )}
           <div className="mt-4 flex gap-2">
-            <button type="button" disabled={!okCount} onClick={run} className={btnPrimary}>Import {okCount} employee{okCount === 1 ? "" : "s"}</button>
+            <button type="button" disabled={!rows.length} onClick={run} className={btnPrimary}>{okCount ? `Import ${okCount} employee${okCount === 1 ? "" : "s"}` : "Keep the other columns"}</button>
+            <button type="button" onClick={() => setPhase("matching")} className={btnGhost}>Change matching</button>
             <button type="button" onClick={() => { setPhase("idle"); setRows([]); }} className={btnGhost}>Start again</button>
           </div>
         </div>
@@ -257,6 +293,11 @@ export function ImportClient() {
         <div className="rounded-lg border border-cx-line bg-cx-card p-5" role="status">
           <p className="text-[14px] font-medium text-cx-text">Done</p>
           <p className="mt-1 text-[13.5px] text-cx-text-2"><strong>{result.imported}</strong> employee{result.imported === 1 ? "" : "s"} added{result.failed ? `, ${result.failed} not added` : ""}.</p>
+          {problem && <p role="alert" className="mt-2 text-[13px] text-cx-bad">{problem}</p>}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" className={btnGhost} onClick={() => downloadCsv("received.csv", receivedCsv(sheet.headings, kept))}>What we received</button>
+            {kept.some((k) => k.note) && <button type="button" className={btnGhost} onClick={() => downloadCsv("left-out.csv", receivedCsv(sheet.headings, kept, true))}>What was left out</button>}
+          </div>
           {result.errors.length > 0 && (
             <div className="mt-3 space-y-2">
               {errorTable(result.errors)}

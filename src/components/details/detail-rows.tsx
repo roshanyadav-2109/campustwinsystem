@@ -17,7 +17,7 @@ function day(iso: string | null | undefined) {
 
 export type Fix = { href: string; label: string };
 /** need: its name in the list of important details (completeness) */
-type Line = { section: string; label: string; value: string | number | null | undefined; need?: string; edit?: OwnField };
+type Line = { section: string; label: string; value: string | number | null | undefined; need?: string; edit?: OwnField; staffId?: number | null };
 
 /** p: what the office holds. d: the signed-in student's own page (never for a parent), which adds what they may change. */
 export function detailFields({ p, d, higherEd, yearWord }: { p: MyProfile | null; d: MyDetails | null; higherEd: boolean; yearWord: string }): { fields: DetailField[]; missing: string[]; percent: number | null } {
@@ -29,8 +29,11 @@ export function detailFields({ p, d, higherEd, yearWord }: { p: MyProfile | null
     ? [pr.perm_line1, pr.perm_line2, pr.perm_city, pr.perm_district, pr.perm_state, pr.perm_pincode, pr.perm_country].filter(Boolean).join(", ")
     : address ? "Same as current address" : "";
   const marks = [pr?.qual_marks != null ? `${pr.qual_marks}${pr.qual_max_marks != null ? ` of ${pr.qual_max_marks}` : ""}` : null,
-    pr?.qual_cgpa != null ? `CGPA ${pr.qual_cgpa}` : null, pr?.qual_percent != null ? `${pr.qual_percent}%` : null].filter(Boolean).join(", ");
-  const A = "Admission", P = "Personal", C = "Address and contact", G = "Parent and guardian", Q = higherEd ? "Previous study" : "Previous school", I = "IDs", H = "Health";
+    pr?.qual_cgpa != null ? `CGPA ${pr.qual_cgpa}` : null].filter(Boolean).join(", ");
+  // the percentage of the qualifying exam: as recorded, else worked out from its marks
+  const out = Number(pr?.qual_max_marks), examPercent = pr?.qual_percent != null ? Number(pr.qual_percent)
+    : pr?.qual_marks != null && out > 0 ? Math.round((10000 * Number(pr.qual_marks)) / out) / 100 : null;
+  const A = "Admission", P = "Personal", C = "Address and contact", Q = higherEd ? "Previous study" : "Previous school", I = "IDs", H = "Health";
 
   // in the order of the sections: rows of one section stand together
   const lines: Line[] = [
@@ -53,7 +56,7 @@ export function detailFields({ p, d, higherEd, yearWord }: { p: MyProfile | null
     { section: A, label: "Roll number", value: d?.rollNo ?? p?.roll_no },
     { section: A, label: higherEd ? "Programme and section" : "Class and section", value: p?.class ?? d?.classSection },
   );
-  if (d) lines.push({ section: A, label: "Class teacher", value: d.classTeacher });
+  if (d) lines.push({ section: A, label: "Class teacher", value: d.classTeacher, staffId: d.classTeacherId });
   lines.push({ section: A, label: yearWord, value: d?.schoolYear ?? p?.year });
   if (p) lines.push(
     { section: A, label: "Date of admission", value: day(pr?.admission_date), need: "date of admission" },
@@ -72,38 +75,56 @@ export function detailFields({ p, d, higherEd, yearWord }: { p: MyProfile | null
     { section: C, label: "Current address", value: address, need: ["address", "pincode", "city"].find((m) => missing.has(m)) ?? "address" },
     { section: C, label: "Permanent address", value: perm, need: "permanent address" },
     { section: C, label: "Emergency contact", value: [pr?.emergency_name, showPhone(pr?.emergency_phone)].filter(Boolean).join(", "), need: "emergency contact" },
-    { section: G, label: "Father's name", value: pr?.father_name, need: "father's name" },
-    { section: G, label: "Mother's name", value: pr?.mother_name, need: "mother's name" },
   );
-  // the parents on record; a student may change their phone and email
-  const ids = [...new Set([...(d?.parents ?? []).map((g) => g.id), ...(p?.guardians ?? []).map((g) => g.id)])];
-  for (const gid of ids) {
+  // Father, mother and guardian each in their own block with the same boxes (owner, 27 Dec 2026). Held by the office: a parent
+  // signs in with that email, so a student never changes it. People on record are placed by their relation, else by their name.
+  const same = (a?: string | null, b?: string | null) => !!a && !!b && a.trim().toLowerCase().replace(/\s+/g, " ") === b.trim().toLowerCase().replace(/\s+/g, " ");
+  const people = [...new Set([...(d?.parents ?? []).map((g) => g.id), ...(p?.guardians ?? []).map((g) => g.id)])].map((gid) => {
     const mine = d?.parents.find((x) => x.id === gid), held = p?.guardians.find((x) => x.id === gid);
-    const name = mine?.name ?? held?.name ?? "Parent", relation = cap(mine?.relation ?? held?.relation);
-    lines.push(
-      { section: G, label: relation ? `${relation} on record` : "Parent on record", value: name },
-      { section: G, label: `Phone, ${name}`, value: showPhone(mine ? mine.phone : held?.phone), need: "a parent's phone number" },
-      { section: G, label: `Email, ${name}`, value: mine ? mine.email : held?.email },
+    const name = mine?.name ?? held?.name ?? "", relation = (mine?.relation ?? held?.relation ?? "").trim().toLowerCase();
+    const who = /^(father|dad)$/.test(relation) ? "Father" : /^(mother|mom|mum)$/.test(relation) ? "Mother"
+      : !relation && same(name, pr?.father_name) ? "Father" : !relation && same(name, pr?.mother_name) ? "Mother" : "Guardian";
+    return { who, name, relation, phone: mine ? mine.phone : held?.phone, email: mine ? mine.email : held?.email, held };
+  });
+  type Person = (typeof people)[number];
+  const block = (section: string, name: string | null | undefined, x: Person | undefined, need?: string) => {
+    lines.push({ section, label: "Name", value: name || x?.name, need });
+    if (section !== "Father" && section !== "Mother") lines.push({ section, label: "Relation", value: cap(x?.relation) });
+    lines.push({ section, label: "Phone", value: showPhone(x?.phone), need: need && "a parent's phone number" });
+    if (!x && !need) return; // no guardian on record: one row says so
+    lines.push({ section, label: "Email", value: x?.email });
+    if (p) lines.push(
+      { section, label: "Occupation", value: [x?.held?.occupation, x?.held?.organisation].filter(Boolean).join(", "), need: need && "a parent's occupation" },
+      { section, label: "Annual income", value: x?.held?.income_band },
     );
-    if (held) lines.push({ section: G, label: `Work, ${name}`, value: [held.occupation, held.organisation, held.income_band && `Annual income ${held.income_band}`].filter(Boolean).join(", "), need: "a parent's occupation" });
-  }
-  if (!ids.length) lines.push({ section: G, label: "Parent on record", value: null });
+  };
+  const first = (who: string) => people.find((x) => x.who === who), father = first("Father"), mother = first("Mother");
+  block("Father", pr?.father_name, father, "father's name");
+  block("Mother", pr?.mother_name, mother, "mother's name");
+  const others = people.filter((x) => x !== father && x !== mother);
+  if (!others.length) block("Guardian", null, undefined);
+  others.forEach((x, i) => block(others.length > 1 ? `Guardian ${i + 1}` : "Guardian", null, x));
 
   const apaar = higherEd ? "APAAR / ABC ID" : "APAAR ID";
   lines.push({ section: I, label: apaar, value: d ? d.apaarId : id?.apaar_id, need: apaar, edit: d ? { kind: "apaar", higherEd } : undefined });
   if (p) {
     lines.push({ section: I, label: "PEN", value: id?.pen }, { section: I, label: "Aadhaar", value: id?.aadhaar_last4 ? `•••• •••• ${id.aadhaar_last4}` : null });
-    if (higherEd || pr?.qual_exam) lines.push(
+    const exam = higherEd || !!pr?.qual_exam;
+    if (exam) lines.push(
       { section: Q, label: "Qualifying exam", value: [pr?.qual_exam, pr?.qual_board, pr?.qual_year].filter(Boolean).join(", "), need: "qualifying exam" },
       { section: Q, label: "Qualifying exam roll number", value: pr?.qual_roll_no },
-      { section: Q, label: "Marks or CGPA", value: marks, need: "qualifying exam marks or CGPA" },
+      { section: Q, label: "Marks or CGPA", value: marks || (examPercent != null ? `${examPercent}%` : ""), need: "qualifying exam marks or CGPA" },
+      { section: Q, label: "Percentage", value: examPercent != null ? `${examPercent}%` : null },
     );
     const before = higherEd ? "Previous college or school" : "Previous school";
     lines.push(
       { section: Q, label: before, value: pr?.previous_school, need: before.toLowerCase() },
       { section: Q, label: "Result", value: cap(pr?.prev_result) },
-      { section: Q, label: "Percentage", value: pr?.prev_percent != null ? `${pr.prev_percent}%` : null },
-      { section: Q, label: "Days present there", value: pr?.prev_attendance_days },
+    );
+    // what a school asks of the last school; after a qualifying exam only what was really recorded
+    if (!exam || (pr?.prev_percent != null && Number(pr.prev_percent) !== examPercent)) lines.push({ section: Q, label: exam ? "Percentage there" : "Percentage", value: pr?.prev_percent != null ? `${pr.prev_percent}%` : null });
+    if (!exam || pr?.prev_attendance_days != null) lines.push({ section: Q, label: "Days present there", value: pr?.prev_attendance_days });
+    lines.push(
       { section: H, label: "Allergies", value: pr?.allergies },
       { section: H, label: "Height", value: pr?.height_cm != null ? `${pr.height_cm} cm` : null },
       { section: H, label: "Weight", value: pr?.weight_kg != null ? `${pr.weight_kg} kg` : null },
@@ -112,7 +133,7 @@ export function detailFields({ p, d, higherEd, yearWord }: { p: MyProfile | null
 
   const fields = lines.map((l): DetailField => {
     const value = l.value == null ? "" : String(l.value);
-    return { section: l.section, label: l.label, value, gap: !value && !!l.need && missing.has(l.need), edit: l.edit };
+    return { section: l.section, label: l.label, value, gap: !value && !!l.need && missing.has(l.need), edit: l.edit, staffId: l.staffId };
   });
   return { fields, missing: done?.missing ?? [], percent: done?.percent ?? null };
 }

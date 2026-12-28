@@ -37,11 +37,11 @@ export default async function Machines({ searchParams }: { searchParams: Promise
 
   return (
     <div className="max-w-[1080px]">
-      <PageHeader title="Attendance machines" sub="Biometric, card and face machines at this campus. Students' fingerprints and faces stay on the machine; only the punch (machine, code, time, way) comes here." />
+      <PageHeader title="Attendance machines" sub="Fingerprints and faces stay on the machine. Only the punch comes here." />
       <SectionTabs items={MACHINE_TABS} at="/machines" qs="" />
       {error && <p role="alert" className="mb-3 text-[13px] text-cx-bad">Could not load the machines. Try again.</p>}
       {!studentsOn && (
-        <p className="mb-4 rounded-md border border-cx-line px-4 py-3 text-[13.5px] text-cx-text-2">
+        <p className="mb-4 text-[13.5px] text-cx-text-2">
           Student attendance from machines is off for this campus. Add the machines, link the codes, then switch it on in <Link className={linkCls} href="/machines/settings">Settings</Link>.
         </p>
       )}
@@ -75,16 +75,16 @@ export default async function Machines({ searchParams }: { searchParams: Promise
               return (
                 <tr key={m.id}>
                   <td className={td}><div className="font-medium text-cx-text">{m.name}</div>
-                    <div className="text-[12.5px] text-cx-muted">{[makeLabel(m.vendor), m.serial && `Serial ${m.serial}`].filter(Boolean).join(" · ")}</div></td>
+                    <div className="text-[12.5px] text-cx-muted">{[makeLabel(m.vendor), m.serial && `Serial ${m.serial}`].filter(Boolean).join(", ")}</div></td>
                   <td className={td}>{placeLabel(m.place_kind)}{m.unit ? <div className="text-[12.5px] text-cx-muted">{m.unit}</div> : null}</td>
                   <td className={td}>{useLabel(m)}{m.for_staff && <div className="text-[12.5px] text-cx-muted">Staff side in HR</div>}</td>
                   <td className={td}><Status tone={s.tone}>{s.text}</Status>{m.last_seen_at && !m.retired_at && <div className="text-[12.5px] text-cx-muted">Last seen {fmtTime(m.last_seen_at)}</div>}</td>
-                  <td className={`${td} text-right`}>
+                  <td className={td}>
                     {ctx.itOnly ? <span>{m.students_today} student{m.students_today === 1 ? "" : "s"}</span> : <Link className={linkCls} href={`/machines/punches?dev=${m.id}`}>{m.students_today} student{m.students_today === 1 ? "" : "s"}</Link>}
                     {m.for_staff && <div className="text-[12.5px] text-cx-muted">{m.staff_today} staff</div>}
                     {m.unmatched > 0 && <div><Link className="text-[12.5px] text-cx-warn hover:underline" href={`/machines/unmatched?dev=${m.id}`}>{m.unmatched} unmatched</Link></div>}
                   </td>
-                  <td className={`${td} whitespace-nowrap text-right`}>
+                  <td className={`${td} whitespace-nowrap`}>
                     <div className="flex justify-end gap-2">
                       <Link className={btnGhost} href={`/machines?edit=${m.id}`}>Change</Link>
                       {!m.for_staff && (

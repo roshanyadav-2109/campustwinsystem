@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { storeScope, INV_TABS } from "@/lib/inventory/data";
-import { UnitSwitch, SectionTabs, qty } from "@/lib/library/ui";
+import { storeScope } from "@/lib/inventory/data";
+import { UnitSwitch, qty } from "@/lib/library/ui";
 import { PageHeader, Section, Empty, Table, td, inputBase, btnPrimary } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { fmtTime } from "@/lib/format";
@@ -22,9 +22,8 @@ export default async function Count({ searchParams }: { searchParams: Promise<{ 
   const past = (hist.data ?? []) as any[];
   return (
     <>
-      <PageHeader title="Stock check" sub="Write what you count; leave an item empty to skip it. Only differences change the stock." />
+      <PageHeader title="Stock check" sub="Leave an item empty to skip it. Only differences change the stock." />
       <UnitSwitch units={s.stores} current={s.store.id} base="/inventory/count" label="Store" />
-      <SectionTabs items={INV_TABS} at="/inventory/count" qs={s.qs} />
       {s.canAct && (
         <div className="mb-4">
           <Section flush title="Count sheet" desc={s.isStoreHead || s.isHead ? undefined : "Shortfalls are posted by the store head; ask them if a count is lower than the stock."}>
@@ -35,13 +34,13 @@ export default async function Count({ searchParams }: { searchParams: Promise<{ 
                   {list.map((i) => (
                     <tr key={i.id}>
                       <td className={td}><span className="font-medium text-cx-text">{i.name}</span>{i.category ? <span className="ml-1.5 text-[12.5px] text-cx-muted">{i.category}</span> : null}</td>
-                      <td className={`${td} text-right tabular-nums`}>{qty(i.stock)} {i.unit}</td>
+                      <td className={`${td} tabular-nums`}>{qty(i.stock)} {i.unit}</td>
                       <td className={td}><input name={`c_${i.id}`} inputMode="decimal" aria-label={`Counted ${i.name}`} className={`${inputBase} w-24`} /></td>
                       <td className={td}><input name={`n_${i.id}`} maxLength={200} aria-label={`Note for ${i.name}`} className={`${inputBase} w-40`} /></td>
                     </tr>
                   ))}
                 </Table>
-                <div className="border-t border-cx-line px-5 py-3"><Submit className={btnPrimary} pending="Posting">Post the count</Submit></div>
+                <div className="px-5 py-3"><Submit className={btnPrimary} pending="Posting">Post the count</Submit></div>
               </ActionForm>
             )}
           </Section>
@@ -54,8 +53,8 @@ export default async function Count({ searchParams }: { searchParams: Promise<{ 
               <tr key={c.id}>
                 <td className={td}>{new Date(c.at).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })} {fmtTime(c.at)}</td>
                 <td className={td}>{c.item?.name}</td>
-                <td className={`${td} text-right tabular-nums`}>{qty(c.system_qty)}</td><td className={`${td} text-right tabular-nums`}>{qty(c.counted_qty)}</td>
-                <td className={`${td} text-right tabular-nums ${Number(c.variance) < 0 ? "text-cx-bad" : ""}`}>{Number(c.variance) > 0 ? "+" : ""}{qty(c.variance)}</td>
+                <td className={`${td} tabular-nums`}>{qty(c.system_qty)}</td><td className={`${td} tabular-nums`}>{qty(c.counted_qty)}</td>
+                <td className={`${td} tabular-nums ${Number(c.variance) < 0 ? "text-cx-bad" : ""}`}>{Number(c.variance) > 0 ? "+" : ""}{qty(c.variance)}</td>
                 <td className={td}>{c.note ?? ""}</td><td className={td}>{c.by?.full_name ?? ""}</td>
               </tr>
             ))}

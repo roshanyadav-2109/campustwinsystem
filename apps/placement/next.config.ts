@@ -14,7 +14,8 @@ const nextConfig: NextConfig = {
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "Strict-Transport-Security", value: "max-age=63072000" },
-        { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
+        // the microphone only in the demo build, where Twin Agent takes a request by voice
+        { key: "Permissions-Policy", value: `camera=(self), microphone=${process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" ? "(self)" : "()"}, geolocation=()` },
       ],
     }];
   },

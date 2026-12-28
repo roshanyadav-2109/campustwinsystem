@@ -8,6 +8,7 @@ import { PickOne } from "@/components/lead/pick";
 import { Facts } from "@/components/student/record-list";
 import { day, State, useAct } from "@/components/student/records";
 import { joinEvent, leaveEvent, saveSignUp, sayEvent, type SignUp } from "@/app/dashboard/calendar/sign-up-actions";
+import { StaffName, StudentFace } from "@/ui/student-name";
 
 export const clock = (t: string | null) => { if (!t) return ""; const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`; };
 export const times = (s: { starts: string | null; ends: string | null }) => [clock(s.starts), clock(s.ends)].filter(Boolean).join(" to ");
@@ -28,11 +29,11 @@ export function EventSignUp({ id, s }: { id: number; s: SignUp }) {
   const alone = rows.length === 1 && !rows[0].parent;
   return (
     <div className="space-y-4">
-      <Facts facts={[["Place", s.place], ["Time", times(s)], ["Seats left", s.seats != null && Math.max(0, s.seats - (s.taken ?? 0))], ["Signed up", s.runs && s.taken], ["Sign up by", s.join_by && day(s.join_by)], ["Run by", s.organiser]]} />
+      <Facts facts={[["Place", s.place], ["Time", times(s)], ["Seats left", s.seats != null && Math.max(0, s.seats - (s.taken ?? 0))], ["Signed up", s.runs && s.taken], ["Sign up by", s.join_by && day(s.join_by)], ["Run by", s.organiser && <StaffName key="o" id={s.organiser_staff} name={s.organiser} />]]} />
       {rows.map((r) => (
         <div key={r.key} className="space-y-3">
           <div className="flex flex-wrap items-center gap-3">
-            {!alone && <b className="mr-auto font-semibold">{r.name}</b>}
+            {!alone && <b className="mr-auto flex items-center gap-3 font-semibold"><StudentFace id={r.student} name={r.name} />{r.name}</b>}
             {r.reg ? <State kind={r.came === false ? "word" : "ok"} word={r.came ? "Came" : r.came === false ? "Did not come" : "Signed up"} full />
               : s.open && !full(s) ? <Btn kind={alone ? "primary" : "secondary"} disabled={act.pending} onClick={() => act.run(() => joinEvent(id, r.student, r.parent))}>{act.pending ? "Signing up" : "Sign up"}</Btn>
               : <span>{s.over ? "Over" : full(s) && s.open ? "All the seats are taken" : "Sign-up is closed"}</span>}

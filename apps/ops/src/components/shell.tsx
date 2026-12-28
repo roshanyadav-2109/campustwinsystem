@@ -1,103 +1,108 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { ProductSwitcher } from "@/components/product-switcher";
 import type { OpsCtx } from "@/lib/context";
-import { NavLink } from "@/components/nav-link";
+import { SideMenu } from "@/components/side-menu";
+import { AreaTabs } from "@/components/area-tabs";
+import { MobileNav } from "@/components/mobile-nav";
 import { Icon } from "@/components/icons";
 import { Toaster, ActionForm } from "@/components/action-form";
-import { navFor } from "@/lib/nav";
+import { TableTools } from "@/components/table-tools";
+import { menuFor } from "@/lib/nav";
 import { Bell } from "@/components/bell";
 import { switchCampus, switchInstitution } from "@/app/(app)/actions";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
+const drop = "z-40 overflow-hidden rounded-[10px] border border-cx-line bg-white py-1 shadow-[0_12px_32px_rgba(0,0,0,0.12)]";
+const dropRow = "flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised";
 
-// Black product bar with the institution's colour underneath, a grouped sidebar for this person's areas, the work area.
+// One white side menu, a white top bar and the work area, the same frame as Eternity HR and Finance.
 export function Shell({ ctx, children }: { ctx: OpsCtx; children: React.ReactNode }) {
-  const groups = navFor(ctx);
-  const side = (
+  const menu = menuFor(ctx);
+  const home = menu.areas[0]?.pages[0].href ?? "/home";
+  const who = ctx.staff.name || ctx.email || "Account";
+  const account = (
     <>
-      {groups.map((g) => (
-        <div key={g.group} className="mb-3">
-          {groups.length > 1 && <p className="mb-1 px-3 text-[12px] font-medium text-cx-muted">{g.group}</p>}
-          <div className="space-y-0.5">
-            {g.items.map((n) => <NavLink key={n.href} href={n.href} icon={n.icon} label={n.label} exact={n.exact} />)}
-          </div>
-        </div>
-      ))}
+      <a href={`https://${ctx.school.slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}/dashboard`} className={dropRow}>Open CampusTwin</a>
+      <Link href="/devices" className={dropRow}>My devices</Link>
+      <form action="/auth/signout" method="post">
+        <button className={dropRow}><Icon name="sign-out" size={16} /> Sign out</button>
+      </form>
     </>
   );
-  const flat = groups.flatMap((g) => g.items);
 
   return (
-    <div className="min-h-dvh">
-      <header className="sticky top-0 z-30 flex h-12 items-center gap-3 border-b-[3px] bg-cx-bar px-4 text-white" style={{ borderBottomColor: ctx.school.colour }}>
-        <Link href="/home" className="flex min-w-0 items-center gap-2.5">
-          {ctx.school.logoUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={ctx.school.logoUrl} alt="" className="h-7 w-auto max-w-[120px] rounded-[3px] bg-white object-contain p-0.5" />
-          )}
-          <span className="truncate text-[15px] font-semibold tracking-[-0.01em]">{ctx.school.shortName || ctx.school.name}</span>
+    <div className="min-h-dvh bg-white [--mnav:57px] lg:[--mnav:0px] print:[--mnav:0px]">
+      <div className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col bg-white lg:flex print:hidden">
+        <Link href={home} className="flex h-16 shrink-0 items-center gap-2 px-6" aria-label="Eternity Operations">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/eternity-wordmark.webp" alt="" width={77} height={19} className="block h-[19px] w-auto" />
+          <span className="text-[15px] font-semibold tracking-[-0.01em] text-cx-accent">Operations</span>
         </Link>
-        <span className="hidden truncate text-[13px] text-white/60 sm:inline">Operations</span>
-        <div className="ml-auto flex min-w-0 items-center gap-3">
-          {ctx.universityAdmin && ctx.campuses.length > 1 ? (
-            <ActionForm action={switchCampus} className="flex items-center gap-2">
-              <label htmlFor="campus" className="sr-only">Campus</label>
-              <select id="campus" name="campus" defaultValue={String(ctx.school.id)} className="max-w-[220px] truncate rounded-md border border-white/20 bg-white/10 px-2 py-1 text-[13px] text-white">
-                {ctx.campuses.map((o) => <option key={o.id} value={o.id} className="text-cx-text">{o.name}</option>)}
-              </select>
-              <button className="rounded-md border border-white/20 px-2 py-1 text-[12.5px] text-white/85 hover:bg-white/10">Open</button>
-            </ActionForm>
-          ) : !ctx.universityAdmin && ctx.institutions.length > 1 ? (
-            <ActionForm action={switchInstitution} className="flex items-center gap-2">
-              <label htmlFor="org" className="sr-only">Institution</label>
-              <select id="org" name="org" defaultValue={ctx.school.slug} className="max-w-[220px] truncate rounded-md border border-white/20 bg-white/10 px-2 py-1 text-[13px] text-white">
-                {ctx.institutions.map((o) => <option key={o.slug} value={o.slug} className="text-cx-text">{o.name}</option>)}
-              </select>
-              <button className="rounded-md border border-white/20 px-2 py-1 text-[12.5px] text-white/85 hover:bg-white/10">Open</button>
-            </ActionForm>
-          ) : null}
-          <Bell ctx={ctx} />
-          <ProductSwitcher current="ops" currentOrg={ctx.school.slug} />
-          <details className="relative min-w-0">
-            <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-2 py-1 text-[13px] text-white/85 hover:bg-white/10">
-              {/* short on a phone, so the bar never pushes the page wider than the screen */}
-              <span className="max-w-[88px] truncate sm:max-w-[180px]">{ctx.staff.name || ctx.email || "Account"}</span>
+        <aside className="min-h-0 flex-1 overflow-y-auto px-3 pb-6 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <Suspense fallback={null}><SideMenu menu={menu} /></Suspense>
+        </aside>
+        <div className="shrink-0 px-3 py-2">
+          <details className="relative">
+            <summary className="flex cursor-pointer list-none items-center gap-2.5 rounded-[10px] p-2 hover:bg-[#f3f4f6] [&::-webkit-details-marker]:hidden" title={ctx.email ?? who}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/avatars/person.svg" alt="" width={36} height={36} className="h-9 w-9 shrink-0 rounded-[10px]" />
+              <span className="min-w-0 flex-1 truncate text-[13px]">{who}</span>
               <Icon name="chevron-down" size={14} />
             </summary>
-            <div className="absolute right-0 mt-1 w-56 overflow-hidden rounded-md border border-cx-line bg-cx-card py-1 text-cx-text shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
-              <a href={`https://${ctx.school.slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}/dashboard`} className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised">Open CampusTwin</a>
-              <Link href="/devices" className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised">My devices</Link>
-              <form action="/auth/signout" method="post">
-                <button className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised">
-                  <Icon name="sign-out" size={16} /> Sign out
-                </button>
-              </form>
-            </div>
+            <div className={`absolute bottom-full left-0 mb-1 w-60 ${drop}`}>{account}</div>
           </details>
         </div>
-      </header>
-
-      <div className="lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
-        <div className="hidden border-r border-cx-line bg-cx-side lg:block">
-          <aside className="sticky top-12 h-[calc(100dvh-3rem)] overflow-y-auto px-2 pb-6 pt-3">
-            <p className="mb-2 truncate px-3 text-[13px] font-semibold text-cx-text" title={ctx.school.name}>{ctx.school.name}</p>
-            <nav>{side}</nav>
-          </aside>
-        </div>
-        <nav className="sticky top-12 z-20 flex gap-1 overflow-x-auto border-b border-cx-line bg-cx-side px-2 py-1.5 lg:hidden">
-          {flat.map((n) => <NavLink key={n.href} href={n.href} icon={n.icon} label={n.label} exact={n.exact} />)}
-        </nav>
-        <div className="flex min-w-0 flex-col">
-          {ctx.readOnly && (
-            <div role="status" className="border-b border-cx-line bg-cx-card px-4 py-2 text-[13px] text-cx-text-2 sm:px-6">
-              You can look at everything here; changes are made by the office and the people in charge of each area.
-            </div>
-          )}
-          <main className="mx-auto w-full max-w-[1280px] min-w-0 flex-1 px-4 pb-12 pt-5 sm:px-6">{children}</main>
-          <footer className="px-4 pb-5 text-center text-[12px] text-cx-faint sm:px-6">Eternity Operations</footer>
-        </div>
       </div>
-      <Toaster />
+
+      <div className="flex min-h-dvh min-w-0 flex-col lg:pl-[248px] print:pl-0">
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-[#e8eaee] bg-white px-4 sm:px-6 print:hidden">
+          <Place ctx={ctx} />
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <Bell ctx={ctx} />
+            <ProductSwitcher current="ops" currentOrg={ctx.school.slug} />
+          </div>
+        </header>
+        <Suspense fallback={null}>
+          <MobileNav menu={menu}>
+            <section aria-label="Account" className="border-t border-cx-line pt-2">
+              <p className="truncate px-3 pb-1 text-[12.5px] text-cx-muted">{who}</p>
+              {account}
+            </section>
+          </MobileNav>
+        </Suspense>
+        {ctx.readOnly && (
+          <p role="status" className="bg-cx-block px-4 py-2 text-[13px] text-cx-text-2 sm:px-8 print:hidden">You can look at everything here, but not change it.</p>
+        )}
+        <Suspense fallback={null}><AreaTabs menu={menu} /></Suspense>
+        <main className="w-full min-w-0 flex-1 px-4 pb-12 pt-6 sm:px-8 print:p-0">{children}</main>
+        <footer className="px-4 pb-20 text-center text-[12px] text-cx-muted sm:px-6 lg:pb-5 print:hidden">Powered by Eternity</footer>
+      </div>
+      <Toaster /><TableTools />
     </div>
+  );
+}
+
+// The campus or institution in the top bar: plain text, with a list when there is more than one to work in.
+function Place({ ctx }: { ctx: OpsCtx }) {
+  const name = ctx.school.name;
+  const many = ctx.universityAdmin
+    ? ctx.campuses.map((o) => ({ value: String(o.id), name: o.name, on: o.id === ctx.school.id }))
+    : ctx.institutions.map((o) => ({ value: o.slug, name: o.name, on: o.slug === ctx.school.slug }));
+  if (many.length < 2) return <span className="min-w-0 truncate text-[14px] font-medium sm:max-w-[360px] sm:px-2">{name}</span>;
+  return (
+    <details key={ctx.school.id} className="relative min-w-0">
+      <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-[9px] py-1.5 text-[14px] font-medium hover:bg-cx-raised sm:px-2 [&::-webkit-details-marker]:hidden" title={ctx.universityAdmin ? "Change campus" : "Change institution"}>
+        <span className="min-w-0 truncate sm:max-w-[360px]">{name}</span><Icon name="chevron-down" size={14} className="shrink-0" />
+      </summary>
+      <div className={`absolute left-0 mt-1 max-h-[60vh] w-72 max-w-[calc(100vw-2rem)] ${drop} !overflow-y-auto`}>
+        {many.map((o) => (
+          <ActionForm key={o.value} action={ctx.universityAdmin ? switchCampus : switchInstitution}>
+            <input type="hidden" name={ctx.universityAdmin ? "campus" : "org"} value={o.value} />
+            <button className={`${dropRow} ${o.on ? "font-medium text-cx-accent" : ""}`} aria-current={o.on ? "true" : undefined}><span className="min-w-0 flex-1 truncate">{o.name}</span></button>
+          </ActionForm>
+        ))}
+      </div>
+    </details>
   );
 }

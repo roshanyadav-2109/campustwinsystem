@@ -11,6 +11,7 @@ import { Btn, Card, Fld, Input, Note, Select } from "@/ui/parts";
 import { Icon, Sign } from "@/ui/kit";
 import { Facts, Records } from "@/components/student/record-list";
 import type { DayClose, FeeControls, MyDay, SponsorShare } from "@/lib/data/fees";
+import { StaffName } from "@/ui/student-name";
 
 type Res = { ok: true } | { ok: false; error: string };
 type Msg = { ok: boolean; text: string } | null;
@@ -74,12 +75,12 @@ export function SponsorShares({ shares, invoices }: { shares: SponsorShare[]; in
           {(s.status === "expected" || s.status === "claimed") && (
             <>
               <div className="flex flex-wrap gap-2">
-                {s.status === "expected" && <Btn size={28} className="bg-white!" disabled={pending} onClick={() => run(() => setSponsorStatus({ id: s.id, status: "claimed" }), "Marked as claimed")}>Claimed</Btn>}
-                <Btn size={28} className="bg-white!" disabled={pending} onClick={() => run(() => setSponsorStatus({ id: s.id, status: "received" }), "Marked as received. Now collect it on the bill.")}>Received</Btn>
+                {s.status === "expected" && <Btn size={28} disabled={pending} onClick={() => run(() => setSponsorStatus({ id: s.id, status: "claimed" }), "Marked as claimed")}>Claimed</Btn>}
+                <Btn size={28} disabled={pending} onClick={() => run(() => setSponsorStatus({ id: s.id, status: "received" }), "Marked as received. Now collect it on the bill.")}>Received</Btn>
               </div>
               <div className="flex items-end gap-2">
                 <Fld label="Why it was rejected" htmlFor={`${uid}-w${s.id}`} className="flex-1"><Input id={`${uid}-w${s.id}`} maxLength={300} value={why[s.id] ?? ""} onChange={(e) => setWhy((w) => ({ ...w, [s.id]: e.target.value }))} /></Fld>
-                <Btn className="bg-white!" disabled={pending || !(why[s.id] ?? "").trim()} onClick={() => run(() => setSponsorStatus({ id: s.id, status: "rejected", note: why[s.id] }), "Rejected: the student owes this again")}>Rejected</Btn>
+                <Btn disabled={pending || !(why[s.id] ?? "").trim()} onClick={() => run(() => setSponsorStatus({ id: s.id, status: "rejected", note: why[s.id] }), "Rejected: the student owes this again")}>Rejected</Btn>
               </div>
             </>
           )}
@@ -177,7 +178,7 @@ export function DayCloses({ closes, canReopen }: { closes: DayClose[]; canReopen
       <Records label="Counters closed" title="Counters closed"
         columns={[{ label: "Name", width: "24%" }, { label: "Counted", align: "right" }, { label: "In the system", align: "right" }, { label: "Difference" }, { label: "Note", width: "24%", wide: true }, { label: "Status" }]}
         rows={closes.map((c) => ({
-          id: c.id, name: c.staffName, cells: [c.staffName, fmtMoney(c.counted), fmtMoney(c.systemCash), <Differs key="d" by={c.difference} />, c.note, c.status === "closed" ? <span key="s" className="kc-word"><Sign kind="ok" size={18} />Closed</span> : "Reopened"],
+          id: c.id, name: c.staffName, cells: [<StaffName key="n" id={c.staffId} name={c.staffName} />, fmtMoney(c.counted), fmtMoney(c.systemCash), <Differs key="d" by={c.difference} />, c.note, c.status === "closed" ? <span key="s" className="kc-word"><Sign kind="ok" size={18} />Closed</span> : "Reopened"],
           body: (
             <>
               <Facts facts={[["Counted", fmtMoney(c.counted)], ["In the system", fmtMoney(c.systemCash)], ["Difference", c.difference ? fmtMoney(c.difference) : null], ["Note", c.note], ["Status", c.status === "closed" ? "Closed" : "Reopened"]]} />
@@ -243,7 +244,7 @@ export function FeeControlsCard({ controls, higherEd }: { controls: FeeControls;
           <Card title="Refund policy" className="w-full">
             <div className="flex items-end gap-2">
               <Fld label="Last date of admission" htmlFor={`${uid}-l`} className="flex-1"><Input required id={`${uid}-l`} type="date" value={last} onChange={(e) => setLast(e.target.value)} /></Fld>
-              <Btn className="bg-white!" disabled={pending || !last} onClick={() => run(() => setRefundPolicy(last), "Refund policy saved")}>Save</Btn>
+              <Btn disabled={pending || !last} onClick={() => run(() => setRefundPolicy(last), "Refund policy saved")}>Save</Btn>
             </div>
             <table className="kc-table mt-5 w-full">
               <thead><tr><th scope="col">UGC refund, from this date</th><th scope="col" className="text-right">Paid back</th></tr></thead>

@@ -8,10 +8,11 @@ import { Notice, Records, useAct } from "@/components/student/records";
 import { PickOne } from "@/components/lead/pick";
 import { Btn, Fld, IconBtn, Input, Note, Select } from "@/ui/parts";
 import { Choices, SidePanel } from "@/ui/kit";
+import { StaffFace, StaffName } from "@/ui/student-name";
 
 const PART: Record<string, string> = { theory: "Theory", practical: "Practical", tutorial: "Tutorial" };
 export type SetupCourse = { id: number; name: string; parts: string[]; count: string; minimum: number | null; partMin: Record<string, number>; byExams: boolean };
-export type PartTeacher = { id: number; staff: string; subject_id: number; component: string; batch: string | null };
+export type PartTeacher = { id: number; staff_id?: number; staff: string; subject_id: number; component: string; batch: string | null };
 type Say = (words: string) => void;
 
 function Parts({ c, say }: { c: SetupCourse; say: Say }) {
@@ -36,7 +37,7 @@ function Teachers({ c, sectionId, teachers, staff, batches, say }: { c: SetupCou
     <section className="space-y-3">
       <h3 className="ct-h2">Who takes a part</h3>
       {teachers.length > 0 && <ul className="space-y-1">{teachers.map((a) => (
-        <li key={a.id} className="flex items-center gap-3 rounded-[8px] bg-panel py-1 pl-4 pr-1"><span className="min-w-0 flex-1">{a.staff}<span className="block">{PART[a.component]}{a.batch ? `, batch ${a.batch}` : ""}</span></span>
+        <li key={a.id} className="flex items-center gap-3 rounded-[8px] bg-panel py-1 pl-4 pr-1"><span className="flex min-w-0 flex-1 items-center gap-3"><StaffFace id={a.staff_id} name={a.staff} /><span className="min-w-0">{a.staff}<span className="block">{PART[a.component]}{a.batch ? `, batch ${a.batch}` : ""}</span></span></span>
           <IconBtn icon="trash" label={`Remove ${a.staff}, ${PART[a.component]}`} disabled={pending} onClick={() => run(() => removePartAllotment(a.id), () => say(`${a.staff} removed.`))} /></li>))}</ul>}
       <PickOne label="Teacher" options={staff.map((x) => ({ value: String(x.id), label: x.name }))} value={who} onChange={setWho} />
       <div className="grid grid-cols-2 gap-4">
@@ -90,7 +91,7 @@ export function CourseSetup({ sectionId, courses, teachers, staff, batches, mini
       <Records<SetupCourse> title="Courses" rows={courses} page={40} none="No courses in this section yet." rowKey={(c) => String(c.id)} name={(c) => c.name} open={open} onOpen={setOpen}
         cols={[
           { head: "Course", lead: true, width: "34%", cell: (c) => c.name }, { head: "Parts", width: "22%", cell: parts },
-          { head: "Teachers of a part", cell: (c) => takes(c).map((a) => a.staff).join(", ") }, { head: "Attendance needed", width: "20%", cell: need },
+          { head: "Teachers of a part", cell: (c) => takes(c).length ? <span className="flex flex-col gap-1">{takes(c).map((a) => <StaffName key={a.id} id={a.staff_id} name={a.staff} size={24} />)}</span> : "" }, { head: "Attendance needed", width: "20%", cell: need },
         ]} />
       <SidePanel open={!!now} onClose={() => setOpen(null)} title={now?.name ?? ""}>
         {now && <div key={`${now.id}-${JSON.stringify(now)}`} className="space-y-8">

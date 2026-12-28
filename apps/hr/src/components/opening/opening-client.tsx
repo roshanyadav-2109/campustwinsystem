@@ -2,6 +2,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { checkOpening, openingChunk, startOpening, type OpeningErrors } from "@/app/(app)/opening/actions";
+import { keepImport, saveMatching, type KeptRow } from "@/app/(app)/import-actions";
+import { autoMatch, inParts, matchingMap, missingFields, readSheet, receivedCsv, splitRows, type Extra, type Field, type Sheet } from "@/lib/columns";
+import { downloadCsv } from "@/lib/download";
+import { ColumnMatch } from "@/components/import/column-match";
 import { btnGhost, btnPrimary, inputBase, inputCls, labelCls, Table, td } from "@/components/ui";
 
 type Row = { _row: string; code?: string; leave?: Record<string, string> } & Record<string, unknown>;
@@ -10,7 +14,6 @@ const CHUNK = 100;
 const MAX_ROWS = 5000;
 const BOM = String.fromCharCode(0xfeff);
 
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 // Column headings (and a few other names people use) for the fixed columns.
 const FIXED: [string, string[]][] = [
   ["code", ["Employee number", "Employee code", "Emp code", "code"]],
@@ -25,8 +28,6 @@ const FIXED: [string, string[]][] = [
   ["esi_oct_mar", ["ESI wage Oct-Mar", "ESI wage October to March", "esi_oct_mar"]],
   ["gross_oct_mar", ["Gross Oct-Mar", "Salary Oct-Mar", "Gross October to March", "gross_oct_mar"]],
 ];
-const HEADERS = new Map<string, string>();
-for (const [key, names] of FIXED) { HEADERS.set(norm(key), key); for (const n of names) HEADERS.set(norm(n), key); }
 
 // A small CSV reader: quotes, commas and new lines inside quotes.
 function parseCsv(text: string): string[][] {
@@ -59,11 +60,10 @@ function download(name: string, text: string) {
   a.href = url; a.download = name; a.click();
   URL.revokeObjectURL(url);
 }
-const cellText = (v: unknown) => (v === null || v === undefined || v instanceof Date ? "" : String(v).trim());
+type Phase = "idle" | "reading" | "matching" | "checked" | "importing" | "done";
+type Held = { line: number; raw: string[]; extras: Extra[] };
 
-type Phase = "idle" | "reading" | "checked" | "importing" | "done";
-
-export function OpeningClient({ leaveTypes, mayPay, mayLeave }: { leaveTypes: LeaveType[]; mayPay: boolean; mayLeave: boolean }) {
+export function OpeningClient({ leaveTypes, mayPay, mayLeave, remembered }: { leaveTypes: LeaveType[]; mayPay: boolean; mayLeave: boolean; remembered: Record<string, string> }) {
   const today = new Date();
   const [month, setMonth] = useState(`${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -76,11 +76,16 @@ export function OpeningClient({ leaveTypes, mayPay, mayLeave }: { leaveTypes: Le
   const [problem, setProblem] = useState<string | null>(null);
   const asOf = `${month}-01`;
 
+  const [sheet, setSheet] = useState<Sheet>({ headings: [], data: [] });
+  const [targets, setTargets] = useState<string[]>([]);
+  const [held, setHeld] = useState<Held[]>([]);
+  const [kept, setKept] = useState<KeptRow[]>([]);
   // Leave columns: the leave type's code, "Leave <code>" or its name.
-  const leaveHeads = new Map<string, string>();
-  for (const t of mayLeave ? leaveTypes : []) {
-    leaveHeads.set(norm(t.code), t.code); leaveHeads.set(norm("leave " + t.code), t.code); leaveHeads.set(norm(t.name), t.code);
-  }
+  const fields: Field[] = [
+    ...FIXED.map(([key, names]) => ({ key, label: names[0], required: key === "code", aliases: names })),
+    ...(mayLeave ? leaveTypes : []).map((t) => ({ key: `leave:${t.code}`, label: `Leave ${t.code}`, aliases: [t.code, t.name] })),
+  ];
+  const missing = missingFields(fields, targets);
 
   function template() {
     const heads = ["Employee number",
@@ -101,27 +106,31 @@ export function OpeningClient({ leaveTypes, mayPay, mayLeave }: { leaveTypes: Le
       } else if (/\.(csv|txt)$/i.test(file.name)) {
         table = parseCsv(await file.text());
       } else throw new Error("Upload an Excel file (.xlsx) or a CSV file. For an older .xls file, save it as .xlsx first.");
-      if (table.length < 2) throw new Error("The file has no rows. The first row must be the headings.");
-      const cols: ({ fixed: string } | { leave: string } | null)[] = (table[0] ?? []).map((h) => {
-        const n = norm(String(h ?? ""));
-        return HEADERS.has(n) ? { fixed: HEADERS.get(n)! } : leaveHeads.has(n) ? { leave: leaveHeads.get(n)! } : null;
+      const read = readSheet(table);
+      if (!read.data.length) throw new Error("The file has no rows. The first row must be the headings.");
+      if (read.data.length > MAX_ROWS) throw new Error(`A file can have up to ${MAX_ROWS} employees. Split it and import in parts.`);
+      if (read.headings.length > 400) throw new Error("The file has too many columns.");
+      setSheet(read);
+      setTargets(autoMatch(fields, read.headings, remembered));
+      setPhase("matching");
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : "The file could not be read.");
+      setPhase("idle");
+    }
+  }
+
+  async function check() {
+    setProblem(null); setPhase("reading");
+    try {
+      const split = splitRows(sheet, targets);
+      const parsed: Row[] = split.map((r) => {
+        const o: Row = { _row: String(r.line) };
+        for (const [k, v] of Object.entries(r.v)) {
+          if (k.startsWith("leave:")) (o.leave ??= {})[k.slice(6)] = v; else o[k] = v;
+        }
+        return o;
       });
-      if (!cols.some((c) => c && "fixed" in c && c.fixed === "code")) throw new Error("The headings must include Employee number. Download the template to see them all.");
-      const parsed: Row[] = [];
-      for (let i = 1; i < table.length; i++) {
-        const o: Row = { _row: String(i + 1) };
-        let any = false;
-        cols.forEach((c, ci) => {
-          if (!c) return;
-          const t = cellText(table[i][ci]);
-          if (!t) return;
-          any = true;
-          if ("fixed" in c) o[c.fixed] = t; else (o.leave ??= {})[c.leave] = t;
-        });
-        if (any) parsed.push(o);
-      }
-      if (!parsed.length) throw new Error("The file has no rows.");
-      if (parsed.length > MAX_ROWS) throw new Error(`A file can have up to ${MAX_ROWS} employees. Split it and import in parts.`);
+      setHeld(split.map((r) => ({ line: r.line, raw: r.raw, extras: r.extras })));
 
       // An employee number used twice in the file is caught by the database inside each chunk; across chunks here.
       const seen = new Map<string, number>();
@@ -145,7 +154,7 @@ export function OpeningClient({ leaveTypes, mayPay, mayLeave }: { leaveTypes: Le
       setPhase("checked");
     } catch (e) {
       setProblem(e instanceof Error ? e.message : "The file could not be read.");
-      setPhase("idle");
+      setPhase("matching");
     }
   }
 
@@ -167,7 +176,23 @@ export function OpeningClient({ leaveTypes, mayPay, mayLeave }: { leaveTypes: Le
       imported += res.imported ?? 0; failed += res.failed ?? 0; all.push(...(res.errors ?? []));
       setProgress(Math.min(100, Math.round(((i + CHUNK) / good.length) * 100)));
     }
-    setResult({ imported, failed, errors: all.sort((a, b) => a.row - b.row) });
+    // every row as received, with why it was left out, and the details of the columns we have no field for
+    const why = new Map<number, string>();
+    for (const e of [...errors, ...all]) if (e.row) why.set(e.row, e.message);
+    const stopped = all.find((e) => e.row === 0);
+    const sent = new Set(good.slice(0, imported + failed).map((r) => r._row));
+    const codes = new Map(rows.map((r) => [Number(r._row), String(r.code ?? "")]));
+    const keep: KeptRow[] = held.map((h) => {
+      const note = why.get(h.line) ?? (stopped && !sent.has(String(h.line)) ? stopped.message : undefined);
+      return { line: h.line, raw: h.raw, outcome: note ? "error" : "saved", note, code: codes.get(h.line), extras: h.extras };
+    });
+    setKept(keep);
+    for (const part of inParts(keep, 200)) {
+      const k = await keepImport(started.job, "opening", sheet.headings, targets, part);
+      if (k.error) { setProblem(`The extra columns were not all kept: ${k.error} Import the same file again.`); break; }
+    }
+    await saveMatching("opening", matchingMap(sheet.headings, targets));
+    setResult({ imported, failed: failed + errors.length, errors: [...errors, ...all].sort((a, b) => a.row - b.row) });
     setPhase("done");
   }
 
@@ -212,6 +237,18 @@ export function OpeningClient({ leaveTypes, mayPay, mayLeave }: { leaveTypes: Le
         {problem && <p role="alert" className="mt-3 text-[13px] text-cx-bad">{problem}</p>}
       </div>
 
+      {phase === "matching" && (
+        <div className="rounded-lg border border-cx-line bg-cx-card p-5">
+          <p className="mb-3 text-[14px] font-medium text-cx-text">Match the columns</p>
+          <ColumnMatch fields={fields} sheet={sheet} targets={targets} onChange={setTargets} />
+          {missing.length > 0 && <p role="alert" className="mt-3 text-[13px] text-cx-bad">Choose the column for {missing.map((m) => m.label).join(" and ")}.</p>}
+          <div className="mt-4 flex gap-2">
+            <button type="button" disabled={missing.length > 0} onClick={check} className={btnPrimary}>Check the rows</button>
+            <button type="button" onClick={() => { setPhase("idle"); setSheet({ headings: [], data: [] }); }} className={btnGhost}>Start again</button>
+          </div>
+        </div>
+      )}
+
       {phase === "checked" && (
         <div className="rounded-lg border border-cx-line bg-cx-card p-5">
           <p className="text-[14px] font-medium text-cx-text">4. Check and import</p>
@@ -225,6 +262,7 @@ export function OpeningClient({ leaveTypes, mayPay, mayLeave }: { leaveTypes: Le
           )}
           <div className="mt-4 flex gap-2">
             <button type="button" disabled={!okCount} onClick={run} className={btnPrimary}>Import {okCount} row{okCount === 1 ? "" : "s"}</button>
+            <button type="button" onClick={() => setPhase("matching")} className={btnGhost}>Change matching</button>
             <button type="button" onClick={() => { setPhase("idle"); setRows([]); }} className={btnGhost}>Start again</button>
           </div>
         </div>
@@ -242,6 +280,11 @@ export function OpeningClient({ leaveTypes, mayPay, mayLeave }: { leaveTypes: Le
         <div className="rounded-lg border border-cx-line bg-cx-card p-5" role="status">
           <p className="text-[14px] font-medium text-cx-text">Done</p>
           <p className="mt-1 text-[13.5px] text-cx-text-2"><strong>{result.imported}</strong> row{result.imported === 1 ? "" : "s"} saved{result.failed ? `, ${result.failed} not saved` : ""}.</p>
+          {problem && <p role="alert" className="mt-2 text-[13px] text-cx-bad">{problem}</p>}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" className={btnGhost} onClick={() => downloadCsv("received.csv", receivedCsv(sheet.headings, kept))}>What we received</button>
+            {kept.some((k) => k.note) && <button type="button" className={btnGhost} onClick={() => downloadCsv("left-out.csv", receivedCsv(sheet.headings, kept, true))}>What was left out</button>}
+          </div>
           {result.errors.length > 0 && (
             <div className="mt-3 space-y-2">{errorTable(result.errors)}<button type="button" onClick={() => errorsCsv(result.errors)} className={btnGhost}>Download this list</button></div>
           )}

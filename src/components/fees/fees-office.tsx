@@ -478,7 +478,7 @@ export function StudentCredit({ studentId, credit, hasOpen }: { studentId: numbe
     <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2">
       <span><b className="tabular-nums">{fmtMoney(credit)}</b> credit. {hasOpen ? "It can pay the open bills." : "Refund it from the bill that holds it."}</span>
       {hasOpen && (
-        <Btn size={28} className="bg-white!" disabled={pending} onClick={() => start(async () => {
+        <Btn size={28} disabled={pending} onClick={() => start(async () => {
           const res = await moveStudentCredit(studentId);
           setMsg(res.ok ? { ok: true, text: "Used on the open bills" } : { ok: false, text: res.error });
         })}>Use on open bills</Btn>

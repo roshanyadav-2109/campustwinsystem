@@ -7,8 +7,9 @@ import { Checkbox, ConfirmDialog, StateButton } from "@/ui/kit";
 import { Facts, PanelButton, Records, useClosePanel } from "@/components/student/record-list";
 import { day, State, useAct } from "@/components/student/records";
 import { findStudents, seenPrivateNotice, sendPrivateNotice, takeBackPrivateNotice, type FoundStudent } from "@/app/dashboard/announcements/private-actions";
+import { StaffName, StudentName } from "@/ui/student-name";
 
-export type PrivateNotice = { id: number; as: "sender" | "head" | "student" | "guardian"; title: string; body: string; sent: string; parents: boolean; taken_back: boolean; student: string; number: string | null; from: string | null;
+export type PrivateNotice = { id: number; as: "sender" | "head" | "student" | "guardian"; title: string; body: string; sent: string; parents: boolean; taken_back: boolean; student: string; student_id?: number; number: string | null; from: string | null; from_id?: number | null;
   read: boolean | null; student_read: string | null; parent_read: string | null };
 
 export function PrivateNotices({ items, staff }: { items: PrivateNotice[]; staff: boolean }) {
@@ -22,12 +23,12 @@ export function PrivateNotices({ items, staff }: { items: PrivateNotice[]; staff
       columns={[{ label: "Date", width: "13%" }, { label: "Notice" }, ...(many ? [{ label: "Student", width: "20%" }] : []), { label: "From", width: "17%" }, { label: "Status", width: "15%" }]}
       rows={items.map((n) => ({
         id: n.id, name: n.title, find: `${n.body} ${n.student} ${n.from ?? ""}`,
-        cells: [day(n.sent), isNew(n) ? <b key="t" className="font-semibold">{n.title}</b> : n.title, ...(many ? [n.student] : []), n.from ?? "",
+        cells: [day(n.sent), isNew(n) ? <b key="t" className="font-semibold">{n.title}</b> : n.title, ...(many ? [<StudentName key="st" id={n.student_id} name={n.student} />] : []), n.from ? <StaffName key="f" id={n.from_id} name={n.from} /> : "",
           staff ? (n.taken_back ? "Taken back" : n.student_read ? "Read" : "Not read yet") : isNew(n) ? <b key="s" className="font-semibold">New</b> : "Read"],
         body: (
           <>
             <p className="whitespace-pre-wrap">{n.body}</p>
-            <Facts facts={[["Student", many && n.student], ["Number", n.number], ["From", n.from], ["Sent", day(n.sent)], ["Seen by", staff ? (n.parents ? "Student and parents" : "Student only") : null],
+            <Facts facts={[["Student", many && <StudentName key="st" id={n.student_id} name={n.student} />], ["Number", n.number], ["From", n.from && <StaffName key="f" id={n.from_id} name={n.from} />], ["Sent", day(n.sent)], ["Seen by", staff ? (n.parents ? "Student and parents" : "Student only") : null],
               ["Student read it", staff && !n.taken_back && (n.student_read ? <State key="s" kind="ok" word={day(n.student_read)} full /> : "Not yet")], ["Parent read it", staff && n.parents && !n.taken_back && (n.parent_read ? <State key="p" kind="ok" word={day(n.parent_read)} full /> : "Not yet")], ["Status", n.taken_back && "Taken back"]]} />
           </>
         ),

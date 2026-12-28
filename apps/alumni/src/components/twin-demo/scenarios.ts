@@ -10,17 +10,24 @@ export type TwinCtx = {
   place?: string;
 };
 
+/** text: what it says, several ways with | between them */
 export type Target = { twin?: string; sel?: string; text?: string; within?: string };
 export type When = { exists?: Target; missing?: Target; path?: string };
 export type Step =
   | { do: "go"; path: string; say?: string; when?: When }
   | { do: "wait"; for: Target; say?: string; when?: When; ms?: number }
   | { do: "click"; target: Target; say?: string; when?: When }
-  | { do: "type"; target: Target; text: string; say?: string; when?: When }
+  | { do: "type"; target: Target; text: string; /** press Enter after it, for a search */ enter?: boolean; say?: string; when?: When }
   | { do: "choose"; target: Target; value: string; say?: string; when?: When }
   | { do: "check"; target: Target; on: boolean; say?: string; when?: When }
   | { do: "attach"; target: Target; file: string; name: string; mime: string; rewrite?: "sections" | "codes"; say?: string; when?: When }
   | { do: "look"; target: Target; say?: string; when?: When }
+  /** a tab or link on the open page that says it better than the page itself ("unpaid fees" on Fees); nothing better: it stays */
+  | { do: "dig"; words: string[]; than: number; say?: string; when?: When }
+  /** reads the open page: its headings and first figures become the lines it says, and {{found}} in `done` */
+  | { do: "read"; max: number; say?: string; when?: When }
+  /** the last press is the person's: the button is marked and the page is theirs */
+  | { do: "hand"; target: Target; say: string; when?: When }
   | { do: "say"; say: string; when?: When }
   | { do: "pause"; ms: number; say?: string; when?: When };
 
@@ -34,7 +41,7 @@ export function agentScenario(c: TwinCtx): Scenario | null {
     const settingSay = he ? "and set the minimum attendance to 75 percent" : "and let students apply for leave themselves";
     return {
       id: "ct-office",
-      title: "Office agent",
+      title: "Adding the new students",
       spoken: `Add the 30 new students from this admission sheet, give them roll numbers, ${settingSay}.`,
       steps: [
         { do: "go", path: "/dashboard/settings/import", say: "Opening Settings, Data import" },
@@ -54,7 +61,7 @@ export function agentScenario(c: TwinCtx): Scenario | null {
         ] : [
           { do: "go", path: "/dashboard/settings/student-menu", say: "Opening Settings, Student menu" } as Step,
           { do: "check", target: { sel: "#sm-leave" }, on: true, say: "Letting students apply for leave themselves" } as Step,
-          { do: "click", target: { twin: "student-menu-save" }, say: "Saving the student menu" } as Step,
+          { do: "click", target: { twin: "student-menu-save" }, say: "Saving the student menu", when: { exists: { twin: "student-menu-save" } } } as Step,
           { do: "wait", for: { sel: "main [role=status]" }, ms: 8000 } as Step,
         ]),
         { do: "go", path: "/dashboard/students", say: "Opening the student list to show the new admissions" },
@@ -65,7 +72,7 @@ export function agentScenario(c: TwinCtx): Scenario | null {
   if (c.product === "finance") {
     return {
       id: "fin-bank",
-      title: "Finance agent",
+      title: "Matching the bank statement",
       spoken: "Import the November bank statement and match it to the books.",
       steps: [
         { do: "go", path: "/bank", say: "Opening Bank accounts" },
@@ -90,30 +97,24 @@ export function agentScenario(c: TwinCtx): Scenario | null {
   if (c.product === "hr" && (c.role === "admin" || c.role === "owner")) {
     return {
       id: "hr-payroll",
-      title: "HR agent",
+      title: "Attendance and salary",
       spoken: "Take this month's punch file from the gate machine, update attendance, and run payroll for November.",
       steps: [
-        { do: "go", path: "/attendance/import", say: "Opening Attendance, Import punches" },
+        { do: "go", path: "/attendance/import", say: "Opening Import punches" },
         { do: "attach", target: { sel: "#pf" }, file: "/demo-files/november-punches.csv", name: "Gate machine Nov 2026.csv", mime: "text/csv", rewrite: "codes", say: "Attaching the punch file from the gate machine" },
         { do: "wait", for: { twin: "punch-run" }, ms: 15000, say: "Matching employee codes and punch times" },
         { do: "type", target: { sel: "#c-label" }, text: "Main gate machine, November", say: "Naming the import" },
         { do: "click", target: { twin: "punch-run" }, say: "Importing the punches and working out each day" },
         { do: "wait", for: { text: "Done.", within: "[role=status]" }, ms: 90000 },
-        { do: "go", path: "/payroll", say: "Opening Payroll" },
+        { do: "go", path: "/payroll", say: "Opening Salary" },
         { do: "type", target: { sel: "#run-start" }, text: "2026-11-01", when: { exists: { sel: "#run-start" } } },
         { do: "click", target: { text: "Start run", within: "main button[type=submit]" }, say: "Starting the November run", when: { exists: { sel: "#run-month" } } },
         { do: "pause", ms: 6000 },
         { do: "click", target: { text: "Open", within: "main a" }, say: "Opening the November run", when: { path: "^/payroll/?$" } },
         { do: "wait", for: { sel: "main h1" }, ms: 15000 },
       ],
-      done: "Done. Attendance is updated from the machine and the November payroll is calculated for checking.",
+      done: "Done. Attendance is updated from the machine and the November salary is calculated for checking.",
     };
   }
   return null;
-}
-
-export function agentUnavailable(c: TwinCtx): string {
-  if (c.product === "campustwin") return "In this demo Twin Agent works for the Office login. Switch the role to Office to watch it add students from an admission sheet.";
-  if (c.product === "hr") return "In this demo Twin Agent works for the HR admin. Switch the role to HR admin to watch it import punches and run payroll.";
-  return "In this demo Twin Agent works in CampusTwin (Office), Finance and HRMS.";
 }

@@ -46,12 +46,12 @@ export default async function PrintCoupons({ searchParams }: { searchParams: Pro
         <div className="grid grid-cols-3 gap-0">
           {rows.map((r) => (
             <div key={r.id} className="break-inside-avoid border border-dashed border-neutral-500 p-2.5">
-              <p className="truncate text-[10px] uppercase tracking-wide">{school} · {s.mess!.name}</p>
+              <p className="truncate text-[10px] uppercase tracking-wide">{school}, {s.mess!.name}</p>
               <div className="mt-1.5 flex gap-2">
                 {r.photo && /^https:\/\//.test(r.photo) ? <img src={r.photo} alt="" className="h-14 w-11 shrink-0 object-cover" /> : null}
                 <div className="min-w-0">
                   <p className="truncate text-[13px] font-semibold">{r.name}{r.guests && r.guests > 1 ? ` (${r.guests})` : ""}</p>
-                  <p className="truncate">{r.student_id ? [r.roll ? `Roll ${r.roll}` : r.admission_no, r.class_label].filter(Boolean).join(" · ") : "Guest"}</p>
+                  <p className="truncate">{r.student_id ? [r.roll ? `Roll ${r.roll}` : r.admission_no, r.class_label].filter(Boolean).join(", ") : "Guest"}</p>
                   {r.room ? <p className="truncate">{r.room}</p> : null}
                 </div>
               </div>
@@ -75,7 +75,7 @@ export default async function PrintCoupons({ searchParams }: { searchParams: Pro
         return (
           <section key={d} className="pb mb-6">
             <header className="mb-2 flex items-end justify-between border-b border-black pb-1">
-              <p className="text-[15px] font-semibold">{school} · {s.mess!.name}</p>
+              <p className="text-[15px] font-semibold">{school}, {s.mess!.name}</p>
               <p className="text-[15px] font-semibold">{fmtShort(d)}</p>
             </header>
             <table className="w-full border-collapse">
@@ -88,7 +88,7 @@ export default async function PrintCoupons({ searchParams }: { searchParams: Pro
                       <td className="py-1.5 pr-2">
                         <div className="flex items-center gap-2">
                           {p.photo && /^https:\/\//.test(p.photo) ? <img src={p.photo} alt="" className="h-10 w-8 object-cover" /> : null}
-                          <div><p className="font-semibold">{p.name}</p><p>{p.student_id ? [p.roll ? `Roll ${p.roll}` : p.admission_no, p.room].filter(Boolean).join(" · ") : "Guest"}</p></div>
+                          <div><p className="font-semibold">{p.name}</p><p>{p.student_id ? [p.roll ? `Roll ${p.roll}` : p.admission_no, p.room].filter(Boolean).join(", ") : "Guest"}</p></div>
                         </div>
                       </td>
                       {MEALS.map(([k, , bit]) => {

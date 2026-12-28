@@ -4,7 +4,7 @@ export type Person = { staff_id: number | null; name: string; role: string };
 export type Item = {
   id: number; kind: Kind; sub: string | null; title: string; place: string | null; on_date: string; ends_on: string | null; status: string | null; doi: string | null; issn: string | null; isbn: string | null;
   indexing: string[]; number: string | null; level: string | null; amount: number | null; scholar_name: string | null; link: string | null; state: "waiting" | "confirmed" | "returned"; note: string | null;
-  department_id: number | null; department: string | null; has_proof: boolean; mine: boolean; can_decide: boolean; can_change: boolean; money: boolean; entered: string | null; decided: string | null; people: Person[];
+  department_id: number | null; department: string | null; has_proof: boolean; mine: boolean; can_decide: boolean; can_change: boolean; money: boolean; entered: string | null; entered_id?: number | null; decided: string | null; decided_id?: number | null; people: Person[];
 };
 export type Setup = { me: number; all: boolean; money: boolean; department: number | null; heads: number[]; can_cell: boolean; cell: number[]; departments: { id: number; name: string }[]; staff: { id: number; name: string }[] };
 export type Count = { year: string; kind: Kind; sub: string | null; department: string | null; records: number; indexed: number; amount: number | null };

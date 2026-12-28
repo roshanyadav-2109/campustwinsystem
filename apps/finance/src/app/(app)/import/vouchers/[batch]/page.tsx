@@ -8,6 +8,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { cancelImport } from "../../actions";
 import { mapVchLedger } from "../actions";
 import { VoucherSteps } from "./vch-steps";
+import { ReceivedButton } from "@/components/import/received-button";
 
 export const metadata = { title: "Voucher import review" };
 type B = { id: number; file_name: string | null; status: string; source_format: string | null; layout: string | null; counts: Record<string, number> };
@@ -22,6 +23,7 @@ export default async function VoucherImportReview({ params }: { params: Promise<
   const { data: b } = await l.from("import_batch").select("id, file_name, status, source_format, layout, counts").eq("org_id", org.id).eq("kind", "csv_vouchers").eq("id", Number(batch)).maybeSingle();
   if (!b) notFound();
   const bt = b as B;
+  const { data: kf } = await l.from("kept_file").select("id").eq("org_id", org.id).eq("batch_id", bt.id).order("id", { ascending: false }).limit(1).maybeSingle();
   const [{ data: rowsData }, { data: missing }, { data: accs }] = await Promise.all([
     l.from("import_row").select("id, row_no, data, status, error").eq("batch_id", bt.id).eq("kind", "voucher").order("row_no").limit(400),
     l.from("import_vline").select("ledger").eq("batch_id", bt.id).is("account_id", null).neq("ledger", "").limit(2000),
@@ -37,6 +39,7 @@ export default async function VoucherImportReview({ params }: { params: Promise<
   return (
     <div className="space-y-4">
       <PageHeader title="Voucher import review" sub={`${bt.file_name ?? ""}, ${bt.source_format}, ${bt.status === "staged" ? "waiting for your confirmation" : bt.status}`}>
+        {kf && <ReceivedButton file={Number(kf.id)} />}
         <Link href="/import/vouchers" className={btnGhost}>Voucher imports</Link>
       </PageHeader>
       <div className={kpiStrip}>

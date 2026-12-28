@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { purCtx, PUR_TABS, PO_STATUS, PO_TONE, staffNames, num } from "@/lib/purchase/data";
-import { SectionTabs, money, qty } from "@/lib/library/ui";
+import { purCtx, PO_STATUS, PO_TONE, staffNames, num } from "@/lib/purchase/data";
+import { money, qty } from "@/lib/library/ui";
 import { PageHeader, Section, Table, td, inputCls, labelCls, btnGhost, Status } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { CallForm, GrnForm } from "@/lib/purchase/forms";
@@ -33,25 +33,24 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const due = lines.map((l) => ({ id: num(l.id), description: l.description, unit: l.unit, due: Math.round((num(l.qty) - num(l.received_qty)) * 100) / 100, itemId: l.item_id == null ? null : num(l.item_id) })).filter((l) => l.due > 0);
   return (
     <>
-      <PageHeader title={p.po_no} sub={`${vn.data?.name ?? ""}. For request ${rq.data?.req_no ?? ""}.`}>
+      <PageHeader show title={p.po_no} sub={`${vn.data?.name ?? ""}. For request ${rq.data?.req_no ?? ""}.`}>
         <Status tone={PO_TONE[p.status] ?? "off"}>{PO_STATUS[p.status] ?? p.status}</Status>
         <Link href={`/print/po/${id}`} target="_blank" className={btnGhost}>Print</Link>
       </PageHeader>
-      <SectionTabs items={PUR_TABS} at="/inventory/orders" qs="" />
       <div className="grid gap-4">
         <Section flush>
           <Table head={[{ label: "Item" }, { label: "Ordered", right: true }, { label: "Rate", right: true }, { label: "GST", right: true }, { label: "Amount", right: true }, { label: "Received", right: true }]}>
             {lines.map((l) => (
               <tr key={l.id}>
                 <td className={td}><span className="font-medium text-cx-text">{l.description}</span></td>
-                <td className={`${td} text-right tabular-nums`}>{qty(l.qty)} {l.unit}</td>
-                <td className={`${td} text-right tabular-nums`}>{money(l.rate)}</td>
-                <td className={`${td} text-right tabular-nums`}>{num(l.gst_percent)}%</td>
-                <td className={`${td} text-right tabular-nums`}>{money(l.amount)}</td>
-                <td className={`${td} text-right tabular-nums`}>{qty(l.received_qty)}{num(l.rejected_qty) ? <span className="block text-[12px] text-cx-muted">{qty(l.rejected_qty)} rejected</span> : null}</td>
+                <td className={`${td} tabular-nums`}>{qty(l.qty)} {l.unit}</td>
+                <td className={`${td} tabular-nums`}>{money(l.rate)}</td>
+                <td className={`${td} tabular-nums`}>{num(l.gst_percent)}%</td>
+                <td className={`${td} tabular-nums`}>{money(l.amount)}</td>
+                <td className={`${td} tabular-nums`}>{qty(l.received_qty)}{num(l.rejected_qty) ? <span className="block text-[12px] text-cx-muted">{qty(l.rejected_qty)} rejected</span> : null}</td>
               </tr>
             ))}
-            <tr><td className={`${td} font-medium text-cx-text`} colSpan={4}>Total with GST</td><td className={`${td} text-right font-medium tabular-nums text-cx-text`}>{money(p.total)}</td><td className={td} /></tr>
+            <tr><td className={`${td} font-medium text-cx-text`} colSpan={4}>Total with GST</td><td className={`${td} font-medium tabular-nums text-cx-text`}>{money(p.total)}</td><td className={td} /></tr>
           </Table>
           <p className="px-5 pb-3 text-[13px] text-cx-muted">Subtotal {money(p.subtotal)}, GST {money(p.tax_total)}.{p.delivery_date ? ` Delivery by ${fmtDate(p.delivery_date)}.` : ""}{p.ship_to ? ` Ship to ${p.ship_to}.` : ""}{p.delivery_terms ? ` ${p.delivery_terms}` : ""}{p.payment_terms ? ` Payment: ${p.payment_terms}.` : ""}</p>
         </Section>

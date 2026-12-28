@@ -8,6 +8,7 @@ import { Facts, usePanelOpen } from "@/components/student/record-list";
 import { Notice, Records, State, useAct } from "@/components/student/records";
 import { Btn, FilterDate, Note, PageHead } from "@/ui/parts";
 import { Insight, InsightRow, Radio, SidePanel } from "@/ui/kit";
+import { StaffName } from "@/ui/student-name";
 
 export type Need = { slot_id: number; period_no: number; period_label: string | null; start_time: string | null; end_time: string | null; section_label: string; subject: string | null;
   absent_staff_id: number; absent_name: string; substitute_id: number | null; substitute_name: string | null; substitution_id: number | null };
@@ -69,11 +70,11 @@ export function SubstitutionBoard({ date, needs }: { date: string; needs: Need[]
       <Records<Need> title="Lessons" rows={rows} page={30} none="No substitutes are needed on this day." rowKey={(n) => String(n.slot_id)} name={(n) => `${n.section_label}, ${period(n)}`} open={open} onOpen={setOpen}
         cols={[
           { head: "Period", width: "13%", cell: period }, { head: "Time", width: "15%", cell: time }, { head: "Class", lead: true, width: "15%", cell: (n) => n.section_label }, { head: "Subject", cell: (n) => n.subject ?? "" },
-          { head: "Teacher away", width: "19%", cell: (n) => n.absent_name }, { head: "Substitute", width: "19%", cell: (n) => (n.substitute_id ? n.substitute_name : <State kind="act" word="Nobody yet" />) },
+          { head: "Teacher away", width: "19%", cell: (n) => <StaffName id={n.absent_staff_id} name={n.absent_name} /> }, { head: "Substitute", width: "19%", cell: (n) => (n.substitute_id ? <StaffName id={n.substitute_id} name={n.substitute_name ?? ""} /> : <State kind="act" word="Nobody yet" />) },
         ]} />
       <SidePanel open={!!now} onClose={() => setOpen(null)} title={now ? `${now.section_label}, ${period(now)}` : ""}>
         {now && <div key={`${now.slot_id}-${now.substitute_id}`} className="space-y-6">
-          <Facts facts={[["Time", time(now)], ["Subject", now.subject], ["Teacher away", now.absent_name], ["Substitute", now.substitute_name]]} />
+          <Facts facts={[["Time", time(now)], ["Subject", now.subject], ["Teacher away", <StaffName key="a" id={now.absent_staff_id} name={now.absent_name} />], ["Substitute", now.substitute_id && <StaffName key="s" id={now.substitute_id} name={now.substitute_name ?? ""} />]]} />
           <Choose n={now} date={date} onDone={(text) => setSaid({ ok: true, text })} />
         </div>}
       </SidePanel>

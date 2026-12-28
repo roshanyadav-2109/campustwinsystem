@@ -1,6 +1,7 @@
 "use client";
 // A live quiz in class (1136): the teacher shows one question at a time on the classroom screen, students answer on their phones.
 // The live signal says "something changed" and the screen re-reads; without the live service it asks every few seconds.
+import { StudentName } from "@/ui/student-name";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { bankList, type BankQ } from "@/app/dashboard/tests/proctor-actions";
@@ -9,7 +10,7 @@ import type { HostView, LiveQuestion, LiveView, QuizRow } from "@/components/tes
 import { Facts, PanelButton, Records, type RecordRow } from "@/components/student/record-list";
 import { useLive } from "@/lib/live";
 import { Btn, Empty, Fld, Input, Note, PageHead, Select } from "@/ui/parts";
-import { Checkbox } from "@/ui/kit";
+import { Checkbox, Sign } from "@/ui/kit";
 import { day } from "@/components/student/records";
 
 type Pair = { section_id: number; subject_id: number; label: string; subject: string };
@@ -104,12 +105,12 @@ function Question({ q, chose, picked, onPick }: { q: LiveQuestion; chose?: numbe
       <ul className="mt-6 grid gap-3 sm:grid-cols-2">
         {q.options.map((o, i) => {
           const right = q.answer?.includes(i), mine = picked?.includes(i);
-          const look = `relative flex min-h-14 w-full items-center gap-3 overflow-hidden rounded-[8px] px-4 py-3 text-left text-[17px] ${right ? "bg-[#dff5e6] font-semibold" : mine ? "bg-[#dbeafe] font-semibold" : "bg-panel"}`;
+          const look = `relative flex min-h-14 w-full items-center gap-3 overflow-hidden rounded-[8px] px-4 py-3 text-left text-[17px] ${right ? "bg-[#dff5e6] font-semibold" : mine ? `${q.answer ? "bg-[#fde3e3]" : "bg-[#dbeafe]"} font-semibold` : "bg-panel"}`;
           const inside = <>
             {chose && <span aria-hidden className={`absolute inset-y-0 left-0 ${right ? "bg-[#a7e3bb]" : "bg-[#dadada]"}`} style={{ width: `${(100 * (chose[i] ?? 0)) / most}%`, opacity: 0.55 }} />}
             <span className="relative w-6 shrink-0 font-semibold">{String.fromCharCode(65 + i)}</span><span className="relative min-w-0 flex-1 break-words">{o}</span>
             {chose && <span className="relative tabular-nums font-semibold">{chose[i] ?? 0}</span>}
-            {(right || (mine && q.answer)) && <span className="sr-only">{right ? "Right answer" : "Your answer"}</span>}
+            {(right || (mine && q.answer)) && <span className="relative"><Sign kind={right ? "ok" : "no"} size={21} label={right ? "Right answer" : "Your answer, not right"} /></span>}
           </>;
           return <li key={i}>{onPick ? <button type="button" aria-pressed={!!mine} className={`${look} hover:brightness-95`} onClick={() => onPick(i)}>{inside}</button> : <div className={look}>{inside}</div>}</li>;
         })}
@@ -138,8 +139,8 @@ export function LiveHost({ first }: { first: HostView }) {
       </PageHead>
       {problem && <Note ok={false}>{problem}</Note>}
       {v.state === "ready" ? (
-        <section className="max-w-[640px] rounded-[8px] bg-panel p-6">
-          <h2 className="mb-2 text-[18px] font-semibold">Ask the class to open Tests, then Join live quiz</h2>
+        <section className="exam-step">
+          <h2>Ask the class to open Tests, then Join live quiz</h2>
           <p>{v.total} question{v.total === 1 ? "" : "s"}, {v.seconds} seconds each, {v.class} student{v.class === 1 ? "" : "s"} in the class.</p>
         </section>
       ) : v.state === "ended" ? <Result v={v} /> : v.question && (
@@ -167,7 +168,7 @@ function Result({ v }: { v: HostView }) {
       </section>
       <section aria-label="Students">
         <table className="kc-table w-full text-left"><thead><tr><th>Student</th><th className="w-[130px]">Right</th></tr></thead>
-          <tbody>{students.map((s) => <tr key={s.id}><td>{s.name}</td><td className="tabular-nums">{s.right} of {asked.length}</td></tr>)}</tbody></table>
+          <tbody>{students.map((s) => <tr key={s.id}><td><StudentName id={s.id} name={s.name} /></td><td className="tabular-nums">{s.right} of {asked.length}</td></tr>)}</tbody></table>
       </section>
     </div>
   );
@@ -199,7 +200,7 @@ export function LiveJoin({ first }: { first: LiveView | null }) {
     <div>
       <PageHead title={v?.title ?? "Live quiz"} back={{ href: "/dashboard/tests", label: "Tests" }} />
       {!v ? <Empty icon="classes" title="No quiz is running" line="It opens here when your teacher starts it." /> : v.state === "ended" ? (
-        <section className="max-w-[540px] rounded-[8px] bg-panel p-6"><h2 className="mb-1 font-semibold">The quiz is over</h2><p className="text-[32px] font-semibold tabular-nums">{v.right} <span className="text-[17px] font-normal">right of {v.total}</span></p></section>
+        <section className="exam-step"><Sign kind="ok" size={48} /><h2>The quiz is over</h2><p className="big-score">{v.right}<small> / {v.total}</small></p><p>right answers</p><div className="exam-step-end"><Btn href="/dashboard/tests">Back to tests</Btn></div></section>
       ) : v.question && (
         <>
           <div className="mb-5 flex flex-wrap gap-x-8 gap-y-1"><p>Question <b className="tabular-nums">{v.seq}</b> of {v.total}</p>{v.state === "open" && <p className={left <= 5 ? "text-down" : ""}>{left > 0 ? <><b className="tabular-nums">{left}</b> seconds left</> : <b>Time is up</b>}</p>}<p><b className="tabular-nums">{v.right}</b> right so far</p></div>
@@ -208,7 +209,7 @@ export function LiveJoin({ first }: { first: LiveView | null }) {
             {canAnswer && v.question.kind === "multi" && <Btn kind="primary" disabled={pending || !picked.length} onClick={() => send(picked)}>{pending ? "Sending" : "Send my answer"}</Btn>}
             {problem && <Note ok={false}>{problem}</Note>}
             {v.state === "open" && mine && <p className="font-semibold">Answer sent. Wait for your teacher.</p>}
-            {v.state === "shown" && <p className={`font-semibold ${v.correct ? "text-up" : mine ? "text-down" : ""}`}>{v.correct ? "Right" : mine ? "Not right" : "You did not answer"}</p>}
+            {v.state === "shown" && <p className={`flex items-center gap-2 text-[18px] font-semibold ${v.correct ? "text-up" : mine ? "text-down" : ""}`}>{(v.correct || mine) && <Sign kind={v.correct ? "ok" : "no"} size={21} />}{v.correct ? "Right" : mine ? "Not right" : "You did not answer"}</p>}
           </div>
         </>
       )}

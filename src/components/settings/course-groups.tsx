@@ -1,6 +1,7 @@
 "use client";
 // Two parts of Programmes and courses: the specialisations of each programme with their own compulsory courses (1120), and the rules
 // that place students into course groups by themselves (1121). A row opens at the side.
+import { StudentFace } from "@/ui/student-name";
 import { useEffect, useState } from "react";
 import { Btn } from "@/ui/parts";
 import { Checkbox, ConfirmDialog } from "@/ui/kit";
@@ -116,7 +117,7 @@ function PlaceStudents({ act, what, programme, target, names, title, put, take }
       {shown.length === 0 ? <p>No students here.</p> : (
         <div className="max-h-[340px] overflow-y-auto rounded-[8px] bg-panel px-4 py-2">
           <Checkbox label={`All ${shown.length}`} checked={all} some={!all && shown.some((r) => picked.includes(r.student_id))} onChange={() => setPicked(all ? [] : shown.slice(0, 500).map((r) => r.student_id))} />
-          {shown.slice(0, 500).map((r) => <Checkbox key={r.student_id} label={`${r.name}, ${r.section}${word(r) ? `, ${word(r)}` : ""}`} checked={picked.includes(r.student_id)} onChange={() => setPicked((l) => (l.includes(r.student_id) ? l.filter((x) => x !== r.student_id) : [...l, r.student_id]))} />)}
+          {shown.slice(0, 500).map((r) => <span key={r.student_id} className="flex items-center gap-3"><StudentFace id={r.student_id} name={r.name} size={24} /><Checkbox label={`${r.name}, ${r.section}${word(r) ? `, ${word(r)}` : ""}`} checked={picked.includes(r.student_id)} onChange={() => setPicked((l) => (l.includes(r.student_id) ? l.filter((x) => x !== r.student_id) : [...l, r.student_id]))} /></span>)}
         </div>
       )}
       <Problem act={act} className="mt-3" />

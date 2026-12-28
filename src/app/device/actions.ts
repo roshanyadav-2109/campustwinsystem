@@ -4,13 +4,14 @@ import { safeNext } from "@/lib/safe-next";
 import { coreClient } from "@/lib/auth/core-client";
 import { currentPerson } from "@/lib/auth/second-step";
 import { needsDeviceName } from "@/lib/auth/fingerprint-scope";
-import { currentDeviceHash, devicesOf, markDeviceOk, type DeviceRow } from "@/lib/auth/device";
+import { currentDeviceHash, devicesOf, markDeviceOk, myDeviceList, sessionAlive, type MyDevice } from "@/lib/auth/device";
 import { logSignInAttempt } from "@/lib/access-log";
 
 type Fail = { ok: false; error: string };
 const NO: Fail = { ok: false, error: "Sign in again to continue." };
 
-async function me() { const p = await currentPerson(); return p && p.done && p.sessionId ? p : null; }
+// (a device signed out from another place can do nothing here, even while its page is still open)
+async function me() { const p = await currentPerson(); return p && p.done && p.sessionId && (await sessionAlive(p.sessionId)) ? p : null; }
 async function thisDevice(userId: string): Promise<string | null> {
   const h = await currentDeviceHash();
   if (!h) return null;
@@ -44,10 +45,10 @@ export async function skipDevice(next: string): Promise<{ ok: true; to: string }
 }
 
 // ---------------------------------------------------------------- My devices
-export async function myDevices(): Promise<{ ok: true; devices: DeviceRow[] } | Fail> {
+export async function myDevices(): Promise<{ ok: true; devices: MyDevice[] } | Fail> {
   const p = await me();
   if (!p) return NO;
-  return { ok: true, devices: await devicesOf(p.id, await currentDeviceHash()) };
+  return { ok: true, devices: await myDeviceList(p.id) };
 }
 export async function renameDevice(id: string, name: string): Promise<{ ok: true } | Fail> {
   const p = await me();

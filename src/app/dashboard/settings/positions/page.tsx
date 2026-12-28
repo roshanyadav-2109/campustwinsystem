@@ -15,7 +15,7 @@ export default async function RolesAndPositions() {
     supabase.from("programme" as never).select("id, code, name").order("name"),
     supabase.from("staff").select("id, full_name").order("full_name"),
     supabase.from("staff_position" as never).select("id, staff_id, title_id, unit_id, department_id, programme_id, starts_on, ends_on, acting").order("starts_on", { ascending: false }).limit(1000),
-    supabase.from("position_log" as never).select("at, action, detail, staff:staff_id(full_name), by:by_staff(full_name)").order("at", { ascending: false }).limit(30),
+    supabase.from("position_log" as never).select("at, action, detail, staff:staff_id(id, full_name), by:by_staff(id, full_name)").order("at", { ascending: false }).limit(30),
     supabase.rpc("org_chart" as never),
     getSetupRoles(),
     supabase.rpc("exam_cell_account_info" as never),

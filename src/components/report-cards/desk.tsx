@@ -10,6 +10,7 @@ import { Notice, Records, useAct } from "@/components/student/records";
 import { downloadPdf } from "@/lib/pdf";
 import { reportCardPdf, type CardSnapshot } from "@/components/report-cards/pdf";
 import { studentPhotos } from "@/app/dashboard/photos-action";
+import { StudentName } from "@/ui/student-name";
 
 const fmt = (v: number | null | undefined) => (v == null ? "" : Number.isInteger(v) ? String(v) : v.toFixed(1));
 type Family = { id: number; studentId: number; snapshot: Record<string, unknown>; token: string; publishedAt: string };
@@ -39,7 +40,7 @@ export function FamilyCards({ cards: given, chosen, none }: { cards: Family[]; /
         filters={kids.length > 1 ? [{ key: "child", label: "Student", all: "All children", start: kids.some(([id]) => id === chosen) ? String(chosen) : "", options: kids.map(([id, label]) => ({ value: String(id), label })), test: (c, v) => String(c.studentId) === v }] : []}
         cols={[
           { head: "Report card", cell: (c) => c.s.term_name, lead: true },
-          ...(kids.length > 1 ? [{ head: "Student", cell: (c: Card) => c.s.student.name, width: "16%" }] : []),
+          ...(kids.length > 1 ? [{ head: "Student", cell: (c: Card) => <StudentName id={c.studentId} name={c.s.student.name} />, width: "16%" }] : []),
           { head: "Class and year", cell: (c) => [c.s.class, c.s.year].filter(Boolean).join(", "), width: "16%" },
           ...(cards.some((c) => share(c.s)) ? [{ head: "Result", cell: (c: Card) => share(c.s), align: "c" as const, width: "10%" }] : []),
           ...(cards.some((c) => grade(c.s)) ? [{ head: "Grade", cell: (c: Card) => grade(c.s), align: "c" as const, width: "9%" }] : []),
@@ -49,7 +50,7 @@ export function FamilyCards({ cards: given, chosen, none }: { cards: Family[]; /
       <SidePanel open={!!shown} title={s?.term_name ?? ""} onClose={() => setOpen(null)}
         foot={shown && <Button disabled={act.pending} onClick={() => download(shown)}><Icon name="download-simple" size={18} />Download PDF</Button>}>
         {shown && s && <>
-          <FactsTable facts={[["Student", s.student.name], ["Class", s.class], ["Year", s.year], ["Result", share(s)], ["Grade", grade(s)], ["Attendance", s.attendance && `${s.attendance.present}/${s.attendance.working} days`], ["Remark", s.remark], ["Published on", date(shown.publishedAt)]]} />
+          <FactsTable facts={[["Student", <StudentName key="s" id={shown.studentId} name={s.student.name} />], ["Class", s.class], ["Year", s.year], ["Result", share(s)], ["Grade", grade(s)], ["Attendance", s.attendance && `${s.attendance.present}/${s.attendance.working} days`], ["Remark", s.remark], ["Published on", date(shown.publishedAt)]]} />
           <table className="kc-table mt-6 w-full text-left">
             <thead><tr><th scope="col">Subject</th>
               {s.scheme.show_marks && <th scope="col" className="text-center">Marks</th>}

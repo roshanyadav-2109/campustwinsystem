@@ -4,7 +4,6 @@ import { loose } from "@/lib/loose";
 import { fmtShort, fmtTime } from "@/lib/format";
 import { PageHeader, Section, Empty, inputBase, btnPrimary, btnGhost } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { FacilityTabs } from "@/lib/facilities/tabs";
 import { decideBooking } from "../actions";
 import { bookingMessages, Messages } from "@/lib/facilities/messages";
 import { withPeople, staffLink } from "@/lib/attach-people";
@@ -32,20 +31,19 @@ export default async function Approvals() {
 
   return (
     <>
-      <PageHeader title="Bookings" sub="Requests for halls and other rooms that need approval. The person is told the decision in CampusTwin." />
-      <FacilityTabs desk />
+      <PageHeader title="Bookings" sub="The person is told your decision in CampusTwin." />
       <Section flush title={`${list.length} waiting`}>
         {list.length ? (
-          <ul className="divide-y divide-cx-line">
+          <ul>
             {list.map((r) => {
               const n = perSeries.get(r.series_id) ?? 1;
               return (
                 <li key={r.id} className="px-5 py-3">
                   <div className="flex flex-wrap items-baseline gap-x-3">
                     <span className="text-[13.5px] font-medium text-cx-text">{r.facility?.name}</span>
-                    <span className="text-[13px] text-cx-text-2">{fmtShort(new Date(new Date(r.starts_at).getTime() + 5.5 * 3600000).toISOString().slice(0, 10))}, {fmtTime(r.starts_at)} to {fmtTime(r.ends_at)}{n > 1 ? ` · weekly, ${n} dates` : ""}</span>
+                    <span className="text-[13px] text-cx-text-2">{fmtShort(new Date(new Date(r.starts_at).getTime() + 5.5 * 3600000).toISOString().slice(0, 10))}, {fmtTime(r.starts_at)} to {fmtTime(r.ends_at)}{n > 1 ? `, weekly, ${n} dates` : ""}</span>
                   </div>
-                  <p className="text-[13px] text-cx-text-2">{r.purpose} <span className="text-cx-muted">· {r.staff?.full_name}{r.attendees ? ` · ${r.attendees} people` : ""}{r.facility?.capacity ? ` (holds ${r.facility.capacity})` : ""}</span></p>
+                  <p className="text-[13px] text-cx-text-2">{r.purpose} <span className="ml-1.5 text-cx-muted">{r.staff?.full_name}{r.attendees ? `, ${r.attendees} people` : ""}{r.facility?.capacity ? ` (holds ${r.facility.capacity})` : ""}</span></p>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     {/* two forms, so Enter in the decline reason can never approve */}
                     <ActionForm action={decideBooking} className="flex items-center gap-2">

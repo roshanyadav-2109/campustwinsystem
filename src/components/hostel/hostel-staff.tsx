@@ -1,6 +1,7 @@
 "use client";
 // The hostel for wardens, student affairs and the head of the institution: passes to decide, who is late, tonight's roll, the rooms
 // (read only here) and the wardens. The office gives out rooms and keeps passes.tsx and operations.tsx.
+import { StaffName, StudentFace, StudentName } from "@/ui/student-name";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { nowMs } from "@/lib/clock";
@@ -33,11 +34,11 @@ export function StaffPasses({ passes, late }: { passes: PassRow[]; late: LateRow
         <Records label="Passes" title="Passes" none="No passes waiting or out."
           columns={[{ label: "Student", width: "18%" }, { label: "Kind", width: "12%" }, { label: "Leaving", width: "14%" }, { label: "Back by", width: "14%" }, { label: "Reason" }, { label: "Status", width: "15%" }, { label: "Next", width: "11%" }]}
           rows={[...passes].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status)).map((p) => ({ id: p.id, name: p.student?.full_name ?? "Pass",
-            cells: [p.student?.full_name ?? "", kindOf(p.kind), when(p.out_at), when(p.back_by), p.reason, <span key="s">{state(p)}</span>, NEXT[p.status] && <Next key="n" p={p} />],
+            cells: [<StudentName key="n" id={p.student_id} name={p.student?.full_name ?? ""} />, kindOf(p.kind), when(p.out_at), when(p.back_by), p.reason, <span key="s">{state(p)}</span>, NEXT[p.status] && <Next key="n" p={p} />],
             body: <><Facts facts={[["Status", state(p)], ["Kind", kindOf(p.kind)], ["Leaving", when(p.out_at)], ["Back by", when(p.back_by)], ["Reason", p.reason], ["Parent", p.needs_parent && (p.parent_ok_at ? `Said yes, ${when(p.parent_ok_at)}` : "Not answered yet")], ["Note", p.decision_note]]} />{p.status === "pending" && <Decide p={p} />}</> }))} />
         {late.length > 0 && (
           <Records label="Late" title="Late" size={10} columns={[{ label: "Student", width: "24%" }, { label: "Kind", width: "16%" }, { label: "Due back", width: "18%" }, { label: "Late by", width: "14%", align: "right" }, { label: "Status" }]}
-            rows={late.map((r) => ({ id: r.id, name: r.student_name, cells: [r.student_name, kindOf(r.kind), when(r.back_by), span(r.late_minutes), <span key="w">{why(r)}</span>], body: <Facts facts={[["Status", why(r)], ["Kind", kindOf(r.kind)], ["Left", when(r.out_at)], ["Due back", when(r.back_by)], ["Late by", span(r.late_minutes)]]} /> }))} />
+            rows={late.map((r) => ({ id: r.id, name: r.student_name, cells: [<StudentName key="n" id={r.student_id} name={r.student_name} />, kindOf(r.kind), when(r.back_by), span(r.late_minutes), <span key="w">{why(r)}</span>], body: <Facts facts={[["Status", why(r)], ["Kind", kindOf(r.kind)], ["Left", when(r.out_at)], ["Due back", when(r.back_by)], ["Late by", span(r.late_minutes)]]} /> }))} />
         )}
       </div>
     </div>
@@ -87,7 +88,7 @@ export function StaffRoll({ hostelId, day, rows }: { hostelId: number; day: stri
           <tr key={room}><th scope="row" className="text-left">{room}</th>
             <td><span className="flex flex-wrap gap-2 py-1">{list.map((r) => { const off = absent.has(r.student_id); return (
               <button key={r.student_id} type="button" disabled={r.on_pass} aria-pressed={off} onClick={() => flip(r.student_id)} className={`inline-flex min-h-10 items-center gap-2 rounded-[8px] px-3 ${r.on_pass ? "" : off ? "bg-[#f7dfe3]" : "bg-panel hover:bg-[#e2e2e2]"}`}>
-                <Sign kind={r.on_pass ? "leave" : off ? "no" : "ok"} size={18} />{r.student_name}{r.on_pass ? ", on a pass" : off ? ", absent" : ""}</button>); })}</span></td></tr>))}</tbody>
+                <Sign kind={r.on_pass ? "leave" : off ? "no" : "ok"} size={18} /><StudentFace id={r.student_id} name={r.student_name} still />{r.student_name}{r.on_pass ? ", on a pass" : off ? ", absent" : ""}</button>); })}</span></td></tr>))}</tbody>
       </table></div>
       <div className="mt-5 flex flex-wrap items-center gap-4">
         <StateButton type="button" state={pending ? "working" : "ready"} ready={absent.size ? `Save, ${absent.size} absent` : "Save, all here"} working="Saving" done="Saved" onClick={() => start(async () => { const r = await markRoll(hostelId, day, [...absent]); setMsg(r.ok ? { ok: true, text: r.message ?? "Saved" } : { ok: false, text: r.error }); router.refresh(); })} />
@@ -109,7 +110,7 @@ export function StaffRooms({ hostels }: { hostels: HostelView[] }) {
         columns={[{ label: "Room", width: "13%" }, { label: "Hostel", width: "20%" }, { label: "Beds taken", width: "12%", align: "right" }, { label: "Free", width: "9%", align: "right" }, { label: "Students" }]}
         rows={rooms.map(({ h, r, free: f }) => ({ id: r.id, name: `${h.name}, room ${r.name}`, find: r.beds_taken.map((b) => `${b.name} ${b.adm}`).join(" "), tags: { hostel: String(h.id), free: f > 0 ? "free" : "full" },
           cells: [r.name, h.name, `${r.beds_taken.length}/${r.beds}`, f, <span key="n" className="flex flex-wrap items-center gap-x-4 gap-y-1">{r.beds_taken.map((b) => <span key={b.id} className="flex items-center gap-3"><Face name={b.name} photo={b.photo} gender={b.gender} size={28} />{b.name}</span>)}</span>],
-          body: <Facts facts={[["Hostel", `${h.name}, ${(KIND[h.kind] ?? h.kind).toLowerCase()}`], ["Warden", h.warden], ...Array.from({ length: r.beds }, (_, i): [string, string] => { const b = r.beds_taken.find((x) => x.bed === i + 1); return [`Bed ${i + 1}`, b ? `${b.name}, ${b.adm}` : "Free"]; })]} /> }))} />
+          body: <Facts facts={[["Hostel", `${h.name}, ${(KIND[h.kind] ?? h.kind).toLowerCase()}`], ["Warden", h.warden && <StaffName key="w" id={h.wardenId} name={h.warden} />], ...Array.from({ length: r.beds }, (_, i): [string, React.ReactNode] => { const b = r.beds_taken.find((x) => x.bed === i + 1); return [`Bed ${i + 1}`, b ? `${b.name}, ${b.adm}` : "Free"]; })]} /> }))} />
     </div>
   );
 }
@@ -118,7 +119,7 @@ export function StaffWardens({ hostels, staff }: { hostels: { id: number; name: 
   const name = (id: number | null) => staff.find((s) => s.id === id)?.name ?? "Nobody yet";
   return (
     <Records art="hostel-empty" label="Wardens" none="No hostels yet." columns={[{ label: "Hostel", width: "40%" }, { label: "Warden" }]}
-      rows={hostels.map((h) => ({ id: h.id, name: h.name, cells: [h.name, name(h.warden_staff_id)], body: <NameWarden h={h} staff={staff} /> }))} />
+      rows={hostels.map((h) => ({ id: h.id, name: h.name, cells: [h.name, h.warden_staff_id ? <StaffName key="w" id={h.warden_staff_id} name={name(h.warden_staff_id)} /> : name(h.warden_staff_id)], body: <NameWarden h={h} staff={staff} /> }))} />
   );
 }
 function NameWarden({ h, staff }: { h: { id: number; name: string; warden_staff_id: number | null }; staff: { id: number; name: string }[] }) {

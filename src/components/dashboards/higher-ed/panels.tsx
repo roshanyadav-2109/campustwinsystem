@@ -1,5 +1,6 @@
 // Home parts for college and university positions. Each is one database call (migration 0251) and streams in on its own: a row of
 // at most four figures that open their lists, then one table or graph where the figures need it.
+import { StaffName, StudentFace, StudentName } from "@/ui/student-name";
 import { Facts, PanelButton, Records } from "@/components/student/record-list";
 import { BarList, Btn } from "@/ui/parts";
 import { Bar, Icon } from "@/ui/kit";
@@ -150,7 +151,7 @@ export async function WardenPanel() {
     <Section title="Your hostels" right={<Btn size={28} href={`${D}/hostel`}>Hostel</Btn>}>
       <div className="overflow-x-auto"><table className="w-full text-left">
         <thead><tr><th>Hostel</th><th>Beds taken</th><th>Out now</th><th>Requests waiting</th><th>Late back</th></tr></thead>
-        <tbody>{rows.map((h) => <tr key={h.hostel} className="tabular-nums"><th scope="row">{h.hostel}</th><td>{of(h.occupied, h.beds)}</td><td>{num(h.out_now)}</td><td>{num(h.pending)}</td><td><Flag on={h.late.length > 0}>{h.late.map((x) => x.name).join(", ") || "Nobody"}</Flag></td></tr>)}</tbody>
+        <tbody>{rows.map((h) => <tr key={h.hostel} className="tabular-nums"><th scope="row">{h.hostel}</th><td>{of(h.occupied, h.beds)}</td><td>{num(h.out_now)}</td><td>{num(h.pending)}</td><td><Flag on={h.late.length > 0}>{h.late.length ? h.late.map((x, i) => <span key={i} className="mr-3 inline-block whitespace-nowrap"><StudentFace id={x.student_id} name={x.name} size={24} /> {x.name}</span>) : "Nobody"}</Flag></td></tr>)}</tbody>
       </table></div>
     </Section>
   );
@@ -188,7 +189,7 @@ export async function DepartmentDetail({ part }: { part?: "figures" | "lists" })
           <Records label={`Students below ${d.minimum}% attendance`} title={`Students below ${d.minimum}% attendance`} size={6}
             right={d.short_total > d.short.length && <Btn size={28} href={`${D}/lectures`}>See all {num(d.short_total)}</Btn>}
             columns={[{ label: "Student" }, { label: "Roll number", width: "24%" }, { label: "Section", width: "24%" }, { label: "Attendance", width: "130px", align: "right" }]}
-            rows={d.short.map((x) => ({ id: x.id, name: x.name, href: `${D}/progress?studentId=${x.id}`, cells: [x.name, x.roll ?? "", x.section ?? "", pct(x.pct)] }))} />
+            rows={d.short.map((x) => ({ id: x.id, name: x.name, href: `${D}/progress?studentId=${x.id}`, cells: [<StudentName key="n" id={x.id} name={x.name} />, x.roll ?? "", x.section ?? "", pct(x.pct)] }))} />
         </div>
       )}
     </>
@@ -204,6 +205,8 @@ export async function DepartmentNumbers({ dean, sections = [] }: { dean: boolean
   const taught = new Map<string, string[]>();
   const twice = new Set<string>();
   for (const t of d?.teaching ?? []) { if (taught.has(t.teacher)) twice.add(t.teacher); taught.set(t.teacher, t.items.map((i) => `${i.subject}${i.section ? ` (${i.section})` : ""}`)); }
+  const idOf = new Map((d?.teaching ?? []).map((t) => [t.teacher, t.teacher_id]));
+  const faceOf = (name: string) => (twice.has(name) ? null : idOf.get(name));
   const names = new Set((s?.faculty ?? []).map((f) => f.name));
   const teaches = (name: string) => (twice.has(name) ? "Two teachers have this name" : (taught.get(name) ?? []).join(", "));
   const faculty = [...(s?.faculty ?? []).map((f) => ({ name: f.name, periods: f.periods as number | null, pass: f.pass_pct, scripts: f.scripts_pending as number | null })),
@@ -221,7 +224,7 @@ export async function DepartmentNumbers({ dean, sections = [] }: { dean: boolean
       <div className="mb-9" id="faculty">
         <Records art="no-staff" label="Teachers" title="Teachers" size={8} none="No teachers allotted yet." right={<Btn size={28} href={`${D}/workload`}>Workload</Btn>}
           columns={[{ label: "Teacher", width: "22%" }, { label: "Teaches", wide: true }, { label: "Periods a week", width: "13%", align: "right" }, { label: "Passed", width: "11%", align: "right" }, { label: "Scripts to mark", width: "13%", align: "right" }]}
-          rows={faculty.map((f, i) => ({ id: i, name: f.name, cells: [f.name, <span key="t" className="line-clamp-2" title={teaches(f.name)}>{teaches(f.name)}</span>, f.periods == null ? "" : <Flag key="p" on={f.periods > OVER}>{f.periods}</Flag>, pct(f.pass) ?? "No results", f.scripts == null ? "" : num(f.scripts)],
+          rows={faculty.map((f, i) => ({ id: i, name: f.name, cells: [<StaffName key="n" id={faceOf(f.name)} name={f.name} />, <span key="t" className="line-clamp-2" title={teaches(f.name)}>{teaches(f.name)}</span>, f.periods == null ? "" : <Flag key="p" on={f.periods > OVER}>{f.periods}</Flag>, pct(f.pass) ?? "No results", f.scripts == null ? "" : num(f.scripts)],
             body: <Facts facts={[["Teaches", <span key="t" className="block whitespace-pre-line">{twice.has(f.name) ? "Two teachers have this name" : (taught.get(f.name) ?? []).join("\n")}</span>], ["Periods a week", f.periods == null ? null : f.periods > OVER ? `${f.periods}, more than ${OVER}` : String(f.periods)], ["Passed", pct(f.pass)], ["Scripts to mark", f.scripts == null ? null : num(f.scripts)]]} /> }))} />
       </div>
     </>
@@ -238,7 +241,7 @@ export async function MenteesPanel() {
         columns={[{ label: "Student" }, { label: "Attendance", width: "12%", align: "right" }, { label: "Backlogs", width: "11%", align: "right" }, { label: "CGPA", width: "10%", align: "right" }, { label: "Fees overdue", width: "13%", align: "right" }, { label: "Last note", width: "28%", wide: true }]}
         rows={rows.map((m) => {
           const cg = m.cgpa.map((c) => Number(c).toFixed(2));
-          return { id: m.id, name: m.name, cells: [m.name, pct(m.attendance) ?? "", m.backlogs ?? "", cg.at(-1) ?? "", m.dues > 0 ? rupees(m.dues) : "", <span key="n" className="line-clamp-1">{m.last_note?.note ?? "No notes yet"}</span>],
+          return { id: m.id, name: m.name, cells: [<StudentName key="s" id={m.id} name={m.name} />, pct(m.attendance) ?? "", m.backlogs ?? "", cg.at(-1) ?? "", m.dues > 0 ? rupees(m.dues) : "", <span key="n" className="line-clamp-1">{m.last_note?.note ?? "No notes yet"}</span>],
             body: <div className="space-y-6"><Facts facts={[["Admission number", m.admission_no], ["Attendance", pct(m.attendance)], ["Backlogs", m.backlogs == null ? null : String(m.backlogs)], ["CGPA by semester", cg.join(", ")], ["Fees overdue", m.dues > 0 ? rupees(m.dues) : null], ["Last note", m.last_note?.note]]} /><MenteeNote studentId={m.id} /></div> };
         })} />
     </div>

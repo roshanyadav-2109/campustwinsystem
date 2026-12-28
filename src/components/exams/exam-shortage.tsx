@@ -1,6 +1,7 @@
 "use client";
 // Students short of attendance in one exam: may they sit it (hall ticket and seat)? The rule is one choice for the whole exam; under
 // "only those allowed" each student opens at the side, where the exam department allows them with a reason.
+import { StudentName } from "@/ui/student-name";
 import { useEffect, useState } from "react";
 import { shortList, setShortageRule, allowShort, revokeShort, type ShortRow } from "@/app/dashboard/exam-timetable/shortage-actions";
 import { onControl } from "@/components/teacher/go-row";
@@ -43,7 +44,7 @@ export function ExamShortage({ sessionId, rule }: { sessionId: number; rule: Rul
           <thead><tr><th>Student</th><th className="max-lg:hidden">Admission no</th><th className="max-lg:hidden">Class</th><th>Short in</th><th>Status</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
           <tbody>{rows.map((x) => (
             <tr key={x.student_id} data-row="" onClick={(e) => { if (!onControl(e) && !window.getSelection()?.toString()) show(x.student_id); }}>
-              <th scope="row">{x.student_name}</th><td className="whitespace-nowrap max-lg:hidden">{x.admission_no}</td><td className="whitespace-nowrap max-lg:hidden">{x.class_label}</td>
+              <th scope="row"><StudentName id={x.student_id} name={x.student_name} /></th><td className="whitespace-nowrap max-lg:hidden">{x.admission_no}</td><td className="whitespace-nowrap max-lg:hidden">{x.class_label}</td>
               <td>{x.short_in}</td><td className="whitespace-nowrap">{word(x, rule)}</td>
               <td className="kc-go"><OpenButton label={`Details, ${x.student_name}`} open={openId === x.student_id} onClick={() => show(x.student_id)} /></td>
             </tr>))}</tbody>

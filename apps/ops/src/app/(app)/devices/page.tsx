@@ -13,18 +13,18 @@ export default async function Devices() {
   const others = list.filter((d) => !d.this && d.signed_in > 0).length;
   return (
     <div className="max-w-[860px] space-y-4">
-      <PageHeader title="My devices" sub="The computers this login has been used from. If you do not recognise one, sign it out.">
+      <PageHeader title="My devices" sub="If you do not recognise a computer, sign it out.">
         {others > 0 && <ActionForm action={signOutOthers}><Submit className={btnGhost} pending="Signing out">Sign out all other computers</Submit></ActionForm>}
       </PageHeader>
       <Section flush>
         {list.length ? (
-          <ul className="divide-y divide-cx-line">
+          <ul>
             {list.map((d) => (
               <li key={d.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-[14px] font-medium text-cx-text">{d.name ?? "Not named"}{d.this && <span className="ml-2 text-[12.5px] font-normal text-cx-muted">This computer</span>}</p>
-                  <p className="text-[13px] text-cx-muted">{[d.browser, d.os].filter(Boolean).join(" on ")}{d.ip ? ` · IP ${d.ip}` : ""}{placeOf(d) ? ` · ${placeOf(d)}` : ""}</p>
-                  <p className="text-[12.5px] text-cx-faint">First seen {whenIn(d.first_seen)} · last seen {whenIn(d.last_seen)}{d.signed_in > 0 ? " · signed in" : ""}</p>
+                  <p className="text-[13px] text-cx-muted">{[d.browser, d.os].filter(Boolean).join(" on ")}{d.ip ? `, IP ${d.ip}` : ""}{placeOf(d) ? `, ${placeOf(d)}` : ""}</p>
+                  <p className="text-[12.5px] text-cx-faint">First seen {whenIn(d.first_seen)}, last seen {whenIn(d.last_seen)}{d.signed_in > 0 ? ", signed in" : ""}</p>
                 </div>
                 <ActionForm action={renameDevice} className="flex items-center gap-2">
                   <input type="hidden" name="device" value={d.id} />

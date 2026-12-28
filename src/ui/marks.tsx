@@ -16,7 +16,7 @@ const ATT = { present: ["ok", "Present"], absent: ["no", "Absent"], leave: ["lea
 /** Attendance: a tick, a cross, or a calendar for leave. word: show the word beside it (in details, not in lists). */
 export function AttendanceMark({ status, word, size = 21 }: { status: "present" | "absent" | "leave"; word?: boolean; size?: number }) {
   const [kind, text] = ATT[status];
-  return word ? <span className="kc-word"><Sign kind={kind} size={18} />{text}</span> : <Sign kind={kind} label={text} size={size} />;
+  return word ? <span className="kc-word" data-tone={kind === "ok" ? "ok" : kind === "no" ? "bad" : undefined}><Sign kind={kind} size={18} />{text}</span> : <Sign kind={kind} label={text} size={size} />;
 }
 
 /** The round arrow that ends a row which opens something. A link with href, a button with onClick. label: "Details, Asha Rao". */
@@ -35,7 +35,7 @@ export function BackButton({ href, label }: { href: string; label: string }) {
 }
 
 /** A thin bar: a share of the whole, with an optional line at a minimum. bad: it is under that minimum (red). */
-export function Bar({ pct, mark, bad, label, width = "100%" }: { pct: number; mark?: number; bad?: boolean; label: string; width?: number | string }) {
+export function Bar({ pct, mark, bad, good, label, width = "100%" }: { pct: number; mark?: number; bad?: boolean; /** the right one: green */ good?: boolean; label: string; width?: number | string }) {
   const at = (n: number) => `${Math.max(0, Math.min(100, n))}%`;
-  return <span className={`kc-bar${bad ? " is-bad" : ""}`} role="img" aria-label={label} style={{ width }}><i style={{ width: at(pct) }} />{mark != null && <u style={{ left: at(mark) }} />}</span>;
+  return <span className={`kc-bar${bad ? " is-bad" : good ? " is-good" : ""}`} role="img" aria-label={label} style={{ width }}><i style={{ width: at(pct) }} />{mark != null && <u style={{ left: at(mark) }} />}</span>;
 }

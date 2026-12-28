@@ -40,7 +40,7 @@ export default async function Unmatched({ searchParams }: { searchParams: Promis
               <tr key={`${u.code}-${u.device_id}`}>
                 <td className={td}><code>{u.code}</code></td>
                 <td className={td}>{u.device}</td>
-                <td className={`${td} text-right`}>{u.punches}</td>
+                <td className={td}>{u.punches}</td>
                 <td className={td}>{fmtTime(u.last_at)}</td>
                 <td className={td}>
                   <ActionForm action={mapCode} className="flex items-center gap-2">
@@ -75,7 +75,7 @@ export default async function Unmatched({ searchParams }: { searchParams: Promis
                 <td className={td}><code>{c.code}</code></td>
                 <td className={td}>{c.student}{c.admission_no ? <span className="ml-1 text-[12.5px] text-cx-muted">{c.admission_no}</span> : null}</td>
                 <td className={td}>{fmtTime(c.created_at)}</td>
-                <td className={`${td} text-right`}><ActionForm action={unmapCode}><input type="hidden" name="code" value={c.code} /><Submit className={btnQuiet} pending="Unlinking">Unlink</Submit></ActionForm></td>
+                <td className={td}><ActionForm action={unmapCode}><input type="hidden" name="code" value={c.code} /><Submit className={btnQuiet} pending="Unlinking">Unlink</Submit></ActionForm></td>
               </tr>
             ))}
           </Table>

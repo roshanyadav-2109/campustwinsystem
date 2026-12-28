@@ -47,8 +47,8 @@ function PrivateLink({ number, link }: { number?: string; link: string }) {
       <p>Save this private link now. It is shown only once and is the only way to follow the grievance, reply or add documents. Anyone who has it can read the case.</p>
       <p className="break-all rounded-[8px] bg-white px-4 py-3">{link}</p>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" className="bg-white" variant="subtle" onClick={() => { void navigator.clipboard?.writeText(link).then(() => setCopied(true), () => setCopied(false)); }}>{copied ? "Copied" : "Copy link"}</Button>
-        <a href={link} target="_blank" rel="noreferrer noopener" className="kc-btn kc-btn-subtle kc-btn-md bg-white">Open it</a>
+        <Button type="button" variant="subtle" onClick={() => { void navigator.clipboard?.writeText(link).then(() => setCopied(true), () => setCopied(false)); }}>{copied ? "Copied" : "Copy link"}</Button>
+        <a href={link} target="_blank" rel="noreferrer noopener" className="kc-btn kc-btn-subtle kc-btn-md">Open it</a>
       </div>
     </section>
   );

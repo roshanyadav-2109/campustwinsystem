@@ -1,5 +1,6 @@
 "use client";
 // A teacher's backlog class: mark a lecture at any day and time, enter a test's marks, see the lectures held.
+import { StudentName } from "@/ui/student-name";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { batchDetail, markBacklogLecture, saveBacklogMarks, type Batch, type LectureRow, type MarkRow, type RosterRow } from "@/app/dashboard/courses/backlog-actions";
@@ -32,7 +33,7 @@ export function BacklogTeacher({ batches, types, issues }: { batches: Batch[]; t
           <h2 className="ct-h2 mb-3">Needs attention</h2>
           <table className={`w-full text-left ${tb.table}`}>
             <thead><tr><th>Student</th><th>Course</th><th>What is wrong</th></tr></thead>
-            <tbody>{issues.map((i) => <tr key={`${i.student_id}-${i.course_code}`}><th scope="row" className="font-normal">{i.student_name}</th><td>{i.course_code}</td><td>{i.issue}</td></tr>)}</tbody>
+            <tbody>{issues.map((i) => <tr key={`${i.student_id}-${i.course_code}`}><th scope="row" className="font-normal"><StudentName id={i.student_id} name={i.student_name} /></th><td>{i.course_code}</td><td>{i.issue}</td></tr>)}</tbody>
           </table>
         </section>
       )}
@@ -94,7 +95,7 @@ function BatchWork({ b, types, view, filters }: { b: Batch; types: { id: number;
             <thead><tr><th>Student</th><th className="max-lg:hidden">Admission no</th><th className="max-lg:hidden">Section</th><th className="lg:w-[260px]">Attendance</th><th className="max-lg:hidden">Attended here</th></tr></thead>
             <tbody>{roster.map((r) => (
               <tr key={r.student_id}>
-                <th scope="row" className="font-normal">{r.student_name}</th><td className="max-lg:hidden">{r.admission_no}</td><td className="max-lg:hidden">{r.section_label ?? ""}</td>
+                <th scope="row" className="font-normal"><StudentName id={r.student_id} name={r.student_name} /></th><td className="max-lg:hidden">{r.admission_no}</td><td className="max-lg:hidden">{r.section_label ?? ""}</td>
                 <td className="whitespace-nowrap"><MarkSeg name={r.student_name} absent={absent.has(r.student_id)} onSet={(off) => { setMsg(null); setSaved(false); setAbsent((a) => { const n = new Set(a); if (off) n.add(r.student_id); else n.delete(r.student_id); return n; }); }} /></td>
                 <td className="tabular-nums max-lg:hidden">{r.held ? `${r.attended}/${r.held}, ${Number(r.percent)}%` : ""}</td>
               </tr>
@@ -122,7 +123,7 @@ function BatchWork({ b, types, view, filters }: { b: Batch; types: { id: number;
               const put = (x: Partial<typeof m>) => { setMsg(null); setMarks({ ...marks, [r.student_id]: { ...m, ...x } }); };
               return (
                 <tr key={r.student_id}>
-                  <th scope="row" className="font-normal">{r.student_name}</th><td className="max-lg:hidden">{r.section_label ?? ""}</td>
+                  <th scope="row" className="font-normal"><StudentName id={r.student_id} name={r.student_name} /></th><td className="max-lg:hidden">{r.section_label ?? ""}</td>
                   <td><Input inputMode="decimal" className="w-24! text-right" aria-label={`Marks for ${r.student_name}`} disabled={m.absent} value={m.marks} onChange={(e) => put({ marks: e.target.value })} /></td>
                   <td><Checkbox label="Absent" checked={m.absent} onChange={(e) => put({ absent: e.target.checked })} /></td>
                 </tr>

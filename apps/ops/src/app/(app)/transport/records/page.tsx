@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
 import { ActionForm, Submit } from "@/components/action-form";
-import { Empty, PageHeader, Section, Status, Table, btnGhost, btnPrimary, inputBase, inputCls, labelCls, td, linkCls } from "@/components/ui";
+import { Empty, PageHeader, Section, Status, Table, btnGhost, btnPrimary, inputBase, inputCls, labelCls, td, linkCls, pick } from "@/components/ui";
 import { requireDesk, fleet, staffOptions, money, DOC_KIND, BUS_DOC_KINDS, CREW_DOC_KINDS, SERVICE_KIND } from "@/lib/transport/data";
 import { addDays, todayIST } from "@/lib/transport/days";
 import { fmtDate } from "@/lib/format";
@@ -123,9 +123,9 @@ export default async function RecordsPage({ searchParams }: { searchParams: SP }
                 {rows.map((r) => (
                   <tr key={r.id}>
                     <td className={td}>{fmtDate(r.done_on)}</td><td className={td}>{busCode(r.bus_id)}</td>
-                    <td className={td}>{SERVICE_KIND[r.kind]}{r.notes ? ` · ${r.notes}` : ""}</td>
-                    <td className={`${td} text-right tabular-nums`}>{r.odometer_km?.toLocaleString("en-IN")}</td>
-                    <td className={`${td} text-right tabular-nums`}>{money(r.cost)}</td><td className={td}>{r.vendor}</td>
+                    <td className={td}>{SERVICE_KIND[r.kind]}{r.notes ? `, ${r.notes}` : ""}</td>
+                    <td className={`${td} tabular-nums`}>{r.odometer_km?.toLocaleString("en-IN")}</td>
+                    <td className={`${td} tabular-nums`}>{money(r.cost)}</td><td className={td}>{r.vendor}</td>
                     <td className={td}>{writeBus(r.bus_id) && <Btn action={deleteRecord} fields={{ table: "bus_service", id: r.id }} label="Remove" quiet confirm="Remove this record?" />}</td>
                   </tr>
                 ))}
@@ -172,9 +172,9 @@ export default async function RecordsPage({ searchParams }: { searchParams: SP }
             <Table head={[{ label: "Bus" }, { label: "Fills", right: true }, { label: "Litres", right: true }, { label: "Spent", right: true }, { label: "Km", right: true }, { label: "Km per litre", right: true }]}>
               {s.map((x) => (
                 <tr key={x.bus_id}>
-                  <td className={td}>{x.bus_code}</td><td className={`${td} text-right`}>{x.fills}</td><td className={`${td} text-right tabular-nums`}>{Number(x.litres).toFixed(1)}</td>
-                  <td className={`${td} text-right tabular-nums`}>{money(x.amount)}</td><td className={`${td} text-right tabular-nums`}>{x.km ?? ""}</td>
-                  <td className={`${td} text-right tabular-nums`}>{x.km_per_litre ?? ""}</td>
+                  <td className={td}>{x.bus_code}</td><td className={td}>{x.fills}</td><td className={`${td} tabular-nums`}>{Number(x.litres).toFixed(1)}</td>
+                  <td className={`${td} tabular-nums`}>{money(x.amount)}</td><td className={`${td} tabular-nums`}>{x.km ?? ""}</td>
+                  <td className={`${td} tabular-nums`}>{x.km_per_litre ?? ""}</td>
                 </tr>
               ))}
             </Table>
@@ -187,8 +187,8 @@ export default async function RecordsPage({ searchParams }: { searchParams: SP }
                 {((fills ?? []) as any[]).map((x) => (
                   <tr key={x.id}>
                     <td className={td}>{fmtDate(x.filled_on)}</td><td className={td}>{busCode(x.bus_id)}</td>
-                    <td className={`${td} text-right tabular-nums`}>{Number(x.litres).toFixed(1)}{x.full_tank ? "" : " (part)"}</td>
-                    <td className={`${td} text-right tabular-nums`}>{money(x.amount)}</td><td className={`${td} text-right tabular-nums`}>{x.odometer_km?.toLocaleString("en-IN")}</td>
+                    <td className={`${td} tabular-nums`}>{Number(x.litres).toFixed(1)}{x.full_tank ? "" : " (part)"}</td>
+                    <td className={`${td} tabular-nums`}>{money(x.amount)}</td><td className={`${td} tabular-nums`}>{x.odometer_km?.toLocaleString("en-IN")}</td>
                     <td className={td}>{x.station}</td>
                     <td className={td}>{writeBus(x.bus_id) && <Btn action={deleteRecord} fields={{ table: "bus_fuel_log", id: x.id }} label="Remove" quiet confirm="Remove this fill?" />}</td>
                   </tr>
@@ -221,10 +221,10 @@ export default async function RecordsPage({ searchParams }: { searchParams: SP }
       <PageHeader title="Papers, service, fuel" sub={bus ? `Bus ${busCode(bus)}` : undefined}>
         {bus && <Link href={`/transport/records?tab=${tab}`} className={btnGhost}>All buses</Link>}
       </PageHeader>
-      <nav className="mb-4 flex gap-1 border-b border-cx-line" aria-label="Sections">
+      <nav className="mb-4 flex gap-1.5" aria-label="Sections">
         {[["docs", "Papers"], ["service", "Service"], ["fuel", "Fuel"]].map(([k, l]) => (
           <Link key={k} href={tabHref(k)} aria-current={tab === k ? "page" : undefined}
-            className={`-mb-px border-b-2 px-3 py-2 text-[13.5px] ${tab === k ? "border-cx-text font-medium text-cx-text" : "border-transparent text-cx-text-2 hover:text-cx-text"}`}>{l}</Link>
+            className={pick(tab === k)}>{l}</Link>
         ))}
       </nav>
       {body}

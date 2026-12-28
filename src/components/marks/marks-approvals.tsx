@@ -4,10 +4,11 @@ import { useRouter } from "next/navigation";
 import { Btn, Card, Chip, Clear, Fld, IconBtn, Note, RowBlock, RowGrid, Textarea, Track, Kv } from "@/ui/parts";
 import { decideMarks } from "@/app/dashboard/marks/actions";
 import { istShort } from "@/lib/ist";
+import { StaffName } from "@/ui/student-name";
 
 // The principal's list of marks waiting for release (schools, 0252).
 export type PendingMarks = {
-  id: number; name: string; date: string; max: number; section: string; subject: string; by: string | null; at: string | null;
+  id: number; name: string; date: string; max: number; section: string; subject: string; by: string | null; by_id?: number | null; at: string | null;
   entered: number; size: number; rows: { name: string; photo: string | null; gender: string | null; roll: number | null; value: string }[];
 };
 
@@ -37,7 +38,7 @@ function Item({ m }: { m: PendingMarks }) {
     <div className="shadow-[inset_0_-1px_0_var(--ct-line)] last:shadow-none">
       <RowBlock face={false} name={`${m.name} ${m.subject}`} className="max-sm:flex-wrap"
         chips={<Chip>{m.section}</Chip>}
-        code={<><Kv k="Out of" v={m.max} /><Kv k="By" v={m.by} /><Kv k="Sent" v={m.at ? istShort(m.at) : null} /></>}
+        code={<><Kv k="Out of" v={m.max} /><Kv k="By" v={m.by && <StaffName id={m.by_id} name={m.by} size={20} />} /><Kv k="Sent" v={m.at ? istShort(m.at) : null} /></>}
         aside={
           <span className="flex flex-col items-end gap-1">
             <span className="tabular-nums">{m.entered}/{m.size}</span>

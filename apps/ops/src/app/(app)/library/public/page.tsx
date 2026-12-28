@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { libScope, LIB_TABS } from "@/lib/library/data";
-import { SectionTabs, ReadOnlyNote } from "@/lib/library/ui";
+import { libScope } from "@/lib/library/data";
+import { ReadOnlyNote } from "@/lib/library/ui";
 import { PageHeader, Section, Empty, inputCls, labelCls, btnPrimary, btnGhost, linkCls, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { savePublicCatalogue } from "../online-actions";
@@ -17,8 +17,7 @@ export default async function PublicCatalogue() {
   const address = `https://${s.ctx.school.slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE_DOMAIN}/opac`;
   return (
     <>
-      <PageHeader title="Public catalogue" sub="An optional page for anyone, with no sign-in: the catalogue and whether a copy is in." />
-      <SectionTabs items={LIB_TABS} at="/library/public" qs="" />
+      <PageHeader title="Public catalogue" sub="Anyone can open this page without signing in." />
       <ReadOnlyNote show={s.ctx.readOnly || !s.isHead} what="this setting" />
       {!wide ? <Section><Empty>The public catalogue is managed by the library head and the office.</Empty></Section> : (
         <Section title="Public catalogue" right={<Status tone={on ? "ok" : "off"}>{on ? "On" : "Off"}</Status>}>

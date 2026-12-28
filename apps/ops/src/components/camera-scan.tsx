@@ -75,8 +75,8 @@ export function CameraScan({ onCode, label = "Scan with camera", barcodes = fals
   return (
     <div className={className}>
       {on
-        ? <button type="button" onClick={stop} className="h-9 rounded-md border border-cx-line-strong bg-cx-card px-3 text-[13.5px] text-cx-text">Stop camera</button>
-        : <button type="button" onClick={start} className="h-9 rounded-md border border-cx-line-strong bg-cx-card px-3 text-[13.5px] text-cx-text">{label}</button>}
+        ? <button type="button" onClick={stop} className="h-9 rounded-[10px] border border-cx-line-strong bg-white px-3 text-[13.5px] text-cx-text">Stop camera</button>
+        : <button type="button" onClick={start} className="h-9 rounded-[10px] border border-cx-line-strong bg-white px-3 text-[13.5px] text-cx-text">{label}</button>}
       <video ref={video} playsInline muted className={on ? "mt-2 aspect-[4/3] w-full max-w-sm rounded-md bg-black object-cover" : "hidden"} />
       {err && <p role="alert" className="mt-1.5 text-[12.5px] text-cx-bad">{err}</p>}
     </div>

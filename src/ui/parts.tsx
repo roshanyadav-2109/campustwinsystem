@@ -296,7 +296,7 @@ export function Choice({ label, items }: { label: string; items: { href: string;
 export type BtnKind = "primary" | "secondary" | "quiet" | "danger";
 type BtnProps = { size?: 28 | 32; kind?: BtnKind; icon?: IconName; href?: string; className?: string; children?: React.ReactNode }
   & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children">;
-const btnClass = (size: 28 | 32, kind: BtnKind, className: string) =>
+export const btnClass = (size: 28 | 32, kind: BtnKind, className: string) =>
   `ct-btn${kind === "primary" ? " ct-btn-primary" : kind === "quiet" ? " ct-btn-quiet" : kind === "danger" ? " ct-btn-danger" : ""}${size === 28 ? " ct-btn-28" : ""} ${className}`;
 export function Btn({ size = 32, kind = "secondary", icon, href, className = "", children, type = "button", ...rest }: BtnProps) {
   const cls = btnClass(size, kind, className);
@@ -363,7 +363,7 @@ export function Filter(props: { label: string; changed?: boolean; className?: st
 // A state in a list or beside a name, without a pill. ok: a green tick and the word. bad: a red mark and the word, for
 // something that needs doing. neutral and link: the word alone.
 export function Chip({ tone = "neutral", title, children }: { tone?: "ok" | "bad" | "neutral" | "link"; title?: string; children: React.ReactNode }) {
-  return <span className="kc-word" title={title}>{tone === "ok" ? <Sign kind="ok" size={18} /> : tone === "bad" ? <Icon name="warning-circle" size={18} /> : null}{children}</span>;
+  return <span className="kc-word" data-tone={tone === "ok" || tone === "bad" ? tone : undefined} title={title}>{tone === "ok" ? <Sign kind="ok" size={18} /> : tone === "bad" ? <Icon name="warning-circle" size={18} /> : null}{children}</span>;
 }
 
 // ------------------------------------------------------------------ rows

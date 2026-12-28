@@ -1,4 +1,5 @@
 "use client";
+import { StudentName } from "@/ui/student-name";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -58,7 +59,7 @@ export function MedicineDesk({ due, active }: { due: DueDose[]; active: Medicine
             <table className="w-full text-[13px]"><tbody>{due.map((d) => { const k = `${d.medicine_id}|${d.due_at}`; return (
               <tr key={k} className="border-t border-hair align-top">
                 <td className="px-4 py-2 tabular">{hm(d.due_at)}</td>
-                <td className="px-2 py-2"><b>{d.student_name}</b> <span className="text-ink-500">{d.class_label}</span>{d.allergies ? <span className="block text-[12px] text-down">Allergies: {d.allergies}</span> : null}</td>
+                <td className="px-2 py-2"><StudentName id={d.student_id} name={d.student_name}><b>{d.student_name}</b></StudentName> <span className="text-ink-500">{d.class_label}</span>{d.allergies ? <span className="block text-[12px] text-down">Allergies: {d.allergies}</span> : null}</td>
                 <td className="px-2 py-2">{d.medicine}, {d.dose}{d.instructions ? <span className="block text-[12px] text-ink-500">{d.instructions}</span> : null}</td>
                 <td className="px-2 py-2 text-right">{d.status ? <span className={d.status === "given" ? "text-up" : "text-down"}>{d.status}{d.given_by ? ` by ${d.given_by}` : ""}{d.note ? ` (${d.note})` : ""}</span> : <>
                   <Input className="mb-1 h-7 w-36 text-[12px]" aria-label={`Note for ${d.student_name}`} placeholder="Note" value={note[k] ?? ""} onChange={(e) => setNote({ ...note, [k]: e.target.value })} />

@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { gateScope, GATE_TABS, startOfTodayIso } from "@/lib/frontdesk/data";
-import { UnitSwitch, SectionTabs } from "@/lib/library/ui";
+import { gateScope, startOfTodayIso } from "@/lib/frontdesk/data";
+import { UnitSwitch } from "@/lib/library/ui";
 import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, Status } from "@/components/ui";
+import { Card, Columns } from "@/components/charts";
 import { ActionForm, Submit } from "@/components/action-form";
 import { fmtTime } from "@/lib/format";
 import { gateManual } from "./actions";
@@ -30,11 +31,17 @@ export default async function GatePage({ searchParams }: { searchParams: Promise
     seen.add(k);
     if (r.direction === "in") inside.push(r);
   }
+  const hourOf = (iso: string) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", hourCycle: "h23" }).format(new Date(iso)));
+  const hs = rows.map((r) => hourOf(r.at));
+  const first = hs.length ? Math.min(...hs) : 0;
+  const hours = Array.from({ length: hs.length ? Math.max(...hs) - first + 1 : 0 }, (_, i) => {
+    const at = rows.filter((_r, j) => hs[j] === first + i);
+    return { label: `${first + i}:00`, a: at.filter((r) => r.direction === "in").length, b: at.filter((r) => r.direction !== "in").length };
+  });
   return (
     <>
       <PageHeader title="Gate scan" sub={school ? "Students going out need an approved pick-up pass." : undefined} />
       <UnitSwitch units={s.units} current={s.unit.id} base="/gate" label="Gate" />
-      <SectionTabs items={GATE_TABS} at="/gate" qs={s.qs} />
       {s.canAct && (
         <div className="mb-4 grid gap-4 lg:grid-cols-[3fr_2fr]">
           <Section><ScanClient key={s.unit.id} unit={s.unit.id} school={school} /></Section>
@@ -50,7 +57,7 @@ export default async function GatePage({ searchParams }: { searchParams: Promise
               <KeepFields names={["direction", "subject"]} />
             </ActionForm>
             {inside.length > 0 && (
-              <div className="mt-4 border-t border-cx-line pt-3">
+              <div className="mt-4 pt-3">
                 <p className="mb-2 text-[12.5px] font-medium text-cx-text-2">Vehicles inside ({inside.length})</p>
                 <ul className="space-y-1.5">
                   {inside.slice(0, 30).map((r) => (
@@ -64,6 +71,9 @@ export default async function GatePage({ searchParams }: { searchParams: Promise
             )}
           </Section>
         </div>
+      )}
+      {rows.length > 0 && rows.length < 200 && (
+        <div className="mb-6"><Card title="Through the gate by hour"><Columns rows={hours} a="In" b="Out" label="Through the gate by hour" height={150} /></Card></div>
       )}
       <Section flush title={`Today at ${s.unit.name}`}>
         {!rows.length ? <Empty>Nothing yet today.</Empty> : (

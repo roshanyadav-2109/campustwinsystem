@@ -52,7 +52,7 @@
 @media screen {
 /* ---------------------------------------------------------------- values */
 :root:root:root .ct main {
-  --k-ink: #17181b; --k-off: #5c5e63; --k-red: #c90000; --k-alert: #d90000; --k-tick: #34c759; --k-cross: #e5121b;
+  --k-ink: #17181b; --k-off: #5c5e63; --k-red: #c90000; --k-alert: #d90000; --k-tick: #1f9d55; --k-good: #0b7a35; --k-cross: #e5121b;
   --k-sec: #f7f7f8; /* section blocks: just off white (owner, 26 Dec 2026; was #f4f4f4) */ --k-sec2: #e9e9e9; --k-over: #eee; --k-th: #e2e2e2; --k-row: #ececec; --k-lab: var(--k-sec);
   --k-on: #d9edff; --k-onh: #eff7ff; --k-pick: #0f62fe; --k-ring: inset 0 0 0 1.5px #8b9099;
   /* graphs are never one flat colour: full at the value, softer towards the base (charts.tsx, fade) */
@@ -67,13 +67,13 @@
   --color-ink-900: var(--k-ink); --color-ink-700: var(--k-ink); --color-ink-500: var(--k-ink); --color-muted: var(--k-ink);
   --color-hair: transparent; --color-panel: var(--k-sec); --color-surface: #fff; --color-paper: #fff;
   --color-gold-100: var(--k-on); --color-gold-300: var(--k-track); --color-gold-500: var(--k-g1); --color-gold-700: var(--k-ink);
-  --color-up: var(--k-tick); --color-up-soft: transparent; --color-watch: var(--k-alert); --color-watch-soft: transparent; --color-down: var(--k-alert); --color-down-soft: transparent;
+  --color-up: var(--k-good); --color-up-soft: transparent; --color-watch: var(--k-alert); --color-watch-soft: transparent; --color-down: var(--k-alert); --color-down-soft: transparent;
   --color-cx-bad: var(--k-alert);
   --ct-ink: var(--k-ink); --ct-text: var(--k-ink); --ct-text-2: var(--k-ink); --ct-muted: var(--k-ink); --ct-faint: var(--k-off);
   --ct-canvas: #fff; --ct-paper: var(--k-sec); --ct-paper-hover: var(--k-sec2); --ct-paper-on: var(--k-th); --ct-sunk: var(--k-sec);
   --ct-line: transparent; --ct-line-strong: transparent; --ct-card-border: transparent;
   --ct-crimson: var(--k-red); --ct-crimson-soft: var(--k-sec); --ct-present: var(--k-tick); --ct-absent: var(--k-alert);
-  --ct-ok: var(--k-tick); --ct-ok-soft: transparent; --ct-warn: var(--k-alert); --ct-bad: var(--k-alert); --ct-bad-soft: transparent;
+  --ct-ok: var(--k-good); --ct-ok-soft: transparent; --ct-warn: var(--k-alert); --ct-bad: var(--k-alert); --ct-bad-soft: transparent;
   --ct-link: var(--k-ink); --ct-link-hover: var(--k-ink); --ct-r: 8px; --ct-r-sm: 8px; --ct-r-lg: 8px; --ct-shadow-pop: var(--k-float);
   /* graphs are blue: one series in the middle blue, several in dark, middle and light. Order as src/ui/parts.tsx CAT */
   --ct-c1: #0f62fe; --ct-c2: #0a2f86; --ct-c3: #5c9dff; --ct-c4: #a6c8ff; --ct-c5: #2b4c9b; --ct-c6: #c9deff; --ct-c7: #3b82f6; --ct-c8: #08215e; --ct-c9: #7fb0ff; --ct-c10: #8b9099;
@@ -243,6 +243,7 @@
 :root:root:root .ct main .kc-sign { display: inline-grid; place-items: center; flex: none; width: 21px; height: 21px; border-radius: 50%; background: var(--k-tick); color: #fff; vertical-align: middle; }
 :root:root:root .ct main .kc-sign.is-no { background: var(--k-cross); } :root:root:root .ct main .kc-sign.is-leave { background: var(--k-pick); }
 :root:root:root .ct main .kc-word { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 400; line-height: 20px; white-space: nowrap; color: var(--k-ink); }
+:root:root:root .ct main .kc-word[data-tone="ok"] { color: var(--k-good); font-weight: 500; } :root:root:root .ct main .kc-word[data-tone="bad"] { color: #c2161c; font-weight: 500; } /* good reads green, bad reads red, the word too (owner, 27 Dec 2026) */
 :root:root:root .ct main .kc-word > .kc-sign { width: 18px; height: 18px; }
 :root:root:root .ct main .kc-word > svg { color: var(--k-alert); }
 :root:root:root .ct main .kc-pill { gap: 7px; padding: 0; background: none; color: var(--k-ink); font-size: 13.5px; font-weight: 400; line-height: 20px; }
@@ -328,7 +329,7 @@
 :root:root:root .ct main .kc-whole small { margin-left: 8px; font-size: 13.5px; font-weight: 400; letter-spacing: 0; }
 :root:root:root .ct main .kc-bar { position: relative; display: inline-block; flex: none; height: 8px; border-radius: 2px; background: var(--k-track); vertical-align: middle; }
 :root:root:root .ct main .kc-tip { border-radius: 5px; background: #fff; box-shadow: var(--k-float); }
-:root:root:root .ct main .kc-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--k-fade); } :root:root:root .ct main .kc-bar.is-bad > i { background: var(--k-fade-bad); }
+:root:root:root .ct main .kc-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--k-fade); } :root:root:root .ct main .kc-bar.is-bad > i { background: var(--k-fade-bad); } :root:root:root .ct main .kc-bar.is-good > i { background: #1f9d55; }
 :root:root:root .ct main .kc-bar > u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--k-ink); }
 }
 
@@ -521,11 +522,14 @@
 :root:root:root .ct :is(h1, h2, h3, .ct-h1, .ct-h2, .t-h2, .t-h3) { font-family: var(--ct-title); font-weight: 400; letter-spacing: 0; }
 :root:root:root .ct { font-family: var(--ct-ui); }
 
-/* Second buttons are a GREY FADED PILL (owner, 26 Dec 2026, after trying black and colours): white fading to soft silver-grey,
-   no shadow, fully round, dark text and icons. Shows on the white page and on grey blocks. */
-:root:root:root:root .ct main :is(.kc-btn, .ct-btn, .ct-btn-xs, .ct-btn-sec):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-ghost, .ct-btn-quiet) { background: linear-gradient(180deg, #ffffff 0%, #e9eaee 100%); box-shadow: none; border-radius: 999px; color: #14161a; }
-:root:root:root:root .ct main :is(.kc-btn, .ct-btn, .ct-btn-xs, .ct-btn-sec):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-ghost, .ct-btn-quiet) > svg { color: #14161a; }
-:root:root:root:root .ct main :is(.kc-btn, .ct-btn, .ct-btn-xs, .ct-btn-sec):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-ghost, .ct-btn-quiet):is(:hover, [aria-expanded="true"]) { background: linear-gradient(180deg, #f7f8fa 0%, #dfe1e6 100%); color: #14161a; }
+/* Second buttons are a PREMIUM BLACK with a soft fade (owner, 28 Dec 2026; it was a grey fade from 26 Dec): charcoal
+   fading to black, a fine light along the top edge, white words and icons; squared like the red button, not a capsule. */
+:root:root:root:root .ct main :is(.kc-btn, .ct-btn, .ct-btn-xs, .ct-btn-sec):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-ghost, .ct-btn-quiet, .kc-btn-go) { background: linear-gradient(180deg, #45464d 0%, #222327 46%, #0f1012 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), 0 1px 2px rgb(0 0 0 / .22); border-radius: 8px; color: #fff; }
+:root:root:root:root .ct main :is(.kc-btn, .ct-btn, .ct-btn-xs, .ct-btn-sec):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-ghost, .ct-btn-quiet, .kc-btn-go) > svg { color: inherit; }
+:root:root:root:root .ct main :is(.kc-btn, .ct-btn, .ct-btn-xs, .ct-btn-sec):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-ghost, .ct-btn-quiet, .kc-btn-go):is(:hover, [aria-expanded="true"]) { background: linear-gradient(180deg, #55565e 0%, #303137 46%, #1a1b1e 100%); color: #fff; }
+/* cannot be pressed now; an on/off choice that is off; a button on the black bar: the light pill */
+:root:root:root:root .ct main :is(.kc-btn, .ct-btn, .ct-btn-xs, .ct-btn-sec):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-ghost, .ct-btn-quiet, .kc-btn-go):is(:disabled, [aria-disabled="true"]) { background: #e9eaee; box-shadow: none; color: #6b6f76; }
+:root:root:root:root .ct main :is(.kc-btn, .ct-btn, .ct-btn-xs, .ct-btn-sec):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-ghost, .ct-btn-quiet, .kc-btn-go)[aria-pressed="false"]:not(:disabled), :root:root:root:root .ct main .ct-floatbar :is(.kc-btn, .ct-btn):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-ghost, .ct-btn-quiet, .kc-btn-go):not(:disabled) { background: linear-gradient(180deg, #ffffff 0%, #e9eaee 100%); box-shadow: none; color: #14161a; }
 
 /* Class cards (teacher home "Other classes you teach"; owner, 26 Dec 2026): one grey card per class instead of a table.
    Big class name, subjects in one muted line, the two actions at the foot. */
@@ -543,7 +547,7 @@
 
 /* Card time-span menu (owner, 26 Dec 2026): "Last 30 days ▾" as quiet text at the card's top right, a white list below. */
 :root:root:root .ct main .ct-period { position: relative; }
-:root:root:root .ct main .ct-period > button { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #ffffff 0%, #e9eaee 100%); font-size: 13px; font-weight: 500; color: var(--k-ink, #14161a); cursor: pointer; }
+:root:root:root .ct main .ct-period > button { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: linear-gradient(180deg, #ffffff 0%, #e9eaee 100%); font-size: 13px; font-weight: 500; color: var(--k-ink, #14161a); cursor: pointer; }
 :root:root:root .ct main .ct-period > button:hover { background: linear-gradient(180deg, #f7f8fa 0%, #dfe1e6 100%); }
 :root:root:root .ct main .ct-period[data-busy] > button { opacity: .6; }
 :root:root:root .ct main .ct-period > ul { position: absolute; z-index: 30; right: 0; top: calc(100% + 6px); min-width: 160px; margin: 0; padding: 6px; list-style: none; border-radius: 12px; background: #fff; box-shadow: 0 8px 28px rgb(16 24 40 / .14), 0 0 0 1px rgb(16 24 40 / .06); }
@@ -888,6 +892,224 @@ a.ct-phone:hover > span { text-decoration: underline; text-underline-offset: 3px
   :root:root:root .ct main table.kc-ft th { padding: 7px 16px 7px 0; text-align: left; vertical-align: top; font-weight: 400; }
   :root:root:root .ct main table.kc-ft td { padding: 7px 0; text-align: left; vertical-align: top; font-weight: 500; }
 }
+
+/* ---------------------------------------------------------------- tests (owner, 28 Dec 2026): green = attempt; try again is the black button */
+:root:root:root .ct main .kc-btn-go { border-radius: 8px; background: linear-gradient(180deg, #3ccf62 0%, #2dba51 50%, #25a947 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 1px 2px rgb(20 110 45 / .22); color: #fff; font-size: 15px; font-weight: 650; }
+:root:root:root .ct main .kc-btn-go:hover { background: linear-gradient(180deg, #34c55a 0%, #27ac49 50%, #209a3f 100%); }
+:root:root:root .ct main .kc-btn-go:is(:disabled, [aria-disabled="true"]) { background: #e9eaee; box-shadow: none; color: #6b6f76; }
+
+/* three sizes only: 20 for the name, 15 for the facts, 28 for the score; colour only where it means something */
+.live-card, .test-card { border-radius: 12px; background: var(--color-panel, #f3f4f5); font-size: 15px; line-height: 22px; }
+.live-card { display: flex; align-items: center; gap: 18px 24px; margin-bottom: 44px; padding: 28px 32px; }
+:root:root:root .ct main :is(.live-card h2, .test-card h3) { font-size: 20px; line-height: 27px; font-weight: 600; letter-spacing: -.012em; }
+.live-card p { margin-top: 4px; }
+.live-card .live-tag { width: fit-content; margin: 0 0 6px; padding: 2px 9px; border-radius: 5px; background: #e5101a; color: #fff; font-size: 12.5px; line-height: 18px; font-weight: 700; letter-spacing: .05em; }
+.live-card > .kc-btn { width: 172px; }
+.test-group { margin-bottom: 44px; }
+:root:root:root .ct main .test-group > h2 { margin-bottom: 16px; font-size: 15px; line-height: 22px; font-weight: 600; }
+.test-cards { display: grid; gap: 20px; }
+.test-card { display: grid; grid-template-columns: minmax(0, 1fr) auto 172px; grid-template-areas: "what score end"; align-items: center; gap: 0 56px; padding: 32px; }
+.test-art { flex-shrink: 0; width: 56px; height: 56px; color: #14161a; }
+.test-art .hue { stroke: #1a73e8; }
+.test-what { grid-area: what; min-width: 0; }
+.test-head { margin-bottom: 24px; }
+.test-head b { font-weight: 600; }
+.test-what h3 { margin: 0 0 4px; text-wrap: balance; }
+.facts { display: flex; flex-wrap: wrap; gap: 16px 48px; }
+.facts li { display: flex; align-items: center; gap: 12px; font-size: 13.5px; line-height: 18px; text-align: left; }
+.facts b { display: block; font-size: 17px; line-height: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.facts b[data-soon] { color: #d70015; }
+.fact-art { flex-shrink: 0; width: 36px; height: 36px; color: #14161a; }
+.fact-art .hue { stroke: #1a73e8; }
+.fact-art .hue-fill { fill: #1a73e8; stroke: none; }
+.exam-step .facts { justify-content: center; }
+.test-score { grid-area: score; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 96px; text-align: center; }
+.big-score { font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.big-score small { font-size: .62em; font-weight: 500; letter-spacing: 0; }
+.test-card:not(:has(> :is(.test-end, .test-score))) > .test-what { grid-column-end: -1; }
+.test-end { grid-area: end; display: grid; gap: 8px; }
+.test-end > * { width: 100%; }
+@media (max-width: 767px) {
+  .live-card { flex-wrap: wrap; align-items: flex-start; gap: 18px 14px; padding: 20px; }
+  .live-card > div { flex-basis: 0; }
+  .test-art { width: 40px; height: 40px; }
+  .live-card > .kc-btn { width: 100%; }
+  .test-card { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "what score" "facts facts" "end end"; align-items: start; gap: 24px 16px; padding: 24px 20px; }
+  .test-what { display: contents; }
+  .test-head { grid-area: what; min-width: 0; margin: 0; }
+  .test-what .facts { grid-area: facts; }
+  .facts:has(> :nth-child(2)) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; width: 100%; }
+  .facts:has(> :nth-child(2)) li { flex-direction: column; gap: 8px; text-align: center; }
+  .facts:has(> :nth-child(4)) { grid-auto-flow: row; grid-template-columns: 1fr 1fr; gap: 20px 8px; }
+  .test-score { min-width: 0; }
+  :root:root:root .ct main :is(.live-card, .test-end, .exam-step-end) .kc-btn { height: 46px; font-size: 15px; }
+}
+/* a test has the whole tab: the bars and menus step aside */
+html:has(.exam-screen) { overflow: hidden; }
+.sh:has(.exam-screen) :is(.sh-rail, .sh-menu, .sh-top, nav[aria-label="Quick pages"]) { display: none !important; }
+.exam-screen { --ct-top: 0px; position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; overflow-y: auto; background: #fff; }
+:root:root:root .ct main .exam-screen > h1 { flex-shrink: 0; padding: 18px 20px; font-size: 18px; line-height: 25px; font-weight: 650; text-align: center; }
+.exam-body { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 8px 16px 48px; }
+.exam-body > * { width: 100%; max-width: 1132px; }
+.exam-body > :is(.exam-step, .exam-notice) { margin-block: auto; }
+.exam-step { max-width: 520px; margin-inline: auto; padding: 36px 28px; border-radius: 16px; background: var(--color-panel, #f3f4f5); text-align: center; font-size: 15px; line-height: 23px; }
+.exam-body > .exam-step { max-width: 520px; }
+.exam-step > * + * { margin-top: 18px; }
+.exam-step > svg, .exam-step > .kc-sign { margin-inline: auto; }
+:root:root:root .ct main .exam-step h2 { font-size: 24px; line-height: 31px; font-weight: 700; letter-spacing: -.01em; }
+.exam-step .big-score { font-size: 60px; line-height: 66px; }
+.exam-step .kc-warn { justify-content: center; text-align: left; }
+.exam-rules { display: grid; gap: 10px; width: fit-content; margin-inline: auto; text-align: left; }
+.exam-rules li { display: flex; align-items: flex-start; gap: 10px; }
+.exam-rules svg { margin-top: 1px; }
+.exam-code { display: block; }
+.exam-code input { display: block; width: 100%; max-width: 260px; height: 48px; margin: 8px auto 0; border: 0; border-radius: 10px; background: #fff; text-align: center; font-size: 18px; font-weight: 600; letter-spacing: .08em; }
+.exam-step-end { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 6px; }
+.exam-step-end > :is(a, button) { width: 100%; max-width: 300px; }
+/* a page that has only one line to say puts it in the middle (owner, 28 Dec 2026: no message stuck at the left) */
+.ct main .kc-head + p:last-child { padding: 16vh 16px 0; text-align: center; font-size: 16px; line-height: 25px; }
+
+/* ---------------------------------------------------------------- notifications in the side panel */
+.note-day + .note-day { margin-top: 24px; }
+.note-day ul { display: grid; gap: 8px; }
+.note { display: block; padding: 14px 16px; border-radius: 10px; background: #f5f6f7; font-size: 14px; line-height: 21px; }
+a.note:hover { background: #eceef0; }
+.note-day li[data-new] .note { background: #e6f1ff; }
+.note-day li[data-new] a.note:hover { background: #d8e9ff; }
+.note-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.note-top b { font-weight: 600; }
+.note-top time { flex-shrink: 0; font-size: 13px; }
+.note-body { display: block; margin-top: 3px; white-space: pre-line; overflow-wrap: anywhere; }
+:root:root:root:root .ct main .test-score .kc-word { margin-top: 2px; font-size: 15px; font-weight: 650; }
+
+/* ---------------------------------------------------------------- the answer sheet after a test */
+.sheet { margin-bottom: 28px; padding: 32px; border-radius: 12px; background: var(--color-panel, #f3f4f5); container-type: inline-size; }
+.sheet-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 24px 56px; }
+.sheet-ring { position: relative; width: 164px; height: 164px; }
+.sheet-ring svg { width: 100%; height: 100%; }
+.sheet-ring > div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-size: 14px; line-height: 19px; }
+.sheet-ring b { font-size: 38px; line-height: 42px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.sheet-ring small { font-size: .5em; font-weight: 600; letter-spacing: 0; }
+.sheet-sum ul { display: grid; gap: 12px; }
+.sheet-sum li { display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 22px; }
+.sheet-sum li > i { width: 20px; height: 20px; border-radius: 50%; }
+.sheet-sum li > b { min-width: 24px; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sheet-verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-bottom: 16px; font-size: 15px; }
+:root:root:root:root .ct main .sheet-verdict .kc-word { font-size: 18px; font-weight: 650; }
+@media (max-width: 767px) { .sheet { padding: 24px 20px; } .sheet-top { gap: 24px 32px; } .sheet-ring { width: 136px; height: 136px; } .sheet-ring b { font-size: 32px; } }
+
+/* ---------------------------------------------------------------- activity: a picture before what happened */
+.act-what { display: flex; align-items: center; gap: 16px; }
+.act-pic { position: relative; flex: none; display: grid; place-items: center; width: 34px; height: 32px; color: #14161a; }
+.act-pic > i { position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 19px; height: 19px; border: 2px solid #fff; border-radius: 50%; background: #4b5058; color: #fff; }
+.act-pic[data-tone="add"] > i { background: #1f9d55; }
+.act-pic[data-tone="edit"] > i { background: #1a73e8; }
+.act-pic[data-tone="file"] > i { background: #7a3fe0; }
+.act-pic[data-tone="bad"] > i { background: #d92d2d; }
+
+/* ---------------------------------------------------------------- "Show more" and its like stand on the right (owner, 28 Dec 2026) */
+.more-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 16px; }
+:root:root:root .ct main .ct-bl-more > summary { display: block; width: fit-content; margin-left: auto; }
+
+/* ---------------------------------------------------------------- a club: blocks across the page, and its posts as a chat */
+.club { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.club-wide { grid-column: 1 / -1; }
+.club-block { display: flex; flex-direction: column; gap: 14px; padding: 24px 28px; border-radius: 12px; background: var(--color-panel, #f7f7f7); font-size: 15px; line-height: 23px; }
+.club-block h2 { font-size: 16px; font-weight: 600; line-height: 22px; }
+.club-block > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.club-facts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 20px; }
+.club-facts > div { padding: 20px 28px; border-radius: 12px; background: var(--color-panel, #f7f7f7); }
+.club-facts dt { font-size: 14px; line-height: 20px; }
+.club-facts dd { margin-top: 6px; font-size: 20px; font-weight: 600; line-height: 27px; overflow-wrap: anywhere; }
+.club-facts small { font-size: .7em; font-weight: 500; }
+:root:root:root:root .ct main .club-facts .kc-word { font-size: 18px; font-weight: 600; line-height: 27px; white-space: normal; }
+.club-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px 24px; }
+.club-people li { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.club-people b { min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.club-people .ct-face { border-radius: 50%; }
+.club-events { display: grid; gap: 8px; }
+.club-events li { display: flex; align-items: center; gap: 16px; min-height: 36px; }
+.club-events li > span { flex: none; width: 104px; }
+.club-events a { flex: 1; min-width: 0; font-weight: 500; }
+.club-events a:hover { text-decoration: underline; }
+.chat { display: flex; flex-direction: column; height: max(420px, calc(100dvh - 268px)); overflow: hidden; border-radius: 12px; background: var(--color-panel, #f7f7f7); }
+.chat-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 0 12px; }
+.chat-list > div:first-child { margin-top: auto; }
+.chat-day { display: flex; justify-content: center; margin: 12px 0; }
+.chat-day span { padding: 4px 14px; border-radius: 8px; background: #fff; font-size: 13px; font-weight: 500; line-height: 20px; }
+.chat-msg { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 0 14px; padding: 9px 24px; }
+.chat-msg[data-same] { padding-block: 2px; }
+.chat-msg:hover { background: rgb(0 0 0 / .035); }
+.chat-msg .ct-face { border-radius: 8px; }
+.chat-msg header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+.chat-msg header b { font-size: 15px; font-weight: 700; line-height: 21px; }
+.chat-role { padding: 0 7px; border-radius: 5px; background: #dbe8fd; color: #1557b0; font-size: 12px; font-weight: 600; line-height: 18px; }
+.chat-msg time { font-size: 12.5px; line-height: 21px; color: #5b6068; white-space: nowrap; }
+.chat-msg > time { opacity: 0; font-size: 10.5px; text-align: right; }
+.chat-msg:hover > time { opacity: 1; }
+.chat-msg p { font-size: 15px; line-height: 22px; white-space: pre-line; overflow-wrap: anywhere; }
+.chat-act { position: absolute; top: 4px; right: 20px; border-radius: 8px; background: #fff; opacity: 0; }
+.chat-msg:hover .chat-act, .chat-act:focus-within { opacity: 1; }
+@media (hover: none) { .chat-act { opacity: 1; background: none; } }
+.chat-none { display: grid; height: 100%; place-items: center; font-size: 15px; }
+.chat-read { padding: 14px 24px 18px; font-size: 14px; text-align: center; }
+.chat-write { display: flex; align-items: flex-end; gap: 10px; margin: 0 20px 20px; padding: 8px 8px 8px 18px; border-radius: 12px; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+.chat-write:focus-within { box-shadow: 0 0 0 2px #1a73e8; }
+:root:root:root .ct main .chat-write textarea { flex: 1; min-width: 0; min-height: 0; padding: 9px 0; border: 0; outline: 0; resize: none; background: none; box-shadow: none; font-size: 15px; line-height: 22px; }
+.chat-write button { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 8px; background: linear-gradient(#ff3b30, #e5101a); color: #fff; cursor: pointer; }
+.chat-write button:disabled { background: #ececee; color: #8b9098; cursor: default; }
+@media (max-width: 767px) {
+  .club { grid-template-columns: minmax(0, 1fr); gap: 14px; } .club-block { padding: 20px; } .club-facts { grid-template-columns: 1fr 1fr; gap: 14px; } .club-facts > div { padding: 16px 18px; } .club-facts dd { font-size: 17px; }
+  .chat { height: max(380px, calc(100dvh - 330px)); } .chat-msg { padding-inline: 14px; } .chat-write { margin: 0 12px 12px; }
+}
+
+/* ---------------------------------------------------------------- emoji reactions to a notice */
+.react { position: relative; z-index: 1; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+:root:root:root .ct main .react button, .react button, .react-n { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 34px; height: 32px; padding: 0 5px; border: 0; background: none; box-shadow: none; color: #111; font-size: 13px; line-height: 1; }
+.react button { cursor: pointer; }
+.react b { font-weight: 600; font-variant-numeric: tabular-nums; }
+/* not chosen: the emoji is pale; pointed at or chosen: in full colour, a little larger */
+.react-e { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: 20px; line-height: 1; transition: transform .16s cubic-bezier(.3,1.6,.5,1), filter .16s, opacity .16s; }
+.react button:not([aria-pressed="true"]) .react-e { filter: grayscale(1); opacity: .6; }
+.react button:hover .react-e { filter: none; opacity: 1; transform: scale(1.2); } .react button:active .react-e { transform: scale(.9); }
+.react button[aria-pressed="true"] .react-e { transform: scale(1.1); }
+:root:root:root .ct main .react button[aria-pressed="true"], .react button[aria-pressed="true"] { color: #0b57d0; font-weight: 600; }
+.react[data-big] { gap: 18px; } .react[data-big] button, .react[data-big] .react-n { height: 40px; padding: 0 2px; gap: 10px; font-size: 15px; } .react[data-big] .react-e { font-size: 26px; }
+.react-no { flex-basis: 100%; z-index: 2; font-size: 13px; color: #c5221f; }
+@media (min-width: 1024px) { .react:not([data-big]) { flex-wrap: nowrap; } .react:not([data-big]) .react-no { position: absolute; top: 100%; right: 0; width: 220px; padding: 8px 12px; border-radius: 8px; background: #fff; box-shadow: 0 2px 10px rgb(0 0 0 / .18); } }
+@media (max-width: 1023px) { .react button { min-width: 44px; height: 36px; } }
+@media (prefers-reduced-motion: reduce) { .react-e { transition: none; } }
+.reactable { position: relative; display: block; min-width: 0; }
+.reactable-n { display: inline-flex; flex: none; gap: 10px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; } .reactable-n > span { display: inline-flex; align-items: center; gap: 4px; } .reactable-n .react-e { font-size: 15px; } .reactable-n [data-mine] { color: #0b57d0; font-weight: 600; }
+@media (max-width: 1023px) { .reactable-n[data-can] { display: none; } .react-pop { display: block; margin: 4px 0 0 -8px; } }
+@media (min-width: 1024px) {
+  tr:has(.reactable) { position: relative; } .reactable-n { position: absolute; bottom: -7px; left: 14px; z-index: 2; line-height: 16px; } /* on the corner of the row */
+  .react-pop { position: absolute; bottom: calc(100% - 1px); left: -8px; z-index: 5; padding: 5px 10px; border-radius: 999px; background: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / .14), 0 8px 24px rgb(0 0 0 / .14); opacity: 0; visibility: hidden; transform: translateY(6px) scale(.9); transform-origin: 20px 100%; transition: opacity .14s, transform .18s cubic-bezier(.3,1.5,.5,1), visibility 0s .14s; }
+  .react-pop::after { content: ""; position: absolute; inset: auto 0 -14px; height: 14px; } /* the pointer can travel from the title to the bubble */
+  tr:hover .react-pop, .react-pop:focus-within { opacity: 1; visibility: visible; transform: none; transition-delay: .12s, .12s, .12s; }
+  tr:has(.react-pop):focus-within .react-pop { visibility: visible; }
+  .react-pop .react { gap: 6px; } .react-pop .react-e { font-size: 24px; } .react-pop .react button:not([aria-pressed="true"]) .react-e { filter: none; opacity: 1; }
+  :root:root:root .ct main .react-pop .react button { height: 38px; min-width: 42px; } .react-pop .react button:hover .react-e { transform: translateY(-3px) scale(1.3); }
+}
+@media (prefers-reduced-motion: reduce) { .react-pop { transition: none; } }
+/* a box to choose from stays visible on a grey block */
+:root:root:root .ct main .club-block .ct-select, :root:root:root .ct main .club-block select { background-color: #fff; }
+
+/* ---------------------------------------------------------------- a meeting, shown as a calendar event */
+.ev { display: flex; flex-direction: column; gap: 18px; font-size: 15px; line-height: 22px; }
+.ev > a { align-self: flex-start; }
+.ev-top { display: flex; align-items: center; gap: 16px; } .ev-top > div { display: grid; gap: 2px; } .ev-top > div b { font-size: 17px; font-weight: 600; line-height: 24px; }
+.ev-leaf { display: grid; flex: none; width: 58px; overflow: hidden; border-radius: 10px; background: #f1f3f4; text-align: center; }
+.ev-leaf i { background: #1a73e8; color: #fff; font-size: 12px; font-style: normal; font-weight: 600; line-height: 20px; } .ev-leaf b { font-size: 24px; font-weight: 600; line-height: 38px; }
+.ev-line { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 16px; } .ev-line > span { display: grid; place-items: center; height: 28px; } .ev-line > div { padding-top: 3px; overflow-wrap: anywhere; }
+.ev-lead { display: grid; gap: 10px; margin-top: -3px; } .ev-lead li { display: flex; align-items: center; gap: 12px; min-height: 28px; }
+.ev-guests { display: grid; gap: 14px; margin-top: 4px; }
+.ev-guests header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; } .ev-guests h3 { font-size: 16px; font-weight: 600; } .ev-guests header p { display: flex; align-items: center; gap: 16px; margin: 0; } .ev-guests header h3 { margin: 0; line-height: 24px; }
+.ev-guests ul { display: grid; gap: 2px; }
+.ev-guests li > * { display: flex; align-items: center; gap: 14px; min-height: 50px; padding: 5px 10px; border-radius: 8px; } .ev-guests label { cursor: pointer; } .ev-guests label:hover { background: #f1f3f4; }
+.ev-guests input[type="checkbox"] { flex: none; width: 20px; height: 20px; accent-color: #1a73e8; cursor: pointer; }
+.ev-face { position: relative; display: inline-flex; flex: none; } .ev-face > :last-child:not(:first-child) { position: absolute; right: -5px; bottom: -4px; width: 17px; height: 17px; border-radius: 50%; box-shadow: 0 0 0 2px #fff; } .ev-face > :last-child:not(:first-child) svg { width: 11px; height: 11px; }
+.ev-name { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; } .ev-name b { font-weight: 500; line-height: 20px; } .ev-name span { font-size: 13px; line-height: 18px; }
 
 /* every close button of a panel: red with a white cross (owner, 28 Dec 2026) */
 :root:root:root:root:root .ct main .kc-panel-x, :root:root:root:root:root .ct main .kc-panel-x:hover { background: linear-gradient(180deg, #ff4a3d, #e31b13); color: #fff; }

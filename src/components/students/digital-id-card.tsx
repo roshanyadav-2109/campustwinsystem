@@ -39,7 +39,7 @@ export function DigitalIdCard({ c, verifyBase }: { c: FamilyCard; verifyBase: st
   }
   const url = verifyBase + c.id_card.token;
   return (
-    <div className="w-full max-w-[420px] overflow-hidden rounded-xl border border-hair bg-white shadow-sm" aria-label={`ID card of ${c.name}`}>
+    <div className="mx-auto w-full max-w-[420px] overflow-hidden rounded-xl border border-hair bg-white shadow-sm" aria-label={`ID card of ${c.name}`}>
       <div className="flex items-center gap-2 bg-[#c8102e] px-4 py-2.5 text-white">
         {c.school.logo && <img src={c.school.logo} alt="" className="h-8 w-8 rounded-sm bg-white object-contain p-0.5" />}
         <div className="min-w-0">

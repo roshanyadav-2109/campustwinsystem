@@ -14,7 +14,7 @@ export default async function MainAdminPage() {
   const { data } = await (ctx.db as any).schema("public").rpc("account_admins", { p_product: "ops", p_org: null });
   return (
     <>
-      <PageHeader title="Main admin" sub="Who decides settings that cover every product.">
+      <PageHeader title="Main admin">
         <Link href="/settings" className={btnGhost}>Settings</Link>
       </PageHeader>
       <MainAdmin data={(data ?? null) as MainAdminData | null} base="/settings/admins" />

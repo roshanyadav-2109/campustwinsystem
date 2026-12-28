@@ -7,6 +7,7 @@ import { SideMenu, AreaTabs } from "@/components/area-nav";
 import { Icon } from "@/components/icons";
 import { switchOrg } from "@/app/(app)/actions";
 import { Toaster, ActionForm } from "@/components/action-form";
+import { TableTools } from "@/components/table-tools";
 import { menuFor } from "@/lib/nav";
 import { SelectSearch } from "@/components/select-search";
 import { GatewayAlertBanner } from "@/components/gateway-alerts";
@@ -111,7 +112,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
           {children}
         </main>
       </div>
-      <Toaster />
+      <Toaster /><TableTools />
       <SelectSearch />
     </div>
   );

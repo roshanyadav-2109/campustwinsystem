@@ -76,14 +76,14 @@ export function PhotoCapture({ name = "photo" }: { name?: string }) {
       <div className="flex flex-wrap items-end gap-3">
         {live ? (
           <>
-            <video ref={video} playsInline muted className="h-40 w-auto rounded-md border border-cx-line bg-black" />
+            <video ref={video} playsInline muted className="h-40 w-auto rounded-[10px] bg-black" />
             <button type="button" onClick={take} className={btnGhost}>Take photo</button>
             <button type="button" onClick={stop} className={btnGhost}>Cancel</button>
           </>
         ) : shot ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={shot} alt="Visitor photo taken" className="h-40 w-auto rounded-md border border-cx-line" />
+            <img src={shot} alt="Visitor photo taken" className="h-40 w-auto rounded-[10px]" />
             <button type="button" onClick={open} className={btnGhost}>Retake</button>
             <button type="button" onClick={() => setShot("")} className={btnGhost}>Remove</button>
           </>

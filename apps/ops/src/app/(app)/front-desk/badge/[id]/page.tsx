@@ -20,9 +20,9 @@ export default async function Badge({ params }: { params: Promise<{ id: string }
   const day = new Date(v.in_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
   return (
     <div className="mx-auto max-w-md">
-      <div className="print:hidden"><PageHeader title="Visitor badge" sub="Use the browser's Print. The gate scans the code when the visitor leaves."><Link href="/front-desk" className={btnGhost}>Front desk</Link></PageHeader></div>
+      <div className="print:hidden"><PageHeader title="Visitor badge" sub="The gate scans the code when the visitor leaves."><Link href="/front-desk" className={btnGhost}>Front desk</Link></PageHeader></div>
       <div className="break-inside-avoid rounded-md border-2 border-black bg-white p-4 text-black">
-        <p className="text-[12px] uppercase tracking-wide">{ctx.school.shortName ?? ctx.school.name} · Visitor</p>
+        <p className="text-[12px] uppercase tracking-wide">{ctx.school.shortName ?? ctx.school.name}, Visitor</p>
         <div className="mt-1 flex items-start gap-3">
           {/* the guard's photo (0868), so the gate can match the face to the badge */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -30,7 +30,7 @@ export default async function Badge({ params }: { params: Promise<{ id: string }
           <div>
             <p className="text-[22px] font-semibold leading-tight">{v.name}</p>
             <p className="text-[13px]">{[v.purpose, v.meeting ? `to meet ${v.meeting}` : null].filter(Boolean).join(", ")}</p>
-            <p className="text-[13px]">{day}, in at {fmtTime(v.in_at)}{v.vehicle ? ` · ${v.vehicle}` : ""}</p>
+            <p className="text-[13px]">{day}, in at {fmtTime(v.in_at)}{v.vehicle ? `, ${v.vehicle}` : ""}</p>
             {v.in_gate && <p className="text-[13px]">Gate: {v.in_gate}</p>}
           </div>
         </div>

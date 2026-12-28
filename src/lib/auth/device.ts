@@ -4,6 +4,7 @@ import { coreClient } from "@/lib/auth/core-client";
 import { DEVICE_COOKIE, DEVICE_OK_COOKIE, DEVICE_RECHECK_SECONDS, deviceHash, deviceProof } from "@/lib/auth/two-step";
 import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
 import { untyped } from "@/lib/comms-db";
+import { netWhere } from "@/lib/net-where";
 
 // Named devices (migration 0298; the shared tables and how another app uses them are described in its header).
 
@@ -70,18 +71,16 @@ export async function registerDevice(userId: string, sessionId: string): Promise
   // the phone's model where the browser shares it (Android Chrome: "SM-S911B"), kept with the system: "Android · SM-S911B"
   const model = (h.get("sec-ch-ua-model") ?? "").replace(/"/g, "").trim().slice(0, 40);
   const os = plainOs === "Android" && /^[\w .+-]{2,40}$/.test(model) ? `Android · ${model}` : plainOs;
-  const city = h.get("cf-ipcity");
-  const region = h.get("cf-region");
+  const { city, region } = (await netWhere()).loc; // the place Cloudflare gives for the address; no outside lookup
   const { data, error } = await coreClient().rpc("device_register", {
     p_user: userId, p_key_hash: await deviceHash(key), p_session: sessionId,
     p_ip: h.get("cf-connecting-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null, p_ua: ua,
-    p_browser: browser, p_os: os, p_city: city ? safeDecode(city) : null, p_region: region ? safeDecode(region) : null,
+    p_browser: browser, p_os: os, p_city: city ?? null, p_region: region ?? null,
   });
   if (error || !data) return null;
   const r = data as { device_id: string; name: string | null; is_new: boolean; prompted: boolean };
   return { deviceId: r.device_id, name: r.name, isNew: r.is_new, prompted: r.prompted };
 }
-const safeDecode = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
 
 /** The session's device is settled (named, or may skip): the proxy stops sending it to /device/check. */
 export async function markDeviceOk(sessionId: string) {
@@ -94,6 +93,22 @@ export async function devicesOf(userId: string, thisHash: string | null): Promis
   return ((data ?? []) as DeviceRow[]);
 }
 
+/** "Jaipur, Rajasthan"; one word where the city and the state are the same. */
+export const placeOf = (w: { city?: string | null; region?: string | null }) => [...new Set([w.city, w.region].filter(Boolean))].join(", ") || null;
+
+/** "My devices": the person's own devices with the place in words. The address itself never goes to the page. */
+export type MyDevice = Omit<DeviceRow, "ip" | "city" | "region" | "signed_in"> & { place: string | null };
+export async function myDeviceList(userId: string): Promise<MyDevice[]> {
+  const [rows, now] = await Promise.all([devicesOf(userId, await currentDeviceHash()), netWhere()]);
+  const nowPlace = placeOf(now.loc);
+  // only what is signed in now: a device signed out, or whose sign-in ran out, has no session left
+  return rows.filter((d) => d.this || d.signed_in > 0).map((d) => ({
+    id: d.id, name: d.name, browser: d.browser, os: d.os, first_seen: d.first_seen, last_seen: d.last_seen, this: d.this,
+    // this device is where the request comes from; one on the same address is in the same place
+    place: (d.this || (!!d.ip && d.ip === now.ip) ? nowPlace : null) ?? placeOf(d),
+  }));
+}
+
 /** A new device on a position login: an in-app notice to that login and to the head / IT coordinator (no email, no SMS). */
 export async function noticeNewDevice(userId: string, deviceId: string, info: { browser: string | null; os: string | null }): Promise<void> {
   try {
@@ -104,8 +119,8 @@ export async function noticeNewDevice(userId: string, deviceId: string, info: { 
     const h = await headers();
     const where = [info.browser, info.os].filter(Boolean).join(" on ") || "a browser";
     const ip = h.get("cf-connecting-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim();
-    const city = h.get("cf-ipcity");
-    const detail = `${where}${ip ? `, IP ${ip}` : ""}${city ? `, near ${safeDecode(city)}` : ""}`;
+    const near = placeOf((await netWhere()).loc);
+    const detail = `${where}${near ? `, near ${near}` : ip ? `, IP ${ip}` : ""}`;
     const { data: heads } = await admin.from("staff" as never).select("id" as never).eq("school_id" as never, prof.school_id as never).or("role.eq.principal,erp_coordinator.eq.true").is("left_on" as never, null as never) as unknown as { data: { id: number }[] | null };
     const ids = new Set<number>((heads ?? []).map((s) => s.id));
     if (prof.staff_id) ids.add(prof.staff_id);

@@ -103,7 +103,7 @@ function Threads({ board, boards, choose, staff }: { board: Board; boards: Board
           rows={rows.map((t) => ({ id: t.id, name: t.title, href: `${BASE}?thread=${t.id}`,
             cells: [<span key="t">{t.pinned && <span className="font-semibold">Pinned: </span>}{t.title}</span>, `${KIND[t.kind] ?? t.kind}${t.week ? `, week ${t.week}` : ""}`, `${t.author}${t.section_only ? ", one section" : ""}`, t.reply_count, t.upvotes, istShort(t.last_activity_at), <span key="s">{status(t)}</span>] }))} />
       )}
-      {more && <div className="mt-4"><Btn size={28} disabled={loading} onClick={() => load(rows.length)}>{loading ? "Loading" : "Show more"}</Btn></div>}
+      {more && <div className="more-row"><Btn size={28} disabled={loading} onClick={() => load(rows.length)}>{loading ? "Loading" : "Show more"}</Btn></div>}
     </>
   );
 }
@@ -188,17 +188,17 @@ export function StaffThread({ id }: { id: number }) {
     if (!ask) return;
     if (ask.what === "report" ? await act(() => flag(t.id, ask.reply, why), "Reported to the teachers") : await act(() => moderate(null, ask.reply, "hide", why), "Reply hidden")) setAsk(null);
   };
-  const small = (label: string, fn: () => void, on?: boolean) => <Btn size={28} className="bg-white!" aria-pressed={on} disabled={busy} onClick={fn}>{on && <Icon name="check" size={14} />}{label}</Btn>;
+  const small = (label: string, fn: () => void, on?: boolean) => <Btn size={28} aria-pressed={on} disabled={busy} onClick={fn}>{on && <Icon name="check" size={14} />}{label}</Btn>;
   const told = (reply: number | null) => ask && ask.reply === reply && (ask.what === "report" ? <Report busy={busy} send={tell} cancel={() => setAsk(null)} /> : <Why label="Hide it" busy={busy} send={tell} cancel={() => setAsk(null)} />);
   const posts = [
-    { id: "q" as string | number, name: t.author, at: istShort(t.created_at), body: t.body, after: (
+    { id: "q" as string | number, name: t.author, staffId: t.author_staff, studentId: t.author_student, at: istShort(t.created_at), body: t.body, after: (
       <div className="mt-2 space-y-3"><div className="flex flex-wrap items-center gap-1">
         {t.mine ? <span className="text-[13px]">Helpful to {t.upvotes}</span> : <>{small(`Helpful, ${t.upvotes}`, () => void act(() => vote(t.id, null), t.voted ? "Taken back" : "Marked as helpful"), t.voted)}<Btn size={28} kind="quiet" disabled={busy} onClick={() => setAsk({ what: "report", reply: null })}>Report</Btn></>}
       </div>{told(null)}</div>) },
     ...t.replies.map((r) => {
       const reported = t.flags.filter((f) => f.reply_id === r.id), rare = !r.mine || t.can_moderate;
       return {
-        id: r.id as string | number, name: r.author, at: istShort(r.created_at), reply: true, body: r.body ?? (r.hidden ? "Hidden by the teacher." : ""),
+        id: r.id as string | number, name: r.author, staffId: r.author_staff, studentId: r.author_student, at: istShort(r.created_at), reply: true, body: r.body ?? (r.hidden ? "Hidden by the teacher." : ""),
         mark: r.accepted ? <span className="kc-word"><Sign kind="ok" size={18} />Accepted answer</span> : r.staff ? <span className="text-[13px]">Teacher</span> : r.student_id && assistants.has(r.student_id) ? <span className="text-[13px]">Teaching assistant</span> : undefined,
         after: (
           <div className="mt-2 space-y-3">

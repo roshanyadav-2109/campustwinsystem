@@ -1,6 +1,8 @@
 "use client";
 // The staff side of a test: who took it, one student's answers with marking, how the class answered, and the live list of
 // students. Lists stand full width; a student opens at the side.
+import { StudentName } from "@/ui/student-name";
+import { AnswerView, QuestionVerdict, VerdictMap } from "@/components/tests/verdict";
 import { useEffect, useState } from "react";
 import { AnswerFileLink } from "@/components/proctor/proctor";
 import { markShort, monitorTest, reviewAttempt, testEvents, testSummary, type MonitorRow, type QConfig, type Summary } from "@/app/dashboard/tests/actions";
@@ -25,7 +27,7 @@ export function sheet(name: string, head: string[], rows: unknown[][]) {
 }
 
 // ------------------------------------------------------------------ responses
-export type ResultRow = { attempt_id: number; student_name: string; section: string | null; attempt_no: number; submitted_at: string | null; score: number | null; to_mark: number; total: number; leaves: number; pass_marks: number | null };
+export type ResultRow = { attempt_id: number; /** null on an anonymous survey */ student_id?: number | null; student_name: string; section: string | null; attempt_no: number; submitted_at: string | null; score: number | null; to_mark: number; total: number; leaves: number; pass_marks: number | null };
 const passed = (r: ResultRow) => (r.pass_marks != null && r.submitted_at && !r.to_mark ? Number(r.score) >= Number(r.pass_marks) : null);
 
 export function ResultsCsv({ title, rows }: { title: string; rows: ResultRow[] }) {
@@ -48,7 +50,7 @@ export function Responses({ rows, survey, startOpen = null }: { rows: ResultRow[
           ...(survey ? [] : [{ key: "show", label: "Show", all: "Everyone", options: [{ value: "mark", label: "To be marked" }, { value: "fail", label: "Not passed" }, { value: "left", label: "Left the page" }],
             test: (r: ResultRow, v: string) => (v === "mark" ? r.to_mark > 0 : v === "fail" ? passed(r) === false : r.leaves > 0) }])]}
         cols={[
-          { head: "Student", cell: (r) => <>{r.student_name}{r.attempt_no > 1 ? `, attempt ${r.attempt_no}` : ""}</>, lead: true }, { head: "Section", cell: (r) => r.section, width: "16%" },
+          { head: "Student", cell: (r) => <StudentName id={r.student_id} name={r.student_name}>{r.student_name}{r.attempt_no > 1 ? `, attempt ${r.attempt_no}` : ""}</StudentName>, lead: true }, { head: "Section", cell: (r) => r.section, width: "16%" },
           { head: "Submitted", cell: (r) => (r.submitted_at ? stamp(r.submitted_at) : "Writing now"), width: "18%" }, { head: "Left the page", cell: (r) => r.leaves || "", align: "r", width: "13%" },
           ...(survey ? [] : [{ head: "Result", cell: (r: ResultRow) => (r.to_mark ? <State kind="act" word={`${r.to_mark} to mark`} /> : passed(r) == null ? "" : <State kind={passed(r) ? "ok" : "no"} word={passed(r) ? "Passed" : "Not passed"} />), align: "c" as const, width: "14%" },
             { head: "Score", cell: (r: ResultRow) => (r.submitted_at ? `${num(r.score ?? 0)}/${num(r.total)}` : ""), align: "r" as const, width: "12%" }]),
@@ -80,7 +82,7 @@ export function PracticeResults({ rows }: { rows: PracticeRow[] }) {
     <>
       <Figures items={[{ title: "Students who tried", value: rows.length }, { title: "Tries", value: rows.reduce((n, r) => n + r.tries, 0) }]} />
       <Records title="Students" rows={rows} rowKey={(r) => String(r.student_id)} name={(r) => r.student_name} none="Nobody has tried it yet" page={60}
-        cols={[{ head: "Student", cell: (r) => r.student_name, lead: true }, { head: "Section", cell: (r) => r.section, width: "16%" }, { head: "Tries", cell: (r) => r.tries, align: "r", width: "10%" },
+        cols={[{ head: "Student", cell: (r) => <StudentName id={r.student_id} name={r.student_name} />, lead: true }, { head: "Section", cell: (r) => r.section, width: "16%" }, { head: "Tries", cell: (r) => r.tries, align: "r", width: "10%" },
           { head: "Best", cell: (r) => of(r.best, r.total), align: "r", width: "12%" }, { head: "Last", cell: (r) => of(r.last, r.total), align: "r", width: "12%" }]} />
     </>
   );
@@ -101,17 +103,17 @@ export function Answers({ attemptId }: { attemptId: number }) {
     <div className="space-y-6">
       <Facts facts={[["Score", <b key="s">{r.score != null ? num(r.score) : "Not marked yet"}{r.score != null && r.total != null ? ` of ${num(r.total)}` : ""}</b>], ["Result", pass == null ? null : <State key="r" kind={pass ? "ok" : "no"} word={pass ? "Passed" : "Not passed"} full />],
         ["Pass marks", num(r.pass_marks)], ["Still to be marked", r.to_mark ? `${r.to_mark} written` : null], ["Left the test page", r.leaves > 0 ? `${r.leaves} times` : null]]} />
+      {!!r.questions?.length && <VerdictMap questions={r.questions} />}
       {!r.answers_shown && <p>The correct answers are not shown.</p>}
       {problem && <Note ok={false}>{problem}</Note>}
       <ol className="space-y-3">{r.questions?.map((q, i) => {
         const v = marks[q.id] ?? (q.got != null ? String(q.got) : ""), n = Number(marks[q.id]), wrong = !(marks[q.id] ?? "").trim() || !Number.isFinite(n) || n < 0 || n > Number(q.marks);
         return (
-          <li key={q.id} className="rounded-[8px] bg-panel p-4">
-            <div className="flex items-start justify-between gap-4"><h3 className="font-semibold">{i + 1}. {q.prompt}</h3><span className={`shrink-0 font-semibold tabular-nums ${q.got != null && Number(q.got) <= 0 ? "text-down" : ""}`}>{q.got == null ? "Not marked" : `${num(q.got)}/${num(q.marks)}`}</span></div>
+          <li key={q.id} id={`a${q.id}`} className="scroll-mt-20 rounded-[8px] bg-panel p-4">
+            <div className="flex items-start justify-between gap-4"><h3 className="font-semibold">{i + 1}. {q.prompt}</h3><QuestionVerdict q={q} /></div>
             {/* eslint-disable-next-line @next/next/no-img-element -- a picture the teacher added, from private files */}
             {q.image_url && <img src={q.image_url} alt={`Picture for question ${i + 1}`} className="mt-3 max-h-48 rounded-[8px]" />}
-            <p className="mt-2 whitespace-pre-wrap break-words">{q.kind === "file" ? (q.given && typeof q.given === "object" ? <AnswerFileLink attempt={attemptId} question={q.id} name={(q.given as { name?: string }).name} /> : "No file") : said(q, q.given)}</p>
-            {!["short", "long", "file"].includes(q.kind) && q.answer != null && Number(q.got ?? 0) < Number(q.marks) && <p className="mt-2">Correct answer: <b>{said(q, q.answer)}</b></p>}
+            <AnswerView q={q} said={said} mine="Answer">{q.kind === "file" ? (q.given && typeof q.given === "object" ? <AnswerFileLink attempt={attemptId} question={q.id} name={(q.given as { name?: string }).name} /> : "No file") : undefined}</AnswerView>
             {q.feedback && <p className="mt-2">{q.feedback}</p>}
             {["short", "long", "file"].includes(q.kind) && <div className="mt-3 flex items-center gap-2"><Input className="w-24!" inputMode="decimal" aria-label={`Marks for question ${i + 1}, of ${num(q.marks)}`} value={v} onChange={(e) => setMarks({ ...marks, [q.id]: e.target.value })} /><span>/{num(q.marks)}</span>
               <Btn size={28} disabled={pending || wrong} onClick={() => run(() => markShort(attemptId, q.id, n), load, "Marks saved.")}>Save marks</Btn></div>}
@@ -130,7 +132,7 @@ function Taken({ q }: { q: SumQ }) {
   const line = (key: React.Key, label: string, n: number, right: boolean) => (
     <li key={key} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_84px] items-center gap-3">
       <span className="flex min-w-0 items-center gap-2">{right && <Sign kind="ok" size={18} label="Correct" />}<span className={right ? "font-semibold" : ""}>{label}</span></span>
-      <Bar pct={q.seen ? (100 * n) / q.seen : 0} label={`${label}: ${n} of ${q.seen}`} /><span className="text-right tabular-nums">{n} ({q.seen ? Math.round((100 * n) / q.seen) : 0}%)</span>
+      <Bar pct={q.seen ? (100 * n) / q.seen : 0} good={right} bad={!right && q.answer != null} label={`${label}: ${n} of ${q.seen}`} /><span className="text-right tabular-nums">{n} ({q.seen ? Math.round((100 * n) / q.seen) : 0}%)</span>
     </li>
   );
   if (!q.choices) return null;
@@ -231,7 +233,7 @@ export function TestMonitor({ testId, title, live, locationMode, survey = false 
       <Records art="no-students" title="Students" rows={rows} rowKey={(r) => String(r.student_id)} name={(r) => r.student_name} none="No students in this test" page={60} open={open} onOpen={setOpen} right={<Btn icon="download" disabled={!rows.length} onClick={csv}>Download</Btn>}
         filters={[{ key: "show", label: "Show", all: `Everyone (${rows.length})`, options: groups.map(([k, l]) => ({ value: k, label: `${l} (${count(k)})` })), test: (r, v) => groups.find((g) => g[0] === v)![2](r) }]}
         cols={[
-          { head: "Student", cell: (r) => r.student_name, lead: true }, { head: "Roll", cell: (r) => r.roll_no, align: "r", width: "7%" }, { head: "Status", cell: (r) => <Now r={r} />, width: "19%" },
+          { head: "Student", cell: (r) => <StudentName id={r.student_id} name={r.student_name} />, lead: true }, { head: "Roll", cell: (r) => r.roll_no, align: "r", width: "7%" }, { head: "Status", cell: (r) => <Now r={r} />, width: "19%" },
           { head: "Answered", cell: (r) => (r.attempt_id ? `${r.answered ?? 0}/${r.questions ?? 0}` : ""), align: "r", width: "11%" }, { head: "Time taken", cell: (r) => mins(r.seconds_used), align: "r", width: "11%" },
           { head: "Left the page", cell: (r) => (r.leaves ? <span className="text-down">{r.leaves}</span> : ""), align: "r", width: "12%" }, ...(loc ? [{ head: "Location", cell: place, width: "17%" }] : []),
           ...(survey ? [] : [{ head: "Score", cell: (r: Mon) => (r.status === "submitted" && r.score != null ? `${num(r.score)}/${num(r.total)}` : ""), align: "r" as const, width: "11%" }]),

@@ -40,12 +40,12 @@ export async function OfficialEmailBanner({ db, orgId }: { db: any; orgId: strin
   return (
     <>
       {readOnly && (
-        <div role="alert" className="mb-3 rounded-md border border-red-300 bg-red-50 px-4 py-2.5 text-[13.5px] text-red-900">
+        <div role="alert" className="mb-3 rounded-[10px] bg-red-50 px-4 py-2.5 text-[13.5px] text-red-900">
           <span className="font-medium">Read-only mode.</span> This institution&apos;s account is read-only until a payment to CampusTwin is settled. You can see everything, but no changes can be saved. Nothing has been deleted.
         </div>
       )}
       {d?.warn && (
-        <div role="alert" className="mb-3 rounded-md border border-amber-300 bg-amber-50 px-4 py-2.5 text-[13.5px] text-amber-900">
+        <div role="alert" className="mb-3 rounded-[10px] bg-amber-50 px-4 py-2.5 text-[13.5px] text-amber-900">
           <span className="font-medium">Use your institution&apos;s email for office work.</span> {d.message}
         </div>
       )}

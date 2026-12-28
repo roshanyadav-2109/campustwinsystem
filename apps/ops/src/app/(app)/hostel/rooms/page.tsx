@@ -25,7 +25,7 @@ export default async function Rooms({ searchParams }: { searchParams: Promise<{ 
   const rooms = ((rr ?? []) as Room[]).filter((r) => !s.block || r.block_unit_id === s.block);
   const results = (found.data ?? []) as Found[];
   const free = rooms.filter((r) => r.can_edit).flatMap((r) => Array.from({ length: r.beds }, (_, i) => i + 1)
-    .filter((bed) => !r.occupants.some((o) => o.bed === bed)).map((bed) => ({ room: r.room_id, bed, label: `${r.block_name ? r.block_name + " · " : ""}${r.name} bed ${bed}` })));
+    .filter((bed) => !r.occupants.some((o) => o.bed === bed)).map((bed) => ({ room: r.room_id, bed, label: `${r.block_name ? r.block_name + ", " : ""}${r.name} bed ${bed}` })));
   const groups = [...new Set(rooms.map((r) => r.block_name ?? ""))];
   const taken = rooms.reduce((n, r) => n + r.occupants.length, 0); const beds = rooms.reduce((n, r) => n + r.beds, 0);
   const today = todayIST();
@@ -35,19 +35,19 @@ export default async function Rooms({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <>
-      <PageHeader title="Rooms and beds" sub={`${s.hostel.name}: ${taken} of ${beds} beds taken. A bed cannot be given twice, and a student holds one bed at a time.`} />
+      <PageHeader title="Rooms and beds" sub={`${s.hostel.name}: ${taken} of ${beds} beds taken`} />
       <HostelFrame s={s} at="/rooms" />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-4">
           {rooms.length === 0 && <Section><Empty>No rooms yet.{s.isHead ? " Add the rooms on the right." : " The hostel head adds rooms."}</Empty></Section>}
           {groups.map((g) => (
             <Section key={g || "none"} title={g || (s.blocks.length ? "Not in a block" : "Rooms")} flush>
-              <ul className="divide-y divide-cx-line">
+              <ul>
                 {rooms.filter((r) => (r.block_name ?? "") === g).map((r) => (
                   <li key={r.room_id} className="px-5 py-3">
                     <div className="flex flex-wrap items-baseline gap-2">
                       <span className="text-[14px] font-medium text-cx-text">{r.name}</span>
-                      <span className="text-[12.5px] text-cx-muted">{r.floor !== null ? `floor ${r.floor} · ` : ""}{r.occupants.length} of {r.beds} beds</span>
+                      <span className="text-[12.5px] text-cx-muted">{r.floor !== null ? `floor ${r.floor}, ` : ""}{r.occupants.length} of {r.beds} beds</span>
                     </div>
                     <ul className="mt-1.5 space-y-1.5">
                       {Array.from({ length: r.beds }, (_, i) => i + 1).map((bed) => {
@@ -57,7 +57,7 @@ export default async function Rooms({ searchParams }: { searchParams: Promise<{ 
                             <span className="w-12 text-cx-muted">Bed {bed}</span>
                             {o ? (
                               <>
-                                <span className="min-w-32 flex-1 text-cx-text">{o.name} <span className="text-cx-muted">· {o.adm}{o.to ? ` · leaving ${o.to}` : ""}</span></span>
+                                <span className="min-w-32 flex-1 text-cx-text">{o.name} <span className="ml-1.5 text-cx-muted">{o.adm}{o.to ? `, leaving ${o.to}` : ""}</span></span>
                                 {r.can_edit && s.canAct && (
                                   <>
                                     <ActionForm action={moveBed} className="flex flex-wrap items-center gap-1.5">
@@ -117,7 +117,7 @@ export default async function Rooms({ searchParams }: { searchParams: Promise<{ 
                 <ActionForm action={allot} className="space-y-3">
                   <div><label className={labelCls} htmlFor="student">Student</label>
                     <select id="student" name="student" className={inputCls} required>
-                      {results.map((r) => <option key={r.student_id} value={r.student_id} disabled={!!r.room}>{r.name} · {r.admission_no}{r.class_label ? ` · ${r.class_label}` : ""}{r.room ? ` (has ${r.hostel} ${r.room})` : ""}</option>)}
+                      {results.map((r) => <option key={r.student_id} value={r.student_id} disabled={!!r.room}>{r.name}, {r.admission_no}{r.class_label ? `, ${r.class_label}` : ""}{r.room ? ` (has ${r.hostel} ${r.room})` : ""}</option>)}
                     </select></div>
                   <div><label className={labelCls} htmlFor="bedpick">Bed</label>
                     <BedPick free={free} chosen={bed} /></div>

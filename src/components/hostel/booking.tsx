@@ -64,7 +64,7 @@ function Application({ a }: { a: App }) {
           ["Booking fee", a.booking_bill && (a.booking_state === "paid" ? "Paid" : a.booking_state === "cancelled" ? "Cancelled" : "To pay")], ["Hostel fee", a.fee_bill && "In Fees"]]} />
         <div className="flex flex-wrap gap-2">
           {toPay && <Btn kind="primary" href="/dashboard/fees">Pay in Fees</Btn>}
-          {["submitted", "waitlisted", "allotted", "confirmed"].includes(a.status) && <AskButton label="Withdraw" className="bg-white!" ask="Withdraw this hostel application?" act={() => withdrawHostel(a.id)} />}
+          {["submitted", "waitlisted", "allotted", "confirmed"].includes(a.status) && <AskButton label="Withdraw" ask="Withdraw this hostel application?" act={() => withdrawHostel(a.id)} />}
         </div>
       </div>
     </Card>

@@ -5,6 +5,7 @@ import { NavLink } from "@/components/nav-link";
 import { Icon } from "@/components/icons";
 import { switchOrg } from "@/app/(app)/actions";
 import { Toaster, ActionForm } from "@/components/action-form";
+import { TableTools } from "@/components/table-tools";
 import { NAV, GROUP_ORDER } from "@/lib/nav";
 
 function Group({ label, children }: { label: string; children: React.ReactNode }) {
@@ -108,7 +109,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
           {children}
         </main>
       </div>
-      <Toaster />
+      <Toaster /><TableTools />
     </div>
   );
 }

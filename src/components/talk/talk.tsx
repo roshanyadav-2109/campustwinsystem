@@ -109,7 +109,7 @@ function Board({ home }: { home: Home }) {
             cells: [<Subject key="t" t={t} />, t.category, <span key="a">{t.author}<span className="block text-[13px]">{t.author_role}{t.author_campus ? `, ${t.author_campus}` : ""}</span></span>, t.reply_count, t.upvotes, when(t.last_activity_at)],
           }))} />
       )}
-      {more && <div className="mt-4"><Btn size={28} disabled={loading} onClick={() => load(rows.length)}>Show more</Btn></div>}
+      {more && <div className="more-row"><Btn size={28} disabled={loading} onClick={() => load(rows.length)}>Show more</Btn></div>}
     </div>
   );
 }

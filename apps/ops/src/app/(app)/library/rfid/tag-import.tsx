@@ -11,7 +11,7 @@ const COLUMNS: SheetColumn[] = [
 
 export function TagImport({ branch, disabled }: { branch: number; disabled?: boolean }) {
   return (
-    <SheetImport columns={COLUMNS} template="library-tags-template.csv" max={5000} disabled={disabled}
+    <SheetImport kind="tags" unit={branch} columns={COLUMNS} template="library-tags-template.csv" max={5000} disabled={disabled}
       hint="One row per physical copy. A row with a copy number updates that copy; without one, a new copy is added to the title. Most RFID encoding software can save its list as CSV."
       send={(rows, fileName) => importTags(branch, rows, fileName)} />
   );

@@ -8,15 +8,16 @@ import type { TreeData } from "@/lib/org-tree";
 export type Contact = {
   for_student: number | null; student_name: string | null; grp: string; role: string; handles: string; person: string;
   staff_id: number; unit: string | null; campus: string | null; work_email: string | null; work_phone: string | null;
-  office_room: string | null; hours: string | null; sort: number; gender?: string | null;
+  office_room: string | null; hours: string | null; sort: number; gender?: string | null; photo?: string | null;
 };
-// The default picture follows gender; the contact functions don't return it, so it is read once for the whole list.
-async function withGender<T extends { staff_id: number }>(supabase: Awaited<ReturnType<typeof createClient>>, rows: T[]): Promise<(T & { gender: string | null })[]> {
+// The photo, and the gender the default picture follows: contacts_for_me returns neither, so both are read once for the whole list.
+// A photo the database function did return stays.
+async function withFace<T extends { staff_id: number; photo?: string | null }>(supabase: Awaited<ReturnType<typeof createClient>>, rows: T[]): Promise<(T & { gender: string | null; photo: string | null })[]> {
   const ids = [...new Set(rows.map((r) => Number(r.staff_id)))];
   const chunks = Array.from({ length: Math.ceil(ids.length / 300) }, (_, i) => ids.slice(i * 300, (i + 1) * 300));
-  const found = await Promise.all(chunks.map((c) => supabase.from("staff").select("id, gender").in("id", c)));
-  const by = new Map(found.flatMap((r) => (r.data ?? []) as unknown as { id: number; gender: string | null }[]).map((s) => [Number(s.id), s.gender] as const));
-  return rows.map((r) => ({ ...r, gender: by.get(Number(r.staff_id)) ?? null }));
+  const found = await Promise.all(chunks.map((c) => supabase.from("staff").select("id, gender, photo_path").in("id", c)));
+  const by = new Map(found.flatMap((r) => (r.data ?? []) as unknown as { id: number; gender: string | null; photo_path: string | null }[]).map((s) => [Number(s.id), s] as const));
+  return rows.map((r) => { const s = by.get(Number(r.staff_id)); return { ...r, gender: s?.gender ?? null, photo: r.photo ?? (s?.photo_path?.startsWith("https://") ? s.photo_path : null) }; });
 }
 export type Office = { name: string; phone: string | null; email: string | null } | null;
 export type Card = { staff_id: number; full_name: string; work_email: string | null; work_phone: string | null; office_room: string | null; hours: string | null;
@@ -25,7 +26,7 @@ export type Card = { staff_id: number; full_name: string; work_email: string | n
 async function load(): Promise<Contact[]> {
   const supabase = await createClient();
   const { data } = await supabase.rpc("contacts_for_me" as never);
-  return (await withGender(supabase, (data ?? []) as Contact[]))
+  return (await withFace(supabase, (data ?? []) as Contact[]))
     .map((c) => ({ ...c, staff_id: Number(c.staff_id), for_student: c.for_student == null ? null : Number(c.for_student), sort: Number(c.sort) }))
     .sort((a, b) => a.sort - b.sort || a.role.localeCompare(b.role) || a.person.localeCompare(b.person));
 }
@@ -81,7 +82,7 @@ export type ChartNode = {
 async function loadChart(): Promise<ChartNode[]> {
   const supabase = await createClient();
   const { data } = await supabase.rpc("contact_chart" as never);
-  return (await withGender(supabase, (data ?? []) as ChartNode[])).map((r) => ({
+  return (await withFace(supabase, (data ?? []) as ChartNode[])).map((r) => ({
     ...r, staff_id: Number(r.staff_id), sort: Number(r.sort),
     dept_id: r.dept_id == null ? null : Number(r.dept_id), section_id: r.section_id == null ? null : Number(r.section_id),
     campus_id: r.campus_id == null ? null : Number(r.campus_id),
@@ -115,7 +116,7 @@ export type FacultyRow = {
 export async function getFacultyDirectory(): Promise<FacultyRow[]> {
   const supabase = await createClient();
   const { data } = await supabase.rpc("faculty_directory" as never);
-  return (await withGender(supabase, (data ?? []) as FacultyRow[])).map((r) => ({ ...r, staff_id: Number(r.staff_id), courses: r.courses ?? [] }));
+  return (await withFace(supabase, (data ?? []) as FacultyRow[])).map((r) => ({ ...r, staff_id: Number(r.staff_id), courses: r.courses ?? [] }));
 }
 export async function getFacultyDirectoryEnabled(): Promise<boolean> {
   const supabase = await createClient();

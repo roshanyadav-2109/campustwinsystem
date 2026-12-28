@@ -51,7 +51,7 @@ export function CampusLinks({ data, base }: { data: CampusLinksData | null; base
       </p>
       {reqs.length > 0 && (
         <Section flush title={`Waiting for approval (${reqs.length})`}>
-          <ul className="divide-y divide-cx-line">
+          <ul>
             {reqs.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-[13.5px]">
                 <span className="text-cx-text">
@@ -79,11 +79,11 @@ export function CampusLinks({ data, base }: { data: CampusLinksData | null; base
         <Section key={i} flush title={b.title ?? undefined}>
           <div className="relative overflow-x-auto">
             <div className="min-w-[700px]">
-              <div className="grid gap-3 border-b border-cx-line px-5 py-2.5 text-[12.5px] font-medium text-cx-muted" style={{ gridTemplateColumns: cols }}>
+              <div className="grid gap-3 px-5 py-2.5 text-[12.5px] font-medium text-cx-muted" style={{ gridTemplateColumns: cols }}>
                 <span>Campus</span>{shown.map(([p, t]) => <span key={p}>{t}</span>)}<span />
               </div>
               {b.rows.map((c) => (
-                <ActionForm key={c.id} action={saveCampusLinks} className="border-b border-cx-line px-5 py-3 last:border-b-0">
+                <ActionForm key={c.id} action={saveCampusLinks} className="px-5 py-3 last:border-b-0">
                   <div className="grid items-start gap-3" style={{ gridTemplateColumns: cols }}>
                     <input type="hidden" name="school" value={c.id} /><input type="hidden" name="back" value={base} />
                     <div className="pt-2 text-[13.5px] text-cx-text">{c.name}</div>

@@ -42,15 +42,15 @@ export default async function RosterPage({ searchParams }: { searchParams: SP })
       {error && <p className="mb-3 text-[13px] text-cx-bad">The roster could not be loaded.</p>}
       {runs.length === 0 ? <Section><Empty>No runs this year on your routes.</Empty></Section> : runs.map((run) => (
         <div key={run.bus_assignment_id} className="mb-4">
-          <Section title={`${run.bus_code} · ${run.route_code} ${run.route_name}`} flush>
-            <ul className="divide-y divide-cx-line">
+          <Section title={`${run.bus_code}, ${run.route_code} ${run.route_name}`} flush>
+            <ul>
               {days.flatMap((d) => ["morning", "afternoon"].map((sh) => {
                 const x = rows.find((r) => r.bus_assignment_id === run.bus_assignment_id && r.on_date === d && r.shift === sh);
                 if (!x) return null;
                 const sunday = isoWeekday(d) === 7;
                 const changed = x.status === "planned";
                 return (
-                  <li key={d + sh} className={`px-5 py-2.5 ${sunday ? "bg-cx-raised" : ""}`}>
+                  <li key={d + sh} className={`px-5 py-2.5 ${sunday ? "text-cx-muted" : ""}`}>
                     {writeRoutes.has(run.route_id) && !t.readOnly && staff.length ? (
                       <ActionForm action={saveDuty} className="grid items-end gap-2 [grid-template-columns:150px_repeat(auto-fit,minmax(140px,1fr))]">
                         <input type="hidden" name="run" value={x.bus_assignment_id} /><input type="hidden" name="day" value={d} /><input type="hidden" name="shift" value={sh} />
@@ -76,8 +76,8 @@ export default async function RosterPage({ searchParams }: { searchParams: SP })
                           {changed && <Status tone="warn">Relief</Status>}{x.status === "cancelled" && <Status tone="bad">Not running</Status>}</div>
                       </ActionForm>
                     ) : (
-                      <p className="text-[13.5px] text-cx-text-2"><span className="font-medium text-cx-text">{fmtShort(d)} {SHIFT_LABEL[sh]}</span> · driver {x.driver_name ?? "none"} · conductor {x.conductor_name ?? "none"}
-                        {changed && <> · <Status tone="warn">Relief</Status></>}{x.status === "cancelled" && <> · <Status tone="bad">Not running</Status></>}{x.note && ` · ${x.note}`}</p>
+                      <p className="text-[13.5px] text-cx-text-2"><span className="font-medium text-cx-text">{fmtShort(d)} {SHIFT_LABEL[sh]}</span>, driver {x.driver_name ?? "none"}, conductor {x.conductor_name ?? "none"}
+                        {changed && <>{" "}<Status tone="warn">Relief</Status></>}{x.status === "cancelled" && <>{" "}<Status tone="bad">Not running</Status></>}{x.note && `, ${x.note}`}</p>
                     )}
                   </li>
                 );

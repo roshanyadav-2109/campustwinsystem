@@ -10,6 +10,7 @@
 // the small round arrow back beside its own title, because the menu no longer says where you are.
 import "@/ui/shell.css";
 import { TalkUnreadBadge } from "@/components/talk/unread-badge";
+import { Bell } from "@/components/notifications/bell";
 import { useLive } from "@/lib/live";
 import { createClient } from "@/lib/supabase/client";
 import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
@@ -17,6 +18,7 @@ import { setPdfSchool } from "@/lib/pdf";
 import Link from "@/components/ui/hover-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { SearchBox } from "@/components/search-box";
+import { TableTools } from "@/ui/table-tools";
 import { PhoneTables } from "@/phone/tables";
 import { SearchContext } from "@/components/search-context";
 import { buildIndex } from "@/lib/search/catalogue";
@@ -393,12 +395,8 @@ export function AppShell({
           )}
           {role !== "student" && role !== "guardian" && role !== "transport" && <ProductSwitcher />}
           {/* Twin AI and Twin Agent at the top right (owner, 25 Dec 2026) */}
-          {twin && TwinDemo && <TwinDemo ctx={twin} variant="top" />}
-          <Link href="/dashboard/notifications" aria-label={unreadNow ? `Notifications, ${unreadNow} unread` : "Notifications"} title="Notifications"
-            className="sh-ib relative flex h-9 w-9 items-center justify-center rounded-[var(--ct-r)] text-[var(--ct-text-2)] hover:bg-[var(--ct-paper)] hover:text-[var(--ct-text)]">
-            <ShellIcon name="bell" size={20} />
-            {unreadNow > 0 && <span className="sh-dot absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[var(--ct-crimson)] ring-2 ring-white" aria-hidden />}
-          </Link>
+          {twin && TwinDemo && <TwinDemo ctx={twin} pages={items.filter((i) => i.labelKey !== "nav.talk").map((i) => ({ href: i.href, label: pageName(i) }))} variant="top" />}
+          <Suspense><Bell unread={unreadNow} onRead={() => setLiveUnread({ base: unread, n: 0 })} /></Suspense>
         </div>
       </header>
 
@@ -408,6 +406,7 @@ export function AppShell({
           className={cn("sh-main ct-frame-main w-full flex-1 px-4 py-4", barItems.length > 0 && "pb-[calc(92px+env(safe-area-inset-bottom))]")}>
           {role === "guardian" && <Suspense fallback={null}><ChildFromUrl /></Suspense>}
           <PhoneBack trail={trail} />
+          <TableTools />
           <PhoneTables />
           {children}
         </main>

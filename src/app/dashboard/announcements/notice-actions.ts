@@ -39,7 +39,7 @@ export async function markNoticeRead(id: number): Promise<void> {
   await supabase.rpc("announcement_mark_read" as never, { p_id: id } as never);
 }
 
-export type NoticeComment = { id: number; name: string; role: string; body: string; at: string; hidden: boolean; mine: boolean };
+export type NoticeComment = { id: number; name: string; staff_id?: number | null; student_id?: number | null; role: string; body: string; at: string; hidden: boolean; mine: boolean };
 export async function getNoticeComments(id: number): Promise<R<NoticeComment[]>> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("announcement_comments" as never, { p_id: id } as never);

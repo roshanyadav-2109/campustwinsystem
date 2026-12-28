@@ -13,7 +13,7 @@ const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 // each product's app icon: one colour and a short mark
 const LOOK: Record<string, { c: string; t: string }> = {
   campustwin: { c: "#e8312a", t: "CT" }, finance: { c: "#12b85a", t: "₹" }, hr: { c: "#2f6df5", t: "HR" }, desk: { c: "#7c5cff", t: "D" },
-  ops: { c: "#f08c2e", t: "Op" }, admissions: { c: "#e0457b", t: "Ad" }, alumni: { c: "#d99a00", t: "Al" }, placement: { c: "#4b5bd6", t: "Pl" },
+  ops: { c: "#1096aa", t: "Op" }, admissions: { c: "#e0457b", t: "Ad" }, alumni: { c: "#d99a00", t: "Al" }, placement: { c: "#4b5bd6", t: "Pl" },
 };
 
 function href(i: Item) {

@@ -7,11 +7,12 @@ import { Notice, Records, State, day, useAct } from "@/components/student/record
 import { PickOne } from "@/components/lead/pick";
 import { Face, Btn, Fld, Input, Note, PageHead, Select, Textarea } from "@/ui/parts";
 import { SidePanel } from "@/ui/kit";
+import { StaffName } from "@/ui/student-name";
 
 export const CATEGORY_LABEL: Record<string, string> = {
   conduct: "Conduct", attendance: "Attendance", bullying: "Bullying", property: "Damage to property", safety: "Safety", academic: "Academic honesty", other: "Other",
 };
-export type IncidentRow = { id: number; on: string; category: string; description: string; action: string | null; status: "open" | "closed"; student: string; photo: string | null; gender: string | null; by: string; mine: boolean };
+export type IncidentRow = { id: number; on: string; category: string; description: string; action: string | null; status: "open" | "closed"; student: string; photo: string | null; gender: string | null; by: string; byId?: number | null; mine: boolean };
 type Student = { id: number; label: string };
 
 function IncidentForm({ students, today, done }: { students: Student[]; today: string; done: (words: string) => void }) {
@@ -75,7 +76,7 @@ export function DisciplineLog({ rows, students, today, canRecord }: { rows: Inci
         ]} />
       <SidePanel open={!!now} onClose={() => setOpen(null)} title={now?.student ?? ""}>
         {now && <div key={now.id} className="space-y-6">
-          <Facts facts={[["Status", status(now)], ["Date", day(now.on)], ["Category", CATEGORY_LABEL[now.category] ?? now.category], ["Recorded by", now.by], ["Action taken", now.mine ? null : now.action]]} />
+          <Facts facts={[["Status", status(now)], ["Date", day(now.on)], ["Category", CATEGORY_LABEL[now.category] ?? now.category], ["Recorded by", now.by && <StaffName key="by" id={now.byId} name={now.by} />], ["Action taken", now.mine ? null : now.action]]} />
           <p className="whitespace-pre-wrap">{now.description}</p>
           {now.mine && <Action row={now} done={done} />}
         </div>}

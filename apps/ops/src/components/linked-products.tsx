@@ -38,13 +38,13 @@ export function LinkedProducts({ panel, setLink, attach }: { panel: LinkPanel; s
         {links.length === 0 ? (
           <Empty>No product links are available yet. They appear here as they are released.</Empty>
         ) : (
-          <ul className="divide-y divide-cx-line">
+          <ul>
             {links.map((l) => (
               <li key={l.key} className="flex flex-wrap items-start justify-between gap-3 px-5 py-3.5">
                 <div className="min-w-0 max-w-[520px]">
                   <p className="text-[13.5px] font-medium text-cx-text">{l.name}</p>
                   {l.description && <p className="mt-0.5 text-[13px] text-cx-muted">{l.description}</p>}
-                  <p className="mt-1 text-[12px] text-cx-muted">With {l.other_name}{l.updated_by ? ` · changed by ${l.updated_by} on ${when(l.updated_at)}` : ""}</p>
+                  <p className="mt-1 text-[12px] text-cx-muted">With {l.other_name}{l.updated_by ? `, changed by ${l.updated_by} on ${when(l.updated_at)}` : ""}</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <Status tone={l.on ? "ok" : l.enabled ? "warn" : "off"}>{l.on ? "On" : l.enabled ? "Waiting" : "Off"}</Status>
@@ -66,7 +66,7 @@ export function LinkedProducts({ panel, setLink, attach }: { panel: LinkPanel; s
 
       {offers.length > 0 && (
         <Section flush title="Join your other account" desc="You also run another Eternity account. Joining puts this organisation in that account, so its products can be linked. Each product keeps its own data and settings.">
-          <ul className="divide-y divide-cx-line">
+          <ul>
             {offers.map((o) => (
               <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
                 <span className="min-w-0">

@@ -9,10 +9,11 @@ import { Bar, FactsRow, Insight, InsightRow, SidePanel, StateButton } from "@/ui
 import { day, Notice, Records, State, useAct } from "@/components/student/records";
 import { markGuests, saveEventReport, type EventReport, type Guest } from "@/app/dashboard/calendar/sign-up-actions";
 import { times } from "./event-sign-up";
+import { StaffName, StudentFace } from "@/ui/student-name";
 
 const WORDS = ["Very good", "Good", "Fair", "Poor", "Very poor"];
 
-export function EventDesk({ id, report: r, people, begun }: { id: number; report: EventReport; people: Guest[]; /** the day has come: who came can be marked */ begun: boolean }) {
+export function EventDesk({ id, report: r, people, studentOf, begun }: { id: number; report: EventReport; people: Guest[]; /** sign-up id to student id, for the photo */ studentOf: Record<number, number>; /** the day has come: who came can be marked */ begun: boolean }) {
   const act = useAct();
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [write, setWrite] = useState(false);
@@ -42,7 +43,7 @@ export function EventDesk({ id, report: r, people, begun }: { id: number; report
         {begun && <Btn icon="download-simple" disabled={act.pending} onClick={print}>Download the report</Btn>}
         {begun && <Btn kind="primary" onClick={() => setWrite(true)}>Write the report</Btn>}
       </PageHead>
-      <FactsRow facts={[["Date", when], ["Time", times(r)], ["Place", r.place], ["Run by", r.organiser]]} />
+      <FactsRow facts={[["Date", when], ["Time", times(r)], ["Place", r.place], ["Run by", r.organiser && <StaffName key="o" id={r.organiser_id} name={r.organiser} />]]} />
       <InsightRow className="[&>section]:min-h-0!">
         <Insight title="Signed up" figure={r.signed} word={r.seats != null ? `/${r.seats} seats` : undefined}>{r.seats != null && <Bar pct={(100 * r.signed) / r.seats} label={`${r.signed} of ${r.seats} seats`} />}</Insight>
         {begun && <Insight title="Came" figure={r.came} word={r.marked < r.signed ? `${r.signed - r.marked} not marked` : `/${r.signed}`} />}
@@ -54,7 +55,7 @@ export function EventDesk({ id, report: r, people, begun }: { id: number; report
         bar={ticked.size > 0 && <div className="ct-filterbar"><Btn size={28} kind="primary" disabled={act.pending} onClick={() => mark(true)}>{`${ticked.size} came`}</Btn><Btn size={28} disabled={act.pending} onClick={() => mark(false)}>Did not come</Btn><Btn size={28} disabled={act.pending} onClick={() => mark(null)}>Remove the mark</Btn><button type="button" className="kc-clear" onClick={() => setTicked(new Set())}>Clear</button></div>}
         filters={begun ? [{ key: "came", label: "Show", all: "Everyone", options: [{ value: "none", label: "Not marked" }, { value: "yes", label: "Came" }, { value: "no", label: "Did not come" }], test: (g, v) => (v === "none" ? g.came == null : g.came === (v === "yes")) }] : []}
         cols={[
-          { head: "Name", cell: (g) => <span className="flex items-center gap-3"><Face name={g.name} gender={g.gender} size={28} />{g.name}</span>, lead: true },
+          { head: "Name", cell: (g) => <span className="flex items-center gap-3">{studentOf[g.id] ? <StudentFace id={studentOf[g.id]} name={g.name} /> : <Face name={g.name} gender={g.gender} size={28} />}{g.name}</span>, lead: true },
           { head: "Class", cell: (g) => g.class_label ?? "", width: "18%" }, { head: "Number", cell: (g) => g.number ?? "", width: "16%" },
           ...(parents ? [{ head: "Parent", cell: (g: Guest) => g.parent ?? "", width: "18%" }] : []),
           { head: "Signed up", cell: (g) => day(g.joined_at), width: "14%" },

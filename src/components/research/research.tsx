@@ -9,6 +9,7 @@ import { Btn, Filter, FilterBar, Fld, IconBtn, Note, PageHead, Select, Textarea 
 import { ConfirmDialog, FactsTable, Insight, InsightRow, SidePanel } from "@/ui/kit";
 import { ResearchForm, sendProof } from "./form";
 import { DATE, INDEX, KIND, LEVEL, NUMBER, nameOf, PLACE, ROLE, STATUS, SUB, typeOf, type Count, type Item, type Kind, type Setup } from "./types";
+import { StaffName } from "@/ui/student-name";
 
 type View = "mine" | "others" | "counts";
 const people = (r: Item) => r.people.map((p) => (ROLE[p.role] && r.people.length > 1 ? `${p.name} (${ROLE[p.role]})` : p.name)).join(", ");
@@ -73,12 +74,12 @@ export function Research({ setup, mine, others, calendar, academic }: { setup: S
           <div className="flex flex-col gap-5">
             {now.state === "returned" && now.note && <Note ok={false}>{now.note}</Note>}
             <FactsTable facts={[["State", state(now)], ["Type", now.kind !== "publication" && now.sub ? `${KIND[now.kind]}, ${SUB[now.sub].toLowerCase()}` : typeOf(now)], [now.kind === "scholar" ? "Research topic" : "Title", now.title], [PLACE[now.kind], now.place],
-              [{ publication: "Authors", patent: "Inventors", project: "Team", consultancy: "Team", award: "Received by", scholar: "Guide" }[now.kind], people(now)], ["Department", now.department], ["Stage", now.status && STATUS[now.status]],
+              [{ publication: "Authors", patent: "Inventors", project: "Team", consultancy: "Team", award: "Received by", scholar: "Guide" }[now.kind], now.people.map((p, i) => <span key={i} className="block py-0.5">{p.staff_id ? <StaffName id={p.staff_id} name={p.name} size={24}>{ROLE[p.role] && now.people.length > 1 ? `${p.name} (${ROLE[p.role]})` : p.name}</StaffName> : ROLE[p.role] && now.people.length > 1 ? `${p.name} (${ROLE[p.role]})` : p.name}</span>)], ["Department", now.department], ["Stage", now.status && STATUS[now.status]],
               [DATE[now.kind], day(now.on_date)], [now.kind === "scholar" ? "PhD awarded on" : "Ends on", now.ends_on && day(now.ends_on)], ["Amount", now.amount != null && money(now.amount)],
               ["DOI", now.doi && <a href={`https://doi.org/${now.doi}`} target="_blank" rel="noopener noreferrer" className="underline underline-offset-[3px]">{now.doi}</a>], ["ISSN", now.issn], ["ISBN", now.isbn], ["Indexed in", now.indexing.map((x) => INDEX[x]).join(", ")],
               [NUMBER[now.kind], now.number], ["Level", now.level && LEVEL[now.level]], ["Link", now.link && <a href={now.link} target="_blank" rel="noopener noreferrer" className="break-all underline underline-offset-[3px]">{now.link}</a>],
               ["Proof", now.has_proof ? (now.money || !["project", "consultancy"].includes(now.kind) ? <button type="button" className="underline underline-offset-[3px]" disabled={act.pending} onClick={() => act.make(() => openLink(() => researchProofLink(now.id)))}>Open</button> : "Added") : "Not added"],
-              ["Added by", !now.mine && now.entered], [now.state === "returned" ? "Sent back by" : "Confirmed by", now.state !== "waiting" && now.decided]]} />
+              ["Added by", !now.mine && now.entered && <StaffName key="e" id={now.entered_id} name={now.entered} />], [now.state === "returned" ? "Sent back by" : "Confirmed by", now.state !== "waiting" && now.decided && <StaffName key="d" id={now.decided_id} name={now.decided} />]]} />
             {now.mine && !now.has_proof && (
               <label className="ct-btn w-fit cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--k-ink)]">{act.pending ? "Working" : "Add the proof"}
                 <input type="file" className="sr-only" accept="application/pdf,image/jpeg,image/png" disabled={act.pending} onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ""; if (x) act.run(() => sendProof(now.id, x)); }} /></label>

@@ -19,7 +19,7 @@ export function FaceZoom({ src, name, size }: { src: string; name: string; size:
         <img src={src} alt="" width={size} height={size} loading="lazy" className="ct-face" style={{ width: size, height: size }} />
       </button>
       {open && (
-        <div className="ct-lightbox" role="dialog" aria-modal="true" aria-label={`${name}'s photo`} onClick={() => setOpen(false)}>
+        <div className="ct-lightbox" role="dialog" aria-modal="true" aria-label={`${name}'s photo`} onClick={(e) => { e.stopPropagation(); setOpen(false); }}>
           <figure onClick={(e) => e.stopPropagation()}>
             {/* eslint-disable-next-line @next/next/no-img-element -- the same photo, large */}
             <img src={src} alt={`${name}'s photo`} />

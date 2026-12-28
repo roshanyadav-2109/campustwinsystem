@@ -59,7 +59,7 @@ export default async function Coupons({ searchParams }: { searchParams: Promise<
       </PageHeader>
       <MessFrame s={s} at="/coupons" />
       {shareUrl && (
-        <div className="mb-4 rounded-[10px] border border-cx-line bg-cx-card px-5 py-3 text-[13.5px]">
+        <div className="mb-4 rounded-[14px] bg-cx-block px-5 py-3 text-[13.5px]">
           <p className="font-medium text-cx-text">Share link{sp.who ? ` for ${sp.who}` : ""}</p>
           <p className="mt-1 break-all text-cx-text-2">{shareUrl}</p>
           <p className="mt-1 text-[12.5px] text-cx-muted">Anyone with this link sees the student&apos;s coupons; each day&apos;s QR shows from 12 AM that day. Send it to the student only. Making a new link stops the old one.</p>
@@ -82,11 +82,11 @@ export default async function Coupons({ searchParams }: { searchParams: Promise<
                   <tr key={r.id}>
                     <td className={td}>
                       <span className="font-medium text-cx-text">{r.name}</span>
-                      <span className="block text-[12.5px] text-cx-muted">{r.student_id ? `${r.admission_no ?? ""}${r.room ? ` · ${r.room}` : ""}` : `Guest${r.guests && r.guests > 1 ? ` (${r.guests})` : ""}`}</span>
+                      <span className="block text-[12.5px] text-cx-muted">{r.student_id ? `${r.admission_no ?? ""}${r.room ? `, ${r.room}` : ""}` : `Guest${r.guests && r.guests > 1 ? ` (${r.guests})` : ""}`}</span>
                     </td>
                     <td className={td}>{mealsText(r.meals)}{r.used_mask ? <span className="block text-[12.5px] text-cx-muted">Used: {mealsText(r.used_mask).toLowerCase()}{r.used_at ? ` (${fmtTime(r.used_at)})` : ""}</span> : null}</td>
                     <td className={td}><Status tone={(STATE[r.state] ?? ["", "off"])[1]}>{(STATE[r.state] ?? [r.state])[0]}</Status>{r.cancel_reason ? <span className="block text-[12.5px] text-cx-muted">{r.cancel_reason}</span> : null}</td>
-                    <td className={`${td} text-right`}>
+                    <td className={td}>
                       {s.canAct && r.status === "issued" && ["open", "locked"].includes(r.state) && (
                         <details className="inline-block text-left">
                           <summary className="cursor-pointer text-[13px] text-cx-link">Lost or wrong</summary>
@@ -121,7 +121,7 @@ export default async function Coupons({ searchParams }: { searchParams: Promise<
                   <li key={i} className="text-cx-text-2">
                     <span className="text-cx-text">{l.name ?? "Student"}</span>: {{ cancelled: "cancelled", reissued: "cancelled and reissued", shared: "share link made", share_revoked: "share link stopped" }[l.action] ?? l.action}
                     {l.on_date ? ` (${fmtShort(l.on_date)}${l.meals ? `, ${mealsText(l.meals).toLowerCase()}` : ""})` : ""}{l.reason ? `: ${l.reason}` : ""}
-                    <span className="text-cx-muted"> · {l.by_name ?? ""} {fmtTime(l.at)} {fmtShort(l.at.slice(0, 10))}</span>
+                    <span className="ml-1.5 text-cx-muted">{l.by_name ?? ""} {fmtTime(l.at)} {fmtShort(l.at.slice(0, 10))}</span>
                   </li>
                 ))}
               </ul>

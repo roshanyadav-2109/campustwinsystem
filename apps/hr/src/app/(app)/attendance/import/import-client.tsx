@@ -2,6 +2,8 @@
 import { useMemo, useState } from "react";
 import { startImport, importChunk, finishImportStep } from "../../time-actions";
 import { MAX_ROWS, parseCsv, tableToRows, readStamp, type Order } from "@/lib/punch-file";
+import { receivedCsv } from "@/lib/columns";
+import { downloadCsv } from "@/lib/download";
 
 // Punch file import. The file is read in the browser, never uploaded: the person
 // maps the columns, sees a preview, and the rows go to the database in chunks.
@@ -40,6 +42,16 @@ export function ImportClient() {
     }
     return { out, bad };
   }, [body, codeCol, stampCol, timeCol, order]);
+
+  const unused = names.filter((_, i) => i !== codeCol && i !== stampCol && i !== timeCol);
+  const leftOut = (unknown: string[]) => {
+    const list = body.flatMap((r) => {
+      const code = (r[codeCol] ?? "").trim();
+      const note = !code ? "No employee code" : !readStamp(r, stampCol, timeCol, order) ? "Date or time cannot be read" : unknown.includes(code) ? "Unknown code" : "";
+      return note ? [{ raw: r, note }] : [];
+    });
+    downloadCsv("punches-left-out.csv", receivedCsv(names, list));
+  };
 
   async function onFile(f: File | undefined) {
     setResult(null); setNote(""); setRows([]);
@@ -157,6 +169,8 @@ export function ImportClient() {
             <div><label htmlFor="c-label" className={label}>Name for this import (optional)</label><input id="c-label" value={label2} onChange={(e) => setLabel(e.target.value)} maxLength={80} placeholder="Main gate machine, November" className={inputBase} /></div>
             <button type="button" data-twin="punch-run" onClick={run} disabled={busy || !parsed.out.length} className={btn}>{busy ? "Importing" : "Import punches"}</button>
           </div>
+          {unused.length > 0 && <p className="text-[13.5px] text-cx-text-2">Not used: {unused.join(", ")}. Keep your file if you need these.</p>}
+          {parsed.bad > 0 && <button type="button" onClick={() => leftOut([])} className="text-[13px] font-medium text-cx-link hover:underline">Download the rows that cannot be read</button>}
           {progress && <p role="status" className="text-[13.5px] text-cx-text-2">{progress}</p>}
         </>
       )}
@@ -167,6 +181,7 @@ export function ImportClient() {
           {result.unknown.length > 0 && (
             <p className="mt-2">Unknown codes: <span className="text-cx-text">{result.unknown.join(", ")}</span>. Add these codes to the right people in the Shifts tab, then import the file again.</p>
           )}
+          {(result.skipped > 0 || result.unknown.length > 0) && <button type="button" onClick={() => leftOut(result.unknown)} className="mt-2 text-[13px] font-medium text-cx-link hover:underline">What was left out</button>}
         </div>
       )}
     </div>

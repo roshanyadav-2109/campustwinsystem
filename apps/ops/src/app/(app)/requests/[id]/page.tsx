@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getOpsCtx } from "@/lib/context";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, btnGhost } from "@/components/ui";
 import { RequestView, type ReqTicket } from "@/components/desk-requests";
 import { replyRequest } from "../actions";
 
@@ -16,7 +16,7 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   if (!data) notFound();
   return (
     <>
-      <PageHeader title="Request" sub={<Link href="/requests" className="text-cx-link hover:underline">Back to requests</Link>} />
+      <PageHeader show title="Request"><Link href="/requests" className={btnGhost}>All requests</Link></PageHeader>
       <RequestView t={data as ReqTicket} reply={replyRequest} idem={crypto.randomUUID()} />
     </>
   );

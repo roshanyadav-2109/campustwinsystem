@@ -1,0 +1,38 @@
+/* My devices (devices-list.tsx) */
+.dv { position: relative; font-size: 15px; line-height: 22px; }
+.dv > h1 { font-size: 32px; font-weight: 650; line-height: 40px; letter-spacing: -.02em; text-align: center; }
+.dv-mail { margin-top: 4px; text-align: center; overflow-wrap: anywhere; }
+.dv-back { display: inline-flex; align-items: center; gap: 9px; min-height: 40px; margin: 0 0 8px; font-weight: 500; cursor: pointer; }
+.dv-pic { display: grid; place-items: center; flex: none; width: 60px; height: 52px; }
+.dv-pic svg { width: 56px; height: auto; } .dv-pic[data-kind="phone"] svg { width: auto; height: 52px; }
+.dv-here { display: flex; flex-direction: column; align-items: center; margin-top: 28px; padding: 36px 24px 32px; border-radius: 20px; background: #f5f5f7; text-align: center; }
+.dv-here .dv-pic { width: auto; height: auto; } .dv-here .dv-pic svg { width: 176px; } .dv-here .dv-pic[data-kind="phone"] svg { height: 148px; }
+.dv-here h2 { margin-top: 20px; font-size: 22px; font-weight: 650; line-height: 28px; letter-spacing: -.01em; }
+.dv-here > p { margin-top: 3px; }
+.dv-here > .dv-on { display: flex; align-items: center; gap: 7px; margin-top: 10px; font-weight: 600; color: #147a40; }
+.dv-here .dv-btn { margin-top: 20px; }
+.dv-h { margin: 40px 0 12px; padding-inline: 4px; font-size: 20px; font-weight: 650; line-height: 26px; letter-spacing: -.01em; }
+.dv-list { padding: 8px; border-radius: 20px; background: #f5f5f7; }
+.dv-row { display: flex; align-items: center; gap: 18px; width: 100%; padding: 13px 16px; border-radius: 14px; text-align: left; cursor: pointer; transition: background .15s; }
+.dv-row:hover { background: #e9e9ec; }
+.dv-who { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; } .dv-who b { font-size: 16px; font-weight: 600; } .dv-who span { font-size: 14px; line-height: 20px; }
+.dv-when { flex: none; font-size: 14px; } .dv-go { flex: none; color: #8a8d93; }
+.dv-end { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.dv-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 0 20px; border-radius: 8px; background: linear-gradient(#33353a, #0d0e10); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+.dv-btn:hover { filter: brightness(1.15); } .dv-btn:disabled { opacity: .5; cursor: default; }
+.dv-btn[data-red] { background: #ffe9e8; color: #c4141a; } .dv-btn[data-red]:hover { background: #ffdbd9; filter: none; }
+.dv-btn[data-main] { background: linear-gradient(#ff3b30, #e5101a); color: #fff; }
+.dv-said { margin-top: 16px; font-weight: 600; text-align: center; color: #c4141a; } .dv-said[data-ok] { color: #147a40; }
+.dv-card { width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 0; border: 0; border-radius: 22px; background: #fff; color: #17181b; font-size: 15px; line-height: 22px; box-shadow: 0 24px 70px rgb(0 0 0 / .28); }
+.dv-card::backdrop { background: rgb(0 0 0 / .4); }
+.dv-card > div { position: relative; display: flex; flex-direction: column; align-items: center; padding: 38px 28px 28px; }
+.dv-card .dv-pic { width: auto; height: auto; } .dv-card .dv-pic svg { width: 132px; } .dv-card .dv-pic[data-kind="phone"] svg { height: 116px; }
+.dv-card h2 { margin-top: 18px; font-size: 22px; font-weight: 650; line-height: 28px; text-align: center; letter-spacing: -.01em; overflow-wrap: anywhere; } .dv-card > div > h2:first-child { margin-top: 0; }
+.dv-ask { margin-top: 8px; text-align: center; }
+.dv-card dl { display: grid; gap: 12px; width: 100%; margin-top: 22px; padding: 18px 20px; border-radius: 14px; background: #f5f5f7; }
+.dv-card dl > div { display: flex; justify-content: space-between; gap: 20px; } .dv-card dd { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.dv-do { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; margin-top: 22px; }
+.dv-x { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #f0f0f2; cursor: pointer; }
+.dv-name { display: flex; gap: 10px; width: 100%; margin-top: 18px; } .dv-name input { flex: 1; min-width: 0; height: 42px; padding: 0 14px; border-radius: 8px; background: #f0f0f2; font-size: 15px; outline: 0; } .dv-name input:focus { box-shadow: 0 0 0 2px #1a73e8; }
+.dv button:focus-visible { outline: 2px solid #1a73e8; outline-offset: 2px; }
+@media (max-width: 560px) { .dv-row { gap: 14px; padding: 12px 10px; } .dv-row .dv-when { display: none; } .dv-end { flex-direction: column-reverse; align-items: stretch; } }

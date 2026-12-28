@@ -41,7 +41,7 @@ export default async function LivePage({ searchParams }: { searchParams: SP }) {
   return (
     <div>
       <AutoRefresh seconds={20} />
-      <PageHeader title="Live buses" sub="Updates every 20 seconds." />
+      <PageHeader title="Live buses" />
       {(mapBuses.length > 0 || mapStops.length > 0) && <div className="mb-4"><LiveMap buses={mapBuses} stops={mapStops} /></div>}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <Section title="Buses" flush>
@@ -52,7 +52,7 @@ export default async function LivePage({ searchParams }: { searchParams: SP }) {
                 const age = ageSec(l?.updated_at);
                 const tone = !l?.is_running ? "off" : (age ?? 0) > 300 ? "bad" : (age ?? 0) > 60 ? "warn" : "ok";
                 return (
-                  <tr key={r.id} className={r.bus_id === sel ? "bg-cx-raised" : ""}>
+                  <tr key={r.id} className={r.bus_id === sel ? "bg-cx-soft" : ""}>
                     <td className={td}><Link href={`/transport/live?bus=${r.bus_id}`} className={linkCls}>{busOf(r.bus_id)?.code}</Link>
                       <span className="ml-1 text-cx-muted">{f.routes.find((x) => x.id === r.route_id)?.code}</span></td>
                     <td className={td}><Status tone={tone}>{!l?.is_running ? "Not running" : (age ?? 0) > 300 ? `Silent ${mins(age)}` : "Running"}</Status></td>
@@ -69,12 +69,12 @@ export default async function LivePage({ searchParams }: { searchParams: SP }) {
           right={live?.lat ? <a href={osm(live.lat, live.lng)} target="_blank" rel="noreferrer" className={linkCls}>Open on map</a> : undefined}>
           {!live?.is_running ? <Empty>{sel ? "Not on a trip now." : "Choose a bus."}</Empty> : (
             <>
-              <p className="border-b border-cx-line px-5 py-2.5 text-[13px] text-cx-muted">
-                {live.speed_kmh != null ? `${Math.round(live.speed_kmh)} km/h · ` : ""}last position {fmtTime(live.updated_at)}. Times after the next stop are estimates.
+              <p className="px-5 py-2.5 text-[13px] text-cx-muted">
+                {live.speed_kmh != null ? `${Math.round(live.speed_kmh)} km/h, ` : ""}last position {fmtTime(live.updated_at)}. Times after the next stop are estimates.
               </p>
               <Table head={[{ label: "#" }, { label: "Stop" }, { label: "Timetable" }, { label: "Reached / expected" }]}>
                 {((etas ?? []) as any[]).map((s) => (
-                  <tr key={s.stop_id} className={s.stop_id === live.next_stop_id ? "bg-cx-raised" : ""}>
+                  <tr key={s.stop_id} className={s.stop_id === live.next_stop_id ? "bg-cx-soft" : ""}>
                     <td className={td}>{s.seq}</td>
                     <td className={td}>{s.name}</td>
                     <td className={td}>{hhmm(s.sched)}</td>

@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
-import { gateScope, DESK_TABS, LOG_KIND, daysAgoIso } from "@/lib/frontdesk/data";
-import { UnitSwitch, SectionTabs } from "@/lib/library/ui";
-import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, btnGhost, Status } from "@/components/ui";
+import { gateScope, LOG_KIND, daysAgoIso } from "@/lib/frontdesk/data";
+import { UnitSwitch } from "@/lib/library/ui";
+import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, btnGhost, Status, pick } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { fmtTime } from "@/lib/format";
 import { logAdd, logClose } from "../actions";
@@ -28,9 +28,8 @@ export default async function DeskLog({ searchParams }: { searchParams: Promise<
   const rows = (data ?? []) as any[];
   return (
     <>
-      <PageHeader title="Calls, couriers, keys" sub="Everything the desk takes in or hands out, so nothing is forgotten at a change of shift." />
+      <PageHeader title="Calls, couriers, keys" />
       <UnitSwitch units={s.units} current={s.unit.id} base="/front-desk/log" label="Desk" />
-      <SectionTabs items={DESK_TABS(s.ctx.school.higherEd)} at="/front-desk/log" qs={s.qs} />
       {s.canAct && (
         <div className="mb-4">
           <Section title="Add to the register">
@@ -53,7 +52,7 @@ export default async function DeskLog({ searchParams }: { searchParams: Promise<
       <div className="mb-3 flex flex-wrap gap-1.5">
         {FILTERS.map(([k, l]) => (
           <Link key={k} href={`/front-desk/log${s.qs}&f=${k}`} aria-current={f === k ? "page" : undefined}
-            className={`rounded-md border px-2.5 py-1 text-[13px] ${f === k ? "border-cx-text bg-cx-text text-white" : "border-cx-line-strong bg-cx-card text-cx-text-2"}`}>{l}</Link>
+            className={pick(f === k)}>{l}</Link>
         ))}
       </div>
       <Section flush>
@@ -64,11 +63,11 @@ export default async function DeskLog({ searchParams }: { searchParams: Promise<
                 <td className={td}>{new Date(r.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })} {fmtTime(r.created_at)}</td>
                 <td className={td}>{LOG_KIND[r.kind] ?? r.kind}</td>
                 <td className={td}>{r.name}{r.phone ? <span className="block text-[12.5px] text-cx-muted">{r.phone}</span> : null}</td>
-                <td className={td}>{[r.subject, r.for_person ? `for ${r.for_person}` : null, r.ref_no ? `#${r.ref_no}` : null].filter(Boolean).join(" · ") || "—"}
+                <td className={td}>{[r.subject, r.for_person ? `for ${r.for_person}` : null, r.ref_no ? `#${r.ref_no}` : null].filter(Boolean).join(", ") || "n/a"}
                   {r.detail ? <span className="block text-[12.5px] text-cx-muted">{r.detail}</span> : null}</td>
                 <td className={td}>{r.status === "open" ? <Status tone="warn">Open</Status> : <Status tone="off">{CLOSE_LABEL[r.kind] ?? "Closed"} {r.closed_at ? fmtTime(r.closed_at) : ""}</Status>}
                   {r.close_note ? <span className="block text-[12px] text-cx-muted">{r.close_note}</span> : null}</td>
-                <td className={`${td} text-right`}>
+                <td className={td}>
                   {s.canAct && r.status === "open" && (
                     <ActionForm action={logClose} className="inline-flex gap-1">
                       <input type="hidden" name="id" value={r.id} />

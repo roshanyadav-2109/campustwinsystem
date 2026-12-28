@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { feeCtx, parseCsv, isDay, campusCatalog, type FeeCaps } from "@/lib/fees";
+import { feeCtx, isDay, campusCatalog, type FeeCaps } from "@/lib/fees";
 import { loose } from "@/lib/loose";
 import { friendly } from "@/lib/format";
 import type { ActionResult } from "@/components/action-form";
@@ -134,27 +134,6 @@ export async function addPayer(_: ActionResult, f: FormData): Promise<ActionResu
     guardian_name: str(f, "guardian_name"), phone: str(f, "phone"), email: str(f, "email") };
   if (!row.admission_no || !row.name) return { error: "Enter the admission number and the name." };
   return run("setup", "add_payers", { p_rows: [row] }, "Student added.");
-}
-
-// Columns by header name: admission_no, name, class, section, category, guardian, phone, email (any order).
-export async function importPayers(_: ActionResult, f: FormData): Promise<ActionResult> {
-  const rows = parseCsv(str(f, "csv"));
-  if (rows.length < 2) return { error: "Paste a header row and at least one student." };
-  const head = rows[0].map((h) => h.trim().toLowerCase().replace(/[^a-z]+/g, "_"));
-  const col = (...names: string[]) => head.findIndex((h) => names.includes(h));
-  const iAdm = col("admission_no", "admission_number", "admission", "adm_no", "roll_no"), iName = col("name", "student_name", "payer_name");
-  if (iAdm < 0 || iName < 0) return { error: "The first row must have admission_no and name columns." };
-  const iClass = col("class", "class_key", "course", "programme", "program"), iSec = col("section"), iCat = col("category");
-  const iG = col("guardian", "guardian_name", "parent"), iPh = col("phone", "mobile"), iEm = col("email");
-  const out = rows.slice(1).map((r) => ({
-    admission_no: (r[iAdm] ?? "").trim(), name: (r[iName] ?? "").trim(), class_key: iClass >= 0 ? (r[iClass] ?? "").trim() : "", section: iSec >= 0 ? (r[iSec] ?? "").trim() : "",
-    category: iCat >= 0 ? (r[iCat] ?? "").trim() : "", guardian_name: iG >= 0 ? (r[iG] ?? "").trim() : "", phone: iPh >= 0 ? (r[iPh] ?? "").trim() : "", email: iEm >= 0 ? (r[iEm] ?? "").trim() : "",
-  }));
-  if (out.length > 5000) return { error: "Import at most 5,000 students at a time." };
-  const ctx = await feeCtx("setup");
-  const { data, error } = await loose(ctx.db).rpc("add_payers", { p_org: ctx.org.id, p_rows: out });
-  if (error) return { error: friendly(error.message) };
-  return done(`${data} students added.`, "/fees/payers");
 }
 
 export async function assignConcession(_: ActionResult, f: FormData): Promise<ActionResult> {

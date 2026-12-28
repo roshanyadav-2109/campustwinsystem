@@ -9,6 +9,7 @@ import { Choices, Icon, Sign, StateButton } from "@/ui/kit";
 import { FactBlocks, Facts, None, Records } from "@/components/student/record-list";
 import { CFB_KIND, fmtWhen, type CfbMine, type CfbMyItem, type CfbMyWindow } from "@/lib/course-feedback-shared";
 import { submitFeedback } from "@/app/dashboard/course-feedback/actions";
+import { StaffName } from "@/ui/student-name";
 
 const SCALE = ["1 Poor", "2 Fair", "3 Good", "4 Very good", "5 Excellent"].map((label, i) => ({ value: String(i + 1), label }));
 
@@ -63,7 +64,7 @@ export function StudentCourseFeedback({ mine }: { mine: CfbMine }) {
             {mine.hallTicketRule && w.kind === "end" && left > 0 && <p className="kc-warn mb-4"><Icon name="warning-circle" size={18} />Your hall ticket opens after you finish this feedback.</p>}
             <Records label={`${CFB_KIND[w.kind]} feedback`} none="No teacher to rate."
               columns={[{ label: "Teacher" }, { label: "Course", width: "48%" }, { label: "Status", width: "16%" }]}
-              rows={items.map((i) => ({ id: `${i.courseId}:${i.staffId}`, name: i.teacher, cells: [i.teacher, `${i.code} ${i.course}`, <span key="s" className="kc-word">{i.done ? <><Sign kind="ok" size={18} />Sent</> : <><Icon name="warning-circle" size={18} />To rate</>}</span>], body: <RateTeacher w={w} item={i} /> }))} />
+              rows={items.map((i) => ({ id: `${i.courseId}:${i.staffId}`, name: i.teacher, cells: [<StaffName key="t" id={i.staffId} name={i.teacher} />, `${i.code} ${i.course}`, <span key="s" className="kc-word">{i.done ? <><Sign kind="ok" size={18} />Sent</> : <><Icon name="warning-circle" size={18} />To rate</>}</span>], body: <RateTeacher w={w} item={i} /> }))} />
           </section>
         );
       })}

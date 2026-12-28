@@ -349,6 +349,7 @@ export async function getStudentProgress(studentId: number, yearId?: number | nu
     body: o.body,
     subject: o.subject?.name ?? null,
     staff: o.staff?.full_name ?? "—",
+    staffId: o.staff ? o.staff_id : null,
   }));
 
   return {

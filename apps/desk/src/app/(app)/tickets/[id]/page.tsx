@@ -12,6 +12,7 @@ import { ReplyBox } from "@/components/reply-box";
 import { replyRequest, saveFields, assignRequest, claimRequest, runMacro, mergeRequest, linkRequest, watchRequest, presignAgent, quickStatus } from "../actions";
 import { isView } from "@/lib/views";
 import { RefPicker } from "@/components/queue-tools";
+import { DetailsForm } from "@/components/import/details-form";
 import { saveCanned } from "../../settings/config-actions";
 
 export const metadata = { title: "Request" };
@@ -40,7 +41,7 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
   // a person with the right to this ticket may be reading a confidential case: the reading is logged
   if (t.confidential) await db.rpc("access_event", { p_org: ctx.org.id, p_action: "view", p_entity: "ticket", p_entity_id: String(id), p_label: t.ref });
 
-  const [lk, msgs, evs, atts, links, watch, canned, macros, cats, merged, formFields, grvRow] = await Promise.all([
+  const [lk, msgs, evs, atts, links, watch, canned, macros, cats, merged, formFields, grvRow, earlier] = await Promise.all([
     lookups(ctx),
     db.from("message").select("id, ticket_id, author_kind, author_name, body, internal, formal, via, created_at").in("ticket_id", [id]).order("id"),
     db.from("ticket_event").select("id, kind, actor_user, data, reason, created_at").eq("ticket_id", id).order("id"),
@@ -54,7 +55,10 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
     t.type_id ? db.from("ticket_type").select("form_id").eq("org_id", ctx.org.id).eq("id", t.type_id).maybeSingle().then(async (r: { data: { form_id: number | null } | null }) => r.data?.form_id ? (await db.from("form_field").select("key, label").eq("form_id", r.data.form_id).order("sort")).data : []) : Promise.resolve([]),
     // grievances (0905): the level it has reached and when it moves up
     t.kind === "grievance" ? db.from("grievance_case").select("level, stage_due, paused_at, overdue_at, filed_by").eq("ticket_id", id).maybeSingle() : Promise.resolve({ data: null }),
+    // columns of an earlier software's file that have no field of their own (1158)
+    db.from("ticket_detail").select("id, heading, value").eq("org_id", ctx.org.id).eq("ticket_id", id).order("id"),
   ]);
+  const kept = (earlier.data ?? []) as { id: number; heading: string; value: string }[];
   const grv = (grvRow as { data: { level: number; stage_due: string | null; paused_at: string | null; overdue_at: string | null; filed_by: string } | null }).data;
   const messages = (msgs.data ?? []) as Msg[];
   const events = ((evs.data ?? []) as Ev[]).filter((e) => !["created"].includes(e.kind));
@@ -116,6 +120,7 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
             )}
             <Files list={fileList(null)} />
           </div>
+          {kept.length > 0 && <DetailsForm kind="ticket" record={id} rows={kept} canEdit={ctx.canWork} />}
           {((merged.data ?? []) as { id: number }[]).length > 0 && <p className="text-[13px] text-cx-muted">Joined to this one: {((merged.data ?? []) as { id: number; ref: string }[]).map((m, i) => <span key={m.id}>{i ? ", " : ""}<Link href={`/tickets/${m.id}`} className="text-cx-link hover:underline">{m.ref}</Link></span>)}</p>}
           {items.map((i) => <div key={i.key}>{i.node}</div>)}
           {t.merged_into ? <p className="text-[13.5px] text-cx-muted">Joined to another request. Continue there.</p> : ctx.canWork ? (

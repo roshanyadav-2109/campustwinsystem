@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { gateScope, DESK_TABS } from "@/lib/frontdesk/data";
-import { UnitSwitch, SectionTabs } from "@/lib/library/ui";
+import { gateScope } from "@/lib/frontdesk/data";
+import { UnitSwitch } from "@/lib/library/ui";
 import { PageHeader, Section, Empty, Table, td, Kpi, kpiStrip, btnGhost } from "@/components/ui";
 import { PrintButton } from "@/lib/purchase/print-button";
 import { fmtTime } from "@/lib/format";
@@ -21,7 +21,7 @@ function Bars({ items, total }: { items: [string, number][]; total: number }) {
       {items.map(([k, n]) => (
         <li key={k} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 text-[13px]">
           <span className="truncate text-cx-text-2">{k}</span><span className="tabular-nums text-cx-text">{n}</span>
-          <span className="col-span-2 h-1.5 rounded bg-cx-line"><span className="block h-1.5 rounded bg-[#2f6fed]" style={{ width: `${(n / Math.max(1, total)) * 100}%` }} /></span>
+          <span className="col-span-2 h-1.5 rounded-full bg-white"><span className="block h-1.5 rounded bg-cx-mark" style={{ width: `${(n / Math.max(1, total)) * 100}%` }} /></span>
         </li>
       ))}
     </ul>
@@ -67,18 +67,17 @@ export default async function DayReport({ searchParams }: { searchParams: Promis
       <div className="print:hidden">
         <PageHeader title="Day report" sub={label}><PrintButton /></PageHeader>
         <UnitSwitch units={s.units} current={s.unit.id} base="/front-desk/day" label="Desk" />
-        <SectionTabs items={DESK_TABS(s.ctx.school.higherEd)} at="/front-desk/day" qs={s.qs} />
         <form method="get" action="/front-desk/day" className="mb-4 flex flex-wrap items-end gap-2">
           <input type="hidden" name="u" value={s.unit.id} />
           <Link href={`${base}&d=${shift(day, -1)}`} className={btnGhost}>Previous day</Link>
-          <input type="date" name="d" defaultValue={day} max={today} aria-label="Day" className="rounded-md border border-cx-line-strong bg-cx-card px-2 py-1.5 text-[13.5px]" />
+          <input type="date" name="d" defaultValue={day} max={today} aria-label="Day" className="h-9 rounded-[8px] border border-cx-line-strong bg-white px-2 text-[13px]" />
           <button type="submit" className={btnGhost}>Show</button>
           {day < today && <Link href={`${base}&d=${shift(day, 1)}`} className={btnGhost}>Next day</Link>}
         </form>
         {gateCounts.size > 1 || (gateCounts.size === 1 && !gateCounts.has("No tablet")) ? (
           <form method="get" action="/front-desk/day" className="mb-4 flex flex-wrap items-end gap-2">
             <input type="hidden" name="u" value={s.unit.id} /><input type="hidden" name="d" value={day} />
-            <select name="g" defaultValue={gate} aria-label="Gate" className="rounded-md border border-cx-line-strong bg-cx-card px-2 py-1.5 text-[13.5px]">
+            <select name="g" defaultValue={gate} aria-label="Gate" className="h-9 rounded-[8px] border border-cx-line-strong bg-white px-2 text-[13px]">
               <option value="">All gates</option>{[...gateCounts.keys()].map((g) => <option key={g} value={g}>{g}</option>)}
             </select>
             <button type="submit" className={btnGhost}>Show</button>
@@ -89,7 +88,7 @@ export default async function DayReport({ searchParams }: { searchParams: Promis
       <div className={kpiStrip}>
         <Kpi label="Visitors" value={rows.length} sub={day === today ? `${inside} inside now` : inside ? `${inside} not signed out` : "all signed out"} />
         <Kpi label="With photo" value={rows.filter((r) => r.has_photo).length} />
-        <Kpi label="Average stay" value={avg == null ? "—" : avg < 60 ? `${avg} min` : `${Math.floor(avg / 60)} h ${avg % 60} min`} />
+        <Kpi label="Average stay" value={avg == null ? "n/a" : avg < 60 ? `${avg} min` : `${Math.floor(avg / 60)} h ${avg % 60} min`} />
       </div>
       {!rows.length ? <Section><Empty>No visitors on this day.</Empty></Section> : (
         <>
@@ -99,7 +98,7 @@ export default async function DayReport({ searchParams }: { searchParams: Promis
                 {span.map((h) => (
                   <div key={h} className="flex flex-1 flex-col items-center gap-1" title={`${byHour.get(h) ?? 0} at ${h}:00`}>
                     <span className="text-[11px] tabular-nums text-cx-muted">{byHour.get(h) || ""}</span>
-                    <span className="w-full rounded-t bg-[#2f6fed]" style={{ height: `${((byHour.get(h) ?? 0) / peak) * 88}px` }} />
+                    <span className="w-full rounded-t bg-cx-mark" style={{ height: `${((byHour.get(h) ?? 0) / peak) * 88}px` }} />
                     <span className="text-[11px] text-cx-muted">{h}</span>
                   </div>
                 ))}
@@ -122,12 +121,12 @@ export default async function DayReport({ searchParams }: { searchParams: Promis
                     )}
                     <span className="font-medium text-cx-text">{v.name}</span>
                   </td>
-                  <td className={td}>{[v.purpose, v.meeting ? `to meet ${v.meeting}` : null].filter(Boolean).join(", ") || "—"}</td>
-                  <td className={td}>{v.in_gate ?? "—"}{v.out_gate && v.out_gate !== v.in_gate ? <span className="block text-[12px] text-cx-muted">out: {v.out_gate}</span> : null}</td>
-                  <td className={td}>{v.badge_no ?? "—"}</td>
+                  <td className={td}>{[v.purpose, v.meeting ? `to meet ${v.meeting}` : null].filter(Boolean).join(", ") || "n/a"}</td>
+                  <td className={td}>{v.in_gate ?? "n/a"}{v.out_gate && v.out_gate !== v.in_gate ? <span className="block text-[12px] text-cx-muted">out: {v.out_gate}</span> : null}</td>
+                  <td className={td}>{v.badge_no ?? "n/a"}</td>
                   <td className={`${td} tabular-nums`}>{fmtTime(v.in_at)}</td>
                   <td className={`${td} tabular-nums`}>{v.out_at ? fmtTime(v.out_at) : <span className="text-cx-muted">not signed out</span>}</td>
-                  <td className={`${td} tabular-nums`}>{stay(v.in_at, v.out_at) ?? "—"}</td>
+                  <td className={`${td} tabular-nums`}>{stay(v.in_at, v.out_at) ?? "n/a"}</td>
                 </tr>
               ))}
             </Table>

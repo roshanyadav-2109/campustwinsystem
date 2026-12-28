@@ -7,6 +7,7 @@ import { downloadPdf } from "@/lib/pdf";
 import { timetablePdf } from "@/components/schedule/print";
 import { DAYS, cellKey, fmtRange, fmtTime, subjectTones, type GridCells, type Period } from "@/components/schedule/shared";
 import { Btn } from "@/ui/parts";
+import { CellTeachers } from "./cell-teachers";
 import { SidePanel } from "@/ui/kit";
 import { FactBlocks, Facts, None } from "@/components/student/record-list";
 
@@ -92,7 +93,7 @@ export function StudentWeek({ periods, cells, today, section }: { periods: Perio
       </div>
 
       <SidePanel open={!!cell} onClose={() => setOpen(null)} title={cell?.title ?? ""}>
-        <Facts facts={[["Day", DAYS.find((d) => d.n === od)?.long], ["Time", period && fmtRange(period.start_time, period.end_time)], ["Period", period?.label], ["Teacher", cell?.sub], ["Room", cell?.room]]} />
+        <Facts facts={[["Day", DAYS.find((d) => d.n === od)?.long], ["Time", period && fmtRange(period.start_time, period.end_time)], ["Period", period?.label], ["Teacher", cell?.staff?.length ? <CellTeachers key="t" list={cell.staff} /> : cell?.sub], ["Room", cell?.room]]} />
       </SidePanel>
     </div>
   );

@@ -25,7 +25,7 @@ export function VisionMission() {
             <div className="mb-3 flex items-start justify-between gap-4"><h2 className="t-h2">{r.name}</h2>
               {r.can && edit !== id && <Btn size={28} onClick={() => { setProblem(null); setF({ vision: r.vision ?? "", mission: r.mission ?? "" }); setEdit(id); }}>{r.vision ? "Change" : "Write"}</Btn>}</div>
             {edit === id ? (
-              <form noValidate className="max-w-[760px] space-y-5" onSubmit={(e) => { e.preventDefault(); run(() => saveVision(r.department_id, f.vision, f.mission), () => { setEdit(null); setAgain(again + 1); }); }}>
+              <form noValidate className="mx-auto max-w-[760px] space-y-5" onSubmit={(e) => { e.preventDefault(); run(() => saveVision(r.department_id, f.vision, f.mission), () => { setEdit(null); setAgain(again + 1); }); }}>
                 <Fld label="Vision" htmlFor={`vm-v${id}`}><Textarea required id={`vm-v${id}`} rows={3} maxLength={1500} value={f.vision} onChange={(e) => setF({ ...f, vision: e.target.value })} /></Fld>
                 <Fld label="Mission, one statement on each line" htmlFor={`vm-m${id}`}><Textarea required id={`vm-m${id}`} rows={5} maxLength={3000} value={f.mission} onChange={(e) => setF({ ...f, mission: e.target.value })} /></Fld>
                 {problem && <Note ok={false}>{problem}</Note>}

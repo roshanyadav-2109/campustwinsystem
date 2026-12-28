@@ -50,7 +50,7 @@ export function ForYou({ contacts, office }: { contacts: Contact[]; office: stri
       rows={list.map(({ c, i }) => {
         const where = [c.unit, c.campus].filter(Boolean).join(", ");
         return {
-          id: `${c.staff_id}-${i}`, name: c.person, cells: [c.handles, c.person, where ? `${c.role}, ${where}` : c.role, phone(c)], find: `${c.role} ${c.handles} ${where}`,
+          id: `${c.staff_id}-${i}`, name: c.person, cells: [c.handles, <span key="n" className="flex items-center gap-3"><Face name={c.person} photo={c.photo} gender={c.gender} size={28} />{c.person}</span>, where ? `${c.role}, ${where}` : c.role, phone(c)], find: `${c.role} ${c.handles} ${where}`,
           tags: { grp: c.grp, child: c.for_student == null ? kids.map((k) => k[0]).join("|") : String(c.for_student) },
           body: <Facts facts={[["Contact for", c.handles], ["Role", c.role], ["Where", where], ...reachFacts(c, office)]} />, foot: reachFoot(c),
         };

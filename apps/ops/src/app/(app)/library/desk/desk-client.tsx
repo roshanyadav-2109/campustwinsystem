@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useRef, useState, useTransition } from "react";
 import { CameraScan } from "@/components/camera-scan";
-import { btnGhost, btnPrimary, inputCls, labelCls } from "@/components/ui";
+import { btnGhost, btnPrimary, inputCls, labelCls, pick } from "@/components/ui";
 import { findMembers, issueBook, memberState, renewLoan, returnByCode, returnLoan, scanCode, type Member, type MemberState } from "../actions";
 
 // The issue and return desk. A barcode or RFID reader types into the focused box and presses Enter, so the same boxes
@@ -95,7 +95,7 @@ export function DeskClient({ branch, canAct }: { branch: number; canAct: boolean
   if (!canAct) return <p className="text-[13.5px] text-cx-text-2">View only. Branch staff lend and take back books.</p>;
   const tab = (m: "lend" | "return", label: string) => (
     <button type="button" onClick={() => { setMode(m); setMsg(null); setTimeout(() => (m === "lend" && !member ? memberRef : copyRef).current?.focus(), 0); }}
-      aria-pressed={mode === m} className={`rounded-md border px-3 py-1.5 text-[13.5px] ${mode === m ? "border-cx-text bg-cx-text text-white" : "border-cx-line-strong bg-cx-card text-cx-text"}`}>{label}</button>
+      aria-pressed={mode === m} className={pick(mode === m)}>{label}</button>
   );
 
   return (
@@ -109,20 +109,20 @@ export function DeskClient({ branch, canAct }: { branch: number; canAct: boolean
               <input id="member" ref={memberRef} autoFocus autoComplete="off" readOnly={pending} aria-busy={pending} onKeyDown={onMemberKey} className={inputCls} />
               <CameraScan onCode={camMember} label="Scan with camera" barcodes className="mt-2" />
               {results.length > 0 && (
-                <ul className="mt-2 divide-y divide-cx-line rounded-md border border-cx-line">
+                <ul className="mt-2 overflow-hidden rounded-[10px] bg-cx-block py-1">
                   {results.map((m) => (
-                    <li key={m.kind + m.id}><button type="button" onClick={() => openMember(m.kind, m.id)} className="w-full px-3 py-2 text-left text-[13.5px] hover:bg-cx-raised">
+                    <li key={m.kind + m.id}><button type="button" onClick={() => openMember(m.kind, m.id)} className="w-full px-3 py-2 text-left text-[13.5px] hover:bg-cx-hover">
                       <span className="font-medium text-cx-text">{m.name}</span> <span className="text-cx-muted">{m.detail}</span></button></li>
                   ))}
                 </ul>
               )}
             </div>
           ) : (
-            <div className="rounded-md border border-cx-line bg-cx-raised p-3">
+            <div className="rounded-[14px] bg-cx-block p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="text-[15px] font-semibold text-cx-text">{member.name}</p>
-                  <p className="text-[13px] text-cx-muted">{member.detail} · {member.open} of {member.limit} books out · loan {member.loan_days} days</p>
+                  <p className="text-[13px] text-cx-muted">{member.detail}, {member.open} of {member.limit} books out, loan {member.loan_days} days</p>
                   {member.overdue > 0 && <p className="mt-1 text-[13px] text-cx-bad">{member.overdue} overdue: take {member.overdue === 1 ? "it" : "them"} back before lending more.</p>}
                   {member.fines_due > 0 && <p className="mt-1 text-[13px] text-cx-bad">Fine not paid: ₹{member.fines_due}</p>}
                   {member.ready_holds.length > 0 && <p className="mt-1 text-[13px] text-cx-text">Reservation ready here: {member.ready_holds.join(", ")}</p>}
@@ -133,7 +133,7 @@ export function DeskClient({ branch, canAct }: { branch: number; canAct: boolean
                 <ul className="mt-2 space-y-0.5 text-[13px] text-cx-text-2">
                   {memberLoans.map((l) => (
                     <li key={l.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span className="min-w-0 flex-1">{l.title} <span className="text-cx-muted">· due {fmt(l.due_on)}{l.branch_id !== branch ? ` · ${l.branch}` : ""}</span></span>
+                      <span className="min-w-0 flex-1">{l.title} <span className="text-cx-muted">due {fmt(l.due_on)}{l.branch_id !== branch ? `, ${l.branch}` : ""}</span></span>
                       <button type="button" disabled={pending} onClick={() => loanStep(l.id, "return")} className="text-cx-link hover:underline disabled:opacity-50">Take back</button>
                       {!(Number(l.days_late) > 0) && <button type="button" disabled={pending} onClick={() => loanStep(l.id, "renew")} className="text-cx-muted hover:underline disabled:opacity-50">Renew</button>}
                     </li>

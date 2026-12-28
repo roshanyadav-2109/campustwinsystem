@@ -43,7 +43,7 @@ export default async function Sick({ searchParams }: { searchParams: Promise<{ m
                   <td className={td}>{mealsText(r.meals)}</td>
                   <td className={td}>{SERVICE_LABEL[r.service]}{r.by_family && <span className="block text-[12px] text-cx-muted">asked by the family</span>}</td>
                   <td className={td}><Status tone={r.status === "requested" ? "warn" : r.status === "accepted" ? "ok" : "off"}>{STATUS[r.status]}</Status></td>
-                  <td className={`${td} text-right`}>
+                  <td className={td}>
                     {s.canAct && (
                       <div className="flex justify-end gap-1.5">
                         {r.status === "requested" && <><Step id={r.id} step="accept" label="Arrange" primary /><Step id={r.id} step="decline" label="Decline" /></>}

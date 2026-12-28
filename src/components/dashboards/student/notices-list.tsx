@@ -9,6 +9,7 @@ import { markNoticeRead } from "@/app/dashboard/announcements/notice-actions";
 import type { HomeNotice } from "./home-data";
 import { UrgentMark } from "./signs";
 import s from "./home.module.css";
+import { StaffFace, StaffName } from "@/ui/student-name";
 
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const day = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return `${d} ${MON[m - 1]} ${y}`; };
@@ -26,7 +27,7 @@ export function NoticesList({ items, alerts, href }: { items: HomeNotice[]; aler
   const line = (n: HomeNotice) => (
     <li key={n.id}>
       <button type="button" className={s.msg} onClick={() => open(n)} aria-haspopup="dialog">
-        {n.urgent ? <UrgentMark label="Urgent" /> : n.by ? <span aria-hidden><Face name={n.by.name} gender={n.by.gender} size={32} /></span> : <span className={s.orb} aria-hidden />}
+        {n.urgent ? <UrgentMark label="Urgent" /> : n.by ? <span aria-hidden>{n.by.id ? <StaffFace id={n.by.id} name={n.by.name} size={32} still /> : <Face name={n.by.name} gender={n.by.gender} size={32} />}</span> : <span className={s.orb} aria-hidden />}
         <span className={n.urgent || fresh(n) ? s.hot : undefined} title={n.title}><TitleWithClip title={n.title} n={attachmentsOf(n).length} />{fresh(n) && <span className="sr-only">, not read yet</span>}</span>{go}
       </button>
     </li>
@@ -49,7 +50,7 @@ export function NoticesList({ items, alerts, href }: { items: HomeNotice[]; aler
               </button>
             </header>
             <div className={s.read}>
-              <dl className={s.facts}>{sel.by && <div><dt>From</dt><dd>{sel.by.name}</dd></div>}<div><dt>Sent</dt><dd>{day(sel.date)}</dd></div></dl>
+              <dl className={s.facts}>{sel.by && <div><dt>From</dt><dd><StaffName id={sel.by.id} name={sel.by.name} size={24} /></dd></div>}<div><dt>Sent</dt><dd>{day(sel.date)}</dd></div></dl>
               <p>{sel.body}</p>
               <Attachments items={attachmentsOf(sel)} />
             </div>

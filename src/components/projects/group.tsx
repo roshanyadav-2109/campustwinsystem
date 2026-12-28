@@ -1,6 +1,7 @@
 "use client";
 // One project group for its staff (the coordinator, the HoD, the guide, the panel): where it stands and its topic first, then the
 // reviews, files and weekly log as tables. Marks, comments and every change open at the side. Students have student-project.tsx.
+import { StaffName, StudentName, StudentFace } from "@/ui/student-name";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { day } from "@/components/graduation/bits";
@@ -16,6 +17,7 @@ import {
 } from "@/app/dashboard/projects/actions";
 import { Stands } from "./offering";
 import { size, when } from "./shared";
+import { Adder } from "./adder";
 import { FILE_KIND, TOPIC_STATE, type Group, type GroupReview } from "./types";
 
 type Act = ReturnType<typeof useAct>;
@@ -39,12 +41,12 @@ export function GroupView({ g }: { g: Group }) {
         {mgr && <Btn kind={g.closed_at ? "secondary" : "primary"} disabled={pending} onClick={() => run(() => closeGroup(g.id, !g.closed_at))}>{g.closed_at ? "Open again" : "Mark completed"}</Btn>}
       </PageHead>
       {act.problem && !open && !ask && <div className="mb-4"><Note ok={false}>{act.problem}</Note></div>}
-      <FactBlocks facts={[["Stands at", <Stands key="s" word={g.status} />], ["Project", g.offering_status === "closed" && "Closed"], ["Guide", g.guide ? `${g.guide.name}${g.guide.state === "proposed" ? ", for the HoD to confirm" : ""}` : "Not allotted yet"], ["Co-guide", g.co_guide?.name], ["External guide", g.external_guide && `${g.external_guide}${g.external_org ? `, ${g.external_org}` : ""}`],
-        ["Members", <span key="m">{members.map((m) => <span key={m.id} className="block">{m.name}{m.leader ? " (leader)" : ""}</span>)}{members.length < g.settings.min_size && <State kind="act" word={`Needs at least ${g.settings.min_size}`} />}</span>],
+      <FactBlocks facts={[["Stands at", <Stands key="s" word={g.status} />], ["Project", g.offering_status === "closed" && "Closed"], ["Guide", g.guide ? <StaffName key="g" id={g.guide.id} name={g.guide.name}>{g.guide.name}{g.guide.state === "proposed" ? ", for the HoD to confirm" : ""}</StaffName> : "Not allotted yet"], ["Co-guide", g.co_guide && <StaffName key="c" id={g.co_guide.id} name={g.co_guide.name} />], ["External guide", g.external_guide && `${g.external_guide}${g.external_org ? `, ${g.external_org}` : ""}`],
+        ["Members", <span key="m">{members.map((m) => <span key={m.id} className="block py-0.5"><StudentName id={m.id} name={m.name}>{m.name}{m.leader ? " (leader)" : ""}</StudentName></span>)}{members.length < g.settings.min_size && <State kind="act" word={`Needs at least ${g.settings.min_size}`} />}</span>],
         ["Similarity", g.similarity == null ? "Not checked yet" : over ? <State key="o" kind="act" word={`${g.similarity}%, limit ${g.similarity_limit}%`} /> : `${g.similarity}%, limit ${g.similarity_limit}%`]]} />
 
       {(g.me.leader || mgr) && asking.length > 0 && <section aria-label="Asking to join" className="mt-8"><h2 className="ct-h2 mb-3">Asking to join</h2>
-        <ul className="space-y-2">{asking.map((m) => <li key={m.id} className="flex flex-wrap items-center gap-3 rounded-[8px] bg-panel py-2 pl-4 pr-2"><span className="min-w-0 flex-1"><b className="font-semibold">{m.name}</b> ({m.adm})</span>
+        <ul className="space-y-2">{asking.map((m) => <li key={m.id} className="flex flex-wrap items-center gap-3 rounded-[8px] bg-panel py-2 pl-4 pr-2"><span className="min-w-0 flex-1"><StudentName id={m.id} name={m.name}><b className="font-semibold">{m.name}</b> ({m.adm})</StudentName></span>
           <Btn disabled={pending} onClick={() => run(() => decideJoin(g.id, m.id, false))}>Decline</Btn><Btn disabled={pending} onClick={() => run(() => decideJoin(g.id, m.id, true))}>Add</Btn></li>)}</ul></section>}
 
       <section aria-label="Topic" className="mt-8">
@@ -56,7 +58,7 @@ export function GroupView({ g }: { g: Group }) {
           {g.title ? <><h3 className="text-[16px] font-semibold">{g.title}</h3>{g.abstract && <p className="mt-2 whitespace-pre-line">{g.abstract}</p>}
             <div className="mt-4"><Facts facts={[["Status", TOPIC_STATE[g.topic_state]], ["What to change", g.topic_state === "returned" && g.topic_note], ["Domain", g.domain], ["Company", g.industry && g.company]]} /></div></>
             : <p>No topic yet{g.settings.topics_by ? `. It is due by ${day(g.settings.topics_by)}.` : "."}</p>}
-          {!g.guide && !mgr && g.prefs.length > 0 && <div className="mt-4"><Facts facts={[["Guide choices", g.prefs.map((p) => p.name).join(", ")]]} /></div>}
+          {!g.guide && !mgr && g.prefs.length > 0 && <div className="mt-4"><Facts facts={[["Guide choices", <span key="p">{g.prefs.map((p) => <span key={p.id} className="block py-0.5"><StaffName id={p.id} name={p.name} /></span>)}</span>]]} /></div>}
         </div>
       </section>
 
@@ -64,13 +66,13 @@ export function GroupView({ g }: { g: Group }) {
         cols={[{ head: "Review", cell: (r) => r.name, lead: true }, { head: "When", cell: (r) => (r.slot?.at ? when(r.slot.at) : r.held_on ? day(r.held_on) : "Not set"), width: "17%" }, { head: "Venue", cell: (r) => r.slot?.venue ?? "", width: "13%" }, { head: "File due", cell: (r) => (r.submit_kind && r.submit_by ? `${FILE_KIND[r.submit_kind]}, ${day(r.submit_by)}` : ""), width: "21%" }, { head: "Out of", cell: (r) => r.max_marks, align: "r", width: "8%" },
           { head: "Marks", cell: (r) => (r.marks.length ? `${r.marks.length}/${members.length} entered` : r.can_mark && !g.closed_at ? <State kind="act" word="To mark" /> : "Not entered"), width: "17%" }]} />}
       <Records title="Files" named rows={g.files} rowKey={(f) => `f:${f.id}`} name={(f) => f.name} none="No files yet" open={open} onOpen={show} right={staff && <Btn icon="upload-simple" onClick={() => show("upload")}>Add a file</Btn>}
-        cols={[{ head: "File", cell: (f) => f.name, lead: true }, { head: "Kind", cell: (f) => FILE_KIND[f.kind] ?? f.kind, width: "16%" }, { head: "For", cell: (f) => f.review ?? "", width: "14%" }, { head: "Added by", cell: (f) => f.by ?? "", width: "17%" }, { head: "Added", cell: (f) => (f.late ? <State kind="act" word={`${when(f.at)}, late`} /> : when(f.at)), width: "20%" }]} />
+        cols={[{ head: "File", cell: (f) => f.name, lead: true }, { head: "Kind", cell: (f) => FILE_KIND[f.kind] ?? f.kind, width: "16%" }, { head: "For", cell: (f) => f.review ?? "", width: "14%" }, { head: "Added by", cell: (f) => (f.by ? <Adder f={f} /> : ""), width: "17%" }, { head: "Added", cell: (f) => (f.late ? <State kind="act" word={`${when(f.at)}, late`} /> : when(f.at)), width: "20%" }]} />
       {g.settings.log_on && <Records title="Weekly log" named rows={g.logs} rowKey={(l) => `l:${l.id}`} name={(l) => `${l.student}, week of ${day(l.week_of)}`} none="No entries yet" open={open} onOpen={show}
-        cols={[{ head: "Week of", cell: (l) => day(l.week_of), width: "13%" }, { head: "Student", cell: (l) => l.student, width: "19%", lead: true }, { head: "Work done", cell: (l) => <span className="line-clamp-2">{l.done}</span> }, { head: "Comment", cell: (l) => <span className="line-clamp-2">{l.comment ?? ""}</span>, width: "26%" }]} />}
+        cols={[{ head: "Week of", cell: (l) => day(l.week_of), width: "13%" }, { head: "Student", cell: (l) => <StudentName id={l.student_id} name={l.student} />, width: "19%", lead: true }, { head: "Work done", cell: (l) => <span className="line-clamp-2">{l.done}</span> }, { head: "Comment", cell: (l) => <span className="line-clamp-2">{l.comment ?? ""}</span>, width: "26%" }]} />}
 
       <SidePanel open={!!review} onClose={shut} title={review?.name ?? ""}>{review && <Review key={review.id} g={g} r={review} act={act} />}</SidePanel>
       <SidePanel open={!!file} onClose={shut} title={file?.name ?? ""} foot={file && <>{(file.mine || mgr) && <Btn disabled={pending} onClick={() => { setProblem(null); setAsk("file"); }}>Remove</Btn>}<Btn kind="primary" icon="download" disabled={pending} onClick={() => act.make(async () => { const r = await projectFileLink(file.id); if (!r.ok) return r.error; window.location.assign(r.url); })}>Open the file</Btn></>}>
-        {file && <div className="space-y-6"><Facts facts={[["Kind", FILE_KIND[file.kind] ?? file.kind], ["For", file.review], ["Added by", file.by], ["Added", when(file.at)], ["Size", size(file.size)], ["Handed in", file.late && "Late"]]} />{!ask && <Oops act={act} />}</div>}
+        {file && <div className="space-y-6"><Facts facts={[["Kind", FILE_KIND[file.kind] ?? file.kind], ["For", file.review], ["Added by", file.by && <Adder key="by" f={file} />], ["Added", when(file.at)], ["Size", size(file.size)], ["Handed in", file.late && "Late"]]} />{!ask && <Oops act={act} />}</div>}
       </SidePanel>
       <SidePanel open={!!log} onClose={shut} title={log ? `${log.student}, week of ${day(log.week_of)}` : ""}>{log && <Log key={log.id} l={log} staff={staff} act={act} done={shut} />}</SidePanel>
       <SidePanel open={open === "topic" && staff} onClose={shut} title="Topic"><Topic g={g} act={act} done={shut} /></SidePanel>
@@ -101,7 +103,7 @@ function Review({ g, r, act }: { g: Group; r: GroupReview; act: Act }) {
         const row = rows[i], k = r.marks.find((x) => x.student_id === m.id), total = (row.scores ?? []).reduce<number>((a, v) => a + (v ?? 0), 0);
         return (
           <section key={m.id} aria-label={m.name} className="space-y-4 rounded-[8px] bg-panel p-4">
-            <h3 className="flex justify-between gap-3 text-[16px] font-semibold"><span>{m.name}</span><span className="tabular-nums">{can ? (row.absent ? "Absent" : `${total}/${r.max_marks}`) : k ? (k.absent ? "Absent" : `${k.total}/${r.max_marks}`) : "No marks"}</span></h3>
+            <h3 className="flex items-center justify-between gap-3 text-[16px] font-semibold"><StudentName id={m.id} name={m.name} /><span className="tabular-nums">{can ? (row.absent ? "Absent" : `${total}/${r.max_marks}`) : k ? (k.absent ? "Absent" : `${k.total}/${r.max_marks}`) : "No marks"}</span></h3>
             {can ? <>
               <Checkbox label="Absent" checked={row.absent} onChange={(e) => set(i, { absent: e.target.checked })} />
               {!row.absent && <div className="grid grid-cols-2 gap-4">{r.criteria.map((c, j) => (
@@ -123,7 +125,7 @@ function Log({ l, staff, act, done }: { l: Group["logs"][number]; staff: boolean
     <div className="space-y-6">
       <section><h3 className="mb-1 text-[16px] font-semibold">Work done</h3><p className="whitespace-pre-line">{l.done}</p></section>
       {l.next && <section><h3 className="mb-1 text-[16px] font-semibold">Next steps</h3><p className="whitespace-pre-line">{l.next}</p></section>}
-      {l.comment_by && <Facts facts={[["Comment by", l.comment_by], ["On", l.comment_at && when(l.comment_at)]]} />}
+      {l.comment_by && <Facts facts={[["Comment by", <StaffName key="c" id={l.comment_by_id} name={l.comment_by} />], ["On", l.comment_at && when(l.comment_at)]]} />}
       {staff ? <><Fld label="Comment" htmlFor="lg-c"><Textarea id="lg-c" rows={3} maxLength={1000} value={c} onChange={(e) => setC(e.target.value)} /></Fld><Oops act={act} />
         <Btn kind="primary" disabled={act.pending || c === (l.comment ?? "")} onClick={() => act.run(() => commentLog(l.id, c), done)}>Save the comment</Btn></> : l.comment && <p className="whitespace-pre-line">{l.comment}</p>}
     </div>
@@ -191,7 +193,7 @@ function Similarity({ g, act, done }: P) {
   const files = g.files.filter((f) => f.kind === "similarity");
   return (
     <div className="space-y-5">
-      <Facts facts={[["Limit", `${g.similarity_limit}%`], ["Recorded", g.similarity != null && `${g.similarity}%`], ["Recorded by", g.similarity_by], ["On", day(g.similarity_at)]]} />
+      <Facts facts={[["Limit", `${g.similarity_limit}%`], ["Recorded", g.similarity != null && `${g.similarity}%`], ["Recorded by", g.similarity_by && <StaffName key="r" id={g.similarity_by_id} name={g.similarity_by} />], ["On", day(g.similarity_at)]]} />
       <Fld label="Similarity, %" hint="From the library's plagiarism tool" htmlFor="sm-p"><Input id="sm-p" className="max-w-[140px]" type="number" min={0} max={100} step={0.01} required value={pct} onChange={(e) => setPct(e.target.value)} /></Fld>
       <Fld label="Its report" hint={files.length ? undefined : "Add it first under Files, as a similarity report"} htmlFor="sm-f"><Select id="sm-f" value={file} onChange={(e) => setFile(e.target.value)}><option value="">None</option>{files.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select></Fld>
       <Oops act={act} /><Btn kind="primary" disabled={act.pending || pct.trim() === ""} onClick={() => act.run(() => setSimilarity(g.id, Number(pct), Number(file) || null), done)}>Save</Btn>
@@ -209,7 +211,7 @@ function Members({ g, act, done }: P) {
     <div className="space-y-5">
       <p><b className="font-semibold">{picked.length}</b> chosen, {g.settings.min_size} to {most} in a group</p>
       {pool.length > 12 && <Input type="search" aria-label="Find a student" placeholder="Name or admission number" value={q} onChange={(e) => setQ(e.target.value)} />}
-      <ul className="space-y-1">{shown.map((s) => <li key={s.id}><Checkbox label={s.name} help={s.adm} checked={picked.includes(s.id)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, s.id] : p.filter((x) => x !== s.id)))} /></li>)}</ul>
+      <ul className="space-y-1">{shown.map((s) => <li key={s.id} className="flex items-center gap-3"><StudentFace id={s.id} name={s.name} /><Checkbox label={s.name} help={s.adm} checked={picked.includes(s.id)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, s.id] : p.filter((x) => x !== s.id)))} /></li>)}</ul>
       <Oops act={act} /><Btn kind="primary" disabled={act.pending || picked.length > most} onClick={() => act.run(() => setMembers(g.id, picked, members.find((m) => m.leader)?.id ?? null), done)}>Save the members</Btn>
     </div>
   );

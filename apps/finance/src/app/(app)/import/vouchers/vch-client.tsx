@@ -3,14 +3,17 @@ import { useState } from "react";
 import { parseDelimited } from "@/lib/bank/csv";
 import { readXlsx } from "@/lib/bank/xlsx";
 import { toCsv } from "@/lib/csv";
-import { FIELDS, FORMAT_HELP, FORMAT_LABEL, LAYOUT_OF, DOC_TYPES, TEMPLATES, autoMap, applyMap, type Format, type Layout } from "@/lib/vch-import";
+import { FIELDS, FORMAT_HELP, FORMAT_LABEL, LAYOUT_OF, DOC_TYPES, TEMPLATES, autoMap, applyMap, applyRemembered, vchTargets, type Format, type Layout } from "@/lib/vch-import";
+import { inParts, matchingMap, readSheet, safeValue } from "@/lib/columns";
+import { keptOpen, keptRows, saveMatching } from "../keep-actions";
 import { stageVouchers } from "./actions";
 import { Section, btnGhost, btnPrimary, inputCls, labelCls } from "@/components/ui";
 
 type Acc = { id: number; code: string; name: string; root_type: string };
 
 // Step 1: choose the tool and the file. Step 2: check the column map (pre-filled from the header names). Step 3: stage; the review page opens.
-export function VoucherUpload({ accounts }: { accounts: Acc[] }) {
+export function VoucherUpload({ accounts, remembered }: { accounts: Acc[]; remembered: Record<string, Record<string, string>> }) {
+  const [out, setOut] = useState<number[]>([]);
   const [format, setFormat] = useState<Format>("busy");
   const [layout, setLayout] = useState<Layout>("lines");
   const [rows, setRows] = useState<string[][] | null>(null);
@@ -23,14 +26,20 @@ export function VoucherUpload({ accounts }: { accounts: Acc[] }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
-  function pick(f: Format) { setFormat(f); setLayout(LAYOUT_OF[f]); if (rows) setMap(autoMap(rows[0], f)); }
+  function guess(headers: string[], f: Format) {
+    const r = applyRemembered(headers, autoMap(headers, f), remembered[f] ?? {});
+    setMap(r.map); setOut(r.out);
+  }
+  function pick(f: Format) { setFormat(f); setLayout(LAYOUT_OF[f]); if (rows) guess(rows[0], f); }
   async function read(file: File | undefined) {
     if (!file) return;
     setMsg(null); setBusy(true);
     try {
-      const r = /\.xlsx$/i.test(file.name) ? await readXlsx(await file.arrayBuffer()) : parseDelimited((await file.text()).replace(/^﻿/, ""));
-      if (r.length < 2) { setMsg("The file has no rows below the header."); setBusy(false); return; }
-      setRows(r); setFileName(file.name); setMap(autoMap(r[0], format));
+      const sheet = readSheet(/\.xlsx$/i.test(file.name) ? await readXlsx(await file.arrayBuffer()) : parseDelimited(await file.text()));
+      if (!sheet.data.length) { setMsg("The file has no rows below the header."); setBusy(false); return; }
+      if (sheet.headings.length > 400) { setMsg("The file has too many columns."); setBusy(false); return; }
+      const r = [sheet.headings, ...sheet.data.map((d) => d.cells)];
+      setRows(r); setFileName(file.name); guess(sheet.headings, format);
     } catch { setMsg("The file could not be read. Use CSV or Excel (.xlsx)."); }
     setBusy(false);
   }
@@ -48,8 +57,16 @@ export function VoucherUpload({ accounts }: { accounts: Acc[] }) {
     if (layout === "docs" && !(map.type >= 0) && !fixedType) { setMsg("The file has no type column. Say what the rows are."); return; }
     setBusy(true);
     const res = await stageVouchers(format, layout, fileName, applyMap(rows, map, fixedType), { sales_account: sales ? Number(sales) : null, purchase_account: purchase ? Number(purchase) : null, create_parties: create });
-    if (res?.error) { setMsg(res.error); setBusy(false); return; }
-    if (res?.go) window.location.assign(res.go);
+    if (res?.error || !res?.go) { setMsg(res?.error ?? "The file could not be read."); setBusy(false); return; }
+    // the file as received, every column of it
+    const headings = rows[0], targets = vchTargets(headings, map, out);
+    const f = await keptOpen("vouchers", fileName, headings, targets, Number(res.go.split("/").pop()));
+    let bad = f.error;
+    const all = rows.slice(1).map((r, i) => ({ line: i + 2, raw: headings.map((h, n) => safeValue(h, r[n] ?? "").slice(0, 4000)) }));
+    for (const part of f.data ? inParts(all, 1000) : []) bad = bad ?? (await keptRows(f.data!, part)).error;
+    if (bad) { setMsg(`The file was not kept: ${bad} Cancel that import and choose the file again.`); setBusy(false); return; }
+    await saveMatching(`vouchers:${format}`, matchingMap(headings, targets));
+    window.location.assign(res.go);
   }
   const headers = rows?.[0] ?? [];
   const income = accounts.filter((a) => a.root_type === "income"), expense = accounts.filter((a) => a.root_type === "expense");
@@ -79,6 +96,18 @@ export function VoucherUpload({ accounts }: { accounts: Acc[] }) {
               ))}
             </div>
           </div>
+          {headers.some((_, i) => !Object.values(map).includes(i)) && (
+            <div>
+              <p className="text-[13.5px] font-medium text-cx-text">Other columns</p>
+              <div className="mt-2 grid gap-3 md:grid-cols-3">
+                {headers.map((h, i) => Object.values(map).includes(i) ? null : (
+                  <div key={i}><label htmlFor={`o-${i}`} className={labelCls}>{h}</label>
+                    <select id={`o-${i}`} value={out.includes(i) ? "out" : "extra"} onChange={(e) => setOut(e.target.value === "out" ? [...out, i] : out.filter((n) => n !== i))} className={inputCls}>
+                      <option value="extra">Keep with the import</option><option value="out">Leave out</option></select></div>
+                ))}
+              </div>
+            </div>
+          )}
           {layout === "docs" && (
             <div className="grid gap-3 md:grid-cols-3">
               {!(map.type >= 0) && <div><label htmlFor="vfix" className={labelCls}>These rows are</label>

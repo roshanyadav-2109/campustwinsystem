@@ -7,6 +7,7 @@ import { Facts, usePanelOpen } from "@/components/student/record-list";
 import { Notice, Records, State, useAct } from "@/components/student/records";
 import { Face, Btn, FilterBar, Fld, Input, Note } from "@/ui/parts";
 import { Choices, SidePanel } from "@/ui/kit";
+import { StaffName } from "@/ui/student-name";
 
 type Outcome = "promoted" | "retained" | "transferred" | "graduated";
 export type RecRow = {
@@ -52,20 +53,20 @@ export function RecommendForm({ fromYear, toYear, classLabel, rows, graduating }
   );
 }
 
-export type ClassRecs = { classLabel: string; rows: { id: number; name: string; photo: string | null; gender: string | null; outcome: Outcome; remark: string | null; status: "recommended" | "approved" | "returned"; by: string | null }[] };
+export type ClassRecs = { classLabel: string; rows: { id: number; name: string; photo: string | null; gender: string | null; outcome: Outcome; remark: string | null; status: "recommended" | "approved" | "returned"; by: string | null; byId?: number | null }[] };
 
 /** The principal: one row for each class sent, approved or returned as a whole. */
 export function PrincipalApprovals({ groups }: { groups: ClassRecs[] }) {
   const rows = groups.map((g, i) => {
     const n = (o: Outcome) => g.rows.filter((r) => r.outcome === o).length, waiting = g.rows.filter((r) => r.status === "recommended");
     const rest = g.rows.filter((r) => r.outcome !== "promoted");
-    return { id: i + 1, name: `Class ${g.classLabel}`, waiting: waiting.length > 0, ids: waiting.map((r) => r.id), by: g.rows[0]?.by ?? "", n, total: g.rows.length, returned: g.rows.some((r) => r.status === "returned"),
-      facts: [["Class teacher", g.rows[0]?.by], ["Students", g.rows.length], ["To approve", waiting.length], ["Promote", n("promoted")], ["Keep in the same class", n("retained") || null], ["Leaving (TC)", n("transferred") || null], ["Passed out", n("graduated") || null]] as [string, React.ReactNode][],
+    return { id: i + 1, name: `Class ${g.classLabel}`, waiting: waiting.length > 0, ids: waiting.map((r) => r.id), by: g.rows[0]?.by ?? "", byId: g.rows[0]?.byId, n, total: g.rows.length, returned: g.rows.some((r) => r.status === "returned"),
+      facts: [["Class teacher", g.rows[0]?.by && <StaffName key="t" id={g.rows[0].byId} name={g.rows[0].by} />], ["Students", g.rows.length], ["To approve", waiting.length], ["Promote", n("promoted")], ["Keep in the same class", n("retained") || null], ["Leaving (TC)", n("transferred") || null], ["Passed out", n("graduated") || null]] as [string, React.ReactNode][],
       body: rest.length ? <section><h3 className="mb-2 text-[16px] font-semibold">Not promoted</h3><ul className="space-y-2">{rest.map((r) => <li key={r.id} className="rounded-[8px] bg-panel px-4 py-3"><b className="flex items-center gap-3 font-semibold"><Face name={r.name} photo={r.photo} gender={r.gender} size={28} />{r.name}</b><p>{word(r.outcome)}{r.remark ? `: ${r.remark}` : ""}</p></li>)}</ul></section> : undefined };
   });
   return (
     <Decisions title="Recommendations to approve" named none="No class teacher has sent recommendations yet" yes={{ word: "Approve", done: "Approved" }} no={{ word: "Return", done: "Returned" }} noteLabel="Note for the class teacher" noteMax={300} rows={rows}
-      cols={[{ head: "Class", cell: (r) => r.name, lead: true }, { head: "Class teacher", cell: (r) => r.by, width: "24%" }, { head: "Promote", cell: (r) => r.n("promoted") || "", align: "r", width: "10%" }, { head: "Keep back", cell: (r) => r.n("retained") || "", align: "r", width: "10%" }, { head: "Leaving", cell: (r) => r.n("transferred") || "", align: "r", width: "10%" },
+      cols={[{ head: "Class", cell: (r) => r.name, lead: true }, { head: "Class teacher", cell: (r) => r.by && <StaffName id={r.byId} name={r.by} />, width: "24%" }, { head: "Promote", cell: (r) => r.n("promoted") || "", align: "r", width: "10%" }, { head: "Keep back", cell: (r) => r.n("retained") || "", align: "r", width: "10%" }, { head: "Leaving", cell: (r) => r.n("transferred") || "", align: "r", width: "10%" },
         { head: "Passing out", cell: (r) => r.n("graduated") || "", align: "r", width: "11%" }, { head: "Status", cell: (r) => (r.waiting ? <State kind="word" word={`${r.ids.length} to approve`} /> : r.returned ? <State kind="word" word="Returned" /> : <State kind="ok" word="Approved" />), align: "c", width: "13%" }]}
       decide={(r, ok, note) => decidePromotion(r.ids, ok, ok ? undefined : note)}
       many={async (ids) => { const r = await decidePromotion(rows.filter((x) => ids.includes(x.id)).flatMap((x) => x.ids), true); return r.ok ? { done: ids.length, failed: [] } : { done: 0, failed: ids.map((id) => ({ id, error: r.error })) }; }} />

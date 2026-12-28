@@ -1,12 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { gateScope, DESK_TABS, startOfTodayIso } from "@/lib/frontdesk/data";
-import { UnitSwitch, SectionTabs } from "@/lib/library/ui";
+import { gateScope, startOfTodayIso } from "@/lib/frontdesk/data";
+import { UnitSwitch } from "@/lib/library/ui";
 import { ActBtn } from "@/lib/library/buttons";
-import { PageHeader, Section, Empty, Table, td, Kpi, kpiStrip, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
+import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
+import { Bars, Card, Ring } from "@/components/charts";
 import { ActionForm, Submit } from "@/components/action-form";
 import { fmtTime } from "@/lib/format";
 import Link from "next/link";
-import { wordsFor } from "@/lib/words";
 import { visitorIn, visitorOut, visitorOutByBadge } from "./actions";
 import { PhotoCapture } from "./photo-capture";
 import { photoStoreReady } from "@/lib/frontdesk/photo";
@@ -38,13 +38,18 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
   const uniq = (k: "purpose" | "meeting") => [...new Set(rows.map((v) => (v[k] ?? "").trim()).filter(Boolean))].slice(0, 30);
   return (
     <>
-      <PageHeader title="Front desk" sub={wordsFor(s.ctx.school)("Health room visits and medicines stay with the school nurse in CampusTwin.")} />
+      <PageHeader title="Front desk" />
       <UnitSwitch units={s.units} current={s.unit.id} base="/front-desk" label="Desk" />
-      <SectionTabs items={DESK_TABS(s.ctx.school.higherEd)} at="/front-desk" qs={s.qs} />
-      <div className={kpiStrip}>
-        <Kpi label="Visitors today" value={k.visitors_today ?? 0} sub={`${k.visitors_inside ?? 0} inside`} />
-        {!s.ctx.school.higherEd && <Kpi label="Passes waiting" value={k.passes_waiting ?? 0} sub={`${k.passes_today ?? 0} for today`} />}
-        <Kpi label="Open items" value={k.open_items ?? 0} sub={`${k.keys_out ?? 0} keys out`} />
+      <div className="mb-4 grid items-start gap-4 md:grid-cols-2">
+        <Card title="Visitors today" href={`/front-desk/day${s.qs}`}>
+          <Ring part={Math.min(k.visitors_inside ?? 0, Math.max(k.visitors_today ?? 0, k.visitors_inside ?? 0))} whole={Math.max(k.visitors_today ?? 0, k.visitors_inside ?? 0)} label="Visitors still inside" facts={[{ label: "Signed in today", v: k.visitors_today ?? 0 }, { label: "Still inside", v: k.visitors_inside ?? 0 }]} />
+        </Card>
+        <Card title="Open at the desk">
+          <Bars label="Open at the desk" rows={[
+            ...(s.ctx.school.higherEd ? [] : [{ label: "Pick-up passes waiting", v: k.passes_waiting ?? 0, href: `/front-desk/passes${s.qs}` }, { label: "Pick-up passes for today", v: k.passes_today ?? 0, href: `/front-desk/passes${s.qs}` }]),
+            { label: "Calls and couriers open", v: Math.max(0, (k.open_items ?? 0) - (k.keys_out ?? 0)), href: `/front-desk/log${s.qs}` }, { label: "Keys out", v: k.keys_out ?? 0, href: `/front-desk/log${s.qs}&f=key` },
+          ]} />
+        </Card>
       </div>
       {s.canAct && (
         <div className="mb-4">
@@ -58,7 +63,7 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
               {camera && <PhotoCapture />}
               <div className="flex items-end"><Submit className={btnPrimary}>Sign in</Submit></div>
             </ActionForm>
-            <ActionForm action={visitorOutByBadge} reset className="mt-4 flex flex-wrap items-end gap-2 border-t border-cx-line pt-3">
+            <ActionForm action={visitorOutByBadge} reset className="mt-4 flex flex-wrap items-end gap-2 pt-3">
               <input type="hidden" name="unit" value={s.unit.id} />
               <div className="min-w-48 flex-1 sm:max-w-xs"><label className={labelCls} htmlFor="v-out">Sign out: scan or type the badge number</label>
                 <input required id="v-out" name="badge" maxLength={20} autoComplete="off" className={inputCls} /></div>
@@ -75,13 +80,13 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
                 <td className={td}>{v.photo_key && <a href={`/api/visitor-photo/${v.id}`} target="_blank" rel="noopener" className="mr-2 inline-block align-middle">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={`/api/visitor-photo/${v.id}`} alt={`Photo of ${v.name}`} title={v.in_gate ? `${v.name}, ${v.in_gate}` : undefined} loading="lazy" className="h-9 w-9 rounded object-cover" /></a>}
-                  <span className="font-medium text-cx-text">{v.name}</span> <span className="text-[12.5px] text-cx-muted">{[v.phone, v.vehicle].filter(Boolean).join(" · ")}</span></td>
-                <td className={td}>{[v.purpose, v.meeting ? `to meet ${v.meeting}` : null].filter(Boolean).join(", ") || "—"}</td>
-                {rows.some((x) => x.in_gate) && <td className={td}>{v.in_gate ?? "—"}{v.out_gate && v.out_gate !== v.in_gate ? <span className="block text-[12px] text-cx-muted">out: {v.out_gate}</span> : null}</td>}
-                <td className={td}>{v.badge_no ?? "—"}{!v.out_at && <Link href={`/front-desk/badge/${v.id}`} className="ml-2 text-[12.5px] text-cx-link hover:underline">Print</Link>}</td>
+                  <span className="font-medium text-cx-text">{v.name}</span> <span className="text-[12.5px] text-cx-muted">{[v.phone, v.vehicle].filter(Boolean).join(", ")}</span></td>
+                <td className={td}>{[v.purpose, v.meeting ? `to meet ${v.meeting}` : null].filter(Boolean).join(", ") || "n/a"}</td>
+                {rows.some((x) => x.in_gate) && <td className={td}>{v.in_gate ?? "n/a"}{v.out_gate && v.out_gate !== v.in_gate ? <span className="block text-[12px] text-cx-muted">out: {v.out_gate}</span> : null}</td>}
+                <td className={td}>{v.badge_no ?? "n/a"}{!v.out_at && <Link href={`/front-desk/badge/${v.id}`} className="ml-2 text-[12.5px] text-cx-link hover:underline">Print</Link>}</td>
                 <td className={td}>{v.in_at < t0 ? new Date(v.in_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }) + " " : ""}{fmtTime(v.in_at)}</td>
                 <td className={td}>{v.out_at ? fmtTime(v.out_at) : <span className="text-cx-muted">inside</span>}</td>
-                <td className={`${td} text-right`}>{s.canAct && !v.out_at && <ActBtn action={visitorOut} fields={{ id: v.id }} label="Sign out" />}</td>
+                <td className={td}>{s.canAct && !v.out_at && <ActBtn action={visitorOut} fields={{ id: v.id }} label="Sign out" />}</td>
               </tr>
             ))}
           </Table>

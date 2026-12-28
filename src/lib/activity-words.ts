@@ -37,6 +37,9 @@ const REASON: Record<string, string> = {
   pin_new_device: "a new device, waiting for confirmation", password_wrong: "wrong password", throttled: "too many tries, wait a little",
 };
 
+// pages whose name is not simply their address
+const PAGE: Record<string, string> = { it: "IT", talk: "TALK", hr: "HR", obe: "OBE", nirf: "NIRF" };
+
 /** "Submitted homework: Weekend practice sheet", "Changed marks: Unit Test 1 (30 rows)", "Exported Student list.xlsx" */
 export function whatHappened(r: ActivityRow): string {
   const label = r.label?.trim() || null;
@@ -54,7 +57,7 @@ export function whatHappened(r: ActivityRow): string {
     case "download": return r.entity === "Homework file" ? "Downloaded a homework file" : `Downloaded ${label ?? noun(r.entity)}`;
     case "refused": {
       const page = r.entity === "Page" && label ? label.replace(/^\/dashboard\/?/, "").split("/")[0].replace(/-/g, " ") : label;
-      return page ? `Tried to open a page they cannot use: ${cap(page)}` : "Tried to open a page they cannot use";
+      return page ? `Tried to open ${PAGE[page.toLowerCase()] ?? cap(page)}, no access` : "Tried to open a page, no access";
     }
     case "reveal": return `Looked at a hidden value: ${noun(r.entity)}`;
   }

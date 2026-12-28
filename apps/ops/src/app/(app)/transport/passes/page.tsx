@@ -34,16 +34,16 @@ export default async function PassesPage({ searchParams }: { searchParams: SP })
     return (
       <div>
         <div className="mb-4 flex items-center justify-between print:hidden">
-          <PageHeader title={`Passes · ${r.code} ${r.name}`} sub="Use the browser's Print. Withdrawn passes are left out." />
+          <PageHeader show title={`Bus passes: ${r.code} ${r.name}`} sub="Use the browser's Print. Withdrawn passes are left out." />
           <Link href={`/transport/passes?route=${r.id}`} className={btnGhost}>Back</Link>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 print:grid-cols-3">
           {riders.filter((x) => x.pass_code && x.pass_status === "active").map((x) => (
-            <div key={x.id} className="break-inside-avoid rounded-md border border-cx-line-strong bg-white p-3 text-[12.5px]">
-              <p className="text-[11px] uppercase text-cx-muted">{t.school.shortName ?? t.school.name} · Bus pass</p>
+            <div key={x.id} className="break-inside-avoid rounded-[10px] border border-cx-line-strong bg-white p-3 text-[12.5px]">
+              <p className="text-[11px] uppercase text-cx-muted">{t.school.shortName ?? t.school.name}, Bus pass</p>
               <p className="mt-1 text-[14px] font-semibold text-cx-text">{x.student_name}</p>
-              <p className="text-cx-text-2">{x.admission_no} {x.class_label && `· ${x.class_label}`}</p>
-              <p className="text-cx-text-2">{x.route_code} · {x.pickup_name}</p>
+              <p className="text-cx-text-2">{x.admission_no} {x.class_label && `${x.class_label}`}</p>
+              <p className="text-cx-text-2">{x.route_code}, {x.pickup_name}</p>
               <div className="mt-2 flex items-center gap-3">
                 {/* the QR holds the pass code itself: the crew's camera or a scanner reads it into Check a pass */}
                 <span className="shrink-0" dangerouslySetInnerHTML={{ __html: qrSvg(x.pass_code, 84, "Bus pass code") }} />

@@ -1,5 +1,4 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getOpsCtx } from "@/lib/context";
 import { PageHeader } from "@/components/ui";
@@ -16,7 +15,7 @@ export default async function LinkedProductsPage() {
   const { data } = await (ctx.db as any).schema("public").rpc("link_panel", { p_product: "ops", p_org: null });
   return (
     <>
-      <PageHeader title="Linked products" sub={<Link href="/settings" className="text-cx-link hover:underline">Back to settings</Link>} />
+      <PageHeader title="Linked products" />
       <LinkedProducts panel={(data ?? { can_manage: false }) as LinkPanel} setLink={setLink} attach={attachAccount} />
     </>
   );

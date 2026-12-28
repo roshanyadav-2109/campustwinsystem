@@ -56,16 +56,16 @@ export default async function Bills({ searchParams }: { searchParams: Promise<{ 
               <tr key={r.id}>
                 <td className={td}><span className="font-medium text-cx-text">{r.name}</span><span className="block text-[12.5px] text-cx-muted">{r.admission_no}</span></td>
                 <td className={`${td} text-[12.5px]`}>{r.meals} {r.detail?.meals ? <span className="text-cx-muted">({Object.entries(r.detail.meals as Record<string, number>).map(([k, v]) => `${MEAL_LABEL[k] ?? k} ${v}`).join(", ")})</span> : null}</td>
-                <td className={`${td} text-right tabular-nums`}>{r.detail?.away_days || ""}{r.rebate_days ? " (rebate)" : ""}</td>
-                <td className={`${td} text-right tabular-nums`}>{Number(r.guest_amount) ? rupees(r.guest_amount) : ""}</td>
-                <td className={`${td} text-right tabular-nums font-medium text-cx-text`}>{rupees(r.amount)}</td>
+                <td className={`${td} tabular-nums`}>{r.detail?.away_days || ""}{r.rebate_days ? " (rebate)" : ""}</td>
+                <td className={`${td} tabular-nums`}>{Number(r.guest_amount) ? rupees(r.guest_amount) : ""}</td>
+                <td className={`${td} tabular-nums font-medium text-cx-text`}>{rupees(r.amount)}</td>
                 <td className={td}>
                   <Status tone={r.status === "posted" ? (r.invoice_status === "paid" ? "ok" : "warn") : r.status === "draft" ? "off" : "bad"}>
                     {r.status === "posted" ? (r.invoice_status === "paid" ? "Paid" : r.invoice_status === "part" ? "Part paid" : r.fee_invoice_id ? "In Fees" : "Nothing to pay") : r.status === "draft" ? "Draft" : "Cancelled"}
                   </Status>
                   {r.cancel_reason && <span className="block text-[12px] text-cx-muted">{r.cancel_reason}</span>}
                 </td>
-                <td className={`${td} text-right`}>
+                <td className={td}>
                   {head && r.status !== "cancelled" && !Number(r.paid) && (
                     <details><summary className="cursor-pointer text-[13px] text-cx-muted">Cancel</summary>
                       <ActionForm action={cancelBill} className="mt-1.5 flex gap-1.5"><Hidden name="id" value={r.id} />

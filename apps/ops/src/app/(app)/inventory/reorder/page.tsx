@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { purCtx, PUR_TABS, num } from "@/lib/purchase/data";
-import { SectionTabs, qty } from "@/lib/library/ui";
+import { purCtx, num } from "@/lib/purchase/data";
+import { qty } from "@/lib/library/ui";
 import { PageHeader, Section, Empty, Table, td } from "@/components/ui";
 import { CallForm } from "@/lib/purchase/forms";
 
@@ -14,8 +14,7 @@ export default async function Reorder() {
   const stores = [...new Map(rows.map((r) => [num(r.store_unit_id), r.store])).entries()];
   return (
     <>
-      <PageHeader title="Reorder" sub="Items at or below their reorder level, less what is already on order or in a request." />
-      <SectionTabs items={PUR_TABS} at="/inventory/reorder" qs="" />
+      <PageHeader title="Reorder" />
       {!rows.length ? <Section><Empty>Nothing is at its reorder level.</Empty></Section> : stores.map(([sid, sname]) => (
         <div key={sid} className="mb-4">
           <Section title={sname} flush
@@ -24,10 +23,10 @@ export default async function Reorder() {
               {rows.filter((r) => num(r.store_unit_id) === sid).map((r) => (
                 <tr key={r.item_id}>
                   <td className={td}><span className="font-medium text-cx-text">{r.name}</span></td>
-                  <td className={`${td} text-right tabular-nums`}>{qty(r.stock)} {r.unit}</td>
-                  <td className={`${td} text-right tabular-nums`}>{qty(r.min_stock)}</td>
-                  <td className={`${td} text-right tabular-nums`}>{qty(r.on_order)}</td>
-                  <td className={`${td} text-right tabular-nums`}>{qty(r.suggested)}</td>
+                  <td className={`${td} tabular-nums`}>{qty(r.stock)} {r.unit}</td>
+                  <td className={`${td} tabular-nums`}>{qty(r.min_stock)}</td>
+                  <td className={`${td} tabular-nums`}>{qty(r.on_order)}</td>
+                  <td className={`${td} tabular-nums`}>{qty(r.suggested)}</td>
                 </tr>
               ))}
             </Table>

@@ -48,10 +48,3 @@ export async function staffNames(ldb: Loose, ids: unknown[]): Promise<Map<number
   for (const s of (data ?? []) as any[]) m.set(Number(s.id), String(s.full_name));
   return m;
 }
-
-export const PUR_TABS = [
-  { href: "/inventory", label: "Stores" },
-  { href: "/inventory/requests", label: "Requests" }, { href: "/inventory/orders", label: "Orders" }, { href: "/inventory/vendors", label: "Vendors" },
-  { href: "/inventory/issues", label: "Issue to staff" }, { href: "/inventory/reorder", label: "Reorder" }, { href: "/inventory/reports", label: "Reports" },
-  { href: "/inventory/purchase-rules", label: "Approval rules" },
-];

@@ -28,22 +28,22 @@ export async function Bell({ ctx }: { ctx: OpsCtx }) {
   const unread = items.filter((n) => !n.read_at).length;
   return (
     <details className="relative">
-      <summary className="relative flex cursor-pointer list-none items-center rounded-md p-1.5 text-white/85 hover:bg-white/10" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
+      <summary className="relative flex cursor-pointer list-none items-center rounded-[9px] p-2 text-cx-text-2 hover:bg-cx-hover hover:text-cx-text [&::-webkit-details-marker]:hidden" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
         <Icon name="announcements" size={18} />
-        {unread > 0 && <span aria-hidden className="absolute -right-0.5 -top-0.5 min-w-[16px] rounded-full bg-white px-1 text-center text-[10.5px] font-semibold leading-4 text-cx-bar">{unread}</span>}
+        {unread > 0 && <span aria-hidden className="absolute -right-0.5 -top-0.5 min-w-[16px] rounded-full bg-cx-bad px-1 text-center text-[10.5px] font-semibold leading-4 text-white">{unread}</span>}
       </summary>
-      <div className="absolute right-0 mt-1 w-[320px] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-md border border-cx-line bg-cx-card py-1 text-cx-text shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
+      <div className="absolute right-0 z-40 mt-1 w-[320px] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-[10px] border border-cx-line bg-white py-1 text-cx-text shadow-[0_12px_32px_rgba(0,0,0,0.12)]">
         {items.length ? (
-          <ul className="max-h-[360px] divide-y divide-cx-line overflow-y-auto">
+          <ul className="max-h-[360px] overflow-y-auto">
             {items.map((n) => {
               const href = target(n.link, ctx.school.slug);
               const inner = (
                 <>
-                  <span aria-hidden className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${n.read_at ? "bg-transparent" : "bg-cx-text"}`} />
+                  <span aria-hidden className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${n.read_at ? "bg-transparent" : "bg-cx-accent"}`} />
                   <span className="min-w-0 flex-1">
                     <span className={`block truncate text-[13px] ${n.read_at ? "text-cx-text-2" : "font-medium text-cx-text"}`}>{n.title}</span>
                     {n.body && <span className="block truncate text-[12px] text-cx-muted">{n.body}</span>}
-                    <span className="block text-[11.5px] text-cx-faint">{when(n.created_at)}</span>
+                    <span className="block text-[11.5px] text-cx-muted">{when(n.created_at)}</span>
                   </span>
                 </>
               );

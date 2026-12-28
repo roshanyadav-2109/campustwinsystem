@@ -4,7 +4,9 @@ import { loose } from "@/lib/loose";
 import { fmtDate } from "@/lib/format";
 import { PageHeader, Section, Table, td, Empty, inputBase, inputCls, labelCls, btnGhost, btnPrimary, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { addPayer, importPayers, syncPayers } from "../actions";
+import { addPayer, syncPayers } from "../actions";
+import { PayerImport } from "@/components/import/payer-import";
+import { ReceivedButton } from "@/components/import/received-button";
 
 export const metadata = { title: "Students" };
 const PAGE = 50;
@@ -50,6 +52,14 @@ export default async function Payers({ searchParams }: { searchParams: Promise<{
     caps.setup && campuses.length ? loose(db).rpc("payer_sync_overview", { p_org: org.id }) : Promise.resolve({ data: null }),
   ]);
   const rows = (data ?? []) as Row[];
+  const [maps, kept] = caps.setup && !campuses.length
+    ? await Promise.all([
+        loose(db).from("import_map").select("heading, target").eq("org_id", org.id).eq("kind", "payers").limit(1000),
+        loose(db).from("kept_file").select("id, file_name, created_at").eq("org_id", org.id).eq("kind", "payers").order("id", { ascending: false }).limit(5),
+      ])
+    : [{ data: null }, { data: null }];
+  const remembered = Object.fromEntries(((maps.data ?? []) as { heading: string; target: string }[]).map((m) => [m.heading, m.target]));
+  const files = (kept.data ?? []) as { id: number; file_name: string | null; created_at: string }[];
   const pages = Math.max(1, Math.ceil((count ?? 0) / PAGE));
   const params = { ...(q ? { q } : {}), ...(campus && campuses.length > 1 ? { campus: String(campus.id) } : {}), ...(year ? { year: String(year.id) } : {}),
     ...(classId ? { class: String(classId) } : {}), ...(secId ? { sec: String(secId) } : {}), ...(status !== "active" ? { status } : {}), ...(clsText ? { cls: clsText } : {}) };
@@ -153,17 +163,21 @@ export default async function Payers({ searchParams }: { searchParams: Promise<{
                 <div><Submit className={btnPrimary} pending="Adding">Add student</Submit></div>
               </ActionForm>
             </Section>
-            {!campuses.length && (
-              <Section phoneHide title="Import from a spreadsheet" desc="Paste CSV rows. First row: admission_no, name, class, section, category, guardian, phone, email. Name and admission_no are needed. Up to 5,000 at a time.">
-                <ActionForm action={importPayers} className="grid gap-3">
-                  <textarea name="csv" rows={6} className={`${inputCls} font-mono text-[12.5px]`} placeholder={"admission_no,name,class,phone\nA101,Asha Rao,5,9876543210"} required />
-                  <div><Submit className={btnPrimary} pending="Importing">Import</Submit></div>
-                </ActionForm>
-              </Section>
-            )}
           </div>
         )}
       </div>
+      {caps.setup && !campuses.length && (
+        <div className="mt-4">
+          <Section phoneHide title="Import students">
+            <PayerImport remembered={remembered} />
+            {files.length > 0 && (
+              <ul className="mt-4 space-y-1">
+                {files.map((f) => <li key={f.id} className="flex flex-wrap items-center gap-3 text-[13px] text-cx-muted">{f.file_name}, {fmtDate(f.created_at.slice(0, 10))} <ReceivedButton file={f.id} small /></li>)}
+              </ul>
+            )}
+          </Section>
+        </div>
+      )}
     </div>
   );
 }

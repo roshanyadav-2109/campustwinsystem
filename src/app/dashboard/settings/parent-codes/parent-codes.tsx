@@ -1,6 +1,7 @@
 "use client";
 // Parent sign-up codes: every code made, newest first, in one table. "Make codes" chooses a class and its students in the side panel;
 // the slips then take the page, to print once.
+import { StudentName } from "@/ui/student-name";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import qrcode from "qrcode-generator";
@@ -130,7 +131,7 @@ export function ParentCodes({ site, school, sections, codes }: { site: string; s
         columns={[{ label: "Student", width: "30%" }, { label: "Admission number" }, { label: "Code ends in", wide: true }, { label: "Made" }, { label: "Status" }]}
         rows={codes.map((c) => {
           const st = statusOf(c);
-          return { id: c.id, name: c.full_name, find: c.admission_no, tags: { state: st.key }, cells: [c.full_name, c.admission_no, c.hint, day(c.created_at), st.kind === "ok" ? <State key="s" kind="ok" word="Used" /> : st.word],
+          return { id: c.id, name: c.full_name, find: c.admission_no, tags: { state: st.key }, cells: [<StudentName key="n" id={c.student_id} name={c.full_name} />, c.admission_no, c.hint, day(c.created_at), st.kind === "ok" ? <State key="s" kind="ok" word="Used" /> : st.word],
             body: <Facts facts={[["Admission number", c.admission_no], ["Code ends in", c.hint], ["Made", day(c.created_at)], ["Status", <State key="s" kind={st.kind} word={st.word} full />], ["Details", st.more]]} />,
             foot: st.key === "open" ? <Btn kind="danger" icon="trash" onClick={() => setAsking(c)}>Cancel this code</Btn> : undefined };
         })} />

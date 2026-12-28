@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
-import { gateScope, GATE_TABS } from "@/lib/frontdesk/data";
-import { UnitSwitch, SectionTabs } from "@/lib/library/ui";
+import { gateScope } from "@/lib/frontdesk/data";
+import { UnitSwitch } from "@/lib/library/ui";
 import { PageHeader, Section, Empty, Table, td, inputBase, btnGhost, Status } from "@/components/ui";
 import { fmtTime, todayIST } from "@/lib/format";
 import { withPeople, staffLink } from "@/lib/attach-people";
@@ -25,9 +25,8 @@ export default async function GateLog({ searchParams }: { searchParams: Promise<
   const unitName = new Map(s.units.map((u) => [u.id, u.name]));
   return (
     <>
-      <PageHeader title="Gate log" sub="Every scan, machine punch and hand entry. Students who went out without an approved pass are flagged." />
+      <PageHeader title="Gate log" />
       <UnitSwitch units={s.units} current={allGates ? null : s.unit?.id ?? null} base="/gate/log" label="Gate" />
-      <SectionTabs items={GATE_TABS} at="/gate/log" qs={s.qs} />
       <form action="/gate/log" className="mb-3 flex flex-wrap items-center gap-2">
         <input type="hidden" name="u" value={s.unit?.id ?? ""} />
         <input type="date" name="d" defaultValue={day} aria-label="Day" className={inputBase} />

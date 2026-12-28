@@ -16,6 +16,7 @@ import { higherWords } from "@/i18n/translate";
 import { Empty, Filter, FilterBar, PageHead, Tabs } from "@/ui/parts";
 import { Sign } from "@/ui/kit";
 import { FactBlocks, Facts, None, PanelButton, Records } from "@/components/student/record-list";
+import { StaffName } from "@/ui/student-name";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 type View = "my" | "requests" | "types";
@@ -116,7 +117,7 @@ async function Requests({ staffId, yearId, types, status }: { staffId: number; y
       <FilterBar right={(
         <PanelButton kind="secondary" size={28} label={`Away today, ${away.length}`} title="Away today">
           {away.length === 0 ? <None>Nobody is on approved leave today.</None> : (
-            <ul className="space-y-2">{away.map((l) => <li key={l.id} className="rounded-[8px] bg-panel px-4 py-3"><b className="block font-semibold">{nameOf(l.staff_id)}</b>{[roleLabel(staffById.get(l.staff_id)?.role), typeById.get(l.leave_type_id)?.name ?? "Leave", l.days === 0.5 ? "half day" : fmtRange(l.from_date, l.to_date)].join(", ")}</li>)}</ul>
+            <ul className="space-y-2">{away.map((l) => <li key={l.id} className="rounded-[8px] bg-panel px-4 py-3"><b className="block font-semibold"><StaffName id={l.staff_id} name={nameOf(l.staff_id)} /></b>{[roleLabel(staffById.get(l.staff_id)?.role), typeById.get(l.leave_type_id)?.name ?? "Leave", l.days === 0.5 ? "half day" : fmtRange(l.from_date, l.to_date)].join(", ")}</li>)}</ul>
           )}
         </PanelButton>
       )}>
@@ -128,11 +129,11 @@ async function Requests({ staffId, yearId, types, status }: { staffId: number; y
           const person = staffById.get(l.staff_id), type = typeById.get(l.leave_type_id), waits = l.status === "pending" && l.step && l.step !== "final";
           return {
             id: l.id, name: nameOf(l.staff_id),
-            cells: [nameOf(l.staff_id), type?.name ?? "", fmtRange(l.from_date, l.to_date), fmtDays(l.days), balanceLeft(l.staff_id, type), <span key="s">{waits ? `With the ${deanOrHod(l.step!)}` : state(l.status)}</span>, ...(ticks ? [decidable(l) && <span key="t" className="relative z-10"><BulkTick id={l.id} label={nameOf(l.staff_id)} /></span>] : [])],
+            cells: [<StaffName key="n" id={l.staff_id} name={nameOf(l.staff_id)} />, type?.name ?? "", fmtRange(l.from_date, l.to_date), fmtDays(l.days), balanceLeft(l.staff_id, type), <span key="s">{waits ? `With the ${deanOrHod(l.step!)}` : state(l.status)}</span>, ...(ticks ? [decidable(l) && <span key="t" className="relative z-10"><BulkTick id={l.id} label={nameOf(l.staff_id)} /></span>] : [])],
             body: (
               <>
                 <Facts facts={[["Status", state(l.status)], ["Work", roleLabel(person?.role)], ["Employee number", person?.employee_code], ["Kind", type?.name], ["Dates", fmtRange(l.from_date, l.to_date)], ["Days", fmtDays(l.days)], ["Left this year", balanceLeft(l.staff_id, type)], ["Reason", l.reason], ...trail(l),
-                  ["Decided by", l.status !== "pending" && l.decided_by && nameOf(l.decided_by)], ["Decided on", l.status !== "pending" && l.decided_at && fmtDate(l.decided_at)], ["Note", l.status !== "pending" && l.decision_note]]} />
+                  ["Decided by", l.status !== "pending" && l.decided_by && <StaffName key="by" id={l.decided_by} name={nameOf(l.decided_by)} />], ["Decided on", l.status !== "pending" && l.decided_at && fmtDate(l.decided_at)], ["Note", l.status !== "pending" && l.decision_note]]} />
                 {l.status === "pending" && l.staff_id === staffId && <p>This is your own request. Someone else must decide it.</p>}
               </>
             ),

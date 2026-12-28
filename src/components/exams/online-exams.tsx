@@ -49,7 +49,7 @@ export function OnlineExams({ rows, today }: { rows: OnlinePaper[]; today: strin
           </tbody>
         </table>
       )}
-      {list.length > limit && <Btn className="mt-3" size={28} onClick={() => setLimit(limit + 100)}>Show more</Btn>}
+      {list.length > limit && <div className="more-row"><Btn size={28} onClick={() => setLimit(limit + 100)}>Show more</Btn></div>}
       <SidePanel open={!!cur} onClose={() => setOpenId(null)} title={cur ? nameOf(cur) : "Online exam"} foot={cur && <Btn kind="primary" href={`/dashboard/tests?edit=${cur.test_id}`}>Questions and rules</Btn>}>
         {cur && <>
           <FactsTable facts={[["Class", cur.class], ["Exam", cur.session], ["Date", day(cur.exam_date)], ["Time", span(cur.starts_at, cur.ends_at)], ["Marks", num(cur.max_marks)], ["Questions", num(cur.questions)], ["Submitted", num(cur.submitted)], ["Status", <State key="s" r={cur} />]]} />

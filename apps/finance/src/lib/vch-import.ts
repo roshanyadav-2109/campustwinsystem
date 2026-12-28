@@ -90,6 +90,21 @@ export function autoMap(headers: string[], format: Format): Record<string, numbe
   return map;
 }
 
+// What the person chose before for a heading comes first. A target is a field key, "extra" (kept) or "out".
+export function applyRemembered(headers: string[], map: Record<string, number>, remembered: Record<string, string>): { map: Record<string, number>; out: number[] } {
+  const next = { ...map }, out: number[] = [];
+  headers.forEach((h, i) => {
+    const t = remembered[norm(h)];
+    if (!t) return;
+    for (const k of Object.keys(next)) if (next[k] === i) next[k] = -1;
+    if (t === "out") out.push(i); else if (FIELDS.some((f) => f.key === t)) next[t] = i;
+  });
+  return { map: next, out };
+}
+/** Where each column goes: a field, kept, or left out. */
+export const vchTargets = (headers: string[], map: Record<string, number>, out: number[]) =>
+  headers.map((_, i) => FIELDS.find((f) => map[f.key] === i)?.key ?? (out.includes(i) ? "out" : "extra"));
+
 // Rows (first row = headers) to the objects the database function reads. `fixedType` fills the type when the file has no type column.
 export function applyMap(rows: string[][], map: Record<string, number>, fixedType: string): Record<string, string>[] {
   return rows.slice(1).filter((r) => r.some((c) => c.trim() !== "")).map((r) => {

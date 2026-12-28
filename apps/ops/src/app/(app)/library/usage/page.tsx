@@ -1,6 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { libScope, LIB_TABS } from "@/lib/library/data";
-import { SectionTabs } from "@/lib/library/ui";
+import { libScope } from "@/lib/library/data";
 import { KIND_LABEL } from "@/lib/library/online";
 import { PageHeader, Section, Empty, Table, td, Kpi, kpiStrip, inputBase, btnGhost } from "@/components/ui";
 import { addDays, todayIST } from "@/lib/format";
@@ -31,8 +30,7 @@ export default async function OnlineUse({ searchParams }: { searchParams: Promis
   const csv = (what: string, label: string) => <a className={btnGhost} href={`/library/export?what=${what}&from=${from}&to=${to}`}>{label}</a>;
   return (
     <>
-      <PageHeader title="Online use" sub="Searches, e-resource openings, reservations, loans and visits for a period. Downloads open in a spreadsheet." />
-      <SectionTabs items={LIB_TABS} at="/library/usage" qs="" />
+      <PageHeader title="Online use" />
       <form action="/library/usage" className="mb-3 flex flex-wrap items-center gap-2">
         <label className="text-[13px] text-cx-text-2">From <input type="date" name="from" defaultValue={from} className={inputBase} /></label>
         <label className="text-[13px] text-cx-text-2">to <input type="date" name="to" defaultValue={to} className={inputBase} /></label>
@@ -54,7 +52,7 @@ export default async function OnlineUse({ searchParams }: { searchParams: Promis
             <Section flush title="By month">
               {!rows.length ? <Empty>No searches or openings in this period yet. Counting started when the catalogue was switched on.</Empty> : (
                 <Table head={heads.map((h, i) => ({ label: h, right: i > 0 }))}>
-                  {rows.map((r) => <tr key={String(r[0])}>{r.map((c, i) => <td key={i} className={`${td}${i ? " text-right tabular-nums" : ""}`}>{c}</td>)}</tr>)}
+                  {rows.map((r) => <tr key={String(r[0])}>{r.map((c, i) => <td key={i} className={`${td}${i ? " tabular-nums" : ""}`}>{c}</td>)}</tr>)}
                 </Table>
               )}
             </Section>
@@ -62,7 +60,7 @@ export default async function OnlineUse({ searchParams }: { searchParams: Promis
               {!resources.length ? <Empty>No e-resource was opened in this period.</Empty> : (
                 <Table head={[{ label: "E-resource" }, { label: "Kind" }, { label: "Provider" }, { label: "Openings", right: true }]}>
                   {resources.map((r) => (
-                    <tr key={r.id}><td className={td}>{r.title ?? "(removed)"}</td><td className={td}>{r.kind ? KIND_LABEL[r.kind] ?? r.kind : ""}</td><td className={td}>{r.provider ?? ""}</td><td className={`${td} text-right tabular-nums`}>{r.n}</td></tr>
+                    <tr key={r.id}><td className={td}>{r.title ?? "(removed)"}</td><td className={td}>{r.kind ? KIND_LABEL[r.kind] ?? r.kind : ""}</td><td className={td}>{r.provider ?? ""}</td><td className={`${td} tabular-nums`}>{r.n}</td></tr>
                   ))}
                 </Table>
               )}

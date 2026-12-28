@@ -40,7 +40,7 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
               <Table head={[{ label: "Day" }, { label: "Item" }, { label: "Quantity", right: true }, { label: "Note" }, { label: "By" }]}>
                 {rows.map((r) => (
                   <tr key={r.id}><td className={`${td} whitespace-nowrap`}>{fmtDate(r.on_date)}</td><td className={td}>{r.item}</td>
-                    <td className={`${td} text-right tabular-nums`}>{Number(r.qty)} {r.unit}</td><td className={td}>{r.note}</td><td className={`${td} text-[12.5px]`}>{r.by_name}</td></tr>
+                    <td className={`${td} tabular-nums`}>{Number(r.qty)} {r.unit}</td><td className={td}>{r.note}</td><td className={`${td} text-[12.5px]`}>{r.by_name}</td></tr>
                 ))}
               </Table>
             ) : <Empty>Nothing taken this month.</Empty>}
@@ -57,7 +57,7 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
               <ActionForm action={issueStock} className="space-y-3" reset>
                 <Hidden name="mess" value={s.mess.unit_id} />
                 <div><label className={labelCls} htmlFor="item">Item</label>
-                  <select id="item" name="item" className={inputCls} required>{items.map((i) => <option key={i.item_id} value={i.item_id}>{i.name}{i.category ? ` · ${i.category}` : ""} ({Number(i.stock)} {i.unit} in {i.store_name})</option>)}</select></div>
+                  <select id="item" name="item" className={inputCls} required>{items.map((i) => <option key={i.item_id} value={i.item_id}>{i.name}{i.category ? `, ${i.category}` : ""} ({Number(i.stock)} {i.unit} in {i.store_name})</option>)}</select></div>
                 <div><label className={labelCls} htmlFor="qty">Quantity</label><input id="qty" name="qty" type="number" min={0.01} step="0.01" required className={inputCls} /></div>
                 <div><label className={labelCls} htmlFor="note">Note (optional)</label><input id="note" name="note" maxLength={200} className={inputCls} /></div>
                 <Submit className={`${btnPrimary} w-full`} pending="Saving">Take from stock</Submit>

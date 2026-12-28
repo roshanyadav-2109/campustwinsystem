@@ -50,7 +50,7 @@ export function MessJoin({ studentId, today, options }: { studentId: number; tod
           {req && (
             <Card title="My request">
               <Facts facts={[["Status", REQUEST[req.status] ?? req.status], ["Mess", req.mess], ["From", dayName(req.from)], ["Meals", mealNames(req.meals)], ["Note", req.note]]} />
-              {req.status === "requested" && <div className="mt-5"><AskButton label="Cancel this request" className="bg-white!" ask="Cancel this request?" confirm="Cancel the request" act={() => cancelJoinMess(req.id)} /></div>}
+              {req.status === "requested" && <div className="mt-5"><AskButton label="Cancel this request" ask="Cancel this request?" confirm="Cancel the request" act={() => cancelJoinMess(req.id)} /></div>}
             </Card>
           )}
         </div>

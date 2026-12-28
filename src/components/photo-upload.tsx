@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- R2/CDN already serves the image directly */
 import { useRef, useState } from "react";
+import { smallPhoto } from "@/lib/small-photo";
 import { ConfirmDialog } from "@/ui/kit";
 import { Btn, Note, faceKind } from "@/ui/parts";
 
@@ -34,9 +35,10 @@ export function PhotoUpload({
     if (f.size > MAX) { setErr("Image must be under 8 MB."); return; }
     setBusy(true);
     try {
-      const t = await sign(f.type);
+      const small = await smallPhoto(f);
+      const t = await sign(small.type);
       if (!t.ok) throw new Error(t.error);
-      const put = await fetch(t.uploadUrl, { method: "PUT", body: f, headers: { "content-type": f.type } });
+      const put = await fetch(t.uploadUrl, { method: "PUT", body: small, headers: { "content-type": small.type } });
       if (!put.ok) throw new Error("Upload failed, please try again.");
       const s = await save(t.publicUrl);
       if (!s.ok) throw new Error(s.error);

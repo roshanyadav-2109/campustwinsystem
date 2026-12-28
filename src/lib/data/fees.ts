@@ -458,7 +458,7 @@ export async function getMyDay(day: string): Promise<MyDay | null> {
   return { day: j.day, cash: Number(j.cash), other: Number(j.other), receipts: j.receipts, closed: !!j.closed, counted: j.counted === null ? null : Number(j.counted), difference: j.difference === null ? null : Number(j.difference), closeId: j.close_id };
 }
 
-export type DayClose = { id: number; staffName: string; systemCash: number; counted: number; difference: number; status: string; note: string | null };
+export type DayClose = { id: number; staffId: number; staffName: string; systemCash: number; counted: number; difference: number; status: string; note: string | null };
 /** Every cashier's close for a day (office, principal, finance head). */
 export async function getDayCloses(day: string): Promise<DayClose[]> {
   const db = await untyped();
@@ -468,7 +468,7 @@ export async function getDayCloses(day: string): Promise<DayClose[]> {
   const supabase = await createClient();
   const { data: st } = await supabase.from("staff").select("id, full_name").in("id", rows.map((r) => r.staff_id));
   const names = new Map(((st ?? []) as { id: number; full_name: string }[]).map((s) => [s.id, s.full_name]));
-  return rows.map((r) => ({ id: r.id, staffName: names.get(r.staff_id) ?? "Staff", systemCash: Number(r.system_cash), counted: Number(r.counted_cash), difference: Number(r.difference), status: r.status, note: r.note }));
+  return rows.map((r) => ({ id: r.id, staffId: r.staff_id, staffName: names.get(r.staff_id) ?? "Staff", systemCash: Number(r.system_cash), counted: Number(r.counted_cash), difference: Number(r.difference), status: r.status, note: r.note }));
 }
 
 export type FeeControls = {

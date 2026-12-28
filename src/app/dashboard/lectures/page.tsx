@@ -136,7 +136,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
         {tab !== "mark" && <FilterBar label="Lectures filters">{classFilter}</FilterBar>}
         {tab === "courses" ? <CourseSetup key={section.id} sectionId={section.id} minimum={minimum} canRule={isExamsDept(session)} batches={batches.map((b) => b.label)}
             courses={subjRows.map((x) => ({ id: x.id, name: x.name, parts: x.components ?? ["theory"], count: x.parts_count, minimum: x.attendance_minimum, partMin: x.part_minimum ?? {}, byExams: x.minimum_by_exams })).sort((a, b) => a.name.localeCompare(b.name))}
-            teachers={allot.filter((a) => a.component && !a.is_class_teacher).map((a) => ({ id: a.id, staff: a.staff?.full_name ?? "", subject_id: a.subject_id, component: a.component!, batch: a.batch }))}
+            teachers={allot.filter((a) => a.component && !a.is_class_teacher).map((a) => ({ id: a.id, staff_id: a.staff_id, staff: a.staff?.full_name ?? "", subject_id: a.subject_id, component: a.component!, batch: a.batch }))}
             staff={((staffData ?? []) as { id: number; full_name: string }[]).map((x) => ({ id: x.id, name: x.full_name }))} />
           : tab === "setup" ? <LabBatches key={section.id} sectionId={section.id} roster={roster.map((r) => ({ id: r.id, name: r.name, roll: r.roll, photo: r.photo, gender: r.gender }))} batches={batches} />
           : tab === "short" ? <ShortageTable rows={short} minimum={minimum} waiting={waiting} />

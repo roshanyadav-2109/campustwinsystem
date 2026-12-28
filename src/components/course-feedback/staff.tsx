@@ -9,6 +9,7 @@ import { BarList, Btn, BtnRow, Filter, FilterBar, Fld, Input, Note, PageHead, Se
 import { Bar, Checkbox, Choices, ConfirmDialog, SidePanel } from "@/ui/kit";
 import { CFB_KIND, fmtWhen, pct, type CfbReport, type CfbRow, type CfbWindow, type CfbWindows } from "@/lib/course-feedback-shared";
 import { loadComments, saveSettings, saveWindow, windowAction } from "@/app/dashboard/course-feedback/actions";
+import { StaffName } from "@/ui/student-name";
 
 const BASE = "/dashboard/course-feedback";
 // <input type="datetime-local"> wants local "YYYY-MM-DDTHH:mm"
@@ -113,13 +114,13 @@ export function FeedbackWindow({ w, data, report }: { w: CfbWindow; data: CfbWin
         ) : (
           <Records title="Teachers" rows={report.rows} rowKey={key} name={(r) => r.teacher} none="Nobody to show yet" page={30} open={open} onOpen={setOpen}
             filters={[...new Set(report.rows.map((r) => r.department ?? ""))].filter(Boolean).length > 1 ? [{ key: "dep", label: "Department", all: "All", options: [...new Set(report.rows.map((r) => r.department ?? ""))].filter(Boolean).sort().map((d) => ({ value: d, label: d })), test: (r, v) => r.department === v }] : []}
-            cols={[{ head: "Teacher", cell: (r) => (r.mine ? `${r.teacher} (you)` : r.teacher), lead: true }, { head: "Course", cell: (r) => `${r.code} ${r.course}`, width: "26%" }, { head: "Department", cell: (r) => r.department ?? "", width: "17%" },
+            cols={[{ head: "Teacher", cell: (r) => <StaffName id={r.staffId} name={r.teacher}>{r.mine ? `${r.teacher} (you)` : r.teacher}</StaffName>, lead: true }, { head: "Course", cell: (r) => `${r.code} ${r.course}`, width: "26%" }, { head: "Department", cell: (r) => r.department ?? "", width: "17%" },
               { head: "Answered", cell: (r) => <><span className="tabular-nums">{r.done}/{r.due}</span><Bar pct={pct(r.done, r.due)} label={`${pct(r.done, r.due)}% answered`} /></>, width: "15%" }, { head: "Score /5", cell: score, align: "r", width: "13%" }, { head: "Comments", cell: (r) => (r.shown ? r.commentCount ?? 0 : ""), align: "r", width: "10%" }]} />
         )}
         {!report.closed && <p className="mt-4 text-[13px] text-[var(--ct-muted)]">Scores and comments show after the window closes, for teachers with at least {report.minResponses} answers.</p>}
       </div>
       <SidePanel open={!!now} onClose={() => setOpen(null)} title={now?.teacher ?? ""}>
-        {now && <div className="space-y-6"><Facts facts={[["Course", `${now.code} ${now.course}`], ["Department", now.department], ["Answered", `${now.done}/${now.due}`], ["Average of 5", now.shown ? now.average?.toFixed(2) : score(now)]]} />
+        {now && <div className="space-y-6"><Facts facts={[["Teacher", <StaffName key="t" id={now.staffId} name={now.teacher} />], ["Course", `${now.code} ${now.course}`], ["Department", now.department], ["Answered", `${now.done}/${now.due}`], ["Average of 5", now.shown ? now.average?.toFixed(2) : score(now)]]} />
           {now.shown && now.byQuestion && <section className="space-y-3"><h3 className="text-[16px] font-semibold">Each question</h3><BarList label="Average of each question" max={5} format={(n) => n.toFixed(2)} items={report.questions.filter((q) => now.byQuestion![q.k] != null).map((q) => ({ key: q.k, label: q.prompt, value: now.byQuestion![q.k] }))} /></section>}
           {now.shown && (now.commentCount ?? 0) > 0 && <Comments key={key(now)} windowId={report.id} courseId={now.courseId} staffId={now.staffId} />}</div>}
       </SidePanel>

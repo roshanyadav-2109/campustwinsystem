@@ -138,14 +138,14 @@ export function CrewConsole({ data }: { data: ConsoleData }) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <div className="space-y-3">
-        <div className="rounded-[10px] border border-cx-line bg-cx-card p-4">
+        <div className="rounded-[14px] bg-cx-block p-4">
           <p className="text-[16px] font-semibold text-cx-text">{data.route.code} {data.route.name}</p>
-          <p className="text-[13px] text-cx-muted">Bus {data.bus.code}{data.bus.registration ? ` · ${data.bus.registration}` : ""}{data.substitute ? " · relief crew today" : ""}</p>
+          <p className="text-[13px] text-cx-muted">Bus {data.bus.code}{data.bus.registration ? `, ${data.bus.registration}` : ""}{data.substitute ? ", relief crew today" : ""}</p>
           {!running && (
             <div className="mt-3 grid grid-cols-2 gap-2">
               {(["morning", "afternoon"] as Shift[]).map((s) => (
                 <button key={s} type="button" onClick={() => setShift(s)} aria-pressed={shift === s}
-                  className={`h-10 rounded-md border text-[14px] ${shift === s ? "border-cx-text bg-cx-raised font-medium text-cx-text" : "border-cx-line text-cx-text-2"}`}>
+                  className={`h-11 rounded-[10px] text-[14px] ${shift === s ? "bg-cx-soft font-medium text-cx-accent-deep" : "bg-white text-cx-text-2"}`}>
                   {s === "morning" ? "Morning" : "Afternoon"}
                 </button>
               ))}
@@ -153,46 +153,46 @@ export function CrewConsole({ data }: { data: ConsoleData }) {
           )}
           <div className="mt-3">
             {!running ? (
-              <button type="button" disabled={busy || finished} onClick={start} className={`${big} w-full bg-cx-text text-white hover:bg-black`}>
+              <button type="button" disabled={busy || finished} onClick={start} className={`${big} w-full bg-cx-accent text-white hover:bg-cx-accent-deep`}>
                 {finished ? "Run finished for today" : "Start trip"}
               </button>
             ) : confirmEnd ? (
               <div className="grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => setConfirmEnd(false)} className={`${big} border border-cx-line-strong text-cx-text`}>Cancel</button>
+                <button type="button" onClick={() => setConfirmEnd(false)} className={`${big} border border-cx-line-strong bg-white text-cx-text`}>Cancel</button>
                 <button type="button" disabled={busy} onClick={end} className={`${big} bg-cx-bad text-white`}>End trip</button>
               </div>
             ) : (
-              <button type="button" onClick={() => setConfirmEnd(true)} className={`${big} w-full border border-cx-line-strong text-cx-text`}>End trip</button>
+              <button type="button" onClick={() => setConfirmEnd(true)} className={`${big} w-full border border-cx-line-strong bg-white text-cx-text`}>End trip</button>
             )}
           </div>
         </div>
         {running && (
-          <div className="rounded-[10px] border border-cx-line bg-cx-card p-4 text-[13.5px] text-cx-text-2">
+          <div className="rounded-[14px] bg-cx-block p-4 text-[13.5px] text-cx-text-2">
             <p className="flex items-center gap-2"><Dot tone={silent ? "bad" : fix ? "ok" : "warn"} />
               {silent ? "Not sending" : fix ? `Location ok${fix.acc ? ` (±${Math.round(fix.acc)} m)` : ""}` : "Waiting for location"}</p>
-            <p className="mt-1">{since !== null ? `Last sent ${since}s ago` : "Nothing sent yet"}{queued ? ` · ${queued} waiting` : ""}</p>
-            <p className="mt-1">{done} of {stops.length} stops reached{next ? ` · next: ${next.name}` : ""}</p>
+            <p className="mt-1">{since !== null ? `Last sent ${since}s ago` : "Nothing sent yet"}{queued ? `, ${queued} waiting` : ""}</p>
+            <p className="mt-1">{done} of {stops.length} stops reached{next ? `, next: ${next.name}` : ""}</p>
             <p className="mt-1 text-[12.5px] text-cx-muted">Keep this screen open.</p>
           </div>
         )}
         {err && <p role="alert" className="text-[13px] text-cx-bad">{err}</p>}
       </div>
 
-      <div className="rounded-[10px] border border-cx-line bg-cx-card">
-        <p className="border-b border-cx-line px-4 py-2.5 text-[14px] font-medium text-cx-text">Stops</p>
-        <ul className="divide-y divide-cx-line">
+      <div className="rounded-[14px] bg-cx-block">
+        <p className="px-4 py-2.5 text-[14px] font-medium text-cx-text">Stops</p>
+        <ul>
           {stops.map((s) => {
             const isDone = arrived.includes(s.id); const isNext = next?.id === s.id;
             const n = shift === "morning" ? s.am : s.pm;
             const time = (shift === "morning" ? s.sched_am : s.sched_pm)?.slice(0, 5);
             return (
-              <li key={s.id} className={`flex items-center gap-3 px-4 py-2.5 ${isNext ? "bg-cx-raised" : ""}`}>
+              <li key={s.id} className={`flex items-center gap-3 px-4 py-2.5 ${isNext ? "bg-cx-soft" : ""}`}>
                 <Dot tone={isDone ? "ok" : isNext ? "warn" : "off"} />
                 <div className="min-w-0 flex-1">
                   <p className={`text-[14px] ${isDone ? "text-cx-muted" : "text-cx-text"}`}>{s.name}</p>
-                  <p className="text-[12.5px] text-cx-muted">{time}{n ? ` · ${n} rider${n === 1 ? "" : "s"}` : ""}{s.landmark ? ` · ${s.landmark}` : ""}</p>
+                  <p className="text-[12.5px] text-cx-muted">{time}{n ? `, ${n} rider${n === 1 ? "" : "s"}` : ""}{s.landmark ? `, ${s.landmark}` : ""}</p>
                 </div>
-                {running && isNext && <button type="button" onClick={() => arrive(s.id)} className="h-10 rounded-md border border-cx-line-strong px-3 text-[13.5px] font-medium text-cx-text">Arrived</button>}
+                {running && isNext && <button type="button" onClick={() => arrive(s.id)} className="h-10 rounded-[10px] border border-cx-line-strong bg-white px-3 text-[13.5px] font-medium text-cx-text">Arrived</button>}
               </li>
             );
           })}

@@ -22,19 +22,19 @@ function Pad({ len, onDone, busy, error, title, onCancel }: { len: number; onDon
     <div className="mx-auto w-full max-w-sm text-center">
       <p className="mb-4 text-[22px] font-semibold">{title}</p>
       <div className="mb-3 flex justify-center gap-3" aria-label={`${v.length} of ${len} numbers`}>
-        {Array.from({ length: len }, (_, i) => <span key={i} className={`h-5 w-5 rounded-full border-2 border-black ${i < v.length ? "bg-black" : "bg-white"}`} />)}
+        {Array.from({ length: len }, (_, i) => <span key={i} className={`h-5 w-5 rounded-full ${i < v.length ? "bg-cx-accent" : "bg-[#d4d8de]"}`} />)}
       </div>
       <p role="alert" className="mb-3 min-h-[26px] text-[17px] font-medium text-red-700">{error ?? ""}</p>
       <div className="grid grid-cols-3 gap-3">
         {KEYS.map((k) => (
           <button key={k} type="button" disabled={busy} onClick={() => press(k)} aria-label={k === "back" ? "Delete" : k === "clear" ? "Clear" : k}
-            className="flex h-20 items-center justify-center rounded-2xl border-2 border-black bg-white text-[34px] font-semibold active:bg-black active:text-white disabled:opacity-50">
+            className="flex h-20 items-center justify-center rounded-2xl bg-cx-block text-[34px] font-semibold active:bg-cx-accent active:text-white disabled:opacity-50">
             {k === "back" ? <svg viewBox="0 0 24 24" className="h-9 w-9" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 5H9l-6 7 6 7h12z" /><path d="m13 9 4 6M17 9l-4 6" /></svg>
               : k === "clear" ? <svg viewBox="0 0 24 24" className="h-9 w-9" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg> : k}
           </button>
         ))}
       </div>
-      {onCancel && <button type="button" onClick={onCancel} className="mt-5 h-14 w-full rounded-2xl border-2 border-black text-[20px] font-semibold">Back</button>}
+      {onCancel && <button type="button" onClick={onCancel} className="mt-5 h-14 w-full rounded-2xl bg-cx-block text-[20px] font-semibold">Back</button>}
     </div>
   );
 }
@@ -86,7 +86,7 @@ export function TabletScreen({ screen, locked }: { screen: Screen; locked: boole
           {people.map((p) => (
             <li key={p.id}>
               <button type="button" disabled={busy || !p.ready} onClick={() => { setErr(null); if (device.pin_required) setPick(p); else start(async () => go(await tabletSignIn(p.id, null))); }}
-                className="flex w-full flex-col items-center gap-3 rounded-3xl border-2 border-black p-5 active:bg-neutral-100 disabled:opacity-40">
+                className="flex w-full flex-col items-center gap-3 rounded-3xl bg-cx-block p-5 active:bg-cx-soft disabled:opacity-40">
                 <Face p={p} size={132} />
                 <span className="text-[28px] font-semibold leading-none">{p.first}</span>
                 {!p.ready && <span className="text-[15px]">{p.locked ? "PIN locked" : p.expired ? "PIN expired" : p.no_pin ? "No PIN yet" : ""}</span>}

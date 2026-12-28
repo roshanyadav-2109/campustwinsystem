@@ -157,10 +157,10 @@ async function principalRecs(toYear: number): Promise<ClassRecs[]> {
     attach(supabase, recRows, "recommended_by", "by", "staff", "full_name")]);
   const groups = new Map<string, ClassRecs & { level: number }>();
   for (const r of (data ?? []) as unknown as { id: number; outcome: ClassRecs["rows"][number]["outcome"]; remark: string | null; status: ClassRecs["rows"][number]["status"];
-    student: { full_name: string; photo_path: string | null; gender: string | null } | null; section: { name: string; class: { name: string; level: number } | null } | null; by: { full_name: string } | null }[]) {
+    student: { full_name: string; photo_path: string | null; gender: string | null } | null; section: { name: string; class: { name: string; level: number } | null } | null; by: { full_name: string } | null; recommended_by: number | null }[]) {
     const label = `${r.section?.class?.name ?? ""}-${r.section?.name ?? ""}`;
     const g = groups.get(label) ?? { classLabel: label, level: r.section?.class?.level ?? 0, rows: [] };
-    g.rows.push({ id: r.id, name: r.student?.full_name ?? "", photo: r.student?.photo_path ?? null, gender: r.student?.gender ?? null, outcome: r.outcome, remark: r.remark, status: r.status, by: r.by?.full_name ?? null });
+    g.rows.push({ id: r.id, name: r.student?.full_name ?? "", photo: r.student?.photo_path ?? null, gender: r.student?.gender ?? null, outcome: r.outcome, remark: r.remark, status: r.status, byId: r.recommended_by, by: r.by?.full_name ?? null });
     groups.set(label, g);
   }
   return [...groups.values()].sort((a, b) => a.level - b.level || a.classLabel.localeCompare(b.classLabel))

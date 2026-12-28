@@ -24,8 +24,8 @@ export type StateKind = "ok" | "no" | "leave" | "act" | "word";
 /** Settled: the sign alone in a list, with its word in the details (full). Someone must act: a red mark and the word. Else the word. */
 export function State({ kind, word, full }: { kind: StateKind; word: string; full?: boolean }) {
   if (kind === "word") return <span className="kc-word">{word}</span>;
-  if (kind === "act") return <span className="kc-word"><Icon name="warning-circle" size={18} />{word}</span>;
-  return full ? <span className="kc-word"><Sign kind={kind} size={18} />{word}</span> : <Sign kind={kind} label={word} />;
+  if (kind === "act") return <span className="kc-word" data-tone="bad"><Icon name="warning-circle" size={18} />{word}</span>;
+  return full ? <span className="kc-word" data-tone={kind === "ok" ? "ok" : kind === "no" ? "bad" : undefined}><Sign kind={kind} size={18} />{word}</span> : <Sign kind={kind} label={word} />;
 }
 
 // ------------------------------------------------------------------ the table
@@ -118,7 +118,7 @@ export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [
               );
             })}
           </ul>
-          {list.length > shown.length && <button type="button" className="kc-btn kc-btn-subtle kc-btn-md mt-4" onClick={() => setMore((n) => n + 1)}>Show more</button>}
+          {list.length > shown.length && <div className="more-row"><button type="button" className="kc-btn kc-btn-subtle kc-btn-md" onClick={() => setMore((n) => n + 1)}>Show more</button></div>}
         </>
       )}
     </section>

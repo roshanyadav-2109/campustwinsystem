@@ -15,7 +15,7 @@ export default async function DeviceName({ searchParams }: { searchParams: Promi
   if (!data?.claims?.sub) redirect("/login");
   return (
     <Frame title="New computer: give it a name" sub="This login is being used from a computer we have not seen before. Name it so the access log and your office can tell which computer did what, for example Accounts office PC or Reception desk.">
-      <div className="rounded-[10px] border border-cx-line bg-cx-card p-5">
+      <div className="rounded-[14px] bg-cx-block p-5">
         <ActionForm action={nameThisDevice} className="space-y-4">
           <input type="hidden" name="next" value={next} />
           <div><label htmlFor="name" className={labelCls}>Name of this computer</label><input id="name" name="name" maxLength={60} required className={inputCls} autoFocus /></div>

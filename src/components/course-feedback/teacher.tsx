@@ -7,6 +7,7 @@ import { loadComments } from "@/app/dashboard/course-feedback/actions";
 import { FactBlocks, Facts, Records } from "@/components/student/record-list";
 import { Btn, Note, PageHead } from "@/ui/parts";
 import { Bar } from "@/ui/kit";
+import { StaffName } from "@/ui/student-name";
 
 const BASE = "/dashboard/course-feedback";
 const state = (w: CfbWindow) => (w.closed ? "Closed" : w.status === "open" ? "Open" : "Not open yet");
@@ -32,7 +33,7 @@ export function TeacherResults({ w, report }: { w: CfbWindow; report: CfbReport 
         columns={[{ label: "Course" }, { label: "Answered", width: "24%" }, { label: "Score /5", width: "24%" }, { label: "Comments", width: "13%", align: "right" }]}
         rows={report.rows.map((r) => ({
           id: `${r.courseId}:${r.staffId}`, name: `${r.code} ${r.course}`,
-          cells: [`${r.code} ${r.course}${r.mine ? "" : `, ${r.teacher}`}`, `${r.done}/${r.due}`, r.shown && r.average != null ? <span key="v" className="block max-w-[200px]"><b className="font-semibold">{r.average.toFixed(2)}</b><Bar pct={(r.average / 5) * 100} label={`${r.average.toFixed(2)} out of 5`} /></span> : report.closed ? `Fewer than ${report.minResponses} answers` : "After it closes", r.shown ? r.commentCount ?? 0 : ""],
+          cells: [r.mine ? `${r.code} ${r.course}` : <span key="c" className="block">{r.code} {r.course}<span className="mt-1 block"><StaffName id={r.staffId} name={r.teacher} size={24} /></span></span>, `${r.done}/${r.due}`, r.shown && r.average != null ? <span key="v" className="block max-w-[200px]"><b className="font-semibold">{r.average.toFixed(2)}</b><Bar pct={(r.average / 5) * 100} label={`${r.average.toFixed(2)} out of 5`} /></span> : report.closed ? `Fewer than ${report.minResponses} answers` : "After it closes", r.shown ? r.commentCount ?? 0 : ""],
           body: (
             <>
               <Facts facts={[["Answered", `${r.done}/${r.due}`], ["Score /5", r.shown && r.average?.toFixed(2)]]} />

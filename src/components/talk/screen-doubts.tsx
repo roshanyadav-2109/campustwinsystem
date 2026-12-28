@@ -60,7 +60,7 @@ export function Doubts({ sp }: { sp: SpaceView }) {
           </L>
         ))}</div>
       )}
-      {more && <div style={{ padding: "12px var(--edge) 32px" }}><button className="btn" onClick={() => load(rows?.length ?? 0)}>Show more</button></div>}
+      {more && <div style={{ display: "flex", justifyContent: "flex-end", padding: "12px var(--edge) 32px" }}><button className="btn" onClick={() => load(rows?.length ?? 0)}>Show more</button></div>}
     </>
   );
 }

@@ -46,7 +46,7 @@ export default async function CatererPage({ searchParams }: { searchParams: Prom
             {lines.length ? (
               <>
                 <div className="mb-3 grid grid-cols-2 gap-2 text-[13px] sm:grid-cols-4">
-                  {byMeal.map((b) => <div key={b.k} className="rounded-md border border-cx-line px-3 py-2"><p className="text-cx-muted">{b.l}</p><p className="font-medium tabular-nums text-cx-text">{b.heads} heads</p><p className="tabular-nums text-cx-text-2">{rupees(b.amount)}</p></div>)}
+                  {byMeal.map((b) => <div key={b.k} className="rounded-[10px] bg-white px-3 py-2"><p className="text-cx-muted">{b.l}</p><p className="font-medium tabular-nums text-cx-text">{b.heads} heads</p><p className="tabular-nums text-cx-text-2">{rupees(b.amount)}</p></div>)}
                 </div>
                 <p className="text-[13.5px] text-cx-text">{tot("heads")} heads ({tot("students")} students, {tot("guests")} guests): <span className="font-semibold">{rupees(tot("amount"))}</span></p>
                 {lines.some((l) => l.rate === null) && <p className="mt-1 text-[12.5px] text-cx-bad">Some days have no caterer rate: set the caterer from an earlier date.</p>}
@@ -60,7 +60,7 @@ export default async function CatererPage({ searchParams }: { searchParams: Prom
                   <tr key={x.id}>
                     <td className={td}>{x.name}</td>
                     <td className={td}>{fmtDate(x.from_date)}{x.to_date ? ` to ${fmtDate(x.to_date)}` : ""}</td>
-                    {[x.rate_breakfast, x.rate_lunch, x.rate_snacks, x.rate_dinner].map((r, i) => <td key={i} className={`${td} text-right tabular-nums`}>{rupees(r)}</td>)}
+                    {[x.rate_breakfast, x.rate_lunch, x.rate_snacks, x.rate_dinner].map((r, i) => <td key={i} className={`${td} tabular-nums`}>{rupees(r)}</td>)}
                   </tr>
                 ))}
               </Table>

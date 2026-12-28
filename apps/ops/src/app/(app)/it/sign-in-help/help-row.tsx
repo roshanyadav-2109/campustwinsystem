@@ -22,7 +22,7 @@ export function HelpRow({ user, hasPassword, steps, viaProvider }: { user: strin
       {res?.ok && <p role="status" className="mt-1 text-[12.5px] text-cx-text-2">{res.ok}</p>}
       {res?.link && (
         <div className="mt-1 flex items-center gap-2">
-          <input readOnly value={res.link} onFocus={(e) => e.currentTarget.select()} aria-label="One-time link" className="w-full min-w-0 rounded-md border border-cx-line-strong bg-cx-raised px-2 py-1 font-mono text-[12px]" />
+          <input readOnly value={res.link} onFocus={(e) => e.currentTarget.select()} aria-label="One-time link" className="w-full min-w-0 rounded-[8px] border border-cx-line-strong bg-cx-raised px-2 py-1 font-mono text-[12px]" />
           <button type="button" className={btnQuiet} onClick={() => { navigator.clipboard?.writeText(res.link!); setCopied(true); }}>{copied ? "Copied" : "Copy"}</button>
         </div>
       )}
@@ -31,7 +31,7 @@ export function HelpRow({ user, hasPassword, steps, viaProvider }: { user: strin
           <ul className="mt-1 space-y-1">
             {res.devices.map((d) => (
               <li key={d.id} className="flex flex-wrap items-center gap-x-3 text-[12.5px] text-cx-text-2">
-                <span>{d.name ?? "Not named"} · {[d.browser, d.os].filter(Boolean).join(" on ")}{d.city ? ` · ${d.city}` : ""} · last seen {when(d.last_seen)}</span>
+                <span>{d.name ?? "Not named"}, {[d.browser, d.os].filter(Boolean).join(" on ")}{d.city ? `, ${d.city}` : ""}, last seen {when(d.last_seen)}</span>
                 {d.signed_in > 0 && (
                   <form action={run}>
                     <input type="hidden" name="user" value={user} /><input type="hidden" name="device" value={d.id} />

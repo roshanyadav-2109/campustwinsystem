@@ -11,6 +11,7 @@ import { day, Line, Notice, State, useAct } from "@/components/student/records";
 import { addUsualTitles, assignPosition, createExamCellLogin, endPosition, positionHistory, saveTitle, saveUnit, setDepartmentUnit, setRegistrarAccreditation, setUnitParent, transferPosition } from "@/app/dashboard/settings/positions/actions";
 import { downloadPdf } from "@/lib/pdf";
 import { LiveSwitch, PanelForm, SettingRow, SettingRows, SettingsHead, Views } from "./kit";
+import { StaffName } from "@/ui/student-name";
 
 export type TitleRow = { id: number; name: string; access_type: string; scope_level: string; active: boolean; sort: number };
 export type UnitRow = { id: number; code: string; name: string; kind: string; parent_id?: number | null };
@@ -24,7 +25,7 @@ export type Chart = {
     unit_id: number | null; department_id: number | null; programme_id: number | null; elsewhere: boolean }[];
 };
 export type ExamCellInfo = { higher_ed: boolean; can_create: boolean; domains: string[]; accounts: { staff_id: number; name: string; email: string | null; signed_in: boolean }[] };
-export type LogRow = { at: string; action: string; detail: string; staff: { full_name: string } | null; by: { full_name: string } | null };
+export type LogRow = { at: string; action: string; detail: string; staff: { id?: number; full_name: string } | null; by: { id?: number; full_name: string } | null };
 type Person = { id: number; name: string };
 type Department = { id: number; code: string; name: string; unit_id: number | null };
 type Act = ReturnType<typeof useAct>;
@@ -123,16 +124,16 @@ function Posts({ act, titles, units, departments, programmes, staff, positions, 
   const t0 = today();
   const titleOf = new Map(titles.map((t) => [t.id, t])), nameOf = new Map(staff.map((s) => [s.id, s.name]));
   const where = (p: { unit_id: number | null; department_id: number | null; programme_id: number | null }) => (p.unit_id ? units.find((u) => u.id === p.unit_id)?.name : p.department_id ? departments.find((d) => d.id === p.department_id)?.name : p.programme_id ? programmes.find((g) => g.id === p.programme_id)?.name : null) ?? "";
-  type Post = { key: string; title: string; type: string; where: string; who: string; sort: number; since: string; state: "now" | "vacant" | "ended"; body: React.ReactNode };
+  type Post = { key: string; title: string; type: string; where: string; who: string; whoId?: number; sort: number; since: string; state: "now" | "vacant" | "ended"; body: React.ReactNode };
   const list: Post[] = positions.map((p) => {
     const t = titleOf.get(p.title_id), ended = !!p.ends_on && p.ends_on < t0, who = nameOf.get(p.staff_id) ?? "", at = chart.positions.find((c) => c.id === p.id);
-    return { key: `p${p.id}`, title: `${p.acting ? "Acting " : ""}${t?.name ?? ""}`, type: t?.access_type ?? "", where: where(p), who, sort: t?.sort ?? 0, since: `${day(p.starts_on)}${p.ends_on ? ` to ${day(p.ends_on)}` : ""}`, state: ended ? "ended" : "now",
-      body: <PostPanel act={act} post={p} staff={staff} who={who} title={t?.name ?? "this position"} facts={[["Person", who], ["Where", where(p) || "Whole institution"], ["Can do", t ? TYPE_LABEL[t.access_type] : ""], ["From", day(p.starts_on)], ["Until", day(p.ends_on)]]}
+    return { key: `p${p.id}`, title: `${p.acting ? "Acting " : ""}${t?.name ?? ""}`, type: t?.access_type ?? "", where: where(p), who, whoId: p.staff_id, sort: t?.sort ?? 0, since: `${day(p.starts_on)}${p.ends_on ? ` to ${day(p.ends_on)}` : ""}`, state: ended ? "ended" : "now",
+      body: <PostPanel act={act} post={p} staff={staff} who={who} title={t?.name ?? "this position"} facts={[["Person", who && <StaffName key="p" id={p.staff_id} name={who} />], ["Where", where(p) || "Whole institution"], ["Can do", t ? TYPE_LABEL[t.access_type] : ""], ["From", day(p.starts_on)], ["Until", day(p.ends_on)]]}
         canMove={!ended && canTransfer && !!at && !at.elsewhere} canEnd={!ended && canGive && grantable(t?.access_type, grant)} /> };
   });
   // held at the university over this campus: shown, never changed here
-  for (const c of chart.positions.filter((x) => x.elsewhere && !positions.some((p) => p.id === x.id))) list.push({ key: `e${c.id}`, title: `${c.acting ? "Acting " : ""}${c.title}`, type: c.type, where: "Whole university", who: c.holder, sort: c.sort, since: day(c.since), state: "now",
-    body: <Facts facts={[["Person", c.holder], ["Where", "Whole university"], ["Can do", TYPE_LABEL[c.type]], ["From", day(c.since)], ["Until", day(c.until)]]} /> });
+  for (const c of chart.positions.filter((x) => x.elsewhere && !positions.some((p) => p.id === x.id))) list.push({ key: `e${c.id}`, title: `${c.acting ? "Acting " : ""}${c.title}`, type: c.type, where: "Whole university", who: c.holder, whoId: c.staff_id, sort: c.sort, since: day(c.since), state: "now",
+    body: <Facts facts={[["Person", <StaffName key="p" id={c.staff_id} name={c.holder} />], ["Where", "Whole university"], ["Can do", TYPE_LABEL[c.type]], ["From", day(c.since)], ["Until", day(c.until)]]} /> });
   // positions the chart expects and nobody holds
   const first = (type: string, level: string) => (chart.titles ?? []).filter((t) => t.type === type && t.level === level).sort((a, b) => a.sort - b.sort)[0];
   const vacant = (t: Chart["titles"][number], at: Place, place: string, may: boolean) => list.push({ key: `v${t.id}-${at.unitId ?? 0}-${at.departmentId ?? 0}`, title: t.name, type: t.type, where: place, who: "", sort: t.sort, since: "", state: "vacant",
@@ -145,7 +146,7 @@ function Posts({ act, titles, units, departments, programmes, staff, positions, 
   if (hod) chart.departments.filter((d) => !chart.positions.some((p) => p.department_id === d.id && p.type === "dept_head")).forEach((d) => vacant(hod, { unitId: null, departmentId: d.id, programmeId: null }, d.name, canTransfer));
   list.sort((a, b) => (RANK[a.type] ?? 20) - (RANK[b.type] ?? 20) || a.sort - b.sort || a.where.localeCompare(b.where));
   const rows: RecordRow[] = list.map((p) => ({ id: p.key, name: p.title, find: `${p.who} ${p.where}`, tags: { show: p.state === "vacant" ? "now|vacant" : p.state },
-    cells: [p.title, p.where, p.state === "vacant" ? <State key="v" kind="act" word="Vacant" /> : p.who, p.since], body: p.body }));
+    cells: [p.title, p.where, p.state === "vacant" ? <State key="v" kind="act" word="Vacant" /> : p.who && <StaffName key="p" id={p.whoId} name={p.who} />, p.since], body: p.body }));
   return <Records label="Who holds which position" search="Person, position or place" size={40} none="Nobody holds a position yet." onOpen={() => act.setProblem(null)} rows={rows}
     filters={[{ key: "show", label: "Show", start: "now", options: [{ value: "now", label: "Now" }, { value: "vacant", label: "Vacant" }, { value: "ended", label: "Ended" }] }]}
     columns={[{ label: "Position", width: "28%" }, { label: "Where" }, { label: "Person" }, { label: "Since", wide: true }]} />;
@@ -203,7 +204,8 @@ function PostPanel({ act, post, staff, who, title, facts, canMove, canEnd }: { a
 
 // ------------------------------------------------------------------ the institution from the top down
 function Places({ act, units, departments, chart, canEdit }: { act: Act; units: UnitRow[]; departments: Department[]; chart: Chart; canEdit: boolean }) {
-  const held = (f: (p: Chart["positions"][number]) => boolean) => chart.positions.filter(f).map((p) => ({ title: p.title, who: `${p.holder}${p.acting ? " (acting)" : ""}` }));
+  const held = (f: (p: Chart["positions"][number]) => boolean) => chart.positions.filter(f).map((p) => ({ title: p.title, id: p.staff_id, who: `${p.holder}${p.acting ? " (acting)" : ""}` }));
+  const named = (x: { id: number; who: string }) => <StaffName key={x.id} id={x.id} name={x.who} size={24} />;
   const words = (l: { title: string; who: string }[]) => l.map((x) => `${x.title}: ${x.who}`).join("; ");
   const rows: RecordRow[] = [];
   const pad = (depth: number, name: string) => <span style={{ paddingLeft: depth * 20 }}>{name}</span>;
@@ -212,7 +214,7 @@ function Places({ act, units, departments, chart, canEdit }: { act: Act; units: 
     const progs = chart.programmes.filter((g) => g.department_id === d.id).map((g) => [g.name, words(held((p) => p.programme_id === g.id))] as const).filter(([, h]) => h);
     rows.push({ id: `d${d.id}`, name: d.name, find: d.code, cells: [pad(depth, d.name), "Department", d.code, words(here)], body: (
       <>
-        <Facts facts={[["Code", d.code], ...here.map((x) => [x.title, x.who] as [string, string]), ...progs.map(([n, h]) => [n, h] as [string, string])]} />
+        <Facts facts={[["Code", d.code], ...here.map((x) => [x.title, named(x)] as [string, React.ReactNode]), ...progs.map(([n, h]) => [n, h] as [string, string])]} />
         <Under act={act} id={`dep-${d.id}`} label="Belongs to" none="No faculty" value={d.unit_id} options={units} canEdit={canEdit} save={(v) => setDepartmentUnit(d.id, v)} />
       </>
     ) });
@@ -221,7 +223,7 @@ function Places({ act, units, departments, chart, canEdit }: { act: Act; units: 
     const here = held((p) => p.unit_id === u.id);
     rows.push({ id: `u${u.id}`, name: u.name, find: u.code, cells: [pad(depth, u.name), KIND_LABEL[u.kind] ?? u.kind, u.code, words(here)], body: (
       <>
-        <Facts facts={[["Kind", KIND_LABEL[u.kind] ?? u.kind], ["Code", u.code], ...here.map((x) => [x.title, x.who] as [string, string])]} />
+        <Facts facts={[["Kind", KIND_LABEL[u.kind] ?? u.kind], ["Code", u.code], ...here.map((x) => [x.title, named(x)] as [string, React.ReactNode])]} />
         <Under act={act} id={`unit-${u.id}`} label="Belongs to" none="Directly under the institution" value={u.parent_id ?? null} options={units.filter((x) => x.id !== u.id)} canEdit={canEdit} save={(v) => setUnitParent(u.id, v)} />
       </>
     ) });
@@ -284,9 +286,9 @@ function UnitForm({ act }: { act: Act }) {
 // ------------------------------------------------------------------ titles
 function Titles({ act, titles, canEdit }: { act: Act; titles: TitleRow[]; canEdit: boolean }) {
   if (!titles.length && canEdit) return (
-    <div className="kc-sec w-fit max-w-full rounded-[8px] bg-[#f4f4f4] p-5">
-      <p className="mb-4 text-[14px]">Start from the usual titles for your institution. You can rename any of them.</p>
-      <div className="flex flex-wrap gap-2"><Btn kind="primary" disabled={act.pending} onClick={() => act.run(() => addUsualTitles())}>Add the usual titles</Btn><PanelButton label="Add one title" kind="secondary"><TitleForm act={act} t={null} /></PanelButton></div>
+    <div className="exam-step">
+      <p>Start from the usual titles for your institution. You can rename any of them.</p>
+      <div className="exam-step-end"><Btn kind="primary" disabled={act.pending} onClick={() => act.run(() => addUsualTitles())}>Add the usual titles</Btn><PanelButton label="Add one title" kind="secondary"><TitleForm act={act} t={null} /></PanelButton></div>
       {act.problem && <p role="alert" className="kc-warn mt-3"><Icon name="warning-circle" size={18} />{act.problem}</p>}
     </div>
   );
@@ -323,7 +325,7 @@ function ExamCell({ info, act }: { info: ExamCellInfo; act: Act }) {
         {add && <PanelButton label={info.accounts.length ? "Add another login" : "Create the login"} icon="plus" kind="secondary"><ExamCellForm info={info} act={act} /></PanelButton>}</div>
       {info.accounts.length === 0 ? <None art="no-exams">{info.can_create && !info.domains.length ? <>The exam cell needs a login on your own email address. First add your <a className="underline underline-offset-2" href="/dashboard/settings/official-email">official email domain</a>.</> : "No exam cell login yet."}</None> : (
         <table className="kc-table w-full text-left"><thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Signed in before</th></tr></thead>
-          <tbody>{info.accounts.map((a) => <tr key={a.staff_id}><th scope="row">{a.name}</th><td>{a.email}</td><td className="whitespace-nowrap">{a.signed_in ? "Yes" : "Not yet"}</td></tr>)}</tbody></table>
+          <tbody>{info.accounts.map((a) => <tr key={a.staff_id}><th scope="row"><StaffName id={a.staff_id} name={a.name} /></th><td>{a.email}</td><td className="whitespace-nowrap">{a.signed_in ? "Yes" : "Not yet"}</td></tr>)}</tbody></table>
       )}
     </section>
   );
@@ -356,7 +358,7 @@ function History({ staff, log }: { staff: Person[]; log: LogRow[] }) {
           <tbody>{past.map((r) => <tr key={r.id}><th scope="row">{r.acting ? "Acting " : ""}{r.title?.name ?? "Position"}</th><td>{[r.programme?.name, r.department?.name, r.unit?.name].filter(Boolean).join(", ")}</td><td>{day(r.starts_on)}</td><td>{r.ends_on ? day(r.ends_on) : "Now"}</td></tr>)}</tbody></table></div>
       )) : log.length === 0 ? <None>No changes yet.</None> : (
         <div className="overflow-x-auto"><table className="kc-table w-full text-left"><thead><tr><th scope="col">Date</th><th scope="col">Person</th><th scope="col">What changed</th><th scope="col">Changed by</th></tr></thead>
-          <tbody>{log.map((l, i) => <tr key={i}><th scope="row">{day(l.at)}</th><td>{l.staff?.full_name}</td><td>{l.action}: {l.detail}</td><td>{l.by?.full_name}</td></tr>)}</tbody></table></div>
+          <tbody>{log.map((l, i) => <tr key={i}><th scope="row">{day(l.at)}</th><td>{l.staff && <StaffName id={l.staff.id} name={l.staff.full_name} />}</td><td>{l.action}: {l.detail}</td><td>{l.by && <StaffName id={l.by.id} name={l.by.full_name} />}</td></tr>)}</tbody></table></div>
       )}
     </>
   );

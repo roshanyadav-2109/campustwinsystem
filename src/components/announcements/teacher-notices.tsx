@@ -2,6 +2,7 @@
 // Announcements as a teacher uses them: one table, a notice opens at the side (with who has read it, when the teacher sent it),
 // and posting to the teacher's classes, batch or course at the side. The head and the office keep announcements-grid.tsx.
 import { Attachments, TitleWithClip, attachmentsOf } from "./attachments";
+import { Writer } from "./writer";
 import { AttachmentField, uploadAttachments } from "./attachment-field";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -16,6 +17,8 @@ import type { AnnounceCourse } from "@/components/announcements/course-announcem
 import { Facts, Records, usePanelOpen, type RecordRow } from "@/components/student/record-list";
 import { Btn, Fld, Input, Note, PageHead, Select, Textarea } from "@/ui/parts";
 import { Bar, Checkbox, Choices, ConfirmDialog, Icon, SidePanel, StateButton } from "@/ui/kit";
+import { StudentName } from "@/ui/student-name";
+import { Reactable } from "./reactions";
 
 const LABEL = { urgent: "Urgent", important: "Important" } as const;
 type Msg = { ok: boolean; text: string } | null;
@@ -33,7 +36,7 @@ export function TeacherNotices({ toOne, title, items, sections, courses, parents
     return {
       id: a.id, name: a.title, group: a.date, find: `${a.body} ${a.from} ${a.audience}`,
       tags: { show: [isNew && "new", e?.sender && "mine", e?.label, e?.poll && "polls"].filter(Boolean).join("|") },
-      cells: [a.date, <TitleWithClip key="t" title={a.title} n={attachmentsOf(a).length} bold={isNew} />, a.from, a.audience,
+      cells: [<span key="d" className="whitespace-nowrap">{a.date}</span>, <Reactable key="t" id={a.id} extra={e} about={a.title} onChanged={(patch) => setLive((cur) => ({ ...cur, [a.id]: { ...cur[a.id], ...patch } }))}><TitleWithClip title={a.title} n={attachmentsOf(a).length} bold={isNew} /></Reactable>, a.from, a.audience,
         ...(marked ? [e?.label === "urgent" ? <span key="l" className="kc-word"><Icon name="warning-circle" size={18} />Urgent</span> : e?.label ? LABEL[e.label] : e?.poll ? "Poll" : ""] : []),
         e?.sender ? "Sent by me" : isNew ? <b key="n" className="font-semibold">New</b> : e ? "Read" : ""],
       body: (
@@ -51,7 +54,7 @@ export function TeacherNotices({ toOne, title, items, sections, courses, parents
     <div id="new-notice">
       <PageHead title={title}>{toOne}{(sections.length > 0 || courses.length > 0) && <Btn kind="primary" icon="new" onClick={() => setWrite(true)}>New announcement</Btn>}</PageHead>
       <Records flow art="no-notices" label={title} rows={rows} none="No announcements yet." search={rows.length > 10 ? "Search announcements" : undefined}
-        columns={[{ label: "Date", width: "13%" }, { label: "Announcement" }, { label: "From", width: "16%" }, { label: "For", width: "20%", wide: true }, ...(marked ? [{ label: "Label", width: "12%" }] : []), { label: "Status", width: "12%" }]}
+        columns={[{ label: "Date", width: "12%" }, { label: "Announcement" }, { label: "From", width: "16%" }, { label: "For", width: "16%", wide: true }, ...(marked ? [{ label: "Label", width: "11%" }] : []), { label: "Status", width: "10%" }]}
         filters={[{ key: "show", label: "Show", options: [{ value: "", label: "All" }, ...(has(is.new) ? [{ value: "new", label: "New" }] : []), ...(has((e) => e.sender) ? [{ value: "mine", label: "Sent by me" }] : []),
           ...(has((e) => e.label === "urgent") ? [{ value: "urgent", label: "Urgent" }] : []), ...(has((e) => e.label === "important") ? [{ value: "important", label: "Important" }] : []), ...(has((e) => !!e.poll) ? [{ value: "polls", label: "Polls" }] : [])] }]} />
       <SidePanel open={!!write} onClose={() => setWrite(null)} title="New announcement"><Write sections={sections} courses={courses} parents={parents} colleges={colleges} /></SidePanel>
@@ -88,7 +91,7 @@ function Readers({ id }: { id: number }) {
       <p>Read by <b className="font-semibold">{data.read}/{data.total}</b> students</p>
       <Bar pct={data.total ? (100 * data.read) / data.total : 0} label={`Read by ${data.read} of ${data.total}`} />
       {data.unread.length > 0 && <Btn size={28} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Hide the names" : "Who has not read it"}</Btn>}
-      {open && <ul className="max-h-60 space-y-1 overflow-y-auto rounded-[8px] bg-panel px-4 py-3">{data.unread.map((u) => <li key={u.id} className="flex justify-between gap-3"><span>{u.name}</span><span>{u.admission_no}</span></li>)}{more > 0 && <li>and {more} more</li>}</ul>}
+      {open && <ul className="max-h-60 space-y-1 overflow-y-auto rounded-[8px] bg-panel px-4 py-3">{data.unread.map((u) => <li key={u.id} className="flex items-center justify-between gap-3"><StudentName id={u.id} name={u.name} size={24} /><span>{u.admission_no}</span></li>)}{more > 0 && <li>and {more} more</li>}</ul>}
     </section>
   );
 }
@@ -108,7 +111,7 @@ function Moderated({ id, extra, onChanged }: Part) {
       {list.length === 0 && <p>No comments yet.</p>}
       <ul className="space-y-2">{list.map((c) => (
         <li key={c.id} className="rounded-[8px] bg-panel px-4 py-3">
-          <b className="font-semibold">{c.name}{c.hidden ? ", hidden from others" : ""}</b><p className="whitespace-pre-wrap">{c.body}</p>
+          <b className="font-semibold"><Writer c={c} />{c.name}{c.hidden ? ", hidden from others" : ""}</b><p className="whitespace-pre-wrap">{c.body}</p>
           <span className="mt-2 flex gap-2"><Btn size={28} disabled={pending} onClick={() => act(c, c.hidden ? "show" : "hide")}>{c.hidden ? "Show again" : "Hide"}</Btn><Btn size={28} kind="danger" icon="trash" disabled={pending} onClick={() => setGone(c)}>Delete</Btn></span>
         </li>))}</ul>
       {extra.can && (

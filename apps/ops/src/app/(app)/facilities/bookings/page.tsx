@@ -4,7 +4,6 @@ import { loose } from "@/lib/loose";
 import { addDays, fmtShort, fmtTime, todayIST } from "@/lib/format";
 import { PageHeader, Section, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, linkCls, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { FacilityTabs } from "@/lib/facilities/tabs";
 import { BOOK_STATUS, isPast } from "@/lib/facilities/labels";
 import { bookFor, cancelBookingOps, moveEquipment } from "../actions";
 import { withPeople, staffLink } from "@/lib/attach-people";
@@ -45,12 +44,11 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHeader title="Bookings" sub="Who has which room when. Teachers book from CampusTwin; you can book here for anyone." />
-      <FacilityTabs desk={desk} />
+      <PageHeader title="Bookings" />
       {given.length > 0 && (
         <div className="mb-4">
           <Section title="Equipment out" flush>
-            <ul className="divide-y divide-cx-line">
+            <ul>
               {given.map((g) => (
                 <li key={g.id} className="flex flex-wrap items-center gap-3 px-5 py-2.5 text-[13.5px] text-cx-text-2">
                   <span className="min-w-0 flex-1"><span className="font-medium text-cx-text">{facilities.find((f) => f.id === g.facility_id)?.name}</span> <span className="text-cx-muted">with {g.staff?.full_name ?? ""}</span></span>
@@ -68,22 +66,22 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
             <Link className={btnGhost} href={nav(addDays(day, -1))} aria-label="Day before">‹</Link>
             <Link className={btnGhost} href={nav(todayIST())}>Today</Link>
             <Link className={btnGhost} href={nav(addDays(day, 1))} aria-label="Next day">›</Link>
-            <form className="flex items-center gap-2"><input type="date" name="day" defaultValue={day} aria-label="Day" className="rounded-md border border-cx-line-strong bg-cx-card px-2 py-1 text-[13px]" />
-              <select name="facility" defaultValue={fid || ""} aria-label="Room" className="rounded-md border border-cx-line-strong bg-cx-card px-2 py-1 text-[13px]">
+            <form className="flex items-center gap-2"><input type="date" name="day" defaultValue={day} aria-label="Day" className="h-9 rounded-[8px] border border-cx-line-strong bg-white px-2 text-[13px]" />
+              <select name="facility" defaultValue={fid || ""} aria-label="Room" className="h-9 rounded-[8px] border border-cx-line-strong bg-white px-2 text-[13px]">
                 <option value="">All rooms</option>{facilities.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select>
               <button type="submit" className={btnGhost}>Show</button></form>
           </div>}>
           {byFac.length ? (
-            <ul className="divide-y divide-cx-line">
+            <ul>
               {byFac.map(({ f, list }) => (
                 <li key={f.id} className="px-5 py-3">
-                  <p className="text-[13.5px] font-medium text-cx-text">{f.name}{f.capacity ? <span className="font-normal text-cx-muted"> · {f.capacity} seats</span> : null}</p>
+                  <p className="text-[13.5px] font-medium text-cx-text">{f.name}{f.capacity ? <span className="ml-1.5 font-normal text-cx-muted">{f.capacity} seats</span> : null}</p>
                   {list.length === 0 ? <p className="text-[13px] text-cx-muted">Free all day.</p> : (
                     <ul className="mt-1 space-y-1">
                       {list.map((b) => (
                         <li key={b.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-cx-text-2">
                           <span className="w-36 tabular-nums">{fmtTime(b.starts_at)} to {fmtTime(b.ends_at)}</span>
-                          <span className="min-w-0 flex-1">{b.purpose}<span className="text-cx-muted"> · {b.staff?.full_name ?? ""}{b.attendees ? ` · ${b.attendees} people` : ""}</span></span>
+                          <span className="min-w-0 flex-1">{b.purpose}<span className="ml-1.5 text-cx-muted">{b.staff?.full_name ?? ""}{b.attendees ? `, ${b.attendees} people` : ""}</span></span>
                           <Status tone={b.status === "approved" ? "ok" : "warn"}>{b.returned_at ? "Returned" : b.issued_at ? "Given out" : BOOK_STATUS[b.status]}</Status>
                           {(b.issue_note || b.return_note) && <span className="text-[12px] text-cx-muted">{[b.issue_note, b.return_note].filter(Boolean).join("; ")}</span>}
                           {desk && f.is_equipment && b.status === "approved" && !b.issued_at && !isPast(b.ends_at) && <Move id={b.id} step="issue" label="Give out" />}
@@ -130,7 +128,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
 function Move({ id, step, label }: { id: number; step: string; label: string }) {
   return (
     <ActionForm action={moveEquipment} className="flex items-center gap-1.5"><input type="hidden" name="id" value={id} /><input type="hidden" name="step" value={step} />
-      <input name="note" maxLength={300} placeholder="Note" aria-label="Note" className="w-32 rounded-md border border-cx-line-strong bg-cx-card px-2 py-1 text-[13px]" />
+      <input name="note" maxLength={300} placeholder="Note" aria-label="Note" className="w-32 h-9 rounded-[8px] border border-cx-line-strong bg-white px-2 text-[13px]" />
       <Submit className={btnGhost} pending="Saving">{label}</Submit></ActionForm>
   );
 }

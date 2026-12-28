@@ -1,4 +1,5 @@
 "use client";
+import { StudentName } from "@/ui/student-name";
 import { useEffect, useState } from "react";
 import { coursePairs, courseRubrics, rubricSheet, saveRubric, deleteRubric, savePartMarks, type Pair, type RubricRow, type RubricSheet } from "@/app/dashboard/accreditation/obe-actions";
 import { type Msg, Said, useRun } from "@/components/accreditation/obe-ui";
@@ -70,7 +71,7 @@ export function Rubrics({ courseId, cos, picker }: { courseId: number; cos: { co
       {!list ? <p role="status">Opening the rubrics</p> : !list.length ? <Empty icon="exams" title="No rubrics yet" line={pairs.length ? "For assignments, projects, labs and presentations: each criterion tests one outcome." : "This course has no section this year that you can mark."} action={add(true)} /> : now && (
         <div className="overflow-x-auto"><table className={`w-full text-left ${tb.table}`}>
           <thead><tr><th className="w-px">Roll</th><th>Student</th>{now.criteria.map((c) => <th key={c.id} title={c.description ?? undefined}>{c.label}<span className="block font-normal">{c.max_marks} marks{c.co_id ? ` ${now.cos.find((o) => o.id === c.co_id)?.code ?? ""}` : ""}</span></th>)}</tr></thead>
-          <tbody>{now.students.map((s) => <tr key={s.id}><td className="tabular-nums">{s.roll ?? ""}</td><td>{s.name}</td>{now.criteria.map((c) => <td key={c.id}><Select aria-label={`${s.name} ${c.label}`} disabled={!now.can_edit} value={scores[`${s.id}:${c.id}`] ?? ""} onChange={(e) => setScores({ ...scores, [`${s.id}:${c.id}`]: e.target.value ? Number(e.target.value) : null })}><option value="">Not scored</option>{now.levels.map((l, i) => <option key={i} value={i + 1}>{l}</option>)}</Select></td>)}</tr>)}</tbody></table></div>
+          <tbody>{now.students.map((s) => <tr key={s.id}><td className="tabular-nums">{s.roll ?? ""}</td><td><StudentName id={s.id} name={s.name} /></td>{now.criteria.map((c) => <td key={c.id}><Select aria-label={`${s.name} ${c.label}`} disabled={!now.can_edit} value={scores[`${s.id}:${c.id}`] ?? ""} onChange={(e) => setScores({ ...scores, [`${s.id}:${c.id}`]: e.target.value ? Number(e.target.value) : null })}><option value="">Not scored</option>{now.levels.map((l, i) => <option key={i} value={i + 1}>{l}</option>)}</Select></td>)}</tr>)}</tbody></table></div>
       )}
       <SidePanel open={!!panel} onClose={() => setPanel(null)} title={f.id ? "Edit rubric" : "New rubric"} foot={<Btn kind="primary" disabled={pending} onClick={save}>{pending ? "Saving" : "Save rubric"}</Btn>}>
         <div className="space-y-5">

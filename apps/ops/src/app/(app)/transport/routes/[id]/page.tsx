@@ -28,7 +28,7 @@ export default async function RoutePage({ params }: { params: Promise<{ id: stri
 
   return (
     <div>
-      <PageHeader title={`${r.code} ${r.name}`} sub={`${stops.length} stops · about ${km} km`}>
+      <PageHeader show title={`${r.code} ${r.name}`} sub={`${stops.length} stops, about ${km} km`}>
         <Link href="/transport/routes" className={btnGhost}>All routes</Link>
       </PageHeader>
 
@@ -52,7 +52,7 @@ export default async function RoutePage({ params }: { params: Promise<{ id: stri
       <div className="mt-4">
         <Section title="Stops" desc="Times: morning pickup, afternoon drop. Radius: how close the bus must come to count as arrived." flush>
           {stops.length === 0 ? <Empty>No stops yet.</Empty> : (
-            <ul className="divide-y divide-cx-line">
+            <ul>
               {stops.map((s, i) => (
                 <li key={s.id} className="px-5 py-3">
                   {write ? (
@@ -75,10 +75,10 @@ export default async function RoutePage({ params }: { params: Promise<{ id: stri
                       </div>
                     </div>
                   ) : (
-                    <p className="text-[13.5px] text-cx-text-2"><span className="font-medium text-cx-text">{s.seq}. {s.name}</span> {s.landmark && `· ${s.landmark}`} · {hhmm(s.sched_am)} / {hhmm(s.sched_pm)}</p>
+                    <p className="text-[13.5px] text-cx-text-2"><span className="font-medium text-cx-text">{s.seq}. {s.name}</span> {s.landmark && `${s.landmark}`}, {hhmm(s.sched_am)} / {hhmm(s.sched_pm)}</p>
                   )}
                   <p className="mt-1 text-[12.5px] text-cx-muted">
-                    {up(s.id)} board here in the morning · {down(s.id)} get off here in the afternoon · {(s.cum_distance_m / 1000).toFixed(1)} km from the first stop ·{" "}
+                    {up(s.id)} board here in the morning, {down(s.id)} get off here in the afternoon, {(s.cum_distance_m / 1000).toFixed(1)} km from the first stop,{" "}
                     <a href={osm(s.lat, s.lng)} target="_blank" rel="noreferrer" className={linkCls}>map</a>
                   </p>
                 </li>

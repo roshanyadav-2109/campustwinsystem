@@ -169,6 +169,18 @@
 }
 @media (prefers-reduced-motion: reduce) { .sh-grp-in, .sh-menu .sh-grp h2 svg { transition: none; } }
 
+/* Twin (demo builds; owner, 27 Dec 2026). A panel beside the page: the page gives it room at the right and the second menu
+   steps aside, so tables keep their width. Full screen: the chat lies over the page and the second menu. */
+@media screen and (min-width: 1024px) {
+  html[data-twin="side"] .sh { padding-right: var(--twd-w, 380px); }
+  html[data-twin="side"] .sh .sh-main { padding-inline: 24px; }
+  html[data-twin="full"] body { overflow: hidden; }
+}
+@media screen and (min-width: 1024px) and (max-width: 1680px) {
+  html[data-twin="side"] .sh { --sh-left: 84px; }
+  html[data-twin="side"] .sh-menu { display: none; }
+}
+
 /* Phones and tablets (owner, 28 Dec 2026: "same design as the desktop one"): the black top bar with the page's rounded corners,
    a menu over the whole screen, and the quick pages along the bottom. */
 .pm { display: none; }

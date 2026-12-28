@@ -47,7 +47,7 @@ export function chatScript(c: TwinCtx): ChatScript {
         notes: ["Reading attendance and approved leave for 1 to 31 Dec", "Calculating salaries, PF, ESI and TDS"],
         reply: "December payroll is calculated for 146 people. 143 are the same as November. Three differ and are worth a look before approval.",
         card: { kind: "stats", title: "December 2026", items: [["People", "146"], ["Gross", "Rs 71.4 lakh"], ["Net pay", "Rs 63.9 lakh"]], foot: "3 exceptions: 2 unpaid leave days, 1 new joiner on prorated pay." },
-        links: [{ label: "Open Payroll", href: "/payroll" }] },
+        links: [{ label: "Open Salary", href: "/payroll" }] },
       { user: "Show me the three that differ.",
         reply: "Here they are. All three follow the rules; nothing needs fixing unless you want to waive the unpaid leave.",
         card: { kind: "table", title: "Exceptions", head: ["Person", "Why", "Change"], rows: [["Ritu Sharma", "2 days unpaid leave", "!- Rs 3,870"], ["Mohit Jain", "Joined 9 Dec", "!Prorated 23 days"], ["Kavita Rao", "Increment from 1 Dec", "+ Rs 4,500"]] },

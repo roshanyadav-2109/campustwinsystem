@@ -46,24 +46,32 @@ export type ArtName =
   | "nothing-yet"
   | "pick-student"
   | "results-not-published"
-  | "session-expired";
+  | "session-expired"
+  | "transport";
 
 const aliases = {
   "no-sections": "no-students",
   "marks-office-only": "no-access",
   "no-next-year": "no-school-year",
   "no-promotions": "no-students",
-  "coming-soon-transport": "coming-soon",
+  "coming-soon-transport": "transport",
+  // one picture for everything about the bus (the owner's own, 28 Dec 2026)
+  "no-bus": "transport",
+  "no-bus-assigned": "transport",
   "loading": "nothing-yet",
   "maintenance": "coming-soon",
   "saved": "all-done",
 } as const satisfies Record<string, ArtName>;
 export type IllustrationName = ArtName | keyof typeof aliases;
 
+// a picture much wider than high: width over height. It takes more room across, or it would look tiny.
+const WIDE: Partial<Record<IllustrationName, number>> = { transport: 1688 / 630 };
+
 /** A picture as large as its place allows (owner, 27 Dec 2026: they looked too small). The files carry no empty margin; `size`
  *  is the height, and a wide picture may take one and a half times that across. */
 export function Illustration({ name, size = 220, className }: { name: IllustrationName; size?: number; className?: string }) {
   const art = name in aliases ? aliases[name as keyof typeof aliases] : name;
+  const wide = WIDE[art], w = Math.round(size * (wide ? 2.45 : 1.5)), h = wide ? Math.round(w / wide) : size;
   return (
     <img
       src={`/art/v2/${art}@1x.webp`}
@@ -75,14 +83,14 @@ export function Illustration({ name, size = 220, className }: { name: Illustrati
         currentTarget.src = fallback;
       }}
       loading="lazy"
-      width={Math.round(size * 1.5)}
-      height={size}
+      width={w}
+      height={h}
       alt=""
       aria-hidden
       draggable={false}
       decoding="async"
       className={cn("select-none", className)}
-      style={{ width: size * 1.5, height: size, objectFit: "contain" }}
+      style={wide ? { width: w, height: "auto", aspectRatio: wide } : { width: w, height: h, objectFit: "contain" }}
     />
   );
 }

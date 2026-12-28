@@ -10,6 +10,7 @@ import { creditCertificateLink } from "@/app/dashboard/courses/cbcs-actions";
 import { useRun } from "./shared";
 import { certPdf } from "./cert-pdf";
 import { MODE, dmy, hrs, type CcCert, type CcCourse, type CcMine, type MoocRow } from "./types";
+import { StaffName } from "@/ui/student-name";
 
 const STATUS: Record<string, string> = { applied: "Waiting for the coordinator", waitlist: "On the waiting list", enrolled: "In the course", rejected: "Not accepted" };
 const MOOC_STATUS: Record<string, string> = { pending: "With the office", approved: "Credits approved", rejected: "Not approved" };
@@ -33,7 +34,7 @@ export function StudentCertCourses({ available, mine, certs, mooc, verifyBase }:
           rows={available.map((c) => ({
             id: c.id, name: c.title,
             cells: [c.title, dates(c.starts_on, c.ends_on), hrs(c.hours), fee(c.fee), c.seats_left == null ? "No limit" : c.seats_left > 0 ? `${c.seats_left} left` : "Full", dmy(c.apply_by), <Join key="j" id={c.id} word={joinWord(c)} />],
-            body: <><Facts facts={[["Department", c.department], ["Dates", dates(c.starts_on, c.ends_on)], ["Hours", hrs(c.hours)], ["Where", MODE[c.mode]], ["Coordinator", c.coordinator], ["Fee", fee(c.fee)], ["Credits", c.credits != null && Number(c.credits)],
+            body: <><Facts facts={[["Department", c.department], ["Dates", dates(c.starts_on, c.ends_on)], ["Hours", hrs(c.hours)], ["Where", MODE[c.mode]], ["Coordinator", c.coordinator && <StaffName key="c" id={c.coordinator_id} name={c.coordinator} />], ["Fee", fee(c.fee)], ["Credits", c.credits != null && Number(c.credits)],
               ["Attendance", c.min_attendance != null && `${Number(c.min_attendance)}% needed`], ["Pass mark", c.pass_marks != null && `${Number(c.pass_marks)}/${Number(c.max_marks)}`], ["Seats left", c.seats_left == null ? "No limit" : c.seats_left > 0 ? c.seats_left : "Full"], ["Apply by", dmy(c.apply_by)]]} />
               {c.description && <p className="text-[14px] leading-[22px] text-ink-900">{c.description}</p>}</>,
             foot: <Join id={c.id} word={joinWord(c)} main />,

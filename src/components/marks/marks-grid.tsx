@@ -1,4 +1,5 @@
 "use client";
+import { StudentFace } from "@/ui/student-name";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Face, Btn, Empty, PageHead } from "@/ui/parts";
@@ -129,7 +130,7 @@ export function MarksGrid({ cols, roster, initial, about, back, sheet, filters }
               {roster.map((r, ri) => (
                 <tr key={r.id}>
                   <th scope="row" className="sticky left-0 z-[1] max-w-[240px] font-normal max-lg:bg-white">
-                    <span className="flex items-center gap-3"><span className="min-w-[20px] whitespace-nowrap tabular-nums">{r.roll ?? ""}</span>{r.photo !== undefined && <Face name={r.name} photo={r.photo} gender={r.gender} size={24} />}<span className="min-w-0 truncate" title={r.name}>{r.name}</span></span>
+                    <span className="flex items-center gap-3"><span className="min-w-[20px] whitespace-nowrap tabular-nums">{r.roll ?? ""}</span>{r.photo !== undefined ? <Face name={r.name} photo={r.photo} gender={r.gender} size={24} /> : <StudentFace id={r.id} name={r.name} size={24} />}<span className="min-w-0 truncate" title={r.name}>{r.name}</span></span>
                   </th>
                   {cols.map((c, ci) => {
                     const v = typed[c.id][r.id] ?? "";

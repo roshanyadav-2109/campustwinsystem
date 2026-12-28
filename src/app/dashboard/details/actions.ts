@@ -22,6 +22,7 @@ export type MyDetails = {
   classSection: string | null;
   rollNo: number | null;
   classTeacher: string | null;
+  classTeacherId?: number | null;
   schoolYear: string | null;
   parents: ParentDetails[];
   photoUrl: string | null;
@@ -52,11 +53,13 @@ export async function loadMyDetails(): Promise<MyDetails | null> {
   if (!s) return null;
 
   const sec = (enr as { section: { name: string; class: { name: string } | null } | null } | null)?.section ?? null;
-  let classTeacher: string | null = null;
+  let classTeacher: string | null = null, classTeacherId: number | null = null;
   if (enr && year) {
-    const { data: ct } = await admin.from("teacher_allotment").select("staff:staff_id(full_name)")
+    const { data: ct } = await admin.from("teacher_allotment").select("staff:staff_id(id, full_name)")
       .eq("section_id", (enr as { section_id: number }).section_id).eq("academic_year_id", year.id).eq("is_class_teacher", true).limit(1).maybeSingle();
-    classTeacher = (ct?.staff as { full_name: string } | null)?.full_name ?? null;
+    const teacher = ct?.staff as unknown as { id: number; full_name: string } | null;
+    classTeacher = teacher?.full_name ?? null;
+    classTeacherId = teacher?.id ?? null;
   }
 
   const parents = ((links ?? []) as unknown as { is_primary: boolean; guardian: { id: number; full_name: string; relation: string | null; phone: string | null; email: string | null } | null }[])
@@ -74,6 +77,7 @@ export async function loadMyDetails(): Promise<MyDetails | null> {
     classSection: sec ? `${sec.class?.name ?? ""}-${sec.name}` : null,
     rollNo: (enr as { roll_no: number | null } | null)?.roll_no ?? null,
     classTeacher,
+    classTeacherId,
     schoolYear: year?.name ?? null,
     parents,
     photoUrl: (s as { photo_path?: string | null }).photo_path ?? null,

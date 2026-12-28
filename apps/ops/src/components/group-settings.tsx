@@ -45,7 +45,7 @@ export function GroupSettings({ data, base, campusHref, linksOnly = false }: { d
         {others.length > 0 && (
           <Section title="Groups in this institution">
             <ul className="space-y-1 text-[13.5px]">
-              {others.map((o) => <li key={o.id}><span className="text-cx-text">{o.name}</span> <span className="text-cx-muted">· head office {o.owner}</span></li>)}
+              {others.map((o) => <li key={o.id}><span className="text-cx-text">{o.name}</span> <span className="text-cx-muted">head office {o.owner}</span></li>)}
             </ul>
             <p className="mt-3 text-[13px] text-cx-muted">Only that head office&apos;s admins can change these. To manage one from here, they link this organisation as the head office&apos;s {productName(data.product)} in their group settings.</p>
           </Section>
@@ -72,14 +72,14 @@ export function GroupSettings({ data, base, campusHref, linksOnly = false }: { d
         {shown.length === 0 ? <Empty>This institution has no HR, Desk or Operations yet.</Empty> : (
           <div className="overflow-x-auto">
             <div className="min-w-[640px]">
-              <div className="grid gap-3 border-b border-cx-line px-5 py-2.5 text-[12.5px] font-medium text-cx-muted" style={{ gridTemplateColumns: cols }}>
+              <div className="grid gap-3 px-5 py-2.5 text-[12.5px] font-medium text-cx-muted" style={{ gridTemplateColumns: cols }}>
                 <span>Campus</span>{shown.map(([p, t]) => <span key={p}>{t}</span>)}<span />
               </div>
               {g.members.map((m) => {
                 const own = shown.filter(([p]) => !m.links[p].from_campus);
                 const nameOf = (p: "hr" | "desk" | "ops", id: string | number | null) => g.choices[p].find((o) => String(o.id) === String(id))?.name ?? null;
                 return (
-                <div key={m.org} className="flex items-start gap-2 border-b border-cx-line px-5 py-3 last:border-b-0">
+                <div key={m.org} className="flex items-start gap-2 px-5 py-3 last:border-b-0">
                   <ActionForm action={saveLinks} className="flex-1">
                     <div className="grid items-start gap-3" style={{ gridTemplateColumns: cols }}>
                       <input type="hidden" name="group_id" value={g.id} /><input type="hidden" name="member" value={m.org} /><input type="hidden" name="back" value={base} />
@@ -130,7 +130,7 @@ export function GroupSettings({ data, base, campusHref, linksOnly = false }: { d
           </div>
         )}
         {!linksOnly && (
-          <div className="border-t border-cx-line px-5 py-4">
+          <div className="px-5 py-4">
             {g.candidates.length ? (
               <ActionForm action={addCampus} reset className="grid max-w-2xl items-end gap-3 md:grid-cols-[1fr_200px_auto]">
                 <input type="hidden" name="group_id" value={g.id} /><input type="hidden" name="back" value={base} />
@@ -153,7 +153,7 @@ export function GroupSettings({ data, base, campusHref, linksOnly = false }: { d
             <ul className="mb-4 space-y-1.5 text-[13.5px]">
               {g.people.map((p) => (
                 <li key={p.user_id} className="flex items-center justify-between gap-3">
-                  <span className="text-cx-text">{p.email ?? "Unknown person"} <span className="text-cx-muted">· {p.role === "head" ? "group head" : "viewer"}</span></span>
+                  <span className="text-cx-text">{p.email ?? "Unknown person"} <span className="ml-1.5 text-cx-muted">{p.role === "head" ? "group head" : "viewer"}</span></span>
                   <ActionForm action={removeAccess}>
                     <input type="hidden" name="group_id" value={g.id} /><input type="hidden" name="user_id" value={p.user_id} /><input type="hidden" name="back" value={base} />
                     <Submit className={btnQuiet} pending="...">Remove</Submit>

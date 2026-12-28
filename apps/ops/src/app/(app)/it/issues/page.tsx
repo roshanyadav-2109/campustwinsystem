@@ -30,7 +30,7 @@ export default async function Issues() {
   const rows = (r.data?.rows ?? []).filter((x) => Number(x.count) > 0);
   return (
     <div className="max-w-[1100px]">
-      <PageHeader title="Issues" sub="Problems across your institution's products right now." />
+      <PageHeader title="Issues" />
       <Section flush>
         {r.missing ? <Empty>Not available yet.</Empty> : r.error ? <Empty>{r.error}</Empty> : rows.length ? (
           <Table head={[{ label: "Count", right: true }, { label: "Problem" }, { label: "Product" }, { label: "" }]}>
@@ -38,10 +38,10 @@ export default async function Issues() {
               const q = new URLSearchParams({ title: x.title, product: x.product, context: JSON.stringify(x) });
               return (
                 <tr key={x.key}>
-                  <td className={`${td} text-right tabular-nums text-cx-text`}>{x.count}</td>
+                  <td className={`${td} tabular-nums text-cx-text`}>{x.count}</td>
                   <td className={td}><span className="text-cx-text">{x.title}</span>{x.detail && <span className="block text-[12.5px] text-cx-muted">{x.detail}</span>}{whoFixes(x.owner) && <span className="block text-[12px] text-cx-faint">Who fixes it: {whoFixes(x.owner)}</span>}</td>
                   <td className={td}>{productLabel(x.product)}</td>
-                  <td className={`${td} text-right`}><Link className={btnGhost} href={`/it/tickets/new?${q.toString()}`}>Raise to Eternity</Link></td>
+                  <td className={td}><Link className={btnGhost} href={`/it/tickets/new?${q.toString()}`}>Raise to Eternity</Link></td>
                 </tr>
               );
             })}

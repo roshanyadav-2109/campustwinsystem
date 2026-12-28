@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
-import { libScope, LIB_TABS } from "@/lib/library/data";
-import { UnitSwitch, SectionTabs } from "@/lib/library/ui";
+import { libScope } from "@/lib/library/data";
+import { UnitSwitch } from "@/lib/library/ui";
 import { ActBtn } from "@/lib/library/buttons";
 import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
@@ -31,9 +31,8 @@ export default async function LibraryStockCheck({ searchParams }: { searchParams
   const canMarkLost = s.isBranchHead || s.isHead;
   return (
     <>
-      <PageHeader title="Stock check" sub="Scan every copy on the shelves. Copies with a barcode or tag that were neither seen nor out on loan are listed as missing." />
+      <PageHeader title="Stock check" sub="Copies that are neither scanned nor out on loan are listed as missing." />
       <UnitSwitch units={s.branches} current={s.branch.id} base="/library/stock-check" label="Branch" />
-      <SectionTabs items={LIB_TABS} at="/library/stock-check" qs={s.qs} />
       {open && s.canAct ? (
         <Section phone title={`Stock check started ${fmtDate(String(open.started_at).slice(0, 10))}`} desc={`${seen?.count ?? 0} of ${open.copies_expected} copies seen so far.`}>
           <CheckClient check={open.id} />
@@ -59,8 +58,8 @@ export default async function LibraryStockCheck({ searchParams }: { searchParams
               <Table head={[{ label: "Title" }, { label: "Accession" }, { label: "Copy", right: true }, { label: "Barcode / tag" }, { label: "Shelf" }]}>
                 {miss.map((m) => (
                   <tr key={m.copy_id}>
-                    <td className={td}>{m.title}</td><td className={td}>{m.accession_no}</td><td className={`${td} text-right`}>{m.copy_no}</td>
-                    <td className={`${td} font-mono text-[12.5px]`}>{m.barcode ?? m.rfid_tag ?? ""}</td><td className={td}>{m.shelf ?? "—"}</td>
+                    <td className={td}>{m.title}</td><td className={td}>{m.accession_no}</td><td className={td}>{m.copy_no}</td>
+                    <td className={`${td} font-mono text-[12.5px]`}>{m.barcode ?? m.rfid_tag ?? ""}</td><td className={td}>{m.shelf ?? "n/a"}</td>
                   </tr>
                 ))}
               </Table>
@@ -78,8 +77,8 @@ export default async function LibraryStockCheck({ searchParams }: { searchParams
                   <td className={td}>{fmtDate(String(c.started_at).slice(0, 10))}{c.note ? <span className="ml-1 text-[12.5px] text-cx-muted">{c.note}</span> : null}</td>
                   <td className={td}>{c.closed_at ? fmtDate(String(c.closed_at).slice(0, 10)) : "open"}</td>
                   <td className={td}>{c.by?.full_name ?? ""}</td>
-                  <td className={`${td} text-right tabular-nums`}>{c.copies_expected}</td><td className={`${td} text-right tabular-nums`}>{c.copies_seen ?? "—"}</td><td className={`${td} text-right tabular-nums`}>{c.copies_missing ?? "—"}</td>
-                  <td className={`${td} text-right`}><Link className={btnGhost} href={`/library/stock-check${s.qs}&c=${c.id}`}>Report</Link></td>
+                  <td className={`${td} tabular-nums`}>{c.copies_expected}</td><td className={`${td} tabular-nums`}>{c.copies_seen ?? "n/a"}</td><td className={`${td} tabular-nums`}>{c.copies_missing ?? "n/a"}</td>
+                  <td className={td}><Link className={btnGhost} href={`/library/stock-check${s.qs}&c=${c.id}`}>Report</Link></td>
                 </tr>
               ))}
             </Table>

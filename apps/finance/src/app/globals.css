@@ -56,3 +56,11 @@ main section.border table tr > :first-child { border-left: 0; }
 main section.border table tr > :last-child { border-right: 0; }
 main section.border table > :first-child > tr:first-child > * { border-top: 0; }
 main section.border table > :last-child > tr:last-child > * { border-bottom: 0; }
+
+/* Twin (demo builds; owner, 27 Dec 2026): the page gives its side panel room at the right */
+html:root { --twd-left:248px;--twd-top:64px;--twd-frame:#eef0f3;--twd-on:#17181b;--twd-tag:rgba(20,22,28,.09) }
+@media screen and (min-width: 1024px) {
+  html[data-twin="side"] main { max-width: none; padding-right: calc(var(--twd-w, 380px) + 24px); }
+  html[data-twin="full"] body { overflow: hidden; }
+}
+@media (max-width: 1023px) { html:root { --twd-left: 0px; } }

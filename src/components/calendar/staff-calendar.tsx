@@ -13,6 +13,7 @@ import { Facts, usePanelOpen } from "@/components/student/record-list";
 import { Notice, Records, useAct } from "@/components/student/records";
 import { Btn, BtnRow, Filter, FilterBar, Fld, IconBtn, Input, Note, PageHead, Select, Textarea } from "@/ui/parts";
 import { ConfirmDialog, SidePanel } from "@/ui/kit";
+import { AddToCalendar } from "./add-to-calendar";
 
 export type StaffEvent = {
   key: string; id: number | null; title: string; kind: string; from: string; to: string; classId: number | null; sectionId: number | null; about: string | null;
@@ -103,6 +104,7 @@ export function StaffCalendar({ title, events, today, classes, signUps = {}, ope
         ) : <div className="space-y-6">{shown.map((e) => (
           <section key={e.key} className="space-y-3">{day && <h3 className="text-[16px] font-semibold">{e.title}</h3>}
             <Facts facts={[[e.to > e.from ? "From" : "Date", long(e.from)], ["To", e.to > e.from && long(e.to)], ["Kind", word(e.kind)], ["For", about(e)], ["About", e.about && <span key="a" className="whitespace-pre-wrap">{e.about}</span>], ["Kept in", e.fromHr && "Eternity HR, change it there"]]} />
+            {e.to >= today && <AddToCalendar title={e.title} from={e.from} to={e.to} starts={e.id != null ? signUps[e.id]?.starts : null} ends={e.id != null ? signUps[e.id]?.ends : null} place={e.id != null ? signUps[e.id]?.place : null} />}
             {e.id != null && signUps[e.id] && <EventSignUp id={e.id} s={signUps[e.id]} />}
             {edit && e.id != null && !e.fromHr && e.kind !== "holiday" && <SignUpSetup key={`${e.id}${signUps[e.id] ? "s" : ""}`} id={e.id} s={signUps[e.id]} last={e.to} staff={staff} college={college} />}
             {edit && e.id != null && !e.fromHr && <BtnRow align="start"><Btn icon="edit" disabled={pending} onClick={() => change(e)}>Edit</Btn><Btn kind="danger" disabled={pending} onClick={() => { setProblem(null); setGone(e); }}>Remove</Btn></BtnRow>}</section>

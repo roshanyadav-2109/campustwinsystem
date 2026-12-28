@@ -1,6 +1,7 @@
 "use client";
 // Results of one section in one semester. The head, the office, deans and HoDs of a college see what is published; whoever may
 // publish (the exam cell, or the office where there is none) also publishes, revises and holds back from here.
+import { StudentFace } from "@/ui/student-name";
 import { useState } from "react";
 import { Notice, Records, State, num, useAct } from "@/components/student/records";
 import { Facts, usePanelOpen } from "@/components/student/record-list";
@@ -84,7 +85,7 @@ export function ResultsDesk({ semesterId, sectionId, semesters, sections, rows, 
           {all.length > 0 && <Filter label="Show" value={show} changed={!!show} onChange={setShow} options={[{ value: "", label: "Everyone" }, { value: "failed", label: "Failed in a course" }, { value: "held", label: "Held back" }, ...(viewOnly ? [] : [{ value: "wait", label: "Not published" }, { value: "missing", label: "Marks missing" }])]} />}
         </FilterBar>}
         cols={[
-          { head: "Roll", width: "8%", cell: (p) => p.roll ?? "" }, { head: "Student", lead: true, width: "28%", cell: (p) => <span className="flex items-center gap-3">{p.photo !== undefined && <Face name={p.name} photo={p.photo} gender={p.gender} size={28} />}{p.name}</span> },
+          { head: "Roll", width: "8%", cell: (p) => p.roll ?? "" }, { head: "Student", lead: true, width: "28%", cell: (p) => <span className="flex items-center gap-3">{p.photo !== undefined ? <Face name={p.name} photo={p.photo} gender={p.gender} size={28} /> : <StudentFace id={p.id} name={p.name} />}{p.name}</span> },
           { head: "Failed in", cell: (p) => p.failed.map((r) => r.course_code).join(", ") },
           { head: "SGPA", align: "r", width: "10%", cell: (p) => { const v = p.pub?.sgpa ?? p.sgpa; return v == null ? "" : Number(v).toFixed(2); } },
           { head: "CGPA", align: "r", width: "10%", cell: (p) => (p.pub?.cgpa == null ? "" : Number(p.pub.cgpa).toFixed(2)) },

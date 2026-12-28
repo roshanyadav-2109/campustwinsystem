@@ -4,19 +4,15 @@
 // right-click recorded (copy/paste/right-click are blocked); the network is checked by the server every few minutes;
 // warnings from the invigilator shown at once.
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
-import Link from "@/components/ui/hover-link";
+import { BackToTests, TestStep } from "@/components/tests/exam-screen";
+import { enterFullscreen, fullscreenOk, useInFullscreen } from "@/lib/full-screen";
 import { Checkbox, Icon } from "@/ui/kit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { admitTest, signAnswerFile, saveAnswerFile, answerFileLink, type Rules } from "@/app/dashboard/tests/proctor-actions";
 import { proctorEvent, isTakenOver, type ProctorInfo, type ProctorKind } from "@/components/proctor/live";
 
-export const fullscreenOk = () => typeof document !== "undefined" && !!document.fullscreenEnabled && typeof document.documentElement.requestFullscreen === "function";
-const onFsChange = (f: () => void) => { document.addEventListener("fullscreenchange", f); return () => document.removeEventListener("fullscreenchange", f); };
 const noSub = () => () => { /* never changes */ };
-export async function enterFullscreen(): Promise<boolean> {
-  try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: "hide" }); return true; } catch { return false; }
-}
 
 /** What is recorded, before the exam starts (and the agreement, which the server logs). */
 export function ProctorNotice({ rules, resume, needsCode, busy, error, onAgree }: { rules: Rules; resume: boolean; needsCode: boolean; busy: boolean; error: string | null; onAgree: (code: string) => void }) {
@@ -25,8 +21,8 @@ export function ProctorNotice({ rules, resume, needsCode, busy, error, onAgree }
   const fsOk = useSyncExternalStore(noSub, fullscreenOk, () => true);
   const blocked = rules.fullscreen && !fsOk;
   return (
-    <section className="space-y-4 rounded-lg bg-panel p-6">
-      <h2 className="text-[18px] font-semibold">{resume ? "Continue your exam" : "What this exam records"}</h2>
+    <section className="exam-notice max-w-[720px] space-y-4 rounded-2xl bg-panel p-6 sm:p-8">
+      <h2 className="text-center text-[24px] font-bold">{resume ? "Continue your exam" : "What this exam records"}</h2>
       {!resume && <ul className="list-disc space-y-1.5 pl-5">
         {rules.fullscreen && <li>The exam runs in <b>full screen</b>. Leaving full screen is recorded, and the questions are hidden until you return.</li>}
         <li>Switching to another tab, window or app, and the exam window losing focus, are recorded with the time.</li>
@@ -43,9 +39,9 @@ export function ProctorNotice({ rules, resume, needsCode, busy, error, onAgree }
       {needsCode && <label className="block"><span className="mb-1.5 block">Access code from your teacher</span><Input required className="w-60" value={code} onChange={(e) => setCode(e.target.value)} /></label>}
       {!resume && <Checkbox checked={agree} onChange={(e) => setAgree(e.target.checked)} label="I have read what is recorded and agree to take the exam on these terms." />}
       {error && <p role="alert" className="kc-warn"><Icon name="warning-circle" size={18} />{error}</p>}
-      <div className="flex flex-wrap gap-2 pt-2">
-        <Button disabled={busy || !agree || blocked || (needsCode && !code.trim())} onClick={() => onAgree(code)}>{busy ? "Checking your network and device" : resume ? "Continue" : "Start the exam"}</Button>
-        <Link href="/dashboard/tests" className="kc-btn kc-btn-ghost kc-btn-md">Back to tests</Link>
+      <div className="exam-step-end">
+        <Button className="kc-btn-go" variant="subtle" disabled={busy || !agree || blocked || (needsCode && !code.trim())} onClick={() => onAgree(code)}>{busy ? "Checking your network and device" : resume ? "Continue" : "Start the exam"}</Button>
+        <BackToTests />
       </div>
     </section>);
 }
@@ -53,7 +49,7 @@ export function ProctorNotice({ rules, resume, needsCode, busy, error, onAgree }
 /** Runs while a proctored attempt is open: records what the page sees and re-checks the network every few minutes. */
 export function ProctorGuard({ testId, attempt, info, fullscreen, questionNo, onInfo, onLost, children }: { testId: number; attempt: number; info: ProctorInfo | null; fullscreen: boolean;
   questionNo: number; onInfo: (i: ProctorInfo) => void; onLost: (msg: string) => void; children: React.ReactNode }) {
-  const inFs = useSyncExternalStore(onFsChange, () => !!document.fullscreenElement, () => true);
+  const inFs = useInFullscreen();
   const [netMsg, setNetMsg] = useState<string | null>(null);
   const [, start] = useTransition();
   const qRef = useRef(questionNo);
@@ -91,11 +87,9 @@ export function ProctorGuard({ testId, attempt, info, fullscreen, questionNo, on
         <Button size="sm" variant="subtle" onClick={() => report("warn_seen")}>I have read this</Button></div>}
       {netMsg && <p role="alert" className="kc-warn mb-4"><Icon name="warning-circle" size={18} />{netMsg}</p>}
       {fullscreen && !inFs ? (
-        <section className="max-w-[540px] rounded-lg bg-panel p-6">
-          <h2 className="text-[18px] font-semibold">You left full screen</h2>
-          <p className="mb-6 mt-3">This has been recorded. The questions stay hidden until you return to full screen; the timer keeps running.</p>
-          <Button onClick={() => void enterFullscreen()}>Return to full screen</Button>
-        </section>) : children}
+        <TestStep title="You left full screen" foot={<Button className="kc-btn-go" variant="subtle" onClick={() => void enterFullscreen()}>Return to full screen</Button>}>
+          <p>This has been recorded. The questions stay hidden until you return to full screen; the timer keeps running.</p>
+        </TestStep>) : children}
     </>);
 }
 

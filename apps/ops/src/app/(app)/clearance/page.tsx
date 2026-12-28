@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getOpsCtx, seesArea } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { fmtDate } from "@/lib/format";
-import { PageHeader, Section, Empty, Table, td, btnGhost, btnPrimary, inputCls, labelCls, Status, Kpi, kpiStrip } from "@/components/ui";
+import { PageHeader, Section, Empty, Table, td, btnGhost, btnPrimary, inputCls, labelCls, Status, Kpi, kpiStrip, pick } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { checkAgain, markClearance } from "./actions";
 
@@ -40,11 +40,11 @@ export default async function Clearance({ searchParams }: { searchParams: Promis
   };
   return (
     <>
-      <PageHeader title="Clearance" sub="No dues for students leaving. They see the result in CampusTwin." />
+      <PageHeader title="Clearance" sub="Students see the result in CampusTwin." />
       <div className="mb-4 flex flex-wrap items-center gap-1.5">
         {areas.map((a) => (
           <Link key={a} href={q({ area: a, run: undefined })} aria-current={a === area ? "page" : undefined}
-            className={`rounded-md border px-2.5 py-1 text-[13px] ${a === area ? "border-cx-text bg-cx-raised font-medium" : "border-cx-line text-cx-text-2 hover:border-cx-line-strong"}`}>{AREA_LABEL[a]}</Link>
+            className={pick(a === area)}>{AREA_LABEL[a]}</Link>
         ))}
       </div>
       {!d.can ? <Empty>You do not look after {AREA_LABEL[area].toLowerCase()} students here.</Empty> : !runs.length ? <Empty>No clearance is open. The Registrar starts it in CampusTwin for a final-year batch.</Empty> : (
@@ -57,7 +57,7 @@ export default async function Clearance({ searchParams }: { searchParams: Promis
           <div className="flex flex-wrap items-center gap-2 text-[13px]">
             <Link href={q({ show: sp.show === "all" ? undefined : "all" })} className={btnGhost}>{sp.show === "all" ? "Only not cleared" : "Show everyone"}</Link>
             {runs.length > 1 && runs.map((r) => (
-              <Link key={r.id} href={q({ run: runId === r.id ? undefined : String(r.id) })} className={`rounded-md border px-2 py-1 ${runId === r.id ? "border-cx-text font-medium" : "border-cx-line text-cx-text-2"}`}>{r.batch}</Link>
+              <Link key={r.id} href={q({ run: runId === r.id ? undefined : String(r.id) })} className={pick(runId === r.id)}>{r.batch}</Link>
             ))}
             {canMark && <ActionForm action={checkAgain}><input type="hidden" name="area" value={area} /><Submit className={btnGhost} pending="Checking">Check dues again</Submit></ActionForm>}
             {runs[0]?.closes_on && <span className="text-cx-muted">Clear by {fmtDate(runs[0].closes_on)}</span>}

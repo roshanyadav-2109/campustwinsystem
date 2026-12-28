@@ -39,7 +39,7 @@ export function NoDuesPanel({ admin, marks, head }: { admin: boolean; marks: boo
             <thead><tr><th>Student</th><th className="max-lg:hidden">Number</th><th className="max-lg:hidden">For</th><th className="max-lg:hidden">Asked</th><th className="max-lg:hidden">Not clear at</th><th>Status</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
             <tbody>{shown.map((r) => (
               <tr key={r.id} data-row="" onClick={(e) => { if (!onControl(e) && !window.getSelection()?.toString()) show(r.id); }}>
-                <th scope="row"><span className="flex items-center gap-3"><Face name={r.name} gender={r.gender} size={28} />{r.name}</span></th><td className="whitespace-nowrap max-lg:hidden">{r.admission_no}</td>
+                <th scope="row"><span className="flex items-center gap-3"><Face name={r.name} photo={r.photo} gender={r.gender} official={false} size={28} />{r.name}</span></th><td className="whitespace-nowrap max-lg:hidden">{r.admission_no}</td>
                 <td className="max-lg:hidden">{purposeWord(r.purpose)}</td><td className="whitespace-nowrap max-lg:hidden">{day(r.asked)}</td><td className="max-lg:hidden"><span className="line-clamp-2">{r.state === "open" ? left(r) : ""}</span></td>
                 <td className="whitespace-nowrap">{word(r)}</td><td className="kc-go"><OpenButton label={`No dues of ${r.name}`} open={open === r.id} onClick={() => show(r.id)} /></td>
               </tr>))}</tbody>
