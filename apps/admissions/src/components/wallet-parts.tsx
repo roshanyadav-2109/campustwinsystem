@@ -10,6 +10,8 @@ export type Used = { feature: string; uses: number; tokens: number; seconds: num
 export type Period = { key: string; features: Used[] };
 export const PERIOD: Record<string, string> = { today: "Today", yesterday: "Yesterday", month: "This month", last_month: "Last month", all: "Till date" };
 const n = (x: number) => x.toLocaleString("en-IN");
+/** Nothing used: no zero and no icon beside it (owner, 29 Dec 2026). */
+const None = () => <span className="font-normal text-cx-text-2">N/A</span>;
 
 /** What was used in the chosen time, one water column per feature. */
 export function UsedBlock({ periods, features }: { periods: Period[]; features: { key: string; name: string; icon: IconName; tone: Tone }[] }) {
@@ -20,8 +22,8 @@ export function UsedBlock({ periods, features }: { periods: Period[]; features: 
       <div className="flex min-w-0 flex-col items-start">
         <h2 className="sr-only">Used</h2>
         <Picker label="Time" value={key} options={periods.map((p) => [p.key, `Used ${PERIOD[p.key]!.toLowerCase()}`])} onPick={setKey} className="filter-grey -mt-1.5 h-8 rounded-lg px-2.5 text-[13.5px]" />
-        <p className="mt-1.5 text-[23px] font-semibold leading-8 tracking-[-0.02em] tabular-nums">{n(sum("tokens"))}<span className="sr-only"> tokens used</span></p>
-        <p className="mt-auto flex items-center gap-2 pt-3 text-[14px] font-medium tabular-nums"><Coin kind="note" size={26} />{rupees(sum("paise"))}</p>
+        <p className="mt-1.5 text-[23px] font-semibold leading-8 tracking-[-0.02em] tabular-nums">{sum("tokens") ? <>{n(sum("tokens"))}<span className="sr-only"> tokens used</span></> : "N/A"}</p>
+        {sum("paise") > 0 && <p className="mt-auto flex items-center gap-2 pt-3 text-[14px] font-medium tabular-nums"><Coin kind="note" size={26} />{rupees(sum("paise"))}</p>}
       </div>
       <ul className="flex gap-2 sm:gap-4">
         {features.map((f) => {
@@ -41,12 +43,12 @@ export function UsedBlock({ periods, features }: { periods: Period[]; features: 
 /** Today, yesterday, this month, last month and till date, side by side for every feature. */
 export function UsedTable({ periods, features }: { periods: Period[]; features: { key: string; name: string; icon: IconName }[] }) {
   const get = (p: Period, f: string) => p.features.find((x) => x.feature === f);
-  const cell = (tokens: number, paise: number, strong?: boolean) => <><span className={`flex items-center justify-end gap-1.5 ${strong ? "font-semibold" : ""}`}><Coin kind="token" size={16} />{short(tokens)}</span>{tokens > 0 && <span className="mt-1 flex items-center justify-end gap-1.5 text-[12.5px]"><Coin kind="note" size={17} />{paise ? rupees(paise) : "Free"}</span>}</>;
+  const cell = (tokens: number, paise: number, strong?: boolean) => tokens ? <><span className={`flex items-center justify-end gap-1.5 ${strong ? "font-semibold" : ""}`}><Coin kind="token" size={16} />{short(tokens)}</span><span className="mt-1 flex items-center justify-end gap-1.5 text-[12.5px]">{paise ? <><Coin kind="note" size={19} />{rupees(paise)}</> : "Free"}</span></> : <None />;
   const all = (p: Period, k: "tokens" | "paise") => p.features.reduce((a, x) => a + x[k], 0);
   return (
     <>
     <dl className="divide-y divide-cx-line px-5 pb-2 text-[13.5px] tabular-nums md:hidden">
-      {periods.map((p) => <div key={p.key} className="flex h-12 items-center justify-between gap-4"><dt>{PERIOD[p.key]}</dt><dd className="flex items-center gap-5"><span className="flex items-center gap-1.5"><Coin kind="token" size={17} />{short(all(p, "tokens"))}</span><span className="flex w-[84px] items-center justify-end gap-1.5 font-semibold"><Coin kind="note" size={18} />{rupees(all(p, "paise"))}</span></dd></div>)}
+      {periods.map((p) => <div key={p.key} className="flex h-12 items-center justify-between gap-4"><dt>{PERIOD[p.key]}</dt><dd className="flex items-center gap-5">{all(p, "tokens") ? <><span className="flex items-center gap-1.5"><Coin kind="token" size={17} />{short(all(p, "tokens"))}</span><span className="flex w-[88px] items-center justify-end gap-1.5 font-semibold">{all(p, "paise") ? <><Coin kind="note" size={20} />{rupees(all(p, "paise"))}</> : "Free"}</span></> : <None />}</dd></div>)}
     </dl>
     <div className="hidden overflow-x-auto px-5 pb-3 md:block">
       <table className="w-full min-w-[620px] text-[13.5px] tabular-nums">
