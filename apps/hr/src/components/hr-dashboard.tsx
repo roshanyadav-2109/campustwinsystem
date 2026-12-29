@@ -84,7 +84,7 @@ export async function HrDashboard({ d, checkedIn }: { d: HrFigures; /** counted 
               {top.map(([n, c]) => (
                 <li key={n}>
                   <span className="mb-1.5 flex justify-between gap-3 text-[13.5px]"><span className="truncate">{n}</span><b className="font-semibold tabular-nums">{c}</b></span>
-                  <span className="block h-2 rounded-full bg-[#eeeff2]"><span className="block h-2 rounded-full bg-cx-main" style={{ width: `${(c / depMax) * 100}%` }} /></span>
+                  <span className="block h-2 rounded-full bg-[#f0edfb]"><span className="block h-2 rounded-full bg-cx-main" style={{ width: `${(c / depMax) * 100}%` }} /></span>
                 </li>
               ))}
             </ul>

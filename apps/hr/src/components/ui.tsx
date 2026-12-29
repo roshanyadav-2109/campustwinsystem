@@ -117,13 +117,13 @@ export function Table({ head, children, min }: { head: Head[]; children: React.R
     <div className="tbl overflow-x-auto px-3 pb-1.5 sm:px-5">
       <table className="w-full text-[13px]" style={min ? { minWidth: min } : undefined}>
         <thead>
-          <tr className="bg-[#f5f6f9] text-left">
+          <tr className="bg-[#f6f5fb] text-left">
             {head.map((h, i) => (
               <th key={i} scope="col" style={h.width ? { width: h.width } : undefined} className={`h-10 whitespace-nowrap px-3 text-[12.5px] font-semibold text-cx-text first:rounded-l-md first:pl-4 last:rounded-r-md last:pr-4 ${h.right ? "text-right" : ""} ${h.hide ? "hidden md:table-cell" : ""}`}>{h.label}</th>
             ))}
           </tr>
         </thead>
-        <tbody className="text-cx-text divide-y divide-cx-line [&>tr:hover]:bg-[#f9fafd]">{children}</tbody>
+        <tbody className="text-cx-text divide-y divide-cx-line [&>tr:hover]:bg-[#faf9fe]">{children}</tbody>
       </table>
     </div>
   );
@@ -146,7 +146,7 @@ export function Meter({ value, of, label }: { value: number; of: number; label?:
   const p = of > 0 ? Math.min(100, Math.round((value / of) * 100)) : 0;
   return (
     <span className="flex items-center gap-3 text-[13px] tabular-nums">
-      <span role="img" aria-label={label ?? `${value} of ${of}`} className="h-[8px] min-w-[60px] flex-1 overflow-hidden rounded-full bg-[#e7e9ec]"><span className={`block h-full rounded-full ${p >= 100 ? "bg-[#16a765]" : "bg-cx-main"}`} style={{ width: `${p}%` }} /></span>
+      <span role="img" aria-label={label ?? `${value} of ${of}`} className="h-[8px] min-w-[60px] flex-1 overflow-hidden rounded-full bg-[#eae5fb]"><span className={`block h-full rounded-full ${p >= 100 ? "bg-[#16a765]" : "bg-cx-main"}`} style={{ width: `${p}%` }} /></span>
       <span className="font-semibold">{value.toLocaleString("en-IN")}<span className="font-normal text-cx-muted">/{of.toLocaleString("en-IN")}</span></span>
     </span>
   );
