@@ -27,18 +27,20 @@ export function emergencyPdf(c: EmergencyCard): PdfDoc {
   };
 }
 
-export function EmergencyCardButton({ studentId, label = "Emergency card", size = "sm" }: { studentId: number; label?: string; size?: "sm" | "md" }) {
+export function EmergencyCardButton({ studentId, label = "Emergency card", size = "sm", button }: { studentId: number; label?: string; size?: "sm" | "md"; /** a real button, for a page or section head */ button?: boolean }) {
   const [card, show] = usePanelOpen<EmergencyCard>(null);
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const open = () => start(async () => {
+    setErr(null);
+    const r = await emergencyCard(studentId);
+    if (r.ok) show(r.card); else setErr(r.error);
+  });
   return (
     <>
       {/* red text, not a button (owner, 26 Dec 2026) */}
-      <button type="button" className="ct-redlink" data-size={size} disabled={pending} aria-expanded={!!card} onClick={() => start(async () => {
-        setErr(null);
-        const r = await emergencyCard(studentId);
-        if (r.ok) show(r.card); else setErr(r.error);
-      })}>{pending ? "Opening" : label}</button>
+      {button ? <Btn disabled={pending} aria-expanded={!!card} onClick={open}>{pending ? "Opening" : label}</Btn>
+        : <button type="button" className="ct-redlink" data-size={size} disabled={pending} aria-expanded={!!card} onClick={open}>{pending ? "Opening" : label}</button>}
       {err && <Note ok={false}>{err}</Note>}
       <SidePanel open={!!card} onClose={() => show(null)} title="Emergency card" foot={card && <Btn kind="primary" icon="download-simple" onClick={() => downloadPdf(emergencyPdf(card))}>Download</Btn>}>
         {card && <CardFacts c={card} />}
