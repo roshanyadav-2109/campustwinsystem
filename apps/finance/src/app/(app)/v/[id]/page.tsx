@@ -46,7 +46,7 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
   const fxLine = vx.currency !== "INR" ? `${vx.currency} ${amt(vx.fc_total ?? vx.fc_amount)} at ${Number(vx.fx_rate)} rupees` : null;
   const title = `${KIND_LABEL[kind]} ${v.number ?? "(draft)"}`;
   const tone = v.status === "posted" ? "ok" : v.status === "draft" ? "warn" : "off";
-  const statusText = v.status === "posted" ? "Posted" : v.status === "draft" ? "Draft, not in the books yet" : "Cancelled";
+  const statusText = v.status === "posted" ? "Recorded" : v.status === "draft" ? "Draft, not in the books yet" : "Cancelled";
   const paidAgainst = (against.data ?? []).filter((a) => (a.doc as unknown as { status: string })?.status === "posted");
   const paid = paidAgainst.reduce((s, a) => s + Number(a.amount), 0);
 
@@ -76,7 +76,7 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
             <dt className="text-cx-muted">Amount</dt><dd className="tabular-nums text-cx-text">{inr(v.amount ?? openReq.amount)}</dd>
             <dt className="text-cx-muted">Date</dt><dd className="text-cx-text">{fmtDate(v.date)}</dd>
             {party && <><dt className="text-cx-muted">{kind === "payment" ? "Paid to" : "Party"}</dt><dd className="text-cx-text">{party.name}</dd></>}
-            {v.narration && <><dt className="text-cx-muted">Narration</dt><dd className="text-cx-text">{v.narration}</dd></>}
+            {v.narration && <><dt className="text-cx-muted">Note</dt><dd className="text-cx-text">{v.narration}</dd></>}
           </dl>
           {kind === "journal" && (
             <Table head={[{ label: "Account" }, { label: "Debit", right: true }, { label: "Credit", right: true }]}>
@@ -114,7 +114,7 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
       <div>
         {backLink}
         <PageHeader title={title} sub={<Status tone="warn">{statusText}</Status>}>
-          <ActionForm action={postVoucher}><input type="hidden" name="id" value={v.id} /><Submit className={btnPrimary} pending="Posting">Post</Submit></ActionForm>
+          <ActionForm action={postVoucher}><input type="hidden" name="id" value={v.id} /><Submit className={btnPrimary} pending="Posting">Record</Submit></ActionForm>
           <ActionForm action={deleteDraft}><input type="hidden" name="id" value={v.id} /><input type="hidden" name="back" value={KIND_PATH[kind]} /><Submit className={btnDanger} pending="Deleting">Delete draft</Submit></ActionForm>
         </PageHeader>
         {problem && <p role="alert" className="mb-3 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-bad">{problem}</p>}
@@ -159,7 +159,7 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
             </div>
             {party && (
               <div>
-                <p className="text-[12.5px] text-cx-muted">{kind === "sales_invoice" || kind === "receipt" || (v.kind as string) === "credit_note" ? "Customer" : "Vendor"}</p>
+                <p className="text-[12.5px] text-cx-muted">{kind === "sales_invoice" || kind === "receipt" || (v.kind as string) === "credit_note" ? "Customer" : "Supplier"}</p>
                 <Link href={`/parties/${party.id}`} className={linkCls}>{party.name}</Link>
                 {party.gstin && <p className="text-cx-text-2">GSTIN {party.gstin}</p>}
                 {party.address && <p className="whitespace-pre-line text-cx-text-2">{party.address}</p>}
@@ -167,7 +167,7 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
             )}
             <div><p className="text-[12.5px] text-cx-muted">Date</p><p className="text-cx-text">{fmtDate(v.date)}{v.due_date ? `, due ${fmtDate(v.due_date)}` : ""}</p></div>
             {v.reference && <div><p className="text-[12.5px] text-cx-muted">Reference</p><p className="text-cx-text">{v.reference}</p></div>}
-            {fxLine && <div><p className="text-[12.5px] text-cx-muted">Foreign currency</p><p className="text-cx-text">{fxLine}</p></div>}
+            {fxLine && <div><p className="text-[12.5px] text-cx-muted">Other currencies</p><p className="text-cx-text">{fxLine}</p></div>}
             {vx.is_interest && <div><p className="text-[12.5px] text-cx-muted">Kind</p><p className="text-cx-text">Interest note on overdue {kind === "sales_invoice" ? "invoices" : "bills"}</p></div>}
             {vx.reverses_id && <div><p className="text-[12.5px] text-cx-muted">Reverses</p><Link href={`/v/${vx.reverses_id}`} className={linkCls}>the journal it mirrors</Link></div>}
             {kind === "journal" && vx.reverse_on && !vx.reverses_id && <div><p className="text-[12.5px] text-cx-muted">Reverses itself on</p><p className="text-cx-text">{fmtDate(vx.reverse_on)}{canWrite && v.status === "posted" && <ActionForm action={reverseNow}><input type="hidden" name="id" value={v.id} /><Submit className={btnGhost} pending="Reversing">Reverse now</Submit></ActionForm>}</p></div>}
@@ -175,7 +175,7 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
 
           {(kind === "sales_invoice" || kind === "purchase_bill" || isNoteKind) && (
             <>
-              <Table head={[{ label: "Description" }, { label: "Qty", right: true }, { label: "Rate", right: true }, { label: "GST", right: true }, { label: "Amount", right: true }]}>
+              <Table head={[{ label: "Description" }, { label: "How many", right: true }, { label: "Rate", right: true }, { label: "GST", right: true }, { label: "Amount", right: true }]}>
                 {(items.data ?? []).map((i) => (
                   <tr key={i.line_no}>
                     <td className={td}><span className="text-cx-text">{i.description}</span><div className="text-[12px] text-cx-muted">{(i.account as unknown as { name: string })?.name}</div></td>

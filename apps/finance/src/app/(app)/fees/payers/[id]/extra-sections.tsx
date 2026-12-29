@@ -39,7 +39,7 @@ export async function PayerExtraSections({ payerId, higherEdCampus, fromCampus, 
   return (
     <div className="mt-4 grid items-start gap-4 xl:grid-cols-3">
       {(fromCampus || extras.length > 0) && (
-        <Section title="Transport and hostel" desc="Set in Operations. Fee billing splits them over the instalments.">
+        <Section title="Transport and hostel" desc="Set in Operations. Charge fees splits them over the instalments.">
           {extras.length ? (
             <ul className="space-y-1 text-[13.5px]">
               {extras.map((e) => (

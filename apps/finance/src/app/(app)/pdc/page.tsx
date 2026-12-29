@@ -6,7 +6,7 @@ import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, 
 import { ActionForm, Submit } from "@/components/action-form";
 import { addPdc, pdcAct, runPdc } from "../depth-actions";
 
-export const metadata = { title: "Post-dated cheques" };
+export const metadata = { title: "Cheques for a later date" };
 
 type P = { id: number; kind: string; party: string; cheque_no: string; drawn_bank: string | null; bank: string; cheque_date: string; days_to_due: number; amount: string; status: string; voucher_id: number | null; voucher_number: string | null; voucher_status: string | null; bounce_reason: string | null };
 
@@ -34,14 +34,14 @@ export default async function Pdc() {
 
   return (
     <div>
-      <PageHeader title="Post-dated cheques" sub={`A cheque is noted here and enters the books on its date, as a ${(st as { pdc_mode?: string } | null)?.pdc_mode === "post" ? "posted" : "draft"} receipt or payment (change this under Interest on overdue).`}>
+      <PageHeader title="Cheques for a later date" sub={`A cheque is noted here and enters the books on its date, as a ${(st as { pdc_mode?: string } | null)?.pdc_mode === "post" ? "posted" : "draft"} receipt or payment (change this under Interest on overdue).`}>
         <Link href="/reports?r=pdc" className={btnGhost}>Report</Link>
         {canWrite && dueNow > 0 && <ActionForm action={runPdc}><Submit className={btnPrimary} pending="Running">Bring {dueNow} due now into the books</Submit></ActionForm>}
       </PageHeader>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Section flush>
           {list.length ? (
-            <Table head={[{ label: "Cheque" }, { label: "Party" }, { label: "Date" }, { label: "Amount", right: true }, { label: "Status" }, { label: "" }]}>
+            <Table head={[{ label: "Cheque" }, { label: "Person or company" }, { label: "Date" }, { label: "Amount", right: true }, { label: "Status" }, { label: "" }]}>
               {list.map((p) => (
                 <tr key={p.id}>
                   <td className={td}><span className="text-cx-text">{p.cheque_no}</span><div className="text-[12px] text-cx-muted">{p.kind === "received" ? "Received" : "Issued"}, {p.bank}{p.drawn_bank ? `, ${p.drawn_bank}` : ""}</div></td>
@@ -79,10 +79,10 @@ export default async function Pdc() {
           <Section title="Note a cheque">
             <ActionForm action={addPdc} reset className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
-                <div><label htmlFor="kind" className={labelCls}>Type</label><select required id="kind" name="kind" defaultValue="received" className={inputCls}><option value="received">Received from a customer</option><option value="issued">Issued to a vendor</option></select></div>
+                <div><label htmlFor="kind" className={labelCls}>Type</label><select required id="kind" name="kind" defaultValue="received" className={inputCls}><option value="received">Received from a customer</option><option value="issued">Issued to a supplier</option></select></div>
                 <div><label htmlFor="cheque_date" className={labelCls}>Cheque date</label><input id="cheque_date" name="cheque_date" type="date" required className={inputCls} /></div>
               </div>
-              <div><label htmlFor="party_id" className={labelCls}>Customer or vendor</label>
+              <div><label htmlFor="party_id" className={labelCls}>Customer or supplier</label>
                 <select id="party_id" name="party_id" required defaultValue="" className={inputCls}><option value="">Choose</option>{((parties ?? []) as { id: number; name: string }[]).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
               <div className="grid grid-cols-2 gap-3">
                 <div><label htmlFor="cheque_no" className={labelCls}>Cheque number</label><input id="cheque_no" name="cheque_no" required maxLength={20} className={inputCls} /></div>

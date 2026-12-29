@@ -1,13 +1,13 @@
 // What needs a second person (maker-checker), in words. Kinds match fin.approval_policy / fin.approval_request.
 export const APPROVAL_KINDS: { kind: string; label: string; hint: string; head?: boolean }[] = [
   { kind: "payment", label: "Payments", hint: "Money paid out. By default over Rs 50,000." },
-  { kind: "bank_file", label: "Bank payment files", hint: "A file of payments handed to your own bank." },
+  { kind: "bank_file", label: "Pay many by bank file", hint: "A file of payments handed to your own bank." },
   { kind: "refund", label: "Refunds and deposit returns", hint: "Always, unless you switch it off." },
-  { kind: "concession", label: "Concessions above the limit", hint: "Scholarships and discounts." },
-  { kind: "fine_waiver", label: "Fine waivers", hint: "Late fines removed." },
+  { kind: "concession", label: "Discounts above the limit", hint: "Scholarships and discounts." },
+  { kind: "fine_waiver", label: "Fines removed", hint: "Late fines removed." },
   { kind: "receipt_cancel", label: "Cancelling a receipt", hint: "A cashier asks; an approver decides." },
-  { kind: "journal", label: "Journal entries", hint: "Off by default. Switch on with an amount." },
-  { kind: "voucher_cancel", label: "Cancelling a posted voucher", hint: "Off by default." },
+  { kind: "journal", label: "Adjustments", hint: "Off by default. Switch on with an amount." },
+  { kind: "voucher_cancel", label: "Cancelling a recorded entry", hint: "Off by default." },
   { kind: "budget_override", label: "Spending over budget", hint: "Only when a budget is set to ask for approval." },
   { kind: "fee_transfer", label: "Moving a payer to another class or structure", hint: "Cancels and re-bills instalments." },
   { kind: "master_edit", label: "Changes to bank, TDS and GST details", hint: "Off by default." },

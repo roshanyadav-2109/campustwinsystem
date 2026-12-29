@@ -62,7 +62,7 @@ export function fr(message: string | undefined | null): string {
   if (/employee_work_device/.test(message)) return "Another employee already has this device code.";
   if (/leave_type_accrual_rule/.test(message)) return "For leave earned by days worked, give both the days and the amount.";
   if (/shift_half_day_minutes_check|shift_check/.test(message)) return "A half day cannot be longer than a full day.";
-  if (/comp_off_one_per_day/.test(message)) return "You already asked for comp-off for this day.";
+  if (/comp_off_one_per_day/.test(message)) return "You already asked for day off for extra work for this day.";
   return friendly(message);
 }
 

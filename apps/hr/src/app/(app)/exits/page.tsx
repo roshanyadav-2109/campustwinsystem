@@ -38,7 +38,7 @@ export default async function Exits() {
       </PageHeader>
 
       {ctx.employeeId && (
-        <Section title="My resignation">
+        <Section title="Leaving my job">
           {my ? (
             <div className="space-y-2 text-[13.5px] text-cx-text-2">
               <p><Status tone={tone(my.status)}>{SEP_STATUS[my.status] ?? my.status}</Status></p>
@@ -47,13 +47,13 @@ export default async function Exits() {
               {my.clearance.length > 0 && (
                 <ul className="list-disc pl-5">{my.clearance.map((c, i) => <li key={i}>{c.department}: {c.item} <span className="text-cx-faint">({c.status === "cleared" ? "signed off" : c.status === "pending" ? "pending" : "not applicable"})</span></li>)}</ul>
               )}
-              {my.status === "submitted" && my.initiated_by === "employee" && <ActionForm action={withdrawSeparation}><input type="hidden" name="id" value={my.id} /><Submit className={btnGhost} pending="Working">Withdraw my resignation</Submit></ActionForm>}
+              {my.status === "submitted" && my.initiated_by === "employee" && <ActionForm action={withdrawSeparation}><input type="hidden" name="id" value={my.id} /><Submit className={btnGhost} pending="Working">I want to stay</Submit></ActionForm>}
             </div>
           ) : (
             <ActionForm action={submitResignation} className="grid gap-3 sm:grid-cols-3">
               <div className="sm:col-span-2"><label className={labelCls}>Why are you leaving?</label><input name="reason" required minLength={3} maxLength={500} className={inputCls} /></div>
               <div><label className={labelCls}>Last day you would like (optional)</label><input name="last_day" type="date" min={today} className={inputCls} /></div>
-              <div className="sm:col-span-3"><p className="mb-2 text-[12.5px] text-cx-muted">HR will confirm your last working day.</p><Submit className={btnGhost} pending="Sending">Hand in my resignation</Submit></div>
+              <div className="sm:col-span-3"><p className="mb-2 text-[12.5px] text-cx-muted">HR will confirm your last working day.</p><Submit className={btnGhost} pending="Sending">I want to leave this job</Submit></div>
             </ActionForm>
           )}
         </Section>
@@ -62,7 +62,7 @@ export default async function Exits() {
       {(hr || payroll) && (
         <Section title="Staff leaving" flush>
           {rows.length ? (
-            <Table head={[{ label: "Person" }, { label: "Kind" }, { label: "Last working day" }, { label: "Status" }, { label: "No dues" }, { label: "Final settlement" }]}>
+            <Table head={[{ label: "Person" }, { label: "Kind" }, { label: "Last working day" }, { label: "Status" }, { label: "No dues" }, { label: "Final payment" }]}>
               {rows.map((r) => (
                 <tr key={r.id}>
                   <td className={td}><Link href={`/exits/${r.id}`} className={linkCls}>{r.employee}</Link> <span className="text-cx-faint">{r.code}</span></td>
@@ -86,7 +86,7 @@ export default async function Exits() {
             <div><label className={labelCls}>Kind</label><select required name="kind" className={inputCls}>{SEP_KIND.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
             <div><label className={labelCls}>Notice given on</label><input required name="notice_date" type="date" max={today} defaultValue={today} className={inputCls} /></div>
             <div><label className={labelCls}>Last working day</label><input required name="last_day" type="date" className={inputCls} /></div>
-            <div><label className={labelCls}>If the notice is short</label><select name="notice_action" className={inputCls}><option value="">Not applicable</option><option value="recover">Recover the notice pay</option><option value="waive">Waive it (HR Head)</option></select></div>
+            <div><label className={labelCls}>If the notice is short</label><select name="notice_action" className={inputCls}><option value="">Not applicable</option><option value="recover">Recover the notice pay</option><option value="waive">Remove it (HR Head)</option></select></div>
             <RequireWhen field="notice_action" values={["waive"]}><label className={labelCls}>Reason for waiving</label><input name="waiver_reason" data-req maxLength={300} className={inputCls} /></RequireWhen>
             <div className="sm:col-span-3"><label className={labelCls}>Reason</label><input name="reason" maxLength={500} className={inputCls} /></div>
             <div className="sm:col-span-3"><Submit className={btnPrimary} pending="Saving">Record</Submit></div>

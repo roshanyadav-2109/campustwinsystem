@@ -119,7 +119,7 @@ export function CompareView({ employeeId, fy, sections }: { employeeId: number; 
         </div>
       </Section>
 
-      <Section title="Your declaration" desc="Pending amounts count until payroll checks the proofs.">
+      <Section title="Your tax saving papers" desc="Pending amounts count until payroll checks the proofs.">
         {ver.length + pend.length === 0 ? <p className="text-[13.5px] text-cx-muted">Nothing declared yet.</p> : (
           <div className="grid gap-4 sm:grid-cols-2">
             {([["Verified", ver], ["Pending", pend]] as const).map(([t, list]) => (

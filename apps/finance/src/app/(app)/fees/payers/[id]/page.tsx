@@ -64,7 +64,7 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
       <div className="grid items-start gap-4 xl:grid-cols-2">
         <Section title="Open dues" flush>
           {open.length ? (
-            <Table head={[{ label: "Bill" }, { label: "Head" }, { label: "Due" }, { label: "Balance", right: true }]}>
+            <Table head={[{ label: "Bill" }, { label: "Type of fee" }, { label: "Due" }, { label: "Balance", right: true }]}>
               {open.map((x) => <tr key={x.id}><td className={td}>{x.demand.label}</td><td className={td}>{x.head.name}</td><td className={td}>{fmtDate(x.due_date)}</td><td className={`${td} text-right tabular-nums`}>{amt(x.balance)}</td></tr>)}
             </Table>
           ) : <Empty>Nothing is due.</Empty>}
@@ -74,7 +74,7 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
         </Section>
         <Section title="Receipts" flush>
           {(recs.data ?? []).length ? (
-            <Table head={[{ label: "Receipt" }, { label: "Date" }, { label: "Mode" }, { label: "Amount", right: true }, { label: "" }]}>
+            <Table head={[{ label: "Receipt" }, { label: "Date" }, { label: "How paid" }, { label: "Amount", right: true }, { label: "" }]}>
               {(recs.data as { id: number; number: string; receipt_date: string; amount: number; mode: string; status: string }[]).map((r) => (
                 <tr key={r.id}><td className={td}><Link href={`/print/receipt/${r.id}`} className={linkCls}>{r.number}</Link>{r.status !== "posted" ? ` (${r.status})` : ""}</td><td className={td}>{fmtDate(r.receipt_date)}</td><td className={td}>{MODE_LABEL[r.mode] ?? r.mode}</td><td className={`${td} text-right tabular-nums`}>{amt(r.amount)}</td>
                   <td className={`${td} text-right`}>
@@ -95,7 +95,7 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
       {(caps.setup || caps.collect) && (
         <div className="mt-4 grid items-start gap-4 xl:grid-cols-3">
           {caps.setup && (
-            <Section title="Concessions">
+            <Section title="Discounts">
               <ul className="mb-3 space-y-1 text-[13.5px]">
                 {((pcs.data ?? []) as { id: number; status: string; is_auto: boolean; rule: { name: string; pct: number | null; flat: number | null; per_year: number | null } }[]).map((c) => (
                   <li key={c.id} className="flex items-center justify-between gap-2"><span>{c.rule.name} ({ruleValue(c.rule, "")}){c.is_auto ? ", automatic" : ""}{c.status === "ended" ? ", ended" : ""}</span>
@@ -105,7 +105,7 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
               </ul>
               <ActionForm action={assignConcession} reset className="grid gap-2">
                 <input type="hidden" name="payer_id" value={id} />
-                <label className={labelCls} htmlFor="pc-rule">Give a concession (applies to bills made after approval)</label>
+                <label className={labelCls} htmlFor="pc-rule">Give a discount (applies to bills made after approval)</label>
                 <select id="pc-rule" name="rule_id" className={inputCls} required><option value="">Choose</option>{((rules.data ?? []) as { id: number; name: string }[]).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
                 <input name="note" placeholder="Note" className={inputCls} />
                 <div><Submit className={btnPrimary} pending="Saving">Give</Submit></div>
@@ -113,12 +113,12 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
             </Section>
           )}
           {caps.setup && demandIds.length > 0 && (
-            <Section title="Waive an amount" desc="A second person must approve. Then do this again to finish.">
+            <Section title="Remove an amount" desc="A second person must approve. Then do this again to finish.">
               <ActionForm action={waive} reset className="grid gap-2">
                 <select name="demand_id" aria-label="Bill" className={inputCls} required>{demandIds.map(([i, label]) => <option key={i} value={i}>{label}</option>)}</select>
                 <input name="amount" inputMode="decimal" placeholder="Amount" className={inputCls} required />
                 <input name="reason" placeholder="Reason" className={inputCls} required />
-                <div><Submit className={btnPrimary} pending="Sending">Waive</Submit></div>
+                <div><Submit className={btnPrimary} pending="Sending">Remove fee</Submit></div>
               </ActionForm>
             </Section>
           )}
@@ -141,7 +141,7 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
             <Section title="Add a charge">
               <ActionForm action={addCharge} reset className="grid gap-2">
                 <input type="hidden" name="payer_id" value={id} />
-                <select name="head_id" aria-label="Head" className={inputCls} required><option value="">Head</option>{((heads.data ?? []) as { id: number; name: string; kind: string }[]).filter((h) => h.kind !== "deposit").map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</select>
+                <select name="head_id" aria-label="Type of fee" className={inputCls} required><option value="">Head</option>{((heads.data ?? []) as { id: number; name: string; kind: string }[]).filter((h) => h.kind !== "deposit").map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</select>
                 <input name="amount" inputMode="decimal" placeholder="Amount" className={inputCls} required />
                 <input name="label" placeholder="Description (optional)" className={inputCls} />
                 <div><Submit className={btnPrimary} pending="Adding">Add charge</Submit></div>
@@ -172,7 +172,7 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
           </Section>
         )}
         {caps.setup && !p.campus_student_id && (
-          <Section title="Family" desc="For automatic sibling and staff-ward concessions.">
+          <Section title="Family" desc="For automatic sibling and staff-ward discounts.">
             <ActionForm action={setFamily} className="grid gap-2">
               <input type="hidden" name="payer_id" value={id} />
               <div><label className={labelCls} htmlFor="f-rank">Sibling order (1 for the eldest)</label><input id="f-rank" name="sibling_rank" inputMode="numeric" defaultValue={p.sibling_rank ?? ""} className={inputCls} /></div>
@@ -192,7 +192,7 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
 
       {caps.all && (
         <div className="mt-4">
-          <Section title="Ledger" desc="Positive balance: they owe." flush>
+          <Section title="Account" desc="Positive balance: they owe." flush>
             {stmtRows.length ? (
               <Table head={[{ label: "Date" }, { label: "Entry" }, { label: "Details" }, { label: "Debit", right: true }, { label: "Credit", right: true }, { label: "Balance", right: true }]}>
                 {stmtRows.map((r, i) => <tr key={i}><td className={td}>{fmtDate(r.date)}</td><td className={td}>{r.voucher}</td><td className={td}>{r.narration}</td><td className={`${td} text-right tabular-nums`}>{amt(r.debit, true)}</td><td className={`${td} text-right tabular-nums`}>{amt(r.credit, true)}</td><td className={`${td} text-right tabular-nums`}>{amt(r.balance)}</td></tr>)}

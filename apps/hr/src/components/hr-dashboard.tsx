@@ -47,7 +47,7 @@ export async function HrDashboard({ d, checkedIn }: { d: HrFigures; /** counted 
   const away = d.on_leave_today, notIn = Math.max(0, d.headcount - present - away);
   const soon: { label: string; n: number; pic: PicName; href?: string; bad?: number }[] = hr ? [
     { label: "Birthdays", n: d.birthdays_7 ?? 0, pic: "cake" },
-    { label: "Probation ending", n: d.probation_30 ?? 0, pic: "clock", href: ctx.isAdmin ? "/probation" : undefined },
+    { label: "Trial ending", n: d.probation_30 ?? 0, pic: "clock", href: ctx.isAdmin ? "/probation" : undefined },
     { label: "Papers expiring", n: d.docs_30 ?? 0, pic: "bell", href: "/documents/expiring", bad: d.docs_expired },
   ] : [];
 

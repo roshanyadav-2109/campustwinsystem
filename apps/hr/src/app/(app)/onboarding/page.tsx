@@ -82,7 +82,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
 
   return (
     <div className="max-w-[920px]">
-      <PageHeader title="Joining">
+      <PageHeader title="New joiners">
         {hr && <Link href="/onboarding/templates" className={btnGhost}>Change checklists</Link>}
       </PageHeader>
       <div className="space-y-4">

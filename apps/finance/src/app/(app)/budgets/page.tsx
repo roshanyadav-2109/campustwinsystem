@@ -15,7 +15,7 @@ export default async function Budgets() {
   const list = (data ?? []) as B[];
   return (
     <div>
-      <PageHeader title="Budgets" sub="Plan income and spending by account, month, cost centre and fund; compare with what actually happened." />
+      <PageHeader title="Budgets" sub="Plan income and spending by account, month, department and fund; compare with what actually happened." />
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <Section flush>
           {list.length ? (

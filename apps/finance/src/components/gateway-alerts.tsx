@@ -14,7 +14,7 @@ export async function GatewayAlertBanner({ db, orgId }: { db: any; orgId: string
       <span className="font-medium">The IT coordinator changed a live payment gateway.</span>{" "}
       {first ? `${first.summary}${first.who ? `, by ${first.who}` : ""}. ` : ""}
       {d.count > 1 ? `${d.count - 1} more. ` : ""}
-      <Link href="/gateway-changes" className="font-medium underline">See Gateway changes</Link>
+      <Link href="/gateway-changes" className="font-medium underline">See Online payment changes</Link>
     </div>
   );
 }

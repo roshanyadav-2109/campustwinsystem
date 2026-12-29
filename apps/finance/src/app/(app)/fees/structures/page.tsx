@@ -5,7 +5,7 @@ import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, 
 import { ActionForm, Submit } from "@/components/action-form";
 import { addHead, addStructure, toggleTuition } from "../actions";
 
-export const metadata = { title: "Fee heads and structures" };
+export const metadata = { title: "What fees you charge" };
 
 export default async function Structures() {
   const { db, org, books } = await feeCtx("setup");
@@ -20,11 +20,11 @@ export default async function Structures() {
   const kindName = Object.fromEntries(HEAD_KINDS);
   return (
     <div>
-      <PageHeader title="Fee heads and structures"><Link href="/fees/years" className={btnGhost}>Fee years and instalments</Link></PageHeader>
+      <PageHeader title="What fees you charge"><Link href="/fees/years" className={btnGhost}>Fee years and due dates</Link></PageHeader>
       <div className="grid items-start gap-4 xl:grid-cols-2">
-        <Section title="Fee heads" desc={books ? "Where each head goes in the books: an income account, or a liability account for deposits." : undefined}>
+        <Section title="Types of fees" desc={books ? "Where each head goes in the books: an income account, or a liability account for deposits." : undefined}>
           {(heads.data ?? []).length ? (
-            <Table head={[{ label: "Head" }, { label: "Kind" }, ...(books ? [{ label: "Account" }] : []), { label: "Tuition" }]}>
+            <Table head={[{ label: "Type of fee" }, { label: "Kind" }, ...(books ? [{ label: "Account" }] : []), { label: "Tuition" }]}>
               {(heads.data as { id: number; name: string; kind: string; is_tuition: boolean; account: { code: string; name: string } | null }[]).map((h) => (
                 <tr key={h.id}><td className={td}>{h.name}</td><td className={td}>{kindName[h.kind]}</td>{books && <td className={td}>{h.account ? `${h.account.code} ${h.account.name}` : ""}</td>}
                   <td className={td}>
@@ -40,10 +40,10 @@ export default async function Structures() {
             {books && <div className="sm:col-span-2"><label className={labelCls} htmlFor="h-acc">Account credited</label>
               <select id="h-acc" name="account_id" className={inputCls} required><option value="">Choose</option>{(accts.data ?? []).map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></div>}
             <label className="flex items-center gap-2 text-[13px] text-cx-text-2 sm:col-span-2"><input type="checkbox" name="is_tuition" /> Tuition fee (counts for the tuition fee certificate, section 80C)</label>
-            <div><Submit className={btnPrimary} pending="Adding">Add head</Submit></div>
+            <div><Submit className={btnPrimary} pending="Adding">Add type of fee</Submit></div>
           </ActionForm>
         </Section>
-        <Section title="Structures" desc={campuses.length ? "Structures of CampusTwin classes are made per academic year under Fee years and instalments. For a student who is not in CampusTwin, write the same class here and on the student." : "One per class, course or programme and year. Write the class exactly as on the student."}>
+        <Section title="Structures" desc={campuses.length ? "Structures of CampusTwin classes are made per academic year under Fee years and due dates. For a student who is not in CampusTwin, write the same class here and on the student." : "One per class, course or programme and year. Write the class exactly as on the student."}>
           {(structs.data ?? []).length ? (
             <Table head={[{ label: "Structure" }, { label: "Year" }, { label: "Applies to" }, ...(campuses.length > 1 ? [{ label: "Campus" }] : [])]}>
               {(structs.data as { id: number; name: string; fy: string; class_key: string; campus_school_id: number | null }[]).map((s) => (

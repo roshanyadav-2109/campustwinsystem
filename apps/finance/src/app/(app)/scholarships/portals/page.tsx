@@ -26,7 +26,7 @@ export default async function Portals({ searchParams }: { searchParams: Promise<
   const edit = desk.windows.find((w) => String(w.id) === sp.edit);
   return (
     <div>
-      <PageHeader title="Portal dates" sub="NSP and state portal windows: eligible students who have not applied, and applications to verify before the institute's date" />
+      <PageHeader title="Last dates" sub="NSP and state portal windows: eligible students who have not applied, and applications to verify before the institute's date" />
       <Section title="Windows" flush>
         {desk.windows.length ? (
           <Table head={[{ label: "Scheme" }, { label: "Apply by" }, { label: "Verify by" }, { label: "For" }, { label: "Eligible", right: true }, { label: "Applied", right: true }, { label: "To verify", right: true }, { label: "Not applied", right: true }, { label: "" }]}>
@@ -59,7 +59,7 @@ export default async function Portals({ searchParams }: { searchParams: Promise<
               </Table>
             ) : <Empty>Nothing to verify.</Empty>}
           </Section>
-          <Section title="Eligible, not applied" desc="They are reminded in CampusTwin 14, 7, 3 and 1 days before the last date, and on the day." flush>
+          <Section title="Can get it, not applied" desc="They are reminded in CampusTwin 14, 7, 3 and 1 days before the last date, and on the day." flush>
             {desk.notApplied.length ? (
               <Table head={[{ label: "Student" }, { label: "Phone" }]}>
                 {desk.notApplied.map((x) => <tr key={x.studentId}><td className={td}><span className="font-medium text-cx-text">{x.name}</span><span className="block text-[12px] text-cx-faint">{x.admissionNo}</span></td><td className={td}>{x.phone ?? ""}</td></tr>)}

@@ -5,7 +5,7 @@ import { PageHeader, Section, Table, td, Empty, labelCls, inputCls, btnPrimary }
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveTaxItem } from "@/app/(app)/tax-actions";
 
-export const metadata = { title: "HSN and SAC items" };
+export const metadata = { title: "Items and GST codes" };
 
 export default async function Page() {
   const { db, org, canWrite } = await requireBooks();
@@ -15,7 +15,7 @@ export default async function Page() {
   ]);
   return (
     <div>
-      <PageHeader title="HSN and SAC items" sub="Pick these on an invoice or bill to fill the code, the supply category and the usual rate. Use 4 digits up to ₹5 crore turnover, 6 above." />
+      <PageHeader title="Items and GST codes" sub="Pick these on an invoice or bill to fill the code, the supply category and the usual rate. Use 4 digits up to ₹5 crore turnover, 6 above." />
       <Section flush>
         {(items ?? []).length ? (
           <Table head={[{ label: "Item" }, { label: "HSN or SAC" }, { label: "Supply" }, { label: "Usual GST", right: true }]}>

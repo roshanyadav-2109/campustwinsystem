@@ -6,7 +6,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { addConcessionRule, addFineRule, runFines, saveFeeSettings, applyAutoConcessions } from "../actions";
 import { setNightlyFines } from "../extras-actions";
 
-export const metadata = { title: "Concessions, fines and receipts" };
+export const metadata = { title: "Discounts, fines and receipts" };
 
 export default async function Rules() {
   const { db, org, fs, caps, books, basic } = await feeCtx("setup");
@@ -28,20 +28,20 @@ export default async function Rules() {
   const fr = (fines.data ?? []) as { id: number; name: string; mode: string; amount: number; grace_days: number; cap: number | null; head: { name: string } | null }[];
   return (
     <div>
-      <PageHeader title="Concessions, fines and receipts" sub="Rules applied when fees are billed and when fines are charged" />
+      <PageHeader title="Discounts, fines and receipts" sub="Rules applied when fees are billed and when fines are charged" />
       <div className="grid items-start gap-4 xl:grid-cols-2">
-        <Section title="Concession rules" desc="Give a rule to a student from their page, or let it be given automatically. With no head ticked it covers every fee head except deposits. A yearly amount is spread over the instalments.">
+        <Section title="Discount rules" desc="Give a rule to a student from their page, or let it be given automatically. With no head ticked it covers every type of fee except deposits. A yearly amount is spread over the instalments.">
           {cr.length ? (
             <Table head={[{ label: "Rule" }, { label: "Value" }, { label: "Given" }, { label: "Approval" }]}>
               {cr.map((r) => <tr key={r.id}><td className={td}>{r.name}{r.active ? "" : " (off)"}</td><td className={td}>{ruleValue(r, headsOf(r))}</td>
                 <td className={td}>{r.auto_rule ? `Automatically: ${AUTO[r.auto_rule] ?? r.auto_rule}` : "By the office"}</td><td className={td}>{r.auto_rule ? "" : r.approval_needed ? "Needed" : "Not needed"}</td></tr>)}
             </Table>
-          ) : <Empty>No concession rules yet.</Empty>}
+          ) : <Empty>No discount rules yet.</Empty>}
           {cr.some((r) => r.auto_rule && r.active) && (
-            <ActionForm action={applyAutoConcessions} className="mt-3"><Submit className={btnGhost} pending="Giving">Give automatic concessions now</Submit></ActionForm>
+            <ActionForm action={applyAutoConcessions} className="mt-3"><Submit className={btnGhost} pending="Giving">Give automatic discounts now</Submit></ActionForm>
           )}
           <ActionForm action={addConcessionRule} reset className="mt-4 grid gap-3 sm:grid-cols-2">
-            <div><label className={labelCls} htmlFor="c-name">Name</label><input id="c-name" name="name" className={inputCls} placeholder={sibling ? "Sibling discount" : "Merit concession"} required /></div>
+            <div><label className={labelCls} htmlFor="c-name">Name</label><input id="c-name" name="name" className={inputCls} placeholder={sibling ? "Sibling discount" : "Merit discount"} required /></div>
             <div><label className={labelCls} htmlFor="c-kind">Kind</label>
               <select required id="c-kind" name="kind" className={inputCls}>{sibling && <option value="sibling">Sibling</option>}<option value="staff_ward">Staff ward</option><option value="scholarship">Scholarship</option><option value="merit">Merit</option><option value="other">Other</option></select></div>
             <div><label className={labelCls} htmlFor="c-how">Counted as</label>
@@ -72,7 +72,7 @@ export default async function Rules() {
                   </td></tr>
               ))}
             </Table>
-          ) : <Empty>No fine rules yet. First add a fee head of kind Fine under Fee heads and structures.</Empty>}
+          ) : <Empty>No fine rules yet. First add a type of fee of kind Fine under What fees you charge.</Empty>}
           {fs && (
             <ActionForm action={setNightlyFines} className="mt-3 flex flex-wrap items-center gap-3">
               <label className="flex items-center gap-2 text-[13px] text-cx-text-2">

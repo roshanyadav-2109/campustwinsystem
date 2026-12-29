@@ -49,7 +49,7 @@ export default async function Machines({ searchParams }: { searchParams: Promise
 
   return (
     <div className="max-w-[980px] space-y-4">
-      <PageHeader title="Machines" />
+      <PageHeader title="Attendance machines" />
 
       {secret && secretFor && (
         <Section title={`Settings for ${secretFor.name}`} desc="The secret is shown only now. Copy it before leaving this page.">
@@ -71,9 +71,9 @@ export default async function Machines({ searchParams }: { searchParams: Promise
         </Section>
       )}
 
-      <Section flush title="Machines">
+      <Section flush title="Attendance machines">
         {list.length ? (
-          <Table head={[{ label: "Machine" }, { label: "Make" }, { label: "Last contact" }, { label: "Last punches" }, { label: "" }]}>
+          <Table head={[{ label: "Machine" }, { label: "Make" }, { label: "Last contact" }, { label: "Last check-ins" }, { label: "" }]}>
             {list.map((m) => {
               const seen = m.last_seen_at ? now - Date.parse(m.last_seen_at) : Infinity;
               return (
@@ -117,7 +117,7 @@ export default async function Machines({ searchParams }: { searchParams: Promise
         </ActionForm>
       </Section>
 
-      <Section flush title={`Punches on ${day === todayIST() ? "today" : day}`} desc="Staff only. Student punches are in Eternity Operations.">
+      <Section flush title={`Punches on ${day === todayIST() ? "today" : day}`} desc="Staff only. Student check-ins are in Eternity Operations.">
         <form action="/attendance/machines" className="flex flex-wrap items-center gap-2 px-5 pb-3">
           <input type="date" name="d" defaultValue={day} aria-label="Day" className={inputBase} />
           <select name="dev" defaultValue={devFilter ?? ""} aria-label="Machine" className={inputBase}><option value="">Every machine</option>{list.filter((m) => m.for_staff).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
@@ -135,12 +135,12 @@ export default async function Machines({ searchParams }: { searchParams: Promise
               </tr>
             ))}
           </Table>
-        ) : <Empty>No punches.</Empty>}
+        ) : <Empty>No check-ins.</Empty>}
       </Section>
 
-      <Section flush title="Codes we do not know" desc="Choose whose code each one is. Their punches are then added to attendance.">
+      <Section flush title="Codes we do not know" desc="Choose whose code each one is. Their check-ins are then added to attendance.">
         {unknown.length ? (
-          <Table head={[{ label: "Machine code" }, { label: "Punches", right: true }, { label: "Last punch" }, { label: "Machine" }, { label: "Link to staff member" }]}>
+          <Table head={[{ label: "Machine code" }, { label: "Check-ins", right: true }, { label: "Last check-in" }, { label: "Machine" }, { label: "Link to staff member" }]}>
             {unknown.map((u) => (
               <tr key={u.code}>
                 <td className={td}><code>{u.code}</code></td>

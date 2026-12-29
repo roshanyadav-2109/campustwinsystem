@@ -29,16 +29,16 @@ export default async function PurchaseBills() {
   const unlinked = vendors.filter((v) => !v.partyId);
   return (
     <div>
-      <PageHeader title="Purchase orders" sub={ctx.booksOn ? "Orders made in Eternity Operations. The vendor's bill is a purchase bill in Bills, linked here; it is paid when its payment is posted." : "Orders made in Eternity Operations. Record the vendor's bill and mark it paid with the payment reference."} />
+      <PageHeader title="Purchase orders" sub={ctx.booksOn ? "Orders made in Eternity Operations. The supplier's bill is a purchase bill in Bills, linked here; it is paid when its payment is recorded." : "Orders made in Eternity Operations. Record the supplier's bill and mark it paid with the payment reference."} />
       {ctx.booksOn && unlinked.length > 0 && (
-        <Section title="Link vendors" desc="Say which vendor in your books each one is, or make a new one.">
+        <Section title="Link suppliers" desc="Say which supplier in your books each one is, or make a new one.">
           <div className="grid gap-3">
             {unlinked.map((v) => (
               <ActionForm key={v.vendorId} action={linkVendor} className="flex flex-wrap items-end gap-2">
                 <input type="hidden" name="vendor_id" value={v.vendorId} />
                 <div className="min-w-[200px]"><p className="text-[13.5px] font-medium text-cx-text">{v.name}</p><p className="text-[12px] text-cx-muted">{v.gstin ?? "No GSTIN"}, {v.orders} order{v.orders === 1 ? "" : "s"}</p></div>
-                <div><label className={labelCls} htmlFor={`pv-${v.vendorId}`}>Finance vendor</label>
-                  <select id={`pv-${v.vendorId}`} name="party_id" className={inputCls}><option value="">Make a new one from this vendor</option>{ps.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+                <div><label className={labelCls} htmlFor={`pv-${v.vendorId}`}>Finance supplier</label>
+                  <select id={`pv-${v.vendorId}`} name="party_id" className={inputCls}><option value="">Make a new one from this supplier</option>{ps.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
                 <Submit className={btnGhost} pending="Saving">Link</Submit>
               </ActionForm>
             ))}
@@ -48,11 +48,11 @@ export default async function PurchaseBills() {
       <div className="mt-4">
         <Section title="Orders" flush>
           {!orders.length ? <Empty>No purchase order yet. Orders are made in Eternity Operations.</Empty> : (
-            <Table head={[{ label: "Order" }, { label: "Vendor" }, { label: "Order total", right: true }, { label: "Received", right: true }, { label: "Billed", right: true }, { label: "Paid", right: true }, { label: "" }]}>
+            <Table head={[{ label: "Order" }, { label: "Supplier" }, { label: "Order total", right: true }, { label: "Received", right: true }, { label: "Billed", right: true }, { label: "Paid", right: true }, { label: "" }]}>
               {orders.map((o) => (
                 <tr key={o.poId}>
                   <td className={td}><span className="font-medium text-cx-text">{o.poNo}</span><span className="block text-[12px] text-cx-muted">{fmtDate(o.poDate)}, {PO_WORD[o.status] ?? o.status}</span></td>
-                  <td className={td}>{o.vendor}{ctx.booksOn && !o.partyId ? <span className="block text-[12px] text-cx-muted">Not linked to a Finance vendor</span> : null}</td>
+                  <td className={td}>{o.vendor}{ctx.booksOn && !o.partyId ? <span className="block text-[12px] text-cx-muted">Not linked to a Finance supplier</span> : null}</td>
                   <td className={`${td} text-right tabular-nums`}>{amt(o.total)}</td>
                   <td className={`${td} text-right tabular-nums`}>{amt(o.received)}</td>
                   <td className={`${td} text-right tabular-nums`}>{amt(o.billed, true)}</td>
@@ -61,10 +61,10 @@ export default async function PurchaseBills() {
                     {canSet && (
                       <details className="text-left"><summary className={`cursor-pointer text-[13px] ${linkCls}`}>Record a bill</summary>
                         {ctx.booksOn ? (
-                          !o.partyId ? <p className="mt-2 max-w-xs text-[13px] text-cx-muted">Link this vendor above first.</p> : (
+                          !o.partyId ? <p className="mt-2 max-w-xs text-[13px] text-cx-muted">Link this supplier above first.</p> : (
                             <ActionForm action={recordBill} reset className="mt-2 grid min-w-[300px] gap-2">
                               <input type="hidden" name="po_id" value={o.poId} /><input type="hidden" name="books" value="1" />
-                              <div><label className={labelCls} htmlFor={`vo-${o.poId}`}>Posted purchase bill of this vendor</label>
+                              <div><label className={labelCls} htmlFor={`vo-${o.poId}`}>Recorded purchase bill of this supplier</label>
                                 <select id={`vo-${o.poId}`} name="voucher_id" className={inputCls}><option value="">{free.some((v) => v.party_id === o.partyId) ? "Choose" : "None waiting"}</option>
                                   {free.filter((v) => v.party_id === o.partyId).map((v) => <option key={v.id} value={v.id}>{v.number} {v.reference ?? ""}, {fmtDate(v.date)}, {amt(v.total)}</option>)}</select></div>
                               <p className="text-[12px] text-cx-muted">Not made yet? <Link href={`/bills/new?party=${o.partyId}`} className={linkCls}>Make the bill in Bills</Link>, post it, then link it here.</p>
@@ -92,8 +92,8 @@ export default async function PurchaseBills() {
       </div>
       <div className="mt-4">
         <Section title="Bills" flush>
-          {!bills.length ? <Empty>No vendor bill is recorded against an order yet.</Empty> : (
-            <Table head={[{ label: "Bill" }, { label: "Order" }, { label: "Vendor" }, { label: "Amount", right: true }, { label: "Status" }, { label: "" }]}>
+          {!bills.length ? <Empty>No supplier bill is recorded against an order yet.</Empty> : (
+            <Table head={[{ label: "Bill" }, { label: "Order" }, { label: "Supplier" }, { label: "Amount", right: true }, { label: "Status" }, { label: "" }]}>
               {bills.map((b) => (
                 <tr key={b.id}>
                   <td className={td}><span className="font-medium text-cx-text">{b.billNo}</span><span className="block text-[12px] text-cx-muted">{fmtDate(b.billDate)}{b.voucherNumber ? `, Finance bill ${b.voucherNumber}` : ""}</span></td>
@@ -104,7 +104,7 @@ export default async function PurchaseBills() {
                     {canSet && !b.paid && !b.voucherId && (
                       <ActionForm action={markPaid} className="inline-flex flex-wrap items-end justify-end gap-1">
                         <input type="hidden" name="id" value={b.id} />
-                        <input name="reference" placeholder="Cheque, UTR or voucher no" aria-label="Payment reference" maxLength={80} className={`${inputCls} !w-44`} required />
+                        <input name="reference" placeholder="Cheque, UTR or entry no" aria-label="Payment reference" maxLength={80} className={`${inputCls} !w-44`} required />
                         <input required type="date" name="paid_on" defaultValue={todayIST()} max={todayIST()} aria-label="Paid on" className={`${inputCls} !w-36`} />
                         <Submit className={btnGhost} pending="Saving">Mark paid</Submit>
                       </ActionForm>

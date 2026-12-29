@@ -9,7 +9,7 @@ import { saveAccountExtras } from "../ledger-actions";
 import { loose } from "@/lib/loose";
 import { dimensions } from "@/lib/ledger";
 
-export const metadata = { title: "Chart of accounts" };
+export const metadata = { title: "List of accounts" };
 
 type Acc = { id: number; code: string; name: string; root_type: string; account_type: string | null; parent_id: number | null; is_group: boolean; active: boolean };
 const TYPE_LABEL: Record<string, string> = { bank: "Bank", cash: "Cash", receivable: "Receivable", payable: "Payable", tax: "Tax", fixed_asset: "Fixed asset", round_off: "Round off" };
@@ -66,7 +66,7 @@ export default async function Accounts({ searchParams }: { searchParams: Promise
 
   return (
     <div>
-      <PageHeader title="Chart of accounts" sub={`Balances as of today; income and expenses for ${fy.label}`} />
+      <PageHeader title="List of accounts" sub={`Balances as of today; income and expenses for ${fy.label}`} />
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Section flush>
           <div className="overflow-x-auto">
@@ -80,7 +80,7 @@ export default async function Accounts({ searchParams }: { searchParams: Promise
         </Section>
         <div className="space-y-4">
         {canWrite && editing && ex && (
-          <Section title={`Details of ${editing.name}`} desc="Bank details, the Tally group used when exporting, and whether every entry needs a cost centre.">
+          <Section title={`Details of ${editing.name}`} desc="Bank details, the Tally group used when exporting, and whether every entry needs a department.">
             <ActionForm action={saveAccountExtras} className="space-y-3">
               <input type="hidden" name="id" value={editing.id} />
               {editing.account_type === "bank" && (
@@ -94,7 +94,7 @@ export default async function Accounts({ searchParams }: { searchParams: Promise
                 <div><label htmlFor="fund_id" className={labelCls}>Belongs to fund (optional)</label>
                   <select id="fund_id" name="fund_id" defaultValue={ex.fund_id ?? ""} className={inputCls}><option value="">None</option>{dims.funds.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></div>
               )}
-              <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2"><input type="checkbox" name="cost_centre_required" defaultChecked={!!ex.cost_centre_required} className="h-4 w-4 accent-cx-text" /> Every entry needs a cost centre</label>
+              <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2"><input type="checkbox" name="cost_centre_required" defaultChecked={!!ex.cost_centre_required} className="h-4 w-4 accent-cx-text" /> Every entry needs a department</label>
               <Submit className={btnPrimary} pending="Saving">Save details</Submit>
             </ActionForm>
           </Section>

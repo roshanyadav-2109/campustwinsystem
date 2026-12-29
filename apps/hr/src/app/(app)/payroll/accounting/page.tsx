@@ -6,7 +6,7 @@ import { PageHeader, Section, Table, Empty, td, inputCls, labelCls, btnPrimary, 
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveAccounting, postToZoho, testZoho, disconnectZoho } from "./actions";
 
-export const metadata = { title: "Accounts link" };
+export const metadata = { title: "Link to accounts" };
 export const dynamic = "force-dynamic";
 
 type Key = { key: string; side: string; ledger: string; mapped: boolean };
@@ -51,7 +51,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
   );
   return (
     <div className="space-y-4">
-      <PageHeader title="Accounts link" />
+      <PageHeader title="Link to accounts" />
       {sp.zoho && <p role="status" className="rounded-[10px] border border-cx-line bg-cx-card px-5 py-3 text-[13.5px] text-cx-text-2">{MSG[sp.zoho] ?? "Done."}</p>}
 
       <Section title="Your accounting software and ledger names" desc="Type ledger names exactly as in your books. Left blank, the grey name is used.">
@@ -61,11 +61,11 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
               <select required id="target" name="target" defaultValue={s.target} className={inputCls}>{TARGETS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
             <div><label className={labelCls} htmlFor="company">Company name in Tally</label>
               <input id="company" name="company" defaultValue={s.company_name ?? ""} maxLength={150} className={inputCls} placeholder="As shown in Tally" /></div>
-            <div><label className={labelCls} htmlFor="voucher_type">Tally voucher type</label>
+            <div><label className={labelCls} htmlFor="voucher_type">Tally entry type</label>
               <select required id="voucher_type" name="voucher_type" defaultValue={s.voucher_type} className={inputCls}><option>Journal</option><option>Payroll</option></select></div>
-            <div><label className={labelCls} htmlFor="cost_centre_by">Cost centre</label>
+            <div><label className={labelCls} htmlFor="cost_centre_by">Department</label>
               <select required id="cost_centre_by" name="cost_centre_by" defaultValue={s.cost_centre_by} className={inputCls}><option value="none">None</option><option value="department">By department</option><option value="location">By location</option></select></div>
-            <label className="flex items-center gap-2 pt-6 text-[13.5px] text-cx-text-2"><input type="checkbox" name="create_masters" defaultChecked={s.create_masters} /> Tally: also create ledgers and cost centres that are missing</label>
+            <label className="flex items-center gap-2 pt-6 text-[13.5px] text-cx-text-2"><input type="checkbox" name="create_masters" defaultChecked={s.create_masters} /> Tally: also create ledgers and departments that are missing</label>
             <label className="flex items-center gap-2 pt-6 text-[13.5px] text-cx-text-2"><input type="checkbox" name="post_payment" defaultChecked={s.post_payment} /> Also make the payment entry (net salary payable to bank) once a run is paid</label>
           </div>
           <div className="overflow-x-auto">

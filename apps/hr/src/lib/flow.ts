@@ -1,23 +1,23 @@
 // Labels and small helpers for claims, loans, exits and settlements (phase 5). Safe to import anywhere.
 export const CLAIM_STATUS: Record<string, string> = {
-  draft: "Draft", submitted: "Waiting for approval", review: "Waiting for HR review", approved: "Approved", rejected: "Declined",
-  cancelled: "Cancelled", queued: "Going with salary", settled: "Paid in final settlement",
+  draft: "Draft", submitted: "Waiting for approval", review: "Waiting for HR review", approved: "Approved", rejected: "Rejected",
+  cancelled: "Cancelled", queued: "Going with salary", settled: "Paid with final payment",
 };
-export const PAY_STATE: Record<string, string> = { waiting: "Waiting for salary", in_run: "Going with salary", approved: "Salary approved", paid: "Paid", settled: "Final settlement" };
+export const PAY_STATE: Record<string, string> = { waiting: "Waiting for salary", in_run: "Going with salary", approved: "Salary approved", paid: "Paid", settled: "Final payment" };
 export const claimTone = (s: string): "ok" | "warn" | "bad" | "off" =>
   s === "approved" || s === "queued" || s === "settled" ? "ok" : s === "rejected" ? "bad" : s === "submitted" || s === "review" ? "warn" : "off";
 
 export const LOAN_STATUS: Record<string, string> = {
-  requested: "Waiting for approval", active: "Being paid back", closed: "Paid back", foreclosed: "Closed early", rejected: "Refused", cancelled: "Cancelled",
+  requested: "Waiting for approval", active: "Being paid back", closed: "Paid back", foreclosed: "Closed early", rejected: "Rejected", cancelled: "Cancelled",
 };
 export const INSTALMENT_STATE: Record<string, string> = { scheduled: "To come", in_run: "Going with salary", recovered: "Paid", cancelled: "Cancelled" };
 
 export const SEP_KIND: [string, string][] = [
-  ["resignation", "Resignation"], ["termination", "Termination"], ["retirement", "Retirement"], ["contract_end", "End of contract"], ["death", "Death"], ["other", "Other"],
+  ["resignation", "Resigned"], ["termination", "Asked to leave"], ["retirement", "Retired"], ["contract_end", "End of contract"], ["death", "Death"], ["other", "Other"],
 ];
 export const sepKindLabel = (k: string) => SEP_KIND.find(([v]) => v === k)?.[1] ?? k;
 export const SEP_STATUS: Record<string, string> = {
-  submitted: "Waiting for HR", accepted: "On notice", completed: "Left", withdrawn: "Withdrawn", rejected: "Not accepted",
+  submitted: "Waiting for HR", accepted: "Leaving soon", completed: "Left", withdrawn: "Withdrawn", rejected: "Not accepted",
 };
 export const FF_STATUS: Record<string, string> = {
   not_started: "Not started", draft: "Being prepared", submitted: "Waiting for approval", approved: "Approved", paid: "Paid",

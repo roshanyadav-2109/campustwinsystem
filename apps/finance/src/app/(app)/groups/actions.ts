@@ -15,13 +15,13 @@ export async function createGroup(_: ActionResult, f: FormData): Promise<ActionR
 export async function addMember(_: ActionResult, f: FormData): Promise<ActionResult> {
   const g = idOf(str(f, "group_id")), m = uuid(str(f, "member"));
   if (!g || !m) return { error: "Choose the organisation to add." };
-  return rpc("group_add_member", { p_group: g, p_member: m, p_label: str(f, "label") || null }, "Entity added to the group.", `/groups/${g}`);
+  return rpc("group_add_member", { p_group: g, p_member: m, p_label: str(f, "label") || null }, "Institution added to the group.", `/groups/${g}`);
 }
 
 export async function removeMember(_: ActionResult, f: FormData): Promise<ActionResult> {
   const g = idOf(str(f, "group_id")), m = uuid(str(f, "member"));
-  if (!g || !m) return { error: "Unknown entity." };
-  return rpc("group_remove_member", { p_group: g, p_member: m }, "Entity removed from the group.", `/groups/${g}`);
+  if (!g || !m) return { error: "Unknown institution." };
+  return rpc("group_remove_member", { p_group: g, p_member: m }, "Institution removed from the group.", `/groups/${g}`);
 }
 
 export async function grantGroup(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -44,6 +44,6 @@ export async function tagAccount(_: ActionResult, f: FormData): Promise<ActionRe
 
 export async function pushChart(_: ActionResult, f: FormData): Promise<ActionResult> {
   const g = idOf(str(f, "group_id")), s = uuid(str(f, "source"));
-  if (!g || !s) return { error: "Choose the entity whose chart to copy." };
+  if (!g || !s) return { error: "Choose the institution whose chart to copy." };
   return rpc("group_push_chart", { p_group: g, p_source: s }, (d) => `Chart copied (version ${d?.version}): ${d?.added} accounts added${d?.skipped?.length ? `, ${d.skipped.length} entities skipped (you are not their finance head)` : ""}.`, `/groups/${g}?view=people`);
 }

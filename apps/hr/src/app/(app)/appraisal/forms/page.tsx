@@ -5,7 +5,7 @@ import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, 
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveForm } from "../actions";
 
-export const metadata = { title: "Appraisal forms" };
+export const metadata = { title: "Review forms" };
 
 type Item = { title: string; detail: string | null; weight: number };
 const STARTERS: Record<string, { name: string; items: Item[] }> = {
@@ -43,8 +43,8 @@ export default async function Forms({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <div className="max-w-[960px]">
-      <PageHeader title="Appraisal forms">
-        <Link href="/appraisal" className={btnGhost}>Appraisal</Link>
+      <PageHeader title="Review forms">
+        <Link href="/appraisal" className={btnGhost}>Review</Link>
         <Link href="/appraisal/forms?start=teaching" className={btnGhost}>Start a teaching form</Link>
         <Link href="/appraisal/forms?start=staff" className={btnGhost}>Start a non-teaching form</Link>
       </PageHeader>
@@ -64,7 +64,7 @@ export default async function Forms({ searchParams }: { searchParams: Promise<{ 
                 );
               })}
             </Table>
-          ) : <Empty>No appraisal form yet.</Empty>}
+          ) : <Empty>No review form yet.</Empty>}
         </Section>
 
         <Section title={editing ? "Edit form" : "New form"}>

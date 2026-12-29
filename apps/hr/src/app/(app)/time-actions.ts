@@ -60,7 +60,7 @@ export async function requestCompOff(_: ActionResult, f: FormData): Promise<Acti
   const days = Number(str(f, "days") || "1");
   if (!isDay(day)) return { error: "Choose the day you worked." };
   const { error } = await db.rpc("request_comp_off", { p_org: org.id, p_day: day, p_days: days, p_reason: str(f, "reason") });
-  return error ? fail(error) : done("Comp-off request sent.");
+  return error ? fail(error) : done("Day off for extra work request sent.");
 }
 
 export async function cancelCompOff(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -302,7 +302,7 @@ export async function saveLeaveType(_: ActionResult, f: FormData): Promise<Actio
   if (startMonth < 1 || startMonth > 12) return { error: "Choose the month the leave year starts." };
   if (cap !== null && (cap < 0 || cap > 366)) return { error: "The carry-forward limit must be 0 to 366 days." };
   const expiry = intOrNull(str(f, "comp_off_expiry_days"));
-  if (expiry !== null && (expiry < 1 || expiry > 730)) return { error: "Comp-off can last 1 to 730 days. Leave it empty if it never ends." };
+  if (expiry !== null && (expiry < 1 || expiry > 730)) return { error: "Day off for extra work can last 1 to 730 days. Leave it empty if it never ends." };
   const employment = f.getAll("only_employment").map(String).filter(Boolean);
   const row = {
     code, name, annual_quota: quota, is_paid: paid, allow_negative: f.get("allow_negative") === "on" || !paid,
@@ -330,10 +330,10 @@ export async function runAccrual(): Promise<ActionResult> {
 
 export async function expireCompOff(): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only the HR office can expire comp-off." };
+  if (!isAdmin) return { error: "Only the HR office can expire day off for extra work." };
   const { data, error } = await loose(db).rpc("expire_comp_off", { p_org: org.id });
   if (error) return fail(error);
-  return done(data ? `${data} old comp-off day${data === 1 ? "" : "s"} taken off.` : "No comp-off is too old.");
+  return done(data ? `${data} old comp-off day${data === 1 ? "" : "s"} taken off.` : "No day off for extra work is too old.");
 }
 
 export async function closeLeaveYear(_: ActionResult, f: FormData): Promise<ActionResult> {

@@ -61,7 +61,7 @@ export default async function ExportPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Export" sub="Send your vouchers to TallyPrime or Zoho Books, or take all your data with you." />
+      <PageHeader title="Download everything" sub="Send your vouchers to TallyPrime or Zoho Books, or take all your data with you." />
       {sp.error && <p role="alert" className="rounded-md border border-cx-line bg-cx-card px-3 py-2 text-[13.5px] text-cx-bad">{sp.error}</p>}
 
       {ov && (
@@ -157,9 +157,9 @@ export default async function ExportPage({ searchParams }: { searchParams: Promi
       )}
 
       {ov && (
-        <Section flush title="Earlier exports">
+        <Section flush title="Earlier downloads">
           {ov.history.length ? (
-            <Table head={[{ label: "When" }, { label: "To" }, { label: "What" }, { label: "Vouchers", right: true }, { label: "By" }, { label: "File (SHA-256)" }]}>
+            <Table head={[{ label: "When" }, { label: "To" }, { label: "What" }, { label: "Entries", right: true }, { label: "By" }, { label: "File (SHA-256)" }]}>
               {ov.history.map((h) => (
                 <tr key={h.id}>
                   <td className={td}>{fmtDate(h.at.slice(0, 10))} <span className="text-[12px] text-cx-faint">{new Date(h.at).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })}</span></td>

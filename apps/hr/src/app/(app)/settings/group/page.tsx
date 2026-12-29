@@ -2,7 +2,7 @@
 import { requireAdmin } from "@/lib/context";
 import { GroupSettings, type GroupSettingsData } from "@/components/group-settings";
 
-export const metadata = { title: "Group of institutions" };
+export const metadata = { title: "All your institutions" };
 
 // Trust group of the head office (0880): campuses, their links to HR / Desk / Operations, and who sees group figures.
 export default async function GroupSettingsPage({ searchParams }: { searchParams: Promise<{ g?: string }> }) {

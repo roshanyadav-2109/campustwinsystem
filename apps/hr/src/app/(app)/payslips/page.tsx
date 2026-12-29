@@ -19,7 +19,7 @@ export default async function MyPayslips() {
       <PageHeader title="My payslips" />
       <Section flush>
         {rows.length ? (
-          <Table head={[{ label: "Month" }, { label: "Gross", right: true }, { label: "Net pay", right: true }, { label: "" }]}>
+          <Table head={[{ label: "Month" }, { label: "Before cuts", right: true }, { label: "Take-home pay", right: true }, { label: "" }]}>
             {rows.map((r) => (
               <tr key={r.payslip_id}>
                 <td className={td}>{monthLabel(r.month)}</td>

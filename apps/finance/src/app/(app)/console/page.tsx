@@ -24,7 +24,7 @@ export default async function Customers() {
       right={<ActionForm action={raiseAll} className="flex items-center gap-2">
         <label htmlFor="ra-month" className="sr-only">Month</label>
         <input id="ra-month" name="month" type="month" defaultValue={month} className={`${inputBase} w-auto`} />
-        <Submit className={btnGhost} pending="Raising">Raise all invoices</Submit>
+        <Submit className={btnGhost} pending="Raising">Make all invoices</Submit>
       </ActionForm>}>
       {rows.length ? (
         <Table head={[{ label: "Organisation" }, { label: "Status" }, { label: "Plan" }, { label: "People", right: true }, { label: "Actions" }]}>
@@ -62,9 +62,9 @@ export default async function Customers() {
                     <Submit className={btnGhost} pending="Raising">Invoice {month}</Submit>
                   </ActionForm>
                   {r.status === "paused" ? (
-                    <ActionForm action={reactivateOrg}><input type="hidden" name="org" value={r.org_id} /><Submit className={btnGhost} pending="Reactivating">Reactivate</Submit></ActionForm>
+                    <ActionForm action={reactivateOrg}><input type="hidden" name="org" value={r.org_id} /><Submit className={btnGhost} pending="Reactivating">Turn on again</Submit></ActionForm>
                   ) : (
-                    <ActionForm action={suspendOrg}><input type="hidden" name="org" value={r.org_id} /><Submit className={btnQuiet} pending="Suspending">Suspend</Submit></ActionForm>
+                    <ActionForm action={suspendOrg}><input type="hidden" name="org" value={r.org_id} /><Submit className={btnQuiet} pending="Suspending">Pause</Submit></ActionForm>
                   )}
                 </div>
               </td>

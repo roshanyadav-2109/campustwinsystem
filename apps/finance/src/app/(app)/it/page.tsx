@@ -16,11 +16,11 @@ export default async function ItHome() {
   const cards: { href: string; title: string; text: string }[] = [
     { href: "/it/issues", title: "Issues", text: issues.missing ? "Problems across your institution's products. Not available yet." : open ? `${open} ${open === 1 ? "problem needs" : "problems need"} a look.` : "Nothing needs a look right now." },
     { href: "/settings/roles", title: "People and roles", text: "Give and remove Finance roles. A Finance Head or an Approver is made by the account owner." },
-    { href: "/it/sign-in-help", title: "Sign-in help", text: "Set-password links, 2-step resets and signed-in devices." },
-    { href: "/settings/developer", title: "API keys and webhooks", text: "Keys for your own software, and addresses Finance sends events to." },
-    { href: "/it/gateways", title: "Payment gateway setup", text: "Gateway keys, test or live mode, the webhook secret and a connection test." },
-    { href: "/settings/campuses", title: "Campus links", text: "Which Finance organisation each campus uses. The main admin approves changes." },
-    { href: "/it/tickets", title: "Tickets to Eternity", text: "Ask Eternity for help and follow the replies." },
+    { href: "/it/sign-in-help", title: "Help someone sign in", text: "Set-password links, 2-step resets and signed-in devices." },
+    { href: "/settings/developer", title: "Connect other software", text: "Keys for your own software, and addresses Finance sends events to." },
+    { href: "/it/gateways", title: "Set up online payment", text: "Gateway keys, test or live mode, the webhook secret and a connection test." },
+    { href: "/settings/campuses", title: "Link campuses", text: "Which Finance organisation each campus uses. The main admin approves changes." },
+    { href: "/it/tickets", title: "Ask Eternity for help", text: "Ask Eternity for help and follow the replies." },
   ];
   return (
     <div className="max-w-[960px]">

@@ -21,8 +21,8 @@ export async function ContraList({ searchParams }: { searchParams: Promise<Sp> }
   const list = (rows ?? []) as { id: number; number: string | null; date: string; amount: string; status: string; reference: string | null; src: { name: string } | null; dst: { name: string } | null }[];
   return (
     <div>
-      <PageHeader title="Contra" sub="Cash to bank, bank to cash, bank to bank">
-        {canWrite && <Link href="/contra/new" className={btnPrimary}>New contra</Link>}
+      <PageHeader title="Move cash and bank" sub="Cash to bank, bank to cash, bank to bank">
+        {canWrite && <Link href="/contra/new" className={btnPrimary}>New transfer</Link>}
       </PageHeader>
       <Section flush>
         {list.length ? (
@@ -35,7 +35,7 @@ export async function ContraList({ searchParams }: { searchParams: Promise<Sp> }
               </tr>
             ))}
           </Table>
-        ) : <Empty>No contra entries yet.</Empty>}
+        ) : <Empty>No transfer entries yet.</Empty>}
         {(count ?? 0) > PAGE && (
           <div className="flex items-center justify-between border-t border-cx-line px-5 py-2.5 text-[13px] text-cx-muted">
             <span>{(page - 1) * PAGE + 1} to {Math.min(page * PAGE, count ?? 0)} of {count}</span>
@@ -63,9 +63,9 @@ export async function NewContra() {
   const c = await contraChoices(db, org.id);
   return (
     <div>
-      <PageHeader title="New contra" />
+      <PageHeader title="New transfer" />
       {c.cashAccounts.length < 2
-        ? <Section><p className="text-[14px] text-cx-text-2">A contra needs two bank or cash accounts. Add them in the <Link href="/accounts" className={linkCls}>chart of accounts</Link>.</p></Section>
+        ? <Section><p className="text-[14px] text-cx-text-2">A transfer needs two bank or cash accounts. Add them in the <Link href="/accounts" className={linkCls}>chart of accounts</Link>.</p></Section>
         : <Section><ContraForm action={saveContra} initial={{ date: todayIST() }} cashAccounts={c.cashAccounts} costCentres={c.costCentres} funds={c.funds} /></Section>}
     </div>
   );
@@ -97,7 +97,7 @@ export async function NotesList({ searchParams }: { searchParams: Promise<Sp & {
   const origNo = new Map(((origs ?? []) as { id: number; number: string }[]).map((o) => [o.id, o.number]));
   return (
     <div>
-      <PageHeader title="Credit and debit notes" sub="Corrections to invoices and bills">
+      <PageHeader title="Bill corrections" sub="Corrections to invoices and bills">
         {canWrite && <><Link href="/notes/new?kind=credit" className={btnPrimary}>New credit note</Link><Link href="/notes/new?kind=debit" className={btnGhost}>New debit note</Link></>}
       </PageHeader>
       <div className="mb-3 flex gap-1 border-b border-cx-line">
@@ -156,9 +156,9 @@ export async function NewNote({ searchParams }: { searchParams: Promise<{ kind?:
   const initial: NoteInitial = { date: todayIST(), party_id: Number(sp.party) || null, original_id: Number(sp.original) || null };
   return (
     <div>
-      <PageHeader title={kind === "credit_note" ? "New credit note" : "New debit note"} sub={kind === "credit_note" ? "Reduces what a customer owes you" : "Reduces what you owe a vendor"} />
+      <PageHeader title={kind === "credit_note" ? "New credit note" : "New debit note"} sub={kind === "credit_note" ? "Reduces what a customer owes you" : "Reduces what you owe a supplier"} />
       {!c.parties.length
-        ? <Section><p className="text-[14px] text-cx-text-2">Add a {kind === "credit_note" ? "customer" : "vendor"} first, under <Link href="/parties" className={linkCls}>Customers and vendors</Link>.</p></Section>
+        ? <Section><p className="text-[14px] text-cx-text-2">Add a {kind === "credit_note" ? "customer" : "vendor"} first, under <Link href="/parties" className={linkCls}>Customers and suppliers</Link>.</p></Section>
         : <Section><NoteForm kind={kind} action={saveNote} initial={initial} {...c} /></Section>}
     </div>
   );

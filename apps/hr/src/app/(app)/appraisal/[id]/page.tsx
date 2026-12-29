@@ -8,7 +8,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { calibrateReview, issueAppraisalLetters, setCycleStage, setReviewers, startReviews } from "../actions";
 import { CycleForm } from "../cycle-form";
 
-export const metadata = { title: "Appraisal cycle" };
+export const metadata = { title: "Review cycle" };
 
 type Rv = {
   id: number; employee_id: number; reviewer_id: number | null; reviewer2_id: number | null; status: string; self_rating: number | null; self_at: string | null;
@@ -44,7 +44,7 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
   return (
     <div>
       <PageHeader show title={c.name} sub={<>Stage: <Status tone={c.stage === "closed" ? "off" : "ok"}>{CYCLE_LABEL[c.stage]}</Status></>}>
-        <Link href="/appraisal" className={btnGhost}>All appraisals</Link>
+        <Link href="/appraisal" className={btnGhost}>All reviews</Link>
         {c.stage !== "closed" && <ActionForm action={startReviews}><input type="hidden" name="id" value={c.id} /><Submit className={btnGhost} pending="Adding">Add staff</Submit></ActionForm>}
         {next && (
           <ActionForm action={setCycleStage}>
@@ -113,7 +113,7 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
                 </li>
               ))}
             </ul>
-          ) : <Empty>Nobody is in this appraisal yet. Press Add staff.</Empty>}
+          ) : <Empty>Nobody is in this review yet. Press Add staff.</Empty>}
         </Section>
       </div>
 
@@ -127,13 +127,13 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
                 <Submit className={btnPrimary} pending="Making letters">Make the letters</Submit>
                 <span className="pb-2 text-[13px] text-cx-muted">{rows.filter((r) => r.letter_id).length} made so far</span>
               </ActionForm>
-            ) : <p className="text-[13.5px] text-cx-muted">There is no appraisal letter yet. Add the standard letters in Hiring settings.</p>}
+            ) : <p className="text-[13.5px] text-cx-muted">There is no review letter yet. Add the standard letters in Hiring settings.</p>}
           </Section>
         </div>
       )}
 
       {c.stage !== "closed" && (
-        <div className="mt-4"><Section title="Appraisal settings"><CycleForm c={c} forms={(forms ?? []) as { id: number; name: string }[]} /></Section></div>
+        <div className="mt-4"><Section title="Review settings"><CycleForm c={c} forms={(forms ?? []) as { id: number; name: string }[]} /></Section></div>
       )}
     </div>
   );

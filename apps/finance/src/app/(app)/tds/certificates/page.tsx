@@ -5,7 +5,7 @@ import { tyNow, tyLabel } from "@/lib/tax";
 import { PageHeader, Section, Table, td, Empty, inputBase, btnGhost } from "@/components/ui";
 import { PrintButton } from "@/components/print-button";
 
-export const metadata = { title: "TDS statements" };
+export const metadata = { title: "TDS certificates" };
 
 type Cert = { deductor: { name: string | null; tan: string | null; pan: string | null }; deductee: { name: string; pan: string | null; address: string | null };
   tax_year: number; rows: { quarter: number; section_code: string; credit_date: string; amount_paid: number; rate: number; tds: number; bsr: string | null; serial: string | null; deposit_date: string | null }[] };
@@ -22,10 +22,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   const cert = party ? ((await l.rpc("tds_certificate_data", { p_org: org.id, p_ty: ty, p_party: party })).data as Cert | null) : null;
   return (
     <div className="space-y-6">
-      <PageHeader title="TDS statements" sub="A summary of the tax you deducted from one person in a year, to hand over until the official certificate is available on TRACES after the return is processed.">
+      <PageHeader title="TDS certificates" sub="A summary of the tax you deducted from one person in a year, to hand over until the official certificate is available on TRACES after the return is processed.">
         <form className="flex items-center gap-2 print:hidden">
           <select name="ty" defaultValue={String(ty)} aria-label="Year" className={`${inputBase} w-auto`}>{[now.ty, now.ty - 1, now.ty - 2].map((y) => <option key={y} value={y}>{tyLabel(y)}</option>)}</select>
-          <select name="party" defaultValue={party ? String(party) : ""} aria-label="Payee" className={`${inputBase} w-auto`}><option value="">Choose a payee</option>{people.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select>
+          <select name="party" defaultValue={party ? String(party) : ""} aria-label="Paid to" className={`${inputBase} w-auto`}><option value="">Choose a payee</option>{people.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select>
           <button className={btnGhost}>Show</button>{cert && <PrintButton />}
         </form>
       </PageHeader>

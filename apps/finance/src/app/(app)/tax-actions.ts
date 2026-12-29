@@ -161,7 +161,7 @@ export async function recordChallan(_: ActionResult, f: FormData): Promise<Actio
   });
   if (error) return { error: friendly(error.message) };
   if (data?.approval_id) return done("The challan waits for a second person to approve it. After that, record it again.", "/tds/challans");
-  return done("Challan recorded and the bank entry posted.", "/tds/challans");
+  return done("Challan recorded and the bank entry recorded.", "/tds/challans");
 }
 
 export async function cancelChallan(_: ActionResult, f: FormData): Promise<ActionResult> {

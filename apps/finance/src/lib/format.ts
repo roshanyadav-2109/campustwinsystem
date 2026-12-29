@@ -32,15 +32,15 @@ export function fyOf(day: string): { label: string; start: string; end: string }
 }
 
 export const KIND_LABEL: Record<string, string> = {
-  sales_invoice: "Invoice", purchase_bill: "Bill", receipt: "Receipt", payment: "Payment", journal: "Journal",
-  contra: "Contra", credit_note: "Credit note", debit_note: "Debit note", opening: "Opening balances", closing: "Year close",
+  sales_invoice: "Invoice", purchase_bill: "Bill", receipt: "Receipt", payment: "Payment", journal: "Adjustment",
+  contra: "Transfer", credit_note: "Credit note", debit_note: "Debit note", opening: "Starting balances", closing: "Year close",
 };
 export const KIND_PATH: Record<string, string> = {
   sales_invoice: "/invoices", purchase_bill: "/bills", receipt: "/receipts", payment: "/payments", journal: "/journal",
   contra: "/contra", credit_note: "/notes", debit_note: "/notes", opening: "/opening", closing: "/year-close",
 };
 export const ROOT_LABEL: Record<string, string> = {
-  asset: "Assets", liability: "Liabilities", equity: "Equity", income: "Income", expense: "Expenses",
+  asset: "What you own", liability: "What you owe", equity: "Your own money", income: "Income", expense: "Expenses",
 };
 export const GST_RATES = [0, 5, 12, 18, 28] as const;
 
@@ -59,7 +59,7 @@ export const stateName = (code: string | null | undefined) => STATES.find(([c]) 
 // Database errors arrive as text; show the readable part, never internals.
 export function friendly(message: string | undefined | null): string {
   if (!message) return "Something went wrong. Please try again.";
-  if (/party_org_id_name_key/.test(message)) return "A customer or vendor with this name already exists.";
+  if (/party_org_id_name_key/.test(message)) return "A customer or supplier with this name already exists.";
   if (/account_org_id_code_key/.test(message)) return "An account with this code already exists.";
   if (/voucher_item_voucher_id_line_no_key|journal_line_voucher_id_line_no_key/.test(message)) return "Two lines have the same number.";
   if (/allocation_voucher_id_against_id_key/.test(message)) return "The same invoice is matched twice.";

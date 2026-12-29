@@ -18,7 +18,7 @@ export default async function Government({ searchParams }: { searchParams: Promi
       <PageHeader title="Government scholarships" sub="The portal application id (NSP or a state portal) and where it stands, with the history. Students of a linked CampusTwin campus see it there." />
       <Section title="Records" flush>
         {desk.govt.length ? (
-          <Table head={[{ label: "Student" }, { label: "Portal" }, { label: "Application id" }, { label: "Year" }, { label: "Status" }, { label: "Sanctioned", right: true }, { label: "Credited" }, { label: "" }]}>
+          <Table head={[{ label: "Student" }, { label: "Portal" }, { label: "Application id" }, { label: "Year" }, { label: "Status" }, { label: "Approved", right: true }, { label: "Credited" }, { label: "" }]}>
             {desk.govt.map((g) => (
               <tr key={g.id} className="align-top">
                 <td className={td}><span className="font-medium text-cx-text">{g.name}</span><span className="block text-[12px] text-cx-faint">{g.admissionNo}</span></td>

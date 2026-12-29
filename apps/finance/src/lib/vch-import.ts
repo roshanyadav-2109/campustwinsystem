@@ -6,10 +6,10 @@ export type Format = "busy" | "marg" | "zoho" | "generic";
 
 export type Field = { key: string; label: string; need?: Layout[]; hint?: string };
 export const FIELDS: Field[] = [
-  { key: "type", label: "Voucher type", hint: "Journal, Receipt, Sales, Purchase, Credit note ..." },
-  { key: "number", label: "Voucher or invoice number", need: ["lines", "docs"] },
+  { key: "type", label: "Entry type", hint: "Journal, Receipt, Sales, Purchase, Credit note ..." },
+  { key: "number", label: "Entry or invoice number", need: ["lines", "docs"] },
   { key: "date", label: "Date", need: ["lines", "docs"] },
-  { key: "party", label: "Customer or vendor name", need: ["docs"] },
+  { key: "party", label: "Customer or supplier name", need: ["docs"] },
   { key: "ledger", label: "Ledger (account) name or code", need: ["lines"] },
   { key: "debit", label: "Debit" },
   { key: "credit", label: "Credit" },
@@ -22,7 +22,7 @@ export const FIELDS: Field[] = [
   { key: "igst", label: "IGST amount" },
   { key: "total", label: "Total (checked against taxable value plus tax)" },
   { key: "account", label: "Income or expense account (invoice lines)" },
-  { key: "narration", label: "Narration" },
+  { key: "narration", label: "Note" },
   { key: "reference", label: "Reference" },
   { key: "memo", label: "Line description" },
   { key: "gstin", label: "GSTIN of the party" },
@@ -69,10 +69,10 @@ const BY_FORMAT: Record<Format, Record<string, string[]>> = {
 export const LAYOUT_OF: Record<Format, Layout> = { busy: "lines", marg: "docs", zoho: "docs", generic: "lines" };
 export const FORMAT_LABEL: Record<Format, string> = { busy: "Busy", marg: "Marg ERP", zoho: "Zoho Books", generic: "Generic template" };
 export const FORMAT_HELP: Record<Format, string> = {
-  busy: "Busy: Display, Day Book (or Voucher Register) exported to Excel or CSV, one row per ledger line. Each voucher becomes a journal.",
+  busy: "Busy: Display, Day Book (or Entry Register) exported to Excel or CSV, one row per ledger line. Each entry becomes a journal.",
   marg: "Marg ERP: Sales Register or Purchase Register exported to Excel or CSV, one row per invoice. Choose whether they are sales or purchases below.",
   zoho: "Zoho Books: Invoices, Bills or Credit Notes exported as CSV (Export, All columns). One row per item line is fine; rows with the same number are one document.",
-  generic: "Our template: one row per ledger line (type, number, date, ledger, debit, credit, narration), or per invoice line. Download it below.",
+  generic: "Our template: one row per ledger line (type, number, date, ledger, debit, credit, note), or per invoice line. Download it below.",
 };
 
 // Guess the map for a header row. Returns field key -> column index (or -1).

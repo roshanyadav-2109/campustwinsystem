@@ -25,7 +25,7 @@ export function OpeningForm({ lk, reqs, o }: { lk: Lk; reqs: { id: number; title
           </select></div>
         <div><label htmlFor={`d-${k}`} className={labelCls}>Department</label>
           <select id={`d-${k}`} name="department_id" defaultValue={o?.department_id ?? ""} className={inputCls}><option value="">Any</option>{lk.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
-        <div><label htmlFor={`g-${k}`} className={labelCls}>Designation</label>
+        <div><label htmlFor={`g-${k}`} className={labelCls}>Job title</label>
           <select id={`g-${k}`} name="designation_id" defaultValue={o?.designation_id ?? ""} className={inputCls}><option value="">Any</option>{lk.designations.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
         <div><label htmlFor={`l-${k}`} className={labelCls}>Location</label>
           <select id={`l-${k}`} name="location_id" defaultValue={o?.location_id ?? ""} className={inputCls}><option value="">Any</option>{lk.locations.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>

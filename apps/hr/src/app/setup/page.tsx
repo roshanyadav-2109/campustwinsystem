@@ -43,10 +43,10 @@ export default async function Setup() {
         <div className="space-y-4">
           <Step n={1} title="Your name, logo and colour"><BrandForm s={s} canEdit={canEdit} /></Step>
           <Step n={2} title="Locations"><LocationsBox ctx={ctx} defaultState={s.default_state} /></Step>
-          <Step n={3} title="Departments and designations">
+          <Step n={3} title="Departments and job titles">
             <div className="grid items-start gap-4 sm:grid-cols-2">
               <NamesForm table="department" title="Departments" placeholder={"One per line, for example\nAdministration\nAccounts\nScience"} count={depts.count ?? 0} />
-              <NamesForm table="designation" title="Designations" placeholder={"One per line, for example\nPrincipal\nTeacher\nClerk"} count={desigs.count ?? 0} />
+              <NamesForm table="designation" title="Job titles" placeholder={"One per line, for example\nPrincipal\nTeacher\nClerk"} count={desigs.count ?? 0} />
             </div>
           </Step>
           <Step n={4} title="Leave year and weekly off"><CalendarForm s={s} canEdit={canEdit} /></Step>

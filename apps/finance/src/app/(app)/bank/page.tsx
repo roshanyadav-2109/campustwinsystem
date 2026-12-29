@@ -51,7 +51,7 @@ export default async function Page() {
                   <td className={`${td} text-right tabular-nums`}>{open[i].count ?? 0}</td>
                   <td className={`${td} whitespace-nowrap text-right`}>
                     {ctx.manage && <Link href={`/bank/import?acct=${r.id}`} className={linkCls}>Import</Link>}{ctx.manage ? ", " : ""}
-                    <Link href={`/bank/match?acct=${r.id}`} className={linkCls}>Match</Link>{" "}<Link href={`/bank/reconcile?acct=${r.id}`} className={linkCls}>Reconcile</Link>
+                    <Link href={`/bank/match?acct=${r.id}`} className={linkCls}>Match</Link>{" "}<Link href={`/bank/reconcile?acct=${r.id}`} className={linkCls}>Match</Link>
                   </td>
                 </tr>
               ))}
@@ -84,7 +84,7 @@ export default async function Page() {
           </div>
         )}
       </div>
-      <p className="mt-3 text-[12.5px] text-cx-faint">Opening balances shown: {rows.filter((r) => r.opening_balance != null).map((r) => `${r.label} ${amt(r.opening_balance)} on ${fmtDate(r.opening_date)}`).join("; ") || "none"}.</p>
+      <p className="mt-3 text-[12.5px] text-cx-faint">Starting balances shown: {rows.filter((r) => r.opening_balance != null).map((r) => `${r.label} ${amt(r.opening_balance)} on ${fmtDate(r.opening_date)}`).join("; ") || "none"}.</p>
     </div>
   );
 }

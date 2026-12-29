@@ -5,7 +5,7 @@ import { amt, fmtDate, todayIST } from "@/lib/format";
 import { PrintButton } from "@/components/print-button";
 import { PageHeader, Section, Table, td, Empty, inputBase, btnGhost, linkCls } from "@/components/ui";
 
-export const metadata = { title: "Reconciliation statement" };
+export const metadata = { title: "Bank match report" };
 type Brs = {
   as_on: string; book_balance: number; statement_balance: number; statement_from: string; statement_check: number; issued_not_cleared: number; deposits_not_credited: number;
   bank_credits_not_in_books: number; bank_debits_not_in_books: number; opening_gap: number; balance_by_books_adjusted: number; difference: number;
@@ -20,7 +20,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
   const l = loose(ctx.db);
   const { data: accts } = await l.from("bank_account").select("id, label").eq("org_id", ctx.org.id).eq("active", true).order("label");
   const list = (accts ?? []) as { id: number; label: string }[];
-  if (!list.length) return <div><PageHeader title="Reconciliation statement" /><Empty>Add a bank account first.</Empty></div>;
+  if (!list.length) return <div><PageHeader title="Bank match report" /><Empty>Add a bank account first.</Empty></div>;
   const pick = list.find((a) => String(a.id) === sp.acct) ?? list[0];
   const date = sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? sp.date : todayIST();
   const { data, error } = await l.rpc("bank_brs", { p_bank: pick.id, p_date: date });
@@ -30,7 +30,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
   );
   return (
     <div>
-      <PageHeader title="Reconciliation statement" sub={`${pick.label}, as on ${fmtDate(date)}`}>
+      <PageHeader title="Bank match report" sub={`${pick.label}, as on ${fmtDate(date)}`}>
         <form className="flex items-center gap-2"><input type="hidden" name="acct" value={pick.id} /><label className="sr-only" htmlFor="d">As on</label><input id="d" name="date" type="date" defaultValue={date} className={inputBase} /><button className={btnGhost}>Show</button></form>
         <Link href={`/api/bank/brs?acct=${pick.id}&date=${date}`} prefetch={false} className={btnGhost}>Download CSV</Link>
         <PrintButton />
@@ -52,7 +52,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
             </Table>
           </Section>
           <p className="text-[13.5px] text-cx-text-2">
-            {b.reconciled ? "Reconciled: everything is matched and the difference is nil."
+            {b.reconciled ? "Matched: everything is matched and the difference is nil."
               : b.difference !== 0 ? "The difference is not nil: a statement line is missing, or the opening balance is wrong. Check the statement's running balance against the lines."
               : `Not fully matched yet: ${b.book_items} book entries and ${b.bank_items} statement lines are open.`}
             {b.statement_check !== 0 && ` The bank's own running balance differs from opening balance plus lines by ${amt(b.statement_check)}: some lines may be missing from the import.`}
@@ -60,7 +60,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
           <div className="grid items-start gap-4 xl:grid-cols-2">
             <Section title={`In the books, not cleared by the bank (${b.book_items})`} flush>
               {b.book_list.length ? (
-                <Table head={[{ label: "Date" }, { label: "Voucher" }, { label: "Payments", right: true }, { label: "Deposits", right: true }]}>
+                <Table head={[{ label: "Date" }, { label: "Entry" }, { label: "Payments", right: true }, { label: "Deposits", right: true }]}>
                   {b.book_list.map((x) => (<tr key={x.gl_id}><td className={td}>{fmtDate(x.date)}</td><td className={td}><Link href={`/v/${x.voucher_id}`} className={linkCls}>{x.number}</Link> {x.party ?? ""} {x.reference ?? ""}</td>
                     <td className={`${td} text-right tabular-nums`}>{x.credit ? amt(x.credit) : ""}</td><td className={`${td} text-right tabular-nums`}>{x.debit ? amt(x.debit) : ""}</td></tr>))}
                 </Table>

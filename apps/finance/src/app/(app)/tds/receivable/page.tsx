@@ -6,7 +6,7 @@ import { PageHeader, Section, Table, td, Empty, labelCls, inputCls, btnPrimary, 
 import { ActionForm, Submit } from "@/components/action-form";
 import { addReceivable, receivableAction } from "@/app/(app)/tax-actions";
 
-export const metadata = { title: "TDS receivable" };
+export const metadata = { title: "TDS others cut from you" };
 
 type R = { id: number; deducted_on: string; amount: number; section: string | null; tax_year: number; quarter: number; deductor_tan: string | null; matched_26as: boolean; status: string; party: { name: string } | null };
 
@@ -22,7 +22,7 @@ export default async function Page() {
   const live = list.filter((r) => r.status === "active");
   return (
     <div className="space-y-6">
-      <PageHeader title="TDS receivable" sub="When a customer pays you less tax at source, record it here: it settles part of the invoice and sits as a tax asset until it shows in your Form 26AS or AIS and is used in your income-tax return." />
+      <PageHeader title="TDS others cut from you" sub="When a customer pays you less tax at source, record it here: it settles part of the invoice and sits as a tax asset until it shows in your Form 26AS or AIS and is used in your income-tax return." />
       <Section title="Recorded" desc={`Active total ₹${amt(live.reduce((s, r) => s + Number(r.amount), 0))}. Tick "In 26AS" when the amount appears there.`} flush>
         {list.length ? (
           <Table head={[{ label: "Customer" }, { label: "Date" }, { label: "Year" }, { label: "Section" }, { label: "Tax", right: true }, { label: "26AS" }, { label: "" }]}>

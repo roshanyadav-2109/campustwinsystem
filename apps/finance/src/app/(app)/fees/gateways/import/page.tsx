@@ -31,13 +31,13 @@ export default async function ImportPast({ searchParams }: { searchParams: Promi
   const rows = (batches ?? []) as B[];
   return (
     <div className="space-y-8">
-      <PageHeader title="Import past payments" />
+      <PageHeader title="Bring in past payments" />
       {ctx.readOnly ? <p className="text-[13.5px] text-cx-muted">Your plan has ended, so nothing can be changed. The owner or finance head chooses a plan under Settings.</p>
         : gateways.length ? <ImportStart gateways={gateways} chosen={chosen} today={today} monthAgo={monthAgo} maxDays={PAST_MAX_DAYS} />
           : <p className="text-[13.5px] text-cx-text-2">Connect a payment gateway first, under <Link href="/fees/gateways" className={linkCls}>Payment gateways</Link>.</p>}
-      <Section flush title="Earlier imports">
+      <Section flush title="Brought in earlier">
         {rows.length ? (
-          <Table head={[{ label: "When" }, { label: "Gateway" }, { label: "Range or file" }, { label: "Payments", right: true }, { label: "Amount", right: true }, { label: "Status" }]}>
+          <Table head={[{ label: "When" }, { label: "Online payment" }, { label: "Range or file" }, { label: "Payments", right: true }, { label: "Amount", right: true }, { label: "Status" }]}>
             {rows.map((b) => (
               <tr key={b.id}>
                 <td className={td}><Link href={`/fees/gateways/import/${b.id}`} className={linkCls}>{fmtDate(b.created_at.slice(0, 10))}</Link></td>

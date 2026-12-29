@@ -17,9 +17,9 @@ function cycleFields(f: FormData) {
 
 export async function saveCycle(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { ldb, org, isHr } = await actor();
-  if (!isHr) return { error: "Only HR can start an appraisal." };
+  if (!isHr) return { error: "Only HR can start a review." };
   const c = cycleFields(f);
-  if (!c.name) return { error: "Give the appraisal a name." };
+  if (!c.name) return { error: "Give the review a name." };
   if (!isDay(c.period_start) || !isDay(c.period_end) || c.period_end < c.period_start) return { error: "Check the period dates." };
   if (c.scale_max < 3 || c.scale_max > 10) return { error: "The rating scale can be 3 to 10." };
   if (c.rating_labels && c.rating_labels.length !== c.scale_max) return { error: `Give ${c.scale_max} rating labels, one per line, or leave it empty.` };
@@ -29,7 +29,7 @@ export async function saveCycle(_: ActionResult, f: FormData): Promise<ActionRes
     return error ? { error: friendly(error.message) } : done("Saved.");
   }
   const { data, error } = await ldb.from("review_cycle").insert({ org_id: org.id, ...c }).select("id").single();
-  if (error) return { error: error.message.includes("duplicate") ? "There is already an appraisal with this name." : friendly(error.message) };
+  if (error) return { error: error.message.includes("duplicate") ? "There is already a review with this name." : friendly(error.message) };
   revalidatePath("/", "layout");
   return { go: `/appraisal/${data.id}` };
 }
@@ -136,7 +136,7 @@ export async function issueAppraisalLetters(_: ActionResult, f: FormData): Promi
 
 export async function saveForm(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { ldb, org, isHr } = await actor();
-  if (!isHr) return { error: "Only HR can set up an appraisal form." };
+  if (!isHr) return { error: "Only HR can set up a review form." };
   const titles = f.getAll("item_title").map((x) => String(x).trim());
   const details = f.getAll("item_detail").map((x) => String(x).trim());
   const weights = f.getAll("item_weight").map((x) => String(x).trim());

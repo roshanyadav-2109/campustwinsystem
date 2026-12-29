@@ -38,7 +38,7 @@ export async function retryEvent(_: ActionResult, f: FormData): Promise<ActionRe
   const { data, error } = await loose(ctx.db).rpc("link_retry", { p_org: ctx.org.id, p_event: id });
   if (error) return { error: friendly(error.message) };
   if (data) return { error: String(data) };
-  return done("Sent again. It is posted within a minute.");
+  return done("Sent again. It is recorded within a minute.");
 }
 
 const BACKFILL: Record<string, string> = {
@@ -54,7 +54,7 @@ export async function backfill(_: ActionResult, f: FormData): Promise<ActionResu
   if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) return { error: "Choose the date to start from." };
   const { error } = await loose(ctx.db).rpc(fn, { p_org: ctx.org.id, p_from: from });
   if (error) return { error: friendly(error.message) };
-  return done("Existing records sent. They are posted over the next few minutes.");
+  return done("Existing records sent. They are recorded over the next few minutes.");
 }
 
 export async function acceptAsset(_: ActionResult, f: FormData): Promise<ActionResult> {

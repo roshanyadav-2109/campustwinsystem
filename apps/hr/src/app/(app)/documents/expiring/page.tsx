@@ -4,7 +4,7 @@ import { fmtDate, todayIST } from "@/lib/format";
 import { DOC_KINDS } from "@/lib/people";
 import { PageHeader, Section, Empty, Table, td, Status, linkCls, btnGhost, btnPrimary } from "@/components/ui";
 
-export const metadata = { title: "Documents about to expire" };
+export const metadata = { title: "Papers ending soon" };
 
 const WINDOWS = [30, 60, 90] as const;
 const KIND = new Map<string, string>(DOC_KINDS);
@@ -47,7 +47,7 @@ export default async function ExpiringDocuments({ searchParams }: { searchParams
 
   return (
     <div>
-      <PageHeader title="Documents about to expire">
+      <PageHeader title="Papers ending soon">
         {WINDOWS.map((w) => <Link key={w} href={`/documents/expiring?days=${w}`} className={w === days ? btnPrimary : btnGhost} aria-current={w === days ? "page" : undefined}>Next {w} days</Link>)}
       </PageHeader>
       {!!expired.length && <Section title="Already expired" flush>{table(expired)}</Section>}

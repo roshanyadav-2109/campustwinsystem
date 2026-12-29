@@ -5,7 +5,7 @@ import { roleLabel } from "@/lib/roles";
 import { PageHeader, Section, Table, td, Empty } from "@/components/ui";
 import { HelpRow } from "./help-row";
 
-export const metadata = { title: "Sign-in help" };
+export const metadata = { title: "Help someone sign in" };
 export const dynamic = "force-dynamic";
 
 type Login = { user_id: string; email: string; name: string; roles: string[]; last_sign_in: string | null; protected: boolean };
@@ -24,7 +24,7 @@ export default async function SignInHelp() {
   const state = new Map(((st ?? []) as State[]).map((x) => [x.user_id, x]));
   return (
     <div className="max-w-[1100px]">
-      <PageHeader title="Sign-in help" sub="Set-password links, 2-step resets and devices. The head, the main admin, owner logins and other IT coordinators are helped by the main admin." />
+      <PageHeader title="Help someone sign in" sub="Set-password links, 2-step resets and devices. The head, the main admin, owner logins and other IT coordinators are helped by the main admin." />
       <Section flush>
         {res.error ? <Empty>{res.error}</Empty> : rows.length ? (
           <Table head={[{ label: "Person" }, { label: "Roles" }, { label: "Last sign-in" }, { label: "Help" }]}>

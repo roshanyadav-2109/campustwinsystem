@@ -55,7 +55,7 @@ export function PayerLastSections({ p, structures, accts, books, summary, transf
       </div>
 
       {left && (
-        <Section title="Settle the balance" desc={`Left on ${p.left_on ? fmtDate(p.left_on) : ""}${p.left_reason ? `: ${p.left_reason}` : ""}. Each step may wait for a second person; when it is approved, press the same step again.`}>
+        <Section title="Clear the balance" desc={`Left on ${p.left_on ? fmtDate(p.left_on) : ""}${p.left_reason ? `: ${p.left_reason}` : ""}. Each step may wait for a second person; when it is approved, press the same step again.`}>
           {summary && (
             <p className="mb-3 text-[13.5px] text-cx-text-2">Still due {inr(summary.due)}. Advance held {inr(summary.advance)}. Deposits held {inr(summary.deposits)}.</p>
           )}
@@ -67,9 +67,9 @@ export function PayerLastSections({ p, structures, accts, books, summary, transf
             </ActionForm>
             <ActionForm action={settleLeft} className="grid content-start gap-2">
               <input type="hidden" name="payer_id" value={p.id} /><input type="hidden" name="action" value="waive_dues" />
-              <p className="text-[13px] font-medium text-cx-text">2. Waive what is still due</p>
+              <p className="text-[13px] font-medium text-cx-text">2. Remove what is still due</p>
               <input name="reason" placeholder="Reason" defaultValue="Payer left" className={inputCls} />
-              <div><Submit className={btnGhost} pending="Sending">Waive dues</Submit></div>
+              <div><Submit className={btnGhost} pending="Sending">Remove dues</Submit></div>
             </ActionForm>
             <ActionForm action={settleLeft} className="grid content-start gap-2">
               <input type="hidden" name="payer_id" value={p.id} /><input type="hidden" name="action" value="refund" />
@@ -85,7 +85,7 @@ export function PayerLastSections({ p, structures, accts, books, summary, transf
 
       <Section flush title="Moves between structures">
         {transfers.length ? (
-          <Table head={[{ label: "From" }, { label: "Class" }, { label: "Pro-rata" }, { label: "Cancelled", right: true }, { label: "Billed", right: true }, { label: "Reason" }]}>
+          <Table head={[{ label: "From" }, { label: "Class" }, { label: "Part of the year" }, { label: "Cancelled", right: true }, { label: "Billed", right: true }, { label: "Reason" }]}>
             {transfers.map((t) => (
               <tr key={t.id}><td className={td}>{fmtDate(t.effective)}</td><td className={td}>{t.from_class ?? ""} to {t.to_class ?? ""}</td><td className={td}>{t.prorate ? `${Math.round(Number(t.fraction ?? 1) * 1000) / 10}% of the term` : "No"}</td>
                 <td className={`${td} text-right tabular-nums`}>{amt(t.cancelled_amount)}</td><td className={`${td} text-right tabular-nums`}>{amt(t.billed_amount)}</td><td className={td}>{t.reason}{Number(t.credit_not_paid) > 0 ? ` (cheaper by ${amt(t.credit_not_paid)}: not paid back)` : ""}</td></tr>

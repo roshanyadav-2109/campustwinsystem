@@ -43,7 +43,7 @@ export default async function ItMachines({ searchParams }: { searchParams: Promi
 
   return (
     <div className="max-w-[1080px] space-y-4">
-      <PageHeader title="Attendance machines" sub="Machines, their secrets and addresses. Punches and attendance stay with the HR office." />
+      <PageHeader title="Attendance machines" sub="Machines, their secrets and addresses. Check-ins and attendance stay with the HR office." />
 
       {secret && secretFor && (
         <Section title={`Settings for ${secretFor.name}`} desc="The secret is shown only now. Copy it before leaving this page.">
@@ -62,9 +62,9 @@ export default async function ItMachines({ searchParams }: { searchParams: Promi
         </Section>
       )}
 
-      <Section flush title="Machines">
+      <Section flush title="Attendance machines">
         {mach.error || mach.data?.error ? <Empty>The machines could not be read.</Empty> : list.length ? (
-          <Table head={[{ label: "Machine" }, { label: "Last contact" }, { label: "Last punches" }, { label: "" }]}>
+          <Table head={[{ label: "Machine" }, { label: "Last contact" }, { label: "Last check-ins" }, { label: "" }]}>
             {list.map((m) => {
               const seen = m.last_seen_at ? now - Date.parse(m.last_seen_at) : Infinity;
               return (
@@ -124,7 +124,7 @@ export default async function ItMachines({ searchParams }: { searchParams: Promi
 
       <Section flush title="Codes we do not know" desc="Choose whose code each one is.">
         {unknown.length ? (
-          <Table head={[{ label: "Machine code" }, { label: "Punches", right: true }, { label: "Machine" }, { label: "Link to staff member" }]}>
+          <Table head={[{ label: "Machine code" }, { label: "Check-ins", right: true }, { label: "Machine" }, { label: "Link to staff member" }]}>
             {unknown.map((u) => (
               <tr key={u.code}>
                 <td className={td}><code>{u.code}</code></td>

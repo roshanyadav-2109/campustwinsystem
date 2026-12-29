@@ -6,7 +6,7 @@ import { PageHeader, Section, Empty, Kpi, kpiStrip, Status, Table, td, inputCls,
 import { ActionForm, Submit } from "@/components/action-form";
 import { decide, recommend } from "./actions";
 
-export const metadata = { title: "Probation" };
+export const metadata = { title: "Trial period" };
 
 type Due = {
   employee_id: number; name: string; code: string; joined: string | null; probation_end: string; days_left: number; head: string | null; mine: boolean;
@@ -26,14 +26,14 @@ export default async function Probation() {
 
   return (
     <div className="max-w-[960px]">
-      <PageHeader title="Probation" />
+      <PageHeader title="Trial period" />
       <div className={kpiStrip}>
         <Kpi label="Due in 60 days" value={due.filter((d) => d.days_left >= 0).length} />
         <Kpi label="Past the end date" value={due.filter((d) => d.days_left < 0).length} />
         <Kpi label={hr ? "Waiting for the head" : "Waiting for you"} value={due.filter((d) => !d.recommendation && !d.decision).length} />
       </div>
       <div className="space-y-4">
-        <Section title="Probation ending" flush>
+        <Section title="Trial ending" flush>
           {due.length ? (
             <ul className="space-y-3">
               {due.map((d) => (
@@ -79,12 +79,12 @@ export default async function Probation() {
                 </li>
               ))}
             </ul>
-          ) : <Empty>No probation is ending soon.</Empty>}
+          ) : <Empty>No trial period is ending soon.</Empty>}
         </Section>
 
         {hr && decided.length > 0 && (
           <Section title="Decided" flush>
-            <Table head={[{ label: "Person" }, { label: "Probation ended" }, { label: "Head said" }, { label: "Decision" }]}>
+            <Table head={[{ label: "Person" }, { label: "Trial over" }, { label: "Head said" }, { label: "Decision" }]}>
               {decided.map((x) => (
                 <tr key={`${x.code}-${x.probation_end}`} className="border-t border-cx-line">
                   <td className={td}>{x.name} <span className="text-cx-muted">({x.code})</span></td>

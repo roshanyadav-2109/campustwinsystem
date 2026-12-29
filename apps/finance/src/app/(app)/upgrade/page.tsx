@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getCtx } from "@/lib/context";
 import { PageHeader, Section, btnPrimary, linkCls } from "@/components/ui";
 
-export const metadata = { title: "Accounting books" };
+export const metadata = { title: "Your books" };
 
 export default async function Upgrade() {
   const ctx = await getCtx();
@@ -10,7 +10,7 @@ export default async function Upgrade() {
   const waiting = ctx.booksPlan && !ctx.books;
   return (
     <div>
-      <PageHeader title="Accounting books" sub={ctx.org.name} />
+      <PageHeader title="Your books" sub={ctx.org.name} />
       <div className="max-w-[640px]">
         <Section>
           {ctx.books ? (
@@ -23,8 +23,8 @@ export default async function Upgrade() {
             </div>
           ) : (
             <div className="space-y-3 text-[14px] leading-6 text-cx-text-2">
-              <p>You have Finance Basic: fees, receipts, concessions and scholarships.</p>
-              <p>Accounting books (ledger, banking, GST and TDS, assets and reports) come with full Eternity Finance.</p>
+              <p>You have Finance Basic: fees, receipts, discounts and scholarships.</p>
+              <p>Your books (ledger, banking, GST and TDS, assets and reports) come with full Eternity Finance.</p>
               {canChange
                 ? <Link href="/settings/billing" className={`${btnPrimary} mt-1`}>Choose a plan</Link>
                 : <p>Ask the owner or finance head to change the plan.</p>}

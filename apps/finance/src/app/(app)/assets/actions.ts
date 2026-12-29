@@ -23,7 +23,7 @@ export async function saveClass(_: ActionResult, f: FormData): Promise<ActionRes
   const method = str(f, "method") === "wdv" ? "wdv" : "slm";
   if (Number.isNaN(life) || Number.isNaN(rate) || (tax !== null && !(tax >= 0 && tax <= 100)) || !(resid >= 0 && resid <= 100)) return { error: "Life, rates and residual must be numbers (rates between 0 and 100)." };
   if (method === "slm" && !life) return { error: "Straight line needs the life in years." };
-  if (method === "wdv" && !rate && !life) return { error: "Written-down value needs a yearly rate, or the life to work it out from." };
+  if (method === "wdv" && !rate && !life) return { error: "Value today needs a yearly rate, or the life to work it out from." };
   const row = {
     name, asset_account_id: idOf(str(f, "asset_account_id")), accum_account_id: idOf(str(f, "accum_account_id")), expense_account_id: idOf(str(f, "expense_account_id")),
     method, life_years: life, book_rate: rate, residual_pct: resid, tax_rate: tax, tax_block: str(f, "tax_block") || null,

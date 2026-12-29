@@ -5,7 +5,7 @@ import { loose } from "@/lib/loose";
 import { PageHeader, Section, inputBase, btnGhost } from "@/components/ui";
 import { CompareView } from "./compare-view";
 
-export const metadata = { title: "Compare tax regimes" };
+export const metadata = { title: "Old or new tax: which saves more" };
 export const dynamic = "force-dynamic";
 
 function currentFy(): string {
@@ -40,7 +40,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="max-w-[1000px] space-y-5">
-      <PageHeader title="Compare tax regimes" sub={`Financial year ${fyLabel(fy)}. Nothing you try here is saved.`}>
+      <PageHeader title="Old or new tax: which saves more" sub={`Financial year ${fyLabel(fy)}. Nothing you try here is saved.`}>
         <Link href="/declaration" className={btnGhost}>Back to tax declaration</Link>
       </PageHeader>
       <form method="get" className="flex flex-wrap items-center gap-2">

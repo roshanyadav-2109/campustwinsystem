@@ -43,7 +43,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       {warns.map((w) => <p key={w} className="mb-2 text-[13px] text-cx-warn">{w}</p>)}
       <Section flush>
         {its.length ? (
-          <Table head={[{ label: "Payee" }, { label: "Account" }, { label: "IFSC" }, { label: "For" }, { label: "Amount", right: true }, { label: "" }]}>
+          <Table head={[{ label: "Paid to" }, { label: "Account" }, { label: "IFSC" }, { label: "For" }, { label: "Amount", right: true }, { label: "" }]}>
             {its.map((i) => (
               <tr key={i.id}>
                 <td className={td}>{i.payee_name}{i.bank_changed_recently && <span className="block text-[12px] text-cx-warn">Bank details changed in the last 14 days</span>}{issueOf.get(i.id) && <span className="block text-[12px] text-cx-bad">{issueOf.get(i.id)}</span>}</td>
@@ -75,7 +75,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         )}
         {batch.status === "exported" && ctx.manage && (
           <ActionForm action={settleBatch} className="grid gap-2 rounded-md border border-cx-line p-3">
-            <p className="max-w-md text-[13px] text-cx-text-2">After the bank has accepted the file, record the payments in the books (one payment voucher per payee, matched to its bill).</p>
+            <p className="max-w-md text-[13px] text-cx-text-2">After the bank has accepted the file, record the payments in the books (one payment entry per payee, matched to its bill).</p>
             <div><label className={labelCls} htmlFor="s-d">Paid on</label><input id="s-d" name="date" type="date" max={todayIST()} defaultValue={batch.value_date <= todayIST() ? batch.value_date : todayIST()} className={inputCls} /></div>
             <input type="hidden" name="id" value={batch.id} />
             <div><Submit className={btnPrimary} pending="Recording">Record the payments</Submit></div>

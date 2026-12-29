@@ -49,14 +49,14 @@ export default async function Payroll() {
               <label htmlFor="run-note" className={labelCls}>Note (optional)</label>
               <input id="run-note" name="note" maxLength={300} className={inputCls} />
             </div>
-            <Submit className={btnPrimary} pending="Starting and calculating">Start run</Submit>
+            <Submit className={btnPrimary} pending="Starting and calculating">Prepare salary</Submit>
           </ActionForm>
         </Section>
       )}
 
       <Section title="All months" flush>
         {runs.length ? (
-          <Table head={[{ label: "Period" }, { label: "Pay" }, { label: "Status" }, { label: "People", right: true }, { label: "Gross", right: true }, { label: "Net pay", right: true }, { label: "" }]}>
+          <Table head={[{ label: "Period" }, { label: "Pay" }, { label: "Status" }, { label: "People", right: true }, { label: "Before cuts", right: true }, { label: "Take-home pay", right: true }, { label: "" }]}>
             {runs.map((r) => (
               <tr key={r.id}>
                 <td className={td}><span className="font-medium text-cx-text">{periodLabel(r)}</span></td>

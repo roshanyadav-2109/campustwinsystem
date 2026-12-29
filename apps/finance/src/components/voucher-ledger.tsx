@@ -36,7 +36,7 @@ export function ContraForm({ action, cashAccounts, costCentres, funds, initial }
             <select id="fund_id" name="fund_id" defaultValue={initial.fund_id ?? ""} className={inputCls}><option value="">None</option>{funds.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></div>
         )}
         {costCentres.length > 0 && (
-          <div><label htmlFor="cost_centre_id" className={labelCls}>Cost centre (optional)</label>
+          <div><label htmlFor="cost_centre_id" className={labelCls}>Department (optional)</label>
             <select id="cost_centre_id" name="cost_centre_id" defaultValue={initial.cost_centre_id ?? ""} className={inputCls}><option value="">None</option>{costCentres.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
         )}
       </div>
@@ -70,7 +70,7 @@ export function NoteForm({ kind, action, initial, parties, accounts, originals, 
       {initial.id && <input type="hidden" name="id" value={initial.id} />}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="lg:col-span-2">
-          <label htmlFor="party_id" className={labelCls}>{credit ? "Customer" : "Vendor"}</label>
+          <label htmlFor="party_id" className={labelCls}>{credit ? "Customer" : "Supplier"}</label>
           <select id="party_id" name="party_id" value={party} onChange={(e) => setParty(e.target.value)} required className={inputCls}><option value="" disabled>Choose</option>{parties.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
         </div>
         <div><label htmlFor="date" className={labelCls}>Date</label><input id="date" name="date" type="date" required defaultValue={initial.date} className={inputCls} /></div>
@@ -94,8 +94,8 @@ export function NoteForm({ kind, action, initial, parties, accounts, originals, 
             <thead className={lineHead}>
               <tr className="border-b border-cx-line bg-cx-raised text-left text-[12.5px] text-cx-muted">
                 <th className="px-2 py-2 font-medium">Description</th><th className="px-2 py-2 font-medium">Account</th>
-                <th className="w-20 px-2 py-2 text-right font-medium">Qty</th><th className="w-32 px-2 py-2 text-right font-medium">Rate (₹)</th>
-                <th className="w-24 px-2 py-2 font-medium">GST</th>{costCentres.length > 0 && <th className="w-36 px-2 py-2 font-medium">Cost centre</th>}<th className="w-10" />
+                <th className="w-20 px-2 py-2 text-right font-medium">How many</th><th className="w-32 px-2 py-2 text-right font-medium">Rate (₹)</th>
+                <th className="w-24 px-2 py-2 font-medium">GST</th>{costCentres.length > 0 && <th className="w-36 px-2 py-2 font-medium">Department</th>}<th className="w-10" />
               </tr>
             </thead>
             <tbody className="divide-y divide-cx-line">
@@ -103,11 +103,11 @@ export function NoteForm({ kind, action, initial, parties, accounts, originals, 
                 <tr key={i} className={lineRow}>
                   <td data-label="Description" className={`${lineCell} max-sm:col-span-2`}><input aria-label={`Line ${i + 1} description`} name="item_description" value={it.description} onChange={(e) => set(i, "description", e.target.value)} maxLength={300} className={inputCls} /></td>
                   <td data-label="Account" className={`${lineCell} max-sm:col-span-2`}><select aria-label={`Line ${i + 1} account`} name="item_account" value={it.account} onChange={(e) => set(i, "account", e.target.value)} className={inputCls}><option value="">Choose</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></td>
-                  <td data-label="Qty" className={`${lineCell}`}><input aria-label={`Line ${i + 1} quantity`} name="item_qty" inputMode="decimal" value={it.qty} onChange={(e) => set(i, "qty", e.target.value)} className={`${inputCls} text-right tabular-nums`} /></td>
+                  <td data-label="How many" className={`${lineCell}`}><input aria-label={`Line ${i + 1} quantity`} name="item_qty" inputMode="decimal" value={it.qty} onChange={(e) => set(i, "qty", e.target.value)} className={`${inputCls} text-right tabular-nums`} /></td>
                   <td data-label="Rate (₹)" className={`${lineCell}`}><input aria-label={`Line ${i + 1} rate`} name="item_rate" inputMode="decimal" value={it.rate} onChange={(e) => set(i, "rate", e.target.value)} className={`${inputCls} text-right tabular-nums`} /></td>
                   <td data-label="GST" className={`${lineCell}`}><select required aria-label={`Line ${i + 1} GST`} name="item_tax" value={it.tax} onChange={(e) => set(i, "tax", e.target.value)} className={inputCls}>{RATES.map((r) => <option key={r} value={r}>{r}%</option>)}</select></td>
                   {costCentres.length > 0
-                    ? <td data-label="Cost centre" className={`${lineCell}`}><select aria-label={`Line ${i + 1} cost centre`} name="item_cc" value={it.cc} onChange={(e) => set(i, "cc", e.target.value)} className={inputCls}><option value="">None</option>{costCentres.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></td>
+                    ? <td data-label="Department" className={`${lineCell}`}><select aria-label={`Line ${i + 1} cost centre`} name="item_cc" value={it.cc} onChange={(e) => set(i, "cc", e.target.value)} className={inputCls}><option value="">None</option>{costCentres.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></td>
                     : <td className="hidden"><input type="hidden" name="item_cc" value="" /></td>}
                   <td data-label="" className={`${lineCell} text-center max-sm:col-span-2 max-sm:text-right max-sm:before:hidden`}>{items.length > 1 && <button type="button" aria-label={`Remove line ${i + 1}`} onClick={() => setItems((xs) => xs.filter((_, j) => j !== i))} className={btnQuiet}>Remove</button>}</td>
                 </tr>

@@ -59,7 +59,7 @@ export async function saveInterview(_: ActionResult, f: FormData): Promise<Actio
   const yn = (k: string) => (str(f, k) === "yes" ? true : str(f, k) === "no" ? false : null);
   return call("save_exit_interview", { p_sep: intOrNull(str(f, "id")), p_data: {
     reason_category: str(f, "reason_category") || null, would_rehire: yn("would_rehire"), would_recommend: yn("would_recommend"), notes: str(f, "notes") || null, answers,
-  } }, "Exit interview saved.");
+  } }, "Leaving talk saved.");
 }
 
 // ------------------------------------------------------------ clearance list

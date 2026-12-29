@@ -95,7 +95,7 @@ export function GroupSettings({ data, base, campusHref, linksOnly = false }: { d
                           return (
                             <div key={p} className="pt-2 text-[13.5px]">
                               {n ? <span className="text-cx-text">{n}</span> : <span className="text-cx-warn">Not linked yet</span>}
-                              <div className="text-[12px]"><Link href={campusHref} className={linkCls}>Change in Campus links</Link></div>
+                              <div className="text-[12px]"><Link href={campusHref} className={linkCls}>Change in Link campuses</Link></div>
                             </div>
                           );
                         }

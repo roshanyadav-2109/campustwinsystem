@@ -2,7 +2,7 @@
 import { requireItOrHead } from "@/lib/context";
 import { CampusLinks, type CampusLinksData } from "@/components/campus-links";
 
-export const metadata = { title: "Campus links" };
+export const metadata = { title: "Link campuses" };
 
 // One list per institution (0881): each campus's organisation in every product, saved by ID.
 export default async function CampusLinksPage() {

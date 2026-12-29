@@ -79,14 +79,14 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
           </>
         )}
         {key === "ledger" && (
-          <select name="party" aria-label="Customer or vendor" defaultValue={p.party ?? ""} className={`${inputBase} w-auto max-w-[200px]`}>
-            <option value="">Any customer or vendor</option>
+          <select name="party" aria-label="Customer or supplier" defaultValue={p.party ?? ""} className={`${inputBase} w-auto max-w-[200px]`}>
+            <option value="">Any customer or supplier</option>
             {((parties.data ?? []) as { id: number; name: string }[]).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
         )}
         {showCc && (
-          <select name="cc" aria-label="Cost centre" defaultValue={p.cc ?? ""} className={`${inputBase} w-auto max-w-[180px]`}>
-            <option value="">All cost centres</option>{dims.costCentres.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          <select name="cc" aria-label="Department" defaultValue={p.cc ?? ""} className={`${inputBase} w-auto max-w-[180px]`}>
+            <option value="">All departments</option>{dims.costCentres.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         )}
         {byCampus && (key === "pl" || key === "ledger") && (

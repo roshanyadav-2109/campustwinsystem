@@ -45,7 +45,7 @@ export default async function Former() {
                 ))}
               </ul>
             ) : <p className="text-[13.5px] text-cx-muted">No payslips.</p>}
-            {f && <p className="mt-5"><Link href={`/former/settlement/${o.org_id}`} className={btnGhost}>Final settlement statement (Rs {inr(f.net)})</Link></p>}
+            {f && <p className="mt-5"><Link href={`/former/settlement/${o.org_id}`} className={btnGhost}>Final payment statement (Rs {inr(f.net)})</Link></p>}
           </section>
         ))}
       </main>

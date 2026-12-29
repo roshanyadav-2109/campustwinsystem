@@ -38,7 +38,7 @@ export default async function Receipts({ searchParams }: { searchParams: Promise
         <form className="flex flex-wrap items-center gap-2">
           <input type="date" name="from" defaultValue={from} aria-label="From" className={`${inputBase} w-auto`} />
           <input type="date" name="to" defaultValue={to} aria-label="To" className={`${inputBase} w-auto`} />
-          <select name="mode" defaultValue={mode} aria-label="Mode" className={`${inputBase} w-auto`}><option value="">Any mode</option>{MODES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
+          <select name="mode" defaultValue={mode} aria-label="How paid" className={`${inputBase} w-auto`}><option value="">Any mode</option>{MODES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
           <button className={btnGhost}>Show</button>
         </form>
       </PageHeader>

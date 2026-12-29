@@ -38,10 +38,10 @@ export default async function Structure({ params }: { params: Promise<{ id: stri
         <Link href="/fees/structures" className={btnGhost}>All structures</Link>
       </PageHeader>
       <div className="grid items-start gap-4 xl:grid-cols-2">
-        <Section title="Fee heads, for a year" flush>
+        <Section title="Types of fees, for a year" flush>
           {!!lineRows.length && <b className="block px-4 pb-3 text-[23px] font-bold leading-8 tracking-[-0.02em] tabular-nums">₹{amt(total)}</b>}
           {lineRows.length ? (
-            <Table head={[{ label: "Head" }, { label: "Yearly", right: true }, { label: "Billing" }, { label: "" }]}>
+            <Table head={[{ label: "Type of fee" }, { label: "Yearly", right: true }, { label: "Billing" }, { label: "" }]}>
               {lineRows.map((r) => (
                 <tr key={r.id}><td className={td}>{r.head.name}</td><td className={`${td} text-right tabular-nums`}>{amt(r.amount)}</td>
                   <td className={td}>{r.split ? "Spread over instalments" : "First instalment"}</td>
@@ -54,7 +54,7 @@ export default async function Structure({ params }: { params: Promise<{ id: stri
             <div><label className={labelCls} htmlFor="l-head">Head</label><select id="l-head" name="head_id" className={inputCls} required><option value="">Choose</option>{(heads.data ?? []).map((h: { id: number; name: string }) => <option key={h.id} value={h.id}>{h.name}</option>)}</select></div>
             <div><label className={labelCls} htmlFor="l-amt">Yearly amount</label><input id="l-amt" name="amount" inputMode="decimal" className={inputCls} required /></div>
             <label className="flex items-end gap-2 pb-2 text-[13px] text-cx-text-2"><input type="checkbox" name="split" defaultChecked /> Spread over instalments</label>
-            <div><Submit className={btnPrimary} pending="Adding">Add head</Submit></div>
+            <div><Submit className={btnPrimary} pending="Adding">Add type of fee</Submit></div>
           </ActionForm>
         </Section>
         <Section title="Instalments" desc={planned ? "From the instalment plan of the year." : `${pct}% planned. It must add up to 100 before fees can be billed.`} flush>

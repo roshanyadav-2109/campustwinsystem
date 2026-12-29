@@ -6,7 +6,7 @@ import { Section, inputCls, labelCls, btnGhost, btnPrimary, btnDanger } from "@/
 import { ActionForm, Submit } from "@/components/action-form";
 import { savePayout, testPayout, disconnectPayout } from "./actions";
 
-export const metadata = { title: "Bank payouts" };
+export const metadata = { title: "Pay by bank" };
 export const dynamic = "force-dynamic";
 
 type Setting = { connected: boolean; provider?: string; mode?: string; config?: Record<string, string>; hints?: Record<string, string>; tested_at?: string | null; tested_ok?: boolean | null };
@@ -56,7 +56,7 @@ export default async function SalaryPayments({ searchParams }: { searchParams: P
         </ActionForm>
       </Section>
 
-      <Section title="Webhook" desc="Add this address in the provider's dashboard so payment results come by themselves. Without it, press Refresh status on the salary page.">
+      <Section title="Automatic update" desc="Add this address in the provider's dashboard so payment results come by themselves. Without it, press Refresh status on the salary page.">
         <code className="block break-all rounded bg-cx-surface-2 px-3 py-2 text-[13px]">{hook}</code>
         <p className="mt-2 text-[12.5px] text-cx-muted">
           {a.signed ? "The message is checked against your own secret before it is used." : "This provider documents no signature, so a message is only used to look the payment up; the status is always asked from the provider."}

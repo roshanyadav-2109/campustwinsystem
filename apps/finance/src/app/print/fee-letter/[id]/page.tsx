@@ -63,7 +63,7 @@ export default async function FeeLetter({ params }: { params: Promise<{ id: stri
           ({fmtDate(c.year.start)} to {fmtDate(c.year.end)}). The fees for the year are as follows.
         </p>
         <table className="mt-4 w-full border-collapse text-[13px]">
-          <thead><tr className="border-y border-black"><th className="py-1 text-left">Head</th><th className="py-1 text-right">For the year</th></tr></thead>
+          <thead><tr className="border-y border-black"><th className="py-1 text-left">Type of fee</th><th className="py-1 text-right">For the year</th></tr></thead>
           <tbody>
             {c.heads.map((h) => <tr key={h.name}><td className="py-1">{h.name}</td><td className="py-1 text-right tabular-nums">{amt(h.amount)}</td></tr>)}
             {extras.map((e) => <tr key={e.label}><td className="py-1">{e.label}</td><td className="py-1 text-right tabular-nums">{amt(e.amount)}</td></tr>)}

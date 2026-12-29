@@ -48,8 +48,8 @@ export default async function Claims() {
 
   return (
     <div className="max-w-[1000px] space-y-5">
-      <PageHeader title="Claims">
-        {canSetup && <Link href="/claims/setup" className="text-[13px] font-medium text-cx-link hover:underline">Claim types and limits</Link>}
+      <PageHeader title="Money back">
+        {canSetup && <Link href="/claims/setup" className="text-[13px] font-medium text-cx-link hover:underline">What can be claimed</Link>}
       </PageHeader>
 
       {inboxRows.length > 0 && (
@@ -85,8 +85,8 @@ export default async function Claims() {
 
       {ctx.employeeId && (
         <>
-          <Section title="My claims" flush>{myRows.length ? <ClaimTable rows={myRows} who={false} /> : <Empty>No claims yet.</Empty>}</Section>
-          <Section title="New claim" >
+          <Section title="My money back" flush>{myRows.length ? <ClaimTable rows={myRows} who={false} /> : <Empty>No claims yet.</Empty>}</Section>
+          <Section title="Ask for money back" >
             {claimTypes.some((t) => t.active)
               ? <ClaimForm types={claimTypes} today={today} claimId={null} />
               : <p className="text-[13.5px] text-cx-muted">No claim types yet.{canSetup ? " Add them in Claim types and limits." : " Ask HR."}</p>}

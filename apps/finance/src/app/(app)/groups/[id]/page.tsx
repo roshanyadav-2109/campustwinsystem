@@ -93,9 +93,9 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
       {err && <p role="alert" className="text-[13.5px] text-cx-bad">{err}</p>}
 
       {view === "tb" && !err && (
-        <Section flush title="Consolidated trial balance" desc="Intercompany accounts are eliminated; an unmatched difference stays visible as its own line.">
+        <Section flush title="All balances together" desc="Intercompany accounts are eliminated; an unmatched difference stays visible as its own line.">
           {tb.length ? (
-            <Table head={[{ label: "Account" }, { label: "Entities", right: true }, { label: "Debit", right: true }, { label: "Credit", right: true }, { label: "Closing (Dr +)", right: true }, { label: "Eliminated", right: true }, { label: "Consolidated", right: true }]}>
+            <Table head={[{ label: "Account" }, { label: "Institutions", right: true }, { label: "Debit", right: true }, { label: "Credit", right: true }, { label: "Closing (Dr +)", right: true }, { label: "Taken out", right: true }, { label: "All together", right: true }]}>
               {tb.map((r) => (
                 <tr key={r.code + r.root_type} className={r.code === "IC-DIFF" ? "font-medium text-cx-bad" : ""}>
                   <td className={td}>{r.code} {r.name}</td><td className={`${td} text-right tabular-nums`}>{r.entities || ""}</td>
@@ -105,13 +105,13 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
               ))}
               <tr className="font-medium"><td className={td}>Total</td><td className={td} /><td className={`${td} text-right tabular-nums`}>{amt(tot(tb, "debit"))}</td><td className={`${td} text-right tabular-nums`}>{amt(tot(tb, "credit"))}</td><td className={td} /><td className={td} /><td className={`${td} text-right tabular-nums`}>{amt(tot(tb, "consolidated"))}</td></tr>
             </Table>
-          ) : <Empty>Nothing posted in the entities for this period.</Empty>}
+          ) : <Empty>Nothing recorded in the institutions for this period.</Empty>}
         </Section>
       )}
       {view === "pnl" && !err && (
-        <Section flush title="Consolidated income and expenditure">
+        <Section flush title="Income and spending, all together">
           {pl.length ? (
-            <Table head={[{ label: "Account" }, { label: "Amount", right: true }, { label: "Eliminated", right: true }]}>
+            <Table head={[{ label: "Account" }, { label: "Amount", right: true }, { label: "Taken out", right: true }]}>
               {(["income", "expense"] as const).map((t) => (
                 <FragmentRows key={t} title={t === "income" ? "Income" : "Expenditure"} rows={pl.filter((r) => r.root_type === t)} />
               ))}
@@ -129,21 +129,21 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
                 <FragmentBs key={s} title={s} rows={bs.filter((r) => r.section === s)} />
               ))}
             </Table>
-          ) : <Empty>Nothing posted yet.</Empty>}
+          ) : <Empty>Nothing recorded yet.</Empty>}
         </Section>
       )}
       {view === "ic" && !err && (
-        <Section flush title="Intercompany balances" desc="What each side shows against the other (debit positive). The difference should be zero.">
+        <Section flush title="Money between your institutions" desc="What each side shows against the other (debit positive). The difference should be zero.">
           {ic.length ? (
-            <Table head={[{ label: "Entity A" }, { label: "Entity B" }, { label: "A shows", right: true }, { label: "B shows", right: true }, { label: "Difference", right: true }]}>
+            <Table head={[{ label: "Institution A" }, { label: "Institution B" }, { label: "A shows", right: true }, { label: "B shows", right: true }, { label: "Difference", right: true }]}>
               {ic.map((r, i) => <tr key={i}><td className={td}>{r.name_a}</td><td className={td}>{r.name_b}</td><td className={`${td} text-right tabular-nums`}>{amt(r.balance_a)}</td><td className={`${td} text-right tabular-nums`}>{amt(r.balance_b)}</td><td className={`${td} text-right tabular-nums ${Number(r.difference) !== 0 ? "font-medium text-cx-bad" : ""}`}>{amt(r.difference)}</td></tr>)}
             </Table>
-          ) : <Empty>No accounts are tagged as intercompany yet. Tag them under Members and access, in each entity.</Empty>}
+          ) : <Empty>No accounts are tagged as intercompany yet. Tag them under Members and access, in each institution.</Empty>}
         </Section>
       )}
       {view === "summary" && !err && (
-        <Section flush title="Entities side by side">
-          <Table head={[{ label: "Entity" }, { label: "Income", right: true }, { label: "Expense", right: true }, { label: "Cash and bank", right: true }, { label: "Receivable", right: true }, { label: "Payable", right: true }]}>
+        <Section flush title="Institutions side by side">
+          <Table head={[{ label: "Institution" }, { label: "Income", right: true }, { label: "Expense", right: true }, { label: "Cash and bank", right: true }, { label: "Receivable", right: true }, { label: "Payable", right: true }]}>
             {sm.map((r) => <tr key={r.name}><td className={td}>{r.label || r.name}</td>{(["income", "expense", "cash_bank", "receivable", "payable"] as const).map((k) => <td key={k} className={`${td} text-right tabular-nums`}>{amt(r[k])}</td>)}</tr>)}
             <tr className="font-medium"><td className={td}>Total</td>{(["income", "expense", "cash_bank", "receivable", "payable"] as const).map((k) => <td key={k} className={`${td} text-right tabular-nums`}>{amt(tot(sm, k))}</td>)}</tr>
           </Table>
@@ -152,8 +152,8 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
 
       {view === "people" && (
         <div className="grid items-start gap-4 lg:grid-cols-2">
-          <Section flush title="Entities">
-            <Table head={[{ label: "Entity" }, { label: "" }]}>
+          <Section flush title="Institutions">
+            <Table head={[{ label: "Institution" }, { label: "" }]}>
               {members.map((m) => (
                 <tr key={m.member_org_id}><td className={td}>{m.name}{m.label && <span className="text-[12px] text-cx-muted">, {m.label}</span>}</td>
                   <td className={`${td} text-right`}>{can && <ActionForm action={removeMember}><input type="hidden" name="group_id" value={gid} /><input type="hidden" name="member" value={m.member_org_id} /><Submit className={btnQuiet} pending="...">Remove</Submit></ActionForm>}</td></tr>
@@ -170,7 +170,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
             )}
           </Section>
           <div className="space-y-4">
-            <Section title="Group access" desc="A viewer sees the group figures only. A group head is also an admin of every entity here, in Finance, HR, Desk and Operations, without a role in each.">
+            <Section title="Group access" desc="A viewer sees the group figures only. A group head is also an admin of every institution here, in Finance, HR, Desk and Operations, without a role in each.">
               <ul className="mb-3 space-y-1 text-[13.5px]">{roles.map((r) => (
                 <li key={r.user_id} className="flex items-center justify-between"><span>{r.user_id.slice(0, 8)}… ({r.role === "head" ? "group head" : "viewer"})</span>
                   {can && <ActionForm action={revokeGroup}><input type="hidden" name="group_id" value={gid} /><input type="hidden" name="user_id" value={r.user_id} /><Submit className={btnQuiet} pending="...">Remove</Submit></ActionForm>}</li>
@@ -179,13 +179,13 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
                 <ActionForm action={grantGroup} reset className="space-y-3">
                   <input type="hidden" name="group_id" value={gid} />
                   <div><label htmlFor="email" className={labelCls}>Email</label><input id="email" name="email" type="email" required className={inputCls} /></div>
-                  <div><label htmlFor="role" className={labelCls}>Access</label><select required id="role" name="role" className={inputCls}><option value="viewer">View consolidated figures</option><option value="head">Group head (admin of every entity)</option></select></div>
+                  <div><label htmlFor="role" className={labelCls}>Access</label><select required id="role" name="role" className={inputCls}><option value="viewer">View consolidated figures</option><option value="head">Group head (admin of every institution)</option></select></div>
                   <Submit className={btnPrimary} pending="Saving">Give access</Submit>
                 </ActionForm>
               )}
             </Section>
             {can && inMember && (
-              <Section title="Shared chart of accounts" desc="Copy the accounts this entity has to the others (only missing codes are added), so group reports line up.">
+              <Section title="Shared chart of accounts" desc="Copy the accounts this institution has to the others (only missing codes are added), so group reports line up.">
                 <ActionForm action={pushChart} className="space-y-3">
                   <input type="hidden" name="group_id" value={gid} /><input type="hidden" name="source" value={org.id} />
                   <Submit className={btnGhost} pending="Copying">Copy {org.name} chart to the others</Submit>
@@ -197,12 +197,12 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
       )}
       {view === "people" && links?.group && <GroupSettings data={links} base={`/groups/${gid}`} campusHref="/settings/campuses" linksOnly />}
       {(view === "ic" || view === "people") && inMember && (
-        <Section title={`Intercompany accounts of ${org.name}`} desc="Tag the accounts that hold balances with another entity of this group (for example Due from the school). Their balances are eliminated on consolidation. Open each entity to tag its own.">
+        <Section title={`Intercompany accounts of ${org.name}`} desc="Tag the accounts that hold balances with another institution of this group (for example Due from the school). Their balances are eliminated on consolidation. Open each institution to tag its own.">
           <ul className="mb-3 space-y-1 text-[13.5px]">{tags.map((t) => <li key={t.account_id}>{aname.get(t.account_id)} with {mname.get(t.counterparty_org)}</li>)}</ul>
           <ActionForm action={tagAccount} reset className="grid items-end gap-3 md:grid-cols-[1fr_1fr_auto]">
             <input type="hidden" name="group_id" value={gid} />
             <div><label htmlFor="account_id" className={labelCls}>Account</label><select id="account_id" name="account_id" required className={inputCls}>{accts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></div>
-            <div><label htmlFor="counterparty" className={labelCls}>With entity</label><select id="counterparty" name="counterparty" className={inputCls}><option value="">Remove the tag</option>{members.filter((m) => m.member_org_id !== org.id).map((m) => <option key={m.member_org_id} value={m.member_org_id}>{m.name}</option>)}</select></div>
+            <div><label htmlFor="counterparty" className={labelCls}>With institution</label><select id="counterparty" name="counterparty" className={inputCls}><option value="">Remove the tag</option>{members.filter((m) => m.member_org_id !== org.id).map((m) => <option key={m.member_org_id} value={m.member_org_id}>{m.name}</option>)}</select></div>
             <Submit className={btnPrimary} pending="Saving">Save tag</Submit>
           </ActionForm>
         </Section>

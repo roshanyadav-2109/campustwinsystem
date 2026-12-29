@@ -33,7 +33,7 @@ export function TallySteps({ batch, defaultFy, masters, hasVouchers }: { batch: 
   }
   const done = () => window.location.assign(`/import/${batch}`);
   return (
-    <Section title="Import into your books" desc="Do the steps in order. Ledgers become accounts (customers and vendors become parties), opening balances are posted for the financial year, and each voucher is posted as a journal that repeats Tally's entries.">
+    <Section title="Bring into your books" desc="Do the steps in order. Ledgers become accounts (customers and vendors become parties), opening balances are posted for the financial year, and each voucher is posted as a journal that repeats Tally's entries.">
       <ol className="space-y-4 text-[13.5px]">
         <li><button className={btnPrimary} disabled={busy} onClick={() => run("masters")}>1. Import ledgers</button></li>
         <li className="flex flex-wrap items-end gap-3">

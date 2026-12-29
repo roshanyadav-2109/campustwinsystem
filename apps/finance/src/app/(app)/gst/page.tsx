@@ -6,7 +6,7 @@ import { PageHeader, Section, Table, td, Empty, Kpi, kpiStrip, inputBase, btnGho
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveGstAdjustment, deleteGstAdjustment } from "@/app/(app)/tax-actions";
 
-export const metadata = { title: "GST returns" };
+export const metadata = { title: "File GST" };
 
 const KINDS: [string, string][] = [
   ["itc_reversal_rule", "Input credit reversed under the rules (4B1)"], ["itc_reversal_other", "Input credit reversed, other (4B2)"],
@@ -33,7 +33,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   const sumTax = (r?: { igst: number; cgst: number; sgst: number }) => Number(r?.igst ?? 0) + Number(r?.cgst ?? 0) + Number(r?.sgst ?? 0);
   return (
     <div>
-      <PageHeader phoneHide title="GST returns" sub="Figures for you or your CA to upload. Eternity does not file returns.">
+      <PageHeader phoneHide title="File GST" sub="Figures for you or your CA to upload. Eternity does not file returns.">
         <form className="flex items-center gap-2">
           <label htmlFor="period" className="sr-only">Month</label>
           <select id="period" name="period" defaultValue={period} className={`${inputBase} w-auto`}>{list.map((p) => <option key={p} value={p}>{periodLabel(p)}</option>)}</select>
@@ -42,8 +42,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
       </PageHeader>
       {!prof && !rows.length && !sumTax(out) && !sumTax(inn) && <p className="mb-3 rounded-md border border-cx-line bg-cx-raised px-4 py-2.5 text-[13px] text-cx-text-2">GST is not set up yet. A finance head sets it up under Settings, GST settings.</p>}
       <div className={kpiStrip}>
-        <Kpi label="Output tax in the ledger" value={`₹${amt(sumTax(out))}`} />
-        <Kpi label="Input credit in the ledger" value={`₹${amt(-sumTax(inn))}`} />
+        <Kpi label="GST you collected" value={`₹${amt(sumTax(out))}`} />
+        <Kpi label="GST you can take back" value={`₹${amt(-sumTax(inn))}`} />
         <Kpi label="Tax in GSTR-1 below" value={`₹${amt(rows.filter((r) => !r.section.startsWith("Nil")).reduce((s, r) => s + Number(r.igst) + Number(r.cgst) + Number(r.sgst), 0))}`} sub="Should equal output tax less reverse charge" />
       </div>
       <Section phoneHide title="GSTR-1 sections" desc="Exempt fees show only in the last row, not in taxable value."
@@ -65,7 +65,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
       </p>
 
       <div className="mt-6">
-        <Section phoneHide title="Other amounts in GSTR-3B" desc="Credit reversals, ineligible credit, interest and late fee not on any voucher. They go into the 3B file.">
+        <Section phoneHide title="Other amounts in GSTR-3B" desc="Credit reversals, ineligible credit, interest and late fee not on any entry. They go into the 3B file.">
           {(adj.data ?? []).length > 0 && (
             <Table head={[{ label: "What" }, { label: "IGST", right: true }, { label: "CGST", right: true }, { label: "SGST", right: true }, { label: "Cess", right: true }, { label: "" }]}>
               {(adj.data ?? []).map((a: { id: number; kind: string; igst: number; cgst: number; sgst: number; cess: number; note: string | null }) => (

@@ -5,7 +5,7 @@ import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, 
 import { ActionForm, Submit } from "@/components/action-form";
 import { createGroup } from "./actions";
 
-export const metadata = { title: "Trust groups" };
+export const metadata = { title: "All institutions together" };
 type G = { id: number; name: string; entities: number; head: boolean };
 
 export default async function Groups() {
@@ -14,11 +14,11 @@ export default async function Groups() {
   const list = (data ?? []) as G[];
   return (
     <div>
-      <PageHeader title="Trust groups" sub="One trust, many entities, each with its own books. Open a group to see consolidated figures with intercompany balances eliminated." />
+      <PageHeader title="All institutions together" sub="One trust, many institutions, each with its own books. Open a group to see consolidated figures with intercompany balances eliminated." />
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <Section flush>
           {list.length ? (
-            <Table head={[{ label: "Group" }, { label: "Entities", right: true }]}>
+            <Table head={[{ label: "Group" }, { label: "Institutions", right: true }]}>
               {list.map((g) => <tr key={g.id}><td className={td}><Link href={`/groups/${g.id}`} className={linkCls}>{g.name}</Link></td><td className={`${td} text-right tabular-nums`}>{g.entities}</td></tr>)}
             </Table>
           ) : <Empty>No groups yet.</Empty>}

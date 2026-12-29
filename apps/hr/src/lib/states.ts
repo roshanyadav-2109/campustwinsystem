@@ -17,7 +17,7 @@ export const ROLE_INFO: { code: string; label: string; what: string }[] = [
   { code: "owner", label: "Account owner", what: "Plan, billing and branding; adds HR Heads. Sees salary totals only, never individual salaries, unless also given a payroll role." },
   { code: "hr_head", label: "HR Head", what: "All of HR: records, policies, approvals, letters, reports; approves payroll." },
   { code: "hr_exec", label: "HR Executive", what: "Records, documents, onboarding, attendance fixes, leave and letters. No salary figures." },
-  { code: "payroll", label: "Payroll Officer", what: "Salary structures, the monthly run, statutory files and tax declarations." },
+  { code: "payroll", label: "Payroll Officer", what: "How salary is made, the monthly run, statutory files and tax declarations." },
   { code: "accounts", label: "Accounts", what: "Payroll register, totals, the bank file and challans." },
 ];
 export const roleLabel = (code: string) => ROLE_INFO.find((r) => r.code === code)?.label ?? code;

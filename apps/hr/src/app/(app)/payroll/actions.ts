@@ -177,7 +177,7 @@ export const holdSalary = async (_: ActionResult, f: FormData) => call("hold_sal
 export const releaseSalary = async (_: ActionResult, f: FormData) => call("release_salary", { p_hold: intOrNull(str(f, "id")) }, "Salary released.");
 export async function setLop(_: ActionResult, f: FormData): Promise<ActionResult> {
   const d = numOrNull(str(f, "days"));
-  return call("set_lop", { p_employee: intOrNull(str(f, "employee")), p_month: str(f, "month") + "-01", p_days: d, p_reason: str(f, "reason") || "Set by hand" }, d === null ? "Loss of pay cleared." : "Loss of pay saved.");
+  return call("set_lop", { p_employee: intOrNull(str(f, "employee")), p_month: str(f, "month") + "-01", p_days: d, p_reason: str(f, "reason") || "Set by hand" }, d === null ? "Unpaid days cleared." : "Unpaid days saved.");
 }
 export async function saveIds(_: ActionResult, f: FormData): Promise<ActionResult> {
   const yes = (k: string) => f.get(k) === "on";

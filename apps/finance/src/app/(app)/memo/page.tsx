@@ -6,7 +6,7 @@ import { PageHeader, Section, Empty, Table, td, btnQuiet, linkCls } from "@/comp
 import { ActionForm, Submit } from "@/components/action-form";
 import { makeRegular } from "../depth-actions";
 
-export const metadata = { title: "Memo and optional vouchers" };
+export const metadata = { title: "Notes not counted yet" };
 
 type V = { id: number; kind: string; date: string; book_mode: string; narration: string | null; amount: string | null; party: { name: string } | null };
 
@@ -21,10 +21,10 @@ export default async function Memo() {
   const reversing = (rev ?? []) as { id: number; number: string; date: string; reverse_on: string; narration: string | null }[];
   return (
     <div>
-      <PageHeader title="Memo and optional vouchers" sub="Kept apart from the books. They cannot be posted until you make them regular. Open any draft and use Voucher options to mark it as memo or optional." />
+      <PageHeader title="Notes not counted yet" sub="Kept apart from the books. They cannot be recorded until you make them regular. Open any draft and use Entry options to mark it as memo or optional." />
       <Section flush>
         {list.length ? (
-          <Table head={[{ label: "Voucher" }, { label: "Date" }, { label: "Kept as" }, { label: "Amount", right: true }, { label: "" }]}>
+          <Table head={[{ label: "Entry" }, { label: "Date" }, { label: "Kept as" }, { label: "Amount", right: true }, { label: "" }]}>
             {list.map((v) => (
               <tr key={v.id}>
                 <td className={td}><Link href={`/v/${v.id}?back=/memo`} className={linkCls}>{KIND_LABEL[v.kind] ?? v.kind}</Link><div className="text-[12px] text-cx-muted">{v.party?.name ?? v.narration ?? ""}</div></td>
@@ -35,17 +35,17 @@ export default async function Memo() {
               </tr>
             ))}
           </Table>
-        ) : <Empty>No memo or optional vouchers.</Empty>}
+        ) : <Empty>No memo or optional entries.</Empty>}
       </Section>
       <h2 className="mb-2 mt-6 text-[15px] font-semibold text-cx-text">Reversing journals</h2>
       <Section flush>
         {reversing.length ? (
-          <Table head={[{ label: "Journal" }, { label: "Date" }, { label: "Reverses on" }, { label: "Note" }]}>
+          <Table head={[{ label: "Adjustment" }, { label: "Date" }, { label: "Reverses on" }, { label: "Note" }]}>
             {reversing.map((j) => (
               <tr key={j.id}><td className={td}><Link href={`/v/${j.id}?back=/memo`} className={linkCls}>{j.number}</Link></td><td className={td}>{fmtDate(j.date)}</td><td className={td}>{fmtDate(j.reverse_on)}</td><td className={td}>{j.narration ?? ""}</td></tr>
             ))}
           </Table>
-        ) : <Empty>No journal is set to reverse itself. Choose a reversal date under Voucher options on a journal draft.</Empty>}
+        ) : <Empty>No journal is set to reverse itself. Choose a reversal date under Entry options on a journal draft.</Empty>}
       </Section>
     </div>
   );

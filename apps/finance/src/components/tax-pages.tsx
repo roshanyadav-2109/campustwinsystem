@@ -52,14 +52,14 @@ export async function TaxList({ kind, searchParams }: { kind: Kind; searchParams
         <input id="q" name="q" defaultValue={q} placeholder="Number or reference" className={`${inputBase} w-56`} />
         <label htmlFor="status" className="sr-only">Status</label>
         <select id="status" name="status" defaultValue={status} className={`${inputBase} w-auto`}>
-          <option value="all">All</option><option value="draft">Drafts</option><option value="posted">Posted</option><option value="cancelled">Cancelled</option>
+          <option value="all">All</option><option value="draft">Drafts</option><option value="posted">Recorded</option><option value="cancelled">Cancelled</option>
         </select>
         <button className={btnGhost}>Show</button>
       </form>
       {bulk && <BulkPostBar />}
       <Section flush>
         {rows?.length ? (
-          <Table head={[{ label: "Number" }, { label: kind === "sales_invoice" ? "Customer" : "Vendor" }, { label: "Date" }, { label: "Before tax", right: true }, { label: "GST", right: true }, ...(kind === "purchase_bill" ? [{ label: "TDS", right: true }] : []), { label: "Total", right: true }]}>
+          <Table head={[{ label: "Number" }, { label: kind === "sales_invoice" ? "Customer" : "Supplier" }, { label: "Date" }, { label: "Before tax", right: true }, { label: "GST", right: true }, ...(kind === "purchase_bill" ? [{ label: "TDS", right: true }] : []), { label: "Total", right: true }]}>
             {rows.map((v) => (
               <tr key={v.id}>
                 <td className={td}>
@@ -145,7 +145,7 @@ export async function TaxEdit({ kind, id, party, copy }: { kind: Kind; id?: numb
         {!id && copy && !copied && <span className="text-[13px] text-cx-muted">Nothing to copy yet.</span>}
       </PageHeader>
       {!profQ.data && <p className="mb-3 rounded-md border border-cx-line bg-cx-raised px-4 py-2.5 text-[13px] text-cx-text-2">Tax is not set up yet: input credit and TDS accounts are missing. <Link href="/gst/settings" className={linkCls}>Open GST settings</Link>.</p>}
-      {!parties.length ? <Section><p className="text-[14px] text-cx-text-2">Add a {kind === "sales_invoice" ? "customer" : "vendor"} first, under <Link href="/parties" className={linkCls}>Customers and vendors</Link>.</p></Section> : (
+      {!parties.length ? <Section><p className="text-[14px] text-cx-text-2">Add a {kind === "sales_invoice" ? "customer" : "vendor"} first, under <Link href="/parties" className={linkCls}>Customers and suppliers</Link>.</p></Section> : (
         <Section>
           <TaxDocForm kind={kind} action={saveTaxDoc} preview={tdsPreview} initial={initial} parties={parties} accounts={choices.accounts} items={itemsQ.data ?? []} rates={(ratesQ.data ?? []) as TaxRate[]}
             sections={(secQ.data ?? []) as TdsSection[]} orgState={choices.orgState} states={STATES} categories={CATEGORIES} invoiceTypes={INVOICE_TYPES} />

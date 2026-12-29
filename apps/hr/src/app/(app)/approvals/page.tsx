@@ -99,7 +99,7 @@ export default async function Approvals() {
               </div>
               <div><label htmlFor="dg-from" className={labelCls}>From</label><input id="dg-from" name="from_date" type="date" required min={today} defaultValue={today} className={inputCls} /></div>
               <div><label htmlFor="dg-to" className={labelCls}>To</label><input id="dg-to" name="to_date" type="date" required min={today} className={inputCls} /></div>
-              <div className="sm:col-span-2"><Submit className={btnPrimary} pending="Saving">Hand over</Submit></div>
+              <div className="sm:col-span-2"><Submit className={btnPrimary} pending="Saving">Give to someone else</Submit></div>
             </ActionForm>
             {mine.length > 0 && (
               <ul className="mt-4 divide-y divide-cx-line border-t border-cx-line">

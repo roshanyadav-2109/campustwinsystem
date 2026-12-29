@@ -31,7 +31,7 @@ export default async function Page() {
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Section flush>
           {rows.length ? (
-            <Table head={[{ label: "Payer" }, { label: "For" }, { label: "Amount", right: true }, { label: "Status" }, { label: "" }]}>
+            <Table head={[{ label: "Paid by" }, { label: "For" }, { label: "Amount", right: true }, { label: "Status" }, { label: "" }]}>
               {rows.map((r) => (
                 <tr key={r.id}>
                   <td className={td}>{r.payer_name}<span className="block text-[12px] text-cx-faint">{fmtDate(r.created_at.slice(0, 10))}</span></td>

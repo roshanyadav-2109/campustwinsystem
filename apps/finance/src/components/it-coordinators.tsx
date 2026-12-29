@@ -14,7 +14,7 @@ export async function ItCoordinators({ ctx }: { ctx: Ctx }) {
   if (!d || d.error) return null;
   const named = d.named ?? [], ct = d.campustwin ?? [];
   return (
-    <Section title="IT coordinator" desc="Settings and sign-in help in every Eternity product. Never fees, vouchers or reports.">
+    <Section title="IT coordinator" desc="Settings and sign-in help in every Eternity product. Never fees, entries or reports.">
       {named.length || ct.length ? (
         <ul className="space-y-1.5 text-[13.5px]">
           {named.map((n) => (

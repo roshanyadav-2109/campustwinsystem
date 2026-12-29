@@ -11,11 +11,11 @@ export type Row = { cells: Cell[]; kind?: "section" | "total" | "plain"; href?: 
 export type Report = { title: string; sub: string; head: { label: string; right?: boolean; money?: boolean }[]; rows: Row[]; note?: string; truncated?: boolean };
 
 export const REPORTS = [
-  ["tb", "Trial balance"], ["pl", "Profit and loss"], ["bs", "Balance sheet"], ["rp", "Receipts and payments"],
-  ["cash", "Cash book"], ["bank", "Bank book"], ["day", "Day book"], ["ledger", "Account ledger"],
-  ["cc", "Cost centres"], ["campus", "By campus"], ["fund", "Funds"], ["gst", "GST summary"],
-  ["cf", "Cash flow"], ["ratio", "Ratios"], ["ar", "Receivables ageing"], ["ap", "Payables ageing"],
-  ["cat", "Cost categories"], ["int", "Interest on overdue"], ["pdc", "Post-dated cheques"], ["fx", "Foreign currency"],
+  ["tb", "All balances (trial balance)"], ["pl", "Profit and loss"], ["bs", "Balance sheet"], ["rp", "Receipts and payments"],
+  ["cash", "Cash book"], ["bank", "Bank book"], ["day", "Every entry, by day"], ["ledger", "One account"],
+  ["cc", "By department"], ["campus", "By campus"], ["fund", "By fund"], ["gst", "GST summary"],
+  ["cf", "Cash in and out"], ["ratio", "Health check"], ["ar", "Who owes you"], ["ap", "Who you owe"],
+  ["cat", "By department group"], ["int", "Interest on late money"], ["pdc", "Cheques for a later date"], ["fx", "Other currencies"],
 ] as const;
 // Reports that show a position on one date rather than a period.
 export const AS_ON_KEYS: string[] = ["bs", "ar", "ap", "int", "pdc", "fx"];
@@ -74,7 +74,7 @@ export async function loadReport(db: Db, org: string, key: ReportKey, p: Params)
     const sum = (i: number) => r2(rows.reduce((s, r) => s + n(r.cells[i]), 0));
     rows.push({ kind: "total", cells: ["", "Total", sum(2), sum(3), sum(4), sum(5), sum(6), sum(7)] });
     const bal = sum(6) === sum(7);
-    return { title: "Trial balance", sub: period(p), rows, note: bal ? "Debits equal credits." : `Out of balance by ${amt(Math.abs(sum(6) - sum(7)))}.`,
+    return { title: "All balances (trial balance)", sub: period(p), rows, note: bal ? "Debits equal credits." : `Out of balance by ${amt(Math.abs(sum(6) - sum(7)))}.`,
       head: [{ label: "Code" }, { label: "Account" }, { label: "Opening Dr", ...M }, { label: "Opening Cr", ...M }, { label: "Debit", ...M }, { label: "Credit", ...M }, { label: "Closing Dr", ...M }, { label: "Closing Cr", ...M }] };
   }
 
@@ -189,7 +189,7 @@ export async function loadReport(db: Db, org: string, key: ReportKey, p: Params)
       href: `/v/${r.voucher_id}`,
     }));
     return { title: "Day book", sub: period(p), rows, truncated: d.length > PAGE_ROWS,
-      head: [{ label: "Date" }, { label: "Number" }, { label: "Type" }, { label: "Party" }, { label: "Note" }, { label: "Amount", ...M }, { label: "" }] };
+      head: [{ label: "Date" }, { label: "Number" }, { label: "Type" }, { label: "Person or company" }, { label: "Note" }, { label: "Amount", ...M }, { label: "" }] };
   }
 
   if (key === "cc") {
@@ -198,7 +198,7 @@ export async function loadReport(db: Db, org: string, key: ReportKey, p: Params)
       href: r.cost_centre_id ? `/reports?r=pl&cc=${r.cost_centre_id}&from=${p.from}&to=${p.to}${p.fund ? `&fund=${p.fund}` : ""}` : undefined }));
     const sum = (i: number) => r2(rows.reduce((s, r) => s + n(r.cells[i]), 0));
     rows.push({ kind: "total", cells: ["", "Total", null, sum(3), sum(4), sum(5)] });
-    return { title: "Cost centre statement", sub: period(p), rows, head: [{ label: "Code" }, { label: "Cost centre" }, { label: "Category" }, { label: "Income", ...M }, { label: "Expense", ...M }, { label: "Surplus", ...M }] };
+    return { title: "Department statement", sub: period(p), rows, head: [{ label: "Code" }, { label: "Department" }, { label: "Category" }, { label: "Income", ...M }, { label: "Expense", ...M }, { label: "Surplus", ...M }] };
   }
 
   if (key === "campus") {
@@ -214,7 +214,7 @@ export async function loadReport(db: Db, org: string, key: ReportKey, p: Params)
     const d = await call("rpt_fund_summary", { p_org: org, p_from: p.from, p_to: p.to });
     const rows: Row[] = d.map((r) => ({ cells: [String(r.code), String(r.name), String(r.kind ?? ""), n(r.opening), n(r.income) || null, n(r.expense) || null, n(r.closing)],
       href: r.fund_id ? `/reports?r=pl&fund=${r.fund_id}&from=${p.from}&to=${p.to}` : undefined }));
-    return { title: "Fund statement", sub: period(p), rows, head: [{ label: "Code" }, { label: "Fund" }, { label: "Kind" }, { label: "Opening", ...M }, { label: "Income", ...M }, { label: "Expense", ...M }, { label: "Closing", ...M }] };
+    return { title: "Fund statement", sub: period(p), rows, head: [{ label: "Code" }, { label: "Fund" }, { label: "Kind" }, { label: "At start", ...M }, { label: "Income", ...M }, { label: "Expense", ...M }, { label: "Closing", ...M }] };
   }
 
   if (key === "cf") {
@@ -253,8 +253,8 @@ export async function loadReport(db: Db, org: string, key: ReportKey, p: Params)
     const rows: Row[] = [...by.values()].map((e) => ({ cells: [e.name, ...e.b.map((x) => x || null), r2(e.b.reduce((a, c) => a + c, 0))], href: e.id ? `/statements/${e.id}` : undefined }));
     const tot = [0, 1, 2, 3, 4].map((i) => r2([...by.values()].reduce((s, e) => s + e.b[i], 0)));
     rows.push({ kind: "total", cells: ["Total", ...tot, r2(tot.reduce((a, c) => a + c, 0))] });
-    return { title: key === "ar" ? "Receivables ageing" : "Payables ageing", sub: `As on ${fmtDate(p.to)}, by days past the due date`, rows,
-      note: "Open amounts on posted invoices and bills, after payments and receipts up to this date. Click a name for the statement.",
+    return { title: key === "ar" ? "Who owes you" : "Who you owe", sub: `As on ${fmtDate(p.to)}, by days past the due date`, rows,
+      note: "Open amounts on recorded invoices and bills, after payments and receipts up to this date. Click a name for the statement.",
       head: [{ label: key === "ar" ? "Customer" : "Vendor" }, ...B.map((label) => ({ label, ...M })), { label: "Total", ...M }] };
   }
 
@@ -274,8 +274,8 @@ export async function loadReport(db: Db, org: string, key: ReportKey, p: Params)
     flush();
     const tot = (f: string) => r2(d.reduce((s, r) => s + n(r[f]), 0));
     rows.push({ kind: "total", cells: ["Total", null, tot("income"), tot("expense"), tot("net")] });
-    return { title: "Cost categories", sub: period(p), rows, head: [{ label: "Category and cost centre" }, { label: "Code" }, { label: "Income", ...M }, { label: "Expense", ...M }, { label: "Surplus", ...M }],
-      note: "Click a cost centre for its profit and loss, then an account for its ledger." };
+    return { title: "Groups of departments", sub: period(p), rows, head: [{ label: "Category and department" }, { label: "Code" }, { label: "Income", ...M }, { label: "Expense", ...M }, { label: "Surplus", ...M }],
+      note: "Click a department for its profit and loss, then an account for its ledger." };
   }
 
   if (key === "int") {
@@ -286,9 +286,9 @@ export async function loadReport(db: Db, org: string, key: ReportKey, p: Params)
       rows.push({ kind: "section", cells: [title, null, null, null, null, null, null, null, null] });
       for (const r of d) rows.push({ cells: [String(r.party), String(r.number), fmtDate(String(r.due_date)), `${n(r.rate)}%`, String(n(r.days_open)), n(r.open_amount), n(r.interest_total), n(r.charged) || null, n(r.interest_due)], href: `/v/${r.voucher_id}` });
     }
-    return { title: "Interest on overdue invoices and bills", sub: `As on ${fmtDate(p.to)}. Simple interest from the due date, after the grace days`, rows,
+    return { title: "Interest on late money invoices and bills", sub: `As on ${fmtDate(p.to)}. Simple interest from the due date, after the grace days`, rows,
       note: "Open the Interest screen to make the interest notes. A second run charges only the days since the last one.",
-      head: [{ label: "Party" }, { label: "Document" }, { label: "Due" }, { label: "Rate", right: true }, { label: "Days", right: true }, { label: "Still open", ...M }, { label: "Interest to date", ...M }, { label: "Already charged", ...M }, { label: "Due now", ...M }] };
+      head: [{ label: "Person or company" }, { label: "Document" }, { label: "Due" }, { label: "Rate", right: true }, { label: "Days", right: true }, { label: "Still open", ...M }, { label: "Interest to date", ...M }, { label: "Already charged", ...M }, { label: "Due now", ...M }] };
   }
 
   if (key === "pdc") {
@@ -298,7 +298,7 @@ export async function loadReport(db: Db, org: string, key: ReportKey, p: Params)
       r.status === "pending" ? String(n(r.days_to_due)) : null, n(r.amount), label[String(r.status)] ?? String(r.status), r.voucher_number ? `${r.voucher_number}${r.voucher_status === "draft" ? " (draft)" : ""}` : r.bounce_reason ? String(r.bounce_reason) : null],
       href: r.voucher_id ? `/v/${r.voucher_id}` : "/pdc" }));
     const open = r2(d.filter((r) => r.status === "pending").reduce((s, r) => s + n(r.amount) * (r.kind === "received" ? 1 : -1), 0));
-    return { title: "Post-dated cheques", sub: `As on ${fmtDate(p.to)}`, rows, head: [{ label: "Cheque" }, { label: "Party" }, { label: "Type" }, { label: "Bank account" }, { label: "Cheque date" }, { label: "Days to go", right: true }, { label: "Amount", ...M }, { label: "Status" }, { label: "Receipt or payment" }],
+    return { title: "Cheques for a later date", sub: `As on ${fmtDate(p.to)}`, rows, head: [{ label: "Cheque" }, { label: "Person or company" }, { label: "Type" }, { label: "Bank account" }, { label: "Cheque date" }, { label: "Days to go", right: true }, { label: "Amount", ...M }, { label: "Status" }, { label: "Receipt or payment" }],
       note: `Cheques not yet due net to ${amt(open)} (received less issued). They enter the books on the cheque date.` };
   }
 
@@ -307,8 +307,8 @@ export async function loadReport(db: Db, org: string, key: ReportKey, p: Params)
     const rows: Row[] = d.map((r) => ({ cells: [String(r.number), String(r.party), String(r.currency), n(r.fc_total), n(r.fc_open), String(n(r.rate)), n(r.inr_open), r.closing_rate == null ? "No rate" : String(n(r.closing_rate)), r.unrealised == null ? null : n(r.unrealised)], href: `/v/${r.voucher_id}` }));
     const un = r2(d.reduce((s, r) => s + n(r.unrealised), 0));
     rows.push({ kind: "total", cells: ["Total", null, null, null, null, null, r2(d.reduce((s, r) => s + n(r.inr_open), 0)), null, un] });
-    return { title: "Foreign-currency outstanding", sub: `As on ${fmtDate(p.to)}`, rows, head: [{ label: "Document" }, { label: "Party" }, { label: "Currency" }, { label: "Foreign total", ...M }, { label: "Foreign open", ...M }, { label: "Rate then", right: true }, { label: "Rupees carried", ...M }, { label: "Closing rate", right: true }, { label: "Unrealised gain or loss", ...M }],
-      note: "A positive figure is a gain. Revalue and post it on the Foreign currency screen; it reverses the next day." };
+    return { title: "Foreign-currency outstanding", sub: `As on ${fmtDate(p.to)}`, rows, head: [{ label: "Document" }, { label: "Person or company" }, { label: "Currency" }, { label: "Foreign total", ...M }, { label: "Foreign open", ...M }, { label: "Rate then", right: true }, { label: "Rupees carried", ...M }, { label: "Closing rate", right: true }, { label: "Unrealised gain or loss", ...M }],
+      note: "A positive figure is a gain. Revalue and post it on the Other currencies screen; it reverses the next day." };
   }
 
   // gst

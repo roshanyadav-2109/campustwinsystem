@@ -39,7 +39,7 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
     return (
       <>
         <PageHeader title="All institutions" />
-        <Section><Empty>You cannot see these figures yet. Ask the head office to give you access in its Settings, Group of institutions.</Empty></Section>
+        <Section><Empty>You cannot see these figures yet. Ask the head office to give you access in its Settings, All your institutions.</Empty></Section>
       </>
     );
   }
@@ -72,14 +72,14 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
         <Kpi label="Leaving this month" value={sum((c) => c.leavers)} />
         <Kpi label="On leave today" value={sum((c) => c.on_leave_today)} />
         <Kpi label={`Salary paid, ${monthName}`} value={`${paidCampuses} of ${rows.length}`} />
-        <Kpi label="Net pay this month" value={inr(sum((c) => c.payroll?.net ?? 0))} />
+        <Kpi label="Take-home pay this month" value={inr(sum((c) => c.payroll?.net ?? 0))} />
       </div>
 
       <div className="space-y-4">
         <Section title="People" desc="Includes people on notice." flush>
           <Table head={[{ label: "Campus" }, { label: "Staff", right: true }, ...types.map((t) => ({ label: employmentLabel(t), right: true })),
             ...cats.map((k) => ({ label: CATEGORY[k], right: true })), { label: "Joined", right: true }, { label: "Leaving", right: true },
-            { label: "On notice", right: true }, { label: "On leave today", right: true }]}>
+            { label: "Leaving soon", right: true }, { label: "On leave today", right: true }]}>
             {rows.map((c) => (
               <tr key={c.member_org}>
                 <td className={td}>{name(c)}</td>
@@ -106,8 +106,8 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
         </Section>
 
         <Section title={`Salary, ${monthName}`} desc="Cancelled salaries are not counted." flush>
-          <Table head={[{ label: "Campus" }, { label: "Status" }, { label: "Runs", right: true }, { label: "Staff paid", right: true },
-            { label: "Gross", right: true }, { label: "Net", right: true }]}>
+          <Table head={[{ label: "Campus" }, { label: "Status" }, { label: "Salary months", right: true }, { label: "Staff paid", right: true },
+            { label: "Before cuts", right: true }, { label: "Take-home", right: true }]}>
             {rows.map((c) => {
               const s = stage(c.payroll);
               return (
@@ -135,7 +135,7 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
         {missing.length > 0 && (
           <p className="text-[13px] text-cx-muted">
             Not linked yet: {missing.map((c) => c.label).join(", ")}.
-            {(ctx.isOwner || ctx.isHrHead) && <> <Link href="/settings/campuses" className={linkCls}>Link them in Campus links</Link></>}
+            {(ctx.isOwner || ctx.isHrHead) && <> <Link href="/settings/campuses" className={linkCls}>Link them in Link campuses</Link></>}
           </p>
         )}
       </div>

@@ -41,7 +41,7 @@ export async function switchMachine(_: ActionResult, f: FormData): Promise<Actio
   const { error } = await loose(db).rpc("punch_device_set_active", { p_org: org.id, p_id: Number(str(f, "id")), p_active: on });
   if (error) return fail(error);
   revalidatePath("/attendance/machines");
-  return { ok: on ? "Machine switched on." : "Machine switched off. Its punches are refused." };
+  return { ok: on ? "Machine switched on." : "Machine switched off. Its check-ins are refused." };
 }
 
 // Optional allow-list of the addresses a machine may push from (one per line; empty = any). "Clear" also clears the new-address flag.
@@ -74,7 +74,7 @@ export async function removeMachine(_: ActionResult, f: FormData): Promise<Actio
   const { error } = await loose(db).rpc("punch_device_remove", { p_org: org.id, p_id: Number(str(f, "id")) });
   if (error) return fail(error);
   revalidatePath("/attendance/machines");
-  return { ok: "Machine removed. Punches already received stay in attendance." };
+  return { ok: "Machine removed. Check-ins already received stay in attendance." };
 }
 
 export async function mapCode(_: ActionResult, f: FormData): Promise<ActionResult> {

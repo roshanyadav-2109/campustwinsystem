@@ -6,7 +6,7 @@ import { PageHeader, Section, Table, td, Empty, inputBase, inputCls, labelCls, b
 import { ActionForm, Submit } from "@/components/action-form";
 import { setYearPlan, presetYearPlan, addCampusStructures, copyYear, copyYearFy } from "../actions";
 
-export const metadata = { title: "Fee years and instalments" };
+export const metadata = { title: "Fee years and due dates" };
 const id = (s?: string) => (/^\d+$/.test(s ?? "") ? Number(s) : null);
 
 type PlanRow = { no: number; label: string; due_date: string; percent: number };
@@ -25,7 +25,7 @@ export default async function Years({ searchParams }: { searchParams: Promise<{ 
     const fys = [...new Set(((data ?? []) as { fy: string }[]).map((x) => x.fy))];
     return (
       <div>
-        <PageHeader title="Fee years and instalments"><Link href="/fees/structures" className={btnGhost}>Fee heads and structures</Link></PageHeader>
+        <PageHeader title="Fee years and due dates"><Link href="/fees/structures" className={btnGhost}>What fees you charge</Link></PageHeader>
         <Section title="Copy a year to the next year" desc="Copies every fee structure with its heads, amounts and instalments. Structures already in the new year are not changed.">
           {fys.length ? (
             <ActionForm action={copyYearFy} className="grid gap-3 sm:grid-cols-5">
@@ -35,7 +35,7 @@ export default async function Years({ searchParams }: { searchParams: Promise<{ 
               <div><label className={labelCls} htmlFor="y-round">Round to</label><select required id="y-round" name="round" className={inputCls}><option value="1">1 rupee</option><option value="10">10 rupees</option><option value="100">100 rupees</option></select></div>
               <div className="flex items-end"><Submit className={btnPrimary} pending="Copying">Copy</Submit></div>
             </ActionForm>
-          ) : <Empty>No structures yet. Add them under Fee heads and structures.</Empty>}
+          ) : <Empty>No structures yet. Add them under What fees you charge.</Empty>}
         </Section>
       </div>
     );
@@ -54,7 +54,7 @@ export default async function Years({ searchParams }: { searchParams: Promise<{ 
     </form>
   );
   if (!year) {
-    return <div><PageHeader title="Fee years and instalments" />{head}<Section><Empty>This campus has no academic year in CampusTwin yet.</Empty></Section></div>;
+    return <div><PageHeader title="Fee years and due dates" />{head}<Section><Empty>This campus has no academic year in CampusTwin yet.</Empty></Section></div>;
   }
 
   const [planR, stR, allR] = await Promise.all([
@@ -75,10 +75,10 @@ export default async function Years({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <div>
-      <PageHeader title="Fee years and instalments"><Link href="/fees/structures" className={btnGhost}>Fee heads</Link></PageHeader>
+      <PageHeader title="Fee years and due dates"><Link href="/fees/structures" className={btnGhost}>Types of fees</Link></PageHeader>
       {head}
       <div className="grid items-start gap-4 xl:grid-cols-2">
-        <Section title="Instalment plan" desc={`Every ${classWord(he).toLowerCase()}'s structure for ${year.name} follows this plan. An instalment already billed keeps its share.`}>
+        <Section title="Pay in parts" desc={`Every ${classWord(he).toLowerCase()}'s structure for ${year.name} follows this plan. An instalment already billed keeps its share.`}>
           <ActionForm action={setYearPlan} className="grid gap-2">
             {hidden}
             <div className="grid grid-cols-[minmax(0,1fr)_150px_90px] gap-2 text-[12.5px] font-medium text-cx-text-2"><span>Instalment</span><span>Due</span><span>Share %</span></div>

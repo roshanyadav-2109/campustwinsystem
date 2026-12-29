@@ -29,7 +29,7 @@ export function SyncNow({ gateway }: { gateway: number }) {
   }
   return (
     <div className="mt-2 flex flex-wrap items-center gap-3">
-      <button type="button" className={btnGhost} disabled={busy} onClick={go}>{busy ? "Syncing" : "Sync now"}</button>
+      <button type="button" className={btnGhost} disabled={busy} onClick={go}>{busy ? "Syncing" : "Update now"}</button>
       <span aria-live="polite" className={`text-[13px] ${bad ? "text-cx-bad" : "text-cx-muted"}`}>{said}</span>
     </div>
   );

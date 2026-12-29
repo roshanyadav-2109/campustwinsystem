@@ -8,7 +8,7 @@ import { PageHeader, Section, Empty, Status, Table, td, inputCls, labelCls, btnP
 import { ActionForm, Submit } from "@/components/action-form";
 import { requestLoan } from "./actions";
 
-export const metadata = { title: "Loans and advances" };
+export const metadata = { title: "Loans and advance pay" };
 export const dynamic = "force-dynamic";
 
 type Row = { id: number; employee?: string; code?: string; kind: string; principal: number; tenure: number; emi: number | null; status: string; annual_rate: number; start_month: string | null; outstanding: number };
@@ -16,7 +16,7 @@ const tone = (s: string): "ok" | "warn" | "bad" | "off" => (s === "active" ? "ok
 
 function LoanTable({ rows, who }: { rows: Row[]; who: boolean }) {
   return (
-    <Table head={[...(who ? [{ label: "Person" }] : []), { label: "Loan" }, { label: "Amount", right: true }, { label: "Instalment", right: true }, { label: "Still to pay", right: true }, { label: "Status" }]}>
+    <Table head={[...(who ? [{ label: "Person" }] : []), { label: "Loan" }, { label: "Amount", right: true }, { label: "Monthly cut", right: true }, { label: "Still to pay", right: true }, { label: "Status" }]}>
       {rows.map((l) => (
         <tr key={l.id}>
           {who && <td className={td}>{l.employee} <span className="text-cx-faint">{l.code}</span></td>}
@@ -48,7 +48,7 @@ export default async function Loans({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <div className="max-w-[1000px] space-y-5">
-      <PageHeader title="Loans and advances" />
+      <PageHeader title="Loans and advance pay" />
       {ctx.canSeePay && waiting.length > 0 && <Section title="Waiting for approval" flush><LoanTable rows={waiting} who /></Section>}
       {ctx.canSeePay && <Section title="All loans" flush>{rest.length ? <LoanTable rows={rest} who /> : <Empty>No loans yet.</Empty>}</Section>}
       {ctx.employeeId && <Section title="My loans" flush>{(mine.data ?? []).length ? <LoanTable rows={(mine.data ?? []) as Row[]} who={false} /> : <Empty>You have no loans or advances.</Empty>}</Section>}

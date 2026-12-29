@@ -21,13 +21,13 @@ export default async function Classes() {
   const opt = (rt: string[]) => accounts.filter((a) => rt.includes(a.root_type)).map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>);
   return (
     <div>
-      <PageHeader title="Asset classes and rates" sub="Life and residual value follow Schedule II of the Companies Act; the tax rate is the Income-tax block rate. The starting values are only a start: check them with your auditor.">
+      <PageHeader title="Types and rates" sub="Life and residual value follow Schedule II of the Companies Act; the tax rate is the Income-tax block rate. The starting values are only a start: check them with your auditor.">
         {canWrite && <ActionForm action={setupAssets}><Submit className={btnGhost} pending="Adding">Add starter classes</Submit></ActionForm>}
       </PageHeader>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Section flush>
           {list.length ? (
-            <Table head={[{ label: "Class" }, { label: "Method" }, { label: "Life", right: true }, { label: "WDV %", right: true }, { label: "Residual %", right: true }, { label: "Tax %", right: true }, { label: "Accounts" }]}>
+            <Table head={[{ label: "Class" }, { label: "Method" }, { label: "Life", right: true }, { label: "Yearly loss %", right: true }, { label: "Value left %", right: true }, { label: "Tax %", right: true }, { label: "Accounts" }]}>
               {list.map((c) => (
                 <tr key={c.id}>
                   <td className={td}>{c.name}{c.tax_block && <div className="text-[12px] text-cx-muted">{c.tax_block}</div>}</td>
@@ -49,13 +49,13 @@ export default async function Classes() {
                 <div><label htmlFor="method" className={labelCls}>Method</label><select required id="method" name="method" className={inputCls}><option value="slm">Straight line</option><option value="wdv">Written down value</option></select></div>
                 <div><label htmlFor="life_years" className={labelCls}>Life (years)</label><input id="life_years" name="life_years" inputMode="decimal" className={inputCls} /></div>
                 <div><label htmlFor="book_rate" className={labelCls}>WDV rate % a year</label><input id="book_rate" name="book_rate" inputMode="decimal" className={inputCls} /></div>
-                <div><label htmlFor="residual_pct" className={labelCls}>Residual %</label><input id="residual_pct" name="residual_pct" inputMode="decimal" defaultValue="5" className={inputCls} /></div>
+                <div><label htmlFor="residual_pct" className={labelCls}>Value left %</label><input id="residual_pct" name="residual_pct" inputMode="decimal" defaultValue="5" className={inputCls} /></div>
                 <div><label htmlFor="tax_rate" className={labelCls}>Income-tax rate %</label><input id="tax_rate" name="tax_rate" inputMode="decimal" className={inputCls} /></div>
                 <div><label htmlFor="tax_block" className={labelCls}>Tax block</label><input id="tax_block" name="tax_block" maxLength={80} className={inputCls} /></div>
               </div>
               <div><label htmlFor="asset_account_id" className={labelCls}>Cost account</label><select id="asset_account_id" name="asset_account_id" required className={inputCls}>{opt(["asset"])}</select></div>
-              <div><label htmlFor="accum_account_id" className={labelCls}>Accumulated depreciation account</label><select id="accum_account_id" name="accum_account_id" required className={inputCls}>{opt(["asset", "liability"])}</select></div>
-              <div><label htmlFor="expense_account_id" className={labelCls}>Depreciation expense account</label><select id="expense_account_id" name="expense_account_id" required className={inputCls}>{opt(["expense"])}</select></div>
+              <div><label htmlFor="accum_account_id" className={labelCls}>Account for value lost so far</label><select id="accum_account_id" name="accum_account_id" required className={inputCls}>{opt(["asset", "liability"])}</select></div>
+              <div><label htmlFor="expense_account_id" className={labelCls}>Account for value lost (expense)</label><select id="expense_account_id" name="expense_account_id" required className={inputCls}>{opt(["expense"])}</select></div>
               <Submit className={btnPrimary} pending="Saving">Save class</Submit>
             </ActionForm>
           </Section>

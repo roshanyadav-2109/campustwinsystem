@@ -3,7 +3,7 @@ import { loose } from "@/lib/loose";
 import { tyNow, tyLabel, QUARTER_LABEL } from "@/lib/tax";
 import { PageHeader, Section, inputBase, inputCls, labelCls, btnGhost, btnPrimary } from "@/components/ui";
 
-export const metadata = { title: "TDS return" };
+export const metadata = { title: "File TDS" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ ty?: string; q?: string; token?: string; check?: string }> }) {
   const { db, org } = await requireBooks();
@@ -19,7 +19,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   }
   return (
     <div className="space-y-6">
-      <PageHeader title="Quarterly return (Form 140)" sub="The data file for tax deducted from payments to residents other than salary. It replaces Form 26Q from tax year 2026-27. Eternity prepares the file; you validate and file it." />
+      <PageHeader title="File TDS (Form 140)" sub="The data file for tax deducted from payments to residents other than salary. It replaces Form 26Q from tax year 2026-27. Eternity prepares the file; you validate and file it." />
       <Section>
         <form className="grid gap-3 sm:grid-cols-4">
           <input type="hidden" name="check" value="1" />

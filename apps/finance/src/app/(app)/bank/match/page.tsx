@@ -50,7 +50,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
             <input type="hidden" name="bank" value={pick.id} />
             <label className="sr-only" htmlFor="win">Days either side</label>
             <input id="win" name="window" defaultValue={5} inputMode="numeric" className={`${inputBase} w-16`} title="Days either side" />
-            <Submit className={btnPrimary} pending="Matching">Auto-match</Submit>
+            <Submit className={btnPrimary} pending="Matching">Match for me</Submit>
           </ActionForm>
         )}
       </PageHeader>
@@ -86,8 +86,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
                     <select id="lv-a" name="account" className={inputCls} required><option value="">Choose</option>{((ledger ?? []) as { id: number; code: string; name: string }[]).map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></div>
                   <div><label className={labelCls} htmlFor="lv-p">Party (optional)</label>
                     <select id="lv-p" name="party" className={inputCls}><option value="">None</option>{((parties ?? []) as { id: number; name: string }[]).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
-                  <div><label className={labelCls} htmlFor="lv-n">Narration</label><input id="lv-n" name="narr" className={inputCls} defaultValue={cur.description.slice(0, 100)} /></div>
-                  <div className="md:col-span-4"><Submit className={btnPrimary} pending="Posting">Post journal and match</Submit></div>
+                  <div><label className={labelCls} htmlFor="lv-n">Note</label><input id="lv-n" name="narr" className={inputCls} defaultValue={cur.description.slice(0, 100)} /></div>
+                  <div className="md:col-span-4"><Submit className={btnPrimary} pending="Posting">Record and match</Submit></div>
                 </ActionForm>
                 <ActionForm action={ignoreLine} className="mt-3 flex items-center gap-2">
                   <input type="hidden" name="line" value={cur.id} />
@@ -118,7 +118,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
           </Section>
           <Section title="Book entries not on the statement" flush>
             {bk.length ? (
-              <Table head={[{ label: "" }, { label: "Date" }, { label: "Voucher" }, { label: "Out", right: true }, { label: "In", right: true }]}>
+              <Table head={[{ label: "" }, { label: "Date" }, { label: "Entry" }, { label: "Out", right: true }, { label: "In", right: true }]}>
                 {bk.map((x) => (
                   <tr key={x.gl_id}>
                     <td className={td}>{ctx.manage && <input type="checkbox" name="gl" value={x.gl_id} data-amount={Number(x.debit) - Number(x.credit)} aria-label={`Select entry ${x.gl_id}`} />}</td>

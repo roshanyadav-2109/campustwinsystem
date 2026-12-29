@@ -133,7 +133,7 @@ export default async function Home() {
   // the spokes: accounts holding money (banks, cash, money owed, deposits, advances, tax to get back), largest first, at most 8;
   // buildings and other fixed assets are not money and stay out
   const held = tb.filter((r) => r.root_type === "asset" && r.account_type !== "fixed_asset" && r.closing > 0).sort((x, y) => y.closing - x.closing);
-  const spokes = held.slice(0, 8).map((r) => ({ label: r.name, v: r.closing }));
+  const spokes = held.slice(0, 8).map((r) => ({ label: r.name === "Accounts receivable" ? "Owed to you" : r.name, v: r.closing }));
   if (!held.some((r) => r.account_type === "receivable") && owedToUs > 0 && spokes.length < 8) spokes.push({ label: "Owed to you", v: owedToUs });
   // the spider always draws (owner, 25 Dec 2026): with fewer than three places holding money, the other usual places join at ₹0
   for (const pad of [
@@ -170,7 +170,7 @@ export default async function Home() {
       {syncList.length > 0 && (
         <p role="alert" className="edge mb-3 flex items-center gap-3 rounded-xl bg-white px-4 py-3 text-[13.5px]">
           <Pic name="bell" size={34} />
-          <span>Some fee collections from CampusTwin could not be posted: {syncList.map((e) => `${e.paid_on === "1900-01-01" ? "all days" : fmtDate(e.paid_on)} (${e.message})`).join("; ")}. Fix the reason shown. It is tried again tonight.</span>
+          <span>Some fee collections from CampusTwin could not be recorded: {syncList.map((e) => `${e.paid_on === "1900-01-01" ? "all days" : fmtDate(e.paid_on)} (${e.message})`).join("; ")}. Fix the reason shown. It is tried again tonight.</span>
         </p>
       )}
     </>

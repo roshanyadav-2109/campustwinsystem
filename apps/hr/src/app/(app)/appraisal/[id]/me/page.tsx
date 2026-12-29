@@ -8,7 +8,7 @@ import { PageHeader, Section, Empty, inputCls, labelCls, btnPrimary, btnGhost, b
 import { ActionForm, Submit } from "@/components/action-form";
 import { deleteGoal, saveGoal, saveSelfReview } from "../../actions";
 
-export const metadata = { title: "My appraisal" };
+export const metadata = { title: "My review" };
 
 type Goal = { id: number; title: string; detail: string | null; target: string | null; weight: number; self_score: number | null; self_comment: string | null; form_item_id: number | null };
 
@@ -45,7 +45,7 @@ export default async function MyAppraisal({ params }: { params: Promise<{ id: st
             {m.final_rating != null && ratingLabel(m.labels, m.final_rating) && <p className="text-[14px] text-cx-text-2">{ratingLabel(m.labels, m.final_rating)}</p>}
             {m.final_comment && <p className="mt-2 whitespace-pre-line text-[13.5px] text-cx-text-2">{m.final_comment}</p>}
             {m.mgr_comment && <p className="mt-2 text-[13px] text-cx-muted">Manager&apos;s comment: {m.mgr_comment}</p>}
-            {m.letter_id && <p className="mt-3 text-[13px]"><Link href={`/print/letter/${m.letter_id}`} className="text-cx-link hover:underline">Open your appraisal letter</Link></p>}
+            {m.letter_id && <p className="mt-3 text-[13px]"><Link href={`/print/letter/${m.letter_id}`} className="text-cx-link hover:underline">Open your review letter</Link></p>}
           </Section>
         )}
 

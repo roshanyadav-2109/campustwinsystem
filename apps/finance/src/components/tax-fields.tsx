@@ -64,7 +64,7 @@ export function TaxDocForm({ kind, action, preview, initial, parties, accounts, 
       {initial.id && <input type="hidden" name="id" value={initial.id} />}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="lg:col-span-2">
-          <label htmlFor="party_id" className={labelCls}>{sales ? "Customer" : "Vendor"}</label>
+          <label htmlFor="party_id" className={labelCls}>{sales ? "Customer" : "Supplier"}</label>
           <select id="party_id" name="party_id" value={party} onChange={(e) => setParty(e.target.value)} required className={inputCls}>
             <option value="" disabled>Choose</option>
             {parties.map((x) => <option key={x.id} value={x.id}>{x.name}{x.gstin ? ` (${x.gstin})` : ""}</option>)}
@@ -111,7 +111,7 @@ export function TaxDocForm({ kind, action, preview, initial, parties, accounts, 
             <thead className={lineHead}>
               <tr className="border-b border-cx-line bg-cx-raised text-left text-[12.5px] text-cx-muted">
                 <th className="px-2 py-2 font-medium">Item and description</th><th className="px-2 py-2 font-medium">Account</th><th className="w-24 px-2 py-2 font-medium">HSN or SAC</th>
-                <th className="w-40 px-2 py-2 font-medium">Supply is</th><th className="w-16 px-2 py-2 text-right font-medium">Qty</th><th className="w-28 px-2 py-2 text-right font-medium">Rate (₹)</th>
+                <th className="w-40 px-2 py-2 font-medium">Supply is</th><th className="w-16 px-2 py-2 text-right font-medium">How many</th><th className="w-28 px-2 py-2 text-right font-medium">Rate (₹)</th>
                 <th className="w-20 px-2 py-2 font-medium">GST</th>{rc && <th className="w-20 px-2 py-2 font-medium">RCM GST</th>}<th className="w-28 px-2 py-2 text-right font-medium">Amount</th><th className="w-10" />
               </tr>
             </thead>
@@ -125,7 +125,7 @@ export function TaxDocForm({ kind, action, preview, initial, parties, accounts, 
                   <td data-label="Account" className={`${lineCell} max-sm:col-span-2`}><select aria-label={`Line ${i + 1} account`} name="item_account" value={l.account} onChange={(e) => set(i, "account", e.target.value)} className={inputCls}><option value="">Choose</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></td>
                   <td data-label="HSN or SAC" className={`${lineCell}`}><input aria-label={`Line ${i + 1} HSN or SAC`} name="item_hsn" value={l.hsn} onChange={(e) => set(i, "hsn", e.target.value.replace(/\D/g, "").slice(0, 8))} inputMode="numeric" className={inputCls} /></td>
                   <td data-label="Supply is" className={`${lineCell}`}><select required aria-label={`Line ${i + 1} category`} name="item_category" value={l.category} onChange={(e) => setLines((xs) => xs.map((x, j) => (j === i ? { ...x, category: e.target.value, tax: e.target.value === "taxable" ? x.tax : "0" } : x)))} className={inputCls}>{categories.map(([v, n]) => <option key={v} value={v}>{n.split(" (")[0]}</option>)}</select></td>
-                  <td data-label="Qty" className={`${lineCell}`}><input aria-label={`Line ${i + 1} quantity`} name="item_qty" inputMode="decimal" value={l.qty} onChange={(e) => set(i, "qty", e.target.value)} className={`${inputCls} text-right tabular-nums`} /></td>
+                  <td data-label="How many" className={`${lineCell}`}><input aria-label={`Line ${i + 1} quantity`} name="item_qty" inputMode="decimal" value={l.qty} onChange={(e) => set(i, "qty", e.target.value)} className={`${inputCls} text-right tabular-nums`} /></td>
                   <td data-label="Rate (₹)" className={`${lineCell}`}><input aria-label={`Line ${i + 1} rate`} name="item_rate" inputMode="decimal" value={l.rate} onChange={(e) => set(i, "rate", e.target.value)} className={`${inputCls} text-right tabular-nums`} /></td>
                   <td data-label="GST" className={`${lineCell}`}>
                     <select aria-label={`Line ${i + 1} GST`} name="item_tax" value={l.tax} disabled={l.category !== "taxable" || (rc && num(l.rcm) > 0)} onChange={(e) => set(i, "tax", e.target.value)} className={inputCls}>
@@ -169,7 +169,7 @@ export function TaxDocForm({ kind, action, preview, initial, parties, accounts, 
               </div>
               <div className="text-[13px] text-cx-text-2">
                 {sec && <p>Rate {sec.rate}%{sec.rate_no_pan ? `, ${sec.rate_no_pan}% without PAN` : ""}. {sec.threshold_single ? `No tax up to ₹${fmt(sec.threshold_single)} a payment unless the year's payments pass ₹${fmt(sec.threshold_year ?? 0)}. ` : sec.threshold_year ? `No tax until the year's payments pass ₹${fmt(sec.threshold_year)}. ` : ""}{!sec.verified && <span className="text-cx-muted">Rates are as of the Finance Act 2025 and not yet confirmed by a CA.</span>}</p>}
-                {noPan && <p className="mt-1 text-cx-bad">This vendor has no PAN on file: the higher rate applies. Add it under Tax details of the vendor.</p>}
+                {noPan && <p className="mt-1 text-cx-bad">This supplier has no PAN on file: the higher rate applies. Add it under Tax details of the supplier.</p>}
                 <TdsCheck preview={preview} party={party} section={section} date={date} base={t.sub} />
               </div>
             </div>

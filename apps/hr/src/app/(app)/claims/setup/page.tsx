@@ -7,7 +7,7 @@ import { PageHeader, Section, Table, td, inputCls, labelCls, btnPrimary, btnGhos
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveClaimType, seedClaimTypes, saveFlowSettings } from "../actions";
 
-export const metadata = { title: "Claim types and limits" };
+export const metadata = { title: "What can be claimed" };
 export const dynamic = "force-dynamic";
 
 type Setting = { claim_review_above: number | null; claim_max_age_days: number; loan_max_emi_pct: number; loan_benchmark_rate: number | null; default_notice_days: number; notice_recovery_on: string };
@@ -40,8 +40,8 @@ export default async function ClaimSetup() {
   const mayEditSettings = ctx.roles.includes("payroll") || ctx.roles.includes("hr_head");
   return (
     <div className="max-w-[1000px] space-y-5">
-      <PageHeader title="Claim types and limits"><Link href="/claims" className="text-[13px] font-medium text-cx-link hover:underline">Claims</Link></PageHeader>
-      <Section title="Claim types" desc="Leave a limit empty for no limit.">
+      <PageHeader title="What can be claimed"><Link href="/claims" className="text-[13px] font-medium text-cx-link hover:underline">Claims</Link></PageHeader>
+      <Section title="What can be claimed" desc="Leave a limit empty for no limit.">
         {list.length === 0 && (
           <ActionForm action={seedClaimTypes} className="mb-4"><Submit className={btnGhost} pending="Adding">Add the standard types</Submit></ActionForm>
         )}

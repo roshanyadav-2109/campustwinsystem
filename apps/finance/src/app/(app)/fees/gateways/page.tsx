@@ -13,7 +13,7 @@ import { InstantRecording, type Hook } from "./instant";
 import { BankAccountForm } from "@/components/bank-account-form";
 import { GENERIC_BANK } from "@/lib/bank/names";
 
-export const metadata = { title: "Payment gateways" };
+export const metadata = { title: "Online payment companies" };
 
 type Gw = { id: number; provider: string; label: string | null; mode: string; active: boolean; enabled: boolean; config: Record<string, string>;
   hints: Record<string, string>; ready: boolean; receipt_account: number | null; tested_at: string | null; tested_ok: boolean | null; orders: number };
@@ -50,7 +50,7 @@ export default async function Gateways() {
   const host = (await headers()).get("host") ?? "finance.campustwin.org";
   return (
     <div>
-      <PageHeader title="Payment gateways" sub={active ? `Online payment is on through ${PROVIDER_LABEL[active.provider] ?? active.provider}${active.mode === "test" ? " (test mode)" : ""}.` : "Online payment is off. Families pay at the counter."}>
+      <PageHeader title="Online payment companies" sub={active ? `Online payment is on through ${PROVIDER_LABEL[active.provider] ?? active.provider}${active.mode === "test" ? " (test mode)" : ""}.` : "Online payment is off. Families pay at the counter."}>
         {Number(waiting) > 0 && <Link href="/fees/gateways/review" className={btnGhost}>To review ({Number(waiting)})</Link>}
         {keys && active && <ActionForm action={activateGateway}><input type="hidden" name="id" value="" /><Submit className={btnGhost} pending="Switching off">Switch online payment off</Submit></ActionForm>}
       </PageHeader>
@@ -102,7 +102,7 @@ export default async function Gateways() {
               {g.provider === "test" && <p className="text-[13.5px] text-cx-text-2">Families see a page with Pay and Cancel; no money moves. For demo institutions only.</p>}
               {!keys && fields.length > 0 && <p className="text-[13.5px] text-cx-text-2">{g.ready ? "Keys saved." : "Keys not saved yet."} The account owner or a Finance Head changes them.</p>}
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                {keys && <Link href={`/fees/gateways/import?gateway=${g.id}`} className={btnGhost}>Import past payments</Link>}
+                {keys && <Link href={`/fees/gateways/import?gateway=${g.id}`} className={btnGhost}>Bring in past payments</Link>}
                 {keys && g.ready && g.provider !== "test" && <ActionForm action={testGateway}><input type="hidden" name="id" value={g.id} /><Submit className={btnGhost} pending="Testing">Test connection</Submit></ActionForm>}
                 {held && <Status tone="warn">Waiting for a trial payment by CampusTwin</Status>}
                 {keys && g.ready && !g.active && !held && <ActionForm action={activateGateway}><input type="hidden" name="id" value={g.id} /><Submit className={btnPrimary} pending="Switching on">Take payments through this</Submit></ActionForm>}

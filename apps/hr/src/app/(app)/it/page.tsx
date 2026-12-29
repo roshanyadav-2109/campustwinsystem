@@ -16,11 +16,11 @@ export default async function ItHome() {
   const cards: { href: string; title: string; text: string }[] = [
     { href: "/it/issues", title: "Problems", text: issues.missing ? "This list is not ready yet." : open ? `${open} ${open === 1 ? "problem needs" : "problems need"} a look.` : "No problems right now." },
     { href: "/settings/roles", title: "Roles", text: "Give and remove HR Executive, Payroll and Accounts roles." },
-    { href: "/it/sign-in-help", title: "Sign-in help", text: "Password links, 2-step resets and signed-in computers." },
-    { href: "/settings/developer", title: "API keys and webhooks", text: "For connecting your own software." },
+    { href: "/it/sign-in-help", title: "Help someone sign in", text: "Password links, 2-step resets and signed-in computers." },
+    { href: "/settings/developer", title: "Connect other software", text: "For connecting your own software." },
     { href: "/it/machines", title: "Attendance machines", text: "Add machines and link codes we do not know." },
-    { href: "/settings/campuses", title: "Campus links", text: "Which HR account each campus uses." },
-    { href: "/it/tickets", title: "Tickets to Eternity", text: "Ask Eternity for help and follow the replies." },
+    { href: "/settings/campuses", title: "Link campuses", text: "Which HR account each campus uses." },
+    { href: "/it/tickets", title: "Ask Eternity for help", text: "Ask Eternity for help and follow the replies." },
   ];
   return (
     <div className="max-w-[960px]">

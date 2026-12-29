@@ -81,7 +81,7 @@ export async function addCandidate(_: ActionResult, f: FormData): Promise<Action
   const { ldb, isHr } = await actor();
   if (!isHr) return { error: "Only HR can add candidates." };
   const opening = intOrNull(str(f, "opening_id"));
-  if (!opening) return { error: "Post not found. Go back to Open posts." };
+  if (!opening) return { error: "Post not found. Go back to Jobs open." };
   if (!str(f, "name") || !str(f, "email")) return { error: "Give the name and email." };
   if (f.get("consent") !== "on") return { error: "Confirm the candidate agreed to HR keeping these details." };
   const { data, error } = await ldb.rpc("add_applicant", {

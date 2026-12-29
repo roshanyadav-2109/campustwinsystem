@@ -85,10 +85,10 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
 
       <div className={kpiStrip}>
         <Kpi label="People" value={r.employee_count} />
-        <Kpi label="Gross" value={inr(r.total_gross)} />
-        <Kpi label="Deductions" value={inr(r.total_deduction)} />
-        <Kpi label="Net pay" value={inr(r.total_net)} />
-        <Kpi label="Cost to employer" value={inr(r.employer_cost_amount)} />
+        <Kpi label="Before cuts" value={inr(r.total_gross)} />
+        <Kpi label="Money cut" value={inr(r.total_deduction)} />
+        <Kpi label="Take-home pay" value={inr(r.total_net)} />
+        <Kpi label="Total cost to you" value={inr(r.employer_cost_amount)} />
       </div>
 
       {manage && fxRows.length > 0 && (
@@ -113,7 +113,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
 
       {outside.length > 0 && (
         <Section title="Paid by you, outside the bank file" desc="Pay these people yourself." flush>
-          <Table head={[{ label: "Code" }, { label: "Name" }, { label: "Rate", right: true }, { label: "Net pay", right: true }, { label: "In rupees", right: true }]}>
+          <Table head={[{ label: "Code" }, { label: "Name" }, { label: "Rate", right: true }, { label: "Take-home pay", right: true }, { label: "In rupees", right: true }]}>
             {outside.map((o) => (
               <tr key={o.code}>
                 <td className={td}>{o.code}</td><td className={td}>{o.name}</td>
@@ -168,7 +168,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
             {(r.status === "draft" || r.status === "calculated") && (
               <ActionForm action={deleteRun}>
                 <input type="hidden" name="run" value={r.id} />
-                <Submit className={btnDanger} pending="Deleting">Delete run</Submit>
+                <Submit className={btnDanger} pending="Deleting">Delete this salary</Submit>
               </ActionForm>
             )}
             {final && isHead && later.length > 0 && (
@@ -297,7 +297,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
 
       {tot.length > 0 && (
         <Section title="Totals by department and place" desc={detail ? undefined : "The account owner sees totals only, not each person's salary."} flush>
-          <Table head={[{ label: "" }, { label: "Name" }, { label: "People", right: true }, { label: "Gross", right: true }, { label: "Deductions", right: true }, { label: "Net pay", right: true }, { label: "Employer cost", right: true }]}>
+          <Table head={[{ label: "" }, { label: "Name" }, { label: "People", right: true }, { label: "Before cuts", right: true }, { label: "Money cut", right: true }, { label: "Take-home pay", right: true }, { label: "Total cost to you", right: true }]}>
             {tot.map((t, i) => (
               <tr key={i}>
                 <td className={td}>{t.dimension === "department" ? "Department" : t.dimension === "total" ? "Total" : "Place"}</td>
@@ -316,7 +316,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       {detail && (
         <Section title="Payslips" flush>
           {rows.length ? (
-            <Table head={[{ label: "Person" }, { label: "Paid days", right: true }, { label: "Loss of pay", right: true }, { label: "Gross", right: true }, { label: "Deductions", right: true }, { label: "Net pay", right: true }, { label: "" }]}>
+            <Table head={[{ label: "Person" }, { label: "Paid days", right: true }, { label: "Unpaid days", right: true }, { label: "Before cuts", right: true }, { label: "Money cut", right: true }, { label: "Take-home pay", right: true }, { label: "" }]}>
               {rows.map((s) => (
                 <tr key={s.payslip_id}>
                   <td className={td}>{s.full_name} <span className="text-cx-faint">{s.code}</span>{s.held && <span className="text-cx-warn"> on hold</span>}</td>

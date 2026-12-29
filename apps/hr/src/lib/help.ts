@@ -28,7 +28,7 @@ export const TOPICS: Topic[] = [
     steps: [
       "Press Check in when you start and Check out when you finish. At some places you scan a QR code at the gate instead.",
       "Forgot to check in, or the time is wrong? Tap the day and ask for a correction. Your approver decides.",
-      "Managers and HR see everyone by day, and by month with late days and loss of pay.",
+      "Managers and HR see everyone by day, and by month with late days and unpaid days.",
     ],
     tips: ["Days that have not happened yet are never counted as absent."],
   },
@@ -38,13 +38,13 @@ export const TOPICS: Topic[] = [
     steps: [
       "Choose the leave type, the dates and a short reason, then send it. Your approver is told.",
       "You get a notice when it is approved or turned down. You can cancel a request that is still waiting.",
-      "Comp-off: worked on a holiday or week-off? Ask for a comp-off day.",
+      "Day off for extra work: worked on a holiday or week-off? Ask for a day off in return.",
     ],
     tips: ["Unpaid leave is cut from that month's salary."],
   },
   {
     id: "approvals", title: "Approvals", paths: ["/approvals"],
-    intro: "Everything waiting for your decision: leave, attendance corrections and comp-off.",
+    intro: "Everything waiting for your decision: leave, attendance corrections and day off for extra work.",
     steps: [
       "Open a request, add a note if you like, then approve or reject.",
       "Going away? Under Going away, choose a colleague to approve on those dates.",
@@ -67,9 +67,9 @@ export const TOPICS: Topic[] = [
     id: "organisation", title: "Leave types, shifts and departments", paths: ["/organisation", "/leave/policy", "/attendance/shifts", "/leave/team"],
     intro: "Set these up once.",
     steps: [
-      "Add departments and designations in Settings.",
+      "Add departments and job titles in Settings.",
       "In Leave, open Leave types. Add the types, then give everyone their leave for the year.",
-      "In Attendance, open Shifts for working hours and week-offs, and Import punches for a file from the machine.",
+      "In Attendance, open Shifts for working hours and week-offs, and Bring in machine attendance for a file from the machine.",
     ],
     who: "HR Head, HR Executive, and the account owner.",
   },
@@ -86,7 +86,7 @@ export const TOPICS: Topic[] = [
     id: "payroll", title: "Salary", paths: ["/payroll"],
     intro: "Each month: prepare the salary, check it, send it for approval, then pay.",
     steps: [
-      "Open Monthly salary, choose the month and press Start run. Checks show anything to look at.",
+      "Open Monthly salary, choose the month and press Prepare salary. Checks show anything to look at.",
       "A different person approves. Whoever prepared it cannot.",
       "An approved salary cannot be changed. If something is wrong, cancel it and prepare it again.",
       "Download the register and the bank file from that month.",
@@ -132,7 +132,7 @@ export const TOPICS: Topic[] = [
     steps: ["Add the claim, the type and the amount, and attach the receipt.", "Your approver, then a second person, approve it.", "Approved claims are paid with your salary."],
   },
   {
-    id: "loans", title: "Loans and advances", paths: ["/loans"],
+    id: "loans", title: "Loans and advance pay", paths: ["/loans"],
     intro: "A loan or advance is paid back in instalments taken from salary.",
     steps: ["HR or payroll sets it up with the amount and the number of months.", "One instalment is cut from salary each month.", "You can see your balance here at any time."],
   },
@@ -147,7 +147,7 @@ export const TOPICS: Topic[] = [
     ],
   },
   {
-    id: "declaration", title: "Tax declaration", paths: ["/declaration"],
+    id: "declaration", title: "Tax saving papers", paths: ["/declaration"],
     intro: "Tell payroll about your investments and other tax savings so the right tax is deducted.",
     steps: ["Enter your declaration early in the year and upload proofs when asked.", "Payroll checks the proofs. Tax in the payslip follows what has been accepted."],
   },
@@ -155,7 +155,7 @@ export const TOPICS: Topic[] = [
     id: "recruitment", title: "Hiring", paths: ["/recruitment"],
     intro: "From an empty post to a new staff member.",
     steps: [
-      "Ask for a new post in Post requests. It needs approval before the post opens.",
+      "Ask for a new post in New jobs asked for. It needs approval before the post opens.",
       "Open the post. Applicants apply from your public careers page with their consent.",
       "Move applications through the stages, set up interviews, collect panel scores, make an offer.",
       "When the offer is accepted, add them to the staff list with one click.",
@@ -179,14 +179,14 @@ export const TOPICS: Topic[] = [
     steps: ["HR writes a policy and publishes it.", "Each person reads it and confirms.", "HR sees who has not read it. A changed text is read again."],
   },
   {
-    id: "probation", title: "Probation", paths: ["/probation"],
-    intro: "Reviews of people whose probation is ending.",
+    id: "probation", title: "Trial period", paths: ["/probation"],
+    intro: "Reviews of people whose trial period is ending.",
     steps: ["The head recommends: confirm, extend or do not confirm.", "HR decides. Confirming or extending is written to the service book."],
   },
   {
-    id: "appraisal", title: "Appraisal", paths: ["/appraisal"],
+    id: "appraisal", title: "Yearly review", paths: ["/appraisal"],
     intro: "Yearly or half-yearly reviews.",
-    steps: ["HR can write an appraisal form (teaching, results, research) and choose it for a cycle.", "HR starts an appraisal. Everyone sets goals.", "Each person reviews themselves, then their manager reviews them, and a second reviewer can add a view.", "HR sets the final ratings and issues the letters."],
+    steps: ["HR can write a review form (teaching, results, research) and choose it for a cycle.", "HR starts a review. Everyone sets goals.", "Each person reviews themselves, then their manager reviews them, and a second reviewer can add a view.", "HR sets the final ratings and issues the letters."],
   },
   {
     id: "promotion", title: "Promotion", paths: ["/promotion"],
@@ -196,7 +196,7 @@ export const TOPICS: Topic[] = [
   {
     id: "training", title: "Training", paths: ["/training"],
     intro: "Courses and workshops attended, kept on your record.",
-    steps: ["Add a training with dates and a certificate.", "HR verifies it. Verified training counts toward appraisal and promotion."],
+    steps: ["Add a training with dates and a certificate.", "HR verifies it. Verified training counts toward review and promotion."],
   },
   {
     id: "reports", title: "Reports", paths: ["/reports"],
@@ -215,7 +215,7 @@ export const TOPICS: Topic[] = [
     id: "notifications", title: "Notifications", paths: ["/notifications"],
     intro: "The bell lists things that need you or that happened to you.",
     steps: [
-      "You are told when something waits for your approval, your leave is decided, a payslip is ready, a document or probation is about to end, or an interview is set up for you.",
+      "You are told when something waits for your approval, your leave is decided, a payslip is ready, a document or trial period is about to end, or an interview is set up for you.",
       "Open a notice to go to the page; it is then marked read.",
       "Choose what you want to hear about on the Notifications page.",
       "Email and WhatsApp work once your HR office turns them on.",

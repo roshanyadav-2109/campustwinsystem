@@ -6,7 +6,7 @@ import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, 
 import { ActionForm, Submit } from "@/components/action-form";
 import { postInterest, saveInterestSettings, savePartyInterest } from "../depth-actions";
 
-export const metadata = { title: "Interest on overdue" };
+export const metadata = { title: "Interest on late money" };
 
 type Row = { party_id: number; party: string; voucher_id: number; number: string; due_date: string; rate: string; days_open: number; open_amount: string; interest_total: string; charged: string; interest_due: string };
 type Sp = { kind?: string; as_on?: string };
@@ -32,7 +32,7 @@ export default async function Interest({ searchParams }: { searchParams: Promise
 
   return (
     <div>
-      <PageHeader title="Interest on overdue" sub="Simple interest from the due date, after the grace days. Each run charges only the days not charged before." />
+      <PageHeader title="Interest on late money" sub="Simple interest from the due date, after the grace days. Each run charges only the days not charged before." />
       <div className="mb-3 flex gap-1 border-b border-cx-line">{tab("receivable", "Customers owe you")}{tab("payable", "You owe vendors")}</div>
       <form className="mb-3 flex flex-wrap items-center gap-2">
         <input type="hidden" name="kind" value={kind} />
@@ -44,7 +44,7 @@ export default async function Interest({ searchParams }: { searchParams: Promise
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Section flush>
           {rows.length ? (
-            <Table head={[{ label: kind === "receivable" ? "Customer" : "Vendor" }, { label: "Document" }, { label: "Due" }, { label: "Days", right: true }, { label: "Still open", right: true }, { label: "Interest to date", right: true }, { label: "Charged", right: true }, { label: "Due now", right: true }]}>
+            <Table head={[{ label: kind === "receivable" ? "Customer" : "Supplier" }, { label: "Document" }, { label: "Due" }, { label: "Days", right: true }, { label: "Still open", right: true }, { label: "Interest to date", right: true }, { label: "Charged", right: true }, { label: "Due now", right: true }]}>
               {rows.map((r) => (
                 <tr key={r.voucher_id}>
                   <td className={td}><span className="text-cx-text">{r.party}</span><div className="text-[12px] text-cx-muted">{Number(r.rate)}% a year</div></td>
@@ -79,7 +79,7 @@ export default async function Interest({ searchParams }: { searchParams: Promise
                   <div><label htmlFor="grace" className={labelCls}>Grace days</label><input id="grace" name="grace" type="number" min="0" max="365" defaultValue={set.interest_grace} className={inputCls} /></div>
                 </div>
                 <div>
-                  <label htmlFor="pdc_mode" className={labelCls}>Post-dated cheques on their date</label>
+                  <label htmlFor="pdc_mode" className={labelCls}>Cheques for a later date on their date</label>
                   <select required id="pdc_mode" name="pdc_mode" defaultValue={set.pdc_mode} className={inputCls}><option value="draft">Make a draft receipt or payment</option><option value="post">Post it (a payment needing approval stays a draft)</option></select>
                 </div>
                 <Submit className={btnPrimary}>Save</Submit>
@@ -87,9 +87,9 @@ export default async function Interest({ searchParams }: { searchParams: Promise
             </Section>
           )}
           {canWrite && (
-            <Section title="Rate for one party" desc="Leave empty to use the default.">
+            <Section title="Rate for one person or company" desc="Leave empty to use the default.">
               <ActionForm action={savePartyInterest} reset className="space-y-3">
-                <select required name="party_id" aria-label="Customer or vendor" defaultValue="" className={inputCls}>
+                <select required name="party_id" aria-label="Customer or supplier" defaultValue="" className={inputCls}>
                   <option value="">Choose</option>
                   {((parties ?? []) as { id: number; name: string; interest_rate: string | null; interest_grace: number | null }[]).map((p) => <option key={p.id} value={p.id}>{p.name}{p.interest_rate != null ? ` (${Number(p.interest_rate)}%)` : ""}</option>)}
                 </select>

@@ -18,7 +18,7 @@ export default async function ImportPunches() {
   return (
     <div>
       {demoCodes?.length ? <span hidden data-twin-codes={(demoCodes as { code: string | null }[]).map((e) => e.code).filter(Boolean).join(",")} /> : null}
-      <PageHeader title="Import punches" sub="From the software of an eSSL, ZKTeco or similar machine" />
+      <PageHeader title="Bring in machine attendance" sub="From the software of an eSSL, ZKTeco or similar machine" />
       <div className="mb-4">
         <Section title="Choose the file">
           <p className="mb-4 max-w-[70ch] text-[13.5px] text-cx-text-2">

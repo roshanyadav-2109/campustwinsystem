@@ -111,8 +111,8 @@ export async function addCostCentre(_: ActionResult, f: FormData): Promise<Actio
   if (!/^[0-9A-Za-z][0-9A-Za-z._-]{0,19}$/.test(code)) return { error: "Use a short code of letters and digits, for example HOSTEL." };
   if (!name) return { error: "Add a name." };
   const { error } = await loose(db).from("cost_centre").insert({ org_id: org.id, code, name, category: str(f, "category") || null, parent_id: intOrNull(str(f, "parent_id")) });
-  if (error) return { error: /cost_centre_org_id_code_key/.test(error.message) ? "A cost centre with this code already exists." : friendly(error.message) };
-  return done("Cost centre added.");
+  if (error) return { error: /cost_centre_org_id_code_key/.test(error.message) ? "A department with this code already exists." : friendly(error.message) };
+  return done("Department added.");
 }
 export async function toggleCostCentre(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canWrite } = await getCtx();

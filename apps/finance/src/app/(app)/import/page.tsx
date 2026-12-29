@@ -18,14 +18,14 @@ export default async function ImportPage() {
   for (const m of (maps ?? []) as { kind: keyof typeof remembered; heading: string; target: string }[]) remembered[m.kind][m.heading] = m.target;
   return (
     <div className="space-y-4">
-      <PageHeader title="Import from Tally or Excel" sub="Bring in books from Tally, or lists from a spreadsheet. Everything is checked first; you confirm before anything is posted.">
+      <PageHeader title="Bring in from Tally or Excel" sub="Bring in books from Tally, or lists from a spreadsheet. Everything is checked first; you confirm before anything is posted.">
         {hasAny(["owner", "finance_head"]) && <Link href="/fees/gateways/import" className={btnGhost}>Import past payments from a gateway</Link>}
         <Link href="/import/vouchers" className={btnGhost}>Import vouchers from Busy, Marg or Zoho</Link>
       </PageHeader>
       {canWrite ? (
         <div className="grid items-start gap-4 lg:grid-cols-2"><TallyUpload /><CsvUpload defaultFy={fyOf(todayIST()).label} remembered={remembered} /></div>
       ) : <p className="text-[13.5px] text-cx-muted">Only an accountant or the finance head can import.</p>}
-      <Section flush title="Earlier imports">
+      <Section flush title="Brought in earlier">
         {list.length ? (
           <Table head={[{ label: "When" }, { label: "Kind" }, { label: "File" }, { label: "Status" }]}>
             {list.map((b) => <tr key={b.id}><td className={td}><Link href={b.kind === "csv_vouchers" ? `/import/vouchers/${b.id}` : `/import/${b.id}`} className={linkCls}>{fmtDate(b.created_at.slice(0, 10))}</Link></td><td className={td}>{KIND[b.kind] ?? b.kind}</td><td className={td}>{b.file_name}</td><td className={td}>{b.status === "staged" ? "Waiting for your confirmation" : b.status === "committed" ? "Imported" : "Cancelled"}</td></tr>)}

@@ -5,7 +5,7 @@ import { fmtDate, todayIST } from "@/lib/format";
 import { PageHeader, Section, Table, td, Empty, inputBase, btnGhost, linkCls } from "@/components/ui";
 import { isoFromNow } from "@/lib/clock";
 
-export const metadata = { title: "Concession approvals" };
+export const metadata = { title: "Approve discounts" };
 type Row = { asked_on: string; payer_id: number; admission_no: string; payer: string; class_key: string | null; rule: string; rule_kind: string; pct: number | null; flat: number | null;
   state: string; approval_status: string; asked_by: string | null; decided_by: string | null; decided_on: string | null; reason: string | null };
 const STATUS: Record<string, string> = { pending: "Waiting for approval", approved: "Approved", used: "Approved and given", rejected: "Turned down", cancelled: "Cancelled" };
@@ -22,8 +22,8 @@ export default async function ConcessionApprovals({ searchParams }: { searchPara
   const rows = (data ?? []) as Row[];
   return (
     <div>
-      <PageHeader title="Concession approvals" sub={`${rows.length} concessions between ${fmtDate(from)} and ${fmtDate(to)}`}>
-        <Link href="/fees/rules" className={btnGhost}>Concession rules</Link>
+      <PageHeader title="Approve discounts" sub={`${rows.length} concessions between ${fmtDate(from)} and ${fmtDate(to)}`}>
+        <Link href="/fees/rules" className={btnGhost}>Discount rules</Link>
       </PageHeader>
       <form className="mb-3 flex flex-wrap items-center gap-2">
         <input type="date" name="from" defaultValue={from} aria-label="From" className={`${inputBase} w-auto`} />
@@ -32,7 +32,7 @@ export default async function ConcessionApprovals({ searchParams }: { searchPara
       </form>
       <Section flush>
         {rows.length ? (
-          <Table head={[{ label: "Asked" }, { label: "Student" }, { label: "Concession" }, { label: "State" }, { label: "Approval" }, { label: "Asked by" }, { label: "Decided by" }, { label: "Note" }]}>
+          <Table head={[{ label: "Asked" }, { label: "Student" }, { label: "Discount" }, { label: "State" }, { label: "Approval" }, { label: "Asked by" }, { label: "Decided by" }, { label: "Note" }]}>
             {rows.map((r, i) => (
               <tr key={i}><td className={td}>{fmtDate(r.asked_on)}</td>
                 <td className={td}><Link href={`/fees/payers/${r.payer_id}`} className={linkCls}>{r.payer}</Link> <span className="text-cx-faint">{r.class_key}</span></td>
@@ -41,7 +41,7 @@ export default async function ConcessionApprovals({ searchParams }: { searchPara
                 <td className={td}>{r.asked_by}</td><td className={td}>{r.decided_by ? `${r.decided_by}${r.decided_on ? `, ${fmtDate(r.decided_on)}` : ""}` : ""}</td><td className={td}>{r.reason}</td></tr>
             ))}
           </Table>
-        ) : <Empty>No concessions in this period.</Empty>}
+        ) : <Empty>No discounts in this period.</Empty>}
       </Section>
     </div>
   );

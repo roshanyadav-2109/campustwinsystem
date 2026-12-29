@@ -4,7 +4,7 @@ import { amt, fmtDate } from "@/lib/format";
 import { tyNow, tyLabel, QUARTER_LABEL } from "@/lib/tax";
 import { PageHeader, Section, Table, td, Empty, Kpi, kpiStrip, inputBase, btnGhost, Status } from "@/components/ui";
 
-export const metadata = { title: "TDS deducted" };
+export const metadata = { title: "Tax cut from payments (TDS)" };
 
 type Row = { id: number; party: string; pan: string | null; section_code: string; credit_date: string; amount_paid: number; rate: number; tds_amount: number; reason: string | null; challan_id: number | null; bsr_code: string | null; serial_no: string | null; deposit_date: string | null };
 type Late = { id: number; party: string; deduct_date: string; tds_amount: number; due_date: string; deposit_date: string | null; months: number; interest: number; deposited: boolean };
@@ -26,7 +26,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   const deposited = rows.filter((r) => r.challan_id).reduce((s, r) => s + Number(r.tds_amount), 0);
   return (
     <div>
-      <PageHeader title="TDS deducted">
+      <PageHeader title="Tax cut from payments (TDS)">
         <form className="flex items-center gap-2">
           <label htmlFor="ty" className="sr-only">Year</label>
           <select id="ty" name="ty" defaultValue={String(ty)} className={`${inputBase} w-auto`}>{[now.ty, now.ty - 1, now.ty - 2].map((y) => <option key={y} value={y}>{tyLabel(y)}</option>)}</select>
@@ -40,7 +40,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
       </div>
       <Section flush>
         {rows.length ? (
-          <Table head={[{ label: "Paid to" }, { label: "PAN" }, { label: "Code" }, { label: "Date" }, { label: "Amount paid", right: true }, { label: "Rate", right: true }, { label: "Tax", right: true }, { label: "Challan" }]}>
+          <Table head={[{ label: "Paid to" }, { label: "PAN" }, { label: "Code" }, { label: "Date" }, { label: "Amount paid", right: true }, { label: "Rate", right: true }, { label: "Tax", right: true }, { label: "Payment slip" }]}>
             {rows.map((r) => (
               <tr key={r.id}>
                 <td className={td}>{r.party}{r.reason === "C" && <div><Status tone="warn">No PAN: higher rate</Status></div>}{r.reason === "Y" && <div className="text-[12px] text-cx-muted">below threshold</div>}{r.reason === "A" && <div className="text-[12px] text-cx-muted">lower deduction certificate</div>}</td>

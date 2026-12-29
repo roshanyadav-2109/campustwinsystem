@@ -4,8 +4,8 @@ import { loose } from "@/lib/loose";
 import { amt, fmtDate } from "@/lib/format";
 import { PageHeader, Section, Table, td, Empty, linkCls } from "@/components/ui";
 
-export const metadata = { title: "Refunds and waivers" };
-const KIND: Record<string, string> = { waiver: "Waiver", refund: "Refund of advance", deposit_refund: "Deposit returned", receipt_cancel: "Receipt cancelled" };
+export const metadata = { title: "Refund or remove a fee" };
+const KIND: Record<string, string> = { waiver: "Fee removed", refund: "Refund of advance", deposit_refund: "Deposit returned", receipt_cancel: "Receipt cancelled" };
 
 export default async function Adjustments() {
   const { db, org, caps } = await feeCtx("read");
@@ -16,7 +16,7 @@ export default async function Adjustments() {
   ]);
   return (
     <div>
-      <PageHeader title="Refunds and waivers" sub="Each needs a second person to approve" />
+      <PageHeader title="Refund or remove a fee" sub="Each needs a second person to approve" />
       <Section title="Waiting" desc={caps.approve ? "Open Approvals to decide. Once approved, the person who asked repeats the action from the student page." : "Approved requests are completed by the person who asked, from the student page."} flush>
         {(waiting.data ?? []).length ? (
           <Table head={[{ label: "Request" }, { label: "Amount", right: true }, { label: "Status" }]}>

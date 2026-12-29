@@ -5,7 +5,7 @@ import { loose } from "@/lib/loose";
 import { PageHeader, Section, inputBase, btnGhost } from "@/components/ui";
 import { DeclarationForm } from "./declaration-form";
 
-export const metadata = { title: "Tax declaration" };
+export const metadata = { title: "Tax saving papers" };
 export const dynamic = "force-dynamic";
 
 function currentFy(): string {
@@ -41,8 +41,8 @@ export default async function Declaration({ searchParams }: { searchParams: Prom
 
   return (
     <div className="max-w-[1000px] space-y-5">
-      <PageHeader title="Tax declaration" sub={`Financial year ${fyLabel(fy)}`}>
-        <Link href={`/declaration/compare?fy=${fy}${emp ? `&e=${emp}` : ""}`} className={btnGhost}>Compare tax regimes</Link>
+      <PageHeader title="Tax saving papers" sub={`Financial year ${fyLabel(fy)}`}>
+        <Link href={`/declaration/compare?fy=${fy}${emp ? `&e=${emp}` : ""}`} className={btnGhost}>Old or new tax: which saves more</Link>
         {payroll && <Link href={`/declaration/verify?fy=${fy}`} className={btnGhost}>Check proofs</Link>}
       </PageHeader>
       <form method="get" className="flex flex-wrap items-center gap-2">
@@ -56,7 +56,7 @@ export default async function Declaration({ searchParams }: { searchParams: Prom
         <button className={btnGhost}>Show</button>
       </form>
       {emp ? (
-        <Section title="Declaration" desc="Without a declaration, tax is cut under the new regime.">
+        <Section title="Tax saving papers" desc="Without a declaration, tax is cut under the new regime.">
           <DeclarationForm key={`${emp}-${fy}`} employeeId={emp} fy={fy} sections={sections}
             items={((items ?? []) as { code: string; declared_amount: number; description: string | null; proof_key: string | null; status: string; verified_amount: number | null }[]).map((i) => ({ ...i, declared_amount: Number(i.declared_amount), verified_amount: i.verified_amount === null ? null : Number(i.verified_amount) }))}
             regime={decl?.regime ?? "new"} metro={decl?.metro ?? false} prevIncome={Number(decl?.prev_income ?? 0)} prevTds={Number(decl?.prev_tds ?? 0)} payroll={payroll}

@@ -37,15 +37,15 @@ export default async function AssetPage({ params }: { params: Promise<{ id: stri
         <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-[13.5px] md:grid-cols-4">
           <div><dt className="text-cx-muted">Cost</dt><dd className="tabular-nums">{amt(asset.cost)}</dd></div>
           <div><dt className="text-cx-muted">Residual value</dt><dd className="tabular-nums">{amt(asset.residual)}</dd></div>
-          <div><dt className="text-cx-muted">Depreciation brought forward</dt><dd className="tabular-nums">{amt(asset.opening_accum)}</dd></div>
-          <div><dt className="text-cx-muted">Depreciation in this system</dt><dd className="tabular-nums">{amt(sumDep)}</dd></div>
-          <div><dt className="text-cx-muted">Written-down value</dt><dd className="tabular-nums">{amt(Number(asset.cost) - Number(asset.opening_accum) - sumDep)}</dd></div>
+          <div><dt className="text-cx-muted">Value lost with use brought forward</dt><dd className="tabular-nums">{amt(asset.opening_accum)}</dd></div>
+          <div><dt className="text-cx-muted">Value lost with use in this system</dt><dd className="tabular-nums">{amt(sumDep)}</dd></div>
+          <div><dt className="text-cx-muted">Value today</dt><dd className="tabular-nums">{amt(Number(asset.cost) - Number(asset.opening_accum) - sumDep)}</dd></div>
           <div><dt className="text-cx-muted">Serial number</dt><dd>{asset.serial_no ?? ""}</dd></div>
           <div><dt className="text-cx-muted">Last verified</dt><dd>{asset.verified_on ? fmtDate(asset.verified_on) : "Never"}</dd></div>
         </dl>
       </Section>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <Section flush title="Depreciation posted">
+        <Section flush title="Value lost, recorded">
           {posted.length ? (
             <Table head={[{ label: "Up to" }, { label: "Amount", right: true }]}>
               {posted.map((x) => <tr key={x.id}><td className={td}>{fmtDate(x.upto)}</td><td className={`${td} text-right tabular-nums`}>{amt(x.amount)}</td></tr>)}
@@ -56,18 +56,18 @@ export default async function AssetPage({ params }: { params: Promise<{ id: stri
           <Section title={d.status === "posted" ? "Disposed" : "Disposal waiting for approval"}>
             <dl className="space-y-1 text-[13.5px]">
               <div className="flex justify-between"><dt className="text-cx-muted">Date</dt><dd>{fmtDate(d.date)}</dd></div>
-              <div className="flex justify-between"><dt className="text-cx-muted">Depreciation to date</dt><dd className="tabular-nums">{amt(d.catchup)}</dd></div>
-              <div className="flex justify-between"><dt className="text-cx-muted">Written-down value</dt><dd className="tabular-nums">{amt(d.wdv)}</dd></div>
+              <div className="flex justify-between"><dt className="text-cx-muted">Value lost with use to date</dt><dd className="tabular-nums">{amt(d.catchup)}</dd></div>
+              <div className="flex justify-between"><dt className="text-cx-muted">Value today</dt><dd className="tabular-nums">{amt(d.wdv)}</dd></div>
               <div className="flex justify-between"><dt className="text-cx-muted">Sale amount</dt><dd className="tabular-nums">{amt(d.proceeds)}</dd></div>
               <div className="flex justify-between font-medium"><dt>{Number(d.gain_loss) >= 0 ? "Profit on sale" : "Loss on sale"}</dt><dd className="tabular-nums">{amt(Math.abs(Number(d.gain_loss)))}</dd></div>
             </dl>
             {d.status !== "posted" && canWrite && (
               <ActionForm action={disposeAsset} className="mt-3"><input type="hidden" name="id" value={asset.id} /><input type="hidden" name="date" value={d.date} />
-                <input type="hidden" name="proceeds" value={d.proceeds} /><Submit className={btnPrimary} pending="Posting">Post now (after approval)</Submit></ActionForm>
+                <input type="hidden" name="proceeds" value={d.proceeds} /><Submit className={btnPrimary} pending="Posting">Record now (after approval)</Submit></ActionForm>
             )}
           </Section>
         ) : asset.status === "active" && canWrite ? (
-          <Section title="Sell or scrap this asset" desc="Posts depreciation up to the date, removes cost and accumulated depreciation, and books the profit or loss.">
+          <Section title="Sell or throw away" desc="Posts the value lost up to the date, removes cost and value lost so far, and books the profit or loss.">
             <ActionForm action={disposeAsset} className="space-y-3">
               <input type="hidden" name="id" value={asset.id} />
               <div><label htmlFor="date" className={labelCls}>Date</label><input id="date" name="date" type="date" required defaultValue={todayIST()} className={inputCls} /></div>
@@ -75,7 +75,7 @@ export default async function AssetPage({ params }: { params: Promise<{ id: stri
               <div><label htmlFor="account_id" className={labelCls}>Money goes to</label>
                 <select id="account_id" name="account_id" className={inputCls}><option value="">Nothing received</option>{((accs ?? []) as Acc[]).map((x) => <option key={x.id} value={x.id}>{x.code} {x.name}</option>)}</select></div>
               <div><label htmlFor="narration" className={labelCls}>Note</label><input id="narration" name="narration" maxLength={300} className={inputCls} /></div>
-              <Submit className={btnPrimary} pending="Posting">Post disposal</Submit>
+              <Submit className={btnPrimary} pending="Posting">Record it as gone</Submit>
             </ActionForm>
           </Section>
         ) : null}

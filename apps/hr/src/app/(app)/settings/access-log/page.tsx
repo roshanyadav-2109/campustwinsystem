@@ -3,7 +3,7 @@ import { requireOwnerOrHead } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { Section, Table, td, Empty, inputBase, btnGhost, linkCls } from "@/components/ui";
 
-export const metadata = { title: "Access log" };
+export const metadata = { title: "Who opened what" };
 
 const KINDS: [string, string][] = [
   ["", "Everything"], ["change", "Changes"], ["salary_view", "Salary views"], ["refused", "Refused"],

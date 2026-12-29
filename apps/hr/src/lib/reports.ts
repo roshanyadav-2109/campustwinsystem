@@ -45,7 +45,7 @@ export const REPORT_FIELDS: Record<string, Field[]> = {
   ],
   faculty_qualifications: COMMON,
   leave_usage: [{ name: "year", label: "Year", type: "number" }, { name: "leave_type", label: "Leave type", type: "select", from: "leave_types" }, ...COMMON],
-  attendance: [{ name: "month", label: "Month", type: "month" }, { name: "issues_only", label: "Only people with late days or loss of pay", type: "check" }, ...COMMON],
+  attendance: [{ name: "month", label: "Month", type: "month" }, { name: "issues_only", label: "Only people with late days or unpaid days", type: "check" }, ...COMMON],
   attendance_trend: [{ name: "months", label: "Months", type: "number", hint: "1 to 12" }, ...COMMON],
   payroll_cost: [
     { name: "from_month", label: "From month", type: "month" },

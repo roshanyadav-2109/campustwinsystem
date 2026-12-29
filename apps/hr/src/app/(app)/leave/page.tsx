@@ -84,7 +84,7 @@ export default async function MyLeave() {
 
       <div className={`my-3 grid items-start gap-3 ${hasComp && awayList.length ? "lg:grid-cols-[minmax(0,1fr)_380px]" : ""}`}>
         {hasComp && (
-            <Section title="Comp-off" desc="Worked on a holiday or week-off? Ask for a day off." flush>
+            <Section title="Day off for extra work" desc="Worked on a holiday or week-off? Ask for a day off." flush>
               <div className="p-5">
                 <ActionForm action={requestCompOff} reset className="grid gap-3 sm:grid-cols-[150px_110px_minmax(0,1fr)_auto] sm:items-end">
                   <div><label htmlFor="co-day" className={labelCls}>Day worked</label><input id="co-day" name="day" type="date" required max={today} className={inputCls} /></div>

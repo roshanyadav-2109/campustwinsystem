@@ -14,7 +14,7 @@ export function PartyFields({ v = {} }: { v?: P }) {
         <label htmlFor="kind" className={labelCls}>Type</label>
         <select id="kind" name="kind" defaultValue={v.kind ?? "customer"} className={inputCls}>
           <option value="customer">Customer (pays you)</option>
-          <option value="vendor">Vendor (you pay them)</option>
+          <option value="vendor">Supplier (you pay them)</option>
           <option value="both">Both</option>
         </select>
       </div>

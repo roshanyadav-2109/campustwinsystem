@@ -24,7 +24,7 @@ function NoticeFields({ short, waivedFor }: { short?: boolean; waivedFor?: strin
   return (
     <>
       <div><label className={labelCls}>If the notice is short</label>
-        <select name="notice_action" defaultValue={short ? "recover" : ""} className={inputCls}><option value="">Not applicable</option><option value="recover">Recover the notice pay</option><option value="waive">Waive it (HR Head)</option></select></div>
+        <select name="notice_action" defaultValue={short ? "recover" : ""} className={inputCls}><option value="">Not applicable</option><option value="recover">Recover the notice pay</option><option value="waive">Remove it (HR Head)</option></select></div>
       <RequireWhen field="notice_action" values={["waive"]}><label className={labelCls}>Reason for waiving</label><input name="waiver_reason" data-req defaultValue={waivedFor ?? ""} maxLength={300} className={inputCls} /></RequireWhen>
     </>
   );
@@ -55,7 +55,7 @@ export default async function SeparationPage({ params }: { params: Promise<{ id:
     <div className="max-w-[1000px] space-y-5">
       <PageHeader show title={`${s.employee}`} sub={`${sepKindLabel(s.kind)}, ${s.code}${s.department ? `, ${s.department}` : ""}`}>
         <Link href="/exits" className="text-[13px] font-medium text-cx-link hover:underline">Everyone leaving</Link>
-        {s.status === "completed" && payroll && <Link href={`/settlement/${s.id}`} className={btnGhost}>Final settlement: {FF_STATUS[s.ff_status ?? "not_started"]}</Link>}
+        {s.status === "completed" && payroll && <Link href={`/settlement/${s.id}`} className={btnGhost}>Final payment: {FF_STATUS[s.ff_status ?? "not_started"]}</Link>}
       </PageHeader>
 
       <Section title="Details" right={<Status tone={s.status === "completed" ? "ok" : s.status === "rejected" ? "bad" : "warn"}>{SEP_STATUS[s.status] ?? s.status}</Status>}>
@@ -87,7 +87,7 @@ export default async function SeparationPage({ params }: { params: Promise<{ id:
       )}
 
       {live && (
-        <Section title="Clearance" desc="Any recovery, such as a laptop not returned, is taken from the final settlement." flush>
+        <Section title="No-dues check" desc="Any recovery, such as a laptop not returned, is taken from the final settlement." flush>
           <div className="divide-y divide-cx-line">
             {s.clearance.map((c) => (
               <div key={c.id} className="flex flex-wrap items-start justify-between gap-3 px-5 py-3">
@@ -144,7 +144,7 @@ export default async function SeparationPage({ params }: { params: Promise<{ id:
       )}
 
       {gf && (
-        <Section title="Gratuity" desc="Gratuity can be refused for misconduct only by a written order (section 4(6)). Decide before the final settlement is approved.">
+        <Section title="Long-service money (gratuity)" desc="Gratuity can be refused for misconduct only by a written order (section 4(6)). Decide before the final settlement is approved.">
           <ActionForm action={setGratuityForfeit} className="grid gap-3 sm:grid-cols-[200px_minmax(0,1fr)_auto] sm:items-end">
             <input type="hidden" name="id" value={s.id} />
             <div><label className={labelCls}>Gratuity</label><select required name="forfeit" defaultValue={gf.gratuity_forfeit ? "yes" : "no"} className={inputCls}><option value="no">Paid as due</option><option value="yes">Refused by order</option></select></div>
@@ -155,7 +155,7 @@ export default async function SeparationPage({ params }: { params: Promise<{ id:
       )}
 
       {hr && live && (
-        <Section title="Exit interview" desc="Only HR sees this.">
+        <Section title="Leaving talk" desc="Only HR sees this.">
           <ActionForm action={saveInterview} className="grid gap-3 sm:grid-cols-2">
             <input type="hidden" name="id" value={s.id} />
             <div><label className={labelCls}>Main reason</label><select name="reason_category" defaultValue={s.interview?.reason_category ?? ""} className={inputCls}><option value="">Not stated</option>{EXIT_REASONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>

@@ -7,7 +7,7 @@ import { CYCLE_LABEL, ratingLabel } from "@/lib/recruit";
 import { PageHeader, Section, Empty, Status, Table, td, btnGhost } from "@/components/ui";
 import { CycleForm } from "./cycle-form";
 
-export const metadata = { title: "Appraisal" };
+export const metadata = { title: "Review" };
 
 type Mine = {
   review_id: number; cycle_id: number; name: string; stage: string; scale_max: number; labels: string[] | null; period_start: string; period_end: string;
@@ -38,11 +38,11 @@ export default async function Appraisal() {
 
   return (
     <div className="max-w-[960px]">
-      <PageHeader title="Appraisal">{hr && <Link href="/appraisal/forms" className={btnGhost}>Appraisal forms</Link>}</PageHeader>
+      <PageHeader title="Yearly review">{hr && <Link href="/appraisal/forms" className={btnGhost}>Review forms</Link>}</PageHeader>
       <div className="space-y-4">
         {mine.length > 0 && (
-          <Section title="My appraisals" flush>
-            <Table head={[{ label: "Appraisal" }, { label: "Stage" }, { label: "Result" }, { label: "" }]}>
+          <Section title="My reviews" flush>
+            <Table head={[{ label: "Yearly review" }, { label: "Stage" }, { label: "Result" }, { label: "" }]}>
               {mine.map((m) => (
                 <tr key={m.review_id} className="border-t border-cx-line">
                   <td className={td}><span className="font-medium text-cx-text">{m.name}</span><p className="text-[12.5px] text-cx-muted">{fmtDate(m.period_start)} to {fmtDate(m.period_end)}</p></td>
@@ -56,7 +56,7 @@ export default async function Appraisal() {
         )}
         {teamRows.length > 0 && (
           <Section title="My team" flush>
-            <Table head={[{ label: "Person" }, { label: "Appraisal" }, { label: "Status" }, { label: "" }]}>
+            <Table head={[{ label: "Person" }, { label: "Yearly review" }, { label: "Status" }, { label: "" }]}>
               {teamRows.map((r) => (
                 <tr key={r.id} className="border-t border-cx-line">
                   <td className={td}>{en.get(r.employee_id) ?? "Staff member"}</td>
@@ -70,9 +70,9 @@ export default async function Appraisal() {
         )}
         {hr && (
           <>
-            <Section title="All appraisals" flush>
+            <Section title="All reviews" flush>
               {cy.length ? (
-                <Table head={[{ label: "Appraisal" }, { label: "Period" }, { label: "Stage" }, { label: "" }]}>
+                <Table head={[{ label: "Yearly review" }, { label: "Period" }, { label: "Stage" }, { label: "" }]}>
                   {cy.map((c) => (
                     <tr key={c.id} className="border-t border-cx-line">
                       <td className={td}><span className="font-medium text-cx-text">{c.name}</span></td>
@@ -82,12 +82,12 @@ export default async function Appraisal() {
                     </tr>
                   ))}
                 </Table>
-              ) : <Empty>No appraisal started yet. Start one below.</Empty>}
+              ) : <Empty>No review started yet. Start one below.</Empty>}
             </Section>
-            <Section title="Start an appraisal"><CycleForm forms={(forms ?? []) as { id: number; name: string }[]} /></Section>
+            <Section title="Start a review"><CycleForm forms={(forms ?? []) as { id: number; name: string }[]} /></Section>
           </>
         )}
-        {!hr && !mine.length && !teamRows.length && <Section><Empty>You have no appraisal right now.</Empty></Section>}
+        {!hr && !mine.length && !teamRows.length && <Section><Empty>You have no review right now.</Empty></Section>}
       </div>
     </div>
   );

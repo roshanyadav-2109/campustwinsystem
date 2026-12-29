@@ -60,7 +60,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
         )}
       </PageHeader>
       <div className="space-y-4">
-        <Section title="Eligibility">
+        <Section title="Who can get it">
           <p className="text-[13.5px] text-cx-text-2">
             {[c.from_level, c.to_level].filter(Boolean).join(" to ")}{c.from_level || c.to_level ? ". " : ""}
             In this level since {fmtDate(c.level_since)} ({c.years_in_level} years; {c.snapshot.min_years} needed). {c.eligible ? "Eligible." : "Not yet eligible. Opened by HR with a reason: "}{c.override_note}
@@ -68,7 +68,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
           {c.snapshot.note && <p className="mt-2 text-[13px] text-cx-muted">{c.snapshot.note}</p>}
         </Section>
 
-        <Section title="Claims" desc={editable ? "Save as often as you like. Submit when it is complete." : undefined}>
+        <Section title="What you have done" desc={editable ? "Save as often as you like. Submit when it is complete." : undefined}>
           <ActionForm action={saveClaims} className="space-y-5">
             <input type="hidden" name="case_id" value={c.id} />
             {sections.map((s) => (
@@ -182,7 +182,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
               <div className="grid gap-3 sm:grid-cols-2">
                 <div><label htmlFor="oc-d" className={labelCls}>Effective from</label><input id="oc-d" name="effective_on" type="date" className={inputCls} /></div>
                 <div><label htmlFor="oc-r" className={labelCls}>Order number</label><input id="oc-r" name="order_ref" maxLength={100} className={inputCls} /></div>
-                <div><label htmlFor="oc-g" className={labelCls}>New designation</label>
+                <div><label htmlFor="oc-g" className={labelCls}>New job title</label>
                   <select id="oc-g" name="designation_id" className={inputCls}><option value="">No change</option>{designations.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
                 <div><label htmlFor="oc-p" className={labelCls}>New pay level (for payroll)</label><input id="oc-p" name="pay_level" maxLength={120} className={inputCls} /></div>
               </div>

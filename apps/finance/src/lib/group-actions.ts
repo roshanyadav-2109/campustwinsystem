@@ -99,7 +99,7 @@ export async function saveCampusLinks(_: ActionResult, f: FormData): Promise<Act
     if (r.data?.pending) sent = true;
   }
   revalidatePath(back(f));
-  return { ok: sent ? "Sent to the main admin for approval." : "Campus links saved." };
+  return { ok: sent ? "Sent to the main admin for approval." : "Campuses saved." };
 }
 
 // The main admin approves or rejects a proposed link (0882); the database checks who is asking.

@@ -5,7 +5,7 @@ import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnGhost, bt
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveSetting, decideWageRule, saveComponent, saveStructure, addScale, saveMatrix, addDa, seedDefaults, saveStructureFrequency } from "../actions";
 
-export const metadata = { title: "Salary structure" };
+export const metadata = { title: "How salary is made" };
 export const dynamic = "force-dynamic";
 
 type Comp = { id: number; code: string; name: string; kind: string; role: string | null; taxable: boolean; pf_wage: boolean; esi_wage: boolean; code_wage: boolean; prorate: boolean; active: boolean };
@@ -48,7 +48,7 @@ export default async function Setup() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Salary structure" />
+      <PageHeader title="How salary is made" />
 
       {comps.length === 0 && (
         <Section title="Start here" desc="Adds the usual earnings and deductions and three example structures. You can change them.">
@@ -81,7 +81,7 @@ export default async function Setup() {
         <ActionForm action={saveSetting} className="grid gap-3 sm:grid-cols-3">
           <div><label htmlFor="s-basis" className={labelCls}>Pay days in a month</label>
             <select required id="s-basis" name="days_basis" defaultValue={set.days_basis} className={inputCls}><option value="calendar">Calendar days of the month</option><option value="30">Always 30</option></select></div>
-          <div><label htmlFor="s-att" className={labelCls}>Loss of pay is counted from</label>
+          <div><label htmlFor="s-att" className={labelCls}>Unpaid days is counted from</label>
             <select required id="s-att" name="attendance_mode" defaultValue={set.attendance_mode} className={inputCls}><option value="attendance">Attendance (unmarked days count as absent)</option><option value="leave_only">Approved unpaid leave only</option></select></div>
           <div><label htmlFor="s-floor" className={labelCls}>Wages at least this percent of pay (labour code)</label>
             <input id="s-floor" name="wage_floor_percent" type="number" step="0.01" min="0" max="100" defaultValue={set.wage_floor_percent} className={inputCls} /></div>
@@ -101,7 +101,7 @@ export default async function Setup() {
         </ActionForm>
       </Section>
 
-      <Section title="Earnings and deductions" desc="PF, ESI, PT and income tax are added by themselves." flush>
+      <Section title="Added and cut" desc="PF, ESI, PT and income tax are added by themselves." flush>
         {comps.length ? (
           <Table head={[{ label: "Code" }, { label: "Name" }, { label: "Kind" }, { label: "Counts as" }, { label: "Applies to" }]}>
             {comps.map((x) => (
@@ -127,14 +127,14 @@ export default async function Setup() {
               <label className="flex items-center gap-1.5"><input type="checkbox" name="pf_wage" />Part of PF wage</label>
               <label className="flex items-center gap-1.5"><input type="checkbox" name="esi_wage" />Part of ESI wage</label>
               <label className="flex items-center gap-1.5"><input type="checkbox" name="code_wage" />Counts as wages (labour codes)</label>
-              <label className="flex items-center gap-1.5"><input type="checkbox" name="prorate" defaultChecked />Cut for loss of pay and part months</label>
+              <label className="flex items-center gap-1.5"><input type="checkbox" name="prorate" defaultChecked />Cut for unpaid days and part months</label>
             </div>
-            <div><Submit className={btnGhost} pending="Saving">Add earning or deduction</Submit></div>
+            <div><Submit className={btnGhost} pending="Saving">Add or cut money</Submit></div>
           </ActionForm>
         </div>
       </Section>
 
-      <Section title="Salary structures" desc="A structure in use cannot be changed. Add a new one and give it to people from a date." flush>
+      <Section title="How salary is made" desc="A structure in use cannot be changed. Add a new one and give it to people from a date." flush>
         {structs.length ? (
           <div className="divide-y divide-cx-line">
             {structs.map((x) => (

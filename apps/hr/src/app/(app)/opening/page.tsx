@@ -8,7 +8,7 @@ import { PageHeader, Section, Table, td, Empty, btnGhost, btnPrimary, btnDanger 
 import { decideOpening } from "./actions";
 import { OpeningClient } from "@/components/opening/opening-client";
 
-export const metadata = { title: "Opening balances" };
+export const metadata = { title: "Starting balances" };
 
 type Row = { id: number; employee_id: number; as_of: string; ytd_gross: number; ytd_tds: number; prev_employer_income: number; prev_employer_tds: number };
 
@@ -42,7 +42,7 @@ export default async function OpeningBalances() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Opening balances" sub="For organisations that start in the middle of a tax year: income and tax so far, and leave balances">
+      <PageHeader title="Starting balances" sub="For organisations that start in the middle of a tax year: income and tax so far, and leave balances">
         <Link href="/employees/import" className={btnGhost}>Add staff from Excel first</Link>
       </PageHeader>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">

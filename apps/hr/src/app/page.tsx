@@ -16,7 +16,7 @@ type Plan = { code: string; name: string; price_paise: number; period: string; f
 
 const MODULE_LABEL: Record<string, string> = {
   people: "Employee records", attendance: "Attendance", leave: "Leave", payroll: "Payroll",
-  statutory: "PF, ESI, Professional Tax and TDS", recruitment: "Recruitment", appraisal: "Appraisal and promotion",
+  statutory: "PF, ESI, Professional Tax and TDS", recruitment: "Recruitment", appraisal: "Review and promotion",
 };
 const label = (m: string) => MODULE_LABEL[m] ?? m.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 
@@ -34,11 +34,11 @@ const rupees = (paise: number) => "₹" + (paise / 100).toLocaleString("en-IN", 
 
 const AREAS: { title: string; text: string }[] = [
   { title: "People", text: "One record for every employee: personal and statutory details, family, qualifications, past employment, documents, a service book that only grows, and offer, appointment and relieving letters. Import your staff from Excel." },
-  { title: "Attendance and leave", text: "Shifts and rosters, punches from a phone or a QR point, regularisation, holidays, and leave policies with accrual, carry-forward and approvals by reporting manager." },
-  { title: "Payroll", text: "Salary structures and pay revisions with arrears, a monthly run that one person prepares and another approves, payslips, bank files, and one-time pay such as bonus and leave encashment." },
+  { title: "Attendance and leave", text: "Shifts and rosters, check-ins from a phone or a QR point, regularisation, holidays, and leave policies with accrual, carry-forward and approvals by reporting manager." },
+  { title: "Payroll", text: "How salary is made and pay revisions with arrears, a monthly run that one person prepares and another approves, payslips, bank files, and one-time pay such as bonus and leave encashment." },
   { title: "Statutory", text: "Provident Fund, ESI, Professional Tax by state, Labour Welfare Fund and income-tax deduction worked out from rate tables you can see, with upload-ready files and a tax declaration with proofs." },
-  { title: "Claims, loans and exits", text: "Expense claims, loans and advances recovered through payroll, resignation and clearance, and a full and final settlement that a second person approves." },
-  { title: "Hiring and growth", text: "Openings with a public careers page, applications, interviews and offers; onboarding checklists; appraisal cycles; promotion files; training records." },
+  { title: "Claims, loans and exits", text: "Expense claims, loans and advances recovered through payroll, resignation and no-dues check, and a full and final settlement that a second person approves." },
+  { title: "Hiring and growth", text: "Openings with a public careers page, applications, interviews and offers; onboarding checklists; review cycles; promotion files; training records." },
 ];
 
 const CARE: string[] = [

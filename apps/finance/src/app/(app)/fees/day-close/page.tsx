@@ -5,7 +5,7 @@ import { PageHeader, Section, Table, td, Empty, inputBase, inputCls, labelCls, b
 import { ActionForm, Submit } from "@/components/action-form";
 import { closeDay, reopenDay } from "../actions";
 
-export const metadata = { title: "Day close" };
+export const metadata = { title: "Close the day" };
 
 export default async function DayClose({ searchParams }: { searchParams: Promise<{ day?: string }> }) {
   const { db, org, caps, userId } = await feeCtx("collect");
@@ -24,7 +24,7 @@ export default async function DayClose({ searchParams }: { searchParams: Promise
   const closed = mine.data && mine.data.status === "closed";
   return (
     <div>
-      <PageHeader title="Day close">
+      <PageHeader title="Close the day">
         <form className="flex items-center gap-2"><input type="date" name="day" defaultValue={day} max={today} aria-label="Day" className={`${inputBase} w-auto`} /><button className={btnGhost}>Show</button></form>
       </PageHeader>
       <div className={kpiStrip}>
@@ -32,9 +32,9 @@ export default async function DayClose({ searchParams }: { searchParams: Promise
         <Kpi label="Not cash (cheque, UPI, bank, card)" value={inr(other)} />
       </div>
       <div className="grid items-start gap-4 xl:grid-cols-2">
-        <Section title="Your receipts by mode" flush>
+        <Section title="Your receipts, by how paid" flush>
           {modes.length ? (
-            <Table head={[{ label: "Mode" }, { label: "Receipts", right: true }, { label: "Amount", right: true }]}>
+            <Table head={[{ label: "How paid" }, { label: "Receipts", right: true }, { label: "Amount", right: true }]}>
               {modes.map((m) => <tr key={m.mode}><td className={td}>{MODE_LABEL[m.mode]}</td><td className={`${td} text-right tabular-nums`}>{m.receipts}</td><td className={`${td} text-right tabular-nums`}>{amt(m.amount)}</td></tr>)}
             </Table>
           ) : <Empty>No receipts by you this day.</Empty>}

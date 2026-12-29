@@ -28,11 +28,11 @@ export default async function Funds() {
 
   return (
     <div>
-      <PageHeader title="Funds" sub={`Restricted and earmarked money tracked on its own. Balances as of today, movement for ${fy.label}.`} />
+      <PageHeader title="Money kept for a purpose" sub={`Restricted and earmarked money tracked on its own. Balances as of today, movement for ${fy.label}.`} />
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Section flush>
           {funds.length ? (
-            <Table head={[{ label: "Fund" }, { label: "Opening", right: true }, { label: "Income", right: true }, { label: "Expense", right: true }, { label: "Balance", right: true }, { label: "" }]}>
+            <Table head={[{ label: "Fund" }, { label: "At start", right: true }, { label: "Income", right: true }, { label: "Expense", right: true }, { label: "Balance", right: true }, { label: "" }]}>
               {funds.map((f) => {
                 const b = by.get(f.id);
                 return (

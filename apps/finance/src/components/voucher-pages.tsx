@@ -23,7 +23,7 @@ const TITLE: Record<Kind, { list: string; one: string; sub: string }> = {
   purchase_bill: { list: "Bills", one: "bill", sub: "" },
   receipt: { list: "Receipts", one: "receipt", sub: "" },
   payment: { list: "Payments", one: "payment", sub: "" },
-  journal: { list: "Journal entries", one: "journal entry", sub: "Adjustments and transfers" },
+  journal: { list: "Adjustments", one: "journal entry", sub: "Adjustments and transfers" },
 };
 const PICTURE: Record<Kind, PicName> = { sales_invoice: "receipt", purchase_bill: "calculator", receipt: "in", payment: "out", journal: "books" };
 const PAGE = 50;
@@ -62,7 +62,7 @@ export async function VoucherList({ kind, searchParams }: { kind: Kind; searchPa
         <input id="q" name="q" defaultValue={q} placeholder="Number or reference" className="filter-grey h-10 w-64 rounded-lg px-3.5 text-[13.5px] outline-none max-sm:min-w-0 max-sm:flex-1" />
         <label htmlFor="status" className="sr-only">Status</label>
         <select id="status" name="status" defaultValue={status} className="filter-grey h-10 w-auto shrink-0 rounded-lg px-3 text-[13.5px] outline-none">
-          <option value="all">All</option><option value="draft">Drafts</option><option value="posted">Posted</option><option value="cancelled">Cancelled</option>
+          <option value="all">All</option><option value="draft">Drafts</option><option value="posted">Recorded</option><option value="cancelled">Cancelled</option>
         </select>
         <button aria-label="Search" className="filter-grey flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"><Icon name="search" size={17} /></button>
       </Filters>
@@ -154,7 +154,7 @@ export async function NewVoucher({ kind, searchParams }: { kind: Kind; searchPar
       </PageHeader>
       {missing ? <Section><p className="text-[14px] text-cx-text-2">First add a bank or cash account in the chart of accounts.</p></Section> : (
         !choices.parties.length && kind !== "journal" ? (
-          <Section><p className="text-[14px] text-cx-text-2">Add a {kind === "sales_invoice" || kind === "receipt" ? "customer" : "vendor"} first, under <Link href="/parties" className={linkCls}>Customers and vendors</Link>.</p></Section>
+          <Section><p className="text-[14px] text-cx-text-2">Add a {kind === "sales_invoice" || kind === "receipt" ? "customer" : "vendor"} first, under <Link href="/parties" className={linkCls}>Customers and suppliers</Link>.</p></Section>
         ) : (
           <Section>
             <VoucherForm kind={kind} action={saveDraft} initial={copied ?? { date: todayIST(), party_id: party }} canPost {...choices} {...dims} />
@@ -170,7 +170,7 @@ export function BulkPostBar() {
   return (
     <ActionForm action={postMany} id="bulk-post" className="mb-3 flex flex-wrap items-center gap-3">
       <SelectAll form="bulk-post" name="pick" />
-      <Submit className={btnPrimary} pending="Posting">Post the ticked drafts</Submit>
+      <Submit className={btnPrimary} pending="Posting">Record the ticked ones</Submit>
       <span className="text-[12.5px] text-cx-muted">Up to 25 at a time. Each one is checked as if posted on its own; some may go for approval.</span>
     </ActionForm>
   );

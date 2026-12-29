@@ -212,7 +212,7 @@ export default async function Application({ params }: { params: Promise<{ id: st
                       <div><label htmlFor="o-t" className={labelCls}>Letter</label><select required id="o-t" name="template_id" className={inputCls}>{templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
                       <div><label htmlFor="o-j" className={labelCls}>Joining date</label><input id="o-j" name="joining_on" type="date" required className={inputCls} /></div>
                       <div><label htmlFor="o-v" className={labelCls}>Accept by</label><input id="o-v" name="valid_till" type="date" className={inputCls} /></div>
-                      <div><label htmlFor="o-d" className={labelCls}>Designation</label>
+                      <div><label htmlFor="o-d" className={labelCls}>Job title</label>
                         <select id="o-d" name="designation_id" defaultValue={op?.designation_id ?? ""} className={inputCls}><option value="">As the post</option>{lk.designations.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
                       <div><label htmlFor="o-dp" className={labelCls}>Department</label>
                         <select id="o-dp" name="department_id" defaultValue={op?.department_id ?? ""} className={inputCls}><option value="">As the post</option>{lk.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>

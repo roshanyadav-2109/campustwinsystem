@@ -50,7 +50,7 @@ export default async function Letters({ searchParams }: { searchParams: Promise<
                       <>
                         <ActionForm action={issueLetter}><input type="hidden" name="id" value={r.id} /><Submit className={btnPrimary} pending="Issuing">Issue</Submit></ActionForm>
                         <details><summary className={`${btnQuiet} cursor-pointer`}>Decline</summary>
-                          <ActionForm action={declineLetter} className="mt-2 flex gap-2"><input type="hidden" name="id" value={r.id} /><input name="office_note" placeholder="Why" className={`${inputCls} w-48`} required /><Submit className={btnGhost} pending="Declining">Decline</Submit></ActionForm>
+                          <ActionForm action={declineLetter} className="mt-2 flex gap-2"><input type="hidden" name="id" value={r.id} /><input name="office_note" placeholder="Why" className={`${inputCls} w-48`} required /><Submit className={btnGhost} pending="Declining">Reject</Submit></ActionForm>
                         </details>
                       </>
                     )}

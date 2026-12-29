@@ -5,7 +5,7 @@ import { PageHeader, Section, Table, td, inputCls, inputBase, labelCls, btnPrima
 import { ActionForm, Submit } from "@/components/action-form";
 import { lockPeriod, closeYear, reopenYear } from "../ledger-actions";
 
-export const metadata = { title: "Lock months and close the year" };
+export const metadata = { title: "Close a month or year" };
 
 type Period = { month: string; status: string; reason: string | null };
 type Close = { fy: string; surplus: string; closed_at: string; override_reason: string | null; reopened_at: string | null; reopen_reason: string | null };
@@ -34,7 +34,7 @@ export default async function YearClose({ searchParams }: { searchParams: Promis
 
   return (
     <div>
-      <PageHeader title="Lock months and close the year" sub="Lock a month once it is reconciled. Closing a year moves its surplus into the funds and locks all twelve months.">
+      <PageHeader title="Close a month or year" sub="Lock a month once it is matched. Closing a year moves its surplus into the funds and locks all twelve months.">
         <form className="flex items-center gap-2">
           <label htmlFor="fy" className="sr-only">Financial year</label>
           <select id="fy" name="fy" defaultValue={fy} className={`${inputBase} w-auto`}>{years.map((v) => <option key={v} value={v}>{v}</option>)}</select>

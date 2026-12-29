@@ -43,7 +43,7 @@ export const EMPLOYMENT_TYPES = [
 ] as const;
 export const employmentLabel = (v: string) => EMPLOYMENT_TYPES.find(([k]) => k === v)?.[1] ?? v;
 
-export const STATUS_LABEL: Record<string, string> = { active: "Active", on_notice: "On notice", left: "Left" };
+export const STATUS_LABEL: Record<string, string> = { active: "Active", on_notice: "Leaving soon", left: "Left" };
 export const ATTENDANCE_LABEL: Record<string, string> = {
   present: "Present", absent: "Absent", half_day: "Half day", on_leave: "On leave", holiday: "Holiday",
 };
@@ -57,7 +57,7 @@ export function friendly(message: string | undefined | null): string {
   if (/duplicate key.*employee_org_email|employee_org_email/.test(message)) return "Another staff member already uses this email.";
   if (/duplicate key.*\(org_id, code\)|employee_org_id_code_key/.test(message)) return "Another staff member already has this employee number.";
   if (/duplicate key.*department|department_org_id_name_key/.test(message)) return "A department with this name already exists.";
-  if (/designation_org_id_name_key/.test(message)) return "A designation with this name already exists.";
+  if (/designation_org_id_name_key/.test(message)) return "A job title with this name already exists.";
   if (/holiday_org_id_day_key/.test(message)) return "There is already a holiday on this date.";
   if (/leave_type_org_id_code_key/.test(message)) return "A leave type with this code already exists.";
   if (/employee_location_fk/.test(message)) return "Choose a location from the list.";

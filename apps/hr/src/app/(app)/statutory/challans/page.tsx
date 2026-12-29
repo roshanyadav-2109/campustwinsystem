@@ -40,7 +40,7 @@ export default async function Challans({ searchParams }: { searchParams: Promise
   const field = "min-w-0";
   return (
     <div className="max-w-[980px] space-y-6">
-      <PageHeader title="Challans">
+      <PageHeader title="Paid to government">
         <Link href="/statutory/challans/form138" className={btnGhost}>Form 138 file</Link>
       </PageHeader>
 
@@ -67,7 +67,7 @@ export default async function Challans({ searchParams }: { searchParams: Promise
         </p>
       </Section>
 
-      <Section title="Record a challan" desc="Copy these from the bank receipt or the ECR challan.">
+      <Section title="Save a government payment" desc="Copy these from the bank receipt or the ECR challan.">
         <div className="space-y-2">
           <details className="rounded-md border border-cx-line p-3" open>
             <summary className="cursor-pointer text-[13.5px] font-medium">TDS (income tax on salary)</summary>
@@ -99,13 +99,13 @@ export default async function Challans({ searchParams }: { searchParams: Promise
               <RequireWhen field="kind" values={["pt", "lwf"]} className={field}><label className={labelCls} htmlFor="o_state">PT and LWF: state</label><select id="o_state" name="state" data-req defaultValue="" className={inputCls}><option value="">Not needed for PF or ESI</option>{STATES.map((s) => <option key={s}>{s}</option>)}</select></RequireWhen>
               <div className={field}><label className={labelCls} htmlFor="o_ref">Receipt or GRN number</label><input id="o_ref" name="ref_no" maxLength={60} className={inputCls} /></div>
               <div className={field}><label className={labelCls} htmlFor="o_note">Note</label><input id="o_note" name="note" maxLength={300} className={inputCls} /></div>
-              <div className="sm:col-span-3"><Submit className={btnPrimary} pending="Saving">Save challan</Submit></div>
+              <div className="sm:col-span-3"><Submit className={btnPrimary} pending="Saving">Save government payment</Submit></div>
             </ActionForm>
           </details>
         </div>
       </Section>
 
-      <Section title="Challans recorded" flush right={
+      <Section title="Government payments saved" flush right={
         <form method="get" className="flex items-center gap-2">
           <input type="hidden" name="fy" value={fy} /><input type="hidden" name="q" value={q} />
           <select name="kind" defaultValue={kind ?? ""} aria-label="Kind" className={inputCls}><option value="">All kinds</option>{CHALLAN_KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>

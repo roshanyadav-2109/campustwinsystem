@@ -9,7 +9,7 @@ import { PageHeader, Section, Empty, Status, Table, td, inputCls, labelCls, btnP
 import { ActionForm, Submit } from "@/components/action-form";
 import { cancelRequisition, decideRequisition, raiseRequisition } from "../actions";
 
-export const metadata = { title: "Post requests" };
+export const metadata = { title: "New jobs asked for" };
 
 type Req = {
   id: number; title: string; department_id: number | null; designation_id: number | null; location_id: number | null; positions: number;
@@ -30,7 +30,7 @@ export default async function Requisitions() {
 
   return (
     <div>
-      <PageHeader title="Post requests" />
+      <PageHeader title="New jobs asked for" />
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_360px]">
         <Section flush>
           {rows.length ? (
@@ -70,7 +70,7 @@ export default async function Requisitions() {
             <div className="grid grid-cols-2 gap-3">
               <div><label htmlFor="rq-dept" className={labelCls}>Department</label>
                 <select id="rq-dept" name="department_id" className={inputCls}><option value="">Any</option>{lk.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
-              <div><label htmlFor="rq-des" className={labelCls}>Designation</label>
+              <div><label htmlFor="rq-des" className={labelCls}>Job title</label>
                 <select id="rq-des" name="designation_id" className={inputCls}><option value="">Any</option>{lk.designations.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
               <div><label htmlFor="rq-loc" className={labelCls}>Location</label>
                 <select id="rq-loc" name="location_id" className={inputCls}><option value="">Any</option>{lk.locations.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>

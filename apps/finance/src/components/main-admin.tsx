@@ -55,7 +55,7 @@ export function MainAdmin({ data, base }: { data: MainAdminData | null; base: st
               <Submit className={btnGhost} pending="Adding">Add</Submit>
             </ActionForm>
           </Section>
-          <Section title="Hand over" desc="The new main admin takes over at once. You stay an admin of your organisations.">
+          <Section title="Give to someone else" desc="The new main admin takes over at once. You stay an admin of your organisations.">
             {others.length ? (
               <ActionForm action={handOverMainAdmin} className="space-y-3">
                 <input type="hidden" name="back" value={base} />
@@ -64,7 +64,7 @@ export function MainAdmin({ data, base }: { data: MainAdminData | null; base: st
                     <option value="" disabled>Choose</option>
                     {others.map((p) => <option key={p.id} value={p.id}>{p.name}{p.email && p.email !== p.name ? ` (${p.email})` : ""}</option>)}
                   </select></div>
-                <Submit className={btnGhost} pending="Saving">Hand over</Submit>
+                <Submit className={btnGhost} pending="Saving">Give to someone else</Submit>
               </ActionForm>
             ) : <p className="text-[13px] text-cx-muted">No other owner or admin login in this institution yet.</p>}
           </Section>

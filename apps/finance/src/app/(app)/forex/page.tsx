@@ -6,7 +6,7 @@ import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, 
 import { ActionForm, Submit } from "@/components/action-form";
 import { revalue, saveFxRate } from "../depth-actions";
 
-export const metadata = { title: "Foreign currency" };
+export const metadata = { title: "Other currencies" };
 
 type R = { voucher_id: number; number: string; kind: string; party: string; currency: string; rate: string; fc_total: string; fc_open: string; inr_open: string; closing_rate: string | null; unrealised: string | null };
 
@@ -29,7 +29,7 @@ export default async function Forex({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <div>
-      <PageHeader title="Foreign currency" sub="Invoices, bills, receipts and payments can be in another currency. The books carry rupees; this shows what is still owed in the other currency and revalues it at a period end.">
+      <PageHeader title="Other currencies" sub="Invoices, bills, receipts and payments can be in another currency. The books carry rupees; this shows what is still owed in the other currency and revalues it at a period end.">
         <Link href={`/reports?r=fx&to=${asOn}`} className={btnGhost}>Report</Link>
       </PageHeader>
       <form className="mb-3 flex flex-wrap items-center gap-2">
@@ -41,7 +41,7 @@ export default async function Forex({ searchParams }: { searchParams: Promise<{ 
         <div className="space-y-4">
           <Section flush>
             {rows.length ? (
-              <Table head={[{ label: "Document" }, { label: "Party" }, { label: "Open", right: true }, { label: "Rate then", right: true }, { label: "Rupees carried", right: true }, { label: "Closing rate", right: true }, { label: "Gain or loss", right: true }]}>
+              <Table head={[{ label: "Document" }, { label: "Person or company" }, { label: "Open", right: true }, { label: "Rate then", right: true }, { label: "Rupees carried", right: true }, { label: "Closing rate", right: true }, { label: "Gain or loss", right: true }]}>
                 {rows.map((r) => (
                   <tr key={r.voucher_id}>
                     <td className={td}><Link href={`/v/${r.voucher_id}?back=${back}`} className={linkCls}>{r.number}</Link></td>
@@ -57,14 +57,14 @@ export default async function Forex({ searchParams }: { searchParams: Promise<{ 
             ) : <Empty>Nothing is outstanding in a foreign currency as on this date.</Empty>}
           </Section>
           {canWrite && rows.length > 0 && (
-            <Section title="Revalue at the closing rate" desc={`Net ${net >= 0 ? "gain" : "loss"} of ${amt(Math.abs(net))} as on ${fmtDate(asOn)}. It is a journal to the exchange gain or loss account that reverses itself the next day, so invoices keep their own rate.`}>
+            <Section title="Update to today's rate" desc={`Net ${net >= 0 ? "gain" : "loss"} of ${amt(Math.abs(net))} as on ${fmtDate(asOn)}. It is a journal to the exchange gain or loss account that reverses itself the next day, so invoices keep their own rate.`}>
               <ActionForm action={revalue} className="flex flex-wrap items-end gap-3">
                 <input type="hidden" name="as_on" value={asOn} />
                 {currencies.map((c) => (
                   <div key={c}><label htmlFor={`rate_${c}`} className={labelCls}>{c} closing rate</label><input id={`rate_${c}`} name={`rate_${c}`} type="number" step="0.000001" min="0" required defaultValue={latest.get(c) ?? ""} className={`${inputCls} !w-32`} /></div>
                 ))}
                 <label className="flex items-center gap-1.5 pb-2 text-[13px] text-cx-text-2"><input type="checkbox" name="post" value="1" className="h-4 w-4 accent-cx-text" /> Post it now</label>
-                <Submit className={btnPrimary} pending="Working">Make the journal</Submit>
+                <Submit className={btnPrimary} pending="Working">Make the adjustment</Submit>
               </ActionForm>
             </Section>
           )}

@@ -126,7 +126,7 @@ export default async function Employees({ searchParams }: { searchParams: Promis
         <select id="status" name="status" defaultValue={status} className="filter-grey h-10 w-auto shrink-0 rounded-lg px-3 text-[13.5px] outline-none">
           <option value="current">Current</option>
           <option value="active">Active</option>
-          <option value="on_notice">On notice</option>
+          <option value="on_notice">Leaving soon</option>
           <option value="left">Left</option>
           <option value="all">Everyone</option>
         </select>

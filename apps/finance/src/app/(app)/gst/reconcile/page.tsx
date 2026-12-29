@@ -6,7 +6,7 @@ import { PageHeader, Section, Empty, Status, Kpi, kpiStrip, btnPrimary, btnGhost
 import { ActionForm, Submit } from "@/components/action-form";
 import { importGstr2b, rematchGstr2b } from "./actions";
 
-export const metadata = { title: "Match GSTR-2B" };
+export const metadata = { title: "Check GST on bills (GSTR-2B)" };
 type Row = { id: number; ctin: string; supplier: string | null; inum: string; idt: string | null; txval: number; igst: number; cgst: number; sgst: number; cess: number; itc_avail: string | null; status: "matched" | "mismatch" | "missing_in_books"; voucher_id: number | null; diff: { books_taxable: number; portal_taxable: number; books_tax: number; portal_tax: number } | null };
 const mm = (p: string) => `${p.slice(0, 2)}/${p.slice(2)}`;
 
@@ -35,7 +35,7 @@ export default async function Reconcile({ searchParams }: { searchParams: Promis
   const atRisk = Math.round(only.reduce((s, b) => s + Number(b.tax_total), 0) * 100) / 100;
   return (
     <div>
-      <PageHeader title="Match GSTR-2B" sub="Supplier invoices on the GST portal against your purchase bills" />
+      <PageHeader title="Check GST on bills (GSTR-2B)" sub="Supplier invoices on the GST portal against your purchase bills" />
       {canWrite && (
         <Section title="Load a month" desc="On the GST portal open Returns, GSTR-2B, Download, and choose the JSON file. Loading a month again replaces the earlier upload. Nothing is sent to the portal.">
           <ActionForm action={importGstr2b} className="flex flex-wrap items-center gap-2">
@@ -84,7 +84,7 @@ export default async function Reconcile({ searchParams }: { searchParams: Promis
             )}
           </Section>
           {only.length > 0 && (
-            <Section title="In your books but not on the portal" desc="Posted bills with tax dated in this month that the supplier has not reported, or whose invoice number differs. Credit on these is at risk until the supplier files." flush>
+            <Section title="In your books but not on the portal" desc="Recorded bills with tax dated in this month that the supplier has not reported, or whose invoice number differs. Credit on these is at risk until the supplier files." flush>
               <table className="w-full text-[13.5px]"><tbody className="divide-y divide-cx-line">
                 {only.map((b) => (
                   <tr key={b.voucher_id}>

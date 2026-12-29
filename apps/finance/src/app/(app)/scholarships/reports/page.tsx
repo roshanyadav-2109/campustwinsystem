@@ -34,7 +34,7 @@ export default async function Reports() {
       <div className="mt-4">
         <Section title="By sponsor" flush>
           {d.sponsors.length ? (
-            <Table head={[{ label: "Sponsor" }, { label: "Kind" }, { label: "Pledged", right: true }, { label: "Awarded", right: true }, { label: "Paid", right: true }]}>
+            <Table head={[{ label: "Sponsor" }, { label: "Kind" }, { label: "Promised", right: true }, { label: "Awarded", right: true }, { label: "Paid", right: true }]}>
               {d.sponsors.map((s) => <tr key={s.id}><td className={td}>{s.name}</td><td className={td}>{SPONSOR_KIND[s.kind]}</td><td className={`${td} text-right tabular-nums`}>{amt(s.pledged)}</td><td className={`${td} text-right tabular-nums`}>{amt(s.awarded)}</td><td className={`${td} text-right tabular-nums`}>{amt(s.paid)}</td></tr>)}
             </Table>
           ) : <Empty>No sponsor yet.</Empty>}

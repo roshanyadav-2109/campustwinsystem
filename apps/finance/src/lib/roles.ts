@@ -2,9 +2,9 @@
 export const ROLE_INFO: { code: string; label: string; what: string }[] = [
   { code: "owner", label: "Account owner", what: "Plan, billing and who has access. Sets the approval rules. Cannot be removed." },
   { code: "finance_head", label: "Finance Head", what: "All finance work. Approves, locks periods, closes the year, gives the other roles." },
-  { code: "accountant", label: "Accountant", what: "Creates and posts vouchers that do not need approval, keeps accounts and parties, runs reports." },
+  { code: "accountant", label: "Accountant", what: "Creates and posts entries that do not need approval, keeps accounts and parties, runs reports." },
   { code: "cashier", label: "Cashier", what: "Takes fee and other receipts at a counter and closes the day. Sees only their own counter." },
-  { code: "approver", label: "Approver", what: "Approves payments, refunds, waivers and other items that need a second person. Never their own." },
+  { code: "approver", label: "Approver", what: "Approves payments, refunds, fees removed and other items that need a second person. Never their own." },
   { code: "auditor", label: "Auditor", what: "Reads everything, including the audit trail. Changes nothing." },
   { code: "viewer", label: "Viewer", what: "Reads accounts and reports. Changes nothing." },
 ];

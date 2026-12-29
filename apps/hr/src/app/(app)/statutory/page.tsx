@@ -97,7 +97,7 @@ export default async function Statutory() {
               <div><label className={labelCls} htmlFor="pf_code">PF establishment code</label><input id="pf_code" name="pf_code" defaultValue={v.pf_code ?? ""} maxLength={30} className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="esi_code">ESI employer code (17 digits)</label><input id="esi_code" name="esi_code" defaultValue={v.esi_code ?? ""} maxLength={17} className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="signatory_name">Person responsible for tax deduction</label><input id="signatory_name" name="signatory_name" defaultValue={v.signatory_name ?? ""} maxLength={120} className={inputCls} /></div>
-              <div><label className={labelCls} htmlFor="signatory_title">Their designation</label><input id="signatory_title" name="signatory_title" defaultValue={v.signatory_title ?? ""} maxLength={120} className={inputCls} /></div>
+              <div><label className={labelCls} htmlFor="signatory_title">Their job title</label><input id="signatory_title" name="signatory_title" defaultValue={v.signatory_title ?? ""} maxLength={120} className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="bonus_min_wage">Minimum wage for bonus (per month)</label><input id="bonus_min_wage" name="bonus_min_wage" type="number" min={0} defaultValue={v.bonus_min_wage ?? ""} className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="bonus_min_wage_note">Which minimum wage this is</label><input id="bonus_min_wage_note" name="bonus_min_wage_note" defaultValue={v.bonus_min_wage_note ?? ""} maxLength={300} className={inputCls} /></div>
             </div>

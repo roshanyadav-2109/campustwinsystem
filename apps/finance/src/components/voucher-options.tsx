@@ -14,14 +14,14 @@ export function VoucherOptions({ v, docs, matched }: {
   const canFx = ["sales_invoice", "purchase_bill", "receipt", "payment"].includes(v.kind);
   const foreign = v.currency !== "INR";
   return (
-    <Section title="Voucher options" desc="Keep it as a memo or optional entry, set a reversal date, or use another currency.">
+    <Section title="Entry options" desc="Keep it as a memo or optional entry, set a reversal date, or use another currency.">
       <ActionForm action={saveVoucherOptions} className="space-y-3">
         <input type="hidden" name="id" value={v.id} />
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
             <label htmlFor="mode" className={labelCls}>Kept as</label>
             <select required id="mode" name="mode" defaultValue={v.book_mode} className={inputCls}>
-              <option value="regular">Regular (can be posted)</option><option value="memo">Memo (not in the books)</option><option value="optional">Optional (not in the books yet)</option>
+              <option value="regular">Regular (can be recorded)</option><option value="memo">Memo (not in the books)</option><option value="optional">Optional (not in the books yet)</option>
             </select>
           </div>
           {v.kind === "journal" && (

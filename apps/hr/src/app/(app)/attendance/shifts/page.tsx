@@ -126,7 +126,7 @@ export default async function Shifts({ searchParams }: { searchParams: Promise<S
           </ActionForm>
         </Section>
 
-        <Section title="Duty roster" desc="For days that differ from a person's usual shift.">
+        <Section title="Who works when" desc="For days that differ from a person's usual shift.">
           <ActionForm action={setRoster} reset className="space-y-3">
             {peoplePick("employee")}
             <div className="grid grid-cols-3 gap-3">
@@ -142,7 +142,7 @@ export default async function Shifts({ searchParams }: { searchParams: Promise<S
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Submit className={btnPrimary} pending="Saving">Save roster</Submit>
+              <Submit className={btnPrimary} pending="Saving">Save who works when</Submit>
               <button name="mode" value="clear" formNoValidate className={btnGhost}>Clear these days</button>
             </div>
           </ActionForm>
@@ -193,7 +193,7 @@ export default async function Shifts({ searchParams }: { searchParams: Promise<S
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="pw-dev" className={labelCls}>Code on the punch machine</label>
+                  <label htmlFor="pw-dev" className={labelCls}>Code on the check-in machine</label>
                   <input id="pw-dev" name="device_code" maxLength={40} defaultValue={pw?.device_code ?? ""} placeholder="Leave empty to use the employee number" className={inputBase + " w-full"} />
                 </div>
                 <div className="flex gap-2">

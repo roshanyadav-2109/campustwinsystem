@@ -139,7 +139,7 @@ export default async function Payers({ searchParams }: { searchParams: Promise<{
                     {ov.campuses.map((c) => (
                       <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 text-[13.5px]">
                         <span><b className="font-medium text-cx-text">{c.name}</b><span className="ml-2 text-cx-muted">{c.payers} of {c.students} students{c.last ? `, changed ${fmtDate(c.last.slice(0, 10))}` : ""}</span></span>
-                        <ActionForm action={syncPayers}><input type="hidden" name="campus" value={c.id} /><Submit className={btnGhost} pending="Syncing">Sync now</Submit></ActionForm>
+                        <ActionForm action={syncPayers}><input type="hidden" name="campus" value={c.id} /><Submit className={btnGhost} pending="Syncing">Update now</Submit></ActionForm>
                       </li>
                     ))}
                   </ul>

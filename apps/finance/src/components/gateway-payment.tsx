@@ -79,7 +79,7 @@ export function GatewayPanel({ p, onClose }: { p: GwPayment; onClose: () => void
         <div className="px-6 pb-10">
           <Group title="Payment" data={payment} />
           <Group title="Method" data={{ ...(p.method ? { "Method": p.method } : {}), ...g("method") }} />
-          <Group title="Payer" data={{ ...(p.payer_name ? { "Name": p.payer_name } : {}), ...(p.payer_email ? { "Email": p.payer_email } : {}), ...(p.payer_phone ? { "Phone": p.payer_phone } : {}), ...g("payer") }} />
+          <Group title="Paid by" data={{ ...(p.payer_name ? { "Name": p.payer_name } : {}), ...(p.payer_email ? { "Email": p.payer_email } : {}), ...(p.payer_phone ? { "Phone": p.payer_phone } : {}), ...g("payer") }} />
           <Group title="Fees and tax" data={fees} />
           <Group title="Settlement" data={g("settlement")} />
           <Entries title="Refunds" data={g("refunds")} />

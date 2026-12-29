@@ -22,7 +22,7 @@ export default async function Page() {
     <div>
       <PageHeader title="TDS settings" sub="These details go into the header of the quarterly return (Form 140). Names and address lines are limited to the lengths the return allows." />
       <ActionForm action={saveTdsProfile} className="space-y-6">
-        <Section title="Deductor (your institution)">
+        <Section title="Your institution">
           <div className="grid gap-4 sm:grid-cols-3">
             {f("tan", "TAN", { max: 10, pat: "[A-Za-z]{4}[0-9]{5}[A-Za-z]" })}{f("pan", "PAN", { max: 10, pat: "[A-Za-z]{5}[0-9]{4}[A-Za-z]" })}
             <div><label htmlFor="deductor_type" className={labelCls}>Type</label><select id="deductor_type" name="deductor_type" defaultValue={v("deductor_type")} disabled={!admin} className={inputCls}><option value="">Choose</option>{DEDUCTOR_TYPES.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></div>

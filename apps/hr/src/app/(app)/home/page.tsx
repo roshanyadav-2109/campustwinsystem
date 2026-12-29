@@ -50,10 +50,10 @@ export default async function Home() {
   const editor = roles.some((r) => r === "hr_head" || r === "hr_exec");
   const all: (Job & { when?: boolean })[] = hrRole || isAdmin || ctx.canSeePay ? [
     { href: "/approvals", label: "Approve", count: waiting }, { href: "/employees/new", label: "Add staff", when: editor }, { href: "/register", label: "Attendance" }, { href: "/leave/team", label: "Leave" },
-    { href: "/payroll", label: "Pay salary" }, { href: "/letters", label: "Write a letter" }, { href: "/recruitment/pipeline", label: "Hire" }, { href: "/claims", label: "Claims" }, { href: "/reports", label: "Reports" },
+    { href: "/payroll", label: "Pay salary" }, { href: "/letters", label: "Write a letter" }, { href: "/recruitment/pipeline", label: "Hire" }, { href: "/claims", label: "Money back" }, { href: "/reports", label: "Reports" },
   ] : [
     { href: "/approvals", label: "Approve", count: waiting }, { href: "/leave", label: "Apply for leave" }, { href: "/payslips", label: "Payslips" }, { href: "/attendance", label: "My attendance" },
-    { href: "/claims", label: "Claim money" }, { href: "/my-requests", label: "Ask HR" }, { href: "/chat", label: "Chat" }, { href: "/profile", label: "My profile" }, { href: "/policies", label: "Policies" }, { href: "/training", label: "Training" },
+    { href: "/claims", label: "Get money back" }, { href: "/my-requests", label: "Ask HR" }, { href: "/chat", label: "Chat" }, { href: "/profile", label: "My profile" }, { href: "/policies", label: "Policies" }, { href: "/training", label: "Training" },
   ];
   const jobs = all.filter((x) => x.when ?? mine.has(x.href)).slice(0, 9);
 
@@ -124,7 +124,7 @@ async function SetupChecklist() {
     db.from("leave_ledger").select("id", { count: "exact", head: true }).eq("org_id", org.id).eq("kind", "allocation").eq("year", year),
   ]);
   const steps = [
-    { done: (d.count ?? 0) > 0, label: "Add departments and designations", href: "/organisation" },
+    { done: (d.count ?? 0) > 0, label: "Add departments and job titles", href: "/organisation" },
     { done: (t.count ?? 0) > 0, label: "Set up leave types", href: "/leave/policy" },
     { done: (e.count ?? 0) > 0, label: "Add staff", href: "/employees/new" },
     { done: (al.count ?? 0) > 0, label: `Give everyone their ${year} leave`, href: "/leave/policy" },

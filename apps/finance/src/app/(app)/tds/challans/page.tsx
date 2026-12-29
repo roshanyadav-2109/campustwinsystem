@@ -5,7 +5,7 @@ import { PageHeader, Section, Table, td, Empty, labelCls, inputCls, btnPrimary, 
 import { ActionForm, Submit } from "@/components/action-form";
 import { recordChallan, cancelChallan } from "@/app/(app)/tax-actions";
 
-export const metadata = { title: "TDS challans" };
+export const metadata = { title: "TDS paid to government" };
 
 export default async function Page() {
   const { db, org, canWrite } = await requireBooks();
@@ -19,12 +19,12 @@ export default async function Page() {
   const due = (open ?? []) as Open[];
   return (
     <div className="space-y-6">
-      <PageHeader title="TDS challans" sub="Tax you have paid to the government. Pay it on the income-tax portal or at your bank, then record the BSR code and serial number from the challan here." />
+      <PageHeader title="TDS paid to government" sub="Tax you have paid to the government. Pay it on the income-tax portal or at your bank, then record the BSR code and serial number from the challan here." />
       <Section title="Tax waiting to be deposited" desc="Tax deducted is due by the 7th of the next month (30 April for March)." flush>
         {due.length ? <p className="px-5 py-3 text-[13.5px] text-cx-text-2">{due.length} deduction(s), ₹{amt(due.reduce((s, d) => s + Number(d.tds_amount), 0))} in all.</p> : <Empty>Nothing waiting.</Empty>}
       </Section>
       {canWrite && due.length > 0 && (
-        <Section title="Record a challan">
+        <Section title="Save a government payment">
           <ActionForm action={recordChallan} className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-4">
               <div><label htmlFor="bsr_code" className={labelCls}>BSR code (7 digits)</label><input id="bsr_code" name="bsr_code" required pattern="[0-9]{7}" inputMode="numeric" className={inputCls} /></div>
@@ -42,11 +42,11 @@ export default async function Page() {
                 {due.map((d) => <label key={d.id} className="flex items-center gap-2"><input type="checkbox" name="deduction" value={d.id} defaultChecked /> {fmtDate(d.credit_date)}, {d.party?.name}, {d.section_code}, ₹{amt(d.tds_amount)}</label>)}
               </div>
             </fieldset>
-            <Submit className={btnPrimary}>Record challan</Submit>
+            <Submit className={btnPrimary}>Save government payment</Submit>
           </ActionForm>
         </Section>
       )}
-      <Section title="Challans recorded" flush>
+      <Section title="Government payments saved" flush>
         {(challans ?? []).length ? (
           <Table head={[{ label: "Date" }, { label: "BSR code" }, { label: "Serial" }, { label: "Tax", right: true }, { label: "Interest and fee", right: true }, { label: "" }]}>
             {(challans ?? []).map((c: { id: number; bsr_code: string; serial_no: string; deposit_date: string; tax: number; interest: number; fee: number; other: number; status: string }) => (

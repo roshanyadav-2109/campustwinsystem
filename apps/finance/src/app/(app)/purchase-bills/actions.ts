@@ -25,7 +25,7 @@ export async function recordBill(_: ActionResult, f: FormData): Promise<ActionRe
   if (!po) return { error: "Choose the order." };
   const voucher = idOf(str(f, "voucher_id"));
   if (f.get("books") === "1") {
-    if (!voucher) return { error: "Choose the posted bill to link. Make it in Bills first if it is not there." };
+    if (!voucher) return { error: "Choose the recorded bill to link. Make it in Bills first if it is not there." };
     return run("po_bill_save", { p: { po_id: po, voucher_id: voucher, note: str(f, "note") } }, "Bill linked to the order.");
   }
   const amount = Number(str(f, "amount").replace(/,/g, ""));
@@ -52,6 +52,6 @@ export async function removeBill(_: ActionResult, f: FormData): Promise<ActionRe
 
 export async function linkVendor(_: ActionResult, f: FormData): Promise<ActionResult> {
   const vendor = idOf(str(f, "vendor_id"));
-  if (!vendor) return { error: "Choose the vendor." };
-  return run("po_vendor_link_save", { p_vendor: vendor, p_party: idOf(str(f, "party_id")) }, "Vendor linked to your Finance vendor list.");
+  if (!vendor) return { error: "Choose the supplier." };
+  return run("po_vendor_link_save", { p_vendor: vendor, p_party: idOf(str(f, "party_id")) }, "Supplier linked to your Finance supplier list.");
 }

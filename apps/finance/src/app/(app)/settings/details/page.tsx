@@ -31,7 +31,7 @@ export default async function Details() {
             <div>
               <label htmlFor="books_locked_until" className={labelCls}>Books locked up to</label>
               <input id="books_locked_until" name="books_locked_until" type="date" defaultValue={s?.books_locked_until ?? ""} className={inputCls} />
-              <p className="mt-1 text-[12px] text-cx-faint">Nothing dated on or before this can be posted or cancelled.{s?.books_locked_until ? ` Locked up to ${fmtDate(s.books_locked_until)}.` : ""}</p>
+              <p className="mt-1 text-[12px] text-cx-faint">Nothing dated on or before this can be recorded or cancelled.{s?.books_locked_until ? ` Locked up to ${fmtDate(s.books_locked_until)}.` : ""}</p>
               <p className="mt-1 text-[12px] text-cx-faint">Moving the date earlier reopens closed books. It needs a reason and a second person to approve.</p>
               <input name="lock_reason" maxLength={200} placeholder="Reason (needed only when moving the date earlier)" className={`${inputCls} mt-2`} />
             </div>

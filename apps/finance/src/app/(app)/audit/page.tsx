@@ -3,7 +3,7 @@ import { requireAuditView } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { PageHeader, Section, Table, td, Empty, inputBase, btnGhost } from "@/components/ui";
 
-export const metadata = { title: "Audit trail" };
+export const metadata = { title: "Who changed what" };
 export const dynamic = "force-dynamic";
 
 type Ev = {
@@ -41,12 +41,12 @@ export default async function Audit({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <div>
-      <PageHeader title="Audit trail" sub="Every change, with who and when. It can't be edited or switched off." />
+      <PageHeader title="Who changed what" sub="Every change, with who and when. It can't be edited or switched off." />
       <form className="mb-4 flex flex-wrap items-end gap-2" action="/audit">
         <div><label htmlFor="kind" className="mb-1 block text-[12px] text-cx-muted">What</label>
           <select id="kind" name="kind" defaultValue={sp.kind ?? ""} className={inputBase}><option value="">Everything</option>{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
         <div><label htmlFor="entity" className="mb-1 block text-[12px] text-cx-muted">Record type</label>
-          <input id="entity" name="entity" defaultValue={sp.entity ?? ""} placeholder="voucher, party" maxLength={40} className={`${inputBase} w-36`} /></div>
+          <input id="entity" name="entity" defaultValue={sp.entity ?? ""} placeholder="entry, party" maxLength={40} className={`${inputBase} w-36`} /></div>
         <div><label htmlFor="q" className="mb-1 block text-[12px] text-cx-muted">Name or number</label>
           <input id="q" name="q" defaultValue={sp.q ?? ""} maxLength={80} className={`${inputBase} w-40`} /></div>
         <div><label htmlFor="from" className="mb-1 block text-[12px] text-cx-muted">From</label><input id="from" name="from" type="date" defaultValue={sp.from ?? ""} className={inputBase} /></div>

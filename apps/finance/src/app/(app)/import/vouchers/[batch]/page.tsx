@@ -38,12 +38,12 @@ export default async function VoucherImportReview({ params }: { params: Promise<
   const shown = rows.filter((r) => r.status === "ok" || r.status === "done").slice(0, 60);
   return (
     <div className="space-y-4">
-      <PageHeader title="Voucher import review" sub={`${bt.file_name ?? ""}, ${bt.source_format}, ${bt.status === "staged" ? "waiting for your confirmation" : bt.status}`}>
+      <PageHeader title="Check old entries" sub={`${bt.file_name ?? ""}, ${bt.source_format}, ${bt.status === "staged" ? "waiting for your confirmation" : bt.status}`}>
         {kf && <ReceivedButton file={Number(kf.id)} />}
         <Link href="/import/vouchers" className={btnGhost}>Voucher imports</Link>
       </PageHeader>
       <div className={kpiStrip}>
-        <Kpi label="Vouchers in the file" value={c.vouchers ?? 0} /><Kpi label="Ready" value={c.ok ?? 0} sub={`${amt(c.amount ?? 0)} in all`} />
+        <Kpi label="Entries in the file" value={c.vouchers ?? 0} /><Kpi label="Ready" value={c.ok ?? 0} sub={`${amt(c.amount ?? 0)} in all`} />
         <Kpi label="Already imported or repeated" value={c.skipped ?? 0} /><Kpi label="With problems" value={c.errors ?? 0} />
       </div>
       {canWrite && bt.status === "staged" && (
@@ -66,14 +66,14 @@ export default async function VoucherImportReview({ params }: { params: Promise<
       )}
       <Section flush title="Left out or with problems" desc="File row numbers count the header as row 1.">
         {problems.length ? (
-          <Table head={[{ label: "File rows" }, { label: "Voucher" }, { label: "What happened" }]}>
+          <Table head={[{ label: "File rows" }, { label: "Entry" }, { label: "What happened" }]}>
             {problems.map((r) => <tr key={r.id}><td className={`${td} tabular-nums`}>{Array.isArray(r.data.src_rows) ? (r.data.src_rows as number[]).slice(0, 6).join(", ") : r.row_no}</td><td className={td}>{label(r)} {r.data.date ? `(${String(r.data.date)})` : ""}</td><td className={td}>{r.error}</td></tr>)}
           </Table>
         ) : <Empty>Nothing was left out.</Empty>}
       </Section>
       {shown.length > 0 && (
         <Section flush title={bt.status === "staged" ? "Ready to import (first 60)" : "Imported (first 60)"}>
-          <Table head={[{ label: "Voucher" }, { label: "Date" }, { label: "Party or narration" }, { label: "State" }]}>
+          <Table head={[{ label: "Entry" }, { label: "Date" }, { label: "Name or note" }, { label: "State" }]}>
             {shown.map((r) => <tr key={r.id}><td className={td}>{label(r)}</td><td className={td}>{String(r.data.date ?? "")}</td><td className={td}>{String(r.data.party ?? r.data.narration ?? "")}</td>
               <td className={td}>{r.status === "done" ? (r.data.posted_as ? `Posted ${String(r.data.posted_as)}` : r.error ? "Draft (see note)" : "Draft") : "Ready"}{r.status === "done" && r.error ? <span className="block text-[12px] text-cx-bad">{r.error}</span> : null}</td></tr>)}
           </Table>

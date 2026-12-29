@@ -32,13 +32,13 @@ export default async function MonthlySummary({ searchParams }: { searchParams: P
         <Kpi label="Staff" value={rows.length} />
         <Kpi label="Days worked" value={fmtN(total("present_days"))} />
         <Kpi label="Paid leave" value={fmtN(total("paid_leave_days"))} />
-        <Kpi label="Loss of pay" value={fmtN(total("lwp_days"))} sub="days" />
+        <Kpi label="Unpaid days" value={fmtN(total("lwp_days"))} sub="days" />
         <Kpi label="Days late" value={total("late_days")} />
       </div>
 
       <Section flush>
         {rows.length ? (
-          <Table head={[{ label: "Name" }, { label: "Working days", right: true }, { label: "Present", right: true }, { label: "Paid leave", right: true }, { label: "Holidays and week-offs", right: true }, { label: "Loss of pay", right: true }, { label: "Late", right: true }, { label: "Left early", right: true }, { label: "Days to pay", right: true }, ...(complete ? [] : [{ label: "Not over yet", right: true }])]}>
+          <Table head={[{ label: "Name" }, { label: "Working days", right: true }, { label: "Present", right: true }, { label: "Paid leave", right: true }, { label: "Holidays and week-offs", right: true }, { label: "Unpaid days", right: true }, { label: "Late", right: true }, { label: "Left early", right: true }, { label: "Days to pay", right: true }, ...(complete ? [] : [{ label: "Not over yet", right: true }])]}>
             {rows.map((r) => {
               const p = who.get(r.employee_id)!;
               return (

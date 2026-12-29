@@ -18,7 +18,7 @@ export default async function LedgerMapping() {
   if (ctx.role !== "admin" && ctx.role !== "accountant") redirect("/export");
   const { data, error } = await loose(ctx.db).rpc("acx_overview", { p_org: ctx.org.id });
   const ov = data as AcxOverview | null;
-  if (error || !ov) return <div><PageHeader title="Tally and Zoho names" /><p role="alert" className="text-[13.5px] text-cx-bad">{friendly(error?.message)}</p></div>;
+  if (error || !ov) return <div><PageHeader title="Names in Tally and Zoho" /><p role="alert" className="text-[13.5px] text-cx-bad">{friendly(error?.message)}</p></div>;
   const s = ov.setting;
   const t = s.target;
   const tName = acxTargetName(t);
@@ -43,7 +43,7 @@ export default async function LedgerMapping() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Tally and Zoho names" sub={`Where your vouchers go and what they are called there. ${ov.limited ? "You see your campuses only; someone who sees every campus changes these." : ""}`} />
+      <PageHeader title="Names in Tally and Zoho" sub={`Where your vouchers go and what they are called there. ${ov.limited ? "You see your campuses only; someone who sees every campus changes these." : ""}`} />
 
       <div className="grid items-start gap-4 xl:grid-cols-2">
         <Section title="Where the vouchers go">

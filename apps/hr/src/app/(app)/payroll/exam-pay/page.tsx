@@ -133,7 +133,7 @@ export default async function ExamPay({ searchParams }: { searchParams: Promise<
               <ActionForm action={markExamPayPaid} className="flex flex-wrap items-end gap-3">
                 <input type="hidden" name="batch" value={batch.id} />
                 <div><label htmlFor="ep-on" className={labelCls}>Paid on</label><input required id="ep-on" type="date" name="paid_on" max={todayIST()} defaultValue={todayIST()} className={inputCls} /></div>
-                <div><label htmlFor="ep-ref" className={labelCls}>Reference</label><input id="ep-ref" name="ref" maxLength={80} placeholder="UTR or voucher" className={inputCls} /></div>
+                <div><label htmlFor="ep-ref" className={labelCls}>Reference</label><input id="ep-ref" name="ref" maxLength={80} placeholder="UTR or entry" className={inputCls} /></div>
                 <Submit className={btnGhost} pending="Recording">Record payment of Rs {inr(toPayTotal)}</Submit>
               </ActionForm>
               <p className="mt-2 text-[12.5px] text-cx-muted">{s.finance_on ? "Finance gets the entry by itself." : "The link with Finance is off, so enter it in your books yourself."} No tax is cut from this payment.</p>

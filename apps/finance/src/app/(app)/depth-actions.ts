@@ -34,7 +34,7 @@ export async function savePartyInterest(_: ActionResult, f: FormData): Promise<A
   const c = await writer();
   if (!c) return { error: "You can look at this but not change it." };
   const party = intOrNull(str(f, "party_id"));
-  if (!party) return { error: "Choose the customer or vendor." };
+  if (!party) return { error: "Choose the customer or supplier." };
   const rate = str(f, "rate") === "" ? null : num(str(f, "rate"));
   const grace = str(f, "grace") === "" ? null : Number(str(f, "grace"));
   if (rate !== null && !(rate >= 0 && rate <= 100)) return { error: "Enter a yearly rate between 0 and 100, or leave it empty for the default." };
@@ -64,7 +64,7 @@ export async function addPdc(_: ActionResult, f: FormData): Promise<ActionResult
   const kind = str(f, "kind"), party = intOrNull(str(f, "party_id")), bank = intOrNull(str(f, "bank_id"));
   const date = str(f, "cheque_date"), amount = money(str(f, "amount")), no = str(f, "cheque_no");
   if (kind !== "received" && kind !== "issued") return { error: "Choose received or issued." };
-  if (!party) return { error: "Choose the customer or vendor." };
+  if (!party) return { error: "Choose the customer or supplier." };
   if (!bank) return { error: "Choose the bank account." };
   if (!no) return { error: "Enter the cheque number." };
   if (!isDay(date)) return { error: "Choose the cheque date." };
@@ -118,7 +118,7 @@ export async function saveVoucherOptions(_: ActionResult, f: FormData): Promise<
   const c = await writer();
   if (!c) return { error: "You can look at this but not change it." };
   const id = intOrNull(str(f, "id"));
-  if (!id) return { error: "Unknown voucher." };
+  if (!id) return { error: "Unknown entry." };
   const cur = (str(f, "currency") || "INR").toUpperCase();
   if (!/^[A-Z]{3}$/.test(cur)) return { error: "A currency is three letters, such as USD." };
   const rate = cur === "INR" ? null : num(str(f, "rate"));
@@ -145,7 +145,7 @@ export async function makeRegular(_: ActionResult, f: FormData): Promise<ActionR
   const c = await writer();
   if (!c) return { error: "You can look at this but not change it." };
   const id = intOrNull(str(f, "id"));
-  if (!id) return { error: "Unknown voucher." };
+  if (!id) return { error: "Unknown entry." };
   const { error } = await loose(c.db).rpc("voucher_make_regular", { p_voucher: id });
   if (error) return { error: friendly(error.message) };
   return done("It is now a regular draft. Open it to post.", `/v/${id}`);
@@ -155,7 +155,7 @@ export async function reverseNow(_: ActionResult, f: FormData): Promise<ActionRe
   const c = await writer();
   if (!c) return { error: "You can look at this but not change it." };
   const id = intOrNull(str(f, "id"));
-  if (!id) return { error: "Unknown voucher." };
+  if (!id) return { error: "Unknown entry." };
   const { data, error } = await loose(c.db).rpc("journal_reverse", { p_voucher: id });
   if (error) return { error: friendly(error.message) };
   return done("Reversed.", `/v/${data}`);
@@ -207,7 +207,7 @@ export async function setCostCategory(_: ActionResult, f: FormData): Promise<Act
   const c = await writer();
   if (!c) return { error: "You can look at this but not change it." };
   const id = intOrNull(str(f, "id")), cat = intOrNull(str(f, "category_id"));
-  if (!id) return { error: "Unknown cost centre." };
+  if (!id) return { error: "Unknown department." };
   const l = loose(c.db);
   let name: string | null = null;
   if (cat) {

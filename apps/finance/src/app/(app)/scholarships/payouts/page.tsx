@@ -46,7 +46,7 @@ export default async function Payouts() {
   const accounts = (accts.data ?? []) as { id: number; code: string; name: string }[];
   return (
     <div>
-      <PageHeader title="Payouts" sub={ctx.booksOn ? "Taken off a fee bill, or paid by bank. A bank payout is posted to your books." : "Taken off a fee bill, or paid by bank with the reference. Accounting is not switched on, so nothing is posted to books."} />
+      <PageHeader title="Money given" sub={ctx.booksOn ? "Taken off a fee bill, or paid by bank. A bank payout is recorded to your books." : "Taken off a fee bill, or paid by bank with the reference. Accounting is not switched on, so nothing is recorded to books."} />
       <Section title="To pay" desc="Approved awards with something left. Never more than the award." flush={!canPay}>
         {due.length ? (
           canPay ? (

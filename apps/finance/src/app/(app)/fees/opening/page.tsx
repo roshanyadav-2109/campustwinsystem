@@ -5,7 +5,7 @@ import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary }
 import { ActionForm, Submit } from "@/components/action-form";
 import { importOpening } from "../extras-actions";
 
-export const metadata = { title: "Opening dues" };
+export const metadata = { title: "Old unpaid fees" };
 
 // 0863 (G10): what each payer owed when the institution started keeping fees here, as one charge per payer under "Opening dues".
 export default async function Opening() {
@@ -18,7 +18,7 @@ export default async function Opening() {
   const rs = (runs.data ?? []) as { id: number; run_on: string; payers: number; total: number }[];
   return (
     <div>
-      <PageHeader title="Opening dues" sub="What students owed before these books" />
+      <PageHeader title="Old unpaid fees" sub="What students owed before these books" />
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Section title="Import" desc="One row per student. A student who already has opening dues is skipped, so the same file can be loaded again safely.">
           {readOnly ? <Empty>Your plan has ended, so nothing can be changed. The owner or finance head chooses a plan under Settings.</Empty> : (

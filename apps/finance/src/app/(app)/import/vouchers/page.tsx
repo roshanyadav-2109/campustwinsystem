@@ -21,14 +21,14 @@ export default async function ImportVouchers() {
   for (const m of (maps ?? []) as { kind: string; heading: string; target: string }[]) (remembered[m.kind.slice(9)] ??= {})[m.heading] = m.target;
   return (
     <div className="space-y-4">
-      <PageHeader title="Import vouchers" sub="Day books and registers from Busy, Marg or Zoho Books, or our template. Checked first; nothing is posted until you confirm.">
+      <PageHeader title="Bring in old entries" sub="Day books and registers from Busy, Marg or Zoho Books, or our template. Checked first; nothing is posted until you confirm.">
         <Link href="/import" className={btnGhost}>All imports</Link>
       </PageHeader>
       {canWrite ? <VoucherUpload accounts={(accs ?? []) as { id: number; code: string; name: string; root_type: string }[]} remembered={remembered} />
         : <p className="text-[13.5px] text-cx-muted">Only an accountant or the finance head can import.</p>}
-      <Section flush title="Earlier voucher imports">
+      <Section flush title="Brought in earlier">
         {list.length ? (
-          <Table head={[{ label: "When" }, { label: "From" }, { label: "File" }, { label: "Vouchers", right: true }, { label: "Status" }]}>
+          <Table head={[{ label: "When" }, { label: "From" }, { label: "File" }, { label: "Entries", right: true }, { label: "Status" }]}>
             {list.map((b) => <tr key={b.id}><td className={td}><Link href={`/import/vouchers/${b.id}`} className={linkCls}>{fmtDate(b.created_at.slice(0, 10))}</Link></td><td className={td}>{b.source_format}</td><td className={td}>{b.file_name}</td>
               <td className={`${td} text-right tabular-nums`}>{b.counts?.vouchers ?? 0}</td><td className={td}>{b.status === "staged" ? "Waiting for your confirmation" : b.status === "committed" ? "Imported" : "Cancelled"}</td></tr>)}
           </Table>

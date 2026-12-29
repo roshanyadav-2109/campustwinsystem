@@ -27,7 +27,7 @@ export function OpeningForm({ fy, accounts, parties, initial, save }: {
         <table className="w-full min-w-[640px] text-[13.5px]">
           <thead>
             <tr className="border-b border-cx-line bg-cx-raised text-left text-[12.5px] text-cx-muted">
-              <th className="px-2 py-2 font-medium">Account</th><th className="px-2 py-2 font-medium">Customer or vendor (bill-wise)</th>
+              <th className="px-2 py-2 font-medium">Account</th><th className="px-2 py-2 font-medium">Customer or supplier (bill-wise)</th>
               <th className="w-32 px-2 py-2 text-right font-medium">Debit (₹)</th><th className="w-32 px-2 py-2 text-right font-medium">Credit (₹)</th><th className="w-10" />
             </tr>
           </thead>
@@ -52,7 +52,7 @@ export function OpeningForm({ fy, accounts, parties, initial, save }: {
       </div>
       <div className="flex flex-wrap gap-2">
         <button type="submit" name="then" value="post" className={btnPrimary}>Save and post</button>
-        <Submit className={btnGhost} pending="Saving">Save without posting</Submit>
+        <Submit className={btnGhost} pending="Saving">Save, don't record yet</Submit>
       </div>
     </ActionForm>
   );

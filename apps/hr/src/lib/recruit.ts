@@ -11,7 +11,7 @@ export const STAGE_TONE: Record<string, "ok" | "warn" | "bad" | "off"> = {
 };
 
 export const OPENING_STATUS: Record<string, string> = { draft: "Draft", open: "Open", closed: "Closed" };
-export const REQ_STATUS: Record<string, string> = { pending: "Waiting", approved: "Approved", rejected: "Declined", cancelled: "Cancelled" };
+export const REQ_STATUS: Record<string, string> = { pending: "Waiting", approved: "Approved", rejected: "Rejected", cancelled: "Cancelled" };
 export const INTERVIEW_KINDS = [["interview", "Interview"], ["demo_lecture", "Demo lecture"], ["written_test", "Written test"], ["hr_round", "HR round"]] as const;
 export const INTERVIEW_MODES = [["in_person", "In person"], ["online", "Online"], ["phone", "Phone"]] as const;
 export const RECOMMENDATIONS = [["strong_yes", "Strong yes"], ["yes", "Yes"], ["maybe", "Maybe"], ["no", "No"]] as const;

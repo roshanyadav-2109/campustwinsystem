@@ -10,7 +10,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { itAddGateway, itSaveGatewayKeys, itTestGateway, itRemoveGateway } from "./actions";
 import { ItWebhookSecret } from "./webhook-secret";
 
-export const metadata = { title: "Payment gateway setup" };
+export const metadata = { title: "Set up online payment" };
 export const dynamic = "force-dynamic";
 
 type Gw = { id: number; provider: string; label: string | null; mode: string; active: boolean; config: Record<string, string>;
@@ -27,7 +27,7 @@ export default async function ItGateways() {
   const can = !ctx.readOnly;
   return (
     <div>
-      <PageHeader title="Payment gateway setup" sub="Keys, test or live mode, the webhook secret and a connection test. Switching online payment on and where the money settles stay with the account owner and the Finance Head." />
+      <PageHeader title="Set up online payment" sub="Keys, test or live mode, the webhook secret and a connection test. Switching online payment on and where the money settles stay with the account owner and the Finance Head." />
       {relayConfigured() && <RelayAddress address={RELAY_ADDRESS} />}
 
       <div className="grid items-start gap-4 xl:grid-cols-2">

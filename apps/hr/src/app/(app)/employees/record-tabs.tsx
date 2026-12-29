@@ -141,7 +141,7 @@ export async function FamilyTab({ e, orgId }: TabProps) {
   const { data: rows } = await db.from("family_member").select("*").eq("org_id", orgId).eq("employee_id", e.id).order("id");
   return (
     <div className="space-y-4">
-      <Section title="Family and nominees" flush>
+      <Section title="Family" flush>
         {rows?.length ? (
           <Table head={[{ label: "Name" }, { label: "Relation" }, { label: "Born" }, { label: "Nominee for" }, { label: "Share", right: true }, { label: "" }]}>
             {rows.map((r) => (
@@ -215,7 +215,7 @@ export async function QualificationsTab({ e, canEdit, orgId }: TabProps) {
         )}
       </Section>
 
-      <Section title="Past employment" desc="Earlier jobs. Teaching experience counts towards promotion." flush>
+      <Section title="Earlier jobs" desc="Earlier jobs. Teaching experience counts towards promotion." flush>
         {past.data?.length ? (
           <Table head={[{ label: "Employer" }, { label: "Role" }, { label: "From" }, { label: "To" }, { label: "Teaching" }, { label: "" }]}>
             {past.data.map((r) => (
@@ -266,7 +266,7 @@ export async function ServiceTab({ e, canEdit, orgId }: TabProps) {
   ]);
   return (
     <div className="space-y-4">
-      <Section title="Service book" desc="Appointments, increments, promotions, transfers, leave without pay, awards and punishments. Entries cannot be changed or removed." flush>
+      <Section title="Work history" desc="Appointments, increments, promotions, transfers, leave without pay, awards and punishments. Entries cannot be changed or removed." flush>
         {events.data?.length ? (
           <Table head={[{ label: "Date" }, { label: "Entry" }, { label: "Details" }, { label: "Order" }]}>
             {events.data.map((r) => (
@@ -296,7 +296,7 @@ export async function ServiceTab({ e, canEdit, orgId }: TabProps) {
       )}
 
       {!!susp?.length && (
-        <Section title="Suspensions" desc="While suspended, salary is 50%, then 75% after 90 days. Full back pay returns what was cut.">
+        <Section title="Paused staff" desc="While suspended, salary is 50%, then 75% after 90 days. Full back pay returns what was cut.">
           {susp.map((x) => (
             <div key={x.id} className="mb-3 text-[13px]">
               <div className="text-cx-text">{fmtDate(x.from_date)} to {x.to_date ? fmtDate(x.to_date) : "now"}{x.order_ref ? `, order ${x.order_ref}` : ""}{x.back_pay ? `, full back pay (${x.back_pay_ref ?? ""})` : ""}</div>
@@ -319,11 +319,11 @@ export async function ServiceTab({ e, canEdit, orgId }: TabProps) {
             <input type="hidden" name="employee_id" value={e.id} />
             <Field id="sv-kind" label="Entry"><select required id="sv-kind" name="kind" defaultValue="increment" className={inputCls}>{SERVICE_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
             <Field id="sv-on" label="Takes effect on"><input id="sv-on" name="effective_on" type="date" required defaultValue={todayIST()} className={inputCls} /></Field>
-            <Field id="sv-until" label="Until" hint="For leave without pay, suspension, or the new probation end."><input id="sv-until" name="until_on" type="date" className={inputCls} /></Field>
+            <Field id="sv-until" label="Until" hint="For leave without pay, suspension, or the new trial period end."><input id="sv-until" name="until_on" type="date" className={inputCls} /></Field>
             <Field id="sv-title" label="Title"><input id="sv-title" name="title" maxLength={200} className={inputCls} /></Field>
             <Field id="sv-order" label="Order number"><input id="sv-order" name="order_ref" maxLength={100} className={inputCls} /></Field>
             <div className="hidden sm:block" />
-            <Field id="sv-desig" label="New designation" hint="For a promotion."><select id="sv-desig" name="designation_id" defaultValue="" className={inputCls}><option value="">No change</option>{(desigs.data ?? []).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></Field>
+            <Field id="sv-desig" label="New job title" hint="For a promotion."><select id="sv-desig" name="designation_id" defaultValue="" className={inputCls}><option value="">No change</option>{(desigs.data ?? []).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></Field>
             <Field id="sv-dept" label="New department" hint="For a transfer."><select id="sv-dept" name="department_id" defaultValue="" className={inputCls}><option value="">No change</option>{(depts.data ?? []).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></Field>
             <Field id="sv-loc" label="New location" hint="For a transfer."><select id="sv-loc" name="location_id" defaultValue="" className={inputCls}><option value="">No change</option>{(locs.data ?? []).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></Field>
             <Field id="sv-from" label="From" hint="For example, the old pay or level."><input id="sv-from" name="from_value" maxLength={200} className={inputCls} /></Field>

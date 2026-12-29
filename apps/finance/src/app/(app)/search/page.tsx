@@ -50,7 +50,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<{
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Search" sub="Voucher, invoice, bill or receipt number, reference, customer, vendor, student or admission number" />
+      <PageHeader title="Search" sub="Entry, invoice, bill or receipt number, reference, customer, supplier, student or admission number" />
       <form className="flex flex-wrap items-center gap-2">
         <label htmlFor="sq" className="sr-only">Search</label>
         <input id="sq" name="q" type="search" defaultValue={raw} autoFocus className={`${inputBase} w-full sm:w-80`} />
@@ -75,7 +75,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<{
           )}
           {receipts.length > 0 && (
             <Section title="Fee receipts" flush>
-              <Table head={[{ label: "Receipt no" }, { label: "Payer" }, { label: "Date" }, { label: "Amount", right: true }]}>
+              <Table head={[{ label: "Receipt no" }, { label: "Paid by" }, { label: "Date" }, { label: "Amount", right: true }]}>
                 {receipts.map((x) => (
                   <tr key={x.id}>
                     <td className={td}><Link href={`/print/receipt/${x.id}`} className={linkCls}>{x.number}</Link>{x.status !== "posted" && <span className="ml-2 text-[12px] text-cx-muted">{x.status}</span>}</td>
@@ -88,10 +88,10 @@ export default async function Search({ searchParams }: { searchParams: Promise<{
             </Section>
           )}
           {parties.length > 0 && (
-            <Section title="Customers and vendors" flush>
+            <Section title="Customers and suppliers" flush>
               <Table head={[{ label: "Name" }, { label: "Kind" }, { label: "GSTIN" }]}>
                 {parties.map((x) => (
-                  <tr key={x.id}><td className={td}><Link href={`/parties/${x.id}`} className={linkCls}>{x.name}</Link></td><td className={td}>{x.kind === "both" ? "Customer and vendor" : x.kind === "customer" ? "Customer" : "Vendor"}</td><td className={td}>{x.gstin ?? ""}</td></tr>
+                  <tr key={x.id}><td className={td}><Link href={`/parties/${x.id}`} className={linkCls}>{x.name}</Link></td><td className={td}>{x.kind === "both" ? "Customer and supplier" : x.kind === "customer" ? "Customer" : "Supplier"}</td><td className={td}>{x.gstin ?? ""}</td></tr>
                 ))}
               </Table>
             </Section>

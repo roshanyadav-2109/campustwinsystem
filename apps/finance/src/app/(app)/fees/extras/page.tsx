@@ -76,7 +76,7 @@ export default async function Extras() {
       {ctKinds.length > 0 && (
         <div className="mt-4">
           <Section title="Charges from CampusTwin" desc="Fees CampusTwin raises for a campus whose fees are kept here, and the head each kind is billed under. With none chosen, the head on the right is used (made the first time it is needed)." flush>
-            <Table head={[{ label: "Charge" }, { label: "Fee head" }, { label: "Default" }]}>
+            <Table head={[{ label: "Charge" }, { label: "Type of fee" }, { label: "Default" }]}>
               {ctKinds.map(([k, label, def]) => (
                 <tr key={k}>
                   <td className={td}>{label}</td>

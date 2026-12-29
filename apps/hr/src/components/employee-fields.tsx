@@ -115,7 +115,7 @@ export function EmployeeFields({ v = {}, departments, designations, managers, lo
           <Tick name="pf_applicable" label="Provident fund" checked={v.pf_applicable ?? true} />
           <Tick name="esi_applicable" label="ESI" checked={v.esi_applicable ?? false} />
           <Tick name="pt_applicable" label="Professional tax" checked={v.pt_applicable ?? true} />
-          <Tick name="gratuity_applicable" label="Gratuity" checked={v.gratuity_applicable ?? true} />
+          <Tick name="gratuity_applicable" label="Long-service money (gratuity)" checked={v.gratuity_applicable ?? true} />
         </div>
       </fieldset>
     </div>

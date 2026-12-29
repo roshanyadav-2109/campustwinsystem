@@ -7,7 +7,7 @@ import { PageHeader, Section, Table, td, Empty, Status, inputBase, btnGhost, btn
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveMap, routeHere, retryEvent, backfill, acceptAsset, attachAsset } from "./actions";
 
-export const metadata = { title: "From other products" };
+export const metadata = { title: "From other Eternity products" };
 export const dynamic = "force-dynamic";
 
 type Sp = { v?: string; link?: string; from?: string; to?: string; page?: string };
@@ -38,12 +38,12 @@ export default async function LinkedPostings({ searchParams }: { searchParams: P
   const view = VIEWS.some((x) => x.v === sp.v) ? sp.v! : "overview";
   const { data: ovData } = await db.rpc("link_overview", { p_org: ctx.org.id });
   const ov = ovData as Overview | null;
-  if (!ov) return <><PageHeader title="From other products" /><Section><Empty>You do not have access to these books.</Empty></Section></>;
+  if (!ov) return <><PageHeader title="From other Eternity products" /><Section><Empty>You do not have access to these books.</Empty></Section></>;
   const anyOn = ov.links.some((l) => l.on);
 
   return (
     <div className="space-y-4">
-      <PageHeader title="From other products" sub="What CampusTwin fees, HR salaries and Operations post into these books. Every posting follows these books' own rules: locked periods are refused, approval limits hold a voucher for an approver, and the audit trail records it.">
+      <PageHeader title="From other Eternity products" sub="What CampusTwin fees, HR salaries and Operations post into these books. Every posting follows these books' own rules: locked periods are refused, approval limits hold an entry for an approver, and the audit trail records it.">
         {(ctx.isOwner || ctx.isHead) && <Link href="/settings/linked" className={btnGhost}>Switch links on or off</Link>}
       </PageHeader>
       <nav className="flex gap-1 overflow-x-auto border-b border-cx-line" aria-label="Views">
@@ -75,7 +75,7 @@ function OverviewView({ ov }: { ov: Overview }) {
         ))}
       </div>
 
-      <Section title="Not posted" desc="Nothing was written for these. Fix the reason (map a ledger, reopen a period, choose the books), then retry. They also show in the Eternity console." flush>
+      <Section title="Not recorded" desc="Nothing was written for these. Fix the reason (map a ledger, reopen a period, choose the books), then retry. They also show in the Eternity console." flush>
         {ov.failures.length === 0 ? <Empty>No failed postings.</Empty> : (
           <Table head={[{ label: "What" }, { label: "From" }, { label: "Reason" }, { label: "State" }, { label: "" }]}>
             {ov.failures.map((e) => (
@@ -95,7 +95,7 @@ function OverviewView({ ov }: { ov: Overview }) {
 
       <Section title="Waiting for a person" desc="Drafts over an approval limit, or left for a check (purchase bills when chosen). Open one and post it: the approval rule then asks an approver." flush>
         {ov.waiting.length === 0 ? <Empty>Nothing waiting.</Empty> : (
-          <Table head={[{ label: "Date" }, { label: "Voucher" }, { label: "From" }, { label: "Why", }, { label: "Amount", right: true }]}>
+          <Table head={[{ label: "Date" }, { label: "Entry" }, { label: "From" }, { label: "Why", }, { label: "Amount", right: true }]}>
             {ov.waiting.map((w) => (
               <tr key={w.voucher}>
                 <td className={`${td} whitespace-nowrap`}>{fmtDate(w.date)}</td>
@@ -118,7 +118,7 @@ function OverviewView({ ov }: { ov: Overview }) {
                 <td className={td}>{s.books_name ?? <Status tone="warn">Not chosen: postings stop with a reason</Status>}</td>
                 <td className={`${td} text-right`}>
                   {ov.can_manage && (
-                    <ActionForm action={routeHere}><input type="hidden" name="ref" value={s.ref} /><Submit className={btnGhost} pending="Saving">Post into these books</Submit></ActionForm>
+                    <ActionForm action={routeHere}><input type="hidden" name="ref" value={s.ref} /><Submit className={btnGhost} pending="Saving">Record in these books</Submit></ActionForm>
                   )}
                 </td>
               </tr>
@@ -128,7 +128,7 @@ function OverviewView({ ov }: { ov: Overview }) {
       )}
 
       {ov.can_manage && (
-        <Section title="Bring in existing records" desc="When a link is switched on, only new activity posts. To post what happened earlier, choose a start date (not inside a locked period). Records already posted are never posted again.">
+        <Section title="Bring in existing records" desc="When a link is switched on, only new activity posts. To post what happened earlier, choose a start date (not inside a locked period). Records already recorded are never recorded again.">
           <div className="space-y-3">
             {ov.links.filter((l) => l.on).map((l) => (
               <ActionForm key={l.key} action={backfill} className="flex flex-wrap items-center gap-2">
@@ -198,9 +198,9 @@ async function MapView({ ov, link }: { ov: Overview; link?: string }) {
                   )}
                   {(r.cc_only || r.key.startsWith("head:") || r.key.startsWith("expense:") || r.key.startsWith("purchase:") || r.key.startsWith("repair:")) && (
                     <>
-                      <label htmlFor={`c-${r.key}`} className="sr-only">Cost centre</label>
+                      <label htmlFor={`c-${r.key}`} className="sr-only">Department</label>
                       <select id={`c-${r.key}`} name="cc" defaultValue={r.cost_centre_id ?? ""} disabled={!ov.can_manage} className={`${inputBase} w-48`}>
-                        <option value="">No cost centre</option>
+                        <option value="">No department</option>
                         {(ccs ?? []).map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
                       </select>
                     </>
@@ -254,7 +254,7 @@ async function ReconView({ from, to }: { from?: string; to?: string }) {
           </Table>
         )}
       </Section>
-      <Section title="Invoices that differ" desc="Invoices made in this period whose CampusTwin amount (charges less concessions and waivers) is not what these books hold." flush>
+      <Section title="Invoices that differ" desc="Invoices made in this period whose CampusTwin amount (charges less discounts and fees removed) is not what these books hold." flush>
         {(r.invoices ?? []).length === 0 ? <Empty>Every invoice agrees.</Empty> : (
           <Table head={[{ label: "Invoice" }, { label: "Made" }, { label: "CampusTwin", right: true }, { label: "Finance", right: true }, { label: "Difference", right: true }]}>
             {(r.invoices as any[]).map((i) => (
@@ -285,7 +285,7 @@ async function AssetsView({ canManage }: { canManage: boolean }) {
   const rows = (data ?? []) as any[];
   const canAdd = canManage || ctx.hasAny(["accountant"]);
   return (
-    <Section title="Assets from Operations" desc="Operations keeps where an asset is, its AMC and repairs; these books keep its cost and depreciation. New Operations assets arrive here as drafts: add each to the register (or link it to an asset you already hold)." flush>
+    <Section title="Assets from Operations" desc="Operations keeps where an asset is, its AMC and repairs; these books keep its cost and value lost with use. New Operations assets arrive here as drafts: add each to the register (or link it to an asset you already hold)." flush>
       {rows.length === 0 ? <Empty>No assets from Operations yet.</Empty> : (
         <ul className="divide-y divide-cx-line">
           {rows.map((r) => (
@@ -310,8 +310,8 @@ async function AssetsView({ canManage }: { canManage: boolean }) {
                     <input name="tag" aria-label="Tag" defaultValue={r.ops?.code ?? ""} className={`${inputBase} w-28`} />
                     <input name="cost" aria-label="Cost" inputMode="decimal" defaultValue={r.proposed_cost ?? ""} placeholder="Cost" className={`${inputBase} w-28 tabular-nums`} />
                     <input name="from" aria-label="In use from" type="date" defaultValue={todayIST()} className={`${inputBase} w-auto`} />
-                    <select name="cc" aria-label="Cost centre" className={`${inputBase} w-40`} defaultValue="">
-                      <option value="">No cost centre</option>
+                    <select name="cc" aria-label="Department" className={`${inputBase} w-40`} defaultValue="">
+                      <option value="">No department</option>
                       {(ccs ?? []).map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>
                     <Submit className={btnPrimary} pending="Adding">Add to register</Submit>
@@ -350,7 +350,7 @@ async function PostingsView({ link, page }: { link?: string; page: number }) {
       </div>
       <Section flush>
         {rows.length === 0 ? <Empty>No postings yet.</Empty> : (
-          <Table head={[{ label: "Date" }, { label: "Voucher" }, { label: "From" }, { label: "State" }, { label: "Amount", right: true }]}>
+          <Table head={[{ label: "Date" }, { label: "Entry" }, { label: "From" }, { label: "State" }, { label: "Amount", right: true }]}>
             {rows.map((r) => {
               const st = STATE[r.state] ?? [r.state, "off"];
               return (

@@ -5,7 +5,7 @@ import { PageHeader, Section, Table, td, Empty, Status, btnGhost } from "@/compo
 import { ActionForm, Submit } from "@/components/action-form";
 import { markGatewayChangesSeen } from "./actions";
 
-export const metadata = { title: "Gateway changes" };
+export const metadata = { title: "Online payment changes" };
 export const dynamic = "force-dynamic";
 
 type Row = { id: number; at: string; actor_name: string | null; source: "finance" | "campustwin"; provider: string | null; mode: string | null; label: string | null;
@@ -21,11 +21,11 @@ export default async function GatewayChanges() {
   const rows = ((data as { rows?: Row[] } | null)?.rows ?? []) as Row[];
   return (
     <div>
-      <PageHeader title="Gateway changes" sub="What the IT coordinator changed on the payment gateways, here and in CampusTwin. Keys are never shown." />
+      <PageHeader title="Online payment changes" sub="What the IT coordinator changed on the payment gateways, here and in CampusTwin. Keys are never shown." />
       <div className="mb-3"><ActionForm action={markGatewayChangesSeen}><Submit className={btnGhost} pending="Saving">Mark live changes as seen</Submit></ActionForm></div>
       <Section flush>
         {error ? <Empty>The list could not be read.</Empty> : rows.length ? (
-          <Table head={[{ label: "When" }, { label: "Who" }, { label: "Gateway" }, { label: "What changed" }]}>
+          <Table head={[{ label: "When" }, { label: "Who" }, { label: "Online payment" }, { label: "What changed" }]}>
             {rows.map((r) => (
               <tr key={r.id} className="align-top">
                 <td className={`${td} whitespace-nowrap text-[12.5px]`}>{when(r.at)}</td>

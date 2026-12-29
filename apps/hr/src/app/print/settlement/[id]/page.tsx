@@ -3,7 +3,7 @@ import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { Statement } from "@/components/people/settlement-statement";
 
-export const metadata = { title: "Final settlement" };
+export const metadata = { title: "Final payment" };
 export const dynamic = "force-dynamic";
 
 type Line = { kind: string; label: string; amount: number };

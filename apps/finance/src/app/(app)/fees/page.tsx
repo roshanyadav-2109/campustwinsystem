@@ -63,7 +63,7 @@ export default async function FeesHome() {
       <Jobs items={jobs} />
       <div className={kpiStrip.replace("mb-4", "mb-3")}>
         <Kpi label="Collected today" value={todayTotal ? rs(todayTotal) : "N/A"} pic="money" sub={n ? `${n} receipt${n === 1 ? "" : "s"}` : undefined} />
-        {c && <Kpi label="Yet to collect" value={due ? rs(c.demand_balance) : "N/A"} pic="clock" href="/fees/defaulters">{due > 0 && <Split a={notDue} b={late} an="Not due yet" bn="Late" bad fmt={shortInr} />}</Kpi>}
+        {c && <Kpi label="Still to collect" value={due ? rs(c.demand_balance) : "N/A"} pic="clock" href="/fees/defaulters">{due > 0 && <Split a={notDue} b={late} an="Not due yet" bn="Late" bad fmt={shortInr} />}</Kpi>}
         {c && <Kpi label="Paid in advance" value={Number(c.advance_held) ? rs(c.advance_held) : "N/A"} pic="wallet" />}
         {c && <Kpi label="Fees and books" pic={Number(c.difference) === 0 ? "approve" : "search"} value={Number(c.difference) === 0 ? "Match" : "Do not match"} sub={Number(c.difference) === 0 ? undefined : <span className="font-medium text-cx-bad">{rs(Math.abs(c.difference))} apart</span>} />}
       </div>

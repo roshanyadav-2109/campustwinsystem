@@ -34,7 +34,7 @@ export default async function HiringSettings() {
         <Section title="Old candidates" desc="After this time, rejected and withdrawn candidates and their resumes are deleted, every night. Hired people stay.">
           <ActionForm action={purgeNow}><Submit className={btnGhost} pending="Deleting">Delete old candidates now</Submit></ActionForm>
         </Section>
-        <Section title="Standard letters and lists" desc="An offer letter, an appraisal letter, a joining checklist and two sets of promotion rules. You can change them later.">
+        <Section title="Standard letters and lists" desc="An offer letter, a review letter, a joining checklist and two sets of promotion rules. You can change them later.">
           <ActionForm action={seedRecruitDefaults}><Submit className={btnGhost} pending="Adding">Add the standard ones</Submit></ActionForm>
         </Section>
       </div>

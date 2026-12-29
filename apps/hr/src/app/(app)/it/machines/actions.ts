@@ -48,7 +48,7 @@ export async function itRenewSecret(_: ActionResult, f: FormData): Promise<Actio
 export async function itSwitchMachine(_: ActionResult, f: FormData): Promise<ActionResult> {
   const on = str(f, "on") === "1";
   const r = await call("punch_device_set_active", { p_id: idOf(f), p_active: on });
-  return r.error ? { error: r.error } : done(on ? "Machine switched on." : "Machine switched off. Its punches are refused.");
+  return r.error ? { error: r.error } : done(on ? "Machine switched on." : "Machine switched off. Its check-ins are refused.");
 }
 
 export async function itMachineAddresses(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -67,7 +67,7 @@ export async function itMachineUse(_: ActionResult, f: FormData): Promise<Action
 
 export async function itRemoveMachine(_: ActionResult, f: FormData): Promise<ActionResult> {
   const r = await call("punch_device_remove", { p_id: idOf(f) });
-  return r.error ? { error: r.error } : done("Machine removed. Punches already received stay in attendance.");
+  return r.error ? { error: r.error } : done("Machine removed. Check-ins already received stay in attendance.");
 }
 
 // An unknown machine code linked to an employee chosen by number and name (hr.it_employee_codes).

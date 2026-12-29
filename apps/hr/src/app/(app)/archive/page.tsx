@@ -29,7 +29,7 @@ export default async function Archive({ searchParams }: { searchParams: Promise<
       </form>
       <Section flush>
         {rows.length ? (
-          <Table head={[{ label: "Month" }, { label: "Name" }, { label: "Gross", right: true }, { label: "PF", right: true }, { label: "Tax", right: true }, { label: "Other", right: true }, { label: "Net pay", right: true }]}>
+          <Table head={[{ label: "Month" }, { label: "Name" }, { label: "Before cuts", right: true }, { label: "PF", right: true }, { label: "Tax", right: true }, { label: "Other", right: true }, { label: "Take-home pay", right: true }]}>
             {rows.map((r) => (
               <tr key={r.id}>
                 <td className={td}>{monthLabel(r.month)}</td>

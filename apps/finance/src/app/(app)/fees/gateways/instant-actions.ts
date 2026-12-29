@@ -31,7 +31,7 @@ export async function syncStep(gateway: number, cursor: Cursor | null): Promise<
   const db = finService();
   const { data: keys } = await db.rpc("fee_gw_svc_keys", { p_org: ctx.org.id, p_id: gateway });
   const row = ((keys ?? []) as { provider: string; mode: string; config: Record<string, unknown>; secret: string | null }[])[0];
-  if (!row || !PAST_API[row.provider]) return { error: "This gateway has no payment history to read. Upload its report under Import past payments." };
+  if (!row || !PAST_API[row.provider]) return { error: "This gateway has no payment history to read. Upload its report under Bring in past payments." };
   const { data: hooks } = await l.rpc("gateway_hooks", { p_org: ctx.org.id });
   const email = ((hooks ?? []) as { gateway_id: number; account_email: string | null }[]).find((h) => h.gateway_id === gateway)?.account_email ?? "";
   if (row.provider === "easebuzz" && !email) return { error: "Enter and save the Easebuzz account email first." };

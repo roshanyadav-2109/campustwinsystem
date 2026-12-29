@@ -9,7 +9,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { GatewayDetailButton, type GwPayment } from "@/components/gateway-payment";
 import { reviewPayment, refundNoted } from "../instant-actions";
 
-export const metadata = { title: "Payments to review" };
+export const metadata = { title: "Payments to check" };
 
 // 1077: payments a gateway reported (by notice or sync) that could not be recorded on their own, and refunds to record in Fees.
 type Row = GwPayment & { id: number; batch_id: number; match: string | null; match_note: string | null; match_payer_id: number | null; error: string | null };
@@ -37,11 +37,11 @@ export default async function Review() {
   const back = (refunds ?? []) as Refund[];
   return (
     <div className="space-y-8">
-      <PageHeader title="Payments to review" />
-      <p className="text-[13.5px] text-cx-muted"><Link href="/fees/gateways" className={linkCls}>Payment gateways</Link></p>
+      <PageHeader title="Payments to check" />
+      <p className="text-[13.5px] text-cx-muted"><Link href="/fees/gateways" className={linkCls}>Online payment companies</Link></p>
       <Section flush title="Payments not recorded yet">
         {rows.length ? (
-          <Table head={[{ label: "Paid at" }, { label: "Gateway" }, { label: "Payer" }, { label: "Amount", right: true }, { label: "Why" }, { label: "Record" }]}>
+          <Table head={[{ label: "Paid at" }, { label: "Online payment" }, { label: "Paid by" }, { label: "Amount", right: true }, { label: "Why" }, { label: "Record" }]}>
             {rows.map((r) => {
               const b = inbox.get(r.batch_id)!, who = r.match_payer_id ? names.get(r.match_payer_id) : undefined;
               return (
@@ -71,7 +71,7 @@ export default async function Review() {
       </Section>
       {back.length > 0 && (
         <Section flush title="Refunded at the gateway">
-          <Table head={[{ label: "Reported" }, { label: "Gateway" }, { label: "Payment" }, { label: "Paid", right: true }, { label: "Refunded", right: true }, { label: "" }]}>
+          <Table head={[{ label: "Reported" }, { label: "Online payment" }, { label: "Payment" }, { label: "Paid", right: true }, { label: "Refunded", right: true }, { label: "" }]}>
             {back.map((p) => (
               <tr key={p.id}>
                 <td className={td}>{fmtDate(p.refund_at.slice(0, 10))}</td>

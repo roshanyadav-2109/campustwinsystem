@@ -6,7 +6,7 @@ import { PageHeader, Section, Empty, Table, td, btnGhost, btnPrimary, btnDanger,
 import { ActionForm, Submit } from "@/components/action-form";
 import { approveProof, refuseProof } from "./actions";
 
-export const metadata = { title: "Payment proofs" };
+export const metadata = { title: "Check payment proofs" };
 
 const METHOD: Record<string, string> = { bank: "Bank transfer", upi: "UPI", cheque: "Cheque", cash_deposit: "Cash deposited in bank" };
 type Proof = {
@@ -23,7 +23,7 @@ export default async function PaymentProofs({ searchParams }: { searchParams: Pr
   const file = (r: Proof) => <a href={`/fees/proofs/${r.id}`} target="_blank" rel="noopener" className={linkCls}>View proof</a>;
   return (
     <>
-      <PageHeader title="Payment proofs">
+      <PageHeader title="Check payment proofs">
         <Link href={done ? "/fees/proofs" : "/fees/proofs?show=checked"} className={btnGhost}>{done ? "Waiting" : "Checked"}</Link>
       </PageHeader>
       {!rows.length ? <Empty>{done ? "Nothing checked yet." : "No proof is waiting."}</Empty> : done ? (
@@ -61,7 +61,7 @@ export default async function PaymentProofs({ searchParams }: { searchParams: Pr
                   <ActionForm action={refuseProof} className="flex flex-wrap items-end gap-2">
                     <input type="hidden" name="id" value={r.id} />
                     <div className="min-w-56 flex-1"><label htmlFor={`r${r.id}`} className={labelCls}>Reason for refusing *</label><input id={`r${r.id}`} name="reason" required maxLength={300} className={inputCls} /></div>
-                    <Submit className={btnDanger} pending="Refusing">Refuse</Submit>
+                    <Submit className={btnDanger} pending="Refusing">Reject</Submit>
                   </ActionForm>
                 </div>
               ) : <p className="mt-4 text-[13px] text-cx-muted">Only the accounts office of {r.campus} can approve this.</p>)}

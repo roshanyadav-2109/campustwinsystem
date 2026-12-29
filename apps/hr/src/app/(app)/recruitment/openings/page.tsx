@@ -7,7 +7,7 @@ import { loadLookups, nameOf } from "@/lib/lookups";
 import { PageHeader, Section, Empty, Status, Table, td, btnPrimary } from "@/components/ui";
 import { OpeningForm } from "./opening-form";
 
-export const metadata = { title: "Open posts" };
+export const metadata = { title: "Jobs open" };
 
 type Op = { id: number; title: string; department_id: number | null; location_id: number | null; status: string; closes_on: string | null; positions: number; is_public: boolean };
 
@@ -26,7 +26,7 @@ export default async function Openings() {
 
   return (
     <div>
-      <PageHeader title="Open posts">
+      <PageHeader title="Jobs open">
         <Link href="#new" className={btnPrimary}>Add a post</Link>
       </PageHeader>
       <Section flush>

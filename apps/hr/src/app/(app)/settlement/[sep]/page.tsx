@@ -9,7 +9,7 @@ import { PageHeader, Section, Status, Table, td, inputCls, labelCls, btnPrimary,
 import { ActionForm, Submit } from "@/components/action-form";
 import { addFfLine, approveFf, calculateFf, markFfPaid, removeFfLine, sendBackFf, submitFf } from "../actions";
 
-export const metadata = { title: "Final settlement" };
+export const metadata = { title: "Final payment" };
 export const dynamic = "force-dynamic";
 
 type Line = { id: number; kind: string; code: string; label: string; amount: number; taxable: boolean; source: string };
@@ -40,7 +40,7 @@ export default async function Settlement({ params }: { params: Promise<{ sep: st
       {s.status !== "completed" ? (
         <Section><p className="text-[13.5px] text-cx-muted">You can prepare this after the person has left. First mark them as left.</p></Section>
       ) : !f ? (
-        <Section title="Prepare the settlement" desc="Leave payout, gratuity, claims, notice pay, loan balance and dues are worked out for you. The last month's salary is paid in Monthly salary, not here.">
+        <Section title="Prepare final payment" desc="Leave payout, gratuity, claims, notice pay, loan balance and dues are worked out for you. The last month's salary is paid in Monthly salary, not here.">
           {manage ? (
             <ActionForm action={calculateFf} className="grid gap-3 sm:grid-cols-3">
               <input type="hidden" name="sep" value={s.id} />
@@ -59,7 +59,7 @@ export default async function Settlement({ params }: { params: Promise<{ sep: st
           )}
           <Section title={f.net < 0 ? "To recover from the staff member" : "To pay"} right={<Status tone={f.status === "approved" || f.status === "paid" ? "ok" : "warn"}>{FF_STATUS[f.status] ?? f.status}</Status>} flush>
             <b className="block px-4 pb-3 text-[23px] font-bold leading-8 tracking-[-0.02em] tabular-nums">₹{inr(Math.abs(f.net))}</b>
-            <Table head={[{ label: "Item" }, { label: "Earning", right: true }, { label: "Deduction", right: true }, { label: "" }]}>
+            <Table head={[{ label: "Item" }, { label: "Earning", right: true }, { label: "Money cut", right: true }, { label: "" }]}>
               {f.lines.map((l) => (
                 <tr key={l.id}>
                   <td className={td}>{l.label}{l.kind === "earning" && l.taxable ? <span className="ml-2 text-[11.5px] text-cx-faint">taxable</span> : null}</td>

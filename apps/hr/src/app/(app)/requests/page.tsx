@@ -3,7 +3,7 @@ import { getCtx } from "@/lib/context";
 import { PageHeader } from "@/components/ui";
 import { RequestsInbox, type ReqList } from "@/components/desk-requests";
 
-export const metadata = { title: "Desk requests" };
+export const metadata = { title: "Requests from Desk" };
 
 // Eternity Desk requests for HR's queues (link desk_hr_requests, 0590).
 export default async function RequestsPage({ searchParams }: { searchParams: Promise<{ view?: string; page?: string }> }) {
@@ -14,7 +14,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
   const { data } = await (db as any).schema("public").rpc("desk_req_list", { p_product: "hr", p_org: org.id, p_view: view, p_limit: 50, p_offset: page * 50 });
   return (
     <>
-      <PageHeader title="Desk requests" />
+      <PageHeader title="Requests from Desk" />
       <RequestsInbox data={(data ?? { can: false }) as ReqList} view={view} page={page} base="/requests" productName="Eternity HR" />
     </>
   );

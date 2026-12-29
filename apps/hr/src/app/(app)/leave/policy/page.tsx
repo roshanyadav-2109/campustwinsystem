@@ -138,14 +138,14 @@ export default async function LeavePolicy({ searchParams }: { searchParams: Prom
                 </div>
               </fieldset>
               <div className="space-y-1.5 text-[13.5px] text-cx-text-2">
-                <label className="flex items-center gap-2"><input type="checkbox" name="is_paid" defaultChecked={editing ? editing.is_paid : true} className="h-4 w-4 accent-cx-text" /> Paid leave (without this, it is loss of pay)</label>
+                <label className="flex items-center gap-2"><input type="checkbox" name="is_paid" defaultChecked={editing ? editing.is_paid : true} className="h-4 w-4 accent-cx-text" /> Paid leave (without this, it is unpaid days)</label>
                 <label className="flex items-center gap-2"><input type="checkbox" name="half_day_allowed" defaultChecked={editing ? editing.half_day_allowed : true} className="h-4 w-4 accent-cx-text" /> Half days allowed</label>
                 <label className="flex items-center gap-2"><input type="checkbox" name="sandwich_rule" defaultChecked={editing?.sandwich_rule ?? false} className="h-4 w-4 accent-cx-text" /> Holidays and week-offs between leave days also count as leave (sandwich rule)</label>
                 <label className="flex items-center gap-2"><input type="checkbox" name="carry_forward" defaultChecked={editing?.carry_forward ?? false} className="h-4 w-4 accent-cx-text" /> Unused days carry forward at year end</label>
                 <label className="flex items-center gap-2"><input type="checkbox" name="encashable" defaultChecked={editing?.encashable ?? false} className="h-4 w-4 accent-cx-text" /> Can be paid out</label>
                 <label className="flex items-center gap-2"><input type="checkbox" name="allow_negative" defaultChecked={editing?.allow_negative ?? false} className="h-4 w-4 accent-cx-text" /> Balance can go below zero</label>
                 <label className="flex items-center gap-2"><input type="checkbox" name="prorate_joiners" defaultChecked={editing ? editing.prorate_joiners : true} className="h-4 w-4 accent-cx-text" /> People who join mid-year get a share</label>
-                <label className="flex items-center gap-2"><input type="checkbox" name="is_comp_off" defaultChecked={editing?.is_comp_off ?? false} className="h-4 w-4 accent-cx-text" /> This is comp-off (earned by working on a holiday)</label>
+                <label className="flex items-center gap-2"><input type="checkbox" name="is_comp_off" defaultChecked={editing?.is_comp_off ?? false} className="h-4 w-4 accent-cx-text" /> This is day off for extra work (earned by working on a holiday)</label>
               </div>
               <div><label htmlFor="comp_off_expiry_days" className={labelCls}>Comp-off must be used within (days, empty = no limit)</label><input id="comp_off_expiry_days" name="comp_off_expiry_days" type="number" min={1} max={730} defaultValue={editing?.comp_off_expiry_days ?? ""} placeholder="90" className={inputCls} /></div>
               <div><label htmlFor="carry_forward_cap" className={labelCls}>Most days carried forward (empty = no limit)</label><input id="carry_forward_cap" name="carry_forward_cap" type="number" min={0} step="0.5" defaultValue={editing?.carry_forward_cap ?? ""} className={inputCls} /></div>
@@ -170,8 +170,8 @@ export default async function LeavePolicy({ searchParams }: { searchParams: Prom
           </ActionForm>
           <p className="mb-3 text-[13.5px] text-cx-text-2">For leave earned monthly or by days worked.</p>
           <ActionForm action={runAccrual}><Submit className={btnGhost} pending="Adding">Add earned leave</Submit></ActionForm>
-          <p className="mb-3 mt-4 text-[13.5px] text-cx-text-2">Old comp-off is taken off every night. To do it now:</p>
-          <ActionForm action={expireCompOff}><Submit className={btnGhost} pending="Working it out">Take off old comp-off</Submit></ActionForm>
+          <p className="mb-3 mt-4 text-[13.5px] text-cx-text-2">Old day off for extra work is taken off every night. To do it now:</p>
+          <ActionForm action={expireCompOff}><Submit className={btnGhost} pending="Working it out">Remove old extra-work days</Submit></ActionForm>
         </Section>
 
         <Section title="Year end">

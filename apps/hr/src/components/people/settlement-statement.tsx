@@ -20,7 +20,7 @@ export function Statement({ f, earn, ded }: { f: any; earn: Line[]; ded: Line[] 
         {f.status !== "approved" && f.status !== "paid" && <p className="mb-3 border border-black px-2 py-1 text-[12px]">Draft: this settlement is not approved yet.</p>}
         <dl className="mb-5 grid grid-cols-2 gap-x-6 gap-y-1">
           <div className="flex gap-2"><dt className="w-36 text-gray-600">Employee</dt><dd>{e.name} ({e.code})</dd></div>
-          <div className="flex gap-2"><dt className="w-36 text-gray-600">Designation</dt><dd>{e.designation ?? ""}</dd></div>
+          <div className="flex gap-2"><dt className="w-36 text-gray-600">Job title</dt><dd>{e.designation ?? ""}</dd></div>
           <div className="flex gap-2"><dt className="w-36 text-gray-600">Department</dt><dd>{e.department ?? ""}</dd></div>
           <div className="flex gap-2"><dt className="w-36 text-gray-600">Date of joining</dt><dd>{e.joined ? fmtDate(e.joined) : ""}</dd></div>
           <div className="flex gap-2"><dt className="w-36 text-gray-600">Kind of exit</dt><dd>{sepKindLabel(s.kind)}</dd></div>

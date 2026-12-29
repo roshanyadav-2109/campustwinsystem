@@ -56,7 +56,7 @@ export default async function BudgetPage({ params, searchParams }: { params: Pro
         <Link href="/budgets" className={btnGhost}>All budgets</Link>
       </PageHeader>
       {budget.status !== "archived" && (
-        <Section title="When an expense would pass this budget" desc="Checked when a purchase bill or journal is posted, for every account that has a line here (the cost centre's own lines when it has some): what has been spent this year plus the new entry, against the budget up to the end of that month. Fee entries and automatic tax journals are never held. Only the Finance Head can change this.">
+        <Section title="When an expense would pass this budget" desc="Checked when a purchase bill or journal is recorded, for every account that has a line here (the department's own lines when it has some): what has been spent this year plus the new entry, against the budget up to the end of that month. Fee entries and automatic tax journals are never held. Only the Finance Head can change this.">
           {(isHead || isOwner) ? (
             <ActionForm action={setBudgetStop} className="flex flex-wrap items-end gap-3">
               <input type="hidden" name="id" value={budget.id} />
@@ -75,7 +75,7 @@ export default async function BudgetPage({ params, searchParams }: { params: Pro
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Section flush title="Lines (yearly totals)">
           {rows.length ? (
-            <Table head={[{ label: "Account" }, { label: "Cost centre" }, { label: "Fund" }, { label: "Year", right: true }, { label: "" }]}>
+            <Table head={[{ label: "Account" }, { label: "Department" }, { label: "Fund" }, { label: "Year", right: true }, { label: "" }]}>
               {rows.map((r) => (
                 <tr key={`${r.account_id}-${r.cc}-${r.fund}`}>
                   <td className={td}>{an.get(r.account_id)?.code} {an.get(r.account_id)?.name}</td><td className={td}>{r.cc ? cn.get(r.cc) : ""}</td><td className={td}>{r.fund ? fnm.get(r.fund) : ""}</td>
@@ -100,7 +100,7 @@ export default async function BudgetPage({ params, searchParams }: { params: Pro
               <input type="hidden" name="budget_id" value={budget.id} />
               <div><label htmlFor="account_id" className={labelCls}>Account</label>
                 <select id="account_id" name="account_id" required className={inputCls}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></div>
-              {dims.costCentres.length > 0 && <div><label htmlFor="cost_centre_id" className={labelCls}>Cost centre</label>
+              {dims.costCentres.length > 0 && <div><label htmlFor="cost_centre_id" className={labelCls}>Department</label>
                 <select id="cost_centre_id" name="cost_centre_id" defaultValue="" className={inputCls}><option value="">All</option>{dims.costCentres.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>}
               {dims.funds.length > 0 && <div><label htmlFor="fund_id" className={labelCls}>Fund</label>
                 <select id="fund_id" name="fund_id" defaultValue="" className={inputCls}><option value="">All</option>{dims.funds.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>}
@@ -112,7 +112,7 @@ export default async function BudgetPage({ params, searchParams }: { params: Pro
         )}
       </div>
 
-      <Section flush title="Budget against actual" desc="Positive variance is favourable: less spent than planned, or more income than planned."
+      <Section flush title="Planned and spent" desc="Positive variance is favourable: less spent than planned, or more income than planned."
         right={<a href={`/api/f-report?r=budget&id=${budget.id}&from=${from}&to=${to}&dim=${dim}`} className={btnGhost}>Download CSV</a>}>
         <div className="flex flex-wrap items-end gap-3 px-5 py-3">
           <nav className="flex gap-3 text-[13px]" aria-label="Group by">
@@ -126,7 +126,7 @@ export default async function BudgetPage({ params, searchParams }: { params: Pro
           </form>
         </div>
         {report.length ? (
-          <Table head={[{ label: dim === "account" ? "Account" : dim === "fund" ? "Fund" : "Cost centre" }, { label: "Type" }, { label: "Budget", right: true }, { label: "Actual", right: true }, { label: "Variance", right: true }, { label: "Used %", right: true }]}>
+          <Table head={[{ label: dim === "account" ? "Account" : dim === "fund" ? "Fund" : "Department" }, { label: "Type" }, { label: "Budget", right: true }, { label: "Actual", right: true }, { label: "Difference", right: true }, { label: "Used %", right: true }]}>
             {report.map((r, i) => (
               <tr key={i}><td className={td}>{r.code} {r.name}</td><td className={td}>{r.root_type}</td>
                 <td className={`${td} text-right tabular-nums`}>{amt(r.budget)}</td><td className={`${td} text-right tabular-nums`}>{amt(r.actual)}</td>

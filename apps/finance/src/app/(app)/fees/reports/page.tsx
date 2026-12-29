@@ -46,7 +46,7 @@ export default async function FeeReports({ searchParams }: { searchParams: Promi
     const { data } = await l.rpc("fee_by_head", { p_org: org.id, p_from: from, p_to: to });
     const rows = (data ?? []) as { head: string; demanded: number; concession: number; waived: number; collected: number; outstanding: number }[];
     body = rows.length ? (
-      <Table head={[{ label: "Head" }, { label: "Billed", right: true }, { label: "Concession", right: true }, { label: "Waived", right: true }, { label: "Collected", right: true }, { label: "Outstanding", right: true }]}>
+      <Table head={[{ label: "Type of fee" }, { label: "Billed", right: true }, { label: "Discount", right: true }, { label: "Removed", right: true }, { label: "Collected", right: true }, { label: "Still to pay", right: true }]}>
         {rows.map((r) => <tr key={r.head}><td className={td}>{r.head}</td><td className={R}>{amt(r.demanded)}</td><td className={R}>{amt(r.concession, true)}</td><td className={R}>{amt(r.waived, true)}</td><td className={R}>{amt(r.collected)}</td><td className={R}>{amt(r.outstanding)}</td></tr>)}
       </Table>
     ) : <Empty>No bills due in this range.</Empty>;
@@ -65,8 +65,8 @@ export default async function FeeReports({ searchParams }: { searchParams: Promi
       const rows = (data ?? []) as { class_id: number; class_name: string; section_id: number | null; section_name: string | null; payers: number; demanded: number; concession: number; waived: number; collected: number; outstanding: number; overdue: number; defaulters: number }[];
       const sum = (k: keyof (typeof rows)[number]) => rows.reduce((a, r) => a + Number(r[k] ?? 0), 0);
       body = rows.length ? (
-        <Table head={[{ label: classWord(he) }, ...(cby === "section" ? [{ label: sectionWord(he) }] : []), { label: "Students", right: true }, { label: "Billed", right: true }, { label: "Concession", right: true },
-          { label: "Collected", right: true }, { label: "Outstanding", right: true }, { label: "Overdue", right: true }, { label: "Students who owe", right: true }]}>
+        <Table head={[{ label: classWord(he) }, ...(cby === "section" ? [{ label: sectionWord(he) }] : []), { label: "Students", right: true }, { label: "Billed", right: true }, { label: "Discount", right: true },
+          { label: "Collected", right: true }, { label: "Still to pay", right: true }, { label: "Late", right: true }, { label: "Students who owe", right: true }]}>
           {rows.map((r) => <tr key={`${r.class_id}-${r.section_id ?? ""}`}><td className={`${td} whitespace-nowrap`}>{r.class_name}</td>{cby === "section" && <td className={td}>{r.section_name}</td>}
             <td className={R}>{r.payers}</td><td className={R}>{amt(r.demanded)}</td><td className={R}>{amt(Number(r.concession) + Number(r.waived), true)}</td><td className={R}>{amt(r.collected)}</td>
             <td className={R}>{amt(r.outstanding)}</td><td className={R}>{amt(r.overdue, true)}</td><td className={R}>{r.defaulters}</td></tr>)}
@@ -91,10 +91,10 @@ export default async function FeeReports({ searchParams }: { searchParams: Promi
     const { data } = await l.rpc("fee_concessions", { p_org: org.id, p_from: from, p_to: to });
     const rows = (data ?? []) as { payer_id: number; admission_no: string; name: string; class_key: string | null; category: string | null; gross: number; concession: number; waived: number }[];
     body = rows.length ? (
-      <Table head={[{ label: "Student" }, { label: "Class" }, { label: "Category" }, { label: "Gross", right: true }, { label: "Concession", right: true }, { label: "Waived", right: true }]}>
+      <Table head={[{ label: "Student" }, { label: "Class" }, { label: "Category" }, { label: "Gross", right: true }, { label: "Discount", right: true }, { label: "Removed", right: true }]}>
         {rows.map((r) => <tr key={r.payer_id}><td className={td}><Link href={`/fees/payers/${r.payer_id}`} className={linkCls}>{r.name}</Link> <span className="text-cx-faint">{r.admission_no}</span></td><td className={td}>{r.class_key}</td><td className={td}>{r.category}</td><td className={R}>{amt(r.gross)}</td><td className={R}>{amt(r.concession, true)}</td><td className={R}>{amt(r.waived, true)}</td></tr>)}
       </Table>
-    ) : <Empty>No concessions or waivers in this range.</Empty>;
+    ) : <Empty>No discounts or fees removed in this range.</Empty>;
   } else {
     const { data } = await l.rpc("fee_receivable_check", { p_org: org.id });
     const c = (data ?? [])[0] as { demand_balance: number; advance_held: number; fee_position: number; ledger_balance: number; difference: number } | undefined;

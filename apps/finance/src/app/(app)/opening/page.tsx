@@ -6,7 +6,7 @@ import { PageHeader, Section, Table, td, linkCls, btnGhost, inputBase, Status } 
 import { OpeningForm } from "@/components/voucher-opening";
 import { saveOpening } from "../ledger-actions";
 
-export const metadata = { title: "Opening balances" };
+export const metadata = { title: "Starting balances" };
 
 export default async function Opening({ searchParams }: { searchParams: Promise<{ fy?: string }> }) {
   const { db, org, isAdmin } = await requireBooks();
@@ -30,7 +30,7 @@ export default async function Opening({ searchParams }: { searchParams: Promise<
 
   return (
     <div>
-      <PageHeader title="Opening balances" sub="Needed once, when you move from another system.">
+      <PageHeader title="Starting balances" sub="Needed once, when you move from another system.">
         <form className="flex items-center gap-2">
           <label htmlFor="fy" className="sr-only">Financial year</label>
           <select id="fy" name="fy" defaultValue={fy} className={`${inputBase} w-auto`}>{years.map((y) => <option key={y} value={y}>{y}</option>)}</select>
@@ -39,7 +39,7 @@ export default async function Opening({ searchParams }: { searchParams: Promise<
       </PageHeader>
       {done ? (
         <Section title={`Posted for ${fy}`} desc={`${done.number}, dated ${fmtDate(done.date)}. To change them, cancel that voucher and enter them again.`}>
-          <Table head={[{ label: "Account" }, { label: "Customer or vendor" }, { label: "Debit", right: true }, { label: "Credit", right: true }]}>
+          <Table head={[{ label: "Account" }, { label: "Customer or supplier" }, { label: "Debit", right: true }, { label: "Credit", right: true }]}>
             {list.map((r, i) => (
               <tr key={i}>
                 <td className={td}>{anames.get(r.account_id)}</td><td className={td}>{r.party_id ? pnames.get(r.party_id) : ""}</td>
@@ -47,7 +47,7 @@ export default async function Opening({ searchParams }: { searchParams: Promise<
               </tr>
             ))}
           </Table>
-          <p className="mt-3"><Status tone="ok">Posted</Status> <Link href={`/v/${done.id}`} className={linkCls}>Open the voucher</Link></p>
+          <p className="mt-3"><Status tone="ok">Recorded</Status> <Link href={`/v/${done.id}`} className={linkCls}>Open the entry</Link></p>
         </Section>
       ) : isAdmin ? (
         <Section title={`Opening balances for ${fy}`} desc="Debits must equal credits. Income and expense accounts start from zero each year, so they are not listed.">
@@ -56,7 +56,7 @@ export default async function Opening({ searchParams }: { searchParams: Promise<
             initial={list.map((r) => ({ account: String(r.account_id), party: r.party_id ? String(r.party_id) : "", debit: Number(r.debit) ? String(r.debit) : "", credit: Number(r.credit) ? String(r.credit) : "" }))}
           />
         </Section>
-      ) : <Section><p className="text-[14px] text-cx-text-2">Opening balances for {fy} have not been posted yet. A finance head enters them.</p></Section>}
+      ) : <Section><p className="text-[14px] text-cx-text-2">Starting balances for {fy} have not been posted yet. A finance head enters them.</p></Section>}
     </div>
   );
 }

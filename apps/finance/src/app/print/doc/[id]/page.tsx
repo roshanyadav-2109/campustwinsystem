@@ -9,7 +9,7 @@ export const metadata = { title: "Print document" };
 export const dynamic = "force-dynamic";
 
 const TITLE: Record<string, string> = {
-  sales_invoice: "Tax invoice", purchase_bill: "Purchase bill", receipt: "Receipt voucher", payment: "Payment voucher", credit_note: "Credit note", debit_note: "Debit note",
+  sales_invoice: "Tax invoice", purchase_bill: "Purchase bill", receipt: "Receipt entry", payment: "Payment entry", credit_note: "Credit note", debit_note: "Debit note",
 };
 const hex = (c: unknown) => (typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c) ? c : "#111111");
 
@@ -89,7 +89,7 @@ export default async function PrintDoc({ params }: { params: Promise<{ id: strin
             <table className="mt-4 w-full border-collapse text-[13px]">
               <thead><tr className="border-y" style={{ borderColor: colour }}>
                 <th className="py-1 text-left">#</th><th className="py-1 text-left">Description</th><th className="py-1 text-left">HSN/SAC</th>
-                <th className="py-1 text-right">Qty</th><th className="py-1 text-right">Rate</th><th className="py-1 text-right">Tax %</th><th className="py-1 text-right">Amount</th>
+                <th className="py-1 text-right">How many</th><th className="py-1 text-right">Rate</th><th className="py-1 text-right">Tax %</th><th className="py-1 text-right">Amount</th>
               </tr></thead>
               <tbody>
                 {rows.map((r) => (

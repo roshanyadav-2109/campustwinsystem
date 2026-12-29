@@ -112,7 +112,7 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
           <ActionForm action={voidChallan} className="flex flex-wrap items-end gap-3">
             <input type="hidden" name="id" value={c.id} />
             <div className="min-w-[260px] flex-1"><label className={labelCls} htmlFor="v_reason">Why</label><input id="v_reason" name="reason" required maxLength={300} className={inputCls} /></div>
-            <Submit className={btnDanger} pending="Cancelling">Cancel challan</Submit>
+            <Submit className={btnDanger} pending="Cancelling">Cancel government payment</Submit>
           </ActionForm>
         </Section>
       )}

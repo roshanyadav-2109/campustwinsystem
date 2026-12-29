@@ -101,7 +101,7 @@ export async function addConcessionRule(_: ActionResult, f: FormData): Promise<A
   const heads = [...new Set(f.getAll("head").map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0))];
   const one = intOrNull(str(f, "head_id"));
   if (one && !heads.includes(one)) heads.push(one);
-  if (!str(f, "name") || !["pct", "flat", "per_year"].includes(how) || !(value > 0)) return { error: "Enter a name, how the concession is counted and its value." };
+  if (!str(f, "name") || !["pct", "flat", "per_year"].includes(how) || !(value > 0)) return { error: "Enter a name, how the discount is counted and its value." };
   if (how === "pct" && value > 100) return { error: "Percent must be between 0 and 100." };
   if (how === "flat" && !heads.length) return { error: "A flat amount needs the head or heads it comes off." };
   const auto = str(f, "auto_rule");
@@ -110,7 +110,7 @@ export async function addConcessionRule(_: ActionResult, f: FormData): Promise<A
     name: str(f, "name"), kind: str(f, "kind") || "other",
     pct: how === "pct" ? value : null, flat: how === "flat" ? value : null, per_year: how === "per_year" ? value : null,
     head_ids: heads.length ? heads : null, auto_rule: auto || null, approval_needed: f.get("approval_needed") === "on",
-  }, auto ? "Concession added. It is given automatically from the next billing run." : "Concession added.");
+  }, auto ? "Discount added. It is given automatically from the next billing run." : "Discount added.");
 }
 
 export async function applyAutoConcessions(): Promise<ActionResult> {
@@ -140,10 +140,10 @@ export async function assignConcession(_: ActionResult, f: FormData): Promise<Ac
   const ctx = await feeCtx("setup");
   const { data, error } = await loose(ctx.db).rpc("assign_concession", { p_org: ctx.org.id, p_payer: intOrNull(str(f, "payer_id")), p_rule: intOrNull(str(f, "rule_id")), p_note: str(f, "note") || null });
   if (error) return { error: friendly(error.message) };
-  return data ? waiting(data) : done("Concession given. It applies to the next bills.");
+  return data ? waiting(data) : done("Discount given. It applies to the next bills.");
 }
 export async function endConcession(_: ActionResult, f: FormData): Promise<ActionResult> {
-  return run("setup", "end_concession", { p_id: intOrNull(str(f, "id")) }, "Concession ended.");
+  return run("setup", "end_concession", { p_id: intOrNull(str(f, "id")) }, "Discount ended.");
 }
 
 // ------------------------------------------------------------ demands and fines
@@ -178,7 +178,7 @@ export async function postRun(_: ActionResult, f: FormData): Promise<ActionResul
   const ctx = await feeCtx("setup");
   const bad = await postAll(ctx.org.id, id!);
   if (bad) return { error: bad };
-  return done("Posted to the books.");
+  return done("Recorded to the books.");
 }
 
 export async function runFines(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -260,11 +260,11 @@ export async function chequeBounce(_: ActionResult, f: FormData): Promise<Action
 // ------------------------------------------------------------ waivers, refunds, cancellations (approval rule)
 export async function waive(_: ActionResult, f: FormData): Promise<ActionResult> {
   const amount = num(str(f, "amount"));
-  if (!(amount > 0)) return { error: "Enter the amount to waive." };
+  if (!(amount > 0)) return { error: "Enter the amount to remove." };
   const ctx = await feeCtx("setup");
   const { data, error } = await loose(ctx.db).rpc("fee_waive", { p_org: ctx.org.id, p_demand: intOrNull(str(f, "demand_id")), p_amount: amount, p_reason: str(f, "reason") });
   if (error) return { error: friendly(error.message) };
-  return data ? waiting(data) : done("Waiver done.");
+  return data ? waiting(data) : done("Fee removed.");
 }
 export async function refund(_: ActionResult, f: FormData): Promise<ActionResult> {
   const amount = num(str(f, "amount"));
@@ -340,7 +340,7 @@ export async function syncPayers(_: ActionResult, f: FormData): Promise<ActionRe
 export async function setFamily(_: ActionResult, f: FormData): Promise<ActionResult> {
   const rank = str(f, "sibling_rank");
   if (rank && !/^\d+$/.test(rank)) return { error: "Sibling order is a number: 1 for the eldest, 2 for the next." };
-  return run("setup", "payer_set_family", { p_payer: intOrNull(str(f, "payer_id")), p_sibling_rank: rank ? Number(rank) : null, p_staff_ward: f.get("staff_ward") === "on" }, "Saved. Automatic concessions follow.");
+  return run("setup", "payer_set_family", { p_payer: intOrNull(str(f, "payer_id")), p_sibling_rank: rank ? Number(rank) : null, p_staff_ward: f.get("staff_ward") === "on" }, "Saved. Automatic discounts follow.");
 }
 
 // ------------------------------------------------------------ 0862: academic years, plans and structures

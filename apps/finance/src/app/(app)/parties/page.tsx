@@ -6,7 +6,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { PartyFields } from "@/components/party-fields";
 import { saveParty } from "../actions";
 
-export const metadata = { title: "Customers and vendors" };
+export const metadata = { title: "Customers and suppliers" };
 
 export default async function Parties({ searchParams }: { searchParams: Promise<{ q?: string; kind?: string }> }) {
   const { db, org, canWrite } = await requireBooks();
@@ -27,7 +27,7 @@ export default async function Parties({ searchParams }: { searchParams: Promise<
 
   return (
     <div>
-      <PageHeader title="Customers and vendors" />
+      <PageHeader title="Customers and suppliers" />
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div>
           <form className="mb-3 flex flex-wrap items-center gap-2">
@@ -35,7 +35,7 @@ export default async function Parties({ searchParams }: { searchParams: Promise<
             <input id="filter-q" name="q" defaultValue={q} placeholder="Name" className={`${inputBase} w-56`} />
             <label htmlFor="filter-kind" className="sr-only">Show</label>
             <select id="filter-kind" name="kind" defaultValue={kind} className={`${inputBase} w-auto`}>
-              <option value="all">Everyone</option><option value="customer">Customers</option><option value="vendor">Vendors</option>
+              <option value="all">Everyone</option><option value="customer">Customers</option><option value="vendor">Suppliers</option>
             </select>
             <button className={btnGhost}>Show</button>
           </form>
@@ -47,14 +47,14 @@ export default async function Parties({ searchParams }: { searchParams: Promise<
                   return (
                     <tr key={p.id}>
                       <td className={td}><Link href={`/parties/${p.id}`} className={linkCls}>{p.name}</Link>
-                        <div className="text-[12px] text-cx-muted">{p.kind === "both" ? "Customer and vendor" : p.kind === "customer" ? "Customer" : "Vendor"}{p.gstin ? `, ${p.gstin}` : ""}</div></td>
+                        <div className="text-[12px] text-cx-muted">{p.kind === "both" ? "Customer and supplier" : p.kind === "customer" ? "Customer" : "Supplier"}{p.gstin ? `, ${p.gstin}` : ""}</div></td>
                       <td className={td}>{stateName(p.state_code)}</td>
                       <td className={`${td} text-right tabular-nums`}>{b === 0 ? "" : b > 0 ? `${amt(b)} owed to you` : `${amt(-b)} you owe`}</td>
                     </tr>
                   );
                 })}
               </Table>
-            ) : <Empty>{q || kind !== "all" ? "Nobody matches." : "No customers or vendors."}</Empty>}
+            ) : <Empty>{q || kind !== "all" ? "Nobody matches." : "No customers or suppliers."}</Empty>}
           </Section>
         </div>
         {canWrite && (

@@ -47,8 +47,8 @@ export default async function ImportReview({ params }: { params: Promise<{ batch
         <Link href="/import" className={btnGhost}>All imports</Link>
       </PageHeader>
       <div className={kpiStrip}>
-        {tally ? (<><Kpi label="Ledgers" value={c.ledgers ?? 0} /><Kpi label="Vouchers to import" value={c.vouchers ?? 0} /><Kpi label="Skipped" value={c.skipped ?? 0} sub="cancelled, optional, orders" /><Kpi label="With problems" value={c.errors ?? 0} /></>)
-          : (<><Kpi label="Rows" value={c.rows ?? 0} /><Kpi label="Ready" value={c.ok ?? 0} /><Kpi label="Left out" value={(c.errors ?? 0) + (c.skipped ?? 0)} />{bt.kind === "csv_opening" && <Kpi label="Debit less credit" value={amt((c.debit ?? 0) - (c.credit ?? 0))} sub="must be zero" />}</>)}
+        {tally ? (<><Kpi label="Accounts" value={c.ledgers ?? 0} /><Kpi label="Entries to bring in" value={c.vouchers ?? 0} /><Kpi label="Skipped" value={c.skipped ?? 0} sub="cancelled, optional, orders" /><Kpi label="With problems" value={c.errors ?? 0} /></>)
+          : (<><Kpi label="Rows" value={c.rows ?? 0} /><Kpi label="Ready" value={c.ok ?? 0} /><Kpi label="Left out" value={(c.errors ?? 0) + (c.skipped ?? 0)} />{bt.kind === "csv_opening" && <Kpi label="Difference" value={amt((c.debit ?? 0) - (c.credit ?? 0))} sub="must be zero" />}</>)}
       </div>
 
       {canWrite && bt.status === "staged" && tally && <TallySteps batch={bt.id} defaultFy={bt.fy ?? fyOf(todayIST()).label} masters={mastersDone} hasVouchers={(c.vouchers ?? 0) > 0} />}
@@ -63,7 +63,7 @@ export default async function ImportReview({ params }: { params: Promise<{ batch
 
       {tally && compare.length > 0 && (
         <Section flush title="Check against the file" desc={differing.length ? `${differing.length} ledger(s) differ from the file. Before the vouchers are posted every ledger shows the difference; after posting every difference should be zero.` : "Every ledger in your books equals the figure in the file, to the paisa."}>
-          <Table head={[{ label: "Ledger" }, { label: "In the file (Dr +)", right: true }, { label: "In your books", right: true }, { label: "Difference", right: true }]}>
+          <Table head={[{ label: "Account" }, { label: "In the file (Dr +)", right: true }, { label: "In your books", right: true }, { label: "Difference", right: true }]}>
             {compare.slice(0, 200).map((x) => (
               <tr key={x.ledger}><td className={td}>{x.ledger}</td><td className={`${td} text-right tabular-nums`}>{amt(x.source_closing)}</td><td className={`${td} text-right tabular-nums`}>{amt(x.books_closing)}</td>
                 <td className={`${td} text-right tabular-nums ${Number(x.diff) !== 0 ? "text-cx-bad" : ""}`}>{amt(x.diff)}</td></tr>
@@ -73,7 +73,7 @@ export default async function ImportReview({ params }: { params: Promise<{ batch
       )}
 
       {tally && canWrite && bt.status === "staged" && ledgers.length > 0 && (
-        <Section flush title="Ledgers" desc="A ledger with the same name as an account in your chart goes to that account. To send one somewhere else, choose the account here before step 1.">
+        <Section flush title="Accounts" desc="A ledger with the same name as an account in your chart goes to that account. To send one somewhere else, choose the account here before step 1.">
           <Table head={[{ label: "Tally ledger" }, { label: "Tally group" }, { label: "Opening (Dr -)", right: true }, { label: "Goes to" }]}>
             {ledgers.map((r) => (
               <tr key={r.id}><td className={td}>{String(r.data.name)}</td><td className={td}>{String(r.data.parent ?? "")}</td><td className={`${td} text-right tabular-nums`}>{amt(String(r.data.opening ?? 0))}</td>

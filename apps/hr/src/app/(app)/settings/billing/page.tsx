@@ -16,7 +16,7 @@ type Plan = { code: string; name: string; price_paise: number; features: { free_
 type Inv = { id: number; number: string; period_start: string; period_end: string; quantity: number; free_employees: number; unit_paise: number; amount_paise: number; status: string; due_on: string; paid_at: string | null };
 type Ev = { id: number; at: string; kind: string; detail: Record<string, unknown>; amount_paise: number | null; actor_label: string | null };
 
-const MODULE = { people: "People records", attendance: "Attendance", leave: "Leave", payroll: "Payroll", statutory: "PF, ESI, tax and other statutory files", recruitment: "Recruitment", appraisal: "Appraisal" } as Record<string, string>;
+const MODULE = { people: "People records", attendance: "Attendance", leave: "Leave", payroll: "Payroll", statutory: "PF, ESI, tax and other statutory files", recruitment: "Recruitment", appraisal: "Review" } as Record<string, string>;
 const EVENT = { trial_started: "Trial started", trial_extended: "Trial extended", trial_ended: "Trial ended", plan_changed: "Plan changed", invoice_raised: "Invoice raised", invoice_void: "Invoice cancelled", payment_recorded: "Payment recorded", suspended: "Account suspended", reactivated: "Account reactivated" } as Record<string, string>;
 
 export default async function Billing() {

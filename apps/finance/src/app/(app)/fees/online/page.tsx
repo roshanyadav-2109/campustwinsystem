@@ -38,13 +38,13 @@ export default async function OnlinePayments() {
   return (
     <div>
       <PageHeader title="Online payments" sub="Families pay in CampusTwin into your merchant account.">
-        {ctx.caps.setup && <Link href="/fees/gateways" className={btnGhost}>Payment gateways</Link>}
+        {ctx.caps.setup && <Link href="/fees/gateways" className={btnGhost}>Online payment companies</Link>}
       </PageHeader>
 
       {attention.length > 0 && (
         <div className="mb-4">
           <Section title="Needs checking" flush>
-            <Table head={[{ label: "Payer" }, { label: "Amount", right: true }, { label: "What happened" }, { label: "" }]}>
+            <Table head={[{ label: "Paid by" }, { label: "Amount", right: true }, { label: "What happened" }, { label: "" }]}>
               {attention.map((o) => (
                 <tr key={o.id}>
                   <td className={td}>{who(o)}<span className="block text-[12px] text-cx-faint">{when(o.created_at)}</span></td>
@@ -72,7 +72,7 @@ export default async function OnlinePayments() {
 
       <Section title="Latest payments" flush>
         {orders.length ? (
-          <Table head={[{ label: "When" }, { label: "Payer" }, { label: "Amount", right: true }, { label: "Status" }, { label: "Receipt" }, { label: "Gateway" }]}>
+          <Table head={[{ label: "When" }, { label: "Paid by" }, { label: "Amount", right: true }, { label: "Status" }, { label: "Receipt" }, { label: "Online payment" }]}>
             {orders.map((o) => (
               <tr key={o.id}>
                 <td className={`${td} whitespace-nowrap`}>{when(o.created_at)}</td>

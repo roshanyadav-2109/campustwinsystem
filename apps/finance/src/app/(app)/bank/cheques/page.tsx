@@ -48,7 +48,7 @@ export default async function Cheques() {
                   {c.status !== "void" && ctx.manage && (
                     <span className="flex items-center justify-end gap-3">
                       <Link href={`/print/cheque/${c.id}`} className={linkCls}>Print again</Link>
-                      <ActionForm action={voidCheque} className="flex items-center gap-1"><input type="hidden" name="id" value={c.id} /><input name="reason" required placeholder="Reason" aria-label="Reason for voiding" className={`${inputBase} w-28`} /><Submit className={btnQuiet} pending="Saving">Void</Submit></ActionForm>
+                      <ActionForm action={voidCheque} className="flex items-center gap-1"><input type="hidden" name="id" value={c.id} /><input name="reason" required placeholder="Reason" aria-label="Reason for voiding" className={`${inputBase} w-28`} /><Submit className={btnQuiet} pending="Saving">Cancel</Submit></ActionForm>
                     </span>
                   )}
                 </td>

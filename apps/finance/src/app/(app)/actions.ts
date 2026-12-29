@@ -94,7 +94,7 @@ export async function saveParty(_: ActionResult, f: FormData): Promise<ActionRes
     phone: str(f, "phone") || null,
     address: str(f, "address") || null,
   };
-  if (!["customer", "vendor", "both"].includes(row.kind)) return { error: "Choose customer or vendor." };
+  if (!["customer", "vendor", "both"].includes(row.kind)) return { error: "Choose customer or supplier." };
   if (!row.name) return { error: "Add a name." };
   if (row.gstin && !/^[0-9]{2}[A-Z0-9]{13}$/.test(row.gstin)) return { error: "A GSTIN has 15 characters, starting with the state code." };
   if (row.gstin && !row.state_code) row.state_code = row.gstin.slice(0, 2);

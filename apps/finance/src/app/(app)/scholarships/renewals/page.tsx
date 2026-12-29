@@ -53,7 +53,7 @@ export default async function Renewals() {
   const waitingSchemes = [...new Set(waiting.map((a) => a.schemeId))];
   return (
     <div>
-      <PageHeader title="Renewals" sub="Last year's awards carried into the next, checked against each scheme's rules" />
+      <PageHeader title="Renew for next year" sub="Last year's awards carried into the next, checked against each scheme's rules" />
       <Section title="Rules" flush>
         {desk.schemes.length ? (
           <Table head={[{ label: "Scheme" }, { label: "Renewed" }, { label: "Rules" }, { label: "" }]}>

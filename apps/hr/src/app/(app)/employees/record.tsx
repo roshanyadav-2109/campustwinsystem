@@ -20,7 +20,7 @@ import type { TabProps } from "./record-types";
 export type Tab = "overview" | "personal" | "job" | "statutory" | "family" | "qualifications" | "service" | "documents" | "letters";
 const TAB_LABEL: Record<Tab, string> = {
   overview: "Overview", personal: "Personal", job: "Job", statutory: "PF, tax and bank", family: "Family",
-  qualifications: "Qualifications", service: "Service book", documents: "Documents", letters: "Letters",
+  qualifications: "Qualifications", service: "Work history", documents: "Documents", letters: "Letters",
 };
 
 const Dl = ({ items }: { items: [string, React.ReactNode][] }) => (
@@ -237,7 +237,7 @@ async function Job({ e, orgId }: TabProps) {
             <label htmlFor="status" className={labelCls}>Status</label>
             <select required id="status" name="status" defaultValue={e.status} className={inputCls}>
               <option value="active">Active</option>
-              <option value="on_notice">On notice</option>
+              <option value="on_notice">Leaving soon</option>
               <option value="left">Left</option>
             </select>
           </div>
@@ -246,7 +246,7 @@ async function Job({ e, orgId }: TabProps) {
             <input id="date_of_leaving" name="date_of_leaving" type="date" defaultValue={e.date_of_leaving ?? ""} className={inputCls} />
           </div>
         </div>
-        <p className="text-[12.5px] text-cx-muted">Record a promotion, transfer or confirmation in the Service book, so the history is kept.</p>
+        <p className="text-[12.5px] text-cx-muted">Record a promotion, transfer or confirmation in the Work history, so the history is kept.</p>
         <Submit className={btnPrimary}>Save changes</Submit>
       </ActionForm>
     </Section>

@@ -15,7 +15,7 @@ type Plan = { code: string; name: string; price_paise: number; features: { inclu
 type Inv = { id: number; number: string; period_start: string; period_end: string; quantity: number; free_users: number; unit_paise: number; amount_paise: number; status: string; due_on: string; paid_at: string | null };
 type Ev = { id: number; at: string; kind: string; amount_paise: number | null; actor_label: string | null };
 
-const MODULE: Record<string, string> = { ledger: "Accounts, vouchers and the ledger", reports: "Reports", banking: "Bank statements and reconciliation", tax: "GST and TDS", fees: "Fee billing and collection" };
+const MODULE: Record<string, string> = { ledger: "Accounts, vouchers and the ledger", reports: "Reports", banking: "Bank statements and reconciliation", tax: "GST and TDS", fees: "Charge fees and collection" };
 const EVENT: Record<string, string> = { trial_started: "Trial started", trial_extended: "Trial extended", trial_ended: "Trial ended", plan_changed: "Plan changed", invoice_raised: "Invoice raised", invoice_void: "Invoice cancelled", payment_recorded: "Payment recorded", suspended: "Account suspended", reactivated: "Account reactivated" };
 
 export default async function Billing() {
@@ -49,7 +49,7 @@ export default async function Billing() {
         <Kpi label="Monthly estimate" value={rupees(s.estimate_paise)} sub="before tax" />
       </div>
 
-      <Section title="Plans" desc="Priced per organisation (one legal entity, one set of books) per month, with some people included. Prices shown are provisional.">
+      <Section title="Plans" desc="Priced per organisation (one legal institution, one set of books) per month, with some people included. Prices shown are provisional.">
         <div className="grid gap-3 md:grid-cols-2">
           {planList.map((p) => {
             const mine = p.code === s.plan_code;

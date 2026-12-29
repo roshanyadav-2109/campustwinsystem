@@ -4,7 +4,7 @@ import { getItCtx } from "@/lib/context";
 import { itDesk, itRpc, productLabel, STATUS_LABEL } from "@/lib/it";
 import { PageHeader, Section, Table, td, Empty, Status, btnPrimary, linkCls } from "@/components/ui";
 
-export const metadata = { title: "Tickets to Eternity" };
+export const metadata = { title: "Ask Eternity for help" };
 export const dynamic = "force-dynamic";
 
 type Row = { id: number; ref: string; title: string; product: string; priority: string; status: string; updated_at: string; replies: number; waiting_on_you: boolean };
@@ -17,7 +17,7 @@ export default async function Tickets() {
   const rows = r.data?.rows ?? [];
   return (
     <div className="max-w-[1100px]">
-      <PageHeader title="Tickets to Eternity" sub="Ask Eternity for help. Replies show here.">
+      <PageHeader title="Ask Eternity for help" sub="Ask Eternity for help. Replies show here.">
         {!r.missing && <Link href="/it/tickets/new" className={btnPrimary}>New ticket</Link>}
       </PageHeader>
       <Section flush>

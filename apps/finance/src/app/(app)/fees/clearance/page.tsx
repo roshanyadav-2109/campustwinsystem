@@ -6,7 +6,7 @@ import { PageHeader, Section, Empty, Table, td, btnGhost, btnPrimary, inputCls, 
 import { ActionForm, Submit } from "@/components/action-form";
 import { checkAccountsAgain, markAccountsClearance } from "./actions";
 
-export const metadata = { title: "Clearance" };
+export const metadata = { title: "No-dues check" };
 
 type Row = { id: number; run_id: number; school_id: number; student_id: number; name: string; admission_no: string; status: "pending" | "clear" | "due";
   amount: number | null; note: string | null; auto_note: string | null; manual: boolean; at: string | null };
@@ -36,13 +36,13 @@ export default async function AccountsClearance({ searchParams }: { searchParams
   const sum = (k: keyof Money) => all.reduce((a, r) => a + Number(money[String(r.student_id)]?.[k] ?? 0), 0);
   return (
     <>
-      <PageHeader title="Clearance" sub="Accounts no dues for students leaving. They see the result in CampusTwin." />
-      {!d.can || !d.campuses ? <Empty>No campus keeps its fees in these books yet.</Empty> : !runs.length ? <Empty>No clearance is open. The Registrar starts it in CampusTwin for a final-year batch.</Empty> : (
+      <PageHeader title="No-dues check" sub="Accounts no dues for students leaving. They see the result in CampusTwin." />
+      {!d.can || !d.campuses ? <Empty>No campus keeps its fees in these books yet.</Empty> : !runs.length ? <Empty>No-dues check has not started. The Registrar starts it in CampusTwin for a final-year batch.</Empty> : (
         <div className="space-y-4">
           <div className={kpiStrip}>
             <Kpi label="Students" value={all.length} />
             <Kpi label="Still owed" value={inr(sum("due"))} />
-            <Kpi label="Deposits held" value={inr(sum("deposit"))} />
+            <Kpi label="Deposits with you" value={inr(sum("deposit"))} />
             <Kpi label="Deposits to refund" value={inr(sum("refund"))} />
           </div>
           <div className="flex flex-wrap items-center gap-2 text-[13px]">
@@ -73,7 +73,7 @@ export default async function AccountsClearance({ searchParams }: { searchParams
                     );
                   })}
                 </Table>
-              ) : <Empty>{all.length ? "Everyone here is cleared." : "No students in the open clearance."}</Empty>}
+              ) : <Empty>{all.length ? "Everyone here is cleared." : "No students in this no-dues check."}</Empty>}
             </Section>
             {canMark && rows.length > 0 && (
               <Section title="Mark ticked students">

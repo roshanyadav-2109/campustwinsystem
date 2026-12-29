@@ -6,7 +6,7 @@ import { PageHeader, Section, Empty, Status, btnPrimary, btnQuiet, inputBase, la
 import { ActionForm, Submit } from "@/components/action-form";
 import { makeRecurring, runRecurring, toggleRecurring } from "./actions";
 
-export const metadata = { title: "Repeating invoices and bills" };
+export const metadata = { title: "Repeat every month" };
 type Rec = { id: number; title: string; kind: string; frequency: string; next_date: string; end_date: string | null; active: boolean; runs: number; last_run: string | null; doc: { items?: { qty: number; rate: number; tax_rate: number }[] }; party_id: number | null };
 const FREQ: Record<string, string> = { weekly: "Every week", monthly: "Every month", quarterly: "Every quarter", yearly: "Every year" };
 
@@ -24,11 +24,11 @@ export default async function Recurring({ searchParams }: { searchParams: Promis
   const total = (r: Rec) => (r.doc.items ?? []).reduce((s, i) => s + Number(i.qty) * Number(i.rate) * (1 + Number(i.tax_rate) / 100), 0);
   return (
     <div>
-      <PageHeader title="Repeating invoices and bills" sub="Drafts are made every night. A person always posts them.">
+      <PageHeader title="Repeat every month" sub="Drafts are made every night. A person always posts them.">
         {canWrite && due > 0 && <ActionForm action={runRecurring}><Submit className={btnPrimary} pending="Making drafts">Make {due} due draft{due === 1 ? "" : "s"} now</Submit></ActionForm>}
       </PageHeader>
       {canWrite && (doc || list.length === 0) && (
-        <Section title="Repeat a document" desc="Open a posted or draft invoice or bill and choose Repeat; its lines, party and tax details are copied.">
+        <Section title="Repeat a document" desc="Open a recorded or draft invoice or bill and choose Repeat; its lines, party and tax details are copied.">
           <ActionForm action={makeRecurring} className="grid max-w-[640px] gap-3 sm:grid-cols-2">
             <div><label className={labelCls} htmlFor="doc">Document id</label><input id="doc" name="doc" defaultValue={doc} required inputMode="numeric" className={`${inputBase} w-full`} />
               {src && <p className="mt-1 text-[12px] text-cx-muted">{KIND_LABEL[src.kind] ?? src.kind} {src.number}</p>}</div>

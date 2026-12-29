@@ -38,7 +38,7 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
       </PageHeader>
       <div className={kpiStrip}>
         <Kpi label="Amount" value={`Rs ${inr(l.principal)}`} sub={l.kind === "loan" ? `${l.annual_rate}% a year, ${l.method === "flat" ? "flat" : "reducing balance"}` : "No interest"} />
-        <Kpi label="Instalment" value={l.emi ? `Rs ${inr(l.emi)}` : "Not set"} sub={`${l.tenure} months${l.start_month ? ` from ${monthLabel(l.start_month)}` : ""}`} />
+        <Kpi label="Monthly cut" value={l.emi ? `Rs ${inr(l.emi)}` : "Not set"} sub={`${l.tenure} months${l.start_month ? ` from ${monthLabel(l.start_month)}` : ""}`} />
         <Kpi label="Paid back" value={`Rs ${inr(l.recovered_principal)}`} sub="principal" />
         <Kpi label="Still to pay" value={`Rs ${inr(l.outstanding_principal)}`} sub="principal" />
       </div>
@@ -60,7 +60,7 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
           <ActionForm action={rejectLoan} className="mt-4 flex flex-wrap items-end gap-2">
             <input type="hidden" name="id" value={l.id} />
             <div className="min-w-[240px] flex-1"><label className={labelCls}>Refuse, with a reason</label><input name="note" required minLength={3} maxLength={300} className={inputCls} /></div>
-            <Submit className={btnDanger} pending="Working">Refuse</Submit>
+            <Submit className={btnDanger} pending="Working">Reject</Submit>
           </ActionForm>
         </Section>
       )}
@@ -69,8 +69,8 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
       )}
 
       {l.schedule.length > 0 && (
-        <Section title="Instalments" flush>
-          <Table head={[{ label: "No." }, { label: "Month" }, { label: "Balance", right: true }, { label: "Principal", right: true }, { label: "Interest", right: true }, { label: "Instalment", right: true }, { label: "Status" }, ...(l.perquisite ? [{ label: "Taxable benefit", right: true }] : [])]}>
+        <Section title="Monthly cuts" flush>
+          <Table head={[{ label: "No." }, { label: "Month" }, { label: "Balance", right: true }, { label: "Principal", right: true }, { label: "Interest", right: true }, { label: "Monthly cut", right: true }, { label: "Status" }, ...(l.perquisite ? [{ label: "Taxable benefit", right: true }] : [])]}>
             {l.schedule.map((s) => (
               <tr key={s.seq} className={s.state === "cancelled" ? "opacity-50" : ""}>
                 <td className={td}>{s.seq}</td><td className={td}>{monthLabel(s.due_month)}</td>
@@ -87,7 +87,7 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
 
       {l.status === "active" && manage && (
         <div className="grid gap-5 lg:grid-cols-2">
-          <Section title="Change the instalments">
+          <Section title="Change monthly cuts">
             <ActionForm action={rescheduleLoan} className="grid gap-3 sm:grid-cols-2">
               <input type="hidden" name="id" value={l.id} />
               <div><label className={labelCls}>Instalments</label><input name="tenure" inputMode="numeric" className={inputCls} /></div>

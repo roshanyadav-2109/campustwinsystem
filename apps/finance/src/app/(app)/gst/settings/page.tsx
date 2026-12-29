@@ -16,7 +16,7 @@ export default async function Page() {
   return (
     <div className="space-y-6">
       <PageHeader title="GST settings" sub="How your institution is registered and what happens to GST on purchases." />
-      <Section title="Tax setup" desc="Adds the TDS receivable, GST-not-claimed and interest accounts to your chart, and a starter list of items. Safe to run again.">
+      <Section title="Tax setup" desc="Adds the TDS others cut from you, GST-not-claimed and interest accounts to your chart, and a starter list of items. Safe to run again.">
         {admin ? <ActionForm action={setupAction}><Submit className={btnGhost}>{p ? "Run the setup again" : "Set up tax"}</Submit></ActionForm> : <p className="text-[13.5px] text-cx-text-2">A finance head runs this.</p>}
       </Section>
       <Section title="Registration">

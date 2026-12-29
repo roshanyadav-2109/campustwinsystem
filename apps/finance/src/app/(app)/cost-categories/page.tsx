@@ -6,7 +6,7 @@ import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, 
 import { ActionForm, Submit } from "@/components/action-form";
 import { addCostCategory, setCostCategory } from "../depth-actions";
 
-export const metadata = { title: "Cost categories" };
+export const metadata = { title: "Groups of departments" };
 
 type CC = { id: number; code: string; name: string; category_id: number | null; active: boolean };
 type Cat = { id: number; name: string };
@@ -30,15 +30,15 @@ export default async function CostCategories() {
   }
   return (
     <div>
-      <PageHeader title="Cost categories" sub={`Groups of cost centres, such as Academic, Administration or Hostel. Figures are for ${fy.label} so far.`}>
+      <PageHeader title="Groups of departments" sub={`Groups of cost centres, such as Academic, Administration or Hostel. Figures are for ${fy.label} so far.`}>
         <Link href={`/reports?r=cat&from=${fy.start}&to=${today}`} className={btnGhost}>Category report</Link>
-        <Link href="/cost-centres" className={btnGhost}>Cost centres</Link>
+        <Link href="/cost-centres" className={btnGhost}>Departments</Link>
       </PageHeader>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
           <Section flush>
             {categories.length ? (
-              <Table head={[{ label: "Category" }, { label: "Cost centres", right: true }, { label: "Income", right: true }, { label: "Expense", right: true }]}>
+              <Table head={[{ label: "Category" }, { label: "Departments", right: true }, { label: "Income", right: true }, { label: "Expense", right: true }]}>
                 {categories.map((c) => (
                   <tr key={c.id}>
                     <td className={td}><Link href={`/reports?r=cat&from=${fy.start}&to=${today}`} className="text-cx-text hover:underline">{c.name}</Link></td>
@@ -48,11 +48,11 @@ export default async function CostCategories() {
                   </tr>
                 ))}
               </Table>
-            ) : <Empty>No categories yet. Add one, then put cost centres in it.</Empty>}
+            ) : <Empty>No categories yet. Add one, then put departments in it.</Empty>}
           </Section>
-          <Section title="Which category each cost centre is in" flush>
+          <Section title="Which category each department is in" flush>
             {centres.length ? (
-              <Table head={[{ label: "Cost centre" }, { label: "Category" }]}>
+              <Table head={[{ label: "Department" }, { label: "Category" }]}>
                 {centres.map((c) => (
                   <tr key={c.id} className={c.active ? "" : "text-cx-faint"}>
                     <td className={td}><span className="text-cx-text">{c.name}</span> <span className="text-[12px] text-cx-faint">{c.code}</span></td>
@@ -70,7 +70,7 @@ export default async function CostCategories() {
                   </tr>
                 ))}
               </Table>
-            ) : <Empty>No cost centres yet.</Empty>}
+            ) : <Empty>No departments yet.</Empty>}
           </Section>
         </div>
         {canWrite && (
