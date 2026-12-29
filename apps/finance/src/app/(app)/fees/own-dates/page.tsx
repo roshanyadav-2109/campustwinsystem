@@ -36,7 +36,8 @@ export default async function OwnDates({ searchParams }: { searchParams: Promise
           </form>
         )}
         {picked ? (
-          <Section title={`${picked.name} (${picked.admission_no}): ${picked.title}, ${inr(picked.open)} owed`}>
+          <Section title={`${picked.name} (${picked.admission_no}), ${picked.title}`}>
+            <b className="mb-3 block text-[23px] font-bold leading-8 tracking-[-0.02em] tabular-nums">{inr(picked.open)}<span className="ml-1.5 text-[13px] font-normal tracking-normal text-cx-text-2">owed</span></b>
             <PartsForm key={`${picked.source}:${picked.ref}`} source={picked.source} refId={picked.ref} owed={picked.open} today={today} />
           </Section>
         ) : q.length >= 2 && may && (

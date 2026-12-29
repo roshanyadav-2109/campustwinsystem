@@ -69,7 +69,7 @@ export default async function Employees({ searchParams }: { searchParams: Promis
 
   return (
     <div>
-      <PageHeader title="Staff list" sub={`${total} people`}>
+      <PageHeader title="Staff list">
         {canEdit && <Link href="/employees/import" className={btnGhost}>Add from Excel</Link>}
         {canEdit && <Link href="/employees/new" className={btnPrimary}>Add staff</Link>}
       </PageHeader>

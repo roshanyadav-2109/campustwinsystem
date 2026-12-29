@@ -38,7 +38,19 @@ export function Status({ tone, children }: { tone: "ok" | "warn" | "bad" | "off"
   return <Chip tone={tone}>{children}</Chip>;
 }
 
+/** A sentence about the page, one press away, so the page itself stays free of text. */
+export function Info({ children }: { children: React.ReactNode }) {
+  return (
+    <details className="relative">
+      <summary aria-label="About this page" className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-md text-cx-text-2 hover:bg-cx-hover [&::-webkit-details-marker]:hidden"><Icon name="info" size={19} /></summary>
+      <div className="edge absolute right-0 z-30 mt-1.5 w-[300px] rounded-lg bg-white p-4 text-[13.5px] leading-5 shadow-[0_10px_30px_rgb(20_25_45/0.14)] max-sm:left-0 max-sm:right-auto">{children}</div>
+    </details>
+  );
+}
+
 export function PageHeader({ title, sub, back, children }: { show?: boolean; phoneHide?: boolean; title: React.ReactNode; /** a date or a number: at the other end of the title row, NEVER under the title (owner, 28 Dec 2026) */ sub?: React.ReactNode; phoneHideSub?: boolean; back?: { href: string; label: string }; children?: React.ReactNode }) {
+  // Only a date or a year may stand in the title row; never an amount, a count or a sentence (owner, 29 Dec 2026). Those open from the small "i".
+  const short = typeof sub === "string" && sub.length <= 24 && !/₹|Rs |owe|people|student/i.test(sub);
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-3">
@@ -47,7 +59,7 @@ export function PageHeader({ title, sub, back, children }: { show?: boolean; pho
           <h1 className="truncate text-[20px] font-semibold leading-8 tracking-[-0.02em] text-cx-text sm:text-[24px]">{title}</h1>
         </div>
       </div>
-      {(children || sub) && <div className="flex flex-wrap items-center gap-2.5">{sub && <p className="text-[13.5px] text-cx-text-2">{sub}</p>}{children}</div>}
+      {(children || sub) && <div className="flex flex-wrap items-center gap-2.5">{short ? <p className="text-[13.5px] text-cx-text-2">{sub}</p> : sub ? <Info>{sub}</Info> : null}{children}</div>}
     </div>
   );
 }
@@ -104,13 +116,13 @@ export function Table({ head, children, min }: { head: Head[]; children: React.R
     <div className="tbl overflow-x-auto px-3 pb-1.5 sm:px-5">
       <table className="w-full text-[13px]" style={min ? { minWidth: min } : undefined}>
         <thead>
-          <tr className="bg-[#f3f6fc] text-left">
+          <tr className="bg-[#faf4f6] text-left">
             {head.map((h, i) => (
               <th key={i} scope="col" style={h.width ? { width: h.width } : undefined} className={`h-10 whitespace-nowrap px-3 text-[12.5px] font-semibold text-cx-text first:rounded-l-md first:pl-4 last:rounded-r-md last:pr-4 ${h.right ? "text-right" : ""} ${h.hide ? "hidden md:table-cell" : ""}`}>{h.label}</th>
             ))}
           </tr>
         </thead>
-        <tbody className="text-cx-text divide-y divide-cx-line [&>tr:hover]:bg-[#f8faff]">{children}</tbody>
+        <tbody className="text-cx-text divide-y divide-cx-line [&>tr:hover]:bg-[#fef8fa]">{children}</tbody>
       </table>
     </div>
   );
@@ -133,7 +145,7 @@ export function Meter({ value, of, label }: { value: number; of: number; label?:
   const p = of > 0 ? Math.min(100, Math.round((value / of) * 100)) : 0;
   return (
     <span className="flex items-center gap-3 text-[13px] tabular-nums">
-      <span role="img" aria-label={label ?? `${value} of ${of}`} className="h-[8px] min-w-[60px] flex-1 overflow-hidden rounded-full bg-[#dfe9ff]"><span className={`block h-full rounded-full ${p >= 100 ? "bg-[#16a765]" : "bg-cx-main"}`} style={{ width: `${p}%` }} /></span>
+      <span role="img" aria-label={label ?? `${value} of ${of}`} className="h-[8px] min-w-[60px] flex-1 overflow-hidden rounded-full bg-[#f9e2eb]"><span className={`block h-full rounded-full ${p >= 100 ? "bg-[#16a765]" : "bg-cx-main"}`} style={{ width: `${p}%` }} /></span>
       <span className="font-semibold">{value.toLocaleString("en-IN")}<span className="font-normal text-cx-muted">/{of.toLocaleString("en-IN")}</span></span>
     </span>
   );

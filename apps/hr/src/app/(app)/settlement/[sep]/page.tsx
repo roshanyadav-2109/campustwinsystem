@@ -57,7 +57,8 @@ export default async function Settlement({ params }: { params: Promise<{ sep: st
               {f.warnings.map((w, i) => <li key={i} className={w.level === "warn" ? "text-cx-warn" : ""}>{w.text}</li>)}
             </ul>
           )}
-          <Section title={`Net Rs ${inr(f.net)}${f.net < 0 ? " (recoverable from the staff member)" : ""}`} right={<Status tone={f.status === "approved" || f.status === "paid" ? "ok" : "warn"}>{FF_STATUS[f.status] ?? f.status}</Status>} flush>
+          <Section title={f.net < 0 ? "To recover from the staff member" : "To pay"} right={<Status tone={f.status === "approved" || f.status === "paid" ? "ok" : "warn"}>{FF_STATUS[f.status] ?? f.status}</Status>} flush>
+            <b className="block px-4 pb-3 text-[23px] font-bold leading-8 tracking-[-0.02em] tabular-nums">₹{inr(Math.abs(f.net))}</b>
             <Table head={[{ label: "Item" }, { label: "Earning", right: true }, { label: "Deduction", right: true }, { label: "" }]}>
               {f.lines.map((l) => (
                 <tr key={l.id}>

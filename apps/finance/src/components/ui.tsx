@@ -38,7 +38,19 @@ export function Status({ tone, children }: { tone: "ok" | "warn" | "bad" | "off"
   return <Chip tone={tone}>{children}</Chip>;
 }
 
+/** A sentence about the page, one press away, so the page itself stays free of text. */
+export function Info({ children }: { children: React.ReactNode }) {
+  return (
+    <details className="relative">
+      <summary aria-label="About this page" className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-md text-cx-text-2 hover:bg-cx-hover [&::-webkit-details-marker]:hidden"><Icon name="info" size={19} /></summary>
+      <div className="edge absolute right-0 z-30 mt-1.5 w-[300px] rounded-lg bg-white p-4 text-[13.5px] leading-5 shadow-[0_10px_30px_rgb(20_25_45/0.14)] max-sm:left-0 max-sm:right-auto">{children}</div>
+    </details>
+  );
+}
+
 export function PageHeader({ title, sub, back, children }: { show?: boolean; phoneHide?: boolean; title: React.ReactNode; /** a date or a number: at the other end of the title row, NEVER under the title (owner, 28 Dec 2026) */ sub?: React.ReactNode; phoneHideSub?: boolean; back?: { href: string; label: string }; children?: React.ReactNode }) {
+  // Only a date or a year may stand in the title row; never an amount, a count or a sentence (owner, 29 Dec 2026). Those open from the small "i".
+  const short = typeof sub === "string" && sub.length <= 24 && !/₹|Rs |owe|people|student/i.test(sub);
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-3">
@@ -47,7 +59,7 @@ export function PageHeader({ title, sub, back, children }: { show?: boolean; pho
           <h1 className="truncate text-[20px] font-semibold leading-8 tracking-[-0.02em] text-cx-text sm:text-[24px]">{title}</h1>
         </div>
       </div>
-      {(children || sub) && <div className="flex flex-wrap items-center gap-2.5">{sub && <p className="text-[13.5px] text-cx-text-2">{sub}</p>}{children}</div>}
+      {(children || sub) && <div className="flex flex-wrap items-center gap-2.5">{short ? <p className="text-[13.5px] text-cx-text-2">{sub}</p> : sub ? <Info>{sub}</Info> : null}{children}</div>}
     </div>
   );
 }

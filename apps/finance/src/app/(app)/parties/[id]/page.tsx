@@ -27,13 +27,14 @@ export default async function PartyPage({ params }: { params: Promise<{ id: stri
 
   return (
     <div>
-      <PageHeader title={p.name} sub={run === 0 ? "Settled" : run > 0 ? `Owes you ${inr(run)}` : `You owe ${inr(-run)}`}>
+      <PageHeader title={p.name}>
         <Link href={`/statements/${id}`} className={btnGhost}>Statement</Link>
         {canWrite && (p.kind !== "vendor") && <Link href={`/invoices/new?party=${id}`} className={btnPrimary}>New invoice</Link>}
         {canWrite && (p.kind !== "customer") && <Link href={`/bills/new?party=${id}`} className={btnGhost}>New bill</Link>}
       </PageHeader>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <Section title="Statement" desc="Every entry with this customer or vendor" flush>
+        <Section title={run === 0 ? "Settled" : run > 0 ? "Owes you" : "You owe"} flush>
+          {run !== 0 && <b className="block px-4 pb-3 text-[23px] font-bold leading-8 tracking-[-0.02em] tabular-nums">{inr(Math.abs(run))}</b>}
           {rows.length ? (
             <Table head={[{ label: "Date" }, { label: "Document" }, { label: "Debit", right: true }, { label: "Credit", right: true }, { label: "Balance", right: true }]}>
               {rows.map((g) => {

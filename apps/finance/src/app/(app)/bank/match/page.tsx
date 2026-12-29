@@ -64,7 +64,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
 
       {cur && (
         <div className="mb-4">
-          <Section title={`Line of ${fmtDate(cur.txn_date)}: ${cur.credit > 0 ? "in" : "out"} ${amt(cur.credit || cur.debit)}`} desc={cur.description}
+          <Section title={`Money ${cur.credit > 0 ? "in" : "out"}, ${fmtDate(cur.txn_date)}`} desc={`${amt(cur.credit || cur.debit)}, ${cur.description}`}
             right={<Link href={q({})} className={linkCls}>Close</Link>}>
             <h3 className="mb-2 text-[13px] font-medium text-cx-text">Suggested book entries</h3>
             {((sug.data ?? []) as { gl_id: number; date: string; number: string | null; party: string | null; narration: string | null; score: number }[]).length ? (
@@ -102,7 +102,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
       <ActionForm action={matchManual} id="tick-match">
         <input type="hidden" name="bank" value={pick.id} />
         <div className="grid items-start gap-4 xl:grid-cols-2">
-          <Section title={`Statement lines to match (${ls.length}${ls.length === 120 ? "+" : ""})`} flush right={<Link href={q(showIgnored ? {} : { show: "all" })} className={linkCls}>{showIgnored ? "Hide set aside" : "Show set aside"}</Link>}>
+          <Section title="Statement lines to match" flush right={<Link href={q(showIgnored ? {} : { show: "all" })} className={linkCls}>{showIgnored ? "Hide set aside" : "Show set aside"}</Link>}>
             {ls.length ? (
               <Table head={[{ label: "" }, { label: "Date" }, { label: "Description" }, { label: "Out", right: true }, { label: "In", right: true }]}>
                 {ls.map((x) => (
@@ -116,7 +116,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
               </Table>
             ) : <Empty>Every statement line is matched.</Empty>}
           </Section>
-          <Section title={`Book entries not on the statement (${bk.length}${bk.length === 150 ? "+" : ""})`} flush>
+          <Section title="Book entries not on the statement" flush>
             {bk.length ? (
               <Table head={[{ label: "" }, { label: "Date" }, { label: "Voucher" }, { label: "Out", right: true }, { label: "In", right: true }]}>
                 {bk.map((x) => (

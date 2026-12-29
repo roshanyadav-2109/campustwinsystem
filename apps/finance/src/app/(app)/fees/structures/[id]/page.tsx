@@ -38,7 +38,8 @@ export default async function Structure({ params }: { params: Promise<{ id: stri
         <Link href="/fees/structures" className={btnGhost}>All structures</Link>
       </PageHeader>
       <div className="grid items-start gap-4 xl:grid-cols-2">
-        <Section title={`Heads, ${amt(total)} a year`} flush>
+        <Section title="Fee heads, for a year" flush>
+          {!!lineRows.length && <b className="block px-4 pb-3 text-[23px] font-bold leading-8 tracking-[-0.02em] tabular-nums">₹{amt(total)}</b>}
           {lineRows.length ? (
             <Table head={[{ label: "Head" }, { label: "Yearly", right: true }, { label: "Billing" }, { label: "" }]}>
               {lineRows.map((r) => (
@@ -56,7 +57,7 @@ export default async function Structure({ params }: { params: Promise<{ id: stri
             <div><Submit className={btnPrimary} pending="Adding">Add head</Submit></div>
           </ActionForm>
         </Section>
-        <Section title={`Instalments, ${pct}% planned`} desc={planned ? "From the instalment plan of the year." : "Percentages must add up to 100 before fees can be billed."} flush>
+        <Section title="Instalments" desc={planned ? "From the instalment plan of the year." : `${pct}% planned. It must add up to 100 before fees can be billed.`} flush>
           {instRows.length ? (
             <Table head={[{ label: "No" }, { label: "Name" }, { label: "Due" }, { label: "Percent", right: true }, { label: "" }]}>
               {instRows.map((r) => (

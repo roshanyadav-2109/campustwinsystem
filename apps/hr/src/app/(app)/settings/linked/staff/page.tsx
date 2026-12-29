@@ -30,7 +30,7 @@ export default async function StaffMatchingPage() {
           <ActionForm action={staffAct}><input type="hidden" name="action" value="match" /><Submit className={btnGhost} pending="Matching">Find matches by code and sign-in</Submit></ActionForm>
           <ActionForm action={staffAct}><input type="hidden" name="action" value="offer_all" /><Submit className={btnGhost} pending="Working">Show every CampusTwin staff member not linked yet</Submit></ActionForm>
         </div>
-        <Section flush title={`From CampusTwin, waiting for you (${offers.length})`}>
+        <Section flush title="From CampusTwin, waiting for you">
           {offers.length === 0 ? <Empty>Nothing waiting. New CampusTwin staff appear here for you to add or link.</Empty> : (
             <ul className="divide-y divide-cx-line">
               {offers.map((o) => (
@@ -56,7 +56,7 @@ export default async function StaffMatchingPage() {
             </ul>
           )}
         </Section>
-        <Section flush title={`Linked (${linked.length})`}>
+        <Section flush title="Linked">
           {linked.length === 0 ? <Empty>No staff are linked yet.</Empty> : (
             <ul className="divide-y divide-cx-line">
               {linked.map((l) => (

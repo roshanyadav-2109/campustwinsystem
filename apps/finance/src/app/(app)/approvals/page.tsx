@@ -29,7 +29,7 @@ export default async function Approvals() {
   return (
     <div className="space-y-4">
       <PageHeader title="Approvals" sub="A second person approves each item. Nobody approves their own." />
-      <Section title={`Waiting (${waiting.length})`} flush right={mine.length > 1 ? (
+      <Section title="Waiting" flush right={mine.length > 1 ? (
         <ActionForm action={decideMany} id="bulk-approve" className="flex flex-wrap items-center gap-3">
           <SelectAll form="bulk-approve" name="pick" />
           <Submit className={btnPrimary} pending="Approving">Approve ticked</Submit>

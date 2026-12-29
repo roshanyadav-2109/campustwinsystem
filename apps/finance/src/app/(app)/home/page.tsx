@@ -211,7 +211,8 @@ export default async function Home() {
       </div>
 
       <div className="mb-3 grid items-stretch gap-3 lg:grid-cols-2 xl:grid-cols-3">
-        <Section title="Last 30 days" right={<b className="text-[16px] font-bold tabular-nums">{in30 ? m.fig(in30) : "N/A"}</b>}>
+        <Section title="Last 30 days">
+          <b className="mb-2 block text-[23px] font-bold leading-8 tracking-[-0.02em] tabular-nums">{in30 ? m.fig(in30) : "N/A"}</b>
           <Area points={last30} label={`Money in over the last 30 days: ${m.fig(in30)}`} height={170} />
           <div className="mt-2 flex justify-between text-[12.5px] text-cx-text-2"><span>{last30[0].label}</span><span>Today</span></div>
         </Section>

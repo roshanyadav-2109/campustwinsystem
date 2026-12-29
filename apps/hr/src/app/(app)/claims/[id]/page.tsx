@@ -44,7 +44,8 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
           <ActionForm action={cancelClaim} className="mt-3"><input type="hidden" name="id" value={c.id} /><Submit className={btnDanger} pending="Cancelling">Cancel this claim</Submit></ActionForm>
         </Section>
       ) : (
-        <Section flush title={`Rs ${inr(c.total)}`} right={<Status tone={claimTone(c.status)}>{CLAIM_STATUS[c.status] ?? c.status}{c.pay_state ? `, ${PAY_STATE[c.pay_state] ?? c.pay_state}` : ""}</Status>}>
+        <Section flush title="Claim" right={<Status tone={claimTone(c.status)}>{CLAIM_STATUS[c.status] ?? c.status}{c.pay_state ? `, ${PAY_STATE[c.pay_state] ?? c.pay_state}` : ""}</Status>}>
+          <b className="block px-4 pb-3 text-[23px] font-bold leading-8 tracking-[-0.02em] tabular-nums">₹{inr(c.total)}</b>
           <Table head={[{ label: "Date" }, { label: "Kind" }, { label: "Description" }, { label: "Amount", right: true }, { label: "Receipt" }]}>
             {c.lines.map((l) => (
               <tr key={l.id}>
