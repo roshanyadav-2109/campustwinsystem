@@ -43,6 +43,7 @@ import { useChosenChild, setChosenChild, withChild, CHILD_KEY } from "@/lib/chos
 import { PhoneBack, CrumbProvider, type CrumbLink } from "@/ui/breadcrumbs";
 import { MenuGroup } from "@/components/menu-group";
 import { PhoneMenu, type PhonePage, type PhoneSection } from "@/phone/menu";
+import { OperationsGate } from "@/components/operations/going";
 import { ShellIcon, pageIcon, type ShellIconName } from "@/ui/shell-icons";
 import { useDrop } from "@/ui/use-drop";
 import { Theme } from "@astryxdesign/core/theme";
@@ -122,6 +123,8 @@ function shortName(name: string) {
 
 const institutionHref = (slug: string) => `https://${slug}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/dashboard`;
 
+const NO_PAGES: Record<string, string> = {};
+
 export function AppShell({
   name,
   gender = null,
@@ -141,6 +144,8 @@ export function AppShell({
   switchView = null,
   opsHref = null,
   away = [],
+  opsPages = NO_PAGES,
+  slug = null,
   twin = null,
   children,
 }: {
@@ -169,8 +174,10 @@ export function AppShell({
   switchView?: "staff" | "guardian" | null;
   /** Eternity Operations (ops.campustwin.org) for this institution: one menu link for its operations staff (0430). */
   opsHref?: string | null;
-  /** Pages that open Operations for this person: a section whose main page is one of them opens Operations itself, by its short scene. */
+  /** Pages that open Operations for this person: a section whose main page is one of them opens Operations itself. */
   away?: string[];
+  opsPages?: Record<string, string>;
+  slug?: string | null;
   /** Investor demo only (the server passes it after its demo checks): Twin AI and Twin Agent buttons. */
   twin?: TwinCtx | null;
   children: React.ReactNode;
@@ -219,7 +226,7 @@ export function AppShell({
 
   // computers: the same items in sections (src/lib/shell-menu.ts)
   const menu = shellMenu(items, { role, edition, types, talkOutside: !!talkHref, ops: !!opsHref });
-  const activeSection = menu.sections.find((x) => x.items.some((i) => i.href === activeHref))?.id ?? (opsHref && pathname === "/dashboard/operations" ? "campus" : undefined);
+  const activeSection = menu.sections.find((x) => x.items.some((i) => i.href === activeHref))?.id;
   // a pressed section shows its pages at once, before its first page has loaded
   const [picked, setPicked] = useState<{ from: string; id: SectionId } | null>(null);
   if (picked && picked.from !== pathname) setPicked(null); // arrived: the open page decides again
@@ -302,6 +309,7 @@ export function AppShell({
     <SearchContext.Provider value={searchIndex}>
     <div className="ct sh min-h-dvh bg-[var(--ct-page)]" data-few={menu.few ? "" : undefined} style={{ "--sh-menu": `${menuWidth}px` } as React.CSSProperties}>
       <a href="#main" className="sh-skip">Skip to content</a>
+      {opsHref && <OperationsGate slug={slug} pages={opsPages} />}
       <aside className="sh-rail hidden">
         <div className="sh-logo"><Mark logo={bLogo} mono={bMono} name={bName} size={36} bare /></div>
         <nav aria-label={menu.few ? "Pages" : "Sections"}>

@@ -806,27 +806,15 @@
 .ct .ct-empty-art img { width: 240px; height: auto; }
 }
 
-/* On the way to Eternity Operations (src/components/operations): the campus goes by for 2 seconds, then the new tab opens. */
-.go-ops { min-height: calc(100dvh - 160px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; }
-.go-ops h1 { font-size: 24px; line-height: 32px; font-weight: 500; }
-.go-scene { width: 100%; max-width: 720px; height: auto; border-radius: 8px; overflow: hidden; }
-.go-ops-btn { display: inline-flex; align-items: center; height: 40px; padding: 0 18px; border-radius: 8px; background: linear-gradient(#2e2e33, #17171a); color: #fff; font-weight: 500; }
-.go-ops-btn:hover { background: #17171a; color: #fff; }
-.go-street { animation: go-street 5s linear infinite; }
-.go-lines { animation: go-lines .4s linear infinite; }
-.go-cloud { animation: go-cloud 8s ease-in-out infinite alternate; }
-.go-wheel { animation: go-wheel .5s linear infinite; }
-.go-scooter { animation: go-bob .36s ease-in-out infinite alternate; }
-.go-bus { animation: go-bus 4s ease-in-out infinite alternate; }
-.go-steam path { animation: go-steam 1.4s ease-in-out infinite; }
-.go-steam path:nth-child(2) { animation-delay: -.5s; }
-.go-steam path:nth-child(3) { animation-delay: -.9s; }
-.go-scene[data-still] * { animation-play-state: paused; }
-@keyframes go-street { to { transform: translateX(-900px); } }
-@keyframes go-lines { to { transform: translateX(-60px); } }
-@keyframes go-cloud { to { transform: translateX(-40px); } }
-@keyframes go-wheel { to { transform: rotate(360deg); } }
-@keyframes go-bob { to { transform: translateY(-2.5px); } }
-@keyframes go-bus { from { transform: translateX(-10px); } to { transform: translateX(46px); } }
-@keyframes go-steam { 0% { opacity: 0; transform: translateY(4px); } 50% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
-@media (prefers-reduced-motion: reduce) { .go-scene * { animation: none !important; } }
+/* On the way to Eternity Operations (src/components/operations): the whole screen white, see-through and blurred for 2 seconds. */
+.go-ops { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center;
+  background: rgb(255 255 255 / .8); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); animation: go-ops .22s ease-out; }
+.go-ops p { display: flex; flex-direction: column; align-items: center; gap: 22px; font-size: 26px; line-height: 34px; font-weight: 500; color: var(--ct-text); }
+.go-ops .ct-wait { display: inline-flex; gap: 9px; }
+.go-ops .ct-wait i { width: 10px; height: 10px; border-radius: 50%; background: var(--ct-text); opacity: .15; animation: go-dot 1.05s linear infinite; }
+.go-ops .ct-wait i:nth-child(2) { animation-delay: .35s; }
+.go-ops .ct-wait i:nth-child(3) { animation-delay: .7s; }
+@keyframes go-dot { 0%, 45%, 100% { opacity: .15; } 12%, 30% { opacity: 1; } }
+@keyframes go-ops { from { opacity: 0; } }
+@media (max-width: 640px) { .go-ops p { font-size: 21px; line-height: 29px; } }
+@media (prefers-reduced-motion: reduce) { .go-ops { animation: none; } }

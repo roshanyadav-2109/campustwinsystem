@@ -37,7 +37,7 @@ export function staffIn(session: Session | null, product: Product, area: string)
   return !!session && session.role === "staff" && !session.support && areasOf(session, product).includes(area);
 }
 
-// Operations opens through CampusTwin's own short scene (goOps); Finance by its organisation id (the caller's, else the session's books).
+// Operations opens through CampusTwin's own redirect page (goOps); Finance by its organisation id (the caller's, else the session's books).
 export function sendTo(product: Product, session: Session | null, area: string, path: string, financeOrg?: string | null): void {
   if (!staffIn(session, product, area)) return;
   redirect(product === "ops" ? goOps(path) : financeUrl(path, financeOrg ?? session!.financeOrg));
