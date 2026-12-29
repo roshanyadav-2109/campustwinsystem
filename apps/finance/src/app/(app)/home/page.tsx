@@ -190,7 +190,7 @@ export default async function Home() {
           sub={change != null && <span className={`inline-flex items-center gap-1 font-medium ${change >= 0 ? "text-[#0b8a3e]" : "text-cx-bad"}`}><Icon name={change >= 0 ? "arrow-up" : "arrow-down"} size={14} />{Math.abs(change)}% <span className="font-normal text-cx-text-2">against last month</span></span>}>
           <Spark values={months.map((x) => x.a)} />
         </Kpi>
-        <Kpi label="Money out this month" value={thisM.b ? m.fig(thisM.b) : "N/A"} pic="out" href="/payments"><Spark values={months.map((x) => x.b)} color="#ef4a5f" /></Kpi>
+        <Kpi label="Money out this month" value={thisM.b ? m.fig(thisM.b) : "N/A"} pic="out" href="/payments">{thisM.b ? <Spark values={months.map((x) => x.b)} color="#ef4a5f" /> : null}</Kpi>
         <Kpi label="Owed to you" value={owedToUs ? m.fig(owedToUs) : "N/A"} pic="clock" href="/invoices?show=overdue">
           {owedToUs > 0 && <Split a={owedToUs - late} b={late} an="On time" bn={`${overdue.length} late`} bad fmt={m.tiny} />}
         </Kpi>
@@ -217,7 +217,7 @@ export default async function Home() {
           <div className="mt-2 flex justify-between text-[12.5px] text-cx-text-2"><span>{last30[0].label}</span><span>Today</span></div>
         </Section>
         <Section title="How late is it" right={<Link href="/invoices?show=overdue" className={linkCls}>See who</Link>}>
-          <ul className="space-y-3.5">
+          <ul className="sec-fill gap-3.5">
             {AGE.map(([l, ink], i) => (
               <li key={l}>
                 <div className="mb-1.5 flex justify-between text-[13.5px]"><span>{l}</span><span className="font-semibold tabular-nums">{ages[i] ? m.fig(ages[i]) : "N/A"}</span></div>

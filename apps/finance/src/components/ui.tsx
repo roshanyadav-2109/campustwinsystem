@@ -66,7 +66,7 @@ export function PageHeader({ title, sub, back, children }: { show?: boolean; pho
 
 export function Section({ title, desc, right, children, flush, className = "" }: { title?: React.ReactNode; desc?: string; phoneHide?: boolean; right?: React.ReactNode; children: React.ReactNode; flush?: boolean; className?: string }) {
   return (
-    <section className={`edge min-w-0 rounded-xl bg-cx-card ${className}`}>
+    <section className={`edge min-w-0 rounded-xl bg-cx-card ${flush ? "" : "flex flex-col"} ${className}`}>
       {(title || right) && (
         <div className={`flex min-h-[60px] flex-wrap items-center justify-between gap-3 px-5 pt-4 ${flush ? "pb-2.5" : "pb-1"}`}>
           <div className="min-w-0">
@@ -76,7 +76,8 @@ export function Section({ title, desc, right, children, flush, className = "" }:
           {right && <div className="flex shrink-0 items-center gap-2.5 text-[13.5px]">{right}</div>}
         </div>
       )}
-      <div className={flush ? (title || right ? "pb-1" : "pb-1 pt-3.5") : "sec-pad " + ( title || right ? "px-5 pb-5 pt-1.5" : "p-5")}>{children}</div>
+      {/* a card stretched by its neighbours keeps its content in the middle, or spread over it (.sec-fill), never packed at the top (owner, 29 Dec 2026) */}
+      <div className={flush ? (title || right ? "pb-1" : "pb-1 pt-3.5") : "sec-pad flex flex-1 flex-col " + ( title || right ? "px-5 pb-5 pt-1.5" : "p-5")}>{flush ? children : <div className="sec-in min-w-0">{children}</div>}</div>
     </section>
   );
 }
@@ -97,13 +98,13 @@ export function Kpi({ label, value, sub, pic, href, children }: { label: string;
     <>
       <span className="flex items-start justify-between gap-3">
         <span className="min-w-0"><span className="block truncate text-[15px] text-cx-text">{label}</span><span className="mt-0.5 block text-[23px] font-bold leading-8 tracking-[-0.02em] tabular-nums text-cx-text">{value}</span></span>
-        {pic && <Pic name={pic} size={46} className="max-sm:!h-9 max-sm:!w-9" />}
+        {pic && <Pic name={pic} size={58} className="max-sm:!h-10 max-sm:!w-10" />}
       </span>
       {sub && <span className="mt-0.5 block text-[13px] text-cx-text-2">{sub}</span>}
-      {children && <span className="mt-3 block">{children}</span>}
+      {children && <span className="mt-auto block pt-3">{children}</span>}
     </>
   );
-  const cls = "edge relative block min-w-0 overflow-hidden rounded-xl bg-cx-card px-5 py-4 max-sm:px-3.5";
+  const cls = `edge relative flex min-w-0 flex-col overflow-hidden rounded-xl bg-cx-card ${children ? "" : "justify-center"} px-5 py-4 max-sm:px-3.5`;
   return href ? <a href={href} className={`${cls} transition-colors hover:border-cx-main`}>{body}</a> : <div className={cls}>{body}</div>;
 }
 /** Every number is its own card with a gap (owner, 28 Dec 2026), never one strip cut by lines. */

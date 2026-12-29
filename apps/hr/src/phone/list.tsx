@@ -10,7 +10,7 @@ export function PhoneRow({ href, name, mark, small, end, below }: { href?: strin
       {end && <span className="flex shrink-0 flex-col items-end gap-1 text-right text-[12.5px]">{end}</span>}
     </>
   );
-  return <li>{href ? <Link href={href} className="flex min-h-[66px] items-center gap-3 px-4 py-2.5 active:bg-[#fceff4]">{body}</Link> : <div className="flex min-h-[66px] items-center gap-3 px-4 py-2.5">{body}</div>}</li>;
+  return <li>{href ? <Link href={href} className="flex min-h-[66px] items-center gap-3 px-4 py-2.5 active:bg-[#f2f3f6]">{body}</Link> : <div className="flex min-h-[66px] items-center gap-3 px-4 py-2.5">{body}</div>}</li>;
 }
 /** A white block of rows, with a heading and how many. */
 export function PhoneGroup({ title, count, right, children }: { title?: string; count?: number; right?: React.ReactNode; children: React.ReactNode }) {
@@ -25,7 +25,7 @@ export function PhoneGroup({ title, count, right, children }: { title?: string; 
 export function PhoneStrip({ items }: { items: { label: string; value: number; colour: string; href: string }[] }) {
   return (
     <div className="flex gap-2">
-      {items.map((x) => <Link key={x.label} href={x.href} className="edge min-w-0 flex-1 rounded-xl bg-white px-1 py-3 text-center active:bg-[#fceff4]"><span className="block text-[22px] font-semibold leading-7 tabular-nums" style={{ color: x.value ? x.colour : undefined }}>{x.value.toLocaleString("en-IN")}</span><span className="block truncate text-[12px] text-cx-text-2">{x.label}</span></Link>)}
+      {items.map((x) => <Link key={x.label} href={x.href} className="edge min-w-0 flex-1 rounded-xl bg-white px-1 py-3 text-center active:bg-[#f2f3f6]"><span className="block text-[22px] font-semibold leading-7 tabular-nums" style={{ color: x.value ? x.colour : undefined }}>{x.value.toLocaleString("en-IN")}</span><span className="block truncate text-[12px] text-cx-text-2">{x.label}</span></Link>)}
     </div>
   );
 }

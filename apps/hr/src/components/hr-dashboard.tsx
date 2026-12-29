@@ -80,11 +80,11 @@ export async function HrDashboard({ d, checkedIn }: { d: HrFigures; /** counted 
         </Section>
         <Section title="Departments">
           {top.length ? (
-            <ul className="space-y-3.5">
+            <ul className="sec-fill gap-3.5">
               {top.map(([n, c]) => (
                 <li key={n}>
                   <span className="mb-1.5 flex justify-between gap-3 text-[13.5px]"><span className="truncate">{n}</span><b className="font-semibold tabular-nums">{c}</b></span>
-                  <span className="block h-2 rounded-full bg-[#f9eaf0]"><span className="block h-2 rounded-full bg-cx-main" style={{ width: `${(c / depMax) * 100}%` }} /></span>
+                  <span className="block h-2 rounded-full bg-[#eeeff2]"><span className="block h-2 rounded-full bg-cx-main" style={{ width: `${(c / depMax) * 100}%` }} /></span>
                 </li>
               ))}
             </ul>
@@ -95,7 +95,7 @@ export async function HrDashboard({ d, checkedIn }: { d: HrFigures; /** counted 
       {soon.length > 0 && (
         <div className="grid grid-cols-3 gap-3 max-sm:gap-2">
           {soon.map((x) => {
-            const inside = <><Pic name={x.pic} size={46} /><span className="min-w-0"><b className="block text-[23px] font-bold leading-7 tabular-nums">{x.n}</b><span className="block text-[14px] leading-5 max-sm:text-[13px]">{x.label}</span>{!!x.bad && <span className="block text-[13px] text-cx-bad">{x.bad} expired</span>}</span></>;
+            const inside = <><Pic name={x.pic} size={60} /><span className="min-w-0"><b className="block text-[23px] font-bold leading-7 tabular-nums">{x.n}</b><span className="block text-[14px] leading-5 max-sm:text-[13px]">{x.label}</span>{!!x.bad && <span className="block text-[13px] text-cx-bad">{x.bad} expired</span>}</span></>;
             const cls = "edge flex min-w-0 items-center gap-4 rounded-xl bg-white px-5 py-4 max-sm:flex-col max-sm:gap-2 max-sm:px-2 max-sm:text-center";
             return x.href ? <a key={x.label} href={x.href} className={`${cls} transition-colors hover:border-cx-main`}>{inside}</a> : <div key={x.label} className={cls}>{inside}</div>;
           })}

@@ -7,21 +7,21 @@
   --color-cx-bar: #0a0a0a;
   --color-cx-bg: #ffffff;
   --color-cx-side: #ffffff;
-  --color-cx-hover: #fdf3f7;
-  --color-cx-sel: #fae4ed;
+  --color-cx-hover: #f5f6f9;
+  --color-cx-sel: #e9ebee;
   --color-cx-card: #ffffff;
-  --color-cx-raised: #fbf5f7;
+  --color-cx-raised: #f6f7fa;
   --color-cx-line: #e9ebf1;
   --color-cx-line-strong: #d4d4d8;
   --color-cx-text: #14161f;
   --color-cx-text-2: #52525b;
   --color-cx-muted: #71717a;
   --color-cx-faint: #a1a1aa;
-  --color-cx-link: #ab216f;
+  --color-cx-link: #31353e;
   /* Owner, 28 Dec 2026 (second word): everything white, every block and filter with a thin GREY edge, never black. */
   --color-cx-edge: #d5d9e2;
-  --color-cx-main: #c12b7e;
-  --color-cx-rail: #a10365;
+  --color-cx-main: #3a3f47;
+  --color-cx-rail: #2b2f37;
   --color-cx-brand: #c8102e;
   --color-cx-ok: #16a34a;
   --color-cx-warn: #d97706;
@@ -74,19 +74,19 @@ dialog.sheet[open] { animation: sheet-in 0.2s ease-out; }
 
 /* The coloured frame (owner, 28 Dec 2026): the top bar and the side bar are ONE piece, in HR's own colour softly faded with white. */
 .frame-main { color: #fff; background:
-  radial-gradient(60vw 42vh at 0% 112%, rgb(255 255 255 / 0.55) 0%, rgb(244 198 217 / 0.28) 38%, rgb(255 255 255 / 0) 72%) fixed,
+  radial-gradient(60vw 42vh at 0% 112%, rgb(255 255 255 / 0.55) 0%, rgb(211 213 215 / 0.28) 38%, rgb(255 255 255 / 0) 72%) fixed,
   radial-gradient(46vw 150px at 62% -40px, rgb(255 255 255 / 0.22) 0%, rgb(255 255 255 / 0) 100%) fixed,
-  linear-gradient(165deg, #700145 0%, #a10365 38%, #c73885 72%, #e17caa 100%) fixed; }
+  linear-gradient(165deg, #191c24 0%, #2b2f37 38%, #3f434c 72%, #595e67 100%) fixed; }
 .frame-corner { position: absolute; top: 100%; width: 12px; height: 12px; pointer-events: none; -webkit-mask: radial-gradient(circle at 100% 100%, transparent 11.5px, #000 12px); mask: radial-gradient(circle at 100% 100%, transparent 11.5px, #000 12px); }
-.btn-fade { background: linear-gradient(180deg, #d34a91 0%, #aa136c 100%); }
-.btn-fade:hover:not(:disabled) { background: linear-gradient(180deg, #c43f84 0%, #970f5f 100%); }
+.btn-fade { background: linear-gradient(180deg, #474b54 0%, #2f333c 100%); }
+.btn-fade:hover:not(:disabled) { background: linear-gradient(180deg, #3f434c 0%, #282c34 100%); }
 
 /* Filters: light grey blocks, no dark line. */
 @utility filter-grey { background: #f0f2f6; border: 1px solid #e3e6ed; }
 .filter-grey:hover { background: #e8ebf1; }
 /* loading is three blinking dots, never a spinner */
 .dots3 { display: inline-flex; gap: 6px; }
-.dots3 i { width: 8px; height: 8px; border-radius: 50%; background: #c12b7e; animation: dot3 1s infinite; }
+.dots3 i { width: 8px; height: 8px; border-radius: 50%; background: #3a3f47; animation: dot3 1s infinite; }
 .dots3 i:nth-child(2) { animation-delay: .16s; } .dots3 i:nth-child(3) { animation-delay: .32s; }
 @keyframes dot3 { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
 /* Water filling a block: one wave on its surface. The width is one full wave, so the loop has no jump. */
@@ -100,7 +100,7 @@ dialog.sheet[open] { animation: sheet-in 0.2s ease-out; }
 @media (prefers-reduced-motion: reduce) { .coin-turn { animation: none; } }
 
 /* Inside a side sheet (owner, 29 Dec 2026): blue head, soft grey fields, own dropdown lists, one wide button at the foot. */
-.sheet-head { margin: 10px 10px 0; border-radius: 10px; background: radial-gradient(60% 160% at 100% 0%, rgb(255 255 255 / 0.3) 0%, rgb(255 255 255 / 0) 70%), linear-gradient(100deg, #700145 0%, #a10365 45%, #cb488c 100%); }
+.sheet-head { margin: 10px 10px 0; border-radius: 10px; background: radial-gradient(60% 160% at 100% 0%, rgb(255 255 255 / 0.3) 0%, rgb(255 255 255 / 0) 70%), linear-gradient(100deg, #191c24 0%, #2b2f37 45%, #444851 100%); }
 .sheet-body label { font-size: 14px; font-weight: 400; }
 .sheet-body :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]), select, textarea, button[aria-haspopup="listbox"]).edge { min-height: 46px; border-radius: 8px; border-color: #e1e5ee; background-color: #f4f6fa; padding-inline: 14px; font-size: 14.5px; }
 .sheet-body :is(input, select, textarea, button[aria-haspopup="listbox"]).edge:focus { background-color: #fff; border-color: var(--color-cx-main); }
@@ -125,7 +125,7 @@ dialog.sheet[open] { animation: sheet-in 0.2s ease-out; }
 /* a page is on its way: three moving dots over the work area (components/waiting.tsx) */
 .adm-wait { position: fixed; inset: 56px 0 0 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgb(255 255 255 / 0.72); pointer-events: none; animation: adm-wait-in 0.15s 0.08s both; }
 .adm-wait span { display: flex; gap: 9px; }
-.adm-wait i { width: 11px; height: 11px; border-radius: 50%; background: #c12b7e; animation: adm-dot 1s infinite ease-in-out; }
+.adm-wait i { width: 11px; height: 11px; border-radius: 50%; background: #3a3f47; animation: adm-dot 1s infinite ease-in-out; }
 .adm-wait i:nth-child(2) { animation-delay: 0.15s; }
 .adm-wait i:nth-child(3) { animation-delay: 0.3s; }
 @media (min-width: 1024px) { .adm-wait { left: 84px; } }
@@ -136,7 +136,7 @@ dialog.sheet[open] { animation: sheet-in 0.2s ease-out; }
 /* A table inside a padded section starts at the section's own edge, and one outside a section keeps its page's edge. */
 .sec-pad .tbl { padding-inline: 0; }
 /* Tables drawn by hand on a page follow the same look: soft heading band, light row lines. */
-main table thead tr { background: #faf4f6; } main table :is(th, td) { border: 0; } main table tbody tr + tr > * { border-top: 1px solid var(--color-cx-line); }
+main table thead tr { background: #f5f6f9; } main table :is(th, td) { border: 0; } main table tbody tr + tr > * { border-top: 1px solid var(--color-cx-line); }
 /* Twin's two buttons and the product switcher stand on the green frame */
 .frame-main .twd-btns button { color: #fff; } .frame-main .twd-btns button:hover { background: rgb(255 255 255 / 0.14); }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--color-cx-main); }
@@ -148,3 +148,8 @@ html:root { --twd-left:84px;--twd-top:56px;--twd-frame:#eef0f3;--twd-on:#17181b;
   html[data-twin="full"] body { overflow: hidden; }
 }
 @media (max-width: 1023px) { html:root { --twd-left: 0px; } }
+
+/* what stands inside a card: in the middle of it; a list marked sec-fill spreads over the whole height */
+.sec-in { margin-block: auto; }
+.sec-in:has(> .sec-fill) { flex: 1; display: flex; flex-direction: column; margin-block: 0; }
+.sec-fill { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; }

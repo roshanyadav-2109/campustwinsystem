@@ -66,7 +66,7 @@ export function PageHeader({ title, sub, back, children }: { show?: boolean; pho
 
 export function Section({ title, desc, right, children, flush, className = "" }: { title?: React.ReactNode; desc?: string; phoneHide?: boolean; right?: React.ReactNode; children: React.ReactNode; flush?: boolean; className?: string }) {
   return (
-    <section className={`edge min-w-0 rounded-xl bg-cx-card ${className}`}>
+    <section className={`edge min-w-0 rounded-xl bg-cx-card ${flush ? "" : "flex flex-col"} ${className}`}>
       {(title || right) && (
         <div className={`flex min-h-[60px] flex-wrap items-center justify-between gap-3 px-5 pt-4 ${flush ? "pb-2.5" : "pb-1"}`}>
           <div className="min-w-0">
@@ -76,7 +76,8 @@ export function Section({ title, desc, right, children, flush, className = "" }:
           {right && <div className="flex shrink-0 items-center gap-2.5 text-[13.5px]">{right}</div>}
         </div>
       )}
-      <div className={flush ? (title || right ? "pb-1" : "pb-1 pt-3.5") : "sec-pad " + ( title || right ? "px-5 pb-5 pt-1.5" : "p-5")}>{children}</div>
+      {/* a card stretched by its neighbours keeps its content in the middle, or spread over it (.sec-fill), never packed at the top (owner, 29 Dec 2026) */}
+      <div className={flush ? (title || right ? "pb-1" : "pb-1 pt-3.5") : "sec-pad flex flex-1 flex-col " + ( title || right ? "px-5 pb-5 pt-1.5" : "p-5")}>{flush ? children : <div className="sec-in min-w-0">{children}</div>}</div>
     </section>
   );
 }
@@ -97,13 +98,13 @@ export function Kpi({ label, value, sub, pic, href, children }: { label: string;
     <>
       <span className="flex items-start justify-between gap-3">
         <span className="min-w-0"><span className="block text-[15px] leading-5 text-cx-text max-sm:text-[14px]">{label}</span><span className="mt-0.5 block text-[23px] font-bold leading-8 tracking-[-0.02em] tabular-nums text-cx-text">{value}</span></span>
-        {pic && <Pic name={pic} size={46} className="max-sm:!h-9 max-sm:!w-9" />}
+        {pic && <Pic name={pic} size={58} className="max-sm:!h-10 max-sm:!w-10" />}
       </span>
       {sub && <span className="mt-0.5 block text-[13px] text-cx-text-2">{sub}</span>}
-      {children && <span className="mt-3 block">{children}</span>}
+      {children && <span className="mt-auto block pt-3">{children}</span>}
     </>
   );
-  const cls = "edge relative block min-w-0 overflow-hidden rounded-xl bg-cx-card px-5 py-4 max-sm:px-3.5";
+  const cls = `edge relative flex min-w-0 flex-col overflow-hidden rounded-xl bg-cx-card ${children ? "" : "justify-center"} px-5 py-4 max-sm:px-3.5`;
   return href ? <a href={href} className={`${cls} transition-colors hover:border-cx-main`}>{body}</a> : <div className={cls}>{body}</div>;
 }
 /** Every number is its own card with a gap (owner, 28 Dec 2026), never one strip cut by lines. */
@@ -116,13 +117,13 @@ export function Table({ head, children, min }: { head: Head[]; children: React.R
     <div className="tbl overflow-x-auto px-3 pb-1.5 sm:px-5">
       <table className="w-full text-[13px]" style={min ? { minWidth: min } : undefined}>
         <thead>
-          <tr className="bg-[#faf4f6] text-left">
+          <tr className="bg-[#f5f6f9] text-left">
             {head.map((h, i) => (
               <th key={i} scope="col" style={h.width ? { width: h.width } : undefined} className={`h-10 whitespace-nowrap px-3 text-[12.5px] font-semibold text-cx-text first:rounded-l-md first:pl-4 last:rounded-r-md last:pr-4 ${h.right ? "text-right" : ""} ${h.hide ? "hidden md:table-cell" : ""}`}>{h.label}</th>
             ))}
           </tr>
         </thead>
-        <tbody className="text-cx-text divide-y divide-cx-line [&>tr:hover]:bg-[#fef8fa]">{children}</tbody>
+        <tbody className="text-cx-text divide-y divide-cx-line [&>tr:hover]:bg-[#f9fafd]">{children}</tbody>
       </table>
     </div>
   );
@@ -145,7 +146,7 @@ export function Meter({ value, of, label }: { value: number; of: number; label?:
   const p = of > 0 ? Math.min(100, Math.round((value / of) * 100)) : 0;
   return (
     <span className="flex items-center gap-3 text-[13px] tabular-nums">
-      <span role="img" aria-label={label ?? `${value} of ${of}`} className="h-[8px] min-w-[60px] flex-1 overflow-hidden rounded-full bg-[#f9e2eb]"><span className={`block h-full rounded-full ${p >= 100 ? "bg-[#16a765]" : "bg-cx-main"}`} style={{ width: `${p}%` }} /></span>
+      <span role="img" aria-label={label ?? `${value} of ${of}`} className="h-[8px] min-w-[60px] flex-1 overflow-hidden rounded-full bg-[#e7e9ec]"><span className={`block h-full rounded-full ${p >= 100 ? "bg-[#16a765]" : "bg-cx-main"}`} style={{ width: `${p}%` }} /></span>
       <span className="font-semibold">{value.toLocaleString("en-IN")}<span className="font-normal text-cx-muted">/{of.toLocaleString("en-IN")}</span></span>
     </span>
   );

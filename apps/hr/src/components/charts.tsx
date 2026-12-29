@@ -1,8 +1,8 @@
 // Small drawn graphs for the dashboards: no chart library, no client JavaScript. Money is light bright green (owner, 25 Dec 2026).
 // Each graph carries its own figures for screen readers (aria-label) and a hover title per mark.
 
-export const GREEN = "#c73885";      // money in, the main colour
-export const GREEN_SOFT = "#f8dae6"; // the same, light
+export const GREEN = "#3f434c";      // money in, the main colour
+export const GREEN_SOFT = "#e2e3e6"; // the same, light
 export const GREY = "#d9dde3";       // money out, the quiet partner
 export const INK = "#14161a";
 
@@ -27,7 +27,7 @@ export function PairBars({ rows, label, height = 240, width: W = 760, fmt }: { w
   const ticks = [0, top / 2, top];
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={`${label}: ${rows.map((r) => `${r.label} in ${f(r.a)}, out ${f(r.b)}`).join("; ")}`}>
-      <defs><linearGradient id="pb-grey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ef4a5f" /><stop offset="1" stopColor="#ffb3bd" /></linearGradient><linearGradient id="pb-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#b32274" /><stop offset="1" stopColor="#eaa5c3" /></linearGradient></defs>
+      <defs><linearGradient id="pb-grey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ef4a5f" /><stop offset="1" stopColor="#ffb3bd" /></linearGradient><linearGradient id="pb-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#343841" /><stop offset="1" stopColor="#6b6f79" /></linearGradient></defs>
       {ticks.map((t) => (
         <g key={t}>
           <line x1={L} x2={W} y1={y(t)} y2={y(t)} stroke="#dfe2e6" strokeDasharray={t ? "3 5" : undefined} />
@@ -110,8 +110,8 @@ export function Ring({ pct, size = 112, color = GREEN, children }: { pct: number
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden className="-rotate-90">
-        <defs><linearGradient id="rg-fade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#b32274" /><stop offset="1" stopColor="#eaa5c3" /></linearGradient></defs>
-        <circle cx="50" cy="50" r={r} fill="none" stroke="#fae4ed" strokeWidth="11" />
+        <defs><linearGradient id="rg-fade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#343841" /><stop offset="1" stopColor="#6b6f79" /></linearGradient></defs>
+        <circle cx="50" cy="50" r={r} fill="none" stroke="#e9ebee" strokeWidth="11" />
         {p > 0 && <circle cx="50" cy="50" r={r} fill="none" stroke={color === GREEN ? "url(#rg-fade)" : color} strokeWidth="11" strokeLinecap="round" strokeDasharray={`${(c * p) / 100} ${c}`} />}
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center">{children}</div>

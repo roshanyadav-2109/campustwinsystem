@@ -31,7 +31,7 @@ export function LeaveCards({ items }: { items: Balance[] }) {
         return (
           <li key={b.leave_type_id} className="max-sm:last:odd:col-span-2 edge min-w-0 rounded-xl bg-white px-4 py-3.5">
             <span className="flex items-start justify-between gap-2"><span className="min-w-0"><span className="block truncate text-[14.5px]">{b.name}</span>
-              {b.is_paid ? <span className="block text-[23px] font-bold leading-8 tracking-[-0.02em] tabular-nums">{fmtN(b.remaining)}<span className="ml-1.5 text-[13px] font-normal tracking-normal text-cx-text-2">left</span></span> : <span className="block text-[14px] leading-8 text-cx-text-2">Unpaid</span>}</span><Pic name={leavePic(b.name)} size={42} /></span>
+              {b.is_paid ? <span className="block text-[23px] font-bold leading-8 tracking-[-0.02em] tabular-nums">{fmtN(b.remaining)}<span className="ml-1.5 text-[13px] font-normal tracking-normal text-cx-text-2">left</span></span> : <span className="block text-[14px] leading-8 text-cx-text-2">Unpaid</span>}</span><Pic name={leavePic(b.name)} size={56} className="max-sm:!h-10 max-sm:!w-10" /></span>
             {b.is_paid && Math.max(all, left) > 0 && Math.max(all, left) <= 45 && <Days all={all} left={left} />}
           </li>
         );

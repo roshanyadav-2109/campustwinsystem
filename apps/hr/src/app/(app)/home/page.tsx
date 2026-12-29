@@ -60,7 +60,7 @@ export default async function Home() {
   const inNow = !!a?.check_in && !a.check_out;
   const today_ = employeeId && (
     <section aria-label="Today" className="edge mb-3 flex flex-wrap items-center gap-4 rounded-xl bg-white px-5 py-4 max-sm:gap-3">
-      <Pic name="clock" size={58} />
+      <Pic name="clock" size={72} />
       <div className="min-w-0 flex-1">
         <p className="text-[18px] font-semibold tracking-[-0.01em]">{!a?.check_in ? "Not checked in" : inNow ? "You are in" : "Done for today"}</p>
         {a?.check_in && <p className="text-[13.5px] text-cx-text-2">In at <b className="font-semibold text-cx-text">{fmtTime(a.check_in)}</b>{a.check_out && <>, out at <b className="font-semibold text-cx-text">{fmtTime(a.check_out)}</b></>}</p>}
@@ -100,7 +100,7 @@ export default async function Home() {
         )}
         {employeeId && slip.data && (
           <section className="edge flex items-center gap-4 rounded-xl bg-white px-5 py-3.5">
-            <Pic name="receipt" size={46} />
+            <Pic name="receipt" size={58} />
             <p className="min-w-0 flex-1"><span className="block text-[15px] font-semibold">Payslip</span><span className="block text-[13.5px] text-cx-text-2">{monthLabel(slip.data.month)}</span></p>
             <Link href={`/print/payslip/${slip.data.payslip_id}`} className={btnGhost}>Open</Link>
           </section>
