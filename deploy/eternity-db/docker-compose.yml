@@ -181,7 +181,8 @@ services:
     environment:
       PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/postgres
       # As the cloud project's Data API settings (secrets/cloud-postgrest.json).
-      PGRST_DB_SCHEMAS: public,graphql_public,core,hr,fin,alum,desk,plc,acad,exam,fees,ops,talk,comms,audit
+      # Also set on the live database role (alter role authenticator set pgrst.db_schemas), which wins over this line: change both.
+      PGRST_DB_SCHEMAS: public,graphql_public,core,hr,fin,alum,desk,plc,acad,exam,fees,ops,talk,comms,audit,adm
       PGRST_DB_MAX_ROWS: "1000"
       PGRST_DB_EXTRA_SEARCH_PATH: public, extensions
       PGRST_DB_ANON_ROLE: anon
@@ -214,7 +215,7 @@ services:
         condition: service_healthy
     environment:
       PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/postgres
-      PGRST_DB_SCHEMAS: public,graphql_public,core,hr,fin,alum,desk,plc,acad,exam,fees,ops,talk,comms,audit
+      PGRST_DB_SCHEMAS: public,graphql_public,core,hr,fin,alum,desk,plc,acad,exam,fees,ops,talk,comms,audit,adm
       PGRST_DB_MAX_ROWS: "1000"
       PGRST_DB_EXTRA_SEARCH_PATH: public, extensions
       PGRST_DB_ANON_ROLE: anon
@@ -244,7 +245,7 @@ services:
         condition: service_healthy
     environment:
       PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/postgres
-      PGRST_DB_SCHEMAS: public,graphql_public,core,hr,fin,alum,desk,plc,acad,exam,fees,ops,talk,comms,audit
+      PGRST_DB_SCHEMAS: public,graphql_public,core,hr,fin,alum,desk,plc,acad,exam,fees,ops,talk,comms,audit,adm
       PGRST_DB_MAX_ROWS: "50000"
       PGRST_DB_EXTRA_SEARCH_PATH: public, extensions
       PGRST_DB_ANON_ROLE: anon
