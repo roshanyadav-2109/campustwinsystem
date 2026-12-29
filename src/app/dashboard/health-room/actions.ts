@@ -5,7 +5,7 @@ import { getSession } from "@/lib/session";
 
 // School medical records (0260). The database decides who may do what: the school
 // nurse writes the record, the family reads its own child's and adds documents, the
-// class teacher opens the emergency card. These actions only shape the input.
+// class teacher and the principal (1171) open the emergency card. These actions only shape the input.
 
 type R = { ok: true } | { ok: false; error: string };
 const fail = (error: string): R => ({ ok: false, error });
@@ -138,7 +138,7 @@ export async function documentLink(id: number): Promise<{ ok: true; url: string 
   return { ok: true, url: await presignGet(String(data), 60) };
 }
 
-// ---- the emergency card (nurse, family, class teacher); the read is logged in the database
+// ---- the emergency card (nurse, family, class teacher, principal); the read is logged in the database
 export type EmergencyCard = {
   name: string; class: string | null; admission_no: string | null; blood_group: string | null; allergies: string | null;
   conditions: { name: string; kind: string; instruction: string | null }[];

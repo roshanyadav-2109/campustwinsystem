@@ -14,6 +14,7 @@ import { StudentPhoto } from "@/components/students/student-photo";
 import { SignInHelp } from "@/components/sign-in-help";
 import { ExtraDetails } from "@/components/students/extra-details";
 import { extrasOf } from "@/lib/data/extras";
+import { EmergencyCardButton } from "@/components/medical/emergency-card";
 import { Btn, Chip, Face, PageHead } from "@/ui/parts";
 import { genderLabel, relationGender } from "@/lib/gender";
 import { FactsRow, FactsTable } from "@/ui/kit";
@@ -89,6 +90,8 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
           <RollsButton studentId={s.id} status={s.status} suspendedFrom={susp?.suspended_from ?? null} suspendedUntil={susp?.suspended_until ?? null} suspensionNote={susp?.suspension_note ?? null}
             higherEd={!!session?.school.higherEd} edition={session?.school.edition} isHead={!!session?.isHead} provisionalUntil={susp?.provisional_until ?? null} provisionalNote={susp?.provisional_note ?? null} />
         )}
+        {/* schools: the principal opens the emergency card too, each opening is logged (1171) */}
+        {session?.staffRole === "principal" && !session.school.higherEd && <EmergencyCardButton studentId={s.id} size="md" />}
         {canEdit && <EditProfileButton studentId={s.id} profile={p} higherEd={!!session?.school.higherEd} />}
       </PageHead>
       <FactsRow facts={[["Class", s.classLabel], ["Roll", s.rollNo], ["Admission no", s.admissionNo], ["Date of birth", s.dob ? fmtDay(s.dob) : null], ["Gender", genderLabel(s.gender) || null], ["Provisional until", susp?.provisional_until ? fmtDay(susp.provisional_until) : null]]} />
