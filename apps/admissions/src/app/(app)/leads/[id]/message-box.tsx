@@ -35,7 +35,7 @@ export async function MessageBox({ ctx, leadId, optedOutAt, optedOutBy, write }:
             <select id="msg-ch" name="channel" defaultValue="email" className={inputCls}>{CHANNELS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></div>
           <div><label htmlFor="msg-sub" className={labelCls}>Subject (email)</label><input id="msg-sub" name="subject" maxLength={200} className={inputCls} /></div>
         </div>
-        <div><div className="flex items-end justify-between gap-3"><label htmlFor="msg-body" className={labelCls}>Message</label>{write}</div><textarea id="msg-body" name="body" rows={3} maxLength={4000} className={inputCls} /></div>
+        <div><div className="flex items-end justify-between gap-3"><label htmlFor="msg-body" className={labelCls}>Message</label>{write}</div><textarea id="msg-body" name="body" rows={9} maxLength={4000} className={inputCls} /></div>
         <Submit className={btnPrimary} pending="Saving">Send</Submit>
       </ActionForm>
       <details className="mt-4 border-t border-cx-line pt-3">

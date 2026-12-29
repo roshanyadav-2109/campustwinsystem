@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { after } from "next/server";
 import { requireCounsellor } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { aiOf } from "@/lib/ai";
+import { settleOld } from "@/lib/ai-calling";
 import { callsOf, MOOD_TONE } from "@/lib/ai-calls";
 import { talkTime } from "@/lib/channels";
 import { when, OUTCOME_NAME } from "@/lib/leads";
@@ -24,9 +26,12 @@ type L = { id: number; full_name: string; phone: string; score: number; source: 
 export default async function AiCalling() {
   const ctx = await requireCounsellor();
   if (!(await aiOf(ctx)).features.includes("ai_calling")) return <div><PageHeader title="AI calling" /><AiLocked f="ai_calling" /></div>;
-  const [calls, { data }, phone] = await Promise.all([callsOf(ctx),
+  after(() => settleOld(ctx.org.id));
+  const [calls, { data }, phone, { data: going }] = await Promise.all([callsOf(ctx),
     loose(ctx.db).from("lead").select("id, full_name, phone, score, source:source!lead_source_id_fkey(name, kind), programme:programme!lead_programme_id_fkey(code)").eq("org_id", ctx.org.id).eq("cycle_id", (await sessionOf(ctx))?.id ?? -1)
-      .is("merged_into", null).is("opted_out_at", null).not("phone", "is", null).eq("stage", "new").order("score", { ascending: false }).order("id").limit(8), onPhone()]);
+      .is("merged_into", null).is("opted_out_at", null).not("phone", "is", null).eq("stage", "new").order("score", { ascending: false }).not("consent_at", "is", null).order("id").limit(8), onPhone(),
+    loose(ctx.db).from("ai_call").select("lead_id").eq("org_id", ctx.org.id).eq("state", "calling")]);
+  const busy = new Set(((going ?? []) as { lead_id: number }[]).map((x) => x.lead_id));
   const mine = calls.filter((c) => c.by_ai), next = (data ?? []) as L[], talked = mine.filter((c) => c.outcome === "connected"), secs = mine.reduce((a, c) => a + (c.seconds ?? 0), 0);
   return (
     <div>
@@ -37,7 +42,7 @@ export default async function AiCalling() {
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
         <Section title="Call next" flush>
           {next.length ? <ul className="divide-y divide-cx-line">{next.map((l) => (
-            <li key={l.id} className="flex items-center gap-3 px-5 py-2.5"><span className="min-w-0 flex-1"><Student href={`/leads/${l.id}`} name={l.full_name} small={l.programme?.code ?? "Not decided"} /></span>{l.source && <span className="hidden sm:inline-flex"><SourceMark kind={l.source.kind} name={l.source.name} /></span>}<Dial value={l.score} /><AiButton action={aiCall} lead={l.id}>Call</AiButton></li>
+            <li key={l.id} className="flex items-center gap-3 px-5 py-2.5"><span className="min-w-0 flex-1"><Student href={`/leads/${l.id}`} name={l.full_name} small={l.programme?.code ?? "Not decided"} /></span>{l.source && <span className="hidden sm:inline-flex"><SourceMark kind={l.source.kind} name={l.source.name} /></span>}<Dial value={l.score} />{busy.has(l.id) ? <Chip tone="info">Calling</Chip> : <AiButton action={aiCall} lead={l.id} below>Call</AiButton>}</li>
           ))}</ul> : <Empty>Everyone new has been called</Empty>}
         </Section>
         <Section title="Calls made" flush>

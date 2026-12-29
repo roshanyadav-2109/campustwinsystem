@@ -14,9 +14,9 @@ export const AI_NAME: Record<string, string> = { ai_calling: "AI calling", call_
 /** Each feature in full: what it is, how it works, what a person gets and how it is paid. The card shows `about`. */
 export const AI_ABOUT: Record<AiFeature, { icon: "phone-fill" | "file" | "ranking" | "chats"; about: string; steps: string[]; gets: string[]; paid: "minute" | "tokens" }> = {
   ai_calling: {
-    icon: "phone-fill", about: "A calling assistant that rings every new enquiry, answers the first questions and finds out who is really interested, so counsellors talk to the right students.",
-    steps: ["A new enquiry comes in, or a counsellor presses AI call", "It calls, talks about the programme and asks what the student wants", "Keen students go to a counsellor with notes of the call"],
-    gets: ["Calls new enquiries by itself", "Speaks Hindi and English", "Call result saved on the student's page", "Students who opted out are never called"], paid: "minute",
+    icon: "phone-fill", about: "A calling assistant that rings the student for you, answers the first questions and finds out who is really interested, so counsellors talk to the right students.",
+    steps: ["Press AI call on a student, or Call in the list of new enquiries", "It calls, talks about the programme and asks what the student wants", "Keen students go to a counsellor with notes of the call"],
+    gets: ["Rings the student with one press, from 10 am to 7 pm", "Speaks Hindi and English", "Call result saved on the student's page", "Students who opted out are never called"], paid: "minute",
   },
   call_summary: {
     icon: "file", about: "Turns a recorded call into a short note, so nobody has to listen again or type what was said.",

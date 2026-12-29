@@ -6,7 +6,8 @@ import { STAGE_NAME, phoneText, when } from "@/lib/leads";
 import { PageHeader, Section, Table, td, tdHide, Empty, btnGhost, kpiStrip, Kpi } from "@/components/ui";
 import { Interest, Staff, Student } from "@/components/people";
 import { ActionMark, StageChip } from "@/components/dash/marks";
-import { AiMark } from "@/components/ai-parts";
+import { AiButton, AiMark } from "@/components/ai-parts";
+import { aiFirst } from "../leads/[id]/ai-actions";
 import { onPhone } from "@/phone/on-phone";
 import { PhoneQueue } from "@/phone/leads/queue";
 import { aiHas } from "@/lib/ai";
@@ -23,16 +24,21 @@ const BUCKETS: [Q["bucket"], string][] = [["overdue", "Late"], ["today", "Today"
 export default async function Queue({ searchParams }: { searchParams: Promise<{ all?: string }> }) {
   const ctx = await requireCounsellor();
   const all = ctx.isHead && (await searchParams).all === "1";
-  const [{ data }, people, ranked] = await Promise.all([loose(ctx.db).rpc("queue", { p_org: ctx.org.id, p_all: all }), all ? peopleOf(ctx) : Promise.resolve([]), aiHas(ctx, "call_first")]);
+  const [{ data }, people, ranked, { data: pick }] = await Promise.all([loose(ctx.db).rpc("queue", { p_org: ctx.org.id, p_all: all }), all ? peopleOf(ctx) : Promise.resolve([]), aiHas(ctx, "call_first"),
+    loose(ctx.db).from("ai_pick").select("at, picks").eq("org_id", ctx.org.id).eq("user_id", ctx.userId).maybeSingle()]);
   const rows = (data ?? []) as Q[];
   const names = new Map(people.map((p) => [p.user_id, p.name]));
   const count = (b: string) => rows.filter((r) => r.bucket === b).length;
   const phone = await onPhone();
-  const first = ranked ? rows.filter((r) => r.bucket !== "upcoming").sort((x, y) => y.score - x.score).slice(0, 3) : [];
+  // today's picks of this person; someone who was called since then leaves the list
+  const day = (d: string) => new Date(d).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const picks = ranked && !all && pick && day(pick.at) === day(new Date().toISOString()) ? (pick.picks as { id: number; reason: string }[]) : [];
+  const first = picks.flatMap((p) => { const r = rows.find((x) => x.id === p.id && x.bucket !== "upcoming" && !(x.last_contact_at && x.last_contact_at > pick!.at)); return r ? [{ ...r, reason: p.reason }] : []; });
+  const waiting = rows.some((r) => r.bucket !== "upcoming");
   return (
     <div>
       <PageHeader title={all ? "Everyone's follow-ups" : "Follow-ups"}>
-        {!ranked && <AiOffer f="call_first">Who to call first</AiOffer>}
+        {!ranked ? <AiOffer f="call_first">Who to call first</AiOffer> : !all && waiting && <AiButton action={aiFirst} lead={0}>{first.length ? "Pick again" : "Who to call first"}</AiButton>}
         {ctx.isHead && <Link href={all ? "/queue" : "/queue?all=1"} className={btnGhost}>{all ? "Only mine" : "Everyone's"}</Link>}
       </PageHeader>
       {!phone && <div className={kpiStrip}>
@@ -45,7 +51,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
         {first.length > 0 && (
           <Section title={<span className="flex items-center gap-2"><span className="text-cx-blue"><AiMark size={18} /></span>Call these first</span>}>
             <ul className="grid gap-3 md:grid-cols-3">
-              {first.map((r) => <li key={r.id} className="flex items-center justify-between gap-3 rounded-lg bg-[#f2f5ff] p-3"><Student href={`/leads/${r.id}`} name={r.full_name} small={r.programme ?? phoneText(r.phone)} /><span className="shrink-0 text-[15px] font-semibold tabular-nums">{r.score}</span></li>)}
+              {first.map((r) => <li key={r.id} className="flex items-center justify-between gap-3 rounded-lg bg-[#f2f5ff] p-3"><div className="min-w-0"><Student href={`/leads/${r.id}`} name={r.full_name} small={r.programme ?? phoneText(r.phone)} /><p className="mt-2 text-[13px] leading-5">{r.reason}</p></div>{r.phone && <a href={`tel:+${r.phone.length === 10 ? "91" + r.phone : r.phone}`} aria-label={`Call ${r.full_name}`} title="Call" className="shrink-0"><ActionMark kind="call" size={36} /></a>}</li>)}
             </ul>
           </Section>
         )}

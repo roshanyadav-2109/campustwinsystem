@@ -36,7 +36,7 @@ export default async function CallSummaries() {
       ) : <Section><Empty>No summaries yet</Empty></Section>}
       {wait.length > 0 && (
         <Section title="Not summed up yet" flush className="mt-4">
-          <ul className="grid divide-y divide-cx-line lg:grid-cols-2 lg:gap-x-6 lg:divide-y-0">{wait.map((c) => <li key={c.id} className="flex items-center gap-3 px-5 py-2.5"><span className="min-w-0 flex-1"><Student href={`/leads/${c.lead_id}`} name={c.full_name} small={c.note ?? undefined} /></span><span className="hidden text-[12.5px] tabular-nums text-cx-text-2 sm:inline">{c.seconds != null ? talkTime(c.seconds) : ""}</span><AiButton action={aiSummary} lead={c.lead_id} item={c.id}>Sum up</AiButton></li>)}</ul>
+          <ul className="grid divide-y divide-cx-line lg:grid-cols-2 lg:gap-x-6 lg:divide-y-0">{wait.map((c) => <li key={c.id} className="flex items-center gap-3 px-5 py-2.5"><span className="min-w-0 flex-1"><Student href={`/leads/${c.lead_id}`} name={c.full_name} small={c.note ?? undefined} /></span><span className="hidden text-[12.5px] tabular-nums text-cx-text-2 sm:inline">{c.seconds != null ? talkTime(c.seconds) : ""}</span><AiButton action={aiSummary} lead={c.lead_id} item={c.id} below>Sum up</AiButton></li>)}</ul>
         </Section>
       )}
     </div>

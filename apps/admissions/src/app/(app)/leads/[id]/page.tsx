@@ -42,7 +42,7 @@ type Lead = LeadValues & {
   lost_reason: string | null; lost_to: string | null; consent_at: string | null; consent_channel: string | null; consent_version: number | null; consent_by: string | null;
   duplicate_of: number | null; merged_into: number | null; opted_out_at: string | null; opted_out_by: string | null; utm: Record<string, string> | null; created_at: string; next_follow_up_at: string | null;
 };
-type Act = { id: number; at: string; by_name: string | null; kind: string; outcome: string | null; note: string | null; next_follow_up_at: string | null; detail: Record<string, unknown> | null; duration_sec: number | null; direction: string | null; recording_url: string | null };
+type Act = { id: number; at: string; by_name: string | null; kind: string; outcome: string | null; note: string | null; next_follow_up_at: string | null; detail: Record<string, unknown> | null; duration_sec: number | null; direction: string | null; recording_url: string | null; call_note: { summary: string; mood: string | null; next_step: string | null } | null };
 const CONSENT: Record<string, string> = { web_form: "Ticked on the enquiry form", office_verbal: "Said yes to the office", import: "Imported file", webhook: "Sent by another site or a partner", legacy: "Recorded in CampusTwin" };
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -56,14 +56,15 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   const db = loose(ctx.db);
   const [{ data: l }, { data: acts }, programmes, sources, people, { data: callReady }, ai] = await Promise.all([
     db.from("lead").select("*").eq("org_id", ctx.org.id).eq("id", Number(id)).maybeSingle(),
-    db.from("activity").select("id, at, by_name, kind, outcome, note, next_follow_up_at, detail, duration_sec, direction, recording_url").eq("lead_id", Number(id)).order("at", { ascending: false }).limit(200),
+    db.from("activity").select("id, at, by_name, kind, outcome, note, next_follow_up_at, detail, duration_sec, direction, recording_url, call_note(summary, mood, next_step)").eq("lead_id", Number(id)).order("at", { ascending: false }).limit(200),
     programmesOf(ctx), sourcesOf(ctx), peopleOf(ctx), db.rpc("call_ready", { p_org: ctx.org.id }), aiOf(ctx),
   ]);
   const call = (callReady ?? null) as { provider: string | null; my_line: string | null } | null;
   const lead = l as Lead | null;
   if (!lead) notFound();
   await logAccess(ctx, "view", `lead:${lead.id}`, lead.lead_no);
-  const timeline = (acts ?? []) as Act[];
+  // a call is never changed, so its summary is kept beside it (1173)
+  const timeline = ((acts ?? []) as Act[]).map((a) => (a.call_note ? { ...a, detail: { ...a.detail, ...a.call_note } } : a));
   const names = new Map(people.map((p) => [p.user_id, p.name]));
   const prog = (pid: number | null | undefined) => programmes.find((p) => p.id === pid);
   const counsellors = people.filter((p) => p.roles.includes("counsellor") || p.roles.includes("head"));
@@ -114,7 +115,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                 <a href={lead.phone ? `tel:+${lead.phone.length === 10 ? "91" + lead.phone : lead.phone}` : undefined} className="flex flex-col items-center gap-1.5 rounded-md py-1.5 hover:bg-cx-hover"><ActionMark kind="call" size={38} />Call</a>
                 <a href={lead.phone ? `https://wa.me/${lead.phone.length === 10 ? "91" + lead.phone : lead.phone}` : undefined} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-1.5 rounded-md py-1.5 hover:bg-cx-hover"><ActionMark kind="whatsapp" size={38} />WhatsApp</a>
                 <Panel className="flex flex-col items-center gap-1.5 rounded-md py-1.5 hover:bg-cx-hover" title={`Message ${lead.full_name}`} button={<><ActionMark kind="email" size={38} />Message</>}>
-                  <MessageBox ctx={ctx} leadId={lead.id} optedOutAt={lead.opted_out_at} optedOutBy={lead.opted_out_by} write={has("ready_reply") ? <AiButton action={aiWrite} lead={lead.id} into="msg-body" quiet>Write for me</AiButton> : <AiOffer f="ready_reply" quiet>Write for me</AiOffer>} />
+                  <MessageBox ctx={ctx} leadId={lead.id} optedOutAt={lead.opted_out_at} optedOutBy={lead.opted_out_by} write={has("ready_reply") ? <AiButton action={aiWrite} lead={lead.id} into="msg-body" choice="msg-ch" quiet>Write for me</AiButton> : <AiOffer f="ready_reply" quiet>Write for me</AiOffer>} />
                 </Panel>
                 <Panel className="flex flex-col items-center gap-1.5 rounded-md py-1.5 hover:bg-cx-hover" title="Log a visit, message or note" button={<><ActionMark kind="note" size={38} />Log</>}>
                   <ActionForm action={logActivity} reset className="space-y-4">
@@ -185,7 +186,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                         <div className="flex flex-wrap items-baseline justify-between gap-x-4"><p className="text-[13.5px] font-medium">{what}</p><time className="text-[12.5px] text-cx-muted">{when(a.at)}</time></div>
                         <p className="text-[12.5px] text-cx-muted">{[a.by_name, talk].filter(Boolean).join(", ")}</p>
                         {a.note && <p className="mt-1.5 whitespace-pre-line break-words rounded-md bg-[#f6f7fb] px-3 py-2 text-[13.5px]">{a.note}</p>}
-                        {a.kind === "call" && !!a.detail?.summary && <p className="mt-1.5 rounded-md bg-[#f2f5ff] px-3 py-2.5 text-[13.5px] leading-5"><AiMark size={14} /> {String(a.detail.summary)}</p>}
+                        {a.kind === "call" && !!a.detail?.summary && <p className="mt-1.5 rounded-md bg-[#f2f5ff] px-3 py-2.5 text-[13.5px] leading-5"><AiMark size={14} /> {String(a.detail.summary)}{!!a.detail.next_step && <span className="mt-1.5 block font-medium">{String(a.detail.next_step)}</span>}</p>}
                         {a.kind === "call" && a.recording_url && (
                           <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[13px]"><a href={a.recording_url} target="_blank" rel="noopener noreferrer" className={linkCls}>Play recording</a>
                             {canWork && !a.detail?.summary && (has("call_summary") ? <AiButton action={aiSummary} lead={lead.id} item={a.id} quiet>Sum up this call</AiButton> : <AiOffer f="call_summary" quiet>Sum up this call</AiOffer>)}</div>
