@@ -103,7 +103,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
         </table>
         <dl className="mt-4 grid gap-x-10 gap-y-1 text-[14px] sm:grid-cols-2">
           {[["Yearly total (year 1)", inr(q.yearly_total)], ["Years", `${q.years.length}, ${PLAN_NAME[q.payment_plan] ?? q.payment_plan}`], ["Subscription total", inr(q.subtotal)],
-            ["One-time set-up", inr(q.setup_fee)], [`GST ${q.gst_pct}%`, inr(q.gst)], ["Contract total with GST", inr(q.total)],
+            ["One-time set-up", inr(q.setup_fee)], ...(q.gst_pct > 0 ? [[`GST ${q.gst_pct}%`, inr(q.gst)], ["Contract total with GST", inr(q.total)]] : [["Contract total", inr(q.total)]]),
             ...(q.per_student_whole_course != null ? [[`Per student, whole ${q.course_years}-year course`, inr(q.per_student_whole_course)]] : []),
             ...(q.discount_pct > 0 ? [["Includes a discount of", `${q.discount_pct}%`]] : []),
             ...(q.saving ? [["Saving against your current system", inr(q.saving)]] : [])].map(([k, val]) => (

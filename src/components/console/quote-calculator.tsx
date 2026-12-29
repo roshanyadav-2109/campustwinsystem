@@ -125,8 +125,8 @@ export function QuoteCalculator({ leadId, type, fee, feeConfirmed, initial, numb
             <div className="mt-2 border-t border-cx-line pt-2">
               {row("Subscription total", inr(res.subtotal))}
               {res.setup_fee > 0 && row("One-time set-up and data migration", inr(res.setup_fee))}
-              {row(`GST ${res.gst_pct}%`, inr(res.gst))}
-              {row("Total with GST", inr(res.total), true)}
+              {res.gst_pct > 0 && row(`GST ${res.gst_pct}%`, inr(res.gst))}
+              {row(res.gst_pct > 0 ? "Total with GST" : "Total", inr(res.total), true)}
             </div>
             {res.erp && <div className="mt-3 border-t border-cx-line pt-2">
               {row(`Their current ERP over ${res.years} year(s)`, inr(res.erp.contract_total))}

@@ -27,7 +27,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:6px 8px;border-bottom:1p
 <p class="muted">${esc(r.years)} year(s), ${esc(S.PLAN_NAME[r.payment_plan])}.${q.discount_pct > 0 ? ` Includes a discount of ${esc(q.discount_pct)}%.` : ""}${r.per_student_whole_course != null ? ` Per student for the whole ${r.course_years}-year course, paid upfront per batch: ${esc(S.inr(r.per_student_whole_course))}.` : ""}</p>
 <h2>Totals</h2>
 <table><tbody><tr><td>Subscription</td><td class="n">${esc(S.inr(r.subtotal))}</td></tr>${r.setup_fee > 0 ? `<tr><td>One-time set-up and data migration</td><td class="n">${esc(S.inr(r.setup_fee))}</td></tr>` : ""}
-<tr><td>GST ${esc(r.gst_pct)}%</td><td class="n">${esc(S.inr(r.gst))}</td></tr><tr class="tot"><td>Total</td><td class="n">${esc(S.inr(r.total))}</td></tr></tbody></table>
+${r.gst_pct > 0 ? `<tr><td>GST ${esc(r.gst_pct)}%</td><td class="n">${esc(S.inr(r.gst))}</td></tr>` : ""}<tr class="tot"><td>Total</td><td class="n">${esc(S.inr(r.total))}</td></tr></tbody></table>
 ${r.erp && r.erp.saving > 0 ? `<h2>Compared with your current system</h2><p>Your current ERP over ${r.years} year(s): ${esc(S.inr(r.erp.contract_total))}. Saving with CampusTwin: <strong>${esc(S.inr(r.erp.saving))}</strong>.</p>` : ""}
 <p class="muted">SMS and WhatsApp credits are not included in the plan price. Prices are in Indian rupees.</p>
 </body></html>`;

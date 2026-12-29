@@ -123,15 +123,26 @@ export async function setAiFeature(_: LinkResult, f: FormData): Promise<LinkResu
   return { ok: true, message: on ? "Switched on." : "Switched off." };
 }
 export async function rechargeAi(_: LinkResult, f: FormData): Promise<LinkResult> {
-  const account = String(f.get("account") ?? ""), rupees = Number(f.get("rupees")), ref = String(f.get("ref") ?? "").trim().slice(0, 80);
-  const u = await gate("money.manage", "accounts", "ai recharge", account, { rupees, ref });
+  const account = String(f.get("account") ?? ""), rupees = Number(f.get("rupees")), ref = String(f.get("ref") ?? "").trim().slice(0, 80), gst = f.get("gst") === "1" ? Number(f.get("gst_pct")) : 0;
+  const u = await gate("money.manage", "accounts", "ai recharge", account, { rupees, ref, gst });
   if (!u) return { ok: false, message: "Not allowed." };
   if (!Number.isFinite(rupees) || rupees <= 0 || rupees > 1_000_000) return { ok: false, message: "Enter an amount up to ₹10,00,000." };
+  if (!Number.isFinite(gst) || gst < 0 || gst > 50 || (f.get("gst") === "1" && gst === 0)) return { ok: false, message: "Enter a GST rate above 0 and up to 50." };
   if (!ref) return { ok: false, message: "Enter the payment reference." };
   const org = await aiOrg(account);
   if (!org) return { ok: false, message: "Unknown account." };
-  const { error } = await (createAdminClient() as any).schema("core").rpc("ai_recharge", { p_org: org, p_paise: Math.round(rupees * 100), p_ref: ref, p_by: u.email });
+  const { error } = await (createAdminClient() as any).schema("core").rpc("ai_recharge", { p_org: org, p_paise: Math.round(rupees * 100), p_ref: ref, p_by: u.email, p_gst_pct: gst });
   if (error) return { ok: false, message: plain(error.message) };
   revalidatePath("/console/accounts/overview");
   return { ok: true, message: "Recharge added." };
+}
+/** GST on wallet recharges for every institution: added or not, and at what rate (1172). */
+export async function setWalletGst(_: LinkResult, f: FormData): Promise<LinkResult> {
+  const on = f.get("gst") === "1", pct = Number(f.get("gst_pct"));
+  const u = await gate("money.manage", "billing", "wallet gst", null, { on, pct });
+  if (!u) return { ok: false, message: "Not allowed." };
+  const { error } = await (createAdminClient() as any).schema("core").rpc("gst_set", { p_kind: "wallet", p_on: on, p_pct: pct, p_by: u.email });
+  if (error) return { ok: false, message: plain(error.message) };
+  revalidatePath("/console/billing/settings"); revalidatePath("/console/accounts/overview");
+  return { ok: true, message: on ? `GST of ${pct}% is added to new recharges.` : "New recharges have no GST." };
 }

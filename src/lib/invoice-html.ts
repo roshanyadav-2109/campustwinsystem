@@ -24,7 +24,7 @@ export function invoiceHtml(i: Invoice): string {
   const c = i.company, b = i.buyer;
   const tax = i.kind === "tax";
   const title = tax ? "Tax invoice" : "Proforma invoice";
-  const taxRows = i.intra === true
+  const taxRows = !(i.gst_pct > 0) ? "" : i.intra === true
     ? `<tr><td>CGST ${i.gst_pct / 2}%</td><td class="n">${esc(inr(i.cgst))}</td></tr><tr><td>SGST ${i.gst_pct / 2}%</td><td class="n">${esc(inr(i.sgst))}</td></tr>`
     : i.intra === false ? `<tr><td>IGST ${i.gst_pct}%</td><td class="n">${esc(inr(i.igst))}</td></tr>`
     : `<tr><td>GST ${i.gst_pct}% (CGST + SGST or IGST once both states are known)</td><td class="n">${esc(inr(i.gst))}</td></tr>`;

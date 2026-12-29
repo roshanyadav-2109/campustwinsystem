@@ -12,7 +12,7 @@ import { btnGhost } from "@/components/ui";
 
 /** Add money to the wallet. The request reaches Eternity; the money shows once it is paid. */
 export function RechargeForm({ s, f }: { s: AiState; f?: AiFeature }) {
-  return <ActionForm action={askAi} className="flex min-h-full flex-col">{f && <input type="hidden" name="feature" value={f} />}<Recharge balance={s.balance_paise ?? 0} tokens={s.tokens_left ?? 0} rate={s.paise_per_1000_tokens ?? 50} asked={s.asked_paise ?? 0} /></ActionForm>;
+  return <ActionForm action={askAi} className="flex min-h-full flex-col">{f && <input type="hidden" name="feature" value={f} />}<Recharge balance={s.balance_paise ?? 0} tokens={s.tokens_left ?? 0} rate={s.paise_per_1000_tokens ?? 50} asked={s.asked_paise ?? 0} gst={Number(s.gst_pct ?? 0)} askedGst={s.asked_gst_paise ?? 0} /></ActionForm>;
 }
 
 /** The switch of one feature, for the main account. */

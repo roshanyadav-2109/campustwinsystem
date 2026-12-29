@@ -6,7 +6,7 @@ import { loose } from "@/lib/loose";
 // The AI features show for everyone (owner, 28 Dec 2026). One that our console has not switched on (core.ai_feature, 1165) opens "switch on" for the
 // main admissions account and "not available" for the rest (components/ai-offer.tsx). Money is sent to the head only.
 export type AiFeature = "ai_calling" | "call_summary" | "call_first" | "ready_reply";
-export type AiState = { features: AiFeature[]; balance_paise?: number; free_daily?: number; free_left?: number; paise_per_1000_tokens?: number; tokens_left?: number; asked?: AiFeature[]; asked_paise?: number | null };
+export type AiState = { features: AiFeature[]; balance_paise?: number; free_daily?: number; free_left?: number; paise_per_1000_tokens?: number; tokens_left?: number; asked?: AiFeature[]; asked_paise?: number | null; /** GST on a recharge, 0 when our console does not add it (1172) */ gst_pct?: number; asked_gst_paise?: number | null };
 export const aiOf = cache(async (ctx: Ctx): Promise<AiState> => ((await loose(ctx.db).rpc("ai_state", { p_org: ctx.org.id })).data ?? { features: [] }) as AiState);
 export const aiHas = async (ctx: Ctx, f: AiFeature) => (await aiOf(ctx)).features.includes(f);
 
