@@ -45,7 +45,7 @@ export function menuFor(c: Ctx): Menu {
   ]);
   if (c.itOnly) return { areas: it(), groups: [] };
 
-  const hiring = () => area("admissions", "Hiring", [
+  const hiring = () => area("briefcase", "Hiring", [
     { href: "/recruitment/pipeline", label: "Candidates", when: editor, also: ["/recruitment/applications"] },
     { href: "/recruitment/openings", label: "Open posts", when: editor },
     { href: "/recruitment/requisitions", label: "Post requests", when: editor || c.isManager },
@@ -60,21 +60,21 @@ export function menuFor(c: Ctx): Menu {
   // Everything about the person themselves that is not in the menu already.
   const own = () => keep([
     one("attendance", "/attendance", "My attendance", emp, ["/scan"]),
-    area("briefcase", "My leave", [
+    area("leave", "My leave", [
       { href: "/leave", label: "My leave", when: emp },
       { href: "/leave/team", label: "Team leave", when: emp || approver },
       { href: "/leave/calendar", label: "Phone calendar", when: emp || approver },
     ]),
-    one("exams", "/payslips", "My payslips", emp),
+    one("fees", "/payslips", "My payslips", emp),
     one("staff", "/profile", "My profile", emp),
     one("exams", "/declaration", "Tax declaration", emp),
-    one("fees", "/claims", "Claims", emp),
+    one("wallet", "/claims", "Claims", emp),
     one("fees", "/loans", "Loans and advances", emp),
     one("classes", "/exam-pay", "Exam duties", emp && c.examPay),
     one("pulse", "/appraisal", "Appraisal", emp),
     one("library", "/training", "Training", emp),
     one("students", "/promotion", "Promotion", emp),
-    one("info", "/policies", "Policies", emp),
+    one("file", "/policies", "Policies", emp),
     one("admissions", "/jobs", "Open jobs", emp),
     one("classes", "/interviews", "Interviews", emp),
     one("new", "/onboarding", "Joining tasks", emp),
@@ -85,7 +85,7 @@ export function menuFor(c: Ctx): Menu {
   if (!office) {
     const areas = keep([
       one("home", "/home", "Home"),
-      one("admins", "/approvals", "Approvals", approver || c.canDecide),
+      one("approve", "/approvals", "Approvals", approver || c.canDecide),
       area("team", "My team", [
         { href: "/employees", label: "Staff list", when: c.isManager },
         { href: "/register", label: "Attendance by day", when: c.isManager },
@@ -93,25 +93,25 @@ export function menuFor(c: Ctx): Menu {
         { href: "/probation", label: "Probation", when: c.isManager && emp },
       ]),
       one("attendance", "/attendance", "Attendance", emp, ["/scan"]),
-      area("briefcase", "Leave", [
+      area("leave", "Leave", [
         { href: "/leave", label: "My leave", when: emp },
         { href: "/leave/team", label: "Team leave", when: emp || approver },
         { href: "/leave/calendar", label: "Phone calendar", when: emp || approver },
       ]),
-      one("exams", "/payslips", "Payslips", emp),
-      one("fees", "/claims", "Claims", emp || approver),
-      one("guardians", "/chat", "Chat"),
-      one("info", "/policies", "Policies", emp),
+      one("fees", "/payslips", "Payslips", emp),
+      one("wallet", "/claims", "Claims", emp || approver),
+      one("chats", "/chat", "Chat"),
+      one("file", "/policies", "Policies", emp),
       one("campuses", "/group", "All institutions", c.groups.length > 0),
     ]);
     const more = keep([...own(), hiring()]);
     const itLines = it();
-    return { areas: keep([...areas, console_()]), groups: [{ label: "More", icon: "overview" as const, areas: more }, { label: "IT", icon: "pulse" as const, areas: itLines }].filter((g) => g.areas.length) };
+    return { areas: keep([...areas, console_()]), groups: [{ label: "More", icon: "apps" as const, areas: more }, { label: "IT", icon: "laptop" as const, areas: itLines }].filter((g) => g.areas.length) };
   }
 
   const areas = keep([
     one("home", "/home", "Home"),
-    area("admins", "Approvals", [
+    area("approve", "Approvals", [
       { href: "/approvals", label: "Approvals", when: approver || c.canDecide },
       { href: "/requests", label: "Desk requests", when: c.isAdmin },
     ]),
@@ -135,14 +135,14 @@ export function menuFor(c: Ctx): Menu {
       { href: "/attendance/machines", label: "Machines", when: c.isAdmin },
       { href: "/attendance/qr", label: "QR codes", when: c.isAdmin },
     ]),
-    area("briefcase", "Leave", [
+    area("leave", "Leave", [
       { href: "/leave/team", label: "Team leave", when: c.isAdmin },
       { href: "/leave/policy", label: "Leave types", when: c.isAdmin },
       { href: "/leave/holidays", label: "Holidays", when: c.isAdmin },
       { href: "/opening", label: "Opening balances", when: editor && !c.canSeePay },
       { href: "/leave/calendar", label: "Phone calendar", when: c.isAdmin && !emp },
     ]),
-    area("fees", "Salary", [
+    area("rupee", "Salary", [
       { href: "/payroll", label: "Monthly salary", when: c.canSeePay || c.isOwner },
       { href: "/payroll/pay", label: "Staff salaries", when: c.canSeePay },
       { href: "/claims", label: "Claims", when: c.canSeePay },
@@ -159,14 +159,14 @@ export function menuFor(c: Ctx): Menu {
       { href: "/opening", label: "Opening balances", when: managePay || editor, more: true },
       { href: "/archive", label: "Old payslips", when: c.canSeePay, more: true },
     ]),
-    one("fees", "/claims", "Claims", !emp && approver),
+    one("wallet", "/claims", "Claims", !emp && approver),
     hiring(),
     area("overview", "Reports", [
       { href: "/reports", label: "Reports", when: editor || c.canSeePay || c.isOwner },
       // Head office group view (0877): only people who may see a trust group's figures
       { href: "/group", label: "All institutions", when: c.groups.length > 0 },
     ]),
-    one("guardians", "/chat", "Chat"),
+    one("chats", "/chat", "Chat"),
   ]);
   const itLines = it();
   const settings = area("settings", "Settings", [{ href: "/settings", label: "Settings", when: c.isAdmin }, ...settingsGroups(c).flatMap((g) => g.pages)], true);
@@ -174,7 +174,7 @@ export function menuFor(c: Ctx): Menu {
   const mine = own();
   return {
     areas: keep([...areas, settings, consoleArea]),
-    groups: [{ label: "My own", icon: "staff" as const, areas: mine }, { label: "IT", icon: "pulse" as const, areas: itLines }].filter((g) => g.areas.length),
+    groups: [{ label: "My own", icon: "staff" as const, areas: mine }, { label: "IT", icon: "laptop" as const, areas: itLines }].filter((g) => g.areas.length),
   };
 }
 

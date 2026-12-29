@@ -11,12 +11,13 @@ export function Remember({ scope, fields }: { scope: string; fields: string[] })
     const key = (f: string) => `fin:${scope}:${f}`;
     for (const f of fields) {
       const el = form.elements.namedItem(f);
-      if (!(el instanceof HTMLInputElement || el instanceof HTMLSelectElement)) continue;
+      if (!(el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof RadioNodeList)) continue;
       let v: string | null = null;
       try { v = localStorage.getItem(key(f)); } catch { /* storage blocked */ }
       if (v === null) continue;
       if (el instanceof HTMLSelectElement && !Array.from(el.options).some((o) => o.value === v)) continue;
       el.value = v;
+      if (el instanceof RadioNodeList) { form.dispatchEvent(new Event("change")); continue; }
       el.dispatchEvent(new Event("change", { bubbles: true }));
     }
     const save = (e: Event) => {

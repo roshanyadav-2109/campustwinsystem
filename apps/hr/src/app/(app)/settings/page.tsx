@@ -2,7 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireItOrAdmin } from "@/lib/context";
 import { settingsGroups } from "@/lib/nav";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, Section } from "@/components/ui";
+import { Pic } from "@/components/pic";
+import { picOf } from "@/lib/pictures";
 
 export const metadata = { title: "Settings" };
 
@@ -11,18 +13,17 @@ export default async function Settings() {
   const ctx = await requireItOrAdmin();
   if (!ctx.isAdmin) redirect("/settings/roles");
   return (
-    <div className="max-w-[1040px]">
+    <div>
       <PageHeader title="Settings" />
-      <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid items-start gap-3 xl:grid-cols-2">
         {settingsGroups(ctx).map((g) => (
-          <section key={g.label}>
-            <h2 className="mb-1.5 text-[15px] font-semibold text-cx-text">{g.label}</h2>
-            <ul>
+          <Section key={g.label} title={g.label}>
+            <ul className="grid gap-1 sm:grid-cols-2">
               {g.pages.map((p) => (
-                <li key={p.href}><Link href={p.href} className="-mx-2.5 block rounded-[8px] px-2.5 py-2 text-[14px] text-cx-text-2 hover:bg-cx-raised hover:text-cx-text">{p.label}</Link></li>
+                <li key={p.href}><Link href={p.href} className="-mx-2 flex min-h-[54px] items-center gap-3.5 rounded-lg px-2 text-[14px] hover:bg-cx-hover"><Pic name={picOf(p.href)} size={38} />{p.label}</Link></li>
               ))}
             </ul>
-          </section>
+          </Section>
         ))}
       </div>
     </div>

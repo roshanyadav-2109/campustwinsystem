@@ -16,13 +16,13 @@ export async function Bell({ ctx }: { ctx: Ctx }) {
   const items = (data?.items ?? []) as Item[];
   return (
     <details className="relative">
-      <summary className="relative flex cursor-pointer list-none items-center rounded-md p-1.5 text-cx-text-2 hover:bg-cx-hover hover:text-cx-text" aria-label={unread ? `Notifications, ${unread >= 100 ? "99+" : unread} unread` : "Notifications"}>
-        <Icon name="announcements" size={18} />
+      <summary className="relative flex cursor-pointer list-none items-center rounded-md p-2 text-white hover:bg-white/15" aria-label={unread ? `Notifications, ${unread >= 100 ? "99+" : unread} unread` : "Notifications"}>
+        <Icon name="bell" size={19} />
         {unread > 0 && (
-          <span aria-hidden className="absolute -right-0.5 -top-0.5 min-w-[16px] rounded-full bg-white px-1 text-center text-[10.5px] font-semibold leading-4 text-cx-bar">{unread >= 100 ? "99+" : unread}</span>
+          <span aria-hidden className="absolute -right-0.5 -top-0.5 min-w-[16px] rounded-full bg-[#e5304b] px-1 text-center text-[10.5px] font-semibold leading-4 text-white">{unread >= 100 ? "99+" : unread}</span>
         )}
       </summary>
-      <div className="absolute right-0 mt-1 w-[320px] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-md border border-cx-line bg-cx-card py-1 text-cx-text shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
+      <div className="absolute right-0 z-40 mt-2 w-[320px] max-sm:fixed max-sm:inset-x-3 max-sm:top-14 max-sm:w-auto max-w-[calc(100vw-1.5rem)] overflow-hidden edge rounded-xl bg-cx-card py-1 text-cx-text shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
         {items.length ? (
           <ul className="max-h-[360px] divide-y divide-cx-line overflow-y-auto">
             {items.map((n) => (

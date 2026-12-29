@@ -6,6 +6,10 @@ import { STAFF_CATEGORIES, label } from "@/lib/people";
 import { PageHeader, Section, Empty, Table, td, inputBase, btnPrimary, btnGhost, btnQuiet, linkCls, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { Avatar } from "@/components/people/avatar";
+import { Filters } from "@/components/filters";
+import { Icon } from "@/components/icons";
+import { onPhone } from "@/phone/on-phone";
+import { PhoneGroup, PhoneRow } from "@/phone/list";
 import { saveView, deleteView } from "../people-actions";
 
 export const metadata = { title: "Staff list" };
@@ -61,15 +65,17 @@ export default async function Employees({ searchParams }: { searchParams: Promis
   const link = (p: number) => `/employees?${new URLSearchParams([...filters, ["page", String(p)]])}`;
   const filtered = !!(q || dept || loc || cat);
 
+  const tag = (st: string) => <Status tone={st === "active" ? "ok" : st === "on_notice" ? "warn" : "off"}>{STATUS_LABEL[st]}</Status>;
+
   return (
     <div>
-      <PageHeader title="Staff list" sub={`${total} ${status === "current" ? "current " : ""}staff`}>
+      <PageHeader title="Staff list" sub={`${total} people`}>
         {canEdit && <Link href="/employees/import" className={btnGhost}>Add from Excel</Link>}
         {canEdit && <Link href="/employees/new" className={btnPrimary}>Add staff</Link>}
       </PageHeader>
 
       {!!waiting.data?.length && (
-        <div className="mb-3 rounded-lg border border-cx-line bg-cx-card px-5 py-3 text-[13.5px]">
+        <div className="mb-3 edge rounded-xl bg-cx-card px-5 py-3 text-[13.5px]">
           <p className="font-medium text-cx-text">{waiting.data.length} PAN or bank change{waiting.data.length === 1 ? "" : "s"} waiting for you</p>
           <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
             {waiting.data.map((w) => (
@@ -83,7 +89,7 @@ export default async function Employees({ searchParams }: { searchParams: Promis
         <div className="mb-3 flex flex-wrap items-center gap-2 text-[13px]">
           <span className="text-cx-muted">Saved searches</span>
           {views.data.map((v) => (
-            <span key={v.id} className="inline-flex items-center gap-2 rounded-full border border-cx-line-strong bg-cx-card px-3 py-1">
+            <span key={v.id} className="inline-flex items-center gap-2 edge rounded-md bg-cx-card px-3 py-1">
               <Link href={`/employees?${v.query}`} className={linkCls}>{v.name}</Link>
               <ActionForm action={deleteView} className="inline">
                 <input type="hidden" name="id" value={v.id} />
@@ -94,39 +100,39 @@ export default async function Employees({ searchParams }: { searchParams: Promis
         </div>
       )}
 
-      <form className="mb-3 flex flex-wrap items-center gap-2">
+      <Filters action="/employees">
         <label htmlFor="q" className="sr-only">Search</label>
-        <input id="q" name="q" defaultValue={q} placeholder="Name, number or email" className={`${inputBase} w-64`} />
+        <input id="q" name="q" defaultValue={q} placeholder="Name, number or email" className="filter-grey h-10 w-64 shrink-0 rounded-lg px-3.5 text-[13.5px] outline-none max-sm:w-52" />
         <label htmlFor="dept" className="sr-only">Department</label>
-        <select id="dept" name="dept" defaultValue={dept ?? ""} className={`${inputBase} w-auto`}>
+        <select id="dept" name="dept" defaultValue={dept ?? ""} className="filter-grey h-10 w-auto shrink-0 rounded-lg px-3 text-[13.5px] outline-none">
           <option value="">All departments</option>
           {(depts.data ?? []).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select>
         {!!locs.data?.length && (
           <>
             <label htmlFor="loc" className="sr-only">Location</label>
-            <select id="loc" name="loc" defaultValue={loc ?? ""} className={`${inputBase} w-auto`}>
+            <select id="loc" name="loc" defaultValue={loc ?? ""} className="filter-grey h-10 w-auto shrink-0 rounded-lg px-3 text-[13.5px] outline-none">
               <option value="">All locations</option>
               {locs.data.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
           </>
         )}
         <label htmlFor="cat" className="sr-only">Staff category</label>
-        <select id="cat" name="cat" defaultValue={cat ?? ""} className={`${inputBase} w-auto`}>
+        <select id="cat" name="cat" defaultValue={cat ?? ""} className="filter-grey h-10 w-auto shrink-0 rounded-lg px-3 text-[13.5px] outline-none">
           <option value="">All staff</option>
           {STAFF_CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
         <label htmlFor="status" className="sr-only">Status</label>
-        <select id="status" name="status" defaultValue={status} className={`${inputBase} w-auto`}>
+        <select id="status" name="status" defaultValue={status} className="filter-grey h-10 w-auto shrink-0 rounded-lg px-3 text-[13.5px] outline-none">
           <option value="current">Current</option>
           <option value="active">Active</option>
           <option value="on_notice">On notice</option>
           <option value="left">Left</option>
           <option value="all">Everyone</option>
         </select>
-        <button className={btnGhost}>Show</button>
+        <button aria-label="Search" className="filter-grey flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"><Icon name="search" size={17} /></button>
         {(filtered || status !== "current") && <Link href="/employees" className={btnQuiet}>Clear</Link>}
-      </form>
+      </Filters>
 
       {(filtered || status !== "current") && (
         <ActionForm action={saveView} reset className="mb-3 flex flex-wrap items-center gap-2">
@@ -137,32 +143,38 @@ export default async function Employees({ searchParams }: { searchParams: Promis
         </ActionForm>
       )}
 
+      {!rows?.length ? (
+        <section className="edge rounded-xl"><Empty pic="people" action={!filtered && canEdit && <Link href="/employees/new" className={btnPrimary}>Add staff</Link>}>{filtered ? "Nobody matches" : "No staff yet"}</Empty></section>
+      ) : await onPhone() ? (
+        <PhoneGroup>
+          {rows.map((e) => <PhoneRow key={e.id} href={`/employees/${e.id}`} mark={<Avatar id={e.id} name={e.full_name} has={!!e.photo_key} size={42} />} name={e.full_name}
+            small={<span>{(e.designation_id && desigName.get(e.designation_id)) || (e.department_id && deptName.get(e.department_id)) || e.code}</span>} end={e.status !== "active" ? tag(e.status) : undefined} />)}
+        </PhoneGroup>
+      ) : (
       <Section flush>
-        {rows?.length ? (
-          <Table head={[{ label: "Name" }, { label: "Department" }, { label: "Location" }, { label: "Category" }, { label: "Type" }, { label: "Joined" }, { label: "Status" }]}>
+          <Table head={[{ label: "Name" }, { label: "Department" }, ...(locs.data?.length ? [{ label: "Location" }] : []), { label: "Category" }, { label: "Type" }, { label: "Joined" }, { label: "Status" }]}>
             {rows.map((e) => (
               <tr key={e.id}>
                 <td className={td}>
-                  <div className="flex items-center gap-2.5">
-                    <Avatar id={e.id} name={e.full_name} has={!!e.photo_key} size={30} />
-                    <div>
-                      <Link href={`/employees/${e.id}`} className={linkCls}>{e.full_name}</Link>
-                      <div className="text-[12.5px] text-cx-muted">{e.code}{e.designation_id ? `, ${desigName.get(e.designation_id)}` : ""}{e.email && !e.user_id ? ", no login yet" : ""}</div>
-                    </div>
-                  </div>
+                  <Link href={`/employees/${e.id}`} className="group/st flex min-w-0 items-center gap-3">
+                    <Avatar id={e.id} name={e.full_name} has={!!e.photo_key} size={36} />
+                    <span className="min-w-0"><span className="block truncate text-[13.5px] font-medium group-hover/st:text-cx-link">{e.full_name}</span>
+                      <span className="block truncate text-[12.5px] text-cx-muted">{e.code}{e.designation_id ? `, ${desigName.get(e.designation_id)}` : ""}{e.email && !e.user_id ? ", no login yet" : ""}</span></span>
+                  </Link>
                 </td>
                 <td className={td}>{e.department_id ? deptName.get(e.department_id) : ""}</td>
-                <td className={td}>{e.location_id ? locName.get(e.location_id) : ""}</td>
+                {!!locs.data?.length && <td className={td}>{e.location_id ? locName.get(e.location_id) : ""}</td>}
                 <td className={td}>{label(STAFF_CATEGORIES, e.staff_category)}</td>
                 <td className={td}>{employmentLabel(e.employment_type)}</td>
-                <td className={td}>{fmtDate(e.date_of_joining)}</td>
-                <td className={td}><Status tone={e.status === "active" ? "ok" : e.status === "on_notice" ? "warn" : "off"}>{STATUS_LABEL[e.status]}</Status></td>
+                <td className={`${td} whitespace-nowrap`}>{fmtDate(e.date_of_joining)}</td>
+                <td className={td}>{tag(e.status)}</td>
               </tr>
             ))}
           </Table>
-        ) : <Empty>{filtered ? "Nobody matches. Clear the filters to see everyone." : "No staff added yet. Press Add staff."}</Empty>}
+      </Section>
+      )}
         {total > PAGE && (
-          <div className="flex items-center justify-between border-t border-cx-line px-5 py-2.5 text-[13px] text-cx-muted">
+          <div className="flex items-center justify-between px-1 py-3 text-[13px] text-cx-muted">
             <span>{(page - 1) * PAGE + 1} to {Math.min(page * PAGE, total)} of {total}</span>
             <span className="flex gap-2">
               {page > 1 && <Link href={link(page - 1)} className={btnGhost}>Previous</Link>}
@@ -170,7 +182,6 @@ export default async function Employees({ searchParams }: { searchParams: Promis
             </span>
           </div>
         )}
-      </Section>
     </div>
   );
 }

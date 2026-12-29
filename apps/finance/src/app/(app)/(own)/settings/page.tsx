@@ -3,6 +3,9 @@ import { redirect } from "next/navigation";
 import { getItCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { settingsFor } from "@/lib/nav";
+import { PageHeader, Section } from "@/components/ui";
+import { Pic } from "@/components/pic";
+import { picOf } from "@/lib/pictures";
 import type { FeeEdition } from "@/lib/fees";
 
 export const metadata = { title: "Settings" };
@@ -15,17 +18,16 @@ export default async function Settings() {
   const groups = settingsFor(ctx, (ed ?? null) as FeeEdition | null);
   return (
     <div>
-      <h1 className="sr-only">Settings</h1>
-      <div className="columns-1 gap-x-12 sm:columns-2 xl:columns-3">
+      <PageHeader title="Settings" />
+      <div className="grid items-start gap-3 xl:grid-cols-2">
         {groups.map((g) => (
-          <section key={g.name} className="mb-8 break-inside-avoid">
-            <h2 className="mb-1 px-3 text-[15px] font-semibold text-cx-text">{g.name}</h2>
-            <ul>
+          <Section key={g.name} title={g.name}>
+            <ul className="grid gap-1 sm:grid-cols-2">
               {g.pages.map((p) => (
-                <li key={p.href}><Link href={p.href} className="block rounded-[9px] px-3 py-2 text-[14px] text-cx-text-2 hover:bg-[#f3f4f6] hover:text-cx-text">{p.label}</Link></li>
+                <li key={p.href}><Link href={p.href} className="-mx-2 flex min-h-[54px] items-center gap-3.5 rounded-lg px-2 text-[14px] hover:bg-cx-hover"><Pic name={picOf(p.href)} size={38} />{p.label}</Link></li>
               ))}
             </ul>
-          </section>
+          </Section>
         ))}
       </div>
     </div>

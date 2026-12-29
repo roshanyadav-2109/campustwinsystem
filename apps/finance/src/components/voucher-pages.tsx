@@ -2,11 +2,19 @@ import Link from "next/link";
 import { requireBooks, requireWriter } from "@/lib/context";
 import { formChoices, openDocs, type Kind } from "@/lib/data";
 import { todayIST, fmtDate, amt, KIND_PATH } from "@/lib/format";
-import { PageHeader, Section, Empty, Table, td, inputBase, btnPrimary, btnGhost, linkCls, Status } from "@/components/ui";
+import { PageHeader, Section, Empty, Table, td, btnPrimary, btnGhost, linkCls, Status } from "@/components/ui";
 import { VoucherForm, type Initial } from "@/components/voucher-form";
 import { loose } from "@/lib/loose";
 import { saveDraft, postMany } from "@/app/(app)/actions";
 import { ActionForm, Submit } from "@/components/action-form";
+import { Pic } from "@/components/pic";
+import { Person } from "@/components/people";
+import { Chip, tdHide } from "@/components/ui";
+import type { PicName } from "@/lib/pictures";
+import { Icon } from "@/components/icons";
+import { Filters } from "@/components/filters";
+import { onPhone } from "@/phone/on-phone";
+import { PhoneVouchers } from "@/phone/vouchers";
 import { SelectAll } from "@/components/select-all";
 import { dimensions } from "@/lib/ledger";
 
@@ -17,6 +25,7 @@ const TITLE: Record<Kind, { list: string; one: string; sub: string }> = {
   payment: { list: "Payments", one: "payment", sub: "" },
   journal: { list: "Journal entries", one: "journal entry", sub: "Adjustments and transfers" },
 };
+const PICTURE: Record<Kind, PicName> = { sales_invoice: "receipt", purchase_bill: "calculator", receipt: "in", payment: "out", journal: "books" };
 const PAGE = 50;
 
 export async function VoucherList({ kind, searchParams }: { kind: Kind; searchParams: Promise<{ status?: string; q?: string; page?: string; show?: string }> }) {
@@ -42,44 +51,24 @@ export async function VoucherList({ kind, searchParams }: { kind: Kind; searchPa
   const total = count ?? 0;
   const link = (p: number) => `${base}?${new URLSearchParams({ ...(status !== "all" && { status }), ...(q && { q }), page: String(p) })}`;
 
-  return (
-    <div>
-      <PageHeader title={overdueOnly ? "Overdue invoices" : t.list} sub={t.sub}>
+  const kindColour = kind === "receipt" ? "text-[#0b8a3e]" : kind === "payment" ? "text-cx-bad" : "";
+  const top = (
+    <>
+      <PageHeader title={overdueOnly ? "Late invoices" : t.list}>
         {canWrite && <Link href={`${base}/new`} className={btnPrimary}>New {t.one}</Link>}
       </PageHeader>
-      <form className="mb-3 flex flex-wrap items-center gap-2">
+      <Filters action={base}>
         <label htmlFor="q" className="sr-only">Search</label>
-        <input id="q" name="q" defaultValue={q} placeholder="Number or reference" className={`${inputBase} w-56`} />
+        <input id="q" name="q" defaultValue={q} placeholder="Number or reference" className="filter-grey h-10 w-64 rounded-lg px-3.5 text-[13.5px] outline-none max-sm:min-w-0 max-sm:flex-1" />
         <label htmlFor="status" className="sr-only">Status</label>
-        <select id="status" name="status" defaultValue={status} className={`${inputBase} w-auto`}>
+        <select id="status" name="status" defaultValue={status} className="filter-grey h-10 w-auto shrink-0 rounded-lg px-3 text-[13.5px] outline-none">
           <option value="all">All</option><option value="draft">Drafts</option><option value="posted">Posted</option><option value="cancelled">Cancelled</option>
         </select>
-        <button className={btnGhost}>Show</button>
-      </form>
-      {bulk && <BulkPostBar />}
-      <Section flush>
-        {rows?.length ? (
-          <Table head={[{ label: "Number" }, { label: kind === "journal" ? "Note" : "With" }, { label: "Date" }, ...(due.size || kind === "sales_invoice" || kind === "purchase_bill" ? [{ label: "Still due", right: true }] : []), { label: "Amount", right: true }]}>
-            {rows.map((v) => {
-              const left = due.get(v.id);
-              const late = left && v.due_date && v.due_date < today;
-              return (
-                <tr key={v.id}>
-                  <td className={td}>
-                    {bulk && <input type="checkbox" name="pick" value={v.id} form="bulk-post" aria-label={`Tick draft ${v.id}`} className="mr-2.5 h-4 w-4 align-middle" />}
-                    <Link href={`/v/${v.id}`} className={linkCls}>{v.number ?? "Draft"}</Link>
-                    {v.status === "cancelled" && <span className="ml-2 text-[12px] text-cx-muted">cancelled</span>}
-                  </td>
-                  <td className={td}>{(v.party as unknown as { name: string } | null)?.name ?? v.reference ?? ""}</td>
-                  <td className={td}>{fmtDate(v.date)}{late && <div><Status tone="warn">due {fmtDate(v.due_date)}</Status></div>}</td>
-                  {(kind === "sales_invoice" || kind === "purchase_bill") && <td className={`${td} text-right tabular-nums`}>{left ? amt(left) : v.status === "posted" ? "Paid" : ""}</td>}
-                  <td className={`${td} text-right tabular-nums`}>{v.status === "draft" && kind !== "receipt" && kind !== "payment" ? "" : amt(v.total ?? v.amount)}</td>
-                </tr>
-              );
-            })}
-          </Table>
-        ) : <Empty>{q || status !== "all" || overdueOnly ? "Nothing matches." : `No ${t.list.toLowerCase()}.`}</Empty>}
-        {total > PAGE && (
+        <button aria-label="Search" className="filter-grey flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"><Icon name="search" size={17} /></button>
+      </Filters>
+    </>
+  );
+  const pager = total > PAGE && (
           <div className="flex items-center justify-between border-t border-cx-line px-5 py-2.5 text-[13px] text-cx-muted">
             <span>{(page - 1) * PAGE + 1} to {Math.min(page * PAGE, total)} of {total}</span>
             <span className="flex gap-2">
@@ -87,7 +76,40 @@ export async function VoucherList({ kind, searchParams }: { kind: Kind; searchPa
               {page * PAGE < total && <Link href={link(page + 1)} className={btnGhost}>Next</Link>}
             </span>
           </div>
-        )}
+        );
+  const nothing = <Empty pic={PICTURE[kind]}>{q || status !== "all" || overdueOnly ? "Nothing matches" : `No ${t.list.toLowerCase()} yet`}</Empty>;
+  if (await onPhone() && !bulk) return <div>{top}<PhoneVouchers pic={PICTURE[kind]} colour={kindColour} empty={nothing} rows={(rows ?? []).map((v) => ({ id: v.id, name: (v.party as unknown as { name: string } | null)?.name ?? v.reference ?? v.number ?? "Draft", number: v.number ?? "Draft", date: fmtDate(v.date), status: v.status, amount: amt(v.total ?? v.amount), left: due.get(v.id) ?? 0, late: !!(due.get(v.id) && v.due_date && v.due_date < today) }))} />{pager}</div>;
+
+  return (
+    <div>
+      {top}
+      {bulk && <BulkPostBar />}
+      <Section flush>
+        {rows?.length ? (
+          <Table head={[{ label: t.one.charAt(0).toUpperCase() + t.one.slice(1) }, { label: kind === "journal" ? "Note" : "With" }, { label: "Date", hide: true }, ...(kind === "sales_invoice" || kind === "purchase_bill" ? [{ label: "Still to pay", right: true, hide: true }] : []), { label: "Amount", right: true }]}>
+            {rows.map((v) => {
+              const left = due.get(v.id);
+              const late = left && v.due_date && v.due_date < today;
+              const who = (v.party as unknown as { name: string } | null)?.name;
+              return (
+                <tr key={v.id}>
+                  <td className={td}>
+                    <span className="flex items-center gap-3">
+                      {bulk && <input type="checkbox" name="pick" value={v.id} form="bulk-post" aria-label={`Tick draft ${v.id}`} className="h-4 w-4" />}
+                      <Link href={`/v/${v.id}`} className="group/en flex items-center gap-3"><Pic name={PICTURE[kind]} size={34} /><span className="font-medium group-hover/en:text-cx-link">{v.number ?? "Draft"}</span></Link>
+                      {v.status !== "posted" && <Chip tone={v.status === "cancelled" ? "bad" : "warn"}>{v.status === "cancelled" ? "Cancelled" : "Draft"}</Chip>}
+                    </span>
+                  </td>
+                  <td className={td}>{who ? <Person name={who} size={30} /> : v.reference ?? ""}</td>
+                  <td className={tdHide}>{fmtDate(v.date)}</td>
+                  {(kind === "sales_invoice" || kind === "purchase_bill") && <td className={`${tdHide} text-right tabular-nums`}>{left ? <span className="inline-flex items-center gap-2.5">{late && <Chip tone="bad">Late, {fmtDate(v.due_date)}</Chip>}{amt(left)}</span> : v.status === "posted" ? <Chip tone="ok">Paid</Chip> : ""}</td>}
+                  <td className={`${td} text-right text-[14px] font-semibold tabular-nums ${v.status === "posted" ? kindColour : ""}`}>{v.status === "draft" && kind !== "receipt" && kind !== "payment" ? "" : amt(v.total ?? v.amount)}</td>
+                </tr>
+              );
+            })}
+          </Table>
+        ) : nothing}
+        {pager}
       </Section>
     </div>
   );

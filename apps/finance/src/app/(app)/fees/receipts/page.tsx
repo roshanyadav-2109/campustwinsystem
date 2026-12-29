@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { feeCtx, MODES, MODE_LABEL } from "@/lib/fees";
 import { loose } from "@/lib/loose";
-import { amt, fmtDate, todayIST } from "@/lib/format";
+import { amt, rs, fmtDate, todayIST } from "@/lib/format";
 import { GatewayDetailButton, type GwPayment } from "@/components/gateway-payment";
-import { PageHeader, Section, Table, td, Empty, inputBase, btnGhost, linkCls } from "@/components/ui";
+import { Pic } from "@/components/pic";
+import { Person } from "@/components/people";
+import { MODE_PIC, MODE_SHORT } from "@/lib/mode-pic";
+import { PageHeader, Section, Table, Chip, td, tdHide, Empty, inputBase, btnGhost, linkCls } from "@/components/ui";
 
 export const metadata = { title: "Fee receipts" };
 const PAGE = 50;
@@ -41,14 +44,18 @@ export default async function Receipts({ searchParams }: { searchParams: Promise
       </PageHeader>
       <Section flush>
         {rows.length ? (
-          <Table head={[{ label: "Receipt" }, { label: "Date" }, { label: "Student" }, { label: "Mode" }, { label: "Amount", right: true }]}>
+          <Table head={[{ label: "Student" }, { label: "Paid by" }, { label: "Receipt", hide: true }, { label: "Date", hide: true }, { label: "Amount", right: true }]}>
             {rows.map((r) => (
-              <tr key={r.id}><td className={td}><Link href={`/print/receipt/${r.id}`} className={linkCls}>{r.number}</Link>{r.status !== "posted" ? ` (${r.status})` : ""}</td><td className={td}>{fmtDate(r.receipt_date)}</td>
-                <td className={td}>{r.payer.name} <span className="text-cx-faint">{r.payer.admission_no}</span></td><td className={td}>{MODE_LABEL[r.mode]}{r.reference ? `, ${r.reference}` : ""}{paid.has(r.id) && <span className="block text-[12.5px]"><GatewayDetailButton p={paid.get(r.id)!} /></span>}</td>
-                <td className={`${td} text-right tabular-nums`}>{amt(r.amount)}</td></tr>
+              <tr key={r.id}>
+                <td className={td}><Person name={r.payer.name} small={r.payer.admission_no} href={`/print/receipt/${r.id}`} /></td>
+                <td className={td}><span className="flex items-center gap-2.5"><Pic name={MODE_PIC[r.mode] ?? "money"} size={30} /><span className="min-w-0"><span className="block">{MODE_SHORT[r.mode] ?? MODE_LABEL[r.mode]}</span>{r.reference && <span className="block max-w-[200px] truncate text-[12.5px] text-cx-muted">{r.reference}</span>}{paid.has(r.id) && <GatewayDetailButton p={paid.get(r.id)!} />}</span></span></td>
+                <td className={tdHide}><Link href={`/print/receipt/${r.id}`} className={linkCls}>{r.number}</Link>{r.status !== "posted" && <span className="ml-2"><Chip tone="bad">{r.status}</Chip></span>}</td>
+                <td className={tdHide}>{fmtDate(r.receipt_date)}</td>
+                <td className={`${td} text-right text-[14px] font-semibold tabular-nums ${r.status === "posted" ? "text-[#0b8a3e]" : "text-cx-muted line-through"}`}>{rs(r.amount)}</td>
+              </tr>
             ))}
           </Table>
-        ) : <Empty>No receipts in this range.</Empty>}
+        ) : <Empty pic="receipt">No receipts on these dates</Empty>}
       </Section>
       <p className="mt-3 flex items-center gap-3 text-[13px] text-cx-muted">
         <span>Page total, cancelled left out: {amt(total)}</span>

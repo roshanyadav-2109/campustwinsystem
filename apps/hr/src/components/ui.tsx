@@ -1,123 +1,146 @@
-// Server-safe building blocks, in the Eternity console style.
-import { Children, isValidElement } from "react";
-import Link from "next/link";
+// Server-safe building blocks of Eternity HR (redesign, 28 Dec 2026): white, thin grey edges, corners only slightly round.
+import { Icon } from "@/components/icons";
+import { Pic } from "@/components/pic";
+import type { PicName } from "@/lib/pictures";
 
 export const inputBase =
-  "rounded-md border border-cx-line-strong bg-cx-card px-2.5 py-1.5 text-[13.5px] text-cx-text outline-none transition-colors placeholder:text-cx-faint focus:border-cx-text focus:ring-1 focus:ring-cx-text disabled:bg-cx-raised";
+  "edge h-9 rounded-md bg-cx-card px-3 text-[13.5px] text-cx-text outline-none transition-colors placeholder:text-cx-faint focus:ring-2 focus:ring-cx-main/40 disabled:bg-cx-raised [textarea&]:h-auto [textarea&]:py-2";
 // Full-width field for forms; inline filters use inputBase with their own width.
 export const inputCls = "w-full " + inputBase;
-export const labelCls = "mb-1 block text-[12.5px] font-medium text-cx-text-2";
-// The main button (owner, 25 Dec 2026): premium black, not flat: charcoal with a soft white sheen from the top, as YouTube's.
-export const btnPrimary =
-  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[10px] bg-[linear-gradient(180deg,#4a4d54_0%,#25272c_48%,#141518_100%)] px-3.5 text-[13px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),inset_0_-1px_0_rgba(0,0,0,0.4),0_1px_2px_rgba(0,0,0,0.25)] transition-[filter,transform] hover:brightness-125 active:scale-[0.98] disabled:opacity-50";
-export const btnGhost =
-  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[10px] border border-cx-line-strong bg-cx-card px-3.5 text-[13px] font-medium text-cx-text transition-colors hover:bg-cx-raised disabled:opacity-50";
-export const btnDanger =
-  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[10px] border border-cx-line-strong bg-cx-card px-3.5 text-[13px] font-medium text-cx-bad transition-colors hover:bg-cx-raised disabled:opacity-50";
+export const labelCls = "mb-1.5 block text-[13px] font-medium text-cx-text";
+const btn = "inline-flex h-9 shrink-0 cursor-pointer list-none items-center justify-center gap-2 whitespace-nowrap rounded-md px-3.5 text-[13px] font-medium transition-colors disabled:opacity-50 ";
+export const btnPrimary = btn + "btn-fade text-white";
+export const btnGhost = btn + "edge bg-cx-card text-cx-text hover:bg-cx-hover";
+export const btnDanger = btn + "edge bg-cx-card text-cx-bad hover:bg-[#fff1f3]";
 export const linkCls = "font-medium text-cx-link hover:underline";
 // Destructive action in a list: quiet until hovered, so rows are not a wall of red.
 export const btnQuiet = "text-[13px] text-cx-muted underline-offset-2 transition-colors hover:text-cx-bad hover:underline disabled:opacity-50";
 
 export function Dot({ tone }: { tone: "ok" | "warn" | "bad" | "off" }) {
   const c = { ok: "bg-cx-ok", warn: "bg-cx-warn", bad: "bg-cx-bad", off: "bg-cx-faint" }[tone];
-  return <span aria-hidden className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${c}`} />;
+  return <span aria-hidden className={`inline-block h-2 w-2 shrink-0 rounded-full ${c}`} />;
 }
 
+export type Tone = "ok" | "warn" | "bad" | "off" | "info" | "violet";
+const TONE: Record<Tone, string> = {
+  ok: "bg-[#e1f8ec]", warn: "bg-[#fff0df]", bad: "bg-[#ffe9ed]", off: "bg-[#eff1f5]", info: "bg-[#e9eefe]", violet: "bg-[#f0e8fe]",
+};
+/** A label: the words are always black (owner, 28 Dec 2026), only the soft ground changes. Good has a tick and bad a cross, so colour is never the only sign. */
+export function Chip({ tone, children }: { tone: Tone; children: React.ReactNode }) {
+  return (
+    <span className={`inline-flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-[12.5px] font-medium text-cx-text ${TONE[tone]}`}>
+      {(tone === "ok" || tone === "bad") && <Icon name={tone === "ok" ? "check" : "x"} className={tone === "ok" ? "text-[#0f7f50]" : "text-[#c1223f]"} size={11} />}
+      {children}
+    </span>
+  );
+}
 export function Status({ tone, children }: { tone: "ok" | "warn" | "bad" | "off"; children: React.ReactNode }) {
-  return <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] text-cx-text-2"><Dot tone={tone} />{children}</span>;
+  return <Chip tone={tone}>{children}</Chip>;
 }
 
-export function PageHeader({ title, sub, children, show }: { title: string; sub?: React.ReactNode; children?: React.ReactNode; show?: boolean }) {
-  // No page title or institution name (owner, 25 Dec 2026): the menu and the top bar already say where you are. The title stays
-  // for screen readers; only the page's own buttons show, on the right. `show` keeps a greeting (home) visible.
-  if (show) return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-      <div className="min-w-0">
-        <h1 className="truncate text-[22px] font-semibold leading-8 text-cx-text">{title}</h1>
-        {sub && <p className="mt-0.5 text-[13px] text-cx-muted">{sub}</p>}
+export function PageHeader({ title, sub, back, children }: { show?: boolean; phoneHide?: boolean; title: React.ReactNode; /** a date or a number: at the other end of the title row, NEVER under the title (owner, 28 Dec 2026) */ sub?: React.ReactNode; phoneHideSub?: boolean; back?: { href: string; label: string }; children?: React.ReactNode }) {
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex min-w-0 items-center gap-3">
+        {back && <a href={back.href} aria-label={back.label} title={back.label} className="edge flex h-9 w-9 shrink-0 items-center justify-center rounded-md hover:bg-cx-hover"><Icon name="chevron-left" size={16} /></a>}
+        <div className="min-w-0">
+          <h1 className="truncate text-[20px] font-semibold leading-8 tracking-[-0.02em] text-cx-text sm:text-[24px]">{title}</h1>
+        </div>
       </div>
-      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
-    </div>
-  );
-  return (
-    <div className={children ? "mb-4 flex flex-wrap items-center justify-end gap-2" : "contents"}>
-      <h1 className="sr-only">{title}</h1>
-      {children}
+      {(children || sub) && <div className="flex flex-wrap items-center gap-2.5">{sub && <p className="text-[13.5px] text-cx-text-2">{sub}</p>}{children}</div>}
     </div>
   );
 }
 
-export function Section({ title, desc, right, children, flush }: { title?: string; desc?: string; right?: React.ReactNode; children: React.ReactNode; flush?: boolean }) {
-  // nothing to show yet: one plain line, never an empty box
-  const parts = Children.toArray(children);
-  const nothing = parts.every((c) => isValidElement(c) && c.type === Empty);
-  // a table is never boxed (owner, 25 Dec 2026): a flush section (the one that holds a table or list) is its title and the
-  // table on the page, the table drawing its own outer border
-  if (flush || nothing) return (
-    <section className="min-w-0">
-      {title && (
-        <div className="mb-3 flex items-end justify-between gap-4">
-          <div className="min-w-0">
-            <h2 className="text-[16px] font-semibold leading-6 text-cx-text">{title}</h2>
-            {desc && <p className="mt-0.5 text-[13px] text-cx-muted">{desc}</p>}
-          </div>
-          {right && <div className="flex shrink-0 items-center gap-2">{right}</div>}
-        </div>
-      )}
-      {children}
-    </section>
-  );
+export function Section({ title, desc, right, children, flush, className = "" }: { title?: React.ReactNode; desc?: string; phoneHide?: boolean; right?: React.ReactNode; children: React.ReactNode; flush?: boolean; className?: string }) {
   return (
-    <section className="overflow-hidden rounded-[4px] border border-cx-line bg-cx-card">
-      {title && (
-        <div className="flex items-center justify-between gap-4 border-b border-cx-line px-5 py-3.5">
+    <section className={`edge min-w-0 rounded-xl bg-cx-card ${className}`}>
+      {(title || right) && (
+        <div className={`flex min-h-[60px] flex-wrap items-center justify-between gap-3 px-5 pt-4 ${flush ? "pb-2.5" : "pb-1"}`}>
           <div className="min-w-0">
-            <h2 className="text-[16px] font-semibold leading-6 text-cx-text">{title}</h2>
-            {desc && <p className={`mt-0.5 text-[13px] text-cx-muted${desc.length > 60 ? " hidden sm:block" : ""}`}>{desc}</p>}
+            {title && <h2 className="text-[16px] font-semibold leading-6 tracking-[-0.01em] text-cx-text">{title}</h2>}
+            {desc && <p className="text-[13px] text-cx-muted">{desc}</p>}
           </div>
-          {right && <div className="flex shrink-0 items-center gap-2">{right}</div>}
+          {right && <div className="flex shrink-0 items-center gap-2.5 text-[13.5px]">{right}</div>}
         </div>
       )}
-      <div className="p-5">{children}</div>
+      <div className={flush ? (title || right ? "pb-1" : "pb-1 pt-3.5") : "sec-pad " + ( title || right ? "px-5 pb-5 pt-1.5" : "p-5")}>{children}</div>
     </section>
   );
 }
 
-export function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="py-1.5 text-[14px] text-cx-muted">{children}</p>;
+export function Empty({ children, action, pic = "search" }: { children: React.ReactNode; action?: React.ReactNode; pic?: PicName }) {
+  return (
+    <div className="flex flex-col items-center gap-3 px-5 py-14 text-center">
+      <Pic name={pic} size={72} />
+      <p className="text-[13.5px] text-cx-text-2">{children}</p>
+      {action}
+    </div>
+  );
 }
 
-// With `href` the whole tile opens the list behind the number.
-export function Kpi({ label, value, sub, href }: { label: string; value: string | number; sub?: string; href?: string }) {
+/** One number: its name, the number, and at most one small line; the picture says what it is before it is read. */
+export function Kpi({ label, value, sub, pic, href, children }: { label: string; value: React.ReactNode; sub?: React.ReactNode; pic?: PicName; href?: string; children?: React.ReactNode }) {
   const body = (
     <>
-      <p className="text-[12.5px] text-cx-muted">{label}</p>
-      <p className="mt-1 text-[24px] font-semibold leading-8 tabular-nums text-cx-text">{value}</p>
-      {sub && <p className="text-[12px] text-cx-faint">{sub}</p>}
+      <span className="flex items-start justify-between gap-3">
+        <span className="min-w-0"><span className="block text-[15px] leading-5 text-cx-text max-sm:text-[14px]">{label}</span><span className="mt-0.5 block text-[23px] font-bold leading-8 tracking-[-0.02em] tabular-nums text-cx-text">{value}</span></span>
+        {pic && <Pic name={pic} size={46} className="max-sm:!h-9 max-sm:!w-9" />}
+      </span>
+      {sub && <span className="mt-0.5 block text-[13px] text-cx-text-2">{sub}</span>}
+      {children && <span className="mt-3 block">{children}</span>}
     </>
   );
-  return href
-    ? <Link href={href} className="block bg-cx-card px-5 py-4 transition-colors hover:bg-cx-raised">{body}</Link>
-    : <div className="bg-cx-card px-5 py-4">{body}</div>;
+  const cls = "edge relative block min-w-0 overflow-hidden rounded-xl bg-cx-card px-5 py-4 max-sm:px-3.5";
+  return href ? <a href={href} className={`${cls} transition-colors hover:border-cx-main`}>{body}</a> : <div className={cls}>{body}</div>;
 }
-export const kpiStrip =
-  "mb-4 grid gap-px overflow-hidden rounded-lg border border-cx-line bg-cx-line [grid-template-columns:repeat(auto-fit,minmax(160px,1fr))]";
+/** Every number is its own card with a gap (owner, 28 Dec 2026), never one strip cut by lines. */
+export const kpiStrip = "mb-4 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(210px,1fr))]";
 
-// Plain table: header row, hairline rows, first and last cells padded to the card edge.
-export function Table({ head, children }: { head: { label: string; right?: boolean }[]; children: React.ReactNode }) {
+// A list: soft heading band, tall rows, light lines. `hide` drops a column on phones so nothing runs off the side.
+export type Head = { label: React.ReactNode; right?: boolean; hide?: boolean; width?: string };
+export function Table({ head, children, min }: { head: Head[]; children: React.ReactNode; min?: number }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-[13.5px]">
+    <div className="tbl overflow-x-auto px-3 pb-1.5 sm:px-5">
+      <table className="w-full text-[13px]" style={min ? { minWidth: min } : undefined}>
         <thead>
-          <tr className="border-b border-cx-line text-left">
-            {head.map((h) => (
-              <th key={h.label} scope="col" className={`whitespace-nowrap px-3 py-2.5 text-[12.5px] font-medium text-cx-muted first:pl-5 last:pr-5 ${h.right ? "text-right" : ""}`}>{h.label}</th>
+          <tr className="bg-[#f3f6fc] text-left">
+            {head.map((h, i) => (
+              <th key={i} scope="col" style={h.width ? { width: h.width } : undefined} className={`h-10 whitespace-nowrap px-3 text-[12.5px] font-semibold text-cx-text first:rounded-l-md first:pl-4 last:rounded-r-md last:pr-4 ${h.right ? "text-right" : ""} ${h.hide ? "hidden md:table-cell" : ""}`}>{h.label}</th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-cx-line">{children}</tbody>
+        <tbody className="text-cx-text divide-y divide-cx-line [&>tr:hover]:bg-[#f8faff]">{children}</tbody>
       </table>
     </div>
   );
 }
-export const td = "px-3 py-2.5 align-middle text-cx-text-2 first:pl-5 last:pr-5";
+export const td = "h-[52px] px-3 py-2 align-middle first:pl-4 last:pr-4";
+/** the cell of a column with `hide` */
+export const tdHide = td + " hidden md:table-cell";
+
+/** Facts about one thing: name on the left, value on the right. */
+export function Facts({ rows }: { rows: [React.ReactNode, React.ReactNode][] }) {
+  return (
+    <dl className="divide-y divide-cx-line text-[13.5px]">
+      {rows.map(([k, v], i) => <div key={i} className="flex items-start justify-between gap-5 py-2.5 first:pt-0 last:pb-0"><dt className="shrink-0 text-cx-text-2">{k}</dt><dd className="min-w-0 break-words text-right font-medium text-cx-text">{v}</dd></div>)}
+    </dl>
+  );
+}
+
+/** How far along something is: 3 of 5. */
+export function Meter({ value, of, label }: { value: number; of: number; label?: string }) {
+  const p = of > 0 ? Math.min(100, Math.round((value / of) * 100)) : 0;
+  return (
+    <span className="flex items-center gap-3 text-[13px] tabular-nums">
+      <span role="img" aria-label={label ?? `${value} of ${of}`} className="h-[8px] min-w-[60px] flex-1 overflow-hidden rounded-full bg-[#dfe9ff]"><span className={`block h-full rounded-full ${p >= 100 ? "bg-[#16a765]" : "bg-cx-main"}`} style={{ width: `${p}%` }} /></span>
+      <span className="font-semibold">{value.toLocaleString("en-IN")}<span className="font-normal text-cx-muted">/{of.toLocaleString("en-IN")}</span></span>
+    </span>
+  );
+}
+
+// Line tables (invoice, bill and journal lines): a table on wider screens, one stacked card per line on a phone.
+export const lineWrap = "edge rounded-lg sm:overflow-x-auto";
+export const lineHead = "max-sm:hidden";
+export const lineRow = "max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-3 max-sm:gap-y-2 max-sm:p-3";
+export const lineCell = "px-2 py-1.5 max-sm:p-0 max-sm:before:mb-0.5 max-sm:before:block max-sm:before:text-[12px] max-sm:before:text-cx-muted max-sm:before:content-[attr(data-label)]";

@@ -1,33 +1,30 @@
-import Link from "next/link";
 import { getCtx } from "@/lib/context";
-import { loose } from "@/lib/loose";
 import { todayIST } from "@/lib/format";
 import { monthLabel, RUN_STATUS } from "@/lib/payroll";
 import { Area, Ring, GREEN } from "@/components/charts";
+import { Kpi, Section, Chip, Empty } from "@/components/ui";
+import { Pic } from "@/components/pic";
+import { Key } from "@/components/split";
+import type { PicName } from "@/lib/pictures";
 
-type D = {
+export type HrFigures = {
   headcount: number; joined_30: number; left_30: number; on_leave_today: number;
   pending_approvals?: number; probation_30?: number; docs_30?: number; docs_expired?: number; birthdays_7?: number;
   latest_run?: { month: string; status: string; employees: number } | null;
 };
+const LEAVE = "#f7b844", OUT = "#ef4a5f";
 
-const SHADES = ["#3d7bfa", "#6d9bfb", "#9dbcfd", "#c6d8fe", "#e1ebff", "#aab2bf"];
-
-// People at a glance for HR roles (and the owner, with fewer figures): graphs first, few words (owner, 25 Dec 2026).
-// Counts only, no salary figures. Renders nothing for everyone else.
-export async function HrDashboard({ checkedIn }: { checkedIn?: number }) {
+// People at a glance for HR roles (and the owner, with fewer figures): pictures and graphs first, few words (owner, 25 and 29 Dec 2026).
+// Counts only, no salary figures.
+export async function HrDashboard({ d, checkedIn }: { d: HrFigures; /** counted by the database: the list below is cut at a limit in a big institution */ checkedIn?: number }) {
   const ctx = await getCtx();
-  if (!ctx.roles.some((r) => ["owner", "hr_head", "hr_exec"].includes(r))) return null;
   const today = todayIST();
-  const from = (() => { const d = new Date(`${today}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - 13); return d.toISOString().slice(0, 10); })();
-  const [dash, attQ, empQ, depQ] = await Promise.all([
-    loose(ctx.db).rpc("home_dashboard", { p_org: ctx.org.id }),
+  const from = (() => { const x = new Date(`${today}T00:00:00Z`); x.setUTCDate(x.getUTCDate() - 13); return x.toISOString().slice(0, 10); })();
+  const [attQ, empQ, depQ] = await Promise.all([
     ctx.db.from("attendance").select("day").eq("org_id", ctx.org.id).gte("day", from).lte("day", today).in("status", ["present", "half_day"]).limit(20000),
     ctx.db.from("employee").select("department_id").eq("org_id", ctx.org.id).neq("status", "left").limit(20000),
     ctx.db.from("department").select("id, name").eq("org_id", ctx.org.id),
   ]);
-  const d = dash.data as D | null;
-  if (!d) return null;
   const hr = d.pending_approvals !== undefined;
   const staffList = ctx.isAdmin || ctx.isManager;
 
@@ -47,74 +44,61 @@ export async function HrDashboard({ checkedIn }: { checkedIn?: number }) {
   const top = deps.slice(0, 5);
   if (deps.length > 5) top.push(["Others", deps.slice(5).reduce((s, x) => s + x[1], 0)]);
   const depMax = Math.max(1, ...top.map((x) => x[1]));
-
-  const Card = ({ title, href, className = "", children }: { title?: string; href?: string; className?: string; children: React.ReactNode }) => (
-    <section className={`rounded-[14px] bg-[#f4f5f7] p-5 ${className}`}>
-      {/* only the title on its row (owner, 25 Dec 2026); where it leads, the title is the link */}
-      {title && <h2 className="mb-4 text-[15px] font-semibold">{href ? <Link href={href} className="hover:underline">{title}</Link> : title}</h2>}
-      {children}
-    </section>
-  );
-  const Fig = ({ label, value, foot, href }: { label: string; value: React.ReactNode; foot?: React.ReactNode; href?: string }) => {
-    const body = (
-      <section className="h-full rounded-[14px] bg-[#f4f5f7] p-5 transition-colors hover:bg-[#eceef1]">
-        <p className="text-[13px] text-cx-muted">{label}</p>
-        <p className="mt-2 text-[26px] font-semibold leading-8 tracking-[-0.02em] tabular-nums">{value}</p>
-        {foot && <p className="mt-2 text-[12.5px] text-cx-muted">{foot}</p>}
-      </section>
-    );
-    return href ? <Link href={href} className="block">{body}</Link> : body;
-  };
+  const away = d.on_leave_today, notIn = Math.max(0, d.headcount - present - away);
+  const soon: { label: string; n: number; pic: PicName; href?: string; bad?: number }[] = hr ? [
+    { label: "Birthdays", n: d.birthdays_7 ?? 0, pic: "cake" },
+    { label: "Probation ending", n: d.probation_30 ?? 0, pic: "clock", href: ctx.isAdmin ? "/probation" : undefined },
+    { label: "Papers expiring", n: d.docs_30 ?? 0, pic: "bell", href: "/documents/expiring", bad: d.docs_expired },
+  ] : [];
 
   return (
-    <section aria-label="People at a glance" className="mb-4 space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Fig label="People" value={d.headcount} href={staffList ? "/employees" : undefined}
-          foot={<><span className="font-medium text-[#0b8a3e]">+{d.joined_30}</span> joined, <span className="font-medium text-cx-bad">−{d.left_30}</span> left in 30 days</>} />
-        <Fig label="On leave today" value={d.on_leave_today} href={staffList || ctx.employeeId ? "/leave/team" : undefined} />
-        {hr ? <Fig label="Waiting for approval" value={d.pending_approvals ?? 0} href={staffList || ctx.canDecide ? "/approvals" : undefined} />
-          : <Fig label="Checked in today" value={present} href="/register" />}
-        {d.latest_run ? <Fig label="Salary" value={monthLabel(d.latest_run.month)} foot={RUN_STATUS[d.latest_run.status] ?? d.latest_run.status} href={ctx.canSeePay || ctx.isOwner ? "/payroll" : undefined} />
-          : <Fig label="Birthdays this week" value={d.birthdays_7 ?? 0} />}
+    <section aria-label="People at a glance" className="mb-3 space-y-3">
+      <div className="grid grid-cols-2 gap-3 max-sm:gap-2 xl:grid-cols-4">
+        <Kpi label="Staff" value={d.headcount} pic="people" href={staffList ? "/employees" : undefined}>
+          <span className="flex flex-wrap gap-x-3 text-[13px]"><span className="text-[#0b8a3e]">{d.joined_30} joined</span><span className={d.left_30 ? "text-cx-bad" : "text-cx-text-2"}>{d.left_30} left</span></span>
+        </Kpi>
+        <Kpi label="On leave" value={away} pic="leave" href={staffList || ctx.employeeId ? "/leave/team" : undefined}><span className="text-[13px] text-cx-text-2">today</span></Kpi>
+        {hr ? <Kpi label="To approve" value={d.pending_approvals ?? 0} pic="approve" href={staffList || ctx.canDecide ? "/approvals" : undefined}><span className={`text-[13px] ${d.pending_approvals ? "text-cx-bad" : "text-[#0b8a3e]"}`}>{d.pending_approvals ? "Waiting for you" : "All done"}</span></Kpi>
+          : <Kpi label="Birthdays this week" value={d.birthdays_7 ?? 0} pic="cake" />}
+        {d.latest_run ? <Kpi label="Salary" value={<span className="text-[19px] max-sm:block max-sm:text-[16px] max-sm:leading-6">{monthLabel(d.latest_run.month)}</span>} pic="money" href={ctx.canSeePay || ctx.isOwner ? "/payroll" : undefined}>
+          <Chip tone={d.latest_run.status === "paid" ? "ok" : d.latest_run.status === "reversed" ? "bad" : "warn"}>{RUN_STATUS[d.latest_run.status] ?? d.latest_run.status}</Chip></Kpi>
+          : <Kpi label="Salary" value="N/A" pic="money" href={ctx.canSeePay || ctx.isOwner ? "/payroll" : undefined} />}
       </div>
 
-      <div className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)]">
-        <Card title="In today" href="/register">
-          <div className="flex items-center gap-5">
-            <Ring pct={presentPct}><span><b className="block text-[22px] font-semibold tabular-nums">{presentPct}%</b><span className="text-[11.5px] text-cx-muted">{present}/{d.headcount}</span></span></Ring>
-            <dl className="space-y-2.5 text-[13px]">
-              <div><dt className="text-cx-muted">Checked in</dt><dd className="font-semibold tabular-nums">{present}</dd></div>
-              <div><dt className="text-cx-muted">On leave</dt><dd className="font-semibold tabular-nums">{d.on_leave_today}</dd></div>
-              <div><dt className="text-cx-muted">Not in yet</dt><dd className="font-semibold tabular-nums">{Math.max(0, d.headcount - present - d.on_leave_today)}</dd></div>
-            </dl>
-          </div>
-        </Card>
-        <Card title="Attendance, last 14 days" href="/reports">
-          {days.some((x) => x.v) ? <>
-            <Area points={days} color={GREEN} label={`People checked in each day over the last 14 days, today ${present}`} />
-            <div className="mt-2 flex justify-between text-[11.5px] text-cx-muted"><span>{days[0].label.slice(8)}/{days[0].label.slice(5, 7)}</span><span>Today</span></div>
-          </> : <p className="py-10 text-center text-[14px] text-cx-muted">No attendance in the last 14 days</p>}
-        </Card>
-        <Card title="By department" href={staffList ? "/organisation" : undefined}>
+      <div className="grid items-stretch gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)]">
+        <Section title="In today">
+          <a href="/register" className="flex flex-col items-center gap-5">
+            <Ring pct={presentPct} size={150}><span><b className="block text-[28px] font-bold leading-8 tracking-[-0.02em] tabular-nums">{present}</b><span className="text-[13px] text-cx-text-2">of {d.headcount}</span></span></Ring>
+            <span className="flex w-full flex-wrap justify-center gap-x-4 gap-y-1.5 text-[13px]"><Key ink={GREEN}>In <b className="font-semibold">{present}</b></Key><Key ink={LEAVE}>On leave <b className="font-semibold">{away}</b></Key><Key ink={OUT}>Not in <b className="font-semibold">{notIn}</b></Key></span>
+          </a>
+        </Section>
+        <Section title="Attendance, last 14 days">
+          {days.some((x) => x.v) ? <a href="/register/month" className="block">
+            <Area points={days} color={GREEN} height={190} label={`People checked in each day over the last 14 days, today ${present}`} />
+            <span className="mt-2 flex justify-between text-[12.5px] text-cx-text-2"><span>{days[0].label.slice(8)}/{days[0].label.slice(5, 7)}</span><span>Today</span></span>
+          </a> : <Empty pic="clock">Nobody has checked in yet</Empty>}
+        </Section>
+        <Section title="Departments">
           {top.length ? (
-            <ul className="space-y-3">
-              {top.map(([n, c], i) => (
+            <ul className="space-y-3.5">
+              {top.map(([n, c]) => (
                 <li key={n}>
-                  <div className="mb-1.5 flex justify-between gap-3 text-[13px]"><span className="truncate">{n}</span><span className="font-medium tabular-nums">{c}</span></div>
-                  <div className="h-2 rounded-full bg-white"><div className="h-2 rounded-full" style={{ width: `${(c / depMax) * 100}%`, background: SHADES[Math.min(i, SHADES.length - 1)] }} /></div>
+                  <span className="mb-1.5 flex justify-between gap-3 text-[13.5px]"><span className="truncate">{n}</span><b className="font-semibold tabular-nums">{c}</b></span>
+                  <span className="block h-2 rounded-full bg-[#e9effd]"><span className="block h-2 rounded-full bg-cx-main" style={{ width: `${(c / depMax) * 100}%` }} /></span>
                 </li>
               ))}
             </ul>
-          ) : <p className="text-[14px] text-cx-muted">No people yet</p>}
-        </Card>
+          ) : <Empty pic="people">No staff yet</Empty>}
+        </Section>
       </div>
 
-      {hr && (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Fig label="Probation ending in 30 days" value={d.probation_30 ?? 0} />
-          <Fig label="Documents expiring in 30 days" value={d.docs_30 ?? 0} href="/documents/expiring" foot={d.docs_expired ? <span className="font-medium text-cx-bad">{d.docs_expired} expired</span> : undefined} />
-          <Fig label="Birthdays this week" value={d.birthdays_7 ?? 0} />
-          {checkedIn !== undefined && <Fig label="Checked in today" value={checkedIn} href="/register" />}
+      {soon.length > 0 && (
+        <div className="grid grid-cols-3 gap-3 max-sm:gap-2">
+          {soon.map((x) => {
+            const inside = <><Pic name={x.pic} size={46} /><span className="min-w-0"><b className="block text-[23px] font-bold leading-7 tabular-nums">{x.n}</b><span className="block text-[14px] leading-5 max-sm:text-[13px]">{x.label}</span>{!!x.bad && <span className="block text-[13px] text-cx-bad">{x.bad} expired</span>}</span></>;
+            const cls = "edge flex min-w-0 items-center gap-4 rounded-xl bg-white px-5 py-4 max-sm:flex-col max-sm:gap-2 max-sm:px-2 max-sm:text-center";
+            return x.href ? <a key={x.label} href={x.href} className={`${cls} transition-colors hover:border-cx-main`}>{inside}</a> : <div key={x.label} className={cls}>{inside}</div>;
+          })}
         </div>
       )}
     </section>

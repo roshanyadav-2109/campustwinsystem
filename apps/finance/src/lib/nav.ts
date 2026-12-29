@@ -25,7 +25,7 @@ const counter = inFees(any("owner", "finance_head", "accountant", "cashier"));
 const noBooks = (f: (c: Ctx) => boolean) => (c: Ctx) => !c.books && f(c);
 
 const SCHOLARSHIPS: AreaDef = {
-  id: "scholarships", label: "Scholarships", icon: "library", pages: [
+  id: "scholarships", label: "Scholarships", icon: "students", pages: [
     { href: "/scholarships", label: "Schemes", exact: true, show: fees },
     { href: "/scholarships/applications", label: "Applications", show: fees },
     { href: "/scholarships/payouts", label: "Payouts", show: fees },
@@ -47,7 +47,7 @@ const ASSETS: AreaDef = {
 const SUB: Record<string, AreaDef> = { "/scholarships": SCHOLARSHIPS, "/assets": ASSETS };
 
 const AREAS: AreaDef[] = [
-  { id: "approvals", label: "Approvals", icon: "admins", pages: [
+  { id: "approvals", label: "Approvals", icon: "approve", pages: [
     { href: "/approvals", label: "Approvals", show: (c) => ((c.setUp && c.books) || c.feesReady) && c.hasAny(["approver", "finance_head", "accountant", "owner"]) },   // fee approvals need it without books too
     { href: "/fees/proofs", label: "Payment proofs", show: fees },
     { href: "/fees/concession-approvals", label: "Concession approvals", show: fees },
@@ -72,12 +72,12 @@ const AREAS: AreaDef[] = [
     { href: "/scholarships", label: "Scholarships", show: (c) => c.books && fees(c) },
   ] },
   { ...SCHOLARSHIPS, pages: SCHOLARSHIPS.pages.map((p) => ({ ...p, show: noBooks(fees) })) },   // Finance Basic: a line of its own
-  { id: "receipts", label: "Receipts", icon: "admissions", pages: [
+  { id: "receipts", label: "Receipts", icon: "money-in", pages: [
     { href: "/receipts", label: "Receipts", show: books },
     { href: "/invoices", label: "Invoices", show: read },
     { href: "/bank/links", label: "Payment links", show: write },
   ] },
-  { id: "payments", label: "Payments", icon: "sign-out", pages: [
+  { id: "payments", label: "Payments", icon: "money-out", pages: [
     { href: "/payments", label: "Payments", show: books },
     { href: "/bills", label: "Bills", show: read },
     { href: "/purchase-bills", label: "Purchase orders", show: all },   // Finance Basic has it too
@@ -92,7 +92,7 @@ const AREAS: AreaDef[] = [
     { href: "/bank/cheques", label: "Print cheques", show: write },
     { href: "/pdc", label: "Post-dated cheques", show: read },
   ] },
-  { id: "accounts", label: "Accounts", icon: "library", pages: [
+  { id: "accounts", label: "Accounts", icon: "books", pages: [
     { href: "/journal", label: "Journal entries", show: books },
     { href: "/contra", label: "Contra", show: write },
     { href: "/notes", label: "Credit and debit notes", show: read },
@@ -108,7 +108,7 @@ const AREAS: AreaDef[] = [
     { href: "/forex", label: "Foreign currency", show: read },
     { href: "/cost-categories", label: "Cost categories", show: read },
   ] },
-  { id: "tax", label: "Tax", icon: "classes", pages: [
+  { id: "tax", label: "Tax", icon: "percent", pages: [
     { href: "/gst", label: "GST returns", exact: true, show: read },
     { href: "/gst/reconcile", label: "Match GSTR-2B", show: read },
     { href: "/tds", label: "TDS deducted", exact: true, show: read },
@@ -189,13 +189,13 @@ export const SETTINGS: SettingsGroup[] = [
 // Two people with a short, flat menu and no tabs. The cashier: the counter only.
 const CASHIER: (NavPage & { icon: IconName })[] = [
   { href: "/fees", label: "Home", icon: "home", exact: true, show: counter },
-  { href: "/fees/collect", label: "Collect fees", icon: "fees", show: counter },
-  { href: "/fees/receipts", label: "My receipts", icon: "admissions", show: counter },
+  { href: "/fees/collect", label: "Collect fees", icon: "money-in", show: counter },
+  { href: "/fees/receipts", label: "My receipts", icon: "fees", show: counter },
   { href: "/fees/payers", label: "Students", icon: "students", show: counter },
-  { href: "/fees/proofs", label: "Payment proofs", icon: "admins", show: counter },
-  { href: "/fees/adjustments", label: "Refunds and waivers", icon: "exams", show: counter },
-  { href: "/fees/day-close", label: "Day close", icon: "access", show: counter },
-  { href: "/bank/links", label: "Payment links", icon: "institution", show: (c) => (c.books ? c.setUp : c.feesReady) && c.isCashier },
+  { href: "/fees/proofs", label: "Payment proofs", icon: "approve", show: counter },
+  { href: "/fees/adjustments", label: "Refunds and waivers", icon: "money-out", show: counter },
+  { href: "/fees/day-close", label: "Day close", icon: "clock", show: counter },
+  { href: "/bank/links", label: "Payment links", icon: "wallet", show: (c) => (c.books ? c.setUp : c.feesReady) && c.isCashier },
 ];
 // The IT coordinator with no Finance role (0973): settings and fixes, never data.
 const IT_ONLY: (NavPage & { icon: IconName })[] = [
@@ -211,11 +211,11 @@ const IT_ONLY: (NavPage & { icon: IconName })[] = [
 ];
 
 // What the browser gets: plain data for one person. `tabs` holds every page of the area (one page: no tab row).
-export type MenuTab = { href: string; label: string; exact?: boolean };
+export type MenuTab = { href: string; label: string; exact?: boolean; ed?: true };
 export type MenuArea = { id: string; label: string; icon: IconName; href: string; tabs: MenuTab[]; sub?: { label: string; href: string; tabs: MenuTab[] }[] };
 export type FeeEd = { campuses: number; higher_ed: boolean } | null;
 
-const plain = (p: NavPage): MenuTab => ({ href: p.href, label: p.label, ...(p.exact && { exact: true }) });
+const plain = (p: NavPage): MenuTab => ({ href: p.href, label: p.label, ...(p.exact && { exact: true }), ...(p.ed && { ed: true as const }) });
 const edOk = (p: NavPage, ed: FeeEd | undefined) => !p.ed || ed === undefined || (!!ed && (p.ed === "higher_ed" ? ed.higher_ed : ed.campuses > 0));
 
 export const settingsFor = (c: Ctx, ed: FeeEd): SettingsGroup[] =>

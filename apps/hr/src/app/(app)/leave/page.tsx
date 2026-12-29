@@ -4,6 +4,12 @@ import { todayIST, fmtDate, fmtDays, LEAVE_STATUS_LABEL } from "@/lib/format";
 import { fmtN } from "@/lib/time";
 import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { LeaveCards } from "@/components/leave-cards";
+import { Panel } from "@/components/panel";
+import { Icon } from "@/components/icons";
+import { Pic } from "@/components/pic";
+import { Avatar } from "@/components/people/avatar";
+import { leavePic } from "@/lib/leave-pic";
 import { applyLeave, cancelLeave } from "../actions";
 import { shortenLeave } from "../conditions-actions";
 import { requestCompOff, cancelCompOff } from "../time-actions";
@@ -29,6 +35,7 @@ export default async function MyLeave() {
   const allowed = new Set(bal.map((b) => b.leave_type_id));
   const usable = (types.data ?? []).filter((t) => allowed.has(t.id));
   const typeName = new Map((types.data ?? []).map((t) => [t.id, t.name]));
+  const left = new Map(bal.map((b) => [b.leave_type_id, b.remaining]));
   const hasComp = (types.data ?? []).some((t) => t.is_comp_off);
   const awayList = away.data ?? [];
   // The type asked for last time comes up first (most people take the same kind of leave again).
@@ -36,26 +43,47 @@ export default async function MyLeave() {
 
   return (
     <div>
-      <PageHeader title="My leave" />
+      <PageHeader title="My leave">
+        {usable.length > 0 && <Panel button={<><Icon name="plus" size={16} />Apply for leave</>} title="Apply for leave" className={btnPrimary}>
+            <ActionForm action={applyLeave} reset className="space-y-3">
+              <fieldset>
+                <legend className={labelCls}>Which leave?<span className="text-cx-bad" aria-hidden="true"> *</span></legend>
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                  {usable.map((t) => (
+                    <label key={t.id} className="flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border border-cx-edge bg-white px-2 py-3 text-center text-[13.5px] hover:bg-cx-hover has-[:checked]:border-cx-main has-[:checked]:bg-cx-sel has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-cx-main/40">
+                      <input type="radio" name="leave_type_id" value={t.id} required defaultChecked={t.id === lastType} className="sr-only" />
+                      <Pic name={leavePic(t.name)} size={44} />{t.name}<span className="text-[12.5px] text-cx-text-2">{t.is_paid ? `${fmtN(left.get(t.id))} left` : "Unpaid"}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="from_date" className={labelCls}>First day</label>
+                  <input id="from_date" name="from_date" type="date" required className={inputCls} min={`${Number(today.slice(0, 4)) - 1}-01-01`} />
+                </div>
+                <div>
+                  <label htmlFor="to_date" className={labelCls}>Last day </label>
+                  <input required id="to_date" name="to_date" type="date" className={inputCls} min={`${Number(today.slice(0, 4)) - 1}-01-01`} />
+                </div>
+              </div>
+              <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2">
+                <input type="checkbox" name="half_day" className="h-4 w-4 accent-cx-text" /> Half day (one date only)
+              </label>
+              <div>
+                <label htmlFor="reason" className={labelCls}>Reason</label>
+                <textarea id="reason" name="reason" required maxLength={500} rows={2} className={inputCls} />
+              </div>
+              <p className="text-[12.5px] text-cx-muted">Holidays and week-offs in between usually do not count.</p>
+              <Submit className={btnPrimary} pending="Sending">Send for approval</Submit>
+            </ActionForm>
+        </Panel>}
+      </PageHeader>
 
-      <div className="mb-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="space-y-4">
-          <Section title="Balance" flush>
-            {bal.length ? (
-              <Table head={[{ label: "Leave type" }, { label: "This year", right: true }, { label: "Used", right: true }, { label: "Left", right: true }]}>
-                {bal.map((b) => (
-                  <tr key={b.leave_type_id}>
-                    <td className={td}><span className="font-medium text-cx-text">{b.name}</span> <span className="text-cx-faint">{b.code}</span>{!b.is_paid && <div className="text-[12.5px] text-cx-muted">Unpaid</div>}</td>
-                    <td className={`${td} text-right tabular-nums`}>{b.is_paid ? fmtN(b.credited) : ""}</td>
-                    <td className={`${td} text-right tabular-nums`}>{fmtN(b.used)}</td>
-                    <td className={`${td} text-right tabular-nums font-medium text-cx-text`}>{b.is_paid ? fmtDays(Number(b.remaining)) : ""}</td>
-                  </tr>
-                ))}
-              </Table>
-            ) : <Empty>You have no leave types yet. Ask HR.</Empty>}
-          </Section>
+      {bal.length ? <LeaveCards items={bal} /> : <section className="edge rounded-xl"><Empty pic="leave">No leave types yet. Ask HR.</Empty></section>}
 
-          {hasComp && (
+      <div className={`my-3 grid items-start gap-3 ${hasComp && awayList.length ? "lg:grid-cols-[minmax(0,1fr)_380px]" : ""}`}>
+        {hasComp && (
             <Section title="Comp-off" desc="Worked on a holiday or week-off? Ask for a day off." flush>
               <div className="p-5">
                 <ActionForm action={requestCompOff} reset className="grid gap-3 sm:grid-cols-[150px_110px_minmax(0,1fr)_auto] sm:items-end">
@@ -82,53 +110,19 @@ export default async function MyLeave() {
               ) : null}
             </Section>
           )}
-        </div>
-
-        <div className="space-y-4">
-          <Section title="Apply for leave">
-            <ActionForm action={applyLeave} reset className="space-y-3">
-              <div>
-                <label htmlFor="leave_type_id" className={labelCls}>Leave type</label>
-                <select id="leave_type_id" name="leave_type_id" required className={inputCls} defaultValue={lastType ?? ""}>
-                  <option value="" disabled>Choose</option>
-                  {usable.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                </select>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="from_date" className={labelCls}>First day</label>
-                  <input id="from_date" name="from_date" type="date" required className={inputCls} min={`${Number(today.slice(0, 4)) - 1}-01-01`} />
-                </div>
-                <div>
-                  <label htmlFor="to_date" className={labelCls}>Last day </label>
-                  <input required id="to_date" name="to_date" type="date" className={inputCls} min={`${Number(today.slice(0, 4)) - 1}-01-01`} />
-                </div>
-              </div>
-              <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2">
-                <input type="checkbox" name="half_day" className="h-4 w-4 accent-cx-text" /> Half day (one date only)
-              </label>
-              <div>
-                <label htmlFor="reason" className={labelCls}>Reason</label>
-                <textarea id="reason" name="reason" required maxLength={500} rows={2} className={inputCls} />
-              </div>
-              <p className="text-[12.5px] text-cx-muted">Holidays and week-offs in between usually do not count.</p>
-              <Submit className={btnPrimary} pending="Sending">Send for approval</Submit>
-            </ActionForm>
+        {awayList.length > 0 && (
+          <Section title="Away today">
+            <ul className="space-y-3">
+              {awayList.slice(0, 12).map((a) => (
+                <li key={a.employee_id} className="flex items-center gap-3 text-[13.5px]">
+                  <Avatar id={a.employee_id} name={a.full_name} has={false} size={36} />
+                  <span className="min-w-0"><span className="block truncate font-medium">{a.full_name}</span><span className="block truncate text-[12.5px] text-cx-text-2">{Number(a.fraction) < 1 ? "Half day" : `Back after ${fmtDate(a.until)}`}</span></span>
+                </li>
+              ))}
+            </ul>
+            {awayList.length > 12 && <p className="mt-3 text-[13px] text-cx-text-2">{awayList.length - 12} more</p>}
           </Section>
-
-          <Section title="Away today" desc={awayList.length ? undefined : "Nobody is away today."} flush={awayList.length > 0}>
-            {awayList.length > 0 && (
-              <ul className="divide-y divide-cx-line">
-                {awayList.slice(0, 12).map((a) => (
-                  <li key={a.employee_id} className="px-5 py-2 text-[13.5px]">
-                    <span className="text-cx-text">{a.full_name}</span> <span className="text-cx-muted">{a.leave_type}{Number(a.fraction) < 1 ? ", half day" : ""}, back after {fmtDate(a.until)}</span>
-                  </li>
-                ))}
-                {awayList.length > 12 && <li className="px-5 py-2 text-[12.5px] text-cx-muted">and {awayList.length - 12} more</li>}
-              </ul>
-            )}
-          </Section>
-        </div>
+        )}
       </div>
 
       <Section title="My requests" flush>
@@ -139,8 +133,8 @@ export default async function MyLeave() {
               return (
                 <tr key={r.id}>
                   <td className={td}>
-                    <span className="text-cx-text">{fmtDate(r.from_date)}{r.to_date !== r.from_date && ` to ${fmtDate(r.to_date)}`}</span>
-                    <div className="text-[12.5px] text-cx-muted">{r.reason}</div>
+                    <span className="flex items-center gap-3"><Pic name={leavePic(typeName.get(r.leave_type_id) ?? "")} size={34} /><span><span className="text-cx-text">{fmtDate(r.from_date)}{r.to_date !== r.from_date && ` to ${fmtDate(r.to_date)}`}</span>
+                    <span className="block text-[12.5px] text-cx-muted">{r.reason}</span></span></span>
                   </td>
                   <td className={td}>{typeName.get(r.leave_type_id) ?? "Leave"}</td>
                   <td className={`${td} text-right tabular-nums`}>{Number(r.days)}</td>
@@ -168,7 +162,7 @@ export default async function MyLeave() {
               );
             })}
           </Table>
-        ) : <Empty>No leave requests yet.</Empty>}
+        ) : <Empty pic="calendar">No leave asked for yet</Empty>}
       </Section>
     </div>
   );

@@ -68,3 +68,6 @@ export function friendly(message: string | undefined | null): string {
   if (/violates check constraint/.test(message)) return "Some details are not valid. Please check and try again.";
   return message.length < 200 ? message : "Something went wrong. Please try again.";
 }
+
+/** Rupees for a card or a list: the paise are written only when there are some. */
+export const rs = (n: number) => inr(n).replace(/\.00$/, "");

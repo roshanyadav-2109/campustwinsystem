@@ -1,10 +1,14 @@
 import Link from "next/link";
 import { feeCtx, MODE_LABEL } from "@/lib/fees";
 import { loose } from "@/lib/loose";
-import { todayIST, amt, inr } from "@/lib/format";
-import { PageHeader, Section, Kpi, kpiStrip, Table, td, btnPrimary, btnGhost, Empty } from "@/components/ui";
+import { todayIST, fmtDate, rs } from "@/lib/format";
+import { PageHeader, Section, Kpi, kpiStrip, btnPrimary, btnGhost, linkCls, Empty } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { setupFees } from "./actions";
+import { Jobs, Pic, type Job } from "@/components/pic";
+import { Split } from "@/components/split";
+import { shortInr } from "@/components/charts";
+import { MODE_PIC } from "@/lib/mode-pic";
 import { ReviewNotice } from "@/components/review-notice";
 
 export const metadata = { title: "Fees" };
@@ -15,7 +19,7 @@ export default async function FeesHome() {
     return (
       <div>
         <PageHeader title="Fees" />
-        <Section title="Set up fees" desc="Makes the accounts fees need. You then add your fee heads and students.">
+        <Section title="Set up fees" desc="Makes the accounts fees need. You then add your fees and students.">
           {caps.setup ? (
             <ActionForm action={setupFees}><Submit className={btnPrimary} pending="Setting up">Set up fees</Submit></ActionForm>
           ) : <p className="text-[13.5px] text-cx-muted">Ask a finance head or accountant to set up fees.</p>}
@@ -39,31 +43,44 @@ export default async function FeesHome() {
   const ag = (ageing.data ?? []) as { total: number; not_yet_due: number }[];
   const due = ag.reduce((s, r) => s + Number(r.total), 0), notDue = ag.reduce((s, r) => s + Number(r.not_yet_due), 0);
 
+  const jobs: Job[] = [
+    ...(caps.collect ? [{ href: "/fees/collect", label: "Collect a fee" }] : []),
+    { href: "/fees/payers", label: "Students" },
+    ...(caps.all ? [{ href: "/fees/defaulters", label: "Who has not paid" }, { href: "/fees/reminders", label: "Send reminders" }] : []),
+    ...(caps.collect ? [{ href: "/fees/receipts", label: "Receipts" }, { href: "/fees/day-close", label: "Close the day" }] : []),
+  ];
+  const n = modes.reduce((s, m) => s + Number(m.receipts), 0), most = Math.max(1, ...modes.map((m) => Number(m.amount))), late = due - notDue;
+  const steps = [
+    ...(structures.count === 0 ? [{ href: "/fees/structures", label: "Add your fees", pic: "money" as const }] : []),
+    ...(students.count === 0 ? [{ href: "/fees/payers", label: "Add students", pic: "student" as const }] : []),
+  ];
+
   return (
     <div>
-      <PageHeader title="Fees">
-        {caps.collect && <Link href="/fees/collect" className={btnPrimary}>Collect a fee</Link>}
-      </PageHeader>
+      <PageHeader title="Fees" sub={fmtDate(today)} />
       <ReviewNotice db={db} org={org.id} />
-      {(structures.count === 0 || students.count === 0) && (
-        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-cx-line bg-cx-card px-4 py-3">
-          <p className="text-[13.5px] text-cx-text">{structures.count === 0 ? "No fees are set up yet." : "No students yet."}</p>
-          {structures.count === 0 && <Link href="/fees/structures" className={btnGhost}>Add fee heads and structures</Link>}
-          {students.count === 0 && <Link href="/fees/payers" className={btnGhost}>Add students</Link>}
-        </div>
-      )}
-      <div className={kpiStrip}>
-        <Kpi label="Collected today" value={inr(todayTotal)} sub={`${modes.reduce((s, m) => s + Number(m.receipts), 0)} receipts`} />
-        {c && <Kpi label="Yet to collect" value={inr(c.demand_balance)} sub={`${inr(due - notDue)} overdue`} />}
-        {c && <Kpi label="Advances held" value={inr(c.advance_held)} />}
-        {c && <Kpi label="Fees against the ledger" value={Number(c.difference) === 0 ? "Agrees" : inr(c.difference)} />}
+      {steps.length > 0 && <Section title="Start with this" className="mb-3"><div className="flex flex-wrap gap-3">{steps.map((x) => <Link key={x.href} href={x.href} className={`${btnGhost} !h-14 gap-3 pr-5 text-[14px]`}><Pic name={x.pic} size={36} />{x.label}</Link>)}</div></Section>}
+      <Jobs items={jobs} />
+      <div className={kpiStrip.replace("mb-4", "mb-3")}>
+        <Kpi label="Collected today" value={todayTotal ? rs(todayTotal) : "N/A"} pic="money" sub={n ? `${n} receipt${n === 1 ? "" : "s"}` : undefined} />
+        {c && <Kpi label="Yet to collect" value={due ? rs(c.demand_balance) : "N/A"} pic="clock" href="/fees/defaulters">{due > 0 && <Split a={notDue} b={late} an="Not due yet" bn="Late" bad fmt={shortInr} />}</Kpi>}
+        {c && <Kpi label="Paid in advance" value={Number(c.advance_held) ? rs(c.advance_held) : "N/A"} pic="wallet" />}
+        {c && <Kpi label="Fees and books" pic={Number(c.difference) === 0 ? "approve" : "search"} value={Number(c.difference) === 0 ? "Match" : "Do not match"} sub={Number(c.difference) === 0 ? undefined : <span className="font-medium text-cx-bad">{rs(Math.abs(c.difference))} apart</span>} />}
       </div>
-      <Section title="Today by mode" flush>
-        {modes.length ? (
-          <Table head={[{ label: "Mode" }, { label: "Receipts", right: true }, { label: "Amount", right: true }]}>
-            {modes.map((m) => <tr key={m.bucket}><td className={td}>{MODE_LABEL[m.bucket] ?? m.bucket}</td><td className={`${td} text-right tabular-nums`}>{m.receipts}</td><td className={`${td} text-right tabular-nums`}>{amt(m.amount)}</td></tr>)}
-          </Table>
-        ) : <Empty>No receipts today.</Empty>}
+      <Section title="How it was paid today" right={caps.collect && <Link href="/fees/receipts" className={linkCls}>View all</Link>}>
+        {modes.length && todayTotal > 0 ? (
+          <ul className="space-y-4">
+            {modes.map((m) => (
+              <li key={m.bucket} className="flex items-center gap-4">
+                <Pic name={MODE_PIC[m.bucket] ?? "wallet"} size={44} />
+                <div className="min-w-0 flex-1">
+                  <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[14px]"><span className="truncate">{MODE_LABEL[m.bucket] ?? m.bucket}<span className="ml-2 text-[13px] text-cx-muted">{m.receipts} receipt{Number(m.receipts) === 1 ? "" : "s"}</span></span><b className="font-semibold tabular-nums">{rs(m.amount)}</b></div>
+                  <div className="h-2.5 rounded-full bg-[#eaf3ee]"><div className="h-full rounded-full bg-[#14b866]" style={{ width: `${(Number(m.amount) / most) * 100}%` }} /></div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : <Empty pic="money" action={caps.collect && <Link href="/fees/collect" className={btnPrimary}>Collect a fee</Link>}>Nothing collected today</Empty>}
       </Section>
     </div>
   );

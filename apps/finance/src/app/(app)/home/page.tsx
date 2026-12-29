@@ -3,13 +3,21 @@ import { redirect } from "next/navigation";
 import { isCashierOnly } from "@/lib/roles";
 import { loose } from "@/lib/loose";
 import { getCtx } from "@/lib/context";
-import { NameBankPrompt } from "@/components/bank-account-form";
+import { BankAccountForm } from "@/components/bank-account-form";
+import { Panel } from "@/components/panel";
+import { Pic, Jobs, type Job } from "@/components/pic";
+import { Person } from "@/components/people";
+import { Icon } from "@/components/icons";
+import { Key, OUT, Split } from "@/components/split";
+import type { PicName } from "@/lib/pictures";
+import { onPhone } from "@/phone/on-phone";
+import { PhoneHome } from "@/phone/home";
 import { ReviewNotice } from "@/components/review-notice";
 import { GENERIC_BANK } from "@/lib/bank/names";
 import { balances, openDocs } from "@/lib/data";
-import { todayIST, fyOf, inr, amt, fmtDate, KIND_LABEL, KIND_PATH } from "@/lib/format";
-import { PageHeader, Section, Table, td, btnPrimary, btnGhost, linkCls, Status } from "@/components/ui";
-import { PairBars, Area, Spark, Ring, Radar, GREEN, GREY } from "@/components/charts";
+import { todayIST, fyOf, fmtDate, KIND_LABEL, KIND_PATH } from "@/lib/format";
+import { PageHeader, Section, Table, Kpi, Empty, td, tdHide, btnPrimary, btnGhost, linkCls } from "@/components/ui";
+import { PairBars, Area, Spark, Ring, Radar, GREEN } from "@/components/charts";
 import { cookies } from "next/headers";
 import { VIEW_COOKIE, readView, makeMoney } from "@/lib/money-view";
 import type { Rate } from "@/components/view-panel";
@@ -136,123 +144,113 @@ export default async function Home() {
     if (!spokes.some((x) => x.label === pad)) spokes.push({ label: pad, v: 0 });
   }
 
-  const Card = ({ title, href, className = "", children }: { title?: string; href?: string; className?: string; children: React.ReactNode }) => (
-    <section className={`rounded-[14px] bg-[#f4f5f7] p-5 ${className}`}>
-      {/* only the title on its row (owner, 25 Dec 2026); where it leads, the title is the link */}
-      {title && <h2 className="mb-4 text-[15px] font-semibold">{href ? <Link href={href} className="hover:underline">{title}</Link> : title}</h2>}
-      {children}
-    </section>
-  );
-  const Fig = ({ label, value, foot, spark, href }: { label: string; value: string; foot?: React.ReactNode; spark?: number[]; href?: string }) => {
-    const body = (
-      <section className="h-full rounded-[14px] bg-[#f4f5f7] p-5 transition-colors hover:bg-[#eceef1]">
-        <p className="text-[13px] text-cx-muted">{label}</p>
-        <p className="mt-2 text-[26px] font-semibold leading-8 tracking-[-0.02em] tabular-nums">{value}</p>
-        {foot && <p className="mt-1.5 text-[12.5px]">{foot}</p>}
-        {/* the small graph under the figure, across the card (owner, 25 Dec 2026) */}
-        {spark && <div className="mt-3"><Spark values={spark} /></div>}
-      </section>
-    );
-    return href ? <Link href={href} className="block">{body}</Link> : body;
+  // what waits for this person, as pictures with a number
+  const syncList = (syncErr ?? []) as { paid_on: string; message: string }[];
+  const canFees = ctx.feesReady, counter = canFees && ctx.hasAny(["owner", "finance_head", "accountant", "cashier"]);
+  const jobs: Job[] = [
+    ...(counter ? [{ href: "/fees/collect", label: "Collect fees" }] : []),
+    ...(canWrite ? [{ href: "/receipts/new", label: "Money in", pic: "in" as const }, { href: "/payments/new", label: "Money out", pic: "out" as const }, { href: "/invoices/new", label: "New invoice", pic: "receipt" as const }, { href: "/bills/new", label: "Add a bill", pic: "calculator" as const }] : []),
+    ...(decides || canWrite ? [{ href: "/approvals", label: "Approve", count: waitingCount }] : []),
+    ...(canFees ? [{ href: "/fees/reminders", label: "Send reminders" }] : []),
+    ...(canWrite ? [{ href: "/bank/match", label: "Match with bank", pic: "bank" as const }] : []),
+    { href: "/reports", label: "See reports" },
+  ];
+  const inBank = cash.filter((r) => r.account_type === "bank").reduce((s, r) => s + Math.max(0, r.closing), 0), inHand = cash.filter((r) => r.account_type === "cash").reduce((s, r) => s + Math.max(0, r.closing), 0);
+  const late = overdue.reduce((s, d) => s + d.due, 0);
+  const AGE = [["Not due yet", "#16b364"], ["Up to 30 days late", "#f5b52e"], ["31 to 60 days late", "#fb8a3c"], ["Over 60 days late", "#ef4a5f"]] as const;
+  const arrow = (k: string): PicName => (k === "receipt" ? "in" : k === "payment" ? "out" : k === "journal" || k === "contra" ? "books" : "receipt");
+  const parts = {
+    jobs, m, months, last30, in30, ages, ageMax, spokes, cash, cashTotal, inBank, inHand, late, owedToUs, weOwe, overdue: overdue.length, change, thisM, spent, income, expense, fy: fy.label,
   };
+  const entries = (recent.data ?? []).map((v) => ({ id: v.id, number: v.number, kind: v.kind, label: KIND_LABEL[v.kind], pic: arrow(v.kind), cancelled: v.status === "cancelled", who: (v.party as unknown as { name: string } | null)?.name ?? "", date: fmtDate(v.date), amount: m.fig(Number(v.total ?? v.amount ?? 0)) }));
+  const drafted = draftCount > 0 ? { href: `${draftPath}?status=draft`, n: draftCount } : null;
+  const notices = (
+    <>
+      <ReviewNotice db={db} org={org.id} />
+      {syncList.length > 0 && (
+        <p role="alert" className="edge mb-3 flex items-center gap-3 rounded-xl bg-white px-4 py-3 text-[13.5px]">
+          <Pic name="bell" size={34} />
+          <span>Some fee collections from CampusTwin could not be posted: {syncList.map((e) => `${e.paid_on === "1900-01-01" ? "all days" : fmtDate(e.paid_on)} (${e.message})`).join("; ")}. Fix the reason shown. It is tried again tonight.</span>
+        </p>
+      )}
+    </>
+  );
+  const nameBank = canWrite && ctx.hasAny(["owner", "finance_head", "accountant"]) && generic ? <Panel button="Name your bank account" title="Name your bank account"><BankAccountForm id="name-bank" account={generic.account_id} submit="Save" /></Panel> : null;
+
+  if (await onPhone()) return <PhoneHome {...parts} notices={notices} entries={entries} drafted={drafted} nameBank={nameBank} />;
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-center gap-2">
-        <h1 className="sr-only">Overview</h1>
-        <div className="ml-auto flex flex-wrap gap-2">
-          {canWrite && <Link href="/receipts/new" className={btnGhost}>Add receipt</Link>}
-          {canWrite && <Link href="/invoices/new" className={btnPrimary}>New invoice</Link>}
-        </div>
+      <PageHeader title="Home" sub={fy.label}>{nameBank}</PageHeader>
+      {notices}
+      <Jobs items={jobs} />
+      <div className="mb-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Kpi label="Cash and bank" value={m.fig(cashTotal)} pic="wallet" href="/bank"><Split a={inBank} b={inHand} an="Bank" bn="Cash" fmt={m.tiny} /></Kpi>
+        <Kpi label="Money in this month" value={thisM.a ? m.fig(thisM.a) : "N/A"} pic="in" href="/receipts"
+          sub={change != null && <span className={`inline-flex items-center gap-1 font-medium ${change >= 0 ? "text-[#0b8a3e]" : "text-cx-bad"}`}><Icon name={change >= 0 ? "arrow-up" : "arrow-down"} size={14} />{Math.abs(change)}% <span className="font-normal text-cx-text-2">against last month</span></span>}>
+          <Spark values={months.map((x) => x.a)} />
+        </Kpi>
+        <Kpi label="Money out this month" value={thisM.b ? m.fig(thisM.b) : "N/A"} pic="out" href="/payments"><Spark values={months.map((x) => x.b)} color="#ef4a5f" /></Kpi>
+        <Kpi label="Owed to you" value={owedToUs ? m.fig(owedToUs) : "N/A"} pic="clock" href="/invoices?show=overdue">
+          {owedToUs > 0 && <Split a={owedToUs - late} b={late} an="On time" bn={`${overdue.length} late`} bad fmt={m.tiny} />}
+        </Kpi>
       </div>
 
-      <ReviewNotice db={db} org={org.id} />
-
-      {canWrite && ctx.hasAny(["owner", "finance_head", "accountant"]) && generic && <NameBankPrompt account={generic.account_id} />}
-
-      {waitingCount > 0 && (
-        <p role="status" className="mb-3 flex flex-wrap items-center gap-3 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text">
-          <Status tone="warn">{waitingCount} request{waitingCount === 1 ? " is" : "s are"} waiting for approval</Status>
-          <Link href="/approvals" className={linkCls}>Open Approvals</Link>
-        </p>
-      )}
-      {syncErr?.length ? (
-        <p role="alert" className="mb-3 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text">
-          Some fee collections from CampusTwin could not be posted:{" "}
-          {(syncErr as { paid_on: string; message: string }[]).map((e) => `${e.paid_on === "1900-01-01" ? "all days" : fmtDate(e.paid_on)} (${e.message})`).join("; ")}.
-          Fix the reason shown. It is tried again tonight.
-        </p>
-      ) : null}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Fig label="Cash and bank" value={m.fig(cashTotal)} spark={months.map((m) => m.a - m.b)} href="/bank" />
-        <Fig label="Money in this month" value={m.fig(thisM.a)} spark={months.map((m) => m.a)} href="/receipts"
-          foot={change != null && <span className={change >= 0 ? "font-medium text-[#0b8a3e]" : "font-medium text-cx-bad"}>{change >= 0 ? "▲" : "▼"} {Math.abs(change)}% <span className="font-normal text-cx-muted">vs last month</span></span>} />
-        <Fig label="Money out this month" value={m.fig(thisM.b)} href="/payments" />
-        <Fig label="Owed to you" value={m.fig(owedToUs)} href="/invoices?show=overdue"
-          foot={overdue.length > 0 && <span className="font-medium text-cx-bad">{overdue.length} overdue</span>} />
-      </div>
-
-      <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Card title={`Money in and out, ${fy.label}`} href="/reports">
-          {months.some((m) => m.a || m.b) ? <><PairBars rows={months} label={`Money in and out, ${fy.label}`} fmt={m.tiny} /><p className="mt-3 flex items-center gap-4 text-[12.5px] text-cx-muted"><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full" style={{ background: GREEN }} />Money in</span><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full" style={{ background: GREY }} />Money out</span></p></> : <p className="py-10 text-center text-[14px] text-cx-muted">No money in or out this year yet</p>}
-        </Card>
-        <Card title="Where the money is" href="/bank">
-          <p className="mb-4 text-[26px] font-semibold tracking-[-0.02em] tabular-nums">{m.fig(cashTotal)}</p>
-          {/* a spider graph (owner, 25 Dec 2026): one spoke per account the money sits in, so more accounts make more spokes */}
+      <div className="mb-3 grid items-stretch gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Section title="Money in and out" right={<Link href="/reports" className={linkCls}>View all</Link>}>
+          {months.some((x) => x.a || x.b)
+            ? <><PairBars rows={months} label={`Money in and out, ${fy.label}`} fmt={m.tiny} height={250} /><p className="mt-2 flex items-center gap-5 text-[13px]"><Key ink={GREEN}>Money in</Key><Key ink={OUT}>Money out</Key></p></>
+            : <Empty pic="money">No money has come in or gone out this year</Empty>}
+        </Section>
+        <Section title="Where the money is" right={<Link href="/bank" className={linkCls}>View all</Link>}>
           {spokes.length >= 3
             ? <Radar label="Where the money is" fmt={m.tiny} axes={spokes} />
             : cash.length ? <ul className="space-y-3">{cash.map((r) => <li key={r.account_id} className="flex justify-between text-[14px]"><span>{r.name}</span><span className="font-medium tabular-nums">{m.fig(r.closing)}</span></li>)}</ul>
-            : <p className="text-[14px] text-cx-muted">No bank or cash account yet</p>}
-        </Card>
+            : <Empty pic="bank">No bank or cash account yet</Empty>}
+        </Section>
       </div>
 
-      <div className="mt-4 grid items-stretch gap-4 lg:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
-        <Card title="Money in, last 30 days" href="/receipts">
-          <p className="-mt-1 mb-3 text-[26px] font-semibold tracking-[-0.02em] tabular-nums">{m.fig(in30)}</p>
-          <Area points={last30} label={`Money in over the last 30 days: ${m.fig(in30)}`} />
-          <div className="mt-2 flex justify-between text-[11.5px] text-cx-muted"><span>{last30[0].label}</span><span>Today</span></div>
-        </Card>
-        <Card title="Owed to you by age" href="/invoices?show=overdue">
+      <div className="mb-3 grid items-stretch gap-3 lg:grid-cols-2 xl:grid-cols-3">
+        <Section title="Last 30 days" right={<b className="text-[16px] font-bold tabular-nums">{in30 ? m.fig(in30) : "N/A"}</b>}>
+          <Area points={last30} label={`Money in over the last 30 days: ${m.fig(in30)}`} height={170} />
+          <div className="mt-2 flex justify-between text-[12.5px] text-cx-text-2"><span>{last30[0].label}</span><span>Today</span></div>
+        </Section>
+        <Section title="How late is it" right={<Link href="/invoices?show=overdue" className={linkCls}>See who</Link>}>
           <ul className="space-y-3.5">
-            {["Not due", "1–30 days late", "31–60 days late", "Over 60 days late"].map((l, i) => (
+            {AGE.map(([l, ink], i) => (
               <li key={l}>
-                <div className="mb-1.5 flex justify-between text-[13px]"><span>{l}</span><span className="font-medium tabular-nums">{m.fig(ages[i])}</span></div>
-                <div className="h-2 rounded-full bg-white"><div className="h-2 rounded-full" style={{ width: `${(ages[i] / ageMax) * 100}%`, background: i === 0 ? "linear-gradient(90deg, #3ee07f, #a8f0c6)" : i === 1 ? "linear-gradient(90deg, #f5b544, #f9d48f)" : "linear-gradient(90deg, #ef5b4c, #f59a90)" }} /></div>
+                <div className="mb-1.5 flex justify-between text-[13.5px]"><span>{l}</span><span className="font-semibold tabular-nums">{ages[i] ? m.fig(ages[i]) : "N/A"}</span></div>
+                <div className="h-2.5 overflow-hidden rounded-full bg-[#eef1f0]"><div className="h-full rounded-full" style={{ width: `${(ages[i] / ageMax) * 100}%`, background: ink }} /></div>
               </li>
             ))}
           </ul>
-        </Card>
-        <Card title="Spent of what came in">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
-            <Ring pct={spent} color={spent > 100 ? "#ef5b4c" : GREEN}><span><b className="block text-[22px] font-semibold tabular-nums">{spent}%</b><span className="text-[11.5px] text-cx-muted">{fy.label}</span></span></Ring>
-            <dl className="space-y-2.5 text-[13px]">
-              <div><dt className="text-cx-muted">Income</dt><dd className="font-semibold tabular-nums">{m.fig(income)}</dd></div>
-              <div><dt className="text-cx-muted">Spending</dt><dd className="font-semibold tabular-nums">{m.fig(expense)}</dd></div>
-              <div><dt className="text-cx-muted">{income - expense >= 0 ? "Surplus" : "Deficit"}</dt><dd className={`font-semibold tabular-nums ${income - expense >= 0 ? "text-[#0b8a3e]" : "text-cx-bad"}`}>{m.fig(Math.abs(income - expense))}</dd></div>
+        </Section>
+        <Section title="Income and spending" className="lg:max-xl:col-span-2">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+            <Ring pct={spent} size={132} color={spent > 100 ? "#ef4a5f" : GREEN}><span><b className="block text-[23px] font-bold tabular-nums">{spent}%</b><span className="text-[12.5px] text-cx-text-2">spent</span></span></Ring>
+            <dl className="min-w-[150px] flex-1 space-y-3 text-[13.5px]">
+              {([["Income", income, "in"], ["Spending", expense, "out"], [income - expense >= 0 ? "Left over" : "Short by", Math.abs(income - expense), "wallet"]] as const).map(([l, v, p]) => (
+                <div key={l} className="flex items-center gap-3"><Pic name={p} size={32} /><div><dt className="text-cx-text-2">{l}</dt><dd className="text-[15px] font-semibold tabular-nums">{v ? m.fig(v) : "N/A"}</dd></div></div>
+              ))}
             </dl>
           </div>
-        </Card>
+        </Section>
       </div>
 
-      <div className="mt-4">
-        <section className="min-w-0">
-          <h2 className="mb-3 text-[15px] font-semibold"><Link href="/reports" className="hover:underline">Recent entries</Link></h2>
-          {recent.data?.length ? (
-            <Table head={[{ label: "Number" }, { label: "Type" }, { label: "With" }, { label: "Date" }, { label: "Amount", right: true }]}>
-              {recent.data.map((v) => (
-                <tr key={v.id}>
-                  <td className={td}><Link href={`/v/${v.id}`} className={linkCls}>{v.number}</Link>{v.status === "cancelled" && <span className="ml-2 text-[12px] text-cx-muted">cancelled</span>}</td>
-                  <td className={td}>{KIND_LABEL[v.kind]}</td>
-                  <td className={td}>{(v.party as unknown as { name: string } | null)?.name ?? ""}</td>
-                  <td className={td}>{fmtDate(v.date)}</td>
-                  <td className={`${td} text-right tabular-nums`}>{m.fig(Number(v.total ?? v.amount ?? 0))}</td>
-                </tr>
-              ))}
-            </Table>
-          ) : <p className="text-[14px] text-cx-muted">No entries yet</p>}
-          {draftCount > 0 && <p className="mt-3 text-[13px]"><Link href={`${draftPath}?status=draft`} className={linkCls}>{draftCount} draft{draftCount === 1 ? "" : "s"} not posted yet</Link></p>}
-        </section>
-      </div>
+      <Section title="Latest entries" flush right={<>{drafted && <Link href={drafted.href} className={btnGhost}>{drafted.n} draft{drafted.n === 1 ? "" : "s"} to post</Link>}<Link href="/reports" className={linkCls}>View all</Link></>}>
+        {entries.length ? (
+          <Table head={[{ label: "Entry" }, { label: "With" }, { label: "Date", hide: true }, { label: "Amount", right: true }]}>
+            {entries.map((v) => (
+              <tr key={v.id}>
+                <td className={td}><Link href={`/v/${v.id}`} className="group/en flex items-center gap-3"><Pic name={v.pic} size={34} /><span><span className="block font-medium group-hover/en:text-cx-link">{v.label}</span><span className="block text-[12.5px] text-cx-muted">{v.number}{v.cancelled && ", cancelled"}</span></span></Link></td>
+                <td className={td}>{v.who && <Person name={v.who} size={30} />}</td>
+                <td className={tdHide}>{v.date}</td>
+                <td className={`${td} text-right text-[14px] font-semibold tabular-nums ${v.cancelled ? "text-cx-muted line-through" : v.kind === "receipt" ? "text-[#0b8a3e]" : v.kind === "payment" ? "text-cx-bad" : ""}`}>{!v.cancelled && (v.kind === "receipt" ? "+" : v.kind === "payment" ? "-" : "")}{v.amount}</td>
+              </tr>
+            ))}
+          </Table>
+        ) : <Empty pic="receipt">No entries yet</Empty>}
+      </Section>
     </div>
   );
 }
