@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { getMyChildren } from "@/lib/data/analytics";
 import { opsStaffIn } from "@/lib/ops-redirect";
-import { opsUrl } from "@/lib/ops-link";
+import { goOps } from "@/lib/ops-link";
 import { redirect } from "next/navigation";
 import { attachPeople } from "@/lib/data/attach-people";
 import { VisitorsDesk, GatePassDesk, HealthDesk, type VisitorRow, type PassRow, type HealthRow, type PickupRow } from "@/components/front-desk/front-desk";
@@ -48,9 +48,9 @@ export default async function FrontDeskPage({ searchParams }: { searchParams: SP
   const askedView = Array.isArray(sp.view) ? sp.view[0] : sp.view;
   const asked = askedView ?? (inOps ? "health" : "visitors");
   const view = !schoolOnly && (asked === "passes" || asked === "medicines") ? "visitors" : asked;
-  if (inOps && view !== "health" && view !== "medicines") redirect(opsUrl(view === "passes" ? "/front-desk/passes" : "/front-desk", session!.school.slug));
+  if (inOps && view !== "health" && view !== "medicines") redirect(goOps(view === "passes" ? "/front-desk/passes" : "/front-desk"));
   const tab = (v: string, label: string) => inOps && (v === "visitors" || v === "passes")
-    ? <a href={opsUrl(v === "passes" ? "/front-desk/passes" : "/front-desk", session!.school.slug)} title="Opens Eternity Operations" className="rounded-sm border border-hair bg-white px-2.5 py-1 text-[13px] text-ink-700 hover:bg-panel">{label} ↗</a>
+    ? <Link href={goOps(v === "passes" ? "/front-desk/passes" : "/front-desk")} title="Opens Eternity Operations" className="rounded-sm border border-hair bg-white px-2.5 py-1 text-[13px] text-ink-700 hover:bg-panel">{label} ↗</Link>
     : <Link href={`?view=${v}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${view === v ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700 hover:bg-panel"}`}>{label}</Link>;
   let body;
   if (view === "passes") {

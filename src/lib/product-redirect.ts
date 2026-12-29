@@ -1,7 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import type { Session } from "@/lib/session";
-import { opsUrl } from "@/lib/ops-link";
+import { goOps, opsUrl } from "@/lib/ops-link";
 
 // Staff who work in another Eternity product's area open that area on the product's own site instead of CampusTwin's
 // old staff screen. Students, parents and staff without the area keep the CampusTwin page.
@@ -37,10 +37,10 @@ export function staffIn(session: Session | null, product: Product, area: string)
   return !!session && session.role === "staff" && !session.support && areasOf(session, product).includes(area);
 }
 
-// Operations picks the institution by its address (slug); Finance by its organisation id (the caller's, else the session's books).
+// Operations opens through CampusTwin's own short scene (goOps); Finance by its organisation id (the caller's, else the session's books).
 export function sendTo(product: Product, session: Session | null, area: string, path: string, financeOrg?: string | null): void {
   if (!staffIn(session, product, area)) return;
-  redirect(product === "ops" ? opsUrl(path, session!.school.slug) : financeUrl(path, financeOrg ?? session!.financeOrg));
+  redirect(product === "ops" ? goOps(path) : financeUrl(path, financeOrg ?? session!.financeOrg));
 }
 
 /** Where a CampusTwin link for this area points: Finance when this person works there (the school's fees are kept in Finance), else ours. */

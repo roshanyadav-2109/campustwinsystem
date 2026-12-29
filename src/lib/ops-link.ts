@@ -10,6 +10,11 @@ export function opsUrl(path: string, slug: string | null | undefined): string {
   return u.toString();
 }
 
+/** A page of Operations asked for in an address: a plain path on that site, else its first page. */
+export const safeOpsPath = (p: string | null | undefined): string => (p && /^\/(?!\/)[A-Za-z0-9/_?=&-]*$/.test(p) ? p : "/");
+/** The CampusTwin page that shows the short scene and then opens that page of Operations in a new tab. */
+export const goOps = (path = "/"): string => (path === "/" ? "/dashboard/operations" : `/dashboard/operations?to=${encodeURIComponent(path)}`);
+
 // CampusTwin pages that open Operations for staff who work in that area there (src/lib/ops-redirect.ts). The front desk stays: its health room is here.
 const AWAY: Record<string, string[]> = { transport: ["transport", "transport/riders"], library: ["library"], hostel: ["hostel"], inventory: ["inventory", "purchase"], gate: ["gate-scan"] };
 export const opsAway = (areas: string[]): string[] => areas.flatMap((a) => AWAY[a] ?? []).map((p) => `/dashboard/${p}`);

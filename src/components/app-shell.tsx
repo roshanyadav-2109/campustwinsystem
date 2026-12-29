@@ -140,7 +140,7 @@ export function AppShell({
   talkHref = null,
   switchView = null,
   opsHref = null,
-  away,
+  away = [],
   twin = null,
   children,
 }: {
@@ -169,7 +169,7 @@ export function AppShell({
   switchView?: "staff" | "guardian" | null;
   /** Eternity Operations (ops.campustwin.org) for this institution: one menu link for its operations staff (0430). */
   opsHref?: string | null;
-  /** Pages that open Operations for this person: a section never opens on one of them. */
+  /** Pages that open Operations for this person: a section whose main page is one of them opens Operations itself, by its short scene. */
   away?: string[];
   /** Investor demo only (the server passes it after its demo checks): Twin AI and Twin Agent buttons. */
   twin?: TwinCtx | null;
@@ -218,8 +218,8 @@ export function AppShell({
   const universityActive = pathname === "/dashboard/university" || pathname.startsWith("/dashboard/university/");
 
   // computers: the same items in sections (src/lib/shell-menu.ts)
-  const menu = shellMenu(items, { role, edition, types, talkOutside: !!talkHref, ops: !!opsHref, away });
-  const activeSection = menu.sections.find((x) => x.items.some((i) => i.href === activeHref))?.id;
+  const menu = shellMenu(items, { role, edition, types, talkOutside: !!talkHref, ops: !!opsHref });
+  const activeSection = menu.sections.find((x) => x.items.some((i) => i.href === activeHref))?.id ?? (opsHref && pathname === "/dashboard/operations" ? "campus" : undefined);
   // a pressed section shows its pages at once, before its first page has loaded
   const [picked, setPicked] = useState<{ from: string; id: SectionId } | null>(null);
   if (picked && picked.from !== pathname) setPicked(null); // arrived: the open page decides again
@@ -310,10 +310,10 @@ export function AppShell({
             const inner = <><ShellIcon name={sectionIcon(x.id, role)} /><span>{x.label}</span></>;
             const pick = () => setPicked({ from: pathname, id: x.id });
             return x.first
-              ? <Link key={x.id} href={hrefFor(x.first.href)} onClick={(e) => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) pick(); }} aria-current={on ? "true" : undefined}>{inner}</Link>
+              ? <Link key={x.id} href={opsHref && away.includes(x.first.href) ? opsHref : hrefFor(x.first.href)} onClick={(e) => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) pick(); }} aria-current={on ? "true" : undefined}>{inner}</Link>
               : <button key={x.id} type="button" onClick={pick} aria-current={on ? "true" : undefined}>{inner}</button>;
           })}
-          {menu.few && opsHref && <a href={opsHref}><ShellIcon name="buildings" /><span>Operations</span></a>}
+          {menu.few && opsHref && <Link href={opsHref}><ShellIcon name="buildings" /><span>Operations</span></Link>}
           {/* TALK last, only where this person has it, on its own address in a new page */}
           {menu.talk && (
             <Link href={talkHref!} target="_blank" rel="noopener" className="sh-talk" title={talkName ?? undefined}>
@@ -351,7 +351,7 @@ export function AppShell({
           <nav aria-label="Pages">
             {shown.groups.map((g) => <MenuGroup key={`${shown.id}/${g.name}`} id={`${shown.id}/${g.name}`} name={g.name}>{g.items.map((i) => pageLink(i))}</MenuGroup>)}
             {shown.id === "campus" && opsHref && (
-              <div><a href={opsHref} title="Hostel, mess, transport, library, front desk, gate and stores: opens Eternity Operations">Operations</a></div>
+              <div><Link href={opsHref} title="Hostel, mess, transport, library, front desk, gate and stores: opens Eternity Operations">Operations</Link></div>
             )}
           </nav>
           {/* the product's name at the foot of the second menu (owner, 25 Dec 2026) */}

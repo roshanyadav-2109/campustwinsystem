@@ -805,3 +805,28 @@
 .ct .ct-empty-art { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 8px 0 12px; }
 .ct .ct-empty-art img { width: 240px; height: auto; }
 }
+
+/* On the way to Eternity Operations (src/components/operations): the campus goes by for 2 seconds, then the new tab opens. */
+.go-ops { min-height: calc(100dvh - 160px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; }
+.go-ops h1 { font-size: 24px; line-height: 32px; font-weight: 500; }
+.go-scene { width: 100%; max-width: 720px; height: auto; border-radius: 8px; overflow: hidden; }
+.go-ops-btn { display: inline-flex; align-items: center; height: 40px; padding: 0 18px; border-radius: 8px; background: linear-gradient(#2e2e33, #17171a); color: #fff; font-weight: 500; }
+.go-ops-btn:hover { background: #17171a; color: #fff; }
+.go-street { animation: go-street 5s linear infinite; }
+.go-lines { animation: go-lines .4s linear infinite; }
+.go-cloud { animation: go-cloud 8s ease-in-out infinite alternate; }
+.go-wheel { animation: go-wheel .5s linear infinite; }
+.go-scooter { animation: go-bob .36s ease-in-out infinite alternate; }
+.go-bus { animation: go-bus 4s ease-in-out infinite alternate; }
+.go-steam path { animation: go-steam 1.4s ease-in-out infinite; }
+.go-steam path:nth-child(2) { animation-delay: -.5s; }
+.go-steam path:nth-child(3) { animation-delay: -.9s; }
+.go-scene[data-still] * { animation-play-state: paused; }
+@keyframes go-street { to { transform: translateX(-900px); } }
+@keyframes go-lines { to { transform: translateX(-60px); } }
+@keyframes go-cloud { to { transform: translateX(-40px); } }
+@keyframes go-wheel { to { transform: rotate(360deg); } }
+@keyframes go-bob { to { transform: translateY(-2.5px); } }
+@keyframes go-bus { from { transform: translateX(-10px); } to { transform: translateX(46px); } }
+@keyframes go-steam { 0% { opacity: 0; transform: translateY(4px); } 50% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .go-scene * { animation: none !important; } }
