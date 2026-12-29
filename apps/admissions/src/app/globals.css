@@ -138,3 +138,14 @@ dialog.sheet[open] { animation: sheet-in 0.2s ease-out; }
 .sheet-body > form:only-child:not(.flex) > button[type="submit"]:last-of-type { order: 2; position: sticky; bottom: 0; height: 48px; width: 100%; margin-top: auto; border-radius: 8px; font-size: 15px; box-shadow: 0 0 0 20px #fff; }
 .sheet-body form > button.btn-fade { width: 100%; height: 46px; border-radius: 8px; font-size: 14.5px; }
 form:not(:has([name="kind"][value="call"]:checked)) .only-call { display: none; }
+
+/* a page is on its way: three moving dots over the work area (components/waiting.tsx) */
+.adm-wait { position: fixed; inset: 56px 0 0 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgb(255 255 255 / 0.72); pointer-events: none; animation: adm-wait-in 0.15s 0.08s both; }
+.adm-wait span { display: flex; gap: 9px; }
+.adm-wait i { width: 11px; height: 11px; border-radius: 50%; background: #1d3fbf; animation: adm-dot 1s infinite ease-in-out; }
+.adm-wait i:nth-child(2) { animation-delay: 0.15s; }
+.adm-wait i:nth-child(3) { animation-delay: 0.3s; }
+@media (min-width: 1024px) { .adm-wait { left: 84px; } }
+@keyframes adm-wait-in { from { opacity: 0; } }
+@keyframes adm-dot { 0%, 60%, 100% { transform: none; opacity: 0.35; } 30% { transform: translateY(-7px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .adm-wait i { animation-name: adm-wait-in; animation-direction: alternate; } }

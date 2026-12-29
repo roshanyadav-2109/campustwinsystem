@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import Link from "next/link";
+import { Waiting } from "@/components/waiting";
 import { ProductSwitcher } from "@/components/product-switcher";
 import type { Ctx } from "@/lib/context";
 import { Rail, type RailGroup } from "@/components/rail";
@@ -104,7 +106,7 @@ export async function Shell({ ctx, children }: { ctx: Ctx; children: React.React
           {children}
         </main>
       </div>
-      <Toaster /><TableTools />
+      <Suspense><Waiting /></Suspense><Toaster /><TableTools />
     </div>
   );
 }
