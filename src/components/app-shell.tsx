@@ -140,6 +140,7 @@ export function AppShell({
   talkHref = null,
   switchView = null,
   opsHref = null,
+  away,
   twin = null,
   children,
 }: {
@@ -168,6 +169,8 @@ export function AppShell({
   switchView?: "staff" | "guardian" | null;
   /** Eternity Operations (ops.campustwin.org) for this institution: one menu link for its operations staff (0430). */
   opsHref?: string | null;
+  /** Pages that open Operations for this person: a section never opens on one of them. */
+  away?: string[];
   /** Investor demo only (the server passes it after its demo checks): Twin AI and Twin Agent buttons. */
   twin?: TwinCtx | null;
   children: React.ReactNode;
@@ -215,7 +218,7 @@ export function AppShell({
   const universityActive = pathname === "/dashboard/university" || pathname.startsWith("/dashboard/university/");
 
   // computers: the same items in sections (src/lib/shell-menu.ts)
-  const menu = shellMenu(items, { role, edition, types, talkOutside: !!talkHref, ops: !!opsHref });
+  const menu = shellMenu(items, { role, edition, types, talkOutside: !!talkHref, ops: !!opsHref, away });
   const activeSection = menu.sections.find((x) => x.items.some((i) => i.href === activeHref))?.id;
   // a pressed section shows its pages at once, before its first page has loaded
   const [picked, setPicked] = useState<{ from: string; id: SectionId } | null>(null);

@@ -69,8 +69,8 @@ function grouped<T extends Item>(items: T[], own: string, family: boolean): Menu
   return out.sort((a, b) => at(a) - at(b));
 }
 
-/** ops: this person also has the Operations link, which stands in Campus. */
-export function shellMenu<T extends Item>(items: T[], p: { role: NavRole; edition: Edition; types: string[]; talkOutside: boolean; ops: boolean }): ShellMenu<T> {
+/** ops: this person also has the Operations link, which stands in Campus. away: pages that open another product for this person. */
+export function shellMenu<T extends Item>(items: T[], p: { role: NavRole; edition: Edition; types: string[]; talkOutside: boolean; ops: boolean; away?: string[] }): ShellMenu<T> {
   const talk = p.talkOutside ? items.find((i) => i.labelKey === "nav.talk") ?? null : null;
   const pages = items.filter((i) => i !== talk);
   if (pages.length <= FEW) return { few: true, pages, daily: [], sections: [], talk };
@@ -86,8 +86,9 @@ export function shellMenu<T extends Item>(items: T[], p: { role: NavRole; editio
     const groups = id === "records" ? [{ name: label, items: own }] : grouped(own, label, family);
     const main = own[0];
     if (main) groups.sort((a, b) => Number(b.items.includes(main)) - Number(a.items.includes(main))); // stable
+    // pressing a section never leaves CampusTwin: it opens its first page that stays here, or only shows its pages
     // the second menu holds only this section's own pages (owner, 25 Dec 2026: nothing from other sections mixed in)
-    return [{ id, label, first: groups[0]?.items[0] ?? null, items: own, groups }];
+    return [{ id, label, first: groups.flatMap((g) => g.items).find((i) => !p.away?.includes(i.href)) ?? null, items: own, groups }];
   });
   return { few: false, pages, daily, sections, talk };
 }

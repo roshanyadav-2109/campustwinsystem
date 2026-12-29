@@ -10,6 +10,10 @@ export function opsUrl(path: string, slug: string | null | undefined): string {
   return u.toString();
 }
 
+// CampusTwin pages that open Operations for staff who work in that area there (src/lib/ops-redirect.ts). The front desk stays: its health room is here.
+const AWAY: Record<string, string[]> = { transport: ["transport", "transport/riders"], library: ["library"], hostel: ["hostel"], inventory: ["inventory", "purchase"], gate: ["gate-scan"] };
+export const opsAway = (areas: string[]): string[] => areas.flatMap((a) => AWAY[a] ?? []).map((p) => `/dashboard/${p}`);
+
 // First path parts that are Operations pages, never CampusTwin ones (CampusTwin's own pages are /dashboard/..., /login ...).
 const OPS_PAGES = new Set(["hostel", "mess", "transport", "conductor", "library", "front-desk", "gate", "inventory", "facilities",
   "maintenance", "assets", "units", "people", "audit", "home"]);
