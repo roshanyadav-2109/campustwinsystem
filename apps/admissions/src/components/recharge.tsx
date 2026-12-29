@@ -6,7 +6,7 @@ import { Icon } from "@/components/icons";
 import { btnPrimary } from "@/components/ui";
 import { rupees, short } from "@/lib/money-short";
 
-// Recharge sheet: the balance, the amount with what it brings, four ready amounts, and the button at the foot.
+// Recharge sheet: the balance, the amount, four ready amounts, what this recharge adds, and the button at the foot.
 export function Recharge({ balance, tokens, rate, asked }: { balance: number; tokens: number; rate: number; asked: number }) {
   const [v, setV] = useState("5000"), amount = Number(v) || 0, ok = amount >= 100 && amount <= 1_000_000, gets = Math.floor((amount * 100_000) / rate);
   return (
@@ -23,7 +23,6 @@ export function Recharge({ balance, tokens, rate, asked }: { balance: number; to
       <span className={`mt-2 flex h-[60px] items-center gap-2 rounded-lg border bg-[#f4f6fa] px-4 focus-within:bg-white ${ok ? "border-[#e1e5ee] focus-within:border-cx-blue" : "border-cx-bad"}`}>
         <span className="text-[24px] font-semibold text-cx-text-2">₹</span>
         <input id="ai-amount" inputMode="numeric" autoComplete="off" required maxLength={9} value={amount ? amount.toLocaleString("en-IN") : ""} placeholder="0" onChange={(e) => setV(e.target.value.replace(/\D/g, "").slice(0, 7))} className="min-w-0 flex-1 border-0 bg-transparent text-[24px] font-semibold tracking-[-0.02em] tabular-nums !outline-none" />
-        <span aria-live="polite" className="flex shrink-0 items-center gap-2 text-[14px] font-medium tabular-nums">{ok && <><Coin kind="token" size={22} />{short(gets)}</>}</span>
       </span>
       <input type="hidden" name="rupees" value={amount} />
       {!ok && <p className="mt-2 text-[13px] text-cx-bad">From ₹100 to ₹10,00,000</p>}
@@ -41,7 +40,18 @@ export function Recharge({ balance, tokens, rate, asked }: { balance: number; to
       </div>
 
       <div className="mt-auto pt-6">
-        <div className="flex items-center justify-between pb-4 text-[14.5px]"><span>New balance</span><b className="flex items-center gap-2 font-semibold tabular-nums"><Coin kind="note" size={22} />{rupees(balance + (ok ? amount * 100 : 0))}</b></div>
+        {/* what this recharge adds, not what the wallet becomes (owner, 29 Dec 2026) */}
+        {ok && (
+          <section aria-live="polite" className="mb-4 rounded-xl bg-[#eefaf3] px-5 pb-5 pt-4">
+            <h3 className="text-[14.5px] font-semibold">You are adding</h3>
+            <p className="mt-3 flex items-center gap-3 tabular-nums"><Coin kind="token" size={38} /><b className="text-[25px] font-semibold leading-8 tracking-[-0.02em] text-[#0b7a43]">+{short(gets)}</b><span className="text-[14.5px]">tokens</span></p>
+            <dl className="mt-4 space-y-2.5 text-[14px] tabular-nums">
+              <div className="flex justify-between gap-4"><dt>1,000 tokens</dt><dd className="font-medium">{rupees(rate)}</dd></div>
+              <div className="flex justify-between gap-4"><dt>Added to wallet</dt><dd className="font-medium text-[#0b7a43]">+{rupees(amount * 100)}</dd></div>
+              <div className="flex justify-between gap-4 text-[15px] font-semibold"><dt>You pay</dt><dd>{rupees(amount * 100)}</dd></div>
+            </dl>
+          </section>
+        )}
         <Submit className={`${btnPrimary} !h-12 w-full !rounded-lg !text-[15px]`} pending="Sending">{`Request ₹${amount.toLocaleString("en-IN")}`}</Submit>
       </div>
     </>
