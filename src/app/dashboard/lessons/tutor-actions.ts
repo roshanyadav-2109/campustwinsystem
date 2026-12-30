@@ -6,11 +6,11 @@ import { callOn, readFile } from "@/lib/voice";
 import { cutLecture, cutNotes, withSounds } from "@/lib/tutor";
 
 // Study material for the voice call's tutor (1176). The database decides who teaches the class; reading runs on our own voice server.
-export type Source = { id: number; title: string; kind: "file" | "notes" | "lecture"; state: "waiting" | "ready" | "failed"; note: string | null; pages: number | null; lesson: boolean; on: string };
+export type Source = { id: number; title: string; kind: "file" | "notes" | "lecture"; state: "waiting" | "ready" | "failed"; note: string | null; pages: number | null; /** pages or pictures still to be looked at */ left: number; lesson: boolean; on: string };
 type R<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 const said = (e: { message: string; code?: string } | null, f: string) => (e?.code === "P0001" ? e.message : f);
-const TYPES: Record<string, string> = { "application/pdf": "pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx", "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx" };
-const WHY: Record<string, string> = { scan: "The pages are photos, so there are no words to read. Add a typed file", locked: "The file has a password", empty: "There are no words in it", big: "The file is too big inside", slow: "It took too long to read" };
+const TYPES: Record<string, string> = { "application/pdf": "pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx", "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx", "image/jpeg": "jpg", "image/png": "png" };
+const WHY: Record<string, string> = { locked: "The file has a password", empty: "There are no words in it", big: "The file is too big inside", slow: "It took too long to read" };
 async function open() { const s = await getSession(); return s && (await callOn(s)) ? await createClient() : null; }
 const OFF = { ok: false as const, error: "Voice call is not on here." };
 
@@ -21,7 +21,7 @@ export async function studyList(sectionId: number, subjectId: number): Promise<R
 }
 export async function signStudyFile(subjectId: number, type: string, size: number): Promise<R<{ key: string; url: string }>> {
   const db = await open(); if (!db) return OFF;
-  const ext = TYPES[type]; if (!ext) return { ok: false, error: "Choose a PDF, Word or PowerPoint file." };
+  const ext = TYPES[type]; if (!ext) return { ok: false, error: "Choose a PDF, Word, PowerPoint, JPG or PNG file." };
   if (!(size > 0) || size > 25 * 1024 * 1024) return { ok: false, error: "The file is over 25 MB." };
   const s = await getSession(), { data: may } = await db.from("teacher_allotment").select("id").eq("staff_id", s?.staffId ?? 0).eq("subject_id", subjectId).limit(1);
   if (!s || !may?.length) return { ok: false, error: "Only the teacher of this subject can add study material." };
@@ -52,7 +52,9 @@ export async function readStudy(id: number): Promise<R> {
   const r = await readFile(kind, file.size, file.body).catch(() => ({ error: "busy" }) as Awaited<ReturnType<typeof readFile>>);
   if (r.error === "busy" || r.error === "refused") return { ok: false, error: "Our reader is busy. Try again in a minute." };
   const { error } = await (createAdminClient() as unknown as typeof db).rpc("tutor_save" as never, { p_id: id, p_pieces: r.error ? [] : withSounds(r.pieces ?? []), p_pages: r.pages ?? null, p_error: r.error ? WHY[r.error] ?? "The file could not be read" : null } as never);
-  return error ? { ok: false, error: "Could not save what was read. Try again." } : { ok: true };
+  if (error) return { ok: false, error: "Could not save what was read. Try again." };
+  if (!r.error) { const { error: e } = await (createAdminClient() as unknown as typeof db).rpc("tutor_look_start" as never, { p_id: id, p_look: r.look ?? [] } as never); if (e) return { ok: false, error: "Could not save what was read. Try again." }; } // the pictures come next: /api/study/look
+  return { ok: true };
 }
 export async function removeStudy(id: number): Promise<R> {
   const db = await open(); if (!db) return OFF;

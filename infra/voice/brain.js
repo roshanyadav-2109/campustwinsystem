@@ -24,15 +24,15 @@ function open() {
   return ready = call('initialize', { clientInfo: { name: 'campustwin-voice', title: null, version: '1' }, capabilities: null }).then(() => { send({ method: 'initialized' }); }).catch(e => { q.kill('SIGKILL'); if (p === q) down(); throw e; });
 }
 exports.open = open;
-exports.ask = async (system, user, bit, gone) => {
+exports.ask = async (system, user, bit, gone, pic) => {
   await open();
   const th = (await call('thread/start', { cwd: '/work', ephemeral: true, sandbox: 'read-only', approvalPolicy: 'never', baseInstructions: system })).thread.id;
   let t; const cut = () => { if (p && t?.turn) call('turn/interrupt', { threadId: th, turnId: t.turn }).catch(() => {}); };
   try {
     await new Promise((ok, no) => {
-      const late = setTimeout(() => { cut(); no(Error('brain')); }, 45000), end = f => v => { clearTimeout(late); f(v); };
+      const late = setTimeout(() => { cut(); no(Error('brain')); }, pic ? 100000 : 45000), end = f => v => { clearTimeout(late); f(v); };
       t = { bit, ok: end(ok), no: end(no), turn: null }; turns.set(th, t); gone(() => { cut(); t.no(Error('gone')); });
-      call('turn/start', { threadId: th, input: [{ type: 'text', text: user, text_elements: [] }], effort: 'low' }).then(r => { t.turn ??= r?.turn?.id; }, t.no);
+      call('turn/start', { threadId: th, input: [...(pic ? [{ type: 'localImage', path: pic }] : []), { type: 'text', text: user, text_elements: [] }], effort: 'low' }).then(r => { t.turn ??= r?.turn?.id; }, t.no);
     });
   } finally { turns.delete(th); if (p) call('thread/unsubscribe', { threadId: th }).catch(() => {}); }
 };

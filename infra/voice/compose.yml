@@ -4,7 +4,7 @@ name: eternity-voice
 services:
   voice:
     build: .
-    image: eternity-voice:3
+    image: eternity-voice:4
     container_name: eternity-voice
     restart: unless-stopped
     env_file: .env

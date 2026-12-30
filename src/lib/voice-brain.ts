@@ -7,18 +7,18 @@ import type { Session } from "@/lib/session";
 import { voice, type VoiceState } from "@/lib/voice";
 
 /** The voice call's thinking, given in bits as it is written: the key chosen in our console, paid from the institution's wallet; in our own test institutions the owner's test brain. */
-export async function think(on: VoiceState, s: Session, o: { system: string; user: string; /** the caller hung up */ gone?: AbortSignal; stop: AbortSignal }, bit: (t: string) => void): Promise<void> {
+export async function think(on: VoiceState, s: Session, o: { system: string; user: string; /** a page to look at */ jpg?: string; /** the caller hung up */ gone?: AbortSignal; stop: AbortSignal }, bit: (t: string) => void): Promise<void> {
   if (on.ready) {
-    const core = (createAdminClient() as any).schema("core"), ref = `voice:${crypto.randomUUID()}`, late = AbortSignal.timeout(40_000);
+    const core = (createAdminClient() as any).schema("core"), ref = `voice:${crypto.randomUUID()}`, late = AbortSignal.timeout(o.jpg ? 110_000 : 40_000);
     const { data: k, error } = await core.rpc("ai_begin", { p_org: on.org, p_feature: "voice_call", p_ref: ref, p_seconds: 0, p_by: s.fullName });
     if (error || !k) throw new Error(/balance|limit/i.test(error?.message ?? "") ? "balance" : "not-ready");
-    const r = await streamAi(k as AiKey, { system: o.system, user: o.user, signal: o.gone ? AbortSignal.any([o.gone, late]) : late }, bit);
+    const r = await streamAi(k as AiKey, { system: o.system, user: o.user, jpg: o.jpg, signal: o.gone ? AbortSignal.any([o.gone, late]) : late }, bit);
     await core.rpc("ai_end", { p_ref: ref, p_ok: r.ok || r.tokensOut > 0, p_in: r.tokensIn, p_out: r.tokensOut, p_error: r.ok ? null : r.error });
     if (!r.ok) throw new Error("brain");
     return;
   }
   // our own test institutions only, until a key is chosen
-  const r = await voice("/ask", { system: o.system, user: o.user }, o.stop);
+  const r = await voice("/ask", { system: o.system, user: o.user, jpg: o.jpg }, o.stop);
   if (!r.ok || !r.body) { const why = ((await r.json().catch(() => null)) as { error?: string } | null)?.error; throw new Error(why === "limit" ? "limit" : r.status === 503 ? "busy" : "brain"); }
   const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "", ended = false;
   for (;;) {

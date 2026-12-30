@@ -1,6 +1,7 @@
 // CampusTwin's ears and voice (1175). Answers only requests signed with VOICE_SECRET over the time, the path and the body. Keeps no sound and no words.
 //   /hear { lang, audio } -> { text, lang, filler } (lang: the one spoken so far in, the one heard out)     /say { lang, text } -> one line { sound } for each piece     /ask { system, user } -> lines { bit }, then { end }
-//   /read?kind=pdf&size=n, the file itself -> { pages, pieces } (read.py), and the file is deleted at once
+//   /read?kind=pdf&size=n[&look=3], the file itself -> { pages, pieces, look }, or one page as a picture (read.py), and the file is deleted at once
+//   /ask may carry one picture (jpg) of a page
 // /ask is the owner's own test brain (Codex, signed in by the owner on this server): our website asks it only for our
 // own test institutions, until a key is chosen in the console; never for customers.
 const http = require('http'), c = require('crypto'), fs = require('fs'), os = require('os'), { execFile } = require('child_process'), hear = require('./hear.js'), brain = require('./brain.js');
@@ -18,16 +19,16 @@ const say = async (text, lang) => { const r = await fetch('http://127.0.0.1:3901
 let thinking = 0, reading = 0;
 const FILL = { hi: ['हम्म एक सेकंड', 'अच्छा देखते हैं', 'हम्म अच्छा'], en: ['Hmm, one second.', 'Okay, let me see.', 'Right, okay.'] }, fill = { hi: [], en: [] };
 async function read(q, r) {
-  const u = new URL(q.url, 'http://x'), kind = u.searchParams.get('kind'), size = Number(u.searchParams.get('size')), j = (code, o) => r.writeHead(code, { 'content-type': 'application/json' }).end(JSON.stringify(o));
+  const u = new URL(q.url, 'http://x'), kind = u.searchParams.get('kind'), size = Number(u.searchParams.get('size')), look = u.searchParams.get('look'), j = (code, o) => r.writeHead(code, { 'content-type': 'application/json' }).end(JSON.stringify(o));
   if (!signed(q, q.url, 'file')) { q.resume(); return j(401, { error: 'refused' }); }
-  if (!['pdf', 'docx', 'pptx'].includes(kind) || !(size > 0 && size <= 26 * 1048576)) { q.resume(); return j(400, { error: 'broken' }); }
+  if (!['pdf', 'docx', 'pptx', 'jpg', 'png'].includes(kind) || (look !== null && !/^[1-9]\d{0,3}$/.test(look)) || !(size > 0 && size <= 26 * 1048576)) { q.resume(); return j(400, { error: 'broken' }); }
   if (reading >= 2) { q.resume(); return j(503, { error: 'busy' }); }
   reading++; const f = `${os.tmpdir()}/r${c.randomUUID()}`;
   try {
     let n = 0; const w = fs.createWriteStream(f, { mode: 0o600 });
     await require('stream/promises').pipeline(q, async function* (s) { for await (const d of s) { n += d.length; if (n > size) throw Error('size'); yield d; } }, w);
     if (n !== size) throw Error('size');
-    const out = await new Promise((ok, no) => execFile('python3', ['-I', '/app/read.py', kind, f], { timeout: 80000, maxBuffer: 24e6, env: { PATH: process.env.PATH } }, (e, o) => (e ? no(e) : ok(o))));
+    const out = await new Promise((ok, no) => execFile('python3', ['-I', '/app/read.py', kind, f, ...(look ? [look] : [])], { timeout: 95000, maxBuffer: 24e6, env: { PATH: process.env.PATH } }, (e, o) => (e ? no(e) : ok(o))));
     r.writeHead(200, { 'content-type': 'application/json' }).end(out);
   } catch (e) { console.log('/read failed', String(e.message).slice(0, 40)); if (!r.headersSent && !r.destroyed) j(500, { error: 'broken' }); } finally { reading--; fs.rm(f, { force: true }, () => {}); }
 }
@@ -58,13 +59,14 @@ http.createServer((q, r) => {
         for (const p of String(b.text || '').slice(0, 900).split(/[|।\n]+/).map(x => x.trim()).filter(Boolean).slice(0, 14)) { if (gone) return; const sound = await say(p, lang); if (!gone) r.write(JSON.stringify({ sound }) + '\n'); }
         return r.end();
       }
-      if (thinking >= 2) return j(503, { error: 'busy' });
-      thinking++;
+      if (thinking >= (b.jpg ? 1 : 2)) return j(503, { error: 'busy' }); // a page to look at never takes the last place from a call
+      thinking++; const pic = b.jpg ? `${os.tmpdir()}/p${c.randomUUID()}.jpg` : null;
       try {
+        if (pic) fs.writeFileSync(pic, Buffer.from(String(b.jpg), 'base64'), { mode: 0o600 });
         const head = () => { if (!r.headersSent) r.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store' }); };
-        await brain.ask(String(b.system || '').slice(0, 12000), String(b.user || '').slice(0, 45000), d => { if (!gone) { head(); r.write(JSON.stringify({ bit: d }) + '\n'); } }, f => { stop = f; });
+        await brain.ask(String(b.system || '').slice(0, 12000), String(b.user || '').slice(0, 45000), d => { if (!gone) { head(); r.write(JSON.stringify({ bit: d }) + '\n'); } }, f => { stop = f; }, pic);
         head(); return r.end('{"end":true}\n');
-      } catch (e) { if (e.message === 'limit' && !r.headersSent) return j(503, { error: 'limit' }); throw e; } finally { thinking--; }
+      } catch (e) { if (e.message === 'limit' && !r.headersSent) return j(503, { error: 'limit' }); throw e; } finally { thinking--; if (pic) fs.rm(pic, { force: true }, () => {}); }
     } catch (e) { if (gone) return; console.log(path, 'failed', String(e.message).slice(0, 60)); if (r.headersSent) r.destroy(); else j(500, { error: 'failed' }); } finally { open--; }
   });
 }).listen(8080, '0.0.0.0', async () => { for (let i = 0; i < 120; i++) { try { for (const l of ['hi', 'en']) while (fill[l].length < 3) fill[l].push(await say(FILL[l][fill[l].length], l)); console.log('ready'); return; } catch { await new Promise(z => setTimeout(z, 1000)); } } });
