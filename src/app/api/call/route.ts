@@ -2,7 +2,7 @@
 import { getSession } from "@/lib/session";
 import { slugFromHost } from "@/lib/host-slug";
 import { callOn, voice } from "@/lib/voice";
-import { factsFor, rulesFor } from "@/lib/voice-facts";
+import { factsKept, rulesFor } from "@/lib/voice-facts";
 import type { AiKey } from "@/core/ai/ask";
 import { streamAi } from "@/core/ai/stream";
 import { sayer, soundsIn } from "@/lib/tutor";
@@ -43,14 +43,15 @@ export async function POST(req: Request) {
       };
       try {
         const t0 = Date.now();
+        const factsP = factsKept(s, Number(b.child) || null); // read while the greeting is spoken, ready for the first question
+        factsP.catch(() => {});
         if (b.hello) {
           const parent = s.role === "guardian", first = s.role === "student";
           send({ show: hindi ? (parent ? "Namaste ji, boliye, kya jaanna hai?" : first ? "Haan bolo, kya help chahiye?" : "Namaste, boliye, kya dekhna hai?") : (parent ? "Hello! What would you like to know?" : "Hi! How can I help?") });
           await say(hindi ? (parent ? "नमस्ते जी | बोलिए क्या जानना है" : first ? "हाँ बोलो | क्या हेल्प चाहिए" : "नमस्ते | बोलिए क्या देखना है") : (parent ? "Hello! | What would you like to know?" : "Hi! | How can I help?"));
+          await factsP.catch(() => null);
           return;
         }
-        const factsP = factsFor(s, Number(b.child) || null);
-        factsP.catch(() => {});
         let said = String(b.text ?? "").trim().slice(0, 400);
         if (!said) {
           const r = await voice("/hear", { lang, audio: String(b.audio ?? "") }, stop);
@@ -103,7 +104,7 @@ export async function POST(req: Request) {
         if (!spoken || !text(a.say, 2000)) throw new Error("brain");
         // the source is named by us from what was really given, never by the helper
         const src = pieces[Number(text(a.source, 6).replace(/\D/g, "")) - 1];
-        send({ show: text(a.show, 1500) || text(a.say, 1500).replace(/\s*\|\s*/g, " "), from: src ? `${src.title}${src.place ? `, ${src.place}` : ""}` : text(a.from, 60), ...(src?.opens ? { open: src.source, at: src.place ?? "" } : {}) });
+        send({ show: (text(a.show, 1500) || text(a.say, 1500)).replace(/\s*\|\s*/g, " "), from: src ? `${src.title}${src.place ? `, ${src.place}` : ""}` : text(a.from, 60), ...(src?.opens ? { open: src.source, at: src.place ?? "" } : {}) });
         const t2 = first || Date.now();
         await talk;
         send({ times: { heard: t1 - t0, thought: t2 - t1 } });

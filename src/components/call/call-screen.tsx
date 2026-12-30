@@ -59,7 +59,7 @@ export function CallScreen({ kids, child, test }: { kids: { id: number; name: st
   const turn = async (v: Live, what: { hello?: true; audio?: string; text?: string }, how: { lang: string; kid: number | null; code: string }) => {
     v.ask?.abort(); const me = (v.ask = new AbortController());
     if (!what.hello) setLook("thinking"); setNote("");
-    let half = ""; // spoken so far: kept if the person speaks over it, so the helper remembers where it was
+    let half = "", shown = false; // spoken so far: kept if the person speaks over it, so the helper remembers where it was
     const wrong = (e: string) => { if (e === "code" || e === "code-wait") { try { sessionStorage.removeItem(CODE); } catch { /* storage off */ } setCode(""); } if (["code", "code-wait", "signed-out", "off", "not-ready", "balance", "no-record", "limit"].includes(e)) hangUp(WRONG[e]); else setNote(WRONG[e] ?? "That did not work. Say it again."); };
     try {
       const r = await fetch("/api/call", { method: "POST", signal: me.signal, headers: { "x-call": "1", "content-type": "application/json" },
@@ -73,8 +73,8 @@ export function CallScreen({ kids, child, test }: { kids: { id: number; name: st
           const m = JSON.parse(s.slice(0, i)) as { heard?: string; show?: string; from?: string; open?: number; at?: string; part?: string; sound?: string; error?: string; times?: { heard: number; thought: number } }; s = s.slice(i + 1);
           if (v.over || me.signal.aborted) return;
           if (m.heard) put({ me: true, text: m.heard });
-          if (m.part) half += `${m.part} `;
-          if (m.show) { half = ""; put({ me: false, text: m.show, from: m.from, open: m.open, at: m.at }); }
+          if (m.part && !shown) half += `${m.part} `;
+          if (m.show) { half = ""; shown = true; put({ me: false, text: m.show, from: m.from, open: m.open, at: m.at }); }
           if (m.sound) sound(v, m.sound);
           if (m.error) wrong(m.error);
           if (m.times && test) { const last = log.current.length - 1; log.current = log.current.map((l, n) => (n === last ? { ...l, took: `Heard in ${(m.times!.heard / 1000).toFixed(1)} s, started answering in ${(m.times!.thought / 1000).toFixed(1)} s` } : l)); setLines(log.current); }

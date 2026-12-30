@@ -67,7 +67,7 @@ function AddForm({ kind, sectionId, subjectId, others, onDone }: { kind: Kind; s
       <Fld label="Name" htmlFor="sm-name"><Input required id="sm-name" maxLength={160} value={title} onChange={(e) => setTitle(e.target.value)} /></Fld>
       {kind === "lecture" && <Fld label="Link of the video" htmlFor="sm-link"><Input id="sm-link" inputMode="url" placeholder="https://" value={link} onChange={(e) => setLink(e.target.value)} /></Fld>}
       {kind !== "file" && <Fld label={kind === "lecture" ? "What was said (transcript)" : "Notes"} htmlFor="sm-text"><Textarea required id="sm-text" rows={12} value={text} onChange={(e) => setText(e.target.value)} /></Fld>}
-      {others.length > 0 && <fieldset><legend className="mb-1 font-semibold">Also for</legend>{others.map((o) => <Checkbox key={o.id} label={o.label} checked={also.includes(o.id)} onChange={(e) => setAlso(e.target.checked ? [...also, o.id] : also.filter((x) => x !== o.id))} />)}</fieldset>}
+      {others.length > 0 && <fieldset><legend className="mb-1 font-semibold">Also for</legend><div className="grid grid-cols-2 gap-x-4">{others.map((o) => <Checkbox key={o.id} label={o.label} checked={also.includes(o.id)} onChange={(e) => setAlso(e.target.checked ? [...also, o.id] : also.filter((x) => x !== o.id))} />)}</div></fieldset>}
       {error && <Note ok={false}>{error}</Note>}
       <StateButton type="submit" state={busy ? "working" : "ready"} ready="Add" working="Adding" done="Added" />
     </form>
