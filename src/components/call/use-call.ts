@@ -29,7 +29,7 @@ function pack(parts: Float32Array[], rate: number): string {
   return btoa(t);
 }
 
-type Live = { ac: AudioContext; out: GainNode; mic: MediaStream; queue: AudioBuffer[]; src: AudioBufferSourceNode | null; ask: AbortController | null; over: boolean; muted: boolean; lang: string; n: number; kid: number | null; code: string; awake: { release: () => Promise<void> } | null };
+type Live = { ac: AudioContext; out: GainNode; mic: MediaStream; queue: AudioBuffer[]; src: AudioBufferSourceNode | null; ask: AbortController | null; over: boolean; muted: boolean; lang: string; n: number; /** being spoken, not yet in the log */ half: string; kid: number | null; code: string; awake: { release: () => Promise<void> } | null };
 
 /** The call itself, without any look: the corner card (computer) and the full screen (phone) are drawn from it. */
 export function useCall({ me, kids, child, test }: CallFor) {
@@ -56,7 +56,7 @@ export function useCall({ me, kids, child, test }: CallFor) {
   const hangUp = useCallback((why = "") => {
     const v = live.current; live.current = null;
     if (v) { v.over = true; v.ask?.abort(); hush(v); v.mic.getTracks().forEach((t) => t.stop()); void v.awake?.release().catch(() => {}); void v.ac.close().catch(() => {});
-      const mine = log.current.filter((l) => l.n === v.n), seconds = Math.round((Date.now() - v.n) / 1000);
+      const mine = [...log.current.filter((l) => l.n === v.n), ...(v.half.trim() ? [{ me: false, text: v.half.trim() }] : [])], seconds = Math.round((Date.now() - v.n) / 1000);
       if (v.n && mine.some((l) => l.me)) { // nothing was asked: nothing to sum up
         const now = { seconds, body: null, saved: false }; setEnded(now);
         void sum.current({ child: v.kid, lang: v.lang, seconds, code: v.code, log: mine.map((l) => ({ me: l.me, text: l.text.slice(0, 400) })) }).then((a) => setEnded((e) => (e === now ? { seconds, body: a?.body || "", saved: !!a?.saved } : e)));
@@ -100,14 +100,14 @@ export function useCall({ me, kids, child, test }: CallFor) {
           const m = JSON.parse(s.slice(0, i)) as { heard?: string; show?: string; from?: string; open?: number; at?: string; part?: string; sound?: string; error?: string}; s = s.slice(i + 1);
           if (v.over || me.signal.aborted) return;
           if (m.heard) keep(v, [...log.current, { me: true, text: m.heard }]);
-          if (m.part && !shown) half += `${m.part} `;
-          if (m.show) { half = ""; shown = true; if (!what.hello) { keep(v, [...log.current, { me: false, text: m.show }]); setSource(m.from ? { from: m.from, href: m.open ? `/dashboard/call/source?id=${m.open}&at=${encodeURIComponent(m.at ?? "")}` : null } : null); } }
+          if (m.part && !shown) { half += `${m.part} `; v.half = half; }
+          if (m.show) { half = v.half = ""; shown = true; if (!what.hello) { keep(v, [...log.current, { me: false, text: m.show }]); setSource(m.from ? { from: m.from, href: m.open ? `/dashboard/call/source?id=${m.open}&at=${encodeURIComponent(m.at ?? "")}` : null } : null); } }
           if (m.sound) sound(v, m.sound);
           if (m.error) wrong(m.error);
         }
       }
     } catch (e) { if ((e as Error).name !== "AbortError" && !v.over) setNote("The line dropped. Say it again."); }
-    finally { if (half && !v.over) { const mine = { me: false, text: half.trim() }, last = log.current.findLastIndex((l) => l.me); keep(v, me.signal.aborted && last === log.current.length - 1 && v.ask && v.ask !== me ? [...log.current.slice(0, last), mine, ...log.current.slice(last)] : [...log.current, mine]); }
+    finally { if (v.ask === me) v.half = ""; if (half && !v.over) { const mine = { me: false, text: half.trim() }, last = log.current.findLastIndex((l) => l.me); keep(v, me.signal.aborted && last === log.current.length - 1 && v.ask && v.ask !== me ? [...log.current.slice(0, last), mine, ...log.current.slice(last)] : [...log.current, mine]); }
       if (v.ask === me) { v.ask = null; if (!v.over && !v.src && !v.queue.length) setLook("listening"); } }
   };
 
@@ -118,7 +118,7 @@ export function useCall({ me, kids, child, test }: CallFor) {
     let mic: MediaStream;
     try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch { setLook("idle"); setNote("Please allow the microphone, then call again."); return; }
     const ac = new AudioContext(), out = ac.createGain(); out.connect(ac.destination);
-    const v: Live = { ac, out, mic, queue: [], src: null, ask: null, over: false, muted: false, lang, n: 0, kid, code: code.trim(), awake: null }, how = { kid, code: code.trim() };
+    const v: Live = { ac, out, mic, queue: [], src: null, ask: null, over: false, muted: false, lang, n: 0, half: "", kid, code: code.trim(), awake: null }, how = { kid, code: code.trim() };
     if (test) box(CODE, how.code);
     live.current = v;
     try {
