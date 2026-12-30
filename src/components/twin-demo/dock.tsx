@@ -9,6 +9,7 @@ import { Caption } from "./caption";
 import { Hero, type Mood } from "./hero";
 import type { Scenario, TwinCtx } from "./scenarios";
 import { listen, muted, quiet, setMuted, speak } from "./voice";
+import { hearOnce, yesNo } from "./ears";
 
 const Svg = ({ d }: { d: string }) => <svg width={20} height={20} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
 const D = {
@@ -92,7 +93,7 @@ export function Ask({ ctx, pages, onClose }: { ctx: TwinCtx; pages: Page[]; onCl
   const hear = () => {
     deaf.current(); quiet();
     setTyping(false); setMiss(false); setText(""); setMic("on");
-    deaf.current = listen({
+    deaf.current = (ctx.real ? hearOnce : listen)({
       text: setText,
       end: (how, said) => {
         if (how === "said") { quietTimes.current = 0; now.current.ask(said); return; }
@@ -145,7 +146,7 @@ export function Ask({ ctx, pages, onClose }: { ctx: TwinCtx; pages: Page[]; onCl
       </>
     )}>
       {miss && <p className="twk-note">I can’t do that one yet. Try one of these.</p>}
-      {!miss && typing && (mic === "blocked" || mic === "none") && <p className="twk-note">{mic === "blocked" ? "The microphone is off for this site, so type it or pick one." : "This browser can’t turn speech into text, so type it or pick one."}</p>}
+      {!miss && typing && (mic === "blocked" || mic === "none") && <p className="twk-note">{mic === "blocked" ? "The microphone is off for this site, so type it or pick one." : ctx.real ? "I could not hear that. Press the microphone to try again, or type it." : "This browser can’t turn speech into text, so type it or pick one."}</p>}
       {miss || typing
         ? tasks.slice(0, 3).map((x) => <button key={x.label} type="button" className="twk-b" onClick={() => (ctx.real ? ask(x.label) : go(x.scenario))}>{x.label}</button>)
         : !text && <p className="twk-note" key={example}>Say “{example}”</p>}
@@ -158,14 +159,11 @@ function Answer({ q }: { q: agent.Question }) {
   const [text, setText] = useState(""), deaf = useRef<() => void>(() => {});
   useEffect(() => {
     let over = false;
-    const hear = (left: number) => { deaf.current = listen({ text: (t) => setText(t), end: (how, said) => {
+    const hear = (left: number) => { deaf.current = hearOnce({ text: (t) => setText(q.sure || t === "…" ? "" : t), end: (how, said) => {
       if (over) return;
       if (how !== "said") { setText(""); if (how === "silent" && left) hear(left - 1); return; }
-      const t = said.toLowerCase().trim();
       if (!q.sure) { agent.reply(said); return; }
-      if (/^(no|nahi|nahin|mat|ruko|wait|stop|cancel|don'?t|नहीं|मत|रुको)\b|नहीं|\b(nahi|mat|don'?t)\b/.test(t)) agent.reply(/^(no|nahi|nahin|नहीं)$/.test(t) ? "no" : said);
-      else if (/^(yes|yeah|yep|haan|han|ha|ok|okay|sure|send|bhej|kar|theek|हाँ|हां|हा|ठीक|भेज|कर)/.test(t)) agent.reply("yes");
-      else agent.reply(`no, instead: ${said}`);
+      const y = yesNo(said); agent.reply(y === "other" ? `no, instead: ${said}` : y);
     } }); };
     void speak(q.text).then(() => { if (!over) hear(1); });
     return () => { over = true; deaf.current(); quiet(); };
