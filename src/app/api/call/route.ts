@@ -4,16 +4,24 @@ import { callOn, voice } from "@/lib/voice";
 import { think } from "@/lib/voice-brain";
 import { pastCalls } from "@/lib/voice-past";
 import { factsKept, rulesFor } from "@/lib/voice-facts";
-import { sayer, soundsIn } from "@/lib/tutor";
+import { meant, sayer, soundsIn } from "@/lib/tutor";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 // One turn of a voice call (1175). The sound is heard on our own server, the answer is made from the caller's own records, and it comes back line
 // by line: { heard } { sound }... { show, from, open } { times }; it starts speaking at the first finished sentence (1176). The sound and the words of a call are not kept: the page sends the last few lines again itself. A short summary is (end/route.ts).
-type Body = { lang?: string; child?: number; hello?: boolean; audio?: string; text?: string; log?: { me?: boolean; text?: string }[] };
+type Body = { lang?: string; child?: number; hello?: boolean; /** nobody has spoken for a while */ nudge?: boolean; audio?: string; /** what the helper was saying when this sound began */ spoke?: string; /** it was cut off in the middle */ cut?: { said?: string; left?: string }; manner?: { ms?: number; loud?: number; usualLoud?: number; usualPace?: number }; text?: string; log?: { me?: boolean; text?: string }[] };
 type Found = { testing: boolean; items: { title: string; subject: string }[]; pieces: { source: number; title: string; subject: string; opens: boolean; place: string | null; body: string }[] };
 const JSON_ONLY = `Reply with only one JSON object, its parts in this order: {"say":"...","show":"...","source":"...","from":"..."}`;
 const no = (status: number, error: string) => Response.json({ error }, { status, headers: { "cache-control": "no-store" } });
+
+/** How it was said next to how this person usually speaks: a hint about their feeling, nothing more. */
+function manner(m: Body["manner"], said: string): string {
+  const n = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0), loud = n(m?.loud), usual = n(m?.usualLoud), pace = said.length / Math.max(0.3, n(m?.ms) / 1000), was = n(m?.usualPace), out: string[] = [];
+  if (usual) out.push(...(loud > usual * 1.8 ? ["much louder than before"] : loud < usual * 0.5 ? ["much quieter than before"] : []));
+  if (was && said.length > 12) out.push(...(pace > was * 1.6 ? ["faster than before"] : pace < was * 0.55 ? ["slowly, with gaps"] : []));
+  return out.length ? `\nHow they said it: ${out.join(", ")}.` : "";
+}
 
 export async function POST(req: Request) {
   if (req.headers.get("x-call") !== "1") return no(403, "refused"); // another website cannot send this header
@@ -37,20 +45,36 @@ export async function POST(req: Request) {
       const say = async (text: string) => {
         const r = await voice("/say", { lang, text: text.slice(0, 900) }, stop);
         if (!r.ok || !r.body) throw new Error("voice");
-        const rd = r.body.getReader();
-        for (;;) { const { done, value } = await rd.read(); if (done) break; c.enqueue(value); } // already one JSON line for each piece of sound
+        // one JSON line for each piece of sound; only whole lines go on, so nothing else can be written into the middle of one
+        const rd = r.body.getReader(); let rest: Uint8Array[] = [];
+        for (;;) {
+          const { done, value } = await rd.read(); if (done) break;
+          const end = value.lastIndexOf(10); if (end < 0) { rest.push(value); continue; }
+          const all = [...rest, value.subarray(0, end + 1)], one = new Uint8Array(all.reduce((n, x) => n + x.length, 0)); let at = 0; for (const x of all) { one.set(x, at); at += x.length; }
+          rest = end + 1 < value.length ? [value.subarray(end + 1)] : []; c.enqueue(one);
+        }
       };
       try {
         const t0 = Date.now();
         const factsP = factsKept(s, Number(b.child) || null); // read while the greeting is spoken, ready for the first question
         factsP.catch(() => {});
         if (b.hello) {
-          const parent = s.role === "guardian", first = s.role === "student";
-          send({ show: hindi ? (parent ? "Namaste ji, boliye, kya jaanna hai?" : first ? "Haan bolo, kya help chahiye?" : "Namaste, boliye, kya dekhna hai?") : (parent ? "Hello! What would you like to know?" : "Hi! How can I help?") });
-          await say(hindi ? (parent ? "नमस्ते जी | बोलिए क्या जानना है" : first ? "हाँ बोलो | क्या हेल्प चाहिए" : "नमस्ते | बोलिए क्या देखना है") : (parent ? "Hello! | What would you like to know?" : "Hi! | How can I help?"));
-          await factsP.catch(() => null);
+          // like a person picking up: "hello" at once, then a greeting made for this caller
+          const parent = s.role === "guardian", open = hindi ? (parent ? "नमस्ते जी" : "हेलो") : "Hello";
+          const first = (async () => { send({ part: open }); await say(open); })(); first.catch(() => {});
+          const [facts, before] = await Promise.all([factsP, factsP.then((f) => (f ? pastCalls(f.student) : [])).catch(() => [])]); let greeted = false;
+          if (facts) try {
+            const at = new Date().toLocaleString("en-IN", { weekday: "long", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+            let talk: Promise<unknown> = first; const g = sayer((p) => { greeted = true; talk = talk.then(() => { send({ part: p }); return say(p); }); talk.catch(() => {}); });
+            await think(on, s, { gone: req.signal, stop: AbortSignal.any([stop, AbortSignal.timeout(12_000)]), system: `${rulesFor(facts.who, facts.name, hindi)}\n${JSON_ONLY}`,
+              user: `RECORD\n${facts.lines.join("\n").slice(0, 3000)}\nEND RECORD\nIt is ${at} in India.${before[0] ? `\nYour last call with them: ${before[0].body}` : ""}\n\nThe call has just connected and you have already said hello. Greet them the way a friend does on the phone, in one or two very short sentences: ${facts.who === "student" ? "their first name, how they are, what they are up to" : facts.who === "parent" ? "ask how they are, politely; do not use the child's name as theirs" : "ask how their day is going"}. Do not offer help, do not mention marks, attendance or anything from the record. Different words each time.` }, (x) => g.add(x));
+            const all = g.all(), a = JSON.parse(all.slice(all.indexOf("{"), all.lastIndexOf("}") + 1)) as { show?: string; say?: string };
+            if (greeted) send({ show: String(a.show || a.say || "").replace(/\s*\|\s*/g, " ").slice(0, 300) }); await talk;
+          } catch { /* the plain greeting below */ }
+          if (!greeted) { await first; const [show, text] = hindi ? (parent ? ["Aap kaise hain? Boliye.", "आप कैसे हैं | बोलिए"] : ["Kya haal hai? Kya chal raha hai?", "क्या हाल है | क्या चल रहा है"]) : ["How are you doing?", "How are you doing?"]; send({ show, part: text }); await say(text); }
           return;
         }
+        if (b.nudge) { const [show, text] = hindi ? ["Hello? Awaaz aa rahi hai?", "हेलो | आवाज़ आ रही है"] : ["Hello? Can you hear me?", "Hello? | Can you hear me?"]; send({ show, part: text }); await say(text); return; }
         let said = String(b.text ?? "").trim().slice(0, 400);
         if (!said) {
           const r = await voice("/hear", { lang, audio: String(b.audio ?? "") }, stop);
@@ -58,8 +82,8 @@ export async function POST(req: Request) {
           const h = (await r.json()) as { text: string; lang?: string; filler?: string };
           if (h.lang === "hi" || h.lang === "en") { lang = h.lang; hindi = lang === "hi"; }
           said = h.text.slice(0, 400);
-          if (!said) { send({ nothing: true }); return; }
-          send({ heard: said, lang }); if (h.filler) send({ sound: h.filler });
+          if (!said || (b.spoke && !meant(said, String(b.spoke).slice(0, 600), !!b.cut?.left))) { send({ nothing: true }); return; }
+          send({ heard: said, lang }); if (h.filler && said.split(/\s+/).length > 4) send({ sound: h.filler });
         } else send({ heard: said });
         const t1 = Date.now(), facts = await factsP;
         if (!facts) throw new Error("no-record");
@@ -76,7 +100,8 @@ export async function POST(req: Request) {
         const study = pieces.length ? `\n\nSTUDY MATERIAL (from this class's teachers)\n${pieces.map((p, i) => `[${i + 1}] ${p.subject}, ${p.title}${p.place ? `, ${p.place}` : ""}\n${p.body}`).join("\n\n").slice(0, 16_000)}\nEND STUDY MATERIAL` : "";
         const have = found?.items.length ? `\nStudy material this class has: ${found.items.map((x) => `${x.subject}: ${x.title}`).join("; ").slice(0, 2500)}` : "";
         const earlier = before.length ? `\n\nEARLIER CALLS (what you remember of them, newest first; figures may have changed since)\n${before.slice(0, 4).map((x) => `${x.on.slice(0, 10)}: ${x.body}`).join("\n")}\nEND EARLIER CALLS` : "";
-        const system = `${rulesFor(facts.who, facts.name, hindi)}\n${JSON_ONLY}`, user = `RECORD\n${facts.lines.join("\n").slice(0, 14_000)}${have}\nEND RECORD${earlier}${study}\n\nCALL\n${[...lines.map((l) => `${l.me ? "Caller" : "You"}: ${l.text}`), `Caller: ${said}`].join("\n")}\nEND CALL\n(The caller's words come from speech recognition and may have small mistakes.)`;
+        const one = (v: unknown) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, 400), cutIn = b.cut && one(b.cut.said) ? `\nThey cut in while you were speaking. They had heard: "${one(b.cut.said)}". ${one(b.cut.left) ? `Not said yet: "${one(b.cut.left)}".` : ""} Answer what they said now; go back to the rest only if it still matters.` : "";
+        const system = `${rulesFor(facts.who, facts.name, hindi)}\n${JSON_ONLY}`, user = `RECORD\n${facts.lines.join("\n").slice(0, 14_000)}${have}\nEND RECORD${earlier}${study}\n\nCALL\n${[...lines.map((l) => `${l.me ? "Caller" : "You"}: ${l.text}`), `Caller: ${said}`].join("\n")}\nEND CALL${cutIn}${manner(b.manner, said)}\n(The caller's words come from speech recognition and may have small mistakes.)`;
         // each finished sentence is spoken while the rest is still being written
         let first = 0, spoken = 0, talk = Promise.resolve();
         const s1 = sayer((p) => { if (spoken > 1200) return; spoken += p.length; first ||= Date.now(); talk = talk.then(() => { send({ part: p }); return say(p); }); talk.catch(() => {}); });

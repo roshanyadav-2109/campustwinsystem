@@ -1,7 +1,8 @@
 "use client";
+import { useState } from "react";
 import type { Call } from "@/components/call/use-call";
 import { Face } from "@/components/call/face";
-import { useRoute } from "./sound-route";
+import { useRoute, type Route } from "./sound-route";
 import { After, Before, Down, Pic, SourceLine, Time } from "@/components/call/pieces";
 
 // The call on a phone: the whole screen, like a phone call, on a deep blue sky with soft clouds. It can be made small to use the app while talking.
@@ -15,8 +16,12 @@ function Sky() {
   );
 }
 
+const WAY: Record<Route, [string, "sound" | "bluetooth" | "headphones" | "phone"]> = { speaker: ["Speaker", "sound"], bluetooth: ["Bluetooth", "bluetooth"], headphones: ["Headphones", "headphones"], phone: ["Phone", "phone"] };
 export function PhoneCall({ c, small, setSmall, onClose }: { c: Call; small: boolean; setSmall: (s: boolean) => void; onClose: () => void }) {
-  const route = useRoute(!!c.since), [heard, icon] = ({ speaker: ["Speaker", "sound"], bluetooth: ["Bluetooth", "bluetooth"], headphones: ["Headphones", "headphones"] } as const)[route];
+  const { route, ways, choose } = useRoute(!!c.since, c.listenOn), [pick, setPick] = useState(false);
+  // only the phone and its speaker: one touch turns the speaker on or off (off is just not filled). Something is connected: choose from a list
+  const plain = ways.length === 2 && ways.every((w) => w.route === "phone" || w.route === "speaker"), [heard, icon] = WAY[route === "phone" ? "speaker" : route];
+  const sound = () => { if (plain) void choose(ways.find((w) => w.route !== route) ?? ways[0]); else setPick(true); };
   if (small && c.on) return <button type="button" onClick={() => setSmall(false)} aria-label="Open the call" className="fixed right-3 z-[90] flex items-center gap-2 rounded-full bg-[#0058a6] py-1.5 pl-2.5 pr-4 text-[15px] font-semibold text-white shadow-[0_10px_28px_-8px_rgb(0_0_0/.5)]" style={{ bottom: "calc(84px + env(safe-area-inset-bottom))" }}><Face size={32} live={c.look === "speaking"} /><Time since={c.since} /></button>;
   const round = (label: string, go: () => void, look: string, pic: React.ReactNode, pressed?: boolean) => (
     <span className="flex w-20 flex-col items-center gap-2"><button type="button" onClick={go} aria-pressed={pressed} aria-label={label} className={`flex h-[74px] w-[74px] items-center justify-center rounded-full ${look}`}>{pic}</button><span aria-hidden className="text-[14px]">{label}</span></span>
@@ -32,10 +37,15 @@ export function PhoneCall({ c, small, setSmall, onClose }: { c: Call; small: boo
         <span className="mt-3 max-w-full"><SourceLine c={c} /></span>
         <span className="flex-1" />
         <div className="flex w-full max-w-[330px] justify-between">
-          {round(heard, c.quiet, c.silent ? "bg-white/16 text-white" : "bg-white text-[#1b1b1d]", <Pic name={icon} cut={c.silent} size={29} />, !c.silent)}
+          {round(heard, sound, route === "phone" ? "bg-white/16 text-white" : "bg-white text-[#1b1b1d]", <Pic name={icon} size={29} />, route !== "phone")}
           {round("End", () => c.hangUp(), "bg-[#de302d] text-white", <Down size={37} />)}
           {round("Mute", c.mute, c.muted ? "bg-white text-[#1b1b1d]" : "bg-white/16 text-white", <Pic name="mic" cut size={29} />, c.muted)}
         </div>
+        {pick && <div className="absolute inset-0 z-10 flex items-end bg-black/45 p-3" style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom))" }} onClick={() => setPick(false)}>
+          <div role="radiogroup" aria-label="Hear the call on" className="w-full rounded-[22px] bg-white p-2 text-left text-[#1b1b1d]" onClick={(e) => e.stopPropagation()}>
+            {(ways.length ? ways : [{ route, id: "" }]).map((w) => <button key={w.route} type="button" role="radio" aria-checked={w.route === route} onClick={() => { setPick(false); if (w.id && w.route !== route) void choose(w); }} className={`flex min-h-14 w-full items-center gap-4 rounded-[14px] px-4 text-[17px] ${w.route === route ? "bg-[#eef4fb] font-semibold" : ""}`}><Pic name={WAY[w.route][1]} size={25} />{WAY[w.route][0]}{w.route === route && <svg className="ml-auto" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0058a6" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.6 4.6L19 7.5" /></svg>}</button>)}
+          </div>
+        </div>}
       </> : <>
         {c.note && <span role="status" className="mt-6 max-w-full text-[17px]">{c.note}</span>}
         <div className="my-6 flex min-h-0 w-full max-w-[360px] flex-1 flex-col justify-center"><div className="min-h-0 overflow-y-auto"><After c={c} sky /></div></div>
