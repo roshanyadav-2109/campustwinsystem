@@ -13,6 +13,9 @@ import { FileFamilyProvider } from "@/ui/file-icon";
 import { fileFamily } from "@/ui/file-family";
 import { IS_SANDBOX_BUILD, sandboxReady } from "@/lib/sandbox";
 import { callOn } from "@/lib/voice";
+import { onPhone } from "@/phone/on-phone";
+import { getMyChildren } from "@/lib/data/analytics";
+import { chosenChildCookie } from "@/lib/chosen-child-server";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   // a password sign-in that has not passed its second step goes there first (also enforced in the proxy and the database)
@@ -101,7 +104,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ? { product: "campustwin" as const, role: String(session.navRole), edition: session.school.edition, who: session.fullName, place: session.school.name }
     : null;
   // the voice call (1175): only where our console switched it on
-  const call = !!(await callOn(session));
+  const voice = await callOn(session), kids = voice && session.role === "guardian" ? await getMyChildren() : [], chosen = kids.length ? await chosenChildCookie() : null;
+  const call = voice ? { me: session.userId, kids: kids.map((k) => ({ id: k.id, name: k.full_name })), child: kids.find((k) => k.id === chosen)?.id ?? kids[0]?.id ?? null, test: !voice.ready, phone: await onPhone() } : null;
   return (
     <I18nProvider locale={locale} edition={session.school.edition}>
     <AppShell name={session.fullName} photo={session.photo} gender={session.gender} role={session.navRole as NavRole} types={session.accessTypes} trim={trim} roleLabel={roleLabel} modules={session.school.modules} edition={session.school.edition} institutions={institutions} brand={{ name: session.school.name, place: session.school.place, logo: session.school.logoUrl, monogram: session.school.monogram }} university={university} unread={typeof unread === "number" ? unread : 0} talkName={session.school.talkName} talkHref={talkRedirect(host, session.school.talkHost, "/")} switchView={session.switchView} opsHref={session.opsAccess ? goOps() : null} away={session.role === "staff" && !session.support ? opsAway(session.opsAreas) : []} opsPages={session.role === "staff" && !session.support ? opsOnly(session.opsAreas) : undefined} slug={session.school.slug} twin={twin} call={call}>

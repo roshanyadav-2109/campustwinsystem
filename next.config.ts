@@ -46,8 +46,8 @@ const nextConfig: NextConfig = {
         { key: "Permissions-Policy", value: `camera=(), microphone=${process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" ? "(self)" : "()"}, geolocation=(self)` },
       ],
     }, {
-      // the voice call page (1175) is the only live page that may ask for the microphone
-      source: "/dashboard/call",
+      // the voice call (1175) goes on from page to page, so signed-in pages may ask for the microphone; the browser still asks the person
+      source: "/dashboard/:path*",
       headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(self)" }],
     }];
   },
