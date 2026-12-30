@@ -4,11 +4,11 @@ import { Face } from "@/components/call/face";
 import { After, Before, Down, Pic, SourceLine, Time } from "@/components/call/pieces";
 
 // The call on a phone: the whole screen, like a phone call, on a deep blue sky with soft clouds. It can be made small to use the app while talking.
-const CLOUD = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='900' height='1100'><filter id='c' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.0026 .0058' numOctaves='4' seed='11' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .86  0 0 0 0 .93  0 0 0 0 1  2.6 0 0 0 -1.12'/></filter><rect width='900' height='1100' filter='url(#c)'/></svg>`)}")`;
+const CLOUD = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='900' height='1100'><filter id='c' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.0044 .0066' numOctaves='5' seed='23' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .86  0 0 0 0 .93  0 0 0 0 1  1.5 1.5 0 0 -1.12'/><feGaussianBlur stdDeviation='7'/></filter><rect width='900' height='1100' filter='url(#c)'/></svg>`)}")`;
 function Sky() {
   return (
     <span aria-hidden className="absolute inset-0 -z-10 overflow-hidden" style={{ background: "radial-gradient(90% 46% at 50% 0%, #1f7fce 0%, transparent 78%), linear-gradient(180deg, #0a66b6 0%, #0058a6 46%, #004688 78%, #003a74 100%)" }}>
-      <span className="ct-sky absolute inset-y-0 left-0 w-[1800px] opacity-[.34]" style={{ backgroundImage: CLOUD, backgroundSize: "900px 100%", maskImage: "linear-gradient(180deg, #000 0%, rgb(0 0 0 / .75) 45%, transparent 88%)", WebkitMaskImage: "linear-gradient(180deg, #000 0%, rgb(0 0 0 / .75) 45%, transparent 88%)" }} />
+      <span className="ct-sky absolute inset-y-0 left-0 w-[1800px] opacity-[.42]" style={{ backgroundImage: CLOUD, backgroundSize: "900px 100%", maskImage: "linear-gradient(180deg, #000 0%, rgb(0 0 0 / .75) 45%, transparent 88%)", WebkitMaskImage: "linear-gradient(180deg, #000 0%, rgb(0 0 0 / .75) 45%, transparent 88%)" }} />
       <style>{`.ct-sky{animation:ct-sky 150s linear infinite;will-change:transform}@keyframes ct-sky{to{transform:translate3d(-900px,0,0)}}@media (prefers-reduced-motion:reduce){.ct-sky{animation:none}}`}</style>
     </span>
   );
