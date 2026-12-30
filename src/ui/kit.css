@@ -905,6 +905,8 @@ a.ct-phone:hover > span { text-decoration: underline; text-underline-offset: 3px
 .live-card p { margin-top: 4px; }
 .live-card .live-tag { width: fit-content; margin: 0 0 6px; padding: 2px 9px; border-radius: 5px; background: #e5101a; color: #fff; font-size: 12.5px; line-height: 18px; font-weight: 700; letter-spacing: .05em; }
 .live-card > .kc-btn { width: 172px; }
+.test-card { background: #fff; border: 1px solid #dfe1e6; }
+:root:root:root .ct main .test-card h3 { font-size: 22px; line-height: 29px; }
 .test-group { margin-bottom: 44px; }
 :root:root:root .ct main .test-group > h2 { margin-bottom: 16px; font-size: 15px; line-height: 22px; font-weight: 600; }
 .test-cards { display: grid; gap: 20px; }
@@ -912,8 +914,15 @@ a.ct-phone:hover > span { text-decoration: underline; text-underline-offset: 3px
 .test-art { flex-shrink: 0; width: 56px; height: 56px; color: #14161a; }
 .test-art .hue { stroke: #1a73e8; }
 .test-what { grid-area: what; min-width: 0; }
-.test-head { margin-bottom: 24px; }
-.test-head b { font-weight: 600; }
+.test-tag { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 12px; font-size: 14px; line-height: 20px; }
+.test-tag b { font-weight: 650; color: #0b7a4b; }
+.test-tag b[data-kind="practice"] { color: #1a5fd0; }
+.test-tag b[data-kind="survey"] { color: #6b3fc4; }
+.test-tag span { padding: 3px 10px; border: 1px solid #b9bdc6; border-radius: 6px; font-weight: 500; }
+.test-tag span[data-soon] { border-color: #d70015; color: #d70015; }
+.test-sub { font-size: 15px; line-height: 22px; color: #4d5158; }
+.test-chips { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 18px; }
+.test-chips li { padding: 6px 12px; border-radius: 6px; background: #eceef1; font-size: 14px; line-height: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .test-what h3 { margin: 0 0 4px; text-wrap: balance; }
 .facts { display: flex; flex-wrap: wrap; gap: 16px 48px; }
 .facts li { display: flex; align-items: center; gap: 12px; font-size: 13.5px; line-height: 18px; text-align: left; }
@@ -934,10 +943,10 @@ a.ct-phone:hover > span { text-decoration: underline; text-underline-offset: 3px
   .live-card > div { flex-basis: 0; }
   .test-art { width: 40px; height: 40px; }
   .live-card > .kc-btn { width: 100%; }
-  .test-card { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "what score" "facts facts" "end end"; align-items: start; gap: 24px 16px; padding: 24px 20px; }
-  .test-what { display: contents; }
-  .test-head { grid-area: what; min-width: 0; margin: 0; }
-  .test-what .facts { grid-area: facts; }
+  .test-card { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "what what" "score score" "end end"; align-items: start; gap: 24px 16px; padding: 24px 20px; }
+
+  .test-score { flex-direction: row; justify-content: flex-start; gap: 12px; }
+
   .facts:has(> :nth-child(2)) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; width: 100%; }
   .facts:has(> :nth-child(2)) li { flex-direction: column; gap: 8px; text-align: center; }
   .facts:has(> :nth-child(4)) { grid-auto-flow: row; grid-template-columns: 1fr 1fr; gap: 20px 8px; }

@@ -12,7 +12,7 @@ import { Empty } from "@/ui/parts";
 import { reviewAttempt, type QConfig } from "@/app/dashboard/tests/actions";
 import { AnswerFileLink } from "@/components/proctor/proctor";
 import { when } from "@/lib/when";
-import { type Fact, LiveArt, TestFacts } from "./test-art";
+import { LiveArt } from "./test-art";
 import { Line, num, State } from "./records";
 
 export type StudentTest = {
@@ -42,18 +42,17 @@ function TestCard({ t, now }: { t: StudentTest; now: number }) {
   const soon = t.stage === "open" && Date.parse(t.closes) - now < 86_400_000;
   const word = t.toMark && over ? "Being marked" : p && score != null ? "Last score" : over && !t.survey && score == null ? (t.held ? "Result not released yet" : t.review ? "Being marked" : null) : null;
   const day = (d: string) => when(d).split(",")[0], hour = (d: string) => when(d).split(", ")[1];
-  // three at most, or the card looks crowded (owner, 28 Dec 2026); marks, tries and the rules stand on the start screen (ReadyStep)
-  const facts: Fact[] = [
-    t.stage === "open" ? { pic: { day: t.closes }, big: left(t.closes, now), small: "left", soon } : t.stage === "coming" ? { pic: { day: t.opens }, big: day(t.opens), small: `opens ${hour(t.opens)}` } : { pic: { day: t.closes }, big: day(t.closes), small: "closed" },
-    ...(over ? [] : [{ pic: { minutes: t.minutes }, big: `${t.minutes} min`, small: "to finish" }] as Fact[]),
-    // the third: a late entry limit must be known before the test opens; otherwise how many questions
-    ...((over ? [] : t.stage === "coming" && t.lateMinutes != null ? [{ pic: "entry", big: `${t.lateMinutes} min`, small: "late entry allowed" }] : [{ pic: "questions", big: t.questions, small: t.questions === 1 ? "question" : "questions" }]) as Fact[]),
-  ];
+  // the clear list (owner, 30 Dec 2026): kind and time left, the name, the subject, then two or three grey blocks
+  const badge = t.stage === "open" ? `${left(t.closes, now)} left` : t.stage === "coming" ? `Opens ${day(t.opens)}, ${hour(t.opens)}` : `Closed ${day(t.closes)}`;
+  const chips = [`${t.questions} ${t.questions === 1 ? "question" : "questions"}`, ...(over ? [] : [`${t.minutes} min`]), ...(t.stage === "coming" && t.lateMinutes != null ? [`${t.lateMinutes} min late entry`] : [])];
+  const kind = t.survey ? "survey" : p ? "practice" : "test";
   return (
     <li className="test-card">
       <div className="test-what">
-        <div className="test-head"><h3>{t.title}</h3>{t.subject && <p>Subject: <b>{t.subject}</b></p>}</div>
-        <TestFacts facts={facts} />
+        <p className="test-tag"><b data-kind={kind}>{{ survey: "Survey", practice: "Practice test", test: "Test" }[kind]}</b><span data-soon={soon ? "" : undefined}>{badge}</span></p>
+        <h3>{t.title}</h3>
+        {t.subject && <p className="test-sub">{t.subject}</p>}
+        <ul className="test-chips">{chips.map((c) => <li key={c}>{c}</li>)}</ul>
       </div>
       {(score != null || word || (over && !t.survey)) && (
         <div className="test-score">
