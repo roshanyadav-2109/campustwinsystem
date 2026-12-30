@@ -44,7 +44,7 @@ type Said = { sound: AudioBuffer; text: string; more?: boolean };
 /** Cut off in the middle: what had been said and what had not. And how it was said, next to how this person usually speaks. */
 type Cut = { said: string; left: string };
 type Manner = { ms: number; loud: number; usualLoud: number; usualPace: number };
-type Live = { ac: AudioContext; out: GainNode; mic: MediaStream; queue: Said[]; src: AudioBufferSourceNode | null; now: Said | null; /** of this answer, what the person has heard so far */ told: string[]; /** how this person usually sounds in this call */ usual: { loud: number; pace: number; n: number }; /** someone may be speaking: wait before saying more */ held: boolean; /** what it said last, to know its own voice */ spoke: string; still: number; nudged: boolean; /** it has picked up: the first sound came */ up: boolean; /** what they said that is not answered aloud yet: if they go on speaking, both parts are one question */ part: { pcm: Float32Array[]; from: number | null; ms: number; cut?: Cut } | null; /** an answer nobody heard: it is not written down */ skip: AbortController | null; /** the next bit of the same sentence, lined up */ ahead: { said: Said; src: AudioBufferSourceNode } | null; till: number; /** stops the ringing */ ring: () => void; /** ends the call after a minute on mute */ quietEnd?: ReturnType<typeof setTimeout>; node: AudioWorkletNode | null; from: MediaStreamAudioSourceNode | null; ask: AbortController | null; over: boolean; muted: boolean; lang: string; n: number; /** being spoken, not yet in the log */ half: string; kid: number | null; awake: { release: () => Promise<void> } | null };
+type Live = { ac: AudioContext; out: GainNode; mic: MediaStream; queue: Said[]; src: AudioBufferSourceNode | null; now: Said | null; /** of this answer, what the person has heard so far */ told: string[]; /** how this person usually sounds in this call */ usual: { loud: number; pace: number; n: number }; /** someone may be speaking: wait before saying more */ held: boolean; /** what it said last, to know its own voice */ spoke: string; still: number; nudged: boolean; /** it has picked up: the first sound came */ up: boolean; /** what they said that is not answered aloud yet: if they go on speaking, both parts are one question */ part: { pcm: Float32Array[]; from: number | null; ms: number; cut?: Cut } | null; /** an answer nobody heard: it is not written down */ skip: AbortController | null; /** the next bits of the same sentence, lined up */ ahead: { said: Said; src: AudioBufferSourceNode }[]; /** the frame where the lined-up sound ends */ till: number; /** seconds kept in hand, more after the line was slow */ spare: number; /** joins the bits of a sentence without a step between them */ join: { last: number; from: number; to: number }; /** stops the ringing */ ring: () => void; /** ends the call after a minute on mute */ quietEnd?: ReturnType<typeof setTimeout>; node: AudioWorkletNode | null; from: MediaStreamAudioSourceNode | null; ask: AbortController | null; over: boolean; muted: boolean; lang: string; n: number; /** being spoken, not yet in the log */ half: string; kid: number | null; awake: { release: () => Promise<void> } | null };
 
 /** The call itself, without any look: the corner card (computer) and the full screen (phone) are drawn from it. */
 export function useCall({ me, kids, child }: CallFor) {
@@ -59,10 +59,12 @@ export function useCall({ me, kids, child }: CallFor) {
 
   const keep = (v: Live, lines: Line[]) => { log.current = lines.slice(-80).map((l) => (l.n ? l : { ...l, n: v.n })); if (!v.over) box(place, JSON.stringify(log.current)); };
   /** stops the sound; back: what was not heard yet waits to go on */
-  const halt = (v: Live, back = false) => { const on = [v.now, v.ahead?.said].filter((x): x is Said => !!x); for (const s of [v.src, v.ahead?.src]) if (s) { s.onended = null; try { s.stop(); } catch { /* not started */ } } v.src = v.now = v.ahead = null; if (back) v.queue.unshift(...on); };
-  const hush = (v: Live) => { v.queue = []; halt(v); v.held = false; v.told = []; };
+  const halt = (v: Live, back = false) => { const on = [v.now, ...v.ahead.map((a) => a.said)].filter((x): x is Said => !!x); for (const s of [v.src, ...v.ahead.map((a) => a.src)]) if (s) { s.onended = null; try { s.stop(); } catch { /* not started */ } } v.src = v.now = null; v.ahead = []; if (back) v.queue.unshift(...on.map((x, i) => (i ? x : { ...x, more: false }))); };
+  /** softer while someone may be speaking, full again when it was only a noise */
+  const soft = (v: Live, on: boolean) => { try { v.out.gain.setTargetAtTime(on ? 0.22 : 1, v.ac.currentTime, 0.04); } catch { /* the call is over */ } };
+  const hush = (v: Live) => { v.queue = []; halt(v); soft(v, false); v.held = false; v.told = []; };
   /** it was only a noise: go on where it stopped */
-  const goOn = (v: Live) => { if (v.over) return; v.held = false; if (v.queue.length) play(v); else if (!v.src) setLook(v.ask ? "thinking" : "listening"); };
+  const goOn = (v: Live) => { if (v.over) return; v.held = false; soft(v, false); if (v.src) setLook("speaking"); else if (v.queue.length) play(v); else setLook(v.ask ? "thinking" : "listening"); };
   const after = async (o: { child: number | null; list?: true; forget?: number; lang?: string; seconds?: number; log?: Line[] }) => {
     const r = await fetch("/api/call/end", { method: "POST", keepalive: true, headers: { "x-call": "1", "content-type": "application/json" }, body: JSON.stringify(o) }).catch(() => null);
     const a = (r?.ok ? await r.json().catch(() => null) : null) as { body?: string; saved?: boolean; past?: Past[] } | null;
@@ -97,24 +99,31 @@ export function useCall({ me, kids, child }: CallFor) {
     return !id || mic.getAudioTracks()[0]?.getSettings().deviceId === id;
   }, [hangUp]);
 
-  const node = (v: Live, s: Said, at: number) => { const src = v.ac.createBufferSource(); src.buffer = s.sound; src.connect(v.out); src.start(at); v.till = Math.max(at, v.ac.currentTime) + s.sound.duration; return src; };
-  /** the rest of a sentence is lined up before it is needed, so there is no gap inside it */
-  const lineUp = (v: Live) => { if (v.src && !v.ahead && v.queue[0]?.more) { const said = v.queue.shift()!; v.ahead = { said, src: node(v, said, v.till) }; } };
+  const node = (v: Live, s: Said, frame: number) => { const src = v.ac.createBufferSource(); src.buffer = s.sound; src.connect(v.out); src.start(frame / v.ac.sampleRate); v.till = frame + s.sound.length; return src; };
+  const soon = (v: Live, wait: number) => Math.ceil((v.ac.currentTime + wait) * v.ac.sampleRate);
+  /** everything of this sentence that is here is lined up at once: a busy phone or a slow line does not make a gap in it */
+  const lineUp = (v: Live) => { while (v.src && v.queue[0]?.more) { const said = v.queue.shift()!; if (v.till < v.ac.currentTime * v.ac.sampleRate) { v.spare = Math.min(0.8, v.spare + 0.2); v.till = soon(v, v.spare); } v.ahead.push({ said, src: node(v, said, v.till) }); } };
   const begin = (v: Live, s: Said, src: AudioBufferSourceNode) => {
     v.src = src; v.now = s; if (s.text) v.part = null; if (s.text && v.told.at(-1) !== s.text) v.told.push(s.text); lineUp(v);
-    src.onended = () => { v.src = null; v.now = null; v.still = Date.now(); const a = v.ahead; v.ahead = null; if (a) begin(v, a.said, a.src); else setTimeout(() => play(v), v.queue[0]?.more ? 0 : 170); };
+    src.onended = () => { v.src = null; v.now = null; v.still = Date.now(); const a = v.ahead.shift(); if (a) begin(v, a.said, a.src); else setTimeout(() => play(v), v.queue[0]?.more ? 0 : 170); };
   };
   const play = (v: Live) => {
     if (v.over || v.src || v.held) return;
     const next = v.queue.shift();
     if (!next) { if (!v.ask) setLook("listening"); return; }
-    begin(v, next, node(v, next, v.ac.currentTime));
+    if (next.more) v.spare = Math.min(0.8, v.spare + 0.2); // the line was slower than the voice: keep more in hand from now on
+    begin(v, next, node(v, next, soon(v, v.spare)));
     setLook("speaking");
   };
   const sound = (v: Live, b64: string, text: string, more?: boolean) => {
     const r = atob(b64), n = r.length >> 1; if (!n) return;
-    const a = v.ac.createBuffer(1, n, 24000), f = a.getChannelData(0);
-    for (let i = 0; i < n; i++) { let x = r.charCodeAt(2 * i) | (r.charCodeAt(2 * i + 1) << 8); if (x > 32767) x -= 65536; f[i] = x / 32768; }
+    const x = new Float32Array(n + 1), k = 24000 / v.ac.sampleRate; if (!more) v.join = { last: 0, from: 0, to: 0 };
+    x[0] = v.join.last; for (let i = 0; i < n; i++) { let y = r.charCodeAt(2 * i) | (r.charCodeAt(2 * i + 1) << 8); if (y > 32767) y -= 65536; x[i + 1] = y / 32768; }
+    // made at the sound card's own rate and carried on from the bit before, so two bits meet without a click
+    const { from, to } = v.join, end = Math.floor((from + n - 1) / k), len = end - to + 1; if (len < 1) return;
+    const a = v.ac.createBuffer(1, len, v.ac.sampleRate), f = a.getChannelData(0);
+    for (let i = 0; i < len; i++) { const q = (to + i) * k - from + 1, w = Math.floor(q), z = q - w; f[i] = x[w] * (1 - z) + (x[w + 1] ?? x[w]) * z; }
+    v.join = { last: x[n], from: from + n, to: end + 1 };
     v.queue.push({ sound: a, text, more }); play(v); lineUp(v);
   };
   /** the call connects: from now on time runs and it listens */
@@ -165,7 +174,7 @@ export function useCall({ me, kids, child }: CallFor) {
     let mic: MediaStream;
     try { mic = await navigator.mediaDevices.getUserMedia({ audio: HEAR }); } catch { stop.abort(); setLook("idle"); setNote("Please allow the microphone, then call again."); return; }
     const ac = new AudioContext(), out = ac.createGain(); out.connect(ac.destination);
-    const v: Live = { ac, out, mic, queue: [], src: null, now: null, told: [], usual: { loud: 0, pace: 0, n: 0 }, held: false, spoke: "", still: 0, nudged: false, up: false, part: null, skip: null, ahead: null, till: 0, ring: ringing(ac, out), node: null, from: null, ask: null, over: false, muted: false, lang, n: 0, half: "", kid, awake: null }, how = { kid, first };
+    const v: Live = { ac, out, mic, queue: [], src: null, now: null, told: [], usual: { loud: 0, pace: 0, n: 0 }, held: false, spoke: "", still: 0, nudged: false, up: false, part: null, skip: null, ahead: [], till: 0, spare: 0.06, join: { last: 0, from: 0, to: 0 }, ring: ringing(ac, out), node: null, from: null, ask: null, over: false, muted: false, lang, n: 0, half: "", kid, awake: null }, how = { kid, first };
     live.current = v;
     try {
       await ac.resume(); const url = URL.createObjectURL(new Blob([FRAMES], { type: "text/javascript" })); await ac.audioWorklet.addModule(url); URL.revokeObjectURL(url);
@@ -189,11 +198,10 @@ export function useCall({ me, kids, child }: CallFor) {
         if (loud > (v.src ? 270 : 130) && human > (v.src ? 150 : 80)) { // loud enough, long enough, and a human voice
           over = !!v.src || Date.now() - v.still < 600; heard = pre; pre = []; quiet = 0; idle = 0; voiced = loud; sum = l * loud; v.held = true;
           cut = v.src || v.queue.length ? { said: v.told.join(" ").slice(-400), left: [...new Set(v.queue.map((q) => q.text))].filter((t) => !v.told.includes(t)).join(" ").slice(0, 400) } : undefined;
-          if (v.src) halt(v, true);
-          setLook("you");
+          soft(v, true); setLook("you"); // lower its voice first: a cough or a fan must not break its sentence
         }
       } else {
-        heard.push(c); if (l > need) { voiced += ms; if (voice) human += ms; sum += l * ms; } quiet = l > need * 0.7 ? 0 : quiet + ms;
+        heard.push(c); if (l > need) { voiced += ms; if (voice) human += ms; sum += l * ms; } if (v.src && voiced > 560 && human > 300) halt(v, true); quiet = l > need * 0.7 ? 0 : quiet + ms;
         if (quiet > 650 || heard.length * ms > 25_000) { const ok = voiced > 190 && human > 120, again = ok && !!v.part && (v.part.pcm.length + heard.length) * ms < 25_000, all = again ? [...v.part!.pcm, ...heard] : heard, audio = ok ? pack(all, ac.sampleRate) : ""; if (ok) v.part = { pcm: all, from: again ? v.part!.from : null, ms: voiced + (again ? v.part!.ms : 0), cut: again ? v.part!.cut : cut }; heard = null; loud = 0; human = 0; if (audio) void turn(v, { audio, again, over, cut: v.part!.cut, manner: { ms: Math.round(v.part!.ms), loud: sum / voiced, usualLoud: v.usual.n > 1 ? v.usual.loud : 0, usualPace: v.usual.n > 1 ? v.usual.pace : 0 } }, how); else goOn(v); }
       }
     };
