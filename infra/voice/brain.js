@@ -30,7 +30,7 @@ let made = [], used = 0;
 const make = () => { const t = { at: Date.now(), of: p }; t.id = open().then(() => { t.of = p; return call('thread/start', { cwd: '/work', ephemeral: true, sandbox: 'read-only', approvalPolicy: 'never', model: FAST, baseInstructions: BASE }); }).then(r => r.thread.id); t.id.catch(() => { made = made.filter(x => x !== t); }); return t; };
 const good = t => t.of === p && Date.now() - t.at < 150000, leave = t => t.id.then(id => t.of === p && p && call('thread/unsubscribe', { threadId: id })).catch(() => {});
 function stock() { const old = made.filter(t => !good(t)); made = made.filter(good); old.forEach(leave); while (made.length < 2) made.push(make()); }
-/** someone is on a call: keep the next answers prepared for the coming minutes */
+/** someone is on a call: answers stay prepared until it ends (a silent or muted call ends by itself within a minute and a half) */
 exports.near = () => { used = Date.now(); stock(); };
 setInterval(() => { if (Date.now() - used < 240000) stock(); else if (made.length) { made.forEach(leave); made = []; } }, 20000).unref();
 exports.open = open;
