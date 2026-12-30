@@ -1,9 +1,10 @@
 // CampusTwin's ears and voice (1175). Answers only requests signed with VOICE_SECRET over the time, the path and the body. Keeps no sound and no words.
-//   /hear { lang, audio } -> { text, filler }     /say { lang, text } -> one line { sound } for each piece     /ask { code, system, user } -> lines { bit }, then { end }
+//   /hear { lang, audio } -> { text, filler }     /say { lang, text } -> one line { sound } for each piece     /ask { who, system, user } -> lines { bit }, then { end }
 //   /read?kind=pdf&size=n, the file itself -> { pages, pieces } (read.py), and the file is deleted at once
-// /ask is the owner's own test brain (Codex, signed in by the owner on this server): it opens only with the owner's test code, never for customers.
+// /ask is the owner's own test brain (Codex, signed in by the owner on this server): it answers only the signed-in
+// emails in TEST_EMAILS (the owner's own, kept in .env), never customers. { who, check: true } only asks whether it would.
 const http = require('http'), c = require('crypto'), fs = require('fs'), os = require('os'), { execFile } = require('child_process'), hear = require('./hear.js'), brain = require('./brain.js');
-const SECRET = process.env.VOICE_SECRET, CODE = process.env.TEST_CODE || ''; delete process.env.VOICE_SECRET; delete process.env.TEST_CODE;
+const SECRET = process.env.VOICE_SECRET, MINE = new Set((process.env.TEST_EMAILS || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean)); delete process.env.VOICE_SECRET; delete process.env.TEST_EMAILS;
 if (!/^[0-9a-f]{64}$/.test(SECRET || '')) throw Error('VOICE_SECRET is missing');
 const same = (a, b) => { const h = x => c.createHash('sha256').update(String(x)).digest(); return c.timingSafeEqual(h(a), h(b)); };
 const sha = b => c.createHash('sha256').update(b).digest('hex');
@@ -30,7 +31,7 @@ async function read(q, r) {
     r.writeHead(200, { 'content-type': 'application/json' }).end(out);
   } catch (e) { console.log('/read failed', String(e.message).slice(0, 40)); if (!r.headersSent && !r.destroyed) j(500, { error: 'broken' }); } finally { reading--; fs.rm(f, { force: true }, () => {}); }
 }
-let bad = [], open = 0;
+let open = 0;
 http.createServer((q, r) => {
   const path = q.url; if (q.method === 'GET' && path === '/up') return r.writeHead(fill.en.length === 3 ? 200 : 503).end();
   if (q.method === 'POST' && path.startsWith('/read?')) return void read(q, r);
@@ -52,8 +53,8 @@ http.createServer((q, r) => {
         for (const p of String(b.text || '').slice(0, 900).split(/[|।\n]+/).map(x => x.trim()).filter(Boolean).slice(0, 14)) { if (gone) return; const sound = await say(p, lang); if (!gone) r.write(JSON.stringify({ sound }) + '\n'); }
         return r.end();
       }
-      bad = bad.filter(t => t > Date.now() - 6e5); if (bad.length >= 10) return j(429, { error: 'wait' });
-      if (!/^\d{8}$/.test(CODE) || !same(b.code, CODE)) { bad.push(Date.now()); return j(403, { error: 'code' }); }
+      if (!MINE.has(String(b.who || '').toLowerCase())) return j(403, { error: 'not-yours' });
+      if (b.check) return j(200, { ok: true });
       if (thinking >= 2) return j(503, { error: 'busy' });
       thinking++;
       try {

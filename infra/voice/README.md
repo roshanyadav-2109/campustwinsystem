@@ -6,7 +6,7 @@ Hears and speaks for the voice call in CampusTwin (migration 1175). Runs on our 
 - Nothing of a call is kept: no sound, no words.
 - The switch for each institution is in the console, account page, AI features, Voice call. The key that thinks is in Console, AI keys.
 - `read.py` reads a teacher's PDF, Word or PowerPoint file into pieces that know their page; the file is deleted at once.
-- `/ask` (`brain.js`) is the owner's own test brain. It opens only with `TEST_CODE` and only for our test institutions. Delete it once a key is chosen.
+- `/ask` (`brain.js`) is the owner's own test brain. It opens only for the sign-in emails in `TEST_EMAILS` (`.env`) and only for our test institutions. Delete it once a key is chosen.
 
 Models, kept in `models/` on the server and not in the repo:
 

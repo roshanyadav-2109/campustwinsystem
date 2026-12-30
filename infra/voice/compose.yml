@@ -1,10 +1,10 @@
-# Its own compose project: nothing here touches the Eternity database stack. .env (root only, 600) holds VOICE_SECRET and TEST_CODE.
+# Its own compose project: nothing here touches the Eternity database stack. .env (root only, 600) holds VOICE_SECRET and TEST_EMAILS.
 # models/ is not in the repo: README.md says where each file comes from.
 name: eternity-voice
 services:
   voice:
     build: .
-    image: eternity-voice:2
+    image: eternity-voice:3
     container_name: eternity-voice
     restart: unless-stopped
     env_file: .env

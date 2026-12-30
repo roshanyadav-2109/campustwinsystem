@@ -1,7 +1,7 @@
 import { getSession } from "@/lib/session";
 import { slugFromHost } from "@/lib/host-slug";
 import { callOn, voice } from "@/lib/voice";
-import { think } from "@/lib/voice-brain";
+import { mayCall, think } from "@/lib/voice-brain";
 import { pastCalls } from "@/lib/voice-past";
 import { factsKept, rulesFor } from "@/lib/voice-facts";
 import { sayer, soundsIn } from "@/lib/tutor";
@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 // One turn of a voice call (1175). The sound is heard on our own server, the answer is made from the caller's own records, and it comes back line
 // by line: { heard } { sound }... { show, from, open } { times }; it starts speaking at the first finished sentence (1176). The sound and the words of a call are not kept: the page sends the last few lines again itself. A short summary is (end/route.ts).
-type Body = { lang?: string; child?: number; hello?: boolean; audio?: string; text?: string; code?: string; log?: { me?: boolean; text?: string }[] };
+type Body = { lang?: string; child?: number; hello?: boolean; audio?: string; text?: string; log?: { me?: boolean; text?: string }[] };
 type Found = { testing: boolean; items: { title: string; subject: string }[]; pieces: { source: number; title: string; subject: string; opens: boolean; place: string | null; body: string }[] };
 const JSON_ONLY = `Reply with only one JSON object, its parts in this order: {"say":"...","show":"...","source":"...","from":"..."}`;
 const no = (status: number, error: string) => Response.json({ error }, { status, headers: { "cache-control": "no-store" } });
@@ -44,6 +44,7 @@ export async function POST(req: Request) {
         const factsP = factsKept(s, Number(b.child) || null); // read while the greeting is spoken, ready for the first question
         factsP.catch(() => {});
         if (b.hello) {
+          if (!(await mayCall(on, stop))) throw new Error("not-ready");
           const parent = s.role === "guardian", first = s.role === "student";
           send({ show: hindi ? (parent ? "Namaste ji, boliye, kya jaanna hai?" : first ? "Haan bolo, kya help chahiye?" : "Namaste, boliye, kya dekhna hai?") : (parent ? "Hello! What would you like to know?" : "Hi! How can I help?") });
           await say(hindi ? (parent ? "नमस्ते जी | बोलिए क्या जानना है" : first ? "हाँ बोलो | क्या हेल्प चाहिए" : "नमस्ते | बोलिए क्या देखना है") : (parent ? "Hello! | What would you like to know?" : "Hi! | How can I help?"));
@@ -78,7 +79,7 @@ export async function POST(req: Request) {
         // each finished sentence is spoken while the rest is still being written
         let first = 0, spoken = 0, talk = Promise.resolve();
         const s1 = sayer((p) => { if (spoken > 1200) return; spoken += p.length; first ||= Date.now(); talk = talk.then(() => { send({ part: p }); return say(p); }); talk.catch(() => {}); });
-        await think(on, s, { system, user, code: b.code, gone: req.signal, stop }, (x) => s1.add(x));
+        await think(on, s, { system, user, gone: req.signal, stop }, (x) => s1.add(x));
         const all = s1.all(); let a: Record<string, unknown> = {};
         try { a = JSON.parse(all.slice(all.indexOf("{"), all.lastIndexOf("}") + 1)); } catch { /* below */ }
         const text = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
@@ -91,8 +92,8 @@ export async function POST(req: Request) {
         send({ times: { heard: t1 - t0, thought: t2 - t1 } });
       } catch (e) {
         const m = (e as Error)?.message ?? "";
-        send({ error: ["busy", "code", "code-wait", "balance", "not-ready", "no-record", "limit"].includes(m) ? m : "failed" });
-        if (!req.signal.aborted && !["code", "busy", "limit"].includes(m)) console.log("voice call failed", m.slice(0, 80));
+        send({ error: ["busy", "balance", "not-ready", "no-record", "limit"].includes(m) ? m : "failed" });
+        if (!req.signal.aborted && !["busy", "limit", "not-ready"].includes(m)) console.log("voice call failed", m.slice(0, 80));
       } finally { try { c.close(); } catch { /* already closed */ } }
     },
   });
