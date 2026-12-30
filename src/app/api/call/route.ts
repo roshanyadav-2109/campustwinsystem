@@ -94,7 +94,7 @@ export async function POST(req: Request) {
         const lines = (Array.isArray(b.log) ? b.log : []).slice(-16).map((l) => ({ me: !!l?.me, text: String(l?.text ?? "").replace(/\s+/g, " ").slice(0, 500) }));
         // the class's own study material for this question; nothing to learn from while a test is running
         const [{ data: fd }, before] = await Promise.all([(await createClient()).rpc("tutor_find" as never, { p_student: facts.student, p_said: said, p_before: lines.slice(-4).map((l) => l.text).join(" "), p_sounds: soundsIn(said, 40) } as never), pastP ?? []]);
-        const found = (fd ?? null) as unknown as Found | null;
+        const t3 = Date.now(), found = (fd ?? null) as unknown as Found | null;
         if (found?.testing) {
           send({ show: hindi ? "Abhi test chal raha hai. Test khatam hone ke baad baat karte hain. All the best!" : "A test is running now. Let us talk after it ends. All the best!" });
           await say(hindi ? "अभी टेस्ट चल रहा है | टेस्ट खत्म होने के बाद बात करते हैं | ऑल द बेस्ट" : "A test is running now. | Let us talk after it ends. | All the best!");
@@ -107,9 +107,9 @@ export async function POST(req: Request) {
         const one = (v: unknown) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, 400), cutIn = b.cut && one(b.cut.said) ? `\nThey cut in while you were speaking. They had heard: "${one(b.cut.said)}". ${one(b.cut.left) ? `Not said yet: "${one(b.cut.left)}".` : ""} Answer what they said now; go back to the rest only if it still matters.` : "";
         const system = `${rulesFor(facts.who, facts.name, hindi)}\n${JSON_ONLY}`, user = `RECORD\n${facts.lines.join("\n").slice(0, 14_000)}${have}\nEND RECORD${earlier}${study}\n\nCALL\n${[...lines.map((l) => `${l.me ? "Caller" : "You"}: ${l.text}`), `Caller: ${said}`].join("\n")}\nEND CALL${cutIn}${manner(b.manner, said)}\n(The caller's words come from speech recognition and may have small mistakes.)`;
         // each finished sentence is spoken while the rest is still being written
-        let first = 0, spoken = 0, talk = Promise.resolve();
+        let first = 0, word = 0, spoken = 0, talk = Promise.resolve();
         const s1 = sayer((p) => { if (spoken > 1200) return; spoken += p.length; first ||= Date.now(); talk = talk.then(() => { send({ part: p }); return say(p); }); talk.catch(() => {}); });
-        await think(on, s, { system, user, gone: req.signal, stop }, (x) => s1.add(x));
+        await think(on, s, { system, user, gone: req.signal, stop }, (x) => { word ||= Date.now(); s1.add(x); });
         const all = s1.all(); let a: Record<string, unknown> = {};
         try { a = JSON.parse(all.slice(all.indexOf("{"), all.lastIndexOf("}") + 1)); } catch { /* below */ }
         const text = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
@@ -119,7 +119,7 @@ export async function POST(req: Request) {
         send({ show: (text(a.show, 1500) || text(a.say, 1500)).replace(/\s*\|\s*/g, " "), from: src ? `${src.title}${src.place ? `, ${src.place}` : ""}` : text(a.from, 60), ...(src?.opens ? { open: src.source, at: src.place ?? "" } : {}) });
         const t2 = first || Date.now();
         await talk;
-        console.log("voice call times", JSON.stringify({ check: t0 - began, heard: t1 - t0, thought: t2 - t1, all: Date.now() - began }));
+        console.log("voice call times", JSON.stringify({ check: t0 - began, heard: t1 - t0, looked: t3 - t1, word: word - t3, sentence: t2 - word, all: Date.now() - began }));
       } catch (e) {
         const m = (e as Error)?.message ?? "";
         send({ error: ["busy", "balance", "not-ready", "no-record", "limit"].includes(m) ? m : "failed" });
