@@ -4,13 +4,13 @@ import { callOn, voice } from "@/lib/voice";
 import { think } from "@/lib/voice-brain";
 import { pastCalls } from "@/lib/voice-past";
 import { factsKept, rulesFor } from "@/lib/voice-facts";
-import { sayer, soundsIn } from "@/lib/tutor";
+import { meant, sayer, soundsIn } from "@/lib/tutor";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 // One turn of a voice call (1175). The sound is heard on our own server, the answer is made from the caller's own records, and it comes back line
 // by line: { heard } { sound }... { show, from, open } { times }; it starts speaking at the first finished sentence (1176). The sound and the words of a call are not kept: the page sends the last few lines again itself. A short summary is (end/route.ts).
-type Body = { lang?: string; child?: number; hello?: boolean; audio?: string; text?: string; log?: { me?: boolean; text?: string }[] };
+type Body = { lang?: string; child?: number; hello?: boolean; /** nobody has spoken for a while */ nudge?: boolean; audio?: string; /** what the helper was saying when this sound began */ spoke?: string; text?: string; log?: { me?: boolean; text?: string }[] };
 type Found = { testing: boolean; items: { title: string; subject: string }[]; pieces: { source: number; title: string; subject: string; opens: boolean; place: string | null; body: string }[] };
 const JSON_ONLY = `Reply with only one JSON object, its parts in this order: {"say":"...","show":"...","source":"...","from":"..."}`;
 const no = (status: number, error: string) => Response.json({ error }, { status, headers: { "cache-control": "no-store" } });
@@ -45,12 +45,22 @@ export async function POST(req: Request) {
         const factsP = factsKept(s, Number(b.child) || null); // read while the greeting is spoken, ready for the first question
         factsP.catch(() => {});
         if (b.hello) {
-          const parent = s.role === "guardian", first = s.role === "student";
-          send({ show: hindi ? (parent ? "Namaste ji, boliye, kya jaanna hai?" : first ? "Haan bolo, kya help chahiye?" : "Namaste, boliye, kya dekhna hai?") : (parent ? "Hello! What would you like to know?" : "Hi! How can I help?") });
-          await say(hindi ? (parent ? "नमस्ते जी | बोलिए क्या जानना है" : first ? "हाँ बोलो | क्या हेल्प चाहिए" : "नमस्ते | बोलिए क्या देखना है") : (parent ? "Hello! | What would you like to know?" : "Hi! | How can I help?"));
-          await factsP.catch(() => null);
+          // like a person picking up: "hello" at once, then a greeting made for this caller
+          const parent = s.role === "guardian", open = hindi ? (parent ? "नमस्ते जी" : "हेलो") : "Hello";
+          const first = (async () => { send({ part: open }); await say(open); })(); first.catch(() => {});
+          const [facts, before] = await Promise.all([factsP, factsP.then((f) => (f ? pastCalls(f.student) : [])).catch(() => [])]); let greeted = false;
+          if (facts) try {
+            const at = new Date().toLocaleString("en-IN", { weekday: "long", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+            let talk: Promise<unknown> = first; const g = sayer((p) => { greeted = true; talk = talk.then(() => { send({ part: p }); return say(p); }); talk.catch(() => {}); });
+            await think(on, s, { gone: req.signal, stop: AbortSignal.any([stop, AbortSignal.timeout(12_000)]), system: `${rulesFor(facts.who, facts.name, hindi)}\n${JSON_ONLY}`,
+              user: `RECORD\n${facts.lines.join("\n").slice(0, 3000)}\nEND RECORD\nIt is ${at} in India.${before[0] ? `\nYour last call with them: ${before[0].body}` : ""}\n\nThe call has just connected and you have already said hello. Greet them the way a friend does on the phone, in one or two very short sentences: ${facts.who === "student" ? "their first name, how they are, what they are up to" : facts.who === "parent" ? "ask how they are, politely; do not use the child's name as theirs" : "ask how their day is going"}. Do not offer help, do not mention marks, attendance or anything from the record. Different words each time.` }, (x) => g.add(x));
+            const all = g.all(), a = JSON.parse(all.slice(all.indexOf("{"), all.lastIndexOf("}") + 1)) as { show?: string; say?: string };
+            if (greeted) send({ show: String(a.show || a.say || "").replace(/\s*\|\s*/g, " ").slice(0, 300) }); await talk;
+          } catch { /* the plain greeting below */ }
+          if (!greeted) { await first; const [show, text] = hindi ? (parent ? ["Aap kaise hain? Boliye.", "आप कैसे हैं | बोलिए"] : ["Kya haal hai? Kya chal raha hai?", "क्या हाल है | क्या चल रहा है"]) : ["How are you doing?", "How are you doing?"]; send({ show, part: text }); await say(text); }
           return;
         }
+        if (b.nudge) { const [show, text] = hindi ? ["Hello? Awaaz aa rahi hai?", "हेलो | आवाज़ आ रही है"] : ["Hello? Can you hear me?", "Hello? | Can you hear me?"]; send({ show, part: text }); await say(text); return; }
         let said = String(b.text ?? "").trim().slice(0, 400);
         if (!said) {
           const r = await voice("/hear", { lang, audio: String(b.audio ?? "") }, stop);
@@ -58,8 +68,8 @@ export async function POST(req: Request) {
           const h = (await r.json()) as { text: string; lang?: string; filler?: string };
           if (h.lang === "hi" || h.lang === "en") { lang = h.lang; hindi = lang === "hi"; }
           said = h.text.slice(0, 400);
-          if (!said) { send({ nothing: true }); return; }
-          send({ heard: said, lang }); if (h.filler) send({ sound: h.filler });
+          if (!said || (b.spoke && !meant(said, String(b.spoke).slice(0, 600)))) { send({ nothing: true }); return; }
+          send({ heard: said, lang }); if (h.filler && said.split(/\s+/).length > 4) send({ sound: h.filler });
         } else send({ heard: said });
         const t1 = Date.now(), facts = await factsP;
         if (!facts) throw new Error("no-record");

@@ -60,6 +60,15 @@ export function openAt(url: string, place: string): string {
   return url;
 }
 
+const NOD = /^(?:h+m+|m+|haa?n+|haan ji|ok|okay|achh?a|yes|yeah|right|हाँ|हां|जी|हम्म|हूँ|हूं|अच्छा|ओके|ठीक है|सही)$/i, FILLER = "हम्म एक सेकंड अच्छा देखते हैं hmm one second okay let me see right";
+/** Heard while the helper itself was speaking: are these the person's own words? Not its own voice coming back from the speaker, and not a small "hmm" or "achha". */
+export function meant(heard: string, spoke: string): boolean {
+  const words = (t: string) => t.split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean), h = words(heard); if (!h.length) return false;
+  if (h.length <= 3 && (NOD.test(h.join(" ")) || h.every((w) => NOD.test(w)))) return false;
+  const mine = words(`${spoke} ${FILLER}`), known = new Set(mine.map((w) => w.toLowerCase())), sounds = new Set(mine.map(soundOf).filter((x) => x.length > 1));
+  return h.filter((w) => known.has(w.toLowerCase()) || sounds.has(soundOf(w))).length / h.length < 0.7;
+}
+
 /** Reads the "say" text out of a JSON answer while it is still being written, and gives each finished sentence to speak. */
 export function sayer(speak: (piece: string) => void) {
   let all = "", from = -1, i = 0, now = "", over = false, any = false;
