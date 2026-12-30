@@ -53,8 +53,8 @@ import { themes, defaultThemeSlug } from "@/astryx-themes";
 import dynamic from "next/dynamic";
 import type { TwinCtx } from "@/components/twin-demo/scenarios";
 
-// investor demo only: on a live build the flag is "" so this import is never made
-const TwinDemo = process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" ? dynamic(() => import("@/components/twin-demo/twin-demo").then((m) => m.TwinDemo), { ssr: false }) : null;
+// loaded only where the server passes `twin`
+const TwinDemo = dynamic(() => import("@/components/twin-demo/twin-demo").then((m) => m.TwinDemo), { ssr: false });
 
 // Areas of the menu on phones (drawer and bottom bar).
 const AREA: Record<NavGroup, { label: string; icon: IconName }> = {
@@ -181,7 +181,7 @@ export function AppShell({
   away?: string[];
   opsPages?: Record<string, string>;
   slug?: string | null;
-  /** Investor demo only (the server passes it after its demo checks): Twin AI and Twin Agent buttons. */
+  /** Twin Agent, where the server allows it (our test institutions; the demo also has Twin AI). */
   twin?: TwinCtx | null;
   /** The voice call is on for this person (1175): who is calling, and whether this is a phone. */
   call?: (CallFor & { phone: boolean }) | null;
@@ -412,7 +412,7 @@ export function AppShell({
           {role !== "student" && role !== "guardian" && role !== "transport" && <ProductSwitcher />}
           {call && <button type="button" onClick={() => dispatchEvent(new Event(OPEN_CALL))} aria-label="Call" title="Call" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px]"><ShellIcon name="phone" size={22} /></button>}
           {/* Twin AI and Twin Agent at the top right (owner, 25 Dec 2026) */}
-          {twin && TwinDemo && <TwinDemo ctx={twin} pages={items.filter((i) => i.labelKey !== "nav.talk").map((i) => ({ href: i.href, label: pageName(i) }))} variant="top" />}
+          {twin && <TwinDemo ctx={twin} pages={items.filter((i) => i.labelKey !== "nav.talk").map((i) => ({ href: i.href, label: pageName(i) }))} variant="top" />}
           <Suspense><Bell unread={unreadNow} onRead={() => setLiveUnread({ base: unread, n: 0 })} /></Suspense>
         </div>
       </header>

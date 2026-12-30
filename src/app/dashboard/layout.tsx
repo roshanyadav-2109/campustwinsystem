@@ -100,9 +100,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const university = session.isUniversityAdmin && session.university
     ? { name: session.university.name, activeCampusName: session.school.name }
     : null;
-  // investor demo only (demo build + the three demo checks): Twin AI and Twin Agent in the sidebar
-  const twin = IS_SANDBOX_BUILD && (await sandboxReady())
-    ? { product: "campustwin" as const, role: String(session.navRole), edition: session.school.edition, who: session.fullName, place: session.school.name, real: !!(await twinOn(session)) }
+  // Twin Agent: real work with the AI in our own test institutions; on the demo also the prepared chat (Twin AI)
+  const real = !!(await twinOn(session)), twin = real || (IS_SANDBOX_BUILD && (await sandboxReady()))
+    ? { product: "campustwin" as const, role: String(session.navRole), edition: session.school.edition, who: session.fullName, place: session.school.name, real }
     : null;
   // the voice call (1175): only where our console switched it on
   const voice = await callOn(session), kids = voice && session.role === "guardian" ? await getMyChildren() : [], chosen = kids.length ? await chosenChildCookie() : null;

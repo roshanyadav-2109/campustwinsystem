@@ -199,7 +199,7 @@ export function tasksFor(c: TwinCtx, pages: Page[]): Task[] {
   }
   if (family(c)) say.push("Show my fees and then my attendance");
   say.push("What needs my attention today?", "Take me round my dashboard");
-  const sc = agentScenario(c), out: Task[] = sc ? [{ label: sc.spoken, scenario: sc }] : [];
+  const sc = c.real ? null : agentScenario(c), out: Task[] = sc ? [{ label: sc.spoken, scenario: sc }] : [];
   for (const x of say) {
     const s = understand(x, c, pages);
     // a suggestion that did not turn into the job it names is not offered

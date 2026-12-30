@@ -32,6 +32,11 @@ export type AgentState = {
 const KEY = "twd-agent-v3";
 const empty = (): AgentState => ({ phase: "idle", job: null, question: null, ctx: null, scenario: null, step: 0, log: [], found: [], origin: "", cx: -1, cy: -1, at: 0 });
 
+/** The real agent, switched on by the server for this institution (ctx.real): it works outside the demo too. */
+let real = false;
+export const setReal = (on: boolean) => { real = on; };
+const allowed = () => real || demoAllowed();
+
 /** Demo builds on demo addresses only: the flag is inlined at build, the address is checked in the browser. */
 export function demoAllowed(): boolean {
   if (process.env.NEXT_PUBLIC_ETERNITY_SANDBOX !== "1") return false;
@@ -523,7 +528,7 @@ async function work(tk: number) {
 }
 /** Anything the person asks for, on any page they can open. */
 export async function startJob(ctx: TwinCtx, goal: string, pages: Page[]) {
-  if (!demoAllowed()) return;
+  if (!allowed()) return;
   const tk = ++token; removeCursor(); agreed = "";
   state = { ...empty(), phase: "run", ctx, job: { goal: goal.slice(0, 600), pages: pages.slice(0, 80), did: [], turns: 0 }, log: [{ text: goal, state: "active" }], origin: location.origin, cx: innerWidth / 2 + 90, cy: 150, at: Date.now() };
   emit(); save(); cursorEl(); void work(tk);
@@ -538,7 +543,7 @@ export function takeOver() {
 }
 /** Given back: it goes on at the step it was on, or from the page that step belongs to if the person has gone elsewhere. */
 export function carryOn() {
-  if (!demoAllowed() || state.phase !== "paused") return;
+  if (!allowed() || state.phase !== "paused") return;
   if (state.job) { const t = ++token; did("(the person did something on the page themselves, then asked you to go on)"); state = { ...state, phase: "run", at: Date.now() }; emit(); save(); cursorEl(); void work(t); return; }
   if (!state.scenario) return;
   const tk = ++token, steps = state.scenario.steps;
@@ -556,7 +561,7 @@ export function close() { token++; const a = answered; answered = null; state = 
 
 /** After a page load: carry on where the last page left off (same site, same job, within ten minutes); a taken-over page stays the person's. */
 export function resume(ctx: TwinCtx) {
-  if (!demoAllowed() || state.phase !== "idle") return;
+  if (!allowed() || state.phase !== "idle") return;
   let kept: (Pick<AgentState, "ctx" | "job" | "scenario" | "step" | "log" | "found" | "origin" | "cx" | "cy" | "at" | "phase">) | null = null;
   try { kept = JSON.parse(sessionStorage.getItem(KEY) ?? "null"); } catch { kept = null; }
   if (!kept || !(kept.scenario || kept.job) || kept.origin !== location.origin || Date.now() - kept.at > 10 * 60_000 || kept.ctx?.product !== ctx.product || kept.ctx.role !== ctx.role) { try { sessionStorage.removeItem(KEY); } catch { /* */ } return; }

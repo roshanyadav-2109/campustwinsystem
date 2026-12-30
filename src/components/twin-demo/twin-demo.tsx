@@ -40,19 +40,20 @@ function readView(): View {
 }
 
 export function TwinDemo({ ctx, pages, variant = "list" }: { ctx: TwinCtx; /** the person's whole menu, where the product can give it */ pages?: Page[]; variant?: "list" | "rail" | "top" | "bar" }) {
-  const mounted = useSyncExternalStore(noop, agent.demoAllowed, () => false);
+  const mounted = useSyncExternalStore(noop, () => !!ctx.real || agent.demoAllowed(), () => false);
   if (!mounted) return null;
   return <Twin ctx={ctx} pages={pages} variant={variant} />;
 }
 
 function Twin({ ctx, pages, variant }: { ctx: TwinCtx; pages?: Page[]; variant: "list" | "rail" | "top" | "bar" }) {
-  const [view, setViewState] = useState<View>(readView);
+  const demo = agent.demoAllowed(); // outside the demo there is only the real agent, not the prepared chat
+  const [view, setViewState] = useState<View>(() => (demo ? readView() : null));
   // in: the entrance is playing. ask: the bar listens, with the pages the person had in the menu when it opened
   const [stage, setStage] = useState<{ at: "in" | "ask"; pages: Page[] } | null>(null);
   const st = useSyncExternalStore(agent.subscribe, agent.snapshot, () => idle);
   const router = useRouter();
   const setView = (v: View) => { setViewState(v); try { if (v) sessionStorage.setItem(VIEW, v); else sessionStorage.removeItem(VIEW); } catch { /* storage off */ } };
-  useEffect(() => { agent.setRouter((p) => router.push(p)); agent.resume(ctx); return () => agent.setRouter(null); }, [ctx, router]);
+  useEffect(() => { agent.setReal(!!ctx.real); agent.setRouter((p) => router.push(p)); agent.resume(ctx); return () => agent.setRouter(null); }, [ctx, router]);
 
   const working = st.phase !== "idle";
   const shown: View = working || stage ? null : view;
@@ -90,9 +91,9 @@ function Twin({ ctx, pages, variant }: { ctx: TwinCtx; pages?: Page[]; variant: 
   return (
     <>
       <div className={`twd-root twd-btns ${variant}`}>
-        <button type="button" className="twd-btn" onClick={openChat} disabled={st.phase === "run"} aria-label="Twin AI, beta" aria-pressed={shown === "full" || shown === "side"}>
+        {demo && <button type="button" className="twd-btn" onClick={openChat} disabled={st.phase === "run"} aria-label="Twin AI, beta" aria-pressed={shown === "full" || shown === "side"}>
           <Cell size={variant === "rail" ? 22 : 18} /><span className="twd-t">Twin AI</span><Beta />
-        </button>
+        </button>}
         <button type="button" className="twd-btn" onClick={() => (stage ? closeAsk() : openAgent())} disabled={st.phase === "run" || st.phase === "ask"} aria-label="Twin Agent, beta" aria-pressed={working || !!stage}>
           <Jelly size={variant === "rail" ? 24 : 20} live={st.phase === "run"} /><span className="twd-t">Twin Agent</span><Beta />
         </button>
