@@ -36,7 +36,7 @@ type Said = { sound: AudioBuffer; text: string };
 /** Cut off in the middle: what had been said and what had not. And how it was said, next to how this person usually speaks. */
 type Cut = { said: string; left: string };
 type Manner = { ms: number; loud: number; usualLoud: number; usualPace: number };
-type Live = { ac: AudioContext; out: GainNode; mic: MediaStream; queue: Said[]; src: AudioBufferSourceNode | null; now: Said | null; /** of this answer, what the person has heard so far */ told: string[]; /** how this person usually sounds in this call */ usual: { loud: number; pace: number; n: number }; /** someone may be speaking: wait before saying more */ held: boolean; /** what it said last, to know its own voice */ spoke: string; still: number; nudged: boolean; node: AudioWorkletNode | null; from: MediaStreamAudioSourceNode | null; ask: AbortController | null; over: boolean; muted: boolean; lang: string; n: number; /** being spoken, not yet in the log */ half: string; kid: number | null; awake: { release: () => Promise<void> } | null };
+type Live = { ac: AudioContext; out: GainNode; mic: MediaStream; queue: Said[]; src: AudioBufferSourceNode | null; now: Said | null; /** of this answer, what the person has heard so far */ told: string[]; /** how this person usually sounds in this call */ usual: { loud: number; pace: number; n: number }; /** someone may be speaking: wait before saying more */ held: boolean; /** what it said last, to know its own voice */ spoke: string; still: number; nudged: boolean; /** it has picked up: the first sound came */ up: boolean; node: AudioWorkletNode | null; from: MediaStreamAudioSourceNode | null; ask: AbortController | null; over: boolean; muted: boolean; lang: string; n: number; /** being spoken, not yet in the log */ half: string; kid: number | null; awake: { release: () => Promise<void> } | null };
 
 /** The call itself, without any look: the corner card (computer) and the full screen (phone) are drawn from it. */
 export function useCall({ me, kids, child }: CallFor) {
@@ -100,15 +100,18 @@ export function useCall({ me, kids, child }: CallFor) {
     for (let i = 0; i < n; i++) { let x = r.charCodeAt(2 * i) | (r.charCodeAt(2 * i + 1) << 8); if (x > 32767) x -= 65536; f[i] = x / 32768; }
     v.queue.push({ sound: a, text }); play(v);
   };
-  const turn = async (v: Live, what: { hello?: true; nudge?: true; audio?: string; /** began while the helper was speaking */ over?: boolean; cut?: Cut; manner?: Manner }, how: { kid: number | null }) => {
-    const me = new AbortController();
+  /** the call connects: from now on time runs and it listens */
+  const pickUp = (v: Live) => { if (v.over || v.up) return; v.up = true; v.n = Date.now(); setSince(v.n); };
+  const post = (what: object, v: { lang: string }, child: number | null, signal: AbortSignal) => fetch("/api/call", { method: "POST", signal, headers: { "x-call": "1", "content-type": "application/json" },
+    body: JSON.stringify({ ...what, lang: v.lang, child, log: log.current.slice(-16).map((l) => ({ me: l.me, text: l.text })) }) });
+  const turn = async (v: Live, what: { hello?: true; nudge?: true; audio?: string; /** began while the helper was speaking */ over?: boolean; cut?: Cut; manner?: Manner }, how: { kid: number | null; /** the greeting, asked for while the microphone was being opened */ first?: { answer: Promise<Response>; stop: AbortController } }) => {
+    const me = what.hello && how.first ? how.first.stop : new AbortController();
     const mine = () => { if (v.ask && v.ask !== me) v.ask.abort(); hush(v); v.ask = me; }; // real words: this is the one to answer now
     if (!what.audio) mine(); if (!what.hello) { if (!v.queue.length) setLook("thinking"); setNote(""); }
     let half = "", shown = false, piece = ""; // spoken so far: kept if the person speaks over it, so the helper remembers where it was
     const wrong = (e: string) => { if (v.ask !== me) goOn(v); if (v.ask && v.ask !== me) return; if (["signed-out", "off", "not-ready", "balance", "no-record", "limit"].includes(e)) hangUp(WRONG[e]); else setNote(WRONG[e] ?? "That did not work. Say it again."); };
     try {
-      const r = await fetch("/api/call", { method: "POST", signal: me.signal, headers: { "x-call": "1", "content-type": "application/json" },
-        body: JSON.stringify({ ...what, lang: v.lang, child: how.kid, ...(what.over ? { spoke: v.spoke.slice(-500) } : {}), log: log.current.slice(-16).map((l) => ({ me: l.me, text: l.text })) }) });
+      const r = await (what.hello && how.first ? how.first.answer : post({ ...what, ...(what.over ? { spoke: v.spoke.slice(-500) } : {}) }, v, how.kid, me.signal));
       if (!r.ok || !r.body) { wrong(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? ""); return; }
       const rd = r.body.getReader(), dec = new TextDecoder(); let s = "";
       for (;;) {
@@ -125,7 +128,7 @@ export function useCall({ me, kids, child }: CallFor) {
           if (m.part) piece = m.part; if (m.part) v.spoke = `${v.spoke} ${m.part}`.slice(-600);
           if (m.part && !shown) { half += `${m.part} `; v.half = half; }
           if (m.show) { half = v.half = ""; shown = true; keep(v, [...log.current, { me: false, text: m.show }]); if (!what.hello) { setSource(m.from ? { from: m.from, href: m.open ? `/dashboard/call/source?id=${m.open}&at=${encodeURIComponent(m.at ?? "")}` : null } : null); } }
-          if (m.sound) sound(v, m.sound, piece);
+          if (m.sound) { pickUp(v); sound(v, m.sound, piece); }
           if (m.error) wrong(m.error);
         }
       }
@@ -137,21 +140,23 @@ export function useCall({ me, kids, child }: CallFor) {
   const call = async () => {
     setLook("calling"); setEnded(null); setNote(""); setSource(null);
     try { const old = JSON.parse(box(place) ?? "[]") as Line[]; log.current = Array.isArray(old) ? old : []; } catch { log.current = []; }
+    // like a phone ringing: the greeting is made ready while the microphone opens, and the call connects with its first sound
+    const stop = new AbortController(), lang = box(LANG) === "en" ? "en" : "hi", first = { stop, answer: post({ hello: true }, { lang }, kid, stop.signal) }; first.answer.catch(() => {});
     let mic: MediaStream;
-    try { mic = await navigator.mediaDevices.getUserMedia({ audio: HEAR }); } catch { setLook("idle"); setNote("Please allow the microphone, then call again."); return; }
+    try { mic = await navigator.mediaDevices.getUserMedia({ audio: HEAR }); } catch { stop.abort(); setLook("idle"); setNote("Please allow the microphone, then call again."); return; }
     const ac = new AudioContext(), out = ac.createGain(); out.connect(ac.destination);
-    const v: Live = { ac, out, mic, queue: [], src: null, now: null, told: [], usual: { loud: 0, pace: 0, n: 0 }, held: false, spoke: "", still: 0, nudged: false, node: null, from: null, ask: null, over: false, muted: false, lang: box(LANG) === "en" ? "en" : "hi", n: 0, half: "", kid, awake: null }, how = { kid };
+    const v: Live = { ac, out, mic, queue: [], src: null, now: null, told: [], usual: { loud: 0, pace: 0, n: 0 }, held: false, spoke: "", still: 0, nudged: false, up: false, node: null, from: null, ask: null, over: false, muted: false, lang, n: 0, half: "", kid, awake: null }, how = { kid, first };
     live.current = v;
     try {
       await ac.resume(); const url = URL.createObjectURL(new Blob([FRAMES], { type: "text/javascript" })); await ac.audioWorklet.addModule(url); URL.revokeObjectURL(url);
-    } catch { hangUp("This browser cannot make calls. Try the latest Chrome."); return; }
-    if (v.over) return;
-    v.n = Date.now(); setSince(v.n); void navigator.wakeLock?.request("screen").then((w) => { if (v.over) void w.release(); else v.awake = w; }).catch(() => {}); // the phone's screen stays on
+    } catch { stop.abort(); hangUp("This browser cannot make calls. Try the latest Chrome."); return; }
+    if (v.over) { stop.abort(); return; }
+    setTimeout(() => pickUp(v), 12_000); void navigator.wakeLock?.request("screen").then((w) => { if (v.over) void w.release(); else v.awake = w; }).catch(() => {}); // the phone's screen stays on
     const node = (v.node = new AudioWorkletNode(ac, "ct-call")); v.from = ac.createMediaStreamSource(mic); v.from.connect(node);
     mic.getTracks().forEach((t) => { t.onended = () => void listenOn(null); });
     let floor = 0.006, pre: Float32Array[] = [], heard: Float32Array[] | null = null, loud = 0, quiet = 0, level = 0, idle = 0, voiced = 0, human = 0, over = false, sum = 0, cut: Cut | undefined; const last: number[] = [], isVoice = humanEar(ac.sampleRate);
     node.port.onmessage = (e: MessageEvent<Float32Array>) => {
-      if (v.over) return;
+      if (v.over || !v.up) return;
       const c = e.data, ms = (c.length / ac.sampleRate) * 1000; let p = 0; for (const x of c) p += x * x;
       const l = Math.sqrt(p / c.length), need = Math.min(0.06, Math.max(floor * 3, v.src ? 0.035 : 0.012));
       last.push(l); if (last.length > 90) last.shift(); if (last.length % 10 === 0) floor = Math.max(0.002, [...last].sort((a, b) => a - b)[Math.floor(last.length * 0.15)]); // the room itself
@@ -169,7 +174,7 @@ export function useCall({ me, kids, child }: CallFor) {
         }
       } else {
         heard.push(c); if (l > need) { voiced += ms; if (voice) human += ms; sum += l * ms; } quiet = l > need * 0.7 ? 0 : quiet + ms;
-        if (quiet > 750 || heard.length * ms > 25_000) { const audio = voiced > 190 && human > 120 ? pack(heard, ac.sampleRate) : ""; heard = null; loud = 0; human = 0; if (audio) void turn(v, { audio, over, cut, manner: { ms: Math.round(voiced), loud: sum / voiced, usualLoud: v.usual.n > 1 ? v.usual.loud : 0, usualPace: v.usual.n > 1 ? v.usual.pace : 0 } }, how); else goOn(v); }
+        if (quiet > 560 || heard.length * ms > 25_000) { const audio = voiced > 190 && human > 120 ? pack(heard, ac.sampleRate) : ""; heard = null; loud = 0; human = 0; if (audio) void turn(v, { audio, over, cut, manner: { ms: Math.round(voiced), loud: sum / voiced, usualLoud: v.usual.n > 1 ? v.usual.loud : 0, usualPace: v.usual.n > 1 ? v.usual.pace : 0 } }, how); else goOn(v); }
       }
     };
     void turn(v, { hello: true }, how);

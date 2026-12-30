@@ -72,7 +72,7 @@ export async function factsFor(s: Session, child: number | null): Promise<Facts 
 const kept = new Map<string, { at: number; facts: Facts }>();
 export async function factsKept(s: Session, child: number | null): Promise<Facts | null> {
   const key = [s.userId, s.schoolId, s.navRole, child ?? 0].join("|"), hit = kept.get(key);
-  if (hit && Date.now() - hit.at < 120_000) return hit.facts;
+  if (hit && Date.now() - hit.at < 600_000) return hit.facts;
   const facts = await factsFor(s, child); kept.delete(key);
   if (facts) { kept.set(key, { at: Date.now(), facts }); if (kept.size > 100) kept.delete(kept.keys().next().value!); }
   return facts;

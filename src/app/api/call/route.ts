@@ -5,11 +5,11 @@ import { think } from "@/lib/voice-brain";
 import { pastCalls } from "@/lib/voice-past";
 import { factsKept, rulesFor } from "@/lib/voice-facts";
 import { meant, sayer, soundsIn } from "@/lib/tutor";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getVerifiedClaims } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 // One turn of a voice call (1175). The sound is heard on our own server, the answer is made from the caller's own records, and it comes back line
-// by line: { heard } { sound }... { show, from, open } { times }; it starts speaking at the first finished sentence (1176). The sound and the words of a call are not kept: the page sends the last few lines again itself. A short summary is (end/route.ts).
+// by line: { heard } { sound }... { show, from, open }; it starts speaking at the first finished sentence (1176). The sound and the words of a call are not kept: the page sends the last few lines again itself. A short summary is (end/route.ts).
 type Body = { lang?: string; child?: number; hello?: boolean; /** nobody has spoken for a while */ nudge?: boolean; audio?: string; /** what the helper was saying when this sound began */ spoke?: string; /** it was cut off in the middle */ cut?: { said?: string; left?: string }; manner?: { ms?: number; loud?: number; usualLoud?: number; usualPace?: number }; text?: string; log?: { me?: boolean; text?: string }[] };
 type Found = { testing: boolean; items: { title: string; subject: string }[]; pieces: { source: number; title: string; subject: string; opens: boolean; place: string | null; body: string }[] };
 const JSON_ONLY = `Reply with only one JSON object, its parts in this order: {"say":"...","show":"...","source":"...","from":"..."}`;
@@ -25,15 +25,18 @@ function manner(m: Body["manner"], said: string): string {
 
 export async function POST(req: Request) {
   if (req.headers.get("x-call") !== "1") return no(403, "refused"); // another website cannot send this header
+  const began = Date.now(), claims = await getVerifiedClaims(); if (!claims) return no(401, "signed-out");
+  if (Number(req.headers.get("content-length") ?? 0) > 1_600_000) return no(413, "too-long");
+  const b = (await req.json().catch(() => null)) as Body | null;
+  if (!b) return no(400, "refused");
+  // the sound is listened to while we check who is calling; what was heard is used only after that check
+  const early = b.audio ? voice("/hear", { lang: b.lang !== "en" ? "hi" : "en", audio: String(b.audio) }, AbortSignal.any([req.signal, AbortSignal.timeout(20_000)])) : null; early?.catch(() => {});
   const s = await getSession();
   if (!s) return no(401, "signed-out");
   const slug = slugFromHost(req.headers.get("host"));
   if (slug && s.school.slug && slug !== s.school.slug && !s.campuses.some((c) => c.slug === slug)) return no(403, "refused");
   const on = await callOn(s);
   if (!on || (s.school.status !== "active" && s.school.status !== "trial")) return no(404, "off");
-  if (Number(req.headers.get("content-length") ?? 0) > 1_600_000) return no(413, "too-long");
-  const b = (await req.json().catch(() => null)) as Body | null;
-  if (!b) return no(400, "refused");
   let hindi = b.lang !== "en", lang = hindi ? "hi" : "en"; // so far; what is heard decides
   const stop = AbortSignal.any([req.signal, AbortSignal.timeout(75_000)]);
   if (!on.ready && !on.test) return no(503, "not-ready");
@@ -43,7 +46,7 @@ export async function POST(req: Request) {
     async start(c) {
       const send = (o: unknown) => { try { c.enqueue(enc.encode(JSON.stringify(o) + "\n")); } catch { /* the caller hung up */ } };
       const say = async (text: string) => {
-        const r = await voice("/say", { lang, text: text.slice(0, 900) }, stop);
+        const r = await voice("/say", { lang, text: text.slice(0, 900), test: !on.ready }, stop);
         if (!r.ok || !r.body) throw new Error("voice");
         // one JSON line for each piece of sound; only whole lines go on, so nothing else can be written into the middle of one
         const rd = r.body.getReader(); let rest: Uint8Array[] = [];
@@ -58,6 +61,7 @@ export async function POST(req: Request) {
         const t0 = Date.now();
         const factsP = factsKept(s, Number(b.child) || null); // read while the greeting is spoken, ready for the first question
         factsP.catch(() => {});
+        const pastP = b.hello || b.nudge ? null : factsP.then((f) => (f ? pastCalls(f.student) : [])).catch(() => []);
         if (b.hello) {
           // like a person picking up: "hello" at once, then a greeting made for this caller
           const parent = s.role === "guardian", open = hindi ? (parent ? "नमस्ते जी" : "हेलो") : "Hello";
@@ -77,7 +81,7 @@ export async function POST(req: Request) {
         if (b.nudge) { const [show, text] = hindi ? ["Hello? Awaaz aa rahi hai?", "हेलो | आवाज़ आ रही है"] : ["Hello? Can you hear me?", "Hello? | Can you hear me?"]; send({ show, part: text }); await say(text); return; }
         let said = String(b.text ?? "").trim().slice(0, 400);
         if (!said) {
-          const r = await voice("/hear", { lang, audio: String(b.audio ?? "") }, stop);
+          if (!early) throw new Error("voice"); const r = await early;
           if (!r.ok) throw new Error(r.status === 503 ? "busy" : "voice");
           const h = (await r.json()) as { text: string; lang?: string; filler?: string };
           if (h.lang === "hi" || h.lang === "en") { lang = h.lang; hindi = lang === "hi"; }
@@ -89,7 +93,7 @@ export async function POST(req: Request) {
         if (!facts) throw new Error("no-record");
         const lines = (Array.isArray(b.log) ? b.log : []).slice(-16).map((l) => ({ me: !!l?.me, text: String(l?.text ?? "").replace(/\s+/g, " ").slice(0, 500) }));
         // the class's own study material for this question; nothing to learn from while a test is running
-        const [{ data: fd }, before] = await Promise.all([(await createClient()).rpc("tutor_find" as never, { p_student: facts.student, p_said: said, p_before: lines.slice(-4).map((l) => l.text).join(" "), p_sounds: soundsIn(said, 40) } as never), pastCalls(facts.student)]);
+        const [{ data: fd }, before] = await Promise.all([(await createClient()).rpc("tutor_find" as never, { p_student: facts.student, p_said: said, p_before: lines.slice(-4).map((l) => l.text).join(" "), p_sounds: soundsIn(said, 40) } as never), pastP ?? []]);
         const found = (fd ?? null) as unknown as Found | null;
         if (found?.testing) {
           send({ show: hindi ? "Abhi test chal raha hai. Test khatam hone ke baad baat karte hain. All the best!" : "A test is running now. Let us talk after it ends. All the best!" });
@@ -115,7 +119,7 @@ export async function POST(req: Request) {
         send({ show: (text(a.show, 1500) || text(a.say, 1500)).replace(/\s*\|\s*/g, " "), from: src ? `${src.title}${src.place ? `, ${src.place}` : ""}` : text(a.from, 60), ...(src?.opens ? { open: src.source, at: src.place ?? "" } : {}) });
         const t2 = first || Date.now();
         await talk;
-        send({ times: { heard: t1 - t0, thought: t2 - t1 } });
+        console.log("voice call times", JSON.stringify({ check: t0 - began, heard: t1 - t0, thought: t2 - t1, all: Date.now() - began }));
       } catch (e) {
         const m = (e as Error)?.message ?? "";
         send({ error: ["busy", "balance", "not-ready", "no-record", "limit"].includes(m) ? m : "failed" });
