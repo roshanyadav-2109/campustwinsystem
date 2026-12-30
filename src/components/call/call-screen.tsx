@@ -124,7 +124,7 @@ export function CallScreen({ kids, child, test }: { kids: { id: number; name: st
       <div className="flex gap-2" role="group" aria-label="Language">{([["hi", "Hinglish"], ["en", "English"]] as const).map(([k, n]) => <button key={k} type="button" disabled={on} aria-pressed={lang === k} onClick={() => setLang(k)} className={pick(lang === k)}>{n}</button>)}</div>
       <span ref={ball} aria-hidden className={`my-7 flex h-32 w-32 items-center justify-center rounded-full motion-reduce:!transform-none ${tone}`}><ShellIcon name="phone" size={40} /></span>
       <p role="status" className="min-h-6 text-[15px]">{note || WORD[look]}</p>
-      {test && !on && <input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))} inputMode="numeric" autoComplete="off" aria-label="Test code" placeholder="Test code" className="mt-3 h-12 w-48 rounded-[8px] bg-[#f1f2f4] text-center text-[17px]" />}
+      {test && !on && <input type="password" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))} inputMode="numeric" autoComplete="off" aria-label="Test code" placeholder="Test code" className="mt-3 h-12 w-48 rounded-[8px] bg-[#f1f2f4] text-center text-[17px]" />}
       <button type="button" onClick={() => (on ? hangUp("Call ended") : void call())} className={`mt-4 min-h-12 rounded-[8px] px-10 text-[16px] text-white ${on ? "bg-[#1b1b1d]" : "bg-[#c8102e]"}`}>{on ? "End call" : "Call"}</button>
       {lines.length > 0 && (
         <div className="mt-6 max-h-[36dvh] w-full space-y-2 overflow-y-auto text-left" aria-label="What was said">
