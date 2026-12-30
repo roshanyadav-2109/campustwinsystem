@@ -45,8 +45,14 @@ export async function POST(req: Request) {
       const say = async (text: string) => {
         const r = await voice("/say", { lang, text: text.slice(0, 900) }, stop);
         if (!r.ok || !r.body) throw new Error("voice");
-        const rd = r.body.getReader();
-        for (;;) { const { done, value } = await rd.read(); if (done) break; c.enqueue(value); } // already one JSON line for each piece of sound
+        // one JSON line for each piece of sound; only whole lines go on, so nothing else can be written into the middle of one
+        const rd = r.body.getReader(); let rest: Uint8Array[] = [];
+        for (;;) {
+          const { done, value } = await rd.read(); if (done) break;
+          const end = value.lastIndexOf(10); if (end < 0) { rest.push(value); continue; }
+          const all = [...rest, value.subarray(0, end + 1)], one = new Uint8Array(all.reduce((n, x) => n + x.length, 0)); let at = 0; for (const x of all) { one.set(x, at); at += x.length; }
+          rest = end + 1 < value.length ? [value.subarray(end + 1)] : []; c.enqueue(one);
+        }
       };
       try {
         const t0 = Date.now();
