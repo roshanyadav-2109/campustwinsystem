@@ -1,5 +1,5 @@
 // CampusTwin's ears and voice (1175). Answers only requests signed with VOICE_SECRET over the time, the path and the body. Keeps no sound and no words.
-//   /hear { lang, audio } -> { text, filler }     /say { lang, text } -> one line { sound } for each piece     /ask { who, system, user } -> lines { bit }, then { end }
+//   /hear { lang, audio } -> { text, lang, filler } (lang: the one spoken so far in, the one heard out)     /say { lang, text } -> one line { sound } for each piece     /ask { who, system, user } -> lines { bit }, then { end }
 //   /read?kind=pdf&size=n, the file itself -> { pages, pieces } (read.py), and the file is deleted at once
 // /ask is the owner's own test brain (Codex, signed in by the owner on this server): it answers only the signed-in
 // emails in TEST_EMAILS (the owner's own, kept in .env), never customers. { who, check: true } only asks whether it would.
@@ -46,7 +46,12 @@ http.createServer((q, r) => {
       const b = JSON.parse(raw), lang = b.lang === 'en' ? 'en' : 'hi';
       if (path === '/hear') {
         const a = Buffer.from(String(b.audio || ''), 'base64'), len = a.length >> 1, f = new Float32Array(len); for (let i = 0; i < len; i++) f[i] = a.readInt16LE(i * 2) / 32768;
-        const text = len > 1600 ? hear(f, lang) : ''; return j(200, { text, filler: text && fill[lang].length ? fill[lang][Math.floor(Math.random() * fill[lang].length)] : undefined });
+        // the Hindi listener writes Hindi words in Hindi letters and English ones in English, so it tells the language; a word or two that both share keep the last one
+        let text = len > 1600 ? hear(f, 'hi') : '', now = lang;
+        if (/[\u0900-\u097f]/.test(text)) now = 'hi'; else if ((text.match(/[a-z]{2,}/gi) || []).length >= 3) now = 'en';
+        if (/\b(speak|talk|explain|answer|reply|say)\b[^.?]{0,24}\bin english\b|english में\s*(बोल|बात|समझा|explain|answer|reply)/i.test(text)) now = 'en'; else if (/\b(speak|talk|explain|answer|reply|say)\b[^.?]{0,24}\bin hindi\b/i.test(text)) now = 'hi';
+        if (text && !/[\u0900-\u097f]/.test(text)) text = hear(f, 'en') || text;
+        return j(200, { text, lang: now, filler: text && fill[now].length ? fill[now][Math.floor(Math.random() * fill[now].length)] : undefined });
       }
       if (path === '/say') {
         r.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store' });

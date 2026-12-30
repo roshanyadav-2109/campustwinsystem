@@ -26,7 +26,8 @@ export async function POST(req: Request) {
   if (Number(req.headers.get("content-length") ?? 0) > 1_600_000) return no(413, "too-long");
   const b = (await req.json().catch(() => null)) as Body | null;
   if (!b) return no(400, "refused");
-  const hindi = b.lang !== "en", lang = hindi ? "hi" : "en", stop = AbortSignal.any([req.signal, AbortSignal.timeout(75_000)]);
+  let hindi = b.lang !== "en", lang = hindi ? "hi" : "en"; // so far; what is heard decides
+  const stop = AbortSignal.any([req.signal, AbortSignal.timeout(75_000)]);
   if (!on.ready && !on.test) return no(503, "not-ready");
 
   const enc = new TextEncoder();
@@ -55,10 +56,11 @@ export async function POST(req: Request) {
         if (!said) {
           const r = await voice("/hear", { lang, audio: String(b.audio ?? "") }, stop);
           if (!r.ok) throw new Error(r.status === 503 ? "busy" : "voice");
-          const h = (await r.json()) as { text: string; filler?: string };
+          const h = (await r.json()) as { text: string; lang?: string; filler?: string };
+          if (h.lang === "hi" || h.lang === "en") { lang = h.lang; hindi = lang === "hi"; }
           said = h.text.slice(0, 400);
           if (!said) { send({ nothing: true }); return; }
-          send({ heard: said }); if (h.filler) send({ sound: h.filler });
+          send({ heard: said, lang }); if (h.filler) send({ sound: h.filler });
         } else send({ heard: said });
         const t1 = Date.now(), facts = await factsP;
         if (!facts) throw new Error("no-record");

@@ -13,14 +13,13 @@ export function Time({ since }: { since: number | null }) {
   const p = (n: number) => String(n).padStart(2, "0"), s = since ? now : 0;
   return <span className="tabular-nums">{since ? `${s >= 3600 ? `${Math.floor(s / 3600)}:` : ""}${p(Math.floor((s % 3600) / 60))}:${p(s % 60)}` : "Calling"}</span>;
 }
-/** Asked only when needed: which child, and which language the first time. */
+/** Asked only when a parent has more than one child. The language is never asked: the call follows the one that is spoken. */
 export function Before({ c }: { c: Call }) {
   const pick = (yes: boolean) => `min-h-10 flex-1 rounded-[10px] px-3 text-[14px] ${yes ? "bg-white text-[#1b1b1d]" : "bg-white/12 text-white"}`;
   const again = c.straight && !!c.ended; // everything is known already: one button
   return again ? <button type="button" onClick={() => void c.call()} className="min-h-11 w-full rounded-full bg-[#2fa84f] text-[15px] font-semibold text-white">Call again</button> : (
     <form className="flex w-full flex-col gap-2.5" onSubmit={(e) => { e.preventDefault(); void c.call(); }}>
       {c.kids.length > 1 && <div className="flex flex-wrap gap-2" role="group" aria-label="About">{c.kids.map((k) => <button key={k.id} type="button" aria-pressed={c.kid === k.id} onClick={() => c.setKid(k.id)} className={pick(c.kid === k.id)}>{k.name}</button>)}</div>}
-      <div className="flex gap-2" role="group" aria-label="Language">{([["hi", "Hinglish"], ["en", "English"]] as const).map(([k, n]) => <button key={k} type="button" aria-pressed={c.lang === k} onClick={() => c.setLang(k)} className={pick(c.lang === k)}>{n}</button>)}</div>
       <button type="submit" className="min-h-11 rounded-full bg-[#2fa84f] text-[15px] font-semibold text-white">Call</button>
     </form>
   );
