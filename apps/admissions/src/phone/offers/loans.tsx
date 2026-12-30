@@ -9,7 +9,7 @@ export function PhoneLoans<R extends Req, P extends { id: number; name: string; 
   return (
     <div className="space-y-4">
       {reqs.length > 0 && (
-        <PhoneGroup title="Asked" count={reqs.length}>
+        <PhoneGroup title="Asked">
           {reqs.map((r) => {
             const act = update(r);
             return (
@@ -22,7 +22,7 @@ export function PhoneLoans<R extends Req, P extends { id: number; name: string; 
         </PhoneGroup>
       )}
       {partners.length > 0 && (
-        <PhoneGroup title="Partners" count={partners.length}>
+        <PhoneGroup title="Partners">
           {partners.map((p) => (
             <li key={p.id}>
               <ul><PhoneRow name={p.name} mark={mark(p.name)} small={<span>{p.offer_text ?? kind(p)}</span>} /></ul>

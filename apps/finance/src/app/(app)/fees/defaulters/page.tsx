@@ -1,8 +1,9 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { feeCtx } from "@/lib/fees";
 import { loose } from "@/lib/loose";
 import { amt, fmtDate, todayIST } from "@/lib/format";
-import { PageHeader, Section, Table, td, Empty, inputBase, btnGhost, linkCls } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, inputBase, btnGhost, linkCls } from "@/components/ui";
 
 export const metadata = { title: "Who has not paid" };
 const PAGE = 100;
@@ -36,9 +37,9 @@ export default async function Defaulters({ searchParams }: { searchParams: Promi
       </form>
       <Section flush>
         {rows.length ? (
-          <Table head={[{ label: "Student" }, { label: "Class" }, { label: "Phone" }, { label: "Oldest due" }, { label: "0-30", right: true }, { label: "31-60", right: true }, { label: "61-90", right: true }, { label: "Over 90", right: true }, { label: "Late", right: true }]}>
+          <Table head={[{ label: "Student" }, { label: "Admission no", hide: true }, { label: "Class" }, { label: "Phone" }, { label: "Oldest due" }, { label: "0-30", right: true }, { label: "31-60", right: true }, { label: "61-90", right: true }, { label: "Over 90", right: true }, { label: "Late", right: true }]}>
             {rows.map((r) => (
-              <tr key={r.payer_id}><td className={td}><Link href={`/fees/payers/${r.payer_id}`} className={linkCls}>{r.name}</Link> <span className="text-cx-faint">{r.admission_no}</span></td><td className={td}>{r.class_key}{r.section ? ` ${r.section}` : ""}</td><td className={td}>{r.phone ? <a href={`tel:${r.phone}`} className={linkCls}>{r.phone}</a> : ""}</td>
+              <tr key={r.payer_id}><td className={td}><Who id={r.payer_id} name={r.name} href={`/fees/payers/${r.payer_id}`} /></td><td className={tdHide}>{r.admission_no}</td><td className={td}>{r.class_key}{r.section ? ` ${r.section}` : ""}</td><td className={td}>{r.phone ? <a href={`tel:${r.phone}`} className={linkCls}>{r.phone}</a> : ""}</td>
                 <td className={td}>{fmtDate(r.oldest_due)} ({r.days_overdue} d)</td>
                 <td className={`${td} text-right tabular-nums`}>{amt(r.age_0_30, true)}</td><td className={`${td} text-right tabular-nums`}>{amt(r.age_31_60, true)}</td><td className={`${td} text-right tabular-nums`}>{amt(r.age_61_90, true)}</td><td className={`${td} text-right tabular-nums`}>{amt(r.age_over_90, true)}</td>
                 <td className={`${td} text-right font-medium tabular-nums`}>{amt(r.overdue)}{caps.collect && <Link href={`/fees/collect?payer=${r.payer_id}`} className={`${linkCls} block text-[12.5px]`}>Collect</Link>}</td></tr>

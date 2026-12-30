@@ -33,7 +33,7 @@ export function MeetingCard({ club, m, time, coming, rows, here, flip, mark }: {
       {mark && (m.came?.length ?? 0) > 0 && <Line icon={<Icon name="user-check" size={20} />}><ul className="ev-lead">{m.came!.map((c) => <li key={c.name}>{(m.came!.length > 1) && c.name}<State kind={c.present ? "ok" : "no"} word={c.present ? "Present" : "Absent"} full /></li>)}</ul></Line>}
       {rows && (
         <section className="ev-guests" aria-label="Members">
-          <header><h3>{rows.length} {rows.length === 1 ? "member" : "members"}</h3>{known && rows.length > 0 && <p><State kind="ok" word={`${came} came`} full /><State kind="no" word={`${rows.length - came} did not`} full /></p>}</header>
+          <header><h3>Members</h3></header>{known && rows.length > 0 && <p className="mb-2 flex gap-3"><State kind="ok" word={`${came} came`} full /><State kind="no" word={`${rows.length - came} did not`} full /></p>}
           {rows.length > FIRST && <Input type="search" aria-label="Find a member" placeholder="Find a member" value={q} onChange={(e) => { setQ(e.target.value); setShown(FIRST); }} />}
           <ul>{found.slice(0, shown).map((r) => {
             const inside = <><span className="ev-face"><StudentFace id={r.id} name={r.name} size={32} still />{known && <State kind={here.has(r.id) ? "ok" : "no"} word={here.has(r.id) ? "Came" : "Did not come"} />}</span><span className="ev-name"><b>{r.name}</b>{r.class_label && <span>{r.class_label}</span>}</span></>;

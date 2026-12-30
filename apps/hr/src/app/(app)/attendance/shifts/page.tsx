@@ -1,7 +1,8 @@
+import { Who } from "@/components/who";
 import { requireAdmin } from "@/lib/context";
 import { todayIST, fmtDate } from "@/lib/format";
 import { WEEKDAYS, fmtClock, fmtN } from "@/lib/time";
-import { PageHeader, Section, Empty, Table, td, inputCls, inputBase, labelCls, btnPrimary, btnGhost } from "@/components/ui";
+import { PageHeader, Section, Empty, Table, td, tdHide, inputCls, inputBase, labelCls, btnPrimary, btnGhost } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveShift, assignShift, setRoster, saveEmployeeWork } from "../../time-actions";
 
@@ -40,7 +41,7 @@ export default async function Shifts({ searchParams }: { searchParams: Promise<S
       <div className="max-h-48 overflow-y-auto rounded-md border border-cx-line-strong bg-cx-card p-2">
         {staff.length ? staff.map((p) => (
           <label key={p.id} className="flex items-center gap-2 px-1 py-0.5 text-[13.5px] text-cx-text-2">
-            <input type="checkbox" name={name} value={p.id} className="h-4 w-4 accent-cx-text" /> {p.full_name} <span className="text-cx-faint">{p.code}</span>
+            <input type="checkbox" name={name} value={p.id} className="h-4 w-4 accent-cx-text" /> <Who id={p.id} name={p.full_name} size={24} /> <span className="ml-auto text-cx-text-2">{p.code}</span>
           </label>
         )) : <p className="p-2 text-[13px] text-cx-muted">No staff yet.</p>}
       </div>
@@ -152,13 +153,13 @@ export default async function Shifts({ searchParams }: { searchParams: Promise<S
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Section title="People" flush>
           {staff.length ? (
-            <Table head={[{ label: "Name" }, { label: "Shift today" }, { label: "Calendar" }, { label: "Device code" }, { label: "" }]}>
+            <Table head={[{ label: "Name" }, { label: "ID no.", hide: true }, { label: "Shift today" }, { label: "Calendar" }, { label: "Device code" }, { label: "" }]}>
               {staff.map((p) => {
                 const w = workBy.get(p.id);
                 const sid = now.get(p.id);
                 return (
                   <tr key={p.id}>
-                    <td className={td}><span className="font-medium text-cx-text">{p.full_name}</span> <span className="text-cx-faint">{p.code}</span>{w?.vacation_staff && <div className="text-[12.5px] text-cx-muted">Vacation staff</div>}</td>
+                    <td className={td}><Who id={p.id} name={p.full_name} small={w?.vacation_staff && "Vacation staff"} /></td><td className={tdHide}>{p.code}</td>
                     <td className={td}>{sid ? shiftName.get(sid) : defaultShift ? <span className="text-cx-muted">{defaultShift.name} (default)</span> : <span className="text-cx-muted">None</span>}</td>
                     <td className={td}>{w?.holiday_calendar_id ? calName.get(w.holiday_calendar_id) : <span className="text-cx-muted">By location</span>}</td>
                     <td className={td}>{w?.device_code ?? <span className="text-cx-muted">Employee number</span>}</td>

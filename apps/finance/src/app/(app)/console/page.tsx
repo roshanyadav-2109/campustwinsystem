@@ -20,7 +20,7 @@ export default async function Customers() {
   const trials = rows.filter((r) => r.status === "trial").length;
 
   return (
-    <Section title={`${rows.length} customers`} desc={`${trials} on a trial. Prices and plans are provisional until set in core.plan.`} flush
+    <Section title="Customers" desc={`${trials} on a trial. Prices and plans are provisional until set in core.plan.`} flush
       right={<ActionForm action={raiseAll} className="flex items-center gap-2">
         <label htmlFor="ra-month" className="sr-only">Month</label>
         <input id="ra-month" name="month" type="month" defaultValue={month} className={`${inputBase} w-auto`} />

@@ -29,7 +29,7 @@ export default async function Duplicates() {
   return (
     <div className="space-y-4">
       <PageHeader title="Duplicates" back={{ href: "/leads", label: "All enquiries" }} />
-      {phone && rows.length ? <PhoneDuplicates rows={rows} merge={merge} /> : <Section title={rows.length ? `${rows.length} to check` : undefined} right={rows.length ? <Chip tone="warn">Merge only the same person, not siblings</Chip> : undefined} flush>
+      {phone && rows.length ? <PhoneDuplicates rows={rows} merge={merge} /> : <Section title={rows.length ? "To check" : undefined} right={rows.length ? <Chip tone="warn">Merge only the same person, not siblings</Chip> : undefined} flush>
         {rows.length ? (
           <Table head={[{ label: "Keep (older)" }, { label: "Merge into it", hide: true }, { label: "Why", hide: true }, { label: <span className="sr-only">Merge</span>, right: true }]}>
             {rows.map((r) => (

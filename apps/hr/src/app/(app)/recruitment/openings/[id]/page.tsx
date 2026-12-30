@@ -1,3 +1,4 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireEditor } from "@/lib/editor";
@@ -46,7 +47,7 @@ export default async function OpeningPage({ params }: { params: Promise<{ id: st
               <Table head={[{ label: "Candidate" }, { label: "Applied" }, { label: "Stage" }]}>
                 {(apps as { id: number; stage: string; created_at: string; applicant_id: number }[]).map((a) => (
                   <tr key={a.id} className="border-t border-cx-line">
-                    <td className={td}><Link href={`/recruitment/applications/${a.id}`} className="font-medium text-cx-text hover:underline">{who.get(a.applicant_id)?.full_name ?? "Candidate"}</Link>
+                    <td className={td}><Who name={who.get(a.applicant_id)?.full_name ?? "Candidate"} href={`/recruitment/applications/${a.id}`} />
                       <p className="text-[12.5px] text-cx-muted">{who.get(a.applicant_id)?.email}</p></td>
                     <td className={td}>{fmtDate(a.created_at.slice(0, 10))}</td>
                     <td className={td}><Status tone={STAGE_TONE[a.stage] ?? "off"}>{STAGE_LABEL[a.stage]}</Status></td>

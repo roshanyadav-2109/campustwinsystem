@@ -86,7 +86,7 @@ export default async function OfficeTrainingOne({ params }: { params: Promise<{ 
           </ActionForm>
         )}
       </Section>
-      <Section title={`Students (${enrols.length})`} flush>
+      <Section title="Students" flush>
         {enrols.length ? (
           <Table head={[{ label: "Student" }, { label: "Attended", right: true }, { label: "Status" }]}>
             {enrols.map((e) => (

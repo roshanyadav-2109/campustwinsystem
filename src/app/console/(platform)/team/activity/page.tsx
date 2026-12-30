@@ -28,7 +28,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
           <button className={btnPrimary}>Search</button>
         </form>
       </Section>
-      <Section title={`${rows.length}${rows.length >= 300 ? "+" : ""} entries`} flush>
+      <Section title={rows.length >= 300 ? "Latest entries" : "Entries"} flush>
         {rows.length === 0 ? <p className="px-5 py-5 text-[13px] text-cx-muted">Nothing matches.</p> : (
           <div className="overflow-x-auto">
             <table className="w-full text-[13px]">

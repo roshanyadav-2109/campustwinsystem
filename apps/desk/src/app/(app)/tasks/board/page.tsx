@@ -28,7 +28,7 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
         {TASK_STATUS.map(([key, label]) => {
           const col = rows.filter((t) => t.status === key);
           return (
-            <Section key={key} title={`${label} (${col.length})`} flush>
+            <Section key={key} title={`${label}`} flush>
               {col.length ? (
                 <ul className="divide-y divide-cx-line">
                   {col.map((t) => (

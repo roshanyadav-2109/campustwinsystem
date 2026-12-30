@@ -84,7 +84,7 @@ export async function StatutoryTab({ e, canEdit, isSelf, orgId }: TabProps) {
               <input type="hidden" name="id" value={pending.id} />
               <div className="min-w-[220px] flex-1"><label htmlFor="dc-note" className="sr-only">Note</label><input id="dc-note" name="note" maxLength={300} placeholder="Note (for example, cheque seen)" className={inputCls} /></div>
               <button name="decision" value="approve" className={btnPrimary}>Approve</button>
-              <button name="decision" value="reject" className={btnGhost}>Decline</button>
+              <button name="decision" value="reject" className={btnGhost}>Reject</button>
             </ActionForm>
           ) : <p className="mt-3 text-[13px] text-cx-muted">HR will look at it. Until then the old details stay in use.</p>}
         </Section>

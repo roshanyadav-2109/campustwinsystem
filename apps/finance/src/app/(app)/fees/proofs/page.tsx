@@ -1,8 +1,9 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { feeCtx } from "@/lib/fees";
 import { loose } from "@/lib/loose";
 import { fmtDate, inr } from "@/lib/format";
-import { PageHeader, Section, Empty, Table, td, btnGhost, btnPrimary, btnDanger, inputCls, labelCls, linkCls, Status } from "@/components/ui";
+import { PageHeader, Section, Empty, Table, td, tdHide, btnGhost, btnPrimary, btnDanger, inputCls, labelCls, linkCls, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { approveProof, refuseProof } from "./actions";
 
@@ -28,10 +29,10 @@ export default async function PaymentProofs({ searchParams }: { searchParams: Pr
       </PageHeader>
       {!rows.length ? <Empty>{done ? "Nothing checked yet." : "No proof is waiting."}</Empty> : done ? (
         <Section flush>
-          <Table head={[{ label: "Student" }, { label: "Amount" }, { label: "Paid on" }, { label: "Reference" }, { label: "Result" }, { label: "Proof" }]}>
+          <Table head={[{ label: "Student" }, { label: "Admission no", hide: true }, { label: "Amount" }, { label: "Paid on" }, { label: "Reference" }, { label: "Result" }, { label: "Proof" }]}>
             {rows.map((r) => (
               <tr key={r.id}>
-                <td className={td}><span className="font-medium text-cx-text">{r.student}</span><span className="block text-[12.5px] text-cx-muted">{r.admission_no}</span></td>
+                <td className={td}><Who id={r.admission_no} name={r.student} /></td><td className={tdHide}>{r.admission_no}</td>
                 <td className={`${td} tabular-nums`}>{inr(r.amount)}</td>
                 <td className={td}>{fmtDate(r.paid_on)}</td>
                 <td className={td}>{r.reference}</td>
@@ -44,9 +45,9 @@ export default async function PaymentProofs({ searchParams }: { searchParams: Pr
       ) : (
         <div className="grid gap-4 xl:grid-cols-2">
           {rows.map((r) => (
-            <Section key={r.id} title={`${r.student} (${r.admission_no})`}>
+            <Section key={r.id} title={<Who id={r.admission_no} name={r.student} size={40} />}>
               <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-[13.5px] sm:grid-cols-3">
-                {([["Amount", inr(r.amount)], ["Paid on", fmtDate(r.paid_on)], ["How", METHOD[r.method]], ["Reference", r.reference], ["Bank", r.bank],
+                {([["Admission no", r.admission_no], ["Amount", inr(r.amount)], ["Paid on", fmtDate(r.paid_on)], ["How", METHOD[r.method]], ["Reference", r.reference], ["Bank", r.bank],
                   ["For", r.titles.join(", ")], ["Still due on these", inr(r.open_now ?? 0)], ["Campus", many ? r.campus : null]] as [string, string | null][])
                   .filter(([, v]) => v).map(([k, v]) => <div key={k}><dt className="text-[12.5px] text-cx-muted">{k}</dt><dd className="text-cx-text">{v}</dd></div>)}
               </dl>

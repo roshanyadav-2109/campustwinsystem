@@ -1,10 +1,11 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCtx } from "@/lib/context";
 import { isCashierOnly } from "@/lib/roles";
 import { loose } from "@/lib/loose";
 import { amt, fmtDate, KIND_LABEL } from "@/lib/format";
-import { PageHeader, Section, Table, td, Empty, inputBase, btnGhost, linkCls } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, inputBase, btnGhost, linkCls } from "@/components/ui";
 
 export const metadata = { title: "Search" };
 
@@ -75,11 +76,11 @@ export default async function Search({ searchParams }: { searchParams: Promise<{
           )}
           {receipts.length > 0 && (
             <Section title="Fee receipts" flush>
-              <Table head={[{ label: "Receipt no" }, { label: "Paid by" }, { label: "Date" }, { label: "Amount", right: true }]}>
+              <Table head={[{ label: "Receipt no" }, { label: "Paid by" }, { label: "Admission no", hide: true }, { label: "Date" }, { label: "Amount", right: true }]}>
                 {receipts.map((x) => (
                   <tr key={x.id}>
                     <td className={td}><Link href={`/print/receipt/${x.id}`} className={linkCls}>{x.number}</Link>{x.status !== "posted" && <span className="ml-2 text-[12px] text-cx-muted">{x.status}</span>}</td>
-                    <td className={td}>{x.payer ? `${x.payer.name}, ${x.payer.admission_no}` : ""}</td>
+                    <td className={td}>{x.payer && <Who id={x.payer.admission_no} name={x.payer.name} />}</td><td className={tdHide}>{x.payer?.admission_no}</td>
                     <td className={td}>{fmtDate(x.receipt_date)}</td>
                     <td className={`${td} text-right tabular-nums`}>{amt(x.amount)}</td>
                   </tr>
@@ -98,9 +99,9 @@ export default async function Search({ searchParams }: { searchParams: Promise<{
           )}
           {payers.length > 0 && (
             <Section title="Students" flush>
-              <Table head={[{ label: "Admission no" }, { label: "Name" }, { label: "Class" }, { label: "" }]}>
+              <Table head={[{ label: "Name" }, { label: "Admission no", hide: true }, { label: "Class" }, { label: "" }]}>
                 {payers.map((x) => (
-                  <tr key={x.id}><td className={td}>{x.admission_no}</td><td className={td}><Link href={`/fees/payers/${x.id}`} className={linkCls}>{x.name}</Link></td><td className={td}>{x.class_key ?? ""}</td>
+                  <tr key={x.id}><td className={td}><Who id={x.id} name={x.name} href={`/fees/payers/${x.id}`} /></td><td className={tdHide}>{x.admission_no}</td><td className={td}>{x.class_key ?? ""}</td>
                     <td className={`${td} text-right`}><Link href={`/fees/collect?payer=${x.id}`} className={linkCls}>Collect</Link></td></tr>
                 ))}
               </Table>

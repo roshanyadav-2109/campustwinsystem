@@ -67,7 +67,7 @@ export function VisitorsDesk({ today, stillIn }: { today: VisitorRow[]; stillIn:
         </CardBody>
       </Card>
       <Card>
-        <CardHeader title={`Still inside (${inside.length})`} />
+        <CardHeader title="Still inside" />
         <CardBody className="p-0">
           {inside.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">Nobody is inside.</p> : (
             <ul>{inside.map((x) => (
@@ -81,7 +81,7 @@ export function VisitorsDesk({ today, stillIn }: { today: VisitorRow[]; stillIn:
         </CardBody>
       </Card>
       <Card>
-        <CardHeader title={`Today (${today.length})`} />
+        <CardHeader title="Today" />
         <CardBody className="p-0">
           <table className="w-full text-[13px]"><tbody>{today.map((x) => (
             <tr key={x.id} className="border-t border-hair first:border-t-0"><td className="px-4 py-1.5 font-medium">{x.name}</td><td className="px-4 py-1.5"><Phone value={x.phone} /></td><td className="px-4 py-1.5">{x.purpose}</td>

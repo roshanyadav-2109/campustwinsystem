@@ -1,3 +1,4 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireEditor } from "@/lib/editor";
@@ -31,7 +32,7 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
   const { data: notes } = await db.from("review_calibration").select("review_id, note").eq("cycle_id", c.id);
   const noteOf = new Map<number, string | null>(((notes ?? []) as { review_id: number; note: string | null }[]).map((n) => [n.review_id, n.note]));
   const rows = ((data ?? []) as Rv[]).map((r) => ({ ...r, calibration_note: noteOf.get(r.id) ?? null }));
-  const name = new Map<number, string>((people ?? []).map((p: { id: number; full_name: string; code: string }) => [p.id, `${p.full_name} (${p.code})`]));
+  const name = new Map<number, string>((people ?? []).map((p: { id: number; full_name: string; code: string }) => [p.id, p.full_name]));
   const stageIdx = CYCLE_STAGES.findIndex(([k]) => k === c.stage);
   const next = CYCLE_STAGES[stageIdx + 1];
   const dist = new Map<number, number>();
@@ -81,7 +82,7 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
               {rows.map((r) => (
                 <li key={r.id} className="px-5 py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-[14px] font-medium text-cx-text">{name.get(r.employee_id) ?? "Staff member"}</p>
+                    <Who id={r.employee_id} name={name.get(r.employee_id) ?? "Staff member"} size={36} />
                     <p className="text-[13px] text-cx-text-2">
                       Self {r.self_rating ?? "-"}, Manager {r.mgr_rating ?? "-"}{c.use_reviewer ? `, Second ${r.rev2_rating ?? "-"}` : ""}, <b className="font-semibold text-cx-text">Final {r.final_rating ?? "-"}</b>
                     </p>

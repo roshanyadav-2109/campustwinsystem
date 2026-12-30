@@ -1,9 +1,10 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { fyLabel, kindLabel, rupees } from "@/lib/challan";
-import { PageHeader, Section, Table, Empty, td, inputCls, labelCls, btnPrimary, btnGhost, btnDanger, linkCls } from "@/components/ui";
+import { PageHeader, Section, Table, Empty, td, tdHide, inputCls, labelCls, btnPrimary, btnGhost, btnDanger, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { allocateMonth, removeAllocation, removeReceipt, setAllocation, voidChallan } from "../actions";
 import { ReceiptUpload } from "./receipt-upload";
@@ -64,10 +65,10 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
       {isTds && (
         <Section title="People on this challan" desc={`${rupees(c.allocated)} of ${rupees(c.tax_amt)} put on people. Used in Form 130 Part A and Form 138.`} flush>
           {allocs.length === 0 ? <Empty>No one is on this challan yet.</Empty> : (
-            <Table head={[{ label: "Name" }, { label: "Month" }, { label: "Tax on this challan", right: true }, { label: "Tax deducted that month", right: true }, { label: "Date of deduction" }, { label: "" }]}>
+            <Table head={[{ label: "Name" }, { label: "ID no.", hide: true }, { label: "Month" }, { label: "Tax on this challan", right: true }, { label: "Tax deducted that month", right: true }, { label: "Date of deduction" }, { label: "" }]}>
               {allocs.map((a) => (
                 <tr key={a.employee_id + a.month}>
-                  <td className={td}>{a.code}, {a.name}</td>
+                  <td className={td}><Who id={a.code} name={a.name} /></td><td className={tdHide}>{a.code}</td>
                   <td className={td}>{mon(a.month)}</td>
                   <td className={td + " text-right tabular-nums"}>{rupees(a.amount)}</td>
                   <td className={td + " text-right tabular-nums"}>{a.tax_deducted == null ? "none posted" : rupees(a.tax_deducted)}</td>

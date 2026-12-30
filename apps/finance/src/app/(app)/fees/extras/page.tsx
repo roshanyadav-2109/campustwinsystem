@@ -1,8 +1,9 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { feeCtx, campusCatalog } from "@/lib/fees";
 import { loose } from "@/lib/loose";
 import { amt, fmtDate, todayIST } from "@/lib/format";
-import { PageHeader, Section, Table, td, Empty, inputBase, btnGhost, linkCls } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, inputBase, btnGhost, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { setOpsHead, setCtHead } from "../extras-actions";
 
@@ -100,10 +101,10 @@ export default async function Extras() {
       <div className="mt-4">
         <Section title="Current amounts" desc="Set and changed in Operations. A new route or hostel place ends the old one the day before." flush>
           {extras.length ? (
-            <Table head={[{ label: "Student" }, { label: "What" }, { label: "Amount", right: true }, { label: "From" }, { label: "To" }]}>
+            <Table head={[{ label: "Student" }, { label: "Admission no", hide: true }, { label: "What" }, { label: "Amount", right: true }, { label: "From" }, { label: "To" }]}>
               {extras.map((e) => (
                 <tr key={e.id}>
-                  <td className={td}><Link href={`/fees/payers/${e.payer_id}`} className={linkCls}>{e.payer?.name ?? "Student"}</Link> <span className="text-cx-faint">{e.payer?.admission_no}</span></td>
+                  <td className={td}><Who id={e.payer_id} name={e.payer?.name ?? "Student"} href={`/fees/payers/${e.payer_id}`} /></td><td className={tdHide}>{e.payer?.admission_no}</td>
                   <td className={td}>{e.kind === "transport" ? "Transport" : "Hostel"}, {e.label}</td>
                   <td className={`${td} text-right tabular-nums`}>{amt(e.amount)} {e.period === "monthly" ? "a month" : "a year"}</td>
                   <td className={td}>{fmtDate(e.from_date)}</td><td className={td}>{e.to_date ? fmtDate(e.to_date) : ""}</td>

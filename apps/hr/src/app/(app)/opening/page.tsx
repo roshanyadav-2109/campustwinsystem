@@ -1,10 +1,11 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { fmtDate } from "@/lib/format";
 import { inr } from "@/lib/payroll";
-import { PageHeader, Section, Table, td, Empty, btnGhost, btnPrimary, btnDanger } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, btnGhost, btnPrimary, btnDanger } from "@/components/ui";
 import { decideOpening } from "./actions";
 import { OpeningClient } from "@/components/opening/opening-client";
 
@@ -27,7 +28,7 @@ export default async function OpeningBalances() {
   let names = new Map<number, string>();
   type Pending = { id: number; file: string; rows: number; mine: boolean; at: string };
   let pending: Pending[] = [];
-  let isHead = false;
+  let isHead = false, codes = new Map<number, string>();
   const { data: list } = await lv.rpc("opening_list", { p_org: ctx.org.id });
   if (list) {
     const l = list as { pending: Pending[]; saved: Row[]; head: boolean };
@@ -36,7 +37,8 @@ export default async function OpeningBalances() {
     isHead = !!l.head;
     if (rows.length) {
       const { data: emps } = await ctx.db.from("employee").select("id, code, full_name").in("id", rows.map((r) => r.employee_id));
-      names = new Map((emps ?? []).map((e) => [e.id, `${e.code} ${e.full_name}`]));
+      codes = new Map((emps ?? []).map((e) => [e.id, e.code]));
+      names = new Map((emps ?? []).map((e) => [e.id, e.full_name]));
     }
   }
 
@@ -68,10 +70,10 @@ export default async function OpeningBalances() {
         )}
         <Section title="Salary and tax already saved" desc="The latest 50" flush>
           {rows.length ? (
-            <Table head={[{ label: "Name" }, { label: "Salary so far", right: true }, { label: "Tax so far", right: true }]}>
+            <Table head={[{ label: "Name" }, { label: "ID no.", hide: true }, { label: "Salary so far", right: true }, { label: "Tax so far", right: true }]}>
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <td className={td}><span className="text-cx-text">{names.get(r.employee_id) ?? "Staff member"}</span><div className="text-[12.5px] text-cx-muted">First month in Eternity: {fmtDate(r.as_of)}</div></td>
+                  <td className={td}><Who id={r.employee_id} name={names.get(r.employee_id) ?? "Staff member"} small={`First month in Eternity: ${fmtDate(r.as_of)}`} /></td><td className={tdHide}>{codes.get(r.employee_id)}</td>
                   <td className={`${td} text-right tabular-nums`}>{inr(Number(r.ytd_gross) + Number(r.prev_employer_income))}</td>
                   <td className={`${td} text-right tabular-nums`}>{inr(Number(r.ytd_tds) + Number(r.prev_employer_tds))}</td>
                 </tr>

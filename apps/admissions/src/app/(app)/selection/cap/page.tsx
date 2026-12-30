@@ -6,7 +6,7 @@ import { loose } from "@/lib/loose";
 import { programmesOf } from "@/lib/data";
 import { CAP_STATUS, QUOTA, SEAT_CAT, type CapRow } from "@/lib/selection";
 import { phoneText } from "@/lib/leads";
-import { PageHeader, Section, Table, td, tdHide, Empty, Chip, Meter, btnPrimary, btnGhost, btnDanger, linkCls } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, Chip, btnPrimary, btnGhost, btnDanger, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { Panel } from "@/components/panel";
 import { Student } from "@/components/people";
@@ -68,9 +68,8 @@ export default async function Cap({ searchParams }: { searchParams: Promise<{ pr
       </Filters>
       {phone ? <PhoneCap groups={[...groups.entries()]} title={(r) => `${prog(r.programme_id)}, ${r.round_label}`} actions={actions} /> : <div className="space-y-4">
         {groups.size ? [...groups.entries()].map(([k, list]) => {
-          const reported = list.filter((r) => r.status === "reported").length;
           return (
-            <Section key={k} title={`${prog(list[0].programme_id)}, ${list[0].round_label}`} right={<span className="flex w-[200px] items-center gap-2 text-[12.5px] text-cx-muted">Reported<span className="flex-1"><Meter value={reported} of={list.length} label={`${reported} of ${list.length} reported`} /></span></span>} flush>
+            <Section key={k} title={`${prog(list[0].programme_id)}, ${list[0].round_label}`} flush>
               <Table head={[{ label: "Student" }, { label: "Reference", hide: true }, { label: "Quota", hide: true }, { label: "Seat category", hide: true }, { label: "Score", right: true, hide: true }, { label: "Status" }, { label: "Linked to", hide: true }, ...(ctx.isCounsellor ? [{ label: "", right: true }] : [])]}>
                 {list.map((r) => (
                   <tr key={r.id}>

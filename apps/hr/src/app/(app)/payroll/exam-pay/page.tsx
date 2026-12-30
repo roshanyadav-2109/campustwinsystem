@@ -1,9 +1,10 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { loose } from "@/lib/loose";
 import { requirePayView, canManagePay, inr, monthLabel } from "@/lib/payroll";
 import { fmtDate, todayIST } from "@/lib/format";
 import { DUTIES, DUTY_LABEL, STATE } from "@/lib/exam-pay";
-import { PageHeader, Section, Table, td, Empty, Status, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, linkCls } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, Status, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveExamPay, approveExamPay, unapproveExamPay, markExamPayPaid } from "./actions";
 
@@ -94,7 +95,7 @@ export default async function ExamPay({ searchParams }: { searchParams: Promise<
       {batch && (
         <Section title={`${batch.session_name}, ${batch.campus_name}`} desc={`Received ${fmtDate(batch.received_at.slice(0, 10))}. Counts come from the exam cell; ask them to send again if one is wrong.`} flush>
           <ActionForm action={approveExamPay} id="ep-approve">
-            <Table head={[{ label: "" }, { label: "Person" }, { label: "Duty" }, { label: "Count", right: true }, { label: "Rate", right: true }, { label: "Amount (Rs)", right: true }, { label: "Status" }, { label: "" }]}>
+            <Table head={[{ label: "" }, { label: "Person" }, { label: "ID no.", hide: true }, { label: "Duty" }, { label: "Count", right: true }, { label: "Rate", right: true }, { label: "Amount (Rs)", right: true }, { label: "Status" }, { label: "" }]}>
               {rows.map((r) => {
                 const tone = STATE[r.state] ?? { label: r.state, tone: "off" as const };
                 const canApprove = manage && r.state === "pending" && !r.is_me;
@@ -102,7 +103,7 @@ export default async function ExamPay({ searchParams }: { searchParams: Promise<
                 return (
                   <tr key={r.id}>
                     <td className={td}>{canApprove && <input type="checkbox" name="item" value={r.id} defaultChecked aria-label={`Approve ${r.person_name}, ${r.duty_label}`} />}</td>
-                    <td className={td}>{r.person_name} <span className="text-cx-faint">{r.person_code}</span></td>
+                    <td className={td}><Who id={r.employee_id} name={r.person_name} /></td><td className={tdHide}>{r.person_code}</td>
                     <td className={td}>{r.duty_label}</td>
                     <td className={`${td} text-right tabular-nums`}>{Number(r.qty)}{Number(r.latest_qty) !== Number(r.qty) && <p className="text-[12px] text-cx-warn">Exam cell now says {Number(r.latest_qty)}</p>}</td>
                     <td className={`${td} text-right tabular-nums`}>{r.rate != null ? inr(r.rate) : ""}</td>

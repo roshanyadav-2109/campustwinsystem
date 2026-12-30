@@ -1,3 +1,4 @@
+import { Face } from "@/components/who";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCtx } from "@/lib/context";
@@ -8,7 +9,6 @@ import { STAFF_CATEGORIES, POST_TYPES, MARITAL, BLOOD_GROUPS, label } from "@/li
 import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, btnGhost, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { EmployeeFields } from "@/components/employee-fields";
-import { Avatar } from "@/components/people/avatar";
 import { PhotoUpload } from "@/components/people/photo-upload";
 import { LoginAccess } from "@/components/people/login-access";
 import { DeviceAdmin } from "./device-admin";
@@ -63,7 +63,7 @@ export async function EmployeeRecord({ employeeId, tab: wanted, self, added }: {
       </PageHeader>
       {(e.photo_key || canEdit || isSelf) && (
         <div className="mb-4 flex items-center gap-3">
-          <Avatar id={e.id} name={e.full_name} has={!!e.photo_key} size={56} />
+          <Face id={e.id} size={56} />
           {(canEdit || isSelf) && <PhotoUpload employeeId={e.id} has={!!e.photo_key} />}
         </div>
       )}

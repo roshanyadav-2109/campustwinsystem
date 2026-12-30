@@ -8,7 +8,7 @@ export function PhoneRequests({ open, done, who, decide }: { open: RequestRow[];
   return (
     <div className="space-y-4">
       {open.length > 0 && (
-        <PhoneGroup title="Open" count={open.length}>
+        <PhoneGroup title="Open">
           {open.map((r) => {
             const w = who(r), act = decide(r);
             return (
@@ -24,7 +24,7 @@ export function PhoneRequests({ open, done, who, decide }: { open: RequestRow[];
         </PhoneGroup>
       )}
       {done.length > 0 && (
-        <PhoneGroup title="Decided" count={done.length}>
+        <PhoneGroup title="Decided">
           {done.map((r) => <PhoneRow key={r.id} href={`/applications/${r.application_id}`} name={who(r).name} small={<span>{who(r).asks}</span>} end={<Status tone={r.status === "approved" ? "ok" : "bad"}>{REQUEST_STATUS[r.status]}</Status>} />)}
         </PhoneGroup>
       )}

@@ -1,3 +1,4 @@
+import { Who } from "@/components/who";
 import { loose } from "@/lib/loose";
 import { requirePayView, canManagePay } from "@/lib/payroll";
 import { PageHeader, Section, Empty, inputBase } from "@/components/ui";
@@ -39,7 +40,7 @@ export default async function People() {
               <table className="w-full min-w-[1100px] text-[13px]">
                 <thead>
                   <tr className="border-b border-cx-line text-left text-[12.5px] text-cx-muted">
-                    {["Staff member", "PAN and bank", "UAN", "ESI number", "Deductions", "Pay frequency", "Currency", "Fixed rate", "ESI disability"].map((h) => (
+                    {["Staff member", "ID no.", "PAN and bank", "UAN", "ESI number", "Deductions", "Pay frequency", "Currency", "Fixed rate", "ESI disability"].map((h) => (
                       <th key={h} scope="col" className="whitespace-nowrap px-2 py-2.5 font-medium first:pl-5 last:pr-5">{h}</th>
                     ))}
                   </tr>
@@ -52,9 +53,9 @@ export default async function People() {
                       <tr key={id} className="align-middle">
                         <td className="px-2 py-2 pl-5">
                           <input type="hidden" name={`n.${id}`} value={`${p.full_name} (${p.code})`} />
-                          <p className="max-w-[200px] truncate font-medium text-cx-text">{p.full_name}</p>
-                          <p className="text-[12px] text-cx-faint">{p.code}{p.department ? `, ${p.department}` : ""}</p>
+                          <span className="whitespace-nowrap"><Who id={p.employee_id} name={p.full_name} small={p.department} /></span>
                         </td>
+                        <td className="whitespace-nowrap px-2 py-2">{p.code}</td>
                         <td className="whitespace-nowrap px-2 py-2 text-[12px] text-cx-muted">
                           <p>PAN: {p.pan_masked ?? <span className="text-cx-bad">missing</span>}</p>
                           <p>Bank: {p.bank_account_masked ?? <span className="text-cx-bad">missing</span>}</p>
@@ -93,9 +94,10 @@ export default async function People() {
             {rows.map((p) => (
               <li key={p.employee_id} className="flex flex-wrap items-center gap-3 px-5 py-3">
                 <div className="w-52 min-w-0">
-                  <p className="truncate font-medium text-cx-text">{p.full_name}</p>
-                  <p className="text-[12.5px] text-cx-faint">{p.code}{p.department ? `, ${p.department}` : ""}</p>
+                  <Who id={p.employee_id} name={p.full_name} />
+                  <p className="mt-1 text-[12.5px] text-cx-text-2">{p.department}</p>
                 </div>
+                <p className="w-28 text-[13px]">{p.code}</p>
                 <div className="w-40 text-[12.5px] text-cx-muted">
                   <p>PAN: {p.pan_masked ?? <span className="text-cx-bad">missing</span>}</p>
                   <p>Bank: {p.bank_account_masked ? `${p.bank_account_masked}` : <span className="text-cx-bad">missing</span>}</p>

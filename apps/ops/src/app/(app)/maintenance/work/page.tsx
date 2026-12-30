@@ -41,7 +41,7 @@ export default async function WorkOrders({ searchParams }: { searchParams: Promi
     <>
       <PageHeader title="Work orders" />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <Section flush title={`${rows.length} work order${rows.length === 1 ? "" : "s"}`} right={
+        <Section flush title="Work orders" right={
           <div className="flex flex-wrap gap-1 text-[13px]">{SHOW.filter(([k]) => zones.length || k === "mine" || k === "done").map(([k, l]) => (
             <Link key={k} href={`?show=${k}`} className={pick(show === k)}>{l}</Link>))}</div>}>
           {rows.length ? (

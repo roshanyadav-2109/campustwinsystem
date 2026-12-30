@@ -1,8 +1,9 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { feeCtx } from "@/lib/fees";
 import { loose } from "@/lib/loose";
 import { amt, fmtDate } from "@/lib/format";
-import { PageHeader, Section, Table, td, Empty, linkCls, btnPrimary } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, linkCls, btnPrimary } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { postRun } from "../actions";
 
@@ -19,9 +20,9 @@ export default async function Demands({ searchParams }: { searchParams: Promise<
     const { count } = await l.from("fee_demand").select("id", { count: "exact", head: true }).eq("batch_id", batchId).is("voucher_id", null).gt("net", 0);
     waiting = count ?? 0;
   }
-  let sample: { id: number; label: string; gross: number; concession: number; net: number; due_date: string; payer: { name: string; admission_no: string } }[] = [];
+  let sample: { id: number; label: string; gross: number; concession: number; net: number; due_date: string; payer: { id: number; name: string; admission_no: string } }[] = [];
   if (batchId) {
-    const { data } = await l.from("fee_demand").select("id, label, gross, concession, net, due_date, payer:payer!fee_demand_org_id_payer_id_fkey(name, admission_no)").eq("batch_id", batchId).order("id").limit(100);
+    const { data } = await l.from("fee_demand").select("id, label, gross, concession, net, due_date, payer:payer!fee_demand_org_id_payer_id_fkey(id, name, admission_no)").eq("batch_id", batchId).order("id").limit(100);
     sample = data ?? [];
   }
   return (
@@ -45,10 +46,10 @@ export default async function Demands({ searchParams }: { searchParams: Promise<
               <ActionForm action={postRun}><input type="hidden" name="batch" value={batchId} /><Submit className={btnPrimary} pending="Posting">Record in the books</Submit></ActionForm>
             </div>
           )}
-          <Section title={`Run ${batchId}, first ${sample.length} bills`} flush>
+          <Section title={`Run ${batchId}`} flush>
             {sample.length ? (
-              <Table head={[{ label: "Student" }, { label: "Bill" }, { label: "Due" }, { label: "Gross", right: true }, { label: "Discount", right: true }, { label: "To pay", right: true }]}>
-                {sample.map((d) => <tr key={d.id}><td className={td}>{d.payer.name} <span className="text-cx-faint">{d.payer.admission_no}</span></td><td className={td}>{d.label}</td><td className={td}>{fmtDate(d.due_date)}</td>
+              <Table head={[{ label: "Student" }, { label: "Admission no", hide: true }, { label: "Bill" }, { label: "Due" }, { label: "Gross", right: true }, { label: "Discount", right: true }, { label: "To pay", right: true }]}>
+                {sample.map((d) => <tr key={d.id}><td className={td}><Who id={d.payer.id} name={d.payer.name} /></td><td className={tdHide}>{d.payer.admission_no}</td><td className={td}>{d.label}</td><td className={td}>{fmtDate(d.due_date)}</td>
                   <td className={`${td} text-right tabular-nums`}>{amt(d.gross)}</td><td className={`${td} text-right tabular-nums`}>{amt(d.concession, true)}</td><td className={`${td} text-right tabular-nums`}>{amt(d.net)}</td></tr>)}
               </Table>
             ) : <Empty>Nobody was billed in this run (everyone already had it).</Empty>}

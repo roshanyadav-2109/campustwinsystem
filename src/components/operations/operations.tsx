@@ -123,7 +123,7 @@ export function InventoryDesk({ items, moves, canEdit }: { items: ItemRow[]; mov
         </Card>
       )}
       <Card>
-        <CardHeader title={`Items (${items.length})`} action={<Button size="sm" variant="subtle" onClick={() => downloadXlsx("Inventory", ["Item", "Category", "Stock", "Unit", "Minimum"], items.map((i) => [i.name, i.category ?? "", Number(i.stock), i.unit, Number(i.min_stock)]), "Stock")}>Download Excel</Button>} />
+        <CardHeader title="Items" action={<Button size="sm" variant="subtle" onClick={() => downloadXlsx("Inventory", ["Item", "Category", "Stock", "Unit", "Minimum"], items.map((i) => [i.name, i.category ?? "", Number(i.stock), i.unit, Number(i.min_stock)]), "Stock")}>Download Excel</Button>} />
         <CardBody className="p-0">
           <table className="w-full text-[13px]"><tbody>{items.map((i) => (
             <tr key={i.id} className="border-t border-hair first:border-t-0"><td className="px-4 py-1.5 font-medium">{i.name}</td><td className="px-4 py-1.5 text-ink-700">{i.category}</td>

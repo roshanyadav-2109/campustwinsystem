@@ -1,7 +1,8 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { scholarCtx, loadDesk, APP_STATUS, type Application } from "@/lib/scholarships";
 import { amt, fmtDate } from "@/lib/format";
-import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, Status } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { decideApplication, enterApplication, withdrawApplication } from "../actions";
 
@@ -43,11 +44,11 @@ export default async function Applications({ searchParams }: { searchParams: Pro
       <nav className="mb-3 flex gap-2 text-[13px]">{FILTERS.map(([k, label]) => <Link key={k} href={`/scholarships/applications?show=${k}`} className={k === f ? "font-medium text-cx-text" : "text-cx-muted hover:text-cx-text"}>{label}</Link>)}</nav>
       <Section flush>
         {rows.length ? (
-          <Table head={[{ label: "Student" }, { label: "Scholarship" }, { label: "Applied" }, { label: "Documents" }, { label: "Status" }, { label: "Awarded", right: true }, { label: "" }]}>
+          <Table head={[{ label: "Student" }, { label: "Admission no", hide: true }, { label: "Scholarship" }, { label: "Applied" }, { label: "Documents" }, { label: "Status" }, { label: "Awarded", right: true }, { label: "" }]}>
             {rows.map((a) => (
               <tr key={a.id} className="align-top">
-                <td className={td}><span className="font-medium text-cx-text">{a.name}</span><span className="block text-[12px] text-cx-faint">{[a.admissionNo, a.classKey, a.byFamily ? "applied in CampusTwin" : "entered by the office"].filter(Boolean).join(", ")}</span>
-                  {a.statement && <span className="mt-1 block max-w-xs text-[12.5px]">{a.statement}</span>}</td>
+                <td className={td}><Who id={a.payerId ?? a.admissionNo} name={a.name} small={[a.classKey, a.byFamily ? "Applied in CampusTwin" : "Entered by the office"].filter(Boolean).join(", ")} />
+                  {a.statement && <span className="mt-1 block max-w-xs text-[12.5px]">{a.statement}</span>}</td><td className={tdHide}>{a.admissionNo}</td>
                 <td className={td}>{a.schemeName}<span className="block text-[12px] text-cx-faint">{a.schemeAmountKind === "percent" ? `${a.schemeAmount}% of the fee` : amt(a.schemeAmount)}</span></td>
                 <td className={td}>{fmtDate(a.createdAt.slice(0, 10))}</td>
                 <td className={td}>{a.docsRequired.length ? a.docsRequired.join(", ") : "None asked"}{a.docsNote && <span className="block text-[12px] text-cx-faint">{a.docsNote}</span>}<span className="block text-[12px]">{a.docsVerified ? "Seen" : "Not yet seen"}</span></td>

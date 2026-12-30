@@ -1,3 +1,4 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCtx } from "@/lib/context";
@@ -96,7 +97,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
           <Section title="Waiting for you">
             <div className="space-y-3">
               {toDo.map((t) => (
-                <div key={t.id}><p className="text-[12.5px] text-cx-muted">{who.get(t.employee_id)?.full_name}</p><ul><TaskRow t={t} can hr={false} /></ul></div>
+                <div key={t.id}><Who id={t.employee_id} name={who.get(t.employee_id)?.full_name ?? "Staff member"} size={28} /><ul><TaskRow t={t} can hr={false} /></ul></div>
               ))}
             </div>
           </Section>
@@ -124,7 +125,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
             {people.length ? people.map((p) => {
               const e = who.get(p.id);
               return (
-                <Section key={p.id} title={e ? `${e.full_name} (${e.code})` : "Staff member"}
+                <Section key={p.id} title={<Who id={p.id} name={e?.full_name ?? "Staff member"} />}
                   desc={`${p.open} open of ${p.list.length}${e?.date_of_joining ? `, joined ${fmtDate(e.date_of_joining)}` : ""}`}
                   right={p.open === 0 ? <Status tone="ok">Complete</Status> : undefined}>
                   <ul className="divide-y divide-cx-line">{p.list.map((t) => <TaskRow key={t.id} t={t} can hr />)}</ul>

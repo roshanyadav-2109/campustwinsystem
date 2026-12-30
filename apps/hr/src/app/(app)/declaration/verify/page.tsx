@@ -1,9 +1,10 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { inr } from "@/lib/payroll";
-import { PageHeader, Section, Empty, Table, td, inputCls, btnGhost, btnPrimary, linkCls, Status } from "@/components/ui";
+import { PageHeader, Section, Empty, Table, td, tdHide, inputCls, btnGhost, btnPrimary, linkCls, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { setStage, verifyItem } from "../actions";
 
@@ -29,7 +30,8 @@ export default async function VerifyProofs({ searchParams }: { searchParams: Pro
     ids.length ? db.from("employee").select("id, full_name, code").in("id", ds.map((d) => d.employee_id)) : Promise.resolve({ data: [] }),
     db.from("tax_section").select("code, label").lte("effective_from", fy).order("effective_from", { ascending: false }),
   ]);
-  const who = new Map<number, string>(((emps ?? []) as { id: number; full_name: string; code: string }[]).map((e) => [e.id, `${e.full_name} (${e.code})`]));
+  const who = new Map<number, string>(((emps ?? []) as { id: number; full_name: string; code: string }[]).map((e) => [e.id, e.full_name]));
+  const code = new Map<number, string>(((emps ?? []) as { id: number; code: string }[]).map((e) => [e.id, e.code]));
   const label = new Map<string, string>();
   for (const s of (secs ?? []) as { code: string; label: string }[]) if (!label.has(s.code)) label.set(s.code, s.label);
   const rows = ((items ?? []) as Item[]).filter((i) => Number(i.declared_amount) > 0).sort((a, b) => (who.get(a.employee_id) ?? "").localeCompare(who.get(b.employee_id) ?? ""));
@@ -39,7 +41,7 @@ export default async function VerifyProofs({ searchParams }: { searchParams: Pro
 
   return (
     <div className="max-w-[1100px] space-y-5">
-      <PageHeader title="Check tax proofs" sub={`Financial year ${fy.slice(0, 4)}-${String(Number(fy.slice(0, 4)) + 1).slice(2)}, ${pending} item(s) not checked`}>
+      <PageHeader title="Check tax proofs" sub={`Year ${fy.slice(0, 4)}-${String(Number(fy.slice(0, 4)) + 1).slice(2)}`}>
         <Link href={`/declaration?fy=${fy}`} className="text-[13px] font-medium text-cx-link hover:underline">Declarations</Link>
       </PageHeader>
       <Section title="When all proofs are checked" desc="From then only verified amounts lower the tax, and nobody can change their declaration.">
@@ -52,10 +54,10 @@ export default async function VerifyProofs({ searchParams }: { searchParams: Pro
       </Section>
       <Section title="Proofs" flush>
         {rows.length ? (
-          <Table head={[{ label: "Person" }, { label: "Item" }, { label: "Declared", right: true }, { label: "Proof" }, { label: "Decision" }]}>
+          <Table head={[{ label: "Person" }, { label: "ID no.", hide: true }, { label: "Item" }, { label: "Declared", right: true }, { label: "Proof" }, { label: "Decision" }]}>
             {rows.map((r) => (
               <tr key={r.id} className="align-top">
-                <td className={td}>{who.get(r.employee_id) ?? r.employee_id}</td>
+                <td className={td}><Who id={r.employee_id} name={who.get(r.employee_id) ?? "Staff member"} /></td><td className={tdHide}>{code.get(r.employee_id)}</td>
                 <td className={td}>{label.get(r.code) ?? r.code}{r.description ? <p className="text-[12px] text-cx-faint">{r.description}</p> : null}</td>
                 <td className={`${td} text-right tabular-nums`}>{inr(r.declared_amount)}</td>
                 <td className={td}>{r.proof_key ? <a href={`/declaration/proof/${r.id}`} target="_blank" rel="noreferrer" className={linkCls}>Open</a> : <span className="text-cx-faint">None</span>}</td>

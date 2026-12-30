@@ -19,7 +19,7 @@ export function PhonePartner({ code, name, me }: { code: string; name: string; m
       <Panel button="Add a student" title="Add a student" className={`${btnPrimary} !h-11 w-full !text-[15px]`}><AddStudent code={code} programmes={me.programmes} /></Panel>
       <div id="students">
         {me.students.length ? (
-          <PhoneGroup title="Your students" count={me.students.length}>
+          <PhoneGroup title="Your students">
             {me.students.map((s) => <PhoneRow key={s.lead_no} name={s.name} small={<span>{s.programme ?? `Added ${fmtDate(s.added.slice(0, 10))}`}</span>} end={<><StageChip stage={s.stage}>{STAGE_NAME[s.stage] ?? s.stage}</StageChip>{s.commission != null && <span className="font-semibold tabular-nums text-[#0f7f50]">{rs(s.commission)}</span>}</>} />)}
           </PhoneGroup>
         ) : <Empty>No students yet.</Empty>}

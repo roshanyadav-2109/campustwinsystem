@@ -50,7 +50,7 @@ export default async function Companies({ searchParams }: { searchParams: Promis
           </ul>
         </Section>
       )}
-      <Section title={`Companies (${total})`} flush right={
+      <Section title="Companies" flush right={
         <form className="flex flex-wrap gap-2">
           <input name="q" defaultValue={q} placeholder="Name or sector" className={inputBase + " w-44"} />
           <select name="status" defaultValue={status ?? ""} className={inputBase}><option value="">Any status</option>{Object.entries(COMPANY_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>

@@ -1,8 +1,9 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { loose } from "@/lib/loose";
 import { requirePayView, canManagePay, inr, monthLabel } from "@/lib/payroll";
 import { todayIST, fmtDate } from "@/lib/format";
-import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnGhost, btnQuiet } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, inputCls, labelCls, btnGhost, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { assignPay, addOneTime, removeOneTime, holdSalary, releaseSalary, setLop } from "../actions";
 
@@ -96,10 +97,10 @@ export default async function Pay({ searchParams }: { searchParams: Promise<{ e?
 
       <Section title="Current pay" flush>
         {list.length ? (
-          <Table head={[{ label: "Person" }, { label: "Department" }, { label: "Structure" }, { label: "From" }, { label: "Monthly, before cuts", right: true }, { label: "" }]}>
+          <Table head={[{ label: "Person" }, { label: "ID no.", hide: true }, { label: "Department" }, { label: "Structure" }, { label: "From" }, { label: "Monthly, before cuts", right: true }, { label: "" }]}>
             {list.map((p) => (
               <tr key={p.employee_id}>
-                <td className={td}><span className="font-medium text-cx-text">{p.full_name}</span> <span className="text-cx-faint">{p.code}</span></td>
+                <td className={td}><Who id={p.employee_id} name={p.full_name} /></td><td className={tdHide}>{p.code}</td>
                 <td className={td}>{p.department ?? ""}</td>
                 <td className={td}>{p.has_pay ? p.structure : <span className="text-cx-warn">No salary</span>}</td>
                 <td className={td}>{p.effective_from ? fmtDate(p.effective_from) : ""}</td>
@@ -128,7 +129,7 @@ export default async function Pay({ searchParams }: { searchParams: Promise<{ e?
             <ul className="mt-3 space-y-1 text-[13px]">
               {ex.one_time.slice(0, 15).map((o) => (
                 <li key={o.id} className="flex items-center justify-between gap-2">
-                  <span>{o.employee}, {o.component}, {monthLabel(o.month)}: {inr(o.amount)}{o.run_id ? " (in a run)" : ""}</span>
+                  <span className="flex flex-wrap items-center gap-2"><Who id={o.code} name={o.employee} size={28} /> {o.component}, {monthLabel(o.month)}: {inr(o.amount)}{o.run_id ? " (in a run)" : ""}</span>
                   {!o.run_id && <ActionForm action={removeOneTime}><input type="hidden" name="id" value={o.id} /><Submit className={btnQuiet} pending="Removing">Remove</Submit></ActionForm>}
                 </li>
               ))}
@@ -145,7 +146,7 @@ export default async function Pay({ searchParams }: { searchParams: Promise<{ e?
             <ul className="mt-3 space-y-1 text-[13px]">
               {ex.holds.map((h) => (
                 <li key={h.id} className="flex items-center justify-between gap-2">
-                  <span>{h.employee} from {monthLabel(h.from_month)}: {h.reason}{h.released_on ? ` (released ${fmtDate(h.released_on)})` : ""}</span>
+                  <span className="flex flex-wrap items-center gap-2"><Who id={h.code} name={h.employee} size={28} /> from {monthLabel(h.from_month)}: {h.reason}{h.released_on ? ` (released ${fmtDate(h.released_on)})` : ""}</span>
                   {!h.released_on && <ActionForm action={releaseSalary}><input type="hidden" name="id" value={h.id} /><Submit className={btnQuiet} pending="Saving">Allow salary again</Submit></ActionForm>}
                 </li>
               ))}
@@ -163,7 +164,7 @@ export default async function Pay({ searchParams }: { searchParams: Promise<{ e?
               <Submit className={btnGhost} pending="Saving">Save</Submit>
             </ActionForm>
             <ul className="mt-3 space-y-1 text-[13px]">
-              {ex.lop.map((l, i) => <li key={i}>{l.employee}, {monthLabel(l.month)}: {l.lop_days} days ({l.reason})</li>)}
+              {ex.lop.map((l, i) => <li key={i} className="flex flex-wrap items-center gap-2"><Who id={l.code} name={l.employee} size={28} /> {monthLabel(l.month)}: {l.lop_days} days ({l.reason})</li>)}
             </ul>
           </Section>
         </div>

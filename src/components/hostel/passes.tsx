@@ -84,7 +84,7 @@ export function LateReturns({ rows }: { rows: LateRow[] }) {
   if (!rows.length) return null;
   return (
     <Card>
-      <CardHeader title={`Late returns (${rows.length})`} />
+      <CardHeader title="Late returns" />
       <CardBody className="p-0">
         <table className="w-full text-[13px]"><tbody>{rows.map((r) => (
           <tr key={r.id} className="border-t border-hair first:border-t-0">

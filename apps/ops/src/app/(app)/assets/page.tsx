@@ -122,7 +122,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
         </div>
       )}
       <div className={adding ? "grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : ""}>
-        <Section flush title={`${rows.length}${rows.length === 500 ? "+" : ""} asset${rows.length === 1 ? "" : "s"}`} right={
+        <Section flush title="Assets" desc={rows.length === 500 ? "Only the first 500 are shown. Search to find others." : undefined} right={
           <form className="flex flex-wrap items-center gap-2 text-[13px]">
             <input name="q" defaultValue={sp.q ?? ""} placeholder="Scan or type a tag, name, serial" aria-label="Search" autoComplete="off" className="w-40 h-9 rounded-[8px] border border-cx-line-strong bg-white px-2 text-[13px]" />
             <select name="show" defaultValue={show} aria-label="Show" className="h-9 rounded-[8px] border border-cx-line-strong bg-white px-2 text-[13px]">{SHOW.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>

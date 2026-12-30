@@ -23,7 +23,7 @@ export function PhoneScholarship<A extends App>({ name, value, chip, numbers, bu
         <div className="mt-3 flex gap-2.5 empty:hidden [&>button]:flex-1">{buttons}</div>
       </section>
       {apps.length ? (
-        <PhoneGroup title="Applicants" count={apps.length}>
+        <PhoneGroup title="Applicants">
           {apps.map((a) => (
             <li key={a.id}>
               <ul><PhoneRow href={`/applications/${a.application_id}`} name={a.full_name} small={<span>{a.programme ?? a.app_no}</span>} end={state(a)} /></ul>

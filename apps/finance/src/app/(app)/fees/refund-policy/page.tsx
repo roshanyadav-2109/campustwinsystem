@@ -44,7 +44,7 @@ export default async function RefundPolicy({ searchParams }: { searchParams: Pro
       l.from("payer").select("name, admission_no").eq("org_id", org.id).eq("id", payerId).maybeSingle(),
       l.rpc("fee_refund_quote", { p_org: org.id, p_payer: payerId, p_withdraw_on: on }),
     ]);
-    payerName = p ? `${p.name} (${p.admission_no})` : "";
+    payerName = p ? p.name : "";
     if (q.error) qErr = friendly(q.error.message); else quote = q.data as Quote;
   }
 

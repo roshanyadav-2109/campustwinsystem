@@ -1,3 +1,4 @@
+import { Who } from "@/components/who";
 import { requireItOrAdmin } from "@/lib/context";
 import { ItCoordinators } from "@/components/it-coordinators";
 import { OfficialDomains } from "@/components/official-domains";
@@ -41,7 +42,7 @@ export default async function Roles() {
           <Table head={[{ label: "Person" }, { label: "Role" }, { label: "Since" }, { label: "" }]}>
             {rows.map((r) => (
               <tr key={r.user_id + r.role}>
-                <td className={td}><span className="text-cx-text">{r.name}</span><span className="block text-[12.5px] text-cx-muted">{r.email}</span></td>
+                <td className={td}><Who name={r.name} small={r.email} /></td>
                 <td className={td}>
                   {roleLabel(r.role)}
                   {multi && info && r.role !== "owner" && (

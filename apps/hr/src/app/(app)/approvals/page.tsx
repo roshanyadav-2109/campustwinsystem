@@ -1,3 +1,4 @@
+import { Who } from "@/components/who";
 import { redirect } from "next/navigation";
 import { getCtx } from "@/lib/context";
 import { todayIST, fmtDate, fmtShort, LEAVE_STATUS_LABEL } from "@/lib/format";
@@ -46,7 +47,7 @@ export default async function Approvals() {
               <label htmlFor="bulk-note" className="sr-only">Note for the ticked requests</label>
               <input id="bulk-note" name="note" placeholder="Note (optional)" maxLength={500} className={`${inputCls} min-w-0 flex-1 sm:max-w-[260px]`} />
               <button name="decision" value="approve" className={btnPrimary}>Approve ticked</button>
-              <button name="decision" value="reject" className={btnGhost}>Decline ticked</button>
+              <button name="decision" value="reject" className={btnGhost}>Reject ticked</button>
               <PendingNote label="Deciding" />
             </ActionForm>
           )}
@@ -62,7 +63,7 @@ export default async function Approvals() {
                         <input type="checkbox" name="item" value={`${r.kind}:${r.id}`} form="bulk-decide" aria-label={`Tick ${r.employee_name}`} className="mt-1 h-4 w-4 shrink-0 accent-cx-text" />
                       )}
                       <div className="min-w-0">
-                      <p className="text-[14px] font-medium text-cx-text">{r.employee_name} <span className="font-normal text-cx-faint">{r.employee_code}</span></p>
+                      <p className="mb-1.5 flex flex-wrap items-center gap-x-8 gap-y-1 text-[14px]"><Who id={r.employee_id} name={r.employee_name} size={36} /><span className="text-[13px] text-cx-text-2">ID no. {r.employee_code}</span></p>
                       <p className="text-[13.5px] text-cx-text-2">
                         {APPROVAL_KIND[r.kind]}: {r.title}, {dates}{r.days != null && ` (${fmtN(r.days)} day${Number(r.days) === 1 ? "" : "s"})`}
                       </p>
@@ -75,7 +76,7 @@ export default async function Approvals() {
                       <label htmlFor={`note-${r.kind}-${r.id}`} className="sr-only">Note</label>
                       <input id={`note-${r.kind}-${r.id}`} name="note" placeholder="Note (optional)" maxLength={500} className={`${inputCls} min-w-0 flex-1`} />
                       <button name="decision" value="approve" className={btnPrimary}>Approve</button>
-                      <button name="decision" value="reject" className={btnGhost}>Decline</button>
+                      <button name="decision" value="reject" className={btnGhost}>Reject</button>
                     </ActionForm>
                   </li>
                 );
@@ -105,7 +106,7 @@ export default async function Approvals() {
               <ul className="mt-4 divide-y divide-cx-line border-t border-cx-line">
                 {mine.map((d) => (
                   <li key={d.id} className="flex items-center justify-between gap-3 py-2 text-[13.5px]">
-                    <span className="text-cx-text-2"><span className="text-cx-text">{names.get(d.delegate_id)}</span> approves {fmtDate(d.from_date)} to {fmtDate(d.to_date)}</span>
+                    <span className="flex flex-wrap items-center gap-2 text-cx-text-2"><Who id={d.delegate_id} name={names.get(d.delegate_id) ?? "Staff member"} size={28} /> approves {fmtDate(d.from_date)} to {fmtDate(d.to_date)}</span>
                     <ActionForm action={removeDelegate}><input type="hidden" name="id" value={d.id} /><Submit className={btnQuiet}>Take back</Submit></ActionForm>
                   </li>
                 ))}
@@ -124,7 +125,7 @@ export default async function Approvals() {
             <ul className="divide-y divide-cx-line">
               {others.map((d) => (
                 <li key={d.id} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[13.5px]">
-                  <span className="text-cx-text-2">{names.get(d.approver_id)} to <span className="text-cx-text">{names.get(d.delegate_id)}</span>, {fmtDate(d.from_date)} to {fmtDate(d.to_date)}</span>
+                  <span className="flex flex-wrap items-center gap-2 text-cx-text-2"><Who id={d.approver_id} name={names.get(d.approver_id) ?? "Staff member"} size={28} /> to <Who id={d.delegate_id} name={names.get(d.delegate_id) ?? "Staff member"} size={28} /> {fmtDate(d.from_date)} to {fmtDate(d.to_date)}</span>
                   <ActionForm action={removeDelegate}><input type="hidden" name="id" value={d.id} /><Submit className={btnQuiet}>Remove</Submit></ActionForm>
                 </li>
               ))}
@@ -138,11 +139,11 @@ export default async function Approvals() {
           <Table head={[{ label: "Name" }, { label: "Leave" }, { label: "Status" }]}>
             {recent.data.map((r) => (
               <tr key={r.id}>
-                <td className={td}><span className="text-cx-text">{names.get(r.employee_id) ?? "Staff member"}</span></td>
+                <td className={td}><Who id={r.employee_id} name={names.get(r.employee_id) ?? "Staff member"} /></td>
                 <td className={td}>{typeName.get(r.leave_type_id)}, {fmtDate(r.from_date)}{r.to_date !== r.from_date && ` to ${fmtDate(r.to_date)}`}</td>
                 <td className={td}>
                   <Status tone={TONE[r.status as keyof typeof TONE] ?? "off"}>{LEAVE_STATUS_LABEL[r.status] ?? r.status}</Status>
-                  {r.decision_note && <div className="text-[12.5px] text-cx-muted">{r.decision_note}</div>}
+                  {r.decision_note && r.decision_note.trim().toLowerCase() !== r.status && <div className="text-[12.5px] text-cx-muted">{r.decision_note}</div>}
                 </td>
               </tr>
             ))}

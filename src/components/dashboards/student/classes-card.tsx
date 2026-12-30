@@ -35,7 +35,7 @@ export function ClassesToday({ periods, now: start }: { periods: Period[]; now: 
         <div className={s.who}>
           <img className={s.face} src={`/art/home/face-${on ? "focused" : cur || !timed.length ? "fresh" : "done"}.webp`} alt="" width={44} height={44} />
           <div className="min-w-0">
-            <h3 title={cur ? name(cur) : undefined}>{cur ? name(cur) : timed.length ? "Done for today" : `${list.length} ${list.length === 1 ? "class" : "classes"}`}</h3>
+            <h3 title={cur ? name(cur) : undefined}>{cur ? name(cur) : timed.length ? "Done for today" : "Classes"}</h3>
             {cur?.room && <p title={cur.room}>{cur.room}</p>}
           </div>
         </div>

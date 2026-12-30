@@ -1,3 +1,4 @@
+import { Face } from "@/components/who";
 import { redirect } from "next/navigation";
 import { getCtx } from "@/lib/context";
 import { todayIST, fmtDate, fmtDays, LEAVE_STATUS_LABEL } from "@/lib/format";
@@ -8,7 +9,6 @@ import { LeaveCards } from "@/components/leave-cards";
 import { Panel } from "@/components/panel";
 import { Icon } from "@/components/icons";
 import { Pic } from "@/components/pic";
-import { Avatar } from "@/components/people/avatar";
 import { leavePic } from "@/lib/leave-pic";
 import { applyLeave, cancelLeave } from "../actions";
 import { shortenLeave } from "../conditions-actions";
@@ -115,7 +115,7 @@ export default async function MyLeave() {
             <ul className="space-y-3">
               {awayList.slice(0, 12).map((a) => (
                 <li key={a.employee_id} className="flex items-center gap-3 text-[13.5px]">
-                  <Avatar id={a.employee_id} name={a.full_name} has={false} size={36} />
+                  <Face id={a.employee_id} size={36} />
                   <span className="min-w-0"><span className="block truncate font-medium">{a.full_name}</span><span className="block truncate text-[12.5px] text-cx-text-2">{Number(a.fraction) < 1 ? "Half day" : `Back after ${fmtDate(a.until)}`}</span></span>
                 </li>
               ))}

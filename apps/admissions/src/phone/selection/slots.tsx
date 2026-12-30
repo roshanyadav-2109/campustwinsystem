@@ -16,8 +16,8 @@ export function PhoneSlots({ upcoming, past, booked }: { upcoming: Slot[]; past:
   });
   return (
     <div className="space-y-4">
-      <PhoneGroup title="Coming up" count={upcoming.length || undefined}>{upcoming.length ? rows(upcoming) : <li><Empty>Nothing is planned yet</Empty></li>}</PhoneGroup>
-      {past.length > 0 && <PhoneGroup title="Past" count={past.length}>{rows(past)}</PhoneGroup>}
+      <PhoneGroup title="Coming up">{upcoming.length ? rows(upcoming) : <li><Empty>Nothing is planned yet</Empty></li>}</PhoneGroup>
+      {past.length > 0 && <PhoneGroup title="Past">{rows(past)}</PhoneGroup>}
     </div>
   );
 }

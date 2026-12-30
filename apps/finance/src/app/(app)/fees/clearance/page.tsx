@@ -1,8 +1,9 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { feeCtx } from "@/lib/fees";
 import { loose } from "@/lib/loose";
 import { fmtDate, inr } from "@/lib/format";
-import { PageHeader, Section, Empty, Table, td, btnGhost, btnPrimary, inputCls, labelCls, Status, Kpi, kpiStrip } from "@/components/ui";
+import { PageHeader, Section, Empty, Table, td, tdHide, btnGhost, btnPrimary, inputCls, labelCls, Status, Kpi, kpiStrip } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { checkAccountsAgain, markAccountsClearance } from "./actions";
 
@@ -56,13 +57,13 @@ export default async function AccountsClearance({ searchParams }: { searchParams
           <ActionForm action={markAccountsClearance} className="space-y-4">
             <Section flush>
               {rows.length ? (
-                <Table head={[{ label: "" }, { label: "Student" }, { label: "Still owed", right: true }, { label: "Fines", right: true }, { label: "Deposit held", right: true }, { label: "Refund", right: true }, { label: "Status" }]}>
+                <Table head={[{ label: "" }, { label: "Student" }, { label: "Admission no", hide: true }, { label: "Still owed", right: true }, { label: "Fines", right: true }, { label: "Deposit held", right: true }, { label: "Refund", right: true }, { label: "Status" }]}>
                   {rows.map((r) => {
                     const m = money[String(r.student_id)];
                     return (
                       <tr key={r.id}>
                         <td className={`${td} w-8`}>{canMark && <input type="checkbox" name="item" value={r.id} aria-label={`Tick ${r.name}`} className="h-4 w-4 accent-cx-text" />}</td>
-                        <td className={td}><span className="font-medium text-cx-text">{r.name}</span><span className="block text-[12.5px] text-cx-muted">{r.admission_no}</span></td>
+                        <td className={td}><Who id={r.admission_no} name={r.name} /></td><td className={tdHide}>{r.admission_no}</td>
                         <td className={`${td} text-right tabular-nums`}>{inr(m?.due ?? 0)}</td>
                         <td className={`${td} text-right tabular-nums`}>{inr(m?.fines ?? 0)}</td>
                         <td className={`${td} text-right tabular-nums`}>{inr(m?.deposit ?? 0)}</td>

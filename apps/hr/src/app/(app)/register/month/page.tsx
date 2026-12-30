@@ -1,8 +1,9 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { requireApprover } from "@/lib/context";
 import { todayIST } from "@/lib/format";
 import { fmtN, monthLabel, monthStart, shiftMonth, num } from "@/lib/time";
-import { PageHeader, Section, Empty, Table, td, btnGhost, Kpi, kpiStrip } from "@/components/ui";
+import { PageHeader, Section, Empty, Table, td, tdHide, btnGhost, Kpi, kpiStrip } from "@/components/ui";
 
 export const metadata = { title: "Attendance by month" };
 
@@ -38,12 +39,12 @@ export default async function MonthlySummary({ searchParams }: { searchParams: P
 
       <Section flush>
         {rows.length ? (
-          <Table head={[{ label: "Name" }, { label: "Working days", right: true }, { label: "Present", right: true }, { label: "Paid leave", right: true }, { label: "Holidays and week-offs", right: true }, { label: "Unpaid days", right: true }, { label: "Late", right: true }, { label: "Left early", right: true }, { label: "Days to pay", right: true }, ...(complete ? [] : [{ label: "Not over yet", right: true }])]}>
+          <Table head={[{ label: "Name" }, { label: "ID no.", hide: true }, { label: "Working days", right: true }, { label: "Present", right: true }, { label: "Paid leave", right: true }, { label: "Holidays and week-offs", right: true }, { label: "Unpaid days", right: true }, { label: "Late", right: true }, { label: "Left early", right: true }, { label: "Days to pay", right: true }, ...(complete ? [] : [{ label: "Not over yet", right: true }])]}>
             {rows.map((r) => {
               const p = who.get(r.employee_id)!;
               return (
                 <tr key={r.employee_id}>
-                  <td className={td}><span className="font-medium text-cx-text">{p.full_name}</span> <span className="text-cx-faint">{p.code}</span></td>
+                  <td className={td}><Who id={r.employee_id} name={p.full_name} /></td><td className={tdHide}>{p.code}</td>
                   <td className={`${td} text-right tabular-nums`}>{r.working_days}</td>
                   <td className={`${td} text-right tabular-nums`}>{fmtN(r.present_days)}</td>
                   <td className={`${td} text-right tabular-nums`}>{fmtN(r.paid_leave_days)}</td>

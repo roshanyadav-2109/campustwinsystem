@@ -1,8 +1,9 @@
+import { Who } from "@/components/who";
 import { redirect } from "next/navigation";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { inr, monthLabel } from "@/lib/payroll";
-import { PageHeader, Section, Table, td, Empty } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty } from "@/components/ui";
 
 export const metadata = { title: "Old payslips" };
 export const dynamic = "force-dynamic";
@@ -29,11 +30,11 @@ export default async function Archive({ searchParams }: { searchParams: Promise<
       </form>
       <Section flush>
         {rows.length ? (
-          <Table head={[{ label: "Month" }, { label: "Name" }, { label: "Before cuts", right: true }, { label: "PF", right: true }, { label: "Tax", right: true }, { label: "Other", right: true }, { label: "Take-home pay", right: true }]}>
+          <Table head={[{ label: "Month" }, { label: "Name" }, { label: "ID no.", hide: true }, { label: "Before cuts", right: true }, { label: "PF", right: true }, { label: "Tax", right: true }, { label: "Other", right: true }, { label: "Take-home pay", right: true }]}>
             {rows.map((r) => (
               <tr key={r.id}>
                 <td className={td}>{monthLabel(r.month)}</td>
-                <td className={td}>{[r.staff_code, r.staff_name].filter(Boolean).join(" ")}</td>
+                <td className={td}><Who id={r.staff_code} name={r.staff_name ?? "Staff member"} /></td><td className={tdHide}>{r.staff_code}</td>
                 <td className={`${td} text-right tabular-nums`}>{inr(r.gross)}</td>
                 <td className={`${td} text-right tabular-nums`}>{inr(r.pf_deduction)}</td>
                 <td className={`${td} text-right tabular-nums`}>{inr(r.tax_deduction)}</td>

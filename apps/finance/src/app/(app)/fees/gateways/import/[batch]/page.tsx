@@ -51,7 +51,7 @@ export default async function ImportBatch({ params, searchParams }: { params: Pr
     payerIds.length ? l.from("payer").select("id, name, admission_no").eq("org_id", ctx.org.id).in("id", payerIds) : Promise.resolve({ data: [] }),
     receiptIds.length ? l.from("fee_receipt").select("id, number").eq("org_id", ctx.org.id).in("id", receiptIds) : Promise.resolve({ data: [] }),
   ]);
-  const names = new Map(((payers ?? []) as { id: number; name: string; admission_no: string }[]).map((p) => [p.id, `${p.name} (${p.admission_no})`]));
+  const names = new Map(((payers ?? []) as { id: number; name: string; admission_no: string }[]).map((p) => [p.id, p.name]));
   const numbers = new Map(((receipts ?? []) as { id: number; number: string }[]).map((r) => [r.id, r.number]));
   const rows: Row[] = raw.map((r) => ({ ...r, student: names.get(r.match_payer_id ?? 0) ?? null, receipt_no: numbers.get(r.receipt_id ?? r.existing_receipt_id ?? 0) ?? null }));
   const settle = ((gws.data ?? []) as { id: number; receipt_account: number | null }[]).find((g) => g.id === b.gateway_id)?.receipt_account

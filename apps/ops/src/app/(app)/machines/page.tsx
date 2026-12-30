@@ -67,7 +67,7 @@ export default async function Machines({ searchParams }: { searchParams: Promise
         </Section>
       )}
 
-      <Section flush title={`${list.length} machine${list.length === 1 ? "" : "s"}`} right={retired > 0 ? <Link className={linkCls} href={sp.old === "1" ? "/machines" : "/machines?old=1"}>{sp.old === "1" ? "Hide retired" : `Show retired (${retired})`}</Link> : undefined}>
+      <Section flush title="Machines" right={retired > 0 ? <Link className={linkCls} href={sp.old === "1" ? "/machines" : "/machines?old=1"}>{sp.old === "1" ? "Hide retired" : `Show retired (${retired})`}</Link> : undefined}>
         {list.length ? (
           <Table head={[{ label: "Machine" }, { label: "Place" }, { label: "Used by" }, { label: "Status" }, { label: "Today", right: true }, { label: "" }]}>
             {list.map((m) => {

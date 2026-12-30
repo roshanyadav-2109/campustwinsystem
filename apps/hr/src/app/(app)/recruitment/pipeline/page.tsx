@@ -1,3 +1,4 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { requireEditor } from "@/lib/editor";
 import { loose } from "@/lib/loose";
@@ -62,7 +63,7 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
               return (
                 <tr key={r.id} className="border-t border-cx-line">
                   <td className={td}>
-                    <Link href={`/recruitment/applications/${r.id}`} className="font-medium text-cx-text hover:underline">{p?.full_name ?? "Candidate"}</Link>
+                    <Who name={p?.full_name ?? "Candidate"} href={`/recruitment/applications/${r.id}`} />
                     <p className="text-[12.5px] text-cx-muted">{p?.email}</p>
                   </td>
                   <td className={td}>{title.get(r.opening_id) ?? ""}</td>

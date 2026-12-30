@@ -35,7 +35,7 @@ export default async function GateLog({ searchParams }: { searchParams: Promise<
         <button className={btnGhost}>Show</button>
         {day !== todayIST() && <Link className={btnGhost} href={`/gate/log${s.qs}`}>Today</Link>}
       </form>
-      <Section flush title={`${rows.length} movement${rows.length === 1 ? "" : "s"}`}>
+      <Section flush title="Movements">
         {!rows.length ? <Empty>Nothing recorded.</Empty> : (
           <Table head={[{ label: "Time" }, ...(allGates ? [{ label: "Gate" }] : []), ...(rows.some((r) => r.entry_gate) ? [{ label: "Tablet" }] : []), { label: "Way" }, { label: "Who" }, { label: "Name" }, { label: "Note" }, { label: "By" }]}>
             {rows.map((r) => (

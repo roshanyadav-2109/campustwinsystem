@@ -47,7 +47,7 @@ export default async function Drives({ searchParams }: { searchParams: Promise<{
         <Link href="/office/calendar" className={btnGhost}>Calendar</Link>
       </PageHeader>
       {sp.meet && MEET_MSG[sp.meet] && <p role="status" className="rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text-2">{MEET_MSG[sp.meet]}</p>}
-      <Section title={`Drives (${total})`} flush right={
+      <Section title="Drives" flush right={
         <form className="flex flex-wrap gap-2">
           <select name="status" defaultValue={status ?? ""} className={inputBase}><option value="">Any status</option>{Object.entries(DRIVE_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
           <select name="company" defaultValue={company ?? ""} className={inputBase + " max-w-48"}><option value="">Any company</option>{companies.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>

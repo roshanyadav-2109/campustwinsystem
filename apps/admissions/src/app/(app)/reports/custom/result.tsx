@@ -8,7 +8,7 @@ export function ReportResult({ r, chart, csv, csvCls = btnGhost }: { r: Result; 
   return (
     <div className="space-y-4">
       {r.grouped && chart !== "table" && r.rows.length > 0 && <Section title="Chart"><Chart kind={chart} rows={r.rows as { key: string; value: number }[]} /></Section>}
-      <Section title={`${r.rows.length.toLocaleString("en-IN")} row${r.rows.length === 1 ? "" : "s"}`} right={<a href={csv} className={csvCls}>Export</a>} flush>
+      <Section title="Rows" right={<a href={csv} className={csvCls}>Export</a>} flush>
         {r.rows.length ? (
           <Table head={r.columns.map((c, i) => ({ label: c.label, right: c.type === "n", hide: i > 2 }))}>
             {r.rows.map((row, i) => (

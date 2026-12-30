@@ -236,7 +236,7 @@ export default async function DrivePage({ params }: { params: Promise<{ id: stri
       )}
 
       {(ext.data ?? []).length > 0 && (
-        <Section title={`Outside candidates (${(ext.data ?? []).length})`} flush>
+        <Section title="Outside candidates" flush>
           <ActionForm action={externalStatus}>
             <input type="hidden" name="drive" value={id} />
             <Table head={[{ label: <SelectAll name="ext" /> }, { label: "Name" }, { label: "College" }, { label: "Contact" }, { label: "CGPA", right: true }, { label: "Status" }]}>

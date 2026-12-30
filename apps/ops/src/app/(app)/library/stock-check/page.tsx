@@ -53,7 +53,7 @@ export default async function LibraryStockCheck({ searchParams }: { searchParams
 
       {shown && (
         <div className="mt-4">
-          <Section flush title={`Missing (${miss.length})`} desc={shown.closed_at ? `Check closed ${fmtDate(String(shown.closed_at).slice(0, 10))}: ${shown.copies_seen} seen, ${shown.copies_missing} missing.` : "So far (the check is still open)."}>
+          <Section flush title="Missing" desc={shown.closed_at ? `Check closed ${fmtDate(String(shown.closed_at).slice(0, 10))}: ${shown.copies_seen} seen, ${shown.copies_missing} missing.` : "So far (the check is still open)."}>
             {!miss.length ? <Empty>Nothing missing.</Empty> : (
               <Table head={[{ label: "Title" }, { label: "Accession" }, { label: "Copy", right: true }, { label: "Barcode / tag" }, { label: "Shelf" }]}>
                 {miss.map((m) => (

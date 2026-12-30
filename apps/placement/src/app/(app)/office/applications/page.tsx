@@ -29,7 +29,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
   return (
     <div className="space-y-4">
       <PageHeader title="Applications" sub={drive ? <Link href={`/office/drives/${drive}`} className="hover:underline">For one drive</Link> : undefined} />
-      <Section title={`Applications (${total})`} flush right={
+      <Section title="Applications" flush right={
         <form className="flex flex-wrap gap-2">
           {drive && <input type="hidden" name="drive" value={drive} />}
           {job && <input type="hidden" name="job" value={job} />}

@@ -67,7 +67,7 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
 
       {requests.length > 0 && can(u, "billing.manage") && (
         <div className="mb-4">
-          <Section title={`Plan change requests (${requests.length})`} desc="Asked for by schools from their School admin page">
+          <Section title="Plan change requests" desc="Asked for by schools from their School admin page">
             <ul className="divide-y divide-cx-line">
               {requests.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center gap-3 py-2.5">

@@ -8,7 +8,7 @@ import { loose } from "@/lib/loose";
 import { saveDraft, postMany } from "@/app/(app)/actions";
 import { ActionForm, Submit } from "@/components/action-form";
 import { Pic } from "@/components/pic";
-import { Person } from "@/components/people";
+import { nameAndNo, Person } from "@/components/people";
 import { Chip, tdHide } from "@/components/ui";
 import type { PicName } from "@/lib/pictures";
 import { Icon } from "@/components/icons";
@@ -77,6 +77,8 @@ export async function VoucherList({ kind, searchParams }: { kind: Kind; searchPa
             </span>
           </div>
         );
+  // students are named in the books with their admission number; it gets its own column
+  const numbered = (rows ?? []).some((v) => nameAndNo((v.party as unknown as { name: string } | null)?.name ?? "")[1]);
   const nothing = <Empty pic={PICTURE[kind]}>{q || status !== "all" || overdueOnly ? "Nothing matches" : `No ${t.list.toLowerCase()} yet`}</Empty>;
   if (await onPhone() && !bulk) return <div>{top}<PhoneVouchers pic={PICTURE[kind]} colour={kindColour} empty={nothing} rows={(rows ?? []).map((v) => ({ id: v.id, name: (v.party as unknown as { name: string } | null)?.name ?? v.reference ?? v.number ?? "Draft", number: v.number ?? "Draft", date: fmtDate(v.date), status: v.status, amount: amt(v.total ?? v.amount), left: due.get(v.id) ?? 0, late: !!(due.get(v.id) && v.due_date && v.due_date < today) }))} />{pager}</div>;
 
@@ -86,7 +88,7 @@ export async function VoucherList({ kind, searchParams }: { kind: Kind; searchPa
       {bulk && <BulkPostBar />}
       <Section flush>
         {rows?.length ? (
-          <Table head={[{ label: t.one.charAt(0).toUpperCase() + t.one.slice(1) }, { label: kind === "journal" ? "Note" : "With" }, { label: "Date", hide: true }, ...(kind === "sales_invoice" || kind === "purchase_bill" ? [{ label: "Still to pay", right: true, hide: true }] : []), { label: "Amount", right: true }]}>
+          <Table head={[{ label: t.one.charAt(0).toUpperCase() + t.one.slice(1) }, { label: kind === "journal" ? "Note" : "With" }, ...(numbered ? [{ label: "Admission no", hide: true }] : []), { label: "Date", hide: true }, ...(kind === "sales_invoice" || kind === "purchase_bill" ? [{ label: "Still to pay", right: true, hide: true }] : []), { label: "Amount", right: true }]}>
             {rows.map((v) => {
               const left = due.get(v.id);
               const late = left && v.due_date && v.due_date < today;
@@ -100,7 +102,7 @@ export async function VoucherList({ kind, searchParams }: { kind: Kind; searchPa
                       {v.status !== "posted" && <Chip tone={v.status === "cancelled" ? "bad" : "warn"}>{v.status === "cancelled" ? "Cancelled" : "Draft"}</Chip>}
                     </span>
                   </td>
-                  <td className={td}>{who ? <Person name={who} size={30} /> : v.reference ?? ""}</td>
+                  <td className={td}>{who ? <Person name={who} size={30} /> : v.reference ?? ""}</td>{numbered && <td className={tdHide}>{who && nameAndNo(who)[1]}</td>}
                   <td className={tdHide}>{fmtDate(v.date)}</td>
                   {(kind === "sales_invoice" || kind === "purchase_bill") && <td className={`${tdHide} text-right tabular-nums`}>{left ? <span className="inline-flex items-center gap-2.5">{late && <Chip tone="bad">Late, {fmtDate(v.due_date)}</Chip>}{amt(left)}</span> : v.status === "posted" ? <Chip tone="ok">Paid</Chip> : ""}</td>}
                   <td className={`${td} text-right text-[14px] font-semibold tabular-nums ${v.status === "posted" ? kindColour : ""}`}>{v.status === "draft" && kind !== "receipt" && kind !== "payment" ? "" : amt(v.total ?? v.amount)}</td>

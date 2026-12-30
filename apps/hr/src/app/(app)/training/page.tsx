@@ -1,10 +1,11 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { fmtDate } from "@/lib/format";
 import { TRAINING_LABEL } from "@/lib/recruit";
-import { PageHeader, Section, Empty, Kpi, kpiStrip, Status, Table, td, inputBase, btnGhost, btnQuiet } from "@/components/ui";
+import { PageHeader, Section, Empty, Kpi, kpiStrip, Status, Table, td, tdHide, inputBase, btnGhost, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { removeTraining, verifyTraining } from "./actions";
 import { TrainingForm } from "./training-form";
@@ -33,8 +34,9 @@ export default async function Training({ searchParams }: { searchParams: Promise
   ]);
   const rows = (data ?? []) as Tr[];
   const ids = [...new Set(rows.map((r) => r.employee_id))];
-  const { data: emps } = ids.length ? await db.from("employee").select("id, full_name").in("id", ids) : { data: [] };
+  const { data: emps } = ids.length ? await db.from("employee").select("id, full_name, code").in("id", ids) : { data: [] };
   const who = new Map<number, string>((emps ?? []).map((e: { id: number; full_name: string }) => [e.id, e.full_name]));
+  const code = new Map<number, string>((emps ?? []).map((e: { id: number; code: string }) => [e.id, e.code]));
   const hours = rows.reduce((n, r) => n + Number(r.hours ?? 0), 0);
   const showWho = hr || rows.some((r) => r.employee_id !== ctx.employeeId);
   const year = new Date().getFullYear();
@@ -57,10 +59,10 @@ export default async function Training({ searchParams }: { searchParams: Promise
       )}
       <Section flush>
         {rows.length ? (
-          <Table head={[...(showWho ? [{ label: "Person" }] : []), { label: "Programme" }, { label: "When" }, { label: "Hours", right: true }, { label: "Status" }, { label: "" }]}>
+          <Table head={[...(showWho ? [{ label: "Person" }, { label: "ID no.", hide: true }] : []), { label: "Programme" }, { label: "When" }, { label: "Hours", right: true }, { label: "Status" }, { label: "" }]}>
             {rows.map((r) => (
               <tr key={r.id} className="border-t border-cx-line align-top">
-                {showWho && <td className={td}>{who.get(r.employee_id)}</td>}
+                {showWho && <><td className={td}><Who id={r.employee_id} name={who.get(r.employee_id) ?? "Staff member"} /></td><td className={tdHide}>{code.get(r.employee_id)}</td></>}
                 <td className={td}>
                   <p className="font-medium text-cx-text">{r.title}</p>
                   <p className="text-[12.5px] text-cx-muted">{TRAINING_LABEL[r.kind]}{r.provider ? `, ${r.provider}` : ""}{r.mode === "online" ? ", online" : ""}</p>

@@ -1,3 +1,4 @@
+import { Who } from "@/components/who";
 import { requireItOrHead } from "@/lib/context";
 import { ItCoordinators } from "@/components/it-coordinators";
 import { OfficialDomains } from "@/components/official-domains";
@@ -43,7 +44,7 @@ export default async function Roles() {
               return (
                 <tr key={r.user_id + r.role}>
                   <td className={td}>
-                    <span className="text-cx-text">{r.name}</span><span className="block text-[12.5px] text-cx-muted">{r.email}</span>
+                    <Who name={r.name} small={r.email} />
                     {ctx.isAdmin && r.user_id !== ctx.userId && s && r.role !== "owner" && <PersonAccess userId={r.user_id} hasPassword={s.has_password} steps={s.totp} viaProvider={s.via_provider} />}
                   </td>
                   <td className={td}>

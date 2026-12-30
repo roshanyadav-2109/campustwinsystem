@@ -1,8 +1,9 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { feeCtx } from "@/lib/fees";
 import { loose } from "@/lib/loose";
 import { amt, fmtDate, todayIST } from "@/lib/format";
-import { PageHeader, Section, Table, td, Empty, inputBase, inputCls, btnGhost, btnPrimary, linkCls } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, inputBase, inputCls, btnGhost, btnPrimary, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { chequeMove, chequeBounce, chequeMoveMany } from "../actions";
 import { SelectAll } from "@/components/select-all";
@@ -10,14 +11,14 @@ import { SelectAll } from "@/components/select-all";
 export const metadata = { title: "Cheques received" };
 
 type Row = { id: number; cheque_no: string; bank: string | null; cheque_date: string | null; status: string; deposited_on: string | null; cleared_on: string | null; bounced_on: string | null; bounce_reason: string | null;
-  receipt: { id: number; number: string; amount: number; payer: { name: string; admission_no: string } } };
+  receipt: { id: number; number: string; amount: number; payer: { id: number; name: string; admission_no: string } } };
 
 export default async function Cheques({ searchParams }: { searchParams: Promise<{ s?: string }> }) {
   const { db, org } = await feeCtx("setup");
   const sp = await searchParams;
   const status = ["received", "deposited", "cleared", "bounced"].includes(sp.s ?? "") ? sp.s! : "";
   const l = loose(db);
-  let q = l.from("fee_cheque").select("id, cheque_no, bank, cheque_date, status, deposited_on, cleared_on, bounced_on, bounce_reason, receipt:fee_receipt!fee_cheque_org_id_receipt_id_fkey(id, number, amount, payer:payer!fee_receipt_org_id_payer_id_fkey(name, admission_no))").eq("org_id", org.id).order("id", { ascending: false }).limit(200);
+  let q = l.from("fee_cheque").select("id, cheque_no, bank, cheque_date, status, deposited_on, cleared_on, bounced_on, bounce_reason, receipt:fee_receipt!fee_cheque_org_id_receipt_id_fkey(id, number, amount, payer:payer!fee_receipt_org_id_payer_id_fkey(id, name, admission_no))").eq("org_id", org.id).order("id", { ascending: false }).limit(200);
   if (status) q = q.eq("status", status);
   const [{ data }, heads] = await Promise.all([q, l.from("fee_head").select("id, name").eq("org_id", org.id).eq("kind", "charge").eq("active", true)]);
   const rows = (data ?? []) as Row[];
@@ -42,11 +43,11 @@ export default async function Cheques({ searchParams }: { searchParams: Promise<
       )}
       <Section flush>
         {rows.length ? (
-          <Table head={[{ label: "Cheque" }, { label: "Student" }, { label: "Receipt" }, { label: "Amount", right: true }, { label: "Status" }, { label: "" }]}>
+          <Table head={[{ label: "Cheque" }, { label: "Student" }, { label: "Admission no", hide: true }, { label: "Receipt" }, { label: "Amount", right: true }, { label: "Status" }, { label: "" }]}>
             {rows.map((r) => (
               <tr key={r.id}>
                 <td className={td}>{open > 1 && (r.status === "received" || r.status === "deposited") && <input type="checkbox" name="pick" value={r.id} form="bulk-cheque" aria-label={`Tick cheque ${r.cheque_no}`} className="mr-2 h-4 w-4 align-middle" />}{r.cheque_no}<div className="text-[12px] text-cx-muted">{r.bank}{r.cheque_date ? `, dated ${fmtDate(r.cheque_date)}` : ""}</div></td>
-                <td className={td}>{r.receipt.payer.name} <span className="text-cx-faint">{r.receipt.payer.admission_no}</span></td>
+                <td className={td}><Who id={r.receipt.payer.id} name={r.receipt.payer.name} /></td><td className={tdHide}>{r.receipt.payer.admission_no}</td>
                 <td className={td}><Link href={`/print/receipt/${r.receipt.id}`} className={linkCls}>{r.receipt.number}</Link></td>
                 <td className={`${td} text-right tabular-nums`}>{amt(r.receipt.amount)}</td>
                 <td className={td}>{r.status === "bounced" ? `Bounced ${fmtDate(r.bounced_on)}${r.bounce_reason ? `: ${r.bounce_reason}` : ""}` : r.status === "cleared" ? `Cleared ${fmtDate(r.cleared_on)}` : r.status === "deposited" ? `Deposited ${fmtDate(r.deposited_on)}` : "Received"}</td>

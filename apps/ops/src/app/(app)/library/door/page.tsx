@@ -34,7 +34,7 @@ export default async function LibraryDoor({ searchParams }: { searchParams: Prom
           </Section>
         </div>
       )}
-      <Section flush title={`${rows.length} visit${rows.length === 1 ? "" : "s"}, ${inside} inside`}
+      <Section flush title="Visits"
         right={<form action="/library/door" className="flex items-center gap-1.5"><input type="hidden" name="u" value={s.branch?.id ?? ""} />
           <input type="date" name="d" defaultValue={day} aria-label="Day" className={inputBase} /><button className={btnGhost}>Show</button>
           {day !== todayIST() && <Link href={`/library/door${s.qs}`} className={btnGhost}>Today</Link>}</form>}>

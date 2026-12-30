@@ -1,6 +1,7 @@
+import { Who } from "@/components/who";
 import { scholarCtx, loadDesk, APP_STATUS, type Application, type CheckItem, type Scheme } from "@/lib/scholarships";
 import { amt, fmtDate } from "@/lib/format";
-import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, Status } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { checkAgain, decideApplication, saveRules, startRenewals } from "../actions";
 
@@ -102,12 +103,12 @@ export default async function Renewals() {
             <ActionForm key={id} action={checkAgain}><input type="hidden" name="scheme_id" value={id} /><Submit className={btnQuiet} pending="Checking">Check {desk.schemes.find((s) => s.id === id)?.name} again</Submit></ActionForm>
           ))}</div>) : undefined}>
           {waiting.length ? (
-            <Table head={[{ label: "Student" }, { label: "Scheme" }, { label: "Last award", right: true }, { label: "Checklist" }, { label: "" }]}>
+            <Table head={[{ label: "Student" }, { label: "Admission no", hide: true }, { label: "Scheme" }, { label: "Last award", right: true }, { label: "Checklist" }, { label: "" }]}>
               {waiting.map((a) => {
                 const last = a.renewalOf != null ? byId.get(a.renewalOf)?.awarded ?? null : null;
                 return (
                   <tr key={a.id} className="align-top">
-                    <td className={td}><span className="font-medium text-cx-text">{a.name}</span><span className="block text-[12px] text-cx-faint">{[a.admissionNo, a.classKey].filter(Boolean).join(", ")}</span></td>
+                    <td className={td}><Who id={a.payerId ?? a.admissionNo} name={a.name} small={a.classKey} /></td><td className={tdHide}>{a.admissionNo}</td>
                     <td className={td}>{a.schemeName}</td>
                     <td className={`${td} text-right tabular-nums`}>{last != null ? amt(last) : ""}</td>
                     <td className={td}><Checklist list={a.checklist} />{a.checkedAt && <span className="mt-1 block text-[12px] text-cx-faint">Checked {fmtDate(a.checkedAt.slice(0, 10))}</span>}</td>
@@ -123,10 +124,10 @@ export default async function Renewals() {
       {done.length > 0 && (
         <div className="mt-4">
           <Section title="Decided" flush>
-            <Table head={[{ label: "Student" }, { label: "Scheme" }, { label: "Status" }, { label: "Awarded", right: true }]}>
+            <Table head={[{ label: "Student" }, { label: "Admission no", hide: true }, { label: "Scheme" }, { label: "Status" }, { label: "Awarded", right: true }]}>
               {done.map((a) => (
                 <tr key={a.id}>
-                  <td className={td}><span className="font-medium text-cx-text">{a.name}</span><span className="block text-[12px] text-cx-faint">{a.admissionNo}</span></td>
+                  <td className={td}><Who id={a.payerId ?? a.admissionNo} name={a.name} /></td><td className={tdHide}>{a.admissionNo}</td>
                   <td className={td}>{a.schemeName}</td>
                   <td className={td}><Status tone={tone(a.status)}>{APP_STATUS[a.status]}</Status>{a.reason && <span className="block max-w-[16rem] text-[12px] text-cx-faint">{a.reason}</span>}</td>
                   <td className={`${td} text-right tabular-nums`}>{a.awarded != null ? amt(a.awarded) : ""}</td>

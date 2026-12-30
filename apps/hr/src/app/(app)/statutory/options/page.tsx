@@ -1,3 +1,4 @@
+import { Who } from "@/components/who";
 import { redirect } from "next/navigation";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
@@ -34,7 +35,7 @@ export default async function StatOptions({ searchParams }: { searchParams: Prom
             {rows.map((r) => (
               <ActionForm key={r.employee_id} action={saveOptions} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
                 <input type="hidden" name="employee" value={r.employee_id} />
-                <div className="min-w-[180px] flex-1"><p className="text-[13.5px] font-medium text-cx-text">{r.name}</p><p className="text-[12px] text-cx-faint">{r.code}{r.status === "on_notice" ? ", on notice" : ""}</p></div>
+                <div className="flex min-w-[180px] flex-1 flex-wrap items-center gap-x-8"><Who id={r.code} name={r.name} small={r.status === "on_notice" && "On notice"} /><span className="text-[13px] text-cx-text-2">{r.code}</span></div>
                 <label className={chk}><input type="checkbox" name="pf_applicable" defaultChecked={r.pf_applicable} disabled={!edit} /> PF</label>
                 <label className={chk}>
                   <select name="pf_wage_mode" defaultValue={r.pf_wage_mode} disabled={!edit} className={inputBase + " !py-1"} aria-label="PF on"><option value="ceiling">Up to the PF limit</option><option value="actual">On full wages</option></select>

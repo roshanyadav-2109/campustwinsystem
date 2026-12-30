@@ -32,7 +32,7 @@ export default async function Facilities({ searchParams }: { searchParams: Promi
     <>
       <PageHeader title="Rooms and equipment" />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <Section flush title={`${rows.length} in the register`} right={
+        <Section flush title="Register" right={
           <div className="flex flex-wrap items-center gap-2 text-[13px]">
             {zones.length > 1 && <form className="flex items-center gap-2"><select name="zone" defaultValue={zoneId || ""} className="h-9 rounded-[8px] border border-cx-line-strong bg-white px-2 text-[13px]" aria-label="Zone">
               <option value="">All zones</option>{zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select>

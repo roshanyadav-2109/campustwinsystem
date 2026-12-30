@@ -45,7 +45,7 @@ export default async function Verification({ searchParams }: { searchParams: Pro
     <div>
       <PageHeader title="Verification" sub="Check each request against your records"><Link href="/office/alumni" className={linkCls}>Alumni records</Link></PageHeader>
       <div className="space-y-4">
-        <Section title={`Requests to join (${allPend.length})`} desc="Tick several to verify together, or decide one by one." flush>
+        <Section title="Requests to join" desc="Tick several to verify together, or decide one by one." flush>
           {byBatch.size > 1 && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-cx-line px-5 py-2.5 text-[13px]">
               <span className="text-cx-faint">Batch</span>
@@ -80,7 +80,7 @@ export default async function Verification({ searchParams }: { searchParams: Pro
           ) : <Empty>Nobody is waiting.</Empty>}
         </Section>
 
-        <Section title={`Claims of an existing record (${claims.data?.length ?? 0})`} keep desc="Someone says an old record is theirs and gave a new email. Read them this code only when sure; they type it on the join page." flush>
+        <Section title="Claims of an existing record" keep desc="Someone says an old record is theirs and gave a new email. Read them this code only when sure; they type it on the join page." flush>
           {(claims.data as Claim[] | null)?.length ? (
             <ul className="divide-y divide-cx-line">
               {(claims.data as Claim[]).map((c) => (
@@ -94,7 +94,7 @@ export default async function Verification({ searchParams }: { searchParams: Pro
           ) : <Empty>No open claims.</Empty>}
         </Section>
 
-        <Section title={`Documents to check (${proofs.data?.length ?? 0})`} flush>
+        <Section title="Documents to check" flush>
           {(proofs.data as Proof[] | null)?.length ? (
             <ul className="divide-y divide-cx-line">
               {(proofs.data as Proof[]).map((p) => (
@@ -112,7 +112,7 @@ export default async function Verification({ searchParams }: { searchParams: Pro
         </Section>
 
         {isOfficeAdmin && (
-          <Section title={`Possible duplicates (${dups.data?.length ?? 0})`} keep desc="Merging keeps one record and hides the other." flush>
+          <Section title="Possible duplicates" keep desc="Merging keeps one record and hides the other." flush>
             {(dups.data as Dup[] | null)?.length ? (
               <ul className="divide-y divide-cx-line">
                 {(dups.data as Dup[]).map((d) => (

@@ -1,7 +1,8 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { scholarCtx, loadDesk, GOVT_STATUS } from "@/lib/scholarships";
 import { amt, fmtDate } from "@/lib/format";
-import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnGhost, linkCls, Status } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, inputCls, labelCls, btnPrimary, btnGhost, linkCls, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { RequireWhen } from "@/components/remember";
 import { saveGovt } from "../actions";
@@ -18,10 +19,10 @@ export default async function Government({ searchParams }: { searchParams: Promi
       <PageHeader title="Government scholarships" sub="The portal application id (NSP or a state portal) and where it stands, with the history. Students of a linked CampusTwin campus see it there." />
       <Section title="Records" flush>
         {desk.govt.length ? (
-          <Table head={[{ label: "Student" }, { label: "Portal" }, { label: "Application id" }, { label: "Year" }, { label: "Status" }, { label: "Approved", right: true }, { label: "Credited" }, { label: "" }]}>
+          <Table head={[{ label: "Student" }, { label: "Admission no", hide: true }, { label: "Portal" }, { label: "Application id" }, { label: "Year" }, { label: "Status" }, { label: "Approved", right: true }, { label: "Credited" }, { label: "" }]}>
             {desk.govt.map((g) => (
               <tr key={g.id} className="align-top">
-                <td className={td}><span className="font-medium text-cx-text">{g.name}</span><span className="block text-[12px] text-cx-faint">{g.admissionNo}</span></td>
+                <td className={td}><Who id={g.payerId ?? g.admissionNo} name={g.name} /></td><td className={tdHide}>{g.admissionNo}</td>
                 <td className={td}>{g.portal}{g.schemeName && <span className="block text-[12px] text-cx-faint">{g.schemeName}</span>}</td>
                 <td className={td}>{g.portalAppId}</td><td className={td}>{g.fy}</td>
                 <td className={td}><Status tone={tone(g.status)}>{GOVT_STATUS[g.status]}</Status>{g.note && <span className="block max-w-[14rem] text-[12px] text-cx-faint">{g.note}</span>}

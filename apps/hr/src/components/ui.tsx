@@ -1,4 +1,5 @@
 // Server-safe building blocks of Eternity HR (redesign, 28 Dec 2026): white, thin grey edges, corners only slightly round.
+import { Face } from "@/components/who";
 import { Icon } from "@/components/icons";
 import { Pic } from "@/components/pic";
 import type { PicName } from "@/lib/pictures";
@@ -48,13 +49,14 @@ export function Info({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function PageHeader({ title, sub, back, children }: { show?: boolean; phoneHide?: boolean; title: React.ReactNode; /** a date or a number: at the other end of the title row, NEVER under the title (owner, 28 Dec 2026) */ sub?: React.ReactNode; phoneHideSub?: boolean; back?: { href: string; label: string }; children?: React.ReactNode }) {
+export function PageHeader({ title, face, sub, back, children }: { /** a page about one person: whose photo stands before the name (null: the default picture) */ face?: number | string | null; show?: boolean; phoneHide?: boolean; title: React.ReactNode; /** a date or a number: at the other end of the title row, NEVER under the title (owner, 28 Dec 2026) */ sub?: React.ReactNode; phoneHideSub?: boolean; back?: { href: string; label: string }; children?: React.ReactNode }) {
   // Only a date or a year may stand in the title row; never an amount, a count or a sentence (owner, 29 Dec 2026). Those open from the small "i".
   const short = typeof sub === "string" && sub.length <= 24 && !/₹|Rs |owe|people|student/i.test(sub);
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-3">
         {back && <a href={back.href} aria-label={back.label} title={back.label} className="edge flex h-9 w-9 shrink-0 items-center justify-center rounded-md hover:bg-cx-hover"><Icon name="chevron-left" size={16} /></a>}
+        {face !== undefined && <Face id={face} size={44} />}
         <div className="min-w-0">
           <h1 className="truncate text-[20px] font-semibold leading-8 tracking-[-0.02em] text-cx-text sm:text-[24px]">{title}</h1>
         </div>

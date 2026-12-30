@@ -66,7 +66,7 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
       <PageHeader title="Question bank" sub="Questions for mock tests. Answers stay in the database; students see them only after a test closes, if you allow it." />
       {full && <Section title="Edit question"><QuestionForm q={full} /></Section>}
       {full && !!kept?.length && <DetailsForm key={full.id} question record={editId} rows={kept} canEdit={!c.readOnly} />}
-      <Section title={`Questions (${rows.length}${rows.length === 300 ? "+" : ""})`} flush right={
+      <Section title="Questions" flush right={
         <form className="flex gap-2"><input name="topic" defaultValue={topic} placeholder="Topic" className={inputBase + " w-36"} /><button className={btnGhost}>Show</button></form>}>
         {rows.length ? (
           <Table head={[{ label: "Question" }, { label: "Topic" }, { label: "Type" }, { label: "Marks", right: true }, { label: "" }]}>

@@ -12,11 +12,11 @@ export function PhoneRow({ href, name, mark, small, end, below }: { href?: strin
   );
   return <li>{href ? <Link href={href} className="flex min-h-[66px] items-center gap-3 px-4 py-2.5 active:bg-[#f2f5ff]">{body}</Link> : <div className="flex min-h-[66px] items-center gap-3 px-4 py-2.5">{body}</div>}</li>;
 }
-/** A white block of rows, with a heading and how many. */
-export function PhoneGroup({ title, count, right, children }: { title?: string; count?: number; right?: React.ReactNode; children: React.ReactNode }) {
+/** A white block of rows with a heading. Never a count beside a title (owner, 30 Dec 2026). */
+export function PhoneGroup({ title, right, children }: { title?: string; right?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="edge overflow-hidden rounded-xl bg-white">
-      {title && <div className="flex items-center justify-between gap-3 px-4 pb-1 pt-3.5"><h2 className="text-[15.5px] font-semibold tracking-[-0.01em]">{title}{count !== undefined && <span className="ml-2 font-normal text-cx-muted">{count}</span>}</h2>{right}</div>}
+      {title && <div className="flex items-center justify-between gap-3 px-4 pb-1 pt-3.5"><h2 className="text-[15.5px] font-semibold tracking-[-0.01em]">{title}</h2>{right}</div>}
       <ul className="divide-y divide-cx-line">{children}</ul>
     </section>
   );

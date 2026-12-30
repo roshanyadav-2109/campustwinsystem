@@ -141,7 +141,7 @@ function Electives({ semesterId, mode, allottedAt }: { semesterId: number; mode:
         <Btn kind="primary" disabled={pending} onClick={() => run(() => confirmAllotment(semesterId, true))}>Confirm the allotment</Btn>
       </>)}
       <Said problem={problem} said={said} />
-      {left && left.count > 0 && <section><h3 className="mb-2 text-[16px] font-semibold">{left.count} still without a course</h3>
+      {left && left.count > 0 && <section><h3 className="mb-2 text-[16px] font-semibold">Still without a course</h3>
         <ul className="space-y-2">{left.rows.map((u) => <li key={`${u.student_id}-${u.group}`} className="rounded-[8px] bg-panel px-4 py-3"><b className="font-semibold">{u.name} {u.admission_no}</b><p>{u.group}: {u.ranked ? "every ranked course is full or needs a prerequisite" : "did not rank"}</p></li>)}</ul>
         {left.count > left.rows.length && <p className="mt-2">The first {left.rows.length} are shown.</p>}</section>}
     </div>

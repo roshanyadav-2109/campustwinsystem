@@ -1,11 +1,11 @@
+import { Face, Who } from "@/components/who";
 import Link from "next/link";
 import { requireApprover } from "@/lib/context";
 import { isEditor } from "@/lib/editor";
 import { employmentLabel, STATUS_LABEL, fmtDate } from "@/lib/format";
 import { STAFF_CATEGORIES, label } from "@/lib/people";
-import { PageHeader, Section, Empty, Table, td, inputBase, btnPrimary, btnGhost, btnQuiet, linkCls, Status } from "@/components/ui";
+import { PageHeader, Section, Empty, Table, td, tdHide, inputBase, btnPrimary, btnGhost, btnQuiet, linkCls, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { Avatar } from "@/components/people/avatar";
 import { Filters } from "@/components/filters";
 import { Icon } from "@/components/icons";
 import { onPhone } from "@/phone/on-phone";
@@ -79,7 +79,7 @@ export default async function Employees({ searchParams }: { searchParams: Promis
           <p className="font-medium text-cx-text">{waiting.data.length} PAN or bank change{waiting.data.length === 1 ? "" : "s"} waiting for you</p>
           <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
             {waiting.data.map((w) => (
-              <li key={w.id}><Link href={`/employees/${w.employee_id}?tab=statutory`} className={linkCls}>{w.employee?.full_name}{w.employee?.code ? ` (${w.employee.code})` : ""}</Link></li>
+              <li key={w.id}><Who id={w.employee_id} name={w.employee?.full_name ?? "Staff member"} href={`/employees/${w.employee_id}?tab=statutory`} size={28} /></li>
             ))}
           </ul>
         </div>
@@ -147,21 +147,22 @@ export default async function Employees({ searchParams }: { searchParams: Promis
         <section className="edge rounded-xl"><Empty pic="people" action={!filtered && canEdit && <Link href="/employees/new" className={btnPrimary}>Add staff</Link>}>{filtered ? "Nobody matches" : "No staff yet"}</Empty></section>
       ) : await onPhone() ? (
         <PhoneGroup>
-          {rows.map((e) => <PhoneRow key={e.id} href={`/employees/${e.id}`} mark={<Avatar id={e.id} name={e.full_name} has={!!e.photo_key} size={42} />} name={e.full_name}
+          {rows.map((e) => <PhoneRow key={e.id} href={`/employees/${e.id}`} mark={<Face id={e.id} size={42} />} name={e.full_name}
             small={<span>{(e.designation_id && desigName.get(e.designation_id)) || (e.department_id && deptName.get(e.department_id)) || e.code}</span>} end={e.status !== "active" ? tag(e.status) : undefined} />)}
         </PhoneGroup>
       ) : (
       <Section flush>
-          <Table head={[{ label: "Name" }, { label: "Department" }, ...(locs.data?.length ? [{ label: "Location" }] : []), { label: "Category" }, { label: "Type" }, { label: "Joined" }, { label: "Status" }]}>
+          <Table head={[{ label: "Name" }, { label: "ID no.", hide: true }, { label: "Department" }, ...(locs.data?.length ? [{ label: "Location" }] : []), { label: "Category" }, { label: "Type" }, { label: "Joined" }, { label: "Status" }]}>
             {rows.map((e) => (
               <tr key={e.id}>
                 <td className={td}>
                   <Link href={`/employees/${e.id}`} className="group/st flex min-w-0 items-center gap-3">
-                    <Avatar id={e.id} name={e.full_name} has={!!e.photo_key} size={36} />
+                    <Face id={e.id} size={36} />
                     <span className="min-w-0"><span className="block truncate text-[13.5px] font-medium group-hover/st:text-cx-link">{e.full_name}</span>
-                      <span className="block truncate text-[12.5px] text-cx-muted">{e.code}{e.designation_id ? `, ${desigName.get(e.designation_id)}` : ""}{e.email && !e.user_id ? ", no login yet" : ""}</span></span>
+                      <span className="block truncate text-[12.5px] text-cx-muted">{[e.designation_id && desigName.get(e.designation_id), e.email && !e.user_id && "No login yet"].filter(Boolean).join(", ")}</span></span>
                   </Link>
                 </td>
+                <td className={tdHide}>{e.code}</td>
                 <td className={td}>{e.department_id ? deptName.get(e.department_id) : ""}</td>
                 {!!locs.data?.length && <td className={td}>{e.location_id ? locName.get(e.location_id) : ""}</td>}
                 <td className={td}>{label(STAFF_CATEGORIES, e.staff_category)}</td>

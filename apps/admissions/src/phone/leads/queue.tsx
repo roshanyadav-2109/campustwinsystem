@@ -10,7 +10,7 @@ export function PhoneQueue({ rows, groups }: { rows: Q[]; groups: [string, strin
       {groups.map(([b, title]) => {
         const list = rows.filter((r) => r.bucket === b);
         return list.length > 0 && (
-          <PhoneGroup key={b} title={title} count={list.length}>
+          <PhoneGroup key={b} title={title}>
             {list.map((r) => (
               <li key={r.id} className="flex items-center pr-4">
                 <ul className="min-w-0 flex-1"><PhoneRow href={`/leads/${r.id}`} name={r.full_name} mark={<Letter name={r.full_name} size={42} />} small={<span className={b === "overdue" ? "font-medium text-cx-bad" : ""}>{b === "new" ? r.programme ?? "New enquiry" : when(r.next_follow_up_at)}</span>} /></ul>

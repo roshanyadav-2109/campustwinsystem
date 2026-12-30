@@ -59,7 +59,7 @@ export default async function Eresources({ searchParams }: { searchParams: Promi
               </Section>
             </div>
           )}
-          <Section flush title={`${rows.length} e-resource${rows.length === 1 ? "" : "s"}`} right={s.isHead && !editing ? <Link href="/library/eresources?new=1" className={btnPrimary}>Add an e-resource</Link> : undefined}>
+          <Section flush title="E-resources" right={s.isHead && !editing ? <Link href="/library/eresources?new=1" className={btnPrimary}>Add an e-resource</Link> : undefined}>
             {!rows.length ? <Empty>No e-resources yet. Add N-LIST, DELNET, NDLI or your own e-books and journals.</Empty> : (
               <Table head={[{ label: "Resource" }, { label: "Reached" }, { label: "Seen by" }, { label: "" }]}>
                 {rows.map((r) => (

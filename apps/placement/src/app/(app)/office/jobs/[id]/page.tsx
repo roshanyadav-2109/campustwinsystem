@@ -110,7 +110,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
         </Section>
       )}
 
-      <Section title={`Applications (${total})`} flush right={
+      <Section title="Applications" flush right={
         <form className="flex gap-2"><select name="status" defaultValue={st ?? ""} className={inputBase}><option value="">Every status</option>{Object.entries(APP_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select><button className={btnGhost}>Show</button></form>}>
         {rows.length ? (
           <ActionForm action={setAppStatus}>

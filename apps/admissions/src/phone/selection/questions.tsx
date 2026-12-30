@@ -8,7 +8,7 @@ export function PhoneQuestions<T extends Q>({ pools, list, kind, edit }: { pools
   return (
     <div className="space-y-4">
       {pools.map((p) => (
-        <PhoneGroup key={p} title={p} count={list.filter((q) => q.pool === p).length}>
+        <PhoneGroup key={p} title={p}>
           {list.filter((q) => q.pool === p).map((q) => (
             <li key={q.id} className="flex items-center gap-3 px-4 py-3">
               <div className="min-w-0 flex-1">

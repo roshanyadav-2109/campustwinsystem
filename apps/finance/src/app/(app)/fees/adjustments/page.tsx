@@ -1,8 +1,9 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { feeCtx } from "@/lib/fees";
 import { loose } from "@/lib/loose";
 import { amt, fmtDate } from "@/lib/format";
-import { PageHeader, Section, Table, td, Empty, linkCls } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, linkCls } from "@/components/ui";
 
 export const metadata = { title: "Refund or remove a fee" };
 const KIND: Record<string, string> = { waiver: "Fee removed", refund: "Refund of advance", deposit_refund: "Deposit returned", receipt_cancel: "Receipt cancelled" };
@@ -30,10 +31,10 @@ export default async function Adjustments() {
       <div className="mt-4">
         <Section title="Done" flush>
           {(done.data ?? []).length ? (
-            <Table head={[{ label: "Date" }, { label: "What" }, { label: "Student" }, { label: "Reason" }, { label: "Amount", right: true }]}>
+            <Table head={[{ label: "Date" }, { label: "What" }, { label: "Student" }, { label: "Admission no", hide: true }, { label: "Reason" }, { label: "Amount", right: true }]}>
               {(done.data as { id: number; kind: string; amount: number; reason: string; created_at: string; payer: { id: number; name: string; admission_no: string } }[]).map((a) => (
                 <tr key={a.id}><td className={td}>{fmtDate(a.created_at.slice(0, 10))}</td><td className={td}>{KIND[a.kind]}</td>
-                  <td className={td}><Link href={`/fees/payers/${a.payer.id}`} className={linkCls}>{a.payer.name}</Link> <span className="text-cx-faint">{a.payer.admission_no}</span></td><td className={td}>{a.reason}</td><td className={`${td} text-right tabular-nums`}>{amt(a.amount, true)}</td></tr>
+                  <td className={td}><Who id={a.payer.id} name={a.payer.name} href={`/fees/payers/${a.payer.id}`} /></td><td className={tdHide}>{a.payer.admission_no}</td><td className={td}>{a.reason}</td><td className={`${td} text-right tabular-nums`}>{amt(a.amount, true)}</td></tr>
               ))}
             </Table>
           ) : <Empty>Nothing yet.</Empty>}

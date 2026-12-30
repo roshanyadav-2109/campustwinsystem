@@ -1,10 +1,11 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { fmtDate } from "@/lib/format";
 import { PROMO_STATUS, PROMO_TONE } from "@/lib/recruit";
-import { PageHeader, Section, Empty, Status, Table, td, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
+import { PageHeader, Section, Empty, Status, Table, td, tdHide, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { openCase } from "./actions";
 
@@ -25,7 +26,8 @@ export default async function Promotion() {
   const cases = (data ?? []) as Case[];
   const ids = [...new Set(cases.map((c) => c.employee_id))];
   const { data: emps } = ids.length ? await db.from("employee").select("id, full_name, code").in("id", ids) : { data: [] };
-  const who = new Map<number, string>((emps ?? []).map((e: { id: number; full_name: string; code: string }) => [e.id, `${e.full_name} (${e.code})`]));
+  const who = new Map<number, string>((emps ?? []).map((e: { id: number; full_name: string; code: string }) => [e.id, e.full_name]));
+  const code = new Map<number, string>((emps ?? []).map((e: { id: number; code: string }) => [e.id, e.code]));
   let everyone: { id: number; full_name: string; code: string }[] = [];
   if (hr) everyone = (await db.from("employee").select("id, full_name, code").eq("org_id", ctx.org.id).neq("status", "left").order("full_name").limit(1500)).data ?? [];
 
@@ -37,10 +39,10 @@ export default async function Promotion() {
       <div className="space-y-4">
         <Section title={hr ? "All promotion files" : "My promotion files, and files I review"} flush>
           {cases.length ? (
-            <Table head={[{ label: "Person" }, { label: "Kind" }, { label: "Level" }, { label: "Status" }, { label: "" }]}>
+            <Table head={[{ label: "Person" }, { label: "ID no.", hide: true }, { label: "Kind" }, { label: "Level" }, { label: "Status" }, { label: "" }]}>
               {cases.map((c) => (
                 <tr key={c.id} className="border-t border-cx-line">
-                  <td className={td}>{who.get(c.employee_id) ?? "Staff member"}<p className="text-[12.5px] text-cx-muted">Opened {fmtDate(c.created_at.slice(0, 10))}</p></td>
+                  <td className={td}><Who id={c.employee_id} name={who.get(c.employee_id) ?? "Staff member"} small={`Opened ${fmtDate(c.created_at.slice(0, 10))}`} /></td><td className={tdHide}>{code.get(c.employee_id)}</td>
                   <td className={td}>{c.snapshot?.name}</td>
                   <td className={td}>{[c.from_level, c.to_level].filter(Boolean).join(" to ")}<p className="text-[12.5px] text-cx-muted">{c.years_in_level} years in the level</p></td>
                   <td className={td}><Status tone={PROMO_TONE[c.status]}>{PROMO_STATUS[c.status]}</Status></td>

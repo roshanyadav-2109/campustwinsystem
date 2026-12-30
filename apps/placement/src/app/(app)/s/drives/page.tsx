@@ -44,7 +44,7 @@ export default async function StudentDrives({ searchParams }: { searchParams: Pr
       {needApproved && !resumes.length && (
         <p role="status" className="rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text-2">You need an approved resume to apply. <Link href="/s/resume" className={linkCls}>Make or upload one</Link>.</p>
       )}
-      <Section title={`Open jobs (${list.length})`} flush right={hidden > 0 || showAll ? <Link href={showAll ? "?" : "?all=1"} className={linkCls}>{showAll ? "Only jobs I can apply to" : `Show ${hidden} more (not eligible)`}</Link> : undefined}>
+      <Section title="Open jobs" flush right={hidden > 0 || showAll ? <Link href={showAll ? "?" : "?all=1"} className={linkCls}>{showAll ? "Only jobs I can apply to" : `Show ${hidden} more (not eligible)`}</Link> : undefined}>
         {list.length ? (
           <ul className="divide-y divide-cx-line">
             {list.map((j) => (

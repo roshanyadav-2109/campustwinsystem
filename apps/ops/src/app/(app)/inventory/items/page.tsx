@@ -58,7 +58,7 @@ export default async function Items({ searchParams }: { searchParams: Promise<{ 
           </Section>
         </div>
       )}
-      <Section flush title={`${items.length} item${items.length === 1 ? "" : "s"}`}>
+      <Section flush title="Items">
         {!items.length ? <Empty>{q ? "Nothing matches." : <>No items in this store yet. {s.canAct && <a href="#add" className={`${btnPrimary} ml-2`}>Add an item</a>}</>}</Empty> : (
           <Table head={[{ label: "Item" }, { label: "Code" }, { label: "In stock", right: true }, { label: "Minimum", right: true }, { label: "" }]}>
             {items.map((i) => (

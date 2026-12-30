@@ -1,4 +1,5 @@
 "use client";
+import { Who } from "@/components/who";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { btnGhost, btnPrimary, inputCls } from "@/components/ui";
 import { useLive } from "@/lib/live";
@@ -23,7 +24,7 @@ type Conv = {
 type Person = { user: string; name: string; code: string; department: string | null };
 
 const KIND_LABEL: Record<string, string> = { direct: "Chat", group: "Group", team: "Team", announce: "Announcements", desk: "Ask HR", system: "Notices" };
-const STATUS_LABEL: Record<string, string> = { approved: "Approved", rejected: "Declined", cancelled: "Cancelled", paid: "Paid", pending: "Waiting", submitted: "Waiting", review: "Waiting for the second approval" };
+const STATUS_LABEL: Record<string, string> = { approved: "Approved", rejected: "Rejected", cancelled: "Cancelled", paid: "Paid", pending: "Waiting", submitted: "Waiting", review: "Waiting for the second approval" };
 const clock = (t: string) => new Date(t).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
 const dayOf = (t: string) => new Date(t).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 const short = (t: string | null) => {
@@ -196,7 +197,7 @@ function NewChat({ onPick, onGroup, onClose, err }: { onPick: (u: string) => voi
       <ul className="min-h-0 flex-1 overflow-y-auto">
         {p.list.map((x) => (
           <li key={x.user}><button onClick={() => onPick(x.user)} className="flex w-full flex-col border-b border-cx-line px-4 py-2 text-left hover:bg-cx-raised">
-            <span className="text-[13.5px] text-cx-text">{x.name}</span><span className="text-[12px] text-cx-muted">{x.code}{x.department ? `, ${x.department}` : ""}</span>
+            <Who id={x.code} name={x.name} small={x.department} /><span className="text-[12.5px] text-cx-text-2">{x.code}</span>
           </button></li>
         ))}
         {!p.list.length && <li className="px-4 py-3 text-[13px] text-cx-muted">No one found.</li>}
@@ -225,7 +226,7 @@ function NewGroup({ onDone, onClose }: { onDone: (id: number) => void; onClose: 
         {p.list.map((x) => {
           const on = chosen.some((c) => c.user === x.user);
           return <li key={x.user}><button onClick={() => setChosen(on ? chosen.filter((c) => c.user !== x.user) : [...chosen, x])} className="flex w-full justify-between border-b border-cx-line px-4 py-2 text-left text-[13.5px] hover:bg-cx-raised">
-            <span>{x.name} <span className="text-cx-muted">{x.code}</span></span><span className="text-cx-muted">{on ? "Added" : "Add"}</span></button></li>;
+            <Who id={x.code} name={x.name} size={28} /><span className="ml-auto mr-6 text-cx-text-2">{x.code}</span><span className="text-cx-muted">{on ? "Added" : "Add"}</span></button></li>;
         })}
       </ul>
     </div>

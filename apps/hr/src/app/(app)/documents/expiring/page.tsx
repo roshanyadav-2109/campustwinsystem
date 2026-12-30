@@ -1,8 +1,9 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { requireEditor } from "@/lib/editor";
 import { fmtDate, todayIST } from "@/lib/format";
 import { DOC_KINDS } from "@/lib/people";
-import { PageHeader, Section, Empty, Table, td, Status, linkCls, btnGhost, btnPrimary } from "@/components/ui";
+import { PageHeader, Section, Empty, Table, td, tdHide, Status, linkCls, btnGhost, btnPrimary } from "@/components/ui";
 
 export const metadata = { title: "Papers ending soon" };
 
@@ -29,12 +30,12 @@ export default async function ExpiringDocuments({ searchParams }: { searchParams
   const soon = rows.filter((r) => r.expires_on >= today);
 
   const table = (list: Row[]) => (
-    <Table head={[{ label: "Name" }, { label: "Document" }, { label: "Kind" }, { label: "Expires" }, { label: "" }]}>
+    <Table head={[{ label: "Name" }, { label: "ID no.", hide: true }, { label: "Document" }, { label: "Kind" }, { label: "Expires" }, { label: "" }]}>
       {list.map((r) => {
         const left = Math.round((Date.parse(r.expires_on + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86_400_000);
         return (
           <tr key={r.id}>
-            <td className={td}><Link href={`/employees/${r.employee_id}?tab=documents`} className={linkCls}>{r.employee?.full_name}</Link><div className="text-[12.5px] text-cx-muted">{r.employee?.code}</div></td>
+            <td className={td}><Who id={r.employee_id} name={r.employee?.full_name ?? "Staff member"} href={`/employees/${r.employee_id}?tab=documents`} /></td><td className={tdHide}>{r.employee?.code}</td>
             <td className={`${td} text-cx-text`}>{r.title || KIND.get(r.kind) || r.kind}</td>
             <td className={td}>{KIND.get(r.kind) ?? r.kind}</td>
             <td className={td}>{fmtDate(r.expires_on)} <Status tone={left < 0 ? "bad" : left <= 30 ? "warn" : "off"}>{left < 0 ? `${-left} days ago` : left === 0 ? "Today" : `in ${left} days`}</Status></td>

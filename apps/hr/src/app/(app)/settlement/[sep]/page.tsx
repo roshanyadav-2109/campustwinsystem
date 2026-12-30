@@ -32,7 +32,7 @@ export default async function Settlement({ params }: { params: Promise<{ sep: st
 
   return (
     <div className="max-w-[900px] space-y-5">
-      <PageHeader show title={`Final settlement: ${s.employee}`} sub={`${s.code}, last working day ${s.last_working_day ? fmtDate(s.last_working_day) : "not set"}`}>
+      <PageHeader face={s.code} title={`Final settlement: ${s.employee}`} sub={`ID no. ${s.code}, last working day ${s.last_working_day ? fmtDate(s.last_working_day) : "not set"}`}>
         <Link href={`/exits/${s.id}`} className="text-[13px] font-medium text-cx-link hover:underline">Their leaving record</Link>
         {f && <Link href={`/print/settlement/${f.id}`} className={btnGhost}>Print statement</Link>}
       </PageHeader>

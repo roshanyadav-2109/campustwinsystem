@@ -1,3 +1,4 @@
+import { Face } from "@/components/who";
 import Link from "next/link";
 import { feeCtx, MODES, campusCatalog, loanAllowed } from "@/lib/fees";
 import { loose } from "@/lib/loose";
@@ -13,6 +14,9 @@ import { collect } from "../actions";
 import { Remember, RequireWhen, ShowWhen } from "@/components/remember";
 
 export const metadata = { title: "Collect fees" };
+
+/** "Class 10" for a school class; a batch such as "BCOM Year 1" is said as it is. */
+const classSay = (k: string | null | undefined) => (k ? (/year|sem|batch/i.test(k) ? k : `Class ${k}`) : "");
 
 export default async function Collect({ searchParams }: { searchParams: Promise<{ q?: string; payer?: string; student?: string }> }) {
   const { db, org, books } = await feeCtx("collect");
@@ -77,8 +81,8 @@ export default async function Collect({ searchParams }: { searchParams: Promise<
         {q && (found.length ? (
           <ul className="grid gap-3 border-t border-cx-line pt-5 sm:grid-cols-2 xl:grid-cols-3">
             {found.map((f) => (
-              <li key={f.id}><Link href={`/fees/collect?payer=${f.id}`} className="edge group flex items-center gap-3 rounded-xl p-3 hover:border-cx-main hover:bg-cx-hover"><Letter name={f.name} size={44} />
-                <span className="min-w-0 flex-1"><span className="block truncate text-[14.5px] font-medium">{f.name}</span><span className="block truncate text-[13px] text-cx-text-2">{[f.class_key && `Class ${f.class_key}`, f.admission_no].filter(Boolean).join(", ")}</span></span><Icon name="chevron-right" size={16} className="text-cx-muted" /></Link></li>
+              <li key={f.id} className="min-w-0"><Link href={`/fees/collect?payer=${f.id}`} className="edge group flex items-center gap-3 rounded-xl p-3 hover:border-cx-main hover:bg-cx-hover"><Face id={f.id} size={44} />
+                <span className="min-w-0 flex-1"><span className="block text-[14.5px] font-medium leading-5">{f.name}</span><span className="block truncate text-[13px] text-cx-text-2">{classSay(f.class_key)}</span></span><span className="shrink-0 text-right text-[12.5px]"><span className="block text-cx-text-2">Admission no</span><span className="block tabular-nums">{f.admission_no}</span></span><Icon name="chevron-right" size={16} className="text-cx-muted" /></Link></li>
             ))}
           </ul>
         ) : <Empty>No student matches. Check the name or the admission number.</Empty>)}
@@ -94,8 +98,9 @@ export default async function Collect({ searchParams }: { searchParams: Promise<
         <div className="grid gap-3">
           <Section>
             <div className="flex flex-wrap items-center gap-4">
-              <Letter name={payer.name} size={60} />
-              <div className="min-w-0 flex-1"><p className="truncate text-[18px] font-semibold tracking-[-0.01em]">{payer.name}</p><p className="text-[13.5px] text-cx-text-2">{[payer.class_key && `Class ${payer.class_key}`, payer.admission_no].filter(Boolean).join(", ")}</p></div>
+              <Face id={payer.id} size={60} />
+              <div className="min-w-0 flex-1"><p className="truncate text-[18px] font-semibold tracking-[-0.01em]">{payer.name}</p><p className="text-[13.5px] text-cx-text-2">{classSay(payer.class_key)}</p></div>
+              <p className="text-[13.5px]"><span className="block text-cx-text-2">Admission no</span><span className="block tabular-nums">{payer.admission_no}</span></p>
               <Link href="/fees/collect" className={`${btnGhost} max-sm:w-full`}>Change student</Link>
             </div>
           </Section>

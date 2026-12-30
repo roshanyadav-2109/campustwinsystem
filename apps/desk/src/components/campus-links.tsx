@@ -50,7 +50,7 @@ export function CampusLinks({ data, base }: { data: CampusLinksData | null; base
               : " Your changes go to the main admin for approval."}
       </p>
       {reqs.length > 0 && (
-        <Section flush title={`Waiting for approval (${reqs.length})`}>
+        <Section flush title="Waiting for approval">
           <ul className="divide-y divide-cx-line">
             {reqs.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-[13.5px]">

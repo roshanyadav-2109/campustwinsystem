@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { Who } from "@/components/who";
 import { getCtx } from "@/lib/context";
 import { PageHeader, Section, Empty, inputBase, btnGhost, btnPrimary, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
@@ -36,7 +37,7 @@ export default async function StaffMatchingPage() {
               {offers.map((o) => (
                 <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
                   <span className="min-w-0">
-                    <span className="block text-[13.5px] font-medium text-cx-text">{o.name}{o.code ? <span className="ml-2 text-[12.5px] font-normal text-cx-muted">{o.code}</span> : null}</span>
+                    <span className="flex flex-wrap items-center gap-x-8 text-[13.5px]"><Who name={o.name} />{o.code && <span className="text-[13px] text-cx-text-2">ID no. {o.code}</span>}</span>
                     {o.detail && <span className="block text-[12.5px] text-cx-muted">{o.detail}</span>}
                   </span>
                   <span className="flex flex-wrap items-center gap-2">
@@ -62,7 +63,7 @@ export default async function StaffMatchingPage() {
               {linked.map((l) => (
                 <li key={l.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-2.5">
                   <span className="min-w-0">
-                    <span className="block text-[13.5px] text-cx-text">{l.name ?? l.code} <span className="text-cx-muted">{l.code}</span>{l.exited ? <span className="ml-2 text-[12.5px] text-cx-bad">left</span> : null}</span>
+                    <span className="flex flex-wrap items-center gap-x-8 text-[13.5px]"><Who id={l.employee_id} name={l.name ?? "Staff member"} /><span className="text-[13px] text-cx-text-2">ID no. {l.code}</span>{l.exited ? <span className="ml-2 text-[12.5px] text-cx-bad">left</span> : null}</span>
                     <span className="block text-[12.5px] text-cx-muted">CampusTwin: {l.staff_name}{l.campus ? `, ${l.campus}` : ""}, {BY[l.by] ?? l.by}</span>
                   </span>
                   <ActionForm action={staffAct}><input type="hidden" name="action" value="unpair" /><input type="hidden" name="link" value={l.id} /><Submit className={btnQuiet} pending="Unlinking">Unlink</Submit></ActionForm>

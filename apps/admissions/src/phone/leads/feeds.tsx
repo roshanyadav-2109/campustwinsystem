@@ -10,7 +10,7 @@ export function PhoneFeeds({ open, done }: { open: Open[]; done: Done[] }) {
   return (
     <div className="space-y-4">
       {open.length > 0 && (
-        <PhoneGroup title="To check" count={open.length}>
+        <PhoneGroup title="To check">
           {open.map((i) => (
             <li key={i.id}>
               <Panel title={i.name} label={`Check ${i.name}`} className="flex min-h-[66px] w-full items-center gap-3 px-4 py-2.5 text-left active:bg-[#f2f5ff]" button={<>

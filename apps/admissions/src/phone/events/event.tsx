@@ -8,7 +8,7 @@ export function PhoneEvent({ registered, came, missed, people, about }: { regist
       <PhoneStrip items={[{ label: "Registered", value: registered, colour: "#3b63ea", href: "#people" }, { label: "Came", value: came, colour: "#16a765", href: "#people" }, { label: "Did not come", value: missed, colour: "#fb4766", href: "#people" }]} />
       <div id="people">
         {people.length > 0 ? (
-          <PhoneGroup title="People" count={people.length}>
+          <PhoneGroup title="People">
             {people.map((p) => (
               <li key={p.id} className="flex items-center gap-1 pr-3">
                 <ul className="min-w-0 flex-1"><PhoneRow href={`/leads/${p.lead_id}`} name={p.name} small={<span>{p.small}</span>} below={p.state && <span className="mt-1 block">{p.state}</span>} /></ul>

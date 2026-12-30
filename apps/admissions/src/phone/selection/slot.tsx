@@ -11,7 +11,7 @@ export function PhoneSlot({ rows, capacity, kind, facts, controls }: { rows: Ros
         <div className="mb-2 flex items-center justify-between gap-3 text-[13px]"><Chip tone="info">{kind}</Chip><span className="text-cx-muted">Booked</span></div>
         <Meter value={rows.length} of={capacity} label={`${rows.length} of ${capacity} places booked`} />
       </section>
-      <PhoneGroup title="People" count={rows.length}>
+      <PhoneGroup title="People">
         {rows.length ? rows.map((r) => (
           <ActRow key={r.booking_id} name={r.full_name} small={<span>{r.my_total != null ? `My mark ${r.my_total}%` : r.app_no}</span>}
             end={r.panel_avg != null ? <><b className="text-[15px] tabular-nums">{r.panel_avg}%</b><span className="text-cx-muted">Panel</span></> : undefined}

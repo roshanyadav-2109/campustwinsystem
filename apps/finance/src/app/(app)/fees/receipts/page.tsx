@@ -1,10 +1,12 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { feeCtx, MODES, MODE_LABEL } from "@/lib/fees";
 import { loose } from "@/lib/loose";
 import { amt, rs, fmtDate, todayIST } from "@/lib/format";
 import { GatewayDetailButton, type GwPayment } from "@/components/gateway-payment";
 import { Pic } from "@/components/pic";
-import { Person } from "@/components/people";
+import { onPhone } from "@/phone/on-phone";
+import { PhoneFeeReceipts } from "@/phone/fee-receipts";
 import { MODE_PIC, MODE_SHORT } from "@/lib/mode-pic";
 import { PageHeader, Section, Table, Chip, td, tdHide, Empty, inputBase, btnGhost, linkCls } from "@/components/ui";
 
@@ -20,11 +22,12 @@ export default async function Receipts({ searchParams }: { searchParams: Promise
   const from = ok(sp.from) && sp.from! <= to ? sp.from! : to;
   const mode = MODES.some(([v]) => v === sp.mode) ? sp.mode! : "";
   const page = Math.max(1, Number(sp.page) || 1);
-  let q = loose(db).from("fee_receipt").select("id, number, receipt_date, amount, mode, status, reference, payer:payer!fee_receipt_org_id_payer_id_fkey(name, admission_no)", { count: "exact" })
+  let q = loose(db).from("fee_receipt").select("id, number, receipt_date, amount, mode, status, reference, payer:payer!fee_receipt_org_id_payer_id_fkey(id, name, admission_no)", { count: "exact" })
     .eq("org_id", org.id).gte("receipt_date", from).lte("receipt_date", to).order("id", { ascending: false }).range((page - 1) * PAGE, page * PAGE - 1);
   if (mode) q = q.eq("mode", mode);
+  const phone = await onPhone();
   const { data, count } = await q;
-  const rows = (data ?? []) as { id: number; number: string; receipt_date: string; amount: number; mode: string; status: string; reference: string | null; payer: { name: string; admission_no: string } }[];
+  const rows = (data ?? []) as { id: number; number: string; receipt_date: string; amount: number; mode: string; status: string; reference: string | null; payer: { id: number; name: string; admission_no: string } }[];
   // 1073: receipts made by importing past gateway payments keep everything the gateway told (row security: fee staff)
   const { data: gw } = rows.length ? await loose(db).from("gateway_payment")
     .select("receipt_id, payment_id, order_id, amount, paid_at, method, payer_name, payer_email, payer_phone, fee, detail, raw").eq("org_id", org.id).in("receipt_id", rows.map((r) => r.id)) : { data: [] };
@@ -42,12 +45,12 @@ export default async function Receipts({ searchParams }: { searchParams: Promise
           <button className={btnGhost}>Show</button>
         </form>
       </PageHeader>
-      <Section flush>
+      {rows.length && phone ? <PhoneFeeReceipts rows={rows} paid={paid} /> : <Section flush>
         {rows.length ? (
-          <Table head={[{ label: "Student" }, { label: "Paid by" }, { label: "Receipt", hide: true }, { label: "Date", hide: true }, { label: "Amount", right: true }]}>
+          <Table head={[{ label: "Student" }, { label: "Admission no", hide: true }, { label: "Paid by" }, { label: "Receipt", hide: true }, { label: "Date", hide: true }, { label: "Amount", right: true }]}>
             {rows.map((r) => (
               <tr key={r.id}>
-                <td className={td}><Person name={r.payer.name} small={r.payer.admission_no} href={`/print/receipt/${r.id}`} /></td>
+                <td className={td}><Who id={r.payer.id} name={r.payer.name} href={`/print/receipt/${r.id}`} /></td><td className={tdHide}>{r.payer.admission_no}</td>
                 <td className={td}><span className="flex items-center gap-2.5"><Pic name={MODE_PIC[r.mode] ?? "money"} size={30} /><span className="min-w-0"><span className="block">{MODE_SHORT[r.mode] ?? MODE_LABEL[r.mode]}</span>{r.reference && <span className="block max-w-[200px] truncate text-[12.5px] text-cx-muted">{r.reference}</span>}{paid.has(r.id) && <GatewayDetailButton p={paid.get(r.id)!} />}</span></span></td>
                 <td className={tdHide}><Link href={`/print/receipt/${r.id}`} className={linkCls}>{r.number}</Link>{r.status !== "posted" && <span className="ml-2"><Chip tone="bad">{r.status}</Chip></span>}</td>
                 <td className={tdHide}>{fmtDate(r.receipt_date)}</td>
@@ -56,7 +59,7 @@ export default async function Receipts({ searchParams }: { searchParams: Promise
             ))}
           </Table>
         ) : <Empty pic="receipt">No receipts on these dates</Empty>}
-      </Section>
+      </Section>}
       <p className="mt-3 flex items-center gap-3 text-[13px] text-cx-muted">
         <span>Page total, cancelled left out: {amt(total)}</span>
         {page > 1 && <Link href={link(page - 1)} className={linkCls}>Previous</Link>}

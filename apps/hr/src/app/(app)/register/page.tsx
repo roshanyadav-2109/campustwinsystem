@@ -1,8 +1,9 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { requireApprover } from "@/lib/context";
 import { todayIST, addDays, fmtShort, fmtTime } from "@/lib/format";
 import { DAY_STATUS_LABEL as ATTENDANCE_LABEL, fmtMinutes } from "@/lib/time";
-import { PageHeader, Section, Empty, Table, td, inputBase, btnGhost, btnPrimary, Kpi, kpiStrip } from "@/components/ui";
+import { PageHeader, Section, Empty, Table, td, tdHide, inputBase, btnGhost, btnPrimary, Kpi, kpiStrip } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { markAttendance, markRestPresent } from "../actions";
 import { AutoSubmit } from "@/components/auto-submit";
@@ -47,11 +48,11 @@ export default async function Register({ searchParams }: { searchParams: Promise
         </form>
       </PageHeader>
 
-      <div className={kpiStrip}>
-        <Kpi label="Staff" value={list.length} />
-        <Kpi label="Present" value={present} />
-        <Kpi label="On leave" value={onLeave.size} />
-        <Kpi label="Not marked" value={notMarked} />
+      <div className={`${kpiStrip} max-sm:!grid-cols-2`}>
+        <Kpi label="Staff" value={list.length} pic="people" />
+        <Kpi label="Present" value={present} pic="in" />
+        <Kpi label="On leave" value={onLeave.size} pic="leave" />
+        <Kpi label="Not marked" value={notMarked} pic="clock" />
       </div>
 
       {nobodyExpected && (
@@ -63,7 +64,7 @@ export default async function Register({ searchParams }: { searchParams: Promise
       {isAdmin && notMarked > 0 && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-cx-line bg-cx-card px-5 py-3">
           <p className="text-[13.5px] text-cx-text-2">
-            {notMarked} not marked.
+            Some staff are not marked yet.
           </p>
           <ActionForm action={markRestPresent}>
             <input type="hidden" name="day" value={day} />
@@ -74,7 +75,7 @@ export default async function Register({ searchParams }: { searchParams: Promise
 
       <Section flush>
         {list.length ? (
-          <Table head={[{ label: "Name" }, { label: "Status" }, { label: "In" }, { label: "Out" }, ...(isAdmin ? [{ label: "Mark" }] : [])]}>
+          <Table head={[{ label: "Name" }, { label: "ID no.", hide: true }, { label: "Status" }, { label: "In", hide: true }, { label: "Out", hide: true }, ...(isAdmin ? [{ label: "Mark" }] : [])]}>
             {list.map((p) => {
               const m = mark.get(p.id);
               const pl = planOf.get(p.id);
@@ -82,10 +83,10 @@ export default async function Register({ searchParams }: { searchParams: Promise
                 : pl?.plan === "holiday" ? "Holiday" : pl?.plan === "week_off" ? "Week-off" : "Not marked";
               return (
                 <tr key={p.id}>
-                  <td className={td}><span className="font-medium text-cx-text">{p.full_name}</span> <span className="text-cx-faint">{p.code}</span></td>
+                  <td className={td}><Who id={p.id} name={p.full_name} /></td><td className={tdHide}>{p.code}</td>
                   <td className={td}>{status}{m?.source === "self" && <span className="text-cx-faint">, self</span>}{m && m.late_minutes > 0 && <span className="text-cx-faint">, late {fmtMinutes(m.late_minutes)}</span>}</td>
-                  <td className={`${td} tabular-nums`}>{fmtTime(m?.check_in)}</td>
-                  <td className={`${td} tabular-nums`}>{fmtTime(m?.check_out)}</td>
+                  <td className={`${tdHide} tabular-nums`}>{fmtTime(m?.check_in)}</td>
+                  <td className={`${tdHide} tabular-nums`}>{fmtTime(m?.check_out)}</td>
                   {isAdmin && (
                     <td className={td}>
                       <ActionForm action={markAttendance} className="flex min-h-9 items-center gap-2">

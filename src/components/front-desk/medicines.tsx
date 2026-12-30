@@ -53,7 +53,7 @@ export function MedicineDesk({ due, active }: { due: DueDose[]; active: Medicine
     <div className="space-y-4">
       <Note m={msg} />
       <Card>
-        <CardHeader title={`Today's doses (${due.filter((d) => !d.status).length} to give)`} />
+        <CardHeader title="Today's doses" />
         <CardBody className="p-0">
           {due.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No medicines today.</p> : (
             <table className="w-full text-[13px]"><tbody>{due.map((d) => { const k = `${d.medicine_id}|${d.due_at}`; return (

@@ -1,8 +1,9 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { feeCtx } from "@/lib/fees";
 import { loose } from "@/lib/loose";
 import { fmtDate, inr } from "@/lib/format";
-import { PageHeader, Section, Empty, Table, td, btnGhost, inputCls, linkCls } from "@/components/ui";
+import { PageHeader, Section, Empty, Table, td, tdHide, btnGhost, inputCls, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { PartsForm } from "./parts-form";
 import { endOwnDates } from "./actions";
@@ -36,17 +37,17 @@ export default async function OwnDates({ searchParams }: { searchParams: Promise
           </form>
         )}
         {picked ? (
-          <Section title={`${picked.name} (${picked.admission_no}), ${picked.title}`}>
+          <Section title={<Who id={picked.admission_no} name={picked.name} small={picked.title} size={40} />}>
             <b className="mb-3 block text-[23px] font-bold leading-8 tracking-[-0.02em] tabular-nums">{inr(picked.open)}<span className="ml-1.5 text-[13px] font-normal tracking-normal text-cx-text-2">owed</span></b>
             <PartsForm key={`${picked.source}:${picked.ref}`} source={picked.source} refId={picked.ref} owed={picked.open} today={today} />
           </Section>
         ) : q.length >= 2 && may && (
           <Section flush>
             {dues.length ? (
-              <Table head={[{ label: "Student" }, { label: "Due" }, { label: "Due by" }, { label: "Owed" }, { label: "" }]}>
+              <Table head={[{ label: "Student" }, { label: "Admission no", hide: true }, { label: "Due" }, { label: "Due by" }, { label: "Owed" }, { label: "" }]}>
                 {dues.map((d) => (
                   <tr key={`${d.source}:${d.ref}`}>
-                    <td className={td}><span className="font-medium text-cx-text">{d.name}</span><span className="block text-[12.5px] text-cx-muted">{d.admission_no}</span></td>
+                    <td className={td}><Who id={d.admission_no} name={d.name} /></td><td className={tdHide}>{d.admission_no}</td>
                     <td className={td}>{d.title}</td>
                     <td className={td}>{fmtDate(d.due_date)}</td>
                     <td className={`${td} tabular-nums`}>{inr(d.open)}</td>
@@ -59,10 +60,10 @@ export default async function OwnDates({ searchParams }: { searchParams: Promise
         )}
         {plans.length ? (
           <Section title="In use" flush>
-            <Table head={[{ label: "Student" }, { label: "Due" }, { label: "Dates" }, { label: "Reason" }, { label: "Approved by" }, { label: "" }]}>
+            <Table head={[{ label: "Student" }, { label: "Admission no", hide: true }, { label: "Due" }, { label: "Dates" }, { label: "Reason" }, { label: "Approved by" }, { label: "" }]}>
               {plans.map((p) => (
                 <tr key={p.id}>
-                  <td className={td}><span className="font-medium text-cx-text">{p.name}</span><span className="block text-[12.5px] text-cx-muted">{p.admission_no}</span></td>
+                  <td className={td}><Who id={p.admission_no} name={p.name} /></td><td className={tdHide}>{p.admission_no}</td>
                   <td className={td}>{p.title}<span className="block text-[12.5px] text-cx-muted">{inr(p.left)} left of {inr(p.owed)}</span></td>
                   <td className={td}>{p.parts.map((x) => <span key={x.date} className="block tabular-nums">{fmtDate(x.date)} {inr(x.amount)}{x.paid >= x.amount ? " paid" : x.paid > 0 ? `, ${inr(x.paid)} paid` : ""}</span>)}</td>
                   <td className={td}>{p.reason}</td>

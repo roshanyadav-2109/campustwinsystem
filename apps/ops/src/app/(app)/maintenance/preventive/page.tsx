@@ -39,7 +39,7 @@ export default async function Preventive({ searchParams }: { searchParams: Promi
         {headZones.length > 0 && <ActionForm action={runPmNow}><Submit className={btnGhost} pending="Working">Make due work orders now</Submit></ActionForm>}
       </PageHeader>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <Section flush title={`${rows.length} schedule${rows.length === 1 ? "" : "s"}`}>
+        <Section flush title="Schedules">
           {rows.length ? (
             <Table head={[{ label: "Job" }, { label: "How often" }, { label: "Next due" }, { label: "Who" }, { label: "" }]}>
               {rows.map((r) => (

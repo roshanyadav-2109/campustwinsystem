@@ -1,9 +1,10 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { feeCtx } from "@/lib/fees";
 import { loose } from "@/lib/loose";
 import { amt } from "@/lib/format";
 import { ORDER_STATUS, PROVIDER_LABEL } from "@/lib/gateways";
-import { PageHeader, Section, Table, td, Empty, Status, inputCls, btnGhost, btnPrimary, linkCls } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, Status, inputCls, btnGhost, btnPrimary, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { resolveOrder, retryOrder } from "../online-actions";
 
@@ -30,8 +31,8 @@ export default async function OnlinePayments() {
   const attention = (att.data ?? []) as Order[], orders = (all.data ?? []) as Order[];
   const canAct = ctx.caps.setup && !ctx.readOnly;
   const who = (o: Order) => o.kind === "application"
-    ? <>{o.applicant_name ?? o.payer_name ?? "Applicant"} <span className="text-cx-faint">application fee</span></>
-    : <><Link href={`/fees/payers/${o.payer_id}`} className={linkCls}>{o.payer?.name ?? o.payer_name ?? "Payer"}</Link> <span className="whitespace-nowrap text-cx-faint">{o.payer?.admission_no}</span></>;
+    ? <Who name={o.applicant_name ?? o.payer_name ?? "Applicant"} small="Application fee" />
+    : <Who id={o.payer_id} name={o.payer?.name ?? o.payer_name ?? "Payer"} href={`/fees/payers/${o.payer_id}`} />;
   const receiptOf = (o: Order) => o.receipt_id
     ? <Link href={`/print/receipt/${o.receipt_id}`} className={`${linkCls} whitespace-nowrap`}>{o.receipt?.number}</Link>
     : o.applicant_receipt_id ? <span className="whitespace-nowrap">{o.public_id.toUpperCase()}</span> : null;
@@ -44,10 +45,10 @@ export default async function OnlinePayments() {
       {attention.length > 0 && (
         <div className="mb-4">
           <Section title="Needs checking" flush>
-            <Table head={[{ label: "Paid by" }, { label: "Amount", right: true }, { label: "What happened" }, { label: "" }]}>
+            <Table head={[{ label: "Paid by" }, { label: "Admission no", hide: true }, { label: "Amount", right: true }, { label: "What happened" }, { label: "" }]}>
               {attention.map((o) => (
                 <tr key={o.id}>
-                  <td className={td}>{who(o)}<span className="block text-[12px] text-cx-faint">{when(o.created_at)}</span></td>
+                  <td className={td}>{who(o)}<span className="block text-[12px] text-cx-faint">{when(o.created_at)}</span></td><td className={tdHide}>{o.payer?.admission_no}</td>
                   <td className={`${td} text-right tabular-nums`}>{amt(o.amount)}{Number(o.refund_due) > 0 && <span className="block text-[12px] text-cx-bad">refund due {amt(o.refund_due)}</span>}</td>
                   <td className={td}>{o.failure_reason ?? "Check this payment"}</td>
                   <td className={`${td} text-right`}>
@@ -72,11 +73,11 @@ export default async function OnlinePayments() {
 
       <Section title="Latest payments" flush>
         {orders.length ? (
-          <Table head={[{ label: "When" }, { label: "Paid by" }, { label: "Amount", right: true }, { label: "Status" }, { label: "Receipt" }, { label: "Online payment" }]}>
+          <Table head={[{ label: "When" }, { label: "Paid by" }, { label: "Admission no", hide: true }, { label: "Amount", right: true }, { label: "Status" }, { label: "Receipt" }, { label: "Online payment" }]}>
             {orders.map((o) => (
               <tr key={o.id}>
                 <td className={`${td} whitespace-nowrap`}>{when(o.created_at)}</td>
-                <td className={td}>{who(o)}</td>
+                <td className={td}>{who(o)}</td><td className={tdHide}>{o.payer?.admission_no}</td>
                 <td className={`${td} text-right tabular-nums`}>{amt(o.amount)}{Number(o.refunded_amount) > 0 && <span className="block text-[12px] text-cx-muted">refunded {amt(o.refunded_amount)}</span>}</td>
                 <td className={td}><Status tone={TONE[o.status] ?? "off"}>{ORDER_STATUS[o.status] ?? o.status}</Status></td>
                 <td className={td}>{receiptOf(o)}</td>

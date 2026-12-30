@@ -1,8 +1,9 @@
+import { Who } from "@/components/who";
 import { redirect } from "next/navigation";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { fmtDate, todayIST } from "@/lib/format";
-import { PageHeader, Section, Empty, Kpi, kpiStrip, Status, Table, td, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
+import { PageHeader, Section, Empty, Kpi, kpiStrip, Status, Table, td, tdHide, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { decide, recommend } from "./actions";
 
@@ -39,7 +40,7 @@ export default async function Probation() {
               {due.map((d) => (
                 <li key={d.employee_id} className="rounded-[4px] border border-cx-line bg-cx-card px-5 py-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-[14px] font-medium text-cx-text">{d.name} <span className="font-normal text-cx-muted">({d.code})</span></p>
+                    <span className="flex flex-wrap items-center gap-x-8 gap-y-2"><Who id={d.employee_id} name={d.name} size={36} /><span className="text-[13px] text-cx-text-2">ID no. {d.code}</span></span>
                     <Status tone={d.days_left < 0 ? "bad" : d.days_left <= 14 ? "warn" : "off"}>Ends {fmtDate(d.probation_end)}</Status>
                   </div>
                   <p className="mt-1 text-[13px] text-cx-muted">Joined {d.joined ? fmtDate(d.joined) : "-"}{hr ? `, head: ${d.head ?? "not set"}` : ""}</p>
@@ -84,10 +85,10 @@ export default async function Probation() {
 
         {hr && decided.length > 0 && (
           <Section title="Decided" flush>
-            <Table head={[{ label: "Person" }, { label: "Trial over" }, { label: "Head said" }, { label: "Decision" }]}>
+            <Table head={[{ label: "Person" }, { label: "ID no.", hide: true }, { label: "Trial over" }, { label: "Head said" }, { label: "Decision" }]}>
               {decided.map((x) => (
                 <tr key={`${x.code}-${x.probation_end}`} className="border-t border-cx-line">
-                  <td className={td}>{x.name} <span className="text-cx-muted">({x.code})</span></td>
+                  <td className={td}><Who id={x.code} name={x.name} /></td><td className={tdHide}>{x.code}</td>
                   <td className={td}>{fmtDate(x.probation_end)}</td>
                   <td className={td}>{x.recommendation ? REC[x.recommendation] : "-"}</td>
                   <td className={td}>{DECISION[x.decision]}, {fmtDate(x.decided_at.slice(0, 10))}</td>

@@ -1,3 +1,4 @@
+import { Who } from "@/components/who";
 import { getItCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { coreService } from "@/lib/auth/service";
@@ -32,7 +33,7 @@ export default async function SignInHelp() {
               const s = state.get(r.user_id);
               return (
                 <tr key={r.user_id}>
-                  <td className={td}><span className="text-cx-text">{r.name}</span><span className="block text-[12.5px] text-cx-muted">{r.email}</span></td>
+                  <td className={td}><Who name={r.name} small={r.email} /></td>
                   <td className={td}>{r.roles.length ? r.roles.map(roleLabel).join(", ") : "No role"}</td>
                   <td className={td}>{when(r.last_sign_in)}</td>
                   <td className={td}>

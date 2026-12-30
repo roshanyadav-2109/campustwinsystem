@@ -1,3 +1,4 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { feeCtx } from "@/lib/fees";
@@ -48,7 +49,7 @@ export default async function Review() {
                 <tr key={r.id}>
                   <td className={td}>{when(r.paid_at)}</td>
                   <td className={td}>{PROVIDER_LABEL[b.provider] ?? b.provider}{b.mode === "test" ? " (test mode)" : ""}<br /><GatewayDetailButton p={r} label="Details" /></td>
-                  <td className={td}>{r.payer_name ?? ""}<br /><span className="text-[12.5px] text-cx-muted">{[r.payer_phone, r.payer_email].filter(Boolean).join(", ")}</span></td>
+                  <td className={td}><Who id={r.match_payer_id} name={r.payer_name ?? "No name"} small={[r.payer_phone, r.payer_email].filter(Boolean).join(", ")} /></td>
                   <td className={`${td} text-right tabular-nums`}>{amt(r.amount)}</td>
                   <td className={td}>{r.error ?? (who ? `${r.match_note}: ${who.name}` : "No student matches")}</td>
                   <td className={td}>

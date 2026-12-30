@@ -162,7 +162,7 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
         </div>
       )}
 
-      <Section flush title={`${total} title${total === 1 ? "" : "s"}`}>
+      <Section flush title="Titles">
         {!books.length ? <Empty>{q ? "Nothing matches." : <>No books at this branch yet. {s.canAct && <a href="#add" className={`${btnPrimary} ml-2`}>Add a book</a>}</>}</Empty> : (
           <Table head={[{ label: "Title" }, { label: "Accession" }, { label: "Shelf" }, { label: "Copies", right: true }, { label: "Out", right: true }, { label: "Free", right: true }, { label: "Tagged", right: true }]}>
             {books.map((b) => (

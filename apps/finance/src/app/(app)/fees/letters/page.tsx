@@ -1,8 +1,9 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { feeCtx, feeEdition } from "@/lib/fees";
 import { loose } from "@/lib/loose";
 import { fmtDate } from "@/lib/format";
-import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, linkCls } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { addLetter, issueLetter, declineLetter } from "../extras-actions";
 
@@ -31,16 +32,16 @@ export default async function Letters({ searchParams }: { searchParams: Promise<
   ]);
   const waiting = (pend.data ?? []) as Req[], dealt = (done.data ?? []) as Req[];
   const payerId = /^\d+$/.test(sp.payer ?? "") ? sp.payer : "";
-  const who = (r: Req) => <><Link href={`/fees/payers/${r.payer_id}`} className={linkCls}>{r.payer?.name ?? "Student"}</Link> <span className="text-cx-faint">{r.payer?.admission_no}</span></>;
+  const who = (r: Req) => <Who id={r.payer_id} name={r.payer?.name ?? "Student"} href={`/fees/payers/${r.payer_id}`} />;
   return (
     <div>
       <PageHeader title="Fee letters" sub="For education loans, visas, scholarships and employers" />
       <Section title="Waiting" flush>
         {waiting.length ? (
-          <Table head={[{ label: "Student" }, { label: "For" }, { label: "Asked" }, { label: "" }]}>
+          <Table head={[{ label: "Student" }, { label: "Admission no", hide: true }, { label: "For" }, { label: "Asked" }, { label: "" }]}>
             {waiting.map((r) => (
               <tr key={r.id}>
-                <td className={td}>{who(r)}</td>
+                <td className={td}>{who(r)}</td><td className={tdHide}>{r.payer?.admission_no}</td>
                 <td className={td}>{PURPOSE[r.purpose] ?? r.purpose}{r.addressed_to ? `, to ${r.addressed_to}` : ""}{r.note ? <span className="block text-[12.5px] text-cx-muted">{r.note}</span> : null}</td>
                 <td className={td}>{fmtDate(r.created_at.slice(0, 10))}{r.by_family ? `, by ${r.requested_name ?? "the family"}` : ", by the office"}</td>
                 <td className={`${td} text-right`}>
@@ -65,11 +66,11 @@ export default async function Letters({ searchParams }: { searchParams: Promise<
       <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Section title="Issued and declined" flush>
           {dealt.length ? (
-            <Table head={[{ label: "Letter" }, { label: "Student" }, { label: "For" }, { label: "On" }]}>
+            <Table head={[{ label: "Letter" }, { label: "Student" }, { label: "Admission no", hide: true }, { label: "For" }, { label: "On" }]}>
               {dealt.map((r) => (
                 <tr key={r.id}>
                   <td className={td}>{r.status === "issued" ? <Link href={`/print/fee-letter/${r.id}`} className={linkCls}>{r.letter_no}</Link> : <span className="text-cx-muted">Declined{r.office_note ? `: ${r.office_note}` : ""}</span>}</td>
-                  <td className={td}>{who(r)}</td>
+                  <td className={td}>{who(r)}</td><td className={tdHide}>{r.payer?.admission_no}</td>
                   <td className={td}>{PURPOSE[r.purpose] ?? r.purpose}{r.addressed_to ? `, to ${r.addressed_to}` : ""}</td>
                   <td className={td}>{r.decided_at ? fmtDate(r.decided_at.slice(0, 10)) : ""}</td>
                 </tr>

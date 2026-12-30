@@ -32,7 +32,7 @@ export default async function Approvals() {
   return (
     <>
       <PageHeader title="Bookings" sub="The person is told your decision in CampusTwin." />
-      <Section flush title={`${list.length} waiting`}>
+      <Section flush title="Waiting">
         {list.length ? (
           <ul>
             {list.map((r) => {

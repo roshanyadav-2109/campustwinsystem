@@ -43,7 +43,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ s
   return (
     <div className="space-y-4">
       <PageHeader title="Jobs and internships" />
-      <Section title={`Jobs (${total})`} flush right={
+      <Section title="Jobs" flush right={
         <form className="flex flex-wrap gap-2">
           <select name="status" defaultValue={status ?? ""} className={inputBase}><option value="">Any status</option>{Object.entries(JOB_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
           <select name="kind" defaultValue={kind ?? ""} className={inputBase}><option value="">Any kind</option>{Object.entries(JOB_KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>

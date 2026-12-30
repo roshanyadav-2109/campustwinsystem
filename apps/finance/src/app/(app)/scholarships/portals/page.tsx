@@ -1,7 +1,8 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { scholarCtx, loadPortals, CATEGORY, type PortalWindow } from "@/lib/scholarships";
 import { fmtDate } from "@/lib/format";
-import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnGhost, linkCls, Status } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, inputCls, labelCls, btnPrimary, btnGhost, linkCls, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { savePortal } from "../actions";
 
@@ -51,9 +52,9 @@ export default async function Portals({ searchParams }: { searchParams: Promise<
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <Section title={`To verify: ${cur.schemeName}`} desc={cur.verifyBy ? `The institute verifies by ${fmtDate(cur.verifyBy)}. Mark each verified under Government.` : "Mark each verified under Government."} flush>
             {desk.toVerify.length ? (
-              <Table head={[{ label: "Student" }, { label: "Application id" }, { label: "Given" }]}>
+              <Table head={[{ label: "Student" }, { label: "Admission no", hide: true }, { label: "Application id" }, { label: "Given" }]}>
                 {desk.toVerify.map((g) => (
-                  <tr key={g.id}><td className={td}><Link href={`/scholarships/government?edit=${g.id}`} className={linkCls}>{g.name}</Link><span className="block text-[12px] text-cx-faint">{g.admissionNo}</span></td>
+                  <tr key={g.id}><td className={td}><Who id={g.admissionNo} name={g.name} href={`/scholarships/government?edit=${g.id}`} /></td><td className={tdHide}>{g.admissionNo}</td>
                     <td className={td}>{g.portalAppId}</td><td className={td}>{g.byFamily ? "By the student" : "By the office"}, {fmtDate(g.since.slice(0, 10))}</td></tr>
                 ))}
               </Table>
@@ -61,8 +62,8 @@ export default async function Portals({ searchParams }: { searchParams: Promise<
           </Section>
           <Section title="Can get it, not applied" desc="They are reminded in CampusTwin 14, 7, 3 and 1 days before the last date, and on the day." flush>
             {desk.notApplied.length ? (
-              <Table head={[{ label: "Student" }, { label: "Phone" }]}>
-                {desk.notApplied.map((x) => <tr key={x.studentId}><td className={td}><span className="font-medium text-cx-text">{x.name}</span><span className="block text-[12px] text-cx-faint">{x.admissionNo}</span></td><td className={td}>{x.phone ?? ""}</td></tr>)}
+              <Table head={[{ label: "Student" }, { label: "Admission no", hide: true }, { label: "Phone" }]}>
+                {desk.notApplied.map((x) => <tr key={x.studentId}><td className={td}><Who id={x.admissionNo} name={x.name} /></td><td className={tdHide}>{x.admissionNo}</td><td className={td}>{x.phone ?? ""}</td></tr>)}
               </Table>
             ) : <Empty>Everyone eligible has applied.</Empty>}
           </Section>

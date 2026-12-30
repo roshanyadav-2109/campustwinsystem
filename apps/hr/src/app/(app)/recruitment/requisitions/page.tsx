@@ -51,7 +51,7 @@ export default async function Requisitions() {
                         <input type="hidden" name="id" value={r.id} />
                         <input name="note" placeholder="Note (optional)" maxLength={500} className="w-36 rounded-md border border-cx-line-strong bg-cx-card px-2 py-1 text-[13px]" aria-label="Note" />
                         <button name="decision" value="approve" className={btnPrimary}>Approve</button>
-                        <button name="decision" value="reject" className={btnGhost}>Decline</button>
+                        <button name="decision" value="reject" className={btnGhost}>Reject</button>
                       </ActionForm>
                     )}
                     {r.status === "pending" && (hr || r.requested_by === ctx.userId) && (

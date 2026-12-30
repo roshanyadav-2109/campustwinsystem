@@ -1,7 +1,8 @@
+import { Who } from "@/components/who";
 import { scholarCtx, loadDesk, type Application } from "@/lib/scholarships";
 import { loose } from "@/lib/loose";
 import { todayIST, amt, fmtDate } from "@/lib/format";
-import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, inputCls, labelCls, btnPrimary } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { RequireWhen } from "@/components/remember";
 import { disburse } from "../actions";
@@ -53,14 +54,15 @@ export default async function Payouts() {
             <ul className="divide-y divide-cx-line">
               {shown.map((a, i) => (
                 <li key={a.id} className="px-5 py-4">
-                  <p className="mb-2 text-[14px]"><span className="font-medium text-cx-text">{a.name}</span> <span className="text-cx-faint">{a.admissionNo}</span>, {a.schemeName}: awarded {amt(a.awarded)}, paid {amt(a.paid)}, left {amt((a.awarded ?? 0) - a.paid)}</p>
+                  <div className="mb-2"><Who id={a.payerId ?? a.admissionNo} name={a.name} size={36} /></div>
+                  <p className="mb-2 text-[14px]">{a.admissionNo && `Admission no ${a.admissionNo}. `}{a.schemeName}: awarded {amt(a.awarded)}, paid {amt(a.paid)}, left {amt((a.awarded ?? 0) - a.paid)}</p>
                   <Pay a={a} left={Math.round(((a.awarded ?? 0) - a.paid) * 100) / 100} bills={(billLists[i].data ?? []) as Bill[]} accounts={accounts} booksOn={ctx.booksOn} />
                 </li>
               ))}
             </ul>
           ) : (
-            <Table head={[{ label: "Student" }, { label: "Scholarship" }, { label: "Awarded", right: true }, { label: "Paid", right: true }]}>
-              {due.map((a) => <tr key={a.id}><td className={td}>{a.name}</td><td className={td}>{a.schemeName}</td><td className={`${td} text-right tabular-nums`}>{amt(a.awarded)}</td><td className={`${td} text-right tabular-nums`}>{amt(a.paid)}</td></tr>)}
+            <Table head={[{ label: "Student" }, { label: "Admission no", hide: true }, { label: "Scholarship" }, { label: "Awarded", right: true }, { label: "Paid", right: true }]}>
+              {due.map((a) => <tr key={a.id}><td className={td}><Who id={a.payerId ?? a.admissionNo} name={a.name} /></td><td className={tdHide}>{a.admissionNo}</td><td className={td}>{a.schemeName}</td><td className={`${td} text-right tabular-nums`}>{amt(a.awarded)}</td><td className={`${td} text-right tabular-nums`}>{amt(a.paid)}</td></tr>)}
             </Table>
           )
         ) : <Empty>Nothing to pay.</Empty>}

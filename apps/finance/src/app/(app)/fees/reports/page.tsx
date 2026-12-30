@@ -1,8 +1,9 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { feeCtx, MODE_LABEL, campusCatalog, classWord, sectionWord } from "@/lib/fees";
 import { loose } from "@/lib/loose";
 import { amt, fmtDate, fyOf, todayIST } from "@/lib/format";
-import { PageHeader, Section, Table, td, Empty, inputBase, btnGhost, linkCls } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, inputBase, btnGhost, linkCls } from "@/components/ui";
 
 export const metadata = { title: "Fee reports" };
 
@@ -91,8 +92,8 @@ export default async function FeeReports({ searchParams }: { searchParams: Promi
     const { data } = await l.rpc("fee_concessions", { p_org: org.id, p_from: from, p_to: to });
     const rows = (data ?? []) as { payer_id: number; admission_no: string; name: string; class_key: string | null; category: string | null; gross: number; concession: number; waived: number }[];
     body = rows.length ? (
-      <Table head={[{ label: "Student" }, { label: "Class" }, { label: "Category" }, { label: "Gross", right: true }, { label: "Discount", right: true }, { label: "Removed", right: true }]}>
-        {rows.map((r) => <tr key={r.payer_id}><td className={td}><Link href={`/fees/payers/${r.payer_id}`} className={linkCls}>{r.name}</Link> <span className="text-cx-faint">{r.admission_no}</span></td><td className={td}>{r.class_key}</td><td className={td}>{r.category}</td><td className={R}>{amt(r.gross)}</td><td className={R}>{amt(r.concession, true)}</td><td className={R}>{amt(r.waived, true)}</td></tr>)}
+      <Table head={[{ label: "Student" }, { label: "Admission no", hide: true }, { label: "Class" }, { label: "Category" }, { label: "Gross", right: true }, { label: "Discount", right: true }, { label: "Removed", right: true }]}>
+        {rows.map((r) => <tr key={r.payer_id}><td className={td}><Who id={r.payer_id} name={r.name} href={`/fees/payers/${r.payer_id}`} /></td><td className={tdHide}>{r.admission_no}</td><td className={td}>{r.class_key}</td><td className={td}>{r.category}</td><td className={R}>{amt(r.gross)}</td><td className={R}>{amt(r.concession, true)}</td><td className={R}>{amt(r.waived, true)}</td></tr>)}
       </Table>
     ) : <Empty>No discounts or fees removed in this range.</Empty>;
   } else {

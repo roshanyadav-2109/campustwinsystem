@@ -238,7 +238,7 @@ export default async function Home() {
         </Section>
       </div>
 
-      <Section title="Latest entries" flush right={<>{drafted && <Link href={drafted.href} className={btnGhost}>{drafted.n} draft{drafted.n === 1 ? "" : "s"} to post</Link>}<Link href="/reports" className={linkCls}>View all</Link></>}>
+      <Section title="Latest entries" flush right={<>{drafted && <Link href={drafted.href} className={btnGhost}>Drafts to post</Link>}<Link href="/reports" className={linkCls}>View all</Link></>}>
         {entries.length ? (
           <Table head={[{ label: "Entry" }, { label: "With" }, { label: "Date", hide: true }, { label: "Amount", right: true }]}>
             {entries.map((v) => (

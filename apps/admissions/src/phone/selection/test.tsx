@@ -12,7 +12,7 @@ export function PhoneTest<R extends Result>(p: { testId: number; marking: N; res
   return (
     <div className="space-y-4">
       {p.marking}
-      <PhoneGroup title="Results" count={p.results.length}>
+      <PhoneGroup title="Results">
         {p.results.length ? p.results.map((r) => (
           <ActRow key={r.attempt_id} name={r.full_name} small={p.state(r)} below={r.max_score ? <Bar value={p.score(r)} of={Number(r.max_score)} /> : undefined} under={p.actions(r)} />
         )) : <li><Empty>Nobody has taken this test yet</Empty></li>}

@@ -7,7 +7,7 @@ const show = (v: unknown, type: string) => (v == null ? "" : type === "n" ? Numb
 export function PhoneResult({ r, export: out }: { r: Result; export: React.ReactNode }) {
   const [first, ...rest] = r.columns;
   return (
-    <PhoneGroup title={`${r.rows.length.toLocaleString("en-IN")} row${r.rows.length === 1 ? "" : "s"}`} right={out}>
+    <PhoneGroup title="Rows" right={out}>
       {r.rows.length ? r.rows.slice(0, 300).map((row, i) => (
         <li key={i} className="px-4 py-3">
           <p className="truncate text-[14.5px] font-semibold">{show(row[first.key], first.type)}</p>

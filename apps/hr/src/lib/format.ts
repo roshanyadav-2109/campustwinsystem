@@ -48,7 +48,7 @@ export const ATTENDANCE_LABEL: Record<string, string> = {
   present: "Present", absent: "Absent", half_day: "Half day", on_leave: "On leave", holiday: "Holiday",
 };
 export const LEAVE_STATUS_LABEL: Record<string, string> = {
-  pending: "Waiting for approval", approved: "Approved", rejected: "Declined", cancelled: "Cancelled",
+  pending: "Waiting for approval", approved: "Approved", rejected: "Rejected", cancelled: "Cancelled",
 };
 
 // Database errors arrive as text; show the readable part, never internals.

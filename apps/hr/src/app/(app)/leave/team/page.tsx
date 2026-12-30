@@ -1,3 +1,4 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { getCtx } from "@/lib/context";
 import { todayIST } from "@/lib/format";
@@ -29,7 +30,7 @@ export default async function TeamCalendar({ searchParams }: { searchParams: Pro
 
   return (
     <div>
-      <PageHeader title="Team leave" sub={monthLabel(m1)}>
+      <PageHeader title="Team leave">
         <Link href={`/leave/team?month=${shiftMonth(m1, -1).slice(0, 7)}`} className={btnGhost}>Earlier</Link>
         <span className="px-1 text-[14px] font-medium">{monthLabel(m1)}</span>
         <Link href={`/leave/team?month=${shiftMonth(m1, 1).slice(0, 7)}`} className={btnGhost}>Later</Link>
@@ -62,7 +63,7 @@ export default async function TeamCalendar({ searchParams }: { searchParams: Pro
               <tbody className="divide-y divide-cx-line">
                 {shown.map((p) => (
                   <tr key={p.id}>
-                    <th scope="row" className="sticky left-0 z-10 bg-cx-card px-3 py-1.5 text-left font-normal text-cx-text"><span className="block max-w-[200px] truncate">{p.full_name}</span></th>
+                    <th scope="row" className="sticky left-0 z-10 bg-cx-card px-3 py-1.5 text-left font-normal text-cx-text"><Who id={p.id} name={p.full_name} size={26} /></th>
                     {days.map((d) => {
                       const c = cell.get(`${p.id}|${d}`);
                       return (

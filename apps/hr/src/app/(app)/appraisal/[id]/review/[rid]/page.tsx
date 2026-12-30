@@ -36,7 +36,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className="max-w-[820px]">
-      <PageHeader show title={e?.full_name ?? "Staff member"} sub={`${c.name}, ${CYCLE_LABEL[c.stage]}`}>
+      <PageHeader face={e?.id ?? null} title={e?.full_name ?? "Staff member"} sub={`${c.name}, ${CYCLE_LABEL[c.stage]}`}>
         <Link href="/appraisal" className={btnGhost}>Back</Link>
       </PageHeader>
       <div className="space-y-4">

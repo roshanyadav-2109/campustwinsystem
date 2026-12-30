@@ -49,7 +49,7 @@ export default async function Questions() {
       </PageHeader>
       {phone ? <PhoneQuestions pools={pools} list={list} kind={KIND} edit={edit} /> : <div className="space-y-4">
         {pools.length ? pools.map((p) => (
-          <Section key={p} title={p} right={<Chip tone="info">{list.filter((q) => q.pool === p && q.is_active).length} in use</Chip>} flush>
+          <Section key={p} title={p} flush>
             <ul className="divide-y divide-cx-line">
               {list.filter((q) => q.pool === p).map((q) => (
                 <li key={q.id} className="flex items-center gap-3 px-5 py-3">

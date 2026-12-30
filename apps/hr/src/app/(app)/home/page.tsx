@@ -131,7 +131,7 @@ async function SetupChecklist() {
   ];
   if (steps.every((s) => s.done)) return null;
   return (
-    <Section title="Set up HR" right={<span className="text-cx-text-2">{steps.filter((s) => s.done).length} of {steps.length} done</span>} flush>
+    <Section title="Set up HR" flush>
       <ol className="divide-y divide-cx-line">
         {steps.map((s) => (
           <li key={s.label} className="flex items-center justify-between gap-3 px-5 py-3 text-[14px]">

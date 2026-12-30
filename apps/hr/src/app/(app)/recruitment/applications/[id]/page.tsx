@@ -1,3 +1,4 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCtx } from "@/lib/context";
@@ -74,7 +75,7 @@ export default async function Application({ params }: { params: Promise<{ id: st
 
   return (
     <div>
-      <PageHeader show title={ap?.full_name ?? "Candidate"} sub={<>{op?.title}, <Status tone={STAGE_TONE[a.stage] ?? "off"}>{STAGE_LABEL[a.stage]}</Status></>}>
+      <PageHeader face={null} title={ap?.full_name ?? "Candidate"} sub={<>{op?.title}, <Status tone={STAGE_TONE[a.stage] ?? "off"}>{STAGE_LABEL[a.stage]}</Status></>}>
         {isHr && <Link href={`/recruitment/openings/${a.opening_id}`} className={btnGhost}>The post</Link>}
       </PageHeader>
 
@@ -113,7 +114,7 @@ export default async function Application({ params }: { params: Promise<{ id: st
                       <ul className="mt-2 space-y-1">
                         {rows.map((p) => (
                           <li key={p.employee_id} className="text-[13px] text-cx-text-2">
-                            <span className="font-medium text-cx-text">{isHr ? who.get(p.employee_id) ?? "Panel member" : "You"}</span>
+                            <Who id={p.employee_id} name={isHr ? who.get(p.employee_id) ?? "Panel member" : "You"} size={28} />
                             {p.submitted_at ? <>: {p.score}/10, {REC_LABEL[p.recommendation ?? ""] ?? ""}{p.comments ? `. ${p.comments}` : ""}</> : ": not scored yet"}
                           </li>
                         ))}

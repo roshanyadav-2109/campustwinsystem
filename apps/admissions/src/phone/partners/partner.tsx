@@ -10,7 +10,7 @@ export function PhonePartner({ students, applied, admitted, earned, rows, about 
       <div className="edge flex items-baseline justify-between rounded-xl bg-white px-4 py-3.5"><span className="text-[13.5px] text-cx-text-2">Earned, paid through Finance</span><b className="text-[20px] font-semibold tabular-nums">{earned}</b></div>
       <div id="statement">
         {rows.length > 0 ? (
-          <PhoneGroup title="Students" count={rows.length}>
+          <PhoneGroup title="Students">
             {rows.map((r) => <PhoneRow key={r.key} name={r.name} small={<span>{r.small}</span>} end={<><StageChip stage={r.stage}>{r.stageName}</StageChip>{r.commission && <b className="font-semibold tabular-nums">{r.commission}</b>}</>} />)}
           </PhoneGroup>
         ) : <p className="edge rounded-xl bg-white px-4 py-8 text-center text-[13.5px] text-cx-text-2">No students from this partner yet</p>}

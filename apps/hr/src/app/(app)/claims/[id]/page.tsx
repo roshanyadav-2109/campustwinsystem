@@ -33,7 +33,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
 
   return (
     <div className="max-w-[900px] space-y-5">
-      <PageHeader show title={c.purpose} sub={`Claim #${c.id}${c.own ? "" : `, ${c.employee} (${c.code})`}`}>
+      <PageHeader show title={c.purpose} sub={`Claim #${c.id}${c.own ? "" : `, ${c.employee}`}`}>
         <Link href="/claims" className="text-[13px] font-medium text-cx-link hover:underline">All claims</Link>
       </PageHeader>
 
@@ -71,7 +71,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
             <div><label htmlFor="note" className={labelCls}>Note (needed to decline)</label><input id="note" name="note" required maxLength={500} className={inputCls} /></div>
             <div className="flex gap-2">
               <button name="approve" value="1" formNoValidate className={btnPrimary}>Approve</button>
-              <button name="approve" value="0" className={btnDanger}>Decline</button>
+              <button name="approve" value="0" className={btnDanger}>Reject</button>
             </div>
           </ActionForm>
         </Section>

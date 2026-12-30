@@ -1,10 +1,11 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { inr, monthLabel } from "@/lib/payroll";
 import { LOAN_STATUS } from "@/lib/flow";
-import { PageHeader, Section, Empty, Status, Table, td, inputCls, labelCls, btnPrimary, linkCls } from "@/components/ui";
+import { PageHeader, Section, Empty, Status, Table, td, tdHide, inputCls, labelCls, btnPrimary, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { requestLoan } from "./actions";
 
@@ -16,10 +17,10 @@ const tone = (s: string): "ok" | "warn" | "bad" | "off" => (s === "active" ? "ok
 
 function LoanTable({ rows, who }: { rows: Row[]; who: boolean }) {
   return (
-    <Table head={[...(who ? [{ label: "Person" }] : []), { label: "Loan" }, { label: "Amount", right: true }, { label: "Monthly cut", right: true }, { label: "Still to pay", right: true }, { label: "Status" }]}>
+    <Table head={[...(who ? [{ label: "Person" }, { label: "ID no.", hide: true }] : []), { label: "Loan" }, { label: "Amount", right: true }, { label: "Monthly cut", right: true }, { label: "Still to pay", right: true }, { label: "Status" }]}>
       {rows.map((l) => (
         <tr key={l.id}>
-          {who && <td className={td}>{l.employee} <span className="text-cx-faint">{l.code}</span></td>}
+          {who && <><td className={td}><Who id={l.code} name={l.employee ?? "Staff member"} /></td><td className={tdHide}>{l.code}</td></>}
           <td className={td}><Link href={`/loans/${l.id}`} className={linkCls}>{l.kind === "advance" ? "Salary advance" : "Loan"} #{l.id}</Link>
             <p className="text-[12px] text-cx-faint">{l.tenure} instalments{l.kind === "loan" ? ` at ${l.annual_rate}%` : ""}{l.start_month ? ` from ${monthLabel(l.start_month)}` : ""}</p></td>
           <td className={`${td} text-right tabular-nums`}>{inr(l.principal)}</td>

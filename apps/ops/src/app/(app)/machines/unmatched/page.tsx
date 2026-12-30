@@ -33,7 +33,7 @@ export default async function Unmatched({ searchParams }: { searchParams: Promis
       <PageHeader title="Unmatched punches" sub={`A machine sent a user ID that is not a student's ${id} here and not in the code list. Link it and its punches of the last 7 days count.`} />
       <SectionTabs items={MACHINE_TABS} at="/machines/unmatched" qs="" />
 
-      <Section flush title={`${rows.length} code${rows.length === 1 ? "" : "s"} waiting`}>
+      <Section flush title="Codes waiting">
         {rows.length ? (
           <Table head={[{ label: "Machine code" }, { label: "Machine" }, { label: "Punches", right: true }, { label: "Last punch" }, { label: "Link to student" }]}>
             {rows.map((u) => (

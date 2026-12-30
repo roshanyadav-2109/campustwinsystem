@@ -1,3 +1,4 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
@@ -17,7 +18,7 @@ function ClaimTable({ rows, who }: { rows: ClaimRow[]; who: boolean }) {
     <Table head={[...(who ? [{ label: "Person" }] : []), { label: "Claim" }, { label: "Total", right: true }, { label: "Status" }]}>
       {rows.map((c) => (
         <tr key={c.id}>
-          {who && <td className={td}>{c.employee}</td>}
+          {who && <td className={td}><Who id={c.code} name={c.employee ?? "Staff member"} /></td>}
           <td className={td}><Link href={`/claims/${c.id}`} className={linkCls}>{c.purpose}</Link><p className="text-[12px] text-cx-faint">#{c.id}, {fmtDate(c.created_at.slice(0, 10))}</p></td>
           <td className={`${td} text-right tabular-nums`}>{inr(c.total)}</td>
           <td className={td}><Status tone={claimTone(c.status)}>{CLAIM_STATUS[c.status] ?? c.status}{c.pay_state ? `, ${PAY_STATE[c.pay_state] ?? c.pay_state}` : ""}</Status></td>
@@ -64,7 +65,7 @@ export default async function Claims() {
                 {pick.map((c) => (
                   <tr key={c.id}>
                     <td className={td}><input type="checkbox" name="id" value={c.id} aria-label={`Add claim ${c.id}`} /></td>
-                    <td className={td}>{c.employee}</td>
+                    <td className={td}><Who id={c.code} name={c.employee ?? "Staff member"} /></td>
                     <td className={td}><Link href={`/claims/${c.id}`} className={linkCls}>{c.purpose}</Link></td>
                     <td className={`${td} text-right tabular-nums`}>{inr(c.total)}</td>
                   </tr>

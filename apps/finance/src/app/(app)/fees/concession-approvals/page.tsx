@@ -1,8 +1,9 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { feeCtx } from "@/lib/fees";
 import { loose } from "@/lib/loose";
 import { fmtDate, todayIST } from "@/lib/format";
-import { PageHeader, Section, Table, td, Empty, inputBase, btnGhost, linkCls } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, inputBase, btnGhost, linkCls } from "@/components/ui";
 import { isoFromNow } from "@/lib/clock";
 
 export const metadata = { title: "Approve discounts" };
@@ -22,7 +23,7 @@ export default async function ConcessionApprovals({ searchParams }: { searchPara
   const rows = (data ?? []) as Row[];
   return (
     <div>
-      <PageHeader title="Approve discounts" sub={`${rows.length} concessions between ${fmtDate(from)} and ${fmtDate(to)}`}>
+      <PageHeader title="Approve discounts" sub={`${fmtDate(from)} to ${fmtDate(to)}`}>
         <Link href="/fees/rules" className={btnGhost}>Discount rules</Link>
       </PageHeader>
       <form className="mb-3 flex flex-wrap items-center gap-2">
@@ -32,10 +33,10 @@ export default async function ConcessionApprovals({ searchParams }: { searchPara
       </form>
       <Section flush>
         {rows.length ? (
-          <Table head={[{ label: "Asked" }, { label: "Student" }, { label: "Discount" }, { label: "State" }, { label: "Approval" }, { label: "Asked by" }, { label: "Decided by" }, { label: "Note" }]}>
+          <Table head={[{ label: "Asked" }, { label: "Student" }, { label: "Admission no", hide: true }, { label: "Discount" }, { label: "State" }, { label: "Approval" }, { label: "Asked by" }, { label: "Decided by" }, { label: "Note" }]}>
             {rows.map((r, i) => (
               <tr key={i}><td className={td}>{fmtDate(r.asked_on)}</td>
-                <td className={td}><Link href={`/fees/payers/${r.payer_id}`} className={linkCls}>{r.payer}</Link> <span className="text-cx-faint">{r.class_key}</span></td>
+                <td className={td}><Who id={r.payer_id} name={r.payer} small={r.class_key} href={`/fees/payers/${r.payer_id}`} /></td><td className={tdHide}>{r.admission_no}</td>
                 <td className={td}>{r.rule} {r.pct != null ? `(${Number(r.pct)}%)` : r.flat != null ? `(${Number(r.flat)} per instalment)` : ""}</td>
                 <td className={td}>{r.state}</td><td className={td}>{STATUS[r.approval_status] ?? r.approval_status}</td>
                 <td className={td}>{r.asked_by}</td><td className={td}>{r.decided_by ? `${r.decided_by}${r.decided_on ? `, ${fmtDate(r.decided_on)}` : ""}` : ""}</td><td className={td}>{r.reason}</td></tr>

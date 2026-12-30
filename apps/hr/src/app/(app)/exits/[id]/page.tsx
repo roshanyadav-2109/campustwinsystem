@@ -53,7 +53,7 @@ export default async function SeparationPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="max-w-[1000px] space-y-5">
-      <PageHeader show title={`${s.employee}`} sub={`${sepKindLabel(s.kind)}, ${s.code}${s.department ? `, ${s.department}` : ""}`}>
+      <PageHeader face={s.code} title={s.employee} sub={`${sepKindLabel(s.kind)}, ID no. ${s.code}${s.department ? `, ${s.department}` : ""}`}>
         <Link href="/exits" className="text-[13px] font-medium text-cx-link hover:underline">Everyone leaving</Link>
         {s.status === "completed" && payroll && <Link href={`/settlement/${s.id}`} className={btnGhost}>Final payment: {FF_STATUS[s.ff_status ?? "not_started"]}</Link>}
       </PageHeader>

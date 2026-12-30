@@ -1,7 +1,8 @@
+import { Who } from "@/components/who";
 import { requireOwnerOrHead } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { directoryOn, providerConfig } from "@/lib/directory-config";
-import { Section, Table, td, Empty, btnGhost, btnPrimary, btnQuiet, linkCls } from "@/components/ui";
+import { Section, Table, td, tdHide, Empty, btnGhost, btnPrimary, btnQuiet, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { previewSync, applySync, disconnectDirectory, clearCheck } from "./actions";
 
@@ -60,10 +61,10 @@ export default async function DirectorySync({ searchParams }: { searchParams: Pr
       {run && (
         <Section title="Preview" desc={`Made ${when(run.created_at)}. Nothing has changed yet. ${sum.update ?? 0} to update, ${sum.new ?? 0} new, ${sum.check ?? 0} to check, ${sum.same ?? 0} already the same.`}>
           {rows.length === 0 ? <Empty>Everything already matches.</Empty> : (
-            <Table head={[{ label: "Person" }, { label: "What would happen" }, { label: "Details" }]}>
+            <Table head={[{ label: "Person" }, { label: "ID no.", hide: true }, { label: "What would happen" }, { label: "Details" }]}>
               {rows.map((r) => (
                 <tr key={r.ext_id + r.action}>
-                  <td className={td}>{r.name ?? r.email}<div className="text-[12px] text-cx-muted">{r.email}{r.code ? `, ${r.code}` : ""}</div></td>
+                  <td className={td}><Who id={r.code} name={r.name ?? r.email} small={r.email} /></td><td className={tdHide}>{r.code}</td>
                   <td className={td}>{r.action === "new" ? "New person" : r.action === "update" ? "Update" : r.action === "check" ? "Check" : "Skip (not in the list)"}</td>
                   <td className={td}>
                     {r.action === "check" ? r.reason : Object.entries(r.changes ?? {}).map(([k, v]) => <div key={k}>{k === "manager" ? "manager" : k}: {k === "manager" ? String((v as { email?: string }).email ?? "") : `${show(v.from)} to ${show(v.to)}`}</div>)}
@@ -87,10 +88,10 @@ export default async function DirectorySync({ searchParams }: { searchParams: Pr
 
       <Section title="People to check" desc="They are suspended or missing there. Nothing was changed here. If they have left, record it in Leaving.">
         {checkIds.length === 0 ? <Empty>No one is marked.</Empty> : (
-          <Table head={[{ label: "Person" }, { label: "Why" }, { label: "" }]}>
+          <Table head={[{ label: "Person" }, { label: "ID no.", hide: true }, { label: "Why" }, { label: "" }]}>
             {checkIds.map((l) => (
               <tr key={l.employee_id}>
-                <td className={td}><a className={linkCls} href={`/employees/${l.employee_id}`}>{emp.get(l.employee_id)?.full_name ?? "Staff member"}</a> <span className="text-[12px] text-cx-muted">{emp.get(l.employee_id)?.code}</span></td>
+                <td className={td}><Who id={l.employee_id} name={emp.get(l.employee_id)?.full_name ?? "Staff member"} href={`/employees/${l.employee_id}`} /></td><td className={tdHide}>{emp.get(l.employee_id)?.code}</td>
                 <td className={td}>{l.check_reason}</td>
                 <td className={td + " text-right"}><ActionForm action={clearCheck}><input type="hidden" name="employee" value={l.employee_id} /><Submit className={btnQuiet}>Mark as checked</Submit></ActionForm></td>
               </tr>

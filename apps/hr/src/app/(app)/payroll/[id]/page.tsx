@@ -1,8 +1,9 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loose } from "@/lib/loose";
 import { requirePayOrOwner, canManagePay, inr, monthLabel, periodLabel, money, FREQ, RUN_STATUS, withCampusTotals, type CampusTotals } from "@/lib/payroll";
-import { PageHeader, Section, Table, td, Empty, Kpi, Chip, kpiStrip, inputCls, labelCls, btnGhost, btnPrimary, btnDanger } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, Kpi, Chip, kpiStrip, inputCls, labelCls, btnGhost, btnPrimary, btnDanger } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { Icon } from "@/components/icons";
 import { onPhone } from "@/phone/on-phone";
@@ -86,10 +87,10 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   const payslips = detail && (phone && rows.length ? <PhonePayslips rows={rows} /> : (
         <Section title="Payslips" flush>
           {rows.length ? (
-            <Table head={[{ label: "Person" }, { label: "Paid days", right: true }, { label: "Unpaid days", right: true }, { label: "Before cuts", right: true }, { label: "Money cut", right: true }, { label: "Take-home pay", right: true }, { label: "" }]}>
+            <Table head={[{ label: "Person" }, { label: "ID no.", hide: true }, { label: "Paid days", right: true }, { label: "Unpaid days", right: true }, { label: "Before cuts", right: true }, { label: "Money cut", right: true }, { label: "Take-home pay", right: true }, { label: "" }]}>
               {rows.map((s) => (
                 <tr key={s.payslip_id}>
-                  <td className={td}>{s.full_name} <span className="text-cx-faint">{s.code}</span>{s.held && <> <Chip tone="warn">On hold</Chip></>}</td>
+                  <td className={td}><Who id={s.code} name={s.full_name}>{s.held && <Chip tone="warn">On hold</Chip>}</Who></td><td className={tdHide}>{s.code}</td>
                   <td className={`${td} text-right tabular-nums`}>{s.paid_days}</td>
                   <td className={`${td} text-right tabular-nums`}>{s.lop_days}</td>
                   <td className={`${td} text-right tabular-nums`}>{inr(s.gross)}</td>
@@ -161,10 +162,10 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
 
       {outside.length > 0 && (
         <Section title="Paid by you, outside the bank file" desc="Pay these people yourself." flush>
-          <Table head={[{ label: "Code" }, { label: "Name" }, { label: "Rate", right: true }, { label: "Take-home pay", right: true }, { label: "In rupees", right: true }]}>
+          <Table head={[{ label: "Name" }, { label: "ID no.", hide: true }, { label: "Rate", right: true }, { label: "Take-home pay", right: true }, { label: "In rupees", right: true }]}>
             {outside.map((o) => (
               <tr key={o.code}>
-                <td className={td}>{o.code}</td><td className={td}>{o.name}</td>
+                <td className={td}><Who id={o.code} name={o.name} /></td><td className={tdHide}>{o.code}</td>
                 <td className={`${td} text-right tabular-nums`}>{inr(o.fx_rate)}</td>
                 <td className={`${td} text-right tabular-nums`}>{money(o.currency, o.net_fx)}</td>
                 <td className={`${td} text-right tabular-nums`}>{inr(o.net_inr)}</td>
@@ -247,7 +248,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                 <details className="group rounded-lg bg-[#fff0df] px-4 py-3">
                   <summary className="flex cursor-pointer list-none items-center gap-3 text-[14px] text-cx-text [&::-webkit-details-marker]:hidden"><b className="flex-1 font-semibold">{bank.skipped.length} {bank.skipped.length === 1 ? "person" : "people"} left out</b><Icon name="chevron-right" size={15} className="transition-transform group-open:rotate-90" /></summary>
                   <ul className="mt-2 space-y-1 text-cx-text">
-                    {bank.skipped.slice(0, 50).map((x) => <li key={x.code}>{x.name}, {x.reason}</li>)}
+                    {bank.skipped.slice(0, 50).map((x) => <li key={x.code}><Who id={x.code} name={x.name} small={x.reason} /></li>)}
                     {bank.skipped.length > 50 && <li>and {bank.skipped.length - 50} more</li>}
                   </ul>
                 </details>
@@ -278,7 +279,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
           )}
           {payout.rows.filter((x) => x.status !== "paid").length > 0 && (
             <ul className="mt-2 list-disc pl-5 text-[13px] text-cx-text-2">
-              {payout.rows.filter((x) => x.status !== "paid").slice(0, 100).map((x) => <li key={x.id}>{x.code} {x.name}: {x.status}{x.reason ? `, ${x.reason}` : ""}{x.attempt > 1 ? ` (attempt ${x.attempt})` : ""}</li>)}
+              {payout.rows.filter((x) => x.status !== "paid").slice(0, 100).map((x) => <li key={x.id}><Who id={x.code} name={x.name} small={`${x.status}${x.reason ? `, ${x.reason}` : ""}${x.attempt > 1 ? ` (attempt ${x.attempt})` : ""}`} /></li>)}
             </ul>
           )}
         </Section>
@@ -314,7 +315,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                     <span className="whitespace-nowrap font-semibold tabular-nums">{g.length} {g.length === 1 ? "person" : "people"}</span>
                     <Icon name="chevron-right" size={15} className="shrink-0 transition-transform group-open:rotate-90" />
                   </summary>
-                  <p className="pt-3 text-[13.5px] leading-6 text-cx-text-2">{g.map((c) => c.employee).join(", ")}</p>
+                  <p className="flex flex-wrap gap-x-6 gap-y-3 pt-3.5 text-[13.5px]">{g.map((c, i) => <Who key={i} id={c.employee_id} name={c.employee} size={28} />)}</p>
                 </details>
               </li>
             ))}
@@ -324,10 +325,10 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
 
       {dif.length > 0 && (
         <Section title="Changed from last month" flush>
-          <Table head={[{ label: "Person" }, { label: "Last month", right: true }, { label: "This month", right: true }, { label: "Change", right: true }, { label: "" }]}>
+          <Table head={[{ label: "Person" }, { label: "ID no.", hide: true }, { label: "Last month", right: true }, { label: "This month", right: true }, { label: "Change", right: true }, { label: "" }]}>
             {dif.map((d) => (
               <tr key={d.employee_id}>
-                <td className={td}>{d.full_name} <span className="text-cx-faint">{d.code}</span></td>
+                <td className={td}><Who id={d.employee_id} name={d.full_name} /></td><td className={tdHide}>{d.code}</td>
                 <td className={`${td} text-right tabular-nums`}>{inr(d.prev_net)}</td>
                 <td className={`${td} text-right tabular-nums`}>{inr(d.net)}</td>
                 <td className={`${td} text-right tabular-nums`}>{inr(d.diff)}</td>

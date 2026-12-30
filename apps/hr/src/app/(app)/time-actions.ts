@@ -106,7 +106,7 @@ export async function decideMany(_: ActionResult, f: FormData): Promise<ActionRe
   if (error) return fail(error);
   const r = data as { done: number; failed: { kind: string; id: number; error: string }[] };
   revalidatePath("/", "layout");
-  const verb = decision === "approve" ? "Approved" : "Declined";
+  const verb = decision === "approve" ? "Approved" : "Rejected";
   const ok = r.done ? `${verb} ${r.done} request${r.done === 1 ? "" : "s"}.` : undefined;
   if (!r.failed.length) return { ok };
   const why = [...new Set(r.failed.map((x) => fr(x.error)))].slice(0, 2).join(" ");

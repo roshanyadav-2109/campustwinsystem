@@ -1,10 +1,11 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { fmtDate, todayIST } from "@/lib/format";
 import { SEP_KIND, SEP_STATUS, FF_STATUS, sepKindLabel, type SepRow } from "@/lib/flow";
-import { PageHeader, Section, Empty, Status, Table, td, inputCls, labelCls, btnPrimary, btnGhost, linkCls } from "@/components/ui";
+import { PageHeader, Section, Empty, Status, Table, td, tdHide, inputCls, labelCls, btnPrimary, btnGhost, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { RequireWhen } from "@/components/require-when";
 import { startSeparation, submitResignation, withdrawSeparation } from "./actions";
@@ -62,10 +63,10 @@ export default async function Exits() {
       {(hr || payroll) && (
         <Section title="Staff leaving" flush>
           {rows.length ? (
-            <Table head={[{ label: "Person" }, { label: "Kind" }, { label: "Last working day" }, { label: "Status" }, { label: "No dues" }, { label: "Final payment" }]}>
+            <Table head={[{ label: "Person" }, { label: "ID no.", hide: true }, { label: "Kind" }, { label: "Last working day" }, { label: "Status" }, { label: "No dues" }, { label: "Final payment" }]}>
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <td className={td}><Link href={`/exits/${r.id}`} className={linkCls}>{r.employee}</Link> <span className="text-cx-faint">{r.code}</span></td>
+                  <td className={td}><Who id={r.code} name={r.employee} href={`/exits/${r.id}`} /></td><td className={tdHide}>{r.code}</td>
                   <td className={td}>{sepKindLabel(r.kind)}</td>
                   <td className={td}>{r.last_working_day ? fmtDate(r.last_working_day) : "Not set"}</td>
                   <td className={td}><Status tone={tone(r.status)}>{SEP_STATUS[r.status] ?? r.status}</Status></td>

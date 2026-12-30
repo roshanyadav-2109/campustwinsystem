@@ -67,7 +67,7 @@ export default async function MachinePunches({ searchParams }: { searchParams: P
         ) : <Empty>No student punches on this day.</Empty>}
       </Section>
 
-      <Section flush title={`${punches.length} punch${punches.length === 1 ? "" : "es"}${punches.length >= 3000 ? " (first 3,000)" : ""}`}>
+      <Section flush title="Punches" desc={punches.length >= 3000 ? "Only the first 3,000 are shown. Choose fewer days to see the rest." : undefined}>
         {punches.length ? (
           <Table head={[{ label: "Time" }, { label: "Machine" }, { label: "Student" }, { label: "Way" }, { label: "What happened" }]}>
             {punches.map((p) => (

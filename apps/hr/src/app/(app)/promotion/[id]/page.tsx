@@ -53,7 +53,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="max-w-[900px]">
-      <PageHeader show title={emp?.full_name ?? "Promotion file"} sub={<>{c.snapshot.name}, <Status tone={PROMO_TONE[c.status]}>{PROMO_STATUS[c.status]}</Status></>}>
+      <PageHeader face={c.employee_id} title={emp?.full_name ?? "Promotion file"} sub={<>{c.snapshot.name}, <Status tone={PROMO_TONE[c.status]}>{PROMO_STATUS[c.status]}</Status></>}>
         <Link href="/promotion" className={btnGhost}>All files</Link>
         {(hr || mine) && ["draft", "submitted", "committee", "recommended"].includes(c.status) && (
           <ActionForm action={withdrawCase}><input type="hidden" name="case_id" value={c.id} /><Submit className={btnQuiet} pending="Withdrawing">Withdraw</Submit></ActionForm>

@@ -1,8 +1,9 @@
+import { Who } from "@/components/who";
 import Link from "next/link";
 import { feeCtx, campusCatalog, classWord, sectionWord } from "@/lib/fees";
 import { loose } from "@/lib/loose";
 import { fmtDate } from "@/lib/format";
-import { PageHeader, Section, Table, td, Empty, inputBase, inputCls, labelCls, btnGhost, btnPrimary, linkCls } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, inputBase, inputCls, labelCls, btnGhost, btnPrimary, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { addPayer, syncPayers } from "../actions";
 import { PayerImport } from "@/components/import/payer-import";
@@ -107,12 +108,12 @@ export default async function Payers({ searchParams }: { searchParams: Promise<{
           </form>
           <Section flush>
             {rows.length ? (
-              <Table head={[{ label: "Admission no" }, { label: "Name" }, ...(campuses.length > 1 && !campus ? [{ label: "Campus" }] : []), { label: he ? "Batch" : "Class" }, { label: "Phone" }]}>
+              <Table head={[{ label: "Name" }, { label: "Admission no", hide: true }, ...(campuses.length > 1 && !campus ? [{ label: "Campus" }] : []), { label: he ? "Batch" : "Class" }, { label: "Phone" }]}>
                 {rows.map((p) => {
                   const e = p.payer_enrolment?.[0];
                   const cl = e ? e.class_name : p.class_key, se = e ? e.section_name : p.section;
                   return (
-                    <tr key={p.id}><td className={`${td} whitespace-nowrap`}>{p.admission_no}</td><td className={td}><Link href={`/fees/payers/${p.id}`} className={linkCls}>{p.name}</Link>{p.status === "left" ? " (left)" : ""}</td>
+                    <tr key={p.id}><td className={td}><Who id={p.id} name={p.name} href={`/fees/payers/${p.id}`} small={p.status === "left" && "Left"} /></td><td className={tdHide}>{p.admission_no}</td>
                       {campuses.length > 1 && !campus && <td className={td}>{campusName(p.campus_school_id)}</td>}
                       <td className={td}>{cl}{se ? ` ${se}` : ""}</td><td className={td}>{p.phone}</td></tr>
                   );

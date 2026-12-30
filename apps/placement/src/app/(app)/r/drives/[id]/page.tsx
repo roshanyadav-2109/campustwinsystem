@@ -48,7 +48,7 @@ export default async function RecruiterDrive({ params, searchParams }: { params:
         <select name="status" defaultValue={status ?? ""} className={inputBase}><option value="">Every stage</option>{STATUSES.map((s) => <option key={s} value={s}>{APP_STATUS[s] ?? s}</option>)}</select>
         <button className={btnGhost}>Show</button>
       </form>
-      <Section title={`Applicants (${rows.length})`} flush>
+      <Section title="Applicants" flush>
         {rows.length ? (
           <ActionForm action={shortlist}>
             <Table head={[{ label: <SelectAll name="app" /> }, ...fields.map((f) => ({ label: FIELD_LABEL[f] ?? f })), { label: "Job" }, { label: "Resume" }, { label: "Stage" }]}>
