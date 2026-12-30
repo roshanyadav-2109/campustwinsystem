@@ -42,8 +42,9 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
   // One blue frame (top bar and side bar together, as in Admissions) around the white work area (owner, 29 Dec 2026).
   return (
     <div className="min-h-dvh">
-      <header className="frame-main sticky top-0 z-30 flex h-14 items-center gap-1.5 px-2.5 sm:gap-3 sm:px-5 print:hidden">
+      <header className="frame-main sticky top-0 z-30 print:hidden">
         <span aria-hidden="true" className="frame-main frame-corner hidden lg:left-[84px] lg:block" />
+        <div className="flex h-14 items-center gap-1.5 px-2.5 sm:gap-3 sm:px-5">
         <PhoneMenu menu={menu} />
         <Link href={home} className="flex shrink-0 items-center text-white lg:pl-1"><Brand white /></Link>
         {PREVIEW && <span className="rounded-md bg-white/20 px-2 py-0.5 text-[12px]">Preview</span>}
@@ -71,13 +72,14 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
           <ProductSwitcher current="hr" currentOrg={ctx.org.id} />
           <span className="lg:hidden">{account("right-0 top-full mt-2", 32)}</span>
         </div>
+        </div>
+        <AreaTabs menu={menu} />
       </header>
 
       <Rail menu={menu} foot={account("bottom-0 left-[calc(100%+22px)]", 38)} />
       <div className="lg:pl-[84px]">
         <main className="w-full min-w-0 px-4 pb-24 pt-5 lg:pb-12 sm:px-6">
           <Banner ctx={ctx} />
-          <AreaTabs menu={menu} />
           {children}
         </main>
       </div>

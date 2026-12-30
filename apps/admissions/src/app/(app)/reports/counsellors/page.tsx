@@ -12,7 +12,6 @@ import { Panel } from "@/components/panel";
 import { Staff } from "@/components/people";
 import { Filters } from "@/components/dash/filter-box";
 import { BarChart } from "@/components/dash/charts";
-import { ReportTabs } from "../report-tabs";
 import { DateRange } from "../parts";
 import { saveTarget } from "../actions";
 import { onPhone } from "@/phone/on-phone";
@@ -60,7 +59,6 @@ export default async function Counsellors({ searchParams }: { searchParams: Prom
           </Panel>
         )}
       </PageHeader>
-      <ReportTabs />
       <Filters>
         <DateRange action="/reports/counsellors" from={from} to={to} />
         {!from && !to && <span className="col-span-2 self-center"><Chip tone="info">This month</Chip></span>}

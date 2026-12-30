@@ -16,7 +16,7 @@ export default async function NewLead() {
   const [programmes, sources, counsellors] = await Promise.all([programmesOf(ctx), sourcesOf(ctx), ctx.isHead ? counsellorsOf(ctx) : Promise.resolve([])]);
   return (
     <div>
-      <PageHeader title="New enquiry" back={{ href: "/leads", label: "All enquiries" }} />
+      <PageHeader title="New enquiry" />
       <ActionForm action={addLead} className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0">
           <LeadFields programmes={programmes.filter((p) => p.is_open)} sources={sources} isNew boxed />

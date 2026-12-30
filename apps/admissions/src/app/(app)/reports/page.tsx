@@ -4,7 +4,6 @@ import { funnelOf, reached } from "@/lib/funnel";
 import { sourcesOf } from "@/lib/data";
 import { LOST_NAME, STAGE_NAME } from "@/lib/leads";
 import { logAudit } from "@/lib/access";
-import { ReportTabs } from "./report-tabs";
 import { BarRows, pct, rupees } from "./parts";
 import { PageHeader, Section, Table, td, tdHide, Empty, Kpi, kpiStrip, Meter } from "@/components/ui";
 import { Staff } from "@/components/people";
@@ -22,7 +21,7 @@ export default async function Reports() {
   const ctx = await requireOffice();
   const [f, known] = await Promise.all([funnelOf(ctx), sourcesOf(ctx)]);
   await logAudit(ctx, "view", "funnel", "report", null, f?.cycle ?? null);
-  if (!f || !f.total) return (<div><PageHeader title="Reports"><YearPicker /></PageHeader><ReportTabs /><Section><Empty>No enquiries in this session yet</Empty></Section></div>);
+  if (!f || !f.total) return (<div><PageHeader title="Reports"><YearPicker /></PageHeader><Section><Empty>No enquiries in this session yet</Empty></Section></div>);
   const lost = f.stages.lost ?? 0;
   const source = (name: string) => <span className="flex min-w-0 items-center gap-2.5"><SourceMark kind={known.find((s) => s.name === name)?.kind ?? "other"} name={name} /><span className="truncate">{name}</span></span>;
   const top = [...f.sources].sort((a, b) => b.leads - a.leads).slice(0, 5);
@@ -31,7 +30,6 @@ export default async function Reports() {
   return (
     <div>
       <PageHeader title="Reports"><YearPicker /></PageHeader>
-      <ReportTabs />
       <div className={kpiStrip}>
         <Kpi label="Enquiries" value={f.total.toLocaleString("en-IN")} />
         <Kpi label="Contacted" ink="violet" value={reached(f, "contacted")} sub={pct(reached(f, "contacted"), f.total)} />

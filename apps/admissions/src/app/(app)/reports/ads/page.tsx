@@ -7,7 +7,6 @@ import { PageHeader, Section, Table, td, tdHide, Empty, btnGhost } from "@/compo
 import { SourceMark, Logo, logoOf } from "@/components/dash/marks";
 import { FilterBox, Filters } from "@/components/dash/filter-box";
 import { BarChart } from "@/components/dash/charts";
-import { ReportTabs } from "../report-tabs";
 import { BarRows } from "../parts";
 import { onPhone } from "@/phone/on-phone";
 import { PhoneAds } from "@/phone/reports/ads";
@@ -36,7 +35,6 @@ export default async function Ads({ searchParams }: { searchParams: Promise<{ by
   return (
     <div>
       <PageHeader title="Reports"><YearPicker /></PageHeader>
-      <ReportTabs />
       <Filters>
         <FilterBox name="by" label="Group by" icon="announcements" value={by} options={BY} />
       </Filters>

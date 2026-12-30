@@ -5,7 +5,6 @@ import { fmtDate } from "@/lib/format";
 import { PageHeader, Section, Table, td, tdHide, Empty, Chip } from "@/components/ui";
 import { FilterBox, Filters } from "@/components/dash/filter-box";
 import { LineChart, BarChart } from "@/components/dash/charts";
-import { ReportTabs } from "../report-tabs";
 import { pct } from "../parts";
 import { onPhone } from "@/phone/on-phone";
 import { PhoneWeeks } from "@/phone/reports/weeks";
@@ -30,7 +29,6 @@ export default async function Cohorts({ searchParams }: { searchParams: Promise<
   return (
     <div>
       <PageHeader title="Reports"><YearPicker /></PageHeader>
-      <ReportTabs />
       <Filters>
         <FilterBox name="weeks" label="Weeks back" icon="pulse" value={String(weeks)} options={[...new Set([8, 12, 26, 52, 104, weeks])].sort((a, b) => a - b).map((n): [string, string] => [String(n), `Last ${n} weeks`])} />
       </Filters>

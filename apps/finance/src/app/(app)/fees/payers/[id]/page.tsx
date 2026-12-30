@@ -53,7 +53,6 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
   return (
     <div>
       <PageHeader face={p.id} title={p.name} sub={`${p.status === "left" ? "Left. " : ""}Admission no ${p.admission_no}${p.class_key ? `, ${campus?.higher_ed ? "batch" : "class"} ${p.class_key}${p.section ? " " + p.section : ""}` : ""}${campus ? `, ${campus.name}` : ""}${p.guardian_name ? `, ${p.guardian_name}` : ""}${p.phone ? `, ${p.phone}` : ""}`}>
-        <Link href="/fees/payers" className={btnGhost}>All students</Link>
         {caps.all && <Link href={`/print/fee-statement/${id}`} className={btnGhost}>Print statement</Link>}
         {caps.collect && <Link href={`/fees/collect?payer=${id}`} className={btnPrimary}>Collect</Link>}
       </PageHeader>

@@ -34,7 +34,6 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
   return (
     <div className="max-w-[1000px] space-y-5">
       <PageHeader show title={`${word} #${l.id}`} sub={`${l.employee}, ${LOAN_STATUS[l.status] ?? l.status}`}>
-        <Link href="/loans" className="text-[13px] font-medium text-cx-link hover:underline">All loans</Link>
       </PageHeader>
       <div className={kpiStrip}>
         <Kpi label="Amount" value={`Rs ${inr(l.principal)}`} sub={l.kind === "loan" ? `${l.annual_rate}% a year, ${l.method === "flat" ? "flat" : "reducing balance"}` : "No interest"} />

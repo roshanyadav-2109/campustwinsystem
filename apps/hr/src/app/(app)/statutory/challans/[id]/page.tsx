@@ -31,7 +31,6 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
   return (
     <div className="max-w-[900px] space-y-6">
       <PageHeader show title={`${kindLabel(c.kind)} challan`} sub={void_ ? `Cancelled: ${c.void_reason}` : `Paid on ${day(c.paid_on)}`}>
-        <Link href="/statutory/challans" className={btnGhost}>All challans</Link>
       </PageHeader>
 
       <Section title="Details">

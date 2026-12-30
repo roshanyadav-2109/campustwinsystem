@@ -8,6 +8,7 @@ import { PhoneMenu } from "@/phone/menu";
 import { Icon, type IconName } from "@/components/icons";
 import { switchOrg } from "@/app/(app)/actions";
 import { Toaster, ActionForm } from "@/components/action-form";
+import { FrameTabs } from "@/components/tabs";
 import { TableTools } from "@/components/table-tools";
 import { NAV, GROUP_ORDER } from "@/lib/nav";
 import { aiOf, rupees, short } from "@/lib/ai";
@@ -52,8 +53,9 @@ export async function Shell({ ctx, children }: { ctx: Ctx; children: React.React
 
   return (
     <div className="min-h-dvh">
-      <header className="frame-blue sticky top-0 z-30 flex h-14 items-center gap-1.5 px-2.5 sm:gap-3 sm:px-5">
+      <header className="frame-blue sticky top-0 z-30 print:hidden">
         <span aria-hidden="true" className="frame-blue frame-corner hidden lg:block lg:left-[84px]" />
+        <div className="flex h-14 items-center gap-1.5 px-2.5 sm:gap-3 sm:px-5">
         <PhoneMenu groups={groups} />
         <Link href="/home" className="flex shrink-0 items-center lg:pl-1"><Brand white short h={20} className="text-[18px] text-white" />        </Link>
         {ctx.isOffice && (
@@ -87,6 +89,8 @@ export async function Shell({ ctx, children }: { ctx: Ctx; children: React.React
           <ProductSwitcher current="admissions" currentOrg={ctx.org.id} />
           <span className="lg:hidden">{account("right-0 top-full mt-2", 32)}</span>
         </div>
+        </div>
+        <FrameTabs head={ctx.isHead} office={ctx.isOffice} />
       </header>
 
       <Rail groups={groups} foot={account("bottom-0 left-[calc(100%+22px)]", 38)} />

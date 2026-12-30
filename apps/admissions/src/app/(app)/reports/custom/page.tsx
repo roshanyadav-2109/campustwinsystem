@@ -6,7 +6,6 @@ import { friendly } from "@/lib/format";
 import { PageHeader, Section, Table, td, tdHide, Chip, inputCls, labelCls, btnPrimary, btnGhost, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { Panel } from "@/components/panel";
-import { ReportTabs } from "../report-tabs";
 import { Builder } from "./builder";
 import { ReportResult } from "./result";
 import { saveReport } from "./actions";
@@ -49,7 +48,6 @@ export default async function Custom({ searchParams }: { searchParams: Promise<{
   return (
     <div>
       <PageHeader title="Reports"><YearPicker />{save}</PageHeader>
-      <ReportTabs />
       <div className="space-y-4">
         {phone && list.length > 0 && <PhoneSaved list={list} schedule={SCHEDULE} />}
         {!phone && list.length > 0 && (

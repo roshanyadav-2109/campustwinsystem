@@ -36,7 +36,6 @@ export default async function MyAppraisal({ params }: { params: Promise<{ id: st
   return (
     <div className="max-w-[820px]">
       <PageHeader show title={m.name} sub={`${fmtDate(m.period_start)} to ${fmtDate(m.period_end)}, ${CYCLE_LABEL[m.stage]}`}>
-        <Link href="/appraisal" className={btnGhost}>Back</Link>
       </PageHeader>
       <div className="space-y-4">
         {m.final && (

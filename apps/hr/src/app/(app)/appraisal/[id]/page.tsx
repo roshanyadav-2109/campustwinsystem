@@ -45,7 +45,6 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
   return (
     <div>
       <PageHeader show title={c.name} sub={<>Stage: <Status tone={c.stage === "closed" ? "off" : "ok"}>{CYCLE_LABEL[c.stage]}</Status></>}>
-        <Link href="/appraisal" className={btnGhost}>All reviews</Link>
         {c.stage !== "closed" && <ActionForm action={startReviews}><input type="hidden" name="id" value={c.id} /><Submit className={btnGhost} pending="Adding">Add staff</Submit></ActionForm>}
         {next && (
           <ActionForm action={setCycleStage}>

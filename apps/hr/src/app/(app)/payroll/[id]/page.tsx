@@ -108,7 +108,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
 
   return (
     <div className="space-y-3">
-      <PageHeader show title={`Salary, ${periodLabel(r)}`} back={{ href: "/payroll", label: "All months" }}>
+      <PageHeader show title={`Salary, ${periodLabel(r)}`}>
         <Chip tone={final ? "ok" : r.status === "reversed" ? "bad" : "warn"}>{RUN_STATUS[r.status] ?? r.status}</Chip>
         {r.frequency !== "monthly" && <Chip tone="off">{FREQ[r.frequency] ?? r.frequency}</Chip>}
         {detail && final && <a href={`/api/payroll/file?kind=register&run=${r.id}`} className={btnGhost}>Download list</a>}

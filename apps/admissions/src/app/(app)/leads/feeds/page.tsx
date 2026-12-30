@@ -73,7 +73,7 @@ export default async function FeedReview() {
   const phone = await onPhone();
   return (
     <div className="space-y-4">
-      <PageHeader title="Leads from other sites" back={{ href: "/leads", label: "All enquiries" }} />
+      <PageHeader title="Leads from other sites" />
       {phone && (list.length > 0 || handled.length > 0) ? (
         <PhoneFeeds
           open={list.map((i) => ({ id: i.id, name: i.mapped.full_name || "No name", from: fname.get(i.feed_id) ?? "Another site", problem: problem(i), sheet: sheet(i) }))}

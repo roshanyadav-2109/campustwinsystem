@@ -45,7 +45,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
 
   return (
     <div className="space-y-4">
-      <PageHeader show title={r?.title ?? "Report"} sub={<Link href="/reports" className="text-cx-link hover:underline">All reports</Link>}>
+      <PageHeader show title={r?.title ?? "Report"}>
         {r && r.rows.length > 0 && <a href={`/reports/${key}/csv${qs ? `?${qs}` : ""}`} className={btnPrimary}>Download CSV</a>}
       </PageHeader>
 

@@ -27,7 +27,7 @@ export default async function Tests() {
   const phone = await onPhone();
   return (
     <div>
-      <PageHeader title="Online tests" back={{ href: "/selection/slots", label: "Tests and interviews" }}><YearPicker />
+      <PageHeader title="Online tests"><YearPicker />
         {ctx.isHead && <Link href="/selection/tests/questions" className={btnGhost}>Question bank</Link>}
         {ctx.isHead && (
           <Panel button="Add test" title="Add a test" className={btnPrimary} wide>

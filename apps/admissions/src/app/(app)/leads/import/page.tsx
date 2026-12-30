@@ -14,7 +14,7 @@ export default async function Import() {
   await requireHead();
   return (
     <div>
-      <PageHeader title="Import enquiries" back={{ href: "/leads", label: "All enquiries" }} />
+      <PageHeader title="Import enquiries" />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <Section title="From a file">
           <p className="mb-2 text-[13px] text-cx-text-2">Columns named in the first row, up to 2,000 rows</p>

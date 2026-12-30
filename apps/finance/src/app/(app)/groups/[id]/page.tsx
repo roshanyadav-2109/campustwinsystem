@@ -76,7 +76,6 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
   return (
     <div className="space-y-4">
       <PageHeader title={group.name} sub={`${members.length} entities: ${members.map((m) => m.label || m.name).join(", ")}`}>
-        <Link href="/groups" className={btnGhost}>All groups</Link>
       </PageHeader>
       <nav className="flex flex-wrap gap-1 border-b border-cx-line" aria-label="Group views">
         {VIEWS.map(([k, t]) => <Link key={k} href={q({ view: k })} aria-current={view === k ? "page" : undefined} className={`-mb-px border-b-2 px-3 py-2 text-[13.5px] ${view === k ? "border-cx-text font-medium text-cx-text" : "border-transparent text-cx-text-2 hover:text-cx-text"}`}>{t}</Link>)}

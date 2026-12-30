@@ -7,7 +7,6 @@ import { PageHeader, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, linkCls
 import { ActionForm, Submit } from "@/components/action-form";
 import { Panel } from "@/components/panel";
 import { ConfirmSubmit } from "@/components/confirm-submit";
-import { ReportTabs } from "../../report-tabs";
 import { ReportResult } from "../result";
 import { saveReport, deleteReport } from "../actions";
 import { encodeSpec, type Result, type Spec } from "../spec";
@@ -32,7 +31,7 @@ export default async function SavedReport({ params }: { params: Promise<{ id: st
   const phone = await onPhone();
   return (
     <div>
-      <PageHeader title={rep.name} back={{ href: "/reports/custom", label: "All reports" }}>
+      <PageHeader title={rep.name}>
         <Link href={`/reports/custom?s=${s}`} className={btnGhost}>Change the report</Link>
         {canEdit && (
           <Panel button="Settings" title="Report settings">
@@ -49,7 +48,6 @@ export default async function SavedReport({ params }: { params: Promise<{ id: st
           </Panel>
         )}
       </PageHeader>
-      <ReportTabs />
       {run.error ? <p role="alert" className="text-[13.5px] text-cx-bad">{friendly(run.error.message)}</p> : phone ? <PhoneResult r={run.data as Result} export={<a href={`/reports/custom/csv?id=${rep.id}`} className={linkCls}>Export</a>} /> : <ReportResult r={run.data as Result} chart={rep.chart} csv={`/reports/custom/csv?id=${rep.id}`} />}
     </div>
   );

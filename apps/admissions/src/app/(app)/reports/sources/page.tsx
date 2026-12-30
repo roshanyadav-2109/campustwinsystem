@@ -8,7 +8,6 @@ import { Staff } from "@/components/people";
 import { Face, SourceMark, logoOf, Logo } from "@/components/dash/marks";
 import { FilterBox, Filters } from "@/components/dash/filter-box";
 import { BarChart } from "@/components/dash/charts";
-import { ReportTabs } from "../report-tabs";
 import { BarRows, DateRange, rupees } from "../parts";
 import { onPhone } from "@/phone/on-phone";
 import { PhoneSources } from "@/phone/reports/sources";
@@ -52,7 +51,6 @@ export default async function BySource({ searchParams }: { searchParams: Promise
       <PageHeader title="Reports"><YearPicker />
         <a href={csv} className={btnGhost}>Export</a>
       </PageHeader>
-      <ReportTabs />
       <Filters>
         <FilterBox name="by" label="Group by" icon="classes" value={by} options={groups} />
         <DateRange action="/reports/sources" from={from} to={to} keep={{ by }} />

@@ -34,7 +34,6 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
   return (
     <div className="max-w-[900px] space-y-5">
       <PageHeader show title={c.purpose} sub={`Claim #${c.id}${c.own ? "" : `, ${c.employee}`}`}>
-        <Link href="/claims" className="text-[13px] font-medium text-cx-link hover:underline">All claims</Link>
       </PageHeader>
 
       {c.own && c.status === "draft" ? (

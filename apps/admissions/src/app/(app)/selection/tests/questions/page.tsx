@@ -44,7 +44,7 @@ export default async function Questions() {
   const phone = await onPhone();
   return (
     <div>
-      <PageHeader title="Question bank" back={{ href: "/selection/tests", label: "Online tests" }}>
+      <PageHeader title="Question bank">
         <Panel button="Add question" title="Add a question" className={btnPrimary} wide><ActionForm action={saveQuestion} reset className="space-y-3"><QFields /><Submit className={btnPrimary} pending="Adding">Add question</Submit></ActionForm></Panel>
       </PageHeader>
       {phone ? <PhoneQuestions pools={pools} list={list} kind={KIND} edit={edit} /> : <div className="space-y-4">

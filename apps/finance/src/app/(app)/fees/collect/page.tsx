@@ -92,7 +92,7 @@ export default async function Collect({ searchParams }: { searchParams: Promise<
 
   return (
     <div>
-      <PageHeader title="Collect fees" back={{ href: "/fees/collect", label: "Another student" }} />
+      <PageHeader title="Collect fees" />
       <ActionForm action={collect} className="grid items-start gap-3 xl:grid-cols-2">
         <input type="hidden" name="payer_id" value={payer.id} />
         <div className="grid gap-3">

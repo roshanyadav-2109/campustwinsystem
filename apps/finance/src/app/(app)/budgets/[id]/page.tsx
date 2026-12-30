@@ -53,7 +53,6 @@ export default async function BudgetPage({ params, searchParams }: { params: Pro
     <div className="space-y-4">
       <PageHeader title={budget.name} sub={`${budget.fy}, version ${budget.version}. ${draft ? "Draft: not yet in force." : budget.status === "approved" ? "In force." : "Replaced by a later version."}`}>
         {draft && (isHead || isOwner) && <ActionForm action={approveBudget}><input type="hidden" name="id" value={budget.id} /><Submit className={btnPrimary} pending="Approving">Approve this budget</Submit></ActionForm>}
-        <Link href="/budgets" className={btnGhost}>All budgets</Link>
       </PageHeader>
       {budget.status !== "archived" && (
         <Section title="When an expense would pass this budget" desc="Checked when a purchase bill or journal is recorded, for every account that has a line here (the department's own lines when it has some): what has been spent this year plus the new entry, against the budget up to the end of that month. Fee entries and automatic tax journals are never held. Only the Finance Head can change this.">

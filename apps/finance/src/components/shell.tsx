@@ -48,8 +48,9 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
   // One green frame (top bar and side bar together, as in Admissions) around the white work area (owner, 29 Dec 2026).
   return (
     <div className="min-h-dvh">
-      <header className="frame-main sticky top-0 z-30 flex h-14 items-center gap-1.5 px-2.5 sm:gap-3 sm:px-5 print:hidden">
+      <header className="frame-main sticky top-0 z-30 print:hidden">
         <span aria-hidden="true" className="frame-main frame-corner hidden lg:left-[84px] lg:block" />
+        <div className="flex h-14 items-center gap-1.5 px-2.5 sm:gap-3 sm:px-5">
         <PhoneMenu areas={menu} />
         <Link href={home} className="flex shrink-0 items-center text-white lg:pl-1"><Brand white /></Link>
         {!ctx.itOnly && (
@@ -82,6 +83,8 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
           <ProductSwitcher current="finance" currentOrg={ctx.org.id} />
           <span className="lg:hidden">{account("right-0 top-full mt-2", 32)}</span>
         </div>
+        </div>
+        <AreaTabs areas={menu} />
       </header>
 
       <Rail areas={menu} foot={account("bottom-0 left-[calc(100%+22px)]", 38)} />
@@ -99,8 +102,6 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
             </p>
           )}
           {(ctx.isOwner || ctx.isHead) && <GatewayAlertBanner db={ctx.db} orgId={ctx.org.id} />}
-          {/* the tabs of Fees are drawn by the fee layout: some of them depend on the edition of the books */}
-          <AreaTabs areas={menu} skip="fees" />
           {children}
         </main>
       </div>

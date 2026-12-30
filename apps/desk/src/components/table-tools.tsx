@@ -8,15 +8,16 @@ import "./table-tools.css";
 // Every long list can be sorted, filtered and have its columns moved (owner, 27 Dec 2026), without each page being rewritten:
 // placed once in the shell, this finds the tables on the page. Headings only get attributes (the marks are CSS), and rows are
 // hidden or put in order where they stand, so React keeps owning its own page. The same file is in every product.
-// Left alone on purpose: short tables, timetables and other grids, tables one types in, statements with a running balance or
-// a total inside, and any table (or a parent) marked data-plain. A list with tick boxes can be sorted but not filtered,
-// so nobody acts on a ticked row that is out of sight.
-const LEAST = 5;
+// Left alone on purpose: timetables and other grids, statements with a running balance or a total inside, and any table (or a
+// parent) marked data-plain. A list with tick boxes or boxes to fill can be sorted but not filtered, so nobody saves a row that is
+// out of sight. A list one types in is sorted only when the order of its rows cannot change what is saved (see `safe`).
+const LEAST = 2;
+const TYPED = "input:not([type=checkbox]):not([type=hidden]), select, textarea";
 type View = { sort?: { col: number; dir: 1 | -1 }; rules: Record<number, Rule>; order?: number[] };
-type Info = { key: string; labels: string[]; cols: number[]; filter: boolean };
+type Info = { key: string; labels: string[]; cols: number[]; filter: boolean; typed: boolean };
 type Cell = HTMLTableCellElement & { ttCol?: number };
 type Row = HTMLTableRowElement & { ttAt?: number };
-type Sorted = HTMLTableElement & { ttSorted?: boolean };
+type Sorted = HTMLTableElement & { ttSorted?: boolean; ttBy?: string };
 
 const live = (el: Element) => Object.keys(el).some((k) => k.startsWith("__reactFiber$"));
 const heads = (t: HTMLTableElement) => [...(t.tHead?.rows[0]?.cells ?? [])] as Cell[];
@@ -24,12 +25,26 @@ const bodyRows = (t: HTMLTableElement) => [...t.tBodies[0].rows] as Row[];
 /** each cell remembers the column it was made in, so a moved column is still the same column */
 const colOf = (row: HTMLTableRowElement, col: number) => ([...row.cells] as Cell[]).find((c, i) => (c.ttCol ?? i) === col);
 
+/** each box is saved by a form inside its own row, or carries a name no other box here has: then the rows may stand in any order */
+function safe(t: HTMLTableElement): boolean {
+  const seen = new Set<string>();
+  return [...t.tBodies[0].querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input, select, textarea")].every((x) => {
+    if (x.form && x.closest("tr")!.contains(x.form)) return true;
+    if (x instanceof HTMLInputElement && x.type === "checkbox") return true;
+    if (!x.name || seen.has(x.name)) return false;
+    seen.add(x.name);
+    return true;
+  });
+}
+
 function look(t: HTMLTableElement): Info | null {
   if (t.tHead?.rows.length !== 1 || t.tBodies.length !== 1 || t.classList.contains("ct-st") || t.closest("[data-plain], [role='dialog'] form") || !live(t)) return null;
   const hs = heads(t), rows = bodyRows(t);
   if (rows.length < LEAST || hs.length < 2 || hs.some((h) => h.colSpan > 1)) return null;
   if (rows.some((r) => r.cells.length !== hs.length || [...r.cells].some((c) => c.colSpan > 1 || c.rowSpan > 1) || !live(r))) return null;
-  if (t.tBodies[0].querySelector("input:not([type=checkbox]):not([type=hidden]), select, textarea, [contenteditable=true], [draggable=true]")) return null;
+  if (t.tBodies[0].querySelector("[contenteditable=true], [draggable=true]")) return null;
+  const typed = !!t.tBodies[0].querySelector(TYPED);
+  if (typed && !safe(t)) return null;
   hs.forEach((h, i) => { h.ttCol ??= i; });
   const labels: string[] = [];
   hs.forEach((h) => { labels[h.ttCol!] = words(h); });
@@ -38,9 +53,10 @@ function look(t: HTMLTableElement): Info | null {
   if (rows.some((r) => /^(grand |sub ?)?total\b|^(opening|closing) balance/i.test(words(r.cells[0])))) return null;
   const cols = labels.map((_, i) => i).filter((i) => labels[i] && !hs.find((h) => h.ttCol === i)!.querySelector("a, button, input, select"))
     // a column of buttons or pictures only has nothing to sort by
-    .filter((i) => rows.slice(0, 25).some((r) => { const c = colOf(r, i); return !!c && words(c) !== ""; }));
+    .filter((i) => rows.slice(0, 25).some((r) => { const c = colOf(r, i); return !!c && words(c) !== ""; }))
+    .filter((i) => !typed || !rows.some((r) => colOf(r, i)?.querySelector(TYPED)));
   if (!cols.length) return null;
-  return { key: `tt:${location.pathname}:${labels.join("|")}`, labels, cols, filter: !t.tBodies[0].querySelector("input[type=checkbox]") };
+  return { key: `tt:${location.pathname}:${labels.join("|")}`, labels, cols, typed, filter: !typed && !t.tBodies[0].querySelector("input[type=checkbox]") };
 }
 
 const read = (key: string): View => { try { return { rules: {}, ...(JSON.parse(sessionStorage.getItem(key) ?? "{}") as Partial<View>) }; } catch { return { rules: {} }; } };
@@ -81,7 +97,10 @@ export function TableTools() {
       const ok = active.every(([c, rule]) => passes(text.get(+c)!.get(r)!, rule, kinds.get(+c)!));
       set(r, "data-tt-off", ok ? null : ""); if (ok) shown++;
     }
-    const want = v.sort
+    // where one types, the rows are put in order once, when asked: a row never jumps away while it is being filled or saved
+    const by = v.sort ? `${v.sort.col}:${v.sort.dir}` : "", keep = info.typed && !!mine && (t as Sorted).ttBy === by;
+    (t as Sorted).ttBy = by;
+    const want = keep ? rows : v.sort
       ? [...rows].sort((a, b) => compare(text.get(v.sort!.col)!.get(a)!, text.get(v.sort!.col)!.get(b)!, kinds.get(v.sort!.col)!, v.sort!.dir) || a.ttAt! - b.ttAt!)
       : mine ? [...rows].sort((a, b) => a.ttAt! - b.ttAt!) : rows;
     (t as Sorted).ttSorted = !!v.sort;

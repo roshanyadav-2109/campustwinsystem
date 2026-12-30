@@ -50,7 +50,7 @@ export default async function Register({ searchParams }: { searchParams: Promise
 
       <div className={`${kpiStrip} max-sm:!grid-cols-2`}>
         <Kpi label="Staff" value={list.length} pic="people" />
-        <Kpi label="Present" value={present} pic="in" />
+        <Kpi label="Present" value={present} pic="approve" />
         <Kpi label="On leave" value={onLeave.size} pic="leave" />
         <Kpi label="Not marked" value={notMarked} pic="clock" />
       </div>
