@@ -81,6 +81,7 @@ html[data-twin] .ctdemo{display:none} /* the demo's own pill would lie on the pa
 .twk-more{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:100%;margin-top:7px}
 .twd-root .twk-note,.twk-b{max-width:min(420px,100%);margin:0;padding:6px 13px;border:0;border-radius:16px;background:#fff;box-shadow:0 0 0 .5px rgba(15,20,30,.14),0 4px 14px rgba(15,20,30,.14);color:#17181b;font-size:13px;line-height:19px;text-align:center;animation:twk-pill .28s ease-out}
 .twd-root .twk-note{color:#4b5058}
+.twk-yn{display:flex;gap:8px}.twk-yn .twk-b{min-width:84px}.twk-b.yes{background:#0b0c0e;color:#fff}.twk-b.yes:hover{background:#34373d}
 .twk-b{font-weight:600;cursor:pointer}.twk-b:hover{background:#eceef1}
 .twd-root .twk :focus-visible{outline:2px solid #2f7bff;outline-offset:2px}.twd-root .twk input:focus-visible{outline:0}
 .twd-wave{display:flex;flex:none;align-items:center;gap:3px;height:26px}

@@ -4,13 +4,19 @@
 // target does not appear in time is narrated and skipped, never stalled. The person can take the page over at any moment and give it
 // back, and a form that goes to other people always ends in their hands.
 import type { Scenario, Step, Target, TwinCtx, When } from "./scenarios";
-import { words } from "./brain";
+import { words, type Page } from "./brain";
+import { called, look, settled, weight, type View } from "./eyes";
 import { speak } from "./voice";
 
 export type LogLine = { text: string; state: "active" | "done" | "skip" };
+/** A real job: the goal in the person's words and what was done so far; the AI looks at each page and says what comes next. */
+export type Job = { goal: string; pages: Page[]; did: string[]; turns: number };
+export type Question = { text: string; /** yes or no before something is sent, saved or removed; otherwise any answer */ sure: boolean };
 export type AgentState = {
   /** paused: the person has the page. hand: paused for good, only the last press is left, and that is theirs. */
-  phase: "idle" | "run" | "paused" | "hand" | "done";
+  phase: "idle" | "run" | "ask" | "paused" | "hand" | "done";
+  job: Job | null;
+  question: Question | null;
   ctx: TwinCtx | null;
   scenario: Scenario | null;
   step: number;
@@ -24,7 +30,7 @@ export type AgentState = {
 };
 
 const KEY = "twd-agent-v3";
-const empty = (): AgentState => ({ phase: "idle", ctx: null, scenario: null, step: 0, log: [], found: [], origin: "", cx: -1, cy: -1, at: 0 });
+const empty = (): AgentState => ({ phase: "idle", job: null, question: null, ctx: null, scenario: null, step: 0, log: [], found: [], origin: "", cx: -1, cy: -1, at: 0 });
 
 /** Demo builds on demo addresses only: the flag is inlined at build, the address is checked in the browser. */
 export function demoAllowed(): boolean {
@@ -47,8 +53,8 @@ export const setRouter = (f: ((path: string) => void) | null) => { router = f; }
 
 function save(ahead = 0) {
   try {
-    if (state.phase === "run" || state.phase === "paused") {
-      sessionStorage.setItem(KEY, JSON.stringify({ ctx: state.ctx, scenario: state.scenario, found: state.found, step: state.step + ahead, log: state.log, origin: state.origin, cx: state.cx, cy: state.cy, at: Date.now(), phase: state.phase }));
+    if (state.phase === "run" || state.phase === "paused" || state.phase === "ask") {
+      sessionStorage.setItem(KEY, JSON.stringify({ ctx: state.ctx, job: state.job, scenario: state.scenario, found: state.found, step: state.step + ahead, log: state.log, origin: state.origin, cx: state.cx, cy: state.cy, at: Date.now(), phase: state.phase === "ask" ? "run" : state.phase }));
     } else sessionStorage.removeItem(KEY);
   } catch { /* storage off */ }
 }
@@ -124,7 +130,7 @@ function cursorEl(): HTMLElement {
     c = document.createElement("div");
     c.className = "twd-cursor";
     c.innerHTML = `<div class="twd-ring"></div>${CURSOR_SVG}<div class="twd-chip" hidden></div>`;
-    document.body.appendChild(c);
+    (document.querySelector(".twd-host") ?? document.body).appendChild(c);
     if (state.cx < 0) { state.cx = innerWidth * 0.6; state.cy = innerHeight * 0.55; }
     c.style.transform = `translate(${state.cx}px, ${state.cy}px)`;
   }
@@ -404,16 +410,137 @@ export async function start(ctx: TwinCtx, sc: Scenario) {
   void loop(tk);
 }
 
+// ---------- a real job: look, think, act, look again ----------
+type Act = { do: string; id?: number; path?: string; text?: string; on?: boolean; ask?: string };
+type Plan = { say?: string; steps?: Act[]; ask?: string; done?: string; error?: string };
+const MOST = 30;
+let answered: ((a: string) => void) | null = null;
+/** the press the person has just said yes to: the page's own "are you sure?" window about it is not a second question */
+let agreed = "";
+const HARD = /\b(delete|remove|withdraw|cancel|reject|freeze|block)\b/i;
+function sameYes(el: HTMLElement, name: string): boolean {
+  const w = el.closest("dialog,[role=dialog],[role=alertdialog]"), was = agreed; agreed = "";
+  return !!was && !!w && !w.querySelector("input:not([type=hidden]),select,textarea") && (!HARD.test(name) || HARD.test(was));
+}
+
+async function think(v: View, tk: number): Promise<Plan> {
+  const stop = new AbortController(), watch = setInterval(() => { if (tk !== token || state.phase !== "run") stop.abort(); }, 150), job = state.job!;
+  try {
+    const r = await fetch("/api/twin", { method: "POST", signal: stop.signal, headers: { "x-twin": "1", "content-type": "application/json" }, body: JSON.stringify({ goal: job.goal, did: job.did.slice(-40), pages: job.pages, url: v.url, title: document.title, page: v.text, more: v.more }) });
+    return (await r.json().catch(() => null)) ?? { error: "failed" };
+  } catch { return { error: "failed" }; } finally { clearInterval(watch); }
+}
+/** Asks the person and waits. */
+async function askThem(q: Question, tk: number): Promise<string> {
+  state = { ...state, phase: "ask", question: q }; emit(); save();
+  const a = await new Promise<string>((done) => { answered = done; });
+  answered = null; if (tk !== token) throw new Stopped();
+  state = { ...state, phase: "run", question: null }; emit(); save(); return a;
+}
+export const reply = (a: string) => { if (state.phase === "ask") answered?.(a); };
+const did = (t: string) => { if (state.job) state.job = { ...state.job, did: [...state.job.did, t].slice(-60) }; };
+
+/** One action on the page. What comes back is what the AI is told about it. */
+async function act(a: Act, v: View, tk: number): Promise<string> {
+  if (a.do === "go") {
+    const path = String(a.path ?? "").split("#")[0], base = path.split("?")[0];
+    if (!/^\/(dashboard|home)(\/|\?|$)/.test(path) || path.includes("..")) return `cannot open ${path}`;
+    if (path === location.pathname + location.search) return `${path} is already open`;
+    const from = location.href, link = [...document.querySelectorAll<HTMLAnchorElement>("nav a[href], aside a[href], main a[href]")].find((x) => !ours(x) && visible(x) && x.target !== "_blank" && x.origin === location.origin && x.pathname + x.search === path);
+    did(`opened ${path}`); save();
+    if (link) { await pointAt(link, tk); pulse(); await nap(150, tk); link.click(); } else if (router) router(path); else location.assign(path);
+    for (const end = Date.now() + 12_000; location.href === from && Date.now() < end;) await nap(120, tk);
+    return location.href === from ? `${base} did not open` : "";
+  }
+  const el = v.at[Number(a.id)];
+  if (!el?.isConnected) return `number ${a.id} is not on the page any more`;
+  const name = called(el) || "it";
+  if (a.do === "show") { await pointAt(el, tk); mark(el, 1800); await nap(900, tk); return `showed "${name}"`; }
+  if (weight(el) === "mine") { await pointAt(el, tk); mark(el, 5000); await askThem({ text: a.ask || `Please do "${name}" yourself, then tell me to go on.`, sure: false }, tk); return `the person was asked to do "${name}" themselves and says it is done`; }
+  if ((el as HTMLButtonElement).disabled) return `"${name}" cannot be used now`;
+  await pointAt(el, tk);
+  if (a.do === "click" || a.do === "check") {
+    const box = el instanceof HTMLInputElement && /checkbox|radio/.test(el.type) ? el : null, on = box ? box.checked : ["aria-checked", "aria-pressed"].some((k) => el.getAttribute(k) === "true");
+    if (a.do === "check" && on === (a.on !== false)) return `"${name}" was already ${on ? "on" : "off"}`;
+    if ((a.ask || weight(el) === "sure") && !sameYes(el, name)) {
+      mark(el, 6000);
+      const yes = await askThem({ text: a.ask || `Shall I press “${name}”?`, sure: true }, tk);
+      if (yes !== "yes") return `NOT pressed: "${name}". The person said: ${yes}`;
+      if (!el.isConnected) return `"${name}" is not on the page any more`;
+      agreed = name;
+    }
+    const before = location.href; did(`pressed "${name}"`); save();
+    pulse(); await nap(150, tk); el.click(); await nap(350, tk);
+    return location.href !== before ? `the page is now ${location.pathname}` : "";
+  }
+  if (a.do === "choose") {
+    if (!(el instanceof HTMLSelectElement)) { pulse(); el.click(); await nap(300, tk); return `opened "${name}"; choose from what it shows`; }
+    const want = norm(a.text).toLowerCase(), o = [...el.options].find((x) => norm(x.text).toLowerCase() === want) ?? [...el.options].find((x) => want && norm(x.text).toLowerCase().includes(want));
+    if (!o) return `"${name}" has no "${a.text}"`;
+    pulse(); el.focus(); await nap(250, tk); setValue(el, o.value); el.dispatchEvent(new Event("change", { bubbles: true })); mark(el, 900); await nap(300, tk);
+    return `chose "${norm(o.text)}" in "${name}"`;
+  }
+  if (a.do === "type") {
+    if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) || el.readOnly) return `"${name}" cannot be typed in`;
+    const text = String(a.text ?? "").slice(0, 4000), whole = el instanceof HTMLInputElement && /date|month|time|week|color|range/.test(el.type);
+    pulse(); el.focus();
+    if (whole || reduced() || text.length > 160) setValue(el, text);
+    else { setValue(el, ""); for (let i = 1; i <= text.length; i++) { alive(tk); setValue(el, text.slice(0, i)); await sleep(14 + Math.random() * 22); } }
+    el.dispatchEvent(new Event("change", { bubbles: true })); await nap(200, tk);
+    return el.value === text ? `wrote "${text.slice(0, 80)}" in "${name}"` : `"${name}" now has "${el.value.slice(0, 80)}"`;
+  }
+  return `cannot ${a.do}`;
+}
+
+const layer = () => document.querySelectorAll("dialog[open],[role=dialog],[role=listbox],[role=menu]").length;
+function finish(say: string) {
+  markLast("done"); state.log = [...state.log, { text: say, state: "done" }];
+  state = { ...state, phase: "done", question: null }; emit(); save(); void speak(say); setTimeout(removeCursor, 1500);
+}
+async function work(tk: number) {
+  try {
+    let from = 0, failed = 0;
+    while (state.job && state.job.turns < MOST) {
+      await settled(() => alive(tk)); alive(tk);
+      const v = look(from); state.job = { ...state.job, turns: state.job.turns + 1 };
+      const saw = `saw on ${v.url}: ${v.text.replace(/\s+/g, " ").slice(0, 260)}`; if (!state.job.did.includes(saw)) did(saw); save();
+      const p = await think(v, tk); alive(tk);
+      if (p.error) { if (p.error === "failed" && ++failed < 3) { await nap(900 * failed, tk); continue; } finish(p.error === "limit" ? "I have used up my limit for now." : p.error === "off" ? "Twin Agent is not switched on here yet." : "Something went wrong. Please ask me again."); return; }
+      failed = 0; from = 0;
+      if (p.say) note(p.say);
+      if (p.ask) { const a = await askThem({ text: p.ask, sure: false }, tk); did(`asked: ${p.ask} They answered: ${a}`); continue; }
+      const steps = (p.steps ?? []).slice(0, 12);
+      for (const a of steps) {
+        if (a.do === "more") { from += 10_000; break; }
+        const url = location.href, open = layer(), told = await act(a, v, tk); alive(tk); if (told) did(told); save();
+        if (location.href !== url || layer() !== open || /^(NOT|number|cannot|".*(cannot|has no|is not))/.test(told)) break; // the page is another one now: look again
+      }
+      if (p.done && !steps.some((a) => a.do === "more")) { finish(p.done); return; }
+      if (!steps.length) did("(nothing was chosen; say what to do, ask, or finish)");
+    }
+    finish("This is taking too many steps. Please tell me a smaller part of it.");
+  } catch (e) { if (!(e instanceof Stopped)) { console.warn("twin", e); state = { ...state, phase: "done" }; emit(); save(); removeCursor(); } }
+}
+/** Anything the person asks for, on any page they can open. */
+export async function startJob(ctx: TwinCtx, goal: string, pages: Page[]) {
+  if (!demoAllowed()) return;
+  const tk = ++token; removeCursor(); agreed = "";
+  state = { ...empty(), phase: "run", ctx, job: { goal: goal.slice(0, 600), pages: pages.slice(0, 80), did: [], turns: 0 }, log: [{ text: goal, state: "active" }], origin: location.origin, cx: innerWidth / 2 + 90, cy: 150, at: Date.now() };
+  emit(); save(); cursorEl(); void work(tk);
+}
+
 /** The person takes the page; the job waits where it is. */
 export function takeOver() {
-  if (state.phase !== "run") return;
+  if (state.phase !== "run" && state.phase !== "ask") return;
   token++;
-  state = { ...state, phase: "paused" };
+  state = { ...state, phase: "paused", question: null }; const a = answered; answered = null; a?.("");
   emit(); save(); removeCursor();
 }
 /** Given back: it goes on at the step it was on, or from the page that step belongs to if the person has gone elsewhere. */
 export function carryOn() {
-  if (!demoAllowed() || state.phase !== "paused" || !state.scenario) return;
+  if (!demoAllowed() || state.phase !== "paused") return;
+  if (state.job) { const t = ++token; did("(the person did something on the page themselves, then asked you to go on)"); state = { ...state, phase: "run", at: Date.now() }; emit(); save(); cursorEl(); void work(t); return; }
+  if (!state.scenario) return;
   const tk = ++token, steps = state.scenario.steps;
   let step = state.step;
   for (let i = Math.min(step, steps.length - 1); i >= 0; i--) {
@@ -425,18 +552,18 @@ export function carryOn() {
   cursorEl();
   void loop(tk);
 }
-export function close() { token++; state = empty(); emit(); save(); removeCursor(); }
+export function close() { token++; const a = answered; answered = null; state = empty(); emit(); save(); removeCursor(); a?.(""); }
 
 /** After a page load: carry on where the last page left off (same site, same job, within ten minutes); a taken-over page stays the person's. */
 export function resume(ctx: TwinCtx) {
   if (!demoAllowed() || state.phase !== "idle") return;
-  let kept: (Pick<AgentState, "ctx" | "scenario" | "step" | "log" | "found" | "origin" | "cx" | "cy" | "at" | "phase">) | null = null;
+  let kept: (Pick<AgentState, "ctx" | "job" | "scenario" | "step" | "log" | "found" | "origin" | "cx" | "cy" | "at" | "phase">) | null = null;
   try { kept = JSON.parse(sessionStorage.getItem(KEY) ?? "null"); } catch { kept = null; }
-  if (!kept || !kept.scenario || kept.origin !== location.origin || Date.now() - kept.at > 10 * 60_000 || kept.ctx?.product !== ctx.product || kept.ctx.role !== ctx.role) { try { sessionStorage.removeItem(KEY); } catch { /* */ } return; }
+  if (!kept || !(kept.scenario || kept.job) || kept.origin !== location.origin || Date.now() - kept.at > 10 * 60_000 || kept.ctx?.product !== ctx.product || kept.ctx.role !== ctx.role) { try { sessionStorage.removeItem(KEY); } catch { /* */ } return; }
   const tk = ++token, going = kept.phase === "run";
   state = { ...empty(), ...kept, phase: going ? "run" : "paused", at: Date.now() };
   emit();
   if (!going) return;
   cursorEl();
-  void loop(tk);
+  void (state.job ? work(tk) : loop(tk));
 }

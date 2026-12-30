@@ -8,7 +8,7 @@ import { tasksFor, understand, type Page } from "./brain";
 import { Caption } from "./caption";
 import { Hero, type Mood } from "./hero";
 import type { Scenario, TwinCtx } from "./scenarios";
-import { listen, muted, quiet, setMuted } from "./voice";
+import { listen, muted, quiet, setMuted, speak } from "./voice";
 
 const Svg = ({ d }: { d: string }) => <svg width={20} height={20} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
 const D = {
@@ -85,6 +85,7 @@ export function Ask({ ctx, pages, onClose }: { ctx: TwinCtx; pages: Page[]; onCl
   const go = (sc: Scenario) => { clearTimeout(first.current); deaf.current(); quiet(); onClose(); void agent.start(ctx, sc); };
   const ask = (said: string) => {
     if (!said.trim()) return;
+    if (ctx.real) { clearTimeout(first.current); deaf.current(); quiet(); onClose(); void agent.startJob(ctx, said.trim(), pages); return; }
     const sc = understand(said, ctx, pages);
     if (sc) go(sc); else { setMiss(true); setMic("off"); }
   };
@@ -146,9 +147,35 @@ export function Ask({ ctx, pages, onClose }: { ctx: TwinCtx; pages: Page[]; onCl
       {miss && <p className="twk-note">I can’t do that one yet. Try one of these.</p>}
       {!miss && typing && (mic === "blocked" || mic === "none") && <p className="twk-note">{mic === "blocked" ? "The microphone is off for this site, so type it or pick one." : "This browser can’t turn speech into text, so type it or pick one."}</p>}
       {miss || typing
-        ? tasks.slice(0, 3).map((x) => <button key={x.label} type="button" className="twk-b" onClick={() => go(x.scenario)}>{x.label}</button>)
+        ? tasks.slice(0, 3).map((x) => <button key={x.label} type="button" className="twk-b" onClick={() => (ctx.real ? ask(x.label) : go(x.scenario))}>{x.label}</button>)
         : !text && <p className="twk-note" key={example}>Say “{example}”</p>}
     </Bar>
+  );
+}
+
+/** Its question to the person: yes or no before anything is sent or saved, or a short answer. Said aloud too. */
+function Answer({ q }: { q: agent.Question }) {
+  const [text, setText] = useState(""), deaf = useRef<() => void>(() => {});
+  useEffect(() => {
+    let over = false;
+    const hear = (left: number) => { deaf.current = listen({ text: (t) => setText(t), end: (how, said) => {
+      if (over) return;
+      if (how !== "said") { setText(""); if (how === "silent" && left) hear(left - 1); return; }
+      const t = said.toLowerCase().trim();
+      if (!q.sure) { agent.reply(said); return; }
+      if (/^(no|nahi|nahin|mat|ruko|wait|stop|cancel|don'?t|नहीं|मत|रुको)\b|नहीं|\b(nahi|mat|don'?t)\b/.test(t)) agent.reply(/^(no|nahi|nahin|नहीं)$/.test(t) ? "no" : said);
+      else if (/^(yes|yeah|yep|haan|han|ha|ok|okay|sure|send|bhej|kar|theek|हाँ|हां|हा|ठीक|भेज|कर)/.test(t)) agent.reply("yes");
+      else agent.reply(`no, instead: ${said}`);
+    } }); };
+    void speak(q.text).then(() => { if (!over) hear(1); });
+    return () => { over = true; deaf.current(); quiet(); };
+  }, [q]);
+  if (q.sure) return <div className="twk-yn"><button type="button" className="twk-b yes" onClick={() => agent.reply("yes")}>Yes</button><button type="button" className="twk-b" onClick={() => agent.reply("no")}>No</button></div>;
+  return (
+    <form className="twk-pill ring" onSubmit={(e) => { e.preventDefault(); if (text.trim()) agent.reply(text.trim()); }}>
+      <input autoFocus value={text} maxLength={300} autoComplete="off" aria-label="Your answer" placeholder="Speak or type" onChange={(e) => { deaf.current(); setText(e.target.value); }} />
+      <Dot type="submit" label="Send" d={D.up} disabled={!text.trim()} />
+    </form>
   );
 }
 
@@ -156,15 +183,17 @@ export function Ask({ ctx, pages, onClose }: { ctx: TwinCtx; pages: Page[]; onCl
 export function Working({ st, onAgain }: { st: agent.AgentState; onAgain: () => void }) {
   const running = st.phase === "run";
   const hand = st.phase === "hand" ? st.scenario?.steps[st.step] : undefined;
-  const text: string = st.phase === "paused" ? "You have the page" : hand?.do === "hand" ? hand.say : st.log.at(-1)?.text ?? "";
+  const q = st.phase === "ask" ? st.question : null;
+  const text: string = q ? q.text : st.phase === "paused" ? "You have the page" : hand?.do === "hand" ? hand.say : st.log.at(-1)?.text ?? "";
   const finish = () => { quiet(); agent.close(); };
   return (
     <>
       {/* a press on the page while it works means "let me" */}
       {running && <div className="twd-shield" title="Press to take over" onPointerDown={agent.takeOver} />}
-      <Bar kind={st.phase} mood={running ? "think" : "idle"} pill={
-        <><Caption text={text} />{running ? <Dot label="Stop" onClick={finish} /> : st.phase === "hand" ? <Dot label="Got it" d={D.ok} onClick={finish} /> : <Dot label={st.phase === "paused" ? "Finish" : "Close"} d={D.x} onClick={finish} />}</>
+      <Bar kind={st.phase} mood={running ? "think" : q ? "listen" : "idle"} pill={
+        <><Caption text={text} />{running || q ? <Dot label="Stop" onClick={finish} /> : st.phase === "hand" ? <Dot label="Got it" d={D.ok} onClick={finish} /> : <Dot label={st.phase === "paused" ? "Finish" : "Close"} d={D.x} onClick={finish} />}</>
       }>
+        {q && <Answer key={q.text + st.log.length} q={q} />}
         {running && <button type="button" className="twk-b" onClick={agent.takeOver} title="Take over (Esc)">Take over</button>}
         {st.phase === "paused" && <button type="button" className="twk-b" onClick={agent.carryOn}>Let Twin continue</button>}
         {st.phase === "done" && <button type="button" className="twk-b" onClick={onAgain}>Ask again</button>}

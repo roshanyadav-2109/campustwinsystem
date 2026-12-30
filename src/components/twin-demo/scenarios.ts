@@ -8,6 +8,8 @@ export type TwinCtx = {
   edition?: "school" | "college" | "university";
   who?: string;
   place?: string;
+  /** a real AI is behind it here: any request, any page */
+  real?: boolean;
 };
 
 /** text: what it says, several ways with | between them */

@@ -26,6 +26,15 @@ const idle = agent.snapshot();
 const noop = () => () => {};
 const Beta = () => <span className="twd-beta">Beta</span>;
 
+/** Where Twin is drawn. While a window of the page is open, everything outside it can be neither seen well nor pressed, so Twin moves into it. */
+let place: HTMLElement | null = null;
+function host(): HTMLElement {
+  if (!place) { place = document.createElement("div"); place.className = "twd-host"; }
+  const top = [...document.querySelectorAll<HTMLElement>("dialog:modal")].at(-1) ?? document.body;
+  if (place.parentElement !== top) top.append(place);
+  return place;
+}
+
 function readView(): View {
   try { const v = sessionStorage.getItem(VIEW); return v === "full" || v === "side" ? v : null; } catch { return null; }
 }
@@ -48,6 +57,9 @@ function Twin({ ctx, pages, variant }: { ctx: TwinCtx; pages?: Page[]; variant: 
   const working = st.phase !== "idle";
   const shown: View = working || stage ? null : view;
 
+  const busy = working || !!stage;
+  useEffect(() => { host(); if (!busy) return; const t = setInterval(host, 100); return () => { clearInterval(t); host(); }; }, [busy]);
+
   // the page makes room for the panel (each product's own frame reads this mark)
   useEffect(() => {
     const root = document.documentElement;
@@ -60,7 +72,7 @@ function Twin({ ctx, pages, variant }: { ctx: TwinCtx; pages?: Page[]; variant: 
     if (stage) return; // the entrance and the bar have their own keys
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (st.phase === "run") { e.preventDefault(); agent.takeOver(); }
+      if (st.phase === "run" || st.phase === "ask") { e.preventDefault(); agent.takeOver(); }
       else if (shown === "full" && !(e.target instanceof HTMLTextAreaElement)) setView(null);
     };
     window.addEventListener("keydown", key);
@@ -81,7 +93,7 @@ function Twin({ ctx, pages, variant }: { ctx: TwinCtx; pages?: Page[]; variant: 
         <button type="button" className="twd-btn" onClick={openChat} disabled={st.phase === "run"} aria-label="Twin AI, beta" aria-pressed={shown === "full" || shown === "side"}>
           <Cell size={variant === "rail" ? 22 : 18} /><span className="twd-t">Twin AI</span><Beta />
         </button>
-        <button type="button" className="twd-btn" onClick={() => (stage ? closeAsk() : openAgent())} disabled={st.phase === "run"} aria-label="Twin Agent, beta" aria-pressed={working || !!stage}>
+        <button type="button" className="twd-btn" onClick={() => (stage ? closeAsk() : openAgent())} disabled={st.phase === "run" || st.phase === "ask"} aria-label="Twin Agent, beta" aria-pressed={working || !!stage}>
           <Jelly size={variant === "rail" ? 24 : 20} live={st.phase === "run"} /><span className="twd-t">Twin Agent</span><Beta />
         </button>
       </div>
@@ -93,7 +105,7 @@ function Twin({ ctx, pages, variant }: { ctx: TwinCtx; pages?: Page[]; variant: 
           {stage?.at === "in" && <Stage ctx={ctx} onGone={landed} />}
           {stage?.at === "ask" && <Ask ctx={ctx} pages={stage.pages} onClose={closeAsk} />}
         </div>,
-        document.body,
+        host(),
       )}
     </>
   );

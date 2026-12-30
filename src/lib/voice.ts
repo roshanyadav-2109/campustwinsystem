@@ -19,6 +19,12 @@ export async function callOn(s: Session): Promise<VoiceState | null> {
   try { return await stateOf(s.schoolId); } catch { return null; } // the switch cannot be read: closed
 }
 
+/** Twin Agent at work on the pages: only our own test institutions, until it has its own switch and price in the console. */
+export async function twinOn(s: Session): Promise<VoiceState | null> {
+  if (!process.env.VOICE_URL || !process.env.VOICE_SECRET || s.support) return null;
+  try { const v = await stateOf(s.schoolId); return v?.test ? { ...v, ready: false } : null; } catch { return null; }
+}
+
 const bytes = new TextEncoder();
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 async function signs(path: string, digest: string): Promise<Record<string, string>> {

@@ -1,3 +1,4 @@
+import { twinOn } from "@/lib/voice";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { I18nProvider } from "@/i18n/provider";
@@ -101,7 +102,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     : null;
   // investor demo only (demo build + the three demo checks): Twin AI and Twin Agent in the sidebar
   const twin = IS_SANDBOX_BUILD && (await sandboxReady())
-    ? { product: "campustwin" as const, role: String(session.navRole), edition: session.school.edition, who: session.fullName, place: session.school.name }
+    ? { product: "campustwin" as const, role: String(session.navRole), edition: session.school.edition, who: session.fullName, place: session.school.name, real: !!(await twinOn(session)) }
     : null;
   // the voice call (1175): only where our console switched it on
   const voice = await callOn(session), kids = voice && session.role === "guardian" ? await getMyChildren() : [], chosen = kids.length ? await chosenChildCookie() : null;
