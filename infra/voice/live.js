@@ -1,31 +1,40 @@
 // CampusTwin's ears and voice (1175). Answers only requests signed with VOICE_SECRET over the time, the path and the body. Keeps no sound and no words.
-//   /hear { lang, audio }  -> { text, filler }     /say { lang, text } -> one line { sound } for each piece     /think { code, prompt } -> { text }
-// /think is the owner's own test brain (Codex, signed in by the owner on this server): it opens only with the owner's test code, never for customers.
-const http = require('http'), c = require('crypto'), fs = require('fs'), os = require('os'), { spawn } = require('child_process'), hear = require('./hear.js');
+//   /hear { lang, audio } -> { text, filler }     /say { lang, text } -> one line { sound } for each piece     /ask { code, system, user } -> lines { bit }, then { end }
+//   /read?kind=pdf&size=n, the file itself -> { pages, pieces } (read.py), and the file is deleted at once
+// /ask is the owner's own test brain (Codex, signed in by the owner on this server): it opens only with the owner's test code, never for customers.
+const http = require('http'), c = require('crypto'), fs = require('fs'), os = require('os'), { execFile } = require('child_process'), hear = require('./hear.js'), brain = require('./brain.js');
 const SECRET = process.env.VOICE_SECRET, CODE = process.env.TEST_CODE || ''; delete process.env.VOICE_SECRET; delete process.env.TEST_CODE;
 if (!/^[0-9a-f]{64}$/.test(SECRET || '')) throw Error('VOICE_SECRET is missing');
 const same = (a, b) => { const h = x => c.createHash('sha256').update(String(x)).digest(); return c.timingSafeEqual(h(a), h(b)); };
 const sha = b => c.createHash('sha256').update(b).digest('hex');
+// a file is too long to add up first: its request is signed over the kind and the size instead, and the size is checked
 function signed(q, path, body) {
   const t = Number(q.headers['x-voice-time']), s = String(q.headers['x-voice-sign'] || ''), now = Date.now() / 1000;
-  if (!Number.isInteger(t) || Math.abs(now - t) > 90 || !same(s, c.createHmac('sha256', SECRET).update(`${t}\n${path}\n${sha(body)}`).digest('hex'))) return false;
+  if (!Number.isInteger(t) || Math.abs(now - t) > 90 || !same(s, c.createHmac('sha256', SECRET).update(`${t}\n${path}\n${typeof body === 'string' ? body : sha(body)}`).digest('hex'))) return false;
   return true;
 }
 const say = async (text, lang) => { const r = await fetch('http://127.0.0.1:3901', { method: 'POST', body: JSON.stringify({ text, lang }) }); if (!r.ok) throw Error('voice'); return Buffer.from(await r.arrayBuffer()).toString('base64'); };
-let thinking = 0;
-function think(prompt, gone) {
-  return new Promise((ok, no) => {
-    const f = `${os.tmpdir()}/a${c.randomUUID()}.txt`, p = spawn('codex', ['exec', '--ephemeral', '--skip-git-repo-check', '-s', 'read-only', '-C', '/work', '--effort', 'low', '-o', f, '-'], { stdio: ['pipe', 'ignore', 'pipe'], env: { PATH: process.env.PATH, HOME: process.env.HOME } });
-    let e = ''; const t = setTimeout(() => p.kill('SIGKILL'), 45000); gone(() => p.kill('SIGKILL'));
-    p.stderr.on('data', d => e = (e + d).slice(-600)); p.on('error', no); p.stdin.on('error', () => {}); p.stdin.end(prompt);
-    p.on('close', code => { clearTimeout(t); let s = ''; try { s = fs.readFileSync(f, 'utf8'); fs.unlinkSync(f); } catch {} if (s) return ok(s); if (!p.killed) console.log('test brain', code, /log ?in|auth|401/i.test(e) ? 'not signed in' : 'failed'); no(Error('brain')); });
-  });
-}
+let thinking = 0, reading = 0;
 const FILL = { hi: ['हम्म एक सेकंड', 'अच्छा देखते हैं', 'हम्म अच्छा'], en: ['Hmm, one second.', 'Okay, let me see.', 'Right, okay.'] }, fill = { hi: [], en: [] };
+async function read(q, r) {
+  const u = new URL(q.url, 'http://x'), kind = u.searchParams.get('kind'), size = Number(u.searchParams.get('size')), j = (code, o) => r.writeHead(code, { 'content-type': 'application/json' }).end(JSON.stringify(o));
+  if (!signed(q, q.url, 'file')) { q.resume(); return j(401, { error: 'refused' }); }
+  if (!['pdf', 'docx', 'pptx'].includes(kind) || !(size > 0 && size <= 26 * 1048576)) { q.resume(); return j(400, { error: 'broken' }); }
+  if (reading >= 2) { q.resume(); return j(503, { error: 'busy' }); }
+  reading++; const f = `${os.tmpdir()}/r${c.randomUUID()}`;
+  try {
+    let n = 0; const w = fs.createWriteStream(f, { mode: 0o600 });
+    await require('stream/promises').pipeline(q, async function* (s) { for await (const d of s) { n += d.length; if (n > size) throw Error('size'); yield d; } }, w);
+    if (n !== size) throw Error('size');
+    const out = await new Promise((ok, no) => execFile('python3', ['-I', '/app/read.py', kind, f], { timeout: 80000, maxBuffer: 24e6, env: { PATH: process.env.PATH } }, (e, o) => (e ? no(e) : ok(o))));
+    r.writeHead(200, { 'content-type': 'application/json' }).end(out);
+  } catch (e) { console.log('/read failed', String(e.message).slice(0, 40)); if (!r.headersSent && !r.destroyed) j(500, { error: 'broken' }); } finally { reading--; fs.rm(f, { force: true }, () => {}); }
+}
 let bad = [], open = 0;
 http.createServer((q, r) => {
   const path = q.url; if (q.method === 'GET' && path === '/up') return r.writeHead(fill.en.length === 3 ? 200 : 503).end();
-  if (q.method !== 'POST' || !['/hear', '/say', '/think'].includes(path)) return r.writeHead(404).end();
+  if (q.method === 'POST' && path.startsWith('/read?')) return void read(q, r);
+  if (q.method !== 'POST' || !['/hear', '/say', '/ask'].includes(path)) return r.writeHead(404).end();
   const parts = []; let n = 0; q.on('error', () => {}); q.on('data', d => { n += d.length; if (n > 1.7e6) q.destroy(); else parts.push(d); });
   q.on('end', async () => {
     const raw = Buffer.concat(parts), j = (code, o) => r.writeHead(code, { 'content-type': 'application/json' }).end(JSON.stringify(o));
@@ -46,7 +55,12 @@ http.createServer((q, r) => {
       bad = bad.filter(t => t > Date.now() - 6e5); if (bad.length >= 10) return j(429, { error: 'wait' });
       if (!/^\d{8}$/.test(CODE) || !same(b.code, CODE)) { bad.push(Date.now()); return j(403, { error: 'code' }); }
       if (thinking >= 2) return j(503, { error: 'busy' });
-      thinking++; try { return j(200, { text: await think(String(b.prompt || '').slice(0, 30000), f => { stop = f; }) }); } finally { thinking--; }
+      thinking++;
+      try {
+        const head = () => { if (!r.headersSent) r.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store' }); };
+        await brain.ask(String(b.system || '').slice(0, 12000), String(b.user || '').slice(0, 45000), d => { if (!gone) { head(); r.write(JSON.stringify({ bit: d }) + '\n'); } }, f => { stop = f; });
+        head(); return r.end('{"end":true}\n');
+      } catch (e) { if (e.message === 'limit' && !r.headersSent) return j(503, { error: 'limit' }); throw e; } finally { thinking--; }
     } catch (e) { if (gone) return; console.log(path, 'failed', String(e.message).slice(0, 60)); if (r.headersSent) r.destroy(); else j(500, { error: 'failed' }); } finally { open--; }
   });
 }).listen(8080, '0.0.0.0', async () => { for (let i = 0; i < 120; i++) { try { for (const l of ['hi', 'en']) while (fill[l].length < 3) fill[l].push(await say(FILL[l][fill[l].length], l)); console.log('ready'); return; } catch { await new Promise(z => setTimeout(z, 1000)); } } });

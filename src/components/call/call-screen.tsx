@@ -3,12 +3,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ShellIcon } from "@/ui/shell-icons";
 
 // A live call with the helper: it listens, waits for a pause, answers aloud, and stops the moment the person speaks. No sound is kept.
-type Line = { me: boolean; text: string; from?: string; took?: string };
+type Line = { me: boolean; text: string; from?: string; took?: string; open?: number; at?: string };
 type Look = "idle" | "calling" | "listening" | "you" | "thinking" | "speaking";
 const WORD: Record<Look, string> = { idle: "Use earphones for the best call", calling: "Calling", listening: "Listening", you: "Listening to you", thinking: "Thinking", speaking: "Speaking" };
 const WRONG: Record<string, string> = {
   busy: "Many people are calling now. Say it again in a moment.", balance: "Calls are finished for now. Please tell your institution.", "not-ready": "Calls are not ready here yet.", "no-record": "Your record was not found. Please ask the office.",
-  code: "Enter the right test code, then call again.", "code-wait": "Too many wrong codes. Try again in 10 minutes.", "signed-out": "Please sign in again.", off: "Voice call was switched off.", "too-long": "That was too long. Say it in parts.",
+  limit: "The test helper has used up its limit. It works again when the limit resets.", code: "Enter the right test code, then call again.", "code-wait": "Too many wrong codes. Try again in 10 minutes.", "signed-out": "Please sign in again.", off: "Voice call was switched off.", "too-long": "That was too long. Say it in parts.",
 };
 const CODE = "ct-call-code";
 const FRAMES = `registerProcessor("ct-call",class extends AudioWorkletProcessor{constructor(){super();this.b=[];this.n=0}process(i){const c=i[0][0];if(c){this.b.push(c.slice());this.n+=c.length;if(this.n>=sampleRate*.03){const o=new Float32Array(this.n);let p=0;for(const x of this.b){o.set(x,p);p+=x.length}this.port.postMessage(o);this.b=[];this.n=0}}return true}})`;
@@ -59,7 +59,8 @@ export function CallScreen({ kids, child, test }: { kids: { id: number; name: st
   const turn = async (v: Live, what: { hello?: true; audio?: string; text?: string }, how: { lang: string; kid: number | null; code: string }) => {
     v.ask?.abort(); const me = (v.ask = new AbortController());
     if (!what.hello) setLook("thinking"); setNote("");
-    const wrong = (e: string) => { if (e === "code" || e === "code-wait") { try { sessionStorage.removeItem(CODE); } catch { /* storage off */ } setCode(""); } if (["code", "code-wait", "signed-out", "off", "not-ready", "balance", "no-record"].includes(e)) hangUp(WRONG[e]); else setNote(WRONG[e] ?? "That did not work. Say it again."); };
+    let half = ""; // spoken so far: kept if the person speaks over it, so the helper remembers where it was
+    const wrong = (e: string) => { if (e === "code" || e === "code-wait") { try { sessionStorage.removeItem(CODE); } catch { /* storage off */ } setCode(""); } if (["code", "code-wait", "signed-out", "off", "not-ready", "balance", "no-record", "limit"].includes(e)) hangUp(WRONG[e]); else setNote(WRONG[e] ?? "That did not work. Say it again."); };
     try {
       const r = await fetch("/api/call", { method: "POST", signal: me.signal, headers: { "x-call": "1", "content-type": "application/json" },
         body: JSON.stringify({ ...what, lang: how.lang, child: how.kid, code: how.code, log: log.current.slice(-10).map((l) => ({ me: l.me, text: l.text })) }) });
@@ -69,17 +70,19 @@ export function CallScreen({ kids, child, test }: { kids: { id: number; name: st
         const { done, value } = await rd.read(); if (done) break;
         s += dec.decode(value, { stream: true });
         for (let i = s.indexOf("\n"); i >= 0; i = s.indexOf("\n")) {
-          const m = JSON.parse(s.slice(0, i)) as { heard?: string; show?: string; from?: string; sound?: string; error?: string; times?: { heard: number; thought: number } }; s = s.slice(i + 1);
+          const m = JSON.parse(s.slice(0, i)) as { heard?: string; show?: string; from?: string; open?: number; at?: string; part?: string; sound?: string; error?: string; times?: { heard: number; thought: number } }; s = s.slice(i + 1);
           if (v.over || me.signal.aborted) return;
           if (m.heard) put({ me: true, text: m.heard });
-          if (m.show) put({ me: false, text: m.show, from: m.from });
+          if (m.part) half += `${m.part} `;
+          if (m.show) { half = ""; put({ me: false, text: m.show, from: m.from, open: m.open, at: m.at }); }
           if (m.sound) sound(v, m.sound);
           if (m.error) wrong(m.error);
-          if (m.times && test) { const last = log.current.length - 1; log.current = log.current.map((l, n) => (n === last ? { ...l, took: `Heard in ${(m.times!.heard / 1000).toFixed(1)} s, thought for ${(m.times!.thought / 1000).toFixed(1)} s` } : l)); setLines(log.current); }
+          if (m.times && test) { const last = log.current.length - 1; log.current = log.current.map((l, n) => (n === last ? { ...l, took: `Heard in ${(m.times!.heard / 1000).toFixed(1)} s, started answering in ${(m.times!.thought / 1000).toFixed(1)} s` } : l)); setLines(log.current); }
         }
       }
     } catch (e) { if ((e as Error).name !== "AbortError" && !v.over) setNote("The line dropped. Say it again."); }
-    finally { if (v.ask === me) { v.ask = null; if (!v.over && !v.src && !v.queue.length) setLook("listening"); } }
+    finally { if (half && !v.over) { const mine = { me: false, text: half.trim() }, last = log.current.findLastIndex((l) => l.me); log.current = me.signal.aborted && last === log.current.length - 1 && v.ask && v.ask !== me ? [...log.current.slice(0, last), mine, ...log.current.slice(last)] : [...log.current, mine]; setLines(log.current); }
+      if (v.ask === me) { v.ask = null; if (!v.over && !v.src && !v.queue.length) setLook("listening"); } }
   };
 
   const call = async () => {
@@ -128,7 +131,7 @@ export function CallScreen({ kids, child, test }: { kids: { id: number; name: st
       <button type="button" onClick={() => (on ? hangUp("Call ended") : void call())} className={`mt-4 min-h-12 rounded-[8px] px-10 text-[16px] text-white ${on ? "bg-[#1b1b1d]" : "bg-[#c8102e]"}`}>{on ? "End call" : "Call"}</button>
       {lines.length > 0 && (
         <div className="mt-6 max-h-[36dvh] w-full space-y-2 overflow-y-auto text-left" aria-label="What was said">
-          {lines.map((l, i) => <p key={i} className={`rounded-[8px] px-4 py-2.5 text-[15px] ${l.me ? "bg-[#f1f2f4]" : "border border-[var(--ct-line)] bg-white"}`}>{l.text}{(l.from || l.took) && <span className="mt-1 block text-[13px] text-[var(--ct-muted)]">{[l.from, l.took].filter(Boolean).join(". ")}</span>}</p>)}
+          {lines.map((l, i) => <p key={i} className={`rounded-[8px] px-4 py-2.5 text-[15px] ${l.me ? "bg-[#f1f2f4]" : "border border-[var(--ct-line)] bg-white"}`}>{l.text}{l.from && <span className="mt-1 block text-[13px] text-[var(--ct-muted)]">{l.open ? <a href={`/dashboard/call/source?id=${l.open}&at=${encodeURIComponent(l.at ?? "")}`} target="_blank" rel="noopener" className="text-[var(--ct-ink)] underline underline-offset-2">{l.from}</a> : l.from}</span>}{l.took && <span className="mt-1 block text-[13px] text-[var(--ct-muted)]">{l.took}</span>}</p>)}
           <div ref={end} />
         </div>
       )}

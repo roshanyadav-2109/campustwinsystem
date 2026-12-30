@@ -1,0 +1,38 @@
+// The owner's own test brain (Codex, signed in by the owner on this server), kept open so it does not start afresh for every question. ask() gives
+// the answer in bits as it is written. Never for customers: live.js opens it only with the owner's test code.
+const { spawn } = require('child_process');
+let p = null, ready = null, id = 0, wait = new Map(), turns = new Map();
+const send = o => p.stdin.write(JSON.stringify(o) + '\n');
+const call = (method, params) => new Promise((ok, no) => { const n = ++id, t = setTimeout(() => { wait.delete(n); no(Error('brain')); }, 20000); wait.set(n, [v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); no(e); }]); send({ id: n, method, params }); });
+function down() { const w = [...wait.values()], t = [...turns.values()]; p = ready = null; wait = new Map(); turns = new Map(); for (const [, no] of w) no(Error('brain')); for (const x of t) x.no(Error('brain')); }
+const why = e => Error(/usage.?limit|rate.?limit|quota/i.test(JSON.stringify(e ?? '')) ? 'limit' : 'brain');
+function line(s) {
+  let m; try { m = JSON.parse(s); } catch { return; }
+  if (m.method && m.id !== undefined) return send({ id: m.id, error: { code: -32601, message: 'not allowed' } }); // it may ask for nothing: no commands, no files
+  if (m.id !== undefined) { const w = wait.get(m.id); wait.delete(m.id); return w && (m.error ? w[1](why(m.error)) : w[0](m.result)); }
+  const t = turns.get(m.params?.threadId); if (!t) return;
+  if (m.method === 'turn/started') t.turn = m.params.turn?.id;
+  else if (m.method === 'item/agentMessage/delta') t.bit(m.params.delta);
+  else if (m.method === 'error' && !m.params.willRetry) t.no(why(m.params.error));
+  else if (m.method === 'turn/completed') m.params.turn?.status === 'completed' ? t.ok() : t.no(why(m.params.turn?.error));
+}
+function open() {
+  if (ready) return ready;
+  const q = p = spawn('codex', ['app-server'], { cwd: '/work', stdio: ['pipe', 'pipe', 'ignore'], env: { PATH: process.env.PATH, HOME: process.env.HOME } });
+  let s = ''; q.stdout.setEncoding('utf8'); q.stdout.on('data', d => { s += d; for (let i; (i = s.indexOf('\n')) >= 0;) { const l = s.slice(0, i); s = s.slice(i + 1); if (p === q) line(l); } });
+  q.stdin.on('error', () => {}); q.on('error', () => p === q && down()); q.on('close', () => p === q && down());
+  return ready = call('initialize', { clientInfo: { name: 'campustwin-voice', title: null, version: '1' }, capabilities: null }).then(() => { send({ method: 'initialized' }); }).catch(e => { q.kill('SIGKILL'); if (p === q) down(); throw e; });
+}
+exports.open = open;
+exports.ask = async (system, user, bit, gone) => {
+  await open();
+  const th = (await call('thread/start', { cwd: '/work', ephemeral: true, sandbox: 'read-only', approvalPolicy: 'never', baseInstructions: system })).thread.id;
+  let t; const cut = () => { if (p && t?.turn) call('turn/interrupt', { threadId: th, turnId: t.turn }).catch(() => {}); };
+  try {
+    await new Promise((ok, no) => {
+      const late = setTimeout(() => { cut(); no(Error('brain')); }, 45000), end = f => v => { clearTimeout(late); f(v); };
+      t = { bit, ok: end(ok), no: end(no), turn: null }; turns.set(th, t); gone(() => { cut(); t.no(Error('gone')); });
+      call('turn/start', { threadId: th, input: [{ type: 'text', text: user, text_elements: [] }], effort: 'low' }).then(r => { t.turn ??= r?.turn?.id; }, t.no);
+    });
+  } finally { turns.delete(th); if (p) call('thread/unsubscribe', { threadId: th }).catch(() => {}); }
+};

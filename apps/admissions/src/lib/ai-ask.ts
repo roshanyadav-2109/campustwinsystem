@@ -21,7 +21,7 @@ function read(text: string): Record<string, unknown> | null {
   try { const o = JSON.parse(text.slice(a, b + 1)); return o && typeof o === "object" && !Array.isArray(o) ? o : null; } catch { return null; }
 }
 /** What went wrong, in words, without repeating anything the company sent back that could hold the key. */
-function why(status: number, j: any, key: string): string {
+export function why(status: number, j: any, key: string): string {
   const said = String(j?.error?.message ?? j?.message ?? (typeof j?.error === "string" ? j.error : "")).split(key).join("***").slice(0, 160);
   const head = status === 401 || status === 403 ? "The key was refused" : status === 404 ? "The model or address was not found" : status === 429 ? "The limit or credit of this key is used up"
     : status >= 300 && status < 400 ? "The address sends us somewhere else" : status >= 500 ? "The AI company has a problem now" : "The AI company did not accept the request";
@@ -37,8 +37,8 @@ async function call(url: string, headers: Record<string, string>, body: unknown,
     return j ? { j } : { error: "The answer could not be read" };
   } catch (e) { return { error: (e as Error)?.name === "TimeoutError" ? "It took too long to answer" : "The address could not be reached" }; }
 }
-const base = (k: AiKey) => (k.kind === "gemini" ? GOOGLE : k.kind === "openai" ? OPENAI : k.kind === "claude" ? CLAUDE : k.kind === "bolna" ? BOLNA : (k.base_url ?? "").replace(/\/+$/, ""));
-const auth = (k: AiKey): Record<string, string> => (k.kind === "gemini" ? { "x-goog-api-key": k.secret } : k.kind === "claude" ? { "x-api-key": k.secret, "anthropic-version": "2026-10-21" } : { authorization: `Bearer ${k.secret}` });
+export const base = (k: AiKey) => (k.kind === "gemini" ? GOOGLE : k.kind === "openai" ? OPENAI : k.kind === "claude" ? CLAUDE : k.kind === "bolna" ? BOLNA : (k.base_url ?? "").replace(/\/+$/, ""));
+export const auth = (k: AiKey): Record<string, string> => (k.kind === "gemini" ? { "x-goog-api-key": k.secret } : k.kind === "claude" ? { "x-api-key": k.secret, "anthropic-version": "2026-10-21" } : { authorization: `Bearer ${k.secret}` });
 
 export async function askAi(k: AiKey, q: Ask): Promise<Answer> {
   const t = q.timeout ?? 40_000, system = `${q.system}\nReply with one JSON object only, in this shape: ${JSON.stringify(q.schema)}`;

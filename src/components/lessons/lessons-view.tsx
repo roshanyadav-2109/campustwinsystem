@@ -8,6 +8,7 @@ import { LessonsTeacher } from "@/components/teacher/lessons-teacher";
 import { StudentTopics } from "@/components/student/topics";
 import { Empty, PageHead } from "@/ui/parts";
 import { istToday } from "@/lib/clock";
+import { callOn } from "@/lib/voice";
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 type Pair = { section_id: number; subject_id: number; label: string; section: string; subject: string; class_id: number | null };
@@ -72,7 +73,7 @@ export async function LessonsView({ sp, embedded = false }: { sp: Record<string,
       <LessonsTeacher key={`${cur.section_id}:${cur.subject_id}`} sectionId={cur.section_id} subjectId={cur.subject_id} classId={cur.class_id}
         classes={session.seesAll ? sections.map((p) => ({ href: qs(uniq.find((x) => x.section_id === p.section_id && x.subject_id === cur.subject_id) ?? p), label: p.section, active: p.section_id === cur.section_id })) : uniq.map((p) => ({ href: qs(p), label: p.label, active: p === cur }))}
         subjects={session.seesAll ? uniq.filter((p) => p.section_id === cur.section_id).map((p) => ({ href: qs(p), label: p.subject, active: p === cur })) : undefined}
-        feed={(feed ?? []) as unknown as FeedRow[]} progress={(prog ?? []) as unknown as ProgressRow[]} resources={resources} plans={plans} outcomes={outcomes} cos={cos} today={today} higherEd={!!session.school.higherEd}
+        feed={(feed ?? []) as unknown as FeedRow[]} progress={(prog ?? []) as unknown as ProgressRow[]} resources={resources} plans={plans} outcomes={outcomes} cos={cos} today={today} higherEd={!!session.school.higherEd} tutor={!session.isAdminScope && !!(await callOn(session))}
         otherSections={session.isAdminScope ? [] : uniq.filter((p) => p.subject_id === cur.subject_id && p.section_id !== cur.section_id).map((p) => ({ id: p.section_id, label: p.label }))} />
     );
   }

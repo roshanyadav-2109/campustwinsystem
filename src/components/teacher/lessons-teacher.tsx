@@ -7,6 +7,7 @@ import { addLessonFile, logLesson, materialLink, pinMaterial, removeMaterial, sa
 import type { CoOption, FeedRow, PlanRow, ProgressRow, TopicOutcome } from "@/components/lessons/lessons";
 import { PlanForm } from "@/components/lessons/plan-form";
 import { TopicOutcomeForm } from "@/components/lessons/topic-outcome";
+import { StudyMaterial } from "@/components/lessons/study-material";
 import { Btn, Empty, Filter, FilterBar, Fld, IconBtn, Input, Note, PageHead, Textarea } from "@/ui/parts";
 import { Bar, Checkbox, ConfirmDialog, FactsTable, Insight, InsightRow, OpenButton, SidePanel, Sign, StateButton } from "@/ui/kit";
 import { onControl } from "./go-row";
@@ -39,9 +40,9 @@ function FileLink({ m, open }: { m: { id: number; title: string; url: string | n
   return m.url ? <a href={m.url} target="_blank" rel="noopener noreferrer" className={cls}>{m.title}</a> : <button type="button" className={cls} onClick={() => open(m)}>{m.title}</button>;
 }
 
-export function LessonsTeacher({ classes, subjects, sectionId, subjectId, classId, feed, progress, resources, plans, outcomes, cos, today, otherSections, higherEd }: {
+export function LessonsTeacher({ classes, subjects, sectionId, subjectId, classId, feed, progress, resources, plans, outcomes, cos, today, otherSections, higherEd, tutor = false }: {
   classes: { href: string; label: string; active: boolean }[]; subjects?: { href: string; label: string; active: boolean }[]; sectionId: number; subjectId: number; classId: number | null;
-  feed: FeedRow[]; progress: ProgressRow[]; resources: Res[]; plans: PlanRow[]; outcomes: TopicOutcome[]; cos: CoOption[]; today: string; otherSections: { id: number; label: string }[]; higherEd: boolean;
+  feed: FeedRow[]; progress: ProgressRow[]; resources: Res[]; plans: PlanRow[]; outcomes: TopicOutcome[]; cos: CoOption[]; today: string; otherSections: { id: number; label: string }[]; higherEd: boolean; /** the voice call is on here: its tutor learns from this class's material */ tutor?: boolean;
 }) {
   const us = useMemo(() => units(progress), [progress]);
   const topics = us.flatMap((u) => u.topics), done = topics.filter((t) => t.covered).length, next = topics.find((t) => !t.covered);
@@ -91,11 +92,11 @@ export function LessonsTeacher({ classes, subjects, sectionId, subjectId, classI
       <FilterBar label="Lessons filters">
         <Filter label={higherEd && !subjects ? "Course" : "Class"} items={classes} />
         {subjects && <Filter label={higherEd ? "Course" : "Subject"} items={subjects} />}
-        <Filter label="Show" value={view} onChange={setView} options={[{ value: "lessons", label: "Lessons" }, { value: "plans", label: "Planned" }, { value: "syllabus", label: "Syllabus" }, ...(resources.length ? [{ value: "files", label: "Pinned files" }] : [])]} />
+        <Filter label="Show" value={view} onChange={setView} options={[{ value: "lessons", label: "Lessons" }, { value: "plans", label: "Planned" }, { value: "syllabus", label: "Syllabus" }, ...(resources.length ? [{ value: "files", label: "Pinned files" }] : []), ...(tutor ? [{ value: "study", label: "Study material" }] : [])]} />
       </FilterBar>
       {msg && panel === null && <div className="mb-3"><Note ok={msg.ok}>{msg.text}</Note></div>}
 
-      {view === "files" && resources.length > 0 ? (
+      {view === "study" && tutor ? <StudyMaterial key={`${sectionId}:${subjectId}`} sectionId={sectionId} subjectId={subjectId} others={otherSections} /> : view === "files" && resources.length > 0 ? (
         <table className={`w-full text-left ${tb.table}`}>
           <thead><tr><th>Name</th><th>Lesson of</th><th className="w-[120px]"><span className="sr-only">Unpin</span></th></tr></thead>
           <tbody>{resources.map((m) => (
