@@ -65,7 +65,7 @@ export function sayer(speak: (piece: string) => void) {
   let all = "", from = -1, i = 0, now = "", over = false, any = false;
   const give = (end: boolean) => {
     for (;;) {
-      const m = /[|।]|[.?!](?=\s)/.exec(now), c = (any ? /^.{28,}?,(?=\s)/s : /^.{4,}?,(?=\s)/s).exec(now); // a long sentence takes long to turn into sound: breathe at a comma
+      const m = /[|।]|[.?!](?=\s)/.exec(now), c = (any ? /^[^]{28,}?,(?=\s)/ : /^[^]{4,}?,(?=\s)/).exec(now); // a long sentence takes long to turn into sound: breathe at a comma
       const at = Math.min(m ? m.index : Infinity, c ? c[0].length - 1 : Infinity); if (at === Infinity) break;
       const p = now.slice(0, at + 1).replace(/[|।]/g, "").trim(); now = now.slice(at + 1); if (/[\p{L}\p{N}]/u.test(p)) { any = true; speak(p); }
     }
