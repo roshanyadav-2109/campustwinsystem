@@ -10,10 +10,18 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 // One turn of a voice call (1175). The sound is heard on our own server, the answer is made from the caller's own records, and it comes back line
 // by line: { heard } { sound }... { show, from, open } { times }; it starts speaking at the first finished sentence (1176). The sound and the words of a call are not kept: the page sends the last few lines again itself. A short summary is (end/route.ts).
-type Body = { lang?: string; child?: number; hello?: boolean; /** nobody has spoken for a while */ nudge?: boolean; audio?: string; /** what the helper was saying when this sound began */ spoke?: string; text?: string; log?: { me?: boolean; text?: string }[] };
+type Body = { lang?: string; child?: number; hello?: boolean; /** nobody has spoken for a while */ nudge?: boolean; audio?: string; /** what the helper was saying when this sound began */ spoke?: string; /** it was cut off in the middle */ cut?: { said?: string; left?: string }; manner?: { ms?: number; loud?: number; usualLoud?: number; usualPace?: number }; text?: string; log?: { me?: boolean; text?: string }[] };
 type Found = { testing: boolean; items: { title: string; subject: string }[]; pieces: { source: number; title: string; subject: string; opens: boolean; place: string | null; body: string }[] };
 const JSON_ONLY = `Reply with only one JSON object, its parts in this order: {"say":"...","show":"...","source":"...","from":"..."}`;
 const no = (status: number, error: string) => Response.json({ error }, { status, headers: { "cache-control": "no-store" } });
+
+/** How it was said next to how this person usually speaks: a hint about their feeling, nothing more. */
+function manner(m: Body["manner"], said: string): string {
+  const n = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0), loud = n(m?.loud), usual = n(m?.usualLoud), pace = said.length / Math.max(0.3, n(m?.ms) / 1000), was = n(m?.usualPace), out: string[] = [];
+  if (usual) out.push(...(loud > usual * 1.8 ? ["much louder than before"] : loud < usual * 0.5 ? ["much quieter than before"] : []));
+  if (was && said.length > 12) out.push(...(pace > was * 1.6 ? ["faster than before"] : pace < was * 0.55 ? ["slowly, with gaps"] : []));
+  return out.length ? `\nHow they said it: ${out.join(", ")}.` : "";
+}
 
 export async function POST(req: Request) {
   if (req.headers.get("x-call") !== "1") return no(403, "refused"); // another website cannot send this header
@@ -68,7 +76,7 @@ export async function POST(req: Request) {
           const h = (await r.json()) as { text: string; lang?: string; filler?: string };
           if (h.lang === "hi" || h.lang === "en") { lang = h.lang; hindi = lang === "hi"; }
           said = h.text.slice(0, 400);
-          if (!said || (b.spoke && !meant(said, String(b.spoke).slice(0, 600)))) { send({ nothing: true }); return; }
+          if (!said || (b.spoke && !meant(said, String(b.spoke).slice(0, 600), !!b.cut?.left))) { send({ nothing: true }); return; }
           send({ heard: said, lang }); if (h.filler && said.split(/\s+/).length > 4) send({ sound: h.filler });
         } else send({ heard: said });
         const t1 = Date.now(), facts = await factsP;
@@ -86,7 +94,8 @@ export async function POST(req: Request) {
         const study = pieces.length ? `\n\nSTUDY MATERIAL (from this class's teachers)\n${pieces.map((p, i) => `[${i + 1}] ${p.subject}, ${p.title}${p.place ? `, ${p.place}` : ""}\n${p.body}`).join("\n\n").slice(0, 16_000)}\nEND STUDY MATERIAL` : "";
         const have = found?.items.length ? `\nStudy material this class has: ${found.items.map((x) => `${x.subject}: ${x.title}`).join("; ").slice(0, 2500)}` : "";
         const earlier = before.length ? `\n\nEARLIER CALLS (what you remember of them, newest first; figures may have changed since)\n${before.slice(0, 4).map((x) => `${x.on.slice(0, 10)}: ${x.body}`).join("\n")}\nEND EARLIER CALLS` : "";
-        const system = `${rulesFor(facts.who, facts.name, hindi)}\n${JSON_ONLY}`, user = `RECORD\n${facts.lines.join("\n").slice(0, 14_000)}${have}\nEND RECORD${earlier}${study}\n\nCALL\n${[...lines.map((l) => `${l.me ? "Caller" : "You"}: ${l.text}`), `Caller: ${said}`].join("\n")}\nEND CALL\n(The caller's words come from speech recognition and may have small mistakes.)`;
+        const one = (v: unknown) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, 400), cutIn = b.cut && one(b.cut.said) ? `\nThey cut in while you were speaking. They had heard: "${one(b.cut.said)}". ${one(b.cut.left) ? `Not said yet: "${one(b.cut.left)}".` : ""} Answer what they said now; go back to the rest only if it still matters.` : "";
+        const system = `${rulesFor(facts.who, facts.name, hindi)}\n${JSON_ONLY}`, user = `RECORD\n${facts.lines.join("\n").slice(0, 14_000)}${have}\nEND RECORD${earlier}${study}\n\nCALL\n${[...lines.map((l) => `${l.me ? "Caller" : "You"}: ${l.text}`), `Caller: ${said}`].join("\n")}\nEND CALL${cutIn}${manner(b.manner, said)}\n(The caller's words come from speech recognition and may have small mistakes.)`;
         // each finished sentence is spoken while the rest is still being written
         let first = 0, spoken = 0, talk = Promise.resolve();
         const s1 = sayer((p) => { if (spoken > 1200) return; spoken += p.length; first ||= Date.now(); talk = talk.then(() => { send({ part: p }); return say(p); }); talk.catch(() => {}); });

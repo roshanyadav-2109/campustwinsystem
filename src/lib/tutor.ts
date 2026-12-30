@@ -62,9 +62,9 @@ export function openAt(url: string, place: string): string {
 
 const NOD = /^(?:h+m+|m+|haa?n+|haan ji|ok|okay|achh?a|yes|yeah|right|हाँ|हां|जी|हम्म|हूँ|हूं|अच्छा|ओके|ठीक है|सही)$/i, FILLER = "हम्म एक सेकंड अच्छा देखते हैं hmm one second okay let me see right";
 /** Heard while the helper itself was speaking: are these the person's own words? Not its own voice coming back from the speaker, and not a small "hmm" or "achha". */
-export function meant(heard: string, spoke: string): boolean {
+export function meant(heard: string, spoke: string, /** it has more to say, so a small "haan" only means go on */ going = true): boolean {
   const words = (t: string) => t.split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean), h = words(heard); if (!h.length) return false;
-  if (h.length <= 3 && (NOD.test(h.join(" ")) || h.every((w) => NOD.test(w)))) return false;
+  if (going && h.length <= 3 && (NOD.test(h.join(" ")) || h.every((w) => NOD.test(w)))) return false;
   const mine = words(`${spoke} ${FILLER}`), known = new Set(mine.map((w) => w.toLowerCase())), sounds = new Set(mine.map(soundOf).filter((x) => x.length > 1));
   return h.filter((w) => known.has(w.toLowerCase()) || sounds.has(soundOf(w))).length / h.length < 0.7;
 }
