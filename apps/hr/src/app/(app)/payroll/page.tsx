@@ -2,7 +2,13 @@ import Link from "next/link";
 import { loose } from "@/lib/loose";
 import { requirePayOrOwner, canManagePay, inr, periodLabel, FREQ, RUN_STATUS, withCampusTotals, type CampusTotals } from "@/lib/payroll";
 import { todayIST } from "@/lib/format";
-import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary } from "@/components/ui";
+import { PageHeader, Empty, Chip, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
+import { Icon } from "@/components/icons";
+import { Panel } from "@/components/panel";
+import { Pic } from "@/components/pic";
+import { Split } from "@/components/split";
+import { PaySteps } from "@/components/payroll/steps";
+import { WhenPaid } from "@/components/payroll/when-paid";
 import { ActionForm, Submit } from "@/components/action-form";
 import { createRun } from "./actions";
 
@@ -23,54 +29,63 @@ export default async function Payroll() {
   const lastMonth = new Date(todayIST() + "T00:00:00Z");
   lastMonth.setUTCDate(1); lastMonth.setUTCMonth(lastMonth.getUTCMonth() - 1);
 
+  const [now, ...before] = runs;
+  const tone = (x: string) => (x === "paid" || x === "approved" ? "ok" : x === "reversed" ? "bad" : "warn");
+  const money = (n: number) => `₹${inr(n)}`;
+  const form = manage && (
+    <Panel button={<><Icon name="plus" size={16} />Prepare salary</>} title="Prepare salary" className={btnPrimary}>
+      <div className="mb-5 flex justify-center"><Pic name="money" size={104} /></div>
+      <ActionForm action={createRun} className="space-y-4">
+        <WhenPaid options={Object.entries(FREQ)} month={lastMonth.toISOString().slice(0, 7)} />
+        <div>
+          <label htmlFor="run-note" className={labelCls}>Note</label>
+          <input id="run-note" name="note" maxLength={300} className={inputCls} />
+        </div>
+        <Submit className={`${btnPrimary} w-full`} pending="Starting and calculating">Prepare salary</Submit>
+      </ActionForm>
+    </Panel>
+  );
+
   return (
-    <div className="space-y-4">
-      <PageHeader title="Monthly salary" />
-
-      {manage && (
-        <Section title="Prepare salary" desc="Do this after the month ends and attendance is final.">
-          <ActionForm action={createRun} className="flex flex-wrap items-end gap-3">
-            <div>
-              <label htmlFor="run-freq" className={labelCls}>How often paid</label>
-              <select required id="run-freq" name="frequency" defaultValue="monthly" className={inputCls}>
-                {Object.entries(FREQ).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
+    <div>
+      <PageHeader title="Monthly salary">{form}</PageHeader>
+      {!now ? <div className="edge rounded-xl bg-white"><Empty pic="money">No salary prepared yet</Empty></div> : (
+        <section aria-label="Newest month" className="edge mb-3 grid items-center gap-x-10 gap-y-6 rounded-xl bg-white p-6 max-sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div>
+            <div className="flex items-center gap-4">
+              <Pic name="money" size={92} className="max-sm:!h-16 max-sm:!w-16" />
+              <div className="min-w-0">
+                <p className="text-[15px]">{periodLabel(now)}</p>
+                {now.total_net != null ? <p className="text-[30px] font-bold leading-10 tracking-[-0.02em] tabular-nums max-sm:text-[24px] max-sm:leading-8">{money(Number(now.total_net))}</p> : <p className="text-[17px] font-semibold leading-8">Not ready yet</p>}
+                <p className="text-[14px] text-cx-text-2">Take-home for {now.employee_count} {now.employee_count === 1 ? "person" : "people"}</p>
+              </div>
             </div>
-            <div>
-              <label htmlFor="run-month" className={labelCls}>Month</label>
-              <input id="run-month" name="month" type="month" defaultValue={lastMonth.toISOString().slice(0, 7)} className={inputCls} />
-            </div>
-            <div>
-              <label htmlFor="run-start" className={labelCls}>First day of the period</label>
-              <input required id="run-start" name="start" type="date" className={inputCls} />
-              <p className="mt-1 max-w-[220px] text-[12px] text-cx-faint">If paid twice a month, choose the 1st or the 16th.</p>
-            </div>
-            <div>
-              <label htmlFor="run-note" className={labelCls}>Note (optional)</label>
-              <input id="run-note" name="note" maxLength={300} className={inputCls} />
-            </div>
-            <Submit className={btnPrimary} pending="Starting and calculating">Prepare salary</Submit>
-          </ActionForm>
-        </Section>
+            {now.total_net != null && <div className="mt-5"><Split a={Number(now.total_net)} b={Number(now.total_deduction ?? 0)} an="Take-home" bn="Cut" fmt={money} /></div>}
+          </div>
+          <div className="flex flex-col items-center gap-6">
+            {now.status === "reversed" ? <Chip tone="bad">{RUN_STATUS.reversed}</Chip> : <PaySteps status={now.status} />}
+            <Link href={`/payroll/${now.id}`} className={`${now.status === "paid" || now.status === "reversed" ? btnGhost : btnPrimary} !h-11 !px-8 max-sm:w-full`}>{now.status === "paid" || now.status === "reversed" ? "Open" : "Continue"}</Link>
+          </div>
+        </section>
       )}
-
-      <Section title="All months" flush>
-        {runs.length ? (
-          <Table head={[{ label: "Period" }, { label: "Pay" }, { label: "Status" }, { label: "People", right: true }, { label: "Before cuts", right: true }, { label: "Take-home pay", right: true }, { label: "" }]}>
-            {runs.map((r) => (
-              <tr key={r.id}>
-                <td className={td}><span className="font-medium text-cx-text">{periodLabel(r)}</span></td>
-                <td className={td}>{FREQ[r.frequency] ?? r.frequency}</td>
-                <td className={td}>{RUN_STATUS[r.status] ?? r.status}</td>
-                <td className={`${td} text-right tabular-nums`}>{r.employee_count}</td>
-                <td className={`${td} text-right tabular-nums`}>{inr(r.total_gross)}</td>
-                <td className={`${td} text-right tabular-nums`}>{inr(r.total_net)}</td>
-                <td className={`${td} text-right`}><Link href={`/payroll/${r.id}`} className="font-medium text-cx-link hover:underline">Open</Link></td>
-              </tr>
+      {before.length > 0 && (
+        <section>
+          <h2 className="mb-2.5 mt-6 text-[16px] font-semibold tracking-[-0.01em]">Earlier</h2>
+          <ul className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(290px,1fr))]">
+            {before.map((r) => (
+              <li key={r.id}>
+                <Link href={`/payroll/${r.id}`} className="edge flex h-full flex-col gap-3.5 rounded-xl bg-white px-5 py-4 transition-colors hover:border-cx-main">
+                  <span className="flex items-start justify-between gap-3">
+                    <span className="min-w-0"><span className="block text-[15px]">{periodLabel(r)}</span><b className="block text-[21px] font-bold leading-8 tracking-[-0.02em] tabular-nums">{r.total_net != null ? money(Number(r.total_net)) : "N/A"}</b><span className="block text-[13px] text-cx-text-2">{r.employee_count} {r.employee_count === 1 ? "person" : "people"}{r.frequency !== "monthly" ? `, ${(FREQ[r.frequency] ?? r.frequency).toLowerCase()}` : ""}</span></span>
+                    <Chip tone={tone(r.status)}>{RUN_STATUS[r.status] ?? r.status}</Chip>
+                  </span>
+                  {r.total_net != null && <Split a={Number(r.total_net)} b={Number(r.total_deduction ?? 0)} an="Take-home" bn="Cut" fmt={money} />}
+                </Link>
+              </li>
             ))}
-          </Table>
-        ) : <Empty>No salary prepared yet.</Empty>}
-      </Section>
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

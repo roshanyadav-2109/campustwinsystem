@@ -2,8 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loose } from "@/lib/loose";
 import { requirePayOrOwner, canManagePay, inr, monthLabel, periodLabel, money, FREQ, RUN_STATUS, withCampusTotals, type CampusTotals } from "@/lib/payroll";
-import { PageHeader, Section, Table, td, Empty, Kpi, kpiStrip, inputCls, labelCls, btnGhost, btnPrimary, btnDanger } from "@/components/ui";
+import { PageHeader, Section, Table, td, Empty, Kpi, Chip, kpiStrip, inputCls, labelCls, btnGhost, btnPrimary, btnDanger } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { Icon } from "@/components/icons";
+import { onPhone } from "@/phone/on-phone";
+import { PhonePayslips, PhoneTotals } from "@/phone/pay-month";
+import { Panel } from "@/components/panel";
+import { Pic } from "@/components/pic";
+import { PaySteps } from "@/components/payroll/steps";
 import { CalculateChunked } from "@/components/payroll/calculate-chunked";
 import { PayoutRunner } from "@/components/payroll/payout-runner";
 import { setRunFx, calculateRun, submitRun, approveRun, sendBackRun, markPaid, reverseRun, deleteRun } from "../actions";
@@ -76,20 +82,62 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   const tot = (totals.data ?? []) as Total[];
   const blocks = chk.filter((c) => c.severity === "block").length;
 
+  const phone = await onPhone();
+  const payslips = detail && (phone && rows.length ? <PhonePayslips rows={rows} /> : (
+        <Section title="Payslips" flush>
+          {rows.length ? (
+            <Table head={[{ label: "Person" }, { label: "Paid days", right: true }, { label: "Unpaid days", right: true }, { label: "Before cuts", right: true }, { label: "Money cut", right: true }, { label: "Take-home pay", right: true }, { label: "" }]}>
+              {rows.map((s) => (
+                <tr key={s.payslip_id}>
+                  <td className={td}>{s.full_name} <span className="text-cx-faint">{s.code}</span>{s.held && <> <Chip tone="warn">On hold</Chip></>}</td>
+                  <td className={`${td} text-right tabular-nums`}>{s.paid_days}</td>
+                  <td className={`${td} text-right tabular-nums`}>{s.lop_days}</td>
+                  <td className={`${td} text-right tabular-nums`}>{inr(s.gross)}</td>
+                  <td className={`${td} text-right tabular-nums`}>{inr(s.deduction)}</td>
+                  <td className={`${td} text-right tabular-nums`}>{inr(s.net)}</td>
+                  <td className={`${td} text-right`}><Link href={`/print/payslip/${s.payslip_id}`} className="font-medium text-cx-link hover:underline">Payslip</Link></td>
+                </tr>
+              ))}
+            </Table>
+          ) : <Empty>{r.status === "draft" ? "Press Calculate to see payslips." : "No payslips."}</Empty>}
+        </Section>
+  ));
+  // the same warning for many people is one line with their names behind it
+  const grouped = [...chk.reduce((m, c) => { const k = `${c.severity}|${c.message}`; m.set(k, [...(m.get(k) ?? []), c]); return m; }, new Map<string, Check[]>()).values()];
+
   return (
-    <div className="space-y-4">
-      <PageHeader show title={`Salary, ${periodLabel(r)}`} sub={`${FREQ[r.frequency] ?? r.frequency}, ${RUN_STATUS[r.status] ?? r.status}`}>
-        <Link href="/payroll" className={btnGhost}>All months</Link>
-        {detail && final && <a href={`/api/payroll/file?kind=register&run=${r.id}`} className={btnGhost}>Download register</a>}
+    <div className="space-y-3">
+      <PageHeader show title={`Salary, ${periodLabel(r)}`} back={{ href: "/payroll", label: "All months" }}>
+        <Chip tone={final ? "ok" : r.status === "reversed" ? "bad" : "warn"}>{RUN_STATUS[r.status] ?? r.status}</Chip>
+        {r.frequency !== "monthly" && <Chip tone="off">{FREQ[r.frequency] ?? r.frequency}</Chip>}
+        {detail && final && <a href={`/api/payroll/file?kind=register&run=${r.id}`} className={btnGhost}>Download list</a>}
+        {manage && final && isHead && (
+          <Panel button="Cancel this salary" title="Cancel this salary" className={btnDanger}>
+            {later.length > 0 ? (
+              <p className="text-[14px] leading-6">
+                First cancel the later {later.length === 1 ? "month" : "months"}, newest first:{" "}
+                {later.map((x, i) => <span key={x.id}>{i > 0 && ", "}<Link href={`/payroll/${x.id}`} className="font-medium text-cx-link hover:underline">{monthLabel(x.month)}</Link></span>)}.
+              </p>
+            ) : (
+              <ActionForm action={reverseRun} className="space-y-4">
+                <input type="hidden" name="run" value={r.id} />
+                <div><label htmlFor="why" className={labelCls}>Why cancel it?</label><input id="why" name="reason" required className={inputCls} /></div>
+                <Submit className={`${btnDanger} w-full`} pending="Cancelling">Cancel this salary</Submit>
+              </ActionForm>
+            )}
+          </Panel>
+        )}
       </PageHeader>
 
-      <div className={kpiStrip}>
-        <Kpi label="People" value={r.employee_count} />
-        <Kpi label="Before cuts" value={inr(r.total_gross)} />
-        <Kpi label="Money cut" value={inr(r.total_deduction)} />
-        <Kpi label="Take-home pay" value={inr(r.total_net)} />
-        <Kpi label="Total cost to you" value={inr(r.employer_cost_amount)} />
+      <div className={phone ? "grid grid-cols-2 gap-2 [&>:last-child]:col-span-2" : kpiStrip}>
+        <Kpi label="People" value={r.employee_count} pic="people" />
+        <Kpi label="Before cuts" value={r.total_gross == null ? "N/A" : `₹${inr(r.total_gross)}`} pic="wallet" />
+        <Kpi label="Money cut" value={r.total_deduction == null ? "N/A" : `₹${inr(r.total_deduction)}`} pic="out" />
+        <Kpi label="Take-home pay" value={r.total_net == null ? "N/A" : `₹${inr(r.total_net)}`} pic="money" />
+        <Kpi label="Total cost to you" value={r.employer_cost_amount == null ? "N/A" : `₹${inr(r.employer_cost_amount)}`} pic="bank" />
       </div>
+
+      {r.status !== "reversed" && <section aria-label="Steps" className="edge rounded-xl bg-white px-5 py-5"><div className="mx-auto max-w-[760px]"><PaySteps status={r.status} /></div></section>}
 
       {manage && fxRows.length > 0 && (
         <Section title="Exchange rates" desc="For people paid in another currency. A fixed rate set on a person is used instead.">
@@ -126,8 +174,8 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         </Section>
       )}
 
-      {manage && (
-        <Section title="Next step" desc="Another HR Head must approve. Whoever prepared it cannot.">
+      {manage && r.status !== "paid" && r.status !== "reversed" && (
+        <Section title="Next step" desc={final ? undefined : "Another HR Head must approve. Whoever prepared it cannot."}>
           <div className="flex flex-wrap items-start gap-4">
             {(r.status === "draft" || r.status === "calculated") && (
               big ? <CalculateChunked run={r.id} label={r.status === "draft" ? "Calculate" : "Calculate again"} /> : (
@@ -140,7 +188,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
               <ActionForm action={submitRun}>
                 <input type="hidden" name="run" value={r.id} />
                 <Submit className={btnGhost} pending="Submitting">Submit for approval</Submit>
-                {blocks > 0 && <p className="mt-1 text-[12.5px] text-cx-bad">{blocks} problem(s) to fix first.</p>}
+                {blocks > 0 && <p className="mt-1 text-[12.5px] text-cx-bad">{blocks} {blocks === 1 ? "problem" : "problems"} to fix first.</p>}
               </ActionForm>
             )}
             {r.status === "submitted" && isHead && (
@@ -171,19 +219,6 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                 <Submit className={btnDanger} pending="Deleting">Delete this salary</Submit>
               </ActionForm>
             )}
-            {final && isHead && later.length > 0 && (
-              <p className="max-w-[460px] text-[13px] text-cx-text-2">
-                To cancel this salary, first cancel the later {later.length === 1 ? "month" : "months"}, latest first:{" "}
-                {later.map((x, i) => <span key={x.id}>{i > 0 && ", "}<Link href={`/payroll/${x.id}`} className="font-medium text-cx-link hover:underline">{monthLabel(x.month)}</Link></span>)}.
-              </p>
-            )}
-            {final && isHead && (
-              <ActionForm action={reverseRun} className="flex items-end gap-2">
-                <input type="hidden" name="run" value={r.id} />
-                <div><label htmlFor="why" className={labelCls}>Why cancel it?</label><input id="why" name="reason" required className={inputCls} /></div>
-                <Submit className={btnDanger} pending="Cancelling">Cancel this salary</Submit>
-              </ActionForm>
-            )}
           </div>
         </Section>
       )}
@@ -198,22 +233,24 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         </Section>
       )}
 
+      {final && payslips}
+
       {final && (
-        <Section title="Bank file" desc="People on hold or without correct bank details are left out and listed below.">
+        <Section title="Bank file">
           {bank && (
             <div className="mb-3 space-y-2 text-[13px] text-cx-text-2">
-              <p>
-                <span className="font-medium text-cx-text">Checked:</span> {bank.rows} {bank.rows === 1 ? "payment" : "payments"} ready, {inr(bank.total)} in all
-                ({bank.neft} by NEFT, {bank.rtgs} by RTGS from {inr(200000)}{bank.internal > 0 ? `, ${bank.internal} within the bank` : ""}).
-              </p>
+              <div className="flex items-center gap-4">
+                <Pic name="bank" size={64} />
+                <p className="text-[14px]"><b className="block text-[22px] font-bold leading-8 tracking-[-0.02em] tabular-nums text-cx-text">{bank.rows} {bank.rows === 1 ? "payment" : "payments"} ready</b>{bank.rows > 0 && <>₹{inr(bank.total)} in all, {bank.neft} by NEFT, {bank.rtgs} by RTGS{bank.internal > 0 ? `, ${bank.internal} inside the bank` : ""}</>}</p>
+              </div>
               {bank.skipped.length > 0 && (
-                <div>
-                  <p className="font-medium text-cx-text">Left out of the file ({bank.skipped.length})</p>
-                  <ul className="mt-1 list-disc pl-5">
-                    {bank.skipped.slice(0, 50).map((x) => <li key={x.code}>{x.code} {x.name}: {x.reason}</li>)}
+                <details className="group rounded-lg bg-[#fff0df] px-4 py-3">
+                  <summary className="flex cursor-pointer list-none items-center gap-3 text-[14px] text-cx-text [&::-webkit-details-marker]:hidden"><b className="flex-1 font-semibold">{bank.skipped.length} {bank.skipped.length === 1 ? "person" : "people"} left out</b><Icon name="chevron-right" size={15} className="transition-transform group-open:rotate-90" /></summary>
+                  <ul className="mt-2 space-y-1 text-cx-text">
+                    {bank.skipped.slice(0, 50).map((x) => <li key={x.code}>{x.name}, {x.reason}</li>)}
                     {bank.skipped.length > 50 && <li>and {bank.skipped.length - 50} more</li>}
                   </ul>
-                </div>
+                </details>
               )}
               {bank.warnings.map((w) => <p key={w}>Note: {w}.</p>)}
             </div>
@@ -267,15 +304,21 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
 
       {chk.length > 0 && (
         <Section title={final ? "Checks at approval" : "Checks"} desc={r.status === "draft" || r.status === "calculated" ? "Fix the red ones first." : undefined} flush>
-          <Table head={[{ label: "" }, { label: "Person" }, { label: "What" }]}>
-            {chk.map((c, i) => (
-              <tr key={i}>
-                <td className={td}>{c.severity === "block" ? "Fix" : c.severity === "warn" ? "Look" : "Note"}</td>
-                <td className={td}>{c.employee}</td>
-                <td className={td}>{c.message}</td>
-              </tr>
+          <ul className="divide-y divide-cx-line px-5 pb-2">
+            {grouped.map((g) => (
+              <li key={g[0].severity + g[0].message}>
+                <details className="group py-3.5">
+                  <summary className="flex cursor-pointer list-none items-center gap-4 text-[14px] [&::-webkit-details-marker]:hidden">
+                    <Chip tone={g[0].severity === "block" ? "bad" : g[0].severity === "warn" ? "warn" : "off"}>{g[0].severity === "block" ? "Fix" : g[0].severity === "warn" ? "Look" : "Note"}</Chip>
+                    <span className="min-w-0 flex-1">{g[0].message}</span>
+                    <span className="whitespace-nowrap font-semibold tabular-nums">{g.length} {g.length === 1 ? "person" : "people"}</span>
+                    <Icon name="chevron-right" size={15} className="shrink-0 transition-transform group-open:rotate-90" />
+                  </summary>
+                  <p className="pt-3 text-[13.5px] leading-6 text-cx-text-2">{g.map((c) => c.employee).join(", ")}</p>
+                </details>
+              </li>
             ))}
-          </Table>
+          </ul>
         </Section>
       )}
 
@@ -295,7 +338,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         </Section>
       )}
 
-      {tot.length > 0 && (
+      {tot.length > 0 && (phone && detail ? <PhoneTotals rows={tot} /> : (
         <Section title="Totals by department and place" desc={detail ? undefined : "The account owner sees totals only, not each person's salary."} flush>
           <Table head={[{ label: "" }, { label: "Name" }, { label: "People", right: true }, { label: "Before cuts", right: true }, { label: "Money cut", right: true }, { label: "Take-home pay", right: true }, { label: "Total cost to you", right: true }]}>
             {tot.map((t, i) => (
@@ -311,27 +354,9 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
             ))}
           </Table>
         </Section>
-      )}
+      ))}
 
-      {detail && (
-        <Section title="Payslips" flush>
-          {rows.length ? (
-            <Table head={[{ label: "Person" }, { label: "Paid days", right: true }, { label: "Unpaid days", right: true }, { label: "Before cuts", right: true }, { label: "Money cut", right: true }, { label: "Take-home pay", right: true }, { label: "" }]}>
-              {rows.map((s) => (
-                <tr key={s.payslip_id}>
-                  <td className={td}>{s.full_name} <span className="text-cx-faint">{s.code}</span>{s.held && <span className="text-cx-warn"> on hold</span>}</td>
-                  <td className={`${td} text-right tabular-nums`}>{s.paid_days}</td>
-                  <td className={`${td} text-right tabular-nums`}>{s.lop_days}</td>
-                  <td className={`${td} text-right tabular-nums`}>{inr(s.gross)}</td>
-                  <td className={`${td} text-right tabular-nums`}>{inr(s.deduction)}</td>
-                  <td className={`${td} text-right tabular-nums`}>{inr(s.net)}</td>
-                  <td className={`${td} text-right`}><Link href={`/print/payslip/${s.payslip_id}`} className="font-medium text-cx-link hover:underline">Payslip</Link></td>
-                </tr>
-              ))}
-            </Table>
-          ) : <Empty>{r.status === "draft" ? "Press Calculate to see payslips." : "No payslips."}</Empty>}
-        </Section>
-      )}
+      {!final && payslips}
     </div>
   );
 }
