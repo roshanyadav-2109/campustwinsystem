@@ -1,17 +1,15 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { getSession } from "@/lib/session";
 import { slugFromHost } from "@/lib/host-slug";
 import { callOn, voice } from "@/lib/voice";
+import { think } from "@/lib/voice-brain";
+import { pastCalls } from "@/lib/voice-past";
 import { factsKept, rulesFor } from "@/lib/voice-facts";
-import type { AiKey } from "@/core/ai/ask";
-import { streamAi } from "@/core/ai/stream";
 import { sayer, soundsIn } from "@/lib/tutor";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 // One turn of a voice call (1175). The sound is heard on our own server, the answer is made from the caller's own records, and it comes back line
-// by line: { heard } { sound }... { show, from, open } { times }; it starts speaking at the first finished sentence (1176). Nothing of a call is kept: the page sends the last few lines again itself.
+// by line: { heard } { sound }... { show, from, open } { times }; it starts speaking at the first finished sentence (1176). The sound and the words of a call are not kept: the page sends the last few lines again itself. A short summary is (end/route.ts).
 type Body = { lang?: string; child?: number; hello?: boolean; audio?: string; text?: string; code?: string; log?: { me?: boolean; text?: string }[] };
 type Found = { testing: boolean; items: { title: string; subject: string }[]; pieces: { source: number; title: string; subject: string; opens: boolean; place: string | null; body: string }[] };
 const JSON_ONLY = `Reply with only one JSON object, its parts in this order: {"say":"...","show":"...","source":"...","from":"..."}`;
@@ -65,7 +63,7 @@ export async function POST(req: Request) {
         if (!facts) throw new Error("no-record");
         const lines = (Array.isArray(b.log) ? b.log : []).slice(-16).map((l) => ({ me: !!l?.me, text: String(l?.text ?? "").replace(/\s+/g, " ").slice(0, 500) }));
         // the class's own study material for this question; nothing to learn from while a test is running
-        const { data: fd } = await (await createClient()).rpc("tutor_find" as never, { p_student: facts.student, p_said: said, p_before: lines.slice(-4).map((l) => l.text).join(" "), p_sounds: soundsIn(said, 40) } as never);
+        const [{ data: fd }, before] = await Promise.all([(await createClient()).rpc("tutor_find" as never, { p_student: facts.student, p_said: said, p_before: lines.slice(-4).map((l) => l.text).join(" "), p_sounds: soundsIn(said, 40) } as never), pastCalls(facts.student)]);
         const found = (fd ?? null) as unknown as Found | null;
         if (found?.testing) {
           send({ show: hindi ? "Abhi test chal raha hai. Test khatam hone ke baad baat karte hain. All the best!" : "A test is running now. Let us talk after it ends. All the best!" });
@@ -75,29 +73,12 @@ export async function POST(req: Request) {
         const pieces = found?.pieces ?? [];
         const study = pieces.length ? `\n\nSTUDY MATERIAL (from this class's teachers)\n${pieces.map((p, i) => `[${i + 1}] ${p.subject}, ${p.title}${p.place ? `, ${p.place}` : ""}\n${p.body}`).join("\n\n").slice(0, 16_000)}\nEND STUDY MATERIAL` : "";
         const have = found?.items.length ? `\nStudy material this class has: ${found.items.map((x) => `${x.subject}: ${x.title}`).join("; ").slice(0, 2500)}` : "";
-        const system = `${rulesFor(facts.who, facts.name, hindi)}\n${JSON_ONLY}`, user = `RECORD\n${facts.lines.join("\n").slice(0, 14_000)}${have}\nEND RECORD${study}\n\nCALL\n${[...lines.map((l) => `${l.me ? "Caller" : "You"}: ${l.text}`), `Caller: ${said}`].join("\n")}\nEND CALL\n(The caller's words come from speech recognition and may have small mistakes.)`;
+        const earlier = before.length ? `\n\nEARLIER CALLS (what you remember of them, newest first; figures may have changed since)\n${before.slice(0, 4).map((x) => `${x.on.slice(0, 10)}: ${x.body}`).join("\n")}\nEND EARLIER CALLS` : "";
+        const system = `${rulesFor(facts.who, facts.name, hindi)}\n${JSON_ONLY}`, user = `RECORD\n${facts.lines.join("\n").slice(0, 14_000)}${have}\nEND RECORD${earlier}${study}\n\nCALL\n${[...lines.map((l) => `${l.me ? "Caller" : "You"}: ${l.text}`), `Caller: ${said}`].join("\n")}\nEND CALL\n(The caller's words come from speech recognition and may have small mistakes.)`;
         // each finished sentence is spoken while the rest is still being written
         let first = 0, spoken = 0, talk = Promise.resolve();
         const s1 = sayer((p) => { if (spoken > 1200) return; spoken += p.length; first ||= Date.now(); talk = talk.then(() => { send({ part: p }); return say(p); }); talk.catch(() => {}); });
-        if (on.ready) {
-          const core = (createAdminClient() as any).schema("core"), ref = `voice:${crypto.randomUUID()}`;
-          const { data: k, error } = await core.rpc("ai_begin", { p_org: on.org, p_feature: "voice_call", p_ref: ref, p_seconds: 0, p_by: s.fullName });
-          if (error || !k) throw new Error(/balance|limit/i.test(error?.message ?? "") ? "balance" : "not-ready");
-          const r = await streamAi(k as AiKey, { system, user, signal: AbortSignal.any([req.signal, AbortSignal.timeout(40_000)]) }, (t) => s1.add(t));
-          await core.rpc("ai_end", { p_ref: ref, p_ok: r.ok || r.tokensOut > 0, p_in: r.tokensIn, p_out: r.tokensOut, p_error: r.ok ? null : r.error });
-          if (!r.ok) throw new Error("brain");
-        } else {
-          // our own test institutions only, until a key is chosen: the owner's test brain, opened by the owner's code
-          const r = await voice("/ask", { code: String(b.code ?? "").slice(0, 12), system, user }, stop);
-          if (!r.ok || !r.body) { const why = ((await r.json().catch(() => null)) as { error?: string } | null)?.error; throw new Error(why === "limit" ? "limit" : r.status === 403 ? "code" : r.status === 429 ? "code-wait" : r.status === 503 ? "busy" : "brain"); }
-          const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "", ended = false;
-          for (;;) {
-            const { done, value } = await rd.read(); if (done) break;
-            buf += dec.decode(value, { stream: true });
-            for (let i = buf.indexOf("\n"); i >= 0; i = buf.indexOf("\n")) { const m = JSON.parse(buf.slice(0, i)) as { bit?: string; end?: boolean }; buf = buf.slice(i + 1); if (m.bit) s1.add(m.bit); if (m.end) ended = true; }
-          }
-          if (!ended) throw new Error("brain");
-        }
+        await think(on, s, { system, user, code: b.code, gone: req.signal, stop }, (x) => s1.add(x));
         const all = s1.all(); let a: Record<string, unknown> = {};
         try { a = JSON.parse(all.slice(all.indexOf("{"), all.lastIndexOf("}") + 1)); } catch { /* below */ }
         const text = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");

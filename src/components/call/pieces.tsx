@@ -16,13 +16,27 @@ export function Time({ since }: { since: number | null }) {
 /** Asked only when needed: which child, which language the first time, and the test code in our own test institutions. */
 export function Before({ c }: { c: Call }) {
   const pick = (yes: boolean) => `min-h-10 flex-1 rounded-[10px] px-3 text-[14px] ${yes ? "bg-white text-[#1b1b1d]" : "bg-white/12 text-white"}`;
-  return (
+  const again = c.straight && !!c.ended; // everything is known already: one button
+  return again ? <button type="button" onClick={() => void c.call()} className="min-h-11 w-full rounded-full bg-[#2fa84f] text-[15px] font-semibold text-white">Call again</button> : (
     <form className="flex w-full flex-col gap-2.5" onSubmit={(e) => { e.preventDefault(); void c.call(); }}>
       {c.kids.length > 1 && <div className="flex flex-wrap gap-2" role="group" aria-label="About">{c.kids.map((k) => <button key={k.id} type="button" aria-pressed={c.kid === k.id} onClick={() => c.setKid(k.id)} className={pick(c.kid === k.id)}>{k.name}</button>)}</div>}
       <div className="flex gap-2" role="group" aria-label="Language">{([["hi", "Hinglish"], ["en", "English"]] as const).map(([k, n]) => <button key={k} type="button" aria-pressed={c.lang === k} onClick={() => c.setLang(k)} className={pick(c.lang === k)}>{n}</button>)}</div>
       {c.test && <input type="password" value={c.code} onChange={(e) => c.setCode(e.target.value.replace(/\D/g, "").slice(0, 8))} inputMode="numeric" autoComplete="off" aria-label="Test code" placeholder="Test code" className="h-11 rounded-[10px] bg-white/12 px-3 text-center text-[16px] text-white placeholder:text-white/70" />}
       <button type="submit" className="min-h-11 rounded-full bg-[#2fa84f] text-[15px] font-semibold text-white">Call</button>
     </form>
+  );
+}
+const long = (s: number) => `${s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}` : Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+/** What the last calls were about: the one that has just ended first. Only the caller sees them, and can delete one. */
+export function After({ c, sky }: { c: Call; sky?: boolean }) {
+  const card = `rounded-[16px] p-3.5 text-left ${sky ? "bg-[#052f5c]/55" : "bg-white/8"}`, now = c.ended, old = (now?.saved ? c.past.slice(1) : c.past).slice(0, 3);
+  const head = (name: string, seconds: number, id?: number) => <span className="mb-1 flex items-center gap-2 text-[14px] font-semibold text-[#a9d5ff]"><Down size={18} />{name}<span className="ml-auto font-normal tabular-nums text-white/75">{long(seconds)}</span>{id !== undefined && <button type="button" onClick={() => c.forget(id)} aria-label="Delete this summary" title="Delete" className="-my-2 -mr-2 flex h-8 w-8 items-center justify-center rounded-full text-white/75"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M5 5l14 14M19 5 5 19" /></svg></button>}</span>;
+  if (!now && !old.length) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      {now && <div role="status" className={card}>{head("Call ended", now.seconds, now.saved ? c.past[0]?.id : undefined)}<p className="text-[15px] leading-[1.45] text-white">{now.body === null ? "Writing the summary" : now.body || "The summary could not be made this time."}</p></div>}
+      {old.map((p) => <div key={p.id} className={card}>{head(new Date(p.on).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }), p.seconds, p.id)}<p className="line-clamp-3 text-[14px] leading-[1.45] text-white/90">{p.body}</p></div>)}
+    </div>
   );
 }
 export const SourceLine = ({ c }: { c: Call }) => !c.source ? null : c.source.href ? <a href={c.source.href} target="_blank" rel="noopener" className="block truncate text-[13px] text-white/85 underline underline-offset-2">{c.source.from}</a> : <span className="block truncate text-[13px] text-white/75">{c.source.from}</span>;

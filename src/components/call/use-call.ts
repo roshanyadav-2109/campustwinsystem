@@ -2,8 +2,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 // A live call with the helper: it listens, waits for a pause, answers aloud, and stops the moment the person speaks. No sound is kept. What was said stays
-// in this browser tab only, so the next call remembers the last one; it is forgotten when the tab closes or someone else signs in.
-type Line = { me: boolean; text: string };
+// in this browser tab only, and is forgotten when the tab closes or someone else signs in; a short summary of each call is saved for the caller alone.
+type Line = { me: boolean; text: string; /** which call it was said in */ n?: number };
+export type Past = { id: number; on: string; seconds: number; body: string };
+/** The call that has just ended; body is null while its summary is being written. */
+export type Ended = { seconds: number; body: string | null; saved: boolean };
 export type Source = { from: string; href: string | null };
 export type Look = "idle" | "calling" | "listening" | "you" | "thinking" | "speaking";
 export type CallFor = { me: string; kids: { id: number; name: string }[]; child: number | null; test: boolean };
@@ -26,12 +29,13 @@ function pack(parts: Float32Array[], rate: number): string {
   return btoa(t);
 }
 
-type Live = { ac: AudioContext; out: GainNode; mic: MediaStream; queue: AudioBuffer[]; src: AudioBufferSourceNode | null; ask: AbortController | null; over: boolean; muted: boolean; lang: string; awake: { release: () => Promise<void> } | null };
+type Live = { ac: AudioContext; out: GainNode; mic: MediaStream; queue: AudioBuffer[]; src: AudioBufferSourceNode | null; ask: AbortController | null; over: boolean; muted: boolean; lang: string; n: number; kid: number | null; code: string; awake: { release: () => Promise<void> } | null };
 
 /** The call itself, without any look: the corner card (computer) and the full screen (phone) are drawn from it. */
 export function useCall({ me, kids, child, test }: CallFor) {
   const [lang, setLangNow] = useState<"hi" | "en">("hi"), [kid, setKid] = useState(child ?? kids[0]?.id ?? null), [look, setLook] = useState<Look>("idle"), [note, setNote] = useState(""), [code, setCode] = useState(""), [known, setKnown] = useState(false);
   const [source, setSource] = useState<Source | null>(null), [since, setSince] = useState<number | null>(null), [muted, setMuted] = useState(false), [silent, setSilent] = useState(false);
+  const [ended, setEnded] = useState<Ended | null>(null), [past, setPast] = useState<Past[]>([]);
   const live = useRef<Live | null>(null), log = useRef<Line[]>([]), face = useRef<HTMLSpanElement>(null);
   const on = look !== "idle", place = `${LOG}${me}:${kid ?? 0}`;
   useEffect(() => { const t = setTimeout(() => {
@@ -39,14 +43,28 @@ export function useCall({ me, kids, child, test }: CallFor) {
     try { for (const k of Object.keys(sessionStorage)) if (k.startsWith(LOG) && !k.startsWith(`${LOG}${me}:`)) sessionStorage.removeItem(k); } catch { /* storage off */ }
   }, 0); return () => clearTimeout(t); }, [me]);
 
-  const keep = (v: Live, lines: Line[]) => { log.current = lines.slice(-24); if (!v.over) box(place, JSON.stringify(log.current)); };
+  const keep = (v: Live, lines: Line[]) => { log.current = lines.slice(-80).map((l) => (l.n ? l : { ...l, n: v.n })); if (!v.over) box(place, JSON.stringify(log.current)); };
   const hush = (v: Live) => { v.queue = []; if (v.src) { v.src.onended = null; try { v.src.stop(); } catch { /* not started */ } v.src = null; } };
+  const after = async (o: { child: number | null; list?: true; forget?: number; lang?: string; seconds?: number; code?: string; log?: Line[] }) => {
+    const r = await fetch("/api/call/end", { method: "POST", keepalive: true, headers: { "x-call": "1", "content-type": "application/json" }, body: JSON.stringify(o) }).catch(() => null);
+    const a = (r?.ok ? await r.json().catch(() => null) : null) as { body?: string; saved?: boolean; past?: Past[] } | null;
+    if (a?.past) setPast(a.past); return a;
+  };
+  const lookBack = () => void after({ child: kid, list: true });
+  const forget = (id: number) => { setPast((p) => p.filter((x) => x.id !== id)); void after({ child: kid, forget: id }); };
+  const sum = useRef(after); useEffect(() => { sum.current = after; });
   const hangUp = useCallback((why = "") => {
     const v = live.current; live.current = null;
-    if (v) { v.over = true; v.ask?.abort(); hush(v); v.mic.getTracks().forEach((t) => t.stop()); void v.awake?.release().catch(() => {}); void v.ac.close().catch(() => {}); }
+    if (v) { v.over = true; v.ask?.abort(); hush(v); v.mic.getTracks().forEach((t) => t.stop()); void v.awake?.release().catch(() => {}); void v.ac.close().catch(() => {});
+      const mine = log.current.filter((l) => l.n === v.n), seconds = Math.round((Date.now() - v.n) / 1000);
+      if (v.n && mine.some((l) => l.me)) { // nothing was asked: nothing to sum up
+        const now = { seconds, body: null, saved: false }; setEnded(now);
+        void sum.current({ child: v.kid, lang: v.lang, seconds, code: v.code, log: mine.map((l) => ({ me: l.me, text: l.text.slice(0, 400) })) }).then((a) => setEnded((e) => (e === now ? { seconds, body: a?.body || "", saved: !!a?.saved } : e)));
+      } }
     setLook("idle"); setSince(null); setMuted(false); setSilent(false); setSource(null); setNote(why);
   }, []);
   useEffect(() => () => hangUp(), [hangUp]);
+  const setChild = (k: number) => { setKid(k); setPast([]); setEnded(null); void after({ child: k, list: true }); };
   const setLang = (l: "hi" | "en") => { setLangNow(l); setKnown(true); box(LANG, l); if (live.current) live.current.lang = l; };
   const mute = () => { const v = live.current; if (!v) return; v.muted = !v.muted; v.mic.getTracks().forEach((t) => { t.enabled = !v.muted; }); setMuted(v.muted); };
   const quiet = () => { const v = live.current; if (!v) return; const to = v.out.gain.value > 0 ? 0 : 1; v.out.gain.value = to; setSilent(!to); };
@@ -95,19 +113,19 @@ export function useCall({ me, kids, child, test }: CallFor) {
 
   const call = async () => {
     if (test && !/^\d{8}$/.test(code.trim())) { setNote("Enter the 8-digit test code."); return; }
-    setLook("calling"); setNote(""); setSource(null); box(LANG, lang); setKnown(true);
+    setLook("calling"); setEnded(null); setNote(""); setSource(null); box(LANG, lang); setKnown(true);
     try { const old = JSON.parse(box(place) ?? "[]") as Line[]; log.current = Array.isArray(old) ? old : []; } catch { log.current = []; }
     let mic: MediaStream;
     try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch { setLook("idle"); setNote("Please allow the microphone, then call again."); return; }
     const ac = new AudioContext(), out = ac.createGain(); out.connect(ac.destination);
-    const v: Live = { ac, out, mic, queue: [], src: null, ask: null, over: false, muted: false, lang, awake: null }, how = { kid, code: code.trim() };
+    const v: Live = { ac, out, mic, queue: [], src: null, ask: null, over: false, muted: false, lang, n: 0, kid, code: code.trim(), awake: null }, how = { kid, code: code.trim() };
     if (test) box(CODE, how.code);
     live.current = v;
     try {
       await ac.resume(); const url = URL.createObjectURL(new Blob([FRAMES], { type: "text/javascript" })); await ac.audioWorklet.addModule(url); URL.revokeObjectURL(url);
     } catch { hangUp("This browser cannot make calls. Try the latest Chrome."); return; }
     if (v.over) return;
-    setSince(Date.now()); void navigator.wakeLock?.request("screen").then((w) => { if (v.over) void w.release(); else v.awake = w; }).catch(() => {}); // the phone's screen stays on
+    v.n = Date.now(); setSince(v.n); void navigator.wakeLock?.request("screen").then((w) => { if (v.over) void w.release(); else v.awake = w; }).catch(() => {}); // the phone's screen stays on
     const node = new AudioWorkletNode(ac, "ct-call"); ac.createMediaStreamSource(mic).connect(node);
     let floor = 0.006, pre: Float32Array[] = [], heard: Float32Array[] | null = null, loud = 0, quiet = 0, level = 0, idle = 0;
     node.port.onmessage = (e: MessageEvent<Float32Array>) => {
@@ -130,6 +148,6 @@ export function useCall({ me, kids, child, test }: CallFor) {
   };
   /** nothing to ask first: pressing the phone starts the call at once */
   const straight = known && kids.length < 2 && (!test || /^\d{8}$/.test(code));
-  return { look, on, note, setNote, lang, setLang, kid, setKid, kids, code, setCode, test, source, since, muted, silent, mute, quiet, call, hangUp, straight, face };
+  return { look, on, note, setNote, lang, setLang, kid, setKid: setChild, kids, code, setCode, test, source, since, muted, silent, mute, quiet, call, hangUp, straight, face, ended, setEnded, past, lookBack, forget };
 }
 export type Call = ReturnType<typeof useCall>;
