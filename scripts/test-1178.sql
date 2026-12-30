@@ -21,7 +21,8 @@ begin
   -- typed words and pictures: the looked page takes the place of its typed words, in the order of the pages
   w := public.tutor_add(array[a.section_id], a.subject_id, 'file', 'QA file', public.tenant_prefix(a.school_id) || '/tutor/' || a.subject_id || '/' || gen_random_uuid() || '.pdf');
   perform public.tutor_save(w, '[{"place":"Page 1","body":"one"},{"place":"Page 2","body":"two typed"},{"place":"Page 10","body":"ten"}]', 10, null); perform public.tutor_look_start(w, array[2, 10]);
-  if public.tutor_look_save(w, 2, null, true) <> 2 or (select look from acad.tutor_source where id = w) <> array[10, 2] then raise exception 'FAIL 7'; end if;
+  if public.tutor_look_save(w, 2, null, true) <> 2 then raise exception 'FAIL 7'; end if;
+  select * into r from acad.tutor_source where id = w; if r.look <> array[10, 2] then raise exception 'FAIL 7a: %', r.look; end if;
   perform public.tutor_look_save(w, 2, '[{"place":"Page 2","body":"two seen"},{"place":"Page 2","body":"two more"}]', true); perform public.tutor_look_save(w, 10, '[{"place":"Page 10","body":"ten picture"}]', false);
   if (select string_agg(body, ',' order by seq) from acad.tutor_piece where source_id = w) <> 'one,two seen,two more,ten,ten picture' then raise exception 'FAIL 8: %', (select string_agg(body, ',' order by seq) from acad.tutor_piece where source_id = w); end if;
   -- nothing seen keeps the typed words; a page looked at twice changes nothing

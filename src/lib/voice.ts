@@ -31,7 +31,7 @@ export async function voice(path: "/hear" | "/say" | "/ask", body: unknown, sign
   return fetch(process.env.VOICE_URL! + path, { method: "POST", body: text, redirect: "manual", signal, headers: { "content-type": "application/json", ...(await signs(path, hex(await crypto.subtle.digest("SHA-256", bytes.encode(text))))) } });
 }
 /** A teacher's file, passed on as it is read from our storage: signed over its kind and size. */
-export async function readFile(kind: string, size: number, file: ReadableStream, /** one page or picture, to be seen */ look?: number): Promise<{ pages?: number | null; pieces?: { place: string | null; body: string }[]; look?: number[]; place?: string | null; text?: string; whole?: boolean; jpg?: string; error?: string }> {
+export async function readFile(kind: string, size: number, file: ReadableStream, /** one page or picture, to be seen */ look?: number): Promise<{ pages?: number | null; pieces?: { place: string | null; body: string }[]; look?: number[]; place?: string | null; text?: string; /** the end of the page before */ before?: string; whole?: boolean; jpg?: string; error?: string }> {
   const path = `/read?kind=${kind}&size=${size}${look ? `&look=${look}` : ""}`;
   const r = await fetch(process.env.VOICE_URL! + path, { method: "POST", body: file, redirect: "manual", signal: AbortSignal.timeout(100_000), headers: { "content-type": "application/octet-stream", ...(await signs(path, "file")) }, duplex: "half" } as RequestInit);
   return ((await r.json().catch(() => null)) ?? { error: "broken" }) as Awaited<ReturnType<typeof readFile>>;

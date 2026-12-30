@@ -102,7 +102,8 @@ try:
             r = subprocess.run(['pdftoppm', '-jpeg', '-jpegopt', 'quality=92', '-scale-to', '1700', '-f', str(one), '-l', str(one), path], capture_output=True, timeout=60)
             t = subprocess.run(['pdftotext', '-layout', '-enc', 'UTF-8', '-f', str(one), '-l', str(one), path, '-'], capture_output=True, timeout=30)
             if not r.stdout: raise ValueError('broken')
-            out = {'place': f'Page {one}', 'text': t.stdout.decode('utf8', 'replace').strip()[:8000], 'whole': True, 'jpg': shrink(r.stdout)}
+            b = '' if one == 1 else subprocess.run(['pdftotext', '-layout', '-enc', 'UTF-8', '-f', str(one - 1), '-l', str(one - 1), path, '-'], capture_output=True, timeout=30).stdout.decode('utf8', 'replace').strip()[-900:]
+            out = {'place': f'Page {one}', 'text': t.stdout.decode('utf8', 'replace').strip()[:8000], 'before': b, 'whole': True, 'jpg': shrink(r.stdout)}
         elif kind in ('jpg', 'png'): out = {'place': None, 'text': '', 'whole': False, 'jpg': shrink(open(path, 'rb').read())}
         else:
             z = zipfile.ZipFile(path); place, name = pictures(z)[one - 1]; out = {'place': place, 'text': '', 'whole': False, 'jpg': shrink(z.read(name))}
