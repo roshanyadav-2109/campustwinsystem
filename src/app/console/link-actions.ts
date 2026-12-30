@@ -105,7 +105,7 @@ export async function setFinanceLayout(_: LinkResult, f: FormData): Promise<Link
 }
 
 // ---- AI features of one account (1165): off until switched on here; the institution recharges first and each use comes off its balance.
-const AI = new Set(["ai_calling", "call_summary", "call_first", "ready_reply", "lesson_plan", "remarks", "complaints", "bills"]);
+const AI = new Set(["ai_calling", "call_summary", "call_first", "ready_reply", "lesson_plan", "remarks", "complaints", "bills", "voice_call"]);
 async function aiOrg(account: string): Promise<string | null> {
   if (!UUID.test(account)) return null;
   const { data } = await (createAdminClient() as any).schema("core").from("organisation").select("id").eq("account_id", account).order("created_at").limit(1).maybeSingle();

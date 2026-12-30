@@ -8,7 +8,7 @@ import { rechargeAi, setAiFeature } from "@/app/console/link-actions";
 
 const FEATURES: [string, string, string][] = [
   ["ai_calling", "AI calling", "Admissions"], ["call_summary", "Call summary", "Admissions"], ["call_first", "Who to call first", "Admissions"], ["ready_reply", "Ready replies", "Admissions"],
-  ["lesson_plan", "Lesson plans and worksheets", "CampusTwin"], ["remarks", "Report card remarks", "CampusTwin"], ["complaints", "Complaint sorting", "Desk"], ["bills", "Bill reading", "Finance"],
+  ["voice_call", "Voice call", "CampusTwin"], ["lesson_plan", "Lesson plans and worksheets", "CampusTwin"], ["remarks", "Report card remarks", "CampusTwin"], ["complaints", "Complaint sorting", "Desk"], ["bills", "Bill reading", "Finance"],
 ];
 const rupees = (p: number) => `₹${(p / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 

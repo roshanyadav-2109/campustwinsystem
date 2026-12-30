@@ -45,6 +45,10 @@ const nextConfig: NextConfig = {
         // the microphone only in the demo build, where Twin Agent takes a request by voice
         { key: "Permissions-Policy", value: `camera=(), microphone=${process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" ? "(self)" : "()"}, geolocation=(self)` },
       ],
+    }, {
+      // the voice call page (1175) is the only live page that may ask for the microphone
+      source: "/dashboard/call",
+      headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(self)" }],
     }];
   },
   // Every page lives under /dashboard/<tab>. Old addresses (bookmarks, links

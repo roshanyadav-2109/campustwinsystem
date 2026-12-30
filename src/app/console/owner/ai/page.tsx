@@ -6,7 +6,7 @@ import { Section } from "@/components/console/ui";
 import { JobForm, KeyCard, KeyForm, type JobRow, type KeyRow } from "@/components/console/ai-keys";
 
 export const metadata = { title: "AI keys" };
-const JOBS: [string, string][] = [["call_first", "Who to call first"], ["ready_reply", "Ready replies"], ["call_summary", "Call summary"], ["ai_calling", "AI calling"]];
+const JOBS: [string, string][] = [["call_first", "Who to call first"], ["ready_reply", "Ready replies"], ["call_summary", "Call summary"], ["ai_calling", "AI calling"], ["voice_call", "Voice call"]];
 const NAME: Record<string, string> = { ...Object.fromEntries(JOBS), test: "Test" };
 const when = (d: string) => new Date(d).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 type Run = { ref: string; at: string; feature: string; key_name: string | null; state: string; seconds: number; tokens_in: number | null; tokens_out: number | null; error: string | null };

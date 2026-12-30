@@ -147,6 +147,7 @@ export function AppShell({
   opsPages = NO_PAGES,
   slug = null,
   twin = null,
+  call = false,
   children,
 }: {
   name: string;
@@ -180,6 +181,8 @@ export function AppShell({
   slug?: string | null;
   /** Investor demo only (the server passes it after its demo checks): Twin AI and Twin Agent buttons. */
   twin?: TwinCtx | null;
+  /** The voice call is on for this person (1175). */
+  call?: boolean;
   children: React.ReactNode;
 }) {
   // design-time School / College preview for the student home: a cookie the server reads, then a refresh
@@ -405,6 +408,9 @@ export function AppShell({
             </span>
           )}
           {role !== "student" && role !== "guardian" && role !== "transport" && <ProductSwitcher />}
+          {/* a full page load on purpose: only that address may ask for the microphone */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          {call && <a href="/dashboard/call" aria-label="Call" title="Call" aria-current={pathname === "/dashboard/call" ? "page" : undefined} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px]"><ShellIcon name="phone" size={22} /></a>}
           {/* Twin AI and Twin Agent at the top right (owner, 25 Dec 2026) */}
           {twin && TwinDemo && <TwinDemo ctx={twin} pages={items.filter((i) => i.labelKey !== "nav.talk").map((i) => ({ href: i.href, label: pageName(i) }))} variant="top" />}
           <Suspense><Bell unread={unreadNow} onRead={() => setLiveUnread({ base: unread, n: 0 })} /></Suspense>

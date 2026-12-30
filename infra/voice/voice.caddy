@@ -1,0 +1,9 @@
+# CampusTwin's voice server (infra/voice in the repo). DNS-only at Cloudflare, so TLS ends here. It answers only signed requests.
+voice.campustwin.org {
+	request_body {
+		max_size 2MB
+	}
+	reverse_proxy 127.0.0.1:3291 {
+		flush_interval -1
+	}
+}
