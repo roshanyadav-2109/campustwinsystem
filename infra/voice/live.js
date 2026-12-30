@@ -1,10 +1,10 @@
 // CampusTwin's ears and voice (1175). Answers only requests signed with VOICE_SECRET over the time, the path and the body. Keeps no sound and no words.
-//   /hear { lang, audio } -> { text, lang, filler } (lang: the one spoken so far in, the one heard out)     /say { lang, text } -> one line { sound } for each piece     /ask { who, system, user } -> lines { bit }, then { end }
+//   /hear { lang, audio } -> { text, lang, filler } (lang: the one spoken so far in, the one heard out)     /say { lang, text } -> one line { sound } for each piece     /ask { system, user } -> lines { bit }, then { end }
 //   /read?kind=pdf&size=n, the file itself -> { pages, pieces } (read.py), and the file is deleted at once
-// /ask is the owner's own test brain (Codex, signed in by the owner on this server): it answers only the signed-in
-// emails in TEST_EMAILS (the owner's own, kept in .env), never customers. { who, check: true } only asks whether it would.
+// /ask is the owner's own test brain (Codex, signed in by the owner on this server): our website asks it only for our
+// own test institutions, until a key is chosen in the console; never for customers.
 const http = require('http'), c = require('crypto'), fs = require('fs'), os = require('os'), { execFile } = require('child_process'), hear = require('./hear.js'), brain = require('./brain.js');
-const SECRET = process.env.VOICE_SECRET, MINE = new Set((process.env.TEST_EMAILS || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean)); delete process.env.VOICE_SECRET; delete process.env.TEST_EMAILS;
+const SECRET = process.env.VOICE_SECRET; delete process.env.VOICE_SECRET;
 if (!/^[0-9a-f]{64}$/.test(SECRET || '')) throw Error('VOICE_SECRET is missing');
 const same = (a, b) => { const h = x => c.createHash('sha256').update(String(x)).digest(); return c.timingSafeEqual(h(a), h(b)); };
 const sha = b => c.createHash('sha256').update(b).digest('hex');
@@ -58,8 +58,6 @@ http.createServer((q, r) => {
         for (const p of String(b.text || '').slice(0, 900).split(/[|।\n]+/).map(x => x.trim()).filter(Boolean).slice(0, 14)) { if (gone) return; const sound = await say(p, lang); if (!gone) r.write(JSON.stringify({ sound }) + '\n'); }
         return r.end();
       }
-      if (!MINE.has(String(b.who || '').toLowerCase())) return j(403, { error: 'not-yours' });
-      if (b.check) return j(200, { ok: true });
       if (thinking >= 2) return j(503, { error: 'busy' });
       thinking++;
       try {

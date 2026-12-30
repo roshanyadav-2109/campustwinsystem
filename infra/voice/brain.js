@@ -1,5 +1,5 @@
 // The owner's own test brain (Codex, signed in by the owner on this server), kept open so it does not start afresh for every question. ask() gives
-// the answer in bits as it is written. Never for customers: live.js opens it only for the owner's own sign-in.
+// the answer in bits as it is written. Never for customers: only our own test institutions use it.
 const { spawn } = require('child_process');
 let p = null, ready = null, id = 0, wait = new Map(), turns = new Map();
 const send = o => p.stdin.write(JSON.stringify(o) + '\n');

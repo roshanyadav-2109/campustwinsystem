@@ -3,19 +3,9 @@ import "server-only";
 import type { AiKey } from "@/core/ai/ask";
 import { streamAi } from "@/core/ai/stream";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getVerifiedClaims } from "@/lib/supabase/server";
 import type { Session } from "@/lib/session";
 import { voice, type VoiceState } from "@/lib/voice";
 
-/** The address this person really signed in with, never one written on a record. */
-async function signedInAs(): Promise<string> {
-  const c = await getVerifiedClaims();
-  return typeof c?.email === "string" ? c.email : "";
-}
-/** May this person call? With a chosen key everyone; until then only the owner's own sign-in, which our voice server knows. */
-export async function mayCall(on: VoiceState, stop: AbortSignal): Promise<boolean> {
-  return on.ready || (on.test && (await voice("/ask", { who: await signedInAs(), check: true }, stop)).ok);
-}
 /** The voice call's thinking, given in bits as it is written: the key chosen in our console, paid from the institution's wallet; in our own test institutions the owner's test brain. */
 export async function think(on: VoiceState, s: Session, o: { system: string; user: string; /** the caller hung up */ gone?: AbortSignal; stop: AbortSignal }, bit: (t: string) => void): Promise<void> {
   if (on.ready) {
@@ -27,9 +17,9 @@ export async function think(on: VoiceState, s: Session, o: { system: string; use
     if (!r.ok) throw new Error("brain");
     return;
   }
-  // our own test institutions only, until a key is chosen, and only for the owner's own sign-in
-  const r = await voice("/ask", { who: await signedInAs(), system: o.system, user: o.user }, o.stop);
-  if (!r.ok || !r.body) { const why = ((await r.json().catch(() => null)) as { error?: string } | null)?.error; throw new Error(why === "limit" ? "limit" : r.status === 403 ? "not-ready" : r.status === 503 ? "busy" : "brain"); }
+  // our own test institutions only, until a key is chosen
+  const r = await voice("/ask", { system: o.system, user: o.user }, o.stop);
+  if (!r.ok || !r.body) { const why = ((await r.json().catch(() => null)) as { error?: string } | null)?.error; throw new Error(why === "limit" ? "limit" : r.status === 503 ? "busy" : "brain"); }
   const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "", ended = false;
   for (;;) {
     const { done, value } = await rd.read(); if (done) break;

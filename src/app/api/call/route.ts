@@ -1,7 +1,7 @@
 import { getSession } from "@/lib/session";
 import { slugFromHost } from "@/lib/host-slug";
 import { callOn, voice } from "@/lib/voice";
-import { mayCall, think } from "@/lib/voice-brain";
+import { think } from "@/lib/voice-brain";
 import { pastCalls } from "@/lib/voice-past";
 import { factsKept, rulesFor } from "@/lib/voice-facts";
 import { sayer, soundsIn } from "@/lib/tutor";
@@ -45,7 +45,6 @@ export async function POST(req: Request) {
         const factsP = factsKept(s, Number(b.child) || null); // read while the greeting is spoken, ready for the first question
         factsP.catch(() => {});
         if (b.hello) {
-          if (!(await mayCall(on, stop))) throw new Error("not-ready");
           const parent = s.role === "guardian", first = s.role === "student";
           send({ show: hindi ? (parent ? "Namaste ji, boliye, kya jaanna hai?" : first ? "Haan bolo, kya help chahiye?" : "Namaste, boliye, kya dekhna hai?") : (parent ? "Hello! What would you like to know?" : "Hi! How can I help?") });
           await say(hindi ? (parent ? "नमस्ते जी | बोलिए क्या जानना है" : first ? "हाँ बोलो | क्या हेल्प चाहिए" : "नमस्ते | बोलिए क्या देखना है") : (parent ? "Hello! | What would you like to know?" : "Hi! | How can I help?"));
