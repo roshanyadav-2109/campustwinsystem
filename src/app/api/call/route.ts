@@ -45,6 +45,7 @@ export async function POST(req: Request) {
   const out = new ReadableStream<Uint8Array>({
     async start(c) {
       const send = (o: unknown) => { try { c.enqueue(enc.encode(JSON.stringify(o) + "\n")); } catch { /* the caller hung up */ } };
+      let hmm: ReturnType<typeof setTimeout> | undefined;
       const say = async (text: string) => {
         const r = await voice("/say", { lang, text: text.slice(0, 900), test: !on.ready }, stop);
         if (!r.ok || !r.body) throw new Error("voice");
@@ -87,7 +88,7 @@ export async function POST(req: Request) {
           if (h.lang === "hi" || h.lang === "en") { lang = h.lang; hindi = lang === "hi"; }
           said = h.text.slice(0, 400);
           if (!said || (b.spoke && !meant(said, String(b.spoke).slice(0, 600), !!b.cut?.left))) { send({ nothing: true }); return; }
-          send({ heard: said, lang }); if (h.filler && said.split(/\s+/).length > 4) send({ sound: h.filler });
+          send({ heard: said, lang }); if (h.filler && said.split(/\s+/).length > 4) hmm = setTimeout(() => send({ sound: h.filler }), 2200); // only when the answer is slow
         } else send({ heard: said });
         const t1 = Date.now(), facts = await factsP;
         if (!facts) throw new Error("no-record");
@@ -105,10 +106,10 @@ export async function POST(req: Request) {
         const have = found?.items.length ? `\nStudy material this class has: ${found.items.map((x) => `${x.subject}: ${x.title}`).join("; ").slice(0, 2500)}` : "";
         const earlier = before.length ? `\n\nEARLIER CALLS (what you remember of them, newest first; figures may have changed since)\n${before.slice(0, 4).map((x) => `${x.on.slice(0, 10)}: ${x.body}`).join("\n")}\nEND EARLIER CALLS` : "";
         const one = (v: unknown) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, 400), cutIn = b.cut && one(b.cut.said) ? `\nThey cut in while you were speaking. They had heard: "${one(b.cut.said)}". ${one(b.cut.left) ? `Not said yet: "${one(b.cut.left)}".` : ""} Answer what they said now; go back to the rest only if it still matters.` : "";
-        const system = `${rulesFor(facts.who, facts.name, hindi)}\n${JSON_ONLY}`, user = `RECORD\n${facts.lines.join("\n").slice(0, 14_000)}${have}\nEND RECORD${earlier}${study}\n\nCALL\n${[...lines.map((l) => `${l.me ? "Caller" : "You"}: ${l.text}`), `Caller: ${said}`].join("\n")}\nEND CALL${cutIn}${manner(b.manner, said)}\n(The caller's words come from speech recognition and may have small mistakes.)`;
+        const system = `${rulesFor(facts.who, facts.name, hindi)}\n${JSON_ONLY}`, user = `RECORD\n${facts.lines.join("\n").slice(0, 14_000)}${have}\nEND RECORD${earlier}${study}\n\nCALL\n${[...lines.map((l) => `${l.me ? "Caller" : "You"}: ${l.text}`), `Caller: ${said}`].join("\n")}\nEND CALL${cutIn}${manner(b.manner, said)}\n(Answer the last thing the caller said, all of it and nothing else. Their words come from speech recognition and may be wrong: take the meaning that fits this call. If it is cut short or makes no sense, never answer something they did not ask: say in a few words what you understood and ask.)`;
         // each finished sentence is spoken while the rest is still being written
         let first = 0, word = 0, spoken = 0, talk = Promise.resolve();
-        const s1 = sayer((p) => { if (spoken > 1200) return; spoken += p.length; first ||= Date.now(); talk = talk.then(() => { send({ part: p }); return say(p); }); talk.catch(() => {}); });
+        const s1 = sayer((p) => { if (spoken > 1200) return; spoken += p.length; first ||= Date.now(); clearTimeout(hmm); talk = talk.then(() => { send({ part: p }); return say(p); }); talk.catch(() => {}); });
         await think(on, s, { system, user, gone: req.signal, stop }, (x) => { word ||= Date.now(); s1.add(x); });
         const all = s1.all(); let a: Record<string, unknown> = {};
         try { a = JSON.parse(all.slice(all.indexOf("{"), all.lastIndexOf("}") + 1)); } catch { /* below */ }
@@ -124,7 +125,7 @@ export async function POST(req: Request) {
         const m = (e as Error)?.message ?? "";
         send({ error: ["busy", "balance", "not-ready", "no-record", "limit"].includes(m) ? m : "failed" });
         if (!req.signal.aborted && !["busy", "limit", "not-ready"].includes(m)) console.log("voice call failed", m.slice(0, 80));
-      } finally { try { c.close(); } catch { /* already closed */ } }
+      } finally { clearTimeout(hmm); try { c.close(); } catch { /* already closed */ } }
     },
   });
   return new Response(out, { headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store, no-transform", "x-accel-buffering": "no" } });

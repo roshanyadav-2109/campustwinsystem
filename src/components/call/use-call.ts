@@ -44,7 +44,7 @@ type Said = { sound: AudioBuffer; text: string; more?: boolean };
 /** Cut off in the middle: what had been said and what had not. And how it was said, next to how this person usually speaks. */
 type Cut = { said: string; left: string };
 type Manner = { ms: number; loud: number; usualLoud: number; usualPace: number };
-type Live = { ac: AudioContext; out: GainNode; mic: MediaStream; queue: Said[]; src: AudioBufferSourceNode | null; now: Said | null; /** of this answer, what the person has heard so far */ told: string[]; /** how this person usually sounds in this call */ usual: { loud: number; pace: number; n: number }; /** someone may be speaking: wait before saying more */ held: boolean; /** what it said last, to know its own voice */ spoke: string; still: number; nudged: boolean; /** it has picked up: the first sound came */ up: boolean; /** the next bit of the same sentence, lined up */ ahead: { said: Said; src: AudioBufferSourceNode } | null; till: number; /** stops the ringing */ ring: () => void; /** ends the call after a minute on mute */ quietEnd?: ReturnType<typeof setTimeout>; node: AudioWorkletNode | null; from: MediaStreamAudioSourceNode | null; ask: AbortController | null; over: boolean; muted: boolean; lang: string; n: number; /** being spoken, not yet in the log */ half: string; kid: number | null; awake: { release: () => Promise<void> } | null };
+type Live = { ac: AudioContext; out: GainNode; mic: MediaStream; queue: Said[]; src: AudioBufferSourceNode | null; now: Said | null; /** of this answer, what the person has heard so far */ told: string[]; /** how this person usually sounds in this call */ usual: { loud: number; pace: number; n: number }; /** someone may be speaking: wait before saying more */ held: boolean; /** what it said last, to know its own voice */ spoke: string; still: number; nudged: boolean; /** it has picked up: the first sound came */ up: boolean; /** what they said that is not answered aloud yet: if they go on speaking, both parts are one question */ part: { pcm: Float32Array[]; from: number | null; ms: number; cut?: Cut } | null; /** an answer nobody heard: it is not written down */ skip: AbortController | null; /** the next bit of the same sentence, lined up */ ahead: { said: Said; src: AudioBufferSourceNode } | null; till: number; /** stops the ringing */ ring: () => void; /** ends the call after a minute on mute */ quietEnd?: ReturnType<typeof setTimeout>; node: AudioWorkletNode | null; from: MediaStreamAudioSourceNode | null; ask: AbortController | null; over: boolean; muted: boolean; lang: string; n: number; /** being spoken, not yet in the log */ half: string; kid: number | null; awake: { release: () => Promise<void> } | null };
 
 /** The call itself, without any look: the corner card (computer) and the full screen (phone) are drawn from it. */
 export function useCall({ me, kids, child }: CallFor) {
@@ -101,7 +101,7 @@ export function useCall({ me, kids, child }: CallFor) {
   /** the rest of a sentence is lined up before it is needed, so there is no gap inside it */
   const lineUp = (v: Live) => { if (v.src && !v.ahead && v.queue[0]?.more) { const said = v.queue.shift()!; v.ahead = { said, src: node(v, said, v.till) }; } };
   const begin = (v: Live, s: Said, src: AudioBufferSourceNode) => {
-    v.src = src; v.now = s; if (s.text && v.told.at(-1) !== s.text) v.told.push(s.text); lineUp(v);
+    v.src = src; v.now = s; if (s.text) v.part = null; if (s.text && v.told.at(-1) !== s.text) v.told.push(s.text); lineUp(v);
     src.onended = () => { v.src = null; v.now = null; v.still = Date.now(); const a = v.ahead; v.ahead = null; if (a) begin(v, a.said, a.src); else setTimeout(() => play(v), v.queue[0]?.more ? 0 : 170); };
   };
   const play = (v: Live) => {
@@ -119,16 +119,16 @@ export function useCall({ me, kids, child }: CallFor) {
   };
   /** the call connects: from now on time runs and it listens */
   const pickUp = (v: Live) => { if (v.over || v.up) return; v.up = true; v.ring(); v.n = Date.now(); setSince(v.n); };
-  const post = (what: object, v: { lang: string }, child: number | null, signal: AbortSignal) => fetch("/api/call", { method: "POST", signal, headers: { "x-call": "1", "content-type": "application/json" },
-    body: JSON.stringify({ ...what, lang: v.lang, child, log: log.current.slice(-16).map((l) => ({ me: l.me, text: l.text })) }) });
-  const turn = async (v: Live, what: { hello?: true; nudge?: true; audio?: string; /** began while the helper was speaking */ over?: boolean; cut?: Cut; manner?: Manner }, how: { kid: number | null; /** the greeting, asked for while the microphone was being opened */ first?: { answer: Promise<Response>; stop: AbortController } }) => {
+  const post = (what: object, v: { lang: string }, child: number | null, signal: AbortSignal, upTo?: number) => fetch("/api/call", { method: "POST", signal, headers: { "x-call": "1", "content-type": "application/json" },
+    body: JSON.stringify({ ...what, lang: v.lang, child, log: log.current.slice(0, upTo).slice(-16).map((l) => ({ me: l.me, text: l.text })) }) });
+  const turn = async (v: Live, what: { hello?: true; nudge?: true; audio?: string; /** the sound holds the part before the pause too */ again?: boolean; /** began while the helper was speaking */ over?: boolean; cut?: Cut; manner?: Manner }, how: { kid: number | null; /** the greeting, asked for while the microphone was being opened */ first?: { answer: Promise<Response>; stop: AbortController } }) => {
     const me = what.hello && how.first ? how.first.stop : new AbortController();
     const mine = () => { if (v.ask && v.ask !== me) v.ask.abort(); hush(v); v.ask = me; }; // real words: this is the one to answer now
     if (!what.audio) mine(); if (!what.hello) { if (!v.queue.length) setLook("thinking"); setNote(""); }
     let half = "", shown = false, piece = ""; // spoken so far: kept if the person speaks over it, so the helper remembers where it was
     const wrong = (e: string) => { if (!v.up) { hangUp(WRONG[e] ?? NOT_THROUGH); return; } if (v.ask !== me) goOn(v); if (v.ask && v.ask !== me) return; if (["signed-out", "off", "not-ready", "balance", "no-record", "limit"].includes(e)) hangUp(WRONG[e]); else setNote(WRONG[e] ?? "That did not work. Say it again."); };
     try {
-      const r = await (what.hello && how.first ? how.first.answer : post({ ...what, ...(what.over ? { spoke: v.spoke.slice(-500) } : {}) }, v, how.kid, me.signal));
+      const r = await (what.hello && how.first ? how.first.answer : post({ ...what, ...(what.over ? { spoke: v.spoke.slice(-500) } : {}) }, v, how.kid, me.signal, what.again ? v.part?.from ?? undefined : undefined));
       if (!r.ok || !r.body) { wrong(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? ""); return; }
       const rd = r.body.getReader(), dec = new TextDecoder(); let s = "";
       for (;;) {
@@ -137,8 +137,10 @@ export function useCall({ me, kids, child }: CallFor) {
         for (let i = s.indexOf("\n"); i >= 0; i = s.indexOf("\n")) {
           const m = JSON.parse(s.slice(0, i)) as { heard?: string; /** heard in: hi or en */ lang?: string; show?: string; from?: string; open?: number; at?: string; part?: string; sound?: string; /** goes straight on from the sound before */ more?: boolean; nothing?: boolean; error?: string }; s = s.slice(i + 1);
           if (v.over || me.signal.aborted) return;
-          if (m.nothing) { goOn(v); return; }
+          if (m.nothing) { if (v.part?.from === null) v.part = null; goOn(v); return; }
           if (m.heard && what.manner) { const u = v.usual, k = 1 / Math.min(6, ++u.n); u.loud += (what.manner.loud - u.loud) * k; u.pace += (m.heard.length / Math.max(0.3, what.manner.ms / 1000) - u.pace) * k; }
+          if (m.heard && what.again && v.part && v.part.from !== null) { v.skip = v.ask; log.current = log.current.slice(0, v.part.from); }
+          if (m.heard && v.part) v.part.from = log.current.length;
           if (m.heard) { mine(); v.nudged = false; setLook("thinking"); }
           if (m.lang) { v.lang = m.lang; box(LANG, m.lang); }
           if (m.heard) keep(v, [...log.current, { me: true, text: m.heard }]);
@@ -151,7 +153,7 @@ export function useCall({ me, kids, child }: CallFor) {
       }
       if (!v.up && !v.over) wrong(""); // it said nothing: not connected
     } catch (e) { if ((e as Error).name !== "AbortError" && !v.over) { if (!v.up) { hangUp(NOT_THROUGH); return; } goOn(v); setNote("The line dropped. Say it again."); } }
-    finally { if (v.ask === me) v.half = ""; if (half && !v.over) { const mine = { me: false, text: half.trim() }, last = log.current.findLastIndex((l) => l.me); keep(v, me.signal.aborted && last === log.current.length - 1 && v.ask && v.ask !== me ? [...log.current.slice(0, last), mine, ...log.current.slice(last)] : [...log.current, mine]); }
+    finally { if (v.ask === me) v.half = ""; if (half && !v.over && v.skip !== me) { const mine = { me: false, text: half.trim() }, last = log.current.findLastIndex((l) => l.me); keep(v, me.signal.aborted && last === log.current.length - 1 && v.ask && v.ask !== me ? [...log.current.slice(0, last), mine, ...log.current.slice(last)] : [...log.current, mine]); }
       if (v.ask === me) { v.ask = null; if (!v.over && !v.src && !v.queue.length && !v.held) setLook("listening"); } }
   };
 
@@ -163,7 +165,7 @@ export function useCall({ me, kids, child }: CallFor) {
     let mic: MediaStream;
     try { mic = await navigator.mediaDevices.getUserMedia({ audio: HEAR }); } catch { stop.abort(); setLook("idle"); setNote("Please allow the microphone, then call again."); return; }
     const ac = new AudioContext(), out = ac.createGain(); out.connect(ac.destination);
-    const v: Live = { ac, out, mic, queue: [], src: null, now: null, told: [], usual: { loud: 0, pace: 0, n: 0 }, held: false, spoke: "", still: 0, nudged: false, up: false, ahead: null, till: 0, ring: ringing(ac, out), node: null, from: null, ask: null, over: false, muted: false, lang, n: 0, half: "", kid, awake: null }, how = { kid, first };
+    const v: Live = { ac, out, mic, queue: [], src: null, now: null, told: [], usual: { loud: 0, pace: 0, n: 0 }, held: false, spoke: "", still: 0, nudged: false, up: false, part: null, skip: null, ahead: null, till: 0, ring: ringing(ac, out), node: null, from: null, ask: null, over: false, muted: false, lang, n: 0, half: "", kid, awake: null }, how = { kid, first };
     live.current = v;
     try {
       await ac.resume(); const url = URL.createObjectURL(new Blob([FRAMES], { type: "text/javascript" })); await ac.audioWorklet.addModule(url); URL.revokeObjectURL(url);
@@ -192,7 +194,7 @@ export function useCall({ me, kids, child }: CallFor) {
         }
       } else {
         heard.push(c); if (l > need) { voiced += ms; if (voice) human += ms; sum += l * ms; } quiet = l > need * 0.7 ? 0 : quiet + ms;
-        if (quiet > 560 || heard.length * ms > 25_000) { const audio = voiced > 190 && human > 120 ? pack(heard, ac.sampleRate) : ""; heard = null; loud = 0; human = 0; if (audio) void turn(v, { audio, over, cut, manner: { ms: Math.round(voiced), loud: sum / voiced, usualLoud: v.usual.n > 1 ? v.usual.loud : 0, usualPace: v.usual.n > 1 ? v.usual.pace : 0 } }, how); else goOn(v); }
+        if (quiet > 650 || heard.length * ms > 25_000) { const ok = voiced > 190 && human > 120, again = ok && !!v.part && (v.part.pcm.length + heard.length) * ms < 25_000, all = again ? [...v.part!.pcm, ...heard] : heard, audio = ok ? pack(all, ac.sampleRate) : ""; if (ok) v.part = { pcm: all, from: again ? v.part!.from : null, ms: voiced + (again ? v.part!.ms : 0), cut: again ? v.part!.cut : cut }; heard = null; loud = 0; human = 0; if (audio) void turn(v, { audio, again, over, cut: v.part!.cut, manner: { ms: Math.round(v.part!.ms), loud: sum / voiced, usualLoud: v.usual.n > 1 ? v.usual.loud : 0, usualPace: v.usual.n > 1 ? v.usual.pace : 0 } }, how); else goOn(v); }
       }
     };
     void turn(v, { hello: true }, how);
