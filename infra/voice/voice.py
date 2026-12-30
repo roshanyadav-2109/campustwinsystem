@@ -5,7 +5,7 @@ T = {"tensor(float)": np.float32, "tensor(float16)": np.float16, "tensor(int64)"
 class Pocket:
     def __init__(s, d, eos, temp, tail, dot):
         s.m = json.load(open(d + "bundle.json", encoding="utf8")); s.eos, s.temp, s.tail, s.dot = eos, temp, tail, dot
-        o = ort.SessionOptions(); o.intra_op_num_threads = 3; o.inter_op_num_threads = 1; o.enable_cpu_mem_arena = False
+        o = ort.SessionOptions(); o.intra_op_num_threads = 2; o.inter_op_num_threads = 1; o.enable_cpu_mem_arena = False
         import os
         L = lambda n: ort.InferenceSession(d + (n + "_int8.onnx" if os.path.exists(d + n + "_int8.onnx") else n + ".onnx"), sess_options=o, providers=["CPUExecutionProvider"])
         s.txt, s.main, s.flow, s.dec = L("text_conditioner"), L("flow_lm_main"), L("flow_lm_flow"), L("mimi_decoder")
@@ -42,11 +42,11 @@ class Pocket:
         """How loud this voice is by itself, measured once: every sentence then gets the same gain, known before it is finished."""
         w = np.concatenate([b for t in texts for b in s.bits(t, 7)]); s.gain = .09 / max(float(np.sqrt(np.mean(w ** 2))), 1e-4); return s
     def say(s, text):
-        """Pieces of sound: a short first one, so that it starts at once, then longer ones."""
-        hold, n = [], 6
+        """Pieces of sound: the first one is longer, so that the next ones are always there in time."""
+        hold, n = [], 9
         for b in s.bits(text, 7):
             hold.append(b)
-            if len(hold) == n: yield s.pcm(hold); hold, n = [], 12
+            if len(hold) == n: yield s.pcm(hold); hold, n = [], 5
         if hold: yield s.pcm(hold)
     def pcm(s, w): return (np.clip(np.concatenate(w) * s.gain, -.98, .98) * 32767).astype("<i2").tobytes()
 V = {"hi": Pocket("/app/models/hi/", -1.0, .5, 3, False).level(["नमस्ते जी आप कैसे हैं", "आज आपकी अटेंडेंस अच्छी है"]), "en": Pocket("/app/models/en/", -4.0, .6, 4, True).level(["Hello, how are you doing today?"])}
