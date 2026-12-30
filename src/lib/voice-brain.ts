@@ -3,14 +3,14 @@ import "server-only";
 import type { AiKey } from "@/core/ai/ask";
 import { streamAi } from "@/core/ai/stream";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
+import { getVerifiedClaims } from "@/lib/supabase/server";
 import type { Session } from "@/lib/session";
 import { voice, type VoiceState } from "@/lib/voice";
 
 /** The address this person really signed in with, never one written on a record. */
 async function signedInAs(): Promise<string> {
-  const { data } = await (await createClient()).auth.getClaims();
-  return typeof data?.claims?.email === "string" ? data.claims.email : "";
+  const c = await getVerifiedClaims();
+  return typeof c?.email === "string" ? c.email : "";
 }
 /** May this person call? With a chosen key everyone; until then only the owner's own sign-in, which our voice server knows. */
 export async function mayCall(on: VoiceState, stop: AbortSignal): Promise<boolean> {
