@@ -40,11 +40,11 @@ function pack(parts: Float32Array[], rate: number): string {
   return btoa(t);
 }
 
-type Said = { sound: AudioBuffer; text: string };
+type Said = { sound: AudioBuffer; text: string; more?: boolean };
 /** Cut off in the middle: what had been said and what had not. And how it was said, next to how this person usually speaks. */
 type Cut = { said: string; left: string };
 type Manner = { ms: number; loud: number; usualLoud: number; usualPace: number };
-type Live = { ac: AudioContext; out: GainNode; mic: MediaStream; queue: Said[]; src: AudioBufferSourceNode | null; now: Said | null; /** of this answer, what the person has heard so far */ told: string[]; /** how this person usually sounds in this call */ usual: { loud: number; pace: number; n: number }; /** someone may be speaking: wait before saying more */ held: boolean; /** what it said last, to know its own voice */ spoke: string; still: number; nudged: boolean; /** it has picked up: the first sound came */ up: boolean; /** stops the ringing */ ring: () => void; /** ends the call after a minute on mute */ quietEnd?: ReturnType<typeof setTimeout>; node: AudioWorkletNode | null; from: MediaStreamAudioSourceNode | null; ask: AbortController | null; over: boolean; muted: boolean; lang: string; n: number; /** being spoken, not yet in the log */ half: string; kid: number | null; awake: { release: () => Promise<void> } | null };
+type Live = { ac: AudioContext; out: GainNode; mic: MediaStream; queue: Said[]; src: AudioBufferSourceNode | null; now: Said | null; /** of this answer, what the person has heard so far */ told: string[]; /** how this person usually sounds in this call */ usual: { loud: number; pace: number; n: number }; /** someone may be speaking: wait before saying more */ held: boolean; /** what it said last, to know its own voice */ spoke: string; still: number; nudged: boolean; /** it has picked up: the first sound came */ up: boolean; /** the next bit of the same sentence, lined up */ ahead: { said: Said; src: AudioBufferSourceNode } | null; till: number; /** stops the ringing */ ring: () => void; /** ends the call after a minute on mute */ quietEnd?: ReturnType<typeof setTimeout>; node: AudioWorkletNode | null; from: MediaStreamAudioSourceNode | null; ask: AbortController | null; over: boolean; muted: boolean; lang: string; n: number; /** being spoken, not yet in the log */ half: string; kid: number | null; awake: { release: () => Promise<void> } | null };
 
 /** The call itself, without any look: the corner card (computer) and the full screen (phone) are drawn from it. */
 export function useCall({ me, kids, child }: CallFor) {
@@ -58,7 +58,9 @@ export function useCall({ me, kids, child }: CallFor) {
   }, 0); return () => clearTimeout(t); }, [me]);
 
   const keep = (v: Live, lines: Line[]) => { log.current = lines.slice(-80).map((l) => (l.n ? l : { ...l, n: v.n })); if (!v.over) box(place, JSON.stringify(log.current)); };
-  const hush = (v: Live) => { v.queue = []; if (v.src) { v.src.onended = null; try { v.src.stop(); } catch { /* not started */ } v.src = null; } v.now = null; v.held = false; v.told = []; };
+  /** stops the sound; back: what was not heard yet waits to go on */
+  const halt = (v: Live, back = false) => { const on = [v.now, v.ahead?.said].filter((x): x is Said => !!x); for (const s of [v.src, v.ahead?.src]) if (s) { s.onended = null; try { s.stop(); } catch { /* not started */ } } v.src = v.now = v.ahead = null; if (back) v.queue.unshift(...on); };
+  const hush = (v: Live) => { v.queue = []; halt(v); v.held = false; v.told = []; };
   /** it was only a noise: go on where it stopped */
   const goOn = (v: Live) => { if (v.over) return; v.held = false; if (v.queue.length) play(v); else if (!v.src) setLook(v.ask ? "thinking" : "listening"); };
   const after = async (o: { child: number | null; list?: true; forget?: number; lang?: string; seconds?: number; log?: Line[] }) => {
@@ -82,7 +84,7 @@ export function useCall({ me, kids, child }: CallFor) {
   useEffect(() => () => hangUp(), [hangUp]);
   const setChild = (k: number) => { setKid(k); setPast([]); setEnded(null); void after({ child: k, list: true }); };
   const mute = () => { const v = live.current; if (!v) return; v.muted = !v.muted; v.mic.getTracks().forEach((t) => { t.enabled = !v.muted; }); setMuted(v.muted);
-    clearTimeout(v.quietEnd); if (v.muted) v.quietEnd = setTimeout(() => { if (live.current === v) hangUp("The call ended because you were on mute for a minute."); }, 60_000); };
+    clearTimeout(v.quietEnd); if (v.muted) v.quietEnd = setTimeout(() => { if (live.current === v) hangUp(); }, 60_000); };
   /** The microphone of another device (null: the phone chooses). A phone sends the sound of a call to the device whose microphone is used. */
   const listenOn = useCallback(async (id: string | null): Promise<boolean> => {
     const v = live.current; if (!v?.node) return false;
@@ -95,19 +97,25 @@ export function useCall({ me, kids, child }: CallFor) {
     return !id || mic.getAudioTracks()[0]?.getSettings().deviceId === id;
   }, [hangUp]);
 
+  const node = (v: Live, s: Said, at: number) => { const src = v.ac.createBufferSource(); src.buffer = s.sound; src.connect(v.out); src.start(at); v.till = Math.max(at, v.ac.currentTime) + s.sound.duration; return src; };
+  /** the rest of a sentence is lined up before it is needed, so there is no gap inside it */
+  const lineUp = (v: Live) => { if (v.src && !v.ahead && v.queue[0]?.more) { const said = v.queue.shift()!; v.ahead = { said, src: node(v, said, v.till) }; } };
+  const begin = (v: Live, s: Said, src: AudioBufferSourceNode) => {
+    v.src = src; v.now = s; if (s.text && v.told.at(-1) !== s.text) v.told.push(s.text); lineUp(v);
+    src.onended = () => { v.src = null; v.now = null; v.still = Date.now(); const a = v.ahead; v.ahead = null; if (a) begin(v, a.said, a.src); else setTimeout(() => play(v), v.queue[0]?.more ? 0 : 170); };
+  };
   const play = (v: Live) => {
     if (v.over || v.src || v.held) return;
     const next = v.queue.shift();
     if (!next) { if (!v.ask) setLook("listening"); return; }
-    const src = v.ac.createBufferSource(); src.buffer = next.sound; src.connect(v.out); v.src = src; v.now = next; if (next.text && v.told.at(-1) !== next.text) v.told.push(next.text);
-    src.onended = () => { v.src = null; v.now = null; v.still = Date.now(); setTimeout(() => play(v), 170); };
-    src.start(); setLook("speaking");
+    begin(v, next, node(v, next, v.ac.currentTime));
+    setLook("speaking");
   };
-  const sound = (v: Live, b64: string, text: string) => {
+  const sound = (v: Live, b64: string, text: string, more?: boolean) => {
     const r = atob(b64), n = r.length >> 1; if (!n) return;
     const a = v.ac.createBuffer(1, n, 24000), f = a.getChannelData(0);
     for (let i = 0; i < n; i++) { let x = r.charCodeAt(2 * i) | (r.charCodeAt(2 * i + 1) << 8); if (x > 32767) x -= 65536; f[i] = x / 32768; }
-    v.queue.push({ sound: a, text }); play(v);
+    v.queue.push({ sound: a, text, more }); play(v); lineUp(v);
   };
   /** the call connects: from now on time runs and it listens */
   const pickUp = (v: Live) => { if (v.over || v.up) return; v.up = true; v.ring(); v.n = Date.now(); setSince(v.n); };
@@ -127,7 +135,7 @@ export function useCall({ me, kids, child }: CallFor) {
         const { done, value } = await rd.read(); if (done) break;
         s += dec.decode(value, { stream: true });
         for (let i = s.indexOf("\n"); i >= 0; i = s.indexOf("\n")) {
-          const m = JSON.parse(s.slice(0, i)) as { heard?: string; /** heard in: hi or en */ lang?: string; show?: string; from?: string; open?: number; at?: string; part?: string; sound?: string; nothing?: boolean; error?: string }; s = s.slice(i + 1);
+          const m = JSON.parse(s.slice(0, i)) as { heard?: string; /** heard in: hi or en */ lang?: string; show?: string; from?: string; open?: number; at?: string; part?: string; sound?: string; /** goes straight on from the sound before */ more?: boolean; nothing?: boolean; error?: string }; s = s.slice(i + 1);
           if (v.over || me.signal.aborted) return;
           if (m.nothing) { goOn(v); return; }
           if (m.heard && what.manner) { const u = v.usual, k = 1 / Math.min(6, ++u.n); u.loud += (what.manner.loud - u.loud) * k; u.pace += (m.heard.length / Math.max(0.3, what.manner.ms / 1000) - u.pace) * k; }
@@ -137,7 +145,7 @@ export function useCall({ me, kids, child }: CallFor) {
           if (m.part) piece = m.part; if (m.part) v.spoke = `${v.spoke} ${m.part}`.slice(-600);
           if (m.part && !shown) { half += `${m.part} `; v.half = half; }
           if (m.show) { half = v.half = ""; shown = true; keep(v, [...log.current, { me: false, text: m.show }]); if (!what.hello) { setSource(m.from ? { from: m.from, href: m.open ? `/dashboard/call/source?id=${m.open}&at=${encodeURIComponent(m.at ?? "")}` : null } : null); } }
-          if (m.sound) { pickUp(v); sound(v, m.sound, piece); }
+          if (m.sound) { pickUp(v); sound(v, m.sound, piece, m.more); }
           if (m.error) wrong(m.error);
         }
       }
@@ -155,7 +163,7 @@ export function useCall({ me, kids, child }: CallFor) {
     let mic: MediaStream;
     try { mic = await navigator.mediaDevices.getUserMedia({ audio: HEAR }); } catch { stop.abort(); setLook("idle"); setNote("Please allow the microphone, then call again."); return; }
     const ac = new AudioContext(), out = ac.createGain(); out.connect(ac.destination);
-    const v: Live = { ac, out, mic, queue: [], src: null, now: null, told: [], usual: { loud: 0, pace: 0, n: 0 }, held: false, spoke: "", still: 0, nudged: false, up: false, ring: ringing(ac, out), node: null, from: null, ask: null, over: false, muted: false, lang, n: 0, half: "", kid, awake: null }, how = { kid, first };
+    const v: Live = { ac, out, mic, queue: [], src: null, now: null, told: [], usual: { loud: 0, pace: 0, n: 0 }, held: false, spoke: "", still: 0, nudged: false, up: false, ahead: null, till: 0, ring: ringing(ac, out), node: null, from: null, ask: null, over: false, muted: false, lang, n: 0, half: "", kid, awake: null }, how = { kid, first };
     live.current = v;
     try {
       await ac.resume(); const url = URL.createObjectURL(new Blob([FRAMES], { type: "text/javascript" })); await ac.audioWorklet.addModule(url); URL.revokeObjectURL(url);
@@ -179,7 +187,7 @@ export function useCall({ me, kids, child }: CallFor) {
         if (loud > (v.src ? 270 : 130) && human > (v.src ? 150 : 80)) { // loud enough, long enough, and a human voice
           over = !!v.src || Date.now() - v.still < 600; heard = pre; pre = []; quiet = 0; idle = 0; voiced = loud; sum = l * loud; v.held = true;
           cut = v.src || v.queue.length ? { said: v.told.join(" ").slice(-400), left: [...new Set(v.queue.map((q) => q.text))].filter((t) => !v.told.includes(t)).join(" ").slice(0, 400) } : undefined;
-          if (v.src) { v.src.onended = null; try { v.src.stop(); } catch { /* not started */ } v.src = null; if (v.now) v.queue.unshift(v.now); v.now = null; }
+          if (v.src) halt(v, true);
           setLook("you");
         }
       } else {

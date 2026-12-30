@@ -22,31 +22,34 @@ class Pocket:
         r = s.main.run(None, {"sequence": seq, "text_embeddings": emb, **st})
         for k in st: st[k] = r[2 + int(k[6:])]
         return r[0], float(np.asarray(r[1]).reshape(-1)[0])
-    def once(s, text, seed):
+    def bits(s, text, seed):
+        """The sound of a sentence, 80 ms at a time, while the rest of it is still being made."""
         g = np.random.default_rng(seed); st = {k: v.copy() for k, v in s.me.items()}
         if s.dot: text = text[0].upper() + text[1:] + ("" if text[-1] in ".?!" else ".")
         ids = np.array([s.sp.Encode(text)], np.int64); emb = s.txt.run(None, {"token_ids": ids})[0].reshape(1, -1, s.cd).astype(np.float32)
         none = np.zeros((1, 0, s.cd), np.float32); s.step(st, np.zeros((1, 0, s.ld), np.float32), emb)
-        cur, end, out = np.full((1, 1, s.ld), np.nan, np.float32), None, []
+        cur, end, ms = np.full((1, 1, s.ld), np.nan, np.float32), None, s.blank(s.dec, "mimi_state_manifest")
         for i in range(int(12.5 * (ids.shape[1] / 2.2 + 3))):
             c, e = s.step(st, cur, none)
             if e > s.eos and end is None: end = i
             if end is not None and i >= end + s.tail: break
             x = g.normal(0, s.temp ** .5, (1, s.ld)).astype(np.float32)
             x = x + s.flow.run(None, {"c": c, "s": np.zeros((1, 1), np.float32), "t": np.ones((1, 1), np.float32), "x": x})[0]
-            cur = x.reshape(1, 1, s.ld); out.append(cur)
-        ms, wav = s.blank(s.dec, "mimi_state_manifest"), []
-        for l in out:
-            r = s.dec.run(None, {"latent": l, **ms}); wav.append(r[0].reshape(-1))
+            cur = x.reshape(1, 1, s.ld)
+            r = s.dec.run(None, {"latent": cur, **ms}); yield r[0].reshape(-1)
             for k in ms: ms[k] = r[1 + int(k[6:])]
-        return np.concatenate(wav) if wav else np.zeros(0, np.float32), end is not None
+    def level(s, texts):
+        """How loud this voice is by itself, measured once: every sentence then gets the same gain, known before it is finished."""
+        w = np.concatenate([b for t in texts for b in s.bits(t, 7)]); s.gain = .09 / max(float(np.sqrt(np.mean(w ** 2))), 1e-4); return s
     def say(s, text):
-        for seed in range(3):
-            w, ok = s.once(text, seed + 7)
-            if ok and len(w) > .3 * s.sr: break
-        w = w / max(float(np.sqrt(np.mean(w ** 2))) if len(w) else 1, 1e-4) * .09
-        return (np.clip(w, -.98, .98) * 32767).astype("<i2").tobytes()
-V = {"hi": Pocket("/app/models/hi/", -1.0, .5, 3, False), "en": Pocket("/app/models/en/", -4.0, .6, 4, True)}
+        """Pieces of sound: a short first one, so that it starts at once, then longer ones."""
+        hold, n = [], 6
+        for b in s.bits(text, 7):
+            hold.append(b)
+            if len(hold) == n: yield s.pcm(hold); hold, n = [], 12
+        if hold: yield s.pcm(hold)
+    def pcm(s, w): return (np.clip(np.concatenate(w) * s.gain, -.98, .98) * 32767).astype("<i2").tobytes()
+V = {"hi": Pocket("/app/models/hi/", -1.0, .5, 3, False).level(["नमस्ते जी आप कैसे हैं", "आज आपकी अटेंडेंस अच्छी है"]), "en": Pocket("/app/models/en/", -4.0, .6, 4, True).level(["Hello, how are you doing today?"])}
 lock = threading.Lock()
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -55,8 +58,17 @@ class H(BaseHTTPRequestHandler):
             q = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             t = re.sub(r"\s+", " ", q["text"]).strip()
             if q["lang"] == "hi": t = re.sub(r"[।.,?!:;\"'()\-…|]", " ", t); t = re.sub(r"\s+", " ", t).strip()
-            with lock: b = V[q["lang"]].say(t) if t else b""
-            self.send_response(200)
-        except Exception as e: print("voice", repr(e), flush=True); b = b""; self.send_response(500)
-        self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+        except Exception as e: print("voice", repr(e), flush=True); self.send_response(500); self.end_headers(); return
+        sent = False
+        try:
+            with lock:
+                for b in V[q["lang"]].say(t) if t else ():
+                    if not sent: sent = True; self.send_response(200); self.end_headers()
+                    self.wfile.write(len(b).to_bytes(4, "little") + b); self.wfile.flush()
+            if not sent: self.send_response(200); self.end_headers()
+            self.wfile.write(bytes(4)) # finished properly
+        except (BrokenPipeError, ConnectionResetError): pass # nobody listens any more: stop making it
+        except Exception as e:
+            print("voice", repr(e), flush=True)
+            if not sent: self.send_response(500); self.end_headers()
 print("voices ready", flush=True); ThreadingHTTPServer(("127.0.0.1", 3901), H).serve_forever()

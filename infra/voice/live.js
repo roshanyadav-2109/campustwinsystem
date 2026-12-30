@@ -1,5 +1,5 @@
 // CampusTwin's ears and voice (1175). Answers only requests signed with VOICE_SECRET over the time, the path and the body. Keeps no sound and no words.
-//   /hear { lang, audio } -> { text, lang, filler } (lang: the one spoken so far in, the one heard out)     /say { lang, text } -> one line { sound } for each piece     /ask { system, user } -> lines { bit }, then { end }
+//   /hear { lang, audio } -> { text, lang, filler } (lang: the one spoken so far in, the one heard out)     /say { lang, text } -> lines { sound, more }; more: goes straight on from the line before     /ask { system, user } -> lines { bit }, then { end }
 //   /read?kind=pdf&size=n[&look=3], the file itself -> { pages, pieces, look }, or one page as a picture (read.py), and the file is deleted at once
 //   /ask may carry one picture (jpg) of a page
 // /ask is the owner's own test brain (Codex, signed in by the owner on this server): our website asks it only for our
@@ -15,7 +15,13 @@ function signed(q, path, body) {
   if (!Number.isInteger(t) || Math.abs(now - t) > 90 || !same(s, c.createHmac('sha256', SECRET).update(`${t}\n${path}\n${typeof body === 'string' ? body : sha(body)}`).digest('hex'))) return false;
   return true;
 }
-const say = async (text, lang) => { const r = await fetch('http://127.0.0.1:3901', { method: 'POST', body: JSON.stringify({ text, lang }) }); if (!r.ok) throw Error('voice'); return Buffer.from(await r.arrayBuffer()).toString('base64'); };
+/** the pieces of sound of one sentence, each as soon as it is made */
+async function* bits(text, lang, signal) {
+  const r = await fetch('http://127.0.0.1:3901', { method: 'POST', body: JSON.stringify({ text, lang }), signal }); if (!r.ok) throw Error('voice');
+  let s = Buffer.alloc(0); for await (const d of r.body) { s = Buffer.concat([s, d]); while (s.length >= 4) { const n = s.readUInt32LE(0); if (!n) return; if (s.length < 4 + n) break; yield s.subarray(4, 4 + n); s = s.subarray(4 + n); } }
+  throw Error('voice');
+}
+const say = async (text, lang) => { const all = []; for await (const b of bits(text, lang)) all.push(b); return Buffer.concat(all).toString('base64'); };
 let thinking = 0, reading = 0;
 const FILL = { hi: ['हम्म एक सेकंड', 'अच्छा देखते हैं', 'हम्म अच्छा'], en: ['Hmm, one second.', 'Okay, let me see.', 'Right, okay.'] }, fill = { hi: [], en: [] };
 async function read(q, r) {
@@ -55,8 +61,8 @@ http.createServer((q, r) => {
         return j(200, { text, lang: now, filler: text && fill[now].length ? fill[now][Math.floor(Math.random() * fill[now].length)] : undefined });
       }
       if (path === '/say') {
-        r.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store' });
-        for (const p of String(b.text || '').slice(0, 900).split(/[|।\n]+/).map(x => x.trim()).filter(Boolean).slice(0, 14)) { if (gone) return; const sound = await say(p, lang); if (!gone) r.write(JSON.stringify({ sound }) + '\n'); }
+        const off = new AbortController(); stop = () => off.abort(); r.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store' });
+        for (const p of String(b.text || '').slice(0, 900).split(/[|।\n]+/).map(x => x.trim()).filter(Boolean).slice(0, 14)) { if (gone) return; let more = false; for await (const x of bits(p, lang, off.signal)) { if (gone) return; r.write(JSON.stringify({ sound: x.toString('base64'), ...(more ? { more } : {}) }) + '\n'); more = true; } }
         return r.end();
       }
       if (thinking >= (b.jpg ? 1 : 2)) return j(503, { error: 'busy' }); // a page to look at never takes the last place from a call
