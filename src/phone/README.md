@@ -7,6 +7,7 @@ Everything made only for phones lives here (owner, 28 Dec 2026).
 | `on-phone.ts` | says whether the request comes from a phone |
 | `home/` | the home page of each role, drawn only for phones |
 | `menu.tsx` | the full-screen menu |
+| `sound-route.ts` | which of speaker, Bluetooth or headphones the call is heard on |
 | `call.tsx` | the voice call, on the whole screen |
 | `tables.tsx` | lists too wide for the screen, shown as blocks |
 | `pages.css` | how every other page fits a phone |
