@@ -32,7 +32,7 @@ export function StudyMaterial({ sectionId, subjectId, others }: { sectionId: num
           <tbody>{list.map((s) => (
             <tr key={s.id}><th scope="row" className="font-normal">{s.title}</th><td className="max-lg:hidden">{s.lesson ? "Lesson file" : KIND[s.kind]}</td>
               <td>{s.state === "ready" ? <span className="flex items-center gap-2"><Sign kind="ok" size={18} />Yes</span> : s.state === "waiting" ? <span role="status">Reading</span>
-                : <span className="flex flex-wrap items-center gap-2"><Sign kind="bad" size={18} /><span>{s.note ?? "Could not be read"}</span>{s.kind === "file" && <Btn size={28} disabled={busy} onClick={() => again(s)}>Try again</Btn>}</span>}</td>
+                : <span className="flex flex-wrap items-center gap-2"><Sign kind="no" size={18} /><span>{s.note ?? "Could not be read"}</span>{s.kind === "file" && <Btn size={28} disabled={busy} onClick={() => again(s)}>Try again</Btn>}</span>}</td>
               <td>{!s.lesson && <IconBtn icon="trash" label={`Remove ${s.title}`} disabled={busy} onClick={() => { setError(""); setGone(s); }} />}</td></tr>
           ))}</tbody>
         </table>
