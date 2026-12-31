@@ -187,7 +187,7 @@
 
 /* computers: white blocks with a thin line, close together (owner, 31 Dec 2026), as src/ui/white.css */
 @media (min-width: 1024px) {
-  .home { --in: #f5f6f8; }
+  .home { --in: #f5f6f9; }
   .quick, .fees { margin-bottom: 12px; }
   .quick ul, .grid, .lines { gap: 12px; }
   .home { font-size: 15px; line-height: 22px; }
@@ -200,8 +200,8 @@
   .msg > :nth-child(2) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
   .sum b { font-size: 32px; line-height: 38px; }
   .sum button { padding: 14px 18px 16px; }
-  .quick a, .fees, .line { border: .5px solid #17181b; background: #fff; }
-  .quick a:is(:hover, :focus-visible), .fees:hover { background: #f5f6f8; }
+  .quick a, .fees, .line { border-radius: 10px; background: #fff; }
+  .quick a:is(:hover, :focus-visible), .fees:hover { background: #e6eaf2; }
   .grid + .grid { margin-top: -4px; }
   .row1, .row2, .row3, .row4 { min-height: 0; }
 }
