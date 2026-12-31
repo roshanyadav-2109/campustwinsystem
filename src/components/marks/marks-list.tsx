@@ -10,6 +10,7 @@ import { Btn, Chip, Empty, Filter, FilterBar, PageHead } from "@/ui/parts";
 import { Bar, Insight, InsightRow, OpenButton } from "@/ui/kit";
 import { GoRow } from "@/components/teacher/go-row";
 import { markState, type State } from "@/components/marks/state";
+import { PhoneMarks } from "@/phone/marks";
 import tb from "@/components/teacher/teacher.module.css";
 
 export type SheetRow = {
@@ -104,7 +105,8 @@ export function MarksList({ rows, years, yearId, sections, sectionId, oneSection
       {shown.length === 0 ? (
         rows.length === 0 ? <Empty art="no-exams" icon="exams" title="No exams yet" /> : <Empty art="no-results" icon="exams" title="No exams match" action={<Btn size={28} onClick={() => choose({ subject: "", state: "", ...(oneSection ? {} : { section: "" }) })}>Clear filters</Btn>} />
       ) : (
-        <table className={`w-full text-left ${tb.table}`}>
+        <><PhoneMarks rows={shown.slice(0, upTo).map((r) => { const s = markState(r.released, school ? r.approval : null); return { id: r.id, subject: r.subject, exam: r.name, cls: r.cls, day: fmtDate(locale, r.date, { day: "numeric", month: "short" }), entered: r.entered, size: r.size, state: s, word: WORD[s], href: hrefOf(r) }; })} />
+        <table className={`w-full text-left max-lg:hidden ${tb.table}`}>
           <thead>
             <tr>
               <th>Exam</th><th>{t("common.subject")}</th><th>{t("common.class")}</th><th className="max-lg:hidden">{t("attendance.date")}</th>
@@ -131,7 +133,7 @@ export function MarksList({ rows, years, yearId, sections, sectionId, oneSection
               </GoRow>
             ))}
           </tbody>
-        </table>
+        </table></>
       )}
       {shown.length > upTo && <p className="more-row">{upTo}/{shown.length}<Btn size={28} onClick={() => setUpTo((n) => n + 50)}>Show more</Btn></p>}
     </div>

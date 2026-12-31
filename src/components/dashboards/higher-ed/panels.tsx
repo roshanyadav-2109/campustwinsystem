@@ -51,7 +51,7 @@ export async function HeadPanel({ schoolId, money, part }: { schoolId: number; m
   return (
     <>
       {part !== "lists" && <Figures items={[
-        { title: "Students this semester", value: num(s.departments.reduce((a, d) => a + d.students, 0)), href: `${D}/students` },
+        { title: "Students", value: num(s.departments.reduce((a, d) => a + d.students, 0)), href: `${D}/students` },
         !money && { title: "Attendance", value: pct(headAttendance(s.departments)) ?? "Not marked yet", href: `${D}/lectures` },
         !money && !part && { title: `Below ${s.attendance_minimum}% attendance`, value: num(s.departments.reduce((a, d) => a + d.short, 0)), href: `${D}/lectures` },
         money && { title: "Fees collected this month", value: rupees(s.collected_month), href: `${D}/fees` },

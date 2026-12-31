@@ -2,6 +2,7 @@
 // The student's own pages (approved design, 24 Dec 2026) share these: one full-width table with headings whose rows open the side
 // panel, the word or sign for a state, the way an action runs, and the notice at the bottom. A page keeps one SidePanel and says
 // which row is open; the table only reports the press. Under 1024px the same rows stand as blocks, one under another.
+import { BlockInside, type PhoneBlock } from "@/phone/block";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { EmptyState, type ArtName } from "@/components/ui/empty";
@@ -36,7 +37,8 @@ export type RowFilter<T> = { key: string; label: string; all: string; options: {
 const short = (c: React.ReactNode) => (typeof c === "string" && c.length <= 14 ? "whitespace-nowrap" : "");
 const side = { c: "text-center", r: "text-right" } as const;
 
-export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [], page = 12, art = "nothing-yet", none, open, onOpen, tick, bar, right, act, first }: {
+export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [], page = 12, art = "nothing-yet", none, open, onOpen, tick, bar, right, act, first, phone }: {
+  /** How a row reads on a phone, where the plain "heading, value" lines would say too much. */ phone?: (row: T) => PhoneBlock;
   /** The name of the table. Shown above it only when `named`: the page's first table is named by the page. */
   title: string; named?: boolean; rows: T[]; rowKey: (row: T) => string; name: (row: T) => string; cols: Col<T>[]; filters?: RowFilter<T>[]; page?: number;
   /** One plain line when there is nothing at all. */
@@ -98,26 +100,26 @@ export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [
               </tbody>
             </table>
           </div>
-          <ul className="space-y-2 lg:hidden">
+          {phone && onOpen ? <ul className="ph-list lg:hidden">{shown.map((r) => <li key={rowKey(r)}><button type="button" onClick={() => onOpen(rowKey(r))}><BlockInside {...phone(r)} /></button></li>)}</ul> : <ul className="space-y-3 lg:hidden">
             {shown.map((r) => {
               const body = (
                 <>
-                  <span className="flex items-start justify-between gap-3 text-[14px] font-semibold"><span className="min-w-0">{lead.cell(r)}</span>{last !== lead && <span className="shrink-0 font-normal">{last.cell(r)}</span>}</span>
+                  <span className="flex items-start justify-between gap-3 text-[16px] font-semibold leading-[22px]"><span className="min-w-0">{lead.cell(r)}</span>{last !== lead && <span className="shrink-0 font-normal">{last.cell(r)}</span>}</span>
                   {cols.filter((c) => c !== lead && c !== last).map((c) => {
                     const v = c.cell(r);
-                    return v == null || v === "" || v === false ? null : <span key={c.head} className="mt-1 flex justify-between gap-3 text-[13px]"><span className="shrink-0">{c.head}</span><span className="min-w-0 text-right tabular">{v}</span></span>;
+                    return v == null || v === "" || v === false ? null : <span key={c.head} className="mt-1.5 flex justify-between gap-3 text-[14px]"><span className="shrink-0">{c.head}</span><span className="min-w-0 text-right tabular">{v}</span></span>;
                   })}
                 </>
               );
               return (
                 <li key={rowKey(r)} className="rounded-lg bg-panel">
                   {tick?.can(r) && <div className="px-3 pt-1"><Checkbox label="Choose" checked={tick.on.has(rowKey(r))} onChange={() => flip(r)} /></div>}
-                  {onOpen ? <button type="button" className="block w-full p-3 text-left" onClick={() => onOpen(rowKey(r))}>{body}</button> : <div className="p-3">{body}</div>}
-                  {act && <div className="px-3 pb-3 empty:hidden">{act.cell(r)}</div>}
+                  {onOpen ? <button type="button" className="block w-full p-4 text-left" onClick={() => onOpen(rowKey(r))}>{body}</button> : <div className="p-4">{body}</div>}
+                  {act && <div className="px-4 pb-4 empty:hidden">{act.cell(r)}</div>}
                 </li>
               );
             })}
-          </ul>
+          </ul>}
           {list.length > shown.length && <div className="more-row"><button type="button" className="kc-btn kc-btn-subtle kc-btn-md" onClick={() => setMore((n) => n + 1)}>Show more</button></div>}
         </>
       )}

@@ -1,7 +1,7 @@
 "use client";
 // A school year's attendance as a calendar, one month at a time: each day is a round in its colour (green present, red absent, blue leave),
 // and under it one plain line says what the colours mean and how many days each has (owner, 31 Dec 2026: day boxes "not looking good", coloured figure boxes "looks ai").
-// A press opens the day at the side, where a wrong absence is put right. Computers only; phones keep the list (src/phone).
+// A press opens the day at the side, where a wrong absence is put right. Phones have smaller rounds (src/phone/white.css).
 import { useState } from "react";
 import { Icon } from "@/ui/kit";
 import "@/ui/blocks.css";
@@ -21,7 +21,7 @@ export function AttendanceMonth({ rows, signs, open, onOpen, name, word }: {
   const arrow = (by: number, label: string, icon: "caret-left" | "caret-right") => <button type="button" aria-label={label} disabled={!months[at + by]} onClick={() => setAt(at + by)} className="grid size-9 place-items-center rounded-full hover:bg-white disabled:opacity-30"><Icon name={icon} size={18} /></button>;
   const inMonth = rows.filter((r) => r.date.startsWith(month)), count = (k: string) => inMonth.filter((r) => (k === "present" ? r.status === "present" || r.status === "late" : r.status === k)).length;
   return (
-    <section className="kc-sec ct-att mb-8 rounded-[8px] bg-[var(--k-sec)] p-6 max-lg:hidden" aria-label="Attendance by day">
+    <section className="kc-sec ct-att mb-8 rounded-[8px] bg-[var(--k-sec)] p-6" aria-label="Attendance by day">
       <div>
         <div className="ct-att-top">{arrow(-1, "Earlier month", "caret-left")}<h2 className="ct-h2" aria-live="polite">{name(month)}</h2>{arrow(1, "Later month", "caret-right")}</div>
         <div className="ct-month">

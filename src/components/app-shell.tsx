@@ -42,8 +42,9 @@ import { ProductSwitcher } from "@/components/product-switcher";
 import { BgSwitch } from "@/components/bg-switch";
 import { phoneBarHrefs } from "@/lib/phone-bar";
 import { useChosenChild, setChosenChild, withChild, CHILD_KEY } from "@/lib/chosen-child";
-import { PhoneBack, CrumbProvider, type CrumbLink } from "@/ui/breadcrumbs";
+import { CrumbProvider, type CrumbLink } from "@/ui/breadcrumbs";
 import { MenuGroup } from "@/components/menu-group";
+import { PhoneTitle, SHORT } from "@/phone/title";
 import { PhoneMenu, type PhonePage, type PhoneSection } from "@/phone/menu";
 import { OperationsGate } from "@/components/operations/going";
 import { ShellIcon, pageIcon, type ShellIconName } from "@/ui/shell-icons";
@@ -422,7 +423,7 @@ export function AppShell({
         <main id="main" tabIndex={-1} data-phonebar={barItems.length > 0 ? "" : undefined}
           className={cn("sh-main ct-frame-main w-full flex-1 px-4 py-4", barItems.length > 0 && "pb-[calc(92px+env(safe-area-inset-bottom))]")}>
           {role === "guardian" && <Suspense fallback={null}><ChildFromUrl /></Suspense>}
-          <PhoneBack trail={trail} />
+          <PhoneTitle trail={trail} name={activeItem && !isDashboard ? pageName(activeItem) : null} top={barItems.some((i) => i.href === pathname)} />
           <TableTools />
           <PhoneTables />
           {children}
@@ -437,7 +438,7 @@ export function AppShell({
                   <li key={item.href} className="min-w-0">
                     <Link href={hrefFor(item.href)} aria-current={on ? "page" : undefined}>
                       <ShellIcon name={pageIcon(item.href)} size={22} />
-                      <span>{item.href === "/dashboard" ? "Home" : t(item.labelKey)}</span>
+                      <span>{item.href === "/dashboard" ? "Home" : SHORT[item.href] ?? t(item.labelKey)}</span>
                     </Link>
                   </li>
                 );

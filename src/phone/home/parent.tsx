@@ -1,10 +1,10 @@
 import type { Session } from "@/lib/session";
 import { Btn } from "@/ui/parts";
 import { ChildSwitch } from "@/components/dashboards/parent/child-switch";
-import { Bus, Needs, parentPage, readNeeds, Who, type ParentPage } from "@/components/dashboards/parent/parent-home";
-import { QuickNav } from "@/components/dashboards/student/student-home";
+import { Bus, parentPage, readNeeds, Who, type ParentPage } from "@/components/dashboards/parent/parent-home";
 import { Fold } from "./fold";
-import { Block, Home, News, Part } from "./parts";
+import { Block, Home, News, Part, RowBtn, Tiles } from "./parts";
+import Link from "@/components/ui/hover-link";
 import { Standing } from "./student";
 
 const D = "/dashboard";
@@ -22,7 +22,7 @@ export async function ParentPhoneHome({ session }: { session: Session }) {
       <ChildSwitch kids={p.kids} shown={child.id} />
       <div className="ph-now" key={`n${child.id}`}><b>{today}</b><span>{[p.kids.length === 1 ? child.name : null, child.section, child.roll ? `Roll ${child.roll}` : null].filter(Boolean).join(", ")}</span></div>
       <Part key={`w${child.id}`}><ChildNeeds p={p} /></Part>
-      <QuickNav links={p.links} />
+      <Tiles links={p.links} />
       <Part h={104} key={`s${child.id}`}><Standing c={c} results={to(he ? "results" : "progress")} /></Part>
       <Part key={`b${child.id}`}><Bus id={child.id} /></Part>
       <Part h={180}><News /></Part>
@@ -36,5 +36,13 @@ export async function ParentPhoneHome({ session }: { session: Session }) {
 
 async function ChildNeeds({ p }: { p: ParentPage }) {
   const { needs } = await readNeeds(p.c!, p.child!, p.due ?? 0, p.by ?? null);
-  return needs.length ? <Block title="Needs you"><Needs list={needs} /></Block> : null;
+  if (!needs.length) return null;
+  const act: Record<string, string> = { fees: "Pay", reason: "Explain", late: "Open" };
+  return (
+    <Block title="Needs you">
+      <ul className="ph-rows">{needs.map((n) => (
+        <li key={n.key}><Link prefetch={false} href={n.href}><span><b>{n.text}</b>{n.when && <small data-bad={n.mark === "plain" ? undefined : ""}>{n.when}</small>}</span><RowBtn>{act[n.key] ?? "View"}</RowBtn></Link></li>
+      ))}</ul>
+    </Block>
+  );
 }

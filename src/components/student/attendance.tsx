@@ -160,7 +160,7 @@ export function StudentAttendance({ title, data, parent, family = [], higherEd, 
         points={weeks.map((w) => ({ label: short(w.key), value: (w.ok / w.n) * 100, tip: `Week of ${short(w.key)}: ${Math.round((w.ok / w.n) * 100)}%, ${w.ok}/${w.n} ${unit}${away ? " absent" : ""}` }))} />}
       {weeks.length > 1 && <BlockTicks label="Attendance" options={[{ key: "present", label: t("attendance.present") }, { key: "absent", label: t("attendance.absent") }]} value={signs} onChange={setSigns} />}
     </Insight>,
-    <Insight key="present" title={t("attendance.present")} figure={present} word={`/${held} ${unit}`}>
+    <Insight key="present" wide title={t("attendance.present")} figure={present} word={`/${held} ${unit}`}>
       {whole && <Columns label="Classes by mark" values height={76} format={(n) => (Number.isInteger(n) ? String(n) : "")} items={[{ key: "p", label: t("attendance.present"), value: present }, { key: "a", label: t("attendance.absent"), value: absent }, { key: "l", label: t("attendance.leave"), value: leave }]} />}
     </Insight>,
     subjects.length > 1 ? (
@@ -211,7 +211,7 @@ export function StudentAttendance({ title, data, parent, family = [], higherEd, 
       {family.length > 1 && <FilterBar label="Child"><Filter label={t("common.student")} items={family.map((k) => ({ href: `?child=${k.id}`, label: k.name, active: k.id === data.studentId }))} /></FilterBar>}
       {data.noSemester && !days.length && <Line>The current semester is not set yet. Ask the office.</Line>}
       {insights.length > 1 && held > 1 ? <InsightRow>{insights}</InsightRow> : pct != null && <FactsRow facts={[["Attendance", `${share(pct, minimum)}%`], [t("attendance.present"), `${present}/${held} ${unit}`]]} />}
-      {empty ? !data.noSemester && <p>No attendance marked yet</p> : byClass ? <>{classes.length > 0 && classTable(false)}{both && dayTable(true)}</> : <>{days.length > 0 && <><AttendanceMonth rows={days} signs={signs} open={open} onOpen={show} name={monthName} word={(s) => t(`attendance.${s}`)} /><div className="lg:hidden">{dayTable(false)}</div></>}{classes.length > 0 && classTable(both)}</>}
+      {empty ? !data.noSemester && <p>No attendance marked yet</p> : byClass ? <>{classes.length > 0 && classTable(false)}{both && dayTable(true)}</> : <>{days.length > 0 && <><AttendanceMonth rows={days} signs={signs} open={open} onOpen={show} name={monthName} word={(s) => t(`attendance.${s}`)} /></>}{classes.length > 0 && classTable(both)}</>}
       {sent.length > 0 && (
         <Records title="Corrections" named rows={sent} rowKey={(c) => `f${c.id}`} name={(c) => `${fixWhat(c)}, ${d(c.on_date)}`} none="" open={open} onOpen={show}
           cols={[

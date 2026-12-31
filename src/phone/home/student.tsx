@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/ui/empty";
 import { holidayToday, minutesIST, readAttendance, readFees, readSchoolYear, readSgpa, readToday, readWork, shortDate, todayIST } from "@/components/dashboards/student/home-data";
 import { QuickLinks, type Ctx } from "@/components/dashboards/student/student-home";
 import { Bus } from "@/components/dashboards/parent/parent-home";
-import { Home, News, Numbers, Part, Rows, type Row } from "./parts";
+import { Home, News, Numbers, Part, Rows, Tiles, type Row } from "./parts";
 import { NowCard } from "./now-card";
 
 const D = "/dashboard";
@@ -18,7 +18,7 @@ export function StudentPhoneHome({ session }: { session: Session }) {
     <Home name={session.fullName}>
       <Part h={176}><Now /></Part>
       <Part><Waits c={c} /></Part>
-      <Part h={200}><QuickLinks session={session} c={c} first="ID card" /></Part>
+      <Part h={250}><QuickLinks session={session} c={c} first="ID card" view={Tiles} /></Part>
       <Part h={104}><Standing c={c} results={he ? `${D}/results` : `${D}/progress`} /></Part>
       <Part><Bus id={c.id} /></Part>
       <Part h={180}><News /></Part>
@@ -40,9 +40,9 @@ async function Waits({ c }: { c: Ctx }) {
   const open = (work ?? []).filter((w) => !w.submittedAt), late = open.filter((w) => w.due < today), due = open.filter((w) => w.due >= today).sort((a, b) => a.due.localeCompare(b.due));
   const name = c.he ? "Assignments" : "Homework", rows: Row[] = [];
   if (late.length) rows.push({ key: "late", label: `${name} overdue`, value: late.length, bad: true, href: `${D}/homework` });
-  if (due.length) rows.push({ key: "due", label: due.length === 1 ? `${due[0].title}` : `${name} due`, value: due.length === 1 ? shortDate(due[0].due) : due.length, href: `${D}/homework` });
-  if (fees && fees.due > 0) rows.push({ key: "fees", label: "Fees due", value: inr(fees.due), bad: !!fees.nextDue && fees.nextDue.slice(0, 10) < today, href: `${D}/fees` });
-  if (att?.short.length) rows.push({ key: "short", label: att.short.length === 1 ? `Attendance short in ${att.short[0]}` : "Courses short of attendance", value: att.short.length === 1 ? undefined : att.short.length, bad: true, href: c.attendance });
+  if (due.length) rows.push({ key: "due", label: due.length === 1 ? `${due[0].title}` : `${name} due`, value: due.length === 1 ? `By ${shortDate(due[0].due)}` : due.length, href: `${D}/homework` });
+  if (fees && fees.due > 0) rows.push({ key: "pay", label: "Fees due", value: inr(fees.due), bad: !!fees.nextDue && fees.nextDue.slice(0, 10) < today, href: `${D}/fees` });
+  if (att?.short.length) rows.push({ key: "minimum", label: att.short.length === 1 ? `Attendance short in ${att.short[0]}` : "Courses short of attendance", value: att.short.length === 1 ? undefined : att.short.length, bad: true, href: c.attendance });
   return <Rows title="Needs you" rows={rows} />;
 }
 

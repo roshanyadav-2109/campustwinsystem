@@ -38,7 +38,7 @@ export function StudentWeek({ periods, cells, today, section }: { periods: Perio
   const cell = open ? cells[open] : undefined, period = periods.find((p) => p.period_no === op);
   return (
     <div>
-      <FactBlocks facts={[["Class", section], ["Today", now.length ? count(now.length) : "No classes"], ["Hours today", now.length ? fmtRange(now[0].start_time, now[now.length - 1].end_time) : null], ["This week", count(week)]]} />
+      <div className="max-lg:hidden"><FactBlocks facts={[["Class", section], ["Today", now.length ? count(now.length) : "No classes"], ["Hours today", now.length ? fmtRange(now[0].start_time, now[now.length - 1].end_time) : null], ["This week", count(week)]]} /></div>
 
       <div className="hidden overflow-x-auto lg:block">
         <table className="kc-plain kc-tt w-full table-fixed" aria-label={`Timetable, ${section}`}>
@@ -73,7 +73,7 @@ export function StudentWeek({ periods, cells, today, section }: { periods: Perio
       </div>
 
       <div className="lg:hidden">
-        <div className="ct-seg mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Day">
+        <div className="ct-seg ph-days mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Day">
           {days.map((d) => <button key={d.n} type="button" aria-pressed={d.n === day} onClick={() => setDay(d.n)}>{d.short}</button>)}
         </div>
         <ul className="space-y-2">

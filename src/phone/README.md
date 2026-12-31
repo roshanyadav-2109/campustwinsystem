@@ -16,3 +16,5 @@ The bars and the menu are styled at the end of `src/ui/shell.css`, the sheets fr
 
 Rules: what is happening now comes first, then what waits for the person. Few words, short dates, nothing wider than the screen.
 Test with a browser that says it is a phone; a narrow computer window gets the computer pages.
+
+`white.css` makes the shared pages white with a soft shadow and gives them phone filters, buttons and lists; `title.tsx` is the page name at the top and the short names of the bottom bar; `block.tsx` is one item of a list (name, line, chips, button), used by `marks.tsx` and by the student's `Records` through its `phone` property; `home/verbs.ts` says what each "Needs you" button is called.

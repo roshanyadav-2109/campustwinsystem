@@ -1,16 +1,15 @@
-/* The home on a phone (src/phone/home). Grey blocks on white, one column, a finger's height for everything that can be pressed. */
-.ph.ph { display: flex; flex-direction: column; gap: 12px; }
+/* The home on a phone (src/phone/home). White blocks on white, lifted by a soft shadow (owner, 31 Dec 2026), one column, a finger's height for everything that can be pressed. */
+.ph.ph { --ph-lift: 0 0 1px rgb(23 24 27 / .2), 0 2px 12px rgb(23 24 27 / .07); display: flex; flex-direction: column; gap: 12px; }
 .ph.ph > * { margin: 0; min-width: 0; }
 .ph.ph > h1 { font-size: 24px; font-weight: 600; line-height: 30px; letter-spacing: -.02em; }
 .ph .ph-acts { display: flex; gap: 8px; }
 .ph .ph-acts:empty { display: none; }
 .ph .ph-acts > * { flex: 1 1 0; justify-content: center; min-height: 44px; white-space: nowrap; }
-.ph .ph-acts > :only-child { flex: none; }
-.ph .ph-wait { border-radius: 12px; background: #f7f7f8; }
+.ph .ph-wait { border-radius: 14px; background: #fff; box-shadow: var(--ph-lift); }
 .ph .ph-wait[style*="height: 0"], .ph .ph-wait[style*="height:0"] { display: none; }
 
 /* now: a light sky card, so the eye starts there. Never black or red inside a card, those are for buttons (owner, 28 Dec 2026) */
-.ph .ph-now { display: flex; flex-direction: column; gap: 2px; padding: 16px; border-radius: 12px; background: #e8f3ff; color: #17181b; }
+.ph .ph-now { display: flex; flex-direction: column; gap: 2px; padding: 16px; border-radius: 14px; background: #e8f3ff; color: #17181b; }
 .ph .ph-now b { display: block; font-size: 22px; font-weight: 600; line-height: 28px; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .ph .ph-now > span { font-size: 14px; line-height: 20px; color: #4a4f57; }
 .ph .ph-now-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; font-size: 14px; line-height: 20px; }
@@ -22,33 +21,41 @@
 .ph .ph-now > p span { flex: none; color: #4a4f57; font-variant-numeric: tabular-nums; }
 .ph .ph-now-act { margin-top: 12px; }
 
-.ph .ph-sec { padding: 14px 16px 6px; border-radius: 12px; background: #f7f7f8; }
+.ph .ph-sec { padding: 16px 16px 8px; border-radius: 14px; background: #fff; box-shadow: var(--ph-lift); }
 .ph .ph-sec > header { display: flex; align-items: center; justify-content: space-between; min-height: 24px; margin-bottom: 4px; }
-.ph .ph-sec h2, .ph .ph-fold > summary h2 { font-size: 16px; font-weight: 600; line-height: 24px; letter-spacing: -.01em; }
+.ph .ph-sec h2, .ph .ph-fold > summary h2 { font-size: 17px; font-weight: 600; line-height: 24px; letter-spacing: -.01em; }
 .ph .ph-sec > header a { margin: -12px -8px -12px 0; padding: 12px 8px; font-size: 14px; font-weight: 500; }
-.ph .ph-rows a { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 0; font-size: 15px; line-height: 20px; }
-.ph .ph-rows a > span { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.ph .ph-rows b { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
-.ph .ph-rows b[data-bad] { color: #d90000; }
-.ph .ph-rows svg { flex: none; color: #777b82; }
+/* what waits: its name, how many under it, and its own button at the end (as CRED and PhonePe do) */
+.ph .ph-rows a { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 9px 0; }
+.ph .ph-rows a > span:first-child { flex: 1; min-width: 0; }
+.ph .ph-rows b { display: block; font-size: 15.5px; font-weight: 500; line-height: 21px; overflow-wrap: anywhere; }
+.ph .ph-rows small, .ph .ph-now.is-row small { display: block; margin-top: 1px; font-size: 14px; line-height: 20px; color: #4a4f57; font-variant-numeric: tabular-nums; }
+.ph .ph-rows small[data-bad] { color: #d90000; font-weight: 500; }
+.ct .ph.ph.ph .ph-btn { flex: none; justify-content: center; min-width: 82px; height: 38px; padding: 0 14px; border-radius: 8px; font-size: 14px; font-weight: 600; }
+.ph :is(.ph-rows a, .ph-now.is-row):active .ph-btn { transform: scale(.96); }
+.ph .ph-now.is-row { flex-direction: row; align-items: center; gap: 14px; }
+.ph .ph-now.is-row > span:first-child { flex: 1; min-width: 0; color: inherit; }
 
-/* pictures: four in a row, two rows at most */
-.ph nav ul { display: grid; grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.ph nav li { min-width: 0; }
-.ph nav a { min-width: 0; height: 88px; border-radius: 12px; gap: 4px; }
-.ph nav img { width: 40px; height: 40px; }
-.ph nav a span { font-size: 12px; line-height: 15px; white-space: normal; text-align: center; }
+/* the pages used most: one block, a picture on a light sky ground and a name each */
+.ph .ph-tiles { padding-bottom: 14px; }
+.ph .ph-tiles ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 4px; margin-top: 12px; }
+.ph .ph-tiles ul[data-three] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ph .ph-tiles a { display: grid; justify-items: center; align-content: start; gap: 7px; }
+.ph .ph-tiles i { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 16px; background: #eef5ff; transition: transform .12s; }
+.ph .ph-tiles a:active i { transform: scale(.94); }
+.ph .ph-tiles img { width: 40px; height: 40px; object-fit: contain; }
+.ph .ph-tiles span { font-size: 13px; font-weight: 500; line-height: 17px; text-align: center; text-wrap: balance; }
 
 .ph .ph-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .ph .ph-nums > :last-child:nth-child(odd) { grid-column: 1 / -1; }
-.ph .ph-nums a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; height: 100%; padding: 14px 16px; border-radius: 12px; background: #f7f7f8; }
+.ph .ph-nums a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; height: 100%; padding: 16px; border-radius: 14px; background: #fff; box-shadow: var(--ph-lift); }
 .ph .ph-nums a > span { flex: 1 0 100%; font-size: 14px; line-height: 20px; }
 .ph .ph-nums b { font-size: 30px; font-weight: 500; line-height: 36px; letter-spacing: -.02em; }
 .ph .ph-nums b[data-bad] { color: #d90000; }
 .ph .ph-nums em { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-style: normal; font-weight: 600; color: #c2161c; }
 .ph .ph-nums em[data-up] { color: #12803c; }
 
-.ph .ph-fold { border-radius: 12px; background: #f7f7f8; }
+.ph .ph-fold { border-radius: 14px; background: #fff; box-shadow: var(--ph-lift); }
 .ph .ph-fold > summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 16px; cursor: pointer; list-style: none; }
 .ph .ph-fold > summary::-webkit-details-marker { display: none; }
 .ph .ph-fold[open] > summary svg { transform: rotate(180deg); }
@@ -58,4 +65,5 @@
 .ct .ph.ph.ph .ph-fold.is-same > div h2 { display: none; }
 .ct .ph.ph.ph .ph-fold .ct-classcards-more > summary { position: static !important; display: block; padding: 10px 0; }
 .ct .ph.ph.ph .ph-fold .kc-facts :is(dd, dd *) { font-size: 15px !important; line-height: 22px !important; }
-@media (max-width: 379px) { .ph.ph nav a { padding: 0 1px; } .ph.ph nav a span { max-width: none; font-size: 11px; letter-spacing: -.01em; } }
+/* names of blocks are bold: the eye finds them first (the kit sets every heading light) */
+:root:root:root:root .ct main .ph.ph :is(h1, .ph-sec h2, .ph-fold > summary h2) { font-weight: 600; letter-spacing: -.014em; }

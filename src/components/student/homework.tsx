@@ -60,7 +60,7 @@ export function StudentHomework({ title, higherEd, parent, studentId, family, no
   const one = higherEd ? "assignment" : "homework";
 
   return (
-    <div>
+    <div className="ph-work-first">
       <PageHeader title={title} />
       {family.length > 1 && <FilterBar label="Child"><Filter label="Student" items={family.map((k) => ({ href: `/dashboard/homework?child=${k.id}`, label: k.name, active: k.id === studentId }))} /></FilterBar>}
       {noClass ? <Line>{higherEd ? "No class section this year yet." : "No class this year yet."}</Line> : (
@@ -81,6 +81,10 @@ export function StudentHomework({ title, higherEd, parent, studentId, family, no
               { key: "status", label: "Status", all: `All ${higherEd ? "assignments" : "homework"}`, options: [{ value: "todo", label: "To do" }, { value: "overdue", label: "Overdue" }, { value: "sent", label: "Submitted" }, { value: "checked", label: "Checked" }], test: (h, v) => statusOf(h) === v },
               ...(subjects.length > 1 ? [{ key: "subject", label: "Subject", all: "All subjects", options: subjects.map((s) => ({ value: s, label: s })), test: (h: HomeworkItem, v: string) => h.subject === v }] : []),
             ]}
+            phone={(h) => { const s = statusOf(h), m = h.submission; return {
+              title: h.subject, line: h.title, act: s === "todo" || s === "overdue" ? (parent ? "Open" : "Submit") : "Open",
+              chips: [{ text: `Due ${day(h.dueDate)}` }, s === "overdue" ? { text: "Overdue", tone: "bad" as const } : s === "checked" ? { text: m?.marks != null ? `${num(m.marks)}${h.maxMarks != null ? `/${num(h.maxMarks)}` : ""} marks` : "Checked", tone: "good" as const } : { text: s === "todo" ? "To do" : m!.is_late ? "Submitted late" : "Submitted" }],
+            }; }}
             cols={[
               { head: "Due", cell: (h) => day(h.dueDate), width: "15%" },
               { head: "Subject", cell: (h) => h.subject, width: "24%" },

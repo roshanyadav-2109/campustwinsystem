@@ -1,0 +1,22 @@
+"use client";
+// The name of the page at the top of a phone, as phone apps have it, with the arrow back before it. The pages of the bottom bar are
+// one press away already, so they have no arrow.
+import Link from "@/components/ui/hover-link";
+import { useCrumbTail, type CrumbLink } from "@/ui/breadcrumbs";
+import { Icon } from "@/ui/icon";
+
+/** Names short enough for one line of the bottom bar. */
+export const SHORT: Record<string, string> = {
+  "/dashboard/announcements": "Notices", "/dashboard/exam-timetable": "Exams", "/dashboard/overview": "Overview", "/dashboard/leave": "Leave", "/dashboard/report-cards": "Reports",
+};
+
+export function PhoneTitle({ trail, name, top }: { trail: CrumbLink[]; name: string | null; top: boolean }) {
+  const tail = useCrumbTail();
+  const inside = tail.length > 0; // something opened below the menu page has its own name on the page
+  const parent = (inside ? trail : trail.slice(0, -1)).at(-1);
+  const words = inside ? parent?.label : name ?? parent?.label;
+  if (!words) return null;
+  return parent && !(top && !inside)
+    ? <Link prefetch={false} href={parent.href} aria-label={`Back to ${parent.label}`} className="ph-title lg:hidden"><Icon name="chevron-left" size={20} /><b>{words}</b></Link>
+    : <p aria-hidden className="ph-title lg:hidden"><b>{words}</b></p>;
+}

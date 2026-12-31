@@ -2,11 +2,13 @@
 import { Suspense } from "react";
 import Link from "@/components/ui/hover-link";
 import { Icon } from "@/ui/icon";
+import { btnClass } from "@/ui/parts";
 import { readNotices } from "@/components/dashboards/student/home-data";
 import { num, type Line } from "@/components/lead/parts";
 import { NoticesList } from "@/components/dashboards/student/notices-list";
 import { callName, greeting } from "@/components/dashboards/student/student-home";
 import s from "@/components/dashboards/student/home.module.css";
+import { words } from "./verbs";
 import "./home.css";
 
 const D = "/dashboard";
@@ -22,6 +24,8 @@ export function Block({ title, href, more, children }: { title: string; href?: s
 }
 
 export type Row = { key: string; label: string; value?: React.ReactNode; bad?: boolean; href: string };
+/** The black button of a row, drawn on the row itself: the whole row is what one presses. */
+export const RowBtn = ({ children }: { children: React.ReactNode }) => <span className={btnClass(28, "secondary", "ph-btn")}>{children}</span>;
 /** The lines a wide home shows, as rows: zero is not a row. */
 export const lineRows = (lines: Line[]): Row[] => lines.filter((l) => l.n != null && l.n !== 0 && l.n !== "").map((l) => ({ key: l.key, label: l.label, value: typeof l.n === "number" ? num(l.n) : l.n, bad: l.bad, href: l.href ?? D }));
 /** What waits for this person; nothing at all when nothing does. */
@@ -30,11 +34,27 @@ export function Rows({ title, rows }: { title: string; rows: Row[] }) {
   return (
     <Block title={title}>
       <ul className="ph-rows">{rows.map((r) => {
-        const inside = <><span>{r.label}</span>{r.value != null && <b data-bad={r.bad ? "" : undefined}>{r.value}</b>}<Icon name="chevron-right" size={14} /></>;
+        const w = words(r.key, r.value), inside = <><span><b>{r.label}</b>{w.line && <small data-bad={r.bad ? "" : undefined}>{w.line}</small>}</span><RowBtn>{w.act}</RowBtn></>;
         // a list further down this page: a plain link, so the browser opens the fold that holds it
         return <li key={r.key}>{r.href.startsWith("#") ? <a href={r.href}>{inside}</a> : <Link prefetch={false} href={r.href}>{inside}</Link>}</li>;
       })}</ul>
     </Block>
+  );
+}
+
+/** The pages used most: one white block, a picture and a name each, always whole rows (3, 4, 6 or 8). */
+export function Tiles({ links }: { links: [string, string, string][] }) {
+  const n = links.length, shown = links.slice(0, n >= 8 ? 8 : n === 7 ? 6 : n === 5 ? 4 : n);
+  if (!shown.length) return null;
+  return (
+    <nav className="ph-sec ph-tiles" aria-label="Quick links"><h2>Quick links</h2>
+      <ul data-three={shown.length % 3 === 0 ? "" : undefined}>{shown.map(([label, art, href]) => (
+        <li key={label}><Link prefetch={false} href={href}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- small fixed pictures, already sized */}
+          <i><img src={`/art/home/${art}.webp`} alt="" width={40} height={40} /></i><span>{label}</span>
+        </Link></li>
+      ))}</ul>
+    </nav>
   );
 }
 

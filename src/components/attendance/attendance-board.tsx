@@ -148,8 +148,8 @@ export function AttendanceBoard({
       </PageHead>
 
       {roster.length > 0 && !dayOff && (
-        // small on purpose: the register itself is what the teacher came for
-        <FactsRow facts={[
+        // on a phone the names come first: the bar with Save counts them. Computers: small on purpose: the register itself is what the teacher came for
+        <FactsRow className={marking ? "max-lg:hidden" : ""} facts={[
           [t("attendance.present"), nothingSaved ? "Not marked" : <>{counts.present}/{roster.length}</>],
           [t("attendance.absent"), nothingSaved ? null : <span className={counts.absent ? "text-[var(--k-alert)]" : ""}>{counts.absent}</span>],
           ["On leave", counts.leave || null],
@@ -159,8 +159,8 @@ export function AttendanceBoard({
       )}
 
       <AttendanceFilters years={years} sections={sections} yearId={yearId} sectionId={sectionId} date={date}
-        right={<span className="flex flex-wrap items-center gap-2">
-          {twinOn && <Btn size={28} aria-expanded={twinOpen} onClick={() => setTwinOpen(true)}><TwinOrb size={18} />Twin insight</Btn>}
+        right={<span className="ph-all flex flex-wrap items-center gap-2">
+          {twinOn && <Btn size={28} className="max-lg:hidden" aria-expanded={twinOpen} onClick={() => setTwinOpen(true)}><TwinOrb size={18} />Twin insight</Btn>}
           {marking && <>
             <Btn size={28} disabled={holiday} onClick={() => setAll("present")}>All present</Btn>
             <Btn size={28} disabled={holiday} onClick={() => setAll("absent")}>All absent</Btn>
@@ -178,10 +178,10 @@ export function AttendanceBoard({
       ) : list.length === 0 ? (
         <Empty art="nobody-absent" title={show === "below" ? `All at ${fmtPct(minimum)} or more` : "Nobody absent"} />
       ) : (
-        <table ref={table} className={`kc-stick w-full text-left ${tb.table}`}>
+        <table ref={table} data-phone="keep" className={`ph-reg kc-stick w-full text-left ${tb.table}`}>
           <thead>
             <tr>
-              <th className="w-px whitespace-nowrap max-lg:hidden">Roll</th><th>Student</th>
+              <th className="w-px whitespace-nowrap">Roll</th><th>Student</th>
               <th className={tappable ? "lg:w-[300px]" : "text-center lg:w-[180px]"}>{shortDay(date)}</th>
               <th className="max-lg:hidden lg:w-[260px]">This year</th>
             </tr>
@@ -191,11 +191,11 @@ export function AttendanceBoard({
               const m = shown[r.id], absent = m === "absent", s = summary[r.id];
               return (
                 <tr key={r.id}>
-                  <td className="whitespace-nowrap tabular-nums max-lg:hidden">{r.roll ?? ""}</td>
+                  <td className="whitespace-nowrap tabular-nums">{r.roll ?? ""}</td>
                   <th scope="row" className="font-normal">
                     <span className="flex min-w-0 items-center gap-3">
                       <Face name={r.name} photo={r.photo} gender={r.gender} official={false} size={30} />
-                      <span className="min-w-0">{r.name}{r.roll != null && r.roll !== "" && <span className="block text-[12px] tabular-nums lg:hidden">Roll {r.roll}</span>}</span>
+                      <span className="min-w-0">{r.name}</span>
                     </span>
                   </th>
                   <td className={tappable ? "whitespace-nowrap" : "whitespace-nowrap text-center"}>

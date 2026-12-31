@@ -21,8 +21,8 @@ export async function GoLiveHome({ session }: { session: Session }) {
     return <GoLiveCard data={g} session={session} title={`Set up ${session.school.shortName ?? session.school.name}`} />;
   }
   return (
-    <Link href="/dashboard/settings" className="mb-6 flex w-fit max-w-full items-center gap-3 rounded-[8px] bg-panel px-[18px] py-3 text-[14px] text-ink-900 hover:bg-[var(--k-sec2)]">
-      <b className="font-semibold">Still to set up</b>
+    <Link href="/dashboard/settings" className="mb-6 flex w-fit max-w-full max-lg:w-full max-lg:mb-3 items-center gap-3 rounded-[8px] bg-panel px-[18px] py-3 text-[14px] text-ink-900 hover:bg-[var(--k-sec2)]">
+      <b className="font-semibold max-lg:mr-auto">Still to set up</b>
       <Bar pct={((steps.length - left) / steps.length) * 100} label="Set up so far" width={100} />
       <span className="tabular">{steps.length - left}/{steps.length} done</span>
       <Icon name="caret-right" size={12} />

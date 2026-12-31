@@ -8,13 +8,12 @@ import { Btn } from "@/ui/parts";
 import { EmptyState } from "@/components/ui/empty";
 import { getClassCarePlans } from "@/lib/data/medical";
 import { minutesIST } from "@/components/dashboards/student/home-data";
-import { QuickNav } from "@/components/dashboards/student/student-home";
 import { CarePlans, Duties, OtherClasses, below75, classDaily, dayLines, todoItems } from "@/components/dashboards/teacher-dashboard";
 import { readDepartment } from "@/components/dashboards/department-panel";
 import { departmentAttentionLines, DepartmentDetail, DepartmentNumbers, MenteesPanel } from "@/components/dashboards/higher-ed/panels";
 import { LeaveSteps } from "@/components/dashboards/leave-steps";
 import { CiaSignoff } from "@/components/dashboards/cia-signoff";
-import { Home, News, Numbers, Part, Rows, lineRows, type Row } from "./parts";
+import { Home, News, Numbers, Part, Rows, Tiles, lineRows, type Row } from "./parts";
 import { Fold } from "./fold";
 import { NowCard, type Slot } from "./now-card";
 
@@ -39,7 +38,7 @@ export async function TeacherPhoneHome({ session, extra }: { session: Session; e
     </>}>
       <Part h={176}><Now scope={scope} he={he} take={!!take} /></Part>
       <Part h={150}><Waits session={session} scope={scope} he={he} lead={lead} /></Part>
-      <QuickNav links={links} />
+      <Tiles links={links} />
       {mine && <Part h={104}><MyClass id={mine.id} label={mine.label} yearId={scope.currentYearId} /></Part>}
       {lead && <DepartmentParts session={session} />}
       {extra}

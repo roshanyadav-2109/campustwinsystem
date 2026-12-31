@@ -35,14 +35,14 @@ export function InsightRow({ children, className = "" }: { children: React.React
 
 /** One insight: a title, one figure, an optional change and its words, and a small graph or line (children) at the foot.
  *  bad: the figure is a problem (red). change: better says whether it is good news, whichever way it went. */
-export function Insight({ title, href, figure, bad, good, change, word, right, children }: {
+export function Insight({ wide, title, href, figure, bad, good, change, word, right, children }: {
   /** a state that is settled and well, in green with its tick ("Approved") */ good?: boolean; /** the block's own menu, at the end of its title */ right?: React.ReactNode;
-  title: string; href?: string; figure?: React.ReactNode; bad?: boolean;
+  title: string; href?: string; figure?: React.ReactNode; bad?: boolean; /** computers only: a phone says the same elsewhere on the page */ wide?: boolean;
   change?: { by: string; up: boolean; better?: boolean }; word?: React.ReactNode; children?: React.ReactNode;
 }) {
   const h = <h2>{title}{href && <Icon name="caret-right" size={12} />}</h2>;
   return (
-    <section>
+    <section data-wide={wide ? "" : undefined}>
       {right ? <div className="kc-ins-top">{h}{right}</div> : href ? <Link href={href}>{h}</Link> : h}
       {(figure != null || word) && (
         <p className={`kc-ins-f${bad ? " is-bad" : good ? " is-good" : ""}${typeof figure === "string" && !/\d/.test(figure) && !good ? " is-word" : ""}`}>

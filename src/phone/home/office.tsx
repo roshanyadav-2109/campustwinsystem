@@ -14,8 +14,7 @@ import { frontLines, Today } from "@/components/dashboards/office-home";
 import { Numbers as RecordNumbers } from "@/components/dashboards/office-dashboard";
 import { headAttentionLines, HeadPanel } from "@/components/dashboards/higher-ed/panels";
 import { seesMoney } from "@/lib/money";
-import { QuickNav } from "@/components/dashboards/student/student-home";
-import { Home, News, Part, Rows, lineRows } from "./parts";
+import { Home, News, Part, Rows, Tiles, lineRows } from "./parts";
 import { Fold } from "./fold";
 import { DepartmentParts, departmentRows } from "./teacher";
 
@@ -40,7 +39,7 @@ export function PrincipalPhoneHome({ session }: { session: Session }) {
     <Home name={session.fullName} actions={notice("primary")}>
       <Part h={200}><Waits session={session} more={() => attentionLines(true)} /></Part>
       <Part h={210}><SchoolNumbers /></Part>
-      <QuickNav links={quick(session)} />
+      <Tiles links={quick(session)} />
       <Part h={180}><News /></Part>
       <Suspense fallback={null}><Health /></Suspense>
     </Home>
@@ -60,7 +59,7 @@ export function HeadPhoneHome({ session, extra }: { session: Session; extra?: Re
     <Home name={session.fullName} actions={notice("primary")}>
       <Part h={200}><Waits session={session} more={() => headAttentionLines(session.schoolId, money)} /></Part>
       <Part h={210}><HeadPanel schoolId={session.schoolId} money={money} part="figures" /></Part>
-      <QuickNav links={quick(session)} />
+      <Tiles links={quick(session)} />
       {extra}
       <Part h={180}><News /></Part>
       <Fold title="Departments and exams"><HeadPanel schoolId={session.schoolId} money={money} part="lists" /></Fold>
@@ -79,7 +78,7 @@ export async function OfficePhoneHome({ session, extra }: { session: Session; ex
       <Part h={200}><Waits session={session} more={async () => []} /></Part>
       <Part h={210}>{he ? <RecordNumbers /> : <Today yearId={year?.id ?? null} higherEd={false} fees={!staffIn(session, "finance", "fees")} t={t} />}</Part>
       {!he && <Part h={150}><Front /></Part>}
-      <QuickNav links={quick(session)} />
+      <Tiles links={quick(session)} />
       {extra}
       <Part h={180}><News /></Part>
     </Home>
