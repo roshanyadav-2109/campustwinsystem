@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { randomBytes, createHash } from "node:crypto";
 import { safeNext } from "@/lib/safe-next";
 import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
-import { signInOptions, ownAddressHop, backFromOwnAddress, notReady, pendingFromStart } from "@/app/auth/complete-sign-in";
+import { FROM_COOKIE, signInOptions, ownAddressHop, backFromOwnAddress, notReady, pendingFromStart } from "@/app/auth/complete-sign-in";
 import { cleanParentCode } from "@/lib/auth/parent-code";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
@@ -63,5 +63,7 @@ export async function GET(request: NextRequest) {
     maxAge: 600,
     ...(domain ? { domain } : {}),
   });
+  // where they started, kept longer than the sign-in itself: a late return still finds its way back
+  res.cookies.set(FROM_COOKIE, back ? `https://${back}` : request.nextUrl.origin, { httpOnly: true, secure: request.nextUrl.protocol === "https:", sameSite: "lax", path: "/auth", maxAge: 86400, ...(domain ? { domain } : {}) });
   return res;
 }

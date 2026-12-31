@@ -39,5 +39,7 @@ export async function GET(request: NextRequest) {
     maxAge: 600,
     domain: "." + BASE,
   });
+  // where they started, kept longer than the sign-in itself: a late return still finds its way back
+  res.cookies.set("signin_from", `https://${host}`, { httpOnly: true, secure: true, sameSite: "lax", path: "/auth", maxAge: 86400, domain: "." + BASE });
   return res;
 }

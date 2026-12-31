@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { randomBytes } from "node:crypto";
 import { safeNext } from "@/lib/safe-next";
 import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
-import { signInOptions, ownAddressHop, backFromOwnAddress, notReady, pendingFromStart } from "@/app/auth/complete-sign-in";
+import { FROM_COOKIE, signInOptions, ownAddressHop, backFromOwnAddress, notReady, pendingFromStart } from "@/app/auth/complete-sign-in";
 import { cleanParentCode } from "@/lib/auth/parent-code";
 import { ZOHO_HOME } from "../zoho";
 
@@ -48,5 +48,7 @@ export async function GET(request: NextRequest) {
   res.cookies.set("z_oauth", JSON.stringify({ state, nonce, next, origin: back ? `https://${back}` : product ?? request.nextUrl.origin, ...(parent ? { parent } : {}), ...(pin ? { pin } : {}) }), {
     httpOnly: true, secure: request.nextUrl.protocol === "https:", sameSite: "lax", path: "/auth/zoho", maxAge: 600, ...(domain ? { domain } : {}),
   });
+  // where they started, kept longer than the sign-in itself: a late return still finds its way back
+  res.cookies.set(FROM_COOKIE, back ? `https://${back}` : product ?? request.nextUrl.origin, { httpOnly: true, secure: request.nextUrl.protocol === "https:", sameSite: "lax", path: "/auth", maxAge: 86400, ...(domain ? { domain } : {}) });
   return res;
 }

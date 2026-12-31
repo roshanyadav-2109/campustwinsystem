@@ -1,6 +1,6 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { type NextRequest } from "next/server";
 import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
-import { completeSignIn, readClaims, returnOrigin, type SavedSignIn } from "@/app/auth/complete-sign-in";
+import { completeSignIn, readClaims, backToSignIn, type SavedSignIn } from "@/app/auth/complete-sign-in";
 import { logSignInAttempt } from "@/lib/access-log";
 import { zohoEmail, zohoServer, type ZohoClaims } from "../zoho";
 
@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
   const fail = async (code: string, detail?: string) => {
     if (detail) console.error("[zcb]", code, detail);
     await logSignInAttempt(request, { ok: false, reason: code, provider: "zoho", origin: saved?.origin });
-    const res = NextResponse.redirect(new URL(`/login?error=${code}`, returnOrigin(saved, request)));
+    const res = await backToSignIn(code, saved, request);
     res.cookies.delete(cookie);
     return res;
   };

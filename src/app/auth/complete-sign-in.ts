@@ -99,6 +99,22 @@ export function returnOrigin(saved: SavedSignIn | null, request: NextRequest): s
   return here === BASE || here.endsWith("." + BASE) ? `https://${BASE}` : request.nextUrl.origin;
 }
 
+/** The site a sign-in started from, kept for a day (the start cookie itself lasts 10 minutes). Set by every start route, the
+ *  products' too. Only an address: it opens nothing, and is used only when it is one of our sites or a registered live address. */
+export const FROM_COOKIE = "signin_from";
+
+/** Back to the sign-in page the person started from, with what went wrong. Our main address has no sign-in page of its own, so
+ *  when nobody can say where they started, a short message is shown instead. */
+export async function backToSignIn(code: string, saved: SavedSignIn | null, request: NextRequest): Promise<NextResponse> {
+  const from = saved?.origin ? saved : { state: "", nonce: "", next: "/", origin: request.cookies.get(FROM_COOKIE)?.value };
+  const own = from.origin ? await ownOrigin(from) : null;
+  const to = own ? `https://${own.host}` : returnOrigin(from.origin ? from : null, request);
+  if (new URL(to).hostname.toLowerCase() !== BASE || BASE === "localhost") return NextResponse.redirect(new URL(`/login?error=${encodeURIComponent(code)}`, to));
+  const title = /_expired$/.test(code) ? "That took too long" : /_cancelled$/.test(code) ? "Sign-in was cancelled" : "Sign-in didn't work";
+  return new NextResponse(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#fff;color:#17181b;font-family:Inter,system-ui,sans-serif;text-align:center"><main style="padding:24px"><h1 style="margin:0;font-size:28px;font-weight:650;letter-spacing:-.02em">${title}</h1><p style="margin:12px 0 0;font-size:16px;color:#5c5e63">Open your sign-in page and try again.</p></main></body></html>`,
+    { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+}
+
 // An ID token straight from the provider's token endpoint over TLS, in exchange
 // for our secret, can be read as-is; Supabase checks its signature when it
 // opens the session.
