@@ -1,10 +1,11 @@
 // CampusTwin's ears and voice (1175). Answers only requests signed with VOICE_SECRET over the time, the path and the body. Keeps no sound and no words.
 //   /hear { lang, audio } -> { text, lang, filler } (lang: the one spoken so far in, the one heard out)     /say { lang, text } -> lines { sound, more }; more: goes straight on from the line before     /ask { system, user } -> lines { bit }, then { end }
 //   /read?kind=pdf&size=n[&look=3], the file itself -> { pages, pieces, look }, or one page as a picture (read.py), and the file is deleted at once
+//   /live { sdp, prompt, items, base, who } -> { id, sdp }, /live/note { id, who, note }, /live/stop { id, who }: a live call (talk.js)
 //   /ask may carry one picture (jpg) of a page
 // /ask is the owner's own test brain (Codex, signed in by the owner on this server): our website asks it only for our
 // own test institutions, until a key is chosen in the console; never for customers.
-const http = require('http'), c = require('crypto'), fs = require('fs'), os = require('os'), { execFile } = require('child_process'), hear = require('./hear.js'), brain = require('./brain.js');
+const http = require('http'), c = require('crypto'), fs = require('fs'), os = require('os'), { execFile } = require('child_process'), hear = require('./hear.js'), brain = require('./brain.js'), talk = require('./talk.js');
 const SECRET = process.env.VOICE_SECRET; delete process.env.VOICE_SECRET;
 if (!/^[0-9a-f]{64}$/.test(SECRET || '')) throw Error('VOICE_SECRET is missing');
 const same = (a, b) => { const h = x => c.createHash('sha256').update(String(x)).digest(); return c.timingSafeEqual(h(a), h(b)); };
@@ -42,12 +43,16 @@ let open = 0;
 http.createServer((q, r) => {
   const path = q.url; if (q.method === 'GET' && path === '/up') return r.writeHead(fill.en.length === 3 ? 200 : 503).end();
   if (q.method === 'POST' && path.startsWith('/read?')) return void read(q, r);
-  if (q.method !== 'POST' || !['/hear', '/say', '/ask'].includes(path)) return r.writeHead(404).end();
+  if (q.method !== 'POST' || !['/hear', '/say', '/ask', '/live', '/live/note', '/live/stop'].includes(path)) return r.writeHead(404).end();
   const parts = []; let n = 0; q.on('error', () => {}); q.on('data', d => { n += d.length; if (n > 1.7e6) q.destroy(); else parts.push(d); });
   q.on('end', async () => {
     const raw = Buffer.concat(parts), j = (code, o) => r.writeHead(code, { 'content-type': 'application/json' }).end(JSON.stringify(o));
     if (!signed(q, path, raw)) return j(401, { error: 'refused' });
     if (open >= 8) return j(503, { error: 'busy' });
+    if (path.startsWith('/live')) { // a live call: talk.js
+      try { const b = JSON.parse(raw); return j(200, path === '/live' ? await talk.start(b) : { ok: path === '/live/note' ? await talk.note(b) : talk.stop(b) }); }
+      catch (e) { console.log(path, 'failed', String(e.message).slice(0, 60)); return j(['busy', 'limit'].includes(e.message) ? 503 : 500, { error: ['busy', 'limit'].includes(e.message) ? e.message : 'failed' }); }
+    }
     open++; let gone = false, stop = () => {}; r.on('close', () => { if (!r.writableEnded) { gone = true; stop(); } });
     try {
       const b = JSON.parse(raw), lang = b.lang === 'en' ? 'en' : 'hi'; if (b.test) brain.near(); // a call of our test institutions: get the next answers ready

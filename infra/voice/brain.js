@@ -1,6 +1,6 @@
 // The owner's own test brain (Codex, signed in by the owner on this server), kept open so it does not start afresh for every question. ask() gives
 // the answer in bits as it is written. Never for customers: only our own test institutions use it.
-const { spawn } = require('child_process');
+const { spawn } = require('child_process'), { OFF } = require('./talk.js');
 let p = null, ready = null, id = 0, wait = new Map(), turns = new Map();
 const send = o => p.stdin.write(JSON.stringify(o) + '\n');
 const call = (method, params) => new Promise((ok, no) => { const n = ++id, t = setTimeout(() => { wait.delete(n); no(Error('brain')); }, 20000); wait.set(n, [v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); no(e); }]); send({ id: n, method, params }); });
@@ -18,7 +18,7 @@ function line(s) {
 }
 function open() {
   if (ready) return ready;
-  const q = p = spawn('codex', ['app-server'], { cwd: '/work', stdio: ['pipe', 'pipe', 'ignore'], env: { PATH: process.env.PATH, HOME: process.env.HOME } });
+  const q = p = spawn('codex', ['app-server', ...OFF], { cwd: '/work', stdio: ['pipe', 'pipe', 'ignore'], env: { PATH: process.env.PATH, HOME: process.env.HOME } });
   let s = ''; q.stdout.setEncoding('utf8'); q.stdout.on('data', d => { s += d; for (let i; (i = s.indexOf('\n')) >= 0;) { const l = s.slice(0, i); s = s.slice(i + 1); if (p === q) line(l); } });
   q.stdin.on('error', () => {}); q.on('error', () => p === q && down()); q.on('close', () => p === q && down());
   return ready = call('initialize', { clientInfo: { name: 'campustwin-voice', title: null, version: '1' }, capabilities: null }).then(() => { send({ method: 'initialized' }); }).catch(e => { q.kill('SIGKILL'); if (p === q) down(); throw e; });

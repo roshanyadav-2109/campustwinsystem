@@ -32,7 +32,7 @@ async function signs(path: string, digest: string): Promise<Record<string, strin
   return { "x-voice-time": time, "x-voice-sign": hex(await crypto.subtle.sign("HMAC", key, bytes.encode(`${time}\n${path}\n${digest}`))) };
 }
 /** One request to our voice server, signed over the time, the path and the body. */
-export async function voice(path: "/hear" | "/say" | "/ask", body: unknown, signal: AbortSignal): Promise<Response> {
+export async function voice(path: "/hear" | "/say" | "/ask" | "/live" | "/live/note" | "/live/stop", body: unknown, signal: AbortSignal): Promise<Response> {
   const text = JSON.stringify(body);
   return fetch(process.env.VOICE_URL! + path, { method: "POST", body: text, redirect: "manual", signal, headers: { "content-type": "application/json", ...(await signs(path, hex(await crypto.subtle.digest("SHA-256", bytes.encode(text))))) } });
 }

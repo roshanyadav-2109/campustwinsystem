@@ -184,7 +184,7 @@ export function AppShell({
   /** Twin Agent, where the server allows it (our test institutions; the demo also has Twin AI). */
   twin?: TwinCtx | null;
   /** The voice call is on for this person (1175): who is calling, and whether this is a phone. */
-  call?: (CallFor & { phone: boolean }) | null;
+  call?: (CallFor & { phone: boolean; live?: boolean }) | null;
   children: React.ReactNode;
 }) {
   // design-time School / College preview for the student home: a cookie the server reads, then a refresh

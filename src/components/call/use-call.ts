@@ -5,14 +5,14 @@ import { humanEar } from "./human";
 // A live call with the helper: it listens, waits for a pause, answers aloud, and stops when the person speaks. A noise only makes it pause: what it was
 // saying or thinking is dropped only once real words were heard, and it does not listen to its own voice coming out of the speaker. No sound is kept. What was said stays
 // in this browser tab only, and is forgotten when the tab closes or someone else signs in; a short summary of each call is saved for the caller alone.
-type Line = { me: boolean; text: string; /** which call it was said in */ n?: number };
+export type Line = { me: boolean; text: string; /** which call it was said in */ n?: number };
 export type Past = { id: number; on: string; seconds: number; body: string };
 /** The call that has just ended; body is null while its summary is being written. */
 export type Ended = { seconds: number; body: string | null; saved: boolean };
 export type Source = { from: string; href: string | null };
-const NOT_THROUGH = "The call did not connect. Please try again.";
+export const NOT_THROUGH = "The call did not connect. Please try again.";
 /** The ringing the caller hears until the other side picks up: two short rings, then a pause. Gives back how to stop it. */
-function ringing(ac: AudioContext, out: AudioNode): () => void {
+export function ringing(ac: AudioContext, out: AudioNode): () => void {
   const g = ac.createGain(), tones = [400, 450].map((f) => { const o = ac.createOscillator(); o.frequency.value = f; o.connect(g); o.start(); return o; }); g.gain.value = 0; g.connect(out);
   const from = ac.currentTime + 0.05;
   for (let t = 0; t < 32; t += 3) for (const at of [from + t, from + t + 0.6]) { g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(0.05, at + 0.03); g.gain.setValueAtTime(0.05, at + 0.37); g.gain.linearRampToValueAtTime(0, at + 0.4); }
@@ -20,13 +20,13 @@ function ringing(ac: AudioContext, out: AudioNode): () => void {
 }
 export type Look = "idle" | "calling" | "listening" | "you" | "thinking" | "speaking";
 export type CallFor = { me: string; kids: { id: number; name: string }[]; child: number | null };
-const WRONG: Record<string, string> = {
+export const WRONG: Record<string, string> = {
   busy: "Many people are calling now. Say it again in a moment.", balance: "Calls are finished for now. Please tell your institution.", "not-ready": "Calls are not ready here yet.", "no-record": "Your record was not found. Please ask the office.",
-  limit: "The test helper has used up its limit. It works again when the limit resets.", "signed-out": "Please sign in again.", off: "Voice call was switched off.", "too-long": "That was too long. Say it in parts.",
+  limit: "The test helper has used up its limit. It works again when the limit resets.", "signed-out": "Please sign in again.", off: "Voice call was switched off.", testing: "A test is running now. Call again after it ends.", "too-long": "That was too long. Say it in parts.",
 };
-const HEAR = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
-const LANG = "ct-call-lang", LOG = "ct-call-log:";
-const box = (k: string, v?: string | null): string | null => { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch { /* storage off */ } return null; };
+export const HEAR = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+export const LANG = "ct-call-lang", LOG = "ct-call-log:";
+export const box = (k: string, v?: string | null): string | null => { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch { /* storage off */ } return null; };
 const FRAMES = `registerProcessor("ct-call",class extends AudioWorkletProcessor{constructor(){super();this.b=[];this.n=0}process(i){const c=i[0][0];if(c){this.b.push(c.slice());this.n+=c.length;if(this.n>=sampleRate*.03){const o=new Float32Array(this.n);let p=0;for(const x of this.b){o.set(x,p);p+=x.length}this.port.postMessage(o);this.b=[];this.n=0}}return true}})`;
 
 /** The microphone's sound as 16 kHz, 16-bit, in base64. */
